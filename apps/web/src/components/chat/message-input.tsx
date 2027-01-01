@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { ListFilter, ListTodo, Monitor, PenLine } from 'lucide-react'
 import { ICON_BUTTON_ACTION_DISABLED_CLASS } from '@ihui/design-tokens'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
-import { Input, InputShellProvider, Button, QuickActionButton } from '@ihui/ui-react'
+import { TapTarget, Input, InputShellProvider, Button, QuickActionButton } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -683,13 +683,13 @@ function MessageInputImpl(props: MessageInputProps) {
                 不放输入卡片内部 —— 它不是输入框的一部分,层级不能混。
                 原顶部控件栏(任务进度/权限/历史/添加)已全部降位到底部工具栏。 */}
             {floatHeader && (
-              <div
+              <TapTarget asChild><div
                 onPointerDown={onFloatDragStart}
                 className={INPUT_ATTACHMENT_BAR_CLASS}
                 data-toolbar-float-merged="v3"
               >
                 <div className="ml-auto flex cursor-move items-center gap-1">{floatHeader}</div>
-              </div>
+              </div></TapTarget>
             )}
             {/* 共享层 WebInputCore(textarea + 字符计数 + 清除 + 发送/停止),契约对齐 packages/types MessageInputProps */}
             <InputShellProvider>

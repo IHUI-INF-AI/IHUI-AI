@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { cn } from '../lib/utils'
+import { TapTarget } from './tap-target'
 
 /**
  * 可拖拽调整大小的手柄(通用组件)。
@@ -77,7 +78,7 @@ export const ResizableHandle = React.forwardRef<HTMLDivElement, ResizableHandleP
     )
 
     return (
-      <div
+      <TapTarget asChild><div
         ref={ref}
         onPointerDown={handlePointerDown}
         className={cn(
@@ -96,7 +97,7 @@ export const ResizableHandle = React.forwardRef<HTMLDivElement, ResizableHandleP
             isHorizontal(direction) ? 'h-8 w-0.5' : 'w-8 h-0.5',
           )}
         />
-      </div>
+      </div></TapTarget>
     )
   },
 )

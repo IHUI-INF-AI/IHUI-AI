@@ -13,7 +13,7 @@ import {
   CHART_PINK,
   CHART_PURPLE,
 } from '@ihui/design-tokens'
-import { CloseButton } from '@ihui/ui-react'
+import { TapTarget, CloseButton } from '@ihui/ui-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { parseNumeric } from './text-utils'
@@ -104,12 +104,12 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
 
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 模态遮罩点击外部关闭;键盘用户通过关闭按钮(X)提供等价交互
-    <div
+    <TapTarget asChild><div
       className="fixed inset-0 z-modal flex items-center justify-center bg-black/50 p-3"
       onClick={onClose}
     >
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 模态内容区阻止冒泡,键盘用户通过关闭按钮(X)提供等价交互 */}
-      <div
+      <TapTarget asChild><div
         className="max-h-full w-full max-w-4xl overflow-y-auto ui-card rounded-lg border border-line-container bg-card shadow-elevation-lg"
         onClick={(e) => e.stopPropagation()}
       >
@@ -202,8 +202,8 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
             </div>
           </div>
         ) : null}
-      </div>
-    </div>
+      </div></TapTarget>
+    </div></TapTarget>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

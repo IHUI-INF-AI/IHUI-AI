@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 export type RadioValue = string | number
 
@@ -64,7 +65,7 @@ function RadioButton({
       }
     })
   return (
-    <label
+    <TapTarget asChild><label
       className={cn(
         'inline-flex cursor-pointer items-center gap-2',
         disabled && 'cursor-not-allowed opacity-50',
@@ -74,7 +75,7 @@ function RadioButton({
         if (!disabled) onSelect()
       }}
     >
-      <span
+      <TapTarget asChild><span
         role="radio"
         data-value={optionValue === undefined ? undefined : String(optionValue)}
         aria-checked={checked}
@@ -94,9 +95,9 @@ function RadioButton({
         )}
       >
         {checked && <span className="h-1/2 w-1/2 rounded-full bg-primary" />}
-      </span>
+      </span></TapTarget>
       {label !== undefined && <span className={labelClassName ?? 'text-body'}>{label}</span>}
-    </label>
+    </label></TapTarget>
   )
 }
 

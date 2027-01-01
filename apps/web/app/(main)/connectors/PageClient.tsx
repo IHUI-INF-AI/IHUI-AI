@@ -19,7 +19,7 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { Badge } from '@/components/data'
-import { Loading, Button } from '@ihui/ui-react'
+import { TapTarget, Loading, Button } from '@ihui/ui-react'
 
 import { ConnectorCard } from '@/components/connectors/connector-card'
 import { useConnectorActions } from '@/components/connectors/use-connector-actions'
@@ -251,7 +251,7 @@ export default function ConnectorsPageClient() {
         // 2026-11-28:z-50 → z-modal(低于 AI 面板 z-sticky=990 会被盖住),并对齐项目手搓 dialog
         // 惯例(hooks-manager 同形):role/aria-modal + 遮罩点击关闭
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- 模态遮罩点击外部关闭;键盘用户通过关闭按钮提供等价交互
-        <div
+        <TapTarget asChild><div
           role="dialog"
           aria-modal="true"
           aria-label={actions.docDialog.title}
@@ -276,7 +276,7 @@ export default function ConnectorsPageClient() {
               {actions.docDialog.content}
             </pre>
           </div>
-        </div>
+        </div></TapTarget>
       )}
 
       <ConfirmDialog

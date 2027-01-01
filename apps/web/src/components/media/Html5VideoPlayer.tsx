@@ -123,7 +123,7 @@ export function Html5VideoPlayer({
 
   return (
     <div className={cn('group relative overflow-hidden rounded-lg bg-black', className)}>
-      <video
+      <TapTarget asChild key={mediaKey}><video
         // 纪律②:按源重建节点 —— 换 item 即换节点,旧节点的收口必然发生,
         // 旧源的迟到事件也不会命中新节点的处理器
         key={mediaKey}
@@ -151,7 +151,7 @@ export function Html5VideoPlayer({
         className="h-full w-full"
       >
         <track kind="captions" />
-      </video>
+      </video></TapTarget>
       {/* G-856 ②:这一项解码失败 ⇒ 只在本项的位置摆**终态**(带文案与重试出口),
           不永久停在最后一帧、也不整块白屏;队列里其它项各自渲染自己的状态,不受影响。 */}
       {status === 'error' && (

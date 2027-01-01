@@ -349,7 +349,7 @@ export function FileExplorer() {
                 const isRenaming = renamingNode?.id === node.id
                 const isDeleting = deletingNode?.id === node.id
                 return (
-                  <div
+                  <TapTarget asChild key={node.id}><div
                     key={node.id}
                     role="button"
                     tabIndex={0}
@@ -419,7 +419,7 @@ export function FileExplorer() {
                     ) : (
                       <span className="truncate">{highlightMatch(node.name, search)}</span>
                     )}
-                  </div>
+                  </div></TapTarget>
                 )
               })
             )

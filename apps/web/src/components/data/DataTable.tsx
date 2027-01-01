@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { ChevronUp, ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { ChevronsUpDown } from 'lucide-react'
@@ -303,18 +303,18 @@ function DataTableImpl<T>({
                   typeof rowClassName === 'function' ? rowClassName(row, index) : rowClassName
                 return (
                   <React.Fragment key={key}>
-                    <tr
+                    <TapTarget asChild><tr
                       {...(rowProps ? rowProps(row, index) : {})}
                       onClick={onRowClick ? () => onRowClick(row) : undefined}
                       className={cn('transition-colors hover:bg-muted/30', rowClass)}
                     >
                       {selectable && (
-                        <td className="w-10 px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                        <TapTarget asChild><td className="w-10 px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                           <Checkbox
                             checked={selected.has(key)}
                             onChange={() => toggleRow(row, index)}
                           />
-                        </td>
+                        </td></TapTarget>
                       )}
                       {columns.map((col) => (
                         <td
@@ -326,7 +326,7 @@ function DataTableImpl<T>({
                             : String((row as Record<string, unknown>)[col.key] ?? '')}
                         </td>
                       ))}
-                    </tr>
+                    </tr></TapTarget>
                     {isExpanded && (
                       <tr className="bg-muted-soft">
                         <td colSpan={columns.length + (selectable ? 1 : 0)} className="px-3 py-2">

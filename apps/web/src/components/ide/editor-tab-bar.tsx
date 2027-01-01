@@ -220,7 +220,7 @@ export function EditorTabBar() {
       })}
       {menu && menuTab && (
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 右键菜单遮罩点击外部关闭;键盘用户通过 Escape/菜单项提供等价交互
-        <div
+        <TapTarget asChild><div
           className="fixed z-popover min-w-[160px] rounded-md border border-line-container-strong bg-popover py-1 text-label shadow-elevation-md"
           style={{
             // 封闭画框:卡内 fixed 以卡片为包含块,把鼠标视口坐标换成卡内坐标并 clamp(5 项约 170px 高)
@@ -277,7 +277,7 @@ export function EditorTabBar() {
           >
             {t('editorTabBar.copyPath')}
           </MenuItem>
-        </div>
+        </div></TapTarget>
       )}
     </div>
   )

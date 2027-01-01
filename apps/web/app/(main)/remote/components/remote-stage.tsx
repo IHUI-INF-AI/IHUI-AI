@@ -13,6 +13,7 @@ import {
   type RemoteStats,
   type TouchMode,
 } from '../remote-shared'
+import { TapTarget } from '@ihui/ui-react'
 
 interface RemoteStageProps {
   immersive: boolean
@@ -131,7 +132,7 @@ export function RemoteStage(props: RemoteStageProps) {
             {/* 缩放/平移只作用于本地画面，被控端分辨率不变；canvas 的 getBoundingClientRect
                 会反映变换后的尺寸，所以触摸坐标归一化在放大后依然是准的 */}
             {/* eslint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions -- 整屏远程桌面需要直接接管鼠标与键盘输入 */}
-            <div
+            <TapTarget asChild><div
               ref={surfaceRef}
               role="application"
               tabIndex={0}
@@ -307,7 +308,7 @@ export function RemoteStage(props: RemoteStageProps) {
                     : {}),
                 }}
               />
-            </div>
+            </div></TapTarget>
             {/* eslint-enable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */}
             {phase !== 'streaming' && (
               <div className="font-[weight:inherit] pointer-events-none absolute inset-0 flex items-center justify-center text-body text-white/50">

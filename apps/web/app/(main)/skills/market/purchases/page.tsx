@@ -7,7 +7,7 @@
 // 买家“我的购买”页（2026-11-28 立）：查看已购 Skill、提交退款申请、跟踪审核结果。
 // 申请只创建待审记录；真正退款由运营在后台审核通过后执行。
 import * as React from 'react'
-import { Loading, Button, Textarea } from '@ihui/ui-react'
+import { TapTarget, Loading, Button, Textarea } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -239,7 +239,7 @@ export default function MySkillPurchasesPage() {
         // 2026-11-28:z-50 → z-modal(低于 AI 面板 z-sticky=990 会被盖住),对齐项目手搓 dialog 惯例
         // (connectors/hooks-manager 同形):role/aria-modal + 遮罩点击关闭
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- 模态遮罩点击外部关闭;键盘用户通过取消按钮提供等价交互
-        <div
+        <TapTarget asChild><div
           role="dialog"
           aria-modal="true"
           aria-label={t('purchaseApplyRefund')}
@@ -250,7 +250,7 @@ export default function MySkillPurchasesPage() {
           }}
         >
           {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 仅阻止冒泡,避免点击面板内部触发遮罩关闭 */}
-          <div
+          <TapTarget asChild><div
             className="w-full max-w-md rounded-lg border border-line-container bg-background p-5 shadow-elevation-xl"
             onClick={(e) => e.stopPropagation()}
           >
@@ -295,8 +295,8 @@ export default function MySkillPurchasesPage() {
                 {t('purchasesSubmit')}
               </Button>
             </div>
-          </div>
-        </div>
+          </div></TapTarget>
+        </div></TapTarget>
       )}
     </PageShell>
   )

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Settings, X, FolderOpen, RotateCcw, Eraser, KeyRound } from 'lucide-react'
-import { Button, Input, InputShell, NativeSelect, Switch } from '@ihui/ui-react'
+import { TapTarget, Button, Input, InputShell, NativeSelect, Switch } from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { SEARCH_ENGINE_OPTIONS } from '@/stores/work-panel'
 import type { BrowserSettings, DockColorScheme } from '@/lib/tauri-bridge'
@@ -138,7 +138,7 @@ export function DockSettingsModal({
 
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
-    <div
+    <TapTarget asChild><div
       className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
@@ -422,7 +422,7 @@ export function DockSettingsModal({
           </Button>
         </div>
       </div>
-    </div>
+    </div></TapTarget>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

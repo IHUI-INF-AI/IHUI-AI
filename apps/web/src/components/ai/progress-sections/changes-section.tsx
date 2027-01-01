@@ -17,6 +17,7 @@ import { FoldableSection } from './foldable-section'
 import { CopyButton } from './copy-button'
 import { truncateForDisplay } from './truncate-for-display'
 import type { AgentChange } from '@/hooks/use-agent-progress'
+import { TapTarget } from '@ihui/ui-react'
 
 interface ChangesSectionProps {
   changes: AgentChange[]
@@ -48,7 +49,7 @@ const ChangeItem = React.memo(function ChangeItem({ change }: { change: AgentCha
 
   return (
     <div className="rounded-md transition-colors hover:bg-accent/40">
-      <div
+      <TapTarget asChild><div
         className={cn('flex items-center gap-1.5 px-1 py-0.5', hasDiff && 'cursor-pointer')}
         onClick={toggleExpand}
         role={hasDiff ? 'button' : undefined}
@@ -89,7 +90,7 @@ const ChangeItem = React.memo(function ChangeItem({ change }: { change: AgentCha
             {change.deletions > 0 && <span className="text-red-500">-{change.deletions}</span>}
           </span>
         )}
-      </div>
+      </div></TapTarget>
       {hasDiff && (
         <div
           className="grid transition-[grid-template-rows] duration-150 ease-out"

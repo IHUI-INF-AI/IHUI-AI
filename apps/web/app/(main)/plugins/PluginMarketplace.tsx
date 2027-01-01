@@ -942,7 +942,7 @@ function MarketPluginCard({
               <span>{invokeLabel}</span>
             </Button>
           ) : (
-            <a
+            <TapTarget asChild><a
               href={plugin.url}
               target="_blank"
               rel="noopener noreferrer"
@@ -951,7 +951,7 @@ function MarketPluginCard({
             >
               <span>{visitLabel}</span>
               <ExternalLink className="h-3 w-3" />
-            </a>
+            </a></TapTarget>
           )}
         </div>
       </Card>

@@ -29,7 +29,7 @@ import * as React from 'react'
 import DOMPurify from 'dompurify'
 import { useTranslations } from 'next-intl'
 import { RotateCcw, Scan, ZoomIn, ZoomOut } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { Modal } from '@/components/feedback'
 import {
   ZOOM_STEP,
@@ -526,14 +526,14 @@ export function DiagramPreviewModal({
         {/* 画布:键盘与滚轮走原生监听(见上方 effect),指针事件留在 JSX 上;焦点落在这里,
             方向键与加减号才有去处。`role="application"` 是"自定义手势控件"的既有 ARIA 口径
             (地图类控件同款)—— 这些键改变的是视图而不是页面滚动,读屏需要把键交给页面。 */}
-        <div
+        <TapTarget asChild><div
           ref={attachSurface}
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- application 角色下的自定义手势控件必须可聚焦:不给 tabIndex 就收不到键盘,而这张画布没有可当代理的按钮
           tabIndex={0}
           role="application"
           aria-label={t('mermaidPreviewCanvas')}
           data-testid="diagram-preview-scroll"
-          className="h-[60vh] w-full overflow-auto outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          className="h-[60vh] w-full overflow-auto outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           style={{ touchAction: 'none' }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -549,7 +549,7 @@ export function DiagramPreviewModal({
             }
             dangerouslySetInnerHTML={{ __html: sanitizedSvg }}
           />
-        </div>
+        </div></TapTarget>
       </div>
     </Modal>
   )

@@ -23,7 +23,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
-import { Loading, Button, NativeSelect, Textarea, Input } from '@ihui/ui-react'
+import { TapTarget, Loading, Button, NativeSelect, Textarea, Input } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
@@ -3941,7 +3941,7 @@ export function DocEditPanel({
                                       colIndex >= rangeLeft &&
                                       colIndex < rangeRight
                                     return (
-                                      <td
+                                      <TapTarget asChild key={colIndex}><td
                                         key={colIndex}
                                         rowSpan={merge?.rowSpan}
                                         colSpan={merge?.colSpan}
@@ -4075,7 +4075,7 @@ export function DocEditPanel({
                                           }}
                                           className="block min-h-8 w-full min-w-[96px] resize-y border-0 bg-transparent px-2 py-1 text-label text-foreground shadow-none outline-none focus:bg-muted/40"
                                         />
-                                      </td>
+                                      </td></TapTarget>
                                     )
                                   })}
                                   <td className="border border-line-container bg-muted-soft p-1 align-middle">

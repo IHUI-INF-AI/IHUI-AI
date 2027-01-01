@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { cn } from '../../lib/utils'
 import { Checkbox } from '../checkbox'
+import { TapTarget } from '../tap-target'
 
 export interface AgreementCheckboxProps {
   /** i18n 翻译函数 */
@@ -68,7 +69,7 @@ export function AgreementCheckbox({
       />
       <span id={labelId} className="text-xs leading-5 text-muted-foreground">
         {t('auth.agreePrefix')}
-        <a
+        <TapTarget asChild><a
           href={termsHref}
           target="_blank"
           rel="noopener noreferrer"
@@ -76,9 +77,9 @@ export function AgreementCheckbox({
           onClick={(e) => e.stopPropagation()}
         >
           {t('auth.termsOfService')}
-        </a>
+        </a></TapTarget>
         {t('auth.and')}
-        <a
+        <TapTarget asChild><a
           href={privacyHref}
           target="_blank"
           rel="noopener noreferrer"
@@ -86,7 +87,7 @@ export function AgreementCheckbox({
           onClick={(e) => e.stopPropagation()}
         >
           {t('auth.privacyPolicy')}
-        </a>
+        </a></TapTarget>
       </span>
     </label>
   )

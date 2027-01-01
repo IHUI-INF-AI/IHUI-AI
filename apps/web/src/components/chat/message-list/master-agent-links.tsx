@@ -23,6 +23,7 @@ import {
   extractMasterAgentLinks,
   type MasterAgentLinkToolCall,
 } from '@ihui/shared/master/attachments'
+import { TapTarget } from '@ihui/ui-react'
 
 export { extractMasterAgentLinks }
 type AgentLinkToolCall = MasterAgentLinkToolCall
@@ -42,7 +43,7 @@ function MasterAgentLinksImpl({ toolCalls }: { toolCalls?: readonly AgentLinkToo
       {links.map((link) => {
         const label = link.displayName || t('fallbackAgentName')
         return (
-          <a
+          <TapTarget asChild key={link.id}><a
             key={link.id}
             href={`/master?talk=${encodeURIComponent(link.id)}`}
             data-testid="master-agent-link"
@@ -60,7 +61,7 @@ function MasterAgentLinksImpl({ toolCalls }: { toolCalls?: readonly AgentLinkToo
           >
             <MessageCircle className="h-3.5 w-3.5 shrink-0" />
             <span>{label}</span>
-          </a>
+          </a></TapTarget>
         )
       })}
     </div>

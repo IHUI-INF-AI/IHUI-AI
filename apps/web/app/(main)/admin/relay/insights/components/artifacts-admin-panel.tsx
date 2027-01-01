@@ -36,7 +36,7 @@ import {
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
 
-import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { TapTarget, Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { unifiedArtifactText } from '@ihui/shared/artifact'
 import { useConfirm } from '@/hooks/use-confirm'
 import {
@@ -701,7 +701,7 @@ export function ArtifactsAdminPanel() {
       </CardContent>
 
       {renameTarget && (
-        <div
+        <TapTarget asChild><div
           className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
@@ -756,11 +756,11 @@ export function ArtifactsAdminPanel() {
               </Button>
             </div>
           </form>
-        </div>
+        </div></TapTarget>
       )}
 
       {folderTarget && (
-        <div
+        <TapTarget asChild><div
           className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
@@ -823,11 +823,11 @@ export function ArtifactsAdminPanel() {
               </Button>
             </div>
           </form>
-        </div>
+        </div></TapTarget>
       )}
 
       {ownerTarget && (
-        <div
+        <TapTarget asChild><div
           className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
@@ -882,11 +882,11 @@ export function ArtifactsAdminPanel() {
               </Button>
             </div>
           </form>
-        </div>
+        </div></TapTarget>
       )}
 
       {storageTarget && (
-        <div
+        <TapTarget asChild><div
           className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
@@ -969,7 +969,7 @@ export function ArtifactsAdminPanel() {
               </Button>
             </div>
           </div>
-        </div>
+        </div></TapTarget>
       )}
 
       {shareSiteOpen && <ArtifactsShareSiteDialog onClose={closeShareSite} />}

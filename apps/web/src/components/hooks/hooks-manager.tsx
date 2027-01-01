@@ -10,6 +10,7 @@ import { Pencil, Play, Plus, ScrollText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  TapTarget,
   Loading,
   Badge as UiBadge,
   Button,
@@ -398,7 +399,7 @@ function HookEditor({
   const editorTitle = isEdit ? t('editorTitleEdit') : t('editorTitleCreate')
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- 模态遮罩点击外部关闭;键盘用户通过关闭按钮(X)提供等价交互
-    <div
+    <TapTarget asChild><div
       role="dialog"
       aria-modal="true"
       aria-label={editorTitle}
@@ -453,7 +454,7 @@ function HookEditor({
             {/* 条件表达式 */}
             <Field label={t('fieldCondition')} hint={t('conditionHint')}>
               <Textarea
-                className="flex min-h-[80px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                className="flex min-h-[80px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 value={draft.condition}
                 onChange={(e) => onChange({ condition: e.target.value })}
                 placeholder='{"and":[{"==":["tool","write_file"]},{"contains":["args.path",".env"]}]}'
@@ -533,7 +534,7 @@ function HookEditor({
           </div>
         </div>
       </Card>
-    </div>
+    </div></TapTarget>
   )
 }
 
@@ -572,7 +573,7 @@ function HookActionConfigForm({
         </Field>
         <Field label={t('fieldHeaders')}>
           <Textarea
-            className="flex min-h-[60px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+            className="flex min-h-[60px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             value={draft.webhookHeaders}
             onChange={(e) => onChange({ webhookHeaders: e.target.value })}
             spellCheck={false}
@@ -580,7 +581,7 @@ function HookActionConfigForm({
         </Field>
         <Field label={t('fieldBodyTemplate')} hint={t.raw('bodyTemplateHint') as string}>
           <Textarea
-            className="flex min-h-[80px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+            className="flex min-h-[80px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             value={draft.webhookBody}
             onChange={(e) => onChange({ webhookBody: e.target.value })}
             spellCheck={false}
@@ -594,7 +595,7 @@ function HookActionConfigForm({
       <div className="flex flex-col gap-3 rounded-md p-3">
         <Field label={t('fieldShellCommand')} required hint={t('shellCommandHint')}>
           <Textarea
-            className="flex min-h-[80px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+            className="flex min-h-[80px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             value={draft.scriptCommand}
             onChange={(e) => onChange({ scriptCommand: e.target.value })}
             placeholder={`echo "event=$HOOK_EVENT" >> hooks.log`}
@@ -647,7 +648,7 @@ function HookActionConfigForm({
             </Field>
             <Field label={t('fieldHeaders')}>
               <Textarea
-                className="flex min-h-[60px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                className="flex min-h-[60px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 value={draft.webhookHeaders}
                 onChange={(e) => onChange({ webhookHeaders: e.target.value })}
                 spellCheck={false}
@@ -681,7 +682,7 @@ function HookLogsDialog({ hookId, onClose }: { hookId: string; onClose: () => vo
   const tc = useTranslations('common')
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- 模态遮罩点击外部关闭;键盘用户通过关闭按钮(X)提供等价交互
-    <div
+    <TapTarget asChild><div
       role="dialog"
       aria-modal="true"
       aria-label={t('logsAria')}
@@ -716,7 +717,7 @@ function HookLogsDialog({ hookId, onClose }: { hookId: string; onClose: () => vo
           )}
         </div>
       </Card>
-    </div>
+    </div></TapTarget>
   )
 }
 

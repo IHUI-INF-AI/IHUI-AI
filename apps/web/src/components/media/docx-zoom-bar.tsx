@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { ChevronLeft, ChevronRight, Search, ZoomIn, ZoomOut } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import {
@@ -182,7 +182,7 @@ export function DocxZoomBar({
           </Button>
         </span>
       </Tooltip>
-      <div
+      <TapTarget asChild><div
         ref={trackRef}
         role="slider"
         aria-label={t('mermaidZoomLevel')}
@@ -217,7 +217,7 @@ export function DocxZoomBar({
           )}
           style={{ left: `${ratio * 100}%`, top: '50%' }}
         />
-      </div>
+      </div></TapTarget>
       <Tooltip content={t('zoomIn')}>
         <span className="inline-flex">
           <Button

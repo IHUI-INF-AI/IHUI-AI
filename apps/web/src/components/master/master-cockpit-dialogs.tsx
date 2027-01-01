@@ -17,7 +17,7 @@ import { useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { LogIn, X } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterMemoryPanel } from './MasterMemoryPanel'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
@@ -99,14 +99,14 @@ function MasterPersonaDialogBody({
   // 打开时焦点进入弹层、Tab 不逃出、Esc 只退本层，关闭后焦点还给触发按钮。
   useMasterOverlayTrap('master-persona-dialog', panelRef, onClose)
   return (
-    <div
+    <TapTarget asChild><div
       className={SHELL}
       role="dialog"
       aria-modal="true"
       aria-label={t('personaDialogAria')}
       onClick={onClose}
     >
-      <div
+      <TapTarget asChild><div
         ref={panelRef}
         className={`${PANEL} max-w-[420px]`}
         onClick={(event) => event.stopPropagation()}
@@ -138,8 +138,8 @@ function MasterPersonaDialogBody({
         ) : (
           <MasterPersonaSettings value={persona} onSave={onSave} defaultOpen />
         )}
-      </div>
-    </div>
+      </div></TapTarget>
+    </div></TapTarget>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -8,7 +8,7 @@ import * as React from 'react'
 import DOMPurify from 'dompurify'
 import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
-import { Loading, Button } from '@ihui/ui-react'
+import { TapTarget, Loading, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { resolveEpubHref, type EpubBook } from '@/lib/epub-reader'
 import { openEbook } from '@/lib/ebook-formats'
@@ -283,12 +283,12 @@ export function EpubPreview({ src, name, ext, className }: EpubPreviewProps) {
             </div>
           ) : (
             // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 章节链接由 dangerouslySetInnerHTML 注入,事件委托到阅读区
-            <article
+            <TapTarget asChild><article
               className="mx-auto max-w-3xl p-5 text-body leading-7 break-words [&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-line-container [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_h1]:mb-3 [&_h1]:text-display [&_h1]:font-semibold [&_h2]:mb-2 [&_h2]:text-heading [&_h2]:font-semibold [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-medium [&_img]:mx-auto [&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_li]:my-1 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2.5 [&_pre]:overflow-auto [&_pre]:rounded [&_pre]:bg-muted [&_pre]:p-3 [&_table]:my-3 [&_table]:max-w-full [&_table]:border-collapse [&_td]:border [&_td]:border-line-container [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-line-container [&_th]:px-2 [&_th]:py-1 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_a[data-epub-chapter]]:cursor-pointer [&_a[data-epub-chapter]]:text-primary [&_a[data-epub-chapter]]:underline"
               onClick={openChapterFromEvent}
               onKeyDown={openChapterFromKey}
               dangerouslySetInnerHTML={{ __html: chapterHtml }}
-            />
+            /></TapTarget>
           )}
         </main>
       </div>

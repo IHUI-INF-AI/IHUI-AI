@@ -1250,7 +1250,7 @@ export function TagsView() {
         </div>
       )}
       {confirmClose && (
-        <div
+        <TapTarget asChild><div
           role="presentation"
           className="fixed inset-0 z-popover flex items-center justify-center bg-background/50 p-4"
           onClick={(e) => {
@@ -1305,7 +1305,7 @@ export function TagsView() {
               </Button>
             </div>
           </div>
-        </div>
+        </div></TapTarget>
       )}
     </div>
   )

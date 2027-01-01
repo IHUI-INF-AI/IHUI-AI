@@ -210,7 +210,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
 
   return (
     <div className="rounded-md transition-colors hover:bg-accent/40">
-      <div
+      <TapTarget asChild><div
         className={cn('flex items-center gap-1.5 px-1 py-0.5', hasDetail && 'cursor-pointer')}
         onClick={toggleExpand}
         role={hasDetail ? 'button' : undefined}
@@ -292,7 +292,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
             {formatDuration(tool.durationMs)}
           </span>
         )}
-      </div>
+      </div></TapTarget>
       {/* 详情展开区:完整 args + result */}
       {hasDetail && (
         <div

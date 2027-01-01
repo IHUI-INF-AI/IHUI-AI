@@ -236,7 +236,7 @@ export function LivePlayer({
 
   return (
     <div className={cn('group relative overflow-hidden rounded-lg bg-black', className)}>
-      <video
+      <TapTarget asChild><video
         ref={videoRef}
         poster={poster ? toMediaImageUrl(poster) : poster}
         autoPlay={autoPlay}
@@ -247,7 +247,7 @@ export function LivePlayer({
         className="h-full w-full"
       >
         <track kind="captions" />
-      </video>
+      </video></TapTarget>
 
       {loading && (
         <div className="absolute top-2 bottom-2 left-2 right-2 flex items-center justify-center bg-black">

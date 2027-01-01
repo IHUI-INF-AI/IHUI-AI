@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Pencil } from 'lucide-react'
 
-import { Loading, Textarea, Input } from '@ihui/ui-react'
+import { TapTarget, Loading, Textarea, Input } from '@ihui/ui-react'
 import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -151,7 +151,7 @@ export function MasterRoleEditDialog({
 
   return (
     <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-      <button
+      <TapTarget asChild><button
         
         
         type="button"
@@ -160,7 +160,7 @@ export function MasterRoleEditDialog({
         onClick={() => {
           if (!saving) onClose()
         }}
-      />
+      /></TapTarget>
       <form
         ref={panelRef}
         role="dialog"

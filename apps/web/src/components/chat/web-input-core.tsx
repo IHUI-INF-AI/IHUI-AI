@@ -286,7 +286,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
               用 role="separator" 表达才对:读屏会念「分隔条、可调整」,
               而不是「按钮」;指针拖拽 + 上下方向键的交互一并保留。
               AGENTS §4 也把「带 aria-orientation 的指针交互 role=separator」列为结构性允许项。 */}
-          <button
+          <TapTarget asChild><button
             type="button"
             role="separator"
             aria-orientation="horizontal"
@@ -298,7 +298,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
             onPointerCancel={handleResizeEnd}
             onKeyDown={handleResizeKeyDown}
             className="absolute top-[-3.5px] left-1/2 z-10 h-1.5 w-14 -translate-x-1/2 cursor-ns-resize touch-none select-none rounded-md border border-line-container bg-card p-0 transition-colors hover:bg-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-          />
+          /></TapTarget>
         </Tooltip>
         {/* Predictive Edit 建议条(2026-10-25 接线):仅 suggested 且草稿未变时出现。
             no_action / undetermined / failed 都不渲染任何东西 —— 预测失败对用户不可见。

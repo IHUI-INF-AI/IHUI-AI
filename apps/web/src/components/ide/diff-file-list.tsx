@@ -444,7 +444,7 @@ function FileRow({
       </div>
       {menuPos && (
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 右键菜单遮罩点击外部关闭;菜单项按钮提供键盘等价交互
-        <div
+        <TapTarget asChild><div
           className="fixed z-popover min-w-36 rounded-md border border-line-container-strong bg-popover py-1 text-label shadow-elevation-md"
           style={{
             // 封闭画框:卡内 fixed 以卡片为包含块,把鼠标视口坐标换成卡内坐标并 clamp
@@ -489,7 +489,7 @@ function FileRow({
             <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
             <span>{t('diffReview.openInEditor')}</span>
           </TapTarget>
-        </div>
+        </div></TapTarget>
       )}
     </div></TapTarget>
   )

@@ -673,54 +673,54 @@ export function GlobalTopBar() {
           可点区(6~12px)才真正落到页面上;底角同步抬到 16px。 */}
       {isDesktop && !isMaximized && (
         <>
-          <div
+          <TapTarget asChild><div
             onMouseDown={(e) => {
               if (e.button === 0) void beginWindowResize('n', e)
             }}
             className="fixed top-0 left-0 right-0 h-2 z-notification cursor-n-resize"
-          />
-          <div
+          /></TapTarget>
+          <TapTarget asChild><div
             onMouseDown={(e) => {
               if (e.button === 0) void beginWindowResize('s', e)
             }}
             className="fixed bottom-0 left-0 right-0 h-3 z-notification cursor-s-resize"
-          />
-          <div
+          /></TapTarget>
+          <TapTarget asChild><div
             onMouseDown={(e) => {
               if (e.button === 0) void beginWindowResize('w', e)
             }}
             className="fixed left-0 top-8 bottom-8 w-2 z-notification cursor-w-resize"
-          />
-          <div
+          /></TapTarget>
+          <TapTarget asChild><div
             onMouseDown={(e) => {
               if (e.button === 0) void beginWindowResize('e', e)
             }}
             className="fixed right-0 top-8 bottom-8 w-2 z-notification cursor-e-resize"
-          />
-          <div
+          /></TapTarget>
+          <TapTarget asChild><div
             onMouseDown={(e) => {
               if (e.button === 0) void beginWindowResize('nw', e)
             }}
             className="fixed top-0 left-0 w-3 h-3 z-loading cursor-nw-resize"
-          />
-          <div
+          /></TapTarget>
+          <TapTarget asChild><div
             onMouseDown={(e) => {
               if (e.button === 0) void beginWindowResize('ne', e)
             }}
             className="fixed top-0 right-0 w-3 h-3 z-loading cursor-ne-resize"
-          />
-          <div
+          /></TapTarget>
+          <TapTarget asChild><div
             onMouseDown={(e) => {
               if (e.button === 0) void beginWindowResize('sw', e)
             }}
             className="fixed bottom-0 left-0 w-4 h-4 z-loading cursor-sw-resize"
-          />
-          <div
+          /></TapTarget>
+          <TapTarget asChild><div
             onMouseDown={(e) => {
               if (e.button === 0) void beginWindowResize('se', e)
             }}
             className="fixed bottom-0 right-0 w-4 h-4 z-loading cursor-se-resize"
-          />
+          /></TapTarget>
         </>
       )}
 
@@ -743,7 +743,7 @@ export function GlobalTopBar() {
           顶部间距归工作区列容器（不随顶栏隐藏而消失），本栏只负责自身底部 6px/4px 间距。 */}
       {/* 顶部 8px(窄屏 4px)缓冲由右侧工作区列容器 #work-area-portal-root 统一承担，
           本栏只保留底部与下方内容区的 6px(窄屏 4px)间距——顶栏隐藏/占位时顶部窄边不会消失。 */}
-      <div
+      <TapTarget asChild><div
         // 2026-09-02 修复:补 pr-2,使右上角窗口控制(关闭)按钮右缘与下方工作展示区卡片右缘对齐
         // (MainShell 工作卡片外层 pr-2 = 8px 缓冲;此前顶栏缺水平 padding 导致关闭按钮贴边凸出 8px)。
         // 仅补右侧,左侧不动:左侧由 --topbar-content-left 驱动(MainShell 与首控件同吃一条测量值,
@@ -1034,7 +1034,7 @@ export function GlobalTopBar() {
             </div>
           )}
         </div>
-      </div>
+      </div></TapTarget>
     </>
   )
 }

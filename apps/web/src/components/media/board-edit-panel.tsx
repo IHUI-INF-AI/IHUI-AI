@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Redo2, Save, Trash2, Undo2, X } from 'lucide-react'
-import { Button, Input, Loading, NativeSelect, StatusPill } from '@ihui/ui-react'
+import { TapTarget, Button, Input, Loading, NativeSelect, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { downloadBlob } from '@/lib/download'
 import { useBeforeUnloadGuard } from '@/hooks/use-before-unload-guard'
@@ -472,7 +472,7 @@ export function BoardEditPanel({
             <p className="p-4 text-body text-muted-foreground">{t('boardEmptyCanvas')}</p>
           ) : null}
           {doc.elements.map((element) => (
-            <div
+            <TapTarget asChild key={element.id}><div
               key={element.id}
               data-testid={`board-canvas-element-${element.id}`}
               onPointerDown={(event) => beginDrag(event, element, 'move')}
@@ -489,13 +489,13 @@ export function BoardEditPanel({
             >
               {element.text || (element.type === 'rect' ? '' : typeLabel(element.type))}
               {element.id === selectedId ? (
-                <span
+                <TapTarget asChild><span
                   data-testid="board-resize-handle"
                   onPointerDown={(event) => beginDrag(event, element, 'resize')}
                   className="absolute bottom-0 right-0 h-3 w-3 cursor-se-resize bg-primary"
-                />
+                /></TapTarget>
               ) : null}
-            </div>
+            </div></TapTarget>
           ))}
         </div>
       </div>

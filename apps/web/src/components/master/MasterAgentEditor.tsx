@@ -26,7 +26,7 @@ import { useAgentEditorModel } from './master-agent-editor-model'
 import { AgentEditorRollbackDialog } from './master-agent-editor-rollback-dialog'
 import { AgentEditorVersions } from './master-agent-editor-versions'
 import { unifiedRowLabel } from './created-agents-unified-label'
-import { Loading, Button, useWorkspacePortalContainer } from '@ihui/ui-react'
+import { TapTarget, Loading, Button, useWorkspacePortalContainer } from '@ihui/ui-react'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { MasterButton } from '@/components/master/master-button'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -78,7 +78,7 @@ export function MasterAgentEditor({
   // 遮罩只盖住右栏，左边页面看起来还能点。挂到 body 才是真正的全屏模态。
   const drawer = (
     <div className="fixed inset-0 z-modal flex justify-end">
-      <button
+      <TapTarget asChild><button
         
         
         type="button"
@@ -87,7 +87,7 @@ export function MasterAgentEditor({
         onClick={() => {
           if (!saving) onClose()
         }}
-      />
+      /></TapTarget>
       <section
         ref={panelRef}
         role="dialog"

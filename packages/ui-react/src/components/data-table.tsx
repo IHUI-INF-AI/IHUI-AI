@@ -26,6 +26,7 @@ import { Button } from './button'
 import { NativeSelect } from './native-select'
 import { SearchInput } from './search-input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table'
+import { TapTarget } from './tap-target'
 
 export type DataTableColumn<TData> = ColumnDef<TData>
 
@@ -332,7 +333,7 @@ function DataTable<TData>({
                           ) : null}
                         </div>
                         {enableColumnResize && header.column.getCanResize() && (
-                          <span
+                          <TapTarget asChild><span
                             role="separator"
                             aria-orientation="vertical"
                             onMouseDown={header.getResizeHandler()}
@@ -342,7 +343,7 @@ function DataTable<TData>({
                               'hover:bg-primary/40',
                               header.column.getIsResizing() && 'bg-primary',
                             )}
-                          />
+                          /></TapTarget>
                         )}
                       </TableHead>
                     )

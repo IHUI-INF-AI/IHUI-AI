@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Checkbox as UiCheckbox } from '@ihui/ui-react'
+import { TapTarget, Checkbox as UiCheckbox } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 interface CheckboxProps {
@@ -67,7 +67,7 @@ export const Checkbox = React.forwardRef<React.ElementRef<typeof UiCheckbox>, Ch
     )
     if (!label) return control
     return (
-      <label
+      <TapTarget asChild><label
         className={cn(
           'inline-flex cursor-pointer items-center gap-2',
           disabled && 'cursor-not-allowed opacity-50',
@@ -83,7 +83,7 @@ export const Checkbox = React.forwardRef<React.ElementRef<typeof UiCheckbox>, Ch
       >
         {control}
         <span className={labelClassName ?? 'text-body'}>{label}</span>
-      </label>
+      </label></TapTarget>
     )
   },
 )

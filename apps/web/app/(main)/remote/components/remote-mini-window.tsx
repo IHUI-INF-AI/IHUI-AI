@@ -7,7 +7,7 @@
 import { Maximize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 interface RemoteMiniWindowProps {
   canvasRef: React.RefObject<HTMLCanvasElement | null>
@@ -22,7 +22,7 @@ interface RemoteMiniWindowProps {
 export function RemoteMiniWindow({ canvasRef, onInput, onClose }: RemoteMiniWindowProps) {
   return (
     <div className="absolute bottom-20 right-3 z-50 overflow-hidden rounded-lg bg-black shadow-elevation-xl">
-      <canvas
+      <TapTarget asChild><canvas
         ref={canvasRef}
         width={960}
         height={540}
@@ -57,7 +57,7 @@ export function RemoteMiniWindow({ canvasRef, onInput, onClose }: RemoteMiniWind
           e.preventDefault()
           onInput({ type: 'mouse_wheel', delta: e.deltaY > 0 ? -1 : 1 })
         }}
-      />
+      /></TapTarget>
       <Button
         size="xs"
         variant="immersive"

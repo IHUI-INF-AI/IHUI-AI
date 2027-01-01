@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Textarea, Button } from '@ihui/ui-react'
+import { TapTarget, Textarea, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { Send, X } from 'lucide-react'
 import { TOUCH_MODE_OPTIONS, type Phase, type TouchMode } from '../remote-shared'
@@ -203,7 +203,7 @@ export function RemoteStageControls({
       )}
 
       {(phase === 'streaming' || phase === 'waiting') && keyboardOpen && (
-        <div
+        <TapTarget asChild><div
           data-testid="remote-keyboard-deck"
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
@@ -255,7 +255,7 @@ export function RemoteStageControls({
           ) : (
             <div className="flex flex-wrap gap-1.5">{specialKeys.map(renderSpecialKey)}</div>
           )}
-        </div>
+        </div></TapTarget>
       )}
     </>
   )

@@ -168,7 +168,7 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
                     </TapTarget>
                     {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 菜单锚点容器只做事件隔离(stopPropagation),不承载交互;真实交互由内部 RailRowMenu 的原生 button 提供(键盘可达,Tab 序在行 button 之后) */}
                     <Tooltip content={tg('actions.menu')}>
-                      <span
+                      <TapTarget asChild><span
                         // 常挂载 + 透明度淡入:Radix popper 的锚点不能处于 display:none,
                         // hidden/group-hover 会让右键直开时定位塌到原点(可见性只做视觉层)
                         // 绝对定位行右侧、垂直居中,与原行内菜单按钮同位;组 hover 由 li.group 提供
@@ -195,7 +195,7 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
                           }
                           onArchive={() => archiveMutation.mutate(item.id)}
                         />
-                      </span>
+                      </span></TapTarget>
                     </Tooltip>
                   </li>
                 )

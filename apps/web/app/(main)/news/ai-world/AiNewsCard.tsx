@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { asTrimmedString as asText } from '@ihui/shared/utils/trim-string'
 import { resolveAiWorldCover } from '@ihui/shared/constants'
 import { createDateFormatter } from '@/lib/date-format'
+import { TapTarget } from '@ihui/ui-react'
 
 const SOURCE_TONES = [
   'bg-info-tint text-sky-700 dark:text-sky-300',
@@ -227,7 +228,7 @@ export function AiNewsCard({
                 </Link>
               )}
               {originalUrl && (
-                <a
+                <TapTarget asChild><a
                   href={originalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -236,7 +237,7 @@ export function AiNewsCard({
                 >
                   {nd('readOriginal')}
                   <ExternalLink className="h-3 w-3" aria-hidden />
-                </a>
+                </a></TapTarget>
               )}
             </div>
           )}

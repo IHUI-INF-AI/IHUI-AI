@@ -667,7 +667,7 @@ function XlsxGrid({
                 const cell = sheet?.[`${xlsxColumnRef(ci)}${rowNo}`]
                 const cellPins = pinsAt(rowNo, ci)
                 return (
-                  <td
+                  <TapTarget asChild key={`c-${ci}`}><td
                     key={`c-${ci}`}
                     data-testid="xlsx-cell"
                     colSpan={span?.colSpan}
@@ -688,7 +688,7 @@ function XlsxGrid({
                   >
                     {c}
                     {cellPins.map(pinButton)}
-                  </td>
+                  </td></TapTarget>
                 )
               })}
             </tr>

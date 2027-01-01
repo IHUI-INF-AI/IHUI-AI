@@ -27,6 +27,7 @@ import type {
   TopologyNodeStatus,
   TopologyEdgeType,
 } from '@ihui/shared/subagents'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * SwarmTopologyView - Swarm mesh 拓扑可视化(2026-07-22 立,2026-07-22 深化 v2,2026-07-23 超越 v3)。
@@ -417,7 +418,7 @@ export function SwarmTopologyView({
               const arbiterStrokeWidth = node.isArbiter ? 2 : 1.2
               const dagStroke = node.isDagNode ? 'stroke-cyan-500' : arbiterStroke
               return (
-                <g
+                <TapTarget asChild key={node.id}><g
                   key={node.id}
                   transform={`translate(${rx}, ${ry})`}
                   className="cursor-pointer"
@@ -488,7 +489,7 @@ export function SwarmTopologyView({
                   >
                     {node.label.length > 8 ? node.label.slice(0, 7) + '…' : node.label}
                   </text>
-                </g>
+                </g></TapTarget>
               )
             })}
           </svg>

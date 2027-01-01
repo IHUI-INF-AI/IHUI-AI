@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ListOrdered } from 'lucide-react'
-import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { TapTarget, Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { formatDateTimeFields } from '@/lib/format'
 import type { SubagentQueueEntry, DispatchPriority } from '@ihui/shared/subagents/index'
 
@@ -61,7 +61,7 @@ export function QueueList({ queue, isLoading, onItemClick }: QueueListProps) {
           <ul className="space-y-1.5">
             {sorted.map((entry) => (
               // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 列表项可点击,已加 role/tabIndex/onKeyDown 提供完整键盘支持(Enter/Space 触发)
-              <li
+              <TapTarget asChild key={entry.dispatchId}><li
                 key={entry.dispatchId}
                 className="flex items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-accent"
                 role={onItemClick ? 'button' : undefined}
@@ -96,7 +96,7 @@ export function QueueList({ queue, isLoading, onItemClick }: QueueListProps) {
                     { locale },
                   )}
                 </span>
-              </li>
+              </li></TapTarget>
             ))}
           </ul>
         )}

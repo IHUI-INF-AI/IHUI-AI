@@ -25,7 +25,7 @@ import { CheckCheck, Inbox, Loader2, LogIn, RefreshCw } from 'lucide-react'
 
 import { nextReportLimit } from '@ihui/shared/master'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
-import { Button, CountBadge, UnreadCountBadge } from '@ihui/ui-react'
+import { TapTarget, Button, CountBadge, UnreadCountBadge } from '@ihui/ui-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterReportGroups } from './MasterReportGroups'
 import { MasterReportNotices } from './MasterReportNotices'
@@ -76,12 +76,12 @@ export function MasterReportInbox({
   return (
     <div className="relative">
       {open ? (
-        <div
+        <TapTarget asChild><div
           className="fixed inset-0 z-overlay"
           aria-hidden
           data-testid="master-report-inbox-backdrop"
           onClick={closeInbox}
-        />
+        /></TapTarget>
       ) : null}
       <Button
         variant="ghost"

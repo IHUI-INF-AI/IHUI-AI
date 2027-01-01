@@ -22,6 +22,7 @@ import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
 import { prefillMasterDispatch } from './prefill-master-dispatch'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
+import { TapTarget } from '@ihui/ui-react'
 
 export type { AgentChatTarget }
 
@@ -155,7 +156,7 @@ export function MasterAgentChatDrawer({
 
   return (
     <div className="fixed inset-0 z-modal flex justify-end">
-      <button
+      <TapTarget asChild><button
         
         
         type="button"
@@ -165,7 +166,7 @@ export function MasterAgentChatDrawer({
           abortRef.current?.abort()
           onClose()
         }}
-      />
+      /></TapTarget>
       <section
         ref={panelRef}
         role="dialog"

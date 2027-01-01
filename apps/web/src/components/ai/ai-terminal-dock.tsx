@@ -16,7 +16,7 @@ import { useTerminalSession } from '@/hooks/use-terminal-session'
 import { useTerminalDockStore } from '@/stores/terminal-dock'
 import { useChatStore } from '@/stores/chat'
 import { AgentTerminalFace } from '@/components/ai/agent-terminal-face'
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /**
  * AI 面板底部 PowerShell 终端停靠面板(2026-08-17 立)。
@@ -141,13 +141,13 @@ export function AiTerminalDock() {
         )}
       </div>
       {/* 底部 4px 拖拽调高命中区 */}
-      <div
+      <TapTarget asChild><div
         onPointerDown={handleResizeStart}
         role="separator"
         aria-orientation="horizontal"
         aria-label={tcommon('resize')}
         className="h-1 shrink-0 cursor-row-resize touch-none outline-none"
-      />
+      /></TapTarget>
     </div>
   )
 }

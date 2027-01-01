@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RotateCcw, RotateCw } from 'lucide-react'
 import {
+  TapTarget,
   Input,
   Dialog,
   DialogContent,
@@ -219,7 +220,7 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
         <p className="text-label text-muted-foreground">{t('cropDesc')}</p>
         {err && <div className="text-body text-destructive">{err}</div>}
         <div className="flex flex-col items-center gap-3">
-          <canvas
+          <TapTarget asChild><canvas
             ref={canvasRef}
             width={CANVAS_SIZE}
             height={CANVAS_SIZE}
@@ -227,7 +228,7 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             className="max-w-full cursor-move touch-none rounded-md bg-muted"
-          />
+          /></TapTarget>
           <div className="flex w-full items-center gap-2">
             <Tooltip content={t('cropRotateLeft')}>
               <span className="inline-flex">

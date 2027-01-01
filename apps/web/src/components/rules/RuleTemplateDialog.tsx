@@ -14,7 +14,7 @@ import type { RuleTemplate, RuleTemplatesResponse } from './types'
 import { matchTypeLabel, priorityVariant } from '@/stores/rules'
 import { useRules } from '@/hooks/use-rules'
 import type { RuleInput } from '@ihui/types'
-import { Loading, Badge, Button, CloseButton } from '@ihui/ui-react'
+import { TapTarget, Loading, Badge, Button, CloseButton } from '@ihui/ui-react'
 
 interface RuleTemplateDialogProps {
   onClose: () => void
@@ -74,7 +74,7 @@ function RuleTemplateDialog({ onClose }: RuleTemplateDialogProps) {
 
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 模态遮罩点击外部关闭;键盘用户通过关闭按钮(X)提供等价交互
-    <div
+    <TapTarget asChild><div
       className="fixed inset-0 z-modal flex items-center justify-center bg-white/40 p-3 dark:bg-black/40"
       onClick={(e) => e.target === e.currentTarget && onClose?.()}
     >
@@ -151,7 +151,7 @@ function RuleTemplateDialog({ onClose }: RuleTemplateDialogProps) {
           </Button>
         </div>
       </div>
-    </div>
+    </div></TapTarget>
   )
 }
 

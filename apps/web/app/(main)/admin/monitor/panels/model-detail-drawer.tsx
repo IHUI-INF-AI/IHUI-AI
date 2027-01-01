@@ -24,7 +24,7 @@ import {
 } from './model-monitor-extra'
 import type { LiveConnectivityRow, LiveMultiplierRow } from './model-monitor-extra'
 import { cn } from '@/lib/utils'
-import { Button, buttonVariants } from '@ihui/ui-react'
+import { TapTarget, Button, buttonVariants } from '@ihui/ui-react'
 
 export interface ProfitRowDetail {
   source: 'relay' | 'gateway' | 'media'
@@ -181,14 +181,14 @@ export function ModelDetailDrawer({
 
   return (
     <div className="fixed inset-0 z-overlay flex justify-end">
-      <button
+      <TapTarget asChild><button
         
         
         type="button"
         aria-label={t('close')}
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-black/35"
-      />
+      /></TapTarget>
       <aside
         role="dialog"
         aria-modal="true"

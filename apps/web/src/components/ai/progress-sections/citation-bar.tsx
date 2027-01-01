@@ -14,6 +14,7 @@ import { useWorkPanelStore } from '@/stores/work-panel'
 import { isExternalHttpUrl, scrollToSource } from '@/components/ai/scroll-to-source'
 import { FoldableSection } from './foldable-section'
 import type { CitationEntry } from '@ihui/types/ai'
+import { TapTarget } from '@ihui/ui-react'
 
 interface CitationBarProps {
   citations: CitationEntry[]
@@ -91,7 +92,7 @@ export const CitationBar = React.memo(function CitationBar({ citations }: Citati
           return url ? (
             /* key 须挂在 map 返回的顶层元素(Tooltip)上,内层 a 不在数组中挂 key 无效 */
             <Tooltip key={`${c.source}-${c.label}-${i}`} content={url}>
-              <a
+              <TapTarget asChild><a
                 href={url}
                 target={isExternalHttpUrl(url) ? '_blank' : undefined}
                 rel={isExternalHttpUrl(url) ? 'noopener noreferrer' : undefined}
@@ -100,7 +101,7 @@ export const CitationBar = React.memo(function CitationBar({ citations }: Citati
                 data-testid={`citation-item-${i}`}
               >
                 {chip}
-              </a>
+              </a></TapTarget>
             </Tooltip>
           ) : (
             <span

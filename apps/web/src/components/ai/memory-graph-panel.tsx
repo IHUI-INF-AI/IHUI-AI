@@ -11,7 +11,7 @@ import { TYPE_STEPS } from '@ihui/design-tokens'
 import { Network, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { getMemoryGraph } from '@ihui/api-client'
-import { Loading, SelectableChip, Button } from '@ihui/ui-react'
+import { TapTarget, Loading, SelectableChip, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 /**
  * MemoryGraphPanel — 记忆图谱可视化(P3 #41 阶段3 v1,2026-09-16 立)。
@@ -276,7 +276,7 @@ export function MemoryGraphPanel() {
               const p = positions[i]
               if (!p) return null
               return (
-                <g
+                <TapTarget asChild key={n.id}><g
                   key={n.id}
                   onClick={() => setSelected(n)}
                   className="cursor-pointer"
@@ -298,7 +298,7 @@ export function MemoryGraphPanel() {
                   >
                     {clip(n.content, 24)}
                   </text>
-                </g>
+                </g></TapTarget>
               )
             })}
           </svg>

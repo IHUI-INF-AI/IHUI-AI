@@ -8,7 +8,7 @@ import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Lock, TriangleAlert } from 'lucide-react'
-import { Button, Badge } from '@ihui/ui-react'
+import { TapTarget, Button, Badge } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { inferPointsMultiplierFromRules } from '@ihui/shared'
@@ -389,7 +389,7 @@ export function ModelDetailPanel({ opt }: { opt: ModelOption }) {
   const t = useTranslations('chat')
   const routeCount = opt.routeCount ?? opt.routes?.length ?? 1
   return (
-    <div
+    <TapTarget asChild><div
       // pl-8 = 图标 22px + 行内间距 10px,展开后的能力徽章与模型名左对齐。
       className="mt-2 space-y-2 pl-8 pr-1"
       onPointerDown={(e) => e.stopPropagation()}
@@ -404,7 +404,7 @@ export function ModelDetailPanel({ opt }: { opt: ModelOption }) {
       {opt.healthError ? (
         <div className="break-words text-body text-destructive">{opt.healthError}</div>
       ) : null}
-    </div>
+    </div></TapTarget>
   )
 }
 

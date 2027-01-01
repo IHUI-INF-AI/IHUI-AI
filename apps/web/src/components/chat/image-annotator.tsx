@@ -23,6 +23,7 @@ import { useTranslations } from 'next-intl'
 import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 
 import {
+  TapTarget,
   Loading,
   Button,
   Dialog,
@@ -509,7 +510,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
               {t('contextUsage.annotator.loadFailed')}
             </span>
           )}
-          <canvas
+          <TapTarget asChild><canvas
             ref={canvasRef}
             width={canvasSize.width || 300}
             height={canvasSize.height || 150}
@@ -523,7 +524,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={() => setDraft(null)}
-          />
+          /></TapTarget>
         </div>
 
         <DialogFooter className="flex-row justify-end gap-2">

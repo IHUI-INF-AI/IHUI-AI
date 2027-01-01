@@ -65,6 +65,7 @@ import { normalizeUnreadCount } from '@ihui/shared/ui/unread-badge-spec'
 import { storePendingHudAsk } from '@/lib/desktop-hud-ask'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { appVersionGateCheck } from '@/lib/app-version-gate'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 设置页路由。桌面端托盘「打开设置」与 Ctrl+Shift+, 快捷键共用同一入口。 */
 const SETTINGS_PATH = '/settings'
@@ -410,7 +411,7 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
         <CommandPalette open={showCommandPalette} onOpenChange={setShowCommandPalette} />
       )}
       {showHelpPanel && (
-        <div
+        <TapTarget asChild><div
           role="presentation"
           // Esc 无层栈协议真机逐层断言的把手(见 e2e/overlay-stack-esc.spec.ts)
           data-testid="shortcut-help-overlay"
@@ -489,7 +490,7 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
               {tHelp('closeHint')}
             </p>
           </div>
-        </div>
+        </div></TapTarget>
       )}
       {/* 性能修复:删除 debug span(data-current-path=currentPath),
           原本仅用于调试,却是 usePathname 订阅链路的唯一消费点,触发整 provider 重渲染。 */}

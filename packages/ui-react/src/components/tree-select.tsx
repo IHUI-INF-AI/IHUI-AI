@@ -193,7 +193,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
         const isExpanded = visibleIds ? true : expanded.has(node.id)
         return (
           <div key={node.id} role="group">
-            <div
+            <TapTarget asChild><div
               role="treeitem"
               tabIndex={0}
               aria-selected={value === node.id}
@@ -241,7 +241,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
               )}
               <span className="flex-1 truncate">{node.label}</span>
               {value === node.id && <Check className="h-4 w-4 shrink-0" />}
-            </div>
+            </div></TapTarget>
             {hasChildren && isExpanded && renderNodes(node.children, depth + 1)}
           </div>
         )
@@ -249,7 +249,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
 
     return (
       <div ref={containerRef} className={cn('relative', className)}>
-        <button
+        <TapTarget asChild><button
           ref={ref}
           type="button"
           role="combobox"
@@ -266,7 +266,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
           <ChevronDown
             className={cn('h-4 w-4 shrink-0 opacity-50 transition-transform', open && 'rotate-180')}
           />
-        </button>
+        </button></TapTarget>
         {open && !disabled && (
           <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-popover ui-popover rounded-md border border-line-container-strong bg-popover text-popover-foreground shadow-elevation-md">
             <div className="px-2 py-1.5">

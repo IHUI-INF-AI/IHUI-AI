@@ -21,7 +21,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Copy, FolderGit2, LogIn, RefreshCw, Sparkles, X } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useClipboard } from '@/hooks/use-clipboard'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
@@ -179,7 +179,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
   }
 
   return (
-    <div
+    <TapTarget asChild><div
       className={SHELL}
       role="dialog"
       aria-modal="true"
@@ -187,7 +187,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
       data-testid="master-project-dialog"
       onClick={onClose}
     >
-      <div ref={panelRef} className={PANEL} onClick={(event) => event.stopPropagation()}>
+      <TapTarget asChild><div ref={panelRef} className={PANEL} onClick={(event) => event.stopPropagation()}>
         <div className="mb-2 flex items-center justify-between">
           <span className="text-body font-medium text-master-ink">{t('projectTitle')}</span>
           <Button
@@ -401,8 +401,8 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
             </div>
           </>
         )}
-      </div>
-    </div>
+      </div></TapTarget>
+    </div></TapTarget>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

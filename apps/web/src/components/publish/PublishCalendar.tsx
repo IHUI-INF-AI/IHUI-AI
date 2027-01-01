@@ -14,7 +14,7 @@
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { Button, Card, CardContent, Badge } from '@ihui/ui-react'
+import { TapTarget, Button, Card, CardContent, Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDateTimeFields } from '@/lib/format'
 import { localDayKey } from '@/lib/date-utils'
@@ -184,7 +184,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
             const isToday = ds === todayStr
             const isSelected = ds === selectedDate
             return (
-              <div
+              <TapTarget asChild key={i}><div
                 key={i}
                 role="gridcell"
                 aria-selected={isSelected}
@@ -232,7 +232,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                     </div>
                   )}
                 </div>
-              </div>
+              </div></TapTarget>
             )
           })}
         </div>

@@ -11,7 +11,7 @@
 import { useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Trash2 } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { TapTarget, Loading } from '@ihui/ui-react'
 
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -55,7 +55,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
     <>
       {ctx.deleteTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-          <button
+          <TapTarget asChild><button
             
             
             type="button"
@@ -64,7 +64,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             onClick={() => {
               if (!ctx.deleteBusy) ctx.setDeleteTarget(null)
             }}
-          />
+          /></TapTarget>
           <form
             ref={deletePanelRef}
             role="dialog"
@@ -121,7 +121,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
       )}
       {ctx.roleDeleteTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-          <button
+          <TapTarget asChild><button
             
             
             type="button"
@@ -130,7 +130,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             onClick={() => {
               if (!ctx.roleDeleteBusy) ctx.setRoleDeleteTarget(null)
             }}
-          />
+          /></TapTarget>
           <div
             ref={roleDeletePanelRef}
             role="dialog"
@@ -190,7 +190,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
       )}
       {ctx.workspaceDeleteTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-          <button
+          <TapTarget asChild><button
             
             
             type="button"
@@ -199,7 +199,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             onClick={() => {
               if (!ctx.workspaceDeleteBusy) ctx.setWorkspaceDeleteTarget(null)
             }}
-          />
+          /></TapTarget>
           <div
             ref={workspaceDeletePanelRef}
             role="dialog"

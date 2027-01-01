@@ -15,7 +15,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Loading, Button, Input, Label } from '@ihui/ui-react'
+import { TapTarget, Loading, Button, Input, Label } from '@ihui/ui-react'
 import {
   ARTIFACTS_ADMIN_QUERY_KEY,
   ARTIFACTS_SHARE_SITE_QUERY_KEY,
@@ -144,7 +144,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
   }
 
   return (
-    <div
+    <TapTarget asChild><div
       className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
@@ -222,7 +222,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
           </>
         )}
       </form>
-    </div>
+    </div></TapTarget>
   )
 }
 
@@ -266,7 +266,7 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
   }
 
   return (
-    <div
+    <TapTarget asChild><div
       className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
@@ -357,7 +357,7 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
           </>
         )}
       </form>
-    </div>
+    </div></TapTarget>
   )
 }
 
@@ -392,7 +392,7 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
   }
 
   return (
-    <div
+    <TapTarget asChild><div
       className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
@@ -448,7 +448,7 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
           </Button>
         </div>
       </form>
-    </div>
+    </div></TapTarget>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

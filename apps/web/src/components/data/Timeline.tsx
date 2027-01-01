@@ -4,6 +4,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface TimelineItem {
   /** 列表数据自带的稳定 id;没有时退回标题+序号,避免同标题多条记录 key 冲突。 */
@@ -52,7 +53,7 @@ export function Timeline({ items, mode = 'left', className }: TimelineProps) {
               >
                 {Icon && <Icon className="h-3 w-3 text-white" />}
               </div>
-              <div
+              <TapTarget asChild><div
                 className={cn(
                   'flex-1 min-w-0 pt-0.5',
                   mode === 'right' && 'text-right',
@@ -97,7 +98,7 @@ export function Timeline({ items, mode = 'left', className }: TimelineProps) {
                 {item.description && (
                   <p className="mt-0.5 text-body text-muted-foreground">{item.description}</p>
                 )}
-              </div>
+              </div></TapTarget>
             </div>
           )
         })}

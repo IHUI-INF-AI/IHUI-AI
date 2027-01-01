@@ -248,7 +248,7 @@ export function LeaderboardFrontier({ entries, onSelect }: Props) {
             const y = yOf(point.score)
             return (
               <Tooltip key={point.entry.id} content={tip}>
-                <circle
+                <TapTarget asChild><circle
                   cx={x}
                   cy={y}
                   r={isFrontier ? 5 : 3.2}
@@ -256,7 +256,7 @@ export function LeaderboardFrontier({ entries, onSelect }: Props) {
                   opacity={isFrontier ? 1 : 0.38}
                   className="cursor-pointer"
                   onClick={() => onSelect(point.entry)}
-                />
+                /></TapTarget>
               </Tooltip>
             )
           })}

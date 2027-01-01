@@ -27,7 +27,7 @@ import { firstFailedStepId } from './plan-step-failure'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { toast } from '@/components/common'
 import type { PlanStep, PlanStepStatus } from '@/hooks/use-agent-progress'
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 interface PlanStepsCardProps {
   steps: PlanStep[]
@@ -429,7 +429,7 @@ function PlanStepItem({
 
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- li 作为可点击项是常见 UI 模式(列表项跳转),键盘交互由行内 StreamRow 按钮提供
-    <li
+    <TapTarget asChild><li
       className={cn(
         'group -mx-1 rounded-md px-1 transition-colors',
         // 组间分隔(空隙,非分割线)
@@ -472,7 +472,7 @@ function PlanStepItem({
           {copyReasoningButton}
         </StreamDetail>
       )}
-    </li>
+    </li></TapTarget>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

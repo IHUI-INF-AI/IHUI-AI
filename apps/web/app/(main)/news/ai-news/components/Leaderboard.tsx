@@ -491,7 +491,7 @@ export function Leaderboard({ entries }: Props) {
     if (!colVisible(field)) return null
     return (
       <Tooltip content={t('leaderboard.sortHint')}>
-        <th
+        <TapTarget asChild><th
           className={`px-3 py-2 ${align === 'right' ? 'text-right' : 'text-left'} font-medium cursor-pointer select-none hover:text-foreground transition-colors`}
           onClick={() => toggleSort(field)}
         >
@@ -499,7 +499,7 @@ export function Leaderboard({ entries }: Props) {
             {t(labelKey)}
             <SortIcon field={field} />
           </span>
-        </th>
+        </th></TapTarget>
       </Tooltip>
     )
   }
@@ -669,7 +669,7 @@ export function Leaderboard({ entries }: Props) {
               <>
                 {/* 点击外部关闭 */}
                 {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 下拉菜单遮罩点击外部关闭;键盘用户通过 Escape/菜单项提供等价交互 */}
-                <div className="fixed inset-0 z-overlay" onClick={() => setShowColMenu(false)} />
+                <TapTarget asChild><div className="fixed inset-0 z-overlay" onClick={() => setShowColMenu(false)} /></TapTarget>
                 <div className="absolute right-0 top-full z-popover mt-1 w-40 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-md">
                   <p className="px-2 py-1 text-size-badge uppercase tracking-wide text-muted-foreground">
                     {t('leaderboard.colVisibilityHint')}
@@ -772,7 +772,7 @@ export function Leaderboard({ entries }: Props) {
               sorted.map((entry, idx) => {
                 const rank = entry.arenaRank ?? idx + 1
                 return (
-                  <tr
+                  <TapTarget asChild key={entry.id}><tr
                     key={entry.id}
                     id={`leaderboard-row-${entry.modelId}`}
                     onClick={() => setSelectedEntry(entry)}
@@ -783,16 +783,16 @@ export function Leaderboard({ entries }: Props) {
                     }`}
                   >
                     {/* 对比勾选 */}
-                    <td className="px-2 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
+                    <TapTarget asChild><td className="px-2 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                       <Checkbox
                         className="h-3.5 w-3.5"
                         checked={compareList.some((c) => c.id === entry.id)}
                         onChange={() => toggleCompare(entry)}
                         aria-label={t('compare.label')}
                       />
-                    </td>
+                    </td></TapTarget>
                     {/* 收藏 */}
-                    <td className="px-2 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
+                    <TapTarget asChild><td className="px-2 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                       <Button
                         variant="icon-muted"
                         size="icon-xs"
@@ -808,7 +808,7 @@ export function Leaderboard({ entries }: Props) {
                           }`}
                         />
                       </Button>
-                    </td>
+                    </td></TapTarget>
                     {/* 排名 */}
                     <td className="px-3 py-2.5">
                       <span
@@ -912,7 +912,7 @@ export function Leaderboard({ entries }: Props) {
                         </Link>
                       </Button>
                     </td>
-                  </tr>
+                  </tr></TapTarget>
                 )
               })
             )}

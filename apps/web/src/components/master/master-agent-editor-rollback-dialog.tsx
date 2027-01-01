@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import type { AgentEditorModel } from './master-agent-editor-model'
 import { MasterButton } from '@/components/master/master-button'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
-import { Loading, Button } from '@ihui/ui-react'
+import { TapTarget, Loading, Button } from '@ihui/ui-react'
 
 const ROLLBACK_OVERLAY_ID = 'agent-editor-rollback'
 
@@ -50,14 +50,14 @@ function AgentEditorRollbackDialogBody({
   if (!rollbackTarget) return null
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center px-4">
-      <button
+      <TapTarget asChild><button
         
         
         type="button"
         aria-label={t('closeRollbackAria')}
         className="absolute inset-0 rounded-none bg-black/35"
         onClick={close}
-      />
+      /></TapTarget>
       <div
         ref={panelRef}
         role="dialog"

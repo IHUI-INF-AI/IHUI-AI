@@ -24,7 +24,7 @@
 import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Loading, Button, Textarea } from '@ihui/ui-react'
+import { TapTarget, Loading, Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
@@ -805,7 +805,7 @@ export function CdpBrowserView({
 
   return (
     <div ref={containerRef} className="relative h-full w-full overflow-hidden bg-background">
-      <canvas
+      <TapTarget asChild><canvas
         ref={canvasRef}
         data-testid="cdp-canvas"
         className="h-full w-full cursor-default object-cover"
@@ -817,7 +817,7 @@ export function CdpBrowserView({
         onKeyUp={handleKeyUp}
         onContextMenu={handleContextMenu}
         tabIndex={0}
-      />
+      /></TapTarget>
       {loading && !error && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60">
           <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
@@ -932,7 +932,7 @@ export function CdpBrowserView({
               value={jsCode}
               onChange={(e) => setJsCode(e.target.value)}
               placeholder={t('runJsPlaceholder')}
-              className="h-14 w-full resize-none rounded-md border border-line-container bg-background p-1.5 font-mono text-size-badge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+              className="h-14 w-full resize-none rounded-md border border-line-container bg-background p-1.5 font-mono text-size-badge focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               spellCheck={false}
             />
             <Button
@@ -957,7 +957,7 @@ export function CdpBrowserView({
         menuItems.length > 0 &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div
+          <TapTarget asChild><div
             role="menu"
             tabIndex={-1}
             className="fixed z-popover min-w-[180px] rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-md animate-in fade-in-0 zoom-in-95 duration-(--duration-unified) ease-unified focus:outline-none"
@@ -982,7 +982,7 @@ export function CdpBrowserView({
                 </Button>
               )
             })}
-          </div>,
+          </div></TapTarget>,
           document.body,
         )}
     </div>

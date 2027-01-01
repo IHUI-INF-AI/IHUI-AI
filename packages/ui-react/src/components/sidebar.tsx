@@ -8,6 +8,7 @@ import * as React from 'react'
 import { rnGeometry } from '@ihui/design-tokens'
 import { cn } from '../lib/utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './tooltip'
+import { TapTarget } from './tap-target'
 
 const SidebarContext = React.createContext<boolean>(false)
 const useSidebarCollapsed = () => React.useContext(SidebarContext)
@@ -132,7 +133,7 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(
 
     if (collapsed) {
       const trigger = href ? (
-        <a
+        <TapTarget asChild><a
           ref={(el) => setRef(ref, el)}
           href={href}
           onClick={onClick}
@@ -141,9 +142,9 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(
           className={baseClass}
         >
           {content}
-        </a>
+        </a></TapTarget>
       ) : (
-        <button
+        <TapTarget asChild><button
           ref={(el) => setRef(ref, el)}
           onClick={onClick}
           aria-label={label}
@@ -151,7 +152,7 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(
           className={baseClass}
         >
           {content}
-        </button>
+        </button></TapTarget>
       )
       return (
         <TooltipProvider delayDuration={300}>
@@ -166,7 +167,7 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(
     if (hasChildren) {
       return (
         <div ref={(el) => setRef(ref, el)} className="flex flex-col">
-          <button
+          <TapTarget asChild><button
             type="button"
             onClick={() => setExpanded((e) => !e)}
             aria-expanded={expanded}
@@ -187,7 +188,7 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(
             >
               <polyline points="6 9 12 15 18 9" />
             </svg>
-          </button>
+          </button></TapTarget>
           {expanded && <div className="flex flex-col gap-0.5">{children}</div>}
         </div>
       )
@@ -195,7 +196,7 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(
 
     if (href) {
       return (
-        <a
+        <TapTarget asChild><a
           ref={(el) => setRef(ref, el)}
           href={href}
           onClick={onClick}
@@ -203,12 +204,12 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(
           className={baseClass}
         >
           {content}
-        </a>
+        </a></TapTarget>
       )
     }
 
     return (
-      <button
+      <TapTarget asChild><button
         ref={(el) => setRef(ref, el)}
         type="button"
         onClick={onClick}
@@ -216,7 +217,7 @@ export const SidebarItem = React.forwardRef<HTMLElement, SidebarItemProps>(
         className={baseClass}
       >
         {content}
-      </button>
+      </button></TapTarget>
     )
   },
 )

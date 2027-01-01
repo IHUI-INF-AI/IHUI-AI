@@ -21,7 +21,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Empty } from '@/components/common/Empty'
 import { cn } from '@/lib/utils'
@@ -516,7 +516,7 @@ export function DockAiTimelineModal({
 
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
-    <div
+    <TapTarget asChild><div
       className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
@@ -883,6 +883,6 @@ export function DockAiTimelineModal({
 
         <div className="px-4 py-2 text-size-badge text-muted-foreground">{t('aiTimelineHint')}</div>
       </div>
-    </div>
+    </div></TapTarget>
   )
 }

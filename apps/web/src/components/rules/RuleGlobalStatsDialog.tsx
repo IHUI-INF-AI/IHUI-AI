@@ -11,7 +11,7 @@ import { BarChart3 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import type { RuleGlobalStats } from './types'
-import { Loading, Button, CloseButton } from '@ihui/ui-react'
+import { TapTarget, Loading, Button, CloseButton } from '@ihui/ui-react'
 import { rnRadius } from '@ihui/design-tokens'
 import { StatCard } from './RuleDetailCharts'
 
@@ -85,7 +85,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
 
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 模态遮罩点击外部关闭;键盘用户通过关闭按钮(X)提供等价交互
-    <div
+    <TapTarget asChild><div
       className="fixed inset-0 z-modal flex items-center justify-center bg-white/40 p-3 dark:bg-black/40"
       onClick={(e) => e.target === e.currentTarget && onClose?.()}
     >
@@ -157,7 +157,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
           </Button>
         </div>
       </div>
-    </div>
+    </div></TapTarget>
   )
 }
 

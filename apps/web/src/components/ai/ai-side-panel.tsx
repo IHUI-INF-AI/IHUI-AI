@@ -3191,7 +3191,7 @@ export function AISidePanel() {
                   之前错放在 MessageInput 的灰条里 —— 层级错了,看起来像输入框里的空元素。
                   手柄 + 空白都能拖(handleFloatDragStart 内部排除 button/输入件);
                   hover/按住时变长变深,提示"这里能抓"。 */}
-              <div
+              <TapTarget asChild><div
                 onPointerDown={handleFloatDragStart}
                 // 双击拖拽条 = 展开(2026-12-09):收起态只有一个细手柄可抓,用户的第一直觉
                 // 就是双击它把面板拉回来;原先只能去找输入卡片里的"展开对话"按钮。
@@ -3230,7 +3230,7 @@ export function AISidePanel() {
                     </Button>
                   </Tooltip>
                 </div>
-              </div>
+              </div></TapTarget>
               {/* 页面感知条(2026-12-05 立,同日在 8daf8614 的版本号改动里被整体误删,此处还原):
                   面板从此知道「用户正在哪一页」,一键把页面名/标题写进输入框,
                   由用户确认后发送。放在拖拽手柄之下、输入条之上:折叠态浮窗也能看见。 */}
@@ -3340,7 +3340,7 @@ export function AISidePanel() {
           默认 opacity:0 完全隐藏,仅 hover 或拖拽时显现渐变色。 */}
           {/* 右侧拖拽手柄(关闭态):separator + onPointerDown = 实际可拖拽手柄,需 Tab 聚焦做无障碍可达性;
           文件顶部已有 eslint-disable 块注释覆盖此规则,此处不再重复行级注释。 */}
-          <div
+          <TapTarget asChild><div
             onPointerDown={handleResizeStart}
             tabIndex={0}
             role="separator"
@@ -3362,7 +3362,7 @@ export function AISidePanel() {
             <div aria-hidden="true" className="ai-panel-handle-tooltip">
               {tc('handleHint')}
             </div>
-          </div>
+          </div></TapTarget>
         </div>
       </>
     )
@@ -3681,7 +3681,7 @@ export function AISidePanel() {
           >
             {/* 标题栏(浮窗模式下可拖拽,手机全屏模式禁用拖拽) */}
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 桌面端 Tauri 窗口按下即拖拽(鼠标专属交互,无法用键盘拖拽窗口);键盘用户走窗口原生快捷键 */}
-            <header
+            <TapTarget asChild><header
               data-testid="ai-panel-header"
               // 键盘可达(2026-12-10):浮窗标题栏可聚焦,Alt+方向键挪窗(见 handleFloatKeyDown)
               tabIndex={floatMode && !isMobileSmall ? 0 : undefined}
@@ -4159,7 +4159,7 @@ export function AISidePanel() {
                     后仍保持挂载;z-modal(2000)低于任何浮层但不会被 2200 的菜单盖住。 */}
                 {recapOpen && <TaskRecapDialog open={recapOpen} onOpenChange={setRecapOpen} />}
               </div>
-            </header>
+            </header></TapTarget>
 
             {/* D73 多任务窗格(G-100):未拆分时主体直挂(与挂载前逐字同构,观感零变化);
                 拆分后由容器画窗格树,主体唯一、固定在根窗格,其余窗格为承载标记(边界 1)。
@@ -4204,7 +4204,7 @@ export function AISidePanel() {
               与拖拽移动共用 isResizing:缩放过程中禁用宽高过渡,指针跟手不拖尾。 */}
           {floatMode && !isMobileSmall && !floatMaximized
             ? FLOAT_RESIZE_HANDLES.map((h) => (
-                <div
+                <TapTarget asChild key={h.edge}><div
                   key={h.edge}
                   onPointerDown={(e) => handleFloatResizeStart(e, h.edge)}
                   onKeyDown={(e) => handleFloatResizeKeyDown(e, h.edge)}
@@ -4227,7 +4227,7 @@ export function AISidePanel() {
                       )}
                     />
                   ) : null}
-                </div>
+                </div></TapTarget>
               ))
             : null}
           {/* 拖动吸附预览(2026-12-10):贴顶=整块虚线框(松手最大化),贴左右缘=该侧高亮竖线。
@@ -4270,7 +4270,7 @@ export function AISidePanel() {
         手柄置于 aside 外层(父 div),避免 overflow-hidden 裁剪命中区。
         0.5px 线在 2x DPR 高分屏渲染为 1 物理像素;子像素 calc 避免奇数像素容器模糊。
         默认 opacity:0 完全隐藏,仅 hover 或拖拽时显现渐变色。 */}
-          <div
+          <TapTarget asChild><div
             onPointerDown={handleResizeStart}
             // 键盘可调(2026-11-11 a11y):role=separator + tabIndex 若只有指针拖拽,
             // 键盘用户能聚焦却无法操作。←/→ 调宽 16px(Shift 48px):
@@ -4308,7 +4308,7 @@ export function AISidePanel() {
             <div aria-hidden="true" className="ai-panel-resize-tooltip">
               {tc('resizeHandleHint')}
             </div>
-          </div>
+          </div></TapTarget>
           {templateEditorOpen ? (
             <BrowserTaskTemplateEditor
               open={templateEditorOpen}

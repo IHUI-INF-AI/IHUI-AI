@@ -36,6 +36,7 @@ import { AiDiagnoseOverlay } from './AiDiagnoseOverlay'
 import { TerminalHistorySearch } from './TerminalHistorySearch'
 import { TerminalContextMenu } from './TerminalContextMenu'
 import { TerminalStatusIndicators } from './TerminalStatusIndicators'
+import { TapTarget } from '@ihui/ui-react'
 
 interface TerminalViewportProps {
   sessionId: string
@@ -622,7 +623,7 @@ export function TerminalViewport({
 
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
-    <div
+    <TapTarget asChild><div
       className={cn(
         'relative flex h-full w-full flex-col overflow-hidden',
         isActive ? 'bg-card' : 'bg-card',
@@ -723,7 +724,7 @@ export function TerminalViewport({
           onClear={handleClear}
         />
       )}
-    </div>
+    </div></TapTarget>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

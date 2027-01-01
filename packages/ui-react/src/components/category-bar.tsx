@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { CountBadge } from './count-badge'
 import { cn } from '../lib/utils'
+import { TapTarget } from './tap-target'
 
 /** 统一分类项:文案与计数一律由调用方注入,组件内零文案 */
 export interface CategoryBarItem {
@@ -70,7 +71,7 @@ export function CategoryBar({
         const active = item.id === value
         const Icon = item.icon
         return (
-          <button
+          <TapTarget asChild key={item.id}><button
             key={item.id}
             type="button"
             role="tab"
@@ -93,7 +94,7 @@ export function CategoryBar({
                 }
               />
             ) : null}
-          </button>
+          </button></TapTarget>
         )
       })}
     </div>

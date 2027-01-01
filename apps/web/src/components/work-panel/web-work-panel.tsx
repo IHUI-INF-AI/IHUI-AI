@@ -3766,7 +3766,7 @@ export function WebWorkPanel() {
         ) : null}
         {downloadsOpen ? (
           // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
-          <div
+          <TapTarget asChild><div
             className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
             onMouseDown={(e) => {
               if (e.target === e.currentTarget) setDownloadsOpen(false)
@@ -4033,11 +4033,11 @@ export function WebWorkPanel() {
                 )}
               </div>
             </div>
-          </div>
+          </div></TapTarget>
         ) : null}
         {permissionsOpen ? (
           // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
-          <div
+          <TapTarget asChild><div
             className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
             onMouseDown={(e) => {
               if (e.target === e.currentTarget) setPermissionsOpen(false)
@@ -4168,7 +4168,7 @@ export function WebWorkPanel() {
                 </p>
               </div>
             </div>
-          </div>
+          </div></TapTarget>
         ) : null}
         {isDockedMode && pendingPermission ? (
           <DockPermissionPrompt
@@ -4183,14 +4183,14 @@ export function WebWorkPanel() {
         {pageContextMenu && isDockedMode ? (
           <>
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭网页右键菜单 */}
-            <div
+            <TapTarget asChild><div
               className="absolute inset-0 z-[1390]"
               onMouseDown={() => setPageContextMenu(null)}
               onContextMenu={(e) => {
                 e.preventDefault()
                 setPageContextMenu(null)
               }}
-            />
+            /></TapTarget>
             <div
               ref={pageContextMenuRef}
               role="menu"
@@ -4279,7 +4279,7 @@ export function WebWorkPanel() {
         {pageToolsMenu && isDockedMode ? (
           <>
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭页面工具菜单 */}
-            <div className="absolute inset-0 z-[1390]" onMouseDown={() => setPageToolsMenu(null)} />
+            <TapTarget asChild><div className="absolute inset-0 z-[1390]" onMouseDown={() => setPageToolsMenu(null)} /></TapTarget>
             <div
               ref={pageToolsMenuRef}
               role="menu"
@@ -4417,7 +4417,7 @@ export function WebWorkPanel() {
         {containerMenu && isDockedMode ? (
           <>
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭身份容器菜单 */}
-            <div className="absolute inset-0 z-[1390]" onMouseDown={() => setContainerMenu(null)} />
+            <TapTarget asChild><div className="absolute inset-0 z-[1390]" onMouseDown={() => setContainerMenu(null)} /></TapTarget>
             <DockContainersMenu
               t={tr}
               x={containerMenu.x}
@@ -4434,7 +4434,7 @@ export function WebWorkPanel() {
         {tabSearchMenu && isDockedMode ? (
           <>
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭标签搜索菜单 */}
-            <div className="absolute inset-0 z-[1390]" onMouseDown={() => setTabSearchMenu(null)} />
+            <TapTarget asChild><div className="absolute inset-0 z-[1390]" onMouseDown={() => setTabSearchMenu(null)} /></TapTarget>
             <DockTabSearchMenu
               t={tr}
               x={tabSearchMenu.x}
@@ -4452,14 +4452,14 @@ export function WebWorkPanel() {
         {tabMenu && contextDockTab ? (
           <>
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭标签右键菜单 */}
-            <div
+            <TapTarget asChild><div
               className="absolute inset-0 z-[1390]"
               onMouseDown={() => setTabMenu(null)}
               onContextMenu={(e) => {
                 e.preventDefault()
                 setTabMenu(null)
               }}
-            />
+            /></TapTarget>
             <div
               ref={tabMenuRef}
               role="menu"

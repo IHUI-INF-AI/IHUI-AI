@@ -8,6 +8,7 @@ import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { Copy, Highlighter, MapPin, Trash2, X } from 'lucide-react'
 import {
+  TapTarget,
   Button,
   Dialog,
   DialogContent,
@@ -180,7 +181,7 @@ export function NewsReaderAnnotations({
         createPortal(
           <>
             {selection && (
-              <div
+              <TapTarget asChild><div
                 data-news-annotation-toolbar
                 role="toolbar"
                 aria-label="批注选区工具"
@@ -240,7 +241,7 @@ export function NewsReaderAnnotations({
                 >
                   <X aria-hidden />
                 </Button>
-              </div>
+              </div></TapTarget>
             )}
           </>,
           portalHost,

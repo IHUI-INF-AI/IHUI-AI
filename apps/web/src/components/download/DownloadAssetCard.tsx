@@ -9,7 +9,7 @@ import { Download, HardDrive, Monitor } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { assetNameFromHref, isSafeAssetName } from '@/lib/desktop-download-leg'
 import { AppleIcon } from '@/lib/downloads'
-import { Card } from '@ihui/ui-react'
+import { TapTarget, Card } from '@ihui/ui-react'
 import {
   formatFileSize,
   type DownloadAsset,
@@ -84,7 +84,7 @@ export function DownloadAssetCard({
         )}
       </div>
       <div className="border-t border-line-divider p-3 sm:px-4">
-        <a
+        <TapTarget asChild><a
           href={legHref}
           target={isExternal ? '_blank' : undefined}
           rel={isExternal ? 'noopener noreferrer' : undefined}
@@ -111,7 +111,7 @@ export function DownloadAssetCard({
           <Download className="h-4 w-4" aria-hidden="true" />
           <span>{t('downloadNow')}</span>
           <span className="sr-only">— {label}</span>
-        </a>
+        </a></TapTarget>
       </div>
     </Card>
   )

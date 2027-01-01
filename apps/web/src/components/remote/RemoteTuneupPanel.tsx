@@ -19,7 +19,7 @@ import { useTranslations } from 'next-intl'
 import { Shield, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { workspacePortalHost } from '@/lib/workspace-fixed-layer'
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /** 被控端体检项(/remote/tuneup 返回):一项一条结论,前端只负责画颜色 */
 interface TuneupItem {
@@ -69,7 +69,7 @@ export function RemoteTuneupPanel({
 
   return createPortal(
     <>
-      <div className="fixed inset-0 z-sticky" onClick={onClose} aria-hidden />
+      <TapTarget asChild><div className="fixed inset-0 z-sticky" onClick={onClose} aria-hidden /></TapTarget>
       <div className="fixed right-6 top-[120px] z-overlay max-h-[calc(100%-9rem)] w-[480px] max-w-[calc(100%-3rem)] overflow-y-auto rounded-xl border border-line-container bg-card p-3 shadow-elevation-lg">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="flex min-w-0 items-center gap-1.5 text-body font-medium text-foreground">

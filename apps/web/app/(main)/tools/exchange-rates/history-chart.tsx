@@ -9,6 +9,7 @@ import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { formatDay, formatRate, type FxHistory } from './helpers'
+import { TapTarget } from '@ihui/ui-react'
 
 export function HistoryChart({ data }: { data: FxHistory }) {
   const t = useTranslations('exchangeRates')
@@ -75,7 +76,7 @@ export function HistoryChart({ data }: { data: FxHistory }) {
         </div>
       </div>
 
-      <svg
+      <TapTarget asChild><svg
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         className="h-44 w-full touch-pan-y text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
@@ -136,7 +137,7 @@ export function HistoryChart({ data }: { data: FxHistory }) {
             fill="currentColor"
           />
         )}
-      </svg>
+      </svg></TapTarget>
 
       <div className="flex justify-between text-label text-muted-foreground">
         <span>{formatDay(first?.date ?? '')}</span>

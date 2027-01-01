@@ -24,7 +24,7 @@ import {
   clampImagePreviewOffset,
   imagePreviewPanApplies,
 } from '@ihui/shared/utils/image-preview-offset'
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { fetchGatedBlob } from '@/lib/gated-blob-fetch'
@@ -667,7 +667,7 @@ function ImagePreview({
         松手/取消/卸载三个出口都显式 release,不留幽灵捕获(票面引的上游注释就是这条)。
         touch-action 只在真的能平移时才收走(`none`),未放大保持 `auto` ⇒ 不吃页面滚动。
       */}
-      <div
+      <TapTarget asChild><div
         ref={viewportRef}
         className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
         style={{ touchAction: panReady ? 'none' : 'auto' }}
@@ -742,7 +742,7 @@ function ImagePreview({
             data-image-zoom={zoomPercent}
           />
         )}
-      </div>
+      </div></TapTarget>
 
       {/* 控件条:多图才给翻页;缩放与保存/复制是图片专属,G-856 起 video 项不渲染
           (对位上游 !activeItemIsVideo 才给下载 —— 不给出注定失败的复制/缩放路径)。 */}

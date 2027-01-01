@@ -8,6 +8,7 @@ import Image from 'next/image'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { CodeBlock, slugifyHeading } from './markdown-preview'
+import { TapTarget } from '@ihui/ui-react'
 
 interface DocMarkdownProps {
   content: string
@@ -127,7 +128,7 @@ export function DocMarkdown({ content, displaySlug, onNavigateSlug }: DocMarkdow
           const targetSlug = resolveMdLink(String(href))
           if (targetSlug) {
             return (
-              <a
+              <TapTarget asChild><a
                 href={`#doc-${targetSlug}`}
                 onClick={(e) => {
                   e.preventDefault()
@@ -137,7 +138,7 @@ export function DocMarkdown({ content, displaySlug, onNavigateSlug }: DocMarkdow
                 {...props}
               >
                 {children}
-              </a>
+              </a></TapTarget>
             )
           }
           const isHttp = /^(https?:)?\/\//.test(String(href))

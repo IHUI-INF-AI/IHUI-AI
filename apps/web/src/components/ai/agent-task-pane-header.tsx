@@ -8,7 +8,7 @@ import { Minimize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronsDownUp, ChevronsUpDown, HelpCircle, Pin, PinOff, Timer } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PlanStep } from '@/hooks/use-agent-progress'
 import { ProgressRing } from './progress-sections/progress-ring'
@@ -56,7 +56,7 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
   } = props
 
   return (
-        <div
+        <TapTarget asChild><div
           className={cn('flex h-8 shrink-0 select-none items-center gap-1.5 px-2')}
           onMouseDown={onHandleMouseDown}
           data-testid="pane-header"
@@ -168,6 +168,6 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
               <Minimize2 />
             </Button>
           </Tooltip>
-        </div>
+        </div></TapTarget>
   )
 }

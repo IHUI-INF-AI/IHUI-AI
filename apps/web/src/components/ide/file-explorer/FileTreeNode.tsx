@@ -207,7 +207,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
         }
       }}
     >
-      <div
+      <TapTarget asChild><div
         role="button"
         tabIndex={0}
         onClick={handleClick}
@@ -291,7 +291,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
         ) : (
           renderName()
         )}
-      </div>
+      </div></TapTarget>
 
       {node.type === 'folder' && (
         <div
@@ -311,7 +311,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
 
       {menuPos && (
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 右键菜单遮罩点击外部关闭;键盘用户通过 Escape/菜单项提供等价交互
-        <div
+        <TapTarget asChild><div
           className="fixed z-popover min-w-36 rounded-md border border-line-container-strong bg-popover py-1 text-label shadow-elevation-md"
           style={{
             // 封闭画框:卡内 fixed 以卡片为包含块,把鼠标视口坐标换成卡内坐标并 clamp(最多 4 项约 130px 高)
@@ -332,7 +332,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
               <span>{t(item.labelKey)}</span>
             </TapTarget>
           ))}
-        </div>
+        </div></TapTarget>
       )}
     </div>
   )

@@ -5,6 +5,7 @@
 'use client'
 
 import { cn } from '../lib/utils'
+import { TapTarget } from './tap-target'
 
 interface ThemeLogoProps {
   /** 浅色主题下显示的 logo 路径(默认: /images/logo.svg) */
@@ -81,7 +82,7 @@ export function ThemeLogo({
   // 120x32 的字标上);可见那一枚在视口内,lazy 仍立即加载。
   return (
     <>
-      <img
+      <TapTarget asChild><img
         src={`${lightSrc}${cacheBust}`}
         alt={alt}
         width={width}
@@ -92,8 +93,8 @@ export function ThemeLogo({
         draggable={false}
         onClick={onClick}
         className={cn(baseClass, 'dark:hidden')}
-      />
-      <img
+      /></TapTarget>
+      <TapTarget asChild><img
         src={`${darkSrc}${cacheBust}`}
         alt={alt}
         width={width}
@@ -104,7 +105,7 @@ export function ThemeLogo({
         // 2026-07-20 修复:不再用 filter: brightness(0) invert(1) 反色整图
         // 改用独立 logo-dark.svg,深色模式自然显示品牌色图标 + 白色文字
         className={cn(baseClass, 'hidden dark:block')}
-      />
+      /></TapTarget>
     </>
   )
 }

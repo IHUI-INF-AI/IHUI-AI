@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Download, FileText, ImageOff, Play } from 'lucide-react'
-import { Button, buttonVariants, Loading } from '@ihui/ui-react'
+import { TapTarget, Button, buttonVariants, Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { useWorkPanelStore } from '@/stores/work-panel'
@@ -242,7 +242,7 @@ export function MarkdownLink({
     const ext = (fileName.match(/\.([^.]+)$/)?.[1] ?? '').toLowerCase()
 
     return (
-      <a
+      <TapTarget asChild><a
         href={hrefStr}
         target="_blank"
         rel="noopener noreferrer"
@@ -262,7 +262,7 @@ export function MarkdownLink({
           {ext}
         </span>
         <Download className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-      </a>
+      </a></TapTarget>
     )
   }
 
@@ -283,7 +283,7 @@ export function MarkdownLink({
 
   // 普通链接:左键无修饰键在 WorkPanel 打开
   return (
-    <a
+    <TapTarget asChild><a
       href={hrefStr}
       target="_blank"
       rel="noopener noreferrer"
@@ -298,6 +298,6 @@ export function MarkdownLink({
       }}
     >
       {children}
-    </a>
+    </a></TapTarget>
   )
 }

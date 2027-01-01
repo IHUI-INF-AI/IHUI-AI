@@ -32,6 +32,7 @@ import { neutralizeFormulaCell } from '@/lib/export-utils'
 import { FeaturePageShell } from '@/components/layout'
 import { useConfirm } from '@/hooks/use-confirm'
 import {
+  TapTarget,
   Loading,
   Card,
   CardContent,
@@ -499,12 +500,12 @@ export default function GradesPage() {
                       <th className="px-3 py-2 text-left font-medium">{t('student')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('subject')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('examName')}</th>
-                      <th
+                      <TapTarget asChild><th
                         className="cursor-pointer px-3 py-2 text-left font-medium hover:text-foreground"
                         onClick={() => toggleSort('score')}
                       >
                         {t('score')} {sortField === 'score' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
-                      </th>
+                      </th></TapTarget>
                       <th className="px-3 py-2 text-left font-medium">{t('totalScore')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('percentage')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('ranking')}</th>

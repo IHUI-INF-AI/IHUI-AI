@@ -11,7 +11,7 @@ import { Tooltip } from '@/components/feedback'
 import type { TerminalSession } from '@ihui/types'
 import { useTranslations } from 'next-intl'
 import { getTerminalSessionSubtitle, getTerminalTabLabel } from './model'
-import { Button, Input } from '@ihui/ui-react'
+import { TapTarget, Button, Input } from '@ihui/ui-react'
 
 interface TerminalTabProps {
   session: TerminalSession
@@ -62,7 +62,7 @@ export function TerminalTab({
   const subtitle = getTerminalSessionSubtitle(session)
 
   return (
-    <div
+    <TapTarget asChild><div
       className={cn(
         'group flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-label transition-colors',
         isActive
@@ -118,7 +118,7 @@ export function TerminalTab({
         />
       ) : (
         <Tooltip content={t('terminalTabBar.renameHint')}>
-          <span
+          <TapTarget asChild><span
             className="max-w-32 truncate"
             onDoubleClick={(e) => {
               e.stopPropagation()
@@ -126,7 +126,7 @@ export function TerminalTab({
             }}
           >
             {label}
-          </span>
+          </span></TapTarget>
         </Tooltip>
       )}
       <span className="max-w-24 truncate text-size-badge opacity-50">{subtitle}</span>
@@ -148,7 +148,7 @@ export function TerminalTab({
       >
         <X className="h-3 w-3" />
       </Button>
-    </div>
+    </div></TapTarget>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

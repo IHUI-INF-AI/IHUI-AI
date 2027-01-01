@@ -54,7 +54,7 @@ import {
   SIDEBAR_COLLAPSED_WIDTH,
   SIDEBAR_WIDTH_STORAGE_KEY,
 } from '../sidebar'
-import { Loading } from '@ihui/ui-react'
+import { TapTarget, Loading } from '@ihui/ui-react'
 import { resolveMoreExpanded, toggleSidebarMoreState } from './sidebar-more-state'
 
 /** 侧栏宽度夹紧到几何档范围（拖拽与键盘调节共用同一判据）。 */
@@ -1125,7 +1125,7 @@ const Sidebar = React.memo(function Sidebar({
             默认 opacity:0 完全隐藏,仅 hover 或拖拽时显现渐变色。
             2026-12-30 命中区 8px→12px 更好抓;双击复位默认宽;拖动中在手柄右侧显示当前宽度读数气泡。 */}
         {!isNarrowViewport && (
-          <div
+          <TapTarget asChild><div
             data-sidebar-desktop-handle=""
             data-sidebar-resize-handle=""
             onPointerDown={(e) => handleResizeStart(e, 'desktop')}
@@ -1160,17 +1160,17 @@ const Sidebar = React.memo(function Sidebar({
                 {effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}px
               </span>
             )}
-          </div>
+          </div></TapTarget>
         )}
       </aside>
 
       {/* 移动端抽屉遮罩 */}
       {mobileOpen && (
-        <div
+        <TapTarget asChild><div
           className="fixed inset-0 z-modal bg-black/50 min-[1024px]:hidden"
           onClick={onCloseMobile}
           aria-hidden="true"
-        />
+        /></TapTarget>
       )}
 
       {/* 移动端抽屉 — 2026-07-31 第十五次微调(用户反馈"侧边栏太宽,要跟 web 设定尺寸一样,可以拉伸"):
@@ -1231,7 +1231,7 @@ const Sidebar = React.memo(function Sidebar({
             - 内层 w-0.5 可见细线,默认 opacity:0,hover/拖拽时显渐变色
             - 范围自动跟随 SIDEBAR_MIN_WIDTH-SIDEBAR_MAX_WIDTH(即几何档 drawerWidth..sidebarMaxWidth),跟 web 统一
             - 双击复位默认宽 + 拖动中宽度读数气泡,与桌面端同一套微交互 */}
-          <div
+          <TapTarget asChild><div
             data-sidebar-resize-handle=""
             onPointerDown={(e) => handleResizeStart(e, 'mobile')}
             onDoubleClick={(e) => {
@@ -1266,7 +1266,7 @@ const Sidebar = React.memo(function Sidebar({
                 {sidebarWidth}px
               </span>
             )}
-          </div>
+          </div></TapTarget>
         </aside>
       )}
     </>

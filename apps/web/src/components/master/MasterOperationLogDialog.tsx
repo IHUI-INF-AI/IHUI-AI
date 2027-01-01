@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { LogIn, RefreshCw, ScrollText, X } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { cn } from '@/lib/utils'
 import { describeMasterError } from './master-error-text'
@@ -120,13 +120,13 @@ export function MasterOperationLogDialog({
 
   return (
     <div className={SHELL}>
-      <button
+      <TapTarget asChild><button
         type="button"
         tabIndex={-1}
         aria-label={t('auditBackdropAria')}
         className="absolute inset-0 rounded-none bg-black/25"
         onClick={onClose}
-      />
+      /></TapTarget>
       <div
         ref={panelRef}
         role="dialog"

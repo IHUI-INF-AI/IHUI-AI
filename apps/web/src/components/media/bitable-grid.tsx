@@ -25,6 +25,7 @@ import {
   Zap,
 } from 'lucide-react'
 import {
+  TapTarget,
   Button,
   Input,
   NativeSelect,
@@ -4885,7 +4886,7 @@ export function BitableGrid({
                         </span>
                       </div>
                     )}
-                    <span
+                    <TapTarget asChild><span
                       role="separator"
                       aria-orientation="vertical"
                       aria-label={`${t('bitableResizeColumn')} ${field.name}`}
@@ -4893,7 +4894,7 @@ export function BitableGrid({
                       onPointerDown={(event) => startColumnResize(field.id, event)}
                       onDoubleClick={() => resetColumnWidth(field.id)}
                       className="absolute right-0 top-0 z-10 h-full w-2 cursor-col-resize touch-none select-none hover:bg-primary/30"
-                    />
+                    /></TapTarget>
                   </th>
                 ))}
                 {editable ? <th className="w-10 border-b border-l border-line-container" /> : null}

@@ -178,7 +178,7 @@ function PaneSplitView(props: ViewProps & { node: PaneSplitNode }) {
               <PaneNodeView {...props} node={child} maximized={false} />
             </div>
             {!isLast && (
-              <div
+              <TapTarget asChild><div
                 // 可调值分隔条:语义上是 slider(有 aria-valuenow 的可调控件),
                 // 用 separator + tabIndex 会被 jsx-a11y 判"非交互元素挂键盘/焦点"
                 role="slider"
@@ -200,7 +200,7 @@ function PaneSplitView(props: ViewProps & { node: PaneSplitNode }) {
               >
                 {/* 双层手柄:外层命中区 + 内层可见细线(§4 禁 before: 伪元素方案) */}
                 <div className={RESIZER_CLASS[axis].line} data-pane-resizer-line="" />
-              </div>
+              </div></TapTarget>
             )}
           </React.Fragment>
         )

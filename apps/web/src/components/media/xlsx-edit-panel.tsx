@@ -39,7 +39,7 @@ import {
 import { ExternalLink, Eye, EyeOff } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import type { OfficeCollabScope } from '@ihui/types'
-import { Loading, Button, NativeSelect, Input } from '@ihui/ui-react'
+import { TapTarget, Loading, Button, NativeSelect, Input } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import { TYPE_STEPS } from '@ihui/design-tokens'
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -6058,7 +6058,7 @@ export function XlsxEditPanel({
                             }
                           : { ...mergedCss, ...peerCss }
                         return (
-                          <td
+                          <TapTarget asChild key={`cell-${colIndex}`}><td
                             key={`cell-${colIndex}`}
                             data-testid="xlsx-edit-cell"
                             data-cell-ref={activeSheet ? `${activeSheet.id}!${ref}` : undefined}
@@ -6162,7 +6162,7 @@ export function XlsxEditPanel({
                                 )}
                               </div>
                             )}
-                          </td>
+                          </td></TapTarget>
                         )
                       })}
                     </tr>

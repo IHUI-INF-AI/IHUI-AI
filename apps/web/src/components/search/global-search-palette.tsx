@@ -172,7 +172,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
   const emptyHint = error ? error : busy ? t('loading') : total === 0 ? t('globalSearchEmpty') : ''
 
   const overlay = (
-    <div
+    <TapTarget asChild><div
       data-workspace-modal="true"
       className={OVERLAY_CLASS}
       role="presentation"
@@ -276,7 +276,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
           <span className="ml-auto">{t('modelCalls')}: 0</span>
         </div>
       </div>
-    </div>
+    </div></TapTarget>
   )
 
   // 快捷检索挂载在 (main) 布局、工作区卡片之外；portal 进卡片后 fixed inset-0 以卡片为包含块，

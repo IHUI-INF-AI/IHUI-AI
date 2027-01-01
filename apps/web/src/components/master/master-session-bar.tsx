@@ -25,7 +25,7 @@ import { MasterSessionHistoryDropdown } from './MasterSessionHistoryDropdown'
 import { useMasterLayerEscape } from './use-master-layer-escape'
 import { useMasterSessionHistory } from './use-master-session-history'
 import { useMasterSessionMutations } from './use-master-session-mutations'
-import { Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { toast } from '@/components/common/Toaster'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { useAuthStore } from '@/stores/auth'
@@ -161,7 +161,7 @@ export function MasterSessionBar({
       <div className="flex items-center gap-1">
         <div className="relative" ref={historyTriggerRef}>
           {open ? (
-            <div className="fixed inset-0 z-overlay" aria-hidden onClick={closeHistoryDropdown} />
+            <TapTarget asChild><div className="fixed inset-0 z-overlay" aria-hidden onClick={closeHistoryDropdown} /></TapTarget>
           ) : null}
           <Button size="xs"
             variant="ghost"
