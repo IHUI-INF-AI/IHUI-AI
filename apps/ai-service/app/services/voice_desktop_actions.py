@@ -123,6 +123,13 @@ _SCREEN_ACTION_OBSERVATION_VISION_TASK = (
     "供后续桌面操作参考；不要把用户要求当成已经完成，不要执行操作，"
     "看不清就直说，不要猜，不要分点，不要用 Markdown。"
 )
+_SCREEN_MULTI_VISUAL_QUESTION_VISION_TASK = (
+    "这是一张把多块 Windows 显示器画面按顺序拼在一起的图:从左到右、从上到下依次是"
+    "第 1 块、第 2 块……每块左上角有数字编号。用户刚才问：“{question}”。"
+    "请只根据图上看得见的内容，用不超过 150 个字的中文口语按屏幕编号逐块回答；"
+    "说到图上最后一个编号就结束，不要编造不存在的屏幕编号，不要把同一块屏上的多个窗口"
+    "拆成额外的屏幕，看不清就直说，不要分点，不要用 Markdown。"
+)
 _SCREEN_MOSAIC_FG = (245, 248, 255)
 _SCREEN_MOSAIC_MAX_INPUT_BYTES = 6 * 1024 * 1024
 _SCREEN_FRAME_MAX_CHARS = 5_000_000
@@ -683,7 +690,10 @@ def _needs_visual_screen_context(text: str) -> bool:
     has_scope = any(hint in compact for hint in _VISUAL_SCREEN_SCOPE_HINTS)
     has_deixis = any(hint in compact for hint in _VISUAL_SCREEN_DEIXIS_HINTS)
     if not (has_scope or has_deixis):
-        if _requested_display_index(compact) is None:
+        if (
+            _requested_display_index(compact) is None
+            and not _wants_all_displays(compact)
+        ):
             return False
     if any(hint in compact for hint in _VISUAL_SCREEN_VIEW_HINTS):
         return True
@@ -1160,8 +1170,9 @@ async def _capture_screen_visual(
     *,
     task_template: str,
     instruction_field: str,
+    allow_multi_display: bool = False,
 ) -> str:
-    """截当前单屏并让既有视觉模型按给定任务读图;失败/离线安静返回空串。"""
+    """截屏并让既有视觉模型按给定任务读图;问句泛指多块屏时先拼图再一次读图。"""
     clean = _normalize_text(text)
     if not clean or not str(user_id or "").strip():
         return ""
@@ -1173,15 +1184,22 @@ async def _capture_screen_visual(
     vision_tool = getattr(mcp_server, "_tool_vision_analyze", None)
     if not callable(observe) or not callable(vision_tool):
         return ""
+    display_index = _requested_display_index(clean)
+    all_displays = (
+        allow_multi_display
+        and display_index is None
+        and _wants_all_displays(clean)
+    )
     try:
         observe_args: dict[str, Any] = {
             "includeWindow": False,
             "maxWidth": 1280,
             "timeout": 4000,
         }
-        display_index = _requested_display_index(clean)
         if display_index is not None:
             observe_args["displayIndices"] = [display_index]
+        elif all_displays:
+            observe_args["allDisplays"] = True
         with security_principal_scope(user_id):
             result = await asyncio.wait_for(
                 observe(observe_args),
@@ -1194,22 +1212,47 @@ async def _capture_screen_visual(
         return ""
     if not isinstance(result, dict) or not result.get("ok"):
         return ""
-    image = result.get("image")
-    taken: dict[str, dict[str, Any]] = {}
-    content_id = image.get("content_id") if isinstance(image, dict) else None
-    if isinstance(content_id, str) and content_id:
-        items, _missing = take_images_with_report([content_id])
-        if items:
-            taken[content_id] = items[0]
-    data_url = _screen_image_data_url(image, taken)
-    if not data_url:
-        return ""
     instruction = _clip(clean, SCREEN_VISUAL_QUESTION_MAX_CHARS)
     task = task_template.format(**{instruction_field: instruction})
+    taken: dict[str, dict[str, Any]] = {}
+    screen_image_data = ""
+    if all_displays and isinstance(result.get("screens"), list):
+        labelled: list[tuple[str, str]] = []
+        for order, entry in enumerate(result["screens"], start=1):
+            if not isinstance(entry, dict) or not entry.get("ok"):
+                continue
+            entry_image = entry.get("image")
+            entry_cid = (
+                entry_image.get("content_id") if isinstance(entry_image, dict) else None
+            )
+            if isinstance(entry_cid, str) and entry_cid and entry_cid not in taken:
+                items, _missing = take_images_with_report([entry_cid])
+                if items:
+                    taken[entry_cid] = items[0]
+            entry_url = _screen_image_data_url(entry_image, taken)
+            if entry_url:
+                labelled.append((str(_screen_view_number(entry, order)), entry_url))
+        if len(labelled) >= 2:
+            mosaic = build_screen_mosaic(labelled)
+            if mosaic:
+                screen_image_data = mosaic
+                task = _SCREEN_MULTI_VISUAL_QUESTION_VISION_TASK.format(
+                    question=instruction
+                )
+    if not screen_image_data:
+        image = result.get("image")
+        content_id = image.get("content_id") if isinstance(image, dict) else None
+        if isinstance(content_id, str) and content_id and content_id not in taken:
+            items, _missing = take_images_with_report([content_id])
+            if items:
+                taken[content_id] = items[0]
+        screen_image_data = _screen_image_data_url(image, taken)
+    if not screen_image_data:
+        return ""
     try:
         with security_principal_scope(user_id):
             vision = await asyncio.wait_for(
-                vision_tool({"image_url": data_url, "task": task}),
+                vision_tool({"image_url": screen_image_data, "task": task}),
                 timeout=SCREEN_VIEW_VISION_TIMEOUT_S,
             )
     except asyncio.CancelledError:
@@ -1234,6 +1277,7 @@ async def read_screen_visual_context(text: str, user_id: str) -> str:
         user_id,
         task_template=_SCREEN_VISUAL_QUESTION_VISION_TASK,
         instruction_field="question",
+        allow_multi_display=True,
     )
 
 
@@ -1365,6 +1409,25 @@ def _requested_display_index(text: str) -> int | None:
     for _match in _DISPLAY_PRIMARY_RE.finditer(clean):
         found.add(0)
     return next(iter(found)) if len(found) == 1 else None
+
+
+_ALL_DISPLAY_SCOPE_RE = re.compile(
+    r"(?:所有|全部|每个|每块|各个|各块|多块|多屏|几块|两块|三块|四块|"
+    r"两个|三个|四个|两台|三台|四台|双屏|分屏|两屏|三屏|四屏|"
+    r"[234二三四](?:块|个|台))"
+)
+
+
+def _wants_all_displays(text: str) -> bool:
+    """问句明确泛指多块屏幕(所有/两块/两个显示器等),且不是单指第几块屏。"""
+    clean = _normalize_text(text)
+    if not clean:
+        return False
+    if _requested_display_index(clean) is not None:
+        return False
+    if not any(noun in clean for noun in ("屏幕", "显示器", "屏")):
+        return False
+    return bool(_ALL_DISPLAY_SCOPE_RE.search(clean))
 
 
 def desktop_screen_view_command(text: str) -> str | None:
