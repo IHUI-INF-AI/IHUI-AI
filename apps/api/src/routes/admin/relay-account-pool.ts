@@ -100,6 +100,10 @@ import {
   isRefreshableProviderCode,
 } from '../../services/relay-upstream-adapters.js'
 import {
+  poolAccountCredentialCoreFingerprint,
+  recordPoolAccountTombstone,
+} from '../../services/relay-account-pool-tombstones.js'
+import {
   healthStatusOf,
   UNSCHEDULABLE_SOURCE_KEY,
 } from '../../services/relay-account-pool-scheduler.js'
@@ -1117,15 +1121,44 @@ const relayAccountPoolRoutes: FastifyPluginAsync = async (server) => {
     const actorUserId = request.userId
     if (!actorUserId) return reply.status(401).send(error(401, '未登录'))
     try {
-      const deleted = await db
-        .delete(aiRelayAccountPool)
-        .where(ownedAccountWhere(p.data.id, actorUserId))
-        .returning({
-          id: aiRelayAccountPool.id,
-          providerCode: aiRelayAccountPool.providerCode,
-          ownerUserId: aiRelayAccountPool.ownerUserId,
-          uid: aiRelayAccountPool.uid,
-        })
+      const deleted = await db.transaction(async (tx) => {
+        const rows = await tx
+          .select({
+            id: aiRelayAccountPool.id,
+            providerCode: aiRelayAccountPool.providerCode,
+            uid: aiRelayAccountPool.uid,
+            tokenEnc: aiRelayAccountPool.tokenEnc,
+            refreshTokenEnc: aiRelayAccountPool.refreshTokenEnc,
+            cookiesEnc: aiRelayAccountPool.cookiesEnc,
+            secretsEnc: aiRelayAccountPool.secretsEnc,
+            tokenExpiresAt: aiRelayAccountPool.tokenExpiresAt,
+          })
+          .from(aiRelayAccountPool)
+          .where(ownedAccountWhere(p.data.id, actorUserId))
+          .limit(1)
+        if (rows.length === 0) return []
+        const target = rows[0]!
+        const credFingerprint = poolAccountCredentialCoreFingerprint(target)
+        // 人工删除同样留删除墓碑(同事务):否则本地旧镜像下一轮同步看不到生产行,
+        // 会按 missing-in-prod 把刚删掉的号原样推回生产(2027-01-01 豆包重复行实测)。
+        if (credFingerprint) {
+          await recordPoolAccountTombstone(tx, {
+            providerCode: target.providerCode,
+            uid: target.uid,
+            credFingerprint,
+            deletedAt: new Date(),
+          })
+        }
+        return tx
+          .delete(aiRelayAccountPool)
+          .where(ownedAccountWhere(p.data.id, actorUserId))
+          .returning({
+            id: aiRelayAccountPool.id,
+            providerCode: aiRelayAccountPool.providerCode,
+            ownerUserId: aiRelayAccountPool.ownerUserId,
+            uid: aiRelayAccountPool.uid,
+          })
+      })
       if (deleted.length === 0) return reply.status(404).send(error(404, '账号不存在'))
       const removed = deleted[0]
       // O64:删除联动(签到侧停用保历史,不物理删)。号池行已不存在 ⇒ 推送失败无处落

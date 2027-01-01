@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from app.services import checkin_doubao as doubao_mod
 from app.services.checkin_doubao import (
     TASK_CODE_DAILY_WORK,
     TASK_KIND_MILESTONE,
@@ -21,6 +22,7 @@ from app.services.checkin_doubao import (
     cookie_header_from_bundle,
     cookie_session_id,
     cookie_sid_guard_expiry,
+    doubao_checkin_account,
     doubao_client_device_id,
     doubao_device_map_uid,
     normalize_cookie_header,
@@ -61,7 +63,54 @@ def test_parse_detail_checked_in_today_true() -> None:
 def test_parse_detail_missing_task_is_unchecked() -> None:
     p = parse_detail({"code": 0, "data": {"tasks": []}})
     assert p["checked_in"] is False
+    assert p["has_daily_task"] is False
     assert p["reward"] is None
+
+
+def test_parse_detail_with_daily_task_marks_presence() -> None:
+    p = parse_detail(_detail_body(False))
+    assert p["has_daily_task"] is True
+    assert p["checked_in"] is False
+
+
+@pytest.mark.asyncio
+async def test_doubao_checkin_uses_web_detail_to_confirm_already_checked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """客户端指纹缺 daily_signin、web 指纹已签到 → 直接结算,不打写接口/网页腿。"""
+    calls: list[str] = []
+
+    async def fake_db_request(path: str, token: str, body: dict, **kwargs: Any):
+        calls.append(path)
+        if path == doubao_mod.PATH_DETAIL and kwargs.get("use_client_fingerprint") is True:
+            return 200, {"code": 0, "data": {"tasks": [{"task_kind": "chat_activity"}], "progress": {"total_amount": 9800}}}
+        if path == doubao_mod.PATH_DETAIL and kwargs.get("use_client_fingerprint") is False:
+            return 200, _detail_body(True, reward=200, total=9800)
+        raise AssertionError(f"不应调用写接口: {path}")
+
+    monkeypatch.setattr(doubao_mod, "_db_request", fake_db_request)
+    res = await doubao_checkin_account("doubao", "sessionid=abc; uid_tt=1", {})
+    assert res["ok"] is True
+    assert res["action"] == "skip_already"
+    assert res["credits"] == 9800
+    assert calls == [doubao_mod.PATH_DETAIL, doubao_mod.PATH_DETAIL]
+
+
+@pytest.mark.asyncio
+async def test_doubao_checkin_no_daily_task_in_both_fingerprints_fails_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[str] = []
+
+    async def fake_db_request(path: str, token: str, body: dict, **kwargs: Any):
+        calls.append(path)
+        return 200, {"code": 0, "data": {"tasks": [{"task_kind": "chat_activity"}], "progress": {"total_amount": 100}}}
+
+    monkeypatch.setattr(doubao_mod, "_db_request", fake_db_request)
+    res = await doubao_checkin_account("doubao", "sessionid=abc; uid_tt=1", {})
+    assert res["ok"] is False
+    assert "未下发每日签到任务" in res["message"]
+    assert calls == [doubao_mod.PATH_DETAIL, doubao_mod.PATH_DETAIL]
 
 
 def test_parse_detail_non_dict_is_safe() -> None:
@@ -370,7 +419,9 @@ def test_read_state_detail_calls_use_client_fingerprint() -> None:
                         for k in sub.keywords
                     )
                     if is_detail:
-                        has_client_fp = any(
+                        # 2027-01-01:允许客户端指纹为主、web 指纹补签到态;至少有一次
+                        # detail 调用必须带客户端指纹(否则 v3 读面/探针误判)。
+                        has_client_fp = has_client_fp or any(
                             k.arg == "use_client_fingerprint"
                             and isinstance(k.value, ast.Constant)
                             and k.value.value is True

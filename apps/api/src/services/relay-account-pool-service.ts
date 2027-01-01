@@ -744,9 +744,10 @@ function mapSessionEntryImport(
   })()
   // 豆包 uid_tt 会随客户端会话轮换(2026-12-28/2027-01-01 实测),跨环境导出再导入
   // 若还按当前 cookies 的 uid_tt 重算会把同一账号判成新 uid,导出校验直接失败 ⇒
-  // 本地新会话永远同步不到生产、还会被生产旧行反向覆盖。导出载荷显式带出原行 uid,
+  // 本地新会话永远同步不到生产、还会被生产旧行反向覆盖。导出载荷显式带出原行 uid
+  // (独立字段 relayPoolUid,避免与生产者自带的会话级 uid 混淆,保留 uid_tt 消毒口径),
   // 导入时优先沿用这个稳定身份(auto:32hex 形状闸门,其它值一律仍走 cookies 推导)。
-  const explicitUid = providerCode === 'doubao' ? cstr(a['uid']).trim() : ''
+  const explicitUid = providerCode === 'doubao' ? cstr(a['relayPoolUid']).trim() : ''
   const stableExplicitUid = /^auto:[0-9a-f]{32}$/i.test(explicitUid) ? explicitUid : ''
   return {
     token,
@@ -2458,9 +2459,10 @@ export function buildExportPayload(
       if (host) base['host'] = host
       // cookies 是 uid 的稳定键源(uid_tt 族,Y-24),必须整族回带
       if (creds.cookies.length > 0) base['cookies'] = creds.cookies
-      // 豆包 uid_tt 会轮换:原生导出带上原行 uid,保证导出→重导后仍落回同一行
-      // (否则 uid 被重算成新值,validateExportRoundTrip 拒导、跨环境同步反向覆盖新会话)。
-      if (row.providerCode === 'doubao') base['uid'] = row.uid
+      // 豆包 uid_tt 会轮换:原生导出带上原行 uid(独立字段,不被会话级 uid 干扰),
+      // 保证导出→重导后仍落回同一行(否则 uid 被重算成新值,validateExportRoundTrip
+      // 拒导、跨环境同步反向覆盖新会话)。
+      if (row.providerCode === 'doubao') base['relayPoolUid'] = row.uid
       break
     }
     case 'zcode': {

@@ -138,6 +138,12 @@ _CALL_JS = r"""
         window.__doubaoLegState = {phase: 'done', code: d && d.code, message: ('detail not ok ' + msg).trim(), checked, reward, continuous_days: days}
         return
       }
+      if (!daily) {
+        // 2027-01-01 实证:detail 只回 chat_activity、没有 daily_signin 任务时,
+        // DailyCheckIn 仍可能回 code=0 的空操作;这里直接判未下发,绝不冒记成功。
+        window.__doubaoLegState = {phase: 'done', code: null, message: 'daily signin task missing', checked: false, reward: null, continuous_days: null}
+        return
+      }
       if (checked === true) {
         window.__doubaoLegState = {phase: 'done', code: 0, ok: true, message: '今日已签到', checked: true, reward, continuous_days: days}
         return
