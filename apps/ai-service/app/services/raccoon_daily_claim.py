@@ -113,8 +113,49 @@ def _find_real_claim_button(page: Any) -> Any | None:
     return None
 
 
+def _close_blocking_dialogs(page: Any) -> bool:
+    """关闭会拦截点击的 Radix 弹窗(如 2027 元旦「小浣熊年度总结」引导)。
+
+    2026-12-31 实测页面改版后弹窗的关闭按钮只有 aria-label(如
+    「关闭年度总结引导」),没有「我知道了/关闭」文字;只按文字找关不掉,
+    底层「领取积分」按钮会被 z-[390] 遮罩拦截点击。只点可见 dialog 内
+    带「关闭」语义的按钮,不按 Esc,避免误关验证码滑块弹窗。
+    """
+    closed_any = False
+    for _ in range(4):
+        dialogs = page.locator('[role="dialog"], [role="alertdialog"]')
+        try:
+            n = dialogs.count()
+        except Exception:
+            break
+        closed = False
+        for i in range(min(n, 6)):
+            dlg = dialogs.nth(i)
+            try:
+                if not dlg.is_visible():
+                    continue
+                close_btn = dlg.locator(
+                    'button[aria-label*="关闭"], button[title*="关闭"], '
+                    'button[aria-label*="close" i], button[title*="close" i]'
+                ).first
+                if close_btn.count() and close_btn.is_visible():
+                    close_btn.click(timeout=2000)
+                    page.wait_for_timeout(350)
+                    closed = True
+                    closed_any = True
+                    break
+            except Exception:
+                continue
+        if not closed:
+            break
+    return closed_any
+
+
 def _dismiss_blocking_popups(page: Any) -> None:
-    """关闭遮挡「领取积分」的新手引导/公告浮层；只认页面上可见的关闭类按钮。"""
+    """关闭遮挡「领取积分」的新手引导/年度总结/公告浮层,只认页面可见的关闭控件。"""
+    if _close_blocking_dialogs(page):
+        # 关掉顶层 dialog 后再走一遍文字关闭按钮,兼容非 dialog 的普通浮层。
+        pass
     for label in ("我知道了", "关闭"):
         for _ in range(3):
             try:
@@ -273,10 +314,19 @@ def _claim_daily_sync(
                 if not slider_visible:
                     btn = _find_real_claim_button(page)
                     if btn is None:
-                        # 页面可能还在加载/跳转，稍等再看一次
-                        page.wait_for_timeout(1500)
-                        _dismiss_blocking_popups(page)
-                        btn = _find_real_claim_button(page)
+                        # 页面是客户端渲染,冷加载/弹窗关闭后按钮可能晚几秒才出现:
+                        # 首轮最多轮询 20s、重试轮最多 8s(不再等 1.5s 就判失败),
+                        # 每次轮询顺带关掉后到的年度总结/引导弹窗。
+                        wait_cap = 20.0 if attempt == 1 else 8.0
+                        wait_until = min(deadline, time.monotonic() + wait_cap)
+                        while time.monotonic() < wait_until:
+                            page.wait_for_timeout(700)
+                            if "/agreement" in str(page.url or ""):
+                                _accept_agreement_if_needed(page)
+                            _dismiss_blocking_popups(page)
+                            btn = _find_real_claim_button(page)
+                            if btn is not None:
+                                break
                     if btn is None:
                         last_error = "未找到页面「领取积分」按钮（可能未登录或今日展示异常）"
                         break
@@ -299,7 +349,7 @@ def _claim_daily_sync(
                     continue
 
                 try:
-                    with page.expect_response(_is_claim_response, timeout=15_000) as resp_info:
+                    with page.expect_response(_is_claim_response, timeout=25_000) as resp_info:
                         _drag_slider(page, geom)
                     resp = resp_info.value
                     http_status = int(resp.status)
