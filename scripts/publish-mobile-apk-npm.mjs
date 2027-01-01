@@ -41,6 +41,7 @@ import os from 'node:os'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { spawnSync } from 'node:child_process'
+import { clientHomeEnvs } from './lib/client-home.mjs'
 
 const PACKAGE_NAME = '@ihui-ai/mobile-apk'
 const NPM_REGISTRY_META = 'https://registry.npmjs.org/@ihui-ai%2fmobile-apk'
@@ -198,15 +199,37 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-function npmEnv() {
+export function resolveNpmUserConfig(baseEnv = process.env) {
   // 宿主环境可能把 NPM_CONFIG_USERCONFIG 指向沙箱自带的空 .npmrc(实测会导致 ENEEDAUTH);
-  // 优先用真实用户目录下已配置发布令牌的 ~/.npmrc,没有它再退回环境指定值/CI 注入令牌。
-  const homeNpmrc = path.join(os.homedir(), '.npmrc')
-  const userConfig = fs.existsSync(homeNpmrc)
-    ? homeNpmrc
-    : process.env.NPM_CONFIG_USERCONFIG || ''
+  // 生产守护进程以 LocalSystem 运行时 os.homedir() 指向 systemprofile,也拿不到真实用户的
+  // ~/.npmrc ⇒ 经单源 clientHomeEnvs 派生真实用户家目录候选,优先选带 _authToken 的那份。
+  const candidates = []
+  const push = (file) => {
+    if (!file) return
+    const key = path.resolve(file).toLowerCase()
+    if (!candidates.some((x) => path.resolve(x).toLowerCase() === key)) candidates.push(file)
+  }
+  for (const homeEnv of clientHomeEnvs(baseEnv)) {
+    const home = homeEnv.USERPROFILE || homeEnv.HOME || ''
+    if (home) push(path.join(home, '.npmrc'))
+  }
+  push(path.join(os.homedir(), '.npmrc'))
+  if (baseEnv.NPM_CONFIG_USERCONFIG) push(baseEnv.NPM_CONFIG_USERCONFIG)
+  const existing = candidates.filter((file) => fs.existsSync(file))
+  const hasAuth = (file) => {
+    try {
+      return /_authToken\s*=/.test(fs.readFileSync(file, 'utf8'))
+    } catch {
+      return false
+    }
+  }
+  return existing.find(hasAuth) || existing[0] || ''
+}
+
+export function npmEnv(baseEnv = process.env) {
+  const userConfig = resolveNpmUserConfig(baseEnv)
   const env = {
-    ...process.env,
+    ...baseEnv,
     NPM_CONFIG_REGISTRY: 'https://registry.npmjs.org/',
     // 72MB 大包经代理上传偶发 ECONNRESET(实测 1.38.3 首次 PUT 被重置后重试 125 秒才回 202);
     // 放宽重试次数与超时,降低单次连接失败导致上传残缺的概率。
@@ -218,7 +241,6 @@ function npmEnv() {
   if (userConfig) env.NPM_CONFIG_USERCONFIG = userConfig
   return env
 }
-
 async function fetchNpmMeta() {
   // registry.npmjs.org 元数据带 Cache-Control: max-age=300 且经 CDN 缓存:new version 刚 live 时
   // 普通 GET 会读到旧副本,必须加时间戳 query 强制穿透缓存(实测否则白等 5 分钟)。

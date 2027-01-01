@@ -732,8 +732,10 @@ async def raccoon_checkin_account(
             if auto.get("browserUnavailable")
             else "可稍后重试或打开 https://xiaohuanxiong.com/work 点击「领取积分」完成验证"
         )
+        # 未领到积分必须 ok=False:调度器 _settled_today 只认 ok=True 为今日
+        # 已结算,若这里置真会把「待领取/验证失败」误当已签到,当天不再补领。
         result.update(
-            ok=True,
+            ok=False,
             status="claimable",
             action="claim_required",
             credits_delta=0,

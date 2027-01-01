@@ -21,6 +21,7 @@ import { isBoolean as isBool } from '@ihui/shared/utils/is-boolean'
 
 import {
   FONT_WEIGHTS,
+  GEOMETRY_PX,
   TARO_RPX_PER_PX,
   getRnTokens,
   type RnThemeTokens,
@@ -46,7 +47,6 @@ import {
   MODEL_CONFIG_LABEL_GAP_PX,
   MODEL_CONFIG_MENU_PAD_PX,
   MODEL_CONFIG_MENU_ROW_PAD_Y_PX,
-  MODEL_CONFIG_UPLOAD_TILE_PX,
   modelConfigAudioMenuIconStyle,
   modelConfigChipRowGapStyle,
   modelConfigInputBoxStyle,
@@ -1085,12 +1085,7 @@ export default function ModelConfigDialog({
           </View>
 
           <View className="mcd-panel-footer">
-            <Button
-              size="xs"
-              variant="ghost"
-              hoverClass="opacity-60"
-              onClick={resetAll}
-            >
+            <Button size="xs" variant="ghost" hoverClass="opacity-60" onClick={resetAll}>
               <LineIcon
                 name="rotate-ccw"
                 size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
@@ -1098,12 +1093,7 @@ export default function ModelConfigDialog({
               />
               <Text className="text-label text-foreground">{SAMPLING_DIALOG_COPY.resetAll}</Text>
             </Button>
-            <Button
-              size="xs"
-              variant="default"
-              hoverClass="opacity-80"
-              onClick={onClose}
-            >
+            <Button size="xs" variant="default" hoverClass="opacity-80" onClick={onClose}>
               <LineIcon
                 name="check"
                 size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
@@ -1253,7 +1243,7 @@ export default function ModelConfigDialog({
                   {!it.url ? (
                     <View
                       className="flex items-center justify-center bg-muted"
-                      style={modelConfigSquareStyle(MODEL_CONFIG_UPLOAD_TILE_PX, toUnit)}
+                      style={modelConfigSquareStyle(GEOMETRY_PX.controlBox, toUnit)}
                     >
                       {/* RN 同槽(UploadButton 空态)= `<Plus>`;LineIcon number 量纲是 rpx,乘系数 */}
                       <LineIcon
@@ -1265,7 +1255,7 @@ export default function ModelConfigDialog({
                   ) : (
                     <View
                       className="flex items-center justify-center bg-muted-soft"
-                      style={modelConfigSquareStyle(MODEL_CONFIG_UPLOAD_TILE_PX, toUnit)}
+                      style={modelConfigSquareStyle(GEOMETRY_PX.controlBox, toUnit)}
                     >
                       {/* RN 同槽(UploadButton 已上传态)= `<Check>` */}
                       <LineIcon
