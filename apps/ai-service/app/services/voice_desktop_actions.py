@@ -789,10 +789,11 @@ def _control_target_candidates(target: str) -> list[str]:
     candidates: list[str] = []
 
     def add(value: str) -> None:
-        value = value.strip()
+        value = value.strip().strip("“”\"'‘’「」『』《》").strip()
         if value and value not in candidates:
             candidates.append(value)
 
+    clean = clean.strip("“”\"'‘’「」『』《》").strip()
     add(clean)
     without_demo = _CONTROL_TARGET_DEMO_PREFIX_RE.sub("", clean).strip()
     add(without_demo)
@@ -811,6 +812,9 @@ def _target_in_visible_controls(target: str, screen_context: str) -> bool:
     """只看“可见控件”段,不在窗口标题里找词,避免把“点外卖”误当点按钮。"""
     if not target or "可见控件" not in screen_context:
         return False
+    controls = _visible_controls_from_observation(screen_context)
+    if controls and _match_visible_control(target, controls) is not None:
+        return True
     controls_part = screen_context.split("可见控件", 1)[1]
     for candidate in _control_target_candidates(target):
         if f"「{candidate}」" in controls_part:
@@ -871,6 +875,7 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     if any(hint in clean for hint in _QUESTION_HINTS):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
+    control_request = _control_action_request(clean)
     # 相对方位/相对位移鼠标口令由确定性通道执行,即使句子里没有“移到/移动”等固定动词
     # (如“把鼠标向左移50像素”),也必须进入桌面指令分支而不是回落普通聊天。
     if (
@@ -886,6 +891,11 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         or _clipboard_goal(clean) is not None
         or _media_key_goal(clean) is not None
         or _annotation_clear_goal(clean) is not None
+        or _compound_desktop_steps(clean) is not None
+        or (
+            control_request is not None
+            and _control_request_is_desktop_like(control_request, screen_context)
+        )
     ):
         return True
     if "剪贴板" in clean:
@@ -924,12 +934,33 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     return False
 
 
+def _deterministic_screen_free_goal(goal: str) -> bool:
+    """这些确定性口令执行时不使用屏幕文字摘要,语音回合不应先多读一次 UIA 前台窗口。"""
+    return bool(
+        _mouse_relative_move(goal) is not None
+        or _mouse_position_anchor(goal)
+        or _mouse_wheel_goal(goal) is not None
+        or _mouse_anchor_drag(goal) is not None
+        or _mouse_relative_drag(goal) is not None
+        or _keyboard_shortcut_goal(goal) is not None
+        or _window_move_goal(goal) is not None
+        or _app_focus_goal(goal) is not None
+        or _typing_goal(goal) is not None
+        or _clipboard_goal(goal) is not None
+        or _media_key_goal(goal) is not None
+        or _annotation_clear_goal(goal) is not None
+        or _compound_desktop_steps(goal) is not None
+    )
+
+
 def needs_screen_context(text: str) -> bool:
     """桌面指令与问当前界面的句子才读一次前台窗口,普通闲聊不多付延迟。"""
     clean = _normalize_text(text)
     if not clean:
         return False
     if looks_like_desktop_command(clean):
+        if _deterministic_screen_free_goal(clean):
+            return False
         return True
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
     target = _extract_click_target(stripped)
@@ -1691,16 +1722,33 @@ async def resolve_screen_context(
         if named_target:
             # 具名按钮先读结构化控件:控件列表里已有就直接用,省掉一次截图+视觉模型。
             window_context = await _safe_window_context()
-            if _target_in_visible_controls(named_target, window_context):
+            if (
+                _control_action_goal(text, window_context) is not None
+                or _target_in_visible_controls(named_target, window_context)
+            ):
                 context = window_context
             else:
                 visual = await _safe_visual_context()
                 context = window_context
         else:
-            # 窗口摘要与截图视觉理解互不依赖：并行发起，避免串行多等一次窗口读取。
-            context, visual = await asyncio.gather(
-                _safe_window_context(), _safe_visual_context()
+            probe = _control_action_request(text) if visual_action and not visual_question else None
+            visible_control_probe = (
+                isinstance(probe, dict)
+                and probe.get("kind") in ("drag_label", "click_index", "hover_index")
             )
+            if visible_control_probe:
+                # 序号/标签拖拽只要窗口摘要能确定控件就不用再截屏;摘要对不上才补视觉。
+                window_context = await _safe_window_context()
+                if _control_action_goal(text, window_context) is not None:
+                    context = window_context
+                else:
+                    visual = await _safe_visual_context()
+                    context = window_context
+            else:
+                # 窗口摘要与截图视觉理解互不依赖：并行发起，避免串行多等一次窗口读取。
+                context, visual = await asyncio.gather(
+                    _safe_window_context(), _safe_visual_context()
+                )
     else:
         context = await _safe_window_context()
     if needs_visual:
@@ -4104,6 +4152,7 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "撤回": (("Ctrl", "Z"), "撤销了"),
     "undo": (("Ctrl", "Z"), "撤销了"),
     "重做": (("Ctrl", "Y"), "重做了"),
+    "恢复": (("Ctrl", "Y"), "重做了"),
     "redo": (("Ctrl", "Y"), "重做了"),
     "保存": (("Ctrl", "S"), "保存了"),
     "save": (("Ctrl", "S"), "保存了"),
@@ -4122,6 +4171,7 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "新窗口": (("Ctrl", "N"), "新建窗口了"),
     "newwindow": (("Ctrl", "N"), "新建窗口了"),
     "opennewindow": (("Ctrl", "N"), "新建窗口了"),
+    "opennewwindow": (("Ctrl", "N"), "新建窗口了"),
     "地址栏": (("Ctrl", "L"), "聚焦地址栏了"),
     "聚焦地址栏": (("Ctrl", "L"), "聚焦地址栏了"),
     "打开地址栏": (("Ctrl", "L"), "聚焦地址栏了"),
@@ -4159,6 +4209,7 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "刷新": (None, "刷新了"),
     "刷新页面": (None, "刷新了"),
     "重新加载": (None, "刷新了"),
+    "refresh": (None, "刷新了"),
     "reload": (None, "刷新了"),
     "放大": (("Ctrl", "="), "放大了"),
     "放大页面": (("Ctrl", "="), "放大了"),
@@ -4276,21 +4327,25 @@ _KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
     "上方向键": ("Up", "上箭头"),
     "向上方向键": ("Up", "上箭头"),
     "arrowup": ("Up", "上箭头"),
+    "uparrow": ("Up", "上箭头"),
     "下箭头": ("Down", "下箭头"),
     "向下箭头": ("Down", "下箭头"),
     "下方向键": ("Down", "下箭头"),
     "向下方向键": ("Down", "下箭头"),
     "arrowdown": ("Down", "下箭头"),
+    "downarrow": ("Down", "下箭头"),
     "左箭头": ("Left", "左箭头"),
     "向左箭头": ("Left", "左箭头"),
     "左方向键": ("Left", "左箭头"),
     "向左方向键": ("Left", "左箭头"),
     "arrowleft": ("Left", "左箭头"),
+    "leftarrow": ("Left", "左箭头"),
     "右箭头": ("Right", "右箭头"),
     "向右箭头": ("Right", "右箭头"),
     "右方向键": ("Right", "右箭头"),
     "向右方向键": ("Right", "右箭头"),
     "arrowright": ("Right", "右箭头"),
+    "rightarrow": ("Right", "右箭头"),
     "上一页": ("PageUp", "上一页"),
     "向上翻页": ("PageUp", "向上翻页"),
     "往上翻一页": ("PageUp", "向上翻页"),
@@ -5226,6 +5281,428 @@ def _typing_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     )
 
 
+_CONTROL_QUESTION_WORDS = (
+    "怎么",
+    "如何",
+    "为什么",
+    "为啥",
+    "是什么",
+    "什么意思",
+    "教我",
+    "教程",
+    "步骤是什么",
+    "怎么回事",
+)
+_CONTROL_CHAIN_RE = re.compile(r"(?:然后|接着|随后|并且|同时|还有)")
+_CONTROL_CLICK_VERB_RE = re.compile(
+    r"^(?P<verb>"
+    r"右键双击|右键三击|右键点击|右键单击|右键点|"
+    r"中键双击|中键三击|中键点击|中键点|"
+    r"左键双击|左键三击|左键点击|左键点|"
+    r"双击|三击|点击|单击|右击|点一下|点开|点|按一下|按|连续点击|连点|选择|选中|选)"
+)
+_CONTROL_HOVER_RE = re.compile(
+    r"^(?:把|将|让)?(?:鼠标|光标|指针)?"
+    r"(?:悬停到|悬停在|悬停|停靠到|停靠在|停靠|移动到|移到|挪到|挪动到|放到|放在|停在|停到)"
+    r"(?P<tail>.+)$"
+)
+_CONTROL_DRAG_RE = re.compile(
+    r"^(?:把|将)?(?P<src>.+?)(?:拖放到|拖动到|拖拽到|拖拽至|拖进|拖入|拖到|拖至)(?P<dst>.+)$"
+)
+_CONTROL_ORDINAL_RE = re.compile(
+    r"^第?\s*(?P<num>[0-9]{1,2}|[零〇一二两三四五六七八九十百]+)\s*(?:个|项|号)?\s*"
+    r"(?:按钮|控件|选项|标签|条|列表项)?$"
+)
+_CONTROL_TRAILING_COUNT_RE = re.compile(r"(?P<count>两下|两?次|2次|三下|三?次|3次|一下|一次)$")
+
+
+def _clean_control_utterance(goal: str) -> str:
+    """规整控件口令;疑问句、多步复合句不在这里抢。"""
+    raw = _normalize_text(goal).strip()
+    if not raw or len(raw) > 80:
+        return ""
+    if any(word in raw for word in _CONTROL_QUESTION_WORDS):
+        return ""
+    if any(mark in raw for mark in ("?", "？", "吗")):
+        return ""
+    if _CONTROL_CHAIN_RE.search(raw):
+        return ""
+    clean = _strip_action_connectors(_strip_polite_prefixes(raw)).strip()
+    return clean.rstrip("。.!！;；,，")
+
+
+def _parse_control_ordinal(target: str) -> int | None:
+    """把“第二个按钮/第2个/2号按钮”解析成 1-99 的控件序号。"""
+    clean = (target or "").strip().strip("“”\"'‘’「」『』《》").strip()
+    if not clean:
+        return None
+    match = _CONTROL_ORDINAL_RE.match(clean)
+    if not match:
+        return None
+    if not (
+        clean.startswith("第")
+        or re.search(r"(?:个|项|号|按钮|控件|选项|标签)$", clean)
+    ):
+        return None
+    number = _parse_relative_mouse_number(match.group("num"))
+    if number is None or not 1 <= number <= 99:
+        return None
+    return number
+
+
+def _visible_controls_from_observation(observation: str) -> list[tuple[int, str, str]]:
+    """从既有前台窗口摘要的“可见控件”段取出 (序号, 类型, 标签),不改读屏格式。"""
+    text = _normalize_text(observation or "")
+    if "可见控件" not in text:
+        return []
+    tail = text.split("可见控件", 1)[1]
+    line = tail.splitlines()[0] if tail.splitlines() else tail
+    if "：" in line:
+        line = line.split("：", 1)[1]
+    elif ":" in line:
+        line = line.split(":", 1)[1]
+    controls: list[tuple[int, str, str]] = []
+    for match in re.finditer(r"(\d{1,2})\s*:\s*([^「」；;\n]*?)「([^」\n]+)」", line):
+        index = int(match.group(1))
+        if not 1 <= index <= 99:
+            continue
+        ctype = match.group(2).strip(" ：:，,") or "控件"
+        label = match.group(3).strip()
+        if label and len(label) <= 80:
+            controls.append((index, ctype, label))
+    return controls
+
+
+def _match_visible_control(
+    target: str, controls: list[tuple[int, str, str]]
+) -> tuple[int, str, str] | None:
+    """按精确→前缀→包含匹配摘要里的真实控件名,避免点错相似标签。"""
+    candidates = _control_target_candidates(target)
+    if not candidates or not controls:
+        return None
+    for candidate in candidates:
+        folded = candidate.casefold()
+        for control in controls:
+            if control[2].casefold() == folded:
+                return control
+    for candidate in candidates:
+        if len(candidate) < 2:
+            continue
+        folded = candidate.casefold()
+        for control in controls:
+            if control[2].casefold().startswith(folded):
+                return control
+    for candidate in candidates:
+        if len(candidate) < 2:
+            continue
+        folded = candidate.casefold()
+        for control in controls:
+            if folded in control[2].casefold():
+                return control
+    return None
+
+
+def _control_action_request(goal: str) -> dict[str, Any] | None:
+    """识别具名控件点击/悬停的结构化意图;是否直连由当前窗口摘要决定。"""
+    clean = _clean_control_utterance(goal)
+    if not clean:
+        return None
+    click_match = _CONTROL_CLICK_VERB_RE.match(clean)
+    if click_match:
+        verb = click_match.group("verb")
+        tail = clean[click_match.end() :].strip()
+        if verb.startswith("按") and tail.startswith("键"):
+            return None
+        if verb in ("连续点击", "连点"):
+            return None
+        tail = re.sub(r"^一下\s*", "", tail).strip()
+        tail = re.sub(r"[吧呗嘛啊呀哦哈]+$", "", tail).strip()
+        count = 2 if "双击" in verb or "两击" in verb else 3 if "三击" in verb else 1
+        trailing = _CONTROL_TRAILING_COUNT_RE.search(tail)
+        if trailing:
+            raw_count = trailing.group("count")
+            extra = 2 if raw_count in ("两下", "两次", "2次") else 3 if raw_count in ("三下", "三次", "3次") else 1
+            tail = tail[: trailing.start()].strip()
+            if extra != 1:
+                if count != 1 and count != extra:
+                    return None
+                count = extra
+        tail = re.sub(r"[吧呗嘛啊呀哦哈]+$", "", tail).strip()
+        if not tail or len(tail) > 40:
+            return None
+        button = (
+            "right"
+            if "右键" in verb or verb == "右击"
+            else "middle"
+            if "中键" in verb
+            else "left"
+        )
+        ordinal = _parse_control_ordinal(tail)
+        if ordinal is not None:
+            return {
+                "kind": "click_index",
+                "index": ordinal,
+                "button": button,
+                "count": count,
+            }
+        return {
+            "kind": "click_label",
+            "target": tail,
+            "button": button,
+            "count": count,
+        }
+    hover_match = _CONTROL_HOVER_RE.match(clean)
+    if hover_match:
+        tail = hover_match.group("tail").strip()
+        tail = re.sub(r"(?:的)?(?:上面|上边|上方|那里|这里|上)$", "", tail).strip()
+        tail = re.sub(r"[吧呗嘛啊呀哦哈]+$", "", tail).strip()
+        if not tail or len(tail) > 40:
+            return None
+        ordinal = _parse_control_ordinal(tail)
+        if ordinal is not None:
+            return {"kind": "hover_index", "index": ordinal}
+        return {"kind": "hover_label", "target": tail}
+    drag_match = _CONTROL_DRAG_RE.match(clean)
+    if drag_match:
+        src = drag_match.group("src").strip()
+        dst = drag_match.group("dst").strip()
+        src = re.sub(r"[吧呗嘛啊呀哦哈]+$", "", src).strip()
+        dst = re.sub(r"[吧呗嘛啊呀哦哈]+$", "", dst).strip()
+        if (
+            not src
+            or not dst
+            or len(src) > 40
+            or len(dst) > 40
+            or src.startswith(("鼠标", "光标", "指针"))
+            or src in ("窗口", "当前窗口", "这个窗口")
+        ):
+            return None
+        return {"kind": "drag_label", "from": src, "to": dst}
+    return None
+
+
+def _control_request_is_desktop_like(request: dict[str, Any], screen_context: str) -> bool:
+    """判断控件意图是否值得进桌面链路,避免“点外卖”这类日常口语被误拉去读屏。"""
+    kind = request.get("kind")
+    if kind == "drag_label":
+        return True
+    if kind in ("click_index", "hover_index"):
+        return bool(screen_context)
+    target = str(request.get("target") or "")
+    if not target:
+        return False
+    if _target_in_visible_controls(target, screen_context):
+        return True
+    if target in _PRONOUN_TARGETS or target in _DEICTIC_CONTROL_TARGETS:
+        return False
+    candidates = _control_target_candidates(target)
+    if any(candidate in _COMMON_BUTTON_LABELS for candidate in candidates):
+        return True
+    plain = candidates[-1] if candidates else target
+    if plain in ("按钮", "控件", "选项", "链接", "标签", "菜单", "图标"):
+        return False
+    if any(word in plain for word in ("按钮", "控件", "选项", "链接", "标签", "菜单", "图标")):
+        return True
+    return _is_groundable_click_target(plain)
+
+
+def _control_click_speech(button: str, count: int) -> str:
+    phrase = _mouse_click_speech(button, count)
+    if phrase == "点击了":
+        return "点了"
+    if phrase == "右键点击了":
+        return "右键点了"
+    if phrase == "中键点击了":
+        return "中键点了"
+    return phrase
+
+
+def _control_action_goal(
+    goal: str, observation: str
+) -> tuple[dict[str, Any], str] | None:
+    """当前窗口摘要里确实有该控件时,直接复用 click_label/click_index/hover_label/hover_index。"""
+    request = _control_action_request(goal)
+    if request is None:
+        return None
+    controls = _visible_controls_from_observation(observation)
+    if not controls:
+        return None
+    kind = request["kind"]
+    if kind == "click_index":
+        index = int(request["index"])
+        matched = next((item for item in controls if item[0] == index), None)
+        if matched is None:
+            return None
+        button = str(request.get("button") or "left")
+        count = int(request.get("count") or 1)
+        payload: dict[str, Any] = {"action": "click_index", "index": index}
+        if button != "left":
+            payload["button"] = button
+        if count != 1:
+            payload["count"] = count
+        return (
+            payload,
+            f"好了，{_control_click_speech(button, count)}第{index}个控件「{matched[2]}」。",
+        )
+    if kind == "click_label":
+        matched = _match_visible_control(str(request.get("target") or ""), controls)
+        if matched is None:
+            return None
+        button = str(request.get("button") or "left")
+        count = int(request.get("count") or 1)
+        payload = {"action": "click_label", "label": matched[2]}
+        if button != "left":
+            payload["button"] = button
+        if count != 1:
+            payload["count"] = count
+        return (
+            payload,
+            f"好了，{_control_click_speech(button, count)}「{matched[2]}」。",
+        )
+    if kind == "hover_index":
+        index = int(request["index"])
+        matched = next((item for item in controls if item[0] == index), None)
+        if matched is None:
+            return None
+        return (
+            {"action": "hover_index", "index": index},
+            f"好了，把鼠标停在第{index}个控件「{matched[2]}」上了。",
+        )
+    if kind == "hover_label":
+        matched = _match_visible_control(str(request.get("target") or ""), controls)
+        if matched is None:
+            return None
+        return (
+            {"action": "hover_label", "label": matched[2]},
+            f"好了，把鼠标停在「{matched[2]}」上了。",
+        )
+    if kind == "drag_label":
+        source = _match_visible_control(str(request.get("from") or ""), controls)
+        raw_to = str(request.get("to") or "")
+        destination = _match_visible_control(raw_to, controls)
+        if destination is None:
+            stripped_to = re.sub(
+                r"(?:的)?(?:上面|上边|上方|里面|里|中|内|上)$", "", raw_to
+            ).strip()
+            destination = _match_visible_control(stripped_to, controls)
+        if source is None or destination is None or source[0] == destination[0]:
+            return None
+        if len(source[2]) > 24 or len(destination[2]) > 24:
+            return None
+        return (
+            {
+                "action": "drag_label",
+                "fromLabel": source[2],
+                "toLabel": destination[2],
+            },
+            f"好了，把「{source[2]}」拖到「{destination[2]}」上了。",
+        )
+    return None
+
+
+_COMPOUND_SPLIT_RE = re.compile(
+    r"(?:然后|接着|随后|并且|并|再|，|,)(?=(?:打开|启动|运行|切到|切换到|输入|打上|打出|敲|键入|type\s|"
+    r"按|点击|点|全选|复制|粘贴|剪切|保存|撤销|重做|刷新|恢复|回车|确认|取消|关闭|退出|新建|"
+    r"切换|向上|向下|放大|缩小|左移|右移|全屏|截图|截屏|锁屏|静音|播放|暂停))"
+)
+_COMPOUND_LAUNCH_EXPECT_WINDOW = {
+    "记事本": "记事本",
+    "计算器": "计算器",
+    "画图": "画图",
+}
+
+
+def _compound_desktop_steps(goal: str) -> list[dict[str, Any]] | None:
+    """把“打开记事本并输入你好”“输入你好然后按回车”等常见复合口令收成既有 steps 小计划。
+
+    只收白名单应用/键入/键位这三类确定性动作;其它复合句仍交回原规划层。
+    """
+    raw = _normalize_text(goal).strip()
+    if not raw or len(raw) > 80:
+        return None
+    if any(word in raw for word in _CONTROL_QUESTION_WORDS):
+        return None
+    if any(mark in raw for mark in ("?", "？", "吗")):
+        return None
+    parts = [part.strip() for part in _COMPOUND_SPLIT_RE.split(raw) if part.strip()]
+    if not 2 <= len(parts) <= 4:
+        return None
+    steps: list[dict[str, Any]] = []
+    for part in parts:
+        clause = _strip_action_connectors(_strip_polite_prefixes(part)).strip()
+        clause = clause.strip("。.!！;；,，")
+        if not clause:
+            return None
+        parsed: tuple[dict[str, Any], Any] | None = _app_focus_goal(clause)
+        if parsed is None:
+            parsed = _typing_goal(clause)
+        if parsed is None:
+            parsed = _keyboard_shortcut_goal(clause)
+        if parsed is None:
+            return None
+        payload = dict(parsed[0])
+        action = str(payload.get("action") or "")
+        if action not in (
+            "launch_app",
+            "activate_window",
+            "keyboard_type",
+            "keyboard_press",
+            "keyboard_hotkey",
+        ):
+            return None
+        steps.append(payload)
+    actions = [str(step.get("action") or "") for step in steps]
+    has_app = any(action in ("launch_app", "activate_window") for action in actions)
+    if has_app:
+        if actions[0] not in ("launch_app", "activate_window"):
+            return None
+        if sum(action in ("launch_app", "activate_window") for action in actions) != 1:
+            return None
+        if actions[0] == "launch_app":
+            expect_window = _COMPOUND_LAUNCH_EXPECT_WINDOW.get(str(steps[0].get("name") or ""))
+        else:
+            expect_window = str(steps[0].get("window") or "").strip()
+        if not expect_window or len(expect_window) < 2:
+            return None
+        rest = actions[1:]
+        if not rest or not any(action == "keyboard_type" for action in rest):
+            return None
+        if any(action not in ("keyboard_type", "keyboard_press") for action in rest):
+            return None
+        if any(
+            action == "keyboard_press"
+            and str(step.get("key") or "") not in ("Enter", "Tab")
+            for action, step in zip(rest, steps[1:])
+        ):
+            return None
+        for step in steps[1:]:
+            if step.get("action") == "keyboard_type":
+                step["expectWindow"] = expect_window
+                step["waitWindowMs"] = 3000
+                break
+        steps[0]["delayMs"] = 200
+    else:
+        if len(steps) < 2:
+            return None
+        for step in steps:
+            if step.get("action") == "keyboard_type":
+                continue
+            if step.get("action") == "keyboard_press":
+                if str(step.get("key") or "") not in (
+                    "Enter",
+                    "Tab",
+                    "Esc",
+                    "Backspace",
+                ):
+                    return None
+                continue
+        if not any(action == "keyboard_type" for action in actions) and len(steps) < 2:
+            return None
+    for step in steps[:-1]:
+        step.setdefault("delayMs", 150)
+    return steps
+
+
 _CLIPBOARD_TERMS = ("剪贴板", "粘贴板", "剪切板")
 _CLIPBOARD_READ_HINTS = (
     "看看",
@@ -5716,6 +6193,24 @@ async def _run_preset_desktop_goal(
         )
 
 
+async def _run_compound_desktop_goal(
+    steps: list[dict[str, Any]],
+    *,
+    user_id: str,
+    activity: Any,
+) -> str:
+    """执行确定性复合口令收成的既有 steps 小计划,逐步安全门与接管恢复都不变。"""
+    from .agent_security_prefs import security_principal_scope
+
+    with security_principal_scope(user_id):
+        return await _execute_direct_desktop_action(
+            {"steps": steps},
+            lambda result: speak_desktop_result(result),
+            user_id=user_id,
+            activity=activity,
+        )
+
+
 def _clipboard_text_from_desktop_result(result: dict[str, Any]) -> str | None:
     """从 desktop_act 回执里递归取出 clipboard 文本字段,兼容端侧多层包装。"""
     queue: list[Any] = [result]
@@ -6151,6 +6646,24 @@ async def run_desktop_goal(
         )
         else None
     )
+    compound_steps = (
+        _compound_desktop_steps(goal)
+        if not (
+            mouse_relative
+            or mouse_anchor
+            or mouse_wheel
+            or mouse_anchor_drag
+            or mouse_relative_drag
+            or keyboard_shortcut
+            or window_action
+            or app_focus
+            or typing_action
+            or clipboard_action
+            or media_key
+            or annotation_clear
+        )
+        else None
+    )
     if (
         not mouse_relative
         and not mouse_anchor
@@ -6161,6 +6674,7 @@ async def run_desktop_goal(
         and not window_action
         and not app_focus
         and not typing_action
+        and not compound_steps
         and not clipboard_action
         and not media_key
         and not annotation_clear
@@ -6173,6 +6687,26 @@ async def run_desktop_goal(
             return _FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
         if online and probed_observation:
             observation = probed_observation
+    control_action = (
+        _control_action_goal(goal, observation)
+        if observation
+        and not (
+            mouse_relative
+            or mouse_anchor
+            or mouse_wheel
+            or mouse_anchor_drag
+            or mouse_relative_drag
+            or keyboard_shortcut
+            or window_action
+            or app_focus
+            or typing_action
+            or compound_steps
+            or clipboard_action
+            or media_key
+            or annotation_clear
+        )
+        else None
+    )
     if observation:
         payload["observation"] = observation
     if incremental:
@@ -6330,6 +6864,32 @@ async def run_desktop_goal(
                 work = asyncio.create_task(
                     _run_preset_desktop_goal(
                         typing_action,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if compound_steps:
+                work = asyncio.create_task(
+                    _run_compound_desktop_goal(
+                        compound_steps,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if control_action:
+                work = asyncio.create_task(
+                    _run_preset_desktop_goal(
+                        control_action,
                         user_id=user_id,
                         activity=activity,
                     )
