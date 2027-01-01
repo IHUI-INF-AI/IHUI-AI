@@ -616,11 +616,41 @@ def _extract_click_target(stripped: str) -> str:
     return target
 
 
+_CONTROL_TARGET_COLOR_RE = re.compile(
+    r"^(?:(?:红色|蓝色|绿色|黄色|橙色|紫色|黑色|白色|灰色|粉色|青色|棕色|金色|银色)的?)+"
+)
+_CONTROL_TARGET_ROLE_SUFFIX_RE = re.compile(
+    r"(?:按钮|按键|链接|选项|标签|菜单|图标|控件|入口|页签|选项卡)+$"
+)
+
+
+def _control_target_candidates(target: str) -> list[str]:
+    """把口语里的控件描述收敛成可能的控件名：去掉颜色修饰和“按钮/链接”等角色词。"""
+    clean = _normalize_text(target)
+    if not clean:
+        return []
+    candidates: list[str] = []
+
+    def add(value: str) -> None:
+        if value and value not in candidates:
+            candidates.append(value)
+
+    add(clean)
+    plain = _CONTROL_TARGET_COLOR_RE.sub("", clean).strip()
+    add(plain)
+    without_role = _CONTROL_TARGET_ROLE_SUFFIX_RE.sub("", plain).strip()
+    add(without_role)
+    return candidates
+
+
 def _target_in_visible_controls(target: str, screen_context: str) -> bool:
     """只看“可见控件”段,不在窗口标题里找词,避免把“点外卖”误当点按钮。"""
     if not target or "可见控件" not in screen_context:
         return False
     controls_part = screen_context.split("可见控件", 1)[1]
+    for candidate in _control_target_candidates(target):
+        if f"「{candidate}」" in controls_part:
+            return True
     return f"「{target}" in controls_part
 
 
