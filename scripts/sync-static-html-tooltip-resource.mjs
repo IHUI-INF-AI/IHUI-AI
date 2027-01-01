@@ -38,6 +38,7 @@ const RUNTIME_SCRIPT_RE = /(<script id="ihui-static-tooltip-runtime"[^>]*>)[\s\S
 
 const DEPS = {
   '@ihui/design-tokens': resolve(ROOT, 'packages/design-tokens/dist/index.js'),
+  './static-html-fonts': resolve(ROOT, 'packages/shared/dist/design/static-html-fonts.js'),
   '../ui/tooltip-spec': resolve(ROOT, 'packages/shared/dist/ui/tooltip-spec.js'),
   '../ui/floating-layer-spec': resolve(ROOT, 'packages/shared/dist/ui/floating-layer-spec.js'),
 }
