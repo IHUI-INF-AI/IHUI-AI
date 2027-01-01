@@ -148,7 +148,6 @@ export function TextField({
   const [focused, setFocused] = useState(false)
   const inShell = useInInputShell()
   const tk = getTokens(colorScheme)
-  /* input-exempt: TextField 组件本体,包装 TextInput 提供聚焦反馈与受控壳 */
   return (
     <TextInput
       {...rest}

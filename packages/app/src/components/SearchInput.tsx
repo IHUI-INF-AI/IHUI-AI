@@ -433,7 +433,6 @@ export function SearchInput({
           <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
         )}
 
-        {/* input-exempt: SearchInput 组件本体,搜索框的统一供给方 */}
         <TextInput
           ref={bindInputRef}
           testID={testID}
@@ -645,7 +644,6 @@ export function SearchInput({
                   </Text>
                 </Tappable>
               ) : (
-                /* input-exempt: SearchInput 组件本体,搜索框的统一供给方 */
                 <TextInput
                   ref={bindInputRef}
                   testID={testID}
