@@ -3,7 +3,7 @@ import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { pushService } from '@kit.PushKit';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 
 const DOMAIN = 0x0000;
 const TAG = 'IHUIEntryAbility';
@@ -19,6 +19,11 @@ export default class EntryAbility extends UIAbility {
     AppStorage.setOrCreate('ihui_push_token', '');
     this.capturePushWant(want);
     this.initPushToken();
+    this.registerTokenUpdateListener();
+  }
+
+  onDestroy(): void {
+    this.unregisterTokenUpdateListener();
   }
 
   onNewWant(want: Want, _launchParam: AbilityConstant.LaunchParam): void {
@@ -47,6 +52,38 @@ export default class EntryAbility extends UIAbility {
       .catch((err: BusinessError) => {
         hilog.error(DOMAIN, TAG, 'getToken failed: %{public}d %{public}s', err.code, err.message);
       });
+  }
+
+  private tokenUpdateCallback: (token: string) => void = (token: string) => {
+    if (!token) return;
+    AppStorage.setOrCreate('ihui_push_token', token);
+    hilog.info(DOMAIN, TAG, 'push token updated length=%{public}d', token.length);
+  };
+
+  /**
+   * Push Kit 在设备跨国家/地区等场景会主动更新 token（SDK 的 tokenUpdate 事件，
+   * 编译器标注手机/平板需 API 23 起可用）。旧系统没有该事件时继续依赖下次启动
+   * getToken()，不影响现有登记流程。
+   */
+  private registerTokenUpdateListener(): void {
+    if (deviceInfo.sdkApiVersion < 23) return;
+    try {
+      pushService.on('tokenUpdate', this, this.tokenUpdateCallback);
+      hilog.info(DOMAIN, TAG, 'tokenUpdate listener registered');
+    } catch (err) {
+      const error = err as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'tokenUpdate listener register failed: %{public}d %{public}s', error.code, error.message);
+    }
+  }
+
+  private unregisterTokenUpdateListener(): void {
+    if (deviceInfo.sdkApiVersion < 23) return;
+    try {
+      pushService.off('tokenUpdate', this.tokenUpdateCallback);
+    } catch (err) {
+      const error = err as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'tokenUpdate listener unregister failed: %{public}d %{public}s', error.code, error.message);
+    }
   }
 
   /** Push Kit 的 clickAction(actionType=1) 会把 uri/data 放进 Want。 */
