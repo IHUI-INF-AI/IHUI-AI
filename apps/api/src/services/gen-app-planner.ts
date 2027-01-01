@@ -5,6 +5,7 @@
 // 生成式应用规划器：把一句自然语言需求落成可渲染、可存数据、可发布的 AppSpec。
 // 这里是确定性规划层（不依赖外部模型）；AI 侧可把模型产出的结构化意图喂给同一契约。
 
+import { staticHtmlButtonsStyleTag } from '@ihui/shared/design/static-html-buttons'
 import {
   genAppSpecSchema,
   type GenAppBlock,
@@ -334,14 +335,14 @@ setInterval(()=>{score++;scoreEl.textContent='得分 '+score},1000); loop();
         'custom_html',
         { title: '计算器' },
         {
-          code: `<!doctype html><html><head><meta charset="utf-8"><style>
+          code: `<!doctype html><html><head>${staticHtmlButtonsStyleTag()}<meta charset="utf-8"><style>
 /* 豁免类别:生成页独立样式(无设计令牌上下文) */
 body{margin:0;padding:24px;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;background:#f8fafc;color:#0f172a}
 .card{max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 8px 30px color-mix(in srgb, #0f172a 8%, transparent)}
 input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;margin:6px 0 12px;font-size:15px}
-.ops{display:flex;gap:8px;flex-wrap:wrap}button{padding:9px 14px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:600;cursor:pointer}
+.ops{display:flex;gap:8px;flex-wrap:wrap}button{border:0;background:#0f766e;color:#fff;font-weight:600}
 #out{margin-top:16px;padding:16px;border-radius:12px;background:#ecfdf5;font-size:20px;font-weight:700;color:#134e4a}
-</style></head><body><div class="card"><h2>${name}</h2><label>第一个数字</label><input id="a" type="number" value="0"><label>第二个数字</label><input id="b" type="number" value="0"><div class="ops"><button onclick="calc('+')">加</button><button onclick="calc('-')">减</button><button onclick="calc('*')">乘</button><button onclick="calc('/')">除</button></div><div id="out">结果：0</div></div>
+</style></head><body><div class="card"><h2>${name}</h2><label>第一个数字</label><input id="a" type="number" value="0"><label>第二个数字</label><input id="b" type="number" value="0"><div class="ops"><button class="ihui-btn" onclick="calc('+')">加</button><button class="ihui-btn" onclick="calc('-')">减</button><button class="ihui-btn" onclick="calc('*')">乘</button><button class="ihui-btn" onclick="calc('/')">除</button></div><div id="out">结果：0</div></div>
 <script>function calc(op){const a=Number(document.getElementById('a').value||0),b=Number(document.getElementById('b').value||0);let r=0;if(op==='+')r=a+b;if(op==='-')r=a-b;if(op==='*')r=a*b;if(op==='/')r=b===0?'不能除以 0':a/b;document.getElementById('out').textContent='结果：'+r}</script></body></html>`,
           permissionManifest: 'builtin-tool',
         },
