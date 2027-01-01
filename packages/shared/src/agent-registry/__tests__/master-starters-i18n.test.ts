@@ -93,8 +93,8 @@ describe('master-starters 多语言守卫', () => {
     expect(opsMorning.slice(0, 2).map((item) => item.prompt)).not.toEqual(
       devMorning.slice(0, 2).map((item) => item.prompt),
     )
-    expect(opsMorning[2].prompt).toBe('translated:master.starters.morning')
-    expect(opsEvening[2].prompt).toBe('translated:master.starters.evening')
+    expect(opsMorning[2]?.prompt).toBe('translated:master.starters.morning')
+    expect(opsEvening[2]?.prompt).toBe('translated:master.starters.evening')
     expect(opsEvening.slice(0, 2).map((item) => item.prompt)).toEqual(
       opsMorning.slice(0, 2).map((item) => item.prompt),
     )
@@ -106,11 +106,10 @@ describe('master-starters 多语言守卫', () => {
     expect(normalizeMasterStarterRole(null)).toBe('developer')
     const items = getMasterStarterPromptItems((key) => key, { role: 'unknown', hour: 9 })
     expect(items).toHaveLength(3)
-    expect(items[0].prompt).toBe('master.starters.developerFirst')
+    expect(items[0]?.prompt).toBe('master.starters.developerFirst')
   })
 
   it('兼容旧调用：完整示例与短标签成对、键数一致', () => {
-    const t = (key: string) => `translated:${key}`
     const seen: string[] = []
     const prompts = getMasterStarterPrompts((key) => {
       seen.push(key)
