@@ -201,6 +201,10 @@ describe('checkinPlatformFor(平台映射单一真相源)', () => {
     expect(checkinPlatformFor('loomy')).toBe('loomy')
   })
 
+  it('qwenwork → 同名签到平台(2027-01-01 任务中心自动做任务领积分引擎 checkin_qwenwork.py)', () => {
+    expect(checkinPlatformFor('qwenwork')).toBe('qwenwork')
+  })
+
   it('未知/无签到引擎平台(杂串、codex 等无引擎平台)→ null', () => {
     expect(checkinPlatformFor('')).toBeNull()
     expect(checkinPlatformFor('unknown-provider')).toBeNull()
