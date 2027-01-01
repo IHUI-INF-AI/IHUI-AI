@@ -441,6 +441,9 @@ export type XlsxDataValidationOperator =
   | 'greaterThanOrEqual'
   | 'lessThanOrEqual'
 
+/** 出错时 Excel 的处理级别：stop 拒绝录入（默认），warning/information 仅提示、仍允许录入。 */
+export type XlsxDataValidationErrorStyle = 'stop' | 'warning' | 'information'
+
 export interface XlsxDataValidationRule {
   readonly range: string
   readonly type: XlsxDataValidationType
@@ -449,6 +452,7 @@ export interface XlsxDataValidationRule {
   readonly formula2?: string
   readonly allowBlank?: boolean
   readonly prompt?: string
+  readonly errorStyle?: XlsxDataValidationErrorStyle
 }
 
 /** 数据验证录入校验原因码：机器可读，各端映射为本地化提示；options/min/max/target 供文案拼装。 */
@@ -1819,6 +1823,9 @@ function buildDataValidationsXml(rules: readonly XlsxDataValidationRule[]): {
       rule.type === 'list' ? '' : `operator="${operator}"`,
       rule.allowBlank === false ? '' : 'allowBlank="1"',
       'showErrorMessage="1"',
+      rule.errorStyle === 'warning' || rule.errorStyle === 'information'
+        ? `errorStyle="${rule.errorStyle}"`
+        : '',
       rule.prompt ? 'showInputMessage="1"' : '',
       rule.prompt ? `prompt="${escapeXmlAttr(rule.prompt)}"` : '',
       `sqref="${range}"`,
@@ -2562,6 +2569,7 @@ function readSeedSheetDataValidations(xml: string): XlsxDataValidationRule[] {
     const operator = XLSX_DATA_VALIDATION_OPS.find((item) => item === operatorRaw)
     const formula2 = decodeXmlEntities(/<formula2>([\s\S]*?)<\/formula2>/.exec(inner)?.[1] ?? '')
     const promptRaw = /prompt="([^"]*)"/.exec(attrs)?.[1]
+    const errorStyleRaw = /errorStyle="([^"]+)"/.exec(attrs)?.[1]
     const allowBlankRaw = /allowBlank="([^"]*)"/.exec(attrs)?.[1]
     const allowBlankAllowed = allowBlankRaw === '1' || allowBlankRaw === 'true'
     rules.push({
@@ -2572,6 +2580,9 @@ function readSeedSheetDataValidations(xml: string): XlsxDataValidationRule[] {
       ...(formula2.trim() ? { formula2 } : {}),
       ...(allowBlankAllowed ? {} : { allowBlank: false }),
       ...(promptRaw ? { prompt: decodeXmlEntities(promptRaw) } : {}),
+      ...(errorStyleRaw === 'warning' || errorStyleRaw === 'information'
+        ? { errorStyle: errorStyleRaw }
+        : {}),
     })
   }
   return rules

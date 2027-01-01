@@ -26,9 +26,9 @@
   机器级 PATH(本机该 PATH 里有一串死路径),所以 `Get-Command node.exe` 在人手里命中
   不代表服务能找到;而 ".workbuddy 里那份"按定义随时会被自升级换掉,不得作为服务 Application。
 
-  自检探针刻意**不用** cdn-bootstrap.ps1 那条 /tabbar/tabbar/home.png —— 实测该文件是
-  0 字节,服务器对它回 200 + 占位图(X-Placeholder: empty-file),拿它做健康判据等于
-  永远通过。本脚本在 server-root 里现取一个 >2 KB 的真文件,并要求响应**不带**占位头。
+  自检探针优先取 >2KB 的真实图片(有则验证出图);当前生产 server-root 只托管 downloads
+  (远程图片已迁到 apps/web/public)时,退取 downloads/update-files.json 等 2KB~5MB 真文件,
+  仍要求 HTTP 200 + 响应字节数与磁盘文件一致 + 不带 X-Placeholder。
 
 .PARAMETER ProveRestart
   验收动作:杀掉当前受管进程,等服务把它拉回来并复跑 HTTP 自检。会短暂(:80 空窗数秒)
@@ -200,6 +200,14 @@ foreach ($s in $settings) {
 # 进程退出策略:无论退出码一律自动拉起(AppExit Default Restart) —— 服务化常驻的核心。
 & $nssm set $ServiceName AppExit Default Restart | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "nssm set AppExit Default 失败(exit $LASTEXITCODE)" }
+
+# SCM 级最后一道兜底(2027-01-01):nssm 宿主管着 node 子进程,但 nssm 宿主自己若崩/被杀,
+# Windows 服务控制管理器默认不重启(failure 动作全空)⇒ 服务会永久停着。这里配 3 次
+# 5 秒重启、86400 秒复位,并打开 failureflag=1(非崩溃的异常退出也按失败动作拉起)。
+& sc.exe failure $ServiceName 'reset=' '86400' 'actions=' 'restart/5000/restart/5000/restart/5000' | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "sc failure 设置失败(exit $LASTEXITCODE)" }
+& sc.exe failureflag $ServiceName 1 | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "sc failureflag 设置失败(exit $LASTEXITCODE)" }
 
 # --- 4. 让位:只停"非受管"的旧实例,再启动服务 --------------------------------
 $hostPid = Get-ManagedHostPid
