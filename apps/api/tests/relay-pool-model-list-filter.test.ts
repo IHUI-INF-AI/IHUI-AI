@@ -80,6 +80,7 @@ vi.mock('undici', () => ({
 import {
   listUserPoolModels,
   poolModelHiddenReason,
+  prioritizeNonCoolingModelProbeAccounts,
   resetPoolModelCatalogCachesForTest,
   startRelayPoolProviderCatalogWarmScheduler,
   stopRelayPoolProviderCatalogWarmScheduler,
@@ -455,6 +456,37 @@ describe('候选号逐个探测(2026-11-25:坏号被好号顶上)', () => {
     detailedResult = { ok: true, models: [{ id: 'Any', name: 'Any' }] }
     await listUserPoolModels('u-health-sort', { refresh: true })
     expect(probedIds[0]).toBe('healthy')
+  })
+})
+
+describe('prioritizeNonCoolingModelProbeAccounts(清单探测候选排序)', () => {
+  it('非冷却号排在冷却号之前,同组内保持原有顺序', () => {
+    const rows = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]
+    const cooling = {
+      account: new Map([['a', Date.now() + 60_000]]),
+      credit: new Map([['c', Date.now() + 60_000]]),
+    }
+    expect(prioritizeNonCoolingModelProbeAccounts(rows, cooling).map((row) => row.id)).toEqual([
+      'b',
+      'd',
+      'a',
+      'c',
+    ])
+  })
+
+  it('全部冷却时不丢弃任何候选(清单是只读接口,仍保留探测机会)', () => {
+    const rows = [{ id: 'a' }, { id: 'b' }]
+    const cooling = {
+      account: new Map([
+        ['a', Date.now() + 60_000],
+        ['b', Date.now() + 60_000],
+      ]),
+      credit: new Map(),
+    }
+    expect(prioritizeNonCoolingModelProbeAccounts(rows, cooling).map((row) => row.id)).toEqual([
+      'a',
+      'b',
+    ])
   })
 })
 

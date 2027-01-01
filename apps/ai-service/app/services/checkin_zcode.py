@@ -239,6 +239,7 @@ async def zcode_claim_account(
     last_code: int | None = None
     last_msg = ""
     failed_cls: dict[str, Any] | None = None
+    failed_count = 0
     for plan in parsed["plans"]:
         c_status, c_body = await _plan_request(
             "POST", PATH_CLAIM, jwt, mid,
@@ -249,6 +250,7 @@ async def zcode_claim_account(
         c_code = cj.get("code") if cj and isinstance(cj.get("code"), int) else None
         last_code = c_code
         if c_status in (0, -1):
+            failed_count += 1
             last_msg = "领取网络异常"
             continue
         cls = _classify(c_status, c_code)
@@ -260,16 +262,37 @@ async def zcode_claim_account(
             claimed_ids.append(plan["plan_id"])
             total_units += int(plan.get("grant_units") or 0)
             continue
+        failed_count += 1
         failed_cls = cls
         last_msg = f"claim 失败 plan={plan['plan_id']} code={c_code} {(cj or {}).get('msg') if isinstance(cj, dict) else ''}".strip()
     result["http_status"] = 200 if claimed_ids else result["http_status"]
     result["code"] = last_code
-    if claimed_ids:
+    if claimed_ids and failed_count == 0:
         result.update(
             ok=True,
             status="ok",
             action="claim_ok",
             message=f"领取成功 {len(claimed_ids)} 项(波谷额度 grant_units 合计 {total_units},非积分)",
+            credits=total_units,
+            credits_delta=total_units,
+        )
+        return result
+    if claimed_ids:
+        # 2027-01-01 加固:多项计划里只领到一部分时,原实现直接 ok=True 会让
+        # 调度器把该号记成今日已结算,剩余计划当天不再补领。改判 partial(ok=False),
+        # 保留已领额度信息并交给 ZCode 补跑轮继续补到全部领完。
+        remaining = len(parsed["plans"]) - len(claimed_ids)
+        if failed_cls:
+            result["classified_error"] = failed_cls
+        result.update(
+            ok=False,
+            status="partial",
+            action="claim_partial",
+            code=last_code if last_code is not None else 0,
+            message=(
+                f"部分领取成功 {len(claimed_ids)} 项(grant_units 合计 {total_units}),"
+                f"仍有 {remaining} 项未领取,将自动补跑: {last_msg or '上游返回失败'}"
+            ),
             credits=total_units,
             credits_delta=total_units,
         )
