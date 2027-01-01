@@ -31,7 +31,7 @@ export const MCP_APP_PROTOCOL_VERSION = '2025-06-18'
  */
 export const MCP_APP_CSP =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
-  'img-src data: blob: https:; font-src data:; media-src https:; ' +
+  'img-src data: blob: https:; font-src data: https://api.aizhs.top; media-src https:; ' +
   "connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"
 
 /**

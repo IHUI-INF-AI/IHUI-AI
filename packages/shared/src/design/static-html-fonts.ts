@@ -30,10 +30,23 @@ export function ihuiStaticFontFaceCss(baseUrl = '/fonts'): string {
   ).join('')
 }
 
+// 独立 HTML / 插件视图 / 制品页常自带 body、标题、按钮的字体声明；统一字体必须用 !important
+// 压过页面自带规则，否则注入在 head 顶部会被后面的页面 CSS 反超。代码块与图标字体保留原样。
+const IHUI_STATIC_FONT_TEXT_SELECTOR =
+  'body :not(pre, pre *, code, code *, kbd, kbd *, samp, samp *, tt, tt *, i[class], [class*="icon"], [class*="Icon"], .fa, .fas, .far, .fab, .material-icons, .material-symbols-outlined, script, style)'
+
+export function ihuiStaticFontOverrideCss(): string {
+  return (
+    `html,body{font-family:${IHUI_STATIC_FONT_STACK} !important}` +
+    `${IHUI_STATIC_FONT_TEXT_SELECTOR}{font-family:${IHUI_STATIC_FONT_STACK} !important}` +
+    `svg text{font-family:${IHUI_STATIC_FONT_STACK} !important}`
+  )
+}
+
 export function ihuiStaticFontsStyleTag(nonce?: string, baseUrl = '/fonts'): string {
   const safeNonce = nonce ? nonce.replace(/[^A-Za-z0-9+/=_-]/g, '') : ''
   const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : ''
-  return `<style data-ihui-fonts="v1"${nonceAttr}>${ihuiStaticFontFaceCss(baseUrl)}html,body{font-family:${IHUI_STATIC_FONT_STACK}}</style>`
+  return `<style data-ihui-fonts="v1"${nonceAttr}>${ihuiStaticFontFaceCss(baseUrl)}${ihuiStaticFontOverrideCss()}</style>`
 }
 
 const FONT_STYLE_ATTR = 'data-ihui-fonts="v1"'
@@ -42,7 +55,7 @@ export function hasIhuiStaticFontsStyleTag(html: string): boolean {
   return html.includes(FONT_STYLE_ATTR)
 }
 
-/** 幂等把统一字体样式放到 <head> 最前面（不覆盖页面后续自己的字体视觉）。 */
+/** 幂等把统一字体样式放到 <head> 最前面；!important 覆盖页面自带文字字体，代码/图标字体除外。 */
 export function ensureIhuiStaticFontsStyleTag(html: string, nonce?: string, baseUrl = '/fonts'): string {
   if (hasIhuiStaticFontsStyleTag(html)) return html
   const tag = ihuiStaticFontsStyleTag(nonce, baseUrl)

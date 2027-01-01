@@ -35,6 +35,22 @@ _EMBEDDED_FACES: tuple[tuple[str, str], ...] = (
 )
 
 
+_FONT_TEXT_SELECTOR = (
+    'body :not(pre, pre *, code, code *, kbd, kbd *, samp, samp *, tt, tt *, '
+    'i[class], [class*="icon"], [class*="Icon"], .fa, .fas, .far, .fab, '
+    '.material-icons, .material-symbols-outlined, script, style)'
+)
+
+
+def _font_override_css() -> str:
+    """覆盖页面自带文字字体；保留代码块与图标字体，避免注入在 head 顶部被后续 CSS 反超。"""
+    return (
+        f"html,body{{font-family:{FONT_STACK} !important}}"
+        f"{_FONT_TEXT_SELECTOR}{{font-family:{FONT_STACK} !important}}"
+        f"svg text{{font-family:{FONT_STACK} !important}}"
+    )
+
+
 @lru_cache(maxsize=1)
 def font_style_tag() -> str:
     """独立 HTML 字体样式标签：同源 /fonts 优先，带 CORS 的 api.aizhs.top/fonts 兜底。"""
@@ -51,7 +67,7 @@ def font_style_tag() -> str:
     return (
         '<style data-ihui-fonts="v1">'
         + "".join(faces)
-        + f"html,body{{font-family:{FONT_STACK}}}"
+        + _font_override_css()
         + "</style>"
     )
 
@@ -113,6 +129,6 @@ def embedded_font_style_tag() -> str:
     return (
         '<style data-ihui-fonts="v1">'
         + "".join(faces)
-        + f"html,body{{font-family:{FONT_STACK}}}"
+        + _font_override_css()
         + "</style>"
     )

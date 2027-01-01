@@ -428,7 +428,10 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
         'attachment; filename="Export-Demo.html"',
       )
       expect(htmlRes.headers.get('x-magpie-filename')).toBe('Export-Demo.html')
-      expect(await htmlRes.text()).toBe(html)
+      const exportedHtml = await htmlRes.text()
+      expect(exportedHtml).toContain('data-ihui-fonts="v1"')
+      expect(exportedHtml).toContain("url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2')")
+      expect(exportedHtml).toContain('<p>hello</p>')
 
       const zipRes = await fetch(base, {
         method: 'POST',
@@ -448,6 +451,7 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       expect(zipText).toContain('style.css')
       expect(zipText).toContain('blob.bin')
       expect(zipText).toContain('body { color: #111; }')
+      expect(zipText).toContain('data-ihui-fonts="v1"')
       const pageExport = await postJson(base, { t: pageToken, op: 'export' })
       expect(pageExport.status).toBe(403)
       const badExport = await postJson(base, {
