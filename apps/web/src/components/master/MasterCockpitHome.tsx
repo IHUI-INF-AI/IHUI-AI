@@ -7,8 +7,6 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
-  ArrowUpRight,
-  ChevronDown,
   FolderGit2,
   LayoutDashboard,
   LayoutGrid,
@@ -17,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
+import { ArrowUpRight, ChevronDown } from '@/components/icons/lucide-safe'
 import { getMasterStarterPromptItems } from '@ihui/shared'
 import { Button, QuickActionButton } from '@ihui/ui-react'
 
@@ -102,7 +101,7 @@ export function MasterCockpitHome({
             </div>
             {!guest ? (
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon"
                 aria-label={t('homeRefreshAria')}
                 data-testid="master-home-pending-refresh"

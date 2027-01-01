@@ -1,26 +1,9 @@
 {
   "schema": "button-dynamic-padding-exemptions/v1",
   "generatedAt": "2027-01-01",
-  "baselineCommit": "ac4c705acacb8d3eb9983a562c236c1cd1ab375b",
+  "baselineCommit": "1e35b352fae87550a0c190ebecfc0fb37a1a0462",
   "caliber": "node scripts/audit-web-button-tiers.mjs --list（<Button> 动态 className 表达式内字符串字面量/模板片段含 px- / py- 词元，或引用文件内顶层带内边距常量/调用，即 DYN_PAD；按 file + className 多重集与清单对账，行号随改动漂移不作键）",
-  "rule": "常规动态内边距覆盖走 Button 基座 padX/padY 档；本清单只登记 padX/padY 档位表无法表达响应当量或域内 cva 同源的结构性自绘项，新增命中默认由 --check 判红。",
-  "count": 2,
-  "items": [
-    {
-      "file": "apps/web/src/components/marketing/HomeCapabilityAtlas.tsx",
-      "line": 139,
-      "size": "auto",
-      "variant": "ghost",
-      "className": "`gap-0 justify-start hover:bg-transparent ${CHIP_BASE} ${activeDomain === ALL ? `${CHIP_ON} hover:text-background` : CHIP_OFF}`",
-      "reason": "营销能力全景域 chip（size=auto 自绘 h-5 微标签）：CHIP_BASE 常量承载 min-[800px]:px-2 响应式水平内边距与 pt-[calc] 顶距，padX/padY 档位表无法表达响应式变体，属结构性自绘几何"
-    },
-    {
-      "file": "apps/web/src/components/marketing/HomeCapabilityAtlas.tsx",
-      "line": 154,
-      "size": "auto",
-      "variant": "ghost",
-      "className": "`gap-0 justify-start hover:bg-transparent ${CHIP_BASE} ${active ? `${CHIP_ON} hover:text-background` : CHIP_OFF}`",
-      "reason": "营销能力全景域 chip（size=auto 自绘 h-5 微标签）：CHIP_BASE 常量承载 min-[800px]:px-2 响应式水平内边距与 pt-[calc] 顶距，padX/padY 档位表无法表达响应式变体，属结构性自绘几何"
-    }
-  ]
+  "rule": "动态内边距覆盖当前清零：Button 基座 padX/padY 档已覆盖响应式水平档(responsive-1.5)与顶部发丝档(top-hairline-calc)；清单保持 0 条，新增命中由 audit-web-button-tiers --check 判红。",
+  "count": 0,
+  "items": []
 }

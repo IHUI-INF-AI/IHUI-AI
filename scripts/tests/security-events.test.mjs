@@ -120,6 +120,23 @@ test('judgeEventBatch:4697 用户可写目录装服务仍判 breach', () => {
   assert.match(r.reason, /服务安装×1/)
 })
 
+test('judgeEventBatch:4697 本仓 nssm 装 IHUI-* 服务(自有部署器)降级,不判红', () => {
+  const r = judgeEventBatch([
+    { id: 4697, recordId: 6, ServiceName: 'IHUI-PUBLIC-443', ServiceFileName: 'C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe' },
+  ])
+  assert.equal(r.state, 'ok')
+  assert.equal(r.breaches.length, 0)
+  assert.equal(r.benignServiceInstalls, 1)
+})
+
+test('judgeEventBatch:4697 同样 nssm 但服务名非 IHUI- 前缀仍判 breach', () => {
+  const r = judgeEventBatch([
+    { id: 4697, recordId: 7, ServiceName: 'EvilSvc', ServiceFileName: 'C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe' },
+  ])
+  assert.equal(r.state, 'breach')
+  assert.equal(r.benignServiceInstalls, 0)
+})
+
 test('judgeEventBatch:1100 事件日志服务关闭与 System 日志 1074/109 伴生(正常关机)降级,不判红', () => {
   const r = judgeEventBatch(
     [{ id: 1100, recordId: 5, ts: '2027-01-01T03:06:38.1643028+08:00' }],

@@ -69,7 +69,7 @@ const PAD_TOKEN_RE = /\b(px|py)-/
  * @param {string} rel
  * @param {string} src
  */
-export function scanButtonTiers(rel, src) {
+export function scanButtonTiers(rel, src, externalPadNames = []) {
   const bare = []
   const padding = []
   const dynPadding = []
@@ -103,7 +103,7 @@ export function scanButtonTiers(rel, src) {
   }
   // 文件内顶层常量(字符串/模板/cva 调用等)若带 px-/py-，被 <Button className> 引用时同样算内边距旁路；
   // 对象字面量常量(如 SHELL_TOKENS)不做整对象猜测，避免把对象的其他属性误记到 Button 上。
-  const padConstNames = []
+  const padConstNames = [...externalPadNames]
   for (const stmt of sf.statements) {
     if (!ts.isVariableStatement(stmt)) continue
     for (const decl of stmt.declarationList.declarations) {
@@ -287,6 +287,79 @@ export function loadDynamicExemptions(root = ROOT) {
   return { items: Array.isArray(json.items) ? json.items : [], missing: false }
 }
 
+function collectLiteralTextsForAudit(e, out) {
+  if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) {
+    out.push(e.text)
+    return
+  }
+  if (ts.isTemplateExpression(e)) {
+    out.push(e.head.text)
+    for (const sp of e.templateSpans) out.push(sp.literal.text)
+  }
+  ts.forEachChild(e, (c) => collectLiteralTextsForAudit(c, out))
+}
+
+/** 全仓扫描导出名：导出的常量(字符串/模板/cva 调用，跳过对象/数组)或函数体字面带 px-/py- ⇒ 记入集合。 */
+function collectExportPadNames(files, getText) {
+  const names = new Set()
+  for (const rel of files) {
+    const src = getText(rel)
+    if (!src || !/\bexport\s+(?:const|function)\b/.test(src) || !/\b(?:px|py)-/.test(src)) continue
+    const sf = ts.createSourceFile(
+      rel,
+      src,
+      ts.ScriptTarget.Latest,
+      true,
+      /\.(tsx|jsx)$/.test(rel) ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    )
+    const hasExport = (node) =>
+      !!node.modifiers && node.modifiers.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+    for (const stmt of sf.statements) {
+      if (ts.isVariableStatement(stmt) && hasExport(stmt)) {
+        for (const decl of stmt.declarationList.declarations) {
+          if (!ts.isIdentifier(decl.name) || !decl.initializer) continue
+          let init = decl.initializer
+          while (ts.isAsExpression(init) || ts.isSatisfiesExpression(init)) init = init.expression
+          if (ts.isObjectLiteralExpression(init) || ts.isArrayLiteralExpression(init)) continue
+          const texts = []
+          collectLiteralTextsForAudit(init, texts)
+          if (texts.some((t) => PAD_TOKEN_RE.test(t))) names.add(decl.name.text)
+        }
+      }
+      if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body && hasExport(stmt)) {
+        const texts = []
+        collectLiteralTextsForAudit(stmt.body, texts)
+        if (texts.some((t) => PAD_TOKEN_RE.test(t))) names.add(stmt.name.text)
+      }
+    }
+  }
+  return names
+}
+
+/** 取本文件 import 的具名绑定中，来源导出名在 exportPadNames 集合里的本地名(支持 as 别名)。 */
+function importedPadBindingNames(src, exportPadNames) {
+  if (!src || exportPadNames.size === 0 || !src.includes('import')) return []
+  const out = new Set()
+  const re = /import\s+([\s\S]*?)\s+from\s+['"][^'"]+['"]/g
+  let m
+  while ((m = re.exec(src))) {
+    const clause = m[1].trim()
+    if (/^type\b/.test(clause)) continue
+    const brace = clause.match(/\{([\s\S]*?)\}/)
+    if (!brace) continue
+    for (const part of brace[1].split(',')) {
+      const p = part.trim()
+      if (!p || /^type\s/.test(p)) continue
+      const mm = p.match(/^([\w$]+)(?:\s+as\s+([\w$]+))?$/)
+      if (!mm) continue
+      const orig = mm[1]
+      const local = mm[2] || mm[1]
+      if (exportPadNames.has(orig)) out.add(local)
+    }
+  }
+  return [...out]
+}
+
 function selfTest() {
   const cases = [
     ['bare only', `<Button variant="bare">x</Button>`, 1, 0],
@@ -369,6 +442,15 @@ function selfTest() {
       fail++
     }
   }
+  const importedDyn = scanButtonTiers(
+    'test.tsx',
+    `<Button size="auto" className={IMPORTED_CHIP}>x</Button>`,
+    ['IMPORTED_CHIP'],
+  ).dynPadding.length
+  if (importedDyn !== 1) {
+    console.error(`SELF_TEST_FAIL imported-const-ref: want 1, got ${importedDyn}`)
+    fail++
+  }
   const eq = reconcileExemptions(
     [{ file: 'a.tsx', className: 'px-2' }],
     [{ file: 'a.tsx', className: 'px-2' }],
@@ -400,7 +482,9 @@ function selfTest() {
     fail++
   }
   if (fail) process.exit(1)
-  console.log(`✅ 自测通过(${cases.length} 例 + 动态 ${dynCases.length} 例 + 对账 3 例)`)
+  console.log(
+    `✅ 自测通过(${cases.length} 例 + 动态 ${dynCases.length} 例 + 对账 3 例 + 导入常量 1 例)`,
+  )
   process.exit(0)
 }
 
@@ -432,6 +516,7 @@ function main() {
     process.exit(2)
   }
   const texts = faceTextMap(face, files)
+  const exportPadNames = collectExportPadNames(files, (rel) => texts.get(specOf(face, rel)))
   const bare = []
   const padding = []
   const dynPadding = []
@@ -442,7 +527,7 @@ function main() {
       unreadable++
       continue
     }
-    const got = scanButtonTiers(rel, text)
+    const got = scanButtonTiers(rel, text, importedPadBindingNames(text, exportPadNames))
     bare.push(...got.bare)
     padding.push(...got.padding)
     dynPadding.push(...got.dynPadding)

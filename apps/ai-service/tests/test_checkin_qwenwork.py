@@ -129,6 +129,7 @@ class _FakeUpstream:
         self.detail_status = detail_status or {}
         self.quota_remaining = quota_remaining
         self.calls: list[dict[str, Any]] = []
+        self.completed_tasks: set[str] = set()
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         body: Any = None
@@ -158,7 +159,9 @@ class _FakeUpstream:
             request.method == "GET"
             and path == f"/api/marketing/v1/campaigns/task-center/task-rules/{RULE_ID}"
         ):
-            return httpx.Response(200, json=_rule_detail(used=self.used, limit=self.limit))
+            # 与真实平台一致:任务详情 COMPLETED 后次日规则 progress.used 会推进
+            used_now = min(self.limit, self.used + len(self.completed_tasks))
+            return httpx.Response(200, json=_rule_detail(used=used_now, limit=self.limit))
         if request.method == "GET" and path == "/api/marketing/v1/campaigns/task-center/tasks":
             return httpx.Response(200, json={"tasks": _tasks()})
         if request.method == "POST" and path.endswith("/pending"):
@@ -199,6 +202,8 @@ class _FakeUpstream:
         if request.method == "GET" and path.startswith("/api/marketing/tasks/"):
             task_id = path.rsplit("/", 1)[-1]
             status = self.detail_status.get(task_id, "COMPLETED")
+            if status == "COMPLETED":
+                self.completed_tasks.add(task_id)
             return httpx.Response(
                 200,
                 json={
@@ -275,6 +280,24 @@ async def test_checkin_runs_two_tasks_and_reports_points() -> None:
     assert len(turns) == 2 and all(c["body"]["status"] == "completed" for c in turns)
     details = [c for c in fake.calls if c["path"].startswith("/api/marketing/tasks/")]
     assert [c["path"].rsplit("/", 1)[-1] for c in details] == ["rw_a", "rw_f"]
+
+
+async def test_partial_completion_is_not_marked_settled() -> None:
+    # 第 1 个任务完成、第 2 个任务一直未确认 COMPLETED:只能报 partial(ok=False),
+    # 让调度器继续补跑;绝不能再像旧版那样 completed>0 就 ok=True 把当天封账。
+    fake = _FakeUpstream(used=1, limit=3, detail_status={"rw_f": "RUNNING"})
+    async with _client(fake) as client:
+        result = await qwenwork_checkin_account("千问办公号", "device-token", {}, client=client)
+    assert result["ok"] is False
+    assert result["status"] == "partial" and result["action"] == "checkin_partial"
+    assert result["credits"] == 30 and result["credits_delta"] == 30
+    assert "2/3" in result["message"] and "自动补跑" in result["message"]
+    # 收尾必须重新读一次每日规则确认进度(判据是平台 progress.used,不是本地计数)
+    rule_calls = [
+        c for c in fake.calls
+        if c["method"] == "GET" and c["path"].endswith(f"/task-rules/{RULE_ID}")
+    ]
+    assert len(rule_calls) == 2
 
 
 async def test_checkin_skips_when_daily_limit_reached() -> None:
