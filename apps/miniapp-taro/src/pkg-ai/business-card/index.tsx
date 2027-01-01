@@ -6,6 +6,7 @@
 import { useTt } from '@/i18n'
 import { View, Text, Image } from '@tarojs/components'
 import { OpenTypeButton } from '@/components/FocusField'
+import { Button } from '@ihui/ui-native'
 import LineIcon from '@/components/LineIcon'
 import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
@@ -98,7 +99,13 @@ export default function BusinessCardIndex() {
           <Text className="page-title">{tt('businessCardEditor.title', '我的社区名片')}</Text>
         </View>
 
-        <View className="card-entry" onClick={buyToken} hoverClass="opacity-85">
+        <Button
+          size="auto"
+          variant="ghost"
+          className="card-entry"
+          onClick={buyToken}
+          hoverClass="opacity-85"
+        >
           <LineIcon
             className="card-entry-icon"
             name="user"
@@ -109,9 +116,15 @@ export default function BusinessCardIndex() {
             {tt('businessCardEditor.customEntry', '社区名片定制入口')}
           </Text>
           <LineIcon name="chevron-right" size={24} color="var(--color-muted-foreground)" />
-        </View>
+        </Button>
 
-        <View className="card-entry" onClick={goManage} hoverClass="opacity-85">
+        <Button
+          size="auto"
+          variant="ghost"
+          className="card-entry"
+          onClick={goManage}
+          hoverClass="opacity-85"
+        >
           <LineIcon
             className="card-entry-icon"
             name="user"
@@ -120,7 +133,7 @@ export default function BusinessCardIndex() {
           />
           <Text className="card-entry-text">{tt('businessCardEditor.manage', '名片管理')}</Text>
           <LineIcon name="chevron-right" size={24} color="var(--color-muted-foreground)" />
-        </View>
+        </Button>
 
         <View className="card-content">
           {isShow && card ? (
