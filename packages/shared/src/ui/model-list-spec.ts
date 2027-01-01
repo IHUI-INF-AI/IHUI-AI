@@ -11,12 +11,12 @@ import { ICON_SIZES, rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
  * 本表只存逻辑 px;小程序侧换算 `(px)=>rpx(px*TARO_RPX_PER_PX)`,RN 侧 1:1(dp)。
  *
  * 两端的行结构整体分叉且数据契约不同(小程序:扁平 models + 单选 + list/popup 双变体,
- * 行盒子在 `pages/index/index.css` 的 `.ai-chu-row`,本票不改该文件;
+ * 行盒子旧样式在 `pages/index/index.css` 的 `.ai-chu-row`(该样式表已随首页迁 RN 壳下线,round24);
  * RN:groups + SectionList + 单/多选)。本表收的是**两端确有同一元素**的那些档;
  * 仍未收进来的(逐条附理由,不是"下次再说"):
  *  - **行盒与 logo 块**:小程序行高 40(=80rpx)、logo 块 20×20(=40rpx)、块内首字母 10;
  *    RN logo 块 40×44、块内字形 20 —— 同一档动到哪一端都会改整行高度(小程序行高由 CSS 的
- *    `.ai-chu-row` 定,在本票文件清单外),属设计裁决项而非取值分叉,故不收;
+ *    旧 `.ai-chu-row` 定,该样式表已下线),属设计裁决项而非取值分叉,故不收;
  *  - **行内次要标注**:小程序 popup 的"用途分类"标注 10(20rpx) 对 RN 的"描述"行 12 ——
  *    两端该行装的内容不同(分类标签 vs 描述文本),不构成同一元素;
  *  - **仅一端存在的元素**:小程序 list/popup 变体的骨架屏(4/8/10/12/20/40/80)在 RN 侧没有
@@ -84,7 +84,7 @@ import { ICON_SIZES, rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
  *    仅小程序 16    popup 选中态外盒 `rpx(32)` ↔ RN `MODEL_LIST_CHECK_BOX_PX`(20,半径取一半的正圆)
  *                   —— 文件头「外盒尺寸与圆角仍是行盒分叉」那一条
  *    仅 RN 44       `iconWrap.height` ↔ 小程序 logo 块 20×20(80rpx 行高内)—— 同上,行盒/logo 块裁决项;
- *                   RN 行高由 SectionList 自增高、小程序行盒在 `pages/index/index.css` 的 `.ai-chu-row`,
+ *                   RN 行高由 SectionList 自增高、小程序旧行盒样式 `.ai-chu-row` 已随 pages/index/index.css 下线,
  *                   收同一档必然改一端整行高度
  *  C 同槽位两端各由自身机制决定:**0 枚**。
  *
