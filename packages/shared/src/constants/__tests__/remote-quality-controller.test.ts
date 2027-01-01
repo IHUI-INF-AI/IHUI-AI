@@ -12,6 +12,7 @@ import {
   evaluateRemoteBitrate,
   evaluateRemoteQuality,
   lockRemoteQuality,
+  reduceRemoteBitrateNow,
 } from '../remote-quality-controller'
 
 describe('remote-quality-controller 自适应画质策略', () => {
@@ -208,6 +209,29 @@ describe('remote-quality-controller 档内自适应码率', () => {
     out = evaluateRemoteBitrate(out.state, { fps: 0 }, 2000)
     expect(out.action).toBe('down')
     expect(out.capMbps).toBe(5.76)
+  })
+
+  it('中继上报发送缓冲拥塞时不受预热与冷却阻挡，立即收一档且守住下限', () => {
+    let out = reduceRemoteBitrateNow(createRemoteBitrateState(8), 1000)
+    expect(out.action).toBe('down')
+    expect(out.capMbps).toBe(5.76)
+    // 冷却期内再次拥塞仍可继续立即收缩（网络持续顶不住时快速让出带宽）
+    out = reduceRemoteBitrateNow(out.state, 2000)
+    expect(out.action).toBe('down')
+    expect(out.capMbps).toBe(4.15)
+    let state = out.state
+    let last = out
+    for (let t = 3000; t < 20000; t += 1000) {
+      last = reduceRemoteBitrateNow(state, t)
+      state = last.state
+      if (state.capMbps === REMOTE_BITRATE_MIN_MBPS) break
+    }
+    expect(state.capMbps).toBe(REMOTE_BITRATE_MIN_MBPS)
+    expect(last.action).toBe('down')
+    const floor = reduceRemoteBitrateNow(state, 30000)
+    expect(floor.action).toBe('none')
+    expect(floor.capMbps).toBe(REMOTE_BITRATE_MIN_MBPS)
+    expect(floor.state.lastChangeAtMs).toBe(state.lastChangeAtMs)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

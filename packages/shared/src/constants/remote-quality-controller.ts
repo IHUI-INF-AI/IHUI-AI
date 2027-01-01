@@ -253,6 +253,28 @@ export function createRemoteBitrateState(maxMbps: number): RemoteBitrateState {
   }
 }
 
+/**
+ * 中继发送缓冲已明确拥塞时的即时降码率：不等帧率连续低两个窗口、也不受 8 秒冷却阻挡，
+ * 立刻按同一档内收缩因子收一档（仍守 1.5Mbps 下限），让画面先恢复流畅再按冷却规则回升。
+ */
+export function reduceRemoteBitrateNow(
+  state: RemoteBitrateState,
+  nowMs: number,
+): RemoteBitrateEvaluation {
+  if (state.capMbps <= REMOTE_BITRATE_MIN_MBPS) {
+    return { state, action: 'none', capMbps: state.capMbps }
+  }
+  const capMbps = Math.max(
+    REMOTE_BITRATE_MIN_MBPS,
+    roundMbps(state.capMbps * REMOTE_BITRATE_DOWN_FACTOR),
+  )
+  return {
+    state: { ...state, capMbps, lowStreak: 0, highStreak: 0, lastChangeAtMs: nowMs },
+    action: 'down',
+    capMbps,
+  }
+}
+
 export function evaluateRemoteBitrate(
   state: RemoteBitrateState,
   sample: Pick<RemoteQualitySample, 'fps'>,

@@ -19,8 +19,7 @@ vi.mock('../ws-helpers.js', () => ({
     if (!token || !token.startsWith('u-')) return null
     return token
   }),
-  wsUpgradeRequiresCredential: () => (_req: unknown, _reply: unknown, done: () => void) =>
-    done(),
+  wsUpgradeRequiresCredential: () => (_req: unknown, _reply: unknown, done: () => void) => done(),
   WS_CLOSE: {
     MISSING_TOKEN: 4001,
     RATE_LIMITED: 4002,
@@ -293,7 +292,13 @@ describe('远程控制转发 /ws/remote', () => {
     await host1Inbox.next() // viewer_joined
 
     viewer.send(
-      JSON.stringify({ type: 'start', fps: 60, bitrateMbps: 8, transport: 'avcc', clientCursor: true }),
+      JSON.stringify({
+        type: 'start',
+        fps: 60,
+        bitrateMbps: 8,
+        transport: 'avcc',
+        clientCursor: true,
+      }),
     )
     const start1 = JSON.parse(String(await host1Inbox.next()))
     expect(start1.type).toBe('start')
@@ -330,11 +335,35 @@ describe('远程控制转发 /ws/remote', () => {
     viewer.close()
   })
 
-  function laneFrame(frameId: number, payload: number): Buffer {
+  function laneFrame(frameId: number, payload: number, keyframe = true): Buffer {
     const head = Buffer.alloc(13)
-    head[0] = 0x81 // 关键帧标记 + 多 lane 分片标记
+    head[0] = keyframe ? 0x81 : 0x80 // 可选关键帧标记 + 多 lane 分片标记
     head.writeUInt32LE(frameId, 9)
     return Buffer.concat([head, Buffer.from([payload])])
+  }
+
+  async function nextHostMessageOfType(
+    inbox: Inbox,
+    type: string,
+    timeoutMs = 1000,
+  ): Promise<Record<string, unknown>> {
+    const deadline = Date.now() + timeoutMs
+    for (;;) {
+      const remaining = deadline - Date.now()
+      if (remaining <= 0) throw new Error(`宿主未在 ${timeoutMs}ms 内收到 ${type}`)
+      const raw = await Promise.race([
+        inbox.next(),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error(`等待宿主消息 ${type} 超时`)), remaining),
+        ),
+      ])
+      try {
+        const msg = JSON.parse(String(raw)) as Record<string, unknown>
+        if (msg.type === type) return msg
+      } catch {
+        // 非 JSON 消息继续跳过
+      }
+    }
   }
 
   it('多 lane 乱序帧按 frameId 重排，转给控制端前清掉分片标记', async () => {
@@ -381,7 +410,7 @@ describe('远程控制转发 /ws/remote', () => {
     host.send(laneFrame(1, 0x01))
     const first = await viewerInbox.next()
     expect((first as Buffer).readUInt8(9)).toBe(0x01)
-    lane1.send(laneFrame(3, 0x03)) // 故意丢帧 2
+    lane1.send(laneFrame(3, 0x03, false)) // 故意丢帧 2，且 3 是 P 帧（缺参考链需要补关键帧）
     const third = await Promise.race([
       viewerInbox.next(),
       new Promise<never>((_, reject) =>
@@ -392,6 +421,9 @@ describe('远程控制转发 /ws/remote', () => {
     expect(Buffer.isBuffer(third)).toBe(true)
     expect((third as Buffer).readUInt8(9)).toBe(0x03)
     expect(elapsed).toBeLessThan(700)
+    // 缺口跳过后后续 P 帧缺参考链，中继必须同时向被控端补要一帧 IDR 尽快恢复干净画面。
+    const keyframeRequest = await nextHostMessageOfType(hostInbox, 'keyframe_req')
+    expect(keyframeRequest.type).toBe('keyframe_req')
 
     lane1.close()
     host.close()
@@ -432,34 +464,74 @@ describe('远程控制转发 /ws/remote', () => {
 describe('AVCC 背压按整段 GOP 跳帧（不破坏 H.264 参考链）', () => {
   it('正常与未超限时照常发送', () => {
     expect(
-      decideViewerFrameForward({ transport: 'avcc', keyframe: false, overLimit: false, congested: false }),
+      decideViewerFrameForward({
+        transport: 'avcc',
+        keyframe: false,
+        overLimit: false,
+        congested: false,
+      }),
     ).toEqual({ send: true, congested: false })
     expect(
-      decideViewerFrameForward({ transport: 'avcc', keyframe: true, overLimit: false, congested: false }),
+      decideViewerFrameForward({
+        transport: 'avcc',
+        keyframe: true,
+        overLimit: false,
+        congested: false,
+      }),
     ).toEqual({ send: true, congested: false })
   })
 
   it('超限后只跳过到下一个关键帧，缓冲未回落时关键帧也继续跳过', () => {
     expect(
-      decideViewerFrameForward({ transport: 'avcc', keyframe: false, overLimit: true, congested: false }),
+      decideViewerFrameForward({
+        transport: 'avcc',
+        keyframe: false,
+        overLimit: true,
+        congested: false,
+      }),
     ).toEqual({ send: false, congested: true })
     expect(
-      decideViewerFrameForward({ transport: 'avcc', keyframe: true, overLimit: true, congested: true }),
+      decideViewerFrameForward({
+        transport: 'avcc',
+        keyframe: true,
+        overLimit: true,
+        congested: true,
+      }),
     ).toEqual({ send: false, congested: true })
     expect(
-      decideViewerFrameForward({ transport: 'avcc', keyframe: false, overLimit: false, congested: true }),
+      decideViewerFrameForward({
+        transport: 'avcc',
+        keyframe: false,
+        overLimit: false,
+        congested: true,
+      }),
     ).toEqual({ send: false, congested: true })
     expect(
-      decideViewerFrameForward({ transport: 'avcc', keyframe: true, overLimit: false, congested: true }),
+      decideViewerFrameForward({
+        transport: 'avcc',
+        keyframe: true,
+        overLimit: false,
+        congested: true,
+      }),
     ).toEqual({ send: true, congested: false })
   })
 
   it('fMP4 控制端保持原有逐片行为，不被 AVCC 的关键帧状态机影响', () => {
     expect(
-      decideViewerFrameForward({ transport: 'fmp4', keyframe: false, overLimit: true, congested: false }),
+      decideViewerFrameForward({
+        transport: 'fmp4',
+        keyframe: false,
+        overLimit: true,
+        congested: false,
+      }),
     ).toEqual({ send: false, congested: false })
     expect(
-      decideViewerFrameForward({ transport: 'fmp4', keyframe: false, overLimit: false, congested: false }),
+      decideViewerFrameForward({
+        transport: 'fmp4',
+        keyframe: false,
+        overLimit: false,
+        congested: false,
+      }),
     ).toEqual({ send: true, congested: false })
   })
 
@@ -490,7 +562,9 @@ describe('AVCC 背压按整段 GOP 跳帧（不破坏 H.264 参考链）', () =>
       nowMs: 10_000,
     }
     expect(shouldRequestHostKeyframeForCongestion(base)).toBe(true)
-    expect(shouldRequestHostKeyframeForCongestion({ ...base, bufferedBelowResume: false })).toBe(false)
+    expect(shouldRequestHostKeyframeForCongestion({ ...base, bufferedBelowResume: false })).toBe(
+      false,
+    )
     expect(shouldRequestHostKeyframeForCongestion({ ...base, lastRequestAt: 9_800 })).toBe(false)
     expect(shouldRequestHostKeyframeForCongestion({ ...base, congested: false })).toBe(false)
   })
