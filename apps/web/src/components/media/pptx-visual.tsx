@@ -22,6 +22,7 @@ import {
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
+import { buildJpegPdf, type JpegPdfPage } from '@/lib/pptx-export-pdf'
 import { Loading, Button, TapTarget, useWorkspacePortalContainer, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -801,6 +802,7 @@ function VisualSlideView({
     >
       <div
         ref={slideCanvasRef}
+        data-pptx-slide-canvas="true"
         className="relative w-full overflow-hidden rounded-xs shadow-elevation-sm"
         style={
           {
@@ -1044,6 +1046,8 @@ export function PptxPreview({
   // 2026-12-28:工作区内放映时挂进工作区卡片(卡内 fixed 铺满卡片),不再盖住 AI 面板/标签栏/整窗。
   const workspaceContainer = useWorkspacePortalContainer()
   const [deck, setDeck] = React.useState<PptxVisualDeck | null>(null)
+  const [exportingPdf, setExportingPdf] = React.useState(false)
+  const deckRef = React.useRef<HTMLDivElement | null>(null)
   const [failed, setFailed] = React.useState(false)
   const [aiReviewSlide, setAiReviewSlide] = React.useState<number | null>(null)
   const [aiFullReviewBusy, setAiFullReviewBusy] = React.useState(false)
@@ -1393,8 +1397,65 @@ export function PptxPreview({
     </div>
   ) : null
 
+  const exportDeckPdf = async (): Promise<void> => {
+    if (!deck || exportingPdf) return
+    const elements = Array.from(
+      deckRef.current?.querySelectorAll<HTMLElement>('[data-pptx-slide-canvas]') ?? [],
+    )
+    if (elements.length === 0) {
+      toast.error(tv('pptxExportPdfFailed'))
+      return
+    }
+    setExportingPdf(true)
+    try {
+      const { default: html2canvas } = await import('html2canvas')
+      const pages: JpegPdfPage[] = []
+      for (const element of elements) {
+        const canvas = await html2canvas(element, {
+          backgroundColor: '#ffffff',
+          scale: 2,
+          useCORS: true,
+          logging: false,
+          ignoreElements: (node) =>
+            node instanceof HTMLElement &&
+            (node.getAttribute('data-testid') === 'pptx-shape-hit' ||
+              node.getAttribute('data-testid') === 'pptx-annotation-pin' ||
+              node.getAttribute('data-testid') === 'pptx-annotation-shape'),
+        })
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92)
+        const encoded = dataUrl.split(',')[1] ?? ''
+        const binary = atob(encoded)
+        const jpegBytes = new Uint8Array(binary.length)
+        for (let i = 0; i < binary.length; i += 1) jpegBytes[i] = binary.charCodeAt(i)
+        pages.push({
+          jpegBytes,
+          pixelWidth: Math.max(1, Math.round(canvas.width)),
+          pixelHeight: Math.max(1, Math.round(canvas.height)),
+        })
+      }
+      const pdfBytes = buildJpegPdf(pages)
+      if (!pdfBytes) {
+        toast.error(tv('pptxExportPdfFailed'))
+        return
+      }
+      const baseName = (documentName ?? '')
+        .trim()
+        .replace(/\.pptx$/i, '')
+        .replace(/[\\/:*?"<>|]+/g, '_')
+      const fileName = `${baseName || '演示文稿'}.pdf`
+      downloadBlob(new Blob([pdfBytes], { type: 'application/pdf' }), fileName, {
+        revokeDelayMs: 30_000,
+      })
+      toast.success(tv('pptxExportImageSuccess', { name: fileName }))
+    } catch {
+      toast.error(tv('pptxExportPdfFailed'))
+    } finally {
+      setExportingPdf(false)
+    }
+  }
+
   return (
-    <div data-testid="pptx-visual-deck">
+    <div ref={deckRef} data-testid="pptx-visual-deck">
       {selected ? (
         <div className="bg-background p-2" data-testid="pptx-anchor-capture">
           <AnnotationAnchorCapture
@@ -1423,6 +1484,22 @@ export function PptxPreview({
             {tv('aiReviewFullBtn')}
           </Button>
         ) : null}
+        <Button
+          size="xs"
+          variant="ghost"
+          type="button"
+          onClick={() => void exportDeckPdf()}
+          disabled={exportingPdf || deck.slides.length === 0}
+          data-testid="pptx-export-pdf"
+          className="flex gap-1 text-size-caption"
+        >
+          {exportingPdf ? (
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+          ) : (
+            <Download className="h-3.5 w-3.5" />
+          )}
+          {tv('pptxExportPdf')}
+        </Button>
         <Button
           size="xs"
           variant="ghost"
