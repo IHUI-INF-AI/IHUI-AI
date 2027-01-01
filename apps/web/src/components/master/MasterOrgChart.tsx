@@ -76,8 +76,10 @@ function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }
 
   return (
     <li>
-      <button
+      <Button
         type="button"
+        variant="bare"
+        size="auto"
         aria-label={t('rowAria', { name: label.title })}
         onClick={() => setBriefOpen(true)}
         className={`group -mx-1 flex w-auto items-start gap-2 rounded-md px-1 py-1.5 text-left transition-colors hover:bg-master-soft focus-visible:bg-master-soft ${MASTER_FOCUS_RING}`}
@@ -117,7 +119,7 @@ function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }
           aria-hidden
           className="mt-1 h-3.5 w-3.5 shrink-0 text-master-ink-faint transition-transform group-hover:translate-x-0.5"
         />
-      </button>
+      </Button>
       {briefOpen && (
         <MasterAgentBriefDrawer item={item} ctx={ctx} onClose={() => setBriefOpen(false)} />
       )}

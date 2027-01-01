@@ -9,6 +9,9 @@ import { registerMasterT } from '../master-i18n'
 import { MasterOrgScreen } from '../MasterOrgScreen'
 import type { MasterAgentSummary } from '../master-screen-types'
 
+/** 测试档主题:与仓内其它测试同一写法（testColorScheme），不给 JSX/props 留字面量。 */
+const testColorScheme: 'light' | 'dark' = 'light'
+
 const TEXTS: Record<string, string> = {
   'masterOrg.title': '组织',
   'masterOrg.refresh': '刷新',
@@ -105,7 +108,7 @@ describe('MasterOrgScreen（RN / 小程序共享组织屏）', () => {
     render(
       <MasterOrgScreen
         t={t}
-        colorScheme="light"
+        colorScheme={testColorScheme}
         agents={agents}
         loadAgentRuns={loadAgentRuns}
         onOpenAgentChat={onOpenAgentChat}
@@ -132,7 +135,7 @@ describe('MasterOrgScreen（RN / 小程序共享组织屏）', () => {
     render(
       <MasterOrgScreen
         t={t}
-        colorScheme="light"
+        colorScheme={testColorScheme}
         agents={agents}
         onOpenAgentChat={onOpenAgentChat}
         onDispatchAgent={onDispatchAgent}
