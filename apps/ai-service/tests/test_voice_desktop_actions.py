@@ -130,6 +130,7 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "你可以打开记事本吗",
         "把窗口还原",
         "重新加载一下页面",
+        "好的，打开记事本",
     ):
         assert voice_desktop_actions.looks_like_desktop_command(text), text
 
@@ -1760,9 +1761,20 @@ def test_ws_reuses_screen_cache_for_followup_and_refreshes_after_action(monkeypa
 
 
 def test_desktop_control_command_only_matches_short_stop_or_resume() -> None:
-    for text in ("停", "停下", "帮我停一下", "停止！", "急停", "别动了", "暂停", "stop", "PAUSE"):
+    for text in ("停", "停下", "帮我停一下", "停止！", "急停", "别动了", "暂停", "stop", "PAUSE", "小方，先停一下", "小方先停一下", "停住"):
         assert voice_desktop_actions.desktop_control_command(text) == "stop", text
-    for text in ("继续", "恢复", "帮我继续", "继续操作", "恢复桌面操控", "resume", "CONTINUE"):
+    for text in (
+        "继续",
+        "恢复",
+        "帮我继续",
+        "继续操作",
+        "恢复桌面操控",
+        "resume",
+        "CONTINUE",
+        "好的，继续",
+        "可以继续",
+        "小方，好的，继续",
+    ):
         assert voice_desktop_actions.desktop_control_command(text) == "resume", text
     for text in ("点停止", "停止播放", "继续写文章", "把窗口关掉", "你好", "停下来听我说", ""):
         assert voice_desktop_actions.desktop_control_command(text) is None, text
