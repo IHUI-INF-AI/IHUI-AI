@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.49.9",
+  "version": "1.50.0",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.49.9：截屏识字（OCR）多字体空格还原再升级——Consolas 等宽字体、宋体/黑体半角空格按字宽与像素空白标定，修复日期时间与冒号边界；多字体多字号 240 项评测从约 118 项升到 186 项（微软雅黑、Segoe UI 60/60 全对），浅/暗评测各 11 行全对、4K/2K/小字/表格基准不退步；完全离线、零付费。",
+  "notes": "智汇AI 桌面端 1.50.0：根治关闭按钮卡死、点了没反应、关闭慢——停靠 WebView2 环境按数据目录缓存复用，关闭不再被主线程创建环境卡住；主窗隐藏统一出口并校验真实可见性，修复 tao 可见标志脱节导致 hide 返回成功但窗口不隐藏，同时让隐藏前排队/进行中的亮窗与 cloak 显形自动作废，不会刚关又被亮回来。桌面端保持 1.49.9 截屏识字多字体空格还原升级全部能力，完全离线、零付费。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.49.9-windows-x86_64.zip",
-    "size": 273108271,
-    "sha256": "31b2a0e6cf84bf691aebe030f9a0bdc52e22ca065681c3187e21ecd3f925df07",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcElrZmhsVTI2SXBSUmEwSG1EUXBjNnVQKzdhR3owRi9QWXFoTkM3dUY5QWk0MG15Z2tRRi9kczZaOERManBka2hCdkVXeWMzYVJybWxiMGZlVVJpeXd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODA0OTQ2CWZpbGU6aWh1aS0xLjQ5Ljktd2luZG93cy14ODZfNjQuemlwCjY2TGZvS0ZyK3Bjclc4OUs3MVlnd2p6cEREN3dtMHhwK1NHODQ0RGJXMG5uQ09wUmdxbTA1M1B2V0JjNWNqTktWcnlOemhYOWxhcFl3b1ZISUhyZUNBPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.50.0-windows-x86_64.zip",
+    "size": 273110459,
+    "sha256": "f0343e1cec0a0cea58adeed4426b6ba031d631b2ccaf3fcf560942f3342b26a0",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEpsVXIraUM4OGtPNUt4TC91ekNFMXp4eVJpSDR3S1Nhb2pqeElnd2JIdkdmbDVOdmxTWEJUbHNrYkVCcnFXa2xzdS95MTVNbngrRDVQTmpzUHJNT1EwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODA1NTMxCWZpbGU6aWh1aS0xLjUwLjAtd2luZG93cy14ODZfNjQuemlwCjh6N1FBTmY0ejl1T2F6eHI3V0l5bmkzaDdhU0taeVhjYk11Sng4aFdaWG1ycnFicTNJSzdUOE5DWjc0Tk12b1lXcUFHSHpsSWs1bnVOWHZXY0FKWEJRPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
