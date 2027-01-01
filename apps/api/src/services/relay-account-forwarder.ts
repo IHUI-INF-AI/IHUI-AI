@@ -1128,10 +1128,11 @@ function recordFailure(
   /** 网关原始模型 id(可带 `<平台>/` 前缀);仅模型不存在信号用于模型级健康上报 */
   model?: string,
 ): void {
-  // 号池模型级健康:404 或 HTTP 200 错误帧里的「模型不存在/不支持」文本都算被动信号。
-  // 这类信号常被归为 request(client 错)或 network(流内错误帧),若不先于 request 早退就会漏报。
+  // 号池模型级健康:只认响应体/错误文本里明确的「模型不存在/不支持」信号。
+  // 不能把裸 HTTP 404(网关/路由/反代临时 404、HTML 错误页)当成模型下线:
+  // 两次网关抖动就能把本来可用的模型误判 down 并藏出选择器。
   // 连续 2 次才 down;账户级 kind(auth/credit/rate/risk)没有模型不存在文本时一律不记。
-  if (model && (kind === 'not_found' || isModelNotFoundSignal(reason))) {
+  if (model && isModelNotFoundSignal(reason)) {
     recordModelNotFound(row.providerCode, model)
   }
   // 请求级错误(参数非法/超长/审核拦截):不罚号
