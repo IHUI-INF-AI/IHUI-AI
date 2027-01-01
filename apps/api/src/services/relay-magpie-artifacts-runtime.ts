@@ -4332,7 +4332,7 @@ function embedRender(el,target){
     node.className="mp-embed-chip";
     node.textContent=label||"Open";
     if(href&&/^https?:|^\/a\//i.test(href)){node.href=href;node.target="_blank";node.rel="noreferrer"}
-    node.style.cssText="position:absolute;top:8px;right:8px;z-index:2;padding:3px 9px;border-radius:var(--radius-md,6px);font:500 11px/1.4 system-ui,sans-serif;background:#0f172a;color:#f8fafc;text-decoration:none";
+    node.style.cssText="position:absolute;top:8px;right:8px;z-index:2;padding:3px 9px;border-radius:var(--radius-md,6px);font:500 11px/1.4 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;background:#0f172a;color:#f8fafc;text-decoration:none";
     if(root.host&&typeof getComputedStyle==="function"&&getComputedStyle(root.host).position==="static")root.host.style.position="relative";
     chipEl=node;
     root.appendChild(node);
@@ -5203,7 +5203,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
     }
     if(host){
       wrap=document.createElement("div");
-      wrap.style.cssText="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:var(--radius-xl,12px);border:1px solid rgba(128,128,128,.28);background:Canvas;color:CanvasText;box-sizing:border-box;min-height:44px;width:100%;font:13px/1.3 system-ui,sans-serif";
+      wrap.style.cssText="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:var(--radius-xl,12px);border:1px solid rgba(128,128,128,.28);background:Canvas;color:CanvasText;box-sizing:border-box;min-height:44px;width:100%;font:13px/1.3 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
       input=document.createElement("input");
       input.type="text";input.placeholder="Ask\u2026";
       input.style.cssText="flex:1;min-width:0;border:0;background:transparent;color:inherit";
@@ -5246,7 +5246,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
   var ui=freeze({share:function(o){return makeUIControl("share",o)},comment:function(o){return makeUIControl("comment",o)},people:function(o){return makeUIControl("people",o)},composer:makeUIComposer});
   if(uiServed&&typeof customElements!=="undefined"&&typeof HTMLElement!=="undefined"){
     var uiBaseCss=(function(){try{var el=document.querySelector&&document.querySelector("style[data-ihui-static-controls]");return el&&el.textContent||""}catch(_){return""}})();
-    var UI_STYLE=":host{display:inline-flex;vertical-align:middle}:host([hidden]){display:none!important}button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--radius-md,6px);font:13px/1 system-ui,sans-serif;cursor:pointer;background:color-mix(in srgb,currentColor 6%,var(--card,#fff))}:host([open]) button{background:color-mix(in srgb,currentColor 14%,var(--card,#fff))}";
+    var UI_STYLE=":host{display:inline-flex;vertical-align:middle}:host([hidden]){display:none!important}button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--radius-md,6px);font:13px/1 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;cursor:pointer;background:color-mix(in srgb,currentColor 6%,var(--card,#fff))}:host([open]) button{background:color-mix(in srgb,currentColor 14%,var(--card,#fff))}";
     ["share","comment","people"].forEach(function(kind){
       var tag="claude-"+kind;
       if(customElements.get(tag))return;

@@ -8,6 +8,7 @@
 import QRCode from 'qrcode'
 import { ELEVATION_CSS } from '@ihui/design-tokens'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 
 export interface ShareShellFile {
   path: string
@@ -42,7 +43,7 @@ export async function shareQrSvg(text: string, size = 220): Promise<string> {
 
 const SHARE_SHELL_CSS = `
 :root{--shadow-elevation-sm:${ELEVATION_CSS.sm};--shadow-elevation-md:${ELEVATION_CSS.md};--shadow-elevation-lg:${ELEVATION_CSS.lg};--shadow-elevation-xl:${ELEVATION_CSS.xl}}
-#mss-bar{position:fixed;top:12px;right:12px;z-index:2147483000;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111}
+#mss-bar{position:fixed;top:12px;right:12px;z-index:2147483000;font:13px/1.4 ${IHUI_STATIC_FONT_STACK};color:#111}
 #mss-bar button,#mss-bar a.mss-btn{font:inherit}
 .mss-more{width:34px;height:34px;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:#fff;color:#111;cursor:pointer;box-shadow:var(--shadow-elevation-md);display:grid;place-items:center;font-size:18px;line-height:1;padding:0}
 .mss-more:hover{background:#fff}
@@ -81,7 +82,7 @@ const SHARE_SHELL_CSS = `
 .mss-section h3{margin:0 0 8px;font-size:13px}
 .mss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .mss-field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#555}
-.mss-field select,.mss-field input{padding:6px 8px;border:1px solid #ccc;border-radius:var(--radius-md,6px);font:12px/1.4 system-ui,sans-serif;color:#111;background:#fff}
+.mss-field select,.mss-field input{padding:6px 8px;border:1px solid #ccc;border-radius:var(--radius-md,6px);font:12px/1.4 ${IHUI_STATIC_FONT_STACK};color:#111;background:#fff}
 .mss-check{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px}
 .mss-list-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed #eee;font-size:12px}
 .mss-list-row:first-child{border-top:0}
@@ -174,7 +175,7 @@ export async function injectShareShell(html: string, cfg: ShareShellConfig): Pro
     cli: cli,
     owner: Boolean(cfg.owner),
   })
-  const controlsStyle = staticHtmlControlsStyleTag()
+  const controlsStyle = staticHtmlControlsStyleTag() + ihuiStaticFontsStyleTag()
   let output = html
   if (/<head[^>]*>/i.test(output)) {
     output = output.replace(/<head[^>]*>/i, (m) => `${m}${controlsStyle}`)

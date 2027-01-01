@@ -8,6 +8,7 @@
  * - 导航打开的页面按版本能力注入独立实现的 window.claude 运行时；_api 复用 301 存储与数据面。
  */
 import { createReadStream } from 'node:fs'
+import { ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { randomBytes } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import {
@@ -353,6 +354,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
           html = injectArtifactRuntime(html, config)
         }
         html = injectArtifactPwaHead(html, ref.id, pinned)
+        html = ensureIhuiStaticFontsStyleTag(html)
         html = injectArtifactOg(
           html,
           artifactOgFor(
@@ -373,7 +375,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         const chunks: Buffer[] = []
         for await (const c of file.stream) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c))
         const rawHtml = Buffer.concat(chunks).toString('utf8')
-        const html = htmlFragment(rawHtml, pageTitle(rawHtml) || ref.id)
+        const html = ensureIhuiStaticFontsStyleTag(htmlFragment(rawHtml, pageTitle(rawHtml) || ref.id))
         const buf = Buffer.from(html, 'utf8')
         reply
           .header('Content-Type', 'text/html; charset=utf-8')

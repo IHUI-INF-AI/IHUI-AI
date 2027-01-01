@@ -191,7 +191,7 @@ function renderHtml(conv: ConversationExport, exportedAt: string): string {
     '<style>',
     '*{box-sizing:border-box}',
     'body{margin:0;padding:2rem 1rem;background:#f6f7f9;color:#1d2129;' +
-      'font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.6}',
+      'font-family:"HarmonyOS Sans SC UI","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}',
     'main{max-width:52rem;margin:0 auto}',
     'h1{font-size:1.25rem;margin:0 0 0.25rem}',
     '.meta{color:#6b7280;font-size:0.75rem;margin:0 0 1.25rem}',

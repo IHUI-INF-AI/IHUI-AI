@@ -121,14 +121,14 @@ export function renderArtifactOgSvg(card: ArtifactOgCardInput): string {
   const titleTspans = titleLines
     .map(
       (line, i) =>
-        `<text x="112" y="${titleTop + i * lineHeight}" fill="#ffffff" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="${fontSize}" font-weight="700">${xmlEscape(line)}</text>`,
+        `<text x="112" y="${titleTop + i * lineHeight}" fill="#ffffff" font-family="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="${fontSize}" font-weight="700">${xmlEscape(line)}</text>`,
     )
     .join('')
   const descriptionEl = description
-    ? `<text x="112" y="${Math.min(560, titleTop + titleLines.length * lineHeight + 58)}" fill="#ffffff" fill-opacity="0.82" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="30" font-weight="400">${xmlEscape(description)}</text>`
+    ? `<text x="112" y="${Math.min(560, titleTop + titleLines.length * lineHeight + 58)}" fill="#ffffff" fill-opacity="0.82" font-family="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="30" font-weight="400">${xmlEscape(description)}</text>`
     : ''
   const initialEl = initial
-    ? `<text x="1028" y="198" text-anchor="middle" fill="#ffffff" fill-opacity="0.92" font-family="system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', sans-serif" font-size="118" font-weight="800">${xmlEscape(initial)}</text>`
+    ? `<text x="1028" y="198" text-anchor="middle" fill="#ffffff" fill-opacity="0.92" font-family="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="118" font-weight="800">${xmlEscape(initial)}</text>`
     : `<g transform="translate(958 112)" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-width="8" stroke-linejoin="round"><rect x="0" y="0" width="140" height="140" rx="${rnRadius['2xl']}"/><path d="M26 108 L74 58 L100 84 L114 70 L114 114 L26 114 Z" fill="#ffffff" fill-opacity="0.88" stroke="none"/><circle cx="48" cy="42" r="12" fill="#ffffff" fill-opacity="0.88" stroke="none"/></g>`
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}" role="img" aria-label="${attrEscape(title)}">`,

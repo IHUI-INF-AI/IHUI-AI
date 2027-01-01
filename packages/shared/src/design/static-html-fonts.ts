@@ -1,0 +1,50 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 静态 HTML / 服务端直出页面的项目统一字体单一真相源。
+ * 与 Web 全站一致：HarmonyOS Sans SC UI（Regular 400 / Medium 500 / Bold 600 700）。
+ * 页面在哪个源下运行，就从该源的 /fonts/* 取字体（API 服务自己也挂了 /fonts/*）。
+ */
+export const IHUI_STATIC_FONT_STACK =
+  "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+
+export const IHUI_STATIC_FONT_FACES = [
+  { file: 'HarmonyOS_SansSC_Regular.gb2312-l12.woff2', weight: '400' },
+  { file: 'HarmonyOS_SansSC_Medium.gb2312-l1.woff2', weight: '500' },
+  { file: 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2', weight: '600 700' },
+] as const
+
+export function ihuiStaticFontFaceCss(baseUrl = '/fonts'): string {
+  const base = String(baseUrl || '/fonts').replace(/\/+$/, '')
+  return IHUI_STATIC_FONT_FACES.map(
+    (face) =>
+      `@font-face{font-family:'HarmonyOS Sans SC UI';src:url('${base}/${face.file}') format('woff2');font-weight:${face.weight};font-style:normal;font-display:swap}`,
+  ).join('')
+}
+
+export function ihuiStaticFontsStyleTag(nonce?: string, baseUrl = '/fonts'): string {
+  const safeNonce = nonce ? nonce.replace(/[^A-Za-z0-9+/=_-]/g, '') : ''
+  const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : ''
+  return `<style data-ihui-fonts="v1"${nonceAttr}>${ihuiStaticFontFaceCss(baseUrl)}html,body{font-family:${IHUI_STATIC_FONT_STACK}}</style>`
+}
+
+const FONT_STYLE_ATTR = 'data-ihui-fonts="v1"'
+
+export function hasIhuiStaticFontsStyleTag(html: string): boolean {
+  return html.includes(FONT_STYLE_ATTR)
+}
+
+/** 幂等把统一字体样式放到 <head> 最前面（不覆盖页面后续自己的字体视觉）。 */
+export function ensureIhuiStaticFontsStyleTag(html: string, nonce?: string, baseUrl = '/fonts'): string {
+  if (hasIhuiStaticFontsStyleTag(html)) return html
+  const tag = ihuiStaticFontsStyleTag(nonce, baseUrl)
+  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, (m) => `${m}${tag}`)
+  if (/<html\b[^>]*>/i.test(html)) return html.replace(/<html\b[^>]*>/i, (m) => `${m}<head>${tag}</head>`)
+  const doctype = /<!doctype[^>]*>/i.exec(html)
+  if (doctype) {
+    const index = doctype.index + doctype[0].length
+    return `${html.slice(0, index)}<head>${tag}</head>${html.slice(index)}`
+  }
+  return `${tag}${html}`
+}

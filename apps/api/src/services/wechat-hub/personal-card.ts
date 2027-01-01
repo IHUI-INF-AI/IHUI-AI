@@ -212,7 +212,7 @@ function shellSvg(body: string, theme: CardTheme): string {
   <rect width="${PERSONAL_CARD_WIDTH}" height="${PERSONAL_CARD_HEIGHT}" fill="url(#bg)"/>
   <rect width="${PERSONAL_CARD_WIDTH}" height="${PERSONAL_CARD_HEIGHT}" fill="url(#glowA)"/>
   <rect width="${PERSONAL_CARD_WIDTH}" height="${PERSONAL_CARD_HEIGHT}" fill="url(#glowB)"/>
-  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, SimHei, sans-serif" fill="${p.baseText}">
+  <g font-family="'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" fill="${p.baseText}">
     ${body}
   </g>
 </svg>`

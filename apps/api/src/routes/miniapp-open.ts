@@ -8,6 +8,7 @@ import {
   type MiniappPlatform,
 } from '@ihui/shared/constants/miniapp-platforms'
 import { createWechatMiniUrlLink, isWechatMiniConfigured } from '../services/oauth-providers.js'
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 
 const FALLBACK_HTML = `<!doctype html>
 <html lang="zh-CN">
@@ -15,8 +16,9 @@ const FALLBACK_HTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>暂时无法打开小程序</title>
+${ihuiStaticFontsStyleTag()}
 </head>
-<body style="font-family:system-ui,-apple-system,sans-serif;padding:32px;line-height:1.7;color:#111">
+<body style="font-family:${IHUI_STATIC_FONT_STACK};padding:32px;line-height:1.7;color:#111">
 <h2 style="margin:0 0 12px;font-size:18px">暂时无法直接打开小程序</h2>
 <p style="margin:0;color:#666">请返回设置页，扫描对应平台的小程序码进入。</p>
 </body>

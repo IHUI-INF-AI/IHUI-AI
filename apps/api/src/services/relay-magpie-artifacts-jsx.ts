@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto'
 import { build, transform } from 'esbuild'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { ArtifactError } from './relay-magpie-artifacts.js'
 
 export const ARTIFACT_SCRIPT_MAX_SOURCE = 2 << 20
@@ -328,7 +329,7 @@ export async function wrapStandaloneReactArtifact(
   return `<!doctype html>
 <html lang="en">
 <head>
-${staticHtmlControlsStyleTag()}
+${staticHtmlControlsStyleTag()}${ihuiStaticFontsStyleTag()}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${libs}

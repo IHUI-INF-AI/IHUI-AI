@@ -4,6 +4,7 @@
 
 import type { ShareDashboard } from './share-view-table.js'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 
 export type ShareLandingError = 'notFound' | 'wrongPassword'
 
@@ -140,13 +141,14 @@ export function renderShareLandingPage(input: ShareLandingInput): string {
 <html lang="zh-CN">
 <head>
 ${staticHtmlControlsStyleTag()}
+${ihuiStaticFontsStyleTag()}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>${title}</title>
 <style>
   :root{--radius-lg:8px;--radius-xl:12px}
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f7f9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1f2329}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f7f9;font-family:${IHUI_STATIC_FONT_STACK};color:#1f2329}
   main{width:min(92vw,420px);background:#fff;border:1px solid #e5e6eb;border-radius:var(--radius-xl);padding:28px 24px;box-sizing:border-box}
   main.wide{width:min(96vw,960px)}
   h1{font-size:18px;margin:0 0 12px;word-break:break-all}

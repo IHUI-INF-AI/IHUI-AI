@@ -10,6 +10,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { ELEVATION_CSS } from '@ihui/design-tokens'
 import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontFaceCss, ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { staticHtmlTooltipScript } from '@ihui/shared/design/static-html-tooltip'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import {
@@ -425,8 +426,9 @@ export function injectShareCommentsWidget(html: string, cfg: ArtifactRuntimeConf
     ),
   }).replace(/</g, '\\u003c')
   const css = [
+    ihuiStaticFontFaceCss(),
     `:root{--ihui-static-tip-bg:#ffffff;--ihui-static-tip-fg:#111111;--ihui-static-tip-border:rgba(0,0,0,.18);--shadow-elevation-lg:${ELEVATION_CSS.lg};--shadow-elevation-xl:${ELEVATION_CSS.xl}}`,
-    '#magpie-share-comments{position:fixed;right:16px;bottom:16px;z-index:2147483000;font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111}',
+    '#magpie-share-comments{position:fixed;right:16px;bottom:16px;z-index:2147483000;font:13px/1.45 "HarmonyOS Sans SC UI","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;color:#111}',
     '#magpie-share-comments *{box-sizing:border-box}',
     '.msc-btn{position:relative;width:44px;height:44px;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.14);background:#fff;color:#111;box-shadow:var(--shadow-elevation-lg);cursor:pointer;font-size:19px;line-height:1}',
     '.msc-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:var(--radius-lg,8px);background:#111;color:#fff;font-size:11px;line-height:18px;text-align:center}',
@@ -583,7 +585,7 @@ addEventListener("hashchange",openHash);
 })(document);`
   const tags = `<style id="magpie-share-comments-style">${css}</style><div id="magpie-share-comments" data-magpie-ui="1"></div><script>${staticHtmlTooltipScript()}</script><script>${js}</script>`
   const out = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, (m) => `${tags}${m}`) : `${html}${tags}`
-  return ensureStaticHtmlControlsStyleTag(out)
+  return ensureIhuiStaticFontsStyleTag(ensureStaticHtmlControlsStyleTag(out))
 }
 
 async function loadLiveShare(

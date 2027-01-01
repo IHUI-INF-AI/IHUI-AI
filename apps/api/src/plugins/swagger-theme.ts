@@ -56,7 +56,7 @@ function buildLogoSvg(): string {
     '</linearGradient>',
     '</defs>',
     '<path d="M24 3 L42 14 L42 34 L24 45 L6 34 L6 14 Z" fill="url(#g)"/>',
-    `<text x="24" y="29" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" `,
+    `<text x="24" y="29" font-family="'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" `,
     `font-size="14" font-weight="700" fill="${CHART_BG_LIGHT}" text-anchor="middle" letter-spacing="0.5">IHUI</text>`,
     '</svg>',
   ].join('')
@@ -135,7 +135,7 @@ function buildFaviconSvg(): string {
   return [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">',
     `<rect width="16" height="16" rx="${rnRadius.xs}" fill="${BRAND_PRIMARY}"/>`,
-    `<text x="8" y="11" font-family="Arial,sans-serif" font-size="8" font-weight="700" fill="${CHART_BG_LIGHT}" text-anchor="middle">I</text>`,
+    `<text x="8" y="11" font-family="'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" font-size="8" font-weight="700" fill="${CHART_BG_LIGHT}" text-anchor="middle">I</text>`,
     '</svg>',
   ].join('')
 }

@@ -4,6 +4,7 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import {
   DOC_BG,
   DOC_BG_CARD,
@@ -49,6 +50,7 @@ const LANDING_HTML = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 ${staticHtmlControlsStyleTag()}
+${ihuiStaticFontsStyleTag()}
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>IHUI-AI · 开源 AI 商业级基座 — VIP 订阅</title>
@@ -91,7 +93,7 @@ ${staticHtmlControlsStyleTag()}
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    font-family: ${IHUI_STATIC_FONT_STACK};
     background: var(--bg);
     color: var(--text);
     line-height: 1.6;

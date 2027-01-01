@@ -57,6 +57,7 @@ import {
 } from './utils/error-cause-chain.js'
 import { llmVerifyKeyRoutes } from './routes/llm-verify-key.js'
 import { downloadsRoutes } from './routes/downloads.js'
+import { staticFontRoutes } from './routes/static-fonts.js'
 import { crashReportsRoutes } from './routes/crash-reports.js'
 import {
   evaluateOriginAllowance,
@@ -612,6 +613,7 @@ export async function buildServer(): Promise<FastifyInstance> {
 
   // 下载量统计(POST /api/downloads/track + GET /api/downloads/stats,2026-08-06 新增)
   server.register(downloadsRoutes, { prefix: '/api/downloads' })
+  server.register(staticFontRoutes)
 
   // 崩溃上报(POST /api/crash-reports,匿名可上报,2026-08-06 新增打通崩溃率链路)
   server.register(crashReportsRoutes, { prefix: '/api' })

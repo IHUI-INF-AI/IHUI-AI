@@ -11,6 +11,7 @@
  */
 import { ELEVATION_CSS } from '@ihui/design-tokens'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { ensureIhuiStaticFontsStyleTag, IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import { staticHtmlTooltipScript } from '@ihui/shared/design/static-html-tooltip'
 
 interface ArtifactShellConfig {
@@ -100,7 +101,10 @@ const ARTIFACT_SHELL_SOLID_BACKDROP_CSS = `
 
 /** 产物壳静态半透明底按 var(--card) 预混为不透明色;追加在 </head> 前覆盖旧规则。 */
 export function artifactShellHtml(cfg: ArtifactShellConfig, nonce: string): string {
-  return legacyArtifactShellHtml(cfg, nonce).replace(
+  const html = legacyArtifactShellHtml(cfg, nonce)
+    .replaceAll('system-ui,-apple-system,"Segoe UI",sans-serif', IHUI_STATIC_FONT_STACK)
+    .replaceAll('system-ui,sans-serif', IHUI_STATIC_FONT_STACK)
+  return ensureIhuiStaticFontsStyleTag(html, nonce).replace(
     '</head>',
     `<style nonce="${nonce}">${ARTIFACT_SHELL_SOLID_BACKDROP_CSS}</style></head>`,
   )
