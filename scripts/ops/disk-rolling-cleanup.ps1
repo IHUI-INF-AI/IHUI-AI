@@ -22,6 +22,7 @@ param(
     [switch]$DryRun,
     [int]$KeepNext = 3,
     [int]$TempDays = 7,
+    [int]$UserTempDays = 3,
     [int]$RuntimeLogRetentionDays = 30,
     [int]$LogDays = 2,
     [int]$LogHours = 6
@@ -123,6 +124,71 @@ if (Test-Path $tempRoot) {
         }
     }
     Write-Log ("{0}：已清理超过 {1} 天的内容" -f $tempRoot, $TempDays)
+}
+
+# 3b. 用户 TEMP / 系统 TEMP 超期垃圾（2027-01-02 李总「不能再留垃圾」）
+# 根因：旧版只清 DevEnv\Temp，真正被构建/下载/测试写爆的 D:\DevCaches\Temp 有 5.5 万条、
+# 含历史 APK/ZIP 与 Playwright/构建目录，从没有人自动回收。这里按白名单根目录清理：
+#   - 顶部 APK/AAB/IPA 安装包超过 1 天即删（历史包不留在 TEMP）
+#   - 其余条目超过 UserTempDays(默认 3 天) 即删；Windows\Temp 超过 7 天
+#   - 跳过符号链接/重解析点；使用 clean-run 的 WMI 批量删除，避开 Excel/浏览器锁定的文件
+$tempTargets = @()
+$userTempReg = [Environment]::GetEnvironmentVariable('TEMP', 'User')
+if ($userTempReg) { $tempTargets += @{ Path = $userTempReg; Days = $UserTempDays; Label = '用户 TEMP' } }
+$localTemp = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Temp'
+$tempTargets += @{ Path = $localTemp; Days = $UserTempDays; Label = '本机用户 TEMP' }
+$tempTargets += @{ Path = (Join-Path $env:SystemRoot 'Temp'); Days = 7; Label = 'Windows TEMP' }
+$tempSeen = @{}
+foreach ($tt in $tempTargets) {
+    $tpRoot = $tt.Path
+    if (-not $tpRoot -or -not (Test-Path -LiteralPath $tpRoot)) { continue }
+    try { $tpFull = [IO.Path]::GetFullPath($tpRoot).TrimEnd('\') } catch { continue }
+    if ($tpSeen.ContainsKey($tpFull.ToLowerInvariant())) { continue }
+    $tpSeen[$tpFull.ToLowerInvariant()] = $true
+    $cut = $now.AddDays(-$tt.Days)
+    $fastCut = $now.AddDays(-1)
+    $cand = New-Object 'System.Collections.Generic.List[string]'
+    foreach ($it in @(Get-ChildItem -LiteralPath $tpFull -Force -ErrorAction SilentlyContinue)) {
+        if ($it.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { continue }
+        $expired = $false
+        if ($it.PSIsContainer) {
+            if ($it.LastWriteTime -lt $cut) { $expired = $true }
+        } elseif ($it.Name -match '\.(apk|aab|ipa)$' -and $it.LastWriteTime -lt $fastCut) {
+            $expired = $true
+        } elseif ($it.LastWriteTime -lt $cut) {
+            $expired = $true
+        }
+        if ($expired) { $cand.Add($it.FullName) }
+    }
+    if ($cand.Count -eq 0) {
+        Write-Log ("{0}（{1}）：无超过 {2} 天的旧条目" -f $tt.Label, $tpFull, $tt.Days)
+        continue
+    }
+    if ($DryRun) {
+        Write-Log ("[预演] {0}（{1}）：将清理 {2} 条超过 {3} 天的旧条目" -f $tt.Label, $tpFull, $cand.Count, $tt.Days)
+        continue
+    }
+    $manifest = Join-Path ([IO.Path]::GetTempPath()) ('ihui-disk-rolling-temp-' + [guid]::NewGuid().ToString('N') + '.txt')
+    $driveName = $tpFull.Substring(0, 1)
+    $beforeFree = (Get-PSDrive $driveName -ErrorAction SilentlyContinue).Free
+    try {
+        [IO.File]::WriteAllLines($manifest, [string[]]$cand, [Text.UTF8Encoding]::new($false))
+        $cleanRun = Join-Path $PSScriptRoot 'clean-run.ps1'
+        $pwsh7 = 'C:\Program Files\PowerShell\7\pwsh.exe'
+        $psExe = if (Test-Path -LiteralPath $pwsh7) { $pwsh7 } else { (Get-Process -Id $PID).Path }
+        & $psExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $cleanRun -DeleteManifest $manifest -TimeoutSeconds 1800 | Out-Null
+        $rc = $LASTEXITCODE
+        $still = @($cand | Where-Object { Test-Path -LiteralPath $_ }).Count
+        $removed = $cand.Count - $still
+        $afterFree = (Get-PSDrive $driveName -ErrorAction SilentlyContinue).Free
+        $freedGb = if ($beforeFree -and $afterFree -and $afterFree -gt $beforeFree) { [Math]::Round(($afterFree - $beforeFree) / 1GB, 2) } else { 0 }
+        $totalFreed += $freedGb * 1GB
+        Write-Log ("{0}（{1}）：已删 {2} 条 / 未删 {3} 条（可能被占用），释放约 {4} GB（clean-run rc={5}）" -f $tt.Label, $tpFull, $removed, $still, $freedGb, $rc)
+    } catch {
+        Write-Log ("{0}（{1}）：清理失败：{2}" -f $tt.Label, $tpFull, $_.Exception.Message)
+    } finally {
+        if (Test-Path -LiteralPath $manifest) { Remove-Item -LiteralPath $manifest -Force -ErrorAction SilentlyContinue }
+    }
 }
 
 # 4. 豆包 SDK 日志

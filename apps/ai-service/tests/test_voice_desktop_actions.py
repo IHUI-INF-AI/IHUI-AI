@@ -683,24 +683,26 @@ def test_mouse_position_goal_skips_visual_screen_capture(monkeypatch) -> None:
     async def boom_visual(*_args, **_kwargs) -> str:
         raise AssertionError("相对位置鼠标移动不需要截图视觉识别")
 
-    async def fake_window(_user_id: str) -> str:
-        return "前台窗口：「桌面」（应用：资源管理器）"
+    async def boom_window(*_args, **_kwargs) -> str:
+        raise AssertionError("确定性鼠标移动不需要先读 UIA 前台窗口摘要")
 
     monkeypatch.setattr(voice_desktop_actions, "read_screen_visual_context", boom_visual)
     monkeypatch.setattr(voice_desktop_actions, "read_screen_action_visual_context", boom_visual)
-    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_window)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", boom_window)
     assert voice_desktop_actions._needs_visual_action_observation("把鼠标移到屏幕中间") is False
+    assert voice_desktop_actions.needs_screen_context("把鼠标移到屏幕中间") is False
     context = asyncio.run(
         voice_desktop_actions.resolve_screen_context("把鼠标移到屏幕中间", _USER)
     )
-    assert context == "前台窗口：「桌面」（应用：资源管理器）"
+    assert context == ""
     assert voice_desktop_actions._needs_visual_action_observation("鼠标向右移动50像素") is False
     assert voice_desktop_actions._needs_visual_action_observation("把鼠标移到屏幕中间然后点击") is False
     assert voice_desktop_actions._needs_visual_action_observation("鼠标往右上角移50像素") is False
+    assert voice_desktop_actions.needs_screen_context("鼠标向右移动50像素") is False
     relative_context = asyncio.run(
         voice_desktop_actions.resolve_screen_context("鼠标向右移动50像素", _USER)
     )
-    assert relative_context == "前台窗口：「桌面」（应用：资源管理器）"
+    assert relative_context == ""
 
 
 def test_mouse_relative_move_parses_directions_and_amounts() -> None:
@@ -2721,11 +2723,12 @@ def test_ws_desktop_command_reads_screen_and_runs_desktop_goal(monkeypatch) -> N
     assert [e["text"] for e in finals] == ["好了，打开了「记事本」，输入了文字。"]
     assert events[-1]["type"] == "turn_end"
     assert direct_calls == []
-    assert screen_calls == [_USER]
+    # 复合口令已由确定性 steps 小计划直接执行，不再多读一次 UIA 前台窗口。
+    assert screen_calls == []
     assert len(goal_calls) == 1
     assert goal_calls[0]["goal"] == "帮我打开记事本，然后输入你好"
     assert goal_calls[0]["user_id"] == _USER
-    assert "前台窗口：「无标题 - 记事本」" in goal_calls[0]["observation"]
+    assert goal_calls[0]["observation"] == ""
 
 
 def test_ws_screen_question_passes_context_to_normal_chat(monkeypatch) -> None:
@@ -4110,7 +4113,7 @@ def test_voice_turn_cancel_during_desktop_goal_stops_desktop_and_clears_cache(mo
     events: dict[str, object] = {}
 
     async def fake_screen(_user_id: str) -> str:
-        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
 
     async def fake_goal(_goal: str, *, user_id: str, observation: str = "") -> str:
         events["goal_user"] = user_id
@@ -4238,7 +4241,7 @@ def test_voice_turn_interrupt_before_first_desktop_step_skips_stop(monkeypatch) 
     stopped: list[str] = []
 
     async def fake_screen(_user_id: str) -> str:
-        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
 
     async def slow_plan(goal: str, observation: str = ""):
         entered.set()
@@ -4280,7 +4283,7 @@ def test_voice_turn_interrupt_between_desktop_steps_skips_stop(monkeypatch) -> N
     real_act = mcp_server._tool_desktop_act
 
     async def fake_screen(_user_id: str) -> str:
-        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
 
     async def one_step_then_wait(goal: str, observation: str = ""):
         yield {"type": "start", "model": "test"}
@@ -4331,7 +4334,7 @@ def test_voice_turn_interrupt_during_short_action_drains_without_stop(monkeypatc
     real_act = mcp_server._tool_desktop_act
 
     async def fake_screen(_user_id: str) -> str:
-        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
 
     async def two_step_plan(goal: str, observation: str = ""):
         yield {"type": "start", "model": "test"}
@@ -4384,7 +4387,7 @@ def test_voice_turn_interrupt_when_inflight_action_hangs_times_out_and_stops(mon
     real_act = mcp_server._tool_desktop_act
 
     async def fake_screen(_user_id: str) -> str:
-        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
 
     async def one_step_plan(goal: str, observation: str = ""):
         yield {"type": "start", "model": "test"}
@@ -4441,7 +4444,7 @@ def test_voice_turn_interrupt_during_post_resume_retry_short_action_drains_witho
     real_act = mcp_server._tool_desktop_act
 
     async def fake_screen(_user_id: str) -> str:
-        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
 
     async def two_step_plan(goal: str, observation: str = ""):
         yield {"type": "start", "model": "test"}
@@ -4529,7 +4532,7 @@ def test_voice_turn_interrupt_during_post_resume_retry_hang_times_out_and_stops(
     real_act = mcp_server._tool_desktop_act
 
     async def fake_screen(_user_id: str) -> str:
-        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
 
     async def one_step_plan(goal: str, observation: str = ""):
         yield {"type": "start", "model": "test"}
@@ -4614,7 +4617,7 @@ def test_voice_turn_interrupt_before_action_next_direction_takes_same_session(mo
     real_act = mcp_server._tool_desktop_act
 
     async def fake_screen(_user_id: str) -> str:
-        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
 
     async def switching_plan(goal: str, observation: str = ""):
         plan_calls.append(goal)
@@ -5184,7 +5187,7 @@ def test_ws_stopped_desktop_goal_prompts_resume_then_executes_new_direction(monk
     direct_calls: list[str] = []
 
     async def fake_screen(_user_id: str) -> str:
-        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
 
     async def fake_goal(payload: dict) -> dict:
         desktop_calls.append(dict(payload))
@@ -7293,7 +7296,7 @@ def test_voice_turn_watching_uses_incremental_goal_with_fresh_screen_observer(mo
     captured: dict = {}
 
     async def fake_screen(_user_id: str) -> str:
-        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
 
     async def fake_goal(
         _goal: str,
@@ -8181,3 +8184,294 @@ def test_screen_watcher_standalone_enables_frames_without_reader() -> None:
         await live.close()
 
     asyncio.run(run())
+
+
+_CONTROL_OBSERVATION = (
+    "前台窗口：「保存 - 记事本」（应用：记事本）\n"
+    "可见控件（序号对应 click_index）：1:按钮「确定」；2:按钮「蓝色的保存按钮」；3:按钮「取消」"
+)
+
+
+def test_control_action_goal_parses_visible_click_and_hover_controls() -> None:
+    resolve = voice_desktop_actions._control_action_goal
+    assert resolve("点确定", _CONTROL_OBSERVATION) == (
+        {"action": "click_label", "label": "确定"},
+        "好了，点了「确定」。",
+    )
+    assert resolve("双击保存按钮", _CONTROL_OBSERVATION) == (
+        {"action": "click_label", "label": "蓝色的保存按钮", "count": 2},
+        "好了，双击了「蓝色的保存按钮」。",
+    )
+    assert resolve("右键点击确定", _CONTROL_OBSERVATION) == (
+        {"action": "click_label", "label": "确定", "button": "right"},
+        "好了，右键点了「确定」。",
+    )
+    assert resolve("点第2个按钮", _CONTROL_OBSERVATION) == (
+        {"action": "click_index", "index": 2},
+        "好了，点了第2个控件「蓝色的保存按钮」。",
+    )
+    assert resolve("把鼠标悬停在保存按钮上", _CONTROL_OBSERVATION) == (
+        {"action": "hover_label", "label": "蓝色的保存按钮"},
+        "好了，把鼠标停在「蓝色的保存按钮」上了。",
+    )
+    assert resolve("悬停在第三个按钮上", _CONTROL_OBSERVATION) == (
+        {"action": "hover_index", "index": 3},
+        "好了，把鼠标停在第3个控件「取消」上了。",
+    )
+    assert resolve("把确定按钮拖到取消按钮上", _CONTROL_OBSERVATION) == (
+        {"action": "drag_label", "fromLabel": "确定", "toLabel": "取消"},
+        "好了，把「确定」拖到「取消」上了。",
+    )
+    assert resolve("把「保存」拖到「取消」里", _CONTROL_OBSERVATION) == (
+        {"action": "drag_label", "fromLabel": "蓝色的保存按钮", "toLabel": "取消"},
+        "好了，把「蓝色的保存按钮」拖到「取消」上了。",
+    )
+    # 摘要里没有的控件/序号、疑问句、复合句一律不直连，交回原桌面链路。
+    assert resolve("点导出", _CONTROL_OBSERVATION) is None
+    assert resolve("点第9个按钮", _CONTROL_OBSERVATION) is None
+    assert resolve("把确定拖到导出", _CONTROL_OBSERVATION) is None
+    assert resolve("把确定按钮拖到确定按钮上", _CONTROL_OBSERVATION) is None
+    assert resolve("把鼠标向右拖50像素", _CONTROL_OBSERVATION) is None
+    assert resolve("点确定", "") is None
+    assert resolve("怎么点确定", _CONTROL_OBSERVATION) is None
+    assert resolve("点确定然后按回车", _CONTROL_OBSERVATION) is None
+    assert resolve("点外卖", _CONTROL_OBSERVATION) is None
+
+
+def test_run_desktop_goal_control_action_direct_and_fallback(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        if "steps" in arguments:
+            return {"ok": True, "steps": arguments["steps"]}
+        if "action" in arguments:
+            return {
+                "ok": True,
+                "steps": [
+                    {
+                        "index": 1,
+                        "action": arguments["action"],
+                        "ok": True,
+                        "result": {"label": arguments.get("label", "确定")},
+                    }
+                ],
+            }
+        return {"ok": True, "steps": [{"action": "click_label", "ok": True, "result": {"label": "导出"}}]}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("已有可见控件时不应再交给快判规划模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "双击保存按钮",
+            user_id=_USER,
+            observation=_CONTROL_OBSERVATION,
+        )
+    )
+    assert reply == "好了，双击了「蓝色的保存按钮」。"
+    assert actions[-1] == {
+        "action": "click_label",
+        "label": "蓝色的保存按钮",
+        "count": 2,
+    }
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "把鼠标悬停在确定上",
+            user_id=_USER,
+            observation=_CONTROL_OBSERVATION,
+        )
+    )
+    assert reply == "好了，把鼠标停在「确定」上了。"
+    assert actions[-1] == {"action": "hover_label", "label": "确定"}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "把确定按钮拖到取消按钮上",
+            user_id=_USER,
+            observation=_CONTROL_OBSERVATION,
+        )
+    )
+    assert reply == "好了，把「确定」拖到「取消」上了。"
+    assert actions[-1] == {
+        "action": "drag_label",
+        "fromLabel": "确定",
+        "toLabel": "取消",
+    }
+
+    # 摘要里有同句但没有目标控件时回落原桌面快判，不假装已经点过。
+    async def fake_fallback(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {
+            "ok": True,
+            "steps": [
+                {"action": "click_label", "ok": True, "result": {"clicked": "导出"}}
+            ],
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_fallback)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "点导出",
+            user_id=_USER,
+            observation=_CONTROL_OBSERVATION,
+        )
+    )
+    assert reply == "好了，点了「导出」。"
+    assert actions[-1]["goal"] == "点导出"
+    assert "action" not in actions[-1]
+
+
+def test_resolve_screen_context_skips_visual_when_control_matches_colored_label(
+    monkeypatch,
+) -> None:
+    async def fake_window(_user_id: str) -> str:
+        return _CONTROL_OBSERVATION
+
+    async def boom_visual(*_args, **_kwargs) -> str:
+        raise AssertionError("控件摘要里已有匹配的彩色标签，不应再截图问视觉模型")
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_window)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_visual_context", boom_visual)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_action_visual_context", boom_visual)
+    assert voice_desktop_actions.needs_screen_context("点保存按钮") is True
+    context = asyncio.run(voice_desktop_actions.resolve_screen_context("点保存按钮", _USER))
+    assert context == _CONTROL_OBSERVATION
+
+
+def test_compound_desktop_steps_parser_covers_common_chains_without_overmatching() -> None:
+    parse = voice_desktop_actions._compound_desktop_steps
+    assert parse("打开记事本并输入你好") == [
+        {"action": "launch_app", "name": "记事本", "delayMs": 200},
+        {
+            "action": "keyboard_type",
+            "text": "你好",
+            "expectWindow": "记事本",
+            "waitWindowMs": 3000,
+        },
+    ]
+    assert parse("输入你好然后按回车") == [
+        {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+        {"action": "keyboard_press", "key": "Enter"},
+    ]
+    assert parse("全选然后复制") == [
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "A"], "delayMs": 150},
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]},
+    ]
+    # “合并”里的“并”不是连接词，文字必须完整保留。
+    assert parse("输入合并然后按回车") == [
+        {"action": "keyboard_type", "text": "合并", "delayMs": 150},
+        {"action": "keyboard_press", "key": "Enter"},
+    ]
+    # 普通带逗号的单步输入不能被拆成两段；不在白名单窗口的应用、疑问句不抢。
+    assert parse("输入你好，世界") is None
+    assert parse("打开浏览器并输入网址") is None
+    assert parse("怎么打开记事本并输入你好") is None
+    assert parse("不要打开记事本并输入密码") is None
+    assert parse("输入你好并删除") is None
+
+
+def test_run_desktop_goal_compound_chain_uses_existing_steps(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        assert "steps" in arguments
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": index,
+                    "action": step["action"],
+                    "ok": True,
+                    "result": {"name": step.get("name"), "text": step.get("text")},
+                }
+                for index, step in enumerate(arguments["steps"], 1)
+            ],
+        }
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("确定性复合口令不应交给快判规划模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+    monkeypatch.setattr(
+        voice_desktop_actions,
+        "_probe_desktop_connection",
+        boom,
+    )
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("打开记事本并输入你好", user_id=_USER)
+    )
+    assert "打开了" in reply and "输入了文字" in reply
+    assert actions[-1]["steps"][0] == {
+        "action": "launch_app",
+        "name": "记事本",
+        "delayMs": 200,
+    }
+    assert actions[-1]["steps"][1]["action"] == "keyboard_type"
+    assert actions[-1]["steps"][1]["text"] == "你好"
+    assert actions[-1]["steps"][1]["expectWindow"] == "记事本"
+
+
+def test_needs_screen_context_skips_deterministic_screen_free_channels(
+    monkeypatch,
+) -> None:
+    async def boom(*_args, **_kwargs) -> str:
+        raise AssertionError("确定性口令不应先读 UIA 前台窗口摘要")
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", boom)
+    for text in (
+        "把鼠标向右移动50像素",
+        "把鼠标移到屏幕中间",
+        "鼠标向下滚动3格",
+        "鼠标向右拖50像素",
+        "全屏",
+        "打开记事本",
+        "切到微信",
+        "输入你好",
+        "剪贴板里是什么",
+        "静音",
+        "清除标注",
+        "打开记事本并输入你好",
+        "输入你好然后按回车",
+    ):
+        assert voice_desktop_actions.needs_screen_context(text) is False, text
+        assert asyncio.run(voice_desktop_actions.resolve_screen_context(text, _USER)) == "", text
+    # 需要看当前可见控件的具名点击仍必须读一次窗口摘要。
+    assert voice_desktop_actions.needs_screen_context("点保存按钮") is True
+    assert voice_desktop_actions.needs_screen_context("点第2个按钮") is True
+    assert voice_desktop_actions.needs_screen_context("把确定按钮拖到取消按钮上") is True
+
+
+def test_keyboard_alias_parity_refresh_arrows_newwindow_and_redo() -> None:
+    parse = voice_desktop_actions._keyboard_shortcut_goal
+    assert parse("刷新") == ({"action": "keyboard_press", "key": "F5"}, "好了，刷新了。")
+    assert parse("refresh") == ({"action": "keyboard_press", "key": "F5"}, "好了，刷新了。")
+    assert parse("open new window") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "N"]},
+        "好了，新建窗口了。",
+    )
+    assert parse("uparrow") == ({"action": "keyboard_press", "key": "Up"}, "好了，按了上方向键。")
+    assert parse("downarrow") == (
+        {"action": "keyboard_press", "key": "Down"},
+        "好了，按了下方向键。",
+    )
+    assert parse("leftarrow") == (
+        {"action": "keyboard_press", "key": "Left"},
+        "好了，按了左方向键。",
+    )
+    assert parse("rightarrow") == (
+        {"action": "keyboard_press", "key": "Right"},
+        "好了，按了右方向键。",
+    )
+    assert parse("恢复") == ({"action": "keyboard_hotkey", "keys": ["Ctrl", "Y"]}, "好了，重做了。")
+    assert voice_desktop_actions.desktop_control_command("恢复") == "resume"
+
