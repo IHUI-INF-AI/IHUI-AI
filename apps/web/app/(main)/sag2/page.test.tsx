@@ -16,7 +16,6 @@ vi.mock('next/navigation', () => ({
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
-// form-exempt: 仅测试中 mock @ihui/ui-react 的 Textarea 原语，不是页面控件
 vi.mock('@ihui/ui-react', () => ({
   Button: ({ children, ...rest }: Record<string, unknown>) => (
     <button {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}>

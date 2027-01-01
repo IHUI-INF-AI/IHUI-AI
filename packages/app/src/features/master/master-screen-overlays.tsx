@@ -8,10 +8,12 @@
  *
  * 一律画在屏的最上层，开关状态来自 use-master-screen-ui，数据来自宿主注入的 props。
  */
+import { useState } from 'react'
 import { reportFilterCounts } from '@ihui/shared/master'
 import { MasterAgentEditorSheet } from './MasterAgentEditorSheet'
 import { MasterAgentCreateSheet } from './MasterAgentCreateSheet'
 import { MasterAgentsSheet } from './master-screen-agents-sheet'
+import { MasterOpsHubSheet } from './MasterOpsHubSheet'
 import { MasterHistorySheet } from './master-screen-history-sheet'
 import { MasterMemorySheet } from './master-screen-memory-sheet'
 import { MasterMoreSheet } from './master-screen-more-sheet'
@@ -50,6 +52,7 @@ export function MasterScreenOverlays({
     currentSessionId = null,
     onOpenSession,
     onDeleteSession,
+    onRenameSession,
     emptySessionsLabel,
     historyLabel: historyLabelProp,
     agents,
@@ -116,6 +119,9 @@ export function MasterScreenOverlays({
     reportsLabel: reportsLabelProp,
   } = screen
   const t = useMasterT()
+  // 总管工作台（2026-12-31 Q4-01）：工作台智能体 / 自定义角色 / 项目档案与运维 / 公司待办，
+  // 从「我的智能体」页头一键进入；不往「更多」入口目录塞新键，避免破坏四端入口对表。
+  const [opsHubOpen, setOpsHubOpen] = useState(false)
   const operationLogLabel = operationLogLabelProp ?? t('master.more.operationLog')
   const historyLabel = historyLabelProp ?? t('master.overlays.history')
   const createAgentLabel = createAgentLabelProp ?? t('master.overlays.create')
@@ -248,7 +254,7 @@ export function MasterScreenOverlays({
         />
       ) : null}
 
-      {/* 记忆(2026-12-11):只读展示总管这会儿记得什么;写入/遗忘仍在对话里 */}
+      {/* 记忆(2026-12-11)：与 Web 驾驶舱同一组接口；2026-12-31 Q4-01 补齐写/改/忘 */}
       {memory ? (
         <MasterMemorySheet
           open={memoryOpen}
@@ -258,7 +264,12 @@ export function MasterScreenOverlays({
           groups={memory.groups}
           loading={memory.loading ?? false}
           error={memory.error ?? ''}
+          actionBusy={memory.actionBusy ?? false}
+          actionError={memory.actionError ?? ''}
           onRefresh={memory.onRefresh}
+          onWrite={memory.onWrite}
+          onUpdate={memory.onUpdate}
+          onForget={memory.onForget}
           titleLabel={memoryLabel}
         />
       ) : null}
@@ -292,6 +303,7 @@ export function MasterScreenOverlays({
         emptySessionsLabel={emptySessionsLabel}
         onOpenSession={onOpenSession}
         onDeleteSession={onDeleteSession}
+        onRenameSession={onRenameSession}
       />
 
       {reports ? (
@@ -366,7 +378,26 @@ export function MasterScreenOverlays({
         onEditDefinition={setEditingDefinitionId}
         onConfirmWorkspace={setAgentConfirmId}
         onConfirmDefinition={setDefinitionConfirmId}
+        {...(request
+          ? {
+              onOpenOpsHub: () => {
+                setAgentsOpen(false)
+                setOpsHubOpen(true)
+              },
+            }
+          : {})}
       />
+
+      {request ? (
+        <MasterOpsHubSheet
+          visible={opsHubOpen}
+          onClose={() => setOpsHubOpen(false)}
+          request={request}
+          tk={tk}
+          mode={mode}
+          styles={styles as never}
+        />
+      ) : null}
 
       {/*
       删除二次确认 —— 自绘弹层,不依赖平台 Alert:

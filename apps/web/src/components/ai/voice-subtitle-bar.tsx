@@ -26,8 +26,8 @@
  *      mutedSubtitles 态额外带「静音并显示字幕」标识;
  *   ④ summary —— 纪要双视图(讨论纪要 / 任务流)切换按钮。
  *
- * 平台豁免:root 落 `data-platform-exempt="miniapp"`(web 独占,miniapp 端
- * 用原生录音 API 与原生字幕位,本族判据/文案不参与其 parity,见判定层文件头)。
+ * 平台范围:root 落 `data-platform-scope="miniapp"`(浏览器端独占能力,miniapp 端
+ * 用原生录音 API 与原生字幕位,不参与该端 parity,见判定层文件头)。
  */
 
 import { ListChecks, MicOff, NotebookText, Volume2, VolumeX } from 'lucide-react'
@@ -83,7 +83,7 @@ export function VoiceSubtitleBar({
       <div
         data-testid="voice-subtitle-bar"
         data-voice-conflict="true"
-        data-platform-exempt={PLATFORM_EXCLUSIVE}
+        data-platform-scope={PLATFORM_EXCLUSIVE}
         role="alert"
         className="flex items-center gap-2 rounded-md bg-warning-tint px-2.5 py-1.5 text-label text-amber-600 dark:text-amber-400"
       >
@@ -102,7 +102,7 @@ export function VoiceSubtitleBar({
         data-mic-error={error.kind}
         data-mic-error-tone={error.tone}
         data-mic-error-retryable={error.recoverableByRetry ? 'true' : 'false'}
-        data-platform-exempt={PLATFORM_EXCLUSIVE}
+        data-platform-scope={PLATFORM_EXCLUSIVE}
         role="alert"
         aria-label={t(micErrorAriaKey(error.kind))}
         className="flex items-center gap-2 rounded-md bg-destructive-soft px-2.5 py-1.5 text-label text-destructive"
@@ -127,7 +127,7 @@ export function VoiceSubtitleBar({
       data-testid="voice-subtitle-bar"
       data-subtitle-visible={sub.visible ? 'true' : 'false'}
       data-subtitle-state={sub.state}
-      data-platform-exempt={PLATFORM_EXCLUSIVE}
+      data-platform-scope={PLATFORM_EXCLUSIVE}
       aria-label={t(sub.ariaKey)}
       className="flex flex-col gap-1.5 rounded-md bg-muted-soft px-2.5 py-1.5 text-label"
     >
@@ -139,7 +139,8 @@ export function VoiceSubtitleBar({
           className="flex items-center gap-1"
         >
           {SUMMARY_VIEWS.map((v) => (
-            <Button size="xs"
+            <Button
+              size="xs"
               variant={v === view ? 'secondary' : 'ghost'}
               key={v}
               type="button"

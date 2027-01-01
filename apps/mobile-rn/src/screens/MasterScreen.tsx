@@ -422,6 +422,7 @@ export function MasterScreen() {
       prefillToken={prefill?.token ?? null}
       onOpenSession={(id) => void chat.openSession(id)}
       onDeleteSession={(id) => void chat.deleteSession(id)}
+      onRenameSession={(id, title) => chat.renameSession(id, title)}
       onRefreshSessions={() => void chat.refreshSessions()}
       memoryNotice={chat.memoryNotice}
       onDismissMemoryNotice={chat.dismissMemoryNotice}
@@ -530,6 +531,11 @@ export function MasterScreen() {
         loading: memory.loading,
         error: memory.error,
         onRefresh: () => void memory.refresh(),
+        onWrite: memory.write,
+        onUpdate: memory.update,
+        onForget: memory.forget,
+        actionBusy: memory.actionBusy,
+        actionError: memory.actionError,
       }}
       memoryLabel="记忆"
       persona={{

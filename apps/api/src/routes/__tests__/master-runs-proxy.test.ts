@@ -115,6 +115,63 @@ describe('POST /api/master/runs/:runId/:action', () => {
     await app.close()
   })
 
+  it('cancel 走 run_cancel 同一条硬取消控制面', async () => {
+    const calls: FetchCall[] = []
+    stubFetch(
+      calls,
+      new Response(JSON.stringify({ code: 0, message: 'ok', data: { outcome: 'canceled' } }), {
+        status: 200,
+      }),
+    )
+    const app = await buildApp()
+    const res = await app.inject({ method: 'POST', url: '/api/master/runs/run-6/cancel' })
+
+    expect(res.statusCode).toBe(200)
+    expect(calls[0]!.url.endsWith('/api/v1/ai/master/runs/run-6/cancel')).toBe(true)
+    expect(calls[0]!.init.body).toBeUndefined()
+    await app.close()
+  })
+
+  it('dispatch 只收单智能体目标并透传到 /runs/dispatch', async () => {
+    const calls: FetchCall[] = []
+    stubFetch(
+      calls,
+      new Response(JSON.stringify({ code: 0, message: 'ok', data: { runId: 'run-7', status: 'queued' } }), {
+        status: 200,
+      }),
+    )
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/master/runs/dispatch',
+      headers: { authorization: 'Bearer test-token' },
+      payload: { definitionId: '11111111-1111-4111-8111-111111111111', goal: '整理本周巡检结论' },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(calls[0]!.url.endsWith('/api/v1/ai/master/runs/dispatch')).toBe(true)
+    expect(JSON.parse(calls[0]!.init.body ?? '{}')).toEqual({
+      definitionId: '11111111-1111-4111-8111-111111111111',
+      goal: '整理本周巡检结论',
+    })
+    await app.close()
+  })
+
+  it('dispatch 空白目标 400 且不打上游', async () => {
+    const calls: FetchCall[] = []
+    stubFetch(calls, new Response('{}', { status: 200 }))
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/master/runs/dispatch',
+      payload: { goal: '   ' },
+    })
+
+    expect(res.statusCode).toBe(400)
+    expect(calls).toHaveLength(0)
+    await app.close()
+  })
+
   it('上游不可达时返回 502 而不是挂住', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('fetch failed')

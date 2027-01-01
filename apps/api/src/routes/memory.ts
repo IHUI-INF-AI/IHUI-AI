@@ -104,6 +104,12 @@ const layerDeleteParamsSchema = z.object({
   id: z.string().min(1).max(64),
 })
 
+/** 记忆层手工写入参数：总管记忆面板「新增记忆」与 memory_write 同落语义层。 */
+const layerWriteBodySchema = z.object({
+  text: z.string().trim().min(1, '记忆内容不能为空').max(2000, '记忆内容最多 2000 字'),
+  importance: z.number().min(0).max(1).optional(),
+})
+
 /** 记忆图谱查询参数(P3 #41)。 */
 const graphQuerySchema = z.object({
   query: z.string().trim().min(1, 'query 不能为空'),
@@ -756,6 +762,52 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
         layers,
       }),
     )
+  })
+
+  /**
+   * POST /memory/layers — 用户亲手新增一条语义记忆（2026-12-31 Q4-01）。
+   *
+   * UI 上的「新增记忆」和总管 memory_write 落同一张 agent_memory_semantic 表；
+   * 不生成 embedding（零付费），召回时该条走关键词兜底，后续如果接入免费向量再回填。
+   */
+  server.post('/memory/layers', async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!(await checkAuthOrInternalService(request, reply))) return
+    const parsed = layerWriteBodySchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const userId = request.userId!
+    const text = parsed.data.text
+    const importance = parsed.data.importance ?? 0.7
+    try {
+      const [row] = await db
+        .insert(agentMemorySemantic)
+        .values({
+          userId,
+          content: text,
+          importanceScore: String(importance),
+          metadata: { source: 'master_memory_manual' },
+        })
+        .returning({
+          id: agentMemorySemantic.id,
+          createdAt: agentMemorySemantic.createdAt,
+        })
+      if (!row) return reply.status(500).send(error(500, '写入记忆失败'))
+      return reply.send(
+        success({
+          item: {
+            id: row.id,
+            text,
+            importance,
+            createdAt: toIso(row.createdAt),
+            noise: isLikelyEmptyMemory(text),
+          },
+        }),
+      )
+    } catch (reason) {
+      request.log?.warn?.({ err: reason }, 'manual memory write failed')
+      return reply.status(500).send(error(500, '写入记忆失败'))
+    }
   })
 
   /**

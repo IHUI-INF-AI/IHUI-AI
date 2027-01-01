@@ -133,6 +133,8 @@ export interface UseMasterChatResult {
   newSession: () => void
   openSession: (sessionId: string) => Promise<void>
   deleteSession: (sessionId: string) => Promise<void>
+  /** 改会话标题（总管与单聊都走同一条 PATCH，失败返回可直接展示的提示）。 */
+  renameSession: (sessionId: string, title: string) => Promise<{ ok: boolean; message?: string }>
   refreshSessions: () => Promise<void>
   /** 本轮长期记忆沉淀回执；null 表示这轮没有沉淀或已被收起 */
   memoryNotice: MasterMemoryDistilled | null

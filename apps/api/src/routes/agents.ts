@@ -43,6 +43,7 @@ import {
   deleteAgent,
 } from '../services/agent-service.js'
 import { requireStepUpForTwoFactorUser } from '../services/two-factor-step-up-store.js'
+import { syncLinkedDefinitionFromWorkspaceAgent } from '../services/workspace-agent-link-service.js'
 import {
   findCategoryList,
   findCategoryById,
@@ -567,6 +568,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const parsed = z
       .object({
         name: z.string().min(1, 'name 为必填项').max(100),
+        description: z.string().max(4000).optional(),
         role: z.string().max(50).optional(),
         model: z.string().max(100).optional(),
         tools: z.array(z.string().max(50)).max(50).optional(),
@@ -578,18 +580,16 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const { name, role, model, tools, permissionMode, maxIterations, systemPrompt } = parsed.data
-    const agent = await createAgent({ name, userId: request.userId })
+    const { name, description, role, model, tools, permissionMode, maxIterations, systemPrompt } =
+      parsed.data
+    const agent = await createAgent({
+      name,
+      userId: request.userId,
+      ...(description !== undefined ? { description } : {}),
+      ...(model !== undefined ? { agentModel: model } : {}),
+      ...(systemPrompt !== undefined ? { agentPrompt: systemPrompt } : {}),
+    })
     if (!agent) return reply.status(500).send(error(500, '创建智能体失败'))
-    if (model !== undefined || systemPrompt !== undefined) {
-      await db
-        .update(agents)
-        .set({
-          ...(model !== undefined ? { agentModel: model } : {}),
-          ...(systemPrompt !== undefined ? { agentPrompt: systemPrompt } : {}),
-        })
-        .where(eq(agents.agentId, agent.agentId))
-    }
     const kv: { agentId: string; configKey: string; configValue: string }[] = []
     if (role !== undefined)
       kv.push({ agentId: agent.agentId, configKey: 'role', configValue: role })
@@ -629,11 +629,37 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
         isFree: z.boolean().optional(),
         sort: z.number().optional(),
         remark: z.string().nullable().optional(),
+        agentPrompt: z.string().max(20000).nullable().optional(),
+        agentModel: z.string().max(100).nullable().optional(),
       })
       .safeParse(request.body)
     if (!body.success) return reply.status(400).send(error(400, '参数错误'))
-    const agent = await updateAgent(agentId, body.data as UpdateAgentInput, request.userId)
+    const patch = body.data as UpdateAgentInput
+    const agent = await updateAgent(agentId, patch, request.userId)
     if (!agent) return reply.status(404).send(error(404, '智能体不存在'))
+    // 提示词/模型是工作台智能体接进管制派单面后的真实执行口径；改动后同步已绑定的
+    // 调度定义，避免手机上改完总管仍按旧提示词派活。
+    const userId = request.userId
+    if (userId && (patch.agentPrompt !== undefined || patch.agentModel !== undefined)) {
+      try {
+        await syncLinkedDefinitionFromWorkspaceAgent(
+          {
+            userId,
+            roleId: request.jwtPayload?.roleId ?? request.internalUserRoleId ?? 0,
+            requestId: request.id,
+            ip: request.ip,
+            userAgent: request.headers['user-agent'],
+          },
+          agentId,
+          {
+            ...(patch.agentPrompt !== undefined ? { systemPrompt: patch.agentPrompt } : {}),
+            ...(patch.agentModel !== undefined ? { model: patch.agentModel } : {}),
+          },
+        )
+      } catch (cause) {
+        request.log?.warn?.({ err: cause, agentId }, 'workspace agent linked definition sync failed')
+      }
+    }
     return reply.send(success(agent))
   })
 

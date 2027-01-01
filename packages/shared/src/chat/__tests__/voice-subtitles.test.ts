@@ -195,7 +195,11 @@ describe('D62 字幕可见性 / 静音 ≠ 隐藏字幕', () => {
   })
 
   it('三态互不相同,静音可见与 live 可见是两个态(不共用一个渲染位)', () => {
-    const states = [subtitleView(true, false).state, subtitleView(true, true).state, subtitleView(false, false).state]
+    const states = [
+      subtitleView(true, false).state,
+      subtitleView(true, true).state,
+      subtitleView(false, false).state,
+    ]
     expect(new Set(states).size).toBe(SUBTITLE_STATES.length)
     expect(SUBTITLE_STATES).toEqual(['hidden', 'live', 'mutedSubtitles'])
   })
@@ -234,7 +238,7 @@ describe('D62 双视图 / 讨论纪要与任务流', () => {
 })
 
 describe('D62 常量与键名生成器', () => {
-  it('词包命名空间与平台豁免常量', () => {
+  it('词包命名空间与平台范围常量', () => {
     expect(VOICE_SUBTITLES_NAMESPACE).toBe('ai.pane.voiceSubtitles')
     expect(PLATFORM_EXCLUSIVE).toBe('miniapp')
   })

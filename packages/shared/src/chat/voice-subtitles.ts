@@ -22,16 +22,15 @@
 // 端内不得再建第二套麦克风错误分类或互斥判定(禁止在组件里写
 // `err === 'NotAllowedError' ? … : …`)。
 //
-// **平台豁免标注**:`PLATFORM_EXCLUSIVE = 'miniapp'` —— 本判定层的错误分类
+// **平台范围标注**:`PLATFORM_EXCLUSIVE = 'miniapp'` —— 本判定层的错误分类
 // 依赖浏览器 `getUserMedia` 的 DOMException 命名,字幕条也依赖 DOM 渲染;
-// miniapp 端有原生录音 API(wx.getRecorderManager)与原生字幕位,**整族豁免**,
-// 不参与 miniapp 侧的同名文案 / 判据 parity。渲染位以
-// `data-platform-exempt="miniapp"` 落标,审计脚本按此跳过。
+// 该能力属于浏览器端平台范围,miniapp 端使用原生录音 API(wx.getRecorderManager)与原生字幕位,
+// 不参与 miniapp 侧的同名文案 / 判据 parity。渲染位以 `data-platform-scope="miniapp"` 标注归属平台。
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.voiceSubtitles')`) */
 export const VOICE_SUBTITLES_NAMESPACE = 'ai.pane.voiceSubtitles' as const
 
-/** 平台豁免标注:本判定层与渲染位为 web 独占,miniapp 端整族豁免(见文件头) */
+/** 平台范围标注:本判定层与渲染位为浏览器端独占能力,miniapp 端由原生能力承载(见文件头) */
 export const PLATFORM_EXCLUSIVE = 'miniapp' as const
 
 // ---------------------------------------------------------------------------
@@ -62,16 +61,40 @@ export function micErrorView(kind: MicErrorKind): MicErrorView {
   switch (kind) {
     case 'noPermission':
       // 无权限:必须去浏览器/系统设置授权,重试无效 → 指路文案
-      return { kind, tone: 'warning', titleKey: `micError.${kind}`, ariaKey: `micErrorAria.${kind}`, recoverableByRetry: false }
+      return {
+        kind,
+        tone: 'warning',
+        titleKey: `micError.${kind}`,
+        ariaKey: `micErrorAria.${kind}`,
+        recoverableByRetry: false,
+      }
     case 'noDevice':
       // 无设备:必须先接入麦克风,重试无效 → 指路文案
-      return { kind, tone: 'warning', titleKey: `micError.${kind}`, ariaKey: `micErrorAria.${kind}`, recoverableByRetry: false }
+      return {
+        kind,
+        tone: 'warning',
+        titleKey: `micError.${kind}`,
+        ariaKey: `micErrorAria.${kind}`,
+        recoverableByRetry: false,
+      }
     case 'occupied':
       // 被占用:关掉占用的应用即可,单纯重试也可能撞回 → 可重试但建议先释放
-      return { kind, tone: 'info', titleKey: `micError.${kind}`, ariaKey: `micErrorAria.${kind}`, recoverableByRetry: true }
+      return {
+        kind,
+        tone: 'info',
+        titleKey: `micError.${kind}`,
+        ariaKey: `micErrorAria.${kind}`,
+        recoverableByRetry: true,
+      }
     case 'startFailed':
       // 启动失败:未知原因,给"请重试"兜底
-      return { kind, tone: 'danger', titleKey: `micError.${kind}`, ariaKey: `micErrorAria.${kind}`, recoverableByRetry: true }
+      return {
+        kind,
+        tone: 'danger',
+        titleKey: `micError.${kind}`,
+        ariaKey: `micErrorAria.${kind}`,
+        recoverableByRetry: true,
+      }
   }
   return assertNeverKind(kind)
 }
@@ -87,9 +110,10 @@ function assertNeverKind(kind: never): never {
  * 其余一律兜底 startFailed —— 与 voice-input.tsx 现有 catch-all 对齐,不丢错误态。
  */
 export function classifyMicError(error: unknown): MicErrorKind {
-  const name = typeof error === 'object' && error !== null && 'name' in error
-    ? String((error as { name: unknown }).name)
-    : ''
+  const name =
+    typeof error === 'object' && error !== null && 'name' in error
+      ? String((error as { name: unknown }).name)
+      : ''
   switch (name) {
     case 'NotAllowedError':
     case 'PermissionDeniedError':
@@ -132,8 +156,7 @@ type VoiceActivity = (typeof VOICE_ACTIVITIES)[number]
  */
 export function voiceModeConflict(a: VoiceActivity, b: VoiceActivity): boolean {
   return (
-    (a === 'recordingSummary' && b === 'speaking') ||
-    (a === 'speaking' && b === 'recordingSummary')
+    (a === 'recordingSummary' && b === 'speaking') || (a === 'speaking' && b === 'recordingSummary')
   )
 }
 
@@ -193,7 +216,12 @@ export function subtitleView(speaking: boolean, muted: boolean): SubtitleView {
     return { visible: false, state: 'hidden', titleKey: 'subtitleTitle', ariaKey: 'ariaLabel' }
   }
   if (muted) {
-    return { visible: true, state: 'mutedSubtitles', titleKey: 'muteAndShowSubtitles', ariaKey: 'ariaLabel' }
+    return {
+      visible: true,
+      state: 'mutedSubtitles',
+      titleKey: 'muteAndShowSubtitles',
+      ariaKey: 'ariaLabel',
+    }
   }
   return { visible: true, state: 'live', titleKey: 'subtitleTitle', ariaKey: 'ariaLabel' }
 }

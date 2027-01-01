@@ -20,6 +20,7 @@ import {
   setAgentDefinitionEnabled,
   updateAgentDefinition,
   type AgentRegistryActor,
+  type UpdateAgentDefinitionInput,
 } from './agent-registry-service.js'
 
 /** 工作台智能体必须属于调用者本人才允许接进派单面（防止替别人建定义）。 */
@@ -129,5 +130,35 @@ export async function linkWorkspaceAgent(actor: AgentRegistryActor, agentId: str
     }
   }
   throw lastError
+}
+
+/**
+ * 工作台智能体改提示词/模型/名称后，同步已接进派单面的定义。
+ *
+ * 公网 PUT /api/agents/:agentId 与内部 workspace_agents.update 共用这一条同步链，
+ * 避免两边字段口径漂移。未接调度（没有未删除定义）时原样返回 null。
+ */
+export async function syncLinkedDefinitionFromWorkspaceAgent(
+  actor: AgentRegistryActor,
+  agentId: string,
+  patch: {
+    displayName?: string
+    description?: string | null
+    systemPrompt?: string | null
+    model?: string | null
+  },
+) {
+  const linked = await findLinkedDefinition(actor.userId, agentId)
+  if (!linked) return null
+  const input: UpdateAgentDefinitionInput = { ifVersion: linked.version }
+  if (patch.displayName !== undefined) {
+    const name = patch.displayName.trim()
+    if (name) input.displayName = name.slice(0, 100)
+  }
+  if (patch.description !== undefined) input.description = String(patch.description ?? '')
+  if (patch.systemPrompt !== undefined) input.systemPrompt = String(patch.systemPrompt ?? '')
+  if (patch.model !== undefined) input.model = patch.model
+  if (Object.keys(input).length <= 1) return null
+  return updateAgentDefinition(actor, linked.id, input)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

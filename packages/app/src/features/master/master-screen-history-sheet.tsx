@@ -27,6 +27,7 @@ export function MasterHistorySheet({
   emptySessionsLabel,
   onOpenSession,
   onDeleteSession,
+  onRenameSession,
 }: {
   open: boolean
   onClose: () => void
@@ -39,6 +40,10 @@ export function MasterHistorySheet({
   emptySessionsLabel?: string
   onOpenSession?: (sessionId: string) => void
   onDeleteSession?: (sessionId: string) => void
+  onRenameSession?: (
+    sessionId: string,
+    title: string,
+  ) => Promise<{ ok: boolean; message?: string }>
 }) {
   const t = useMasterT()
   if (!open) return null
@@ -85,6 +90,7 @@ export function MasterHistorySheet({
                 active={item.sessionId === currentSessionId}
                 onOpen={onOpenSession}
                 onDelete={onDeleteSession}
+                onRename={onRenameSession}
                 onClose={onClose}
               />
             )}

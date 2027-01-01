@@ -76,4 +76,44 @@ export const masterProjectsRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(502).send({ code: 502, message: '项目档案面暂时不可达', data: null })
     }
   })
+
+  /**
+   * project_ops 动作转发（2026-12-31 Q4-01）：status / health / deploy_logs / deploy。
+   * 真正实现与总管工具共用 ai-service `master_tools/project.py`，这里只做字段白名单与身份透传。
+   */
+  server.post('/projects/ops', async (request, reply) => {
+    const raw = request.body && typeof request.body === 'object' ? (request.body as Record<string, unknown>) : {}
+    const action = typeof raw.action === 'string' ? raw.action.trim() : ''
+    if (!['status', 'health', 'deploy_logs', 'deploy'].includes(action)) {
+      return reply
+        .status(400)
+        .send({ code: 400, message: 'action 必须是 status、health、deploy_logs 或 deploy', data: null })
+    }
+    const payload: Record<string, unknown> = { action }
+    if (typeof raw.confirm === 'boolean') payload.confirm = raw.confirm
+    if (typeof raw.reason === 'string') payload.reason = raw.reason.slice(0, 300)
+    if (typeof raw.lines === 'number' && Number.isFinite(raw.lines)) {
+      payload.lines = Math.max(1, Math.min(200, Math.trunc(raw.lines)))
+    }
+    if (typeof raw.keyword === 'string') payload.keyword = raw.keyword.slice(0, 100)
+    try {
+      const upstream = await aiServiceFetch(request, `${UPSTREAM_PROJECTS_PATH}/ops`, {
+        method: 'POST',
+        headers: { ...buildForwardHeaders(request), 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+        timeoutMs: 30_000,
+      })
+      const text = await upstream.text()
+      reply.status(upstream.status)
+      if (!text) return reply.send({ code: 0, message: 'ok', data: null })
+      try {
+        return reply.send(JSON.parse(text))
+      } catch {
+        return reply.type('text/plain').send(text)
+      }
+    } catch (err) {
+      request.log.warn({ err }, 'master project ops forward failed')
+      return reply.status(502).send({ code: 502, message: '项目运维面暂时不可达', data: null })
+    }
+  })
 }

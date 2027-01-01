@@ -111,6 +111,28 @@ export async function deleteSessionById(
   }
 }
 
+/** 改一条会话标题（总管与单聊同一条 PATCH 端点，Q4-01 chat_rename 直连入口）。 */
+export async function renameSessionById(
+  request: MasterRequest,
+  apiBase: string,
+  sessionId: string,
+  title: string,
+): Promise<Outcome<string>> {
+  const t = resolveMasterT()
+  const trimmed = title.trim()
+  if (!trimmed) return { ok: false, message: t('master.chatFeed.renameFailed') }
+  try {
+    const res = await request<{ session_id?: string; title?: string }>(
+      `${apiBase}/chat/sessions/${encodeURIComponent(sessionId)}`,
+      { method: 'PATCH', body: JSON.stringify({ title: trimmed }) },
+    )
+    if (!res.success) return { ok: false, message: t('master.chatFeed.renameFailed') }
+    return { ok: true, value: String(res.data?.title ?? trimmed).trim() || trimmed }
+  } catch {
+    return { ok: false, message: t('master.chatFeed.network') }
+  }
+}
+
 /** 非流式发一轮（也是流式不可用时的兜底）。失败时同时给出侧栏回执与气泡文案。 */
 export async function postChatOnce(
   request: MasterRequest,

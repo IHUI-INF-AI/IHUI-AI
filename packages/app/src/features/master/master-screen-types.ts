@@ -106,10 +106,17 @@ export interface MasterAgentSummary {
  * 总管记忆的一组（2026-12-11）：按 scope 聚合后的投影，屏只负责画。
  * 分组与中文标签由数据层折好，共享层不再重复一遍 scope→中文 的映射。
  */
+export type MasterMemoryLayer = 'semantic' | 'episodic' | 'procedural' | 'user'
+
 export interface MasterMemoryGroup {
   scope: string
+  /** 引擎四层来源（新增/改写/忘记都按这个 layer 落到对应表）；旧 Redis 分组没有。 */
+  layer?: MasterMemoryLayer
   label: string
-  items: Array<{ id: string; text: string }>
+  hint?: string
+  total?: number
+  source?: 'engine' | 'legacy'
+  items: Array<{ id: string; text: string; noise?: boolean }>
 }
 
 /**
@@ -221,6 +228,11 @@ export interface SharedMasterScreenProps {
   currentSessionId?: string | null
   onOpenSession?: (sessionId: string) => void
   onDeleteSession?: (sessionId: string) => void
+  /** 改会话标题：宿主直接注入 useMasterChat 的 renameSession（失败回执由行内显示）。 */
+  onRenameSession?: (
+    sessionId: string,
+    title: string,
+  ) => Promise<{ ok: boolean; message?: string }>
   onRefreshSessions?: () => void
   /** 挂载即回放上次会话时为 true:此时给"正在读回上次对话",不冒充空态 */
   restoring?: boolean
@@ -461,6 +473,12 @@ export interface SharedMasterScreenProps {
     error?: string
     /** 打开抽屉时重取（记忆会在对话里随时增长） */
     onRefresh?: () => void
+    /** 2026-12-31 Q4-01：手机端补齐 master_memory 写/改/忘，与 Web 驾驶舱同源接口。 */
+    onWrite?: (text: string) => Promise<boolean>
+    onUpdate?: (layer: string, id: string, text: string) => Promise<boolean>
+    onForget?: (layer: string | undefined, scope: string, id: string) => Promise<boolean>
+    actionBusy?: boolean
+    actionError?: string
   }
   memoryLabel?: string
   /**

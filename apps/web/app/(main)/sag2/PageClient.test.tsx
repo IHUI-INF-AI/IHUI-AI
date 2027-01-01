@@ -76,7 +76,6 @@ vi.mock('next-intl', () => {
   return { useTranslations: () => (key: string) => dict[key] ?? key }
 })
 
-// form-exempt: 仅测试中 mock @ihui/ui-react 的 Textarea 原语，不是页面控件
 vi.mock('@ihui/ui-react', () => ({
   Button: ({ variant: _variant, children, ...rest }: Record<string, unknown>) => (
     <button {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}>
