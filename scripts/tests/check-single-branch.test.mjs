@@ -543,8 +543,8 @@ test('T20 端到端失效方向：远端问不到 ⇒ 不豁免，照旧判红�
 
 /**
  * T21 端到端正向(2026-10-26):**退役远端的残留跟踪引用**必须放行并报名。
- * 复现的真实现场:`gitee` 远端 2026-10-23 弃用并从 `git remote` 摘掉,而 `packed-refs` /
- * `refs-manifest.json` 里 4 条 `refs/remotes/gitee/*` 还在 ⇒ 旧判据把它当"超窗旁支"判红,
+ * 复现的真实现场:旧平台远端 2026-10-23 弃用并从 `git remote` 摘掉,而 `packed-refs` /
+ * `refs-manifest.json` 里 4 条旧平台远端跟踪引用 还在 ⇒ 旧判据把它当"超窗旁支"判红,
  * 而本门给出的四条出路对它全部不成立(A 删的是别的 remote、B 对远程跟踪引用无效、
  * C 是 goal 专用、D 只 prune origin)⇒ 无解恒红挂在每次提交上(§12e/§12f)。
  */
@@ -558,11 +558,11 @@ test('T21 端到端正向:远端已摘配(退役镜像)的跟踪引用 ⇒ 判�
       timeout: 30000,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
-  // 造一条"远端名已不在 git remote 清单里"的跟踪引用(`gitee` 从未在 b 里配过)
-  const made = run(b, ['update-ref', 'refs/remotes/gitee/nightly', 'refs/remotes/origin/main'])
+  // 造一条"远端名已不在 git remote 清单里"的跟踪引用(旧平台远端名从未在 b 里配过)
+  const made = run(b, ['update-ref', 'refs/remotes/legacy/nightly', 'refs/remotes/origin/main'])
   assert.equal(made.status, 0, `夹具没造出退役远端的跟踪引用:${made.stderr || made.stdout}`)
   const shown = run(b, ['branch', '-a']).stdout
-  assert.match(shown, /remotes\/gitee\/nightly/, '夹具反向对照:该引用必须出现在 branch -a 里')
+  assert.match(shown, /remotes\/legacy\/nightly/, '夹具反向对照:该引用必须出现在 branch -a 里')
 
   const r = spawnSync(process.execPath, [gate], {
     cwd: b,
@@ -575,6 +575,6 @@ test('T21 端到端正向:远端已摘配(退役镜像)的跟踪引用 ⇒ 判�
   const out = `${r.stdout || ''}${r.stderr || ''}`
   assert.equal(r.status, 0, `退役远端的跟踪引用必须放行,实得 rc=${r.status}\n${out.slice(0, 1200)}`)
   assert.match(out, /退役远端的残留跟踪引用/, '必须单独报这一档(只豁免不报数 = 与漏判不可区分)')
-  assert.match(out, /gitee\/nightly/, '豁免必须逐条点名')
+  assert.match(out, /legacy\/nightly/, '豁免必须逐条点名')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

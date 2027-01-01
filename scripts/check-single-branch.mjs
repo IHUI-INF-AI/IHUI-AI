@@ -28,7 +28,7 @@
  * 2026-09-24 两处判据改正(都是"红得没有处置对象"那一类):
  *   ① 镜像远端(除 origin/upstream 外的一切:gh 等)下的分支**不判,但如实报数**。
  *      §9b 禁的是"工作分支",而 AGENTS §5b 明令本机不直推镜像仓(2026-10-23 起国内镜像仓
- *      Gitee/GitCode 已整体弃用,此处保留的是对"第三类远端"的通用豁免形态)⇒ 这些引用在本机既不该建也不该删,判红只会把一个无人能在此处置的状态
+ *      旧平台代码镜像已整体弃用,此处保留的是对"第三类远端"的通用豁免形态)⇒ 这些引用在本机既不该建也不该删,判红只会把一个无人能在此处置的状态
  *      变成全局阻塞(实测 `gh/main` 因不在硬编码白名单而被判成非法分支)。
  *   ② **不可解析的远程跟踪引用(幻影)不判,但如实报数**。§5b 实测宿主清理层会删
  *      depth≥2 的 `refs/remotes/<remote>/*`,而 `git-refs-heal` / packed-refs 又会把它按
@@ -79,7 +79,7 @@ const ALLOWED = new Set(['main', 'origin/main', 'upstream/main', 'HEAD'])
  * 其 updater 端点自 2026-10-05 定稿为单端点 https://aizhs.top/desktop-feed.json,
  * 原 desktop-updater-feed release 兜底端点已删除(数据链为 GitHub raw/desktop-feed)。
  * 该分支由 CI/发版脚本写入,人工严禁在此分支做功能开发。
- * 2026-10-23:Gitee/GitCode 代码镜像已弃用,镜像侧的 desktop-feed 跟踪引用一并移出白名单。
+ * 2026-10-23:旧平台代码镜像已弃用,镜像侧的 desktop-feed 跟踪引用一并移出白名单。
  */
 const SANCTIONED_RELEASE_BRANCHES = new Set(['desktop-feed', 'origin/desktop-feed'])
 
@@ -219,8 +219,8 @@ function mirrorRemoteSet(raw) {
  * 这正是"改了判据但没生效"的形态。
  *
  * 2026-10-26 第五类豁免 `orphan`(治"退役远端的跟踪引用被当成工作分支判红"):
- *   ① 原本按 `git remote` **现配清单**判镜像,`gitee` 远端 2026-10-23 弃用后从配置里摘掉,
- *      而 `packed-refs` 里 4 条 `refs/remotes/gitee/*` 还在(manifest 也还记着)⇒ 它们掉出
+ *   ① 原本按 `git remote` **现配清单**判镜像,旧平台远端 2026-10-23 弃用后从配置里摘掉,
+ *      而 `packed-refs` 里 4 条旧平台远端跟踪引用 还在(manifest 也还记着)⇒ 它们掉出
  *      mirror 档、又不属 origin/upstream 的 stale 档,于是被判红。本门给出的四条出路对它们
  *      **全部不成立**:A 的 `git push origin --delete` 打的是别的 remote;B 的 `git branch -D`
  *      对远程跟踪引用无效;C 是 goal 专用;D 的 `git fetch origin --prune` 只 prune origin 的
@@ -556,30 +556,30 @@ function selfTest() {
       nonLocalExempt(e('gh/main'), ctx()) === 'mirror'
     )
   })
-  // 2026-10-26:退役远端的残留跟踪引用(gitee 摘配后 packed-refs 还在)必须归 orphan,
+  // 2026-10-26:退役远端的残留跟踪引用(旧平台远端摘配后 packed-refs 还在)必须归 orphan,
   // 否则本门对它给出的四条出路全部不成立 ⇒ 无解恒红挂在每次提交上(§12e)。
   t('退役远端的残留跟踪引用豁免为 orphan(远端名不在 git remote 清单里)', () => {
     const configured = new Set(['origin', 'upstream'])
     return (
-      nonLocalExempt(e('gitee/main'), ctx({ configuredRemotes: configured })) === 'orphan' &&
+      nonLocalExempt(e('legacy/main'), ctx({ configuredRemotes: configured })) === 'orphan' &&
       nonLocalExempt(
-        e('gitee/ihui-backup/main-20260927-r1'),
+        e('legacy/ihui-backup/main-20260927-r1'),
         ctx({ configuredRemotes: configured }),
       ) === 'orphan'
     )
   })
   t('反向对照:远端配着就不是 orphan(那是 mirror 档的射程)', () => {
-    const configured = new Set(['origin', 'upstream', 'gitee'])
-    const mirrorsWithGitee = new Set([...mirrors, 'gitee'])
+    const configured = new Set(['origin', 'upstream', 'legacy'])
+    const mirrorsWithLegacy = new Set([...mirrors, 'legacy'])
     return (
       nonLocalExempt(
-        e('gitee/main'),
-        ctx({ mirrorRemotes: mirrorsWithGitee, configuredRemotes: configured }),
+        e('legacy/main'),
+        ctx({ mirrorRemotes: mirrorsWithLegacy, configuredRemotes: configured }),
       ) === 'mirror'
     )
   })
   t('反向对照:remote 清单取不到(configuredRemotes=null)⇒ 不判 orphan,照旧计红', () => {
-    return nonLocalExempt(e('gitee/main'), ctx()) === null
+    return nonLocalExempt(e('legacy/main'), ctx()) === null
   })
   t('反向对照:origin 上的真分支不因 configuredRemotes 被吞(豁免只对非 origin 远端)', () => {
     const configured = new Set(['origin', 'upstream'])
