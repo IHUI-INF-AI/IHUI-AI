@@ -50,6 +50,21 @@ vi.mock('next-intl', async () => {
 
 import { XlsxEditPanel } from '../xlsx-edit-panel'
 
+
+async function makeStaleFormulaWorkbook(): Promise<Uint8Array> {
+  const zip = await JSZip.loadAsync(await makeValidationWorkbook())
+  const sheetEntry = zip.file('xl/worksheets/sheet1.xml')
+  if (!sheetEntry) throw new Error('sheet1 missing')
+  const xml = await sheetEntry.async('string')
+  const next = xml.replace(
+    '<c r="B2"><v>100</v></c>',
+    '<c r="B2"><f>10+20</f><v>999</v></c>',
+  )
+  if (next === xml) throw new Error('B2 cell anchor missing')
+  zip.file('xl/worksheets/sheet1.xml', next)
+  return zip.generateAsync({ type: 'uint8array' })
+}
+
 async function makeWorkbook(): Promise<Uint8Array> {
   const zip = new JSZip()
   zip.file(
@@ -457,5 +472,23 @@ describe('XlsxEditPanel 图表插入', () => {
     fireEvent.change(cellInput('C2'), { target: { value: '50' } })
     expect(cellInput('C2').value).toBe('50')
   })
+
+  it('打开含公式的工作簿时按当前数据重算显示结果，不沿用文件里的过期缓存值', async () => {
+    const bytes = await makeStaleFormulaWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={file} name="销售.xlsx" onClose={() => undefined} />)
+    await screen.findByTestId('xlsx-edit-pivot-toggle')
+    fireEvent.mouseDown(document.querySelector('[data-cell-ref$="!A1"]')!)
+    await waitFor(() => {
+      const cell = document.querySelector('[data-cell-ref$="!B2"]')
+      expect(cell).toBeTruthy()
+      expect(cell!.textContent ?? '').toContain('30')
+    })
+    const cell = document.querySelector('[data-cell-ref$="!B2"]')
+    expect(cell!.textContent ?? '').not.toContain('999')
+  })
+
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

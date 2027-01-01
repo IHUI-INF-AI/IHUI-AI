@@ -1379,9 +1379,10 @@ export function XlsxEditPanel({
         )
         setChartDrafts(existingChartDrafts)
         setOriginalBytes(bytes)
+        const recalculatedSheets = recalculateSpreadsheetWorkbook(sheets)
         updateWorkbookState({
-          sheets,
-          activeId: (sheets.find((sheet) => !sheet.hidden) ?? sheets[0])!.id,
+          sheets: recalculatedSheets,
+          activeId: (recalculatedSheets.find((sheet) => !sheet.hidden) ?? recalculatedSheets[0])!.id,
         })
       })
       .catch(() => {
