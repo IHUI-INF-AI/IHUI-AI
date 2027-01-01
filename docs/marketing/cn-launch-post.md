@@ -440,7 +440,7 @@ CSDN 的朋友们好,今天推荐一个 Apache 2.0 开源的 AI 商业平台 **I
 
 ```bash
 git clone https://github.com/IHUI-INF-AI/IHUI-AI.git
-# 2026-10-23 起不再提供 旧平台/GitCode 代码镜像(旧镜像仓已停更,克隆会拿到过期代码)
+# 2026-10-23 起不再提供旧代码镜像(旧镜像仓已停更,克隆会拿到过期代码)
 # 国内网络请自备代理/加速,不要再用旧镜像地址
 cd IHUI-AI
 ```
