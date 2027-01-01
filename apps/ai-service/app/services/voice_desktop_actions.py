@@ -1679,8 +1679,7 @@ def _ocr_physical_click_point(
     cy = (y0 + y1) / 2.0
     px = int(round(float(origin_x) + cx * scale_x))
     py = int(round(float(origin_y) + cy * scale_y))
-    if px < 0 or py < 0:
-        return None
+    # 多屏虚拟桌面允许副屏放在主屏左侧/上方，物理坐标可以是负数；按显示器边界校验。
     if isinstance(display_w, (int, float)) and display_w > 0:
         if px < int(float(origin_x)) or px >= int(float(origin_x) + float(display_w)):
             return None
