@@ -1022,7 +1022,8 @@ while ($true) {
   #    next.config.ts 只把 `/remote-images/*` 反代到 localhost:80,`/tabbar/*` 由 web(8801)
   #    自己应答 ⇒ 实测本机 :80 对同一路径回 137 B 占位图,而公网回 174 B 且来自 web,
   #    两侧字节数都不一样。也就是说那一条探测从来没有验过 CDN。
-  #    换成 `/remote-images/default/home/setting_icon.png` 后,链路是
+  #    换成 `/remote-images/model.png` 后(2027-01-01 现读:原 setting_icon.png 已从登记表退场,
+#    新探针取仓内真图副本同步到 server-root 的活路径,实测 4232 B 真图可取),链路是
   #    Cloudflare → web → 反代 → :80 源站,源站挂了会拿到 5xx(实测真图 3376 B 可取)。
   #    如实登记它判不出的那一格:cdn-server 对**不存在**的路径也回 200 + 占位图
   #    (实测 `/nope/nope/nope.jpg` => 200),所以这一条只验"链路通不通",
@@ -1044,7 +1045,7 @@ while ($true) {
     Log "入口腿登记表读不出,本轮按全探处理(不静默失明):$($_.Exception.Message)"
   }
 
-  foreach ($u in @("https://aizhs.top/", "https://aizhs.top/api/health", "https://bsm.aizhs.top/", "https://api.aizhs.top/api/health", "https://aizhs.top/remote-images/default/home/setting_icon.png")) {
+  foreach ($u in @("https://aizhs.top/", "https://aizhs.top/api/health", "https://bsm.aizhs.top/", "https://api.aizhs.top/api/health", "https://aizhs.top/remote-images/model.png")) {
     $hostKey = ''
     try { $hostKey = ([uri]$u).Host } catch { $hostKey = '' }
     if ($hostKey -and $legUnavailable.ContainsKey($hostKey)) {

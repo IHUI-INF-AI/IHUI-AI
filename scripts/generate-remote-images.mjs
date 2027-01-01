@@ -62,6 +62,8 @@ const BRAND = {
 const argv = new Set(process.argv.slice(2))
 const FORCE = argv.has('--force')
 const MIRROR_WEB = argv.has('--mirror-web')
+const NO_MINIAPP = argv.has('--no-miniapp')
+const ONLY_MISSING = argv.has('--only-missing')
 const WEB_PUBLIC = join(ROOT, 'apps/web/public')
 
 // ── 色板 ────────────────────────────────────────────────────────────────────
@@ -125,12 +127,17 @@ function extractCodeUrls() {
   for (const d of ['apps/miniapp-taro/src', 'apps/web/src', 'packages']) walk(join(ROOT, d))
   const urls = new Set()
   const re = /(?:bspappUrl|aizhsUrl)\(\s*'([^']+)'\s*,?\s*\)/g
+  // 2027-01-01 补:硬编码完整 URL(如 developer-space.ts 的
+  // 'https://aizhs.top/remote-images/geren-icon.png')不是 aizhsUrl() 调用,旧正则漏掉 ⇒ 源站无此文件。
+  const literalRe = /https?:\/\/(?:www\.)?aizhs\.top\/(remote-images\/[A-Za-z0-9_./%-]+\.(?:png|jpe?g|gif|webp|svg))/gi
   for (const f of files) {
     if (f.endsWith('remote-icons.ts')) continue // 登记表自身不是"活代码引用"
     let s
     try { s = readFileSync(f, 'utf8') } catch { continue }
     let m
     while ((m = re.exec(s))) urls.add(m[1].replace(/^\//, '').replace(/\\/g, '/'))
+    let ml
+    while ((ml = literalRe.exec(s))) urls.add(ml[1].replace(/^\//, '').replace(/\\/g, '/'))
   }
   return [...urls].sort()
 }
@@ -156,6 +163,10 @@ function localAssetFor(rel) {
   if (rel.startsWith('remote-images/')) candidates.push(join(LOCAL_ASSET_ROOT, 'images', rel.slice('remote-images/'.length)))
   candidates.push(join(LOCAL_ASSET_ROOT, rel))
   for (const c of candidates) if (existsSync(c) && statSync(c).isFile() && statSync(c).size > 0) return c
+  // 2027-01-01 补:apps/web/public 同名镜像里也有真图(如 tabbar/ai_agent/jiqiren-big.png 541KB),
+  // 旧 staging AI 基图已不在仓时优先复用这份真实镜像;>512B 护栏只挡掉 96B 的空白占位图。
+  const webMirror = join(WEB_PUBLIC, rel)
+  if (existsSync(webMirror) && statSync(webMirror).isFile() && statSync(webMirror).size > 512) return webMirror
   return null
 }
 
@@ -375,7 +386,8 @@ function spec(rel, kind, opts = {}) { SPECS[rel] = { kind, ...opts } }
 // —— 横幅 / 插画（本地 staging 基图派生，格式沿用登记表后缀）——
 spec('tabbar/ai_agent/jiqiren-big.png', 'ai', { key: 'mascot', w: 640, h: 640 })
 spec('tabbar/home/second/jiqiren.png', 'ai', { key: 'mascot', w: 320, h: 320 })
-spec('recruitment/bigtp@2x.png', 'ai', { key: 'marketing1', w: 1200, h: 600 })
+// 2027-01-01: staging 原图已不在仓;改用程序化渐变横幅(真图 1200x600),不再因缺 staging 失败留空。
+spec('recruitment/bigtp@2x.png', 'bg', { w: 1200, h: 600, hue: 214, blobs: 4 })
 spec('remote-images/sikao_icon.png', 'ai', { key: 'thinking', w: 240, h: 240 })
 
 // —— 程序化背景 ——
@@ -459,6 +471,11 @@ async function main() {
     // ① 真图优先:本地副本有结构性命中的真图 ⇒ 直接落盘,不生成假图(真图永远优于程序化生成)
     const local = localAssetFor(rel)
     if (local) {
+      // --only-missing:部署轮每次调用时已是同尺寸真图则跳过,避免无谓重写正在被 CDN 读取的文件
+      if (ONLY_MISSING && existsSync(out) && statSync(out).size === statSync(local).size) {
+        skipped++
+        continue
+      }
       mkdirSync(dirname(out), { recursive: true })
       copyFileSync(local, out)
       real++
@@ -492,7 +509,7 @@ async function main() {
     process.exitCode = 1
   }
   if (MIRROR_WEB) await mirrorWeb()
-  await fillMiniappAssets()
+  if (!NO_MINIAPP) await fillMiniappAssets()
 }
 
 /**
