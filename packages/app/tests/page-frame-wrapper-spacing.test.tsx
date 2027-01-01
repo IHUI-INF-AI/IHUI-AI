@@ -12,7 +12,7 @@
  *   3. 有面色块(backgroundColor / cardSurface / cardSurfaceRaised)是合法内距边界,放行且不往下钻;
  *   4. 横向行容器只判自己、不钻子项(行内等宽卡片自己的内距不算叠层);
  *   5. NativeWind className 的 px-/p-/mx- 与样式表同判;主滚动体 contentContainerStyle 只判单边;
- *   6. 行内 spacing-role-exempt 豁免、PageShell.Header、absolute 浮层、独立屏(无 PageShell/PageFrame)不判;
+ *   6. PageShell.Header、absolute 浮层、独立屏(无 PageShell/PageFrame)不判;
  *   7. 样式表带 `as ViewStyle` / `satisfies` / 单行写法时同样识别(第十三轮补的两个漏网形态)。
  *
  * 判据只此一份:测试 import 源库,不复制任何规则。
@@ -187,10 +187,7 @@ describe('PageFrame 正文透明包装零水平留白(R11 结构判据)', () => 
     expect(v(satisfiesStyle)).toHaveLength(1)
   })
 
-  it('行内豁免、页头区、absolute 浮层、独立屏不判', () => {
-    const exempt = `<PageShell><View style={styles.box}/></PageShell>
-      const styles = StyleSheet.create({ box: { paddingHorizontal: rnSpacing.md } }) // spacing-role-exempt: 输入框凹槽`
-    expect(v(exempt)).toHaveLength(0)
+  it('页头区、absolute 浮层、独立屏不判', () => {
     const header = `<PageShell>
         <PageShell.Header><View style={styles.tabRow}/></PageShell.Header>
         <FlatList />

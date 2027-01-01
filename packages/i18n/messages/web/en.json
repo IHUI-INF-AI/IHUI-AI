@@ -25273,6 +25273,7 @@
       "bitableResizeColumn": "Resize column",
       "bitableResizeColumnHint": "Drag to resize the column; double-click to reset",
       "bitableShortcutHint": "After editing cells, press Ctrl+S to save, Ctrl+Z to undo, Ctrl+Y or Ctrl+Shift+Z to redo, and Esc to leave the current cell edit.",
+    "collabConflict": "A collaborator changed the same content at the same time. Your edit was kept; refresh or confirm with them before saving.",
       "bitableGridGroupBy": "Group by field",
       "bitableDuplicateRecords": "Duplicate selected records",
       "bitableDuplicateRecord": "Duplicate record",
@@ -49878,6 +49879,7 @@
     "close": "Close"
   },
   "docEdit": {
+    "collabConflict": "A collaborator changed the same content at the same time. Your edit was kept; refresh or confirm with them before saving.",
     "undoAction": "Undo",
     "redoAction": "Redo",
     "aiRewrite": "AI rewrite",
@@ -50152,6 +50154,7 @@
     "commentAnchorPreview": "Current paragraph: {text}"
   },
   "pptxEdit": {
+    "collabConflict": "A collaborator changed the same content at the same time. Your edit was kept; refresh or confirm with them before saving.",
     "lockAspect": "Lock aspect ratio",
     "copyStyle": "Copy style",
     "pasteStyle": "Paste style",

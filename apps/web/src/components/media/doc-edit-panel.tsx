@@ -2490,6 +2490,7 @@ export function DocEditPanel({
     scope: 'docx',
     fields: collabFields,
     onRemoteFields: applyRemoteFields,
+    onConflict: () => toast.warning(t('collabConflict')),
   })
   const commentMentionNames = React.useMemo(
     () =>

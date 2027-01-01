@@ -502,6 +502,7 @@
   "ai": {
     "messageVersion": {
       "history": "이전 버전",
+      "loadingModels": "비디오 모델을 불러오는 중...",
       "regenerateFailed": "다시 생성 실패"
     },
     "contextUsage": {
@@ -756,6 +757,7 @@
       "downloadFailed": "다운로드 실패, 재시도",
       "downloadSuccess": "앨범에 저장됨",
       "emptyHistory": "기록 없음",
+      "emptyModels": "사용 가능한 비디오 모델이 없습니다",
       "failed": "생성 실패",
       "generate": "동영상 생성",
       "generateFailed": "생성 실패, 재시도",

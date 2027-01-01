@@ -502,6 +502,7 @@
   "ai": {
     "messageVersion": {
       "history": "履歴",
+      "loadingModels": "動画モデルを読み込んでいます...",
       "regenerateFailed": "再生成に失敗しました"
     },
     "contextUsage": {
@@ -756,6 +757,7 @@
       "downloadFailed": "ダウンロード失敗、再試行してください",
       "downloadSuccess": "アルバムに保存しました",
       "emptyHistory": "履歴なし",
+      "emptyModels": "利用可能な動画モデルがありません",
       "failed": "生成失敗",
       "generate": "動画を生成",
       "generateFailed": "生成失敗、再試行してください",

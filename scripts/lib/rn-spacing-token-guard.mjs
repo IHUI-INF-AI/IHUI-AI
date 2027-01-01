@@ -15,7 +15,7 @@
  *      (insets/useWindowDimensions/函数参数等);④ 基于上述值的派生表达式;⑤ 外部 import
  *      的共享规格常量(共享规格本身由 R13 判必须引用间距 token)。
  *   以下一律违规:裸数字、`rpx()`、数值字符串/padding 单位串、局部写死的间距常量
- *   (如 `const CARD_GAP = 12` 再喂给 `gap`)。同一行 `// spacing-role-exempt: <原因>` 可豁免。
+ *   (如 `const CARD_GAP = 12` 再喂给 `gap`)。
  *
  * 单源:本文件是间距 token 判据唯一实现;守门 scripts/check-rn-page-spacing-roles.mjs(R12/R13)
  * 与回归测试 packages/app/tests/rn-spacing-token-guard.test.tsx 都 import 这里。
@@ -79,7 +79,6 @@ const SPACING_TOKEN_PROPS = new Set([
 
 /** 局部常量名像间距常量时,定义本身也必须是 token 派生,不能在文件内另立第二份真相。 */
 const SPACING_CONST_NAME = /(gap|padding|margin|spacing|inset)/i
-const EXEMPT_MARK = /spacing-role-exempt\s*:/
 const NUMERIC_UNIT_STRING = /^-?\d+(?:\.\d+)?(?:rpx|px|dp)?$/i
 const HAS_NUMERIC_UNIT = /(?:^|\s)-?\d+(?:\.\d+)?(?:rpx|px|dp)(?:\s|$)/i
 /** NativeWind className 里的间距类只允许走 tailwind.config.cjs 映射到 SPACING_STEPS 的
@@ -197,11 +196,6 @@ export function rnSpacingTokenViolations(source, fileName = 'file.tsx') {
     ts.forEachChild(node, collectTop)
   }
   collectTop(sf)
-
-  function exemptAt(node) {
-    const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line
-    return EXEMPT_MARK.test(lines[line] ?? '')
-  }
 
   /** 返回 null 表示合规;返回字符串表示违规原因。 */
   function checkExpr(node, seen = new Set(), opts = {}) {
@@ -388,7 +382,6 @@ export function rnSpacingTokenViolations(source, fileName = 'file.tsx') {
 
   function scanClassName(node) {
     if (!ts.isJsxAttribute(node) || propName(node.name) !== 'className' || !node.initializer) return
-    if (exemptAt(node)) return
     let hit = null
     const visit = (n) => {
       if (!n || hit) return
@@ -417,7 +410,7 @@ export function rnSpacingTokenViolations(source, fileName = 'file.tsx') {
     // 间距属性(对象字面量属性)
     if (ts.isPropertyAssignment(node) && ts.isObjectLiteralExpression(node.parent)) {
       const name = propName(node.name)
-      if (name && SPACING_TOKEN_PROPS.has(name) && !exemptAt(node)) {
+      if (name && SPACING_TOKEN_PROPS.has(name)) {
         const bad = checkExpr(node.initializer)
         if (bad) addViolation(node.name, name, bad)
       }
@@ -426,7 +419,7 @@ export function rnSpacingTokenViolations(source, fileName = 'file.tsx') {
       ts.isObjectLiteralExpression(node.parent)
     ) {
       const name = propName(node.name)
-      if (name && SPACING_TOKEN_PROPS.has(name) && !exemptAt(node)) {
+      if (name && SPACING_TOKEN_PROPS.has(name)) {
         const bad = checkExpr(node.name)
         if (bad) addViolation(node.name, name, bad)
       }
@@ -438,8 +431,7 @@ export function rnSpacingTokenViolations(source, fileName = 'file.tsx') {
       ts.isIdentifier(node.name) &&
       node.initializer &&
       SPACING_CONST_NAME.test(node.name.text) &&
-      !/letter_?spacing/i.test(node.name.text) &&
-      !exemptAt(node)
+      !/letter_?spacing/i.test(node.name.text)
     ) {
       const init = unwrap(node.initializer)
       const n = isPureNumericLiteral(init)
@@ -475,11 +467,7 @@ export function sharedSpacingSpecViolations(source, fileName = 'spec.ts') {
   function scan(node) {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       const name = node.name.text
-      if (
-        SPACING_CONST_NAME.test(name) &&
-        !/letter_?spacing/i.test(name) &&
-        !EXEMPT_MARK.test(lines[sf.getLineAndCharacterOfPosition(node.getStart(sf)).line] ?? '')
-      ) {
+      if (SPACING_CONST_NAME.test(name) && !/letter_?spacing/i.test(name)) {
         const init = unwrap(node.initializer)
         const n = isPureNumericLiteral(init)
         const isRpx =
@@ -697,7 +685,6 @@ export function listSeparatorRoleViolations(source, fileName = 'file.tsx') {
  *      的 gap 只能是 0 或 `rnSpacingFor.cardGap`,且相邻卡片有效间距(gap + 上卡 marginBottom +
  *      下卡 marginTop)必须恰好等于 cardGap,禁止 gap 与 margin 叠加成双倍;
  *   3. FlatList 没有分隔器且 renderItem 渲染卡片时,内容 gap 或卡片纵向 margin 必须走 cardGap。
- * 同行 `// spacing-role-exempt: <原因>` 可豁免。
  * 返回 [{line, detail}]。
  */
 export function cardGapRoleViolations(source, fileName = 'file.tsx') {
@@ -714,7 +701,6 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
       ? ts.ScriptKind.JSX
       : ts.ScriptKind.TS
   const sf = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind)
-  const lines = source.split(/\r?\n/)
   const localConsts = new Map()
   const styleMap = new Map()
   const violations = []
@@ -724,7 +710,6 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
     if (!node) return
     const lc = sf.getLineAndCharacterOfPosition(node.getStart(sf))
     const line = lc.line + 1
-    if (EXEMPT_MARK.test(lines[line - 1] ?? '')) return
     const key = `${line}:${detail}`
     if (seen.has(key)) return
     seen.add(key)
@@ -900,34 +885,11 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
     return null
   }
 
-  function inlineStyleAttrs(el) {
-    const out = []
-    const attrs = ts.isJsxElement(el)
-      ? el.openingElement.attributes.properties
-      : (el.attributes?.properties ?? [])
-    for (const a of attrs) {
-      if (
-        ts.isJsxAttribute(a) &&
-        ['style', 'contentContainerStyle'].includes(propName(a.name) ?? '') &&
-        a.initializer &&
-        ts.isJsxExpression(a.initializer) &&
-        a.initializer.expression
-      )
-        out.push({ name: propName(a.name), expr: a.initializer.expression })
-    }
-    return out
-  }
-
   function styleRecordsForKeys(keys, hasCardOnly = false) {
     const out = []
     for (const k of keys)
       for (const rec of styleMap.get(k) ?? []) if (!hasCardOnly || rec.hasCard) out.push(rec)
     return out
-  }
-
-  function objectMarginProp(obj, prop) {
-    const init = objectPropInit(obj, prop)
-    return init || null
   }
 
   function marginPropsOf(side) {

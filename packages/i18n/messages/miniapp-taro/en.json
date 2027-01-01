@@ -502,6 +502,7 @@
   "ai": {
     "messageVersion": {
       "history": "History",
+      "loadingModels": "Loading video models...",
       "regenerateFailed": "Failed to regenerate"
     },
     "contextUsage": {
@@ -756,6 +757,7 @@
       "downloadFailed": "Download failed, please retry",
       "downloadSuccess": "Saved to album",
       "emptyHistory": "No history yet",
+      "emptyModels": "No video models available",
       "failed": "Generation failed",
       "generate": "Generate video",
       "generateFailed": "Generation failed, please retry",

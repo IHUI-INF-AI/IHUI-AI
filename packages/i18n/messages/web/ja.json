@@ -25278,6 +25278,7 @@
       "bitableResizeColumn": "列幅を調整",
       "bitableResizeColumnHint": "ドラッグで列幅を調整、ダブルクリックで既定値に戻す",
       "bitableShortcutHint": "セルを編集したら Ctrl+S で保存、Ctrl+Z で元に戻し、Ctrl+Y または Ctrl+Shift+Z でやり直せます。Esc で現在のセル編集を終了できます。",
+    "collabConflict": "他の共同編集者が同じ内容を同時に変更しました。あなたの編集を保持しています。保存前に再読み込みするか相手に確認してください。",
       "bitableGridGroupBy": "フィールドでグループ化",
       "bitableDuplicateRecords": "選択したレコードを複製",
       "bitableDuplicateRecord": "このレコードを複製",
@@ -49883,6 +49884,7 @@
     "close": "閉じる"
   },
   "docEdit": {
+    "collabConflict": "他の共同編集者が同じ内容を同時に変更しました。あなたの編集を保持しています。保存前に再読み込みするか相手に確認してください。",
     "undoAction": "元に戻す",
     "redoAction": "やり直し",
     "aiRewrite": "AI 書き換え",
@@ -50157,6 +50159,7 @@
     "commentAnchorPreview": "現在の段落：{text}"
   },
   "pptxEdit": {
+    "collabConflict": "他の共同編集者が同じ内容を同時に変更しました。あなたの編集を保持しています。保存前に再読み込みするか相手に確認してください。",
     "lockAspect": "縦横比を固定",
     "copyStyle": "スタイルをコピー",
     "pasteStyle": "スタイルを貼り付け",

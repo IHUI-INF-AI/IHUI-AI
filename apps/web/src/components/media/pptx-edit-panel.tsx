@@ -4358,6 +4358,7 @@ export function PptxEditPanel({
     scope: 'pptx',
     fields: collabFields,
     onRemoteFields: applyRemoteFields,
+    onConflict: () => toast.warning(t('collabConflict')),
   })
 
   const handleRootKeyDownWithSave = (event: React.KeyboardEvent<HTMLDivElement>) => {

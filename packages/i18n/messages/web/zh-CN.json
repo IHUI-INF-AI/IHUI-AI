@@ -25288,6 +25288,7 @@
       "bitableResizeColumn": "调整列宽",
       "bitableResizeColumnHint": "拖动调整列宽，双击恢复默认",
       "bitableShortcutHint": "编辑单元格后可按 Ctrl+S 保存、Ctrl+Z 撤销、Ctrl+Y 或 Ctrl+Shift+Z 重做，按 Esc 退出当前单元格编辑。",
+    "collabConflict": "检测到协作者同时修改了同一部分内容，已保留你的编辑；请刷新或与协作者确认后再保存。",
       "bitableGridGroupBy": "按字段分组",
       "bitableDuplicateRecords": "复制所选记录",
       "bitableDuplicateRecord": "复制此记录",
@@ -49893,6 +49894,7 @@
     "close": "关闭"
   },
   "docEdit": {
+    "collabConflict": "检测到协作者同时修改了同一部分内容，已保留你的编辑；请刷新或与协作者确认后再保存。",
     "undoAction": "撤销",
     "redoAction": "重做",
     "aiRewrite": "AI 改写",
@@ -50167,6 +50169,7 @@
     "commentAnchorPreview": "当前段落：{text}"
   },
   "pptxEdit": {
+    "collabConflict": "检测到协作者同时修改了同一部分内容，已保留你的编辑；请刷新或与协作者确认后再保存。",
     "lockAspect": "锁定比例",
     "copyStyle": "复制样式",
     "pasteStyle": "粘贴样式",
