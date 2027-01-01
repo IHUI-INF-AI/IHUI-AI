@@ -431,6 +431,7 @@ export type XlsxDataValidationType =
   | 'textLength'
   | 'date'
   | 'time'
+  | 'custom'
 export type XlsxDataValidationOperator =
   | 'between'
   | 'notBetween'
@@ -465,6 +466,15 @@ export type XlsxDataValidationReason =
   | 'length'
   | 'not-date'
   | 'not-time'
+  | 'custom'
+
+/** 自定义公式求值上下文：当前单元格位置（1 基行号、0 基列号）、所在表名与取值函数。 */
+export interface XlsxDataValidationContext {
+  readonly row: number
+  readonly col: number
+  readonly sheetName?: string
+  readonly getCell: (sheet: string | undefined, ref: string) => XlsxComputedValue
+}
 
 export interface XlsxDataValidationCheck {
   readonly valid: boolean
@@ -554,10 +564,49 @@ function parseValidationTime(raw: string): number | null {
 export function evaluateXlsxDataValidation(
   rule: XlsxDataValidationRule,
   raw: string,
+  context?: XlsxDataValidationContext,
 ): XlsxDataValidationCheck {
   const value = (raw ?? '').trim()
   if (value === '') {
     return rule.allowBlank === false ? { valid: false, reason: 'blank-required' } : { valid: true }
+  }
+  if (rule.type === 'custom') {
+    const formula = rule.formula1.trim().replace(/^=/, '')
+    if (!formula || !context) return { valid: true }
+    const first = (rule.range.split(':')[0] ?? '').trim()
+    const start = /^\$?([A-Za-z]{1,3})\$?([1-9]\d*)$/.exec(first)
+    if (!start) return { valid: true }
+    const startCol = colIndex(start[1]!.toUpperCase())
+    const startRow = Number(start[2])
+    if (!Number.isFinite(startRow) || startCol < 0) return { valid: true }
+    let shifted: string
+    try {
+      shifted = shiftXlsxFormulaRefs(formula, context.row - startRow, context.col - startCol)
+    } catch {
+      return { valid: true }
+    }
+    let result: XlsxComputedValue
+    try {
+      result = evaluateXlsxFormula(shifted, {
+        getCell: context.getCell,
+        ...(context.sheetName ? { defaultSheet: context.sheetName } : {}),
+      })
+    } catch {
+      return { valid: true }
+    }
+    if (result === true) return { valid: true }
+    if (result === false || result === null) {
+      return { valid: false, reason: 'custom', target: rule.formula1 }
+    }
+    if (typeof result === 'number') {
+      return result !== 0
+        ? { valid: true }
+        : { valid: false, reason: 'custom', target: rule.formula1 }
+    }
+    if (typeof result === 'string' && isXlsxError(result)) {
+      return { valid: false, reason: 'custom', target: rule.formula1 }
+    }
+    return { valid: true }
   }
   if (rule.type === 'list') {
     const options = rule.formula1
@@ -1820,7 +1869,7 @@ function buildDataValidationsXml(rules: readonly XlsxDataValidationRule[]): {
     }
     const attrs = [
       `type="${rule.type}"`,
-      rule.type === 'list' ? '' : `operator="${operator}"`,
+      rule.type === 'list' || rule.type === 'custom' ? '' : `operator="${operator}"`,
       rule.allowBlank === false ? '' : 'allowBlank="1"',
       'showErrorMessage="1"',
       rule.errorStyle === 'warning' || rule.errorStyle === 'information'
@@ -2557,7 +2606,8 @@ function readSeedSheetDataValidations(xml: string): XlsxDataValidationRule[] {
       typeRaw === 'decimal' ||
       typeRaw === 'textLength' ||
       typeRaw === 'date' ||
-      typeRaw === 'time'
+      typeRaw === 'time' ||
+      typeRaw === 'custom'
         ? typeRaw
         : null
     if (!type) continue

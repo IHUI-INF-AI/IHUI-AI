@@ -763,6 +763,17 @@ function listValidationOptionsAt(
   return options.length > 0 ? options : null
 }
 
+function validationCellValue(raw: string): number | string | boolean | null {
+  const text = raw.trim()
+  if (!text) return null
+  if (text.startsWith('=')) return text
+  const upper = text.toUpperCase()
+  if (upper === 'TRUE') return true
+  if (upper === 'FALSE') return false
+  const numeric = Number(text)
+  return Number.isFinite(numeric) ? numeric : text
+}
+
 function validationBlockedMessage(
   rule: XlsxDataValidationRule,
   check: XlsxDataValidationCheck,
@@ -785,6 +796,8 @@ function validationBlockedMessage(
       return t('validationBlockedDate')
     case 'not-time':
       return t('validationBlockedTime')
+    case 'custom':
+      return t('validationBlockedCustom')
     case 'out-of-range':
       if (check.operator === 'between') {
         return t('validationBlockedBetween', { min: check.min ?? '', max: check.max ?? '' })
@@ -1622,7 +1635,29 @@ export function XlsxEditPanel({
         anchor ? rangeContainsAbsCell(item.range, anchor.row, anchor.col) : false,
       )
       if (validationRule) {
-        const check = evaluateXlsxDataValidation(validationRule, raw)
+        const check = evaluateXlsxDataValidation(validationRule, raw, {
+          row: anchor.row,
+          col: anchor.col,
+          sheetName: sheet.name,
+          getCell: (targetSheetName, targetRef) => {
+            const targetParsed = parseCellRefAbs(targetRef)
+            if (!targetParsed) return null
+            const targetSheet = targetSheetName
+              ? stateRef.current.sheets.find((item) => item.name === targetSheetName)
+              : sheet
+            if (!targetSheet) return null
+            if (
+              targetSheet.id === sheet.id &&
+              targetParsed.row === anchor.row &&
+              targetParsed.col === anchor.col
+            ) {
+              return validationCellValue(raw)
+            }
+            const targetRow = targetParsed.row - 1 - targetSheet.startRow
+            const targetCol = targetParsed.col - targetSheet.startCol
+            return validationCellValue(targetSheet.raws[targetRow]?.[targetCol] ?? '')
+          },
+        })
         if (!check.valid) {
           const message = validationBlockedMessage(validationRule, check, t)
           // 警告/信息级别只提示不拦截；默认（含未设置）为停止级别，拒绝录入。
@@ -3199,6 +3234,7 @@ export function XlsxEditPanel({
     }
     const needsTwo =
       validationType !== 'list' &&
+      validationType !== 'custom' &&
       (validationOperator === 'between' || validationOperator === 'notBetween')
     if (needsTwo && !formula2) {
       toast.error(t('validationFormulaRequired'))
@@ -3207,7 +3243,9 @@ export function XlsxEditPanel({
     const rule: XlsxDataValidationRule = {
       range: target.range,
       type: validationType,
-      ...(validationType === 'list' ? {} : { operator: validationOperator }),
+      ...(validationType === 'list' || validationType === 'custom'
+        ? {}
+        : { operator: validationOperator }),
       formula1,
       ...(needsTwo ? { formula2 } : {}),
       ...(validationPrompt.trim() ? { prompt: validationPrompt.trim() } : {}),
@@ -5117,8 +5155,9 @@ export function XlsxEditPanel({
                 <option value="textLength">{t('validationTextLength')}</option>
                 <option value="date">{t('validationDate')}</option>
                 <option value="time">{t('validationTime')}</option>
+                <option value="custom">{t('validationCustom')}</option>
               </NativeSelect>
-              {validationType !== 'list' ? (
+              {validationType !== 'list' && validationType !== 'custom' ? (
                 <NativeSelect
                   aria-label={t('validationOperatorLabel')}
                   value={validationOperator}
@@ -5160,7 +5199,9 @@ export function XlsxEditPanel({
                 placeholder={
                   validationType === 'list'
                     ? t('validationListPlaceholder')
-                    : t('validationFormula1Placeholder')
+                    : validationType === 'custom'
+                      ? t('validationCustomPlaceholder')
+                      : t('validationFormula1Placeholder')
                 }
                 className="h-7 w-40 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
               />
