@@ -6,11 +6,17 @@
 
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react'
 import { Trash2 } from 'lucide-react'
-import { Button, Loading, TapTarget } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import { ICON_BUTTON_SIZES, type IconButtonTierName } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'
 
 type ButtonProps = ComponentProps<typeof Button>
+const ICON_DELETE_BUTTON_SIZE: Record<IconButtonTierName, ButtonProps['size']> = {
+  xs: 'icon-xs',
+  sm: 'icon',
+  lg: 'icon-lg',
+  xl: 'icon-xl',
+}
 type IconProps = Omit<ComponentProps<typeof Trash2>, 'className'> & {
   [key: `data-${string}`]: string | number | boolean | undefined
 }
@@ -106,7 +112,7 @@ interface IconDeleteButtonProps extends Omit<
  * 不追加按钮外观类名，调用方原有 className、事件、禁用态与无障碍属性全部原样透传。
  */
 export function IconDeleteButton({
-  as = 'button',
+  as,
   className,
   size,
   iconClassName,
@@ -117,14 +123,17 @@ export function IconDeleteButton({
   type = 'button',
   ...props
 }: IconDeleteButtonProps) {
-  const Comp: 'button' | typeof TapTarget = as === 'tap' ? TapTarget : 'button'
+  // `as` 保留为兼容入参：IconDeleteButton 的两种历史承载已统一收编到共享 Button。
+  void as
   const tier = size ? ICON_BUTTON_SIZES[size] : null
   const effectiveIconClass = iconClassName ?? tier?.icon ?? 'h-4 w-4'
   const effectiveLoadingIconClass = loadingIconClassName ?? effectiveIconClass
   return (
-    <Comp
+    <Button
+      variant="icon-muted"
+      size={size ? ICON_DELETE_BUTTON_SIZE[size] : 'auto'}
       type={type}
-      className={cn(tier ? `inline-flex shrink-0 items-center justify-center ${tier.box}` : undefined, className)}
+      className={className}
       {...props}
     >
       <DeleteGlyph
@@ -134,7 +143,7 @@ export function IconDeleteButton({
         iconProps={iconProps}
       />
       {children}
-    </Comp>
+    </Button>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
