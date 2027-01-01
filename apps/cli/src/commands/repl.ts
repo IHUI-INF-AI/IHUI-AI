@@ -210,7 +210,7 @@ import {
   recordSupersededBranchResult,
 } from './branch-generation.js';
 
-import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS } from '@ihui/shared';
+import { FALLBACK_MODELS as SHARED_AUTO_FALLBACK_MODELS } from '@ihui/shared';
 // 差距① 第 ① 腿:准入回执的稳定输入 ID —— 生成的唯一实现在共享层,端内不造第二源。
 import { createInputId } from '@ihui/shared/chat/send-admission';
 // 2026-11-13:AI 主动提问闭环 —— 传输走 api-client(取 stream 基址 + token),判据走共享层。
@@ -225,10 +225,8 @@ import {
   type ModelUsageCategory,
 } from '@ihui/shared/constants/model-catalog';
 
-// 共享层兜底模型(FallbackModel:value/label/vendor)→ LlmModel 形态
-// 2026-08-04 Phase E 收敛:17 个硬编码模型收敛到共享层 3 个(AGENTS.md §3)
-// 2026-08-29:兜底模型是人工挑选的当前可用主力,按"最新对话模型"标注
-const FALLBACK_MODELS: LlmModel[] = SHARED_FALLBACK_MODELS.map((m) => ({
+// 共享层哨兵兜底(当前仅 auto 智能路由一行，不含任何厂商静态模型)→ LlmModel 形态
+const AUTO_ONLY_FALLBACK_MODELS: LlmModel[] = SHARED_AUTO_FALLBACK_MODELS.map((m) => ({
   id: m.value,
   name: m.label,
   provider: m.vendor,
@@ -282,17 +280,17 @@ function splitModelTiers(models: LlmModel[]): { primary: LlmModel[]; archived: L
 }
 
 /**
- * 拉取可用模型列表(失败时回退 FALLBACK_MODELS)— 2026-12-03 起读统一目录
+ * 拉取可用模型列表(离线/失败时只回退 auto 哨兵)— 2026-12-03 起读统一目录
  * `/api/chat/models`(平台 + 个人/运营号池合并),每行带 `channel`;
  * 旧接口 `/llm/models` 不再作为选择器来源。offline 模式直接回退不发网络请求。
  */
 async function loadAvailableModels(): Promise<LlmModel[]> {
-  if (loadSettings().offline === true) return FALLBACK_MODELS;
+  if (loadSettings().offline === true) return AUTO_ONLY_FALLBACK_MODELS;
   try {
     const res = await fetchChatModels();
-    return res?.models?.length ? res.models : FALLBACK_MODELS;
+    return res?.models?.length ? res.models : AUTO_ONLY_FALLBACK_MODELS;
   } catch {
-    return FALLBACK_MODELS;
+    return AUTO_ONLY_FALLBACK_MODELS;
   }
 }
 
