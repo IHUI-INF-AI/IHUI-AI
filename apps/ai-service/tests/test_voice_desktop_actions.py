@@ -1767,7 +1767,26 @@ def test_ws_reuses_screen_cache_for_followup_and_refreshes_after_action(monkeypa
 
 
 def test_desktop_control_command_only_matches_short_stop_or_resume() -> None:
-    for text in ("停", "停下", "帮我停一下", "停止！", "急停", "别动了", "暂停", "stop", "PAUSE", "小方，先停一下", "小方先停一下", "停住"):
+    for text in (
+        "停",
+        "停下",
+        "帮我停一下",
+        "停止！",
+        "急停",
+        "别动了",
+        "别做了",
+        "不要做了",
+        "停止执行",
+        "暂停",
+        "stop",
+        "PAUSE",
+        "小方，先停一下",
+        "小方先停一下",
+        "小方，别做了",
+        "小方别做了",
+        "停住",
+        "先停一下吧",
+    ):
         assert voice_desktop_actions.desktop_control_command(text) == "stop", text
     for text in (
         "继续",
@@ -1780,6 +1799,11 @@ def test_desktop_control_command_only_matches_short_stop_or_resume() -> None:
         "好的，继续",
         "可以继续",
         "小方，好的，继续",
+        "好了继续",
+        "接着做",
+        "继续做",
+        "继续吧",
+        "继续啊",
     ):
         assert voice_desktop_actions.desktop_control_command(text) == "resume", text
     for text in ("点停止", "停止播放", "继续写文章", "把窗口关掉", "你好", "停下来听我说", ""):
