@@ -78,6 +78,7 @@ export function runUiRedlineRange({ root, base, target, only = null, env = proce
 
 function git(root, args, env) {
   return spawnSync('git', args, {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: root,
     env,
     encoding: 'utf8',

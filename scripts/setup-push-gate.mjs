@@ -25,7 +25,7 @@ const NODE_CANDIDATES = [
 const NODE_EXE = NODE_CANDIDATES.map((p) => path.resolve(p)).find((p) => fs.existsSync(p)) || process.execPath;
 
 function git(args, { cwd = MAIN, allowFail = false } = {}) {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  const r = spawnSync('git', args, { stdio: ['ignore', 'pipe', 'pipe'], cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (r.status !== 0 && !allowFail) {
     throw new Error(`git ${args.join(' ')} 失败(exit=${r.status}): ${(r.stderr || '').trim().slice(0, 500)}`);
   }

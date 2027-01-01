@@ -133,6 +133,7 @@ function loadCandidates(mode) {
   if (mode === 'head') args.push('HEAD')
   args.push('--', ...TARGET_PATHS)
   const result = spawnSync('git', args, {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,

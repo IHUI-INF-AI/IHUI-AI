@@ -95,6 +95,7 @@ const TOOLTIP_CLASS_OVERRIDE_RE =
 
 function git(args) {
   return execFileSync('git', args, {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
@@ -805,6 +806,7 @@ function readHeadBlobs(files) {
   if (files.length === 0) return out
   const input = files.map((f) => `HEAD:${f}\n`).join('')
   const buf = execFileSync('git', ['cat-file', '--batch'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: ROOT,
     input: Buffer.from(input, 'utf8'),
     maxBuffer: 512 * 1024 * 1024,

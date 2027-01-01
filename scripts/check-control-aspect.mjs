@@ -715,6 +715,7 @@ export function collectControlAspectViolations(
 
 function git(root, args, env, { allowFail = false } = {}) {
   const r = spawnSync(gitBinary(), args, {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: root,
     env,
     encoding: "utf8",

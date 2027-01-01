@@ -753,6 +753,7 @@ function loadFace(face) {
 function stagedFiles() {
   try {
     return execFileSync('git', ['diff', '--cached', '--name-only'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
       cwd: ROOT,
       encoding: 'utf8',
       windowsHide: true,

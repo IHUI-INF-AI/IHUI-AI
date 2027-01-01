@@ -71,7 +71,7 @@ const DANGEROUS_ICONS = Object.freeze([
 const IMPORT_RE = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]lucide-react['"]/g
 
 function git(args) {
-  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true })
+  return execFileSync('git', args, { stdio: ['ignore', 'pipe', 'pipe'], cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true })
 }
 
 /**
@@ -138,6 +138,7 @@ function readHeadBlobs(files) {
   if (!files.length) return map
   const input = files.map((f) => `HEAD:${f}`).join('\n') + '\n'
   const buf = execFileSync('git', ['cat-file', '--batch'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: ROOT,
     input,
     maxBuffer: 512 * 1024 * 1024,

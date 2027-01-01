@@ -14,7 +14,7 @@
 // 薄壳经 wscript + cmd /c SW_HIDE 执行本文件,stdout/stderr 落
 // .ihui-agent/state/hook-logs/pre-commit.log,由薄壳回显摘要/失败详情。
 // 本文件内部所有 execSync 均带 windowsHide:true,不受影响。
-const { execSync, spawnSync } = require('child_process')
+const { execFileSync, execSync, spawnSync } = require('child_process')
 const path = require('path')
 const {
   takeStagingSnapshot,
@@ -836,7 +836,8 @@ if (!process.env.HUSKY_SKIP_RN_SCREEN_COLLAPSE) {
       ),
     )
     const registered = (baseline.entries || []).map((e) => e.file)
-    const stagedList = execSync('git diff --cached --name-only --diff-filter=ACMRT', {
+    const stagedList = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMRT'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
       encoding: 'utf8',
       cwd: process.cwd(),
       windowsHide: true,

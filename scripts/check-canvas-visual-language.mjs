@@ -702,6 +702,7 @@ function runSelfTest() {
 
 function readFileFromIndex(root, file) {
   return execFileSync('git', ['show', `:${file}`], {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: root,
     encoding: 'utf8',
     windowsHide: true,
@@ -896,6 +897,7 @@ function main(argv) {
         'git',
         ['diff', '--cached', '--name-only', '--diff-filter=ACMR'],
         {
+          stdio: ['ignore', 'pipe', 'pipe'],
           cwd: root,
           encoding: 'utf8',
           windowsHide: true,

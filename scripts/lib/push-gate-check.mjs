@@ -129,6 +129,7 @@ const UI_REDLINE_GATE_LEGACY_COMMITS = new Set([
 
 function git(args, opts = {}) {
   const res = spawnSync('git', args, {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: opts.cwd || process.cwd(),
     env: opts.env || process.env,
     encoding: opts.encoding === 'buffer' ? undefined : 'utf8',

@@ -40,7 +40,7 @@ function log(msg) {
 }
 
 function git(args, opts = {}) {
-  return spawnSync(GIT, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts })
+  return spawnSync(GIT, args, { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts })
 }
 
 /**

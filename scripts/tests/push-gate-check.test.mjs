@@ -14,7 +14,7 @@ import { extractSection, sha256Of } from '../root-guard.mjs'
 
 function makeRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-push-gate-'))
-  const git = (args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim()
+  const git = (args) => execFileSync('git', args, { stdio: ['ignore', 'pipe', 'pipe'], cwd: dir, encoding: 'utf8' }).trim()
   git(['init', '-q'])
   git(['config', 'user.email', 'gate-test@example.com'])
   git(['config', 'user.name', 'gate-test'])

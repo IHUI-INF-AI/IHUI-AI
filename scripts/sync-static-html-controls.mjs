@@ -44,7 +44,7 @@ export function discoverStaticHtmlTargets(root) {
         '--',
         ...STATIC_HTML_SCAN_PATHS,
       ],
-      { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
+      { stdio: ['ignore', 'pipe', 'pipe'], cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
     )
     paths = out.split(/\r?\n/).filter(Boolean)
   } catch {

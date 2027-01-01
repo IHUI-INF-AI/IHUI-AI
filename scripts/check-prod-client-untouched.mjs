@@ -60,7 +60,7 @@ export function scanLine(line) {
 }
 
 function gitFiles() {
-  const out = execFileSync('git', ['-C', REPO, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const out = execFileSync('git', ['-C', REPO, 'ls-files', '-z'], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   return out.split('\0').filter(Boolean)
 }
 
