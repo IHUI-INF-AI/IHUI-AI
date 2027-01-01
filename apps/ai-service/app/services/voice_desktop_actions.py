@@ -880,6 +880,7 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         or _mouse_anchor_drag(clean) is not None
         or _mouse_relative_drag(clean) is not None
         or _keyboard_shortcut_goal(clean) is not None
+        or _window_move_goal(clean) is not None
     ):
         return True
     if "剪贴板" in clean:
@@ -1003,6 +1004,7 @@ def _needs_visual_action_observation(text: str) -> bool:
         or _mouse_anchor_drag(clean) is not None
         or _mouse_relative_drag(clean) is not None
         or _keyboard_shortcut_goal(clean) is not None
+        or _window_move_goal(clean) is not None
     ):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
@@ -4583,6 +4585,376 @@ def _keyboard_shortcut_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     return None
 
 
+_WINDOW_TOPMOST_ON = frozenset(
+    (
+        "置顶",
+        "窗口置顶",
+        "把窗口置顶",
+        "把当前窗口置顶",
+        "当前窗口置顶",
+        "置顶窗口",
+        "置顶当前窗口",
+        "置顶这个窗口",
+        "把窗口设为置顶",
+        "把窗口设置成置顶",
+        "窗口设为置顶",
+        "设为置顶",
+        "开启置顶",
+        "打开置顶",
+        "把窗口放在最前面",
+        "窗口放到最前面",
+        "把窗口放到最前",
+        "窗口放到最前",
+        "把窗口固定在最前面",
+        "窗口固定在最前面",
+        "把窗口固定在最前",
+        "窗口固定在最前",
+        "把窗口一直放在最前面",
+        "让窗口一直在最前面",
+        "让窗口一直最前",
+        "窗口一直最前",
+        "把窗口固定在屏幕最前面",
+        "把当前窗口放在最前",
+        "当前窗口放在最前",
+        "把当前窗口放最前",
+        "窗口放在最前",
+        "窗口放最前",
+    )
+)
+_WINDOW_TOPMOST_OFF = frozenset(
+    (
+        "取消置顶",
+        "取消窗口置顶",
+        "把窗口取消置顶",
+        "取消当前窗口置顶",
+        "把当前窗口取消置顶",
+        "当前窗口取消置顶",
+        "取消窗口最前",
+        "取消最前",
+        "关闭置顶",
+        "别置顶了",
+        "别置顶",
+        "不要置顶了",
+        "不要置顶",
+        "把窗口取消最前",
+        "取消窗口固定最前",
+        "把窗口取消置顶一下",
+        "不要让窗口置顶",
+        "不要窗口置顶",
+        "别把窗口置顶",
+        "别把窗口置顶了",
+    )
+)
+_WINDOW_SHOW_DESKTOP = frozenset(
+    (
+        "显示桌面",
+        "显示桌面一下",
+        "回到桌面",
+        "回到桌面一下",
+        "回到桌面上",
+        "最小化所有窗口",
+        "最小化全部窗口",
+        "把所有窗口最小化",
+        "把全部窗口最小化",
+    )
+)
+_WINDOW_ANCHOR_OPTIONS: tuple[tuple[str, str, str], ...] = (
+    (r"左上角|左上边|左上侧|左上", "top-left", "左上角"),
+    (r"右上角|右上边|右上侧|右上", "top-right", "右上角"),
+    (r"左下角|左下边|左下侧|左下", "bottom-left", "左下角"),
+    (r"右下角|右下边|右下侧|右下", "bottom-right", "右下角"),
+    (r"左边缘|左边|左侧|左面|左半边|左半屏|左沿|左", "left", "左边"),
+    (r"右边缘|右边|右侧|右面|右半边|右半屏|右沿|右", "right", "右边"),
+    (r"上边缘|顶边|顶部|顶端|上方|上面|上沿|上", "top", "顶部"),
+    (r"下边缘|底边|底部|底端|下方|下面|下沿|下", "bottom", "底部"),
+)
+_WINDOW_ANCHOR_RE = re.compile(
+    r"^(?:把|将|让)?(?:当前|这个|现在这个)?窗口"
+    r"(?:靠到|贴靠到|贴到|靠向|贴向|靠齐|对齐到|对齐|靠|贴靠|贴|放到|放在|摆到|摆在|"
+    r"移到|移动到|挪到|挪动到|移至|停在|停到|弄到|拖到|搬到)"
+    r"(?:屏幕|显示器)?"
+    r"(?P<anchor>"
+    + "|".join(option[0] for option in _WINDOW_ANCHOR_OPTIONS)
+    + r")(?:去|上)?(?:一下)?$"
+)
+_WINDOW_MONITOR_RE = re.compile(
+    r"^(?:把|将|让)?(?:当前|这个)?窗口"
+    r"(?:移到|移动到|挪到|挪动到|放到|送到|弄到|拖到|搬到)"
+    r"(?P<target>"
+    r"主屏幕|主显示屏|主显示器|主屏"
+    r"|下一块屏幕|下一块屏|下一块显示器|下一个显示器|下一台显示器|下一屏"
+    r"|上一块屏幕|上一块屏|上一块显示器|上一个显示器|上一台显示器|上一屏"
+    r"|左边(?:的)?屏幕|左边(?:的)?显示器|左侧屏幕|左侧显示器"
+    r"|右边(?:的)?屏幕|右边(?:的)?显示器|右侧屏幕|右侧显示器"
+    r"|第?[0-9一二三四五六七八九十]+(?:块|台|号)?(?:屏|屏幕|显示器)"
+    r")(?:去|上)?(?:一下)?$"
+)
+_WINDOW_RESIZE_VERBS: tuple[tuple[str, str, int], ...] = (
+    ("变窄", "dw", -1),
+    ("缩窄", "dw", -1),
+    ("调窄", "dw", -1),
+    ("宽度减小", "dw", -1),
+    ("宽度减少", "dw", -1),
+    ("宽度缩小", "dw", -1),
+    ("宽度调小", "dw", -1),
+    ("变宽", "dw", 1),
+    ("加宽", "dw", 1),
+    ("拉宽", "dw", 1),
+    ("弄宽", "dw", 1),
+    ("调宽", "dw", 1),
+    ("宽度增加", "dw", 1),
+    ("宽度加大", "dw", 1),
+    ("宽度调大", "dw", 1),
+    ("宽度变大", "dw", 1),
+    ("变矮", "dh", -1),
+    ("压矮", "dh", -1),
+    ("降低高度", "dh", -1),
+    ("高度减小", "dh", -1),
+    ("高度减少", "dh", -1),
+    ("高度缩小", "dh", -1),
+    ("高度调小", "dh", -1),
+    ("变高", "dh", 1),
+    ("加高", "dh", 1),
+    ("拉高", "dh", 1),
+    ("调高", "dh", 1),
+    ("弄高", "dh", 1),
+    ("高度增加", "dh", 1),
+    ("高度加大", "dh", 1),
+    ("高度调高", "dh", 1),
+    ("高度变大", "dh", 1),
+)
+_WINDOW_RESIZE_RE = re.compile(
+    r"^(?:把|将|让)?(?:当前|这个)?窗口(?P<verb>"
+    + "|".join(verb for verb, _key, _sign in _WINDOW_RESIZE_VERBS)
+    + r")(?P<rest>.*)$"
+)
+_WINDOW_SIZE_NUMBER_RE = re.compile(
+    r"^(?:了)?(?P<num>[0-9]+|[零〇一二两三四五六七八九十百千]+)(?:个)?(?:像素|px)?$"
+)
+_WINDOW_ABSOLUTE_WIDTH_RE = re.compile(
+    r"^(?:把|将)?(?:当前|这个)?窗口(?:的)?(?:宽度|宽)"
+    r"(?:调到|设为|设置成|设置到|改成|变成|弄成)(?P<num>[0-9]+|[零〇一二两三四五六七八九十百千]+)"
+    r"(?:像素|px)?(?:一下)?$"
+)
+_WINDOW_ABSOLUTE_HEIGHT_RE = re.compile(
+    r"^(?:把|将)?(?:当前|这个)?窗口(?:的)?(?:高度|高)"
+    r"(?:调到|设为|设置成|设置到|改成|变成|弄成)(?P<num>[0-9]+|[零〇一二两三四五六七八九十百千]+)"
+    r"(?:像素|px)?(?:一下)?$"
+)
+
+
+def _window_move_goal(goal: str) -> tuple[dict[str, Any], str] | None:
+    """识别只操作当前前台窗口的纯窗口口令,直接复用既有窗口动作。
+
+    只接“最大化/最小化/还原/置顶/居中/贴边/跨屏/相对平移缩放/显示桌面/关闭当前窗口”
+    这类没有具名应用或窗口宾语的单步口令;带应用名、复合步骤或疑问句一律交回原桌面链路。
+    """
+    raw = _normalize_text(goal).strip().rstrip("。.!！?？,，;；~～")
+    if not raw or len(raw) > 60:
+        return None
+    if any(word in raw for word in ("怎么", "如何", "为什么", "什么", "吗", "呢", "?", "？")):
+        return None
+    compact = _compact_goal_text(raw)
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", compact)
+    compact = _strip_polite_prefixes(compact)
+    compact = _strip_action_connectors(compact)
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", compact)
+    if not compact or len(compact) > 40:
+        return None
+    if any(word in compact for word in ("然后", "接着", "顺便", "并且", "同时", "还有")):
+        return None
+
+    if compact in _WINDOW_TOPMOST_ON:
+        return (
+            {"action": "topmost_window", "enabled": True},
+            "好了，把当前窗口置顶了。",
+        )
+    if compact in _WINDOW_TOPMOST_OFF:
+        return (
+            {"action": "topmost_window", "enabled": False},
+            "好了，取消置顶了。",
+        )
+    if compact in _WINDOW_SHOW_DESKTOP:
+        return {"action": "show_desktop"}, "好了，回到桌面了。"
+
+    if compact in ("最大化", "最大化窗口", "把窗口最大化", "窗口最大化") or re.fullmatch(
+        r"(?:把|将|让)?(?:当前|这个|现在这个|当前活动)?窗口"
+        r"(?:最大化|放到最大|变成最大|设为最大化|铺满屏幕?)(?:一下)?",
+        compact,
+    ) or re.fullmatch(r"(?:把|将)?最大化(?:当前|这个)?窗口(?:一下)?", compact):
+        return {"action": "maximize_window"}, "好了，把当前窗口最大化了。"
+
+    if compact in ("最小化", "最小化窗口", "把窗口最小化", "窗口最小化") or re.fullmatch(
+        r"(?:把|将|让)?(?:当前|这个|现在这个|当前活动)?窗口"
+        r"(?:最小化|缩到最小|缩到任务栏|收到任务栏)(?:一下)?",
+        compact,
+    ) or re.fullmatch(r"(?:把|将)?最小化(?:当前|这个)?窗口(?:一下)?", compact):
+        return {"action": "minimize_window"}, "好了，把当前窗口最小化了。"
+
+    if compact in (
+        "还原窗口",
+        "恢复窗口",
+        "窗口还原",
+        "窗口恢复",
+        "还原窗口大小",
+        "恢复窗口大小",
+        "退出最大化",
+        "取消最大化",
+    ) or re.fullmatch(
+        r"(?:把|将|让)?(?:当前|这个)?窗口"
+        r"(?:还原|恢复|还原到原来大小|恢复原来的大小|退出最大化|取消最大化)(?:一下)?",
+        compact,
+    ) or re.fullmatch(r"(?:还原|恢复)(?:当前|这个)?窗口(?:一下)?", compact):
+        return {"action": "restore_window"}, "好了，把窗口还原了。"
+
+    if re.fullmatch(
+        r"(?:把|将|让)?(?:当前|这个)?窗口"
+        r"(?:居中|居中显示|(?:放|移|挪|弄|回)(?:到|在)?(?:屏幕)?(?:中间|中央))(?:一下)?",
+        compact,
+    ) or re.fullmatch(r"(?:把)?居中(?:当前|这个)?窗口(?:一下)?", compact):
+        return (
+            {"action": "move_window", "center": True},
+            "好了，把窗口居中了。",
+        )
+
+    if compact in (
+        "关闭窗口",
+        "关掉窗口",
+        "关闭当前窗口",
+        "关掉当前窗口",
+        "关闭这个窗口",
+        "关掉这个窗口",
+        "把窗口关掉",
+        "把窗口关闭",
+        "把当前窗口关掉",
+        "把这个窗口关掉",
+        "关闭活动窗口",
+        "关掉活动窗口",
+    ) or re.fullmatch(
+        r"(?:(?:把|将)?(?:当前|这个)?窗口(?:关闭|关掉|关上)"
+        r"|(?:关闭|关掉|关上)(?:当前|这个)?窗口)(?:一下)?",
+        compact,
+    ):
+        return {"action": "close_window"}, "好了，关掉当前窗口了。"
+
+    anchor_match = _WINDOW_ANCHOR_RE.fullmatch(compact)
+    if anchor_match:
+        token = anchor_match.group("anchor")
+        for pattern, anchor, label in _WINDOW_ANCHOR_OPTIONS:
+            if re.fullmatch(pattern, token):
+                if anchor == "left":
+                    reply = "好了，把窗口靠左了。"
+                elif anchor == "right":
+                    reply = "好了，把窗口靠右了。"
+                else:
+                    reply = f"好了，把窗口贴到屏幕{label}了。"
+                return {"action": "move_window", "anchor": anchor}, reply
+
+    monitor_match = _WINDOW_MONITOR_RE.fullmatch(compact)
+    if monitor_match:
+        target = monitor_match.group("target")
+        if target in ("主屏", "主屏幕", "主显示器", "主显示屏"):
+            return (
+                {"action": "move_window", "monitor": "primary"},
+                "好了，把窗口移到主屏了。",
+            )
+        if target.startswith("下一"):
+            return (
+                {"action": "move_window", "monitor": "next"},
+                "好了，把窗口移到下一块屏幕了。",
+            )
+        if target.startswith("上一"):
+            return (
+                {"action": "move_window", "monitor": "prev"},
+                "好了，把窗口移到上一块屏幕了。",
+            )
+        if target.startswith("左"):
+            return (
+                {"action": "move_window", "monitor": "left"},
+                "好了，把窗口移到左边的屏幕了。",
+            )
+        if target.startswith("右"):
+            return (
+                {"action": "move_window", "monitor": "right"},
+                "好了，把窗口移到右边的屏幕了。",
+            )
+        number_match = re.search(r"[0-9]+|[一二三四五六七八九十]+", target)
+        if number_match:
+            raw_number = number_match.group(0)
+            if raw_number.isdigit():
+                number = int(raw_number)
+            else:
+                number = _parse_relative_mouse_number(raw_number) or 0
+            if 1 <= number <= 16:
+                return (
+                    {"action": "move_window", "displayIndex": number - 1},
+                    f"好了，把窗口移到第{number}块屏了。",
+                )
+
+    absolute_width = _WINDOW_ABSOLUTE_WIDTH_RE.fullmatch(compact)
+    if absolute_width:
+        number = _parse_relative_mouse_number(absolute_width.group("num"))
+        if number is not None and 100 <= number <= 10000:
+            return (
+                {"action": "move_window", "width": number},
+                f"好了，把窗口宽度调到{number}像素了。",
+            )
+    absolute_height = _WINDOW_ABSOLUTE_HEIGHT_RE.fullmatch(compact)
+    if absolute_height:
+        number = _parse_relative_mouse_number(absolute_height.group("num"))
+        if number is not None and 100 <= number <= 10000:
+            return (
+                {"action": "move_window", "height": number},
+                f"好了，把窗口高度调到{number}像素了。",
+            )
+
+    resize_match = _WINDOW_RESIZE_RE.fullmatch(compact)
+    if resize_match:
+        verb = resize_match.group("verb")
+        rest = resize_match.group("rest")
+        magnitude: int | None
+        if rest in ("", "一下", "一点", "一点儿", "一些", "一点点"):
+            magnitude = _RELATIVE_MOUSE_DEFAULT_PX
+        else:
+            number_match = _WINDOW_SIZE_NUMBER_RE.fullmatch(rest)
+            magnitude = (
+                _parse_relative_mouse_number(number_match.group("num"))
+                if number_match
+                else None
+            )
+        if magnitude is not None and 1 <= magnitude <= 10000:
+            for candidate, key, sign in _WINDOW_RESIZE_VERBS:
+                if candidate != verb:
+                    continue
+                if key == "dw":
+                    axis_label = "宽度"
+                    payload_key = "dw"
+                else:
+                    axis_label = "高度"
+                    payload_key = "dh"
+                delta = sign * magnitude
+                verb_label = "增加" if sign > 0 else "减小"
+                return (
+                    {"action": "move_window", payload_key: delta},
+                    f"好了，把窗口{axis_label}{verb_label}了{magnitude}像素。",
+                )
+
+    relative_match = re.fullmatch(
+        r"(?:把|将|让)?(?:当前|这个|现在这个)?窗口(?P<rest>.+)", compact
+    )
+    if relative_match:
+        vector = _parse_relative_mouse_vector(relative_match.group("rest"))
+        if vector is not None:
+            dx, dy, direction, explicit = vector
+            magnitude = max(abs(dx), abs(dy))
+            if explicit:
+                reply = f"好了，把窗口往{direction}移了{magnitude}像素。"
+            else:
+                reply = f"好了，把窗口往{direction}挪了一点。"
+            return {"action": "move_window", "dx": dx, "dy": dy}, reply
+    return None
+
+
 def _mouse_position_anchor(goal: str) -> str | None:
     """识别“把鼠标移到屏幕中间/某角/某边”这类相对位置口令,返回锚点名或 None。
 
@@ -4789,16 +5161,16 @@ async def _execute_direct_desktop_action(
     return desktop_failure_reply({})
 
 
-async def _run_keyboard_shortcut_goal(
-    shortcut: tuple[dict[str, Any], str],
+async def _run_preset_desktop_goal(
+    preset: tuple[dict[str, Any], str],
     *,
     user_id: str,
     activity: Any,
 ) -> str:
-    """执行一次纯键盘快捷键口令,直接复用既有 keyboard_press / keyboard_hotkey。"""
+    """执行一条确定性预设桌面动作(payload + 播报),复用既有 desktop_act 与接管重试。"""
     from .agent_security_prefs import security_principal_scope
 
-    action_payload, success_reply = shortcut
+    action_payload, success_reply = preset
     with security_principal_scope(user_id):
         return await _execute_direct_desktop_action(
             action_payload,
@@ -5069,6 +5441,18 @@ async def run_desktop_goal(
         )
         else None
     )
+    window_action = (
+        _window_move_goal(goal)
+        if not (
+            mouse_relative
+            or mouse_anchor
+            or mouse_wheel
+            or mouse_anchor_drag
+            or mouse_relative_drag
+            or keyboard_shortcut
+        )
+        else None
+    )
     if (
         not mouse_relative
         and not mouse_anchor
@@ -5076,6 +5460,7 @@ async def run_desktop_goal(
         and not mouse_anchor_drag
         and not mouse_relative_drag
         and not keyboard_shortcut
+        and not window_action
         and not observation
         and not incremental
         and looks_like_desktop_command(goal)
@@ -5153,8 +5538,21 @@ async def run_desktop_goal(
                     raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
             if keyboard_shortcut:
                 work = asyncio.create_task(
-                    _run_keyboard_shortcut_goal(
+                    _run_preset_desktop_goal(
                         keyboard_shortcut,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if window_action:
+                work = asyncio.create_task(
+                    _run_preset_desktop_goal(
+                        window_action,
                         user_id=user_id,
                         activity=activity,
                     )

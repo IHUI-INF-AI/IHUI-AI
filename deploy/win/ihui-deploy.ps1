@@ -5643,6 +5643,27 @@ function Invoke-PreMigrationSnapshot {
         if ($tocLines.Count -lt 2) { & $cleanupPartial; return @{ Ok = $false; Path = $dumpPath; Detail = 'pg_restore --list 读不出 TOC 条目(快照疑为空壳,已清理)' } }
         $strength = 'magic+sha256+toc'
     }
+    # 2027-01-01:迁移前快照此前只清「无 .sha256 的失败残渣」,校验通过的正本永不回收 ⇒ 实测 12-17 起
+    # 51 份 / 43.7GB(忙日一天 10~11 份,单份 ~1.3GB)。保留上限:按落盘时间倒序只留最新 12 份,
+    # 更早的(且超 24h)连 .sha256 一起删;回收失败静默,不影响本轮快照结论。
+    try {
+        $keepN = 12
+        $dumps = @(Get-ChildItem -LiteralPath $outDir -Filter '*.dump' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
+        $pruneCut = (Get-Date).AddHours(-24)
+        $freedMb = 0
+        $prunedN = 0
+        for ($di = $keepN; $di -lt $dumps.Count; $di++) {
+            $f = $dumps[$di]
+            if ($f.LastWriteTime -ge $pruneCut) { continue }
+            try {
+                $sz = $f.Length
+                Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop
+                Remove-Item -LiteralPath "$($f.FullName).sha256" -Force -ErrorAction SilentlyContinue
+                $freedMb += [math]::Round($sz / 1MB, 1); $prunedN++
+            } catch {}
+        }
+        if ($prunedN -gt 0) { Log "MIG   旧迁移快照回收 $prunedN 份 / 释放 ${freedMb}MB(只留最新 $keepN 份)" }
+    } catch {}
     return @{ Ok = $true; Path = $dumpPath; Detail = "size=$len sha256=$hash strength=$strength shaFile=$shaFile" }
 }
 
