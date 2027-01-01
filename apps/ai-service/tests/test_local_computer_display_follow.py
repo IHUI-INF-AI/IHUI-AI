@@ -47,3 +47,9 @@ def test_fast_plan_prompt_mentions_foreground_follow_and_optional_display_index(
 def test_fast_plan_prompt_mentions_overlay_actions():
     assert "overlay_annotate{kind,x,y" in dfp.FAST_PLAN_SYSTEM_PROMPT
     assert "overlay_clear{}" in dfp.FAST_PLAN_SYSTEM_PROMPT
+
+
+def test_fast_plan_prompt_mentions_move_window_anchors():
+    assert "anchor 可选 left/right/top/bottom/top-left/top-right/bottom-left/bottom-right" in (
+        dfp.FAST_PLAN_SYSTEM_PROMPT
+    )

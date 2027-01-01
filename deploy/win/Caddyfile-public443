@@ -1,0 +1,62 @@
+{
+	admin off
+	auto_https off
+	grace_period 5s
+	servers {
+		protocols h1 h2
+	}
+}
+
+# 公网直连 443 入口（网络加速 8K 分流切换后承载 Cloudflare Tunnel 原全部公网域名）。
+# 只绑定生产内网 IPv4 与公网 IPv6 地址：127.0.0.1:443 / ::1:443 仍由 IHUI-EDGE-FRONT 保留给 cloudflared 过渡期使用。
+https://:443 {
+	bind 192.168.1.37 2408:8234:c16:cd3:fee0:d8b7:6ae2:4256
+	tls C:/DevEnv/ihui-prod/deploy/win/public-edge/lego/certificates/fast.aizhs.top.crt C:/DevEnv/ihui-prod/deploy/win/public-edge/lego/certificates/fast.aizhs.top.key
+
+	@web host aizhs.top www.aizhs.top bsm.aizhs.top fast.aizhs.top
+	handle @web {
+		reverse_proxy https://127.0.0.1:1443 https://192.168.1.37:8443 {
+			lb_policy first
+			lb_try_duration 5s
+			lb_try_interval 250ms
+			fail_duration 10s
+			flush_interval -1
+			transport http {
+				tls_insecure_skip_verify
+				keepalive 30s
+				keepalive_idle_conns 128
+				keepalive_idle_conns_per_host 128
+			}
+		}
+	}
+
+	@api host api.aizhs.top file.aizhs.top
+	handle @api {
+		reverse_proxy http://127.0.0.1:8802 {
+			flush_interval -1
+		}
+	}
+
+	@ai host ai.aizhs.top
+	handle @ai {
+		reverse_proxy http://127.0.0.1:8803 {
+			flush_interval -1
+		}
+	}
+
+	@upload host upload.aizhs.top
+	handle @upload {
+		reverse_proxy http://127.0.0.1:8899 {
+			flush_interval -1
+		}
+	}
+
+	@sso host sso.aizhs.top
+	handle @sso {
+		respond 404
+	}
+
+	handle {
+		respond 404
+	}
+}
