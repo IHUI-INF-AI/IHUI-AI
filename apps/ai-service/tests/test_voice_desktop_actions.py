@@ -3004,6 +3004,8 @@ def test_ws_watch_start_when_unreadable_reports_disabled(monkeypatch) -> None:
             "type": "screen_watch",
             "enabled": False,
             "focusWindow": "",
+            "reason": "unavailable",
+            "message": "现在读不到你的屏幕，请确认桌面端在线且已开启电脑控制。",
         }
         assert not created[0].enabled
         ws.send_json({"type": "close"})
