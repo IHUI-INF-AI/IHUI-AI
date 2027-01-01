@@ -728,6 +728,30 @@ describe('xlsx 表格特性写回', () => {
     expect(clearedSheet?.dataValidations).toBeUndefined()
   })
 
+  it('数据验证错误级别：警告/信息写入 errorStyle 属性并可回读，停止级别不写属性', async () => {
+    const patched = await patchXlsxSheetFeatures(makeWorkbook(), [
+      {
+        sheet: '成绩',
+        dataValidations: [
+          { range: 'B2:B3', type: 'whole', operator: 'between', formula1: '0', formula2: '100', errorStyle: 'warning' },
+          { range: 'C2:C3', type: 'list', formula1: '是,否', errorStyle: 'information' },
+          { range: 'A2:A3', type: 'list', formula1: '甲,乙' },
+        ],
+      },
+    ])
+    expect(patched.reason).toBeUndefined()
+    const sheetXml = await readSheetXml(patched.bytes!)
+    expect(sheetXml).toContain('errorStyle="warning"')
+    expect(sheetXml).toContain('errorStyle="information"')
+    const rules = /<dataValidation\b[^>]*sqref="A2:A3"[^>]*>/.exec(sheetXml)?.[0] ?? ''
+    expect(rules).not.toContain('errorStyle=')
+    const model = await readSpreadsheetModel(patched.bytes!, 'xlsx')
+    const sheet = model.sheets.find((item) => item.name === '成绩')
+    expect(sheet?.dataValidations?.[0]).toMatchObject({ range: 'B2:B3', errorStyle: 'warning' })
+    expect(sheet?.dataValidations?.[1]).toMatchObject({ range: 'C2:C3', errorStyle: 'information' })
+    expect(sheet?.dataValidations?.[2]?.errorStyle).toBeUndefined()
+  })
+
   it('缺少必填值或非法区域时拒绝写入', async () => {
     const noValue = await patchXlsxSheetFeatures(makeWorkbook(), [
       {

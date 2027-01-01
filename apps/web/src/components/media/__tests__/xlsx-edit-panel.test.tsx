@@ -10,7 +10,7 @@ const downloadBlobMock = vi.fn()
 vi.mock('@/lib/download', () => ({
   downloadBlob: (...args: unknown[]) => downloadBlobMock(...args),
 }))
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
 vi.mock('@/components/common', () => ({
   toast: toastMock,
 }))
@@ -105,6 +105,7 @@ afterEach(() => {
   downloadBlobMock.mockReset()
   toastMock.success.mockReset()
   toastMock.error.mockReset()
+  toastMock.warning.mockReset()
 })
 
 describe('XlsxEditPanel 图表插入', () => {
@@ -303,17 +304,24 @@ describe('XlsxEditPanel 图表插入', () => {
       document.querySelector(`[data-cell-ref$="!${ref}"] input`) as HTMLInputElement
 
     fireEvent.mouseDown(document.querySelector('[data-cell-ref$="!A2"]')!)
-    await waitFor(() => expect(cellInput('A2')).toBeTruthy())
-    fireEvent.change(cellInput('A2'), { target: { value: '可能' } })
-    expect(toastMock.error).toHaveBeenCalled()
-    expect(cellInput('A2').value).toBe('一月')
-    fireEvent.change(cellInput('A2'), { target: { value: '是' } })
-    expect(cellInput('A2').value).toBe('是')
+    // 列表规则单元格渲染为下拉选择：只能从规则选项里选
+    const listSelect = await waitFor(() => {
+      const el = document.querySelector('[data-cell-ref$="!A2"] select') as HTMLSelectElement | null
+      expect(el).toBeTruthy()
+      return el!
+    })
+    fireEvent.change(listSelect, { target: { value: '是' } })
+    await waitFor(() =>
+      expect(
+        (document.querySelector('[data-cell-ref$="!A2"] select') as HTMLSelectElement).value,
+      ).toBe('是'),
+    )
+    expect(toastMock.error).not.toHaveBeenCalled()
 
     fireEvent.mouseDown(document.querySelector('[data-cell-ref$="!B2"]')!)
     await waitFor(() => expect(cellInput('B2')).toBeTruthy())
     fireEvent.change(cellInput('B2'), { target: { value: 'abc' } })
-    expect(toastMock.error).toHaveBeenCalledTimes(2)
+    expect(toastMock.error).toHaveBeenCalledTimes(1)
     expect(cellInput('B2').value).toBe('100')
     fireEvent.change(cellInput('B2'), { target: { value: '80' } })
     expect(cellInput('B2').value).toBe('80')
@@ -338,6 +346,59 @@ describe('XlsxEditPanel 图表插入', () => {
     expect(cellInput('D2').value).toBe('2024-05-01')
     fireEvent.change(cellInput('D2'), { target: { value: '2024-06-10' } })
     expect(cellInput('D2').value).toBe('2024-06-10')
+  })
+
+  it('数据验证：列表规则的单元格改用下拉选择，选中选项即写入', async () => {
+    const bytes = await makeValidationWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={file} name="销售.xlsx" onClose={() => undefined} />)
+    await screen.findByTestId('xlsx-edit-pivot-toggle')
+    fireEvent.mouseDown(document.querySelector('[data-cell-ref$="!A2"]')!)
+    const select = await waitFor(() => {
+      const el = document.querySelector('[data-cell-ref$="!A2"] select') as HTMLSelectElement | null
+      expect(el).toBeTruthy()
+      return el!
+    })
+    const optionTexts = Array.from(select.options).map((item) => item.textContent)
+    expect(optionTexts).toEqual(['请选择', '是', '否'])
+    fireEvent.change(select, { target: { value: '否' } })
+    await waitFor(() =>
+      expect(
+        (document.querySelector('[data-cell-ref$="!A2"] select') as HTMLSelectElement).value,
+      ).toBe('否'),
+    )
+    expect(toastMock.error).not.toHaveBeenCalled()
+  })
+
+  it('数据验证：警告级别对不合规录入只提示不拦截，录入照常写入', async () => {
+    const bytes = await makeValidationWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={file} name="销售.xlsx" onClose={() => undefined} />)
+    await screen.findByTestId('xlsx-edit-pivot-toggle')
+    const cellInput = (ref: string): HTMLInputElement =>
+      document.querySelector(`[data-cell-ref$="!${ref}"] input`) as HTMLInputElement
+    // 选中没有既有规则的 C2，打开数据验证面板，新增一条「警告」级别的整数规则（0~100）
+    fireEvent.mouseDown(document.querySelector('[data-cell-ref$="!C2"]')!)
+    fireEvent.click(screen.getByTestId('xlsx-edit-data-validation'))
+    const styleSelect = (await screen.findByLabelText('错误级别')) as HTMLSelectElement
+    fireEvent.change(styleSelect, { target: { value: 'warning' } })
+    fireEvent.change(screen.getByLabelText('验证类型'), { target: { value: 'whole' } })
+    const panelInputs = Array.from(
+      screen.getByTestId('xlsx-edit-validation-panel').querySelectorAll('input'),
+    )
+    fireEvent.change(panelInputs[0]!, { target: { value: '0' } })
+    fireEvent.change(panelInputs[1]!, { target: { value: '100' } })
+    fireEvent.click(screen.getByTestId('xlsx-edit-validation-apply'))
+    fireEvent.mouseDown(document.querySelector('[data-cell-ref$="!C2"]')!)
+    await waitFor(() => expect(cellInput('C2')).toBeTruthy())
+    fireEvent.change(cellInput('C2'), { target: { value: 'abc' } })
+    expect(toastMock.warning).toHaveBeenCalled()
+    expect(toastMock.error).not.toHaveBeenCalled()
+    expect(cellInput('C2').value).toBe('abc')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

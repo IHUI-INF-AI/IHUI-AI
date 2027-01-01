@@ -67,6 +67,7 @@ import {
   type XlsxConditionalKind,
   type XlsxConditionalRule,
   type XlsxDataValidationCheck,
+  type XlsxDataValidationErrorStyle,
   type XlsxDataValidationOperator,
   type XlsxDataValidationRule,
   type XlsxDataValidationType,
@@ -740,6 +741,25 @@ function rangeContainsAbsCell(range: string, absRow: number, absCol: number): bo
   )
 }
 
+/** 取出覆盖该单元格的列表验证选项；没有列表规则或无有效选项时返回 null。 */
+function listValidationOptionsAt(
+  sheet: { readonly dataValidations?: readonly XlsxDataValidationRule[] },
+  ref: string,
+): string[] | null {
+  const anchor = parseCellRefAbs(ref)
+  if (!anchor) return null
+  const rule = (sheet.dataValidations ?? []).find(
+    (item) =>
+      item.type === 'list' && rangeContainsAbsCell(item.range, anchor.row, anchor.col),
+  )
+  if (!rule) return null
+  const options = rule.formula1
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '')
+  return options.length > 0 ? options : null
+}
+
 function validationBlockedMessage(
   rule: XlsxDataValidationRule,
   check: XlsxDataValidationCheck,
@@ -1134,6 +1154,8 @@ export function XlsxEditPanel({
   const [validationType, setValidationType] = React.useState<XlsxDataValidationType>('list')
   const [validationOperator, setValidationOperator] =
     React.useState<XlsxDataValidationOperator>('between')
+  const [validationErrorStyle, setValidationErrorStyle] =
+    React.useState<XlsxDataValidationErrorStyle>('stop')
   const [validationFormula1, setValidationFormula1] = React.useState('')
   const [validationFormula2, setValidationFormula2] = React.useState('')
   const [validationPrompt, setValidationPrompt] = React.useState('')
@@ -1541,8 +1563,17 @@ export function XlsxEditPanel({
       if (validationRule) {
         const check = evaluateXlsxDataValidation(validationRule, raw)
         if (!check.valid) {
-          toast.error(validationBlockedMessage(validationRule, check, t))
-          return
+          const message = validationBlockedMessage(validationRule, check, t)
+          // 警告/信息级别只提示不拦截；默认（含未设置）为停止级别，拒绝录入。
+          if (
+            validationRule.errorStyle === 'warning' ||
+            validationRule.errorStyle === 'information'
+          ) {
+            toast.warning(message)
+          } else {
+            toast.error(message)
+            return
+          }
         }
       }
       const key = `${sheet.id}!${ref}`
@@ -3103,6 +3134,7 @@ export function XlsxEditPanel({
       formula1,
       ...(needsTwo ? { formula2 } : {}),
       ...(validationPrompt.trim() ? { prompt: validationPrompt.trim() } : {}),
+      ...(validationErrorStyle !== 'stop' ? { errorStyle: validationErrorStyle } : {}),
     }
     resetEditSession()
     mutate((state) => ({
@@ -4995,6 +5027,18 @@ export function XlsxEditPanel({
                   <option value="lessThanOrEqual">{t('opLte')}</option>
                 </NativeSelect>
               ) : null}
+              <NativeSelect
+                aria-label={t('validationErrorStyleLabel')}
+                value={validationErrorStyle}
+                onChange={(event) =>
+                  setValidationErrorStyle(event.target.value as XlsxDataValidationErrorStyle)
+                }
+                className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
+              >
+                <option value="stop">{t('validationErrorStyleStop')}</option>
+                <option value="warning">{t('validationErrorStyleWarning')}</option>
+                <option value="information">{t('validationErrorStyleInformation')}</option>
+              </NativeSelect>
               <Input
                 value={validationFormula1}
                 onChange={(event) => setValidationFormula1(event.target.value)}
@@ -5731,6 +5775,10 @@ export function XlsxEditPanel({
                             )
                           : false
                         const rawValue = activeSheet?.raws[rowIndex]?.[colIndex] ?? ''
+                        const listOptions =
+                          isSingleCell && activeSheet
+                            ? listValidationOptionsAt(activeSheet, ref)
+                            : null
                         const width =
                           activeSheet?.colWidths[(activeSheet.startCol ?? 0) + colIndex] ?? 96
                         const frozenLeft = frozenLeftByCol.get(colIndex)
@@ -5771,7 +5819,7 @@ export function XlsxEditPanel({
                             onMouseDown={(event) => {
                               if (event.button !== 0) return
                               const target = event.target as HTMLElement
-                              if (target.tagName === 'INPUT') return
+                              if (target.tagName === 'INPUT' || target.tagName === 'SELECT') return
                               event.preventDefault()
                               resetEditSession()
                               findCursorRef.current = null
@@ -5803,7 +5851,24 @@ export function XlsxEditPanel({
                               !isSingleCell && 'hover:bg-muted/50',
                             )}
                           >
-                            {isSingleCell ? (
+                            {isSingleCell && listOptions ? (
+                              <NativeSelect
+                                aria-label={t('validationListPick')}
+                                value={listOptions.includes(rawValue) ? rawValue : ''}
+                                onChange={(event) =>
+                                  updateCellRaw(rowIndex, colIndex, event.target.value)
+                                }
+                                onBlur={() => resetEditSession()}
+                                className="h-8 w-full bg-transparent px-2 text-label text-foreground outline-none"
+                              >
+                                <option value="">{t('validationListPick')}</option>
+                                {listOptions.map((option) => (
+                                  <option key={option} value={option}>
+                                    {option}
+                                  </option>
+                                ))}
+                              </NativeSelect>
+                            ) : isSingleCell ? (
                               <Input
                                 ref={cellInputRef}
                                 value={rawValue}
