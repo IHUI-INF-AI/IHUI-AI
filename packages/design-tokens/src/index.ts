@@ -46,6 +46,7 @@ export {
   rnCssLight,
   rnCssDark,
   rnCssColor,
+  rnMediaWhite,
   type RnTokens,
   type RnThemeMode,
   type RnThemeTokens,
