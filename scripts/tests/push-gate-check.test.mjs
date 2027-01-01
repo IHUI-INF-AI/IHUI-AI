@@ -1204,3 +1204,24 @@ test('i18n 整份语言包删除：未声明删整文件 → 接收端拦截；�
     await cleanup(repo.dir)
   }
 })
+
+test('i18n 词条值回退：跨多个版本抄回更早旧值（A→B→C→A）→ 仍被历史旧值判据拦截', async () => {
+  const repo = makeRepo()
+  try {
+    const file = 'packages/i18n/messages/web/zh-CN.json'
+    const pack = (label) => JSON.stringify({ app: { label } }, null, 2) + '\n'
+    const c1 = commitFiles(repo, { [file]: pack('最初旧文案') }, 'c1: 最初旧文案')
+    const c2 = commitFiles(repo, { [file]: pack('第二版文案') }, 'c2: 第二版文案')
+    const c3 = commitFiles(repo, { [file]: pack('第三版新文案') }, 'c3: 第三版新文案')
+    const revertToC1 = commitFiles(repo, { [file]: pack('最初旧文案') }, 'c4: 整文件抄回两版前的旧文案')
+    const r = await checkPush({ cwd: repo.dir, oldrev: c3, newrev: revertToC1, ref: 'refs/heads/main' })
+    assert.equal(r.ok, false)
+    assert.equal(r.stats.i18nValue, 'violation')
+    assert.match(r.errors.join('\n'), /i18n 词条值回退门/)
+    assert.match(r.errors.join('\n'), /app\.label/)
+    assert.match(r.errors.join('\n'), /最初旧文案/)
+    assert.ok(c1 && c2)
+  } finally {
+    await cleanup(repo.dir)
+  }
+})

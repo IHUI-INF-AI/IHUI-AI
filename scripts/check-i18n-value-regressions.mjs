@@ -20,7 +20,7 @@
  *   (按 文件::键路径 精确匹配),或在提交信息正文写 `i18n-key-removal-ok: <至少4字说明>`。
  *
  * 判据(只看一件事):某个多语词条 JSON 文件的某个已有键，从父提交的值 A 改成新值 B，
- *   而 B 恰好等于沿第一父链回溯时"上一个不同值"(即 A 刚被改掉之前的那个旧值) ⇒ 视为回退。
+ *   而 B 恰好等于沿第一父链回溯最近若干版本里出现过的历史旧值 ⇒ 视为回退（覆盖跨多个版本的整文件抄旧版）。
  *   - 新文案/首次出现的译文不会命中(它不等于上一版旧值);
  *   - 有意还原被误删/误改的旧值:在提交信息(任一被扫到的提交)正文写一行
  *       `i18n-value-revert-ok: <定向说明,至少 4 个字>`
@@ -177,7 +177,8 @@ export function checkRange({ base, head, maxHistory = 40 }) {
           }
         }
       }
-      // ③ 已有键的值被改回"上一个不同值"
+      // ③ 已有键的值被改回历史旧值（沿第一父链回溯最近 maxHistory 个触碰该文件的版本，
+      //    只要新值在任一旧版本里出现过就算回退候选——支持跨多个版本整文件抄旧版）
       const changed = []
       for (const [k, v] of cur.map) {
         if (!prev.map.has(k)) continue
@@ -185,12 +186,11 @@ export function checkRange({ base, head, maxHistory = 40 }) {
         if (oldV !== v) changed.push({ key: k, from: oldV, to: v })
       }
       if (!changed.length) continue
-      // 沿第一父链回溯该文件的历史版本，找每个键在 from 之前的"上一个不同值"
       const histOut = gitText(['rev-list', '--first-parent', '--full-history', '-n', String(maxHistory), parent, '--', file])
       if (histOut === null) throw new Error(`git rev-list --first-parent ${parent.slice(0, 10)} -- ${file} 失败`)
       const hist = histOut.split('\n').map((s) => s.trim()).filter(Boolean)
       const pending = new Map(changed.map((c) => [c.key, c]))
-      const prevDistinct = new Map()
+      const matchedOld = new Map()
       for (let i = 1; i < hist.length && pending.size; i++) {
         const oldRev = hist[i]
         let oldMap
@@ -201,22 +201,17 @@ export function checkRange({ base, head, maxHistory = 40 }) {
         }
         if (!oldMap) continue
         for (const [k, c] of [...pending.entries()]) {
-          if (!oldMap.has(k)) {
-            prevDistinct.set(k, { value: undefined, sha: oldRev })
-            pending.delete(k)
-            continue
-          }
-          const v = oldMap.get(k)
-          if (v !== c.from) {
-            prevDistinct.set(k, { value: v, sha: oldRev })
+          if (!oldMap.has(k)) continue
+          if (oldMap.get(k) === c.to) {
+            matchedOld.set(k, oldRev)
             pending.delete(k)
           }
         }
       }
       for (const c of changed) {
-        const pd = prevDistinct.get(c.key)
-        if (!pd || pd.value === undefined || pd.value !== c.to) continue
-        const item = { sha, file, kind: 'value-revert', key: c.key, from: c.from, to: c.to, prevDistinctAt: pd.sha }
+        const oldSha = matchedOld.get(c.key)
+        if (!oldSha) continue
+        const item = { sha, file, kind: 'value-revert', key: c.key, from: c.from, to: c.to, prevDistinctAt: oldSha }
         if (isWaived()) waived.push(item)
         else violations.push(item)
       }
@@ -277,7 +272,7 @@ function main() {
       if (v.kind === 'duplicate-keys' || v.kind === 'key-removal' || v.kind === 'file-removed') {
         console.error(`   - ${v.sha.slice(0, 10)} ${v.file}: ${v.detail}`)
       } else {
-        console.error(`   - ${v.sha.slice(0, 10)} ${v.file} :: ${v.key}: ${String(v.from).slice(0, 60)} → ${String(v.to).slice(0, 60)} (上一不同值见 ${String(v.prevDistinctAt).slice(0, 10)})`)
+        console.error(`   - ${v.sha.slice(0, 10)} ${v.file} :: ${v.key}: ${String(v.from).slice(0, 60)} → ${String(v.to).slice(0, 60)} (历史旧值见 ${String(v.prevDistinctAt).slice(0, 10)})`)
       }
     }
     if (r.violations.length > 30) console.error(`   … 另有 ${r.violations.length - 30} 处`)
