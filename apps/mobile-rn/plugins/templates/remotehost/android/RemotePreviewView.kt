@@ -145,11 +145,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   private val scrollStepPx: Float by lazy { 26f * resources.displayMetrics.density }
   private val twoFingerSlopPx: Float by lazy { 10f * resources.displayMetrics.density }
 
-  // 卡流看门狗（2026-12-22，2027-01-01 公网中继恢复改造）：被控端停发/代理丢帧时 WS 不会报错，
-  // 旧画面会一直冻在最后一帧。广域网 2~3 秒突发停顿并不代表连接已死：超过 2.5 秒没收到新帧先向
+  // 卡流看门狗（2026-12-22，2027-01-01 公网中继恢复改造）：被控端停发/代理丢帧/解码线程卡死时 WS 不会报错，
+  // 旧画面会一直冻在最后一帧。以「解码上屏时间」而非收包时间为准，网络照常来包但解码不出画面也能识别。
+  // 广域网 2~3 秒突发停顿并不代表连接已死：超过 2.5 秒没上屏先向
   // 被控端请求强制关键帧原地恢复（与 Web 端 use-remote-video-receiver 同一协议），只有持续 10 秒仍无帧
   // 才上报 error 让 JS 重新取票重连，避免一次短暂拥塞就拆掉 WS 与解码器。
-  @Volatile private var lastFrameReceivedAt = 0L
+  @Volatile private var lastRenderedAt = 0L
   @Volatile private var readyAtMs = 0L
   @Volatile private var stallReported = false
   @Volatile private var stallRecoveryAt = 0L
@@ -198,7 +199,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Synchronized
   private fun checkFrameStall(now: Long) {
     if (stallReported) return
-    val last = lastFrameReceivedAt
+    val last = lastRenderedAt
     val ref = if (last > 0L) last else readyAtMs
     if (ref <= 0L) return
     val idle = now - ref
@@ -300,6 +301,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val next = if (value > 0) value else PREVIEW_BITRATE_MBPS
     if (streamBitrateMbps == next) return
     streamBitrateMbps = next
+    Log.i(TAG, "adaptive bitrate -> ${next}Mbps")
     scheduleRestart()
   }
 
@@ -692,7 +694,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     synchronized(lock) {
       dropUntilKey = true
       queue.clear()
-      lastFrameReceivedAt = 0L
+      lastRenderedAt = 0L
       readyAtMs = 0L
       stallReported = false
       stallRecoveryAt = 0L
@@ -868,7 +870,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           cfgW = msg.optInt("width", 0)
           cfgH = msg.optInt("height", 0)
           cfgSerial += 1
-          lastFrameReceivedAt = 0L
+          lastRenderedAt = 0L
           readyAtMs = SystemClock.elapsedRealtime()
           stallReported = false
           stallRecoveryAt = 0L
@@ -924,10 +926,6 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       }
       nextPtsUs += 16_667L
       queue.addLast(Frame(payload, key, nextPtsUs))
-      lastFrameReceivedAt = SystemClock.elapsedRealtime()
-      stallReported = false
-      stallRecoveryAt = 0L
-      lastKeyframeReqAt = 0L
       lock.notifyAll()
     }
   }
@@ -1074,6 +1072,11 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
     fun onRendered() {
       framesInWindow += 1
+      // 只有真正解码上屏才重置卡流看门狗：收包正常但解码线程或 MediaCodec 卡死时仍会按时请求关键帧或重连。
+      lastRenderedAt = SystemClock.elapsedRealtime()
+      stallReported = false
+      stallRecoveryAt = 0L
+      lastKeyframeReqAt = 0L
       if (!streaming) {
         streaming = true
         emitFromAny("streaming", 0)

@@ -23,5 +23,20 @@ describe('原生远控公网中继卡流恢复', () => {
   it('输入队列按 4 秒突发缓冲，与 Web 端追帧能力一致', () => {
     expect(source).toContain('MAX_QUEUE_FRAMES = 240')
   })
+
+  it('看门狗按解码上屏时间计时，收包正常但解码卡死也能恢复', () => {
+    expect(source).toContain('@Volatile private var lastRenderedAt = 0L')
+    expect(source).not.toContain('lastFrameReceivedAt')
+    expect(source).toMatch(/val last = lastRenderedAt/)
+    expect(source).toMatch(
+      /fun onRendered\(\)\s*\{[\s\S]*?lastRenderedAt = SystemClock\.elapsedRealtime\(\)/,
+    )
+    // 收包线程不得刷新看门狗时间，否则解码线程卡死时会被误判为仍在出帧。
+    const handleBinary = source.slice(
+      source.indexOf('private fun handleBinary'),
+      source.indexOf('private fun cueOverflowLocked'),
+    )
+    expect(handleBinary).not.toContain('lastRenderedAt')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
