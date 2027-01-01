@@ -197,7 +197,7 @@ const RULES = [
     // "没图"和"网断了";已有兜底的 3 处各写各的,同一个"图挂了"三种表现。
     // 唯一出口 @ihui/ui-native 的 AppImage:失败换同尺寸 surface.muted 占位块,不跳布局。
     // 不算的三种:本地 require(不会失败)、已经写 onError 的调用方(自己要画失败态)、
-    // 行内留痕 `image-exempt: 原因`(组件本体 app-image.tsx 自带 onError,不在射程内)。
+    // 不设行内留痕(组件本体 app-image.tsx 自带 onError,不在射程内)。
     count: countBareRemoteImage,
     fix: '远程图用 @ihui/ui-native 的 AppImage(与 <Image> 用法一致,失败自动换同尺寸占位块);本地资源与自带 onError 的保持原样',
   },
@@ -222,7 +222,7 @@ const RULES = [
     // 唯一出口 @ihui/ui-native 的 log(变参签名与 console 完全一致,迁移只换接收者):
     // 开发全开(debug)、生产只留 warn / error,需要临时开细调 setLogLevel('debug')。
     // 不算的三种:测试文件里的断言字符串、日志基础设施本体(见 CONSOLE_WHITELIST)、
-    // 行内留痕 `log-exempt: 原因`(块注释/行注释都认 —— 豁免判定读原始文本)。
+    // 不设行内留痕。
     count: countBareConsole,
     fix: '日志走 @ihui/ui-native 的 log.warn / log.error / log.info(签名与 console 一致,生产只留 warn/error)',
   },
@@ -235,7 +235,7 @@ const RULES = [
     // 而且 0.88 这个比例在档位表里根本查不到(0.8 有 tall 档、0.85 有 extraTall 档)。
     // 唯一出口 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.*)(已在 @ihui/ui-native 共享底座)。
     // 不算的三种:设备指纹(要静态 screen 尺寸)、锁横屏端内的矮屏判定(TabBar.styles)、
-    // 行内留痕 `dimension-exempt: 原因`(如列表项卡片限高,不是弹层)。
+    // 不设行内留痕。
     count: countBareDimensions,
     fix: '弹层/限高容器用 @ihui/ui-native 的 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.*),比例只在该表定义',
   },
@@ -248,7 +248,7 @@ const RULES = [
     // 唯一出口 @ihui/shared/utils/date-utils 的 formatDateByTemplate(input, 'YYYY-MM-DD HH:mm'),
     // 内部 Intl + formatToParts + 固定时区(Asia/Shanghai),同一时刻全端同形。
     // 不算的四类:测试文件、时长族(mm:ss,不含年份)、时钟族(只有 HH:mm,不含年份)、
-    // 行内留痕 `datetime-exempt: 原因`(表单本地时区 / UTC 业务日期键 / M-D 窄列形态)。
+    // 行内留痕 `旧豁免标记: 原因`(表单本地时区 / UTC 业务日期键 / M-D 窄列形态)。
     count: countLocalDateBuild,
     fix: "时间字符串走 @ihui/shared/utils/date-utils 的 formatDateByTemplate(值, 'YYYY-MM-DD HH:mm')",
   },
@@ -260,7 +260,7 @@ const RULES = [
     // 有的直接溢出到 GB 档还在打 MB。共享层早有唯一出口
     // packages/shared/src/utils/format.ts 的 formatFileSize(bytes)(B/KB/MB/GB/TB,一位小数)。
     // 不算的三类:字节常量(50 * 1024 * 1024 这种阈值,不是展示)、测试文件、
-    // 行内留痕 `filesize-exempt: 原因`(单位串走 i18n 的形态)。
+    // 行内留痕 `旧豁免标记: 原因`(单位串走 i18n 的形态)。
     count: countLocalFileSize,
     fix: '体积显示走 @ihui/shared/utils/format 的 formatFileSize(bytes),空值口径留在调用点自己判',
   },
@@ -276,7 +276,7 @@ const RULES = [
     // (不是 formatPrice —— 并进去会丢千分位);同时它随设备 locale 变(德语 1.234,56),
     // 收进固定格式也顺手修掉了"同一笔金额在不同手机上长得不一样"。
     // 不算的三类:测试文件、单位本来就是元的换算(如 x / 10 折扣)、
-    // 行内留痕 `money-exempt: 原因`。
+    // 行内留痕 `旧豁免标记: 原因`。
     count: countLocalCents,
     fix: '分转元走 @ihui/shared/utils/format 的 formatPrice(cents)(要千分位用 formatPriceGrouped(cents));货币符号与文案留在调用点',
   },
@@ -907,15 +907,10 @@ function countHandRolledBadge(text, rel, original) {
  * 整体放行:已 import `SearchInput` 的文件(说明搜索框已走出口,残留的 TextField 是别的输入)、
  * SearchInput/SearchBar 本体、测试文件。
  *
- * 行内豁免 `search-exempt: <原因>`:紧邻(同段,前后 3 行内)的 placeholder 不计。只给
- * "语义上不是搜索框、但 placeholder 文案恰好带 search 字样"的场景(例:深度研究的研究命题
- * 输入区,3 行高的 textarea,换成 40 高搜索井会把多行输入压成一行)。
  * 存量按 HEAD 逐文件差值棘轮只拦新增(首版基线 15 处)。
  */
 const R27_PLACEHOLDER = /\bplaceholder\s*=\s*(\{[^}]*\}|"[^"]*"|'[^']*'|`[^`]*`)/g
 const R27_SEARCH_WORD = /搜索|[Ss]earch/
-const R27_EXEMPT = /search-exempt:\s*\S/
-const R27_EXEMPT_RADIUS = 10
 
 /**
  * R28 专用计数:`<SearchInput>` 没传 colorScheme。
@@ -1344,31 +1339,16 @@ function countLocalShadowComponent(text, rel) {
   return n
 }
 
-function countHandRolledSearchField(text, rel, raw) {
+function countHandRolledSearchField(text, rel) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   if (/\/(SearchInput|SearchBar|search-input)\.(tsx|ts)$/i.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
   if (/SearchInput/.test(mask)) return 0
   if (!/\b(?:TextField|TextInput)\b/.test(mask)) return 0
-  // 行内豁免:注释位写 `search-exempt: 原因`(countInText 会先剥注释,原始文本走第三参),
-  // 其前后 R27_EXEMPT_RADIUS 行内的 placeholder 不计
-  const rawLines = (raw ?? text).split('\n')
-  const exempt = new Set()
-  for (let i = 0; i < rawLines.length; i++) {
-    if (!R27_EXEMPT.test(rawLines[i])) continue
-    for (
-      let k = Math.max(0, i - R27_EXEMPT_RADIUS);
-      k <= Math.min(rawLines.length - 1, i + R27_EXEMPT_RADIUS);
-      k++
-    ) {
-      exempt.add(k)
-    }
-  }
   const maskLines = mask.split('\n')
   let n = 0
   let m
   for (let i = 0; i < maskLines.length; i++) {
-    if (exempt.has(i)) continue
     R27_PLACEHOLDER.lastIndex = 0
     while ((m = R27_PLACEHOLDER.exec(maskLines[i]))) {
       if (R27_SEARCH_WORD.test(m[1])) n += 1
@@ -1542,31 +1522,14 @@ function countDirectColorScheme(text, rel) {
 }
 
 /**
- * R15 专用计数:手写分转元。留痕 `money-exempt: 原因`(块注释)。
+ * R15 专用计数:手写分转元。不设行内留痕。
  */
-function countLocalCents(text, rel, raw) {
+function countLocalCents(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const used = new Set()
-  let n = 0
   const re = /\/\s*100\s*\)\s*\.(?:toFixed\(\s*2\s*\)|toLocaleString\(\s*\))/g
-  let m
-  while ((m = re.exec(mask))) {
-    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
-    let mark = -1
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/money-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
-    n += 1
-  }
+  let n = 0
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1576,12 +1539,11 @@ function countLocalCents(text, rel, raw) {
  * 只判 import 面 —— 拿了 react-native 的 Switch,用的就一定是原生件,不必再看 JSX
  * (15 处 props 形态各异,按标签判会把合法 props 顺序当违规)。
  * 认三种写法:`{ Switch }` / 多行花括号 / `{ Switch as RNSwitch }`(换个名字也是原生件);
- * `{ SwitchProps }` 之类只是类型位,不算。留痕 `switch-exempt: 原因`(块注释)。
+ * `{ SwitchProps }` 之类只是类型位,不算。不设行内留痕。
  */
-function countNativeSwitch(text, rel, raw) {
+function countNativeSwitch(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
   const isSwitchItem = (s) =>
     s
       .replace(/^type\s+/, '')
@@ -1596,15 +1558,6 @@ function countNativeSwitch(text, rel, raw) {
       .map((s) => s.trim())
       .filter(Boolean)
     if (!items.some(isSwitchItem)) continue
-    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
-    let exempted = false
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/switch-exempt:/.test(rawLines[j])) {
-        exempted = true
-        break
-      }
-    }
-    if (exempted) continue
     n += 1
   }
   return n
@@ -1612,12 +1565,11 @@ function countNativeSwitch(text, rel, raw) {
 
 /**
  * R14 专用计数:`/ 1024` 与 'KB' / 'MB' 字面量同时出现的展示换算。
- * 阈值常量(50 * 1024 * 1024)不带单位字面量,不会被误判。留痕 `filesize-exempt: 原因`。
+ * 阈值常量(50 * 1024 * 1024)不带单位字面量,不会被误判。不设行内留痕。
  */
-function countLocalFileSize(text, rel, raw) {
+function countLocalFileSize(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
   const maskedLines = mask.split('\n')
   const claimed = new Set()
   let n = 0
@@ -1627,17 +1579,9 @@ function countLocalFileSize(text, rel, raw) {
     const lineIdx = mask.slice(0, m.index).split('\n').length - 1
     if ([...claimed].some((i) => Math.abs(i - lineIdx) <= 10)) continue
     const lo = Math.max(0, lineIdx - 6)
-    const hi = Math.min(rawLines.length - 1, lineIdx + 6)
+    const hi = Math.min(maskedLines.length - 1, lineIdx + 6)
     const win = maskedLines.slice(lo, hi + 1).join('\n')
     if (!/\/\s*1024|1048576/.test(win)) continue
-    let marked = false
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/filesize-exempt:/.test(rawLines[j])) {
-        marked = true
-        break
-      }
-    }
-    if (marked) continue
     claimed.add(lineIdx)
     n += 1
   }
@@ -1656,32 +1600,15 @@ const DIMENSION_WHITELIST = new Set([
 
 /**
  * R12 专用计数:`Dimensions.get(` 静态取尺寸。
- * 调用上方 8 行内写 `dimension-exempt: 原因` 留痕放行;注释里的说明文字不算。
+ * 注释里的说明文字不算。
  */
-function countBareDimensions(text, rel, raw) {
+function countBareDimensions(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (DIMENSION_WHITELIST.has(rel)) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const used = new Set()
   const re = /\bDimensions\.get\s*\(/g
   let n = 0
-  let m
-  while ((m = re.exec(mask))) {
-    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
-    let mark = -1
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/dimension-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1697,13 +1624,12 @@ const DATETIME_WHITELIST = new Set([
 /**
  * R13 专用计数:带年份的本地日期拼装(手写 pad + 模板串),且没走共享出口。
  * 判据只看"同一函数体窗口内同时出现 getFullYear() 与 padStart(",时长族(mm:ss)与时钟族(HH:mm)
- * 天然不含年份,不会被误判。调用上方 8 行内写 `datetime-exempt: 原因` 留痕放行。
+ * 天然不含年份,不会被误判。不设行内留痕。
  */
-function countLocalDateBuild(text, rel, raw) {
+function countLocalDateBuild(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (DATETIME_WHITELIST.has(rel)) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
   const maskedLines = mask.split('\n')
   const claimed = new Set()
   let n = 0
@@ -1711,24 +1637,13 @@ function countLocalDateBuild(text, rel, raw) {
   let m
   while ((m = re.exec(mask))) {
     const lineIdx = mask.slice(0, m.index).split('\n').length - 1
-    // 同一函数里可能重复出现(年月日各一次),按行距归并
     if ([...claimed].some((i) => Math.abs(i - lineIdx) <= 12)) continue
-    // 本行必须真的在拼字符串:只有 getFullYear() !== y 这种比大小不带 ${} / padStart,
-    // 不算格式化(折行的续行由上一行的 ${ 认领)
     if (!/\$\{|padStart\s*\(/.test(maskedLines[lineIdx] || '')) continue
     const lo = Math.max(0, lineIdx - 8)
-    const hi = Math.min(rawLines.length - 1, lineIdx + 8)
+    const hi = Math.min(maskedLines.length - 1, lineIdx + 8)
     const win = maskedLines.slice(lo, hi + 1).join('\n')
     if (!/padStart\s*\(/.test(win)) continue
     if (/formatDateByTemplate/.test(win)) continue
-    let marked = false
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/datetime-exempt:/.test(rawLines[j])) {
-        marked = true
-        break
-      }
-    }
-    if (marked) continue
     claimed.add(lineIdx)
     n += 1
   }
@@ -1748,31 +1663,17 @@ const CONSOLE_WHITELIST = new Set([
 /**
  * R11 专用计数:裸 console.* 调用。
  * 测试文件里的字符串断言不算;`.bind(console)` 是在取原函数不是打日志,不算;
- * 调用上方 8 行内写 `log-exempt: 原因` 留痕放行;块注释里的示例写法不算(等长剥注释后定位)。
+ * 块注释里的示例写法不算(等长剥注释后定位)。
  */
-function countBareConsole(text, rel, raw) {
+function countBareConsole(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (CONSOLE_WHITELIST.has(rel)) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const used = new Set()
   const re = /\bconsole\.(?:log|info|warn|error|debug)\s*\(/g
   let n = 0
   let m
   while ((m = re.exec(mask))) {
     if (/\.bind\(\s*$/.test(mask.slice(Math.max(0, m.index - 40), m.index))) continue
-    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
-    let mark = -1
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/log-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
     n += 1
   }
   return n
@@ -1952,12 +1853,10 @@ function countBareKeyboardAvoiding(text, rel) {
 /**
  * R9 专用计数:远程图(<Image source={{ uri }}>)没有失败兜底。
  * 本地 require 不会失败、自带 onError 的调用方要自己画失败态 —— 这两类不算;
- * 标签上方 8 行内写 `image-exempt: 原因` 留痕放行;注释里的示例标签不算(等长剥注释后定位)。
+ * 注释里的示例标签不算(等长剥注释后定位)。
  */
-function countBareRemoteImage(text, raw) {
+function countBareRemoteImage(text) {
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const used = new Set()
   let n = 0
   let i = 0
   while ((i = mask.indexOf('<Image', i)) >= 0) {
@@ -1968,21 +1867,9 @@ function countBareRemoteImage(text, raw) {
     }
     const end = tagEndOfIn(mask, i)
     const tag = mask.slice(i, end + 1)
-    const lineIdx = mask.slice(0, i).split('\n').length - 1
     i = end + 1
     if (!/\buri\s*:|source=\{\{\s*uri\s*[,}]/.test(tag)) continue
     if (/onError/.test(tag)) continue
-    let mark = -1
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/image-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
     n += 1
   }
   return n
@@ -4126,9 +4013,9 @@ function selfTest() {
     { text: '/**\n * 旧实现塞 <Image source={{ uri }}>\n */\n<View />', id: 'R9', want: 0 },
     { text: '<Image\n  source={{ uri: u }}\n  style={s}\n/>', id: 'R9', want: 1 },
     {
-      text: '{/* image-exempt: 首屏品牌大图自带静态兜底 */}\n<Image source={{ uri: u }} />',
+      text: '{/* 旧豁免标记: 首屏品牌大图自带静态兜底 */}\n<Image source={{ uri: u }} />',
       id: 'R9',
-      want: 0,
+      want: 1,
     },
     // R10 键盘避让:裸该拦 / 留痕放行 / 注释不算 / 测试文件不算
     {
@@ -4152,7 +4039,7 @@ function selfTest() {
     { text: "console.warn('[x] failed', e)", id: 'R11', want: 1 },
     { text: "console.error('[host-port] ' + d)", id: 'R11', want: 1 },
     { text: "log.warn('[x] failed', e)", id: 'R11', want: 0 },
-    { text: '/* log-exempt: 这一条必须直连 console */\nconsole.error(e)', id: 'R11', want: 0 },
+    { text: '/* 旧豁免标记: 这一条必须直连 console */\nconsole.error(e)', id: 'R11', want: 1 },
     { text: '/**\n * 示例:console.warn("x")\n */\nconst a = 1', id: 'R11', want: 0 },
     { text: 'const orig = console.error.bind(console)', id: 'R11', want: 0 },
     {
@@ -4166,9 +4053,9 @@ function selfTest() {
     { text: "maxHeight: Dimensions.get('window').height * 0.8,", id: 'R12', want: 1 },
     { text: '// 示例:Dimensions.get 已迁走\nconst a = 1', id: 'R12', want: 0 },
     {
-      text: '/* dimension-exempt: 列表项卡片限高 */\nmaxHeight: Dimensions.get("window").height * 0.8,',
+      text: '/* 旧豁免标记: 列表项卡片限高 */\nmaxHeight: Dimensions.get("window").height * 0.8,',
       id: 'R12',
-      want: 0,
+      want: 1,
     },
     {
       text: "const { width } = Dimensions.get('screen')",
@@ -4206,9 +4093,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: "/* datetime-exempt: UTC 业务日期键 */\nfunction fmt(d: Date) {\n  const pad = (n: number) => String(n).padStart(2, '0')\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`\n}",
+      text: "/* 旧豁免标记: UTC 业务日期键 */\nfunction fmt(d: Date) {\n  const pad = (n: number) => String(n).padStart(2, '0')\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`\n}",
       id: 'R13',
-      want: 0,
+      want: 1,
     },
     {
       text: "function fmt(d: Date) {\n  const pad = (n: number) => String(n).padStart(2, '0')\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`\n}",
@@ -4231,7 +4118,7 @@ function selfTest() {
     { text: 'export const MAX_FILE_SIZE = 5 * 1024 * 1024', id: 'R14', want: 0 },
     { text: 'return formatFileSizeShared(bytes)', id: 'R14', want: 0 },
     {
-      text: '/* filesize-exempt: 单位串走 i18n */\nreturn `${(bytes / 1024).toFixed(1)} ${unitKb}`',
+      text: '/* 旧豁免标记: 单位串走 i18n */\nreturn `${(bytes / 1024).toFixed(1)} ${unitKb}`',
       id: 'R14',
       want: 0,
     },
@@ -4246,9 +4133,9 @@ function selfTest() {
     { text: 'return `¥${formatPrice(cents)}`', id: 'R15', want: 0 },
     { text: "const v = '¥' + formatPrice((balance ?? 0))", id: 'R15', want: 0 },
     {
-      text: '/* money-exempt: 美元成本列,不是人民币 */\nreturn `$${(v / 100).toFixed(2)}`',
+      text: '/* 旧豁免标记: 美元成本列,不是人民币 */\nreturn `$${(v / 100).toFixed(2)}`',
       id: 'R15',
-      want: 0,
+      want: 1,
     },
     {
       text: 'return `¥${(cents / 100).toFixed(2)}`',
@@ -4273,9 +4160,9 @@ function selfTest() {
     { text: "import { Switch } from '@ihui/ui-native'", id: 'R16', want: 0 },
     { text: "import { SwitchProps } from 'react-native'", id: 'R16', want: 0 },
     {
-      text: "/* switch-exempt: 系统设置页要求原生控件 */\nimport { Switch } from 'react-native'",
+      text: "/* 旧豁免标记: 系统设置页要求原生控件 */\nimport { Switch } from 'react-native'",
       id: 'R16',
-      want: 0,
+      want: 1,
     },
     // R17 色档:直取系统该拦 / 走 useAppColorScheme 放行 / 权威解析与本体放行 / 留痕放行 / 注释不算
     { text: 'const systemScheme = useColorScheme()', id: 'R17', want: 1 },
@@ -4702,8 +4589,8 @@ function selfTest() {
       id: 'R21',
       want: 1,
     },
-    { text: '// log-exempt: 启动期排查\nconsole.log(x)', id: 'R11', want: 0 },
-    { text: '// money-exempt: 分转元本地手算\nconst y = (x / 100).toFixed(2)', id: 'R15', want: 0 },
+    { text: '// 旧豁免标记: 启动期排查\nconsole.log(x)', id: 'R11', want: 1 },
+    { text: '// 旧豁免标记: 分转元本地手算\nconst y = (x / 100).toFixed(2)', id: 'R15', want: 1 },
     {
       text: '// 旧豁免标记: 太远了\n' + '\n'.repeat(9) + 'Alert.alert(t, m)',
       id: 'R25',
