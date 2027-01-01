@@ -12,3 +12,8 @@
 .input-area-counter {
   border-radius: var(--radius-md);
 }
+
+/* 表情面板：160 逻辑 px = 320rpx，与 RN 模型钮上限 160 同为两端几何读数档 */
+.input-area-emoji-panel {
+  height: 320rpx;
+}

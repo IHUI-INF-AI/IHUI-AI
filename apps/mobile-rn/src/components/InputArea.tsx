@@ -97,8 +97,6 @@ import {
   INPUT_AREA_DOC_NAME_STRIP_PX,
   INPUT_AREA_INPUT_FONT_PX,
   INPUT_AREA_CONTAINER_PADDING_X_PX,
-  INPUT_AREA_CONTAINER_PADDING_V_PX,
-  INPUT_AREA_STACK_GAP_PX,
   INPUT_AREA_CONTROL_RIGHT_PX,
   INPUT_AREA_CONTROL_GLYPH_PX,
   INPUT_AREA_GLYPH_LG_PX,
@@ -106,11 +104,15 @@ import {
   // 缩略图占位图标 24:与同行文档缩略图同档
   INPUT_AREA_THUMB_GLYPH_PX,
   INPUT_AREA_INPUT_MIN_HEIGHT_PX,
-  INPUT_AREA_SHELL_PADDING_V_PX,
   INPUT_AREA_INPUT_MAX_HEIGHT_PX,
-  INPUT_AREA_CLOSE_HIT_SLOP_PX,
   INPUT_AREA_THUMB_PX,
 } from '@ihui/shared/ui/input-area-spec'
+
+// RN InputArea 输入卡结构专属几何（小程序无对应元素，不再挂跨端 spec 单端档）：
+const INPUT_AREA_CONTAINER_PADDING_V_PX = rnSpacing.sm
+const INPUT_AREA_STACK_GAP_PX = rnSpacing.sm
+const INPUT_AREA_SHELL_PADDING_V_PX = rnSpacing['xs-loose']
+const INPUT_AREA_CLOSE_HIT_SLOP_PX = rnSpacing.sm
 import { Button, AppImage, Loading, Tappable, useSendPlaneMotion } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 import { VoiceWaveform } from './VoiceWaveform'
