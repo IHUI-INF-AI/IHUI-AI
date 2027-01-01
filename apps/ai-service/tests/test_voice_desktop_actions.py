@@ -1340,6 +1340,50 @@ def test_resolve_screen_context_isolates_window_and_visual_errors(monkeypatch) -
     assert action_result == "前台窗口：「记事本」（应用：记事本）"
 
 
+def test_resolve_screen_context_named_target_reuses_visible_control(monkeypatch) -> None:
+    async def fake_read(_user_id: str) -> str:
+        return (
+            "前台窗口：「提交订单」（应用：浏览器）\n"
+            "可见控件（序号对应 click_index）：1:按钮「提交订单」"
+        )
+
+    async def boom_visual(_text: str, _user_id: str) -> str:
+        raise AssertionError("结构化控件里已有目标按钮时不应再截图调用视觉模型")
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_read)
+    monkeypatch.setattr(
+        voice_desktop_actions, "read_screen_action_visual_context", boom_visual
+    )
+    result = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("点提交订单", _USER)
+    )
+    assert "按钮「提交订单」" in result
+    assert "当前屏幕画面" not in result
+
+
+def test_resolve_screen_context_named_target_visual_when_controls_missing(monkeypatch) -> None:
+    async def fake_read(_user_id: str) -> str:
+        return "前台窗口：「同步工具」（应用：浏览器）\n可见控件：未读到可点名控件"
+
+    async def fake_visual(text: str, user_id: str) -> str:
+        assert text == "点立即同步"
+        assert user_id == _USER
+        return "页面右下角有蓝色“立即同步”按钮"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_read)
+    monkeypatch.setattr(
+        voice_desktop_actions, "read_screen_action_visual_context", fake_visual
+    )
+    result = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("点立即同步", _USER)
+    )
+    assert result == (
+        "前台窗口：「同步工具」（应用：浏览器）\n"
+        "可见控件：未读到可点名控件\n"
+        "当前屏幕画面：页面右下角有蓝色“立即同步”按钮"
+    )
+
+
 def test_resolve_screen_context_plain_action_skips_action_screenshot(monkeypatch) -> None:
     async def fake_read(_user_id: str) -> str:
         return "前台窗口：「记事本」（应用：记事本）"
