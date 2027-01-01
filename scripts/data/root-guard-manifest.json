@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2027-01-01T03:12:55.116Z",
+  "sealedAt": "2027-01-01T08:34:14.960Z",
   "sealedBy": "root-guard --seal",
-  "reason": "9c31e3407a 清除旧平台字样(等价转义注释)后按 HEAD 面重封 guardian-runner/git-guardian 哈希",
+  "reason": "复核 f642586c54(git-guardian 安卓正式包中继失败日志补失败尾巴,正当改动)后按 HEAD 面重封清单",
   "targets": [
     {
       "id": "guardian-runner",
@@ -28,7 +28,7 @@
       "id": "git-guardian",
       "path": "scripts/git-guardian.mjs",
       "mode": "file",
-      "sha256": "0afbc5623b8e99ed1045a36b159a90ed23b4fb3002069bd7aa59c790da566e72"
+      "sha256": "bb605ce68ef4902e47d3ca88695913ceb907a436679d9afa2a1ac362c8b3766f"
     },
     {
       "id": "gate-scope",
