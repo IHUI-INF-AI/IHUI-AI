@@ -108,6 +108,12 @@ interface ModelListProps {
   selectedId?: string | number
   onSelect?: (model: ModelItem) => void
   loading?: boolean
+  /** 空态标题(缺省用 model.empty) */
+  emptyTitle?: string
+  /** 空态操作按钮文案(点击 onRetry) */
+  retryLabel?: string
+  /** 空态重试回调(如强制刷新模型目录) */
+  onRetry?: () => void
   // 2026-11-04 审计返工:onEndReached 两端 0 调用方,删声明(死腿不当平台档)
   /** 列表模式:'list' 普通 / 'popup' 弹出分类(首页专用)*/
   variant?: 'list' | 'popup'
@@ -141,6 +147,9 @@ export default function ModelList({
   selectedId,
   onSelect,
   loading = false,
+  emptyTitle,
+  retryLabel,
+  onRetry,
   variant = 'list',
   currentType = '',
   agentActive = false,
@@ -258,9 +267,11 @@ export default function ModelList({
         >
           {/* 空态字号与纵向留白取共享源(与 RN emptyText / empty 容器同档) */}
           <EmptyState appearance="inline"
-            title={tt('model.empty', '暂无模型')}
-            aiPrompt="没有找到模型，帮我按用途推荐一个合适的模型"
-          />
+          title={emptyTitle ?? tt('model.empty', '暂无模型')}
+          aiPrompt="没有找到模型，帮我按用途推荐一个合适的模型"
+          actionLabel={onRetry ? retryLabel : undefined}
+          onAction={onRetry}
+        />
         </View>
       )
     }
@@ -689,8 +700,10 @@ export default function ModelList({
       >
         {/* 空态字号与 popup 变体、RN 端同档 —— 同一组件的两枚空态不该有两种字号 */}
         <EmptyState appearance="inline"
-          title={tt('model.empty', '暂无模型')}
+          title={emptyTitle ?? tt('model.empty', '暂无模型')}
           aiPrompt="没有找到模型，帮我按用途推荐一个合适的模型"
+          actionLabel={onRetry ? retryLabel : undefined}
+          onAction={onRetry}
         />
       </View>
     )
