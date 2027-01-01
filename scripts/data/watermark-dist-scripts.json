@@ -48,6 +48,22 @@
       "reason": "与仓根 scripts/install.ps1 同源双分发,同样直接交给终端用户执行。2026-11-18 实测被本机杀软判为 TrojanDownloader 并隔离,隔离与自愈器回盘互相对冲形成死循环(取证见仓根条目的 reason:去零宽不充分、提权段是决定性触发点之一)。豁免只免「载荷」这一项,可见署名横幅与锚点校验照旧。",
       "expires": "2027-06-30",
       "notes": "本轮同时把该脚本的 Invoke-Expression 改成数组调用(工程卫生,降低其它引擎的启发式命中面),功能等价;并移除 Start-Process -Verb RunAs 提权重试,改为提示用户以管理员身份重开 PowerShell。"
+    },
+    {
+      "id": "alipay-h5-domain-verify-434cc",
+      "path": "apps/web/public/434cc5e08e931892e76d04a95bd4270c.html",
+      "anchorRegex": "^434cc5e08e931892e76d04a95bd4270c$",
+      "generator": "支付宝开放平台下发给站长的 H5 域名归属校验文件(平台原文,32 字节无换行,人工放置到 public 根)",
+      "evidence": [
+        {
+          "file": "apps/web/public/434cc5e08e931892e76d04a95bd4270c.html",
+          "contains": "434cc5e08e931892e76d04a95bd4270c"
+        }
+      ],
+      "owner": "李春川(2027-01-01 丢失更改恢复席)",
+      "reason": "支付宝 H5 域名校验要求该 URL 逐字节返回平台原文(32 字节十六进制串);2026-12-18 实测被自动注入 HTML 水印注释后立即校验失败(42d1f31344 注水 3187 字节 → 5e9f1e31cd 恢复平台原文 32 字节)。故免的是不可见载荷与可见横幅这一项,原文一个字都不改;前提由 anchorRegex 逐字锚定,到期复核,任何其他文件不在此豁免内。",
+      "expires": "2027-04-01",
+      "notes": "本条是精确路径豁免(judgeDistScript 逐字判等,不做前缀匹配);仅此一枚平台校验原文获批,不得把同类登记扩到源码。"
     }
   ]
 }
