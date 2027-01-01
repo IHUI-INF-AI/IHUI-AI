@@ -2565,6 +2565,9 @@
     "loginFailed": "ログインに失敗しました。再試行"
   },
   "chat": {
+    "modelAuto": "自動",
+    "modelCatalogEmpty": "検証済みの利用可能なモデルがありません。更新して再確認してください。",
+    "refreshModels": "再確認",
     "approvalExpiredNotice": "接続が切断されたため、ツール {toolName} の承認は失効しました。この操作は実行されていません。必要なら再度リクエストしてください。",
     "modelSwitchStopped": "{model} に切り替えたため、この回答を終了しました",
     "partialDoneTitle": "回答が中断されました。以下の内容は不完全な可能性があります",

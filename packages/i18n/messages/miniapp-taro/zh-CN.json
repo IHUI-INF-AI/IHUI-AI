@@ -2565,6 +2565,9 @@
     "loginFailed": "登录失败，请重试"
   },
   "chat": {
+    "modelAuto": "自动",
+    "modelCatalogEmpty": "暂无可验证可用的模型，请点击刷新重测",
+    "refreshModels": "刷新重测",
     "approvalExpiredNotice": "工具 {toolName} 的审批已因连接中断失效,该操作未执行;如需继续请重新发起",
     "modelSwitchStopped": "已切换到 {model}，本轮回答已终止",
     "partialDoneTitle": "回答被中断，以下内容可能不完整",

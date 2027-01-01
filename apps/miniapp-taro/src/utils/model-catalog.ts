@@ -184,6 +184,9 @@ export function splitModelCatalog<M extends LlmModel>(models: M[]): ModelCatalog
   const primary: M[] = []
 
   for (const model of models) {
+    // 防御过滤：服务端已只下发 healthy，但旧缓存/旧包可能带非 healthy 字段，显式不可用的一律不展示。
+    const health = (model as { health_status?: string }).health_status
+    if (health && health !== 'healthy') continue
     const category = categoryOf(model)
     // 2026-11-21 追加第三判据:图像/视频里没有接通生成通道的(非 agnes 前缀)不展示
     if (isSelectableChatModel(category, tierOf(model), model.id)) primary.push(model)

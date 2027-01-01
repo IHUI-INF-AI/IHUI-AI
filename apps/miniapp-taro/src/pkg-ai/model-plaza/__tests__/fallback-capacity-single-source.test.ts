@@ -29,10 +29,8 @@ describe('兜底模型容量不得写死', () => {
       const repoRoot = join(END_ROOT, '..', '..')
       const src = readFileSync(join(rel.startsWith('apps/') ? repoRoot : END_ROOT, rel), 'utf8')
       expect(src).not.toMatch(/context_?[lL]ength\s*[:=]\s*128[_,]?000/)
-      expect(src).toMatch(/getModelContextCapacity\s*\(\s*f\.value\s*\)/)
-      expect(src).toMatch(
-        /import\s*\{[^}]*getModelContextCapacity[^}]*\}\s*from\s*'@ihui\/api-client'/,
-      )
+      expect(src).toMatch(/listLlmModels/)
+      expect(src).not.toMatch(/FALLBACK_MODELS|getAiModels|fallbackItems/)
     })
   }
 

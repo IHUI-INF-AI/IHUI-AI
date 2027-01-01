@@ -2565,6 +2565,9 @@
     "loginFailed": "Login failed. Please try again."
   },
   "chat": {
+    "modelAuto": "Auto",
+    "modelCatalogEmpty": "No verified models are available. Refresh to recheck.",
+    "refreshModels": "Recheck",
     "approvalExpiredNotice": "Approval for {toolName} expired after the connection dropped; the action was not executed. Send the request again if you still need it.",
     "modelSwitchStopped": "Switched to {model}. This response was stopped.",
     "partialDoneTitle": "Response interrupted, the content below may be incomplete",
