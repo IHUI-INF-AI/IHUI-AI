@@ -1047,6 +1047,7 @@ export function PptxPreview({
   const workspaceContainer = useWorkspacePortalContainer()
   const [deck, setDeck] = React.useState<PptxVisualDeck | null>(null)
   const [exportingPdf, setExportingPdf] = React.useState(false)
+  const [exportingImages, setExportingImages] = React.useState(false)
   const deckRef = React.useRef<HTMLDivElement | null>(null)
   const [failed, setFailed] = React.useState(false)
   const [aiReviewSlide, setAiReviewSlide] = React.useState<number | null>(null)
@@ -1397,6 +1398,56 @@ export function PptxPreview({
     </div>
   ) : null
 
+  const slideElementsOfDeck = (): HTMLElement[] =>
+    Array.from(deckRef.current?.querySelectorAll<HTMLElement>('[data-pptx-slide-canvas]') ?? [])
+
+  const exportAllSlideImages = async (): Promise<void> => {
+    if (!deck || exportingImages) return
+    const elements = slideElementsOfDeck()
+    if (elements.length === 0) {
+      toast.error(tv('pptxExportImageFailed'))
+      return
+    }
+    setExportingImages(true)
+    try {
+      const [{ default: html2canvas }, { default: JSZip }] = await Promise.all([
+        import('html2canvas'),
+        import('jszip'),
+      ])
+      const zip = new JSZip()
+      for (let index = 0; index < elements.length; index += 1) {
+        const canvas = await html2canvas(elements[index]!, {
+          backgroundColor: '#ffffff',
+          scale: 2,
+          useCORS: true,
+          logging: false,
+          ignoreElements: (node) =>
+            node instanceof HTMLElement &&
+            (node.getAttribute('data-testid') === 'pptx-shape-hit' ||
+              node.getAttribute('data-testid') === 'pptx-annotation-pin' ||
+              node.getAttribute('data-testid') === 'pptx-annotation-shape'),
+        })
+        const blob = await new Promise<Blob | null>((resolve) => {
+          canvas.toBlob(resolve, 'image/png')
+        })
+        if (!blob) throw new Error('empty-image')
+        zip.file(`第${index + 1}页.png`, blob)
+      }
+      const zipBlob = await zip.generateAsync({ type: 'blob' })
+      const baseName = (documentName ?? '')
+        .trim()
+        .replace(/\.pptx$/i, '')
+        .replace(/[\\/:*?"<>|]+/g, '_')
+      const fileName = `${baseName || '演示文稿'}-全部图片.zip`
+      downloadBlob(zipBlob, fileName, { revokeDelayMs: 30_000 })
+      toast.success(tv('pptxExportImageSuccess', { name: fileName }))
+    } catch {
+      toast.error(tv('pptxExportImageFailed'))
+    } finally {
+      setExportingImages(false)
+    }
+  }
+
   const exportDeckPdf = async (): Promise<void> => {
     if (!deck || exportingPdf) return
     const elements = Array.from(
@@ -1484,6 +1535,22 @@ export function PptxPreview({
             {tv('aiReviewFullBtn')}
           </Button>
         ) : null}
+        <Button
+          size="xs"
+          variant="ghost"
+          type="button"
+          onClick={() => void exportAllSlideImages()}
+          disabled={exportingImages || deck.slides.length === 0}
+          data-testid="pptx-export-all-images"
+          className="flex gap-1 text-size-caption"
+        >
+          {exportingImages ? (
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+          ) : (
+            <Download className="h-3.5 w-3.5" />
+          )}
+          {tv('pptxExportAllImages')}
+        </Button>
         <Button
           size="xs"
           variant="ghost"

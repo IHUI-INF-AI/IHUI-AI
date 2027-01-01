@@ -49120,6 +49120,7 @@
     "pptxExportImageFailed": "画像の書き出しに失敗しました。しばらくしてからお試しください。",
     "pptxExportPdf": "PDF を書き出す",
     "pptxExportPdfFailed": "PDF の書き出しに失敗しました。しばらくしてからお試しください。",
+    "pptxExportAllImages": "すべての画像を書き出す",
     "officeTruncatedNote": "（文書が長いため前段のみレビュー）",
     "aiReviewFullNoIssuesPositions": "AI が {count} 箇所を読みました：指摘すべき問題はありません。",
     "aiReviewFullFoundNewPositions": "AI が {count} 箇所を読み、{found} 件の新しい指摘を検出",
