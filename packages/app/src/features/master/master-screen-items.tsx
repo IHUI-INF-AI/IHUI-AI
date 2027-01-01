@@ -32,7 +32,7 @@ import { AGENT_DELETE_COLOR, formatSessionTime } from './master-screen-chrome'
 import type { createMasterStyles } from './master-styles'
 import { useMasterT } from './master-i18n'
 
-import { Button, FadeSlideIn, OptionChip, Tappable } from '@ihui/ui-native'
+import { Button, FadeSlideIn, Input, OptionChip, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { MasterRichContent } from './master-message-content'
 import { MasterAcceptanceCard } from './master-acceptance-card'
@@ -196,6 +196,7 @@ export function MasterSessionRow({
   active,
   onOpen,
   onDelete,
+  onRename,
   onClose,
 }: {
   item: MasterSessionSummary
@@ -204,10 +205,80 @@ export function MasterSessionRow({
   active: boolean
   onOpen?: (sessionId: string) => void
   onDelete?: (sessionId: string) => void
+  onRename?: (
+    sessionId: string,
+    title: string,
+  ) => Promise<{ ok: boolean; message?: string }>
   onClose: () => void
 }) {
   const t = useMasterT()
   const stamp = formatSessionTime(item.updatedAt)
+  const [renaming, setRenaming] = useState(false)
+  const [draft, setDraft] = useState(item.title)
+  const [renameBusy, setRenameBusy] = useState(false)
+  const [renameError, setRenameError] = useState('')
+
+  if (renaming && onRename) {
+    const submitRename = async () => {
+      const title = draft.trim()
+      if (!title || renameBusy) return
+      setRenameBusy(true)
+      setRenameError('')
+      try {
+        const outcome = await onRename(item.sessionId, title)
+        if (outcome && outcome.ok === false) {
+          setRenameError(outcome.message || t('master.chatFeed.renameFailed'))
+          return
+        }
+        setRenaming(false)
+      } catch {
+        setRenameError(t('master.chatFeed.renameFailed'))
+      } finally {
+        setRenameBusy(false)
+      }
+    }
+    return (
+      <View style={[styles.sessionRow, active ? styles.sessionRowActive : null]}>
+        <View style={styles.sessionBody}>
+          <Input
+            value={draft}
+            onChangeText={setDraft}
+            placeholder={t('master.items.renamePlaceholder')}
+            accessibilityLabel={t('master.items.renamePlaceholder')}
+            editable={!renameBusy}
+          />
+          <View style={{ flexDirection: 'row', gap: rnSpacing.xs, marginTop: rnSpacing.xs }}>
+            <Button
+              variant="ghost"
+              size="xs"
+              disabled={renameBusy || draft.trim() === ''}
+              onPress={() => void submitRename()}
+              accessibilityLabel={t('master.items.renameSave')}
+            >
+              {t('master.items.renameSave')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              disabled={renameBusy}
+              onPress={() => {
+                setRenaming(false)
+                setRenameError('')
+              }}
+              accessibilityLabel={t('master.items.renameCancel')}
+            >
+              {t('master.items.renameCancel')}
+            </Button>
+          </View>
+          {renameError ? (
+            <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.fontSize }}>
+              {renameError}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    )
+  }
 
   return (
     <Tappable
@@ -230,6 +301,20 @@ export function MasterSessionRow({
         ) : null}
         {stamp ? <Text style={styles.sessionTime}>{stamp}</Text> : null}
       </View>
+      {onRename ? (
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          onPress={() => {
+            setDraft(item.title)
+            setRenameError('')
+            setRenaming(true)
+          }}
+          accessibilityLabel={t('master.items.renameSessionA11y', { title: item.title })}
+        >
+          <Pencil size={ICON_SIZES.md} color={tk.text.secondary} />
+        </Button>
+      ) : null}
       {onDelete ? (
         <Button
           variant="icon-muted"

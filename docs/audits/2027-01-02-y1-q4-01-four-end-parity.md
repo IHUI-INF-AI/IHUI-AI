@@ -1,0 +1,71 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# Y1-Q4-01 四端 parity 验收（2027-01-02）
+
+## 结论
+
+移动端补齐总管工具面的原生入口，完成「我的智能体」抽屉页头「工作台」入口与共享工作台六页签、记忆写入/修改/忘记、会话改名。口径沿用 `docs/audits/2026-12-30-总管能力面总审计.md` B2：**移动端直接入口 60/92（65.2%）→ 86/92（93.5%）**，半入口 2 个（`run_retry`、`handoff`，均为预填后由用户点发送），仅对话 4 个（`tool_pack`，按设计只能由总管按需检索调用）。Web / 桌面悬浮窗 / RN / 小程序共用同一套 `packages/app` 共享屏与接口，“悬浮窗 420×640 纯对话壳”仍按设计减法，不复制主窗口导航。
+
+## 缺口关闭对账
+
+| 工具（动作数） | 前 → 后（直接入口） | 新增原生入口 |
+| --- | --- | --- |
+| `workspace_agents`（5） | 0 → 5 | 工作台智能体页签：清单 / 新建 / 修改 / 关联调度 / 删除 |
+| `subagent_roles`（4） | 0 → 4 | 自定义角色页签：清单 / 新建 / 修改 / 删除 |
+| `project_ops`（4） | 0 → 4 | 项目与运维页签：状态 / 服务健康 / 部署日志 / 受控部署（二次确认 + 理由） |
+| `master_memory`（5） | 1 → 5 | 记忆抽屉新增写入 / 修改 / 忘记确认；`project_brief` 由项目与运维页签读取展示 |
+| `company_ops`（17） | 14 → 17 | 公司待办页签：清单 / 认领 / 结清或忽略（均需确认） |
+| `agent_registry`（12） | 10 → 12 | 定义注册表页签：克隆 / 回收站恢复（可在可用与回收站间切换） |
+| `agent_ops`（20） | 15 → 19 | 运行页签：派发 / 查看产物 / 取消（二次确认）；会话历史行支持改名 |
+| `master_schedule`（5） | 5 → 5 | 既有定时屏不变 |
+| `master_undo`（2） | 2 → 2 | 既有撤回条不变 |
+| `agent_teams`（14） | 13 → 13 | 既有共享团队屏不变；`handoff` 保持半入口 |
+| `tool_pack`（4） | 0 → 0 | 按设计仅对话 |
+
+合计：直接入口 86（12+19+13+5+4+5+5+17+4+2），半入口 2，仅对话 4，分母 92；另外 `create_artifact` 继续由对话产物面板承载，不计入 92 个动作。
+
+## 实现要点
+
+- **入口**：`MasterAgentsSheet` 页头增加「工作台」按钮（`master.opsHub.entry`），由 `master-screen-overlays.tsx` 打开共享组件 `MasterOpsHubSheet`；RN 与小程序宿主共享同一 overlays，天然同批获得入口。
+- **共享工作台**：`MasterOpsHubSheet.tsx` 六页签 —— 工作台智能体（`master-ops-agents-tab.tsx`）、自定义角色（`master-ops-roles-tab.tsx`）、项目与运维（`master-ops-projects-tab.tsx`）、公司待办（`master-ops-todos-tab.tsx`）、运行（`master-ops-runs-tab.tsx`）、定义注册表（`master-ops-registry-tab.tsx`），取数集中在 `use-master-ops.ts`，表单与结果展示复用 `master-ops-field.tsx`。
+- **记忆写改忘**：`use-master-memory.ts` 接入 `/api/memory/layers` 四个引擎层，并向 `master-screen-memory-sheet.tsx` 暴露 `write / update / forget`；仍保留旧 `/api/memory` 分组兼容。
+- **会话改名**：`master-chat-feed.ts` 新增 `renameSessionById`（PATCH `/chat/sessions/:sid`，body `{title}`），`use-master-chat.ts` 更新会话列表标题；`MasterSessionRow` 增加行内编辑、保存/取消与错误提示；RN 总管、RN 单聊、小程序总管、小程序单聊四个宿主均注入 `onRenameSession`。
+- **后端/API/AI 服务补齐**：
+  - `apps/api/src/services/workspace-agent-link-service.ts` 新增 `syncLinkedDefinitionFromWorkspaceAgent`；`apps/api/src/routes/agents.ts` 的 `POST /agents` 支持 description/prompt/model，`PUT /agents/:agentId` 支持 `agentPrompt/agentModel` 并同步已绑定调度定义（失败仅记 warn）。
+  - `apps/api/src/routes/memory.ts` 新增 `POST /api/memory/layers`（文本 1..2000，importance 0..1 可选）。
+  - `apps/ai-service/app/api/v1/master_projects.py` 与 `apps/api/src/routes/master-projects.ts` 新增 `POST /projects/ops`（status / health / deploy_logs / deploy 白名单转发）。
+  - `apps/ai-service/app/api/v1/master_runs.py` 与 `apps/api/src/routes/master-runs.ts` 新增 `POST /runs/dispatch`（必填 goal、可选 definitionId/name）与 `POST /runs/:id/cancel`；不存在定义映射 404 `AGENT_NOT_FOUND`，不存在运行映射 404 `AGENT_RUN_NOT_FOUND`。
+- **翻译器修复**：`MasterTProvider` 挂载/切换语言时把当前翻译器同步到模块级 `registeredT`，卸载清理；修复 `formatOpsResult` 等非 React 上下文动作结果回退原始词条键（真实页面曾显示 `master.opsHub.projects.servicesOk`）的问题。
+- **五语言词条**：`packages/i18n/messages/shared/{zh-CN,zh-TW,en,ja,ko}.json` 新增 `master.opsHub.*`、`master.items.rename*`、`master.chatFeed.renameFailed`。
+
+## 真实页面与接口证据
+
+> 说明：完整 Expo web `App.tsx` 启动挂起/白屏，本次以临时预览入口直接渲染真实共享组件 `MasterOpsHubSheet` 与 `MasterMemorySheet`，请求经本地代理（127.0.0.1:8170 → API 8802）携带管理员内置浏览器登录态转发到真实本地服务，数据不是 mock。临时预览壳与代理已停用/删除，`apps/mobile-rn/App.tsx` 已从备份恢复，临时同步目录已还原。
+
+- `docs/audits/2027-01-02-y1-q4-01-master-ops-agents.png`（430×900）：工作台智能体页签真实读到「数据助手」、描述与「已接调度：ws-884705b2」，有新建/修改/删除/刷新。
+- `docs/audits/2027-01-02-y1-q4-01-master-ops-projects.png`：项目与运维页签真实读到白名单 `ai-service`、`IHUI-AI`，分支 main、head `98fb3a06c340`；点击「服务健康」返回「全部服务正常 / 接口服务：正常 / 智能服务：正常 / 网页服务：正常」。
+- `docs/audits/2027-01-02-y1-q4-01-master-ops-runs.png`：运行页签真实列出最近运行（`e2e-journey-0101` 等）、派发表单；点击「查看产物」显示「这次运行没有产物」。
+- `docs/audits/2027-01-02-y1-q4-01-master-memory.png`：总管记忆抽屉真实读到 48 条（语义记忆 27、用户画像 21），在输入框写入临时记忆「Q4-01验收临时记忆-请勿保留」后清单增至 49 条；点修改改为「Q4-01验收临时记忆-已修改」并保存；点忘记出现「忘记后总管不会再想起这条，确定吗？」确认条，确认后回到 48 条且临时记忆消失（无测试残留）。
+- 另经真实页面核对：自定义角色页签空态 + 新建角色；公司待办页签空态「共 0 条待办」；定义页签真实列出「数据助手」「验收临时助手」「端到端旅程测试员」及「克隆一份」；项目与运维页签点击「服务健康」真实返回三服务正常。
+
+真实 HTTP 联调（`<local-ws>/smoke-q4-01.mjs`，短期管理员令牌，基址 `http://127.0.0.1:8802`）：`GET/POST/PATCH/DELETE /api/memory/layers` 均 200（测试记忆自动清理）；`POST /api/master/projects/ops {action:'health'}` 200 且三服务全 ok；`{action:'deploy_logs'}` 200 `{available:false,lines:[]}`；非法 action 400；`POST /api/master/runs/dispatch {goal:'   '}` 400；不存在的 definitionId `11111111-1111-4111-8111-111111111111` 返回 **404** `AGENT_NOT_FOUND`（AI 服务重启加载修复后复测）；取消该不存在运行 UUID 返回 **404** `AGENT_RUN_NOT_FOUND`。
+
+## 验证与回归
+
+- packages/app 相关 4 个测试文件：**16/16 通过**（`master-ops-q4-01.test.ts` 4 条，含会话改名 PATCH、运行列表/派发/产物/取消、回收站查询/克隆/恢复、MasterTProvider 同步翻译器；`master-memory-sheet-search.test.tsx` 4 条；`MasterAgentCreateSheet.test.tsx` 4 条；`master-more-all-entries.test.tsx` 4 条）。
+- apps/api `master-runs-proxy.test.ts`：**8/8 通过**。
+- apps/ai-service `pytest tests/test_master_projects_api.py tests/test_master_runs.py -q`：**8 passed**。
+- 类型检查：packages/app `tsc --noEmit` 共 14 行存量错误、本次 master 文件 0 行；apps/api `tsc --noEmit`（`NODE_OPTIONS=--max-old-space-size=8192`）共 38 行存量错误、本次相关文件 0 行。
+- 水印：本次新增/修改的 31 个源文件 `node scripts/watermark.mjs verify --worktree` 全部覆盖（`master-i18n.tsx` 已补注水印）。
+- 未执行有副作用操作：未真实派发运行、未真实部署、未真实删除/改名智能体或对话、未在真实页面点击「工作台」入口按钮（该按钮已由共享代码与类型检查覆盖，入口打开链路与工作台六页签在真实页面已验证）。`project_ops.status` 在本地巨大脏工作树会因多条 git 命令累计超 30s，本地页面可能显示不可达，`health` / `deploy_logs` 不受影响。
+
+## 已知边界
+
+- `run_retry`、`handoff` 保持“预填到总管输入框、由用户点发送”的半入口，不计入直接入口；`tool_pack` 按设计仅由总管按需检索调用，不在手机端造第二套工具包 UI。
+- 记忆抽屉同时显示引擎四层与旧 `/api/memory` 分组，其中“用户画像”在两层数据都存在时会分两组展示（与既有 Web 行为一致，本次未改口径）。
+- 本地真实联调中 `master_runs.py` 的 `AGENT_NOT_FOUND`→404 修复已重启 8803 智能服务后生效；线上发布需随本次提交一起部署 API 与 ai-service。
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

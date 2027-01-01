@@ -129,6 +129,7 @@ export default function MasterAgentChatPage() {
         onNewSession={chat.newSession}
         onOpenSession={(id) => void chat.openSession(id)}
         onDeleteSession={(id) => void chat.deleteSession(id)}
+        onRenameSession={(id, title) => chat.renameSession(id, title)}
         onRefreshSessions={() => void chat.refreshSessions()}
         memoryNotice={chat.memoryNotice}
         onDismissMemoryNotice={chat.dismissMemoryNotice}

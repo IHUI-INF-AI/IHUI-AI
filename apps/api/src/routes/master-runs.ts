@@ -19,7 +19,7 @@
  */
 
 import { finiteNumberOrNull as numberOrNull } from '@ihui/shared/utils/number-guard'
-import type { FastifyPluginAsync } from 'fastify'
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
 import { requireAuth } from '../plugins/require-permission.js'
@@ -27,8 +27,8 @@ import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { error, success } from '../utils/response.js'
 import { buildForwardHeaders } from '../utils/master-forward-headers.js'
 
-/** 与 ai-service `master_runs.py` 的四条端点逐字对齐；多一个都会在源头 404。 */
-const ALLOWED_ACTIONS = new Set(['pause', 'resume', 'stop', 'talk'])
+/** 与 ai-service `master_runs.py` 的端点逐字对齐；pause/resume/stop/talk/cancel 多一个都会在源头 404。 */
+const ALLOWED_ACTIONS = new Set(['pause', 'resume', 'stop', 'talk', 'cancel'])
 const UPSTREAM_RUNS_PATH = '/api/v1/ai/master/runs'
 /** runId 由 agent_ops 账本生成，形态是字母数字下划线短横；只做防拼接的最小校验。 */
 const RUN_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
@@ -142,6 +142,55 @@ export const masterRunsRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
+  const forwardRunRequest = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+    upstreamPath: string,
+    body?: string,
+  ) => {
+    try {
+      const upstream = await aiServiceFetch(request, upstreamPath, {
+        method: 'POST',
+        headers: buildForwardHeaders(request),
+        body,
+        timeoutMs: 20_000,
+      })
+      const text = await upstream.text()
+      reply.status(upstream.status)
+      if (!text) return reply.send({ code: 0, message: 'ok', data: {} })
+      try {
+        return reply.send(JSON.parse(text))
+      } catch {
+        // 上游极端情况下返回非 JSON（如网关错误页）：原样回传，前端会按 HTTP 状态判失败。
+        return reply.type('text/plain').send(text)
+      }
+    } catch (err) {
+      request.log.warn({ err, upstreamPath }, 'master run control forward failed')
+      return reply.status(502).send({ code: 502, message: '总管控制面暂时不可达', data: null })
+    }
+  }
+
+  server.post('/runs/dispatch', async (request, reply) => {
+    const parsed = z
+      .object({
+        goal: z.string().trim().min(1).max(8000),
+        definitionId: z.string().trim().min(1).max(64).optional(),
+        name: z.string().trim().min(1).max(80).optional(),
+      })
+      .safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply
+        .status(400)
+        .send({ code: 400, message: parsed.error.issues[0]?.message ?? '派发参数不合法', data: null })
+    }
+    return forwardRunRequest(
+      request,
+      reply,
+      `${UPSTREAM_RUNS_PATH}/dispatch`,
+      JSON.stringify(parsed.data),
+    )
+  })
+
   server.post('/runs/:runId/:action', async (request, reply) => {
     const params = request.params as { runId?: string; action?: string }
     const runId = String(params.runId ?? '')
@@ -154,33 +203,14 @@ export const masterRunsRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send({ code: 400, message: '任务编号不合法', data: null })
     }
 
-    // 只有 talk 需要请求体；pause/resume/stop 不要凭空造一个空 body 给上游。
+    // 只有 talk 需要请求体；pause/resume/stop/cancel 不要凭空造一个空 body 给上游。
     const body = action === 'talk' ? JSON.stringify(request.body ?? {}) : undefined
-
-    try {
-      const upstream = await aiServiceFetch(
-        request,
-        `${UPSTREAM_RUNS_PATH}/${encodeURIComponent(runId)}/${action}`,
-        {
-          method: 'POST',
-          headers: buildForwardHeaders(request),
-          body,
-          timeoutMs: 20_000,
-        },
-      )
-      const text = await upstream.text()
-      reply.status(upstream.status)
-      if (!text) return reply.send({ code: 0, message: 'ok', data: {} })
-      try {
-        return reply.send(JSON.parse(text))
-      } catch {
-        // 上游极端情况下返回非 JSON（如网关错误页）：原样回传，前端会按 HTTP 状态判失败。
-        return reply.type('text/plain').send(text)
-      }
-    } catch (err) {
-      request.log.warn({ err, runId, action }, 'master run control forward failed')
-      return reply.status(502).send({ code: 502, message: '总管控制面暂时不可达', data: null })
-    }
+    return forwardRunRequest(
+      request,
+      reply,
+      `${UPSTREAM_RUNS_PATH}/${encodeURIComponent(runId)}/${action}`,
+      body,
+    )
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

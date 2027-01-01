@@ -44,6 +44,7 @@ export function MasterAgentsSheet({
   onEditDefinition,
   onConfirmWorkspace,
   onConfirmDefinition,
+  onOpenOpsHub,
 }: {
   open: boolean
   onClose: () => void
@@ -72,6 +73,8 @@ export function MasterAgentsSheet({
   onEditDefinition: (definitionId: string) => void
   onConfirmWorkspace: (agentId: string) => void
   onConfirmDefinition: (agentId: string) => void
+  /** 2026-12-31 Q4-01：打开总管工作台（工作台智能体 / 角色 / 项目 / 待办）。 */
+  onOpenOpsHub?: () => void
 }) {
   const t = useMasterT()
   const [selectionMode, setSelectionMode] = useState(false)
@@ -132,6 +135,17 @@ export function MasterAgentsSheet({
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>{t('master.agentsSheet.title')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm }}>
+            {onOpenOpsHub && !selectionMode ? (
+              <Button
+                variant="outline"
+                size="xs"
+                style={styles.headerAction}
+                onPress={onOpenOpsHub}
+                accessibilityLabel={t('master.opsHub.entry')}
+              >
+                <Text style={styles.headerActionText}>{t('master.opsHub.entry')}</Text>
+              </Button>
+            ) : null}
             {canBatch ? (
               <Button
                 variant="outline"

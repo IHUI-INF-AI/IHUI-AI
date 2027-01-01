@@ -39,6 +39,14 @@ class RunTalkRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=8000)
 
 
+class RunDispatchRequest(BaseModel):
+    """手机工作台派发单个智能体（Q4-01 直连入口，等价 agent_ops.dispatch single）。"""
+
+    goal: str = Field(..., min_length=1, max_length=8000)
+    definitionId: str | None = Field(default=None, max_length=64)
+    name: str | None = Field(default=None, max_length=80)
+
+
 def _status_for_error(code: str) -> int:
     if code in {"AGENT_RUN_ID_REQUIRED", "AGENT_RUN_SESSION_MISSING"}:
         return 400
@@ -133,4 +141,49 @@ async def talk_run(
 @router.post("/runs/{run_id}/stop")
 async def stop_run(run_id: str, request: Request) -> dict[str, Any]:
     return await _handle_run_action(request, run_id, "run_stop")
+
+
+@router.post("/runs/{run_id}/cancel")
+async def cancel_run(run_id: str, request: Request) -> dict[str, Any]:
+    """与 agent_ops.run_cancel 同一条硬取消语义（Q4-01 给移动端补直连入口）。"""
+    return await _handle_run_action(request, run_id, "run_cancel")
+
+
+@router.post("/runs/dispatch")
+async def dispatch_run(body: RunDispatchRequest, request: Request) -> dict[str, Any]:
+    """单智能体异步派发：与 agent_ops.dispatch(mode=single, async=true) 共用同一个工具实例。"""
+    principal = await require_request_user_id(request)
+    user_id = "" if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    goal = body.goal.strip()
+    if not goal:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "AGENT_DISPATCH_INPUT_MISSING", "message": "派发目标不能为空"},
+        )
+    arguments: dict[str, Any] = {
+        "action": "dispatch",
+        "mode": "single",
+        "goal": goal,
+        "async": True,
+    }
+    if body.definitionId and body.definitionId.strip():
+        arguments["definitionId"] = body.definitionId.strip()
+    if body.name and body.name.strip():
+        arguments["name"] = body.name.strip()
+    result = await agent_ops_tool.handle(
+        arguments,
+        user_id=user_id,
+        user_role=resolve_request_role_id(request),
+    )
+    if not result.get("ok"):
+        error = result.get("error") if isinstance(result.get("error"), dict) else {}
+        code = str(error.get("code") or "AGENT_DISPATCH_FAILED")
+        status_code = 404 if code in {"AGENT_DEFINITION_NOT_FOUND", "AGENT_NOT_FOUND", "NOT_FOUND"} else 400
+        if code == "STORAGE_UNAVAILABLE":
+            status_code = 503
+        raise HTTPException(
+            status_code=status_code,
+            detail={"code": code, "message": str(error.get("message") or code)},
+        )
+    return {"code": 0, "message": "ok", "data": result.get("data")}
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
