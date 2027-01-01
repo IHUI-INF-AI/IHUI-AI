@@ -8,6 +8,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { Brain, Settings2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { buttonVariants } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
 import { FoldableSection } from './foldable-section'
 
 interface MemoryNoticeBarProps {
@@ -49,7 +51,7 @@ export const MemoryNoticeBar = React.memo(function MemoryNoticeBar({
       headerExtra={
         <Link
           href="/memory"
-          className="inline-flex items-center gap-1 rounded-md px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'gap-1 text-size-badge text-muted-foreground hover:bg-accent/40 hover:text-foreground')}
           data-testid="memory-notice-manage"
         >
           <Settings2 className="h-2.5 w-2.5 shrink-0" />

@@ -8,6 +8,7 @@ import { AlertCircle } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { Activity, Circle, Clipboard, Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Tooltip } from '@/components/feedback'
@@ -157,22 +158,13 @@ export const OverviewSection = React.memo(function OverviewSection({
       icon={Activity}
       data-testid="overview-section"
       headerExtra={
-        // 注:不能放 <button>(HTML 不允许 button 嵌套 button,会触发 hydration 错误)
-        // 用 div + role=button 模拟,行为一致(键盘 Enter/Space 触发由 onClick 兜底)
         <Tooltip content={copied ? t('copied') : t('overview.copySummary')}>
-          <div
-            role="button"
-            tabIndex={0}
+          <Button
+            variant="icon-muted"
+            size="icon-xs"
+            type="button"
             onClick={onCopySummary}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                e.stopPropagation()
-                onCopySummary()
-              }
-            }}
             aria-label={copied ? t('copied') : t('overview.copySummary')}
-            className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-accent/40 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             data-testid="overview-copy-summary"
             data-copied={copied ? 'true' : undefined}
           >
@@ -181,7 +173,7 @@ export const OverviewSection = React.memo(function OverviewSection({
             ) : (
               <Clipboard className="h-2.5 w-2.5" aria-hidden />
             )}
-          </div>
+          </Button>
         </Tooltip>
       }
     >

@@ -144,16 +144,17 @@ export function FoldableSection({
 
   return (
     <div className="mt-1.5 rounded-md transition-colors" data-testid={testId}>
-      <Button
-        variant="ghost"
-        size="xs"
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        aria-label={ariaLabel ?? title}
-        data-section-header="true"
-        className="flex w-full gap-1.5 text-left text-body-sm"
-      >
+      <div className="flex w-full items-center gap-1">
+        <Button
+          variant="ghost"
+          size="xs"
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-label={ariaLabel ?? title}
+          data-section-header="true"
+          className="flex min-w-0 flex-1 gap-1.5 text-left text-body-sm"
+        >
         <ChevronRight
           className={cn(
             'h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-transform duration-150',
@@ -182,20 +183,16 @@ export function FoldableSection({
             {doneCount}/{count}
           </span>
         )}
+        </Button>
         {headerExtra && (
           <span
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
             data-testid={`${testId ?? 'foldable'}-header-extra`}
-            // role="presentation" 让 a11y 规则不视为独立交互元素
-            // 真正的可交互按钮(子节点)由 headerExtra 自身提供
-            role="presentation"
             className="ml-0.5 flex shrink-0 items-center"
           >
             {headerExtra}
           </span>
         )}
-      </Button>
+      </div>
       {/* v15: 完成度小条(若有 doneCount)— 全完成时 emerald,部分 primary,无 muted
           精美化(2026-07-31):圆角 + 渐变色 + 更明显的高度 */}
       {hasProgress && (
