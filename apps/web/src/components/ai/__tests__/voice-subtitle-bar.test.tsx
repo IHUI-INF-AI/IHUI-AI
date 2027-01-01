@@ -157,8 +157,8 @@ describe('D62 VoiceSubtitleBar / 纪要双视图', () => {
   })
 })
 
-describe('D62 VoiceSubtitleBar / 平台豁免标注', () => {
-  it('三个渲染分支都落 data-platform-exempt="miniapp"', () => {
+describe('D62 VoiceSubtitleBar / 平台范围标注', () => {
+  it('三个渲染分支都落 data-platform-scope="miniapp"', () => {
     for (const props of [
       { micError: 'occupied' as MicErrorKind },
       { summaryRecording: true, speaking: true },
@@ -168,7 +168,7 @@ describe('D62 VoiceSubtitleBar / 平台豁免标注', () => {
       expect(
         container
           .querySelector('[data-testid="voice-subtitle-bar"]')
-          ?.getAttribute('data-platform-exempt'),
+          ?.getAttribute('data-platform-scope'),
         JSON.stringify(props),
       ).toBe(PLATFORM_EXCLUSIVE)
       unmount()
