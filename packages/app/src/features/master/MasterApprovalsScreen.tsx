@@ -19,6 +19,7 @@ import { Button, Refreshable } from '@ihui/ui-native'
 import { Check, RefreshCw, X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { BackChevron } from '../../components/BackChevron'
 import { MasterApprovalItemCard } from './master-approvals-card'
 import { createApprovalStyles } from './master-approvals-styles'
@@ -140,6 +141,7 @@ export function MasterApprovalsScreen({
 
   return (
     <View style={styles.container} testID={testID}>
+      <ErrorToast message={unified ? failure?.message : null} />
       <View style={styles.header}>
         {onBack ? <BackChevron colorScheme={colorScheme} onPress={onBack} /> : null}
         <Text style={styles.headerTitle}>{title ?? t('masterApprovals.title')}</Text>
@@ -174,7 +176,6 @@ export function MasterApprovalsScreen({
         >
           {unified
             ? unifiedList.map((item) => {
-                const failed = failure?.id === item.id ? failure.message : ''
                 return (
                   <View key={item.id} style={styles.card} testID={`master-pending-item-${item.id}`}>
                     <Text style={styles.meta}>
@@ -183,11 +184,6 @@ export function MasterApprovalsScreen({
                     <Text style={styles.cardTitle}>{item.title}</Text>
                     {item.summary ? <Text style={styles.meta}>{item.summary}</Text> : null}
                     {item.detail ? <Text style={styles.meta}>{item.detail}</Text> : null}
-                    {failed ? (
-                      <Text style={styles.mismatch} accessibilityRole="alert">
-                        {failed}
-                      </Text>
-                    ) : null}
                     <View style={styles.confirmFoot}>
                       {item.confirmable ? (
                         <>

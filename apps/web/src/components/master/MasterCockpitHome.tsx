@@ -228,7 +228,7 @@ export function MasterCockpitHome({
               aria-hidden
             />
           </summary>
-          <div className="mt-2 grid grid-cols-2 gap-1 border-t border-line-divider pt-2 sm:grid-cols-3">
+          <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-master-soft p-2 sm:grid-cols-3">
             {MASTER_QUICK_LINKS.filter((link) => link.key !== 'agents').map((link) => {
               const Icon = link.icon
               return (
