@@ -10727,25 +10727,11 @@ pub fn run() {
                 if label == "main" {
                     startup_trace("page-load-started");
                     let _ = wv.eval(FIRST_PAINT_GUARD_JS);
-                    // 2026-12-28(外链秒开对标 Chrome):普通可见启动主文档一开始加载就建
-                    // 一个隐藏空白预暖停靠标签(与隐藏常驻同一函数/同一状态机)。环境预热
-                    // 线程已在插件 setup 并行启动,此时建标签 add_child 约 70~90ms,完成后
-                    // 常驻保活停靠 WebView2 浏览器进程;用户第一次点外链直接接管这个空白
-                    // 标签改导航,不再冷建 WebView2(2026-12-28 真机冷建 432ms~5.4s)。
-                    // 带外链/深链/本地文件参数的启动不走预暖(它们走自己的打开链路)。
-                    if !STARTUP_START_HIDDEN.load(std::sync::atomic::Ordering::SeqCst) {
-                        let launch_args: Vec<String> = std::env::args().collect();
-                        let has_external = crate::default_browser::url_from_args(&launch_args).is_some()
-                            || crate::file_open_arg(&launch_args).is_some()
-                            || launch_args
-                                .iter()
-                                .any(|a| a.to_ascii_lowercase().starts_with("ihui://"));
-                        if !has_external {
-                            crate::embedded_browser_dock::schedule_idle_external_prewarm(
-                                wv.app_handle().clone(),
-                            );
-                        }
-                    }
+                    // 2027-01-01(卡死根治):隐藏停靠预暖池不再在主文档 Started 时抢建。
+                    // 以前这里一进 Started 就让后台线程连续建 8 个隐藏 WebView2，生产日志实测
+                    // add_child 单枚堵主线程 13~54s，叠加截屏覆盖层预热(24.6s)，首屏期窗口
+                    // 模板/H TML 关闭按钮的 IPC 全排不上主线程，表现为「程序卡死关不了」。
+                    // 现在改到主页面 Finished 之后静默 3s 再建，且池深降为 2（见 Finished 分支）。
                 }
                 // 2026-12-28(启动响应对标 Chrome):这里不能再 `return` —— 下面就是
                 // 「Started|Finished 都点亮主窗」分支(注释写明导航开始即点亮,冷启动从 5s
@@ -10784,6 +10770,24 @@ pub fn run() {
                     let _ = wv.eval(
                         r#"(function(){try{var K='ihui-selfheal-sw-2';var n=0;console.log('[ihui] selfheal armed '+Date.now());var iv=setInterval(function(){try{n++;var t=(document.body&&document.body.textContent)||'';if(t.indexOf('\u5e94\u7528\u53d1\u751f\u4e25\u91cd\u9519\u8bef')<0){if(n>=20){clearInterval(iv);console.log('[ihui] selfheal idle, no error boundary')}return}clearInterval(iv);var c=parseInt(sessionStorage.getItem(K)||'0',10);if(c>=2)return;sessionStorage.setItem(K,String(c+1));console.warn('[ihui] 首帧落进错误边界,遮罩后带缓存绕过参数重载 count='+(c+1));try{var ov=document.createElement('div');ov.setAttribute('data-ihui-selfheal','1');ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#0b0b0f;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#8b8b93;font:14px/1.6 "HarmonyOS Sans SC UI","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.02em';ov.innerHTML='<div style=\"width:22px;height:22px;border:2px solid #2a2a33;border-top-color:#5ac8fa;border-radius:50%;animation:ihs .8s linear infinite\"></div><div>\u6b63\u5728\u6062\u590d\u754c\u9762\u2026</div>';var st=document.createElement('style');st.textContent='@keyframes ihs{to{transform:rotate(360deg)}}';document.head.appendChild(st);document.body.appendChild(ov)}catch(e){}var go=function(){location.replace(location.origin+'/?_ihui_r='+Date.now())};try{var p=(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)?navigator.serviceWorker.getRegistrations():Promise.resolve([]);p.then(function(rs){return Promise.all((rs||[]).map(function(r){return r.unregister()}))}).then(function(){return (window.caches&&caches.keys)?caches.keys():[]}).then(function(ks){return Promise.all((ks||[]).map(function(k){return caches.delete(k)}))}).then(go).catch(go)}catch(e){go()}}catch(e){}},1200)}catch(e){}})();"#,
                     );
+                }
+                // 2027-01-01(卡死根治):普通可见启动的外链预暖池改到主页面 Finished 之后
+                // 静默 3s 再建(池深 2)。带外链/深链/本地文件参数的启动不预暖，它们走自己的
+                // 打开链路；隐藏常驻(--minimized)由 setup 末尾单独调度，不受这里影响。
+                // 每次 Finished 都会到这里，schedule 内部已有「池满/正在建就早退」幂等保护。
+                if !STARTUP_START_HIDDEN.load(std::sync::atomic::Ordering::SeqCst) {
+                    let launch_args: Vec<String> = std::env::args().collect();
+                    let has_external = crate::default_browser::url_from_args(&launch_args).is_some()
+                        || crate::file_open_arg(&launch_args).is_some()
+                        || launch_args
+                            .iter()
+                            .any(|a| a.to_ascii_lowercase().starts_with("ihui://"));
+                    if !has_external {
+                        crate::embedded_browser_dock::schedule_idle_external_prewarm_later(
+                            wv.app_handle().clone(),
+                            3000,
+                        );
+                    }
                 }
                 if label == "main" || label == "admin" {
                     // 2026-10-18 立 / 2026-10-26 改判序:深浅以**网页上报**为准(前端切主题会
@@ -12088,11 +12092,11 @@ pub fn run() {
                 }
             }
             // 启动后在后台预热隐藏覆盖层窗口,首次按截屏快捷键直接复用(不再临时冷建 WebView2)。
-            // 2027-01-01(冷启动外链首屏优先):冷启动外链路径上这枚隐藏覆盖层要新建一套
-            // WebView2(单屏约 500ms 同步占主线程),旧固定 2.5s 恰好撞在目标页/主界面首绘
-            // 交接窗口,实测把主界面加载事件压后约 0.5~1s。冷启动外链改到 8s 后再暖场，
-            // 首屏期间完全不抢主线程；期间若真按 Alt+A 仍走原有按需冷建兜底，功能不受影响。
-            let shot_prewarm_delay_ms = if crate::cold_external_boot_active() { 8000 } else { 2500 };
+            // 2027-01-01(卡死根治):普通启动的截屏覆盖层预热也从 2.5s 推迟到 12s 以后，
+            // 不和主页面首屏/停靠预暖(Finished+3s)抢主线程。生产日志实测这枚隐藏覆盖层
+            // 新建 WebView2 build 用时 24.6s，正好叠在启动窗口期；冷启动外链路径维持 8s。
+            // 期间若真按 Alt+A 仍走原有按需冷建兜底，功能不受影响。
+            let shot_prewarm_delay_ms = if crate::cold_external_boot_active() { 8000 } else { 12000 };
             desktop_screenshot_overlay::schedule_prewarm(app.handle(), shot_prewarm_delay_ms);
             #[cfg(feature = "r8-selftest")]
             if std::env::var("IHUI_R8_SELFTEST").as_deref() == Ok("1") {

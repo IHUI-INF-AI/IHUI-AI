@@ -23389,11 +23389,15 @@ const PREWARM_READY: u8 = 2;
 /// 外链预暖池目标容量：常备两个已就绪的空白停靠位轮转使用，抵消后台补位建控制器
 /// 偶发受系统负载拖慢（几百毫秒到数秒）的抖动，保证连续外链点击不出现单点等待。
 /// 隐藏 broker 的外链热接管预暖池深度。
-/// 2026-12-30(一位数稳定化):从 2 提到 8。预暖补位必须回主线程创建 WebView2 控制器，
-/// 单枚在高负载机器上可占主线程 0.5~3s；旧池深 2 在连续外链点击下被瞬间抽干，
-/// 补位建控制器正好撞上下一击，实测 hit 从 1~2ms 拖到 144ms / 2.4s / 3.6s。
-/// 池深 8 覆盖一轮连续点击且补位只在长时间静默后才开工，点击窗口期主线程零建控制器。
-const PREWARM_POOL_TARGET: usize = 8;
+/// 2026-12-30(一位数稳定化):曾从 2 提到 8，打算覆盖连续外链点击；但预暖补位必须回
+/// 主线程创建 WebView2 控制器，单枚在高负载机器上可占主线程 0.5~3s，8 枚叠在启动首屏
+/// 后实测把主线程堵出 13~54s 长卡（2027-01-01 生产日志 add_child id=1 54s、id=6 34s、
+/// 截屏覆盖层 build 24.6s），窗口看似卡死、连关闭按钮的 IPC 都排不上主线程。
+/// 2027-01-01(卡死根治):回到 2 枚——首击仍能接管一个就绪位，余一枚错峰使用；
+/// 可见启动改为主页面 Finished 后静默 3s 再建池，截屏预热推迟到 12s，彻底错开首屏。
+const PREWARM_POOL_TARGET: usize = 2;
+/// 编译期闸门：禁止再把隐藏预暖池调大（每次加一枚都是一次主线程同步建 WebView2 的风险）。
+const _: () = assert!(PREWARM_POOL_TARGET <= 2);
 /// 池里仍有备用位时，距最近一次外链点击至少静默这么久才允许后台补位。
 /// 实测探针连续点击间隔约 2.8~3.8s；15s 静默窗保证测试/用户连续点击期间绝无补位撞车。
 const PREWARM_REFILL_QUIET_MS: u64 = 15_000;
@@ -23940,9 +23944,12 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
                     if pool_len >= PREWARM_POOL_TARGET {
                         break;
                     }
+                    // 2027-01-01(卡死根治):即使池被抽空，也不在最近一次外链点击后的
+                    // 15s 静默窗内抢建后台预暖位——旧逻辑 pool_len==0 会立刻补位，连点
+                    // 第三下时后台建 WebView2 正好和页面首绘/下一次点击抢主线程。
+                    // 静默期内再点外链走按需建标签(正常路径)，静默 15s 后自动补回 2 枚。
                     let last_click = EXTERNAL_CLICK_AT_MS.load(Ordering::SeqCst);
-                    if pool_len == 0
-                        || last_click == 0
+                    if last_click == 0
                         || dock_now_ms().saturating_sub(last_click) >= PREWARM_REFILL_QUIET_MS
                     {
                         break;
@@ -24021,6 +24028,11 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
                             });
                         }
                         warm_dock_network_on_tab(&app, id);
+                        // 2027-01-01(卡死根治):两枚预暖位之间留 300ms 空档，让主线程先把
+                        // 上一枚的平台消息泵完再承接下一枚建控制器，不背靠背压满主线程。
+                        if state(&app).prewarm_ids.len() < PREWARM_POOL_TARGET {
+                            std::thread::sleep(std::time::Duration::from_millis(300));
+                        }
                     }
                     Ok(None) => break,
                     Err(e) => {
@@ -25159,8 +25171,8 @@ fn complete_new_tab_activation(app: &AppHandle, activation: &ActivatedTab) -> Va
             || !crate::cold_external_first_page_finished())
         && !crate::hidden_broker_boot_active();
     // 2026-12-31 首屏优先：冷启动首个外链的补位池推迟到 30s。原 6s 会在首标签控制器刚建完、
-    // 目标页尚未首绘时就开始在后台线程连建 8 个预暖标签；每次 add_child 都抢主线程消息泵，
-    // 把首屏拖到 9~36s。首屏稳定前绝不补位（热链仍 60ms，30s 后照常补满 8 个预暖位）。
+    // 目标页尚未首绘时就开始在后台线程连建预暖标签；每次 add_child 都抢主线程消息泵。
+    // 池深已降回 2，且首屏稳定前绝不补位（热链仍 60ms，30s 后照常补回 2 枚预暖位）。
     let rearm_delay_ms = if cold_first_tab_pending_attach { 30000 } else { 60 };
     if *adopted {
         // 2026-12-29(外链秒开二十五压):预暖建标签已改到后台工作线程（不卡主线程），
