@@ -834,7 +834,7 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: rnSpacing['4xl'],
     // 44 = 块高(与宽不等方形):小程序同一位是 20×20(80rpx 行高内),两端行结构整体分叉
-    // (RN 由 SectionList 自增高、小程序行盒在 pages/index/index.css 的 .ai-chu-row)——
+    // (RN 由 SectionList 自增高、小程序旧行盒样式 .ai-chu-row 已随 pages/index/index.css 下线)——
     // 收同一档必然改一端整行高度,属设计裁决项而非取值分叉,登记在 spec 头注,不经 spec。
     height: rnSpacing['2xs'] * 22,
     // 圆角与小程序同一枚 logo 块同档:小程序默认列表位是 `w-10 h-10 rounded-lg bg-muted`
