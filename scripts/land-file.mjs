@@ -466,7 +466,7 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
           `  ↑ 已推送 ${remote}/main @ ${commit.slice(0, 10)}${tip === commit ? '(回读一致)' : `(回读 ${tip.slice(0, 10) || '?'})`}`,
         )
       }
-      // origin 推送门已在接收端统一转发 Gitee/GitHub 双远端；这里禁止再直推第二远端绕过门禁制造分叉。
+      // origin 推送门已在接收端统一转发 GitHub 主远端；这里禁止再直推第二远端绕过门禁制造分叉。
     }
     console.log(`${ok ? 'OK' : 'FAIL'} ${commit.slice(0, 10)} ${message}`)
     for (const e of entries) console.log(`  ${e.mode === null ? 'D' : 'M'} ${e.rel}`)

@@ -19,8 +19,8 @@
  *        逐条与 `scripts/data/button-padding-auto-exemptions.json` 登记清单对账。
  *     R. RN/小程序 bare —— apps/mobile-rn、apps/miniapp-taro、packages/ui-native/src、packages/app
  *        里的 Button bare 存量(RN_BARE,目标 0;2026-12-31 三端归零,只计 bare 不套 Web padding 口径)。
- *     D. DYN_PAD —— 动态 className(如 cn("px-2 py-1 ...", 条件))的字符串字面量里带 px-/py- 词元的命中,
- *        逐条与 `scripts/data/button-dynamic-padding-exemptions.json` 登记清单对账;
+ *     D. DYN_PAD —— 动态 className(如 cn("px-2 py-1 ...", 条件)、模板字符串 className、buttonVariants({ className }))的
+ *        字符串字面量/模板字面片段里带 px-/py- 词元的命中,逐条与 `scripts/data/button-dynamic-padding-exemptions.json` 登记清单对账;
  *        未登记的动态命中计入 --check(2027-01-01 第十七轮:剩余项逐条登记原因后收口,与静态口径同法)。
  *
  * 判定面(AGENTS §0.4 同名约定):
@@ -89,6 +89,18 @@ export function scanButtonTiers(rel, src) {
   }
   /** 表达式形式的取值(如 variant={cond ? undefined : 'bare'})里出现 bare 字符串字面量即视为命中。 */
   const hasBareLiteral = (text) => /(['"`])bare\1/.test(text)
+  /** 收集表达式内字符串字面量与模板字面片段(模板字符串 `${...}` 的 head/middle/tail 文本)。 */
+  const collectLiteralTexts = (e, out) => {
+    if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) {
+      out.push(e.text)
+      return
+    }
+    if (ts.isTemplateExpression(e)) {
+      out.push(e.head.text)
+      for (const sp of e.templateSpans) out.push(sp.literal.text)
+    }
+    ts.forEachChild(e, (c) => collectLiteralTexts(c, out))
+  }
   const visit = (node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       if (node.tagName.getText() === 'Button') {
@@ -130,12 +142,7 @@ export function scanButtonTiers(rel, src) {
             const expr = clsAttr.initializer.expression
             if (expr) {
               const lits = []
-              const walk = (e) => {
-                if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e))
-                  lits.push(e.text)
-                ts.forEachChild(e, walk)
-              }
-              walk(expr)
+              collectLiteralTexts(expr, lits)
               if (lits.some((t) => PAD_TOKEN_RE.test(t))) {
                 dynPadding.push({
                   file: rel,
@@ -156,23 +163,50 @@ export function scanButtonTiers(rel, src) {
       if (callee === 'buttonVariants' || callee.endsWith('.buttonVariants')) {
         const arg = node.arguments[0]
         if (arg && ts.isObjectLiteralExpression(arg)) {
+          const line = sf.getLineAndCharacterOfPosition(node.getStart()).line + 1
           for (const prop of arg.properties) {
             if (!ts.isPropertyAssignment(prop)) continue
             const name = prop.name.getText(sf).replace(/^['"]|['"]$/g, '')
-            if (name !== 'variant') continue
             const init = prop.initializer
-            const hit =
-              (ts.isStringLiteral(init) && init.text === 'bare') ||
-              hasBareLiteral(prop.initializer.getText(sf))
-            if (hit) {
-              const line = sf.getLineAndCharacterOfPosition(node.getStart()).line + 1
-              bare.push({
-                file: rel,
-                line,
-                size: null,
-                variant: 'bare(buttonVariants)',
-                className: '',
-              })
+            if (name === 'variant') {
+              const hit =
+                (ts.isStringLiteral(init) && init.text === 'bare') ||
+                hasBareLiteral(prop.initializer.getText(sf))
+              if (hit) {
+                bare.push({
+                  file: rel,
+                  line,
+                  size: null,
+                  variant: 'bare(buttonVariants)',
+                  className: '',
+                })
+              }
+            }
+            if (name === 'className') {
+              if (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init)) {
+                const tokens = init.text.split(/\s+/).filter(Boolean)
+                if (tokens.some((t) => PAD_TOKEN_RE.test(t))) {
+                  padding.push({
+                    file: rel,
+                    line,
+                    size: null,
+                    variant: 'buttonVariants',
+                    className: init.text,
+                  })
+                }
+              } else {
+                const lits = []
+                collectLiteralTexts(init, lits)
+                if (lits.some((t) => PAD_TOKEN_RE.test(t))) {
+                  dynPadding.push({
+                    file: rel,
+                    line,
+                    size: null,
+                    variant: 'buttonVariants',
+                    className: init.getText(sf).replace(/\s+/g, ' '),
+                  })
+                }
+              }
             }
           }
         }
@@ -269,6 +303,12 @@ function selfTest() {
       1,
       0,
     ],
+    [
+      'buttonVariants 调用的 className 内边距也计入',
+      `const c = buttonVariants({ variant: 'ghost', className: 'px-2 text-xs' })`,
+      0,
+      1,
+    ],
   ]
   let fail = 0
   for (const [name, code, wantBare, wantPad] of cases) {
@@ -290,6 +330,11 @@ function selfTest() {
       '动态 className 无内边距词元不计',
       `<Button className={cn('flex', on && 'bg-muted')}>x</Button>`,
       0,
+    ],
+    [
+      '模板字符串 className 里的 px-/py- 也计入 DYN_PAD',
+      "<Button size=\"auto\" className={`inline-flex gap-1 px-2 py-1 ${active ? 'x' : 'y'}`}>x</Button>",
+      1,
     ],
   ]
   for (const [name, code, want] of dynCases) {

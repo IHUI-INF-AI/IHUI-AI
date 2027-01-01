@@ -6079,6 +6079,49 @@ $behindRaw = (& git -C $Root @gitNet rev-list --count "HEAD..$remoteTip" 2>&1 | 
 if ($behindRaw -notmatch '^\d+$') { Fail "无法计算 behind(本轮远端 sha 无效),本轮不部署" }
 $behind = [int]$behindRaw
 
+# ── 2027-01-01 github 兜底探针(补取源盲区)────────────────────────────────────
+# 病灶(实测):origin 现指本机推送门镜像(deploy\run\push-gate\github.git),其 main 只在
+# 本机经门推送被 ACCEPT 后才前进;别的机器直推 GitHub 的新提交,local-hot 与 origin
+# ls-remote 两个源都看不见 ⇒ 部署环连续空转 "无需部署"(2027-01-01 07:47→09:36 实测
+# 空转 56 轮,直到本机再次推送才看见)。处置:两个本地源都说没事时,按节流窗口(默认
+# 300s,IHUI_GITHUB_PROBE_SEC 可调,0=停用)直探真 GitHub;探到 HEAD 尚未包含的新 tip
+# ⇒ 定向 fetch 对象后把本轮 $remoteTip/$behind 按它重算,继续走正常 ff/收敛流程。
+# 探针失败(网络/超时/对象取不到)只记日志,绝不把原本会成功的 "无需部署" 打成失败。
+if ($behind -eq 0 -and -not $deployLatest -and -not (Get-BuildStale) -and $fetchSource -ne 'github-lsremote') {
+    $ghProbeLast = Join-Path $Root 'deploy\run\.github-probe-last'
+    $ghProbeWait = 300
+    if ($env:IHUI_GITHUB_PROBE_SEC) { $ghProbeNum = 0; if ([int]::TryParse([string]$env:IHUI_GITHUB_PROBE_SEC, [ref]$ghProbeNum)) { $ghProbeWait = $ghProbeNum } }
+    $ghProbeSkip = ($ghProbeWait -le 0)
+    if (-not $ghProbeSkip -and (Test-Path -LiteralPath $ghProbeLast)) {
+        try { if (((Get-Date) - (Get-Item -LiteralPath $ghProbeLast).LastWriteTime).TotalSeconds -lt $ghProbeWait) { $ghProbeSkip = $true } } catch { }
+    }
+    if (-not $ghProbeSkip) {
+        try { Set-Content -LiteralPath $ghProbeLast -Value ((Get-Date).ToString('o')) -Encoding UTF8 } catch { }
+        $ghLsRes = $null
+        try { $ghLsRes = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'ls-remote', 'github', 'refs/heads/main')) -TimeoutSec 20 } catch { }
+        $ghTipSha = ''
+        if ($ghLsRes -and $ghLsRes.ExitCode -eq 0 -and -not $ghLsRes.TimedOut -and (("`n" + [string]$ghLsRes.Output) -match '(?m)^([0-9a-f]{40})\s+refs/heads/main\s*$')) { $ghTipSha = $Matches[1] }
+        if ($ghTipSha -and $ghTipSha -ne $remoteTip) {
+            Log "GITHUB-PROBE 真 GitHub tip=$($ghTipSha.Substring(0,10)) 与本轮远端 $($remoteTip.Substring(0,10)) 不同 ⇒ 定向 fetch 复核"
+            & git -C $Root cat-file -e "$ghTipSha^{commit}" 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                try { $null = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'github', 'refs/heads/main', '--quiet')) -TimeoutSec 60 } catch { }
+            }
+            & git -C $Root cat-file -e "$ghTipSha^{commit}" 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                $ghBehindRaw = (& git -C $Root @gitNet rev-list --count "HEAD..$ghTipSha" 2>&1 | Out-String).Trim()
+                if ($ghBehindRaw -match '^\d+$' -and [int]$ghBehindRaw -gt 0) {
+                    $remoteTip = $ghTipSha
+                    $behind = [int]$ghBehindRaw
+                    $fetchSource = 'github-lsremote'
+                    Log "GITHUB-PROBE 真 GitHub 领先本机 $behind 枚 ⇒ 本轮按它继续(sha=$($ghTipSha.Substring(0,10)))"
+                }
+            } else {
+                Log "GITHUB-PROBE 探到 $($ghTipSha.Substring(0,10)) 但对象没取到(网络?) ⇒ 本轮仍按无需部署收尾"
+            }
+        }
+    }
+}
 if ($behind -eq 0 -and -not $deployLatest -and -not (Get-BuildStale)) {
     Ok "本地已是最新 main,无需部署(behind=$behind)"
     # 不构建的轮也要收尾:上一轮(旧口径)可能留下净面,不清就永远挂在那儿。

@@ -64,7 +64,7 @@ async function probePoolModelDefault(
     { aiRelayAccountPool },
     { and, eq },
     { accountSchedulableCondition },
-    { decryptAccountCredentials },
+    { decryptAccountCredentials, sortModelProbeAccounts },
     { pickProxyForAccount },
     { stripPoolProviderPrefix },
     { probePoolModelOnAccount },
@@ -82,13 +82,16 @@ async function probePoolModelDefault(
     .select()
     .from(aiRelayAccountPool)
     .where(and(eq(aiRelayAccountPool.providerCode, providerCode), accountSchedulableCondition()))
-    .limit(POOL_MODEL_RECHECK_MAX_ACCOUNTS)
   if (rows.length === 0) {
     return { ok: false, kind: 'no_account', error: `平台 ${providerCode} 无可用账号` }
   }
+  // 复用清单探测的候选号健康度排序(单一真相源):先取全部可调度号排序再截前 2,
+  // 不能先 LIMIT 2 再排序 —— 否则排在前面的降级/旧票坏号会占满名额,后面可用的好号
+  // 永远轮不到复测,已被真实流量证明可用的模型会被长期误隐藏。
+  const orderedRows = sortModelProbeAccounts(rows).slice(0, POOL_MODEL_RECHECK_MAX_ACCOUNTS)
   const upstreamModel = stripPoolProviderPrefix(providerCode, probeModel)
   let last: PoolModelProbeOutcome = { ok: false, kind: 'none', error: '未执行复测' }
-  for (const row of rows) {
+  for (const row of orderedRows) {
     try {
       const credentials = decryptAccountCredentials(row)
       const proxyUrl = await pickProxyForAccount({ id: row.id, proxyUrl: row.proxyUrl })

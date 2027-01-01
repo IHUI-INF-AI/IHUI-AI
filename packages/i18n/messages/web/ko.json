@@ -25095,7 +25095,7 @@
       "mindnoteHint": "루트 노드의 텍스트가 노트 제목입니다. Enter: 자식 추가, Shift+Enter: 형제 추가, Tab: 계층 조정.",
       "boardInvalidFile": "보드 파일 형식이 올바르지 않습니다",
       "boardLoadFailed": "보드를 불러오지 못했습니다",
-    "boardEmpty": "리더보드 데이터 없음",
+    "boardEmpty": "보드가 비어 있습니다. 먼저 요소를 추가하세요.",
       "boardTypeNote": "메모",
       "boardTypeText": "텍스트",
       "boardTypeRect": "사각형",

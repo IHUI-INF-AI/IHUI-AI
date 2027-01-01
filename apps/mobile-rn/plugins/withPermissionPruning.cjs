@@ -71,18 +71,22 @@ const DEFAULT_PRUNED = Object.freeze([
 ])
 
 const EXPO_NOTIFICATIONS_RECEIVER = 'expo.modules.notifications.service.NotificationsService'
+// 2027-01-01 小米 1.47.3 隐私检测复测报告:即使摘掉 BOOT_COMPLETED,只要仍声明
+// android.intent.action.MY_PACKAGE_REPLACED,审计引擎会在应用退出阶段向接收器发送该广播,
+// 把 expo.modules.notifications 判为「应用自启动」3 次(行为日志实证:action=android.intent.action.MY_PACKAGE_REPLACED)。
+// 覆盖安装刷新通知不是业务必需,因此连 MY_PACKAGE_REPLACED 一并摘掉,只保留自定义通知点击事件。
 const EXPO_RECEIVER_SAFE_ACTIONS = Object.freeze([
   'expo.modules.notifications.NOTIFICATION_EVENT',
-  'android.intent.action.MY_PACKAGE_REPLACED',
 ])
 const TOOLS_NS = 'http://schemas.android.com/tools'
 
 /**
- * 2026-12-31 立(荣耀 1.46.7 驳回):expo-notifications 库清单给 NotificationsService 接收器
- * 声明了 BOOT_COMPLETED / REBOOT / QUICKBOOT_POWERON 等开机广播 action,仅靠 withRemoteHost
- * 删自研接收器清不掉它,合并清单里仍在。这里用 tools:node="replace" 以主清单同名节点整体
- * 覆盖库声明,只保留通知点击(NOTIFICATION_EVENT)与覆盖安装(MY_PACKAGE_REPLACED)两条,
- * 既消除“监听开机广播自启动”的检测命中,又不丢通知点击事件。
+ * 2026-12-31 立(荣耀 1.46.7 驳回),2027-01-01 补(小米 1.47.3 隐私复测驳回):
+ * expo-notifications 库清单给 NotificationsService 接收器声明了 BOOT_COMPLETED / REBOOT /
+ * QUICKBOOT_POWERON / MY_PACKAGE_REPLACED 等系统广播 action,仅靠 withRemoteHost 删自研接收器
+ * 清不掉它。这里用 tools:node="replace" 以主清单同名节点整体覆盖库声明,只保留自定义的
+ * 通知点击事件 NOTIFICATION_EVENT,不声明任何系统广播 action,既消除「监听系统广播自启动」命中,
+ * 又不丢通知点击事件。
  */
 function pruneBootReceivers(manifest) {
   const app = (manifest.application ?? [])[0]

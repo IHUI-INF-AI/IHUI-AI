@@ -25095,7 +25095,7 @@
       "mindnoteHint": "ルートノートのテキストがノートタイトルです。Enter で子項目、Shift+Enter で兄弟ノート、Tab で階層を調整します。",
       "boardInvalidFile": "ボードのファイル形式が不正です",
       "boardLoadFailed": "ボードの読み込みに失敗しました",
-    "boardEmpty": "ランキングデータがありません",
+    "boardEmpty": "ボードは空です。まず要素を追加してください。",
       "boardTypeNote": "付箋",
       "boardTypeText": "テキスト",
       "boardTypeRect": "矩形",

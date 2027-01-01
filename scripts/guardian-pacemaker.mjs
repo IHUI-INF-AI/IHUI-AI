@@ -11,7 +11,7 @@
  *      服务未安装时以计划任务 `IHUI-AI git-guardian` 存在当替身判据（本机就是这一形态，2026-12-06 立）。
  *   2. 看 `git-guardian.log` 心跳；服务在跑但日志静默超过 `--stale-min`（默认 10 分钟）
  *      就重启服务（先 stop 再 start），并记冷却，避免重启风暴。
- *   3. 调 `mainline-sync.mjs --once`，把本地/origin/gitee 拉成逐 sha 一致。
+ *   3. 调 `mainline-sync.mjs --once`，把本地/origin 拉成逐 sha 一致。
  *
  * 双承载（外部安装）：
  *   - Windows 服务 `IHUI-GUARD-PACEMAKER`：`node scripts/guardian-pacemaker.mjs --loop`
