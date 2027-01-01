@@ -199,7 +199,7 @@ function renderSidebar() {
   const g2 = document.createElement("div"); g2.className = "grid2"; g2.append(num("x0", 10), num("x1", 10)); mk("X 0→1", g2);
   const g3 = document.createElement("div"); g3.className = "grid2"; g3.append(num("y0", 10), num("y1", 10)); mk("Y 0→1", g3);
   const g4 = document.createElement("div"); g4.className = "grid2"; g4.append(num("s0", 0.05), num("s1", 0.05)); mk("Scale", g4);
-  const del = document.createElement("button"); del.textContent = "Delete Layer"; del.type = "button";
+  const del = document.createElement("button"); del.className = "ihui-btn ihui-btn-xs"; del.textContent = "Delete Layer"; del.type = "button";
   del.onclick = () => { state.layers = state.layers.filter((x) => x.id !== cur.id); selectedId = state.layers[0]?.id || ""; renderSidebar(); renderTracks(); drawFrame(curTime); scheduleSave(); };
   inspEl.appendChild(del);
 }

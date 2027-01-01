@@ -10,6 +10,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { ELEVATION_CSS } from '@ihui/design-tokens'
 import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { staticHtmlButtonsStyleTag } from '@ihui/shared/design/static-html-buttons'
 import { IHUI_STATIC_FONT_STACK, ihuiStaticFontFaceCss, ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { staticHtmlTooltipScript } from '@ihui/shared/design/static-html-tooltip'
 import type { FastifyReply, FastifyRequest } from 'fastify'
@@ -444,14 +445,14 @@ export function injectShareCommentsWidget(html: string, cfg: ArtifactRuntimeConf
     '.msc-quote{border-left:3px solid #ccc;padding-left:7px;color:#555;margin-bottom:6px;white-space:pre-wrap}',
     '.msc-comment{padding:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}',
     '.msc-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}',
-    '.msc-action{border:1px solid rgba(0,0,0,.16);background:#fff;border-radius:var(--radius-md,6px);padding:2px 7px;font:inherit;font-size:11px;cursor:pointer;color:#333}',
+    '.msc-action{border:1px solid rgba(0,0,0,.16);background:#fff;color:#333}',
     '.msc-action:hover{background:#f0f0f0}',
     '.msc-flash{outline:3px solid #111!important;outline-offset:2px!important}',
     '.msc-meta{font-weight:600;margin-right:6px}',
     '.msc-time{color:#888;font-size:11px}',
     '.msc-form{display:flex;gap:6px;padding:8px;border-top:1px solid rgba(0,0,0,.08);margin:0}',
     '.msc-input{flex:1;min-width:0;resize:vertical;min-height:36px;max-height:110px;border:1px solid rgba(0,0,0,.16);border-radius:var(--radius-md,6px);padding:7px 8px;font:inherit;color:inherit;background:#fff}',
-    '.msc-submit{border:0;border-radius:var(--radius-md,6px);background:#111;color:#fff;padding:0 12px;font:inherit;cursor:pointer;white-space:nowrap}',
+    '.msc-submit{border:0;background:#111;color:#fff}',
     '.msc-reply{display:flex;gap:6px;margin-top:7px}',
     '.msc-reply .msc-input{min-height:30px;padding:5px 7px}',
   ].join('')
@@ -468,7 +469,7 @@ head.appendChild(title);head.appendChild(close);
 var list=el("div","msc-list");
 var quoteBox=el("div","msc-compose-quote");quoteBox.hidden=true;
 var form=el("form","msc-form");var input=el("textarea","msc-input");input.placeholder="Add a comment…";input.rows=2;
-var submit=el("button","msc-submit");submit.type="button";submit.textContent="Post";form.appendChild(input);form.appendChild(submit);
+var submit=el("button","ihui-btn ihui-btn-xs msc-submit");submit.type="button";submit.textContent="Post";form.appendChild(input);form.appendChild(submit);
 var status=el("div","msc-status");status.hidden=true;
 panel.appendChild(head);panel.appendChild(list);panel.appendChild(quoteBox);panel.appendChild(form);panel.appendChild(status);
 root.appendChild(btn);root.appendChild(panel);
@@ -516,7 +517,7 @@ function say(msg){status.textContent=msg||"";status.hidden=!msg}
 function hashThread(){var m=/^#comment=([A-Za-z0-9_-]+)$/.exec(location.hash||"");return m?m[1]:""}
 function threadURL(id){return location.origin+location.pathname+location.search+"#comment="+encodeURIComponent(id)}
 function copyLink(id){var u=threadURL(id),ok=function(){say("Link copied")},bad=function(){try{var ta=d.createElement("textarea");ta.value=u;ta.style.cssText="position:fixed;opacity:0";d.body.appendChild(ta);ta.select();d.execCommand("copy");ta.remove();ok()}catch(e){say(u)}};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok,bad)}else bad()}
-function act(label,fn){var b=el("button","msc-action");b.type="button";b.textContent=label;b.onclick=fn;return b}
+function act(label,fn){var b=el("button","ihui-btn ihui-btn-xs msc-action");b.type="button";b.textContent=label;b.onclick=fn;return b}
 function api(body){body.t=D.t;return fetch(D.api+"/comments",{method:"POST",body:JSON.stringify(body),headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){return r.json().catch(function(){return {error:{message:"Comments answered "+r.status}}})}).then(function(j){if(j&&j.error)throw new Error(j.error.message||j.error.code||"Comments failed");return j})}
 function focusThread(){
   if(!focusId)return;
@@ -551,7 +552,7 @@ function render(){
     if(D.canModerate||th.authorId===D.viewerId){ta.appendChild(act("Delete thread",function(){api({op:"delete",thread:th.id}).then(function(){return load(true)}).catch(function(e){say(e.message)})}))}
     card.appendChild(ta);
     if(D.canComment){
-      var rf=el("form","msc-reply");var ri=el("textarea","msc-input");ri.placeholder="Reply…";ri.rows=1;var rb=el("button","msc-submit");rb.type="submit";rb.textContent="Reply";rf.appendChild(ri);rf.appendChild(rb);
+      var rf=el("form","msc-reply");var ri=el("textarea","msc-input");ri.placeholder="Reply…";ri.rows=1;var rb=el("button","ihui-btn ihui-btn-xs msc-submit");rb.type="submit";rb.textContent="Reply";rf.appendChild(ri);rf.appendChild(rb);
       rf.onsubmit=function(ev){ev.preventDefault();var text=ri.value.trim();if(!text)return;rb.disabled=true;api({op:"reply",thread:th.id,text:text}).then(function(){ri.value="";return load(true)}).catch(function(e){say(e.message);rb.disabled=false})};
       card.appendChild(rf);
     }
@@ -583,7 +584,7 @@ load(true);
 openHash();
 addEventListener("hashchange",openHash);
 })(document);`
-  const tags = `<style id="magpie-share-comments-style">${css}</style><div id="magpie-share-comments" data-magpie-ui="1"></div><script>${staticHtmlTooltipScript()}</script><script>${js}</script>`
+  const tags = `${staticHtmlButtonsStyleTag()}<style id="magpie-share-comments-style">${css}</style><div id="magpie-share-comments" data-magpie-ui="1"></div><script>${staticHtmlTooltipScript()}</script><script>${js}</script>`
   const out = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, (m) => `${tags}${m}`) : `${html}${tags}`
   return ensureIhuiStaticFontsStyleTag(ensureStaticHtmlControlsStyleTag(out))
 }

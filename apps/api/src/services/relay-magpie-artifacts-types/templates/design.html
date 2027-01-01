@@ -125,7 +125,7 @@ function renderInspector() {
     inp.oninput = () => { n[key] = type === "number" ? Number(inp.value) || 0 : inp.value; render(); save(); };
     f.append(l, inp); inspEl.appendChild(f);
   });
-  const del = document.createElement("button"); del.type = "button"; del.textContent = "Delete Layer";
+  const del = document.createElement("button"); del.type = "button"; del.className = "ihui-btn ihui-btn-xs"; del.textContent = "Delete Layer";
   del.onclick = () => { nodes = nodes.filter((x) => x.id !== selId); selId = nodes[0]?.id || ""; render(); save(); };
   inspEl.appendChild(del);
 }
