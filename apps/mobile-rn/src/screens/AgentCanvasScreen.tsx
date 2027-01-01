@@ -242,7 +242,10 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
     setConnectFromIdState(id)
   }, [])
 
-  const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({ width: rnSpacing.none, height: rnSpacing.none })
+  const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({
+    width: rnSpacing.none,
+    height: rnSpacing.none,
+  })
   const canvasSizeRef = useRef(canvasSize)
   canvasSizeRef.current = canvasSize
   const canvasRef = useRef<View>(null)
@@ -945,169 +948,172 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
           </View>
 
           {selectedNode ? (
-            /* prettier-ignore */
-            <View style={styles.selectionBar}>{/* spacing-role-exempt: 画布选中操作条是绝对定位浮层，不参与纵向卡片流间距 */}
-              <View style={styles.selectionHeader}>
-                <Text style={styles.selectionTitle} numberOfLines={1}>
-                  {selectedNode.title.trim() || getCanvasNodeSpec(selectedNode.type).label}
-                </Text>
-                {selectedSiteInvocation ? (
-                  <Text style={styles.selectionReadiness}>
-                    {canvasSiteCapabilityInvocationLabelOf(selectedSiteInvocation.state)}
+            <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+              <View style={styles.selectionBar}>
+                <View style={styles.selectionHeader}>
+                  <Text style={styles.selectionTitle} numberOfLines={1}>
+                    {selectedNode.title.trim() || getCanvasNodeSpec(selectedNode.type).label}
+                  </Text>
+                  {selectedSiteInvocation ? (
+                    <Text style={styles.selectionReadiness}>
+                      {canvasSiteCapabilityInvocationLabelOf(selectedSiteInvocation.state)}
+                    </Text>
+                  ) : null}
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={styles.selectionActions}
+                >
+                  {selectedNativeScreen ? (
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onPress={() =>
+                        navigation.dispatch(CommonActions.navigate(selectedNativeScreen.route))
+                      }
+                    >
+                      {`打开${selectedNativeScreen.label}`}
+                    </Button>
+                  ) : null}
+                  {selectedSurfaceTarget ? (
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onPress={() =>
+                        navigation.dispatch(CommonActions.navigate(selectedSurfaceTarget.route))
+                      }
+                    >
+                      {`打开${selectedSurfaceTarget.label}`}
+                    </Button>
+                  ) : null}
+                  {selectedSiteOpenTarget ? (
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onPress={() => {
+                        if (selectedSiteOpenTarget.route) {
+                          navigation.dispatch(CommonActions.navigate(selectedSiteOpenTarget.route))
+                        } else {
+                          void openExternal(
+                            toAbsoluteUrl(selectedSiteOpenTarget.path, WEB_BASE_URL),
+                          )
+                        }
+                      }}
+                    >
+                      {`打开${selectedSiteOpenTarget.label || '功能页面'}`}
+                    </Button>
+                  ) : null}
+                  {isCanvasContentNodeType(selectedNode.type) ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => store.runContentNode(selectedNode.id)}
+                    >
+                      {`输出${canvasContentKindLabelOf(selectedNode.type)}上下文`}
+                    </Button>
+                  ) : null}
+                  {selectedNode.type === CANVAS_SURFACE_NODE_TYPE ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => store.runSurfaceNode(selectedNode.id)}
+                    >
+                      输出界面上下文
+                    </Button>
+                  ) : null}
+                  {selectedNode.type === CANVAS_STYLE_NODE_TYPE ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => store.runStyleNode(selectedNode.id)}
+                    >
+                      输出样式上下文
+                    </Button>
+                  ) : null}
+                  {isCanvasNodeContextType(selectedNode.type) &&
+                  (!selectedSiteInvocation || selectedSiteInvocation.callable) ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => {
+                        if (selectedNode.type === CANVAS_SITE_CAPABILITY_NODE_TYPE) {
+                          void store.invokeSiteCapabilityNode(
+                            selectedNode.id,
+                            callCanvasSiteCapabilityTool,
+                          )
+                        } else {
+                          store.runNodeContext(selectedNode.id)
+                        }
+                      }}
+                    >
+                      {canvasNodeRunLabelOf(selectedNode)}
+                    </Button>
+                  ) : null}
+                  {isCanvasRunnableNode(selectedNode) &&
+                  (!selectedSiteInvocation || selectedSiteInvocation.callable) ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => {
+                        void store.runNodeChainWithCapabilities(
+                          [selectedNode.id],
+                          callCanvasSiteCapabilityTool,
+                        )
+                      }}
+                    >
+                      运行链路
+                    </Button>
+                  ) : null}
+                  <Button variant="outline" size="sm" onPress={() => setSheet('editor')}>
+                    编辑
+                  </Button>
+                  <Button variant="outline" size="sm" onPress={startConnectFromSelected}>
+                    连接
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => {
+                      store.duplicateNode(selectedNode.id)
+                    }}
+                  >
+                    复制
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => store.bringNodeToFront(selectedNode.id)}
+                  >
+                    置顶
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onPress={() => {
+                      store.removeNodes([selectedNode.id])
+                      setSheet('none')
+                    }}
+                  >
+                    删除
+                  </Button>
+                  <Button variant="outline" size="sm" onPress={() => store.clearSelection()}>
+                    取消
+                  </Button>
+                </ScrollView>
+                {selectedRunSummary ? (
+                  <Text
+                    style={[
+                      styles.selectionRunSummary,
+                      selectedRunFailed ? { color: tk.danger.deepText } : null,
+                    ]}
+                    numberOfLines={3}
+                  >
+                    {selectedRunSummary}
                   </Text>
                 ) : null}
               </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={styles.selectionActions}
-              >
-                {selectedNativeScreen ? (
-                  <Button
-                    variant="default"
-                    size="sm"
-                    onPress={() =>
-                      navigation.dispatch(CommonActions.navigate(selectedNativeScreen.route))
-                    }
-                  >
-                    {`打开${selectedNativeScreen.label}`}
-                  </Button>
-                ) : null}
-                {selectedSurfaceTarget ? (
-                  <Button
-                    variant="default"
-                    size="sm"
-                    onPress={() =>
-                      navigation.dispatch(CommonActions.navigate(selectedSurfaceTarget.route))
-                    }
-                  >
-                    {`打开${selectedSurfaceTarget.label}`}
-                  </Button>
-                ) : null}
-                {selectedSiteOpenTarget ? (
-                  <Button
-                    variant="default"
-                    size="sm"
-                    onPress={() => {
-                      if (selectedSiteOpenTarget.route) {
-                        navigation.dispatch(CommonActions.navigate(selectedSiteOpenTarget.route))
-                      } else {
-                        void openExternal(toAbsoluteUrl(selectedSiteOpenTarget.path, WEB_BASE_URL))
-                      }
-                    }}
-                  >
-                    {`打开${selectedSiteOpenTarget.label || '功能页面'}`}
-                  </Button>
-                ) : null}
-                {isCanvasContentNodeType(selectedNode.type) ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onPress={() => store.runContentNode(selectedNode.id)}
-                  >
-                    {`输出${canvasContentKindLabelOf(selectedNode.type)}上下文`}
-                  </Button>
-                ) : null}
-                {selectedNode.type === CANVAS_SURFACE_NODE_TYPE ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onPress={() => store.runSurfaceNode(selectedNode.id)}
-                  >
-                    输出界面上下文
-                  </Button>
-                ) : null}
-                {selectedNode.type === CANVAS_STYLE_NODE_TYPE ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onPress={() => store.runStyleNode(selectedNode.id)}
-                  >
-                    输出样式上下文
-                  </Button>
-                ) : null}
-                {isCanvasNodeContextType(selectedNode.type) &&
-                (!selectedSiteInvocation || selectedSiteInvocation.callable) ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onPress={() => {
-                      if (selectedNode.type === CANVAS_SITE_CAPABILITY_NODE_TYPE) {
-                        void store.invokeSiteCapabilityNode(
-                          selectedNode.id,
-                          callCanvasSiteCapabilityTool,
-                        )
-                      } else {
-                        store.runNodeContext(selectedNode.id)
-                      }
-                    }}
-                  >
-                    {canvasNodeRunLabelOf(selectedNode)}
-                  </Button>
-                ) : null}
-                {isCanvasRunnableNode(selectedNode) &&
-                (!selectedSiteInvocation || selectedSiteInvocation.callable) ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onPress={() => {
-                      void store.runNodeChainWithCapabilities(
-                        [selectedNode.id],
-                        callCanvasSiteCapabilityTool,
-                      )
-                    }}
-                  >
-                    运行链路
-                  </Button>
-                ) : null}
-                <Button variant="outline" size="sm" onPress={() => setSheet('editor')}>
-                  编辑
-                </Button>
-                <Button variant="outline" size="sm" onPress={startConnectFromSelected}>
-                  连接
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onPress={() => {
-                    store.duplicateNode(selectedNode.id)
-                  }}
-                >
-                  复制
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onPress={() => store.bringNodeToFront(selectedNode.id)}
-                >
-                  置顶
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onPress={() => {
-                    store.removeNodes([selectedNode.id])
-                    setSheet('none')
-                  }}
-                >
-                  删除
-                </Button>
-                <Button variant="outline" size="sm" onPress={() => store.clearSelection()}>
-                  取消
-                </Button>
-              </ScrollView>
-              {selectedRunSummary ? (
-                <Text
-                  style={[
-                    styles.selectionRunSummary,
-                    selectedRunFailed ? { color: tk.danger.deepText } : null,
-                  ]}
-                  numberOfLines={3}
-                >
-                  {selectedRunSummary}
-                </Text>
-              ) : null}
             </View>
           ) : null}
         </View>

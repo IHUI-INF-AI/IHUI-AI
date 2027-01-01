@@ -358,15 +358,19 @@ describe('TagsView 视觉守门', () => {
     expect(closeBtn!.className, 'X 按钮触屏须常驻可见').toContain('touch-reveal')
   })
 
-  it('标签 Link 左右留白对称且等宽(px-[38px]),字号 text-title(16px),悬停不改内边距、文字零位移', () => {
+  it('标签 Link 左右留白对称且等宽(px-8 + 文字区 mx-1.5 = 38px),字号 text-title(16px),悬停不改内边距、文字零位移', () => {
     const outerDiv = renderWithTags()
     const link = outerDiv.querySelector('a')
     expect(link, '应有 a 标签').not.toBeNull()
     // 2027-01-01 李总两轮反馈定稿:第一版 px-2.5(左右各 10px)被指「左右的距离咋都没了」,
-    // 改为左右各 38px 等宽留白(等于关闭按钮让位区:右缘 4 + 按钮 28 + 图标内空 6),文字居中、X 在原位淡入。
+    // 改为左右各 38px 等宽留白:外壳 px-8(32px)+文字区 mx-1.5(6px×2),由档位令牌组合,不写任意像素值
+    // (等于关闭按钮让位区:右缘 4 + 按钮 28 + 图标内空 6),文字居中、X 在原位淡入。
     // 追加反馈「文字是不是有点小啊」:字号由 text-label(12) / 内层 text-body(14) 统一升到 text-title(16)。
     const tokens = link!.className.split(/\s+/)
-    expect(tokens, '左右各 38px 对称留白').toContain('px-[38px]')
+    expect(tokens, '左右各 38px 对称留白(外壳 32px 档)').toContain('px-8')
+    expect(tokens, '不写任意像素留白类').not.toContain('px-[38px]')
+    const labelRoot = link!.querySelector('[data-testid="tag-label-base"]')?.parentElement
+    expect(labelRoot?.className, '文字区左右各 6px 档补齐到 38px').toContain('mx-1.5')
     expect(tokens, '标签字号提升到 16px(text-title)').toContain('text-title')
     expect(tokens, '标签不再用偏小的 text-label 字号').not.toContain('text-label')
     expect(link!.className, '不应残留已无图标对应的 pl-8').not.toContain('pl-8')
