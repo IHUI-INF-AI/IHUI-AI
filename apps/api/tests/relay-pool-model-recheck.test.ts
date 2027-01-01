@@ -12,7 +12,10 @@ import {
   recordModelNotFound,
   resetPoolModelHealthForTest,
 } from '../src/services/relay-pool-model-health.js'
-import { recheckDuePoolModels } from '../src/services/relay-pool-model-recheck.js'
+import {
+  POOL_MODEL_RECHECK_TRANSIENT_RETRY_MS,
+  recheckDuePoolModels,
+} from '../src/services/relay-pool-model-recheck.js'
 
 const T0 = new Date('2027-01-01T00:00:00.000Z').getTime()
 
@@ -41,7 +44,10 @@ describe('recheckDuePoolModels', () => {
       return { ok: false, kind: 'not_found' }
     }
 
-    let summary = await recheckDuePoolModels({ now: T0 + POOL_MODEL_DOWN_RECHECK_AFTER_MS - 1, probe })
+    let summary = await recheckDuePoolModels({
+      now: T0 + POOL_MODEL_DOWN_RECHECK_AFTER_MS - 1,
+      probe,
+    })
     expect(summary.checked).toBe(0)
     expect(calls).toEqual([])
 
@@ -80,12 +86,32 @@ describe('recheckDuePoolModels', () => {
     expect(isModelDown('trae', 'still-dead')).toBe(true)
 
     // 再过 20 分钟才到期;即使复测仍未通过也不放回选择器
-    summary = await recheckDuePoolModels({ now: dueAt + POOL_MODEL_DOWN_RECHECK_AFTER_MS - 1, probe })
+    summary = await recheckDuePoolModels({
+      now: dueAt + POOL_MODEL_DOWN_RECHECK_AFTER_MS - 1,
+      probe,
+    })
     expect(summary.checked).toBe(0)
     summary = await recheckDuePoolModels({ now: dueAt + POOL_MODEL_DOWN_RECHECK_AFTER_MS, probe })
     expect(summary.checked).toBe(1)
     expect(calls).toBe(2)
     expect(isModelDown('trae', 'still-dead')).toBe(true)
+  })
+
+  it('复测遇账号冷却/无可用账号等未判定失败,5 分钟后即可重试而不长藏 20 分钟', async () => {
+    markDown('trae', 'trae/No-Account-Model')
+    const dueAt = T0 + POOL_MODEL_DOWN_RECHECK_AFTER_MS
+    const summary = await recheckDuePoolModels({
+      now: dueAt,
+      probe: async () => ({ ok: false, kind: 'no_account', error: '账号都在冷却' }),
+    })
+    expect(summary).toEqual({ checked: 1, recovered: 0, stillDown: 1, errors: 0 })
+    expect(isModelDown('trae', 'no-account-model')).toBe(true)
+    expect(
+      listDueDownPoolModelEntries(dueAt + POOL_MODEL_RECHECK_TRANSIENT_RETRY_MS - 1),
+    ).toHaveLength(0)
+    expect(listDueDownPoolModelEntries(dueAt + POOL_MODEL_RECHECK_TRANSIENT_RETRY_MS)).toHaveLength(
+      1,
+    )
   })
 
   it('复测抛错计入异常且保持 down,不把未判定当成功', async () => {
@@ -120,7 +146,9 @@ describe('recheckDuePoolModels', () => {
     expect(seen).toEqual(['m-old', 'm-mid'])
     // 未处理到的 m-new 仍在队列里,下一轮继续
     expect(
-      listDueDownPoolModelEntries(Date.now() + POOL_MODEL_DOWN_RECHECK_AFTER_MS).map((e) => e.modelId),
+      listDueDownPoolModelEntries(Date.now() + POOL_MODEL_DOWN_RECHECK_AFTER_MS).map(
+        (e) => e.modelId,
+      ),
     ).toEqual(['m-new'])
   })
 })
