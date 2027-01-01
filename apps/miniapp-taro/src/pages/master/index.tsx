@@ -398,6 +398,7 @@ export default function MasterPage() {
         prefillToken={prefill?.token ?? null}
         onOpenSession={(id) => void chat.openSession(id)}
         onDeleteSession={(id) => void chat.deleteSession(id)}
+        onRenameSession={(id, title) => chat.renameSession(id, title)}
         onRefreshSessions={() => void chat.refreshSessions()}
         onBack={() => {
           // 小程序无导航栈可返时静默:页面本身是入口,返回键属可选项
@@ -508,6 +509,11 @@ export default function MasterPage() {
           loading: memory.loading,
           error: memory.error,
           onRefresh: () => void memory.refresh(),
+          onWrite: memory.write,
+          onUpdate: memory.update,
+          onForget: memory.forget,
+          actionBusy: memory.actionBusy,
+          actionError: memory.actionError,
         }}
         memoryLabel="记忆"
         persona={{

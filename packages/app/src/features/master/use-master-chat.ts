@@ -29,6 +29,7 @@ import {
 } from './master-chat-types'
 import {
   deleteSessionById,
+  renameSessionById,
   fetchSessionHistory,
   fetchSessionList,
   postChatOnce,
@@ -410,6 +411,22 @@ export function useMasterChat({
     [apiBase, persist, request],
   )
 
+  const renameSession = useCallback(
+    async (sid: string, title: string): Promise<{ ok: boolean; message?: string }> => {
+      if (!sid) return { ok: false, message: t('master.chatFeed.renameFailed') }
+      const outcome = await renameSessionById(request, apiBase, sid, title)
+      if (!aliveRef.current) return { ok: true }
+      if (!outcome.ok) return { ok: false, message: outcome.message }
+      setSessions((prev) =>
+        prev.map((item) =>
+          item.sessionId === sid ? { ...item, title: outcome.value } : item,
+        ),
+      )
+      return { ok: true }
+    },
+    [apiBase, request, t],
+  )
+
   return {
     messages,
     sending,
@@ -423,6 +440,7 @@ export function useMasterChat({
     newSession,
     openSession,
     deleteSession,
+    renameSession,
     refreshSessions,
     memoryNotice,
     dismissMemoryNotice,

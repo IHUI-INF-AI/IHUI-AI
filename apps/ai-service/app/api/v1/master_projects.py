@@ -19,9 +19,11 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 
-from ...core.jwt_auth import require_request_user_id
+from ...core.jwt_auth import require_request_user_id, resolve_request_role_id
 from ...services.master_tools import memory as memory_tool
+from ...services.master_tools.project import project_ops_tool
 
 router = APIRouter()
 
@@ -58,3 +60,47 @@ async def get_master_project_brief(
             detail={"code": error.code, "message": error.message},
         ) from error
     return {"code": 0, "message": "ok", "data": data}
+
+
+class ProjectOpsBody(BaseModel):
+    """总管 project_ops 的 HTTP 入参：字段与工具 INPUT_SCHEMA 对齐。"""
+
+    action: str = Field(..., min_length=1, max_length=32)
+    confirm: bool = False
+    reason: str = Field(default="", max_length=300)
+    lines: int = Field(default=40, ge=1, le=200)
+    keyword: str = Field(default="", max_length=100)
+
+
+def _ops_status_for_error(code: str) -> int:
+    if code == "PROJECT_OPS_ADMIN_REQUIRED":
+        return 403
+    if code in {
+        "PROJECT_OPS_ACTION_INVALID",
+        "PROJECT_OPS_CONFIRM_REQUIRED",
+        "PROJECT_OPS_REASON_REQUIRED",
+        "PROJECT_OPS_DEPLOY_UNAVAILABLE",
+    }:
+        return 400
+    return 400
+
+
+@router.post("/projects/ops")
+async def run_master_project_ops(request: Request, body: ProjectOpsBody) -> dict[str, Any]:
+    """执行 project_ops 动作（status/health/deploy_logs/deploy），与总管工具同一实现。"""
+    user_id = await require_request_user_id(request)
+    role_id = resolve_request_role_id(request)
+    result = await project_ops_tool.handle(
+        body.model_dump(),
+        user_id=str(user_id),
+        user_role=role_id,
+    )
+    if not result.get("ok"):
+        error_obj = result.get("error") if isinstance(result.get("error"), dict) else {}
+        code = str(error_obj.get("code") or "PROJECT_OPS_FAILED")
+        message = str(error_obj.get("message") or "项目运维操作失败")
+        raise HTTPException(
+            status_code=_ops_status_for_error(code),
+            detail={"code": code, "message": message},
+        )
+    return {"code": 0, "message": "ok", "data": result}
