@@ -1174,7 +1174,9 @@ class ModelHealthService:
         # 可见目录的 healthy/down 计数,否则接口会把 220 个可用模型误报成一半 down。
         healthy = 0
         down = 0
-        for mid in self._catalog:
+        catalog = list(self._catalog)
+        total = len(catalog)
+        for mid in catalog:
             state = self._states.get(mid)
             if state is None:
                 continue
@@ -1184,8 +1186,9 @@ class ModelHealthService:
                 down += 1
         return {
             "running": bool(self._running or self._upstream_sync_running or task_running),
-            "total": len(self._catalog),
-            "done": self._last_done,
+            "total": total,
+            # 上一轮探测完成后目录可能被上游同步缩减,完成数不能超过当前候选总数。
+            "done": min(self._last_done, total),
             "checked_at": self._last_checked_at,
             "healthy": healthy,
             "down": down,
