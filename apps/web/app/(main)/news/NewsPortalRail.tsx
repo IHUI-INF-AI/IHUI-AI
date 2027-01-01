@@ -40,7 +40,7 @@ export function NewsPortalRail() {
                 <Icon className="h-3.5 w-3.5" aria-hidden />
               </span>
               <ArrowUpRight
-                className="h-3.5 w-3.5 text-muted-foreground/50 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+                className="ui-icon-nudge h-3.5 w-3.5 text-muted-foreground/50 transition-all group-hover:text-primary"
                 aria-hidden
               />
             </span>

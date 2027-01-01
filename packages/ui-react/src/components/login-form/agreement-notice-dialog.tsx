@@ -160,7 +160,7 @@ export function AgreementNoticeDialog({
               {t('auth.termsOfService')}
             </span>
             <ArrowUpRight
-              className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              className="ui-icon-nudge h-3.5 w-3.5 text-muted-foreground transition-transform"
               strokeWidth={2}
               aria-hidden="true"
             />
@@ -183,7 +183,7 @@ export function AgreementNoticeDialog({
               {t('auth.privacyPolicy')}
             </span>
             <ArrowUpRight
-              className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              className="ui-icon-nudge h-3.5 w-3.5 text-muted-foreground transition-transform"
               strokeWidth={2}
               aria-hidden="true"
             />

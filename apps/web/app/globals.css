@@ -3152,6 +3152,55 @@ main
 }
 
 /* ============================================================
+ * 非容器 hover 微动单一源(2026-12-31 统一收口)
+ * ============================================================
+ * 内容卡片的 hover 浮起已由上面的 .ui-lift 收口;这里承接经审计确认不是内容卡的
+ * 三类微动:外链箭头提示、悬浮提示层入场、chrome 浮层/浮动指示条的悬停抬升。
+ * 位移与投影全部读现有单一源:--lift-offset / --lift-scale / --shadow-elevation-*。
+ * 调用方只挂具名类,不再各写 hover:translate-y-* / hover:shadow-* 原子类;
+ * chrome 抬升用 :not(:active) 把按压态留给调用方的 active:* 公用档。
+ * ============================================================ */
+:root {
+  --icon-nudge-distance: 0.125rem;
+  --hover-rise-distance: 0.25rem;
+}
+.group:hover .ui-icon-nudge {
+  translate: var(--icon-nudge-distance) calc(var(--icon-nudge-distance) * -1);
+}
+.ui-hover-rise-in {
+  opacity: 0;
+  translate: 0 var(--hover-rise-distance);
+  scale: 0.95;
+}
+.group:hover .ui-hover-rise-in {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+.ui-hover-elevation-md:hover:not(:active) {
+  box-shadow: var(--shadow-elevation-md);
+}
+.ui-chrome-hover-lift:hover:not(:active) {
+  translate: 0 var(--lift-offset);
+  scale: var(--lift-scale);
+  box-shadow: var(--shadow-elevation-xl);
+}
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .ui-icon-nudge {
+    translate: 0 0;
+  }
+  .ui-hover-rise-in,
+  .ui-hover-elevation-md,
+  .ui-chrome-hover-lift {
+    transition: none;
+  }
+  .group:hover .ui-hover-rise-in {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/* ============================================================
  * AI 悬浮球 hover 辉光(2026-11-11 机主定档:暗色下必须"发光")
  * ============================================================
  * 立因:悬浮球 hover 原本只做 elevation-lg → xl。elevation 档的投影恒为**黑色**,

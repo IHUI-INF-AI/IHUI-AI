@@ -332,7 +332,7 @@ export function GenAppWorkspaceHost() {
           <span
             className={cn(
               // 退出全屏提示:直接复用全站 Tooltip 表面与悬浮动效,不再自带暗色皮肤。
-              'pointer-events-none inline-flex translate-y-1 scale-95 items-center gap-1.5 opacity-0 group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100',
+              'ui-hover-rise-in pointer-events-none inline-flex items-center gap-1.5',
               TOOLTIP_HOVER_MOTION_CLASS,
               TOOLTIP_SURFACE_CLASS,
             )}
