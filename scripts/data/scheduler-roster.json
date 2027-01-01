@@ -183,6 +183,18 @@
     "IHUI-Build-R37": {
       "disabledIntent": true,
       "note": "2026-12-16 补登记:2026-12-11 生成的一次性 R37 构建任务,属临时构建轮次,完成即停用,不是需要常驻的周期腿;显式登记避免调度哨兵把 Disabled 误判成忘跑。"
+    },
+    "IHUI-Orphan-Reaper": {
+      "disabledIntent": true,
+      "note": "2027-01-01 确认:该任务(SYSTEM,每 2 分钟跑 scripts\\orphan-reaper.ps1 -Apply -Quiet)已禁用;其脚本已按 intentional-file-deletions 删除 —— 孤儿清道夫能力并入部署环 BG-SWEEP(父死白名单孤儿每轮清扫),不再启用,登记有意停用"
+    },
+    "IHUI-WEB": {
+      "disabledIntent": true,
+      "note": "2027-01-01 确认:旧开机启动 next start 127.0.0.1:8801 的引导任务(已禁用);8801 现由 IHUI-WEB-BLUE/GREEN 蓝绿服务 + IHUI-WEB-ROUTER 承载,不再启用,登记有意停用"
+    },
+    "IHUI-RemoteHost-Watchdog": {
+      "interactiveByDesign": true,
+      "note": "2027-01-01 确认:远程主机守护(daemon.py/host.py 截屏与输入注入)必须跑在用户交互桌面会话;改 SYSTEM/S4U 看不到用户桌面会直接把功能改坏,登记按设计依赖交互会话(锁屏时那一轮起不来自属设计)"
     }
   },
   "expectedCadence": {

@@ -111,6 +111,29 @@ export function parseDurationDays(v) {
   return null
 }
 
+/**
+ * 只认 `<Repetition>` 块里的 `<Interval>`（2027-01-01 修）。
+ *
+ * 实测 IHUI-Cloudflared ×4 与 IHUI-REDIS 这类「开机触发、进程常驻」的任务，Task XML 里
+ * 第一个 `<Interval>` 来自 `<RestartOnFailure>`（PT1M），不在 `<Repetition>` 里。
+ * 旧写法 `xml.match(/<Interval>(.+?)<\/Interval>/)` 把它错当成重复间隔 = 1 分钟 ⇒
+ * 进程活得好好的，也每轮被判「距上次运行 3 分钟,间隔 1 分钟(已过期)」→ 反复 breach。
+ * 判据只认 `<Repetition>` 里的 `<Interval>`；没有 `<Repetition>` ⇒ null（不按周期判）。
+ *
+ * @param {string} xml Task Scheduler 导出的任务 XML
+ * @returns {number|null} 重复间隔（分钟）；没有或认不出 ⇒ null
+ */
+export function repetitionIntervalMin(xml) {
+  const block = String(xml == null ? '' : xml).match(/<Repetition>([\s\S]*?)<\/Repetition>/)
+  if (!block) return null
+  const iv = block[1].match(/<Interval>(.+?)<\/Interval>/)
+  if (!iv) return null
+  const m = String(iv[1]).trim().match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/)
+  if (!m) return null
+  const total = Number(m[1] || 0) * 1440 + Number(m[2] || 0) * 60 + Number(m[3] || 0)
+  return total > 0 ? total : null
+}
+
 export function judgeRepetition(entry) {
   const every = String(entry?.repeatEvery ?? '').trim()
   if (!every || /^(n\/a|none|disabled)$/i.test(every)) return null

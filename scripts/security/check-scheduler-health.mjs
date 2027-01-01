@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url'
 import {
   judgeSchedulerHealth,
   remediationForScheduler,
+  repetitionIntervalMin,
   SCHEDULER_STATE,
 } from './lib/scheduler-health.mjs'
 import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
@@ -67,17 +68,6 @@ function readBootAt() {
   } catch {
     return null
   }
-}
-
-/** 把 "PT6H" / "PT15M" / "P1D" 解析成分钟;认不出返回 null。 */
-function parseIsoDurationMin(v) {
-  const m = String(v || '').trim().match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/)
-  if (!m) return null
-  const days = Number(m[1] || 0)
-  const hours = Number(m[2] || 0)
-  const mins = Number(m[3] || 0)
-  const total = days * 1440 + hours * 60 + mins
-  return total > 0 ? total : null
 }
 
 /**
@@ -197,12 +187,11 @@ function enrichRepetition(task, declared) {
   try {
     const xml = run('schtasks.exe', ['/query', '/tn', `\\${task.name}`, '/xml'], 60_000)
     const ltM = xml.match(/<LogonType>(.+?)<\/LogonType>/)
-    const ivM = xml.match(/<Interval>(.+?)<\/Interval>/)
     return {
       ...task,
       logonType: ltM ? ltM[1].trim() : '',
       triggerKinds: triggerKindsOf(xml),
-      intervalMin: task.intervalMin ?? (ivM ? parseIsoDurationMin(ivM[1]) : null),
+      intervalMin: task.intervalMin ?? repetitionIntervalMin(xml),
     }
   } catch {
     /* 取不到不瞎猜:留空 ⇒ 这一维落 undetermined / 不判(其余维照判) */
@@ -276,7 +265,6 @@ function enrich(task, now) {
 
   try {
     const xml = run('schtasks.exe', ['/query', '/tn', `\\${task.name}`, '/xml'], 60_000)
-    const ivM = xml.match(/<Interval>(.+?)<\/Interval>/)
     const dtM = xml.match(/<Date>(.+?)<\/Date>/)
     const trM = xml.match(/<(BootTrigger|CalendarTrigger|TimeTrigger|LogonTrigger|EventTrigger)/)
     const trigger = trM ? trM[1] : ''
@@ -291,7 +279,7 @@ function enrich(task, now) {
     const oneTime = trigger === 'TimeTrigger' && !/<Repetition>/.test(xml) && !/<ScheduleBy/.test(xml)
     return {
       ...task,
-      intervalMin: ivM ? parseIsoDurationMin(ivM[1]) : null,
+      intervalMin: repetitionIntervalMin(xml),
       registeredAt: dtM ? dtM[1] : null,
       trigger,
       scheduleType: trigger,

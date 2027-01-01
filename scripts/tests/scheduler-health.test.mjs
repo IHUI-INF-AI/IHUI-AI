@@ -19,6 +19,7 @@ import {
   parseDurationDays,
   judgeRepetition,
   judgeCadence,
+  repetitionIntervalMin,
   MIN_DURATION_DAYS,
   SCHEDULER_STATE,
   STALE_FACTOR,
@@ -595,6 +596,43 @@ test('InteractiveToken 告警的下一步是换令牌模型,不是「已禁用�
   assert.equal(steps.length, 1)
   assert.match(steps[0], /S4U|SYSTEM/)
   assert.doesNotMatch(steps[0], /disabledIntent/)
+})
+
+test('repetitionIntervalMin 只认 <Repetition> 里的 <Interval>，不把 RestartOnFailure 的 PT1M 当重复间隔', () => {
+  // 实测形态：IHUI-Cloudflared / IHUI-REDIS 这类「开机触发、进程常驻」的 BootTrigger 任务，
+  // XML 中第一个 <Interval> 来自 <RestartOnFailure>，且没有 <Repetition>。
+  const bootResident = `<Task><Settings><RestartOnFailure><Count>3</Count><Interval>PT1M</Interval></RestartOnFailure></Settings><Triggers><BootTrigger /></Triggers></Task>`
+  assert.equal(repetitionIntervalMin(bootResident), null)
+
+  // 真有重复的照旧认得（PT2M = 2 分钟）
+  const repeating = `<Task><Triggers><TimeTrigger><Repetition><Interval>PT2M</Interval></Repetition></TimeTrigger></Triggers></Task>`
+  assert.equal(repetitionIntervalMin(repeating), 2)
+
+  // 同时在的：必须取 <Repetition> 里的那个，不是排在前面的 RestartOnFailure
+  const both = `<Task><Settings><RestartOnFailure><Interval>PT1M</Interval></RestartOnFailure></Settings><Triggers><CalendarTrigger><Repetition><Interval>PT15M</Interval></Repetition></CalendarTrigger></Triggers></Task>`
+  assert.equal(repetitionIntervalMin(both), 15)
+
+  assert.equal(repetitionIntervalMin(''), null)
+  assert.equal(repetitionIntervalMin('not xml'), null)
+})
+
+test('开机型的常驻任务(无 Repetition、从 XML 取不到间隔)不再被误判「过期未跑」', () => {
+  // 旧 bug：把 RestartOnFailure 的 PT1M 当间隔 ⇒ 距上次运行 3 分钟就判 breach。
+  // 修好之后 intervalMin 为 null ⇒ 这一维跳过（真失败仍由返回码等其它维咬住）。
+  const result = judgeSchedulerHealth(
+    [
+      t({
+        name: 'IHUI-Cloudflared',
+        lastResult: 0,
+        lastRun: new Date(NOW - 3 * MIN).toISOString(),
+        trigger: 'BootTrigger',
+        intervalMin: null,
+      }),
+    ],
+    { now: NOW },
+  )
+  assert.equal(result.state, SCHEDULER_STATE.OK)
+  assert.equal(result.breaches.length, 0)
 })
 
 
