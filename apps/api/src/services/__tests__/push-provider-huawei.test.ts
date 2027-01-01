@@ -297,5 +297,153 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
     expect(result.success).toBe(false)
     expect(result.error).toContain('HUAWEI_HARMONY_PUSH_PROJECT_ID')
   })
+
+  it('HTTP 400 仍解析业务码：80300007 tokenFormatError 才判为失效 token', async () => {
+    env.HUAWEI_HARMONY_PUSH_PROJECT_ID = '461323198430636223'
+    env.HUAWEI_HARMONY_PUSH_TOKEN = 'harmony-jwt'
+    delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            code: '80300007',
+            msg: JSON.stringify({
+              failure: 1,
+              illegalTokens: { tokenFormatError: ['harmony-token-1'] },
+            }),
+            requestId: 'hr-dead',
+          }),
+          { status: 400 },
+        ),
+      ),
+    )
+    vi.resetModules()
+    const { sendPush } = await import('../push-provider.js')
+    const { isDeadPushTokenError } = await import('../push-token-error.js')
+    const result = await sendPush(
+      { token: 'harmony-token-1', provider: 'huawei-harmony' },
+      { title: 't', body: 'b' },
+    )
+    expect(result.success).toBe(false)
+    expect(result.error).toContain('Huawei Harmony code=80300007')
+    expect(isDeadPushTokenError(result.error)).toBe(true)
+  })
+
+  it('80300007 noPushTypeRight 是全局权益问题，不当成失效 token', async () => {
+    env.HUAWEI_HARMONY_PUSH_PROJECT_ID = '461323198430636223'
+    env.HUAWEI_HARMONY_PUSH_TOKEN = 'harmony-jwt'
+    delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            code: '80300007',
+            msg: JSON.stringify({
+              failure: 1,
+              illegalTokens: { noPushTypeRight: ['harmony-token-1'] },
+            }),
+            requestId: 'hr-right',
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+    vi.resetModules()
+    const { sendPush } = await import('../push-provider.js')
+    const { isDeadPushTokenError } = await import('../push-token-error.js')
+    const result = await sendPush(
+      { token: 'harmony-token-1', provider: 'huawei-harmony' },
+      { title: 't', body: 'b' },
+    )
+    expect(result.success).toBe(false)
+    expect(isDeadPushTokenError(result.error)).toBe(false)
+  })
+
+  it('80100000 按 msg.success/failure 区分真正成功与失效 token', async () => {
+    env.HUAWEI_HARMONY_PUSH_PROJECT_ID = '461323198430636223'
+    env.HUAWEI_HARMONY_PUSH_TOKEN = 'harmony-jwt'
+    delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
+    let call = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        call += 1
+        return new Response(
+          JSON.stringify({
+            code: '80100000',
+            msg:
+              call === 1
+                ? JSON.stringify({ success: 1, failure: 0 })
+                : JSON.stringify({
+                    failure: 1,
+                    illegalTokens: { tokenFormatError: ['harmony-token-1'] },
+                  }),
+            requestId: `hr-part-${call}`,
+          }),
+          { status: 200 },
+        )
+      }),
+    )
+    vi.resetModules()
+    const { sendPush } = await import('../push-provider.js')
+    const { isDeadPushTokenError } = await import('../push-token-error.js')
+    const ok = await sendPush(
+      { token: 'harmony-token-1', provider: 'huawei-harmony' },
+      { title: 't', body: 'b' },
+    )
+    expect(ok.success).toBe(true)
+    const failed = await sendPush(
+      { token: 'harmony-token-1', provider: 'huawei-harmony' },
+      { title: 't', body: 'b' },
+    )
+    expect(failed.success).toBe(false)
+    expect(isDeadPushTokenError(failed.error)).toBe(true)
+  })
+
+  it('80200005 JWT 过期时清缓存重签并重试一次', async () => {
+    env.HUAWEI_HARMONY_PUSH_PROJECT_ID = '461323198430636223'
+    delete env.HUAWEI_HARMONY_PUSH_TOKEN
+    delete env.HUAWEI_HARMONY_PUSH_APP_ID
+    delete env.HUAWEI_HARMONY_PUSH_APP_SECRET
+    const { privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    })
+    env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON = JSON.stringify({
+      project_id: '461323198430636223',
+      key_id: 'harmony-key-id',
+      private_key: privateKey,
+      sub_account: 'harmony-sub-account',
+      token_uri: 'https://oauth-login.cloud.huawei.com/oauth2/v3/token',
+    })
+    const auths: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: unknown, init?: RequestInit) => {
+        auths.push(String((init?.headers as Record<string, string> | undefined)?.Authorization ?? ''))
+        const expired = auths.length === 1
+        return new Response(
+          JSON.stringify({
+            code: expired ? '80200005' : '80000000',
+            msg: expired ? 'Jwt token expired.' : 'Success',
+            requestId: 'hr-retry',
+          }),
+          { status: 200 },
+        )
+      }),
+    )
+    vi.resetModules()
+    const { sendPush } = await import('../push-provider.js')
+    const result = await sendPush(
+      { token: 'harmony-token-retry', provider: 'huawei-harmony' },
+      { title: 't', body: 'b' },
+    )
+    expect(result.success).toBe(true)
+    expect(auths).toHaveLength(2)
+    expect(auths[0]).not.toBe(auths[1])
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

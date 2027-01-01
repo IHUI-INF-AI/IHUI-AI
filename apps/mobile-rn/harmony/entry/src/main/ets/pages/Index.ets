@@ -1,7 +1,7 @@
 import { webview } from '@kit.ArkWeb';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { common } from '@kit.AbilityKit';
-import { PushBridge } from '../push/PushBridge';
+import { getSharedPushBridge, PushBridge } from '../push/PushBridge';
 import { isAllowedPushUrl } from '../push/PushPolicy';
 
 const WEB_BASE = 'https://www.aizhs.top';
@@ -27,7 +27,7 @@ const PUSH_LOGOUT_HOOK_SCRIPT = '!function(){if(window.__ihuiHarmonyPushLogoutHo
 @Component
 struct Index {
   private controller: webview.WebviewController = new webview.WebviewController();
-  private bridge: PushBridge = new PushBridge();
+  private bridge: PushBridge = getSharedPushBridge();
   private syncTimer: number = -1;
   @State loading: boolean = true;
   @StorageLink('ihui_pending_push_url') @Watch('onPendingPushUrlChanged') pendingPushUrl: string = '';
@@ -41,8 +41,7 @@ struct Index {
     this.syncPushRegistration();
     this.syncTimer = setInterval(() => {
       this.syncPushRegistration();
-    }, 3000);
-  }
+    }, 3000);  }
 
   aboutToDisappear(): void {
     if (this.syncTimer >= 0) {

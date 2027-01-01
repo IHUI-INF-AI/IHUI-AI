@@ -572,20 +572,25 @@ async function sendHuawei(target: PushTarget, message: PushMessage): Promise<Pus
       20_000,
     )
     const text = await resp.text()
-    if (!resp.ok) {
-      return {
-        provider: 'huawei',
-        success: false,
-        error: `Huawei ${resp.status}: ${text.slice(0, 300)}`,
-      }
-    }
     let data: { code?: string | number; msg?: string; requestId?: string } = {}
+    let hasJson = true
     try {
       data = JSON.parse(text) as typeof data
     } catch {
-      return { provider: 'huawei', success: false, error: 'Huawei 响应不是 JSON' }
+      hasJson = false
     }
     const code = String(data.code ?? '')
+    if (!resp.ok) {
+      const detail = hasJson && code ? ` code=${code}: ${data.msg ?? ''}` : ''
+      return {
+        provider: 'huawei',
+        success: false,
+        error: `Huawei${detail || ` ${resp.status}: ${text.slice(0, 300)}`}`,
+      }
+    }
+    if (!hasJson) {
+      return { provider: 'huawei', success: false, error: 'Huawei 响应不是 JSON' }
+    }
     if (code !== '0' && code !== '80000000') {
       return {
         provider: 'huawei',
@@ -604,12 +609,15 @@ async function sendHuawei(target: PushTarget, message: PushMessage): Promise<Pus
 // =============================================================================
 
 /**
- * HarmonyOS 5+ 的 v3 接口用 HarmonyOS 应用自己的应用级 OAuth token（AGC 应用
- * `智汇AI鸿蒙版`），服务账号 JWT 仅作 fallback。项目 ID 与 Android App ID
- * 不是同一个值：v3 路径是 `v3/{projectId}`，不是 `v1/{appId}`。
+ * HarmonyOS 5+ 的 v3 接口使用 HarmonyOS 应用自己的服务账号 JWT（AGC 应用
+ * `智汇AI鸿蒙版`）；HarmonyOS 5 起不再支持 OAuth2.0 开放鉴权，OAuth Access Token
+ * 会返回 80200001。项目 ID 与 Android App ID 不是同一个值：v3 路径是
+ * `v3/{projectId}`，不是 `v1/{appId}`。
  */
 const HUAWEI_HARMONY_PUSH_BASE = 'https://push-api.cloud.huawei.com/v3'
 const HUAWEI_HARMONY_TOKEN_REFRESH_AHEAD_MS = 60_000
+/** JWT 已过期（旧文档 80200003 / 当前响应码 80200005）时才清缓存并重签一次。 */
+const HUAWEI_HARMONY_AUTH_EXPIRED_CODES = new Set(['80200003', '80200005'])
 
 interface HuaweiServiceAccount {
   project_id?: string
@@ -690,6 +698,40 @@ async function getHuaweiHarmonyAccessToken(): Promise<string | null> {
   return env.HUAWEI_HARMONY_PUSH_TOKEN || null
 }
 
+/** v3 单 token 请求返回 80100000 时，msg 是 JSON；success=1 且 failure=0 才算真正送达。 */
+function isSingleTokenPartialSuccess(rawMsg: unknown): boolean {
+  if (typeof rawMsg !== 'string' || !rawMsg) return false
+  try {
+    const parsed = JSON.parse(rawMsg) as { success?: number; failure?: number }
+    return parsed.success === 1 && parsed.failure === 0
+  } catch {
+    return false
+  }
+}
+
+function parseHuaweiHarmonyResponse(text: string): {
+  hasJson: boolean
+  code: string
+  msg: string
+  requestId?: string
+} {
+  try {
+    const parsed = JSON.parse(text) as {
+      code?: string | number
+      msg?: unknown
+      requestId?: string
+    }
+    return {
+      hasJson: true,
+      code: String(parsed.code ?? ''),
+      msg: typeof parsed.msg === 'string' ? parsed.msg : JSON.stringify(parsed.msg ?? ''),
+      requestId: typeof parsed.requestId === 'string' ? parsed.requestId : undefined,
+    }
+  } catch {
+    return { hasJson: false, code: '', msg: '' }
+  }
+}
+
 async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Promise<PushResult> {
   const projectId = env.HUAWEI_HARMONY_PUSH_PROJECT_ID
   if (!projectId) {
@@ -697,14 +739,6 @@ async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Prom
       provider: 'huawei-harmony',
       success: false,
       error: 'HUAWEI_HARMONY_PUSH_PROJECT_ID 未配置',
-    }
-  }
-  const accessToken = await getHuaweiHarmonyAccessToken()
-  if (!accessToken) {
-    return {
-      provider: 'huawei-harmony',
-      success: false,
-      error: 'Huawei Harmony access token 获取失败（检查 HarmonyOS 应用 OAuth 凭据）',
     }
   }
 
@@ -740,46 +774,85 @@ async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Prom
     },
   }
 
-  try {
-    const resp = await fetchWithTimeout(
-      `${HUAWEI_HARMONY_PUSH_BASE}/${projectId}/messages:send`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-          'push-type': '0',
-        },
-        body: JSON.stringify(payload),
-      },
-      20_000,
-    )
-    const text = await resp.text()
-    if (!resp.ok) {
+  const canRefreshJwt = Boolean(decodeHuaweiServiceAccount())
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const accessToken = await getHuaweiHarmonyAccessToken()
+    if (!accessToken) {
       return {
         provider: 'huawei-harmony',
         success: false,
-        error: `Huawei Harmony ${resp.status}: ${text.slice(0, 300)}`,
+        error: 'Huawei Harmony access token 获取失败（检查 HarmonyOS 应用 OAuth 凭据）',
       }
     }
-    let data: { code?: string | number; msg?: string; requestId?: string } = {}
+
     try {
-      data = JSON.parse(text) as typeof data
-    } catch {
-      return { provider: 'huawei-harmony', success: false, error: 'Huawei Harmony 响应不是 JSON' }
-    }
-    const code = String(data.code ?? '')
-    if (code !== '0' && code !== '80000000') {
+      const resp = await fetchWithTimeout(
+        `${HUAWEI_HARMONY_PUSH_BASE}/${projectId}/messages:send`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+            'push-type': '0',
+          },
+          body: JSON.stringify(payload),
+        },
+        20_000,
+      )
+      const text = await resp.text()
+      const parsed = parseHuaweiHarmonyResponse(text)
+
+      // 无论 HTTP 状态码都先看业务响应码：官方 80300007/80200005 等业务失败
+      // 可能伴随 HTTP 400/401，必须先保留 code/msg 才能正确分类失效 token 与鉴权过期。
+      if (!resp.ok) {
+        if (
+          parsed.hasJson &&
+          HUAWEI_HARMONY_AUTH_EXPIRED_CODES.has(parsed.code) &&
+          canRefreshJwt &&
+          attempt === 0
+        ) {
+          cachedHuaweiHarmonyJwt = null
+          await new Promise((resolve) => setTimeout(resolve, 1_000))
+          continue
+        }
+        return {
+          provider: 'huawei-harmony',
+          success: false,
+          error: parsed.hasJson && parsed.code
+            ? `Huawei Harmony code=${parsed.code}: ${parsed.msg || text.slice(0, 300)}`
+            : `Huawei Harmony ${resp.status}: ${text.slice(0, 300)}`,
+        }
+      }
+
+      if (!parsed.hasJson) {
+        return { provider: 'huawei-harmony', success: false, error: 'Huawei Harmony 响应不是 JSON' }
+      }
+
+      if (parsed.code === '0' || parsed.code === '80000000') {
+        return { provider: 'huawei-harmony', success: true, messageId: parsed.requestId }
+      }
+
+      if (parsed.code === '80100000' && isSingleTokenPartialSuccess(parsed.msg)) {
+        return { provider: 'huawei-harmony', success: true, messageId: parsed.requestId }
+      }
+
+      if (HUAWEI_HARMONY_AUTH_EXPIRED_CODES.has(parsed.code) && canRefreshJwt && attempt === 0) {
+        cachedHuaweiHarmonyJwt = null
+        await new Promise((resolve) => setTimeout(resolve, 1_000))
+        continue
+      }
+
       return {
         provider: 'huawei-harmony',
         success: false,
-        error: `Huawei Harmony code=${code || 'unknown'}: ${data.msg ?? text.slice(0, 200)}`,
+        error: `Huawei Harmony code=${parsed.code || 'unknown'}: ${parsed.msg || text.slice(0, 200)}`,
       }
+    } catch (e) {
+      return { provider: 'huawei-harmony', success: false, error: (e as Error).message }
     }
-    return { provider: 'huawei-harmony', success: true, messageId: data.requestId }
-  } catch (e) {
-    return { provider: 'huawei-harmony', success: false, error: (e as Error).message }
   }
+
+  return { provider: 'huawei-harmony', success: false, error: 'Huawei Harmony retry exhausted' }
 }
 
 // =============================================================================
