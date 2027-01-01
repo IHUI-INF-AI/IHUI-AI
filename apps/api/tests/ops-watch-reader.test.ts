@@ -375,13 +375,21 @@ describe('runOpsWatchTick — CDN 连续失败门控 + 持久化(根因修复)',
 })
 
 describe('probeCdnLiveness — 必须拿到 2xx 且响应体 ≥512B 真图才算活着(2027-01-01 升级)', () => {
-  it('200 且响应体 >512B ⇒ true', async () => {
+  it('200 且 Content-Type image/* 且响应体 >512B ⇒ true', async () => {
     const ok = await probeCdnLiveness(
       'http://127.0.0.1/remote-images/model.png',
       100,
-      (async () => new Response('x'.repeat(1024), { status: 200 })) as unknown as typeof fetch,
+      (async () => new Response('x'.repeat(1024), { status: 200, headers: { 'content-type': 'image/png' } })) as unknown as typeof fetch,
     )
     expect(ok).toBe(true)
+  })
+  it('200 但 Content-Type 是 HTML/文本(错误页冒充图片)⇒ false', async () => {
+    const ok = await probeCdnLiveness(
+      'http://127.0.0.1/remote-images/model.png',
+      100,
+      (async () => new Response('x'.repeat(1024), { status: 200, headers: { 'content-type': 'text/html' } })) as unknown as typeof fetch,
+    )
+    expect(ok).toBe(false)
   })
   it('404 ⇒ false(源站静态载荷缺失不再被误判健康)', async () => {
     const ok = await probeCdnLiveness(
