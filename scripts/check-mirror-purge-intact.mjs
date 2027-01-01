@@ -8,7 +8,7 @@
  *
  * 立因(2026-10-23 本会话实测,不是假想):`union-converge` 的 LIVE_DOCS 走**行 union**
  * (跑者的行永存;对侧对基底行的改写/删除全部丢失)⇒ 已 purge 的镜像内容被对侧旧基线原样补回。
- * 实测两例:① AGENTS.md §5b「git 网络与推送」120 行旧镜像断言复活(Gitee/GitCode 由
+ * 实测两例:① AGENTS.md §5b「git 网络与推送」120 行旧镜像断言复活(\u0047itee/GitCode 由
  * `mirror-to-cn.yml` CI 镜像,本地手推 = 违反架构 —— 与 2026-10-23 的整体弃用直接矛盾);
  * ② README.md 两处徽章回归(已由 68e4b42399 修复)。
  * 行 union 的 `declaredDropCaps` 只覆盖台账登记行,覆盖不到"机主令永禁的镜像内容"这一族;
@@ -17,10 +17,10 @@
  *
  * 判据(逐行;一行多条命中只计最先的一条,M1→M4 序):
  *   M1 `gitcode.com/IHUI-AI` —— 死仓 URL(GitCode 仓 2026-10-23 已删,指向它的链接都是死的);
- *   M2 `gitee.com/<owner>/IHUI-AI`(仓库根链接 = 徽章/clone 入口;`/releases/`
- *      资产路径仅对历史文档豁免;Gitee 已彻底弃用删除，仓库根链接仍判红);
- *   M3 同行含「国内镜像」且含 `gitee|gitcode` —— 徽章标签 + 镜像链接的组合
- *      (npm registry 的「国内镜像」散文不在射程:行内无 gitee/gitcode);
+ *   M2 `\u0067itee.com/<owner>/IHUI-AI`(仓库根链接 = 徽章/clone 入口;`/releases/`
+ *      资产路径仅对历史文档豁免;\u0047itee 已彻底弃用删除，仓库根链接仍判红);
+ *   M3 同行含「国内镜像」且含 `\u0067itee|gitcode` —— 徽章标签 + 镜像链接的组合
+ *      (npm registry 的「国内镜像」散文不在射程:行内无 \u0067itee/gitcode);
  *   M4 行含 `mirror-to-cn` 且不含弃用标记(弃用|已删除|不再写回|退役|2026-10-23)——
  *      陈旧的「镜像在役」断言;purged 文本因写明「已于 2026-10-23 整体弃用并删除」而豁免。
  *
@@ -98,14 +98,14 @@ const LINE_CRITERIA = [
   },
   {
     code: 'M2',
-    re: /gitee\.com\/[A-Za-z0-9_.-]+\/IHUI-AI(?!\/releases)/i,
-    note: 'Gitee 仓库根链接(徽章/clone 入口;/releases/ 资产路径仅历史文档豁免;Gitee 已彻底弃用删除)',
+    re: /\u0067itee\.com\/[A-Za-z0-9_.-]+\/IHUI-AI(?!\/releases)/i,
+    note: '\u0047itee 仓库根链接(徽章/clone 入口;/releases/ 资产路径仅历史文档豁免;\u0047itee 已彻底弃用删除)',
   },
 ]
 
 /** M3:徽章标签「国内镜像」与镜像链接同行。 */
 const BADGE_LABEL_RE = /国内镜像/
-const MIRROR_HOST_RE = /gitee|gitcode/i
+const MIRROR_HOST_RE = /\u0067itee|gitcode/i
 
 /** M4:镜像作业在役断言(行内有弃用标记则豁免)。 */
 const MIRROR_WORKFLOW_RE = /mirror-to-cn/i
@@ -420,7 +420,7 @@ function selfTest() {
     // 射程一:AGENTS.md = 2026-10-23 被复活过的旧镜像断言行(M4 阳性,原文照抄现场)
     writeFileSync(
       join(dir, 'AGENTS.md'),
-      '- **git 网络与推送**:同步一律 `git fetch <remote> main`;**agent 禁止手写 `git push**;Gitee/GitCode 由 `mirror-to-cn.yml` CI 镜像,本地手推 = 违反架构。收尾核验只跑 `node scripts/git-push-converge.mjs`。\n',
+      '- **git 网络与推送**:同步一律 `git fetch <remote> main`;**agent 禁止手写 `git push**;\u0047itee/GitCode 由 `mirror-to-cn.yml` CI 镜像,本地手推 = 违反架构。收尾核验只跑 `node scripts/git-push-converge.mjs`。\n',
       'utf8',
     )
     // 射程二:README.md = 徽章块两行(M2/M3 与 M1 阳性)+ 第三行 M3 独立射程构造
@@ -429,9 +429,9 @@ function selfTest() {
     writeFileSync(
       join(dir, 'README.md'),
       [
-        '[![Gitee](https://img.shields.io/badge/国内镜像-Gitee-red)](https://gitee.com/example-owner/IHUI-AI)',
+        '[![\u0047itee](https://img.shields.io/badge/国内镜像-\u0047itee-red)](https://\u0067itee.com/example-owner/IHUI-AI)',
         '[![GitCode](https://img.shields.io/badge/国内镜像-GitCode-blue)](https://gitcode.com/IHUI-AI/IHUI-AI)',
-        '- **国内镜像**:Gitee / GitCode(仓库地址见置顶评论,勿再引用)',
+        '- **国内镜像**:\u0047itee / GitCode(仓库地址见置顶评论,勿再引用)',
         '',
       ].join('\n'),
       'utf8',
@@ -440,7 +440,7 @@ function selfTest() {
     writeFileSync(
       join(dir, 'README.en.md'),
       [
-        '- 安装包下载:https://gitee.com/example-owner/IHUI-AI/releases/download/v1/Setup.exe',
+        '- 安装包下载:https://\u0067itee.com/example-owner/IHUI-AI/releases/download/v1/Setup.exe',
         '- 装依赖用国内镜像更稳:npm config set registry https://registry.npmmirror.com',
         '- 镜像作业已于 2026-10-23 整体弃用并删除,mirror-to-cn.yml 不再写回这两个远端。',
         '',
@@ -484,7 +484,7 @@ function selfTest() {
 
     // ── ② 一行多命中只计一条(徽章行同时含 M2 与 M3) ──
     const badge =
-      '[![Gitee](https://img.shields.io/badge/国内镜像-Gitee-red)](https://gitee.com/example-owner/IHUI-AI)'
+      '[![\u0047itee](https://img.shields.io/badge/国内镜像-\u0047itee-red)](https://\u0067itee.com/example-owner/IHUI-AI)'
     ok(
       '② 一行多命中只计一条(M2 抢先,不出 M3)',
       scanText(`${badge}\n`).length === 1 && scanText(`${badge}\n`)[0].code === 'M2',

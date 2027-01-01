@@ -60,30 +60,6 @@
   font-size: var(--text-body);
   box-sizing: border-box;
 }
-.phone-code-btn {
-  position: absolute;
-  right: var(--spacing-sm-loose);
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: var(--text-label);
-  color: var(--color-primary);
-  white-space: nowrap;
-}
-.phone-code-btn.disabled {
-  color: var(--color-muted-foreground);
-}
-.phone-submit {
-  height: calc(var(--spacing-2xs) * 22);
-  line-height: 88rpx;
-  text-align: center;
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-  font-size: var(--text-strong);
-  border-radius: var(--radius-md);
-}
-.phone-submit.disabled {
-  opacity: 0.5;
-}
 .phone-notice {
   margin-top: var(--spacing-lg);
   background: var(--color-muted);

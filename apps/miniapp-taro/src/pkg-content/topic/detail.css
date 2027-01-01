@@ -59,31 +59,6 @@
 }
 
 /* 关注按钮(RN followBtn: px32/py12/brand 底;激活态 muted 底 + secondary 字;圆角按角色档 control→sm) */
-.topic-detail-follow-btn {
-  flex-shrink: 0;
-  margin: 0;
-  padding: var(--spacing-xs-loose) var(--spacing-lg);
-  font-size: var(--text-body-sm);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.4;
-  color: var(--color-cta-foreground);
-  background: var(--color-cta);
-  border-radius: var(--radius-md);
-  border: none;
-}
-
-.topic-detail-follow-btn::after {
-  border: none;
-}
-
-.topic-detail-follow-btn.followed {
-  background: var(--color-muted);
-  color: var(--color-muted-foreground);
-}
-
-.topic-detail-follow-btn[disabled] {
-  opacity: 0.6;
-}
 
 /* ===== 发布入口(RN publishBar: row/center/gap16/px24/py20 白底 + 上下 hairline) ===== */
 .topic-detail-publish {
@@ -107,13 +82,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.topic-detail-publish-btn {
-  flex-shrink: 0;
-  font-size: var(--text-body-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-primary);
 }
 
 /* ===== 帖子列表(RN listContent: padding24/pb40/gap16) ===== */

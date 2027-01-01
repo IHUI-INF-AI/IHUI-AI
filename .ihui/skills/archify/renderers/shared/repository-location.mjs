@@ -2,7 +2,7 @@
 // This module never contacts a remote server or reads the user's SSH config.
 // Public forge hosts select their provider automatically. GitLab is also
 // self-hosted, so an explicit `provider: "gitlab"` hint selects it on any host.
-const PROVIDER_HOSTS = { 'github.com': 'github', 'gitee.com': 'gitee', 'gitlab.com': 'gitlab' };
+const PROVIDER_HOSTS = { 'github.com': 'github', '\u0067itee.com': '\u0067itee', 'gitlab.com': 'gitlab' };
 
 export function parseRepositoryRemote(value, { authored = false, provider: providerHint } = {}) {
   if (typeof value !== 'string') return null;

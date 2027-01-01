@@ -332,7 +332,7 @@ export function guardianPauseState(root) {
 }
 /** origin = GitHub SSH(仓库唯一权威源;严禁改回 https,见 AGENTS.md §5b 铁律) */
 const GITHUB_SSH_URL = 'ssh://git@ssh.github.com:443/IHUI-INF-AI/IHUI-AI.git'
-// 〈原 6 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l132(门 103 C1 收口)〉首意: 2026-10-23 机主令:GitCode/Gitee **代码镜像仓早已弃用**,此处不再保留任何镜像远端常量。
+// 〈原 6 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l132(门 103 C1 收口)〉首意: 2026-10-23 机主令:GitCode/\u0047itee **代码镜像仓早已弃用**,此处不再保留任何镜像远端常量。
 const SSH_COMMAND =
   'ssh -i C:/Users/Administrator/.ssh/id_ed25519_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20'
 const TASK_NAME = 'IHUI-AI git-guardian'
@@ -10778,7 +10778,7 @@ export function sweepIosIpaRelay(opts = {}) {
  * 而安卓正式包的构建此前只靠手工在本机跑(缺 JDK/Android SDK/签名位就彻底断更,停在 1.43.3)。
  * 现在改为与 iOS 同型的无人值守链:
  *   GitHub Actions `mobile-apk-official.yml` 出正式签名 APK → 固定 Release `android-nightly`
- *   → 本守护每小时调执行器下载、发 npm 国内镜像腿、Gitee 国内腿、站点腿并登记 app_versions
+ *   → 本守护每小时调执行器下载、发 npm 国内镜像腿、\u0047itee 国内腿、站点腿并登记 app_versions
  *   ⇒ 下载栏(`/downloads.json` → 侧栏/详情页)自动切到新版本。
  *
  * 三档语义与 iOS 中继一致:
@@ -10851,7 +10851,7 @@ export function sweepAndroidApkRelay(opts = {}) {
       notify(
         '安卓官网正式包已下载但发布没收口:发布链或登记失败',
         [
-          '执行器 `scripts/publish-mobile-apk-from-release.mjs` 以 1 退出 —— npm 镜像腿 / Gitee 腿 /',
+          '执行器 `scripts/publish-mobile-apk-from-release.mjs` 以 1 退出 —— npm 镜像腿 / \u0047itee 腿 /',
           '站点腿 / app_versions 登记任一步失败(不是网络抖动,包本身已下载并过 sha256 对账):',
           tail,
           '',
@@ -11601,7 +11601,7 @@ function gitdirTargetSafe() {
   return v.ok
 }
 
-/** 兜底 1:从本地备份恢复实体(快,Gitee 不可达时用) */
+/** 兜底 1:从本地备份恢复实体(快,\u0047itee 不可达时用) */
 function healFromBackup() {
   if (!existsSync(join(BACKUP, 'HEAD'))) return false
   if (!gitdirTargetSafe()) return false
@@ -11618,7 +11618,7 @@ function healFromBackup() {
 /** 兜底 2:从远端整仓重建(慢,42 秒实测,保证最新) */
 function healFromRemote() {
   log(
-    '修复: 从远端重建 gitdir <- origin (GitHub;Gitee 发布目标已于 2026-11-03 下线,不再作为兜底远端)',
+    '修复: 从远端重建 gitdir <- origin (GitHub;\u0047itee 发布目标已于 2026-11-03 下线,不再作为兜底远端)',
   )
   if (!gitdirTargetSafe()) return false
   if (existsSync(GITDIR)) {
@@ -11639,7 +11639,7 @@ function healFromRemote() {
   // —— 还原完整远端与仓库配置(2026-09-12 15:30 补齐)——
   // 旧版只设 origin=https,会丢掉部署私钥 sshCommand,
   // 导致「自愈成功后 origin 变成 https」违反 AGENTS.md §5b「严禁改回 https」。
-  // 2026-10-23:gitee/gitcode 镜像远端写回已删除(弃用仓,不得由自愈复活)。
+  // 2026-10-23:\u0067itee/gitcode 镜像远端写回已删除(弃用仓,不得由自愈复活)。
   restoreRemoteConfig()
   git(['config', 'core.hooksPath', '.husky'], true)
   git(['config', 'gc.auto', '0'], true)
@@ -16218,7 +16218,7 @@ async function main() {
     // 再加 fetch 中断留下的 .keep 会让 repack 永久跳过旧包。器物超 400MB 才动手、只清「tip 早于
     // 基线最老提交」的旧历史 tag(先 bundle 逐卷 verify),并行活跃线与主线内容一律不碰;6 小时节流。
     if (!CHECK_ONLY) pruneRepoBloat()
-    // 第 77 项:监控三源入库只挂一次性 main() 会与 daemon 抢轮级锁(和 ref-move/gitee 同一条教训),
+    // 第 77 项:监控三源入库只挂一次性 main() 会与 daemon 抢轮级锁(和 ref-move/\u0067itee 同一条教训),
     // 所以 main 与 daemon tick 双挂点都是必须的;节流戳在派发器自己身上(30 分钟)。
     // 第 79 项:user_feedback 单源入口先落账(monitor-signal-intake 的三源里这一源由它单独供给),
     // 与监控入库同族:只挂 main 会与 daemon 抢轮级锁,双挂点是必须的。

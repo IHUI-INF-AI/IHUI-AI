@@ -57,30 +57,6 @@
   color: var(--color-muted-foreground);
   line-height: 1.5;
 }
-.dev-sub-btn {
-  align-self: flex-start;
-  margin-top: var(--spacing-xs);
-  padding: 0 var(--spacing-md-loose);
-  height: calc(var(--spacing-2xs) * 15);
-  line-height: 60rpx;
-  font-size: var(--text-body-sm);
-  color: var(--color-cta-foreground);
-  background: var(--color-cta);
-  border-radius: var(--radius-md);
-  border: none;
-}
-.dev-sub-btn::after {
-  border: none;
-}
-.dev-sub-btn[disabled] {
-  opacity: 0.6;
-  color: var(--color-foreground);
-}
-.dev-sub-btn-active {
-  background: var(--color-card);
-  color: var(--color-muted-foreground);
-  border: 2rpx solid var(--color-line-container);
-}
 
 /* ===== 订阅统计 ===== */
 .dev-stats {
@@ -182,15 +158,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dev-model-btn {
-  flex-shrink: 0;
-  padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-md);
-  font-size: var(--text-label);
-  color: var(--color-primary);
-  background: var(--color-muted);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-}
 
 /* ===== 通知设置 ===== */
 .dev-notify-row {
@@ -241,19 +208,6 @@
 }
 
 /* ===== 联系开发者 / 状态文案 ===== */
-.dev-contact-btn {
-  margin: var(--spacing-md);
-  height: calc(var(--spacing-2xs) * 21);
-  line-height: 84rpx;
-  font-size: var(--text-strong);
-  color: var(--color-cta-foreground);
-  background: var(--color-cta);
-  border-radius: var(--radius-md);
-  border: none;
-}
-.dev-contact-btn::after {
-  border: none;
-}
 .dev-empty {
   display: block;
   text-align: center;

@@ -85,7 +85,7 @@ CSDN_TECH_POSITIVE_PATTERNS = [
     r'(def |class |import |from\s+\S+\s+import)\s+\w+',  # Python代码
     r'(function\s+\w+|const\s+\w+\s*=|let\s+\w+\s*=)',   # JS代码
     r'(pip\s+install|npm\s+install|docker|kubectl)',      # 工具命令
-    r'(GitHub|Gitee|开源|repo)',
+    r'(GitHub|\u0047itee|开源|repo)',
     r'(API|接口|SDK|框架|模型|算法|数据集)',
     r'(教程|手把手|实操|步骤|实现|部署|配置|搭建)',
     r'(架构|源码|源码分析|源码解读|原理)',

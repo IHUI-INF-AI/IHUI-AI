@@ -215,19 +215,6 @@
   color: var(--color-muted-foreground);
   line-height: 1.4;
 }
-.special-card-btn {
-  align-self: flex-start;
-  margin-top: var(--spacing-sm);
-  padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-md-loose);
-  background: var(--color-muted);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-}
-.special-card-btn Text {
-  font-size: var(--text-label);
-  color: var(--color-primary);
-  font-weight: var(--font-weight-semibold);
-}
 
 /* ===== 状态文案 ===== */
 .special-empty,

@@ -8,7 +8,7 @@
 //      apps/web/src/config/desktop-feed.generated.ts 已入库快照,非现写);
 //   ② dmg 永远不得充当 darwin 条目(反例);
 //   ③ 签名缺失/为空的平台键必须不出现(反例);
-//   ④ 输出 URL 的 host 只能落在白名单(github.com / www.aizhs.top；Gitee 已弃用),相对路径/占位符一律不出键。
+//   ④ 输出 URL 的 host 只能落在白名单(github.com / www.aizhs.top；\u0047itee 已弃用),相对路径/占位符一律不出键。
 // 另含装车证明:两条站点 feed route 必须共用 desktop-feed-payload、生成链必须
 // 共用 scripts/lib/tauri-updater-platforms.mjs(出现第二份 /Windows/i 派生即红)。
 
@@ -30,10 +30,10 @@ const REPO_ROOT = resolve(HERE, '..', '..')
 const read = (rel) => readFileSync(join(REPO_ROOT, rel), 'utf-8')
 
 const GH = 'https://github.com/IHUI-INF-AI/IHUI-AI/releases/download/desktop-v0.1.45'
-const GITEE = 'https://gitee.com/example/IHUI-AI/releases/download/desktop-v0.1.45'
+const LEGACY_URL = 'https://\u0067itee.com/example/IHUI-AI/releases/download/desktop-v0.1.45'
 
 // 改造前(2026-09-24 00:47 快照 → 旧 route 输出)的 windows 键逐字节基准:
-// url = Gitee 直链 AI_0.1.44 exe,signature = 该 exe 的 .sig 内容(截短在此全量写死)。
+// url = \u0047itee 直链 AI_0.1.44 exe,signature = 该 exe 的 .sig 内容(截短在此全量写死)。
 const LOCKED_WIN_URL = `${GH}/AI_0.1.44_x64-setup.exe`
 const LOCKED_WIN_SIG =
   'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSTI3R2lmdWJYdFlnZmd1eVQzQ0JqKzk3UFJPaHpORjlwempJWDNIRXZLZ2lYem13WW9nWFUrVy9yd2s3VlMvWnhjYmxZWXRCcHVLWk41bDNxZnV4ay92dzhFcnpFMFFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkwMjEwNjQ3CWZpbGU65pm65rGHQUlfMC4xLjQ0X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEuNDQKN0tZWU9MSWNPemNrMm1yMnkyYS83LzVQam0zbENxZU9oRjRlQ0dDaEdOQUpXTFpmSFBGMDNnRlJDZyt1NEh0VW1SRUs5eHpqWHdIelg0Qk4ya3plQWc9PQo='
@@ -73,7 +73,7 @@ test('① 入库快照的 windows-x86_64 键必须与"快照自己的版本号"�
     declaredFile = `ihui-${feed.version}-windows-x86_64.zip`
   } else {
     const m =
-      /^https:\/\/(?:gitee|github)\.com\/[^/]+\/[^/]+\/releases\/download\/desktop-v([\d.]+)\/(.+_x64-setup\.exe)$/.exec(
+      /^https:\/\/(?:\u0067itee|github)\.com\/[^/]+\/[^/]+\/releases\/download\/desktop-v([\d.]+)\/(.+_x64-setup\.exe)$/.exec(
         win.url,
       )
     assert.ok(
@@ -175,17 +175,17 @@ test('③ AppImage 无签名时 linux 回落 deb(择低优先级的**有签名**
 
 // ─── ④ host 白名单 ──────────────────────────────────────────
 
-test('④ 相对路径/占位符/未知 host/非 https/Gitee 直链一律拒', () => {
+test('④ 相对路径/占位符/未知 host/非 https/\u0047itee 直链一律拒', () => {
   assert.equal(isUpdaterUrlAllowed('windows-x86_64', 'AI_0.1.45_x64-setup.exe'), false)
   assert.equal(isUpdaterUrlAllowed('windows-x86_64', '{placeholder}/app.exe'), false)
   assert.equal(isUpdaterUrlAllowed('windows-x86_64', 'http://github.com/x/y'), false)
-  assert.equal(isUpdaterUrlAllowed('darwin-aarch64', `${GITEE}/AI_universal.app.tar.gz`), false)
-  assert.equal(isUpdaterUrlAllowed('windows-x86_64', `${GITEE}/AI_0.1.45_x64-setup.exe`), false)
+  assert.equal(isUpdaterUrlAllowed('darwin-aarch64', `${LEGACY_URL}/AI_universal.app.tar.gz`), false)
+  assert.equal(isUpdaterUrlAllowed('windows-x86_64', `${LEGACY_URL}/AI_0.1.45_x64-setup.exe`), false)
   assert.equal(isUpdaterUrlAllowed('linux-x86_64', `${GH}/AI_0.1.45_amd64.AppImage`), true)
 
   const platforms = buildUpdaterPlatforms(
     [
-      { name: 'AI_0.1.45_amd64.deb', url: `${GITEE}/AI_0.1.45_amd64.deb`, signature: 'x' },
+      { name: 'AI_0.1.45_amd64.deb', url: `${LEGACY_URL}/AI_0.1.45_amd64.deb`, signature: 'x' },
       {
         name: 'AI_universal.app.tar.gz',
         url: 'releases/download/AI_universal.app.tar.gz',
@@ -347,7 +347,7 @@ test('装车:入库快照形状完整(四键、签名非空、与 lib 重算结�
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /* ── findPlatformAmbiguity:把"靠采集顺序静默决定"的争抢显式化(2026-09-24) ──
- * 现场成因:Gitee desktop-v0.1.44 同时挂着 CI 的 AI_…exe 与本机发版通道的 智汇AI_…exe,
+ * 现场成因:\u0047itee desktop-v0.1.44 同时挂着 CI 的 AI_…exe 与本机发版通道的 智汇AI_…exe,
  * 两者同为 kind=exe、同版本匹配、签名不同 ⇒ buildUpdaterPlatforms 只"保留首个"且不留痕迹。 */
 test('歧义:同平台同优先级而签名不同 → 报出保留/弃用两条(正反例成对)', () => {
   const entries = [

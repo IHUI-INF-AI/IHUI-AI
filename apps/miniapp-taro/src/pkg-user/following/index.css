@@ -63,23 +63,6 @@
   gap: var(--spacing-sm);
   margin-top: var(--spacing-sm-loose);
 }
-.following-sort-btn {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--spacing-3xl);
-  font-size: var(--text-body-sm);
-  color: var(--color-muted-foreground);
-  background: var(--color-card);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-}
-.following-sort-btn-active {
-  color: var(--color-primary);
-  border-color: var(--color-line-selected);
-  font-weight: var(--font-weight-semibold);
-}
 
 /* ===== 关注列表 ===== */
 .following-list {
@@ -159,14 +142,6 @@
   font-size: var(--text-caption);
   color: var(--color-muted-foreground);
 }
-.following-unfollow-btn {
-  padding: var(--spacing-xs) var(--spacing-sm-loose);
-  font-size: var(--text-label);
-  color: var(--color-destructive);
-  background: var(--color-danger-tint);
-  border: 2rpx solid var(--color-line-danger);
-  border-radius: var(--radius-md);
-}
 
 /* ===== 空状态 ===== */
 .following-empty {
@@ -182,16 +157,6 @@
   margin-top: var(--spacing-sm-loose);
   font-size: var(--text-body);
   color: var(--color-muted-foreground);
-}
-.following-empty-btn {
-  margin-top: var(--spacing-md);
-  padding: var(--spacing-sm) var(--spacing-xl);
-  background: var(--color-cta);
-  border-radius: var(--radius-md);
-}
-.following-empty-btn-text {
-  color: var(--color-cta-foreground);
-  font-size: var(--text-body-sm);
 }
 
 /* ===== 加载状态 ===== */

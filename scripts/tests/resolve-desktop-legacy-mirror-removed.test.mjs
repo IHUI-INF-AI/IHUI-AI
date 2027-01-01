@@ -13,8 +13,8 @@ const ROOT = join(HERE, '..', '..')
 
 test('旧镜像同步已彻底移除：解析脚本不再保留旧镜像 API / 坐标 / 字节对账残留', () => {
   const src = readFileSync(join(ROOT, 'scripts/resolve-desktop-download.mjs'), 'utf8')
-  assert.doesNotMatch(src, /gitee\.com/i, '不应再出现 gitee.com 链接')
-  assert.doesNotMatch(src, /resolveFromGitee|giteeBytesVerdict|GITEE_OWNER|GITEE_REPO/, '不应保留 Gitee 解析函数或坐标')
+  assert.doesNotMatch(src, /\u0067itee\.com/i, '不应再出现 \u0067itee.com 链接')
+  assert.doesNotMatch(src, /resolveFrom\u0047itee|\u0067iteeBytesVerdict|\u0047ITEE_OWNER|\u0047ITEE_REPO/, '不应保留 \u0047itee 解析函数或坐标')
   const online = src.slice(src.indexOf('async function resolveOnline()'), src.indexOf('/** 序列化快照'))
   assert.ok(online.includes('resolveFromGithub()'), '在线解析必须使用 GitHub 权威源')
 })

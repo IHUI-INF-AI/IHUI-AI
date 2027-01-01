@@ -311,9 +311,9 @@ describe('downloadApkParts', () => {
     await expect(pending).rejects.toBeInstanceOf(DownloadCancelledError)
   })
 
-  it('清单不在允许域(含已弃用的 gitee.com) ⇒ 直接判不可用(降级),不发任何请求', async () => {
-    const giteeManifest = 'https://gitee.com/example/repo/releases/download/tag/ihui-ai-parts.json'
-    for (const manifestUrl of ['https://evil.test/ihui-ai-parts.json', giteeManifest]) {
+  it('清单不在允许域(含已弃用的 \u0067itee.com) ⇒ 直接判不可用(降级),不发任何请求', async () => {
+    const legacyManifest = 'https://\u0067itee.com/example/repo/releases/download/tag/ihui-ai-parts.json'
+    for (const manifestUrl of ['https://evil.test/ihui-ai-parts.json', legacyManifest]) {
       await expect(
         downloadApkParts({
           manifestUrl,

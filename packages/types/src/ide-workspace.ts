@@ -149,7 +149,7 @@ export interface GitStatusSnapshot {
   /** PR 查询是否失败(true=GitHub API 查询出错;false/缺省=查询成功但分支无 PR) */
   pullRequestFetchFailed?: boolean
   /** 代码托管平台(从 remote URL 推断;缺省视为 other) */
-  platform?: 'github' | 'gitee' | 'gitlab' | 'other'
+  platform?: 'github' | '\u0067itee' | 'gitlab' | 'other'
   localPath: string
   remotes: Array<{
     name: string

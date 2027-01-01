@@ -82,37 +82,6 @@
 }
 
 /* ===== 操作按钮(RN saveBtn 基准;副按钮对齐 RN modalCancelBtn: muted 底 + 次级字色) ===== */
-.avatar-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-}
-.avatar-btn {
-  width: 100%;
-  height: calc(var(--spacing-2xs) * 25);
-  line-height: 100rpx;
-  font-size: var(--text-title);
-  font-weight: var(--font-weight-semibold);
-  border-radius: var(--radius-md);
-  text-align: center;
-  padding: 0;
-  margin: 0;
-}
-.avatar-btn::after {
-  border: none;
-}
-.avatar-btn-primary {
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-}
-.avatar-btn-outline {
-  background: var(--color-muted);
-  color: var(--color-muted-foreground);
-  border: none;
-}
-.avatar-btn[disabled] {
-  opacity: 0.6;
-}
 
 /* ===== 提示文案(RN avatarTip: 22rpx text.tertiary) ===== */
 .avatar-hint {

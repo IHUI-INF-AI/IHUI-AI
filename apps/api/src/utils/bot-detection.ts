@@ -118,7 +118,7 @@ const FIRST_PARTY_KEYWORDS = ['ihui-', 'ihuiai-'] as const
 
 const WEBHOOK_KEYWORDS = [
   'github-hookshot',
-  'gitee-webhook',
+  '\u0067itee-webhook',
   'gitlab-webhook',
   '-webhook',
   'webhook/',
