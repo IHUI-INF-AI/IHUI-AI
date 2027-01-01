@@ -35,7 +35,8 @@
  * 用法:
  *   node scripts/check-i18n-value-regressions.mjs --base <oldrev> --head <newrev>
  * 退出码: 0 通过 / 1 发现回退 / 2 未判定(取不到对象/解析失败/参数错)
- * 传送: 推送中继 pre-receive 的 scripts/lib/push-gate-check.mjs 调用,绕不过 --no-verify。
+ * 传送: 推送中继 pre-receive 的 scripts/lib/push-gate-check.mjs 调用,绕不过 --no-verify;
+ *       本门不设任何 HUSKY_SKIP_* 环境变量出口,防止推送进程继承环境变量绕过接收端硬拦。
  */
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
@@ -44,7 +45,6 @@ import { __test__ as dupNs } from './check-i18n-duplicate-namespaces.mjs'
 
 const { findDuplicateKeys } = dupNs
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
-const SKIP_ENV = 'HUSKY_SKIP_I18N_VALUE_REGRESSION'
 
 function runGit(args, { allowFail = false } = {}) {
   const r = spawnSync('git', args, { cwd: process.cwd(), env: process.env, encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true })
@@ -299,10 +299,6 @@ function parseArgs(argv) {
 }
 
 function main() {
-  if (process.env[SKIP_ENV] === '1') {
-    console.log(`⚠ ${SKIP_ENV}=1 已跳过 i18n 词条值回退守门（应急，仅留痕不推荐）`)
-    process.exit(0)
-  }
   const args = parseArgs(process.argv.slice(2))
   if (args.error) {
     console.error(`❌ ${args.error}`)

@@ -1124,6 +1124,8 @@ function checkI18nValueRegressionsAt({ cwd, env, base, newrev, changed, stats })
   const childEnv = { ...process.env, ...env, GIT_DIR: gitDir }
   delete childEnv.GIT_WORK_TREE
   delete childEnv.GIT_INDEX_FILE
+  // 守门不设任何跳过环境变量出口；旧版可能继承过的变量也在这里剥掉。
+  delete childEnv.HUSKY_SKIP_I18N_VALUE_REGRESSION
   const r = spawnSync(
     process.execPath,
     [
