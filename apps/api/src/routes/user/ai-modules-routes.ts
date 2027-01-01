@@ -50,6 +50,7 @@ import {
 import { parsePagination, parseIdParam } from './_shared.js'
 import { generateReportPDF } from '../../services/pdf-service.js'
 import { buildDocx } from '../../utils/docx-builder.js'
+import { applyHarmonyPptxThemeFont } from '@ihui/shared/design/pptx-theme-fonts'
 import pptxgen from 'pptxgenjs'
 
 const careerAdviceSchema = z.object({
@@ -668,7 +669,8 @@ const aiModulesRoutes: FastifyPluginAsync = async (server) => {
           color: COLOR_MUTED,
         })
       }
-      const pptxBuffer = (await pptx.write({ outputType: 'nodebuffer' })) as Buffer
+      const rawPptxBuffer = (await pptx.write({ outputType: 'nodebuffer' })) as Buffer
+      const pptxBuffer = Buffer.from(await applyHarmonyPptxThemeFont(rawPptxBuffer))
       return reply
         .header(
           'Content-Type',

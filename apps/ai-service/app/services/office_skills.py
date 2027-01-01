@@ -7679,6 +7679,35 @@ def _apply_ppt_notes_font(slide: Any, name: str = "HarmonyOS Sans SC") -> None:
             _set_ppt_run_font(run, name)
 
 
+def _apply_ooxml_theme_font(package: Any, theme_prefix: str, name: str = "HarmonyOS Sans SC") -> None:
+    """把新建 Word/PPT 主题的 major/minor 字体槽统一为项目字体，保证后续新增文字默认 HarmonyOS。"""
+    from lxml import etree
+
+    ns_a = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    for part in package.iter_parts():
+        part_name = str(part.partname)
+        if not (part_name.startswith(theme_prefix) and part_name.endswith(".xml")):
+            continue
+        root = etree.fromstring(part.blob)
+        for font in root.xpath(".//a:majorFont | .//a:minorFont", namespaces={"a": ns_a}):
+            for slot in ("latin", "ea", "cs"):
+                el = font.find(f"{{{ns_a}}}{slot}")
+                if el is None:
+                    el = etree.Element(f"{{{ns_a}}}{slot}")
+                    first_script = font.find(f"{{{ns_a}}}font")
+                    if first_script is not None:
+                        first_script.addprevious(el)
+                    else:
+                        font.append(el)
+                el.set("typeface", name)
+                el.attrib.pop("panose", None)
+            for script_font in font.findall(f"{{{ns_a}}}font"):
+                if script_font.get("script") in {"Hans", "Hant"}:
+                    script_font.set("typeface", name)
+                    script_font.attrib.pop("panose", None)
+        part._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+
 def _apply_word_table_style(table: Any, headers: list[Any], rows: list[list[Any]]) -> None:
     """统一 Word 表格样式：网格边框、表头底纹与字体。"""
     from docx.oxml import OxmlElement
@@ -14302,6 +14331,7 @@ def _word_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         return _error(tool, "INVALID_INPUT", "至少提供 title、blocks 或 content")
 
     doc = Document()
+    _apply_ooxml_theme_font(doc.part.package, "/word/theme/")
     sections = doc.sections
     for section in sections:
         section.top_margin = Cm(2.2)
@@ -14437,6 +14467,7 @@ def _ppt_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         return _error(tool, "TOO_MANY_SLIDES", f"slides 超过 {_MAX_PPT_SLIDES} 页上限")
 
     prs = Presentation()
+    _apply_ooxml_theme_font(prs.part.package, "/ppt/theme/")
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]

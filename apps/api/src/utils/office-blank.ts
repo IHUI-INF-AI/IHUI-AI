@@ -14,7 +14,11 @@
 
 import ExcelJS from 'exceljs'
 import pptxgen from 'pptxgenjs'
-import { isOfficeTemplateForKind, type OfficeTemplateId } from '@ihui/shared/constants/office-templates'
+import {
+  isOfficeTemplateForKind,
+  type OfficeTemplateId,
+} from '@ihui/shared/constants/office-templates'
+import { applyHarmonyPptxThemeFont } from '@ihui/shared/design/pptx-theme-fonts'
 import { buildDocx, buildEmptyDocx } from './docx-builder.js'
 import { applyHarmonyExcelFont, buildHarmonyEmptyXlsxBuffer } from './excel-font.js'
 
@@ -191,7 +195,9 @@ async function buildProjectTrackerXlsx(): Promise<Buffer> {
     const row = sheet.addRow(values)
     row.getCell(6).numFmt = '0%'
   }
-  (sheet as unknown as { dataValidations: { add(range: string, options: unknown): void } }).dataValidations.add('E2:E6', {
+  ;(
+    sheet as unknown as { dataValidations: { add(range: string, options: unknown): void } }
+  ).dataValidations.add('E2:E6', {
     type: 'list',
     allowBlank: true,
     formulae: ['"未开始,进行中,已完成,已延期"'],
@@ -201,6 +207,11 @@ async function buildProjectTrackerXlsx(): Promise<Buffer> {
   sheet.autoFilter = 'A1:F6'
   const content = await workbook.xlsx.writeBuffer()
   return Buffer.isBuffer(content) ? content : Buffer.from(content)
+}
+
+async function writeHarmonyPptx(pptx: pptxgen): Promise<Buffer> {
+  const raw = (await pptx.write({ outputType: 'nodebuffer' })) as Buffer
+  return Buffer.from(await applyHarmonyPptxThemeFont(raw))
 }
 
 function createDeck(title: string): pptxgen {
@@ -238,11 +249,7 @@ function addDeckCover(pptx: pptxgen, title: string, subtitle: string): void {
   })
 }
 
-function addDeckContent(
-  pptx: pptxgen,
-  title: string,
-  bullets: readonly string[],
-): void {
+function addDeckContent(pptx: pptxgen, title: string, bullets: readonly string[]): void {
   const slide = pptx.addSlide()
   slide.background = { color: 'FFFFFF' }
   slide.addText(title, {
@@ -286,7 +293,7 @@ async function buildPitchDeckPptx(): Promise<Buffer> {
     '所需资源与团队分工',
     '行动计划与预期成果',
   ])
-  return (await pptx.write({ outputType: 'nodebuffer' })) as Buffer
+  return writeHarmonyPptx(pptx)
 }
 
 async function buildQuarterlyReportPptx(): Promise<Buffer> {
@@ -302,12 +309,8 @@ async function buildQuarterlyReportPptx(): Promise<Buffer> {
     '关键突破与经验沉淀',
     '存在的问题与改进动作',
   ])
-  addDeckContent(pptx, '下季度计划', [
-    '下季度核心目标',
-    '重点任务与里程碑',
-    '资源需求与风险预案',
-  ])
-  return (await pptx.write({ outputType: 'nodebuffer' })) as Buffer
+  addDeckContent(pptx, '下季度计划', ['下季度核心目标', '重点任务与里程碑', '资源需求与风险预案'])
+  return writeHarmonyPptx(pptx)
 }
 
 /** 生成空白 PPTX:16:9 单页,带标题与正文提示文字,直接可进入统一演示编辑器继续改。 */
@@ -335,7 +338,7 @@ async function buildEmptyPptx(): Promise<Buffer> {
     align: 'center',
     color: '6B7280',
   })
-  return (await pptx.write({ outputType: 'nodebuffer' })) as Buffer
+  return writeHarmonyPptx(pptx)
 }
 
 /** 生成空白 XLSX:一个空工作表,供电子表格编辑器打开后直接录入(默认字体 HarmonyOS Sans SC)。 */
@@ -378,7 +381,10 @@ export function normalizeBlankFileName(input: string | undefined, kind: BlankOff
   const fallback = kind === 'docx' ? '未命名文档' : kind === 'xlsx' ? '未命名表格' : '未命名演示'
   const trimmed = (input ?? '').trim()
   const stripped = trimmed.replace(/\.(docx|xlsx|pptx)$/i, '')
-  const clean = stripped.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 80)
+  const clean = stripped
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
+    .trim()
+    .slice(0, 80)
   const base = clean || fallback
   return `${base}.${kind}`
 }

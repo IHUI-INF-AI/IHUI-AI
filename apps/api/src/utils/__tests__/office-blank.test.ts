@@ -1,13 +1,10 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
+import { inflateRawSync } from 'node:zlib'
 import ExcelJS from 'exceljs'
 import { describe, expect, it } from 'vitest'
-import {
-  BLANK_OFFICE_META,
-  buildBlankOfficeFile,
-  normalizeBlankFileName,
-} from '../office-blank.js'
+import { BLANK_OFFICE_META, buildBlankOfficeFile, normalizeBlankFileName } from '../office-blank.js'
 
 function readStoredEntries(zip: Buffer): Map<string, string> {
   const entries = new Map<string, string>()
@@ -19,9 +16,10 @@ function readStoredEntries(zip: Buffer): Map<string, string> {
     const extraLength = zip.readUInt16LE(offset + 28)
     const name = zip.subarray(offset + 30, offset + 30 + nameLength).toString('utf8')
     const dataStart = offset + 30 + nameLength + extraLength
-    const data = zip.subarray(dataStart, dataStart + size)
-    expect(method).toBe(0)
-    entries.set(name, data.toString('utf8'))
+    const raw = zip.subarray(dataStart, dataStart + size)
+    const data = method === 0 ? raw : method === 8 ? inflateRawSync(raw) : null
+    expect(data, `不支持的压缩方式 ${method}`).not.toBeNull()
+    entries.set(name, (data as Buffer).toString('utf8'))
     offset = dataStart + size
   }
   return entries
@@ -65,6 +63,18 @@ describe('office-blank', () => {
     expect(probe).toContain('ppt/presentation.xml')
     expect(probe).toContain('ppt/slides/slide1.xml')
     expect(file.buffer.length).toBeGreaterThan(10_000)
+    const themeXml = readStoredEntries(file.buffer).get('ppt/theme/theme1.xml') ?? ''
+    for (const fontTag of ['majorFont', 'minorFont']) {
+      const block =
+        new RegExp(`<a:${fontTag}>([\\s\\S]*?)</a:${fontTag}>`).exec(themeXml)?.[1] ?? ''
+      expect(block).toContain('<a:latin typeface="HarmonyOS Sans SC"/>')
+      expect(block).toContain('<a:ea typeface="HarmonyOS Sans SC"/>')
+      expect(block).toContain('<a:cs typeface="HarmonyOS Sans SC"/>')
+      expect(block).toContain('<a:font script="Hans" typeface="HarmonyOS Sans SC"/>')
+      expect(block).not.toContain('Calibri')
+      expect(block).not.toContain('等线')
+      expect(block).not.toContain('宋体')
+    }
   })
 
   it('生成周报模板 DOCX：包含标题与本周完成/下周计划/风险章节', async () => {
