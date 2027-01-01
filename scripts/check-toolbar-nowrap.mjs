@@ -5,9 +5,10 @@
 //
 // 判据单一真相源:scripts/lib/toolbar-nowrap-guard.mjs(evaluateToolbarNowrapCss)。
 // 用法:
-//   node scripts/check-toolbar-nowrap.mjs --staged   (索引面 :apps/web/app/globals.css,pre-commit / land-file 用)
-//   node scripts/check-toolbar-nowrap.mjs --head     (HEAD 提交面,人工/守护复验)
-//   node scripts/check-toolbar-nowrap.mjs --worktree (磁盘工作区,仅人工)
+//   node scripts/check-toolbar-nowrap.mjs            (缺省 HEAD 面,与 gate-face-declarations 的 auto 对齐;guardian 全量审计)
+//   node scripts/check-toolbar-nowrap.mjs --staged   (索引面 :apps/web/app/globals.css,pre-commit / land-file / guardian --staged 用)
+//   node scripts/check-toolbar-nowrap.mjs --head     (HEAD 提交面,与缺省同义,保留显式写法)
+//   node scripts/check-toolbar-nowrap.mjs --worktree (磁盘工作区,仅人工复核)
 //   node scripts/check-toolbar-nowrap.mjs --self-test (夹具正反成对自检)
 // 退出码:0 通过 / 1 判红(终态缺 nowrap 或模型钮不可压缩等) / 2 未判定。
 // 取材面:仓库内容统一走 scripts/lib/face-reader.mjs 的 readFace(面随参数,不散写 git show)。
@@ -46,9 +47,9 @@ export function main(argv = process.argv.slice(2)) {
   }
   const face = argv.includes('--worktree')
     ? 'worktree'
-    : argv.includes('--head')
-      ? 'head'
-      : 'staged'
+    : argv.includes('--staged')
+      ? 'staged'
+      : 'head'
   let text = null
   try {
     const map = readFace(SCRIPT_ROOT, [TOOLBAR_GUARD_FILE], face)

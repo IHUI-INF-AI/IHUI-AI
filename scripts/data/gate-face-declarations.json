@@ -1249,6 +1249,10 @@
       "face": "worktree",
       "reason": "门读的是磁盘上的源码/配置(TS 源、nsi、语言包),不解析 HEAD blob 也没有 --staged 档,判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债第 3 批时经 selectFace 接线并登记 worktree。"
     },
+    "scripts/check-toolbar-nowrap.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,无参数/--head ⇒ HEAD 面,--worktree 仅人工复核;取材统一走 scripts/lib/face-reader.mjs;2027-01-01 立门并登记(底栏不换行不变量,AI 面板输入框底栏被长模型名挤成两行即红)"
+    },
     "scripts/check-tracked-ignored.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
