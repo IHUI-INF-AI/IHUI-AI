@@ -17,6 +17,7 @@ export default [
       'coverage/**',
       'ios/**',
       'android/**',
+      'src/lib/sandbox-fonts/**',
     ],
   },
 ]
