@@ -511,9 +511,9 @@ export default function MediaTasksPage() {
                             {task.task_id && (
                               <RowDeleteButton
                                 variant="ghost"
-                                size="sm"
+                                size="xs"
                                 tone="default"
-                                className="h-6 px-1.5 text-size-badge text-muted-foreground hover:text-destructive"
+                                className="text-size-badge text-muted-foreground hover:text-destructive"
                                 disabled={deleting === task.task_id}
                                 onClick={() => deleteTask(task.task_id)}
                                 loading={deleting === task.task_id}

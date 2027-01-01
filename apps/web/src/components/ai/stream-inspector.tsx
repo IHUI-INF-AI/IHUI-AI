@@ -101,11 +101,11 @@ export function StreamInspector() {
           <span>{t('export')}</span>
         </Button>
         <RowDeleteButton
-          variant="bare"
+          variant="tertiary"
           size="xs"
           type="button"
           onClick={clear}
-          className=" inline-flex items-center gap-1 rounded-md bg-muted px-2 text-label hover:bg-accent"
+          className="text-label"
           tone="default"
           iconClassName="h-3.5 w-3.5"
           iconProps={{ 'aria-hidden': true }}

@@ -45,10 +45,11 @@ export function ModelCompareBar({ entries, onRemove, onClear, onCompare }: Props
         ))}
       </div>
       <RowDeleteButton
-        variant="bare"
+        variant="ghost"
+        size="xs"
         type="button"
         onClick={onClear}
-        className="h-auto inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="shrink-0 text-label text-muted-foreground transition-colors hover:text-foreground"
         tone="default"
         iconClassName="h-3 w-3"
       >

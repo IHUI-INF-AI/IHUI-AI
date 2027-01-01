@@ -1199,4 +1199,30 @@ WEB 域成长任务只剩 3 项:`first_buddy`、`wb_finder_follow`、`Buddy_APP_
   `workbuddy_autopilot.py` 的 `direct_event` / `buddy_app_click` 路由,
   `workbuddy_direct_actions.json` 两条 verified 动作;`PENDING_PLATFORM_REASONS` 已清空。
 
+### 14.10 2027-01-01 深度巡检修复(可靠性收尾)
+
+一次对话内把底层判据、新号路径、领奖失败统计、诊断读数和手动链路补齐(测试 177 passed):
+
+1. **完成态判据纠偏(防假成功)**:`workbuddy_direct_api._DONE_STATUSES` 移除 `"accepted"`,
+   并删掉「任意状态变化即前进」兜底。WEB 域 `accepted` 仅表示已领取等行为;新号任务
+   `not_accepted → accepted` 不再被误判 `ok=True`,必须 `progress.current` 真增长或进入
+   `claimed/completed/done/finished/rewarded` 才算完成。
+2. **Buddy_APP_Click 新号先 accept**:`run_buddy_app_click_task` 补上
+   `POST /v2/activity/growth/tasks/accept {"task_codes":[task_code]}`;新号未接受态不再
+   直接上报事件。
+3. **领奖失败/未登记不再报 ok**:`run_autopilot` 汇总 `ok` 条件增加 `not undone` 与
+   `not unregistered`;真前进但 claim 失败(`claim-failed`)或未知任务码都会 `ok=False`。
+4. **订阅诊断读新任务**:`read_subscribe_task_status` 保留旧 `subscribe_task` 顶层字段兼容,
+   同时新增 `subscribe_status.finder_task` 留档(`task_code/subscribed/remaining_seconds/
+   task_status/advanced`),不再把 `finder_task=claimed` 误看成旧键 `none`。
+5. **first_buddy 行为规划**:`workbuddy_behaviors.BEHAVIOR_PLANS` 登记 `first_buddy`
+   (`can_automate=False`),任务进入 `pending_platform` 并给用户可执行指引,不再落
+   `unregistered` 被误报成引擎漏接线。
+6. **通用执行器直连专用链**:`execute_task_code` 对动作表里 `verified=True` 的单个
+   `direct_event` / `buddy_app_click` / `share_chain` 步骤按同一实现委派专用 runner;
+   `workbuddy_tasks` 的默认行为驱动(手动 `run_growth`)不再把这些项判成 `unsupported_kind`。
+7. **回归测试**:新增新号 accept 后仅状态变化不算完成、claim 失败 `ok=False`、
+   `finder_task` 留档、`first_buddy` 进 `pending_platform`、`execute_task_code` 委派直连事件
+   等用例;WorkBuddy 相关 6 个测试文件 177 passed。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

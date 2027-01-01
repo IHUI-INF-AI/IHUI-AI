@@ -465,14 +465,15 @@ export function GoalCard() {
               {t('done')}
             </Button>
             <RowDeleteButton
-              variant="bare"
+              variant="outline"
+              size="xs"
               type="button"
               data-testid="goal-clear"
               onClick={() => {
                 clear()
                 toast.success(t('cleared'))
               }}
-              className="h-auto ml-auto flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="ml-auto text-label text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
               tone="default"
               iconClassName="h-3 w-3"
             >

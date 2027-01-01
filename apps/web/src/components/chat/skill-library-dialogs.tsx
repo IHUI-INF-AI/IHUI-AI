@@ -104,7 +104,7 @@ export function CustomSkillItem({
           <Pencil className="h-3 w-3" />
         </Button>
         <RowDeleteButton
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           tone="default"
           type="button"
