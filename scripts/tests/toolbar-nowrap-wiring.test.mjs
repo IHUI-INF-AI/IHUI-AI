@@ -43,11 +43,11 @@ test('底栏不换行守门已接入 pre-commit / land-file / 推送中继 / 生
     'scripts/check-toolbar-nowrap.mjs',
     'scripts/lib/toolbar-nowrap-guard.mjs',
   ]
+  // 只钉本守门自己的跳过变量命名(NOWRAP/TOOLBAR_NOWRAP);pre-commit-hook 里既有
+  // HUSKY_SKIP_CHAT_TOOLBAR_PARITY 属于跨端工具条一致性门,与本门无关,不得误伤。
+  const skipVarRe =
+    /SKIP[A-Z_]*NOWRAP|NOWRAP[A-Z_]*SKIP|SKIP[A-Z_]*TOOLBAR_NOWRAP|TOOLBAR_NOWRAP[A-Z_]*(?:SKIP|BYPASS)/i
   for (const rel of gateFiles) {
-    assert.doesNotMatch(
-      read(rel),
-      /(?:SKIP|BYPASS)[A-Z_]*(?:TOOLBAR|NOWRAP)|(?:TOOLBAR|NOWRAP)[A-Z_]*(?:SKIP|BYPASS)/i,
-      `${rel} 不得为底栏不换行守门留跳过变量`,
-    )
+    assert.doesNotMatch(read(rel), skipVarRe, `${rel} 不得为底栏不换行守门留跳过变量`)
   }
 })
