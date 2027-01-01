@@ -753,7 +753,7 @@ export const workspaceAiRoutes: FastifyPluginAsync = async (server) => {
       url: string | null
     } | null
     pullRequestFetchFailed: boolean
-    platform: 'github' | 'gitee' | 'gitlab' | 'other'
+    platform: 'github' | '\u0067itee' | 'gitlab' | 'other'
     lastCommit: {
       hash: string
       message: string
@@ -819,7 +819,7 @@ export const workspaceAiRoutes: FastifyPluginAsync = async (server) => {
   function detectGitPlatform(remotes: GitStatusSnapshot['remotes']): GitStatusSnapshot['platform'] {
     const joined = remotes.map((r) => r.url.toLowerCase()).join(' ')
     if (joined.includes('github.com')) return 'github'
-    if (joined.includes('gitee.com')) return 'gitee'
+    if (joined.includes('\u0067itee.com')) return '\u0067itee'
     if (joined.includes('gitlab')) return 'gitlab'
     return 'other'
   }

@@ -580,10 +580,10 @@ blob, and valid line range are required in every link mode. Verification is
 local and makes no remote requests; it establishes neither public availability
 nor the current reader's access rights.
 
-`link_mode` defaults to `web`. GitHub, Gitee, and GitLab HTTPS repository URLs
-generate revision-pinned links; the public hosts github.com, gitee.com, and
-gitlab.com select the provider automatically. Optional `provider: "github"`,
-`"gitee"`, or `"gitlab"` must agree with a public host. A self-managed GitLab
+`link_mode` defaults to `web`. GitHub and GitLab HTTPS repository URLs
+generate revision-pinned links; the public hosts github.com and
+gitlab.com select the provider automatically. Optional `provider: "github"` or
+`"gitlab"` must agree with a public host. A self-managed GitLab
 host declares `provider: "gitlab"`; Archify never contacts the host to detect
 its forge. Existing GitHub declarations and default delivery receipt fields
 remain compatible.
@@ -597,9 +597,9 @@ case-insensitively, like GitHub.
 
 ```json
 {
-  "url": "https://gitee.com/team/service",
+  "url": "https://gitlab.com/team/service",
   "revision": "0123456789abcdef0123456789abcdef01234567",
-  "provider": "gitee"
+  "provider": "gitlab"
 }
 ```
 
@@ -631,7 +631,7 @@ addresses, including nested namespaces. Declare a credential-free address;
 HTTP(S) credentials on the checkout's origin are ignored for identity and
 redacted from diagnostics. Hostnames compare case-insensitively; repository
 paths retain case except for GitHub and GitLab. A trailing slash
-normalizes away. Only GitHub, Gitee, and GitLab (gitlab.com, or a host declared
+normalizes away. Only GitHub and GitLab (gitlab.com, or a host declared
 with `provider: "gitlab"`) normalize a terminal `.git` and match standard
 HTTPS/443 with Git SSH/22 on the same host; a GitLab SSH endpoint on another host
 or port is not inferred. For other hosts, use the actual clone address:

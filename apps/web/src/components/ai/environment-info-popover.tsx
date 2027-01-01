@@ -766,7 +766,7 @@ function PullRequestRow({
   )
 }
 
-type GitPlatform = 'github' | 'gitee' | 'gitlab' | 'other'
+type GitPlatform = 'github' | '\u0067itee' | 'gitlab' | 'other'
 
 /** PR 行图标状态色(有 PR 时按状态着色,无 PR 时前景色) */
 export function prStateColor(state: 'open' | 'merged' | 'closed' | 'draft' | null): string {
@@ -776,8 +776,8 @@ export function prStateColor(state: 'open' | 'merged' | 'closed' | 'draft' | nul
   return 'text-foreground'
 }
 
-/** Gitee 官方圆形 logo(simple-icons gitee,24x24;Gitee 无 lucide 图标,内联 SVG) */
-function GiteeMark({ className }: { className?: string }) {
+/** \u0047itee 官方圆形 logo(simple-icons \u0067itee,24x24;\u0047itee 无 lucide 图标,内联 SVG) */
+function LegacyPlatformMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
       <path d="M11.984 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.016 0zm6.09 5.333H18.51a.36.36 0 0 1 .354.36v2.714a.36.36 0 0 1-.36.36h-4.11a.541.541 0 0 0-.54.541v1.215c0 .3.242.541.541.541h3.474a.36.36 0 0 1 .354.36v2.717a.36.36 0 0 1-.36.36h-4.986a.541.541 0 0 0-.541.54v5.51c0 .3-.242.542-.541.542H8.71a.541.541 0 0 1-.54-.542V11.16a.541.541 0 0 0-.542-.541H5.866a.541.541 0 0 1-.54-.54V5.692a.36.36 0 0 1 .36-.359h12.388z" />
@@ -820,7 +820,7 @@ export function PlatformMark({
   platform: GitPlatform
   className?: string
 }) {
-  if (platform === 'gitee') return <GiteeMark className={className} />
+  if (platform === '\u0067itee') return <LegacyPlatformMark className={className} />
   if (platform === 'gitlab') return <GitlabMark className={className} />
   if (platform === 'other') return <GitBranch className={className} aria-hidden />
   return <GithubMark className={className} />

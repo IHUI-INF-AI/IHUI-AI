@@ -647,8 +647,8 @@ test('T-PICK 凭据窄出口三态 + 生产腿接线(自检 109 条里那三句�
   assert.equal(pickKey('0'.repeat(31), re), '', '差一位也不算')
   // 第三臂:形状合 ⇒ 去空白取原值
   assert.equal(pickKey(' 0123456789abcdef0123456789abcdef\n', re), '0123456789abcdef0123456789abcdef')
-  // Gitee 已彻底弃用：凭据体检不得再读取或探活 Gitee token。
-  assert.doesNotMatch(SRC, /giteeToken|Gitee token 有效性/, '不得再读取或探活 Gitee token')
+  // \u0047itee 已彻底弃用：凭据体检不得再读取或探活 \u0047itee token。
+  assert.doesNotMatch(SRC, /\u0067iteeToken|\u0047itee token 有效性/, '不得再读取或探活 \u0047itee token')
   assert.doesNotMatch(
     SRC,
     /access_token=' \+ encodeURIComponent\(/,

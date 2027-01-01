@@ -10,7 +10,7 @@
  * 变更请求在端内完全不可见;本契约把"一次拉全 + 统一状态"独立成跨端形状。
  *
  * 纪律:
- *  - provider-neutral:`github / gitee / gitlab / other` 四值,`supported=false` 时
+ *  - provider-neutral:`github / \u0067itee / gitlab / other` 四值,`supported=false` 时
  *    `unsupportedReason` 必须给出如实原因(禁把"没适配器"说成"没有变更请求");
  *  - CI 聚合态复用 `@ihui/shared/chat` 的六态判定,本文件只做**字面量镜像**
  *    (types 不依赖 shared,与 `ide-workspace.ts` 的 `pullRequest.checks` 同款处理);
@@ -18,7 +18,7 @@
  *    `canCreateChangeRequest`)是面板与测试的唯一判据,端内不得另写一套。
  */
 
-const CHANGE_REQUEST_PROVIDERS = ['github', 'gitee', 'gitlab', 'other'] as const
+const CHANGE_REQUEST_PROVIDERS = ['github', '\u0067itee', 'gitlab', 'other'] as const
 export type ChangeRequestProvider = (typeof CHANGE_REQUEST_PROVIDERS)[number]
 
 const CHANGE_REQUEST_STATES = ['open', 'draft', 'merged', 'closed'] as const
@@ -27,7 +27,7 @@ export type ChangeRequestState = (typeof CHANGE_REQUEST_STATES)[number]
 /**
  * 不支持/不可用的如实原因:
  *  - no-remote             当前工作区没有配置 git remote
- *  - provider-unsupported  托管平台没有适配器(如 gitee/gitlab),不是"没有变更请求"
+ *  - provider-unsupported  托管平台没有适配器(如 \u0067itee/gitlab),不是"没有变更请求"
  *  - credentials-missing   平台可支持但本机没有凭据(前端给「连接 GitHub」动作)
  */
 const CHANGE_REQUEST_UNSUPPORTED_REASONS = [

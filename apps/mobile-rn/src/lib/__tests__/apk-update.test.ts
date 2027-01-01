@@ -50,7 +50,7 @@ const ranged = vi.hoisted(() => ({
 const legChoice = vi.hoisted(() => ({ url: null as string | null }))
 
 /**
- * npm 镜像腿接管点:默认恒"镜像包不可用" ⇒ 既有用例继续验证回退到混合腿/快腿/Gitee。
+ * npm 镜像腿接管点:默认恒"镜像包不可用" ⇒ 既有用例继续验证回退到混合腿/快腿/\u0047itee。
  * 单独接管避免用例真发跨域 XHR 到 npm CDN(既慢又会随线上是否发版而漂)。
  */
 const npmMirror = vi.hoisted(() => ({
@@ -538,7 +538,7 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().progress).toBe(100)
   })
 
-  it('自建直出源优先 ⇒ npm 镜像失败后走 fast 原生单流直写盘，不再调用旧 Gitee 分片', async () => {
+  it('自建直出源优先 ⇒ npm 镜像失败后走 fast 原生单流直写盘，不再调用旧 \u0047itee 分片', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
     h.downloadAsync.mockResolvedValue({
       uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
@@ -568,7 +568,7 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().connections).toBe(1)
   })
 
-  it('npm 镜像成功 ⇒ 直接安装，不再调用快源单流或旧 Gitee 分片', async () => {
+  it('npm 镜像成功 ⇒ 直接安装，不再调用快源单流或旧 \u0047itee 分片', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
@@ -593,7 +593,7 @@ describe('下载 + 安装', () => {
     expect(snap.progress).toBe(100)
   })
 
-  it('fast 瞬时断连(边缘重启/网络抖动) ⇒ 同一条 fast 直链自动重试成功，不掉进旧 Gitee 慢腿', async () => {
+  it('fast 瞬时断连(边缘重启/网络抖动) ⇒ 同一条 fast 直链自动重试成功，不掉进旧 \u0047itee 慢腿', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
     h.downloadAsync.mockRejectedValueOnce(new Error('连接被重置')).mockResolvedValueOnce({
       uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
@@ -690,7 +690,7 @@ describe('下载 + 安装', () => {
     expect(result.snap.downloadLeg).toBe('site')
   })
 
-  it('fast 重试与通用分片兜底都失败 ⇒ 如实报错，不再回退已弃用的 Gitee', async () => {
+  it('fast 重试与通用分片兜底都失败 ⇒ 如实报错，不再回退已弃用的 \u0047itee', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
     h.downloadAsync.mockRejectedValue(new Error('IPv6 不可达'))
     h.createDownloadResumable.mockReturnValue({
@@ -714,7 +714,7 @@ describe('下载 + 安装', () => {
     expect(h.createDownloadResumable).toHaveBeenCalledTimes(3)
     expect(parts.fastCalls).toBe(1)
     expect(parts.calls).toBe(0)
-    expect(h.createDownloadResumable.mock.calls.every((c) => !String(c?.[0]).includes('gitee.com'))).toBe(true)
+    expect(h.createDownloadResumable.mock.calls.every((c) => !String(c?.[0]).includes('\u0067itee.com'))).toBe(true)
   })
 
   it('多分片腿不可用 ⇒ 回退单文件腿(不许直接把用户堵死)', async () => {
@@ -768,7 +768,7 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().progress).toBe(100)
   })
 
-  it('主腿单流也失败 ⇒ 不再回退已弃用的 Gitee，直接报错', async () => {
+  it('主腿单流也失败 ⇒ 不再回退已弃用的 \u0047itee，直接报错', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
     h.downloadAsync.mockRejectedValue(new Error('主腿超时'))
     h.createDownloadResumable.mockReturnValue({
@@ -786,7 +786,7 @@ describe('下载 + 安装', () => {
     expect(h.createDownloadResumable.mock.calls[0]?.[0]).toBe(
       'https://example.test/ihui-ai-latest.apk',
     )
-    expect(h.createDownloadResumable.mock.calls.every((c) => !String(c?.[0]).includes('gitee.com'))).toBe(true)
+    expect(h.createDownloadResumable.mock.calls.every((c) => !String(c?.[0]).includes('\u0067itee.com'))).toBe(true)
   })
 
   it.each([

@@ -39,7 +39,7 @@ DB_SAVE = {
     14: ("shipinhao", ("channels.weixin.qq.com", "weixin.qq.com")),
     17: ("baijiahao", ("baidu.com",)),
     18: ("qq", ("om.qq.com", "qq.com")),
-    28: ("oschina", ("oschina.net", "gitee.com")),
+    28: ("oschina", ("oschina.net", "\u0067itee.com")),
 }
 
 

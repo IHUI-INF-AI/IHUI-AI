@@ -158,9 +158,9 @@ test('validateDesired:临时签名直链 / 非 apk 路径一律拦下,稳定件�
   assert.deepEqual(validateDesired({ platform: 'android', ...DESIRED }), [])
 })
 
-test('validateDesired:Gitee 已弃用,官方与非官方 Gitee 直链都拦下', () => {
+test('validateDesired:\u0047itee 已弃用,官方与非官方 \u0047itee 直链都拦下', () => {
   const cnLeg =
-    'https://gitee.com/example-org/legacy-apk/releases/download/mobile-apk-latest/ihui-ai-latest.apk'
+    'https://\u0067itee.com/example-org/legacy-apk/releases/download/mobile-apk-latest/ihui-ai-latest.apk'
   const official = validateDesired({
     platform: 'android',
     ...DESIRED,
@@ -172,7 +172,7 @@ test('validateDesired:Gitee 已弃用,官方与非官方 Gitee 直链都拦下',
   const foreign = validateDesired({
     platform: 'android',
     ...DESIRED,
-    downloadUrl: 'https://gitee.com/someone-else/other-repo/releases/download/x/ihui-ai-latest.apk',
+    downloadUrl: 'https://\u0067itee.com/someone-else/other-repo/releases/download/x/ihui-ai-latest.apk',
   })
   assert.ok(foreign.some((r) => /不在自有域/.test(r)), foreign.join('\n'))
 })

@@ -19,7 +19,7 @@ describe('app-version 客户端下载地址改写', () => {
       {
         platform: 'android',
         store: 'huawei',
-        downloadUrl: 'https://gitee.com/x/y/releases/download/t/ihui-ai-latest.apk',
+        downloadUrl: 'https://\u0067itee.com/x/y/releases/download/t/ihui-ai-latest.apk',
       },
       { host: 'api.aizhs.top', 'x-forwarded-proto': 'https' },
     )

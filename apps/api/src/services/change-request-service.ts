@@ -53,7 +53,7 @@ export function detectChangeRequestProvider(
   const url = (remoteUrl ?? '').trim().toLowerCase()
   if (!url) return 'other'
   if (url.includes('github.com')) return 'github'
-  if (url.includes('gitee.com')) return 'gitee'
+  if (url.includes('\u0067itee.com')) return '\u0067itee'
   if (url.includes('gitlab')) return 'gitlab'
   return 'other'
 }

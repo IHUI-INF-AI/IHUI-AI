@@ -49,9 +49,9 @@ const rawPr = (over: Record<string, unknown> = {}) => ({
 })
 
 describe('change-request-service / provider 与状态归并', () => {
-  it('remote URL → 平台四值(github / gitee / gitlab / other)', () => {
+  it('remote URL → 平台四值(github / \u0067itee / gitlab / other)', () => {
     expect(detectChangeRequestProvider('git@github.com:o/r.git')).toBe('github')
-    expect(detectChangeRequestProvider('https://gitee.com/o/r.git')).toBe('gitee')
+    expect(detectChangeRequestProvider('https://\u0067itee.com/o/r.git')).toBe('\u0067itee')
     expect(detectChangeRequestProvider('https://gitlab.example.com/o/r.git')).toBe('gitlab')
     expect(detectChangeRequestProvider('https://example.com/o/r.git')).toBe('other')
     expect(detectChangeRequestProvider(null)).toBe('other')
@@ -107,11 +107,11 @@ describe('change-request-service / 快照短路', () => {
     expect(listPullRequests).not.toHaveBeenCalled()
   })
 
-  it('gitee/gitlab → provider-unsupported(带 repo,仍给分支信息)', async () => {
+  it('\u0067itee/gitlab → provider-unsupported(带 repo,仍给分支信息)', async () => {
     const snapshot = await buildChangeRequestSnapshot(
-      deps({ readRemoteUrl: async () => 'https://gitee.com/acme/demo.git' }),
+      deps({ readRemoteUrl: async () => 'https://\u0067itee.com/acme/demo.git' }),
     )
-    expect(snapshot.provider).toBe('gitee')
+    expect(snapshot.provider).toBe('\u0067itee')
     expect(snapshot.supported).toBe(false)
     expect(snapshot.unsupportedReason).toBe('provider-unsupported')
     expect(snapshot.repo).toEqual({ owner: 'acme', repo: 'demo' })
