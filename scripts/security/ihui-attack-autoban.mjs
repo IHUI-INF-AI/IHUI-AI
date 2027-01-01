@@ -163,8 +163,13 @@ function printHuman(result) {
   for (const f of result.failed) console.log(`  ✗ 应用失败 ${f.ip}: ${f.error}`)
 }
 
+// 本轮实际动作(scan/ban/unban/prune/status)。main() 解析参数后写入;
+// 末尾"下游哨兵链"只属于 scan --apply(定时封禁那一轮),见 isDirectRun 处的条件。
+let runAction = 'scan'
+
 async function main() {
   const opt = parseArgs(process.argv.slice(2))
+  runAction = opt.action
   if (opt.action === 'help') {
     console.log('用法: --apply | --status | --prune | --unban <ip> | --ban <ip[,ip]> | --ban-file <csv> | --ttl-hours N | --window-hours N | --escalate-subnets | --json')
     return 0
@@ -979,7 +984,10 @@ const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process
 if (isDirectRun) {
   main()
     .then((code) => {
-      if (process.argv.includes('--apply')) {
+      // 下游哨兵链不跟 --prune 走(到期解封只是清理黑名单条目,不是封禁动作)。
+      // 为什么:security-repair 每 6 小时调 `--prune --apply`,若它跑整条哨兵链要几分钟,
+      // 120s 步超时一到就被杀成 code=2(未判定)→ Security-Repair 假失败 → 调度体检 breach → 邮件告警。
+      if (process.argv.includes('--apply') && runAction !== 'prune') {
         try {
           dispatchNoticeIntake()
         } catch {
