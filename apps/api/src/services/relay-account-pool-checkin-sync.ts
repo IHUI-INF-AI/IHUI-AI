@@ -73,7 +73,9 @@ const PROVIDER_TO_CHECKIN: Record<RelayProviderCode, CheckinPlatform | null> = {
   raccoon: 'raccoon',
   // 2026-11-14:Cursor 无签到引擎 ⇒ null(映射即拦截;补齐 Record 防漏项)
   cursor: null,
-  // 千问办公:无签到引擎 ⇒ null
+  // 千问办公(2027-01-01 核实):无独立每日签到接口;桌面端 credits-growth-card 配置
+  // 远端为 null,官方说明 2026-11-01 起新注册/付费个人用户无每日登录赠送积分,
+  // 仅保留每月 1 号 100 积分与需要真实完成任务的「任务中心」→ 不建签到引擎,映射 null。
   qwenwork: null,
 }
 
