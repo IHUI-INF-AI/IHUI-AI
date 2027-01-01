@@ -62,9 +62,13 @@ import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_MARGIN_LEFT_PX,
   MODEL_LIST_BADGE_PADDING_X_PX,
+  MODEL_LIST_BADGE_PADDING_Y_PX,
+  MODEL_LIST_CHECK_BOX_PX,
   MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
   MODEL_LIST_NAME_FONT_PX,
   MODEL_LIST_POPUP_PAD_TOP_PX,
+  MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
+  MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
   MODEL_LIST_SECTION_HEADER_FONT_PX,
   modelListCardRadiusStyle,
   modelListRowRadiusStyle,
@@ -327,7 +331,7 @@ function Row({
             <Text style={styles.paidBadgeText}>{priceText}</Text>
           </View>
         )}
-        {selected ? <Checkbox checked /> : null}
+        {selected ? <Checkbox checked boxSize={MODEL_LIST_CHECK_BOX_PX} /> : null}
       </Tappable>
     </Animated.View>
   )
@@ -586,7 +590,7 @@ function AgentModeRow({
       <View style={styles.body}>
         <Text style={styles.name}>{t('model.agentMode')}</Text>
       </View>
-      {selected ? <Checkbox checked /> : null}
+      {selected ? <Checkbox checked boxSize={MODEL_LIST_CHECK_BOX_PX} /> : null}
     </Tappable>
   )
 }
@@ -801,7 +805,7 @@ const styles = StyleSheet.create({
   sectionCount: {
     minWidth: rnSpacing.xl,
     paddingHorizontal: MODEL_LIST_BADGE_PADDING_X_PX,
-    paddingVertical: rnSpacing['2xs'],
+    paddingVertical: MODEL_LIST_BADGE_PADDING_Y_PX,
     ...modelListCardRadiusStyle((px) => px),
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
@@ -904,6 +908,8 @@ const styles = StyleSheet.create({
   },
   freeBadge: {
     ...badgeBox,
+    paddingHorizontal: MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
+    paddingVertical: MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
     backgroundColor: tokens.success.lighter,
   },
   freeBadgeText: {
@@ -912,6 +918,8 @@ const styles = StyleSheet.create({
   },
   paidBadge: {
     ...badgeBox,
+    paddingHorizontal: MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
+    paddingVertical: MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
     backgroundColor: tokens.warning.amberLight,
   },
   paidBadgeText: {
