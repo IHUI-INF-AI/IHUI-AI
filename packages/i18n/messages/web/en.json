@@ -50463,6 +50463,7 @@
     "slideLayoutLabel": "Slide layout",
     "slideLayoutKeep": "Keep current layout",
     "slideLayoutThemeFonts": "Master theme fonts: headings {major}, body {minor}",
+    "slideLayoutThemeEffects": "Master theme effects: {effects}",
     "slideSizeCustom": "Current custom size",
     "slideSizeHint": "All slide content scales proportionally on save",
     "slideSizeReset": "Restore original size",
