@@ -5,26 +5,18 @@
 
 import { asString as readString } from '@ihui/shared/utils/trim-string'
 import { makeRefreshHandler } from '../lib/refresh-handler'
-import { readNumber } from '../lib/read-number'
 import { useTheme } from '../context/ThemeContext'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import {
-  getAiModels,
-  getModelContextCapacity,
-  listLlmModels,
-  type AiModel,
-  type LlmModel,
-} from '@ihui/api-client'
+import { listLlmModels, type LlmModel } from '@ihui/api-client'
 import {
   MODEL_PLAZA_ALL_PROVIDERS,
   modelProviderGroupLabelOf,
   sortModelProviders,
 } from '@ihui/types'
-import { FALLBACK_MODELS } from '@ihui/shared/constants'
 import {
   ModelPlazaScreen as SharedModelPlazaScreen,
   type ModelPlazaItem,
@@ -37,51 +29,6 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-
-function readModelType(v: unknown): ModelPlazaModelType {
-  return v === 'image' || v === 'av' ? v : 'text'
-}
-
-function readStringArray(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
-}
-
-/** 容量 tag(2026-10-31 恢复:转壳承载时丢的维)—— 单一出口 getModelContextCapacity,
- * 广场是用户直接看到"128K/32K"这类字样的地方,写死一个数 = 对一半以上的模型报错误规格 */
-function capacityTagFromK(k: number): string {
-  const label = '上下文'
-  return k >= 1000 ? `${k / 1000}M${label}` : `${k}K${label}`
-}
-
-function mapAiModel(m: AiModel): ModelPlazaItem {
-  return {
-    id: m.id,
-    providerId: m.provider,
-    name: m.name,
-    type: readModelType(m.type),
-    inputPrice: readNumber(m.inputPrice),
-    outputPrice: readNumber(m.outputPrice),
-    desc: m.description ?? '',
-    tags: [capacityTagFromK(getModelContextCapacity(m.id) / 1000), ...readStringArray(m.tags)],
-    payMode: readString(m.payMode),
-  }
-}
-
-/** 已验证兜底模型(仅后端 /ai/models 不可达或返回空时降级,映射自共享 FALLBACK_MODELS;
- *  容量走同一出口,形状锁 fallback-capacity-single-source 的取材点随壳承载迁到这里) */
-function fallbackItems(): ModelPlazaItem[] {
-  return FALLBACK_MODELS.map((f) => ({
-    id: f.value,
-    providerId: f.vendor,
-    name: f.label,
-    type: 'text' as ModelPlazaModelType,
-    inputPrice: 0,
-    outputPrice: 0,
-    desc: '',
-    tags: [capacityTagFromK(getModelContextCapacity(f.value) / 1000)],
-    payMode: 'free',
-  }))
-}
 
 /**
  * 厂商胶囊列表：顺序与 Web 模型市场同一套（国际原厂 → 国内厂商 → 推理加速 →
@@ -196,42 +143,24 @@ export default function ModelPlazaScreen() {
 
   const load = useCallback(async () => {
     setError('')
-    // 唯一数据源:Web /models 用的统一模型目录(/api/llm/models)——
-    // 平台门户与手机端看见的是同一批模型、同一批厂商与同一批国家/地区归属。
-    // 目录不可用时才退回旧 AiModel 表,再退已验证兜底组(逐级降级,不空屏)。
-    //
-    // ⚠️ loading/refreshing 的收尾必须包住「所有」出口(2026-12-16 真机复现的缺陷):
-    // 早先收尾写在第二段 try 的 finally 里,而目录命中会在第一段 return 提前退出,
-    // 于是 loading 永远停在 true —— 首屏有卡片看不出来,一搜索无结果就卡在 4 条骨架屏上,
-    // 用户以为还在加载。故改成外层 try/finally 统一收尾。
+    // 唯一数据源：统一模型目录(/api/llm/models，Web /models 同一份)——
+    // 平台目录为空或请求失败时显式给出空态/错误态，不再降级到旧 AiModel 表或静态兜底模型。
     try {
-      try {
-        const res = await listLlmModels<{ models: LlmModel[] }>()
-        const catalog = res.success ? (res.data?.models ?? []) : []
-        if (catalog.length > 0) {
-          applyList(catalog.map(mapLlmModel))
-          return
-        }
-      } catch {
-        // 目录不可达 ⇒ 落回旧表,不在这里报错
+      const res = await listLlmModels<{ models: LlmModel[] }>()
+      if (!res.success) {
+        applyList([])
+        setError(res.error || t('modelPlaza.loadFailed'))
+        return
       }
-      try {
-        const resp = await getAiModels({ pageSize: 100 })
-        // 后端不可达/返回空 ⇒ 降级到已验证兜底组(旧端内版同语义,转壳时且回)。
-        // 降级列表是可用内容,不 setError:挂错误横幅反而挡住它。
-        applyList(
-          resp.success && resp.data.list.length > 0
-            ? resp.data.list.map(mapAiModel)
-            : fallbackItems(),
-        )
-      } catch {
-        applyList(fallbackItems())
-      }
+      applyList((res.data?.models ?? []).map(mapLlmModel))
+    } catch {
+      applyList([])
+      setError(t('modelPlaza.loadFailed'))
     } finally {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [applyList])
+  }, [applyList, t])
 
   useEffect(() => {
     void load()

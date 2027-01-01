@@ -6,7 +6,7 @@
  * AgentScreen 智能体广场测试
  *
  * 覆盖(对齐 Uniapp tools/index.vue):
- * - 初始加载(getAgents + getAiModels + getAgentCategories 并行)
+ * - 初始加载(getAgents + fetchChatModels + getAgentCategories 并行)
  * - API 失败时错误状态设置
  * - 未登录点击智能体 → 登录弹窗提示
  * - 已登录点击智能体 → navigate 到 AgentChat
@@ -25,7 +25,7 @@ import type * as I18nModule from '../src/i18n'
 const { apiMocks } = vi.hoisted(() => ({
   apiMocks: {
     getAgents: vi.fn(),
-    getAiModels: vi.fn(),
+    fetchChatModels: vi.fn(),
     getAgentCategories: vi.fn(),
     // 2026-12-28：重试/下拉刷新必须连智汇值余额一起重取（此前重试只调 load() 漏余额）
     getTokenBalance: vi.fn(),
@@ -40,7 +40,7 @@ const { apiMocks } = vi.hoisted(() => ({
 vi.mock('@ihui/api-client', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getAgents: apiMocks.getAgents,
-  getAiModels: apiMocks.getAiModels,
+  fetchChatModels: apiMocks.fetchChatModels,
   getAgentCategories: apiMocks.getAgentCategories,
   getTokenBalance: apiMocks.getTokenBalance,
   getSearchHistoryRows: vi.fn(async () => ({ success: false })),
@@ -244,9 +244,10 @@ describe('AgentScreen 智能体广场', () => {
       success: true,
       data: { list: [mockAgent] },
     })
-    apiMocks.getAiModels.mockResolvedValue({
-      success: true,
-      data: { list: [] },
+    apiMocks.fetchChatModels.mockResolvedValue({
+      models: [],
+      default: 'auto',
+      stub_mode: false,
     })
     apiMocks.getAgentCategories.mockResolvedValue({
       success: true,
@@ -261,11 +262,11 @@ describe('AgentScreen 智能体广场', () => {
     })
   })
 
-  it('初始加载并行调用 getAgents/getAiModels/getAgentCategories', async () => {
+  it('初始加载并行调用 getAgents/fetchChatModels/getAgentCategories', async () => {
     render(<AgentScreen />)
     await waitFor(() => {
       expect(apiMocks.getAgents).toHaveBeenCalled()
-      expect(apiMocks.getAiModels).toHaveBeenCalled()
+      expect(apiMocks.fetchChatModels).toHaveBeenCalled()
       expect(apiMocks.getAgentCategories).toHaveBeenCalled()
     })
   })
