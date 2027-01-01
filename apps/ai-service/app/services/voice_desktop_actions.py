@@ -1322,7 +1322,11 @@ async def _capture_screen_visual(
             entry_url = _screen_image_data_url(entry_image, taken)
             if entry_url:
                 labelled.append((str(_screen_view_number(entry, order)), entry_url))
-        if len(labelled) >= 2:
+        if len(labelled) == 1:
+            # 只有一块屏可用（单显示器开“所有屏幕”，或多屏里只有一块截成功）
+            # 时直接用这张图走单屏理解，不再拼图也不落空。
+            screen_image_data = labelled[0][1]
+        elif len(labelled) >= 2:
             mosaic = build_screen_mosaic(labelled)
             if mosaic:
                 screen_image_data = mosaic

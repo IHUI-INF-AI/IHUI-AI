@@ -1135,6 +1135,44 @@ def test_read_screen_visual_context_uses_mosaic_for_multi_screen_question(monkey
     assert vision_calls[0]["image_url"].startswith("data:image/png;base64,")
 
 
+def test_read_screen_visual_context_all_displays_single_monitor_falls_back_to_its_image(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid = _stash_fake_screen_image(_tiny_png_data_url((40, 120, 200)))
+    observe_calls: list[dict] = []
+    vision_calls: list[dict] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        observe_calls.append(dict(arguments))
+        return {
+            "ok": True,
+            "multiDisplay": False,
+            "screens": [
+                {"displayIndex": 0, "ok": True, "image": {"content_id": cid}},
+            ],
+        }
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_calls.append(dict(arguments))
+        return {"ok": True, "analysis": "当前只有一块屏幕，显示的是浏览器页面。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    summary = asyncio.run(
+        voice_desktop_actions.read_screen_visual_context("所有屏幕上写了什么", _USER)
+    )
+    assert summary == "当前只有一块屏幕，显示的是浏览器页面"
+    assert observe_calls[0].get("allDisplays") is True
+    assert len(vision_calls) == 1
+    assert vision_calls[0]["image_url"].startswith("data:image/png;base64,")
+    assert "多块 Windows 显示器" not in vision_calls[0]["task"]
+    assert "所有屏幕上写了什么" in vision_calls[0]["task"]
+
+
 def test_read_screen_visual_context_uses_targeted_vision_prompt(monkeypatch) -> None:
     from app.services import agent_security_prefs, mcp_server
     from app.services.tool_image_delivery import reset_image_stash
