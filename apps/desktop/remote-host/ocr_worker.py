@@ -17,6 +17,30 @@ if not MODELS.is_dir():
 NO_SPACE_AFTER = set("：:，,。.．；;！!？?、）（()【】[]《》“”\"—-/|")
 NO_SPACE_BEFORE = set("，,。.．；;：:！!？?、）”」】》%％|()（）【】[]")
 
+_DUP_PUNCT = ("，,", ",，", "：:", ":：", "；;", ";；", "！!", "!！", "？?", "?？")
+
+def clean_duplicate_punct(text):
+    """Collapse duplicate comma/colon/semicolon marks produced by tiny text."""
+    if not text:
+        return text
+    for pair in _DUP_PUNCT:
+        if pair in text:
+            keep = "，" if "，" in pair else ("：" if "：" in pair else ("；" if "；" in pair else ("！" if "！" in pair else "？")))
+            text = text.replace(pair, keep)
+    return text
+
+def is_dark_image(img):
+    """Dark-theme screenshots OCR more reliably after inversion to dark-on-light."""
+    try:
+        h, w = img.shape[:2]
+        sy = max(1, h // 96)
+        sx = max(1, w // 96)
+        small = img[::sy, ::sx]
+        gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+        return float(gray.mean()) < 88.0
+    except Exception:
+        return False
+
 def log(msg):
     print(msg, file=sys.stderr, flush=True)
 
@@ -113,7 +137,10 @@ def recognize(engine, raw):
     img = cv2.imdecode(np.frombuffer(raw, dtype=np.uint8), cv2.IMREAD_COLOR)
     if img is None:
         raise ValueError("decode failed")
-    h, w = img.shape[:2]
+    orig_img = img
+    if is_dark_image(orig_img):
+        img = cv2.bitwise_not(orig_img)
+    h, w = orig_img.shape[:2]
     out = engine(img)
     txts = list(out.txts or ())
     boxes = list(out.boxes if out.boxes is not None else ())
@@ -135,6 +162,7 @@ def recognize(engine, raw):
         chars = word_results[i] if i < len(word_results) and word_results[i] else ()
         if chars:
             t = recon_text_with_gaps(t, chars)
+        t = clean_duplicate_punct(t)
         items.append({"text": t, "score": round(sc, 4), "bbox": bb})
     # group into visual lines
     items.sort(key=lambda it: ((it["bbox"][1] + it["bbox"][3]) / 2.0, it["bbox"][0]))

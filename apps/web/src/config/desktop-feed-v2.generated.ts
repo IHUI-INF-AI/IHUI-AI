@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.49.1",
+  "version": "1.49.2",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.49.1：外链冷启动进一步降耗提稳——启动守护线程不再每 30ms 全量枚举系统进程表，前 0.6 秒每 50ms、之后每 180ms 刷新一次，进程名匹配改为栈上比较免去每轮数百次堆分配，关键启动期自身 CPU 占用降低约 25%（高负载机器上保留更多算力给 WebView2 渲染）。包含 1.49.0 截屏文字识别升级（RapidOCR PP-OCRv6 离线模型）与 1.48.1 外链冷启动并行接管优化。",
+  "notes": "智汇AI 桌面端 1.49.2：截屏文字识别准确率再提升——暗色主题截图自动反色增强，4K 暗色大图识别行数从 7/10 提升到 10/10，修复小字中英文标点重复（如逗号、冒号）问题，保持完全离线、零付费；包含 1.49.1 外链冷启动优化。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.49.1-windows-x86_64.zip",
-    "size": 273100866,
-    "sha256": "7b77cb3f51208ce4606951b4d0dd7d8c53784e000e74d629438a8576f78da07f",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE5jVGhaTThKQkVSWlp0YlJLNmMvc05DRmt6R1VJK3NNSzkyS0hsWFA5d1BjS3hWSFMwelZ4WG5xZW9OZGkvbWozcG9qYUZFQVBja2NKZklaM09ybVFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzg0NTA5CWZpbGU6aWh1aS0xLjQ5LjEtd2luZG93cy14ODZfNjQuemlwCklqSi9JVk4vMkJGSndzNjU0NkZXemNRbVJ6SHdMajBJdTdTSjhySmJXWFpvNFowd1U5b24rcUM0THBwWEpQU29BVlBGNzM4dzdXY3JvaHIrNlFyYkJnPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.49.2-windows-x86_64.zip",
+    "size": 273101175,
+    "sha256": "b48b389215efba8b37d4739e05de29d5e13bc6fd10ffe4e28847f1dc573f577a",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE11MFB2cDlTWFJLQWRvS3VZNi9iT2trMFIwRE5KcGF1QnV4ZitVbHliRlRaVW4wTW16by9UMy9rR2oya216OXR1QXpzbDZHbHMvN0lkSnFOWGU2OVFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzg1OTc3CWZpbGU6aWh1aS0xLjQ5LjItd2luZG93cy14ODZfNjQuemlwClhUVTgwTnF2a0hKUU83WmxXZ1RJbTc4NGQzSWpLVk1JUlJzU1NJcmQ3dEpUTjltUUFWdzRWTmloVXNKSThITE1lbG1VTmdydzNPVGk0RWdpZ2NmSEN3PT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
