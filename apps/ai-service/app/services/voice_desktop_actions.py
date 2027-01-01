@@ -3572,12 +3572,13 @@ _MOUSE_ANCHOR_PASSIVE_TAIL_RE = re.compile(
 _MOUSE_ANCHOR_CLICK_CONNECTORS_RE = re.compile(
     r"^(?:(?:然后|接着|之后|以后|并且|并|再|还|后))+"
 )
-_MOUSE_ANCHOR_CLICK_VERB_PATTERN = r"(?:连续点击|连续点|连点|双击|三击|点击|点开|点一下|单击|点|按一下|按)"
+_MOUSE_ANCHOR_CLICK_VERB_PATTERN = r"(?:连续点击|连续点|连点|双击|三击|点击|点开|点一下|单击|点|按一下|按|右击)"
 _MOUSE_ANCHOR_CLICK_COUNT_PATTERN = r"(?:一下|1下|一次|1次|两下|2下|两次|2次|二下|二次|三下|3下|三次|3次)"
 _MOUSE_ANCHOR_CLICK_TAIL_RE = re.compile(
     rf"^(?:用)?(?:"
     rf"(?:鼠标)?(?:左键|右键|中键){_MOUSE_ANCHOR_CLICK_VERB_PATTERN}(?:{_MOUSE_ANCHOR_CLICK_COUNT_PATTERN})?"
     rf"|(?:鼠标)?{_MOUSE_ANCHOR_CLICK_VERB_PATTERN}(?:{_MOUSE_ANCHOR_CLICK_COUNT_PATTERN})?(?:鼠标)?(?:左键|右键|中键)?"
+    rf"|(?:鼠标)?{_MOUSE_ANCHOR_CLICK_VERB_PATTERN}(?:鼠标)?(?:左键|右键|中键)(?:{_MOUSE_ANCHOR_CLICK_COUNT_PATTERN})?"
     rf")$"
 )
 _MOUSE_ANCHOR_MULTI_COUNT_RE = re.compile(r"两下|2下|两次|2次|二下|二次")
