@@ -181,9 +181,19 @@ _STOP_CONTROL_PHRASES = frozenset(
         "先停下",
         "先停一下",
         "停住",
+        "停手吧",
         "别动",
         "别动了",
+        "别做了",
+        "不要做了",
+        "别弄了",
+        "不要弄了",
+        "别执行了",
+        "不要执行了",
         "别操作了",
+        "不要操作了",
+        "停止执行",
+        "停下动作",
         "不要动了",
         "不要操作了",
         "停下别动",
@@ -209,6 +219,10 @@ _RESUME_CONTROL_PHRASES = frozenset(
         "恢复桌面",
         "恢复桌面操控",
         "接着来",
+        "接着做",
+        "继续做",
+        "继续弄",
+        "好了继续",
         "resume",
         "continue",
     }
@@ -288,11 +302,14 @@ _POLITE_PREFIXES = (
 )
 _LEADING_VOICE_PUNCT_RE = re.compile(r"^[\s,，。.!！?？、;；:：~～…]+")
 _VOICE_WAKE_PREFIX_RE = re.compile(
-    r"^(?:小方|豆包)[\s,，。.!！?？、;；:：~～…]*(?=(?:好的|好|嗯|啊|那个|就是|请|麻烦|帮我|帮忙|能不能帮我|可不可以帮我|能帮我|可以帮我|能不能|可不可以|能|可以|给我|你|把|在|"
+    r"^(?:小方|豆包)[\s,，。.!！?？、;；:：~～…]*(?=(?:好的|好了|好吧|行了|好|嗯|啊|那个|就是|请|麻烦|帮我|帮忙|能不能帮我|可不可以帮我|能帮我|可以帮我|能不能|可不可以|能|可以|给我|你|把|在|别|不要|"
     r"打开|启动|关闭|关掉|点|按|输入|切|截|显示|刷新|重新加载|重载|先|停|撤销|重做|剪切|复制|粘贴|拖|删|全选|另存|保存|"
     r"最小化|最大化|还原|置顶|取消置顶|滚动|滚|翻|移动|移到|放到|悬停|标注|圈|切换|新建|退出|放大|缩小|居中|回到桌面))"
 )
-_VOICE_FILLER_PREFIX_RE = re.compile(r"^(?:好的|好|嗯|啊|呃|哦|哎|那个|就是)[\s,，。.!！?？、;；:：~～…]+")
+_VOICE_FILLER_PREFIX_RE = re.compile(
+    r"^(?:好的|好了|好吧|行了|好|嗯|啊|呃|哦|哎)[\s,，。.!！?？、;；:：~～…]*"
+    r"|^(?:那个|就是)[\s,，。.!！?？、;；:：~～…]+"
+)
 _DESKTOP_VERBS = (
     "打开",
     "启动",
@@ -1622,7 +1639,7 @@ def desktop_control_command(text: str) -> str | None:
     clean = _normalize_text(text).strip("。！!，,；;~～ ")
     if not clean or len(clean) > 24:
         return None
-    stripped = _strip_polite_prefixes(clean).strip("。！!，,；;~～ ")
+    stripped = _strip_polite_prefixes(clean).strip("。！!，,；;~～ ").rstrip("吧呀啊嘛")
     folded = stripped.casefold()
     if folded in _STOP_CONTROL_PHRASES:
         return "stop"

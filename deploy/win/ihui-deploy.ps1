@@ -2833,20 +2833,44 @@ function Get-CleanBuildWebDir {
                         $lines[($lines.Count - 8)..($lines.Count - 1)] | ForEach-Object { Log "[clean-install] $_" }
                     }
                 }
-                $instLines = @($null | & $pnpmCmd install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
-                $irc = $LASTEXITCODE
-                & $emitInst $instLines
-                if ($irc -ne 0) {
-                    # 网络抖动档(2026-11-22 立,当次实测 10:19 registry `fetch failed` ⇒ 整轮净面不可用、
-                    # 退回共享工作树构建 = 隔离暂时失效):再试一次 `--prefer-offline`,净面 store 通常已含
-                    # 4000+ 包(reused 4037 / downloaded 0 那类读数),reuse 档足以补齐缺口。
-                    # 仍是 fail-closed:两次都不过 ⇒ 才 throw,不把"没装成"当就绪。
-                    Log '[CLEAN-BUILD] install 失败 ⇒ 再试一次 --prefer-offline(网络抖动档,不跳过隔离)'
-                    $instLines = @($null | & $pnpmCmd install --frozen-lockfile --prefer-offline --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
-                    $irc2 = $LASTEXITCODE
-                    & $emitInst $instLines
-                    if ($irc2 -eq 0) { $irc = 0; Log '[CLEAN-BUILD] --prefer-offline 重试成功 ⇒ 净面继续用隔离面' }
-                    else { $irc = $irc2 }
+                # 2027-01-01:净面 pnpm install 也必须先持安装锁(同主仓安装段的做法)。本机已启用 pnpm 入口守卫后,
+                # 净面树里带着 enforce-shim 标记,不持锁的安装会被 preinstall 拒:17:24:53 实测两次尝试均报
+                # "[install-guard] 拒绝继续:本机已启用 pnpm 入口守卫,但本次安装没有经过守卫(未持有安装锁)"
+                # ⇒ 净面不可用 ⇒ FALLBACK 回共享工作树(隔离失效)。用净面自带的 install-guard 抢锁(其 REPO_ROOT=净面),
+                # 把 PowerShell PID 以 IHUI_PNPM_INSTALL_LOCK_OWNER 传给 pnpm;装完(含失败)释放锁并清 env。
+                $cleanGuardScript = Join-Path $CleanBuildWt 'scripts\install-guard.mjs'
+                $cleanGuardNode = Resolve-NodeExe
+                $cleanLockHeld = $false
+                if ($cleanGuardNode -and (Test-Path -LiteralPath $cleanGuardScript)) {
+                    $cacq = @(& $cleanGuardNode $cleanGuardScript --acquire 2>&1 | ForEach-Object { "$_" })
+                    if ($LASTEXITCODE -eq 0) { $cleanLockHeld = $true }
+                    else { Log "WARN 净面 pnpm install 本轮跳过:净面安装锁被占($($cacq -join ' '))" }
+                } else { $cleanLockHeld = $true }
+                $irc = 1
+                if ($cleanLockHeld) {
+                    $env:IHUI_PNPM_INSTALL_LOCK_OWNER = [string]$PID
+                    try {
+                        $instLines = @($null | & $pnpmCmd install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
+                        $irc = $LASTEXITCODE
+                        & $emitInst $instLines
+                        if ($irc -ne 0) {
+                            # 网络抖动档(2026-11-22 立,当次实测 10:19 registry `fetch failed` ⇒ 整轮净面不可用、
+                            # 退回共享工作树构建 = 隔离暂时失效):再试一次 `--prefer-offline`,净面 store 通常已含
+                            # 4000+ 包(reused 4037 / downloaded 0 那类读数),reuse 档足以补齐缺口。
+                            # 仍是 fail-closed:两次都不过 ⇒ 才 throw,不把"没装成"当就绪。
+                            Log '[CLEAN-BUILD] install 失败 ⇒ 再试一次 --prefer-offline(网络抖动档,不跳过隔离)'
+                            $instLines = @($null | & $pnpmCmd install --frozen-lockfile --prefer-offline --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
+                            $irc2 = $LASTEXITCODE
+                            & $emitInst $instLines
+                            if ($irc2 -eq 0) { $irc = 0; Log '[CLEAN-BUILD] --prefer-offline 重试成功 ⇒ 净面继续用隔离面' }
+                            else { $irc = $irc2 }
+                        }
+                    } finally {
+                        if ($cleanGuardNode -and (Test-Path -LiteralPath $cleanGuardScript)) {
+                            & $cleanGuardNode $cleanGuardScript --release 2>&1 | Out-Null
+                        }
+                        Remove-Item Env:\IHUI_PNPM_INSTALL_LOCK_OWNER -ErrorAction SilentlyContinue
+                    }
                 }
             } finally { Pop-Location }
             Update-DeployLockHeartbeat

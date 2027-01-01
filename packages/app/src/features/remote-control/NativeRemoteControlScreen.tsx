@@ -285,9 +285,12 @@ export function NativeRemoteControlScreen({
       const next = event.nativeEvent
       if (next.state === 'error') {
         streamingSinceRef.current = 0
-        evaluateFailedAttempt()
         setStats((prev) => ({ ...prev, state: 'error', fps: 0 }))
-        scheduleRetry()
+        // 同一次故障可能从 WS/看门狗先后上报多条 error：已排重连时不再重复计 ABR 失败样本。
+        if (!retryTimerRef.current) {
+          evaluateFailedAttempt()
+          scheduleRetry()
+        }
         return
       }
       if (next.state === 'idle') return

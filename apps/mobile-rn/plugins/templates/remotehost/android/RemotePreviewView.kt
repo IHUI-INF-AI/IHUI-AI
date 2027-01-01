@@ -166,9 +166,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Volatile private var streamErrored = false
   @Volatile private var stallRecoveryAt = 0L
   @Volatile private var lastKeyframeReqAt = 0L
+  private val keyframeReqLock = Any()
   private val STALL_KEYFRAME_AFTER_MS = 2500L
   private val STALL_RECONNECT_AFTER_MS = 10000L
   private val KEYFRAME_REQ_INTERVAL_MS = 1000L
+  // 等关键帧期间每来一帧非关键帧就补一次请求（250ms 节流，与 Web 端一致）：
+  // 被控端 keepalive 管线重连后不重建，只补发 ready；若只等约 4 秒一次的周期 IDR，重连后要黑屏几秒。
+  private val WAIT_KEYFRAME_REQ_INTERVAL_MS = 250L
   private val READY_TIMEOUT_MS = 8000L
   private val CONNECT_TIMEOUT_MS = 12000L
   @Volatile private var wsOpened = false
@@ -230,19 +234,28 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       stallRecoveryAt = now
       Log.w(TAG, "preview stalled: no frames for ${idle}ms, requesting keyframe")
     }
-    if (lastKeyframeReqAt == 0L || now - lastKeyframeReqAt >= KEYFRAME_REQ_INTERVAL_MS) {
-      lastKeyframeReqAt = now
-      try {
-        ws?.send("{\"type\":\"keyframe_req\"}")
-      } catch (_: Throwable) {
-        // WS 已断时交给超时分支重连
-      }
-    }
+    requestKeyframeFromAnyThread(KEYFRAME_REQ_INTERVAL_MS)
     if (idle > STALL_RECONNECT_AFTER_MS) {
       stallReported = true
       streamErrored = true
       Log.w(TAG, "preview stalled: keyframe recovery timed out after ${idle}ms")
       emitFromAny("error", 0)
+    }
+  }
+
+  /** 向被控端索要下一帧 IDR，节流跨主线程/解码线程/WS 线程安全；发送失败留给看门狗/重连兜底。 */
+  private fun requestKeyframeFromAnyThread(minIntervalMs: Long): Boolean {
+    val sock = ws ?: return false
+    val now = SystemClock.elapsedRealtime()
+    synchronized(keyframeReqLock) {
+      if (lastKeyframeReqAt > 0L && now - lastKeyframeReqAt < minIntervalMs) return false
+      lastKeyframeReqAt = now
+    }
+    try {
+      sock.send("{\"type\":\"keyframe_req\"}")
+      return true
+    } catch (_: Throwable) {
+      return false
     }
   }
 
@@ -621,7 +634,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val s = Surface(st)
     val now = SystemClock.elapsedRealtime()
     val sock = ws
-    val askKeyframe = interactive && sock != null
+    val connected = sock != null
+    val askKeyframe = interactive && connected
     var releasePrev: Surface? = null
     synchronized(lock) {
       val prev = surface
@@ -636,10 +650,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       // 新画面表面从当前时刻重新给关键帧宽限：返回前台时旧的时间戳不能直接触发超时重连
       lastRenderedAt = now
       readyAtMs = now
-      stallReported = false
-      streamErrored = false
+      // 连接已失败/已断开时保留 error 状态：旧解码线程此时不能把表面重建当成画面恢复去取消重连定时器。
+      if (connected) {
+        stallReported = false
+        streamErrored = false
+      }
       stallRecoveryAt = 0L
-      lastKeyframeReqAt = if (askKeyframe) now else 0L
+      lastKeyframeReqAt = 0L
       lock.notifyAll()
     }
     try {
@@ -648,13 +665,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       // 已经释放
     }
     // 表面是全新且队列在等关键帧：立即向被控端要一帧 IDR，不用干等 2.5 秒看门狗
-    if (askKeyframe) {
-      try {
-        sock?.send("{\"type\":\"keyframe_req\"}")
-      } catch (_: Throwable) {
-        // 连接刚断就交给看门狗重连
-      }
-    }
+    if (askKeyframe) requestKeyframeFromAnyThread(0L)
   }
 
   override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) = Unit
@@ -985,6 +996,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           requestLayout()
           applyVideoLayout()
         }
+        // 新 ready 可能是同参数重连时被控端补发的旧管线参数：立刻要一帧 IDR，别等周期关键帧。
+        requestKeyframeFromAnyThread(0L)
       }
       "paired", "viewer_joined", "host_online" -> {
         ws?.let { sendStart(it, true) }
@@ -1008,33 +1021,47 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val n = bytes.size
     if (n <= 9) return
     val key = (bytes[0].toInt() and 1) != 0
+    var wantKeyframe = false
     synchronized(lock) {
       if (!decodeRunning || !surfaceReady || cfgSps == null) return
       if (dropUntilKey) {
-        if (!key) return
-        dropUntilKey = false
-      }
-      if (queue.size >= MAX_QUEUE_FRAMES) {
-        // 真正持续积压才降载：丢掉最旧一半，再跳到队列里下一个关键帧，保留的关键帧必须留在队首
-        val dropCount = queue.size / 2
-        repeat(dropCount) {
-          if (queue.isNotEmpty()) queue.removeFirst()
-        }
-        while (queue.isNotEmpty() && queue.peekFirst()?.key == false) {
-          queue.removeFirst()
-        }
-        if (queue.isEmpty()) {
-          dropUntilKey = true
-          if (!key) return
+        if (!key) {
+          wantKeyframe = true
+        } else {
           dropUntilKey = false
         }
       }
-      nextPtsUs += 16_667L
-      // 只做一次整帧字节拷贝，负载偏移 9 由 Frame.offset 记录，避免每帧多分配/复制 16KB 负载。
-      // 等关键帧期间、后台无画面表面期间、队列溢出丢弃的帧都在分配之前直接返回。
-      queue.addLast(Frame(bytes.toByteArray(), 9, key, nextPtsUs))
-      lock.notifyAll()
+      if (!wantKeyframe) {
+        if (queue.size >= MAX_QUEUE_FRAMES) {
+          // 真正持续积压才降载：丢掉最旧一半，再跳到队列里下一个关键帧，保留的关键帧必须留在队首
+          val dropCount = queue.size / 2
+          repeat(dropCount) {
+            if (queue.isNotEmpty()) queue.removeFirst()
+          }
+          while (queue.isNotEmpty() && queue.peekFirst()?.key == false) {
+            queue.removeFirst()
+          }
+          if (queue.isEmpty()) {
+            dropUntilKey = true
+            if (!key) {
+              wantKeyframe = true
+            } else {
+              dropUntilKey = false
+            }
+          }
+        }
+        if (!wantKeyframe) {
+          nextPtsUs += 16_667L
+          // 只做一次整帧字节拷贝，负载偏移 9 由 Frame.offset 记录，避免每帧多分配/复制 16KB 负载。
+          // 等关键帧期间、后台无画面表面期间、队列溢出丢弃的帧都在分配之前直接返回。
+          queue.addLast(Frame(bytes.toByteArray(), 9, key, nextPtsUs))
+          lock.notifyAll()
+        }
+      }
     }
+    // 等关键帧期间每来一帧非关键帧就按 250ms 节流补要 IDR：重连被控端只补发 ready、不重建管线时，
+    // 不必干等约 4 秒一次的周期关键帧，也不会因为单次请求早于管线就绪丢失而卡住。
+    if (wantKeyframe) requestKeyframeFromAnyThread(WAIT_KEYFRAME_REQ_INTERVAL_MS)
   }
 
   private fun cueOverflowLocked() {

@@ -83,6 +83,8 @@ describe('原生远控公网中继卡流恢复', () => {
     )
     expect(onStats.indexOf('evaluateFailedAttempt()')).toBeGreaterThan(-1)
     expect(onStats.indexOf('evaluateFailedAttempt()')).toBeLessThan(onStats.indexOf('scheduleRetry()'))
+    // 同一次故障的多条 error 不能重复计 ABR 失败样本（重连定时器已在时只保留首条）。
+    expect(onStats).toContain('if (!retryTimerRef.current)')
     // 错误后画面若在被控端晚到恢复，进入 streaming 必须撤销待执行的重连定时器，不能拆掉已恢复的好流。
     const streamingBranch = onStats.slice(
       onStats.indexOf("if (next.state === 'streaming')"),
@@ -100,7 +102,10 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(available).toContain('lastRenderedAt = now')
     expect(available).toContain('readyAtMs = now')
     expect(available).toContain('stallReported = false')
-    expect(available).toContain('keyframe_req')
+    expect(available).toContain('requestKeyframeFromAnyThread(0L)')
+    // 已断线/失败（ws 为空）时重建画面表面必须保留 error 状态，不能把旧解码线程的 streaming(0) 放出去取消重连。
+    expect(available).toContain('if (connected)')
+    expect(available).toContain('streamErrored = false')
 
     const destroyed = source.slice(
       source.indexOf('override fun onSurfaceTextureDestroyed'),
@@ -151,6 +156,24 @@ describe('原生远控公网中继卡流恢复', () => {
     )
     // 重连时必须带 rebuild=true：房间 15 秒宽限里残留的旧码率/Web 高码率管线才会被重建为新码率。
     expect(onOpen).not.toContain('sendStart(webSocket)\n')
+  })
+
+  it('等关键帧期间非关键帧到达时主动补要 IDR，重连不干等周期关键帧', () => {
+    const binary = source.slice(
+      source.indexOf('private fun handleBinary'),
+      source.indexOf('private fun cueOverflowLocked'),
+    )
+    expect(binary).toContain('wantKeyframe = true')
+    expect(binary).toContain('requestKeyframeFromAnyThread(WAIT_KEYFRAME_REQ_INTERVAL_MS)')
+    const ready = source.slice(source.indexOf('"ready" ->'), source.indexOf('"paired"'))
+    expect(ready).toContain('requestKeyframeFromAnyThread(0L)')
+    expect(source).toContain('WAIT_KEYFRAME_REQ_INTERVAL_MS = 250L')
+    const helper = source.slice(
+      source.indexOf('private fun requestKeyframeFromAnyThread'),
+      source.indexOf('// 交互远控独立卡流看门狗'),
+    )
+    expect(helper).toContain('keyframe_req')
+    expect(helper).toContain('synchronized(keyframeReqLock)')
   })
 
   it('卡流 0 帧时保持 streaming 并让 ABR 把 0 帧当低帧窗口计数，而不是清空降码率统计', () => {
