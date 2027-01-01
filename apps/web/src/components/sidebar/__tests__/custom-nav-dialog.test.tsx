@@ -17,7 +17,7 @@ import { render, cleanup, fireEvent } from '@testing-library/react'
  * 钉五件事:
  *  ① 浏览态是**三级**:顶级分组头(热门/AI/…)→ 父项 → 缩进子项。
  *     只留父子两级而丢分组头,整页又变成一条长列表,那正是被判"平铺"的形状。
- *  ② 子项缩进(pl-7)且挂在父项下 —— 缩进是层级唯一可见证据。
+ *  ② 子项缩进(pl-8)且挂在父项下 —— 缩进是层级唯一可见证据。
  *  ③ 同 href 多分组出现(如 /models 同时在「热门」与「AI 分组」)只渲染一行,
  *     后出现的带 children 版本把 children 补挂给已有候选,不产生重复行/重复 key。
  *  ④ 勾选语义正确:未添加 → onAdd;已添加 → onRemove(同一个按钮双向切换)。
@@ -147,7 +147,7 @@ describe('CustomNavDialog', () => {
       document.querySelector('[data-testid="nav-custom-group-nav.hotGroupLabel"]'),
     ).toBeTruthy()
     // ② 子项缩进挂载在父项下
-    expect(document.querySelectorAll('.pl-7').length).toBe(2)
+    expect(document.querySelectorAll('.pl-8').length).toBe(2)
     expect(rowByLabel('nav.modelsUsage')).toBeTruthy()
     expect(rowByLabel('nav.modelsLogs')).toBeTruthy()
   })
@@ -173,7 +173,7 @@ describe('CustomNavDialog', () => {
     const modelsRows = rows().filter((b) => b.querySelector('span')?.textContent === 'nav.models')
     expect(modelsRows.length).toBe(1)
     // 平铺版在前、父项版在后时,children 必须被补挂上(子项不丢)
-    expect(document.querySelectorAll('.pl-7').length).toBe(2)
+    expect(document.querySelectorAll('.pl-8').length).toBe(2)
   })
 
   it('未添加项点出 onAdd,已添加项点出 onRemove', () => {
@@ -208,9 +208,11 @@ describe('CustomNavDialog', () => {
       )
     fireEvent.change(input, { target: { value: 'modelslogs' } })
     // 命中子项:拍平展示(不再缩进),且仍带分组桶头
-    expect(container.querySelector('[data-testid="nav-custom-group-nav.aiGroupLabel"]')).toBeTruthy()
+    expect(
+      container.querySelector('[data-testid="nav-custom-group-nav.aiGroupLabel"]'),
+    ).toBeTruthy()
     expect(rowByLabel('nav.modelsLogs')).toBeTruthy()
-    expect(container.querySelectorAll('.pl-7').length).toBe(0)
+    expect(container.querySelectorAll('.pl-8').length).toBe(0)
     expect(panelRows().length).toBe(1)
 
     fireEvent.change(input, { target: { value: 'zzz-not-exist' } })

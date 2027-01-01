@@ -178,14 +178,16 @@ export function CustomNavDialog({
         key={c.href}
         type="button"
         onClick={() => (added ? onRemove(c.href) : onAdd(c.href))}
-        className={cn(indented && 'pl-7', added ? 'text-foreground' : 'text-muted-foreground')}
+        className={cn(indented && 'pl-8', added ? 'text-foreground' : 'text-muted-foreground')}
       >
         <Icon className="h-5 w-5 shrink-0" />
         <span className="min-w-0 flex-1 truncate text-left">{label}</span>
         <span
           className={cn(
             'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors',
-            added ? 'bg-cta text-cta-foreground' : 'bg-neutral-200 dark:bg-neutral-800 text-muted-foreground',
+            added
+              ? 'bg-cta text-cta-foreground'
+              : 'bg-neutral-200 dark:bg-neutral-800 text-muted-foreground',
           )}
           aria-hidden="true"
         >
