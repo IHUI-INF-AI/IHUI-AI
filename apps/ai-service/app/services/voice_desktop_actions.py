@@ -3446,7 +3446,7 @@ async def _drain_in_flight_desktop_goal(
 _MOUSE_GOAL_PUNCT_RE = re.compile(r"[\s,，。.!！?？、;；:：\"'“”‘’（）()]+")
 _MOUSE_GOAL_SUBJECT_RE = re.compile(r"鼠标|光标|指针")
 _MOUSE_GOAL_MOVE_RE = re.compile(
-    r"移到|移动到|挪到|挪动到|放到|放至|移至|移去|移回|移往|挪往|挪去|挪回|移进|移上|摆到|放回|"
+    r"移到|移动到|移动至|挪到|挪动到|挪动至|挪至|放到|放在|放至|移至|移去|移回|移往|挪往|挪去|挪回|移进|移上|摆到|放回|"
     r"回到|回至|回中|归中|居中"
 )
 _MOUSE_GOAL_OTHER_TARGET_RE = re.compile(
@@ -3577,6 +3577,56 @@ _SCREEN_ANCHOR_SCOPE_NOISE_RE = re.compile(
     r"主屏|副屏|第二屏|显示器|屏幕上|屏幕里|屏幕中|屏幕|区域|位置|地方|的)"
 )
 _SCREEN_ANCHOR_SUBJECT_RE = re.compile(r"^(?:鼠标|光标|指针)")
+_SCREEN_ANCHOR_RELOCATION_RE = re.compile(
+    r"^(?:移动到|移动至|挪动到|挪动至|移到|挪到|挪至|放到|放在|放至|移至|移去|移回|移往|"
+    r"挪往|挪去|挪回|移进|移上|摆到|放回|回到|回至)"
+)
+
+
+def _screen_anchor_relocation_spec(goal: str) -> tuple[str, tuple[str, int] | None] | None:
+    """识别“移到屏幕中间/挪到屏幕右上角/回到屏幕中间”这类无主语绝对定位。
+
+    必须自带屏幕范围且以位移动词开头,窗口/桌面/具名控件口令不抢;锚点后只接纯点击动作。
+    """
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
+    compact = compact[:-1] if compact.endswith("吗") else compact
+    if not compact or len(compact) > 60:
+        return None
+    if "屏" not in compact and "显示器" not in compact:
+        return None
+    if "窗口" in compact or "桌面" in compact:
+        return None
+    if _MOUSE_GOAL_NOISE_RE.search(compact) or _MOUSE_GOAL_OTHER_TARGET_RE.search(compact):
+        return None
+    stripped = _strip_action_connectors(_strip_polite_prefixes(compact))
+    while stripped.startswith(("在", "于")) and len(stripped) > 1:
+        stripped = stripped[1:]
+    verb_match = _SCREEN_ANCHOR_RELOCATION_RE.match(stripped)
+    if not verb_match:
+        return None
+    remainder = stripped[verb_match.end() :]
+    matched = _match_mouse_position_anchor(remainder)
+    if matched is None:
+        return None
+    anchor, word = matched
+    position = remainder.find(word)
+    if position < 0:
+        return None
+    before = _SCREEN_ANCHOR_SCOPE_NOISE_RE.sub("", remainder[:position])
+    if before:
+        return None
+    tail = _SCREEN_ANCHOR_SCOPE_NOISE_RE.sub("", remainder[position + len(word) :])
+    tail = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub(
+        "", _strip_action_connectors(tail)
+    )
+    while tail.startswith(("在", "于")) and len(tail) > 1:
+        tail = tail[1:]
+    if not tail:
+        return anchor, None
+    click = _mouse_click_action_from_tail(tail)
+    if click is None:
+        return None
+    return anchor, click
 
 
 def _screen_anchor_click_spec(goal: str) -> tuple[str, str, int] | None:
@@ -3725,6 +3775,9 @@ def _mouse_position_anchor(goal: str) -> str | None:
     screen_click = _screen_anchor_click_spec(goal)
     if screen_click is not None:
         return screen_click[0]
+    relocation = _screen_anchor_relocation_spec(goal)
+    if relocation is not None:
+        return relocation[0]
     compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
     if not compact or len(compact) > 60:
         return None
@@ -3770,6 +3823,9 @@ def _mouse_position_click_after_anchor(goal: str, anchor: str | None) -> tuple[s
     screen_click = _screen_anchor_click_spec(goal)
     if screen_click is not None and screen_click[0] == anchor:
         return screen_click[1], screen_click[2]
+    relocation = _screen_anchor_relocation_spec(goal)
+    if relocation is not None and relocation[0] == anchor:
+        return relocation[1]
     compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
     matched = _match_mouse_position_anchor(compact)
     if matched is None or matched[0] != anchor:

@@ -6,12 +6,12 @@
 // 判据单一真相源:scripts/lib/toolbar-nowrap-guard.mjs(evaluateToolbarNowrapCss)。
 // 用法:
 //   node scripts/check-toolbar-nowrap.mjs            (缺省 HEAD 面,与 gate-face-declarations 的 auto 对齐;guardian 全量审计)
-//   node scripts/check-toolbar-nowrap.mjs --staged   (索引面 :apps/web/app/globals.css,pre-commit / land-file / guardian --staged 用)
+//   node scripts/check-toolbar-nowrap.mjs --staged   (索引面:globals.css + 离线兜底页样式快照,pre-commit / land-file / guardian --staged 用)
 //   node scripts/check-toolbar-nowrap.mjs --head     (HEAD 提交面,与缺省同义,保留显式写法)
 //   node scripts/check-toolbar-nowrap.mjs --worktree (磁盘工作区,仅人工复核)
 //   node scripts/check-toolbar-nowrap.mjs --self-test (夹具正反成对自检)
 //   node scripts/check-toolbar-nowrap.mjs --rev <tree> --root <dir> (旁路入库 object-space-land / 统一硬门造树复核;
-//     --base/--only 为统一硬门实参、本门只审固定文件 apps/web/app/globals.css;文件被删时 requireFile 判未判定)
+//     --base/--only 为统一硬门实参;复核 globals.css 与已存在的离线快照,globals.css 被删时判未判定)
 // 退出码:0 通过 / 1 判红(终态缺 nowrap 或模型钮不可压缩等) / 2 未判定。
 // 取材面:仓库内容统一走 scripts/lib/face-reader.mjs 的 readFace(面随参数,不散写 git show)。
 import { dirname, resolve } from 'node:path'
@@ -19,8 +19,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFace } from './lib/face-reader.mjs'
 import {
   TOOLBAR_GUARD_FILE,
-  checkToolbarNowrapObject,
-  evaluateToolbarNowrapCss,
+  TOOLBAR_GUARD_OFFLINE_FILES,
+  checkToolbarNowrapTarget,
+  evaluateToolbarNowrapFile,
   runToolbarNowrapSelfTest,
 } from './lib/toolbar-nowrap-guard.mjs'
 
@@ -33,6 +34,7 @@ function printViolations(violations) {
   console.error('        .ai-input-toolbar-actions 的 flex-wrap:nowrap 与')
   console.error('        .ai-input-toolbar-actions > *:has(.model-selector-text){flex-shrink:1};')
   console.error('        整文件写回 globals.css 前先取最新 HEAD 快照,不要把旧底稿盖回去(2027-01-01 篡位复发根因)。')
+  console.error('        离线兜底页同步刷新时用线上真实样式重抓并重新生成 offline/index.html,不许留下旧换行样式。')
 }
 
 export function main(argv = process.argv.slice(2)) {
@@ -58,9 +60,9 @@ export function main(argv = process.argv.slice(2)) {
   const rootArg = readFlag('--root')
   const root = rootArg ? resolve(rootArg) : SCRIPT_ROOT
   if (rev) {
-    const got = checkToolbarNowrapObject({
+    const got = checkToolbarNowrapTarget({
       root,
-      objectSpec: `${rev}:${TOOLBAR_GUARD_FILE}`,
+      target: rev,
       requireFile: true,
     })
     if (got.error) {
@@ -73,7 +75,7 @@ export function main(argv = process.argv.slice(2)) {
       return 1
     }
     console.log(
-      '✅ 底栏不换行不变量守门通过(flex-wrap:nowrap + 模型触发钮 flex-shrink:1 + 固定锚点 flex-shrink:0)',
+      `✅ 底栏不换行不变量守门通过(flex-wrap:nowrap + 模型触发钮 flex-shrink:1 + 固定锚点 flex-shrink:0;复核 ${got.scanned} 个样式面)`,
     )
     return 0
   }
@@ -82,25 +84,33 @@ export function main(argv = process.argv.slice(2)) {
     : argv.includes('--staged')
       ? 'staged'
       : 'head'
-  let text = null
+  const facePaths = [TOOLBAR_GUARD_FILE, ...TOOLBAR_GUARD_OFFLINE_FILES]
+  let faceMap = null
   try {
-    const map = readFace(root, [TOOLBAR_GUARD_FILE], face)
-    text = map.get(TOOLBAR_GUARD_FILE) ?? null
+    faceMap = readFace(root, facePaths, face)
   } catch (e) {
     console.error(`❌ 底栏不换行不变量守门未判定:取材失败(${face}) ${e?.message ?? e}`)
     return 2
   }
+  const text = faceMap.get(TOOLBAR_GUARD_FILE) ?? null
   if (text == null) {
     console.error(`❌ 底栏不换行不变量守门未判定:${face} 面读不到 ${TOOLBAR_GUARD_FILE}`)
     return 2
   }
-  const violations = evaluateToolbarNowrapCss(text)
+  let scanned = 1
+  const violations = evaluateToolbarNowrapFile(text, TOOLBAR_GUARD_FILE)
+  for (const rel of TOOLBAR_GUARD_OFFLINE_FILES) {
+    const body = faceMap.get(rel) ?? null
+    if (body == null) continue
+    scanned += 1
+    violations.push(...evaluateToolbarNowrapFile(body, rel))
+  }
   if (violations.length) {
     printViolations(violations)
     return 1
   }
   console.log(
-    '✅ 底栏不换行不变量守门通过(flex-wrap:nowrap + 模型触发钮 flex-shrink:1 + 固定锚点 flex-shrink:0)',
+    `✅ 底栏不换行不变量守门通过(flex-wrap:nowrap + 模型触发钮 flex-shrink:1 + 固定锚点 flex-shrink:0;复核 ${scanned} 个样式面)`,
   )
   return 0
 }

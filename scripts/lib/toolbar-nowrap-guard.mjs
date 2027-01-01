@@ -13,17 +13,24 @@
 //   2. scripts/lib/ui-redline-range.mjs — 生产净面构建前(web-prebuild)与统一红线 CLI
 //   3. scripts/check-toolbar-nowrap.mjs --staged — pre-commit 钩子 + land-file 无条件硬门
 //
-// 判据(只看 globals.css 终态里这些选择器的最后一次声明,注释不算数):
+// 判据(只看 globals.css / 离线壳 compiled CSS 里这些选择器的最后一次声明,注释不算数):
 //   A. .ai-input-toolbar-actions   → flex-wrap 终值必须是 nowrap(禁止 wrap)
 //   B. .ai-input-toolbar-right      → flex-wrap 终值必须是 nowrap(禁止 wrap)
 //   C. .ai-input-toolbar-actions > *:has(.model-selector-text) → flex-shrink 终值必须是 1(唯一可压缩项)
 //   D. .ai-input-toolbar-actions > * / .ai-input-toolbar-left > * / .ai-input-toolbar-send > *
 //      → flex-shrink 终值必须是 0(固定尺寸锚点不许被压扁)
+// 覆盖面(2027-01-01 深度收口):除源码 globals.css 外,桌面端断网内置离线页的已编译样式快照
+// (offline/source/shell.css、offline/index.html 的 <style> 块)也复核同一不变量,避免「线上已修、
+// 断网兜底页仍旧换行」;压缩器把 `> *:has(...)` 输出为 `>:has(...)`(隐式通配)时按等价选择器识别。
 // 退出语义:调用方拿 { scanned, violations, error };error 非空 = 未判定(不得记绿)。
 // 取材面纪律:内容一律经 scripts/lib/face-reader.mjs(catBatch / readFace)读取,不散写 git show。
 import { catBatch } from './face-reader.mjs'
 
 export const TOOLBAR_GUARD_FILE = 'apps/web/app/globals.css'
+export const TOOLBAR_GUARD_OFFLINE_FILES = Object.freeze([
+  'apps/desktop/src-tauri/offline/source/shell.css',
+  'apps/desktop/src-tauri/offline/index.html',
+])
 
 const SEL = {
   actions: '.ai-input-toolbar-actions',
@@ -38,6 +45,8 @@ function canonicalSelector(s) {
   return String(s || '')
     .replace(/\s+/g, ' ')
     .replace(/\s*([>+~])\s*/g, '$1')
+    .replace(/([>+~]):/g, '$1*:')
+    .replace(/^:/, '*:')
     .trim()
     .toLowerCase()
 }
@@ -81,10 +90,10 @@ function lineAt(css, index) {
 }
 
 /**
- * 纯函数判据:给定 globals.css 文本,返回违规列表 [{ file, line, rule, detail }]。
+ * 纯函数判据:给定 globals.css / 已编译 CSS 文本,返回违规列表 [{ file, line, rule, detail }]。
  * 空数组 = 终态不变量成立(底栏任何宽度下都不换行,唯一可压缩项是模型触发钮)。
  */
-export function evaluateToolbarNowrapCss(raw) {
+export function evaluateToolbarNowrapCss(raw, { file = TOOLBAR_GUARD_FILE } = {}) {
   const css = stripCommentsPreserveLines(String(raw ?? ''))
   const rules = parseRules(css)
   const finalDecl = new Map() // `${selector}|${prop}` -> 最后一次声明的值(源码顺序后者生效)
@@ -101,7 +110,7 @@ export function evaluateToolbarNowrapCss(raw) {
   const violations = []
   const push = (sel, rule, detail) => {
     violations.push({
-      file: TOOLBAR_GUARD_FILE,
+      file,
       line: firstIndex.has(sel) ? lineAt(css, firstIndex.get(sel)) : 0,
       rule,
       detail,
@@ -179,15 +188,58 @@ export function checkToolbarNowrapObject({
   return { scanned: 1, violations: evaluateToolbarNowrapCss(text), error: null }
 }
 
+/** 离线兜底页是整页 HTML,只抽取其中全部 <style> 块再按同一判据复核。 */
+export function evaluateToolbarNowrapHtml(raw, { file = TOOLBAR_GUARD_FILE } = {}) {
+  const styles = [...String(raw ?? '').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
+    .map((m) => m[1])
+    .join('\n')
+  return evaluateToolbarNowrapCss(styles, { file })
+}
+
+/** 针对单个文件面取内容并按扩展名选择 CSS/HTML 判据。 */
+export function evaluateToolbarNowrapFile(raw, file) {
+  return file.endsWith('.html')
+    ? evaluateToolbarNowrapHtml(raw, { file })
+    : evaluateToolbarNowrapCss(raw, { file })
+}
+
 /** 提交终态复核(推送中继 / 生产净面构建 / 统一红线审计共用)。 */
-export function checkToolbarNowrapTarget({ root, target, env = process.env, requireFile = false }) {
+export function checkToolbarNowrapTarget({
+  root,
+  target,
+  env = process.env,
+  requireFile = false,
+  includeOffline = true,
+}) {
   if (!target) return { scanned: 0, violations: [], error: '未给出 target 提交' }
-  return checkToolbarNowrapObject({
-    root,
-    objectSpec: `${target}:${TOOLBAR_GUARD_FILE}`,
-    env,
-    requireFile,
-  })
+  const primarySpec = `${target}:${TOOLBAR_GUARD_FILE}`
+  const offlineSpecs = includeOffline
+    ? TOOLBAR_GUARD_OFFLINE_FILES.map((rel) => ({ rel, spec: `${target}:${rel}` }))
+    : []
+  const specs = [primarySpec, ...offlineSpecs.map((x) => x.spec)]
+  let got
+  try {
+    got = catBatch(root, specs, { env, timeout: 60000 })
+  } catch (e) {
+    return { scanned: 0, violations: [], error: `取材失败(${target}): ${e?.message ?? e}` }
+  }
+  const text = got.get(primarySpec)
+  if (text == null) {
+    if (requireFile) {
+      return { scanned: 0, violations: [], error: `读不到 ${primarySpec}` }
+    }
+    return { scanned: 0, violations: [], error: null, skipped: true }
+  }
+  let scanned = 1
+  const violations = evaluateToolbarNowrapCss(text)
+  for (const { rel, spec } of offlineSpecs) {
+    const body = got.get(spec)
+    // 夹具仓/历史树没有离线快照时跳过,不误伤;真仓一旦存在就按同一不变量复核。
+    if (body == null) continue
+    scanned += 1
+    violations.push(...evaluateToolbarNowrapFile(body, rel))
+  }
+  return { scanned, violations, error: null }
 }
 
 /** 自检夹具:正例 = 当前终态;反例 = 2027-01-01 被旧快照写回的 wrap 版本等。 */
@@ -222,9 +274,37 @@ export function runToolbarNowrapSelfTest() {
   max-width: calc(100% - 44px);
 }
 `
+  const minifiedOkCss =
+    '.ai-input-toolbar-left>*,.ai-input-toolbar-actions>*,.ai-input-toolbar-send>*{flex-shrink:0}' +
+    '.ai-input-toolbar-right{flex-wrap:nowrap}' +
+    '.ai-input-toolbar-actions{flex-wrap:nowrap;max-width:calc(100% - 44px)}' +
+    '.ai-input-toolbar-actions>:has(.model-selector-text){flex-shrink:1}'
   const onlyRules = (css) => evaluateToolbarNowrapCss(css).map((v) => v.rule)
   const cases = [
     { name: '正例:当前终态(nowrap + 模型钮可压缩 + 固定锚点不缩)', got: onlyRules(okCss), expect: [] },
+    {
+      name: '正例:线上压缩产物 >:has(...) 省略通配 * 仍识别为唯一可压缩项',
+      got: onlyRules(minifiedOkCss),
+      expect: [],
+    },
+    {
+      name: '正例:离线整页 HTML 仅抽 <style> 块也能通过同一判据',
+      got: evaluateToolbarNowrapHtml(`<html><body><style>${minifiedOkCss}</style></body></html>`, {
+        file: 'offline/index.html',
+      }).map((v) => v.rule),
+      expect: [],
+    },
+    {
+      name: '反例:离线快照整页 HTML 带旧 wrap 规则时判红',
+      got: evaluateToolbarNowrapHtml(
+        `<style>${minifiedOkCss.replace(
+          '.ai-input-toolbar-actions{flex-wrap:nowrap',
+          '.ai-input-toolbar-actions{flex-wrap:wrap',
+        )}</style>`,
+        { file: 'offline/index.html' },
+      ).map((v) => v.rule),
+      expect: ['actions-nowrap'],
+    },
     {
       name: '反例:旧快照整文件写回(flex-wrap:wrap,无 :has 规则)',
       got: onlyRules(wrapCss),
