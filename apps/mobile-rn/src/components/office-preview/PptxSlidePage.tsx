@@ -1,8 +1,13 @@
 import { memo, useMemo } from 'react'
 import { Text, View } from 'react-native'
-import { COLOR_BLACK, OFFICE_PREVIEW_COLORS, rnSpacing } from '@ihui/design-tokens'
+import { OFFICE_PREVIEW_COLORS, rnSpacing } from '@ihui/design-tokens'
+import { OFFICE_PREVIEW_PAGE_SHADOW } from './office-preview-geometry'
 import type { PptxPreviewSlide } from './office-preview-model'
-import { splitTextByHighlights, type PptxFindMatch, type TextHighlightRange } from './office-preview-find'
+import {
+  splitTextByHighlights,
+  type PptxFindMatch,
+  type TextHighlightRange,
+} from './office-preview-find'
 
 export interface PptxSlidePageProps {
   readonly slide: PptxPreviewSlide
@@ -65,12 +70,7 @@ export const PptxSlidePage = memo(function PptxSlidePage({
         width,
         height,
         backgroundColor: slide.background ?? OFFICE_PREVIEW_COLORS.paper,
-        // 豁免类别:幻灯片页面的悬浮投影效果(还原 PPT 页面在画布上的层级),非静息卡片层级投影
-        shadowColor: COLOR_BLACK,
-        shadowOpacity: 0.28,
-        shadowRadius: 10,
-        shadowOffset: { width: 0, height: 4 },
-        elevation: 5,
+        ...OFFICE_PREVIEW_PAGE_SHADOW,
       }}
     >
       {slide.shapes.map((shape) => (
@@ -120,7 +120,10 @@ export const PptxSlidePage = memo(function PptxSlidePage({
               }}
             >
               {segments.map((segment, segmentIndex) => (
-                <Text key={`${block.key}-seg-${segmentIndex}`} style={highlightStyle(segment.highlight)}>
+                <Text
+                  key={`${block.key}-seg-${segmentIndex}`}
+                  style={highlightStyle(segment.highlight)}
+                >
                   {segment.text}
                 </Text>
               ))}

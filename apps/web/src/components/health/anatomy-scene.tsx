@@ -141,7 +141,8 @@ function GlbFileLayer({
       for (const m of materials) {
         const std = m as THREE.MeshStandardMaterial
         if (std && 'roughness' in std) {
-          std.roughness = Math.min(1, (std.roughness ?? 0.6) + 0.1)
+          const baseRoughness = Number.isFinite(std.roughness) ? std.roughness : 0.6
+          std.roughness = Math.min(1, baseRoughness + 0.1)
         }
         if (std && 'flatShading' in std) {
           std.flatShading = false

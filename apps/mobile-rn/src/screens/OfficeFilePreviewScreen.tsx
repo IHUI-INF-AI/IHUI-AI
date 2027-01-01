@@ -3,8 +3,25 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Diamond, Dot, Square, X } from 'lucide-react-native'
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Diamond,
+  Dot,
+  Square,
+  X,
+} from 'lucide-react-native'
 import { OfficeReadOnlyPreview } from '../components/office-preview/OfficeReadOnlyPreview'
+import {
+  OFFICE_PREVIEW_EDIT_IMAGE_SIZE,
+  OFFICE_PREVIEW_EMPTY_CROP,
+  OFFICE_PREVIEW_FULL_INSET,
+  OFFICE_PREVIEW_LAYOUT_PREVIEW_HEIGHT,
+  OFFICE_PREVIEW_PENDING_IMAGE_SIZE,
+  OFFICE_PREVIEW_THEME_SHADOW,
+} from '../components/office-preview/office-preview-geometry'
 import { PanResponder, ScrollView, Text, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import * as ImagePicker from '@/platform/image-picker'
@@ -257,7 +274,7 @@ function pptxTableCellAlignLabel(align: PptxTableCellAlign | null | undefined): 
   return '左对齐'
 }
 
-const PPTX_EMPTY_CROP: PptxImageCrop = { left: 0, top: 0, right: 0, bottom: 0 }
+const PPTX_EMPTY_CROP: PptxImageCrop = OFFICE_PREVIEW_EMPTY_CROP
 
 function pptxCropSideLabel(side: keyof PptxImageCrop): string {
   if (side === 'left') return '左边'
@@ -908,7 +925,10 @@ export function OfficeFilePreviewScreen() {
   const [mindnote, setMindnote] = useState<MindNoteDoc | null>(null)
   const mindnoteRef = useRef<MindNoteDoc | null>(null)
   const mindnoteHistoryRef = useRef<HistoryStack<MindNoteDoc>>(emptyHistoryStack<MindNoteDoc>())
-  const [mindnoteHistoryState, setMindnoteHistoryState] = useState({ canUndo: false, canRedo: false })
+  const [mindnoteHistoryState, setMindnoteHistoryState] = useState({
+    canUndo: false,
+    canRedo: false,
+  })
   mindnoteRef.current = mindnote
   const [board, setBoard] = useState<BoardDoc | null>(null)
   const boardRef = useRef<BoardDoc | null>(null)
@@ -8247,7 +8267,10 @@ export function OfficeFilePreviewScreen() {
                           <AppImage
                             key={`pending-img-${slide.slideIndex}-${opIndex}`}
                             source={{ uri: op.dataUrl }}
-                            style={{ width: 64, height: 48, borderRadius: rnRadiusFor.control }}
+                            style={{
+                              ...OFFICE_PREVIEW_PENDING_IMAGE_SIZE,
+                              borderRadius: rnRadiusFor.control,
+                            }}
                           />
                         ) : null,
                       )}
@@ -8350,7 +8373,7 @@ export function OfficeFilePreviewScreen() {
                           <View
                             className="w-full overflow-hidden rounded-md border border-border bg-muted"
                             style={{
-                              height: 120,
+                              height: OFFICE_PREVIEW_LAYOUT_PREVIEW_HEIGHT,
                               ...(slideLayoutInfo?.background
                                 ? { backgroundColor: `#${slideLayoutInfo.background}` }
                                 : slideLayoutInfo?.backgroundGradient?.length
@@ -8359,14 +8382,7 @@ export function OfficeFilePreviewScreen() {
                               ...(slideLayoutInfo?.themeEffectStyles?.some(
                                 (effect) => effect === '外阴影' || effect === '发光',
                               )
-                                ? {
-                                    // 豁免类别:PPT 版式主题的「外阴影/发光」效果预览,按幻灯片主题条件显隐,不是静息容器层级投影
-                                    shadowColor: COLOR_BLACK,
-                                    shadowOpacity: 0.3,
-                                    shadowRadius: 8,
-                                    shadowOffset: { width: 0, height: 4 },
-                                    elevation: 4,
-                                  }
+                                ? OFFICE_PREVIEW_THEME_SHADOW
                                 : {}),
                               ...(slideLayoutInfo?.themeEffectStyles?.includes('柔化边缘')
                                 ? { opacity: 0.9 }
@@ -8381,10 +8397,7 @@ export function OfficeFilePreviewScreen() {
                                 source={{ uri: slideLayoutInfo.backgroundImageDataUrl }}
                                 style={{
                                   position: 'absolute',
-                                  left: 0,
-                                  top: 0,
-                                  right: 0,
-                                  bottom: 0,
+                                  ...OFFICE_PREVIEW_FULL_INSET,
                                 }}
                               />
                             ) : null}
@@ -8861,7 +8874,10 @@ export function OfficeFilePreviewScreen() {
                                   return previewUri ? (
                                     <AppImage
                                       source={{ uri: previewUri }}
-                                      style={{ width: 120, height: 90, borderRadius: rnRadiusFor.control }}
+                                      style={{
+                                        ...OFFICE_PREVIEW_EDIT_IMAGE_SIZE,
+                                        borderRadius: rnRadiusFor.control,
+                                      }}
                                     />
                                   ) : null
                                 })()}
@@ -8870,7 +8886,7 @@ export function OfficeFilePreviewScreen() {
                                     pptxSlideSizeEdit?.cx ?? pptxSlideSizeSeed?.cx ?? 12192000
                                   const slideHeight =
                                     pptxSlideSizeEdit?.cy ?? pptxSlideSizeSeed?.cy ?? 6858000
-                                  const padWidth = 120
+                                  const padWidth = OFFICE_PREVIEW_EDIT_IMAGE_SIZE.width
                                   const padHeight = Math.max(
                                     48,
                                     Math.round((padWidth * slideHeight) / slideWidth),
@@ -10324,7 +10340,11 @@ export function OfficeFilePreviewScreen() {
                                 )
                               }}
                             >
-                              <X size={ICON_SIZES.md} color={tk.danger.DEFAULT} style={{ marginLeft: rnSpacing.xs }} />
+                              <X
+                                size={ICON_SIZES.md}
+                                color={tk.danger.DEFAULT}
+                                style={{ marginLeft: rnSpacing.xs }}
+                              />
                             </Button>
                           </>
                         )}

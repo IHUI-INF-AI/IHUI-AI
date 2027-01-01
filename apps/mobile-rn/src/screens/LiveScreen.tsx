@@ -11,6 +11,7 @@
  * - 直播非原项目 5 主 Tab:底部 TabBar 常驻无高亮,可切换主 Tab(对齐原内容页底部导航)
  */
 import { useCallback } from 'react'
+import { rnSpacing } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -19,10 +20,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getLiveList, type Live } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
-import {
-  LiveScreen as SharedLiveScreen,
-  type LiveScreenItem,
-} from '@ihui/rn-app'
+import { LiveScreen as SharedLiveScreen, type LiveScreenItem } from '@ihui/rn-app'
 import TabBar from '../components/TabBar'
 import { navigateTabBar } from '../navigation/tab-utils'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
@@ -74,7 +72,7 @@ export function LiveScreen() {
     <View style={styles.shell}>
       <View style={{ flex: 1 }}>
         {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-        <View style={[{ flex: 1, minHeight: 0 }, styles.body]}>
+        <View style={[{ flex: 1, minHeight: rnSpacing.none }, styles.body]}>
           <SharedLiveScreen
             t={t}
             items={items}
@@ -93,10 +91,7 @@ export function LiveScreen() {
         </View>
       </View>
       {/* 底部导航(直播非主 Tab,TabBar 常驻无高亮) */}
-      <TabBar
-        onChange={(key) => navigateTabBar(navigation, key)}
-        docked
-      />
+      <TabBar onChange={(key) => navigateTabBar(navigation, key)} docked />
     </View>
   )
 }

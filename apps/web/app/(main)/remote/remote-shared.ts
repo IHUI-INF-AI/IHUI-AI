@@ -7,6 +7,10 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import type { RemotePowerDeviceView } from '@ihui/shared/constants/remote-power'
+import {
+  REMOTE_QUALITY_PRESETS,
+  type RemoteQualityPresetSpec,
+} from '@ihui/shared/constants/remote-quality-controller'
 import { isFastDirectWindow } from '@/lib/direct-route'
 
 export type Phase = 'idle' | 'connecting' | 'waiting' | 'streaming' | 'error'
@@ -85,57 +89,11 @@ export type KnownDevice = RemotePowerDeviceView
 /** 画质档位：控制端只选一档，具体 fps/码率/编码宽度随 start 传给被控端。 */
 export type QualityKey = 'smooth' | 'hd' | 'uhd' | 'origin' | 'custom'
 
-interface QualityPreset {
-  label: string
-  labelKey: string
-  fps: number
-  bitrateMbps: number
-  width: number
-  hint: string
-  hintKey: string
-}
-
-export const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPreset> = {
-  // 2026-12-29 李总明确要求远程控制必须是 60 帧：所有档位统一 60fps，差异只在
-  // 码率和编码宽度（弱网/手机流量用低码率小画面，超清/看代码升清晰度；所有档位公网中继可用）。
-  // 被控端 DXGI 抓屏 + NVENC 实测 960×402 每帧约 9.5ms，60fps 有充足余量。
-  smooth: {
-    label: '流畅',
-    labelKey: 'qualitySmooth',
-    fps: 60,
-    bitrateMbps: 1.2,
-    width: 960,
-    hint: '弱网 / 手机流量',
-    hintKey: 'qualitySmoothHint',
-  },
-  hd: {
-    label: '高清',
-    labelKey: 'qualityHd',
-    fps: 60,
-    bitrateMbps: 3,
-    width: 1280,
-    hint: '日常办公',
-    hintKey: 'qualityHdHint',
-  },
-  uhd: {
-    label: '超清',
-    labelKey: 'qualityUhd',
-    fps: 60,
-    bitrateMbps: 8,
-    width: 1920,
-    hint: '1080P / 看代码',
-    hintKey: 'qualityUhdHint',
-  },
-  origin: {
-    label: '原画',
-    labelKey: 'qualityOrigin',
-    fps: 60,
-    bitrateMbps: 30,
-    width: 0,
-    hint: '原始画质 / 大屏',
-    hintKey: 'qualityOriginHint',
-  },
-}
+/** 画质档位：字段契约与数值唯一真相源在 @ihui/shared/constants/remote-quality-controller。 */
+export const QUALITY_PRESETS: Record<
+  Exclude<QualityKey, 'custom'>,
+  RemoteQualityPresetSpec
+> = REMOTE_QUALITY_PRESETS
 
 export interface MonitorInfo {
   index: number

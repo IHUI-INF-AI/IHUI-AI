@@ -1,6 +1,7 @@
 import { memo, useMemo, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
-import { COLOR_BLACK, OFFICE_PREVIEW_COLORS } from '@ihui/design-tokens'
+import { OFFICE_PREVIEW_COLORS } from '@ihui/design-tokens'
+import { OFFICE_PREVIEW_PAGE_SHADOW } from './office-preview-geometry'
 import type { DocxPreviewModel, DocxPreviewRun } from './office-preview-model'
 import type { DocxPageItem, DocxPageMetrics } from './office-preview-pagination'
 import {
@@ -9,6 +10,9 @@ import {
   type DocxFindMatch,
   type TextHighlightRange,
 } from './office-preview-find'
+
+const DOCX_TABLE_FONT_PT = 10.5
+const DOCX_TABLE_LINE_HEIGHT_RATIO = 1.55
 
 export interface DocxPaperPageProps {
   readonly model: DocxPreviewModel
@@ -178,12 +182,7 @@ export const DocxPaperPage = memo(function DocxPaperPage({
         paddingBottom: metrics.marginBottomPt * scale,
         paddingLeft: metrics.marginLeftPt * scale,
         paddingRight: metrics.marginRightPt * scale,
-        // 豁免类别:文档纸张的悬浮投影效果(还原 Word 纸张在画布上的层级),非静息卡片层级投影
-        shadowColor: COLOR_BLACK,
-        shadowOpacity: 0.28,
-        shadowRadius: 10,
-        shadowOffset: { width: 0, height: 4 },
-        elevation: 5,
+        ...OFFICE_PREVIEW_PAGE_SHADOW,
       }}
     >
       {items.map((item) => {
@@ -266,8 +265,8 @@ export const DocxPaperPage = memo(function DocxPaperPage({
                   >
                     <Text
                       style={{
-                        fontSize: Math.max(6, 10.5 * scale),
-                        lineHeight: 10.5 * scale * 1.55,
+                        fontSize: Math.max(6, DOCX_TABLE_FONT_PT * scale),
+                        lineHeight: DOCX_TABLE_FONT_PT * scale * DOCX_TABLE_LINE_HEIGHT_RATIO,
                       }}
                     >
                       {segments.map((segment, segmentIndex) => (

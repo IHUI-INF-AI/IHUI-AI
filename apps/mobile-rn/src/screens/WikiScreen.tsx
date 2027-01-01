@@ -39,6 +39,9 @@ import {
   type WikiTrashItem,
 } from '@ihui/api-client/endpoints/wiki'
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+
+/** Wiki 正文多行编辑区最小高度：给足阅读与写作空间。 */
+const WIKI_EDITOR_MIN_HEIGHT = 160
 import { EmptyState, TextField } from '@ihui/rn-app'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -494,7 +497,7 @@ export function WikiScreen() {
                   colorScheme={resolvedTheme}
                 />
                 <TextField
-                  style={{ minHeight: 160 }}
+                  style={{ minHeight: WIKI_EDITOR_MIN_HEIGHT }}
                   value={content}
                   onChangeText={setContent}
                   placeholder="在这里写正文…"

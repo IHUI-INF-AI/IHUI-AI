@@ -405,7 +405,12 @@ function NavShareImageButton({ onPress, a11yLabel }: { onPress: () => void; a11y
       variant="ghost"
       size="icon-lg"
       onPress={onPress}
-      hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'], left: rnSpacing.sm, right: rnSpacing.sm}}
+      hitSlop={{
+        top: rnSpacing['xs-loose'],
+        bottom: rnSpacing['xs-loose'],
+        left: rnSpacing.sm,
+        right: rnSpacing.sm,
+      }}
       accessibilityLabel={a11yLabel}
     >
       <Animated.Image
@@ -729,7 +734,15 @@ export function HomeScreen() {
         showToast('warning', t('home.voiceUploadRetry'))
       }
     },
-    [rootNav, selectedModel?.name, selectedModel?.id, selectedModel?.channel, selectedModel?.poolScope, showToast, t],
+    [
+      rootNav,
+      selectedModel?.name,
+      selectedModel?.id,
+      selectedModel?.channel,
+      selectedModel?.poolScope,
+      showToast,
+      t,
+    ],
   )
   // 麦克风不可用反馈(2026-10-15:useVoiceRecorder 原先失败路径静默,web 预览长按无任何提示)
   const handleVoiceUnavailable = useCallback(
@@ -831,7 +844,7 @@ export function HomeScreen() {
     })
     closeModelModal()
   }
-    /** 清除已选模型(对齐 Uniapp 切换类型时清空 modelName) */
+  /** 清除已选模型(对齐 Uniapp 切换类型时清空 modelName) */
   const handleClearModel = (): void => setSelectedModel(null)
   /** 打开/关闭模型参数配置弹窗(对齐 Uniapp showModelaConfig 开关) */
   const closeModelConfig = (): void => setShowModelConfig(false)
@@ -1386,7 +1399,7 @@ export function HomeScreen() {
         />
       </NavChrome>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-      <View style={{ flex: 1, minHeight: 0 }}>
+      <View style={{ flex: 1, minHeight: rnSpacing.none }}>
         <ScrollView
           ref={scrollRef}
           style={shellStyles.scroll}
@@ -1879,10 +1892,7 @@ export function HomeScreen() {
         </View>
         {/* 悬浮胶囊让位区:透明,停靠区实底透出;TabBar 绝对定位在其中浮起 */}
         <View style={{ height: tabBarDockSpacer(insets.bottom) }} />
-        <TabBar
-          activeTab="home"
-          onChange={handleTabChange}
-        />
+        <TabBar activeTab="home" onChange={handleTabChange} />
       </View>
     </View>
   )

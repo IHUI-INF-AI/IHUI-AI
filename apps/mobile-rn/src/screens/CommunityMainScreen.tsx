@@ -37,6 +37,7 @@ import {
   type CommunityHomeCategory,
   type CommunityHomeLabels,
 } from '@ihui/rn-app'
+import { rnSpacing } from '@ihui/design-tokens'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { showHostToast } from '../host/host-toast'
 import { NavBar } from '../components/NavBar'
@@ -338,7 +339,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
   return (
     <View style={styles.root}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-      <View style={[{ flex: 1, minHeight: 0 }, styles.body, StyleSheet.absoluteFill]}>
+      <View style={[{ flex: 1, minHeight: rnSpacing.none }, styles.body, StyleSheet.absoluteFill]}>
         <CommunityHomeScreen
           labels={labels}
           colorScheme={resolvedTheme}
@@ -418,11 +419,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
         }}
       />
 
-      <TabBar
-        activeTab="home"
-        onChange={handleTabChange}
-        docked
-      />
+      <TabBar activeTab="home" onChange={handleTabChange} docked />
     </View>
   )
 }

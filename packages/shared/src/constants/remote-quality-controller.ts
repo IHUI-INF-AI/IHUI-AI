@@ -10,6 +10,68 @@
 export const REMOTE_QUALITY_LADDER = ['smooth', 'hd', 'uhd', 'origin'] as const
 export type RemoteQualityTier = (typeof REMOTE_QUALITY_LADDER)[number]
 
+/**
+ * 画质档位参数唯一真相源（Web 控制台 / RN 原生远控 / 小程序共用）。
+ * 所有档位统一 60 帧，差异只在码率与编码宽度；原画 width=0 表示由被控端原始分辨率决定。
+ * 2026-12-29 李总明确要求远程控制必须是 60 帧，且所有档位公网中继可用。
+ */
+export interface RemoteQualityPresetSpec {
+  key: RemoteQualityTier
+  label: string
+  hint: string
+  labelKey: string
+  hintKey: string
+  fps: number
+  bitrateMbps: number
+  /** 0 = 原画不缩放，由被控端原始分辨率决定 */
+  width: number
+}
+
+export const REMOTE_QUALITY_PRESETS: Record<RemoteQualityTier, RemoteQualityPresetSpec> = {
+  smooth: {
+    key: 'smooth',
+    label: '流畅',
+    labelKey: 'qualitySmooth',
+    hint: '弱网 / 手机流量',
+    hintKey: 'qualitySmoothHint',
+    fps: 60,
+    bitrateMbps: 1.2,
+    width: 960,
+  },
+  hd: {
+    key: 'hd',
+    label: '高清',
+    labelKey: 'qualityHd',
+    hint: '日常办公',
+    hintKey: 'qualityHdHint',
+    fps: 60,
+    bitrateMbps: 3,
+    width: 1280,
+  },
+  uhd: {
+    key: 'uhd',
+    label: '超清',
+    labelKey: 'qualityUhd',
+    hint: '1080P / 看代码',
+    hintKey: 'qualityUhdHint',
+    fps: 60,
+    bitrateMbps: 8,
+    width: 1920,
+  },
+  origin: {
+    key: 'origin',
+    label: '原画',
+    labelKey: 'qualityOrigin',
+    hint: '原始画质 / 大屏',
+    hintKey: 'qualityOriginHint',
+    fps: 60,
+    bitrateMbps: 30,
+    width: 0,
+  },
+}
+
+export const REMOTE_QUALITY_ORDER: RemoteQualityTier[] = [...REMOTE_QUALITY_LADDER]
+
 // 2026-12-29 60 帧基线：所有画质档统一 60fps，控制器不能再把 24fps 当“健康”并升档。
 // 低于 52fps 连续两个窗口即降档；达到 58fps 且 RTT 健康连续三个窗口才升档。
 export const REMOTE_QUALITY_LOW_FPS = 52
