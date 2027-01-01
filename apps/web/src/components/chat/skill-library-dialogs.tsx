@@ -9,7 +9,7 @@ import * as React from 'react'
 import { CATEGORY_ICON, SkillIcon } from './skill-library-meta'
 import { useTranslations } from 'next-intl'
 import { Pencil, Plus, X } from 'lucide-react'
-import { Button, CloseButton, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { buttonVariants, Button, CloseButton, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import {
@@ -350,7 +350,7 @@ export function AiSkillInvokeDialog({
             href={skill.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md bg-cta px-2 py-1 text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
+            className={buttonVariants({ variant: 'default', size: 'xs' })}
           >
             <ExternalLink className="h-3 w-3" />
             {t('openGitHub')}

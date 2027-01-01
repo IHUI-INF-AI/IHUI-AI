@@ -15,7 +15,7 @@
 import { ExternalLink, ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { HelpCircle, KeyRound, ShieldCheck, Cookie } from 'lucide-react'
-import { Badge, Collapsible, CollapsibleTrigger, CollapsibleContent } from '@ihui/ui-react'
+import { buttonVariants, Badge, Collapsible, CollapsibleTrigger, CollapsibleContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {
   getPlatformSchema,
@@ -106,7 +106,7 @@ export function CredentialGuide({ platformId, value, onChange, disabled }: Crede
         href={schema.setupGuideUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2.5 py-1 text-label text-foreground hover:bg-accent"
+        className={buttonVariants({ variant: 'outline', size: 'xs' })}
       >
         <ExternalLink className="h-3 w-3" />
         {t('officialGuide')}

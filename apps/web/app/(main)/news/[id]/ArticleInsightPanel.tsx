@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
 import { newsTopicLabel, type NewsArticleDetail } from '@ihui/shared/news'
-import { StatusPill } from '@ihui/ui-react'
+import { buttonVariants, StatusPill } from '@ihui/ui-react'
 
 export function ArticleInsightPanel({ article }: { article: NewsArticleDetail }) {
   const hasIntel =
@@ -44,7 +44,7 @@ export function ArticleInsightPanel({ article }: { article: NewsArticleDetail })
             href={article.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-auto inline-flex items-center gap-1 rounded-lg bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:text-primary"
+            className={`ml-auto ${buttonVariants({ variant: 'ghost', size: 'xs' })}`}
           >
             查看原文
             <ArrowUpRight className="h-3.5 w-3.5" />

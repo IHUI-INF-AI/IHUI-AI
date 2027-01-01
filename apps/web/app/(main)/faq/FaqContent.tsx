@@ -9,7 +9,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { HelpCircle, MessageCircle, Sparkles, BookOpen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { buttonVariants, Button } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 
 // 12 个 FAQ 集中配置(category 用于左侧导航 + 分类徽章)
@@ -64,7 +64,7 @@ export function FaqContent(): React.JSX.Element {
           <a
             key={cat.id}
             href={`#category-${cat.id}`}
-            className="rounded border border-line-container bg-card px-3 py-1.5 text-label font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground min-[768px]:text-body"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             {t(cat.key)}
           </a>

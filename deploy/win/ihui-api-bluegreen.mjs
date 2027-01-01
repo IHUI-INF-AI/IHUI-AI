@@ -690,6 +690,16 @@ function ensureApiWorktreeCleanForRuntime() {
     const errText = String((alignErr && alignErr.stderr) || '').trim().split(/\r?\n/).slice(-2).join(' | ').slice(0, 160)
     log('WARN', 'API worktree align failed: ' + (alignErr && alignErr.message ? alignErr.message : alignErr) + (errText ? ' :: ' + errText : ''))
   }
+  // 2027-01-01:rescue\api-worktree-* 快照无上限累积(当天已有 322 个目录,共 11.8MB;按每天 ~30 次 dirty
+  // 的节奏一年上万目录)。每次快照后只留最新 60 个,其余整目录删掉 —— 纯派生现场材料,删了不影响任何判定。
+  try {
+    const rescueRoot = path.join(root, '..', 'logs', 'rescue')
+    const keepN = 60
+    const names = fs.readdirSync(rescueRoot).filter((n) => n.startsWith('api-worktree-')).sort()
+    for (const n of names.slice(0, Math.max(0, names.length - keepN))) {
+      try { fs.rmSync(path.join(rescueRoot, n), { recursive: true, force: true }) } catch {}
+    }
+  } catch {}
 }
 
 async function main() {
