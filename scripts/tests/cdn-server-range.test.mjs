@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'node:net'
 import { request as httpRequest } from 'node:http'
+import { inflateSync } from 'node:zlib'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CDN = resolve(HERE, '..', '..', 'deploy', 'cdn-server.js')
@@ -43,6 +44,7 @@ async function startCdn() {
   const target = join(root, 'downloads', 'mobile', 'range-test.apk')
   mkdirSync(dirname(target), { recursive: true })
   writeFileSync(target, BODY)
+  writeFileSync(join(root, 'downloads', 'mobile', '中文包.apk'), BODY)
   const port = await freePort()
   const child = spawn(
     process.execPath,
@@ -63,6 +65,8 @@ async function startCdn() {
   }
   return {
     base: `http://127.0.0.1:${port}/downloads/mobile/range-test.apk`,
+    cnBase: `http://127.0.0.1:${port}/downloads/mobile/${encodeURIComponent('中文包.apk')}`,
+    port,
     stop: () => {
       child.kill()
       try {
@@ -164,4 +168,50 @@ test('CDN 占位图缓存有上限:源码必须限制 placeholderCache 大小', 
   const src = readFileSync(CDN, 'utf8')
   assert.match(src, /const PLACEHOLDER_CACHE_MAX = 256/, '占位图缓存必须有上限(防随机路径 OOM)')
   assert.match(src, /placeholderCache\.size >= PLACEHOLDER_CACHE_MAX/, '占位图缓存未执行上限淘汰')
+})
+
+test('CDN 占位图:?placeholder=1 必须返回结构合法、可解压的 RGBA PNG(不是坏图)', async (t) => {
+  const cdn = await startCdn()
+  t.after(cdn.stop)
+  const res = await fetch(`http://127.0.0.1:${cdn.port}/remote-images/nope.png?placeholder=1`)
+  assert.equal(res.status, 200)
+  assert.equal(res.headers.get('x-placeholder'), 'missing-image')
+  assert.equal(res.headers.get('content-type'), 'image/png')
+  const png = Buffer.from(await res.arrayBuffer())
+  assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'PNG 签名不对')
+  const chunks = []
+  let off = 8
+  while (off + 12 <= png.length) {
+    const len = png.readUInt32BE(off)
+    const type = png.toString('ascii', off + 4, off + 8)
+    chunks.push({ type, data: png.subarray(off + 8, off + 8 + len) })
+    off += 12 + len
+  }
+  assert.equal(off, png.length, 'PNG chunk 长度必须自洽(不能像旧实现把 length 算错)')
+  const ihdr = chunks.find((c) => c.type === 'IHDR')
+  assert.ok(ihdr, '缺 IHDR')
+  assert.equal(ihdr.data.readUInt32BE(0), 64)
+  assert.equal(ihdr.data.readUInt32BE(4), 64)
+  assert.equal(ihdr.data[8], 8, 'bit depth 应为 8')
+  assert.equal(ihdr.data[9], 6, 'colorType 必须为 6(RGBA),与 4 字节/像素扫描线一致')
+  const idat = Buffer.concat(chunks.filter((c) => c.type === 'IDAT').map((c) => c.data))
+  const raw = inflateSync(idat)
+  const stride = 1 + 64 * 4
+  assert.equal(raw.length, 64 * stride, '解压后扫描线长度不符')
+  for (let y = 0; y < 64; y += 1) assert.equal(raw[y * stride], 0, `第 ${y} 行缺 filter 字节`)
+  const text = chunks.find((c) => c.type === 'tEXt')
+  assert.ok(text, '缺 tEXt 标注')
+  assert.ok(text.data.toString('latin1').startsWith('Missing\0'), 'tEXt 必须为 keyword + NUL + text 形态')
+})
+
+test('CDN 下载头:中文文件名 APK 必须正常 200 且 Content-Disposition 为可打印 ASCII', async (t) => {
+  const cdn = await startCdn()
+  t.after(cdn.stop)
+  const res = await fetch(cdn.cnBase)
+  assert.equal(res.status, 200)
+  const cd = res.headers.get('content-disposition') || ''
+  assert.match(cd, /^attachment; filename="[\x20-\x7e]+"$/, `Content-Disposition 含非法头字符: ${cd}`)
+  assert.ok(Buffer.from(await res.arrayBuffer()).equals(BODY))
+  const alive = await fetch(cdn.base)
+  assert.equal(alive.status, 200, '中文文件名请求后服务必须仍存活')
 })
