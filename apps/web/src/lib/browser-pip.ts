@@ -20,6 +20,10 @@
 'use client'
 
 import { buildBrowserWsUrl, setBrowserWsToken } from '@ihui/api-client'
+import {
+  IHUI_STATIC_FONT_STACK,
+  ihuiStaticFontFaceCss,
+} from '@ihui/shared/design/static-html-fonts'
 import { useAuthStore } from '@/stores/auth'
 
 import {
@@ -163,7 +167,7 @@ export async function openBrowserPipEmpty(
   pipWindow = pip
   pip.document.title = labels.title
   injectPipFonts(pip.document)
-  pip.document.body.style.fontFamily = FONT_STACK
+  pip.document.body.style.fontFamily = IHUI_STATIC_FONT_STACK
   pip.document.body.textContent = labels.emptyState
 
   const onHide = () => {
@@ -194,17 +198,9 @@ export async function openBrowserPipEmpty(
   return handle
 }
 
-const FONT_STACK =
-  "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-
 function injectPipFonts(doc: Document): void {
-  const origin = window.location.origin
   const style = doc.createElement('style')
-  style.textContent = `
-    @font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('${origin}/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
-    @font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('${origin}/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
-    @font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('${origin}/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'); font-weight: 600 700; font-style: normal; font-display: swap; }
-  `
+  style.textContent = ihuiStaticFontFaceCss(window.location.origin)
   doc.head.appendChild(style)
 }
 
@@ -257,7 +253,7 @@ export async function openBrowserPipMonitor(
   pip.document.title = labels.title
   const doc = pip.document
   injectPipFonts(doc)
-  doc.body.style.cssText = `margin:0;overflow:hidden;background:#0f1115;color:#e5e7eb;font-family:${FONT_STACK};user-select:none`
+  doc.body.style.cssText = `margin:0;overflow:hidden;background:#0f1115;color:#e5e7eb;font-family:${IHUI_STATIC_FONT_STACK};user-select:none`
 
   const root = makeEl(doc, 'div', 'display:flex;flex-direction:column;height:100vh;width:100vw')
   const header = makeEl(
@@ -370,7 +366,7 @@ export async function openBrowserPipMonitor(
   handover.textContent = labels.handover
   footer.append(urlText, readOnlyBadge, continueBtn, handover)
   root.append(header, taskBar, stage, footer)
-    // 豁免类别:Document PiP 独立文档拿不到应用样式表,工具提示投影按 --shadow-elevation-md 回退值复刻,属独立文档效果回退不是层级投影
+  // 豁免类别:Document PiP 独立文档拿不到应用样式表,工具提示投影按 --shadow-elevation-md 回退值复刻,属独立文档效果回退不是层级投影
   // Document PiP 是独立文档,拿不到应用 Tailwind 样式;这里复刻全站 Tooltip 的深色表面、
   // 描边、圆角、6/12 内边距、12/16 字号、投影与 200ms 统一缓动,替代浏览器原生 title。
   const tooltip = makeEl(
@@ -404,7 +400,8 @@ export async function openBrowserPipMonitor(
     const left = Math.max(pad, Math.min(rect.left + rect.width / 2 - tipRect.width / 2, maxLeft))
     let top = rect.top - tipRect.height - 4
     const placedAbove = top >= pad
-    if (!placedAbove) top = Math.min(rect.bottom + 4, Math.max(pad, pip.innerHeight - tipRect.height - pad))
+    if (!placedAbove)
+      top = Math.min(rect.bottom + 4, Math.max(pad, pip.innerHeight - tipRect.height - pad))
     tooltip.style.left = `${Math.round(left)}px`
     tooltip.style.top = `${Math.round(top)}px`
     const reduceMotion = pip.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false

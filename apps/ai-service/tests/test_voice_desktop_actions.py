@@ -195,6 +195,8 @@ def test_contextual_screen_questions_match_without_saying_screen() -> None:
         "你瞅瞅这是啥意思",
         "这里写的什么",
         "这儿显示的啥",
+        "帮我看看这是怎么了",
+        "你瞅瞅屏幕上出什么问题了",
     ):
         assert voice_desktop_actions._needs_visual_screen_context(text), text
         assert voice_desktop_actions.needs_screen_context(text), text
@@ -203,6 +205,7 @@ def test_contextual_screen_questions_match_without_saying_screen() -> None:
         "帮我看看这个句子什么意思",
         "帮我看看这段代码写的什么",
         "帮我看看这个方案怎么样",
+        "帮我看看这个方案怎么了",
         "帮我看看这个单词怎么读",
     ):
         assert not voice_desktop_actions._needs_visual_screen_context(text), text

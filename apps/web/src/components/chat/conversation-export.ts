@@ -28,6 +28,10 @@ import {
   SHARE_CARD_BRAND_COLOR,
 } from '@/components/chat/share-card-svg'
 import { escapeHtmlLite as escapeHtml } from '@ihui/shared/utils/escape-html'
+import {
+  IHUI_STATIC_FONT_STACK,
+  ihuiStaticFontsStyleTag,
+} from '@ihui/shared/design/static-html-fonts'
 
 type ExportRole = 'user' | 'assistant'
 
@@ -123,9 +127,6 @@ function buildJson(title: string, messages: ExportMessage[]): string {
   return buildConversationMessagesJson(title, toExportMessages(messages), new Date().toISOString())
 }
 
-const EXPORT_FONT_STACK =
-  "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-
 /** 导出画布前等待页面把项目字体(HarmonyOS Sans SC)加载完,避免首帧回退成系统字体。 */
 async function awaitExportFonts(): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts?.ready) return
@@ -190,7 +191,7 @@ async function renderSnapshotBlob(
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
 
-  ctx.font = `${SNAPSHOT.fontSize}px ${EXPORT_FONT_STACK}`
+  ctx.font = `${SNAPSHOT.fontSize}px ${IHUI_STATIC_FONT_STACK}`
   const textMaxWidth = SNAPSHOT.width - SNAPSHOT.padding * 2 - SNAPSHOT.roleBadgeWidth
   const titleLines = wrapText(ctx, sanitizeText(title) || 'AI Chat', textMaxWidth)
 
@@ -226,19 +227,19 @@ async function renderSnapshotBlob(
 
   // 头部:标题 + 时间戳
   ctx.fillStyle = '#111111'
-  ctx.font = `bold 18px ${EXPORT_FONT_STACK}`
+  ctx.font = `bold 18px ${IHUI_STATIC_FONT_STACK}`
   let y = SNAPSHOT.padding
   for (const line of titleLines) {
     ctx.fillText(line, SNAPSHOT.padding, y + 18)
     y += 28
   }
-  ctx.font = `12px ${EXPORT_FONT_STACK}`
+  ctx.font = `12px ${IHUI_STATIC_FONT_STACK}`
   ctx.fillStyle = '#8a8a8a'
   ctx.fillText(new Date().toLocaleString() + ' · IHUI AI', SNAPSHOT.padding, y + 14)
   y = SNAPSHOT.headerHeight + titleLines.length * 28 + 16
 
   // 消息块:角色徽章色条 + 正文
-  ctx.font = `${SNAPSHOT.fontSize}px ${EXPORT_FONT_STACK}`
+  ctx.font = `${SNAPSHOT.fontSize}px ${IHUI_STATIC_FONT_STACK}`
   for (const b of blocks) {
     if (y + 28 > height) break
     const isUser = b.role === 'user'
@@ -246,9 +247,9 @@ async function renderSnapshotBlob(
     ctx.fillStyle = isUser ? '#2563eb' : '#10b981'
     ctx.fillRect(SNAPSHOT.padding, y, SNAPSHOT.roleBadgeWidth, 18)
     ctx.fillStyle = '#ffffff'
-    ctx.font = `bold 11px ${EXPORT_FONT_STACK}`
+    ctx.font = `bold 11px ${IHUI_STATIC_FONT_STACK}`
     ctx.fillText(roleLabel[b.role], SNAPSHOT.padding + 6, y + 13)
-    ctx.font = `${SNAPSHOT.fontSize}px ${EXPORT_FONT_STACK}`
+    ctx.font = `${SNAPSHOT.fontSize}px ${IHUI_STATIC_FONT_STACK}`
     y += 28
     ctx.fillStyle = isUser ? '#1e3a8a' : '#1f2937'
     for (const line of b.lines) {
@@ -260,7 +261,7 @@ async function renderSnapshotBlob(
   }
   if (truncated) {
     ctx.fillStyle = '#8a8a8a'
-    ctx.font = `12px ${EXPORT_FONT_STACK}`
+    ctx.font = `12px ${IHUI_STATIC_FONT_STACK}`
     ctx.fillText('…', SNAPSHOT.padding, height - SNAPSHOT.padding)
   }
 
@@ -351,28 +352,28 @@ export async function downloadConversationShareCard(
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = '#111111'
-  ctx.font = `700 26px ${EXPORT_FONT_STACK}`
+  ctx.font = `700 26px ${IHUI_STATIC_FONT_STACK}`
   fitCanvasText(ctx, cardTitle, contentWidth, 2).forEach((line, i) => {
     ctx.fillText(line, pad, 56 + i * 32)
   })
   ctx.fillStyle = brand
-  ctx.font = `700 13px ${EXPORT_FONT_STACK}`
+  ctx.font = `700 13px ${IHUI_STATIC_FONT_STACK}`
   ctx.fillText(userLabel || 'User', pad, 132)
   ctx.fillStyle = '#1e293b'
-  ctx.font = `400 14px ${EXPORT_FONT_STACK}`
+  ctx.font = `400 14px ${IHUI_STATIC_FONT_STACK}`
   fitCanvasText(ctx, cardUser, contentWidth, 2).forEach((line, i) => {
     ctx.fillText(line, pad, 152 + i * 20)
   })
   ctx.fillStyle = brand
-  ctx.font = `700 13px ${EXPORT_FONT_STACK}`
+  ctx.font = `700 13px ${IHUI_STATIC_FONT_STACK}`
   ctx.fillText('AI', pad, 212)
   ctx.fillStyle = '#334155'
-  ctx.font = `400 14px ${EXPORT_FONT_STACK}`
+  ctx.font = `400 14px ${IHUI_STATIC_FONT_STACK}`
   fitCanvasText(ctx, cardAi, contentWidth, 4).forEach((line, i) => {
     ctx.fillText(line, pad, 232 + i * 20)
   })
   ctx.fillStyle = '#94a3b8'
-  ctx.font = `400 12px ${EXPORT_FONT_STACK}`
+  ctx.font = `400 12px ${IHUI_STATIC_FONT_STACK}`
   ctx.fillText(new Date().toLocaleString(), pad, 336)
   ctx.fillStyle = brand
   ctx.textAlign = 'right'
@@ -395,7 +396,8 @@ export async function shareConversationLink(
   const r = await fetchApi<{ token: string }>(`/api/chat/conversations/${id}/share`, {
     method: 'POST',
   })
-  if (!r.success || !r.data?.token) throw new Error(r.error || options?.failedMessage || 'Share failed')
+  if (!r.success || !r.data?.token)
+    throw new Error(r.error || options?.failedMessage || 'Share failed')
   const shareUrl = `${SITE_ORIGIN}/chat/share/${r.data.token}`
   await shareOnWeb({ title, url: shareUrl }, options)
 }
@@ -422,7 +424,7 @@ export async function printConversationPdf(
   const fontOrigin = window.location.origin
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(
     title,
-  )}</title><style>@font-face{font-family:'HarmonyOS Sans SC UI';src:url('${fontOrigin}/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC UI';src:url('${fontOrigin}/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC UI';src:url('${fontOrigin}/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}body{font-family:${EXPORT_FONT_STACK};margin:32px;color:#111}h1{font-size:20px}.msg{margin:0 0 24px}.msg h2{font-size:12px;color:#666;margin:0 0 6px}pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:0;font-size:13px;line-height:1.6}@media print{body{margin:12mm}}</style></head><body><h1>${escapeHtml(
+  )}</title>${ihuiStaticFontsStyleTag(undefined, fontOrigin)}<style>body{font-family:${IHUI_STATIC_FONT_STACK};margin:32px;color:#111}h1{font-size:20px}.msg{margin:0 0 24px}.msg h2{font-size:12px;color:#666;margin:0 0 6px}pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:0;font-size:13px;line-height:1.6}@media print{body{margin:12mm}}</style></head><body><h1>${escapeHtml(
     title,
   )}</h1>${body}</body></html>`
 

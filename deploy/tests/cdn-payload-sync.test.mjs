@@ -129,3 +129,15 @@ test('S6 RN 招募页本地轮播图不得是 96B 空图(与 web/public 同源�
   assert.ok(statSync(rnBig).size > 100_000, 'RN bigtp@2x.png 必须为真横幅')
   assert.ok(readFileSync(rnBig).equals(readFileSync(webBig)), 'RN bigtp@2x.png 应与 web/public 同源真图逐字节一致')
 })
+
+test('S7 模型厂商品牌图标:vendor-brand 映射的 /brands/models/* 必须全部在位(含 cloudflare.svg)', () => {
+  const src = read('apps/web/src/lib/vendor-brand.ts')
+  const paths = [...src.matchAll(/src:\s*'(\/brands\/models\/[^']+)'/g)].map((m) => m[1])
+  assert.ok(paths.length >= 40, `vendor-brand 品牌图标数量异常: ${paths.length}`)
+  assert.ok(paths.includes('/brands/models/cloudflare.svg'), 'Cloudflare 品牌未映射到 /brands/models/cloudflare.svg')
+  for (const p of new Set(paths)) {
+    const f = join(ROOT, 'apps', 'web', 'public', p.replace(/^\//, ''))
+    assert.ok(existsSync(f), `品牌图标缺失: ${p}`)
+    assert.ok(statSync(f).size > 50, `品牌图标为空: ${p}`)
+  }
+})
