@@ -102,7 +102,8 @@ describe('首页首屏词库裁剪', () => {
         | Record<string, unknown>
         | undefined
       const starters = master?.starters as Record<string, unknown> | undefined
-      expect(starters?.watchCompetitorLabel, `${route} 切片缺 master.starters 开口示例`).toBeTruthy()
+      expect(starters?.developerFirstLabel, `${route} 切片缺 master.starters 开口示例`).toBeTruthy()
+      expect(starters?.roleOperations, `${route} 切片缺 master.starters 角色标签`).toBeTruthy()
     }
   })
 })

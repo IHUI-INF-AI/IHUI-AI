@@ -191,7 +191,10 @@ import {
   MASTER_FIRST_RUN_GUIDE_STORAGE_KEY,
 } from '../MasterFirstRunGuide'
 
-afterEach(cleanup)
+afterEach(() => {
+  vi.restoreAllMocks()
+  cleanup()
+})
 
 /** 面板形态档由视口宽推导（ai-panel-bucket）：这里直接改 innerWidth 模拟档位。 */
 function setViewportWidth(width: number) {
@@ -209,6 +212,8 @@ beforeEach(() => {
   // 默认按停靠档（桌面工作面）跑；手机档另有专门用例。
   setViewportWidth(1440)
   __resetOverlayStack()
+  window.localStorage.clear()
+  vi.spyOn(Date.prototype, 'getHours').mockReturnValue(9)
 })
 
 describe('MasterCockpit', () => {
@@ -234,16 +239,32 @@ describe('MasterCockpit', () => {
     expect(action.textContent).toContain('去确认')
   })
 
-  it('首屏三条开口示例点一下直接交给总管（走共享三条词条，不再 9 条）', async () => {
+  it('首屏三条开口示例按角色与时段给场景化提示，点一下直接交给总管', async () => {
     const { useMasterFollowupStore } = await import('@/stores/master-followup')
     useMasterFollowupStore.setState({ pending: null })
     render(<MasterCockpit />)
     const starters = screen.getAllByTestId('master-home-starter')
-    expect(starters.map((el) => el.textContent)).toEqual(['盯竞品', '查卡点', '周复盘'])
+    expect(starters.map((el) => el.textContent)).toEqual(['查报错', '查改动', '排今天'])
     fireEvent.click(starters[0])
-    expect(useMasterFollowupStore.getState().pending).toBe('帮我建一个每天盯竞品更新的智能体')
+    expect(useMasterFollowupStore.getState().pending).toBe(
+      '让代码助手查一下最近的构建和测试哪里在报错，先挑最影响交付的修',
+    )
     expect(useAiPanelStore.getState().masterMode).toBe(true)
     useMasterFollowupStore.setState({ pending: null })
+  })
+
+  it('首屏开口示例可按角色切换，前两条跟着角色换、第三条保留当前时段且不误发', () => {
+    const { useMasterFollowupStore } = await import('@/stores/master-followup')
+    useMasterFollowupStore.setState({ pending: null })
+    render(<MasterCockpit />)
+    fireEvent.click(screen.getByTestId('master-starter-role-operations'))
+    expect(screen.getAllByTestId('master-home-starter').map((el) => el.textContent)).toEqual([
+      '看投放',
+      '排内容',
+      '排今天',
+    ])
+    expect(window.localStorage.getItem('master:starter-role')).toBe('operations')
+    expect(useMasterFollowupStore.getState().pending).toBeNull()
   })
 
   it('从首屏二级入口进「智能体库」，页头「总览」能回三块首屏', () => {

@@ -13,6 +13,7 @@ import type {
   MasterModelTier,
   MasterPulseCounts,
   MasterStarterPromptItem,
+  MasterStarterRole,
   MasterTierModelMap,
   RunFollowupKind,
 } from '@ihui/shared'
@@ -201,6 +202,9 @@ export interface SharedMasterScreenProps {
    * 不传或空数组就不显示（子智能体单聊不传，避免误导成可以派活）。
    */
   starterPrompts?: readonly MasterStarterPromptItem[]
+  /** 当前选中的开口示例角色（2027-01-01 Y1-Q3-03）；与 starterPrompts 成对由宿主计算。 */
+  starterRole?: MasterStarterRole
+  onChangeStarterRole?: (role: MasterStarterRole) => void
   placeholder?: string
   sendLabel?: string
   /**

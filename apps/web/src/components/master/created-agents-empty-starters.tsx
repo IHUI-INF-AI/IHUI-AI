@@ -33,6 +33,7 @@ import type { CreatedAgentsCtx } from './created-agents-data'
 import { AgentAvatar } from './agent-avatar'
 import { HIDDEN_STATUS, isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { MasterDispatchTextTrigger } from './master-dispatch-composer'
+import { MasterStarterRoleTabs, useMasterStarterRole } from './master-starter-role'
 
 const SHOW_LIMIT = 4
 /**
@@ -51,7 +52,8 @@ export function CreatedAgentsEmptyStart({
   const t = useTranslations('createdAgents')
   // 无命名空间取词，才能解析共享词库里的完整路径 `master.starters.*`（与 RN/小程序同一份文案）。
   const rootT = useTranslations()
-  const starterPromptItems = getMasterStarterPromptItems(rootT)
+  const [starterRole, setStarterRole] = useMasterStarterRole()
+  const starterPromptItems = getMasterStarterPromptItems(rootT, { role: starterRole })
   const unified = ctx.unified
   const loading = ctx.unifiedLoading
   const loadUnified = ctx.loadUnified
@@ -218,7 +220,10 @@ export function CreatedAgentsEmptyStart({
         建法已经写在标题那句「说一句"帮我建一个…"就能建」里，这里不再重复。
       */}
       <div className="mt-1 flex flex-col gap-1.5">
-        <span className="text-size-caption text-master-ink-faint">{t('starterHint')}</span>
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <span className="text-size-caption text-master-ink-faint">{t('starterHint')}</span>
+          <MasterStarterRoleTabs role={starterRole} onChange={setStarterRole} />
+        </div>
         <div className="flex max-w-[560px] flex-wrap gap-1.5">
           {starterPromptItems.map(({ label, prompt }) => (
             <QuickActionButton

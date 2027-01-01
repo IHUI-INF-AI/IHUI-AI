@@ -29,6 +29,7 @@ import { useMasterMemory } from '@ihui/rn-app/features/master/use-master-memory'
 import { useMasterPersona } from '@ihui/rn-app/features/master/use-master-persona'
 import { useMasterReports } from '@ihui/rn-app/features/master/use-master-reports'
 import { useMasterMorningBrief } from '@ihui/rn-app/features/master/use-master-morning-brief'
+import { useMasterStarterRole } from '@ihui/rn-app/features/master/use-master-starter-role'
 import { useMasterNudge } from '@ihui/rn-app/features/master/use-master-nudge'
 import {
   useMasterArtifacts,
@@ -66,7 +67,11 @@ export default function MasterPage() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   // 空态开口示例跟随当前语言（此前硬编码中文，切英日韩仍是中文）。
-  const starterPrompts = useMemo(() => getMasterStarterPromptItems(t), [t])
+  const [starterRole, setStarterRole] = useMasterStarterRole(storage)
+  const starterPrompts = useMemo(
+    () => getMasterStarterPromptItems(t, { role: starterRole }),
+    [t, starterRole],
+  )
   const chat = useMasterChat({ request, stream: masterStream, storage })
   const agents = useMasterAgents({ request })
   // 页面可见性：与 RN useIsFocused 同口径，失焦/后台时停掉留言条与晨报轮询。
@@ -355,6 +360,8 @@ export default function MasterPage() {
         colorScheme={resolvedTheme}
         messages={chat.messages}
         starterPrompts={starterPrompts}
+        starterRole={starterRole}
+        onChangeStarterRole={setStarterRole}
         sending={chat.sending}
         errorText={chat.errorText || undefined}
         restoring={chat.restoring}

@@ -7765,12 +7765,27 @@
       "rewriteExtra": "First clarify the target audience and publishing channel; if unclear, write for a general audience.\nConversational means shortening long sentences and replacing jargon with plain words, not adding filler.\nAfter rewriting, add a one-line note on what changed so the author can compare."
     },
     "starters": {
-      "watchCompetitor": "Create an agent that watches competitor updates every day",
-      "watchCompetitorLabel": "Watch",
-      "failureTriage": "Have the code assistant group this week's failed tasks and tell me the common blockers",
-      "failureTriageLabel": "Triage",
-      "weeklyReview": "Every Monday morning, give me a review of last week's runs",
-      "weeklyReviewLabel": "Review"
+      "roleLabel": "Role",
+      "roleAria": "Switch starter examples by role",
+      "roleDeveloper": "Developer",
+      "roleOperations": "Operations",
+      "roleFinance": "Finance",
+      "developerFirst": "Have the coding assistant check the latest build and test errors, then fix the one hurting delivery most first",
+      "developerFirstLabel": "Errors",
+      "developerSecond": "Review the most-changed files from this week for missed edge cases and missing tests",
+      "developerSecondLabel": "Diffs",
+      "operationsFirst": "Compare recent reach, clicks, and conversions across channels and find the campaign that most needs adjusting",
+      "operationsFirstLabel": "Ads",
+      "operationsSecond": "Summarize this week's content performance across platforms and outline three topics worth repeating for next week",
+      "operationsSecondLabel": "Content",
+      "financeFirst": "Reconcile recent income, expenses, and unpaid invoices, then list the three payments to follow up on first today",
+      "financeFirstLabel": "Receivables",
+      "financeSecond": "Categorize last month's transactions and point out the two largest expenses worth cutting",
+      "financeSecondLabel": "Spend",
+      "morning": "New day—help me sort today's work by urgency and pick the three things I should start first",
+      "morningLabel": "Today",
+      "evening": "Day's winding down—walk through what's left undone and line up what to tackle first tomorrow",
+      "eveningLabel": "Tomorrow"
     },
     "followup": {
       "defaultAgent": "the executing agent",
