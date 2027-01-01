@@ -510,6 +510,9 @@ def test_mouse_position_anchor_parses_common_phrases() -> None:
     assert parse("鼠标怎么移到屏幕中间") is None
     assert parse("别把鼠标移到屏幕中间") is None
     assert parse("把鼠标移到按钮上") is None
+    assert parse("把鼠标往右下角移") == "右下"
+    assert parse("鼠标向屏幕中间挪") == "中间"
+    assert parse("鼠标向右移50像素") is None
 
 
 def test_mouse_position_goal_skips_visual_screen_capture(monkeypatch) -> None:
@@ -527,6 +530,143 @@ def test_mouse_position_goal_skips_visual_screen_capture(monkeypatch) -> None:
         voice_desktop_actions.resolve_screen_context("把鼠标移到屏幕中间", _USER)
     )
     assert context == "前台窗口：「桌面」（应用：资源管理器）"
+    assert voice_desktop_actions._needs_visual_action_observation("鼠标向右移动50像素") is False
+    relative_context = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("鼠标向右移动50像素", _USER)
+    )
+    assert relative_context == "前台窗口：「桌面」（应用：资源管理器）"
+
+
+def test_mouse_relative_move_parses_directions_and_amounts() -> None:
+    parse = voice_desktop_actions._mouse_relative_move
+    assert parse("鼠标向右移动50像素") == (50, 0, "右", True)
+    assert parse("把鼠标往右移一点") == (80, 0, "右", False)
+    assert parse("帮我把光标向左移30像素") == (-30, 0, "左", True)
+    assert parse("把指针往上挪二十像素") == (0, -20, "上", True)
+    assert parse("鼠标向下移动一下") == (0, 80, "下", False)
+    assert parse("鼠标往左上移50像素") == (-50, -50, "左上", True)
+    assert parse("鼠标向右下移动30") == (30, 30, "右下", True)
+    assert parse("鼠标右移100像素") == (100, 0, "右", True)
+    assert parse("把鼠标往右边移50像素") == (50, 0, "右", True)
+    assert parse("鼠标向右移动五十个像素") == (50, 0, "右", True)
+    assert parse("鼠标向下移动50px") == (0, 50, "下", True)
+    for text in (
+        "把鼠标移到右边",
+        "把鼠标移到屏幕中间",
+        "鼠标移到按钮上",
+        "鼠标怎么向右移",
+        "别把鼠标向右移",
+        "鼠标向右移动50像素然后点击",
+        "鼠标向右移动50000像素",
+        "鼠标向右移动0像素",
+        "把窗口向右移50像素",
+        "鼠标往右下角移",
+        "鼠标左右移动",
+        "鼠标马上移动",
+        "鼠标往右看",
+        "鼠标向右移动到屏幕右边",
+    ):
+        assert parse(text) is None, text
+
+
+def test_run_desktop_goal_mouse_relative_uses_relative_mouse_move(monkeypatch) -> None:
+    from app.services import agent_security_prefs, mcp_server
+
+    calls: list[tuple] = []
+
+    async def boom_observe(_arguments: dict) -> dict:
+        raise AssertionError("相对位移鼠标移动不需要读取屏幕布局")
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        calls.append(
+            ("act", dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        return {"ok": True}
+
+    async def boom_planner(_arguments: dict) -> dict:
+        raise AssertionError("相对位移鼠标移动不应交给快判模型")
+
+    async def boom_probe(_user_id: str) -> tuple[bool, str]:
+        raise AssertionError("相对位移鼠标移动不应走桌面探活")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom_planner)
+    monkeypatch.setattr(voice_desktop_actions, "_probe_desktop_connection", boom_probe)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("鼠标向右移动50像素", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标往右移了50像素。"
+    assert calls == [
+        ("act", {"action": "mouse_move", "x": 50, "y": 0, "absolute": False}, _USER)
+    ]
+
+    calls.clear()
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标向左上方挪一点", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标往左上挪了一点。"
+    assert calls == [
+        ("act", {"action": "mouse_move", "x": -80, "y": -80, "absolute": False}, _USER)
+    ]
+
+
+def test_run_desktop_goal_mouse_relative_resumes_after_takeover(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+    session_calls: list[str] = []
+
+    async def boom_observe(_arguments: dict) -> dict:
+        raise AssertionError("相对位移鼠标移动不需要读取屏幕布局")
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        if len(actions) == 1:
+            return {"ok": False, "errorCode": "USER_TAKEOVER", "error": "user took over"}
+        return {"ok": True}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {"ok": True, "result": {"data": {"userTaken": True, "stopped": False}}}
+        if action == "session_resume":
+            return {"ok": True}
+        return {"ok": False}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("鼠标向下移动五十像素", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标往下移了50像素。"
+    assert session_calls == ["session_status", "session_resume"]
+    assert actions == [
+        {"action": "mouse_move", "x": 0, "y": 50, "absolute": False},
+        {"action": "mouse_move", "x": 0, "y": 50, "absolute": False},
+    ]
+
+
+def test_mouse_relative_commands_are_recognized_as_desktop_commands() -> None:
+    for text in (
+        "鼠标向右移动50像素",
+        "把鼠标向左移50像素",
+        "我把鼠标向左移50像素",
+        "鼠标往左上挪一点",
+        "把鼠标向右边移50像素",
+    ):
+        assert voice_desktop_actions.looks_like_desktop_command(text) is True, text
+
+
+def test_fast_plan_prompt_explains_relative_mouse_move() -> None:
+    from app.services import desktop_fast_plan
+
+    expected = "mouse_move{x,y,absolute}(absolute=false 时 x/y 是相对当前位置的像素位移"
+    assert expected in desktop_fast_plan.FAST_PLAN_SYSTEM_PROMPT
+    assert "absolute=false 时 x/y 是相对当前位置的像素位移" in (
+        desktop_fast_plan.INCREMENTAL_PLAN_SYSTEM_PROMPT
+    )
 
 
 def _layout_shot(display: dict, displays: list[dict]) -> dict:
@@ -1740,9 +1880,11 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "点开任务管理器",
         "双击打开",
         "删除聊天记录",
-        # 相对位置鼠标移动已走确定性坐标换算(读显示器布局,不截屏 OCR)。
+        # 相对位置/相对位移鼠标移动已走确定性通道(读布局或直接相对位移,不截屏 OCR)。
         "把鼠标移到右上角",
         "把鼠标放到屏幕中间",
+        "鼠标向右移动50像素",
+        "把鼠标往左上挪一点",
     ):
         assert not voice_desktop_actions._needs_visual_action_observation(text), text
 
