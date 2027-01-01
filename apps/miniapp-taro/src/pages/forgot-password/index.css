@@ -147,11 +147,10 @@
 }
 
 .xiaicc-img {
-  width: 0;
-  height: 0;
-  border-left: 4rpx solid transparent;
-  border-right: 4rpx solid transparent;
-  border-top: 9rpx solid var(--color-line-container-strong); /* border-width-exempt: 下拉三角装饰 */
+  width: 8rpx;
+  height: 5rpx;
+  background: var(--color-line-container-strong);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
   margin-left: var(--spacing-2xs);
 }
 

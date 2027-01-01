@@ -7267,7 +7267,7 @@ export function OfficeFilePreviewScreen() {
                         onLayout={measureXlsxPivotZones}
                         className={
                           xlsxPivotDragField !== null
-                            ? 'flex-1 rounded-md border border-primary bg-muted p-2'
+                            ? 'flex-1 rounded-md border border-line-selected bg-muted p-2'
                             : 'flex-1 rounded-md border border-border p-2'
                         }
                       >
@@ -7280,7 +7280,7 @@ export function OfficeFilePreviewScreen() {
                         onLayout={measureXlsxPivotZones}
                         className={
                           xlsxPivotDragField !== null
-                            ? 'flex-1 rounded-md border border-primary bg-muted p-2'
+                            ? 'flex-1 rounded-md border border-line-selected bg-muted p-2'
                             : 'flex-1 rounded-md border border-border p-2'
                         }
                       >
@@ -7336,7 +7336,7 @@ export function OfficeFilePreviewScreen() {
                             {...chipResponder.panHandlers}
                             className={
                               dragging
-                                ? 'rounded-md border border-primary bg-muted px-2 py-1'
+                                ? 'rounded-md border border-line-selected bg-muted px-2 py-1'
                                 : 'rounded-md border border-border px-2 py-1'
                             }
                           >
@@ -8951,7 +8951,7 @@ export function OfficeFilePreviewScreen() {
                                         {...dragResponder.panHandlers}
                                       >
                                         <View
-                                          className="absolute rounded border border-primary bg-background"
+                                          className="absolute rounded border border-line-selected bg-background"
                                           style={{
                                             left: Math.max(0, (geometry.x / slideWidth) * padWidth),
                                             top: Math.max(

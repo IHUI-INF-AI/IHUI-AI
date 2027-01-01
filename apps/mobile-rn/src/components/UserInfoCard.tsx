@@ -313,7 +313,6 @@ function UserInfoCardNew({
         statusBarTranslucent={false}
         onRequestClose={() => setLevelModalVisible(false)}
       >
-        {/* pressable-exempt: 等级弹窗全屏遮罩关闭层,点空白关弹窗不应有按压缩放 */}
         <Tappable
           feedback={false}
           style={newStyles.modalOverlay}

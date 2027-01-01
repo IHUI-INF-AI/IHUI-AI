@@ -72,9 +72,8 @@ export interface FloatingBarThicknessTokens {
  * 顶栏 / 底栏共用的卡片面层:白面铺满内容区,只负责圆角与裁剪;
  * 底部让出 `FLOATING_BAR_THICKNESS`(含外轮廓描边占的 1dp),露出的 2dp 灰唇由同圆角底座连续包住下圆角。
  */
-export function floatingBarFace(tk: FloatingBarThicknessTokens, radius: number): ViewStyle {
+export function floatingBarFace(_tk: FloatingBarThicknessTokens, radius: number): ViewStyle {
   return {
-    backgroundColor: tk.surface.card,
     borderRadius: radius,
     marginBottom: FLOATING_BAR_THICKNESS,
     overflow: 'hidden',

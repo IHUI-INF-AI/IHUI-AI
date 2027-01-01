@@ -352,7 +352,9 @@ export function BoardEditPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0 flex-1 truncate text-body font-medium">{doc.name || name}</span>
-        {dirty ? <StatusPill className="bg-muted-soft text-foreground">{t('boardUnsaved')}</StatusPill> : null}
+        {dirty ? (
+          <StatusPill className="bg-muted-soft text-foreground">{t('boardUnsaved')}</StatusPill>
+        ) : null}
         <div className="ml-auto flex items-center gap-2">
           <Tooltip content={`${t('boardUndo')} · Ctrl+Z`}>
             <span className="inline-flex">
@@ -475,7 +477,7 @@ export function BoardEditPanel({
               data-testid={`board-canvas-element-${element.id}`}
               onPointerDown={(event) => beginDrag(event, element, 'move')}
               className={`absolute flex cursor-move select-none items-center justify-center overflow-hidden whitespace-pre-wrap break-words rounded-md border p-2 text-body text-foreground ${
-                element.id === selectedId ? 'border-primary' : 'border-line-container'
+                element.id === selectedId ? 'border-line-selected' : 'border-line-container'
               }`}
               style={{
                 left: element.x,
@@ -622,7 +624,8 @@ export function BoardEditPanel({
                         className="flex items-center justify-between gap-2 text-label text-foreground"
                       >
                         <span className="truncate">
-                          {from?.text || t('boardEmptyElement')} → {to?.text || t('boardEmptyElement')}
+                          {from?.text || t('boardEmptyElement')} →{' '}
+                          {to?.text || t('boardEmptyElement')}
                         </span>
                         <Input
                           type="text"
@@ -680,7 +683,9 @@ export function BoardEditPanel({
                       size="sm"
                       data-testid="board-duplicate"
                       aria-label={t('boardDuplicate')}
-                      onClick={() => apply((current) => duplicateBoardElement(current, selected.id))}
+                      onClick={() =>
+                        apply((current) => duplicateBoardElement(current, selected.id))
+                      }
                     >
                       {t('boardDuplicate')}
                     </Button>
@@ -706,9 +711,7 @@ export function BoardEditPanel({
               </div>
             </>
           ) : (
-            <p className="text-label text-muted-foreground">
-              {t('boardHint')}
-            </p>
+            <p className="text-label text-muted-foreground">{t('boardHint')}</p>
           )}
         </div>
       </div>

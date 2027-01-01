@@ -167,7 +167,7 @@ function SkillsPopup({
                     mode="aspectFill"
                   />
                 ) : (
-                  <View className="w-4xl h-4xl rounded-md mr-md bg-primary flex items-center justify-center text-primary-foreground text-title font-semibold">
+                  <View className="w-4xl h-4xl rounded-md mr-md bg-cta flex items-center justify-center text-cta-foreground text-title font-semibold">
                     <Text>{agent.name.charAt(0)}</Text>
                   </View>
                 )}
@@ -200,7 +200,10 @@ function SkillsPopup({
             ))}
           </View>
         ) : (
-          <EmptyState appearance="inline" title={keyword ? t('ai.skillsPopup.notFound') : t('ai.skillsPopup.empty')} />
+          <EmptyState
+            appearance="inline"
+            title={keyword ? t('ai.skillsPopup.notFound') : t('ai.skillsPopup.empty')}
+          />
         )}
       </ScrollView>
     </DrawerComponent>
@@ -275,12 +278,7 @@ function MaterialPopup({
           {t('ai.materialPopup.title')}
         </Text>
         {/* weapp 端不支持 CSS :active,active:bg-primary 为死样式,改用 hoverClass 提供按压反馈 */}
-        <Button
-          size="xs"
-          variant="default"
-          hoverClass="opacity-60"
-          onClick={handleUploadClick}
-        >
+        <Button size="xs" variant="default" hoverClass="opacity-60" onClick={handleUploadClick}>
           <Text>＋ {t('ai.materialPopup.upload')}</Text>
         </Button>
       </View>
@@ -614,42 +612,47 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
       <View className="nav-right">
         {/* 无限画布入口(2026-12-27):与 Web AI 面板画布按钮、RN 聊天画布入口同一能力;
             小程序此前只有跳转壳、没有任何可见入口,画布实际打不开。 */}
-                <Button
+        <Button
           size="xs"
           variant="ghost"
           ariaLabel="无限画布"
           hoverClass="opacity-60"
           onClick={() => Taro.navigateTo({ url: '/pkg-mirror3/agent-canvas/index' })}
-        >画布</Button>
+        >
+          画布
+        </Button>
         {agent ? (
-                    <Button
+          <Button
             size="xs"
             variant="ghost"
             hoverClass="opacity-60"
             onClick={() => setAgentDrawerVisible(true)}
-          ><Text className="nav-agent">{agent.name}</Text></Button>
+          >
+            <Text className="nav-agent">{agent.name}</Text>
+          </Button>
         ) : null}
-                <Button
+        <Button
           size="icon-xs"
           variant="ghost"
           hoverClass="opacity-60"
           onClick={() => setAgentTipVisible(true)}
-        >?</Button>
-                <Button
+        >
+          ?
+        </Button>
+        <Button
           size="icon-xs"
           variant="ghost"
           className="mr-[var(--spacing-sm)]"
           ariaLabel={t('ai.history.title')}
           hoverClass="opacity-60"
           onClick={() => setHistoryDrawerVisible(true)}
-        ><Image src={fileIcon} className="w-[30rpx] h-[30rpx]" mode="aspectFit" /></Button>
+        >
+          <Image src={fileIcon} className="w-[30rpx] h-[30rpx]" mode="aspectFit" />
+        </Button>
         {messages.length ? (
-                    <Button
-            size="xs"
-            variant="ghost"
-            hoverClass="opacity-60"
-            onClick={clearChat}
-          >{t('ai.clear')}</Button>
+          <Button size="xs" variant="ghost" hoverClass="opacity-60" onClick={clearChat}>
+            {t('ai.clear')}
+          </Button>
         ) : null}
       </View>
     </View>
@@ -694,14 +697,16 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
       {selectedMaterial ? (
         <View className="material-tag">
           <Text className="material-tag-text">{selectedMaterial.title}</Text>
-                    <Button
+          <Button
             size="icon-xs"
             variant="ghost"
             ariaLabel={t('a11y.closeTag')}
             ariaRole="button"
             hoverClass="opacity-60"
             onClick={() => setSelectedMaterial(null)}
-          ><LineIcon name="x" size={32} color="var(--color-muted-foreground)" /></Button>
+          >
+            <LineIcon name="x" size={32} color="var(--color-muted-foreground)" />
+          </Button>
         </View>
       ) : null}
 
@@ -956,13 +961,15 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         }}
       />
       {thinking ? (
-                <Button
+        <Button
           size="sm"
           variant="default"
           className="ml-[var(--spacing-sm)]"
           hoverClass="opacity-60"
           onClick={stopGeneration}
-        >{t('ai.stop')}</Button>
+        >
+          {t('ai.stop')}
+        </Button>
       ) : null}
     </View>
   )
@@ -1099,7 +1106,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             {pendingQuestion.prompt}
           </Text>
           {pendingQuestion.options.map((o: { id: string; label: string }) => (
-                        <Button
+            <Button
               size="sm"
               variant="secondary"
               className="mt-[10px] w-full justify-start"
@@ -1108,9 +1115,11 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               onClick={() => {
                 void onSubmitQuestionAnswer([o.id], '')
               }}
-            >{o.label}</Button>
+            >
+              {o.label}
+            </Button>
           ))}
-                    <Button
+          <Button
             size="xs"
             variant="ghost"
             className="mt-[10px] self-start"
@@ -1118,11 +1127,13 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             onClick={() => {
               onWithdrawQuestion()
             }}
-          >{pendingQuestion.allowCustom
-  ? pendingQuestion.allowMultiple
-    ? '可多选 / 自行输入,也可关闭'
-    : '可自行输入,也可关闭'
-  : '关闭'}</Button>
+          >
+            {pendingQuestion.allowCustom
+              ? pendingQuestion.allowMultiple
+                ? '可多选 / 自行输入,也可关闭'
+                : '可自行输入,也可关闭'
+              : '关闭'}
+          </Button>
         </View>
       ) : null}
       {reasoningPopupVisible ? (
@@ -1171,14 +1182,16 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               >
                 {t('ai.chatMessageItem.thinkingProcess')}
               </Text>
-                            <Button
+              <Button
                 size="icon-xs"
                 variant="ghost"
                 ariaLabel={t('a11y.close')}
                 ariaRole="button"
                 hoverClass="opacity-60"
                 onClick={() => setReasoningPopupVisible(false)}
-              ><LineIcon name="x" size={32} color="var(--color-muted-foreground)" /></Button>
+              >
+                <LineIcon name="x" size={32} color="var(--color-muted-foreground)" />
+              </Button>
             </View>
             <Text
               style={{
@@ -1285,13 +1298,16 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           <View className="msg-item assistant">
             <View className="avatar assistant">{t('ai.chatMessageItem.ai')}</View>
             <View className="bubble">
-                            <Button
+              <Button
                 size="xs"
                 variant="ghost"
                 className="justify-start"
                 hoverClass="opacity-60"
                 onClick={() => setStreamActivityExpanded((v: boolean) => !v)}
-              >{t('ai.stream.title')} ({streamActivities.length}){' '}{streamActivityExpanded ? t('ai.chatMessageItem.collapse') : t('ai.tishi.view')}</Button>
+              >
+                {t('ai.stream.title')} ({streamActivities.length}){' '}
+                {streamActivityExpanded ? t('ai.chatMessageItem.collapse') : t('ai.tishi.view')}
+              </Button>
               {streamActivityExpanded ? (
                 <View style={{ marginTop: 'var(--spacing-xs)' }}>
                   {streamActivities.map((a: { id: string; text: string }) => (
