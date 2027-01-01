@@ -161,7 +161,16 @@ export function XlsxChartPreview({
   )
   const isDoughnut = type === 'doughnut'
   const isPie = type === 'pie' || isDoughnut
-  const isLine = type === 'line' || type === 'area'
+  const isLine = type === 'line' || type === 'area' || type === 'radar'
+  const isHorizontal = type === 'barH'
+  const isScatter = type === 'scatter' || type === 'bubble'
+  const isBubble = type === 'bubble'
+  const scatterXValues = categories.map((category, index) => {
+    const value = Number(category.replace(/,/g, ''))
+    return Number.isFinite(value) && category.trim() !== '' ? value : index + 1
+  })
+  const scatterXMin = Math.min(0, ...scatterXValues)
+  const scatterXMax = Math.max(1, ...scatterXValues)
   const pieTotal = Math.max(
     1,
     series[0]!.values.reduce((sum, value) => sum + Math.abs(value), 0),
@@ -249,6 +258,50 @@ export function XlsxChartPreview({
               />
             ))}
           </>
+        ) : isScatter ? (
+          series.map((item, index) =>
+            scatterXValues.map((xValue, pointIndex) => {
+              const x =
+                plotLeft + ((xValue - scatterXMin) / (scatterXMax - scatterXMin || 1)) * plotW
+              const y = plotBottom - (Math.abs(item.values[pointIndex] ?? 0) / maxValue) * plotH
+              return (
+                <circle
+                  key={`${index}-${pointIndex}`}
+                  cx={x}
+                  cy={y}
+                  r={
+                    isBubble
+                      ? 2.5 + Math.min(6, (Math.abs(item.values[pointIndex] ?? 0) / maxValue) * 6)
+                      : 3.2
+                  }
+                  fill={COLORS[index % COLORS.length]}
+                />
+              )
+            }),
+          )
+        ) : isHorizontal ? (
+          series.map((item, index) => {
+            const groupH = plotH / categories.length
+            const h = Math.max(2, (groupH * 0.72) / Math.max(1, series.length))
+            return categories.map((_, categoryIndex) => {
+              const w = (Math.abs(item.values[categoryIndex] ?? 0) / maxValue) * plotW
+              const y =
+                plotTop +
+                groupH * categoryIndex +
+                (groupH * 0.72 - h * series.length) / 2 +
+                index * h
+              return (
+                <rect
+                  key={`${index}-${categoryIndex}`}
+                  x={plotLeft}
+                  y={y}
+                  width={w}
+                  height={Math.max(1, h - 1)}
+                  fill={COLORS[index % COLORS.length]}
+                />
+              )
+            })
+          })
         ) : (
           series.map((item, index) =>
             categories.map((_, categoryIndex) => {
@@ -271,13 +324,27 @@ export function XlsxChartPreview({
             }),
           )
         )}
-        {!isPie
+        {!isPie && !isHorizontal
           ? categories.map((category, index) => (
               <text
                 key={index}
                 x={plotLeft + groupW * (index + 0.5)}
                 y={plotBottom + 14}
                 textAnchor="middle"
+                fontSize="7"
+                fill="#4B5563"
+              >
+                {category.slice(0, 5)}
+              </text>
+            ))
+          : null}
+        {isHorizontal
+          ? categories.map((category, index) => (
+              <text
+                key={index}
+                x={plotLeft - 4}
+                y={plotTop + (plotH / categories.length) * (index + 0.5) + 2}
+                textAnchor="end"
                 fontSize="7"
                 fill="#4B5563"
               >

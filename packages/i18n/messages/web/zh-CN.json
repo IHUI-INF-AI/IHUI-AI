@@ -50780,6 +50780,7 @@
     "chartInsertTitle": "根据选中区域插入图表并实时预览",
     "chartTypeLabel": "图表类型",
     "chartTypeBar": "柱状图",
+    "chartTypeBarH": "条形图",
     "chartTypeLine": "折线图",
     "chartTypePie": "饼图",
     "chartTypeArea": "面积图",
@@ -50975,7 +50976,9 @@
     "commentSave": "保存批注",
     "commentRemove": "删除批注",
     "chartTypeWaterfall": "瀑布图",
-    "chartTypeScatter": "散点图"
+    "chartTypeScatter": "散点图",
+    "chartTypeBubble": "气泡图",
+    "chartTypeRadar": "雷达图"
   },
   "socialInsuranceAssist": {
     "registerRef": "登记受理号",

@@ -50770,6 +50770,7 @@
     "chartInsertTitle": "선택한 범위로 차트를 삽입하고 실시간으로 미리보기",
     "chartTypeLabel": "차트 유형",
     "chartTypeBar": "세로 막대형 차트",
+    "chartTypeBarH": "가로 막대형 차트",
     "chartTypeLine": "꺾은선형 차트",
     "chartTypePie": "원형 차트",
     "chartTypeArea": "영역형 차트",
@@ -50965,7 +50966,9 @@
     "commentSave": "메모 저장",
     "commentRemove": "메모 삭제",
     "chartTypeWaterfall": "폭포수 차트",
-    "chartTypeScatter": "산점도"
+    "chartTypeScatter": "산점도",
+    "chartTypeBubble": "버블 차트",
+    "chartTypeRadar": "방사형 차트"
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",

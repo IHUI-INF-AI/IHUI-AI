@@ -50770,6 +50770,7 @@
     "chartInsertTitle": "選択範囲からグラフを挿入してリアルタイムにプレビュー",
     "chartTypeLabel": "グラフの種類",
     "chartTypeBar": "縦棒グラフ",
+    "chartTypeBarH": "横棒グラフ",
     "chartTypeLine": "折れ線グラフ",
     "chartTypePie": "円グラフ",
     "chartTypeArea": "面グラフ",
@@ -50965,7 +50966,9 @@
     "commentSave": "コメントを保存",
     "commentRemove": "コメントを削除",
     "chartTypeWaterfall": "ウォーターフォール グラフ",
-    "chartTypeScatter": "散布図"
+    "chartTypeScatter": "散布図",
+    "chartTypeBubble": "バブルチャート",
+    "chartTypeRadar": "レーダーチャート"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",

@@ -5,7 +5,17 @@
 import type JSZip from 'jszip'
 import type { XlsxPatchResult } from './xlsx-revision'
 
-export type XlsxChartType = 'bar' | 'line' | 'pie' | 'area' | 'doughnut' | 'scatter' | 'waterfall'
+export type XlsxChartType =
+  | 'bar'
+  | 'barH'
+  | 'line'
+  | 'pie'
+  | 'area'
+  | 'doughnut'
+  | 'scatter'
+  | 'bubble'
+  | 'radar'
+  | 'waterfall'
 
 export interface XlsxChartAnchor {
   /** 图表左上角所在列（0 基）。 */
@@ -216,21 +226,32 @@ function buildChartXml(
   const sheet = quotedSheet(chart.sheetName)
   const seriesXml: string[] = []
   const lastCol = chart.type === 'pie' || chart.type === 'doughnut' ? rect.c1 + 1 : rect.c2
-  for (let col = rect.c1 + 1; col <= lastCol; col += 1) {
-    const index = col - rect.c1 - 1
-    const colName = colLetters(col)
-    const nameRef = `${sheet}!$${colName}$${rect.r1 + 1}`
-    const catRef = `${sheet}!$${colLetters(rect.c1)}$${rect.r1 + 2}:$${colLetters(rect.c1)}$${rect.r2 + 1}`
-    const valRef = `${sheet}!$${colName}$${rect.r1 + 2}:$${colName}$${rect.r2 + 1}`
-    if (chart.type === 'scatter') {
-      seriesXml.push(
-        `<c:ser><c:idx val="${index}"/><c:order val="${index}"/><c:tx><c:strRef><c:f>${escapeXml(nameRef)}</c:f></c:strRef></c:tx><c:xVal><c:numRef><c:f>${escapeXml(catRef)}</c:f></c:numRef></c:xVal><c:yVal><c:numRef><c:f>${escapeXml(valRef)}</c:f></c:numRef></c:yVal></c:ser>`,
-      )
-      continue
-    }
+  const firstColRef = `${sheet}!$${colLetters(rect.c1)}$${rect.r1 + 2}:$${colLetters(rect.c1)}$${rect.r2 + 1}`
+  if (chart.type === 'bubble' && rect.c2 >= rect.c1 + 1) {
+    const yCol = colLetters(rect.c1 + 1)
+    const sizeCol = colLetters(Math.min(rect.c2, rect.c1 + 2))
+    const yRef = `${sheet}!$${yCol}$${rect.r1 + 2}:$${yCol}$${rect.r2 + 1}`
+    const sizeRef = `${sheet}!$${sizeCol}$${rect.r1 + 2}:$${sizeCol}$${rect.r2 + 1}`
     seriesXml.push(
-      `<c:ser><c:idx val="${index}"/><c:order val="${index}"/><c:tx><c:strRef><c:f>${escapeXml(nameRef)}</c:f></c:strRef></c:tx><c:cat><c:strRef><c:f>${escapeXml(catRef)}</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>${escapeXml(valRef)}</c:f></c:numRef></c:val></c:ser>`,
+      `<c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:strRef><c:f>${escapeXml(`${sheet}!$${yCol}$${rect.r1 + 1}`)}</c:f></c:strRef></c:tx><c:xVal><c:numRef><c:f>${escapeXml(firstColRef)}</c:f></c:numRef></c:xVal><c:yVal><c:numRef><c:f>${escapeXml(yRef)}</c:f></c:numRef></c:yVal><c:bubbleSize><c:numRef><c:f>${escapeXml(sizeRef)}</c:f></c:numRef></c:bubbleSize></c:ser>`,
     )
+  } else {
+    for (let col = rect.c1 + 1; col <= lastCol; col += 1) {
+      const index = col - rect.c1 - 1
+      const colName = colLetters(col)
+      const nameRef = `${sheet}!$${colName}$${rect.r1 + 1}`
+      const catRef = `${sheet}!$${colLetters(rect.c1)}$${rect.r1 + 2}:$${colLetters(rect.c1)}$${rect.r2 + 1}`
+      const valRef = `${sheet}!$${colName}$${rect.r1 + 2}:$${colName}$${rect.r2 + 1}`
+      if (chart.type === 'scatter') {
+        seriesXml.push(
+          `<c:ser><c:idx val="${index}"/><c:order val="${index}"/><c:tx><c:strRef><c:f>${escapeXml(nameRef)}</c:f></c:strRef></c:tx><c:xVal><c:numRef><c:f>${escapeXml(catRef)}</c:f></c:numRef></c:xVal><c:yVal><c:numRef><c:f>${escapeXml(valRef)}</c:f></c:numRef></c:yVal></c:ser>`,
+        )
+        continue
+      }
+      seriesXml.push(
+        `<c:ser><c:idx val="${index}"/><c:order val="${index}"/><c:tx><c:strRef><c:f>${escapeXml(nameRef)}</c:f></c:strRef></c:tx><c:cat><c:strRef><c:f>${escapeXml(catRef)}</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>${escapeXml(valRef)}</c:f></c:numRef></c:val></c:ser>`,
+      )
+    }
   }
   const titleXml = chart.title.trim()
     ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="zh-CN"/><a:t>${escapeXml(chart.title.trim())}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`
@@ -239,21 +260,25 @@ function buildChartXml(
     return buildWaterfallChartXml(chart, rect, waterfallValues, titleXml)
   }
   const chartTypeXml =
-    chart.type === 'scatter'
-      ? `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:scatterChart>`
-      : chart.type === 'line'
-        ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:lineChart>`
-        : chart.type === 'pie'
-          ? `<c:pieChart><c:varyColors val="1"/>${seriesXml.join('')}</c:pieChart>`
-          : chart.type === 'doughnut'
-            ? `<c:doughnutChart><c:varyColors val="1"/>${seriesXml.join('')}<c:holeSize val="50"/></c:doughnutChart>`
-            : chart.type === 'area'
-              ? `<c:areaChart><c:grouping val="standard"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:areaChart>`
-              : `<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:barChart>`
+    chart.type === 'radar'
+      ? `<c:radarChart><c:radarStyle val="marker"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:radarChart>`
+      : chart.type === 'bubble'
+        ? `<c:bubbleChart><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:bubbleChart>`
+        : chart.type === 'scatter'
+          ? `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:scatterChart>`
+          : chart.type === 'line'
+            ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:lineChart>`
+            : chart.type === 'pie'
+              ? `<c:pieChart><c:varyColors val="1"/>${seriesXml.join('')}</c:pieChart>`
+              : chart.type === 'doughnut'
+                ? `<c:doughnutChart><c:varyColors val="1"/>${seriesXml.join('')}<c:holeSize val="50"/></c:doughnutChart>`
+                : chart.type === 'area'
+                  ? `<c:areaChart><c:grouping val="standard"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:areaChart>`
+                  : `<c:barChart><c:barDir val="${chart.type === 'barH' ? 'bar' : 'col'}"/><c:grouping val="clustered"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:barChart>`
   const axesXml =
     chart.type === 'pie' || chart.type === 'doughnut'
       ? ''
-      : chart.type === 'scatter'
+      : chart.type === 'scatter' || chart.type === 'bubble'
         ? `<c:valAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="1002"/></c:valAx><c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="1001"/></c:valAx>`
         : `<c:catAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="1002"/></c:catAx><c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="1001"/></c:valAx>`
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:lang val="zh-CN"/><c:roundedCorners val="0"/><c:chart>${titleXml}<c:plotArea><c:layout/>${chartTypeXml}${axesXml}</c:plotArea><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>`
@@ -385,12 +410,14 @@ function chartTypeOfXml(xml: string): XlsxChartType | null {
   const has = (tag: string) => new RegExp(`<(?:[A-Za-z0-9_]+:)?${tag}\\b`).test(xml)
   if (has('scatterChart')) return 'scatter'
   if (has('doughnutChart')) return 'doughnut'
+  if (has('bubbleChart')) return 'bubble'
+  if (has('radarChart')) return 'radar'
   if (has('pieChart')) return 'pie'
   if (has('lineChart')) return 'line'
   if (has('areaChart')) return 'area'
   if (has('barChart')) {
     if (/<c:grouping\b[^>]*\bval="stacked"/.test(xml)) return 'waterfall'
-    return 'bar'
+    return /<c:barDir\b[^>]*\bval="bar"/.test(xml) ? 'barH' : 'bar'
   }
   return null
 }

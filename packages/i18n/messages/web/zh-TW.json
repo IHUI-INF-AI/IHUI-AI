@@ -50780,6 +50780,7 @@
     "chartInsertTitle": "依選取範圍插入圖表並即時預覽",
     "chartTypeLabel": "圖表類型",
     "chartTypeBar": "直條圖",
+    "chartTypeBarH": "條形圖",
     "chartTypeLine": "折線圖",
     "chartTypePie": "圓餅圖",
     "chartTypeArea": "區域圖",
@@ -50975,7 +50976,9 @@
     "commentSave": "儲存批註",
     "commentRemove": "刪除批註",
     "chartTypeWaterfall": "瀑布圖",
-    "chartTypeScatter": "散佈圖"
+    "chartTypeScatter": "散佈圖",
+    "chartTypeBubble": "氣泡圖",
+    "chartTypeRadar": "雷達圖"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",

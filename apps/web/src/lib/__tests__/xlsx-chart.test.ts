@@ -261,6 +261,38 @@ describe('xlsx-chart', () => {
     expect(drafts[0]).toMatchObject({ type: 'waterfall', title: '累计销量' })
   })
 
+  it('横向条形图/散点图/气泡图/雷达图生成对应图表 XML 并可读回类型', async () => {
+    const original = await makeWorkbook()
+    const cases = [
+      { type: 'barH' as const, range: 'A1:B4', expectTag: '<c:barChart><c:barDir val="bar"/>' },
+      { type: 'scatter' as const, range: 'A1:C4', expectTag: '<c:scatterChart>' },
+      { type: 'bubble' as const, range: 'A1:C4', expectTag: '<c:bubbleChart>' },
+      { type: 'radar' as const, range: 'A1:B4', expectTag: '<c:radarChart>' },
+    ]
+    for (const item of cases) {
+      const result = await patchXlsxCharts(original, [
+        {
+          ...barChart,
+          type: item.type,
+          range: item.range,
+          title: item.type,
+          anchor: { col: 4, row: 1 },
+        },
+      ])
+      expect(result.reason).toBeUndefined()
+      const zip = await JSZip.loadAsync(result.bytes!)
+      const chartXml = await zip.file('xl/charts/chart1.xml')!.async('string')
+      expect(chartXml).toContain(item.expectTag)
+      if (item.type === 'bubble') expect(chartXml).toContain('<c:bubbleSize>')
+      if (item.type === 'scatter' || item.type === 'bubble') {
+        expect(chartXml).not.toContain('<c:catAx>')
+        expect(chartXml.match(/<c:valAx>/g)).toHaveLength(2)
+      }
+      const drafts = await readXlsxCharts(result.bytes!)
+      expect(drafts[0]).toMatchObject({ type: item.type, title: item.type })
+    }
+  })
+
   it('拒绝非法数据区域且不破坏工作簿', async () => {
     const original = await makeWorkbook()
     const result = await patchXlsxCharts(original, [{ ...barChart, range: 'bad' }])

@@ -5163,6 +5163,10 @@ export function XlsxEditPanel({
                   className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
                 >
                   <option value="bar">{t('chartTypeBar')}</option>
+                  <option value="barH">{t('chartTypeBarH')}</option>
+                  <option value="scatter">{t('chartTypeScatter')}</option>
+                  <option value="bubble">{t('chartTypeBubble')}</option>
+                  <option value="radar">{t('chartTypeRadar')}</option>
                   <option value="line">{t('chartTypeLine')}</option>
                   <option value="pie">{t('chartTypePie')}</option>
                   <option value="doughnut">{t('chartTypeDoughnut')}</option>
@@ -5240,6 +5244,10 @@ export function XlsxEditPanel({
                             className="h-6 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
                           >
                             <option value="bar">{t('chartTypeBar')}</option>
+                            <option value="barH">{t('chartTypeBarH')}</option>
+                            <option value="scatter">{t('chartTypeScatter')}</option>
+                            <option value="bubble">{t('chartTypeBubble')}</option>
+                            <option value="radar">{t('chartTypeRadar')}</option>
                             <option value="line">{t('chartTypeLine')}</option>
                             <option value="pie">{t('chartTypePie')}</option>
                             <option value="doughnut">{t('chartTypeDoughnut')}</option>
