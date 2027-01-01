@@ -36,6 +36,7 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+from ..core.static_html_fonts import FONT_STACK, font_style_tag
 
 logger = logging.getLogger(__name__)
 
@@ -864,8 +865,9 @@ def _write_report(
 <head>
 <meta charset="utf-8">
 <title>社保医保缴费测算 · {html.escape(period)}</title>
+{font_style_tag()}
 <style>
-body {{ margin:0; padding:24px; font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif; color:#1f2328; background:#fff; }}
+body {{ margin:0; padding:24px; font-family:{FONT_STACK}; color:#1f2328; background:#fff; }}
 main {{ max-width:1400px; margin:0 auto; }}
 h1 {{ font-size:22px; margin:0 0 4px; }}
 h2 {{ font-size:17px; margin:28px 0 8px; }}

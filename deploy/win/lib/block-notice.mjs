@@ -264,6 +264,8 @@ function renderHtml(notice) {
     '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">',
     `<title>${notice.status} · ${esc(notice.site)}</title>`,
     '<style>',
+    '@font-face{font-family:"HarmonyOS Sans SC UI";src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}',
+    '@font-face{font-family:"HarmonyOS Sans SC UI";src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2) format("woff2");font-weight:600 800;font-style:normal;font-display:swap}',
     'body{margin:0;min-height:100vh;display:grid;place-items:center;background:#08080a;color:#ececed;',
     'font:14px/1.7 "HarmonyOS Sans SC UI","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif}',
     'main{max-width:680px;width:100%;padding:44px 30px;box-sizing:border-box}',

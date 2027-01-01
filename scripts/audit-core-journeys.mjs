@@ -86,7 +86,9 @@ function renderHtml(meta, records) {
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IHUI 核心旅程三档截图基线</title>
 <style>
-body{margin:0;padding:24px;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;background:#f6f7f9;color:#111827}
+@font-face{font-family:'HarmonyOS Sans SC UI';src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'HarmonyOS Sans SC UI';src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');font-weight:600 800;font-display:swap}
+body{margin:0;padding:24px;font:14px/1.5 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;background:#f6f7f9;color:#111827}
 h1{font-size:22px;margin:0 0 6px}p{margin:6px 0;color:#4b5563}
 .summary{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0 20px}
 .card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 14px;min-width:110px}

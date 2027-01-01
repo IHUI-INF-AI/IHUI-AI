@@ -38,6 +38,7 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+from ..core.static_html_fonts import FONT_STACK, font_style_tag
 
 # 浏览器点位包(2026-11-24):目标 → 入口/候选定位器/探测顺序/回执/红线
 from .browser_playbooks import build_point_pack
@@ -869,8 +870,9 @@ def _write_bookkeeping_report(
 <head>
 <meta charset="utf-8">
 <title>AI 一键代账 · {html.escape(period)} 账务汇总</title>
+{font_style_tag()}
 <style>
-body {{ margin:0; padding:24px; font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif; color:#1f2328; background:#fff; }}
+body {{ margin:0; padding:24px; font-family:{FONT_STACK}; color:#1f2328; background:#fff; }}
 main {{ max-width:860px; margin:0 auto; }}
 h1 {{ font-size:22px; margin:0 0 4px; }}
 h2 {{ font-size:17px; margin:28px 0 8px; }}
@@ -1842,8 +1844,9 @@ def _write_tax_draft(
 <head>
 <meta charset="utf-8">
 <title>AI 一键报税 · {html.escape(period)} 申报表草案</title>
+{font_style_tag()}
 <style>
-body {{ margin:0; padding:24px; font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif; color:#1f2328; background:#fff; }}
+body {{ margin:0; padding:24px; font-family:{FONT_STACK}; color:#1f2328; background:#fff; }}
 main {{ max-width:860px; margin:0 auto; }}
 h1 {{ font-size:22px; margin:0 0 4px; }}
 h2 {{ font-size:16px; margin:24px 0 6px; }}

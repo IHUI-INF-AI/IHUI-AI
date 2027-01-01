@@ -31,6 +31,7 @@
 
 import { sleep } from '@ihui/shared/utils/async'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { createServer, type Server, type IncomingMessage, type ServerResponse } from 'node:http';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
@@ -61,6 +62,17 @@ const LOCK_POLL_INTERVAL_MS = 500;
  * 上游实测默认 8s 不够(等待方在 holder 正常完成前就超时,把"等锁超时"错读成"刷新失败")。
  */
 export const REFRESH_LOCK_WAIT_MS = 45_000;
+
+function renderOauthPage(message: string): string {
+  return [
+    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    ihuiStaticFontsStyleTag(undefined, 'https://www.aizhs.top/fonts'),
+    `</head><body style="margin:0;padding:24px;font-family:${IHUI_STATIC_FONT_STACK}">`,
+    message,
+    '</body></html>',
+  ].join('')
+}
 
 function getIhuiHome(): string {
   return process.env.IHUI_HOME || path.join(os.homedir(), '.ihui');
@@ -543,7 +555,7 @@ export function startLocalCallbackServer(
 
       if (settled) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end('<html><body>已处理,可关闭此窗口。</body></html>');
+        res.end(renderOauthPage('已处理,可关闭此窗口。'));
         return;
       }
 
@@ -551,7 +563,7 @@ export function startLocalCallbackServer(
         settled = true;
         cleanup();
         res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(`<html><body>OAuth 失败: ${escapeHtml(error)}</body></html>`);
+        res.end(renderOauthPage(`OAuth 失败: ${escapeHtml(error)}`));
         reject(new Error(`OAuth 授权失败: ${error}`));
         return;
       }
@@ -564,7 +576,7 @@ export function startLocalCallbackServer(
 
       if (state !== expectedState) {
         res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end('<html><body>state 不匹配,拒绝授权(CSRF 防护)。</body></html>');
+        res.end(renderOauthPage('state 不匹配,拒绝授权(CSRF 防护)。'));
         return;
       }
 
@@ -577,7 +589,7 @@ export function startLocalCallbackServer(
             settled = true;
             cleanup();
             res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end('<html><body>授权响应缺少 iss 参数,拒绝授权(RFC 9207)。</body></html>');
+            res.end(renderOauthPage('授权响应缺少 iss 参数,拒绝授权(RFC 9207)。'));
             reject(new Error('OAuth 授权响应缺少 iss 参数（RFC 9207 严格校验）'));
             return;
           }
@@ -585,7 +597,7 @@ export function startLocalCallbackServer(
           settled = true;
           cleanup();
           res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end('<html><body>iss 与预期授权服务器不一致,拒绝授权(RFC 9207)。</body></html>');
+          res.end(renderOauthPage('iss 与预期授权服务器不一致,拒绝授权(RFC 9207)。'));
           reject(new Error(`OAuth iss 不匹配：收到 ${iss}，预期 ${expectedIssuer}`));
           return;
         }
@@ -595,7 +607,7 @@ export function startLocalCallbackServer(
       settled = true;
       cleanup();
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end('<html><body>授权成功,可关闭此窗口。</body></html>');
+      res.end(renderOauthPage('授权成功,可关闭此窗口。'));
       resolve(code);
     });
 

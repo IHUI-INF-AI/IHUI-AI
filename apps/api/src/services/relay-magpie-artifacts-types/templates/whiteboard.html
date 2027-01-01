@@ -145,7 +145,7 @@ const mmdBox = document.getElementById("mmdBox"), mmdOut = document.getElementBy
 document.getElementById("mmdBtn").onclick = () => { mmdBox.hidden = !mmdBox.hidden; if (!mmdBox.hidden) renderMermaid(); };
 async function renderMermaid() {
   if (!window.mermaid) return;
-  window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: document.documentElement.dataset.theme === "dark" ? "dark" : "default" });
+  window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: document.documentElement.dataset.theme === "dark" ? "dark" : "default", themeVariables: { fontFamily: "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" } });
   try {
     const { svg } = await window.mermaid.render("mmd-" + Date.now(), mmdIn.value);
     mmdOut.innerHTML = svg;

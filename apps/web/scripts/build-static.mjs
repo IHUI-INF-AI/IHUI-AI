@@ -319,11 +319,13 @@ async function writeDesktopLegLandingPage(outDir) {
   // 本脚本不再写第二份"仓库名/是否 Pages"的判断。
   const basePathModule = await import(new URL('../src/config/base-path.ts', import.meta.url).href)
   const basePath = basePathModule.resolveBasePath()
+  const fontModule = await import('@ihui/shared/design/static-html-fonts')
+  const fontStyle = fontModule.ihuiStaticFontsStyleTag(undefined, `${basePath}/fonts`)
   const dir = path.join(outDir, 'dl', 'desktop')
   mkdirSync(dir, { recursive: true })
   writeFileSync(
     path.join(dir, 'index.html'),
-    renderDesktopLegHtml({ legs, basePath, version: String(feed?.version ?? '') }),
+    renderDesktopLegHtml({ legs, basePath, version: String(feed?.version ?? ''), fontStyle }),
     'utf8',
   )
   console.log(
@@ -332,7 +334,7 @@ async function writeDesktopLegLandingPage(outDir) {
 }
 
 /** 落地页 HTML:无外链资源;判定逻辑见 `decide()`(纯同步,不依赖任何网络)。 */
-function renderDesktopLegHtml({ legs, basePath, version }) {
+function renderDesktopLegHtml({ legs, basePath, version, fontStyle }) {
   const fallback = `${basePath}/download/desktop/`
   return `<!doctype html>
 <html lang="zh-CN">
@@ -341,6 +343,7 @@ function renderDesktopLegHtml({ legs, basePath, version }) {
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>正在为你选择安装包…</title>
+${fontStyle}
 </head>
 <body>
 <p>正在按你的操作系统选择安装包…</p>

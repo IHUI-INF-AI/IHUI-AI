@@ -28,6 +28,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from ..core.static_html_fonts import FONT_STACK, font_style_tag
 
 logger = logging.getLogger(__name__)
 
@@ -196,6 +197,7 @@ def _parse_and_validate(chart_type: str, data: str) -> dict[str, Any]:
 def _build_option(chart_type: str, title: str, payload: dict[str, Any]) -> dict[str, Any]:
     """按图表类型构建 ECharts option(数据已通过校验)。"""
     option: dict[str, Any] = {
+        "textStyle": {"fontFamily": FONT_STACK},
         "title": {"text": title, "left": "center"},
         "tooltip": {},
     }
@@ -244,10 +246,11 @@ def _render_html(title: str, option: dict[str, Any]) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{safe_title}</title>
+{font_style_tag()}
 <!-- 国内环境可替换为本地 echarts.min.js -->
 <script src="{_ECHARTS_CDN}"></script>
 </head>
-<body style="margin:0;padding:16px;background:#fff;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;">
+<body style="margin:0;padding:16px;background:#fff;font-family:{FONT_STACK};">
 <div id="chart" style="width:100%;height:{_CHART_HEIGHT_PX}px"></div>
 <script>
 var chart = echarts.init(document.getElementById('chart'));

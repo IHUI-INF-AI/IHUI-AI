@@ -36,6 +36,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from ..core.static_html_fonts import ensure_font_style_tag
+
 logger = logging.getLogger(__name__)
 
 # 项目根 = 仓库根（由 __file__ 推导，禁止写死盘符）
@@ -504,7 +506,7 @@ def _normalize_payload(kind: str, content: str) -> tuple[str | None, Any]:
     """
     if kind == "html_report":
         err = _validate_html_report(content)
-        return (err, None) if err else (None, content)
+        return (err, None) if err else (None, ensure_font_style_tag(content))
     if kind == "doc":
         return None, content
     try:

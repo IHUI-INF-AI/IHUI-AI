@@ -20,6 +20,7 @@ import { usePageVisibility } from '@/hooks/use-page-visibility'
 // G-854:倍率域 / 适应视口 / 定点缩放的算式改走共享层唯一出口,组件内不得再留第二份
 // (改造前这里是 `MermaidDiagram.tsx` 里的私有 `clampZoom` + 三个常量,逐字搬走了)
 import { ZOOM_STEP, clampZoom, fitZoom } from '@ihui/shared/utils/diagram-viewport'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import { DiagramPreviewModal } from './DiagramPreviewModal'
 import {
   MERMAID_SKIP_NOTICE_KEYS,
@@ -174,6 +175,8 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
             await mermaid.initialize({
               startOnLoad: false,
               theme: resolvedTheme === 'dark' ? 'dark' : 'default',
+              // 图表 SVG 文本统一项目字体，避免回落 mermaid 默认的 trebuchet ms / arial
+              themeVariables: { fontFamily: IHUI_STATIC_FONT_STACK },
               // 2026-07-21 安全审计加固:securityLevel 改为 'strict' 阻止 Mermaid 代码内嵌 HTML/事件
               // 旧值 'loose' 允许 click/callback 等 HTML 事件 + 自定义 HTML 标签,可能被 XSS 利用
               // 严格模式:仅渲染 SVG,无 HTML 事件,无 script 标签

@@ -27,6 +27,7 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+from ..core.static_html_fonts import FONT_STACK, font_style_tag
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
 _DEFAULT_OUTPUT_DIR = _PROJECT_ROOT / "tmp" / "artifacts"
@@ -727,8 +728,9 @@ async def special_deduction_calc(arguments: Any) -> dict[str, Any]:
         html = f"""<!doctype html>
 <html lang="zh"><head><meta charset="utf-8">
 <title>专项附加扣除明细 {period}</title>
+{font_style_tag()}
 <style>
-body{{font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;margin:24px;color:#222}}
+body{{font-family:{FONT_STACK};margin:24px;color:#222}}
 h1{{font-size:20px}} h3{{font-size:16px;margin-top:24px}}
 table{{border-collapse:collapse;width:100%;margin-top:8px}}
 th,td{{border:1px solid #ddd;padding:6px 10px;text-align:left;font-size:13px}}

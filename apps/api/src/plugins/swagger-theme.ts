@@ -24,6 +24,7 @@
  *   })
  */
 import type { FastifyRequest, FastifyReply } from 'fastify'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import { secretsEqual } from './internal-service-token.js'
 import {
   BRAND_PRIMARY,
@@ -69,6 +70,11 @@ function buildLogoSvg(): string {
 function buildThemeCss(): string {
   return [
     `/* IHUI 品牌主题覆盖(2026-07-28) */`,
+    `@font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'), url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }`,
+    `@font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'), url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }`,
+    `@font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'), url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'); font-weight: 600 800; font-style: normal; font-display: swap; }`,
+    `html, body, .swagger-ui { font-family: ${IHUI_STATIC_FONT_STACK}; }`,
+    `.swagger-ui input, .swagger-ui button, .swagger-ui select, .swagger-ui textarea { font-family: inherit; }`,
     `:root {`,
     `  --ihui-primary: ${BRAND_PRIMARY};`,
     `  --ihui-primary-dark: ${BRAND_PRIMARY_DARK};`,

@@ -33,6 +33,7 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+from ..core.static_html_fonts import FONT_STACK, font_style_tag
 
 logger = logging.getLogger(__name__)
 
@@ -1029,7 +1030,7 @@ def _build_transfer_out_html_section(result: dict[str, Any] | None) -> str:
 # ---------------------------------------------------------------------------
 
 _HTML_STYLE = """
-  body { font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  body { font-family: __FONT_STACK__;
          margin: 32px; color: #1f2933; background: #f5f7fa; }
   h1 { font-size: 22px; margin-bottom: 4px; }
   .meta { color: #6b7280; font-size: 12px; margin-bottom: 20px; }
@@ -1047,7 +1048,7 @@ _HTML_STYLE = """
            font-size: 11px; margin-right: 4px; }
   .badge-ok { background: #d1fae5; color: #047857; }
   .badge-no { background: #fee2e2; color: #b91c1c; }
-"""
+""".replace("__FONT_STACK__", FONT_STACK)
 
 
 def _write_html_report(
@@ -1114,6 +1115,7 @@ def _write_html_report(
     doc = f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>AI 报销单草案 · {html.escape(period)}</title>
+{font_style_tag()}
 <style>{_HTML_STYLE}</style></head>
 <body>
 <h1>AI 报销单草案 · {html.escape(period)}</h1>
