@@ -123,6 +123,15 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "移动到主屏中间",
         "移到屏幕中间然后点击",
         "把鼠标放在屏幕中间",
+        "向下滚动 3 格",
+        "帮我往下滚一屏",
+        "向上滚两下",
+        "滚轮往下滚",
+        "向左滚动3行",
+        "把鼠标滚轮往上滚五格",
+        "往下滚一点",
+        "滚下去",
+        "点击屏幕中间",
         "双击屏幕中间",
         "右键点击屏幕中间",
         "在屏幕中间点一下",
@@ -826,6 +835,67 @@ def test_screen_anchor_relocation_without_subject_parses_common_phrases() -> Non
     assert parse("把窗口移到屏幕中间") == (None, None)
     assert parse("把图片放到屏幕中间") == (None, None)
     assert parse("移到中间") == (None, None)
+
+
+def test_mouse_wheel_goal_parses_directions_and_notches() -> None:
+    parse = voice_desktop_actions._mouse_wheel_goal
+    assert parse("向下滚动 3 格") == (0, -3, "下", 3)
+    assert parse("向下滚动3行") == (0, -3, "下", 3)
+    assert parse("帮我往下滚一屏") == (0, -6, "下", 6)
+    assert parse("向上滚两下") == (0, 2, "上", 2)
+    assert parse("向左滚动3行") == (-3, 0, "左", 3)
+    assert parse("向右滚 2 格") == (2, 0, "右", 2)
+    assert parse("滚轮往下滚") == (0, -3, "下", 3)
+    assert parse("把鼠标滚轮往上滚五格") == (0, 5, "上", 5)
+    assert parse("往下滚一点") == (0, -1, "下", 1)
+    assert parse("往下滚半屏") == (0, -3, "下", 3)
+    assert parse("再往下滚一下") == (0, -1, "下", 1)
+    assert parse("页面往下滚动三格") == (0, -3, "下", 3)
+    assert parse("滚下去") == (0, -3, "下", 3)
+    assert parse("滚上去") == (0, 3, "上", 3)
+    assert parse("往下滚") == (0, -3, "下", 3)
+    assert parse("滚轮向下") == (0, -3, "下", 3)
+    assert parse("往下滚十一下") == (0, -11, "下", 11)
+    assert parse("往下滚 50 格") == (0, -20, "下", 20)
+    assert parse("滚到页面底部") is None
+    assert parse("向下滚动到顶部") is None
+    assert parse("打开记事本往下滚") is None
+    assert parse("把窗口往下滚") is None
+    assert parse("往下滚然后截图") is None
+    assert parse("滚轮怎么向下滚") is None
+    assert parse("别往下滚") is None
+    assert parse("滚一下") is None
+    assert parse("点击向下滚动按钮") is None
+    assert parse("屏幕中间向下滚") is None
+
+
+def test_run_desktop_goal_mouse_wheel_uses_single_scroll_action(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("滚轮口令不应截屏或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("向下滚动 3 格", user_id=_USER)
+    )
+    assert reply == "好了，滚轮往下滚了3格。"
+    assert actions[-1] == {"action": "mouse_scroll", "deltaX": 0, "deltaY": -3}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("往上滚一下", user_id=_USER)
+    )
+    assert reply == "好了，滚轮往上滚了一下。"
+    assert actions[-1] == {"action": "mouse_scroll", "deltaX": 0, "deltaY": 1}
 
 
 def test_run_desktop_goal_mouse_position_click_uses_single_mouse_click_action(monkeypatch) -> None:
@@ -2098,6 +2168,15 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "移动到主屏中间",
         "移到屏幕中间然后点击",
         "把鼠标放在屏幕中间",
+        # 纯滚轮口令直接复用 mouse_scroll，不截屏 OCR。
+        "向下滚动 3 格",
+        "帮我往下滚一屏",
+        "向上滚两下",
+        "滚轮往下滚",
+        "向左滚动3行",
+        "把鼠标滚轮往上滚五格",
+        "往下滚一点",
+        "滚下去",
         # 无鼠标主语的屏幕锚点点击同样走确定性通道，不再截屏 OCR。
         "点击屏幕中间",
         "双击屏幕中间",
