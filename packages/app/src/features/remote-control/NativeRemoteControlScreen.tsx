@@ -17,6 +17,7 @@ import {
   evaluateRemoteBitrate,
   REMOTE_QUALITY_ORDER,
   REMOTE_QUALITY_PRESETS,
+  reduceRemoteBitrateNow,
   type RemoteBitrateState,
   type RemoteQualityPresetSpec,
   type RemoteQualityTier,
@@ -131,6 +132,9 @@ export function NativeRemoteControlScreen({
   const retryAttemptRef = useRef(0)
   const requestGenRef = useRef(0)
   const mountedRef = useRef(true)
+  const focusedRef = useRef(focused)
+  focusedRef.current = focused
+  const qualityRef = useRef<NativeQualityKey>('uhd')
   const statsRef = useRef(stats)
   statsRef.current = stats
   const panelOpenRef = useRef(panelOpen)
@@ -145,6 +149,9 @@ export function NativeRemoteControlScreen({
   const bitrateEvalAtRef = useRef(0)
 
   const applyQuality = useCallback((key: NativeQualityKey) => {
+    // 重复点当前已选档位不重建编码管线、也不把 ABR 已收下来的码率重置回最高。
+    if (qualityRef.current === key) return
+    qualityRef.current = key
     setQuality(key)
     const startMbps = nativeStartBitrateMbps(NATIVE_QUALITY_PRESETS[key])
     bitrateStateRef.current = createRemoteBitrateState(startMbps)
@@ -209,7 +216,7 @@ export function NativeRemoteControlScreen({
     [deviceId, scheduleRetry, wsBaseUrl],
   )
 
-  // 票据获取 + 重连
+  // 票据获取 + 重连；失焦（导航压栈/退出页面）立刻摘掉连接并清掉重连定时器，重新聚焦再取新票据。
   useEffect(() => {
     mountedRef.current = true
     requestGenRef.current += 1
@@ -220,7 +227,11 @@ export function NativeRemoteControlScreen({
     }
     setPreviewUrl('')
     streamingSinceRef.current = 0
-    void requestTicket(gen)
+    if (!focused) {
+      setStats((prev) => (prev.state === 'idle' ? prev : { ...prev, state: 'idle', fps: 0 }))
+    } else {
+      void requestTicket(gen)
+    }
     return () => {
       mountedRef.current = false
       requestGenRef.current += 1
@@ -229,7 +240,7 @@ export function NativeRemoteControlScreen({
         retryTimerRef.current = null
       }
     }
-  }, [requestTicket, retryNonce])
+  }, [focused, requestTicket, retryNonce])
 
   // 系统返回键：先收浮层/键盘，再退出远控
   useEffect(() => {
@@ -251,6 +262,8 @@ export function NativeRemoteControlScreen({
 
   const onStats = useCallback(
     (event: { nativeEvent: NativeRemoteControlStats }) => {
+      // 失焦后原生视图正在断开，残留的 idle/error 事件不能再触发重连或改写状态。
+      if (!focusedRef.current) return
       const next = event.nativeEvent
       if (next.state === 'error') {
         streamingSinceRef.current = 0
@@ -306,9 +319,23 @@ export function NativeRemoteControlScreen({
   }, [stats.state])
 
   const onControlEvent = useCallback((event: { nativeEvent: { type: string } }) => {
-    if (event.nativeEvent.type === 'toggle_keyboard') {
+    const type = event.nativeEvent.type
+    if (type === 'toggle_keyboard') {
       setKeyboardOpen((open) => !open)
       setPanelOpen(false)
+      return
+    }
+    if (type === 'network_congested') {
+      // 公网中继发送缓冲已超限：不等 10 秒预热和 8 秒冷却，立即收一档码率重建，先保住 60 帧流畅。
+      if (!focusedRef.current) return
+      const now = Date.now()
+      const evaluated = reduceRemoteBitrateNow(bitrateStateRef.current, now)
+      bitrateStateRef.current = evaluated.state
+      if (evaluated.action !== 'none') {
+        setBitrateMbps(evaluated.capMbps)
+        streamingSinceRef.current = 0
+        bitrateEvalAtRef.current = 0
+      }
     }
   }, [])
 

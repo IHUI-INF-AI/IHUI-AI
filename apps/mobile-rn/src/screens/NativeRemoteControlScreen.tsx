@@ -59,7 +59,7 @@ export function NativeRemoteControlScreen({
           NativeRemoteControlView ? (
             <NativeRemoteControlView
               style={StyleSheet.absoluteFill}
-              active
+              active={focused}
               interactive
               streamMonitor={0}
               {...props}
