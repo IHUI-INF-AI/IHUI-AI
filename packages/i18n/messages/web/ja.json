@@ -27506,7 +27506,6 @@
     "telegramCommunityTitle": "Telegram コミュニティ",
     "telegramCommunityDesc": "公式メインコミュニティ · 交流と運営",
     "officialWechat": "マイWeChat",
-    "openOnGitcode": "GitCodeで開く",
     "openOnGithub": "GitHubで開く",
     "paymentPlatforms": "決済プラットフォーム",
     "payments": {
@@ -50825,7 +50824,6 @@
     "dataValidationTitle": "選択セルに入力規則を設定",
     "validationTypeLabel": "入力規則の種類",
     "validationErrorStyleLabel": "エラーレベル",
-    "validationAllowBlankLabel": "空欄を許可",
     "validationErrorStyleStop": "停止（入力を拒否）",
     "validationErrorStyleWarning": "警告（入力可・警告を表示）",
     "validationErrorStyleInformation": "情報（入力可・案内を表示）",

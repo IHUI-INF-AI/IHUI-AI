@@ -27516,7 +27516,6 @@
     "telegramCommunityTitle": "Telegram 飞机群",
     "telegramCommunityDesc": "官方主社区 · 沟通与管理主入口",
     "officialWechat": "我的微信",
-    "openOnGitcode": "前往 GitCode",
     "openOnGithub": "前往 GitHub",
     "paymentPlatforms": "支付平台",
     "payments": {
@@ -50835,7 +50834,6 @@
     "dataValidationTitle": "为选中单元格设置输入验证",
     "validationTypeLabel": "验证类型",
     "validationErrorStyleLabel": "错误级别",
-    "validationAllowBlankLabel": "允许留空",
     "validationErrorStyleStop": "停止（拒绝录入）",
     "validationErrorStyleWarning": "警告（可录入并提示）",
     "validationErrorStyleInformation": "信息（可录入并提示）",

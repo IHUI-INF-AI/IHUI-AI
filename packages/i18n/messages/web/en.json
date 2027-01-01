@@ -27501,7 +27501,6 @@
     "telegramCommunityTitle": "Telegram Community",
     "telegramCommunityDesc": "Official main community · chat & management",
     "officialWechat": "My WeChat",
-    "openOnGitcode": "Open on GitCode",
     "openOnGithub": "Open on GitHub",
     "paymentPlatforms": "Payment Platforms",
     "payments": {
@@ -50826,7 +50825,6 @@
     "dataValidationTitle": "Validate input for selected cells",
     "validationTypeLabel": "Validation type",
     "validationErrorStyleLabel": "Error level",
-    "validationAllowBlankLabel": "Allow blank",
     "validationErrorStyleStop": "Stop (block entry)",
     "validationErrorStyleWarning": "Warning (allow with warning)",
     "validationErrorStyleInformation": "Information (allow with note)",
