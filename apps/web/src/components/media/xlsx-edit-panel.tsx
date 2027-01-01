@@ -4492,7 +4492,7 @@ export function XlsxEditPanel({
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2 bg-background px-3 py-1.5 text-label">
+          <div className="flex items-center gap-2 bg-background px-3 pt-1.5 text-label">
             <span className="min-w-16 max-w-40 shrink-0 truncate rounded bg-muted px-1 py-0.5 text-center tabular-nums">
               {selectedRangeRef || '—'}
             </span>
@@ -4562,6 +4562,8 @@ export function XlsxEditPanel({
               <Sparkles className="h-3.5 w-3.5" />
               {t('aiInsights')}
             </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 bg-background px-3 py-1.5 text-label">
             <span className="mx-0.5 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
             <label
               className={cn(
