@@ -65,6 +65,7 @@ import {
   MODEL_LIST_BADGE_PADDING_Y_PX,
   MODEL_LIST_CHECK_BOX_PX,
   MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
+  MODEL_LIST_EMPTY_PADDING_Y_PX,
   MODEL_LIST_NAME_FONT_PX,
   MODEL_LIST_POPUP_PAD_TOP_PX,
   MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
@@ -752,13 +753,15 @@ export default function ModelList({
       ListHeaderComponent={renderAgentHeader}
       stickySectionHeadersEnabled
       ListEmptyComponent={
-        <EmptyState
-          bare
-          bareSize="label"
-          barePadding="xl"
-          colorScheme={currentRnTheme()}
-          title={t('common.empty')}
-        />
+        <View style={styles.listEmpty}>
+          <EmptyState
+            bare
+            bareSize="label"
+            barePadding="none"
+            colorScheme={currentRnTheme()}
+            title={t('common.empty')}
+          />
+        </View>
       }
       contentContainerStyle={
         variant === 'popup' ? [styles.listBody, styles.popupBody] : styles.listBody
@@ -778,6 +781,10 @@ const styles = StyleSheet.create({
     // 卡片/弹层变体里打出一块与页底同色的"洞",两个变体各透一层底,看着就是两套灰。
     // 底部留白唯一源在 spec(小程序端同档补在 popup 容器上,规则 3)
     paddingBottom: MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
+  },
+  listEmpty: {
+    // 空态上下留白与小程序端同用 MODEL_LIST_EMPTY_PADDING_Y_PX；EmptyState 本体不再叠档
+    paddingVertical: MODEL_LIST_EMPTY_PADDING_Y_PX,
   },
   sectionHeader: {
     flexDirection: 'row',
