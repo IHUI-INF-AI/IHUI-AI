@@ -106,7 +106,7 @@ export function MasterFloatAssist({ messages, sending, onSend }: MasterFloatAssi
               </span>
             ) : null}
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               data-testid="master-float-result-copy"
@@ -122,7 +122,7 @@ export function MasterFloatAssist({ messages, sending, onSend }: MasterFloatAssi
             </Button>
             {canExpand ? (
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 type="button"
                 data-testid="master-float-result-toggle"
@@ -139,7 +139,7 @@ export function MasterFloatAssist({ messages, sending, onSend }: MasterFloatAssi
               </Button>
             ) : null}
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               data-testid="master-float-result-dismiss"
@@ -168,12 +168,12 @@ export function MasterFloatAssist({ messages, sending, onSend }: MasterFloatAssi
         {MASTER_FLOAT_QUICK_PROMPTS.map((item) => (
           <Button
             key={item.key}
-            variant="bare"
+            variant="tertiary"
             size="xs"
             type="button"
             data-testid={item.testId}
             onClick={() => onSend(t(item.key))}
-            className="rounded-md bg-master-canvas px-2.5 py-1 text-size-caption text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-gold"
+            className="rounded-md bg-master-canvas text-size-caption text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-gold"
           >
             {t(item.key)}
           </Button>

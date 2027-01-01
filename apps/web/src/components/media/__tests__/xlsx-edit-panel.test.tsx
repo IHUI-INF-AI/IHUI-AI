@@ -115,6 +115,29 @@ async function makeValidationWorkbook(): Promise<Uint8Array> {
   return zip.generateAsync({ type: 'uint8array' })
 }
 
+async function makeMultiSortWorkbook(): Promise<Uint8Array> {
+  const zip = await JSZip.loadAsync(await makeWorkbook())
+  const entry = zip.file('xl/worksheets/sheet1.xml')
+  if (!entry) throw new Error('sheet1 missing')
+  let xml = await entry.async('string')
+  xml = xml.replace('<dimension ref="A1:C4"/>', '<dimension ref="A1:C5"/>')
+  const cell = (ref: string, text: string): string =>
+    `<c r="${ref}" t="inlineStr"><is><t>${text}</t></is></c>`
+  const row = (n: number, cells: string): string => `<row r="${n}">${cells}</row>`
+  const sheetData =
+    '<sheetData>' +
+    row(1, cell('A1', '组别') + cell('B1', '姓名') + '<c r="C1" t="inlineStr"><is><t>分数</t></is></c>') +
+    row(2, cell('A2', '甲') + cell('B2', '张三') + '<c r="C2"><v>70</v></c>') +
+    row(3, cell('A3', '乙') + cell('B3', '李四') + '<c r="C3"><v>80</v></c>') +
+    row(4, cell('A4', '甲') + cell('B4', '王五') + '<c r="C4"><v>90</v></c>') +
+    row(5, cell('A5', '甲') + cell('B5', '赵六') + '<c r="C5"><v>60</v></c>') +
+    '</sheetData>'
+  const next = xml.replace(/<sheetData>[\s\S]*?<\/sheetData>/, sheetData)
+  if (next === xml) throw new Error('sheetData anchor missing')
+  zip.file('xl/worksheets/sheet1.xml', next)
+  return zip.generateAsync({ type: 'uint8array' })
+}
+
 afterEach(() => {
   cleanup()
   downloadBlobMock.mockReset()
@@ -488,6 +511,41 @@ describe('XlsxEditPanel 图表插入', () => {
     })
     const cell = document.querySelector('[data-cell-ref$="!B2"]')
     expect(cell!.textContent ?? '').not.toContain('999')
+  })
+
+
+  it('多列排序按主列与次列依次生效并写回', async () => {
+    const bytes = await makeMultiSortWorkbook()
+    const file = new File([bytes], '多列排序.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={file} name="多列排序.xlsx" onClose={() => undefined} />)
+    await screen.findByTestId('xlsx-edit-table')
+    const cellOf = (ref: string): HTMLElement => {
+      const node = document.querySelector(`[data-cell-ref$="!${ref}"]`)
+      if (!node) throw new Error(`cell ${ref} missing`)
+      return node as HTMLElement
+    }
+    fireEvent.mouseDown(cellOf('A2'), { button: 0 })
+    fireEvent.mouseEnter(cellOf('C5'))
+    fireEvent.click(screen.getByTestId('xlsx-edit-multi-sort'))
+    await screen.findByTestId('xlsx-edit-multi-sort-panel')
+    fireEvent.change(screen.getByLabelText('主排序列'), { target: { value: '0' } })
+    fireEvent.change(screen.getByLabelText('主排序列顺序'), { target: { value: 'asc' } })
+    fireEvent.change(screen.getByLabelText('次排序列'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('次排序列顺序'), { target: { value: 'desc' } })
+    fireEvent.click(screen.getByTestId('xlsx-edit-multi-sort-apply'))
+    await waitFor(() =>
+      expect(screen.queryByTestId('xlsx-edit-multi-sort-panel')).toBeNull(),
+    )
+    fireEvent.click(screen.getByTestId('xlsx-edit-save'))
+    await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
+    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer())
+    const xml = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
+    const positions = ['王五', '张三', '赵六', '李四'].map((name) => xml.indexOf(name))
+    expect(positions.every((value) => value >= 0)).toBe(true)
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions)
   })
 
 })

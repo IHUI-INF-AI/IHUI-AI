@@ -19,7 +19,10 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const API_BASE = (process.env.IHUI_API_BASE || 'https://www.aizhs.top').replace(/\/+$/, '')
-const SELF_OPEN_ID = process.env.IHUI_ALERT_OPEN_ID || 'ou_42fefeeb753bd2c39e1c8e08cb62512a'
+// 2027-01-01:改走项目既有 admin 通知出口 scripts/notify-admin-clawbot.mjs（admin 的 ClawBot 总管收件会话，
+// 走本机 API /api/im-gateway/send）。原 lark-cli + 固定 open_id 这条路：lark-cli 不在常驻进程 PATH 里，
+// 且该 open_id 被飞书判无效（99992361）⇒ 恒投递失败；按「禁止重复开发」复用既有通知通道，不再造第二套。
+const NOTIFY_SCRIPT = path.join(ROOT, 'scripts', 'notify-admin-clawbot.mjs')
 const STATE_FILE =
   process.env.IHUI_STORE_ALERT_STATE ||
   path.join(process.cwd(), '.ihui-agent', 'state', 'store-session-alert.json')
@@ -89,19 +92,27 @@ async function fetchRows(token) {
   return Array.isArray(list) ? list : []
 }
 
-function sendLark(text) {
-  // 正文里带换行和中文，直接当参数会被 shell 拆碎；落成同目录文本再用 --text @file 传。
+function sendAdminAlert(text) {
+  // 首行当标题，其余当正文：notify-admin-clawbot 会拼成「标题\n\n正文」再推到 admin ClawBot。
+  // 正文带换行和中文，落成同目录文本再用 --message-file 传，避免被 shell 拆碎。
+  const lines = String(text).split(/\r?\n/)
+  const title = (lines.shift() || '').trim() || '商店会话提醒'
+  const body = lines.join('\n').trim() || title
   const msgFile = path.join(path.dirname(STATE_FILE), 'store-alert-msg.txt')
   fs.mkdirSync(path.dirname(msgFile), { recursive: true })
-  fs.writeFileSync(msgFile, text)
-  const r = spawnSync(
-    'lark-cli',
-    ['im', '+messages-send', '--user-id', SELF_OPEN_ID, '--text', '@' + msgFile, '--format', 'json'],
-    { cwd: process.cwd(), encoding: 'utf8', windowsHide: true, timeout: 60_000, shell: true },
-  )
+  fs.writeFileSync(msgFile, body)
+  const r = spawnSync(process.execPath, [NOTIFY_SCRIPT, '--title', title, '--message-file', msgFile], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 60_000,
+  })
   const out = String(r.stdout || '')
-  const ok = out.includes('"ok": true') || out.includes('"ok":true')
-  if (!ok) throw new Error(`飞书发送失败：${(r.stderr || out).slice(0, 200)}`)
+  const ok = r.status === 0 && (out.includes('[OK]') || out.includes('[SKIP]'))
+  if (!ok) {
+    const detail = String(r.stderr || out || r.error || '').trim().slice(0, 200)
+    throw new Error(`告警投递失败：${detail || `exit=${r.status}`}`)
+  }
 }
 
 /**
@@ -164,7 +175,7 @@ async function main() {
       downItems.push({ code, label, err: row.lastErrorMessage ? `：${row.lastErrorMessage}` : '' })
     } else if (prev.down) {
       try {
-        sendLark(`✅ 商店会话已恢复\n${label} 已重新在线，云端继续自动续期。`)
+        sendAdminAlert(`✅ 商店会话已恢复\n${label} 已重新在线，云端继续自动续期。`)
         state.providers[code] = { ...prev, down: false, recoveredAtMs: now }
         out.recovered.push(code)
       } catch (e) {
@@ -183,7 +194,7 @@ async function main() {
   if (downItems.length) {
     try {
       const lines = downItems.map((i) => `• ${i.label}${i.err}`).join('\n')
-      sendLark(
+      sendAdminAlert(
         `⚠️ 商店会话掉线（${downItems.length} 家）\n${lines}\n云端会自动重试，但需要登录一次才能恢复。`,
       )
       for (const item of downItems) {
@@ -212,7 +223,7 @@ async function main() {
     const label = row?.label || code
     const left = Math.max(0, Math.round((deadline - now) / 86_400_000))
     try {
-      sendLark(
+      sendAdminAlert(
         `⏳ 商店会话快到期\n${label} 这套登录最多到 ${dayText(deadline)}（约 ${left} 天）。\n提前挑一个方便的时候登一次，就不用等它掉线。`,
       )
       state.providers[code] = { ...prev, expiryWarnedAtMs: now }
