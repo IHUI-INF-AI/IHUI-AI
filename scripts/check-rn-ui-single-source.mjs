@@ -395,7 +395,7 @@ const RULES = [
     id: 'R26',
     label: '手写按钮外观块(底色 + 圆角 + 高度或上下内边距,未经 buttonAppearance)',
     count: countHandRolledButtonBlocks,
-    fix: '<Button> 一律用 variant / size 属性;其余自绘按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因',
+    fix: '<Button> 一律用 variant / size 属性;其余自绘按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档',
   },
   // R27:手搓搜索框(2026-12-15 立)。同一件"搜索"在端内有第二套外壳:44 高 + stroke.strong 描边 +
   // 自己绝对定位放大镜,与 SearchInput(40 高 / stroke.default / 内置放大镜清除语音)不同形不同档。
@@ -452,12 +452,12 @@ const RULES = [
   // 本档只认"标签徽标":盒带 backgroundColor + paddingHorizontal/Vertical + borderRadius 且未带 ...badgeBox;
   // 方形计数角标/圆形数字泡(带 width/height/minWidth/minHeight 或 absolute)与纯色覆写不在射程。
   // 文字档认 fontSize/lineHeight 却未展开 badgeTextStyle 的 *Badge*Text。
-  // 新档从 0 起判(存量已在本轮收编归零);行内留痕 badge-exempt: 原因 放行。
+  // 新档从 0 起判(存量已在本轮收编归零)。
   {
     id: 'R32',
     label: '手搓徽标几何(未走 badgeBox / badgeTextStyle)',
     count: countHandRolledBadge,
-    fix: '只读徽标盒一律展开 @ihui/ui-native 的 badgeBox(横向 8 / 纵向 2 / chip 圆角),徽标文字一律展开 badgeTextStyle(caption 11 / medium),颜色由调用点按语义叠加;方形计数角标/图标圆徽与纯色叠加不在此档,特殊场景行内留痕 badge-exempt: 原因',
+    fix: '只读徽标盒一律展开 @ihui/ui-native 的 badgeBox(横向 8 / 纵向 2 / chip 圆角),徽标文字一律展开 badgeTextStyle(caption 11 / medium),颜色由调用点按语义叠加;方形计数角标/图标圆徽与纯色叠加不在此档',
   },
   // R33:本地同名组件影子实现(2026-12-16 立)。共享组件已经在 @ihui/ui-native /
   // ScreenStates 里有一份,消费方却再声明一个同名 function/const —— 同名不同实现,
@@ -482,12 +482,12 @@ const RULES = [
   // 各屏仍散落 backgroundColor / borderColor / borderRadius / borderWidth / fontSize /
   // fontWeight 直接改 Button 外观 —— 等于同一颗按钮在基座外又维护第二套视觉。
   // 正路:外观走 Button 的 variant/size;样式键只留布局。真正不能套档位的品类身份色
-  // (VIP 金、微信绿、上传占位框等)在样式键或标签上方留 `button-exempt: 原因`。
+  // 一律走 Button 的 variant/size,不留行内例外。
   {
     id: 'R35',
     label: 'Button 仍叠手写视觉覆盖(底色/描边/圆角/字号)',
     count: countButtonWithVisualOverride,
-    fix: 'Button 外观只走 variant/size,样式键只留定位/尺寸/间距/flex/gap;品类身份色等确需例外时在样式键或标签上方写 `button-exempt: 原因`',
+    fix: 'Button 外观只走 variant/size,样式键只留定位/尺寸/间距/flex/gap;品类身份色一律经 Button 变体表达,不留行内例外',
   },
   // R36:头像框描边零容忍(2026-12-17 李总定档:「头像框就不允许有描边」)。
   // 上一版只把 2dp/名次色收成 1px + stroke 角色,仍不符合口径 —— 头像框根本不该有任何描边。
@@ -652,12 +652,11 @@ const RULES = [
   //   b) 所在动作行(最近非 Fragment 容器,排除 ScrollView/FlatList/SectionList)里有主操作
   //      兄弟按钮(非 outline/ghost/tertiary 且文案为 保存/确认/提交/删除/完成/导入 族),
   //      且本按钮文案命中取消族。
-  // 误报逃生舱:命中行上方 8 行内写 `cancel-outline-exempt: <非空理由>` 放行(一处只认领一条)。
   {
     id: 'R47',
     label: '弹层底栏/表单取消键误用 outline 描边',
     count: countMisusedOutlineCancel,
-    fix: '弹层固定底栏 footer 内改掉 outline;表单成对动作行的取消/次操作统一用 <Button variant="tertiary">(灰底无框)或 variant="ghost",主操作保持默认档/destructive;outline 只用于工具条和独立控件。确属工具条特例在命中行上方写 `cancel-outline-exempt: 原因`',
+    fix: '弹层固定底栏 footer 内改掉 outline;表单成对动作行的取消/次操作统一用 <Button variant="tertiary">(灰底无框)或 variant="ghost",主操作保持默认档/destructive;outline 只用于工具条和独立控件。工具条特例不留行内例外',
   },
   // R48:PressScale 双层样式/containerStyle 回潮(2026-12-19 李总「根治并定死整个项目唯一要求」)。
   // 病根:PressScale 曾是外层 Animated.View(containerStyle)+ 内层 Pressable(style) 的双层结构。
@@ -753,21 +752,18 @@ function countDirectAlert(text, rel) {
  * - 方形图标钮(显式 width + height 两个数)不在此档 —— 图标钮的几何归 ICON_BUTTON_SIZES,
  *   收进来会把 130 处图标按钮误判成"按钮乱写";
  * - `width: '100%'` / auto / flex 仍算按钮(全宽 CTA 是常态);
- * - 行内留痕 `button-exempt: 原因`(写在该样式键上方 6 行内)放行,一处只认领一块;
  * - 先剥注释再判,注释里的示例不算;测试文件与 button-appearance.ts 本体免判。
  */
 const R26_BTN_KEY =
   /(?:(?:Btn|Button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Small|Large|Mini)?|Submit|Retry|Cta|Action|Trigger|Ghost|Confirm|Cancel|Withdraw|Upgrade|Purchase|Complete|Follow|Logout|Go)(?:Small|Large|Mini)?$|^(?:btn|button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Text|Small|Large|Mini)?$/i
 const R26_STATE_KEY = /(?:Pressed|Disabled|Active|Hover|Face)$/i
 
-function countHandRolledButtonBlocks(text, rel, original) {
+function countHandRolledButtonBlocks(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (/\/packages\/ui-native\/src\/button-appearance\.ts$/.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const raw = (original || text).split('\n')
   const lines = mask.split('\n')
   let key = null
-  let start = 0
   let body = []
   let n = 0
   for (let i = 0; i < lines.length; i++) {
@@ -775,24 +771,16 @@ function countHandRolledButtonBlocks(text, rel, original) {
     const km = line.match(/^\s{2,4}(?:'([^']+)'|"([^"]+)"|([A-Za-z0-9_$]+))\s*:\s*{\s*$/)
     if (km) {
       key = km[1] || km[2] || km[3]
-      start = i
       body = []
       continue
     }
-    // 2026-12-16 补词缝:块尾可带类型断言 `} as ViewStyle,` / `} as const,`(原正则只认裸 `},`),
-    // 否则 21 块手写按钮借此逃出 R26 判据;断言不是豁免,仍按同一把尺计数。
     if (key && /^\s{2,4}\}\s*(?:(?:as|satisfies)\s+[A-Za-z0-9_$.<>[\]]+\s*)?,?\s*$/.test(line)) {
       if (R26_BTN_KEY.test(key) && !R26_STATE_KEY.test(key)) {
         const b = body.join('\n')
-        const exempt = raw
-          .slice(Math.max(0, start - 6), start + 1)
-          .some((l) => /button-exempt:/.test(l))
         const hasBg = /backgroundColor\s*:/.test(b)
         const hasBorder = /borderWidth\s*:/.test(b) && /borderColor\s*:/.test(b)
         const hasHeight = /(?:^|\n)\s*(?:minHeight|height)\s*:/.test(b)
         const hasPaddingV = /(?:^|\n)\s*paddingVertical\s*:/.test(b)
-        // 2026-12-17 补词缝:按钮高度不一定写 height/paddingVertical —— 简写 padding 与
-        // paddingTop/paddingBottom 撑高的手写按钮(如 Help 相邻文章卡、选文件钮)此前全漏判。
         const hasPaddingShorthand = /(?:^|\n)\s*padding(?:Top|Bottom)?\s*:/.test(b)
         const hasRadius = /borderRadius\s*:/.test(b)
         const migrated = /buttonAppearance\s*\(/.test(b)
@@ -800,7 +788,6 @@ function countHandRolledButtonBlocks(text, rel, original) {
         const fullWidth = width ? /100%|auto|flex/.test(width) : false
         const squareIcon = width && !fullWidth
         if (
-          !exempt &&
           !migrated &&
           (hasBg || hasBorder) &&
           (hasHeight || hasPaddingV || hasPaddingShorthand) &&
@@ -824,13 +811,12 @@ function countHandRolledButtonBlocks(text, rel, original) {
  *   且未展开 ...badgeBox;带 width/height/minWidth/minHeight 或 position:absolute 的方形计数角标/
  *   图标圆徽不走本档(它们归 BADGE_* 方形档与图标几何);
  * - 文字档只认带 fontSize/lineHeight 的 *Badge*Text,纯颜色叠加(如 badgeReadyText: { color })不算;
- * - 行内留痕 `badge-exempt: 原因`(样式键上方 6 行内)放行;测试文件与 badge-appearance.ts 本体免判。
+ * - 测试文件与 badge-appearance.ts 本体免判。
  */
-function countHandRolledBadge(text, rel, original) {
+function countHandRolledBadge(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (/\/packages\/ui-native\/src\/badge-appearance\.ts$/.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const raw = (original || text).split('\n')
   const lines = mask.split('\n')
   let n = 0
   for (let i = 0; i < lines.length; i++) {
@@ -840,7 +826,6 @@ function countHandRolledBadge(text, rel, original) {
     const isBox = /badge$/i.test(key)
     const isText = /badge.*text$/i.test(key)
     if (!isBox && !isText) continue
-    const start = i
     const openIdx = lines[i].indexOf('{')
     const after = lines[i].slice(openIdx + 1)
     let depth = 1
@@ -870,8 +855,6 @@ function countHandRolledBadge(text, rel, original) {
       body = parts.join('\n')
     }
     i = end
-    const exempt = raw.slice(Math.max(0, start - 6), start + 1).some((l) => /badge-exempt:/.test(l))
-    if (exempt) continue
     if (isBox) {
       const hasGeometry =
         /backgroundColor\s*:/.test(body) &&
@@ -1131,13 +1114,12 @@ function countButtonWithLegacyAppearance(text, rel) {
 const R35_VISUAL_PROP_RE =
   /\b(?:backgroundColor|borderColor|borderRadius|borderWidth|fontSize|fontWeight)\s*:/
 
-/** R35 专用:同文件样式块是否给 Button 叠了视觉属性;块上方 240 字符内留 button-exempt: 的块放行。 */
-function styleBlockHasButtonVisualOverride(mask, raw, key) {
+/** R35 专用:同文件样式块是否给 Button 叠了视觉属性。 */
+function styleBlockHasButtonVisualOverride(mask, key) {
   const re = new RegExp(`(?:^|\\n)[ \\t]*${key}\\s*:\\s*\\{`, 'g')
   let m
   while ((m = re.exec(mask))) {
     const blockStart = m.index
-    if (raw.slice(Math.max(0, blockStart - 240), blockStart).includes('button-exempt:')) continue
     const open = mask.indexOf('{', blockStart)
     if (open < 0) continue
     let depth = 0
@@ -1245,7 +1227,6 @@ function countButtonWithVisualOverride(text, rel, raw, allTexts) {
     const tag = mask.slice(start, end + 1)
     const sm = /\bstyle=\{/.exec(tag)
     if (!sm) continue
-    if (source.slice(Math.max(0, start - 240), end + 1).includes('button-exempt:')) continue
     const open = tag.indexOf('{', sm.index)
     if (open < 0) continue
     let d = 0
@@ -1289,7 +1270,7 @@ function countButtonWithVisualOverride(text, rel, raw, allTexts) {
       const [obj, key] = pair.split('.')
       if (styleBlockExistsIn(mask, key)) {
         const ck = `same:${key}`
-        if (!cache.has(ck)) cache.set(ck, styleBlockHasButtonVisualOverride(mask, source, key))
+        if (!cache.has(ck)) cache.set(ck, styleBlockHasButtonVisualOverride(mask, key))
         if (cache.get(ck)) {
           hit = true
           break
@@ -1307,7 +1288,7 @@ function countButtonWithVisualOverride(text, rel, raw, allTexts) {
       }
       if (!styleBlockExistsIn(mod.mask, key)) continue
       const ck = `${modBase}:${key}`
-      if (!cache.has(ck)) cache.set(ck, styleBlockHasButtonVisualOverride(mod.mask, mod.raw, key))
+      if (!cache.has(ck)) cache.set(ck, styleBlockHasButtonVisualOverride(mod.mask, key))
       if (cache.get(ck)) {
         hit = true
         break
@@ -2390,7 +2371,7 @@ function countDirectButtonAppearance(text, rel) {
 /**
  * R41:Button 用 className 手写底色/圆角/内边距等视觉覆盖。
  * 只拦视觉原子类;外边距(mt/mb)、宽高(h-auto/w-full)、对齐(flex-row/justify-*)、
- * bg-transparent / px-0 / py-0 这类重置与布局类放行。行内 `button-exempt:` 豁免仍有效。
+ * bg-transparent / px-0 / py-0 这类重置与布局类放行。
  */
 function countButtonClassNameVisualOverride(text, rel, raw) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
@@ -2425,7 +2406,6 @@ function countButtonClassNameVisualOverride(text, rel, raw) {
       }
     }
     if (end < 0) continue
-    if (source.slice(Math.max(0, start - 240), end + 1).includes('button-exempt:')) continue
     const tag = mask.slice(start, end + 1)
     const cm = /\bclassName\s*=/.exec(tag)
     if (!cm) continue
@@ -2822,9 +2802,9 @@ function countHandRolledErrorBar(text, rel) {
 /**
  * R47 专用计数:弹层底栏或表单成对动作行里的取消键错用了 outline(透明底+描边)。
  * 用 TypeScript AST 判 JSX(不靠正则截断属性里的箭头函数/对象/多行三元),判据与
- * 唯一设计决策见 RULES.R47 注释;`cancel-outline-exempt: 原因` 为可审计逃生舱。
+ * 唯一设计决策见 RULES.R47 注释;不设行内例外。
  */
-function countMisusedOutlineCancel(text, rel, raw) {
+function countMisusedOutlineCancel(text, rel) {
   rel = rel || ''
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel)) return 0
   if (!/\.tsx$/.test(rel)) return 0
@@ -2835,20 +2815,6 @@ function countMisusedOutlineCancel(text, rel, raw) {
     return 0
   }
   const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const rawLines = (raw ?? text).split('\n')
-  const usedExempt = new Set()
-  const exemptedAt = (lineIdx) => {
-    for (let j = Math.min(rawLines.length - 1, lineIdx); j >= Math.max(0, lineIdx - 8); j--) {
-      const m = (rawLines[j] || '').match(/cancel-outline-exempt:\s*(.*)$/)
-      if (!m) continue
-      const reason = m[1].replace(/\*\/\s*$/, '').trim()
-      if (reason.length >= 2 && /[A-Za-z0-9\u4e00-\u9fff]/.test(reason) && !usedExempt.has(j)) {
-        usedExempt.add(j)
-        return true
-      }
-    }
-    return false
-  }
   const tagOf = (n) =>
     ts.isJsxSelfClosingElement(n) ? n.tagName.getText(sf) : n.openingElement.tagName.getText(sf)
   const attrsOf = (n) =>
@@ -2970,8 +2936,7 @@ function countMisusedOutlineCancel(text, rel, raw) {
       const label = labelOf(node)
       const isCancel = CANCEL_TEXT.test(label) || CANCEL_KEY.test(label)
       if (inFooter || (hasPrimaryConfirm && isCancel)) {
-        const lineIdx = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line
-        if (!exemptedAt(lineIdx)) n += 1
+        n += 1
       }
     }
     ts.forEachChild(node, (c) => visit(c, [...ancestors, node]))
@@ -4381,9 +4346,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: '// button-exempt: 原生截图浮层\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
+      text: '// 旧豁免标记: 原生截图浮层\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
       id: 'R26',
-      want: 0,
+      want: 1,
     },
     {
       // 2026-12-16:带类型断言的收尾(`} as ViewStyle,` / `} as const,`)同样计数
@@ -4402,10 +4367,10 @@ function selfTest() {
       want: 0,
     },
     {
-      // 2026-12-16:带类型断言的块也能认领 button-exempt 留痕
-      text: '// button-exempt: 会员金标身份色\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    } as ViewStyle,',
+      // 2026-12-16:旧注释留痕不再放行
+      text: '// 旧豁免标记: 会员金标身份色\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    } as ViewStyle,',
       id: 'R26',
-      want: 0,
+      want: 1,
     },
     {
       // 2026-12-16:补认 paddingVertical 撑高的手写按钮(原只认显式 height/minHeight)
@@ -4419,9 +4384,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: '// button-exempt: 跨端几何契约常量钉死\n    submitBtn: {\n      paddingVertical: rnSpacing.md,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n    },',
+      text: '// 旧豁免标记: 跨端几何契约常量钉死\n    submitBtn: {\n      paddingVertical: rnSpacing.md,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n    },',
       id: 'R26',
-      want: 0,
+      want: 1,
     },
     {
       // 2026-12-16:语义键名(非 *Btn/*Button)且大小写不敏感
@@ -4466,9 +4431,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: '// button-exempt: 跨端几何契约\n    stateGhostBtn: {\n      paddingVertical: 9,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.line.divider,\n    },',
+      text: '// 旧豁免标记: 跨端几何契约\n    stateGhostBtn: {\n      paddingVertical: 9,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.line.divider,\n    },',
       id: 'R26',
-      want: 0,
+      want: 1,
     },
     // R32:手搓徽标几何 —— 盒/文字未走 badgeBox/badgeTextStyle 即红;方形数字角标与纯色叠加放行
     {
@@ -4502,9 +4467,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: '// badge-exempt: 排名角标数字，走方形角标几何\n    rankBadgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight } as TextStyle,',
+      text: '// 旧豁免标记: 排名角标数字，走方形角标几何\n    rankBadgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight } as TextStyle,',
       id: 'R32',
-      want: 0,
+      want: 1,
     },
     // R28:SearchInput 漏传 colorScheme —— 单行/多行属性块/已传/注释/组件本体五例
     { text: '<SearchInput value={v} onSubmit={f} />', id: 'R28', want: 1 },
@@ -4582,7 +4547,7 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
     },
     // 豁免通道统一:行注释与块注释都认(2026-12-15 修 —— rawLines 曾取剥过注释的 clean 文本,
-    // 行注释留痕到计数函数时已被抹空,整族 `// xxx-exempt:` 静默失效)
+    // 行注释留痕到计数函数时已被抹空)
     { text: '// 旧豁免标记: 系统级权限引导用原生弹窗\nAlert.alert(t, m)', id: 'R25', want: 1 },
     {
       text: '// 旧豁免标记: 只读剪贴板判断\nawait Clipboard.setStringAsync(s)',
@@ -4702,7 +4667,7 @@ function selfTest() {
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
-    // R35:<Button> 不得手写底色/描边/圆角/字号;纯布局、留痕豁免与 Tappable 放行
+    // R35:<Button> 不得手写底色/描边/圆角/字号;纯布局与 Tappable 放行
     {
       text: '<Button style={{ backgroundColor: tk.brand.cta }} onPress={f}>保存</Button>',
       id: 'R35',
@@ -4722,9 +4687,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text: 'const s = StyleSheet.create({\n  // button-exempt: VIP 金色身份色\n  buyBtn: {\n    backgroundColor: VIP_GOLD,\n  },\n})\n<Button style={styles.buyBtn} onPress={f}>购买</Button>',
+      text: 'const s = StyleSheet.create({\n  // 旧豁免标记: VIP 金色身份色\n  buyBtn: {\n    backgroundColor: VIP_GOLD,\n  },\n})\n<Button style={styles.buyBtn} onPress={f}>购买</Button>',
       id: 'R35',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
@@ -4734,9 +4699,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text: '// button-exempt: 特殊字号\n<Button style={{ fontSize: 12 }} onPress={f}>保存</Button>',
+      text: '// 旧豁免标记: 特殊字号\n<Button style={{ fontSize: 12 }} onPress={f}>保存</Button>',
       id: 'R35',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     // R35 扩面(2026-12-18):任意样式别名(不只 styles.)与跨文件 styles 模块/useMemo 工厂
@@ -4761,13 +4726,13 @@ function selfTest() {
     {
       text: "import { useMemo } from 'react'\nimport { createAboutStyles } from './about-styles'\nconst styles = useMemo(() => createAboutStyles(tk), [tk])\n<Button style={styles.ctaPrimary} onPress={f}>注册</Button>",
       id: 'R35',
-      want: 0,
+      want: 1,
       rel: 'packages/app/src/features/x/X.tsx',
       files: {
         'packages/app/src/features/x/X.tsx':
           "import { useMemo } from 'react'\nimport { createAboutStyles } from './about-styles'\nconst styles = useMemo(() => createAboutStyles(tk), [tk])\n<Button style={styles.ctaPrimary} onPress={f}>注册</Button>",
         'packages/app/src/features/x/about-styles.ts':
-          'export function createAboutStyles(tk) {\n  return StyleSheet.create({\n    // button-exempt: 更新提示卡专有几何\n    ctaPrimary: { backgroundColor: tk.brand.cta },\n  })\n}',
+          'export function createAboutStyles(tk) {\n  return StyleSheet.create({\n    // 旧豁免标记: 更新提示卡专有几何\n    ctaPrimary: { backgroundColor: tk.brand.cta },\n  })\n}',
       },
     },
     {
@@ -5361,7 +5326,7 @@ function selfTest() {
       rel: 'packages/app/src/features/x/X.tsx',
     },
     {
-      text: '/* button-exempt: 错误提示条内嵌重试胶囊 */\nconst s = {\n  errorBar: { backgroundColor: tk.error.bg },\n}',
+      text: '/* 旧豁免标记: 错误提示条内嵌重试胶囊 */\nconst s = {\n  errorBar: { backgroundColor: tk.error.bg },\n}',
       id: 'R46',
       want: 1,
       rel: 'packages/app/src/features/x/X.tsx',
@@ -5584,13 +5549,13 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/screens/X.tsx',
     },
     {
-      text: "/* cancel-outline-exempt: 确属并排工具条次级动作非表单底栏 */\n<View><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
+      text: "/* 旧豁免标记: 确属并排工具条次级动作非表单底栏 */\n<View><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
       id: 'R47',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/components/X.tsx',
     },
     {
-      text: "/* cancel-outline-exempt: */\n<View><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
+      text: "/* 旧豁免标记: */\n<View><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
       id: 'R47',
       want: 1,
       rel: 'apps/mobile-rn/src/components/X.tsx',
