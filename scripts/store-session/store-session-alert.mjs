@@ -190,6 +190,10 @@ async function main() {
     if (down) {
       const due = !prev.alertedAtMs || now - prev.alertedAtMs > RENOTIFY_MS
       if (!due) {
+        // 2027-01-01:静默窗口内也把「当前仍掉线」记进状态件——否则「恢复后又掉线」期间状态件还写着
+        // down:false(实测微信公众平台 22:01 恢复后随即再掉线,状态件却停在已恢复),下次真恢复时
+        // 因为 prev.down 为假就不会发「已恢复」通知,状态件也不反映实际。
+        state.providers[code] = { ...prev, down: true }
         out.skipped.push(code)
         continue
       }
