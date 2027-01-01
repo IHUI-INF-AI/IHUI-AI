@@ -25105,7 +25105,7 @@
       "mindnoteHint": "根节点文案即笔记标题；Enter 添加子项，Shift+Enter 添加同级，Tab 调整层级。",
       "boardInvalidFile": "画板文件格式无效",
       "boardLoadFailed": "画板加载失败",
-    "boardEmpty": "排行榜暂无数据",
+    "boardEmpty": "画板还是空的，先添加一个元素。",
       "boardTypeNote": "便签",
       "boardTypeText": "文本",
       "boardTypeRect": "矩形",

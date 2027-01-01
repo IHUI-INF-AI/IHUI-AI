@@ -25090,7 +25090,7 @@
       "mindnoteHint": "The root node text is the note title; press Enter to add a child, Shift+Enter to add a sibling, and Tab to adjust the level.",
       "boardInvalidFile": "Invalid Board file",
       "boardLoadFailed": "Failed to load Board",
-    "boardEmpty": "No leaderboard data",
+    "boardEmpty": "The board is empty. Add an element first.",
       "boardTypeNote": "Note",
       "boardTypeText": "Text",
       "boardTypeRect": "Rectangle",
