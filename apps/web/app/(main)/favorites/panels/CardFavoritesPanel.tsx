@@ -13,8 +13,8 @@ import { Star, ArrowLeft } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
-import { Loading, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
-import { ICON_BUTTON_SIZES, iconButtonClasses } from '@ihui/design-tokens'
+import { Loading, buttonVariants, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
+import { ICON_BUTTON_SIZES } from '@ihui/design-tokens'
 import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -143,7 +143,7 @@ export function CardFavoritesPanel() {
                             <Link
                               href={`/business-card/share/${card.id}`}
                               aria-label="查看"
-                              className={iconButtonClasses('xs')}
+                              className={buttonVariants({ variant: 'icon-muted', size: 'icon-xs' })}
                             >
                               <ShareGlyph className={ICON_BUTTON_SIZES.xs.icon} />
                             </Link>
