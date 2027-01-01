@@ -18,10 +18,11 @@
         "startWindowIcon": "$media:app_icon",
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
+        "launchType": "singleton",
         "skills": [
           {
             "entities": ["entity.system.home"],
-            "actions": ["action.system.home"]
+            "actions": ["ohos.want.action.home", "action.system.home"]
           },
           {
             "actions": ["ihui.push.open"],
@@ -31,6 +32,22 @@
                 "host": "push"
               }
             ]
+          }
+        ]
+      },
+      {
+        "name": "PushMessageAbility",
+        "srcEntry": "./ets/abilities/PushMessageAbility.ets",
+        "description": "$string:EntryAbility_desc",
+        "icon": "$media:app_icon",
+        "label": "$string:EntryAbility_label",
+        "startWindowIcon": "$media:app_icon",
+        "startWindowBackground": "$color:start_window_background",
+        "launchType": "singleton",
+        "exported": false,
+        "skills": [
+          {
+            "actions": ["action.ohos.push.listener"]
           }
         ]
       }

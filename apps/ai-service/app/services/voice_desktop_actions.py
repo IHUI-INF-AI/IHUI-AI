@@ -3480,7 +3480,7 @@ _MOUSE_GOAL_PUNCT_RE = re.compile(r"[\s,，。.!！?？、;；:：\"'“”‘�
 _MOUSE_GOAL_SUBJECT_RE = re.compile(r"鼠标|光标|指针")
 _MOUSE_GOAL_MOVE_RE = re.compile(
     r"移到|移动到|移动至|挪到|挪动到|挪动至|挪至|放到|放在|放至|移至|移去|移回|移往|挪往|挪去|挪回|移进|移上|摆到|放回|"
-    r"回到|回至|回中|归中|居中"
+    r"回到|回至|回中|归中|居中|悬停在|悬停到|悬停|停在|停到|停留在|停留到|停一下"
 )
 _MOUSE_GOAL_OTHER_TARGET_RE = re.compile(
     r"按钮|图标|链接|输入框|文本框|菜单|标签|图片|表格|文字|控件|任务栏|托盘"
@@ -3566,16 +3566,19 @@ _RELATIVE_MOUSE_CN_DIGITS = {
     "九": 9,
 }
 _RELATIVE_MOUSE_CN_UNITS = {"十": 10, "百": 100, "千": 1000}
-_MOUSE_ANCHOR_PASSIVE_TAIL_RE = re.compile(r"^(?:移动|挪动|移|挪|走|过去)$")
+_MOUSE_ANCHOR_PASSIVE_TAIL_RE = re.compile(
+    r"^(?:移动|挪动|移|挪|走|过去|悬停|悬停一下|悬停在|悬停到|停|停一下|停下|停住|停在|停到|停留|停留一下|停留在|停留在这|停留在这里|别动|不动)$"
+)
 _MOUSE_ANCHOR_CLICK_CONNECTORS_RE = re.compile(
     r"^(?:(?:然后|接着|之后|以后|并且|并|再|还|后))+"
 )
-_MOUSE_ANCHOR_CLICK_VERB_PATTERN = r"(?:连续点击|连续点|连点|双击|三击|点击|点开|点一下|单击|点|按一下|按)"
+_MOUSE_ANCHOR_CLICK_VERB_PATTERN = r"(?:连续点击|连续点|连点|双击|三击|点击|点开|点一下|单击|点|按一下|按|右击)"
 _MOUSE_ANCHOR_CLICK_COUNT_PATTERN = r"(?:一下|1下|一次|1次|两下|2下|两次|2次|二下|二次|三下|3下|三次|3次)"
 _MOUSE_ANCHOR_CLICK_TAIL_RE = re.compile(
     rf"^(?:用)?(?:"
     rf"(?:鼠标)?(?:左键|右键|中键){_MOUSE_ANCHOR_CLICK_VERB_PATTERN}(?:{_MOUSE_ANCHOR_CLICK_COUNT_PATTERN})?"
     rf"|(?:鼠标)?{_MOUSE_ANCHOR_CLICK_VERB_PATTERN}(?:{_MOUSE_ANCHOR_CLICK_COUNT_PATTERN})?(?:鼠标)?(?:左键|右键|中键)?"
+    rf"|(?:鼠标)?{_MOUSE_ANCHOR_CLICK_VERB_PATTERN}(?:鼠标)?(?:左键|右键|中键)(?:{_MOUSE_ANCHOR_CLICK_COUNT_PATTERN})?"
     rf")$"
 )
 _MOUSE_ANCHOR_MULTI_COUNT_RE = re.compile(r"两下|2下|两次|2次|二下|二次")
@@ -3636,7 +3639,7 @@ _SCREEN_ANCHOR_SCOPE_NOISE_RE = re.compile(
 _SCREEN_ANCHOR_SUBJECT_RE = re.compile(r"^(?:鼠标|光标|指针)")
 _SCREEN_ANCHOR_RELOCATION_RE = re.compile(
     r"^(?:移动到|移动至|挪动到|挪动至|移到|挪到|挪至|放到|放在|放至|移至|移去|移回|移往|"
-    r"挪往|挪去|挪回|移进|移上|摆到|放回|回到|回至)"
+    r"挪往|挪去|挪回|移进|移上|摆到|放回|回到|回至|悬停在|悬停到|停在|停到|停留在|停留到)"
 )
 
 
@@ -4107,7 +4110,7 @@ def _mouse_position_anchor(goal: str) -> str | None:
         if not has_relative_move and not re.fullmatch(
             r"(?:请|帮我|麻烦)?(?:把|将)?(?:鼠标|光标|指针)(?:光标|箭头)?"
             r"(?:(?:移到|移动到|挪到|挪动到|放到|放至|移至|移回|移往|挪往|挪回|摆到|放回|"
-            r"回到|回至|回中|归中).+|居中|回中|归中)",
+            r"回到|回至|回中|归中|悬停在|悬停到|悬停|停在|停到|停留在|停留到|停一下).+|居中|回中|归中)",
             compact,
         ):
             return None

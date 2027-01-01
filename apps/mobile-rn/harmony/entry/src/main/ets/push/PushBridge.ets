@@ -66,9 +66,13 @@ export class PushBridge {
   private suppressedToken: string = '';
   private unregisterBusy: boolean = false;
   private unregisterCompleted: boolean = false;
+  private logoutInProgress: boolean = false;
+  private activeRegisterRequests: http.HttpRequest[] = [];
+  private initialized: boolean = false;
 
   /** 读取上次成功登记的 Push token，应用重启后系统换发 token 时仍能清理旧登记。 */
   initialize(context: common.UIAbilityContext): void {
+    if (this.initialized) return;
     try {
       this.prefs = preferences.getPreferencesSync(context, { name: PREFS_NAME });
       const stored = this.prefs.getSync(LAST_REGISTERED_TOKEN_KEY, '');
@@ -89,7 +93,9 @@ export class PushBridge {
             this.pendingStaleTokens.length);
         }
       }
+      this.initialized = true;
     } catch (err) {
+      this.initialized = false;
       const error = err as BusinessError;
       hilog.warn(DOMAIN, TAG, 'push state load failed: %{public}d %{public}s', error.code, error.message);
     }
@@ -157,7 +163,10 @@ export class PushBridge {
     if (this.suppressedToken) {
       if (authToken === this.suppressedToken) return;
       this.suppressedToken = '';
+      this.logoutInProgress = false;
     }
+    // 注销流程正在读取 Cookie 或请求服务端期间，不允许定时器或其他回调把设备重新登记回去。
+    if (this.logoutInProgress) return;
     // 出现新的有效会话 Cookie 后，允许下一次退出重新走注销。
     this.unregisterCompleted = false;
     // Push Kit 换了新 token：用当前仍有效的会话注销上次登记过的旧 token，避免设备表残留。
@@ -189,6 +198,7 @@ export class PushBridge {
     hilog.info(DOMAIN, TAG, 'registering model=%{public}s os=%{public}s app=%{public}s',
       deviceModel, osVersion, appVersion);
     const request = http.createHttp();
+    this.activeRegisterRequests.push(request);
     // auth_token 本身就是服务端签发的访问令牌，走 Bearer 头最直接；
     // 原生 HTTP 只带 Cookie 时会被服务端 CSRF 校验拒绝（实测 403）。
     request.request(
@@ -204,7 +214,17 @@ export class PushBridge {
         readTimeout: 15_000,
       },
       (err: BusinessError, data: http.HttpResponse) => {
+        const index = this.activeRegisterRequests.indexOf(request);
+        if (index !== -1) this.activeRegisterRequests.splice(index, 1);
         if (this.inFlightKey === key) this.inFlightKey = '';
+        if (this.logoutInProgress) {
+          // 退出注销开始后，迟到的登记响应一律忽略，避免服务端已注销却被本地当作已登记。
+          request.destroy();
+          let code = 0;
+          if (!err && data) code = data.responseCode;
+          hilog.info(DOMAIN, TAG, 'register response ignored during logout code=%{public}d', code);
+          return;
+        }
         if (err) {
           hilog.warn(DOMAIN, TAG, 'register failed: %{public}s', err.message);
         } else if (data.responseCode >= 200 && data.responseCode < 300) {
@@ -238,11 +258,29 @@ export class PushBridge {
     const pushToken = AppStorage.get<string>('ihui_push_token') ?? '';
     if (!pushToken) return 0;
     this.unregisterBusy = true;
-    this.runUnregister().catch(() => {
+    this.logoutInProgress = true;
+    this.abortActiveRegistrations();
+    this.runUnregister().then((ok: boolean) => {
       this.unregisterBusy = false;
-      this.unregisterCompleted = true;
+      if (ok) this.unregisterCompleted = true;
+    }).catch(() => {
+      this.unregisterBusy = false;
     });
     return 1;
+  }
+
+  /** 中止在途登记请求；注销完成后迟到的登记响应不会把设备重新写回 active。 */
+  private abortActiveRegistrations(): void {
+    const requests = this.activeRegisterRequests.slice();
+    this.activeRegisterRequests = [];
+    this.inFlightKey = '';
+    for (const request of requests) {
+      try {
+        request.destroy();
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'abort active register request failed');
+      }
+    }
   }
 
   /** 清理单个历史 token 的登记；返回 true 表示服务端已确认注销或该登记已不存在。 */
@@ -321,25 +359,42 @@ export class PushBridge {
     }
   }
 
-  private async runUnregister(): Promise<void> {
+  /**
+   * 执行注销：只有服务端返回 2xx 或 404（登记已不存在）才算完成。
+   * 网络失败、5xx、401 都返回 false，保持“未完成”，让 Web 50ms 轮询在 3 秒截止前自动重试。
+   */
+  private async runUnregister(): Promise<boolean> {
+    let ok = false;
     try {
       const pushToken = AppStorage.get<string>('ihui_push_token') ?? '';
-      if (!pushToken) return;
+      if (!pushToken) {
+        this.logoutInProgress = false;
+        return false;
+      }
 
       let cookieHeader = '';
       try {
         cookieHeader = await webview.WebCookieManager.fetchCookie(WEB_BASE);
       } catch (e) {
-        return;
+        this.logoutInProgress = false;
+        return false;
       }
       const authToken = authTokenFromCookies(cookieHeader);
-      if (!authToken) return;
+      if (!authToken) {
+        this.logoutInProgress = false;
+        return false;
+      }
 
       this.suppressedToken = authToken;
       this.registeredKey = '';
       this.rejectedKey = '';
-
+      this.abortActiveRegistrations();
+      // 给已 abort 请求的迟到回调留出返回时间，再由注销请求覆盖设备状态。
       await new Promise<void>((resolve) => {
+        setTimeout(() => resolve(), 150);
+      });
+
+      ok = await new Promise<boolean>((resolve) => {
         const request = http.createHttp();
         try {
           request.request(
@@ -355,31 +410,46 @@ export class PushBridge {
               readTimeout: 1_500,
             },
             (err: BusinessError, data: http.HttpResponse) => {
+              let done = false;
               if (err) {
                 hilog.warn(DOMAIN, TAG, 'unregister failed: %{public}s', err.message);
               } else if (data.responseCode >= 200 && data.responseCode < 300) {
+                done = true;
                 AppStorage.setOrCreate('ihui_push_registered', false);
                 hilog.info(DOMAIN, TAG, 'unregister ok code=%{public}d', data.responseCode);
+              } else if (data.responseCode === 404) {
+                done = true;
+                AppStorage.setOrCreate('ihui_push_registered', false);
+                hilog.info(DOMAIN, TAG, 'unregister already gone code=404');
               } else {
                 const respText = data.result ? String(data.result).slice(0, 240) : '';
                 hilog.warn(DOMAIN, TAG, 'unregister rejected code=%{public}d body=%{public}s',
                   data.responseCode, respText);
               }
               request.destroy();
-              resolve();
+              resolve(done);
             },
           );
         } catch (e) {
           request.destroy();
           hilog.warn(DOMAIN, TAG, 'unregister request failed');
-          resolve();
+          resolve(false);
         }
       });
+      if (ok) this.flushPendingStaleTokens(authToken);
     } catch (e) {
       hilog.warn(DOMAIN, TAG, 'unregister failed unexpectedly');
-    } finally {
-      this.unregisterBusy = false;
-      this.unregisterCompleted = true;
     }
+    return ok;
   }
+}
+
+let sharedPushBridge: PushBridge | null = null;
+
+/** 同一进程内 Index 页面与 PushMessageAbility 共用同一份登记/注销状态，避免并发重复登记。 */
+export function getSharedPushBridge(): PushBridge {
+  if (!sharedPushBridge) {
+    sharedPushBridge = new PushBridge();
+  }
+  return sharedPushBridge;
 }
