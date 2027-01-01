@@ -132,7 +132,7 @@ html[data-bauify-focus="on"] #bauify-layer rect:not(.focus) { opacity: .12; anim
 #bauify-code pre .ln { display: block; white-space: pre; padding: 0 10px; }
 #bauify-code pre.excerpt .ln { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Reading UI uses proportional text; source and numeric evidence keep monospace. */
-#bauify-overview, #bauify-panel, #bauify-detail, #bauify-code { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.55; }
+#bauify-overview, #bauify-panel, #bauify-detail, #bauify-code { font-family: "HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; line-height: 1.55; }
 #bauify-overview h3, #bauify-panel h3, #bauify-detail h3 { font-size: 18px; line-height: 1.35; margin-top: 8px; }
 #bauify-overview .k, #bauify-panel .k, #bauify-detail .k, #bauify-code .k { font-size: 11px; letter-spacing: .04em; }
 #bauify-overview .ev, #bauify-panel .ev, #bauify-detail .ev, #bauify-detail .caption, #bauify-detail .level, #bauify-code .why, #bauify-code .diff-legend { font-size: 13px; }

@@ -474,7 +474,7 @@ dialog::backdrop{background:rgb(10 10 12/.55);}
 [data-style=product] .callout{border-radius:12px}
 [data-style=product] .scope-chip{border-radius:8px}
 /* Swiss: black rules, large numbers, one signal colour. */
-[data-style=swiss] body{font-family:"Helvetica Neue","PingFang SC",Arial,sans-serif}
+[data-style=swiss] body{font-family:"HarmonyOS Sans SC UI","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
 [data-style=swiss] h1{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.2}
 [data-style=swiss] .masthead{border-bottom:4px solid var(--ink);padding-bottom:18px;margin-bottom:24px}
 [data-style=swiss] .board{column-gap:24px}

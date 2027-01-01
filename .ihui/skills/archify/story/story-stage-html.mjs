@@ -159,7 +159,7 @@ export function buildStoryStageHtml({ plan, stageSvg, lightSvg, darkSvg, default
 <title>${escapeHtml(title)} · Archify Story Stage</title>
 ${softwareNoticesHtml}
 <style>
-:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+:root{font-family:"HarmonyOS Sans SC UI","HarmonyOS Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 ${stageThemeCss(styles)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--stage-bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center;padding:16px 20px}

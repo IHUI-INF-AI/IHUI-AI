@@ -27,13 +27,8 @@ interface FontItem {
 }
 
 const SYSTEM_FONTS = [
-  'system-ui',
-  'PingFang SC',
-  'Microsoft YaHei',
-  'Arial',
-  'Helvetica',
-  'Georgia',
-  'Times New Roman',
+  'HarmonyOS Sans SC',
+  'HarmonyOS Sans SC UI',
 ]
 
 export default function FontsPage() {

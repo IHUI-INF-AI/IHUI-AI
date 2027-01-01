@@ -40,10 +40,10 @@ export const EMPTY_THEME_FORM: ThemeFormData = {
   textColor: '#1f2937',
   borderColor: '#e5e7eb', // stroke-exempt: 主题配色表单默认值
   radius: '8',
-  font: 'system-ui',
+  font: 'HarmonyOS Sans SC',
 }
 
-const FONTS = ['system-ui', 'PingFang SC', 'Microsoft YaHei', 'Arial', 'Helvetica', 'Georgia']
+const FONTS = ['HarmonyOS Sans SC', 'HarmonyOS Sans SC UI']
 
 /** 主题创建/编辑页共用的表单与实时预览区。 */
 export function ThemeEditorForm({
