@@ -1,0 +1,53 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  evaluateToolbarNowrapCss,
+  runToolbarNowrapSelfTest,
+} from '../lib/toolbar-nowrap-guard.mjs'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+
+test('底栏不换行判据单源自检正反成对通过', () => {
+  const st = runToolbarNowrapSelfTest()
+  assert.equal(st.ok, true, JSON.stringify(st.failed))
+})
+
+test('仓库当前 globals.css 终态满足底栏不换行不变量', () => {
+  const css = read('apps/web/app/globals.css')
+  assert.deepEqual(evaluateToolbarNowrapCss(css), [])
+})
+
+test('底栏不换行守门已接入 pre-commit / land-file / 推送中继 / 生产构建前审核,无跳过变量', () => {
+  const pre = read('scripts/lib/pre-commit-hook.js')
+  assert.match(pre, /check-toolbar-nowrap\.mjs\s+--staged/)
+  const land = read('scripts/land-file.mjs')
+  assert.match(land, /'scripts\/check-toolbar-nowrap\.mjs'/)
+  const push = read('scripts/lib/push-gate-check.mjs')
+  assert.match(push, /import \{ checkToolbarNowrapTarget \} from '\.\/toolbar-nowrap-guard\.mjs'/)
+  assert.match(push, /checkToolbarNowrapTarget\(\{ root: cwd, target: newrev, env \}\)/)
+  assert.match(push, /底栏不换行不变量红线/)
+  const redline = read('scripts/lib/ui-redline-range.mjs')
+  assert.match(redline, /import \{ checkToolbarNowrapTarget \} from '\.\/toolbar-nowrap-guard\.mjs'/)
+  assert.match(redline, /checkToolbarNowrapTarget\(\{ root, target, env \}\)/)
+  const gateFiles = [
+    'scripts/lib/pre-commit-hook.js',
+    'scripts/land-file.mjs',
+    'scripts/lib/push-gate-check.mjs',
+    'scripts/lib/ui-redline-range.mjs',
+    'scripts/check-toolbar-nowrap.mjs',
+    'scripts/lib/toolbar-nowrap-guard.mjs',
+  ]
+  for (const rel of gateFiles) {
+    assert.doesNotMatch(
+      read(rel),
+      /(?:SKIP|BYPASS)[A-Z_]*(?:TOOLBAR|NOWRAP)|(?:TOOLBAR|NOWRAP)[A-Z_]*(?:SKIP|BYPASS)/i,
+      `${rel} 不得为底栏不换行守门留跳过变量`,
+    )
+  }
+})

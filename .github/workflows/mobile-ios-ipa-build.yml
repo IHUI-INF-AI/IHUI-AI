@@ -184,6 +184,9 @@ jobs:
         with:
           name: ihui-ai-latest-ipa
           path: ihui-ai-latest.ipa
+          # 正式分发走下面 ios-nightly Release;这个 artifact 只是同次流水线副产物,
+          # 90 天默认保留实测堆了 1596 份/58.4GB(2027-01-01),只留 1 天
+          retention-days: 1
 
       - name: Publish to GitHub Release
         # iOS 使用固定 tag ios-nightly,不设 make_latest(避免与 Android nightly 竞争 latest)

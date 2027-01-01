@@ -55,6 +55,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.services import (
+    checkin_codearts,
     checkin_credits,
     checkin_doubao,
     checkin_loomy,
@@ -2338,6 +2339,12 @@ class CheckinScheduler:
             return await checkin_qwenwork.qwenwork_probe_status(
                 name, acc["jwt"], device_map, client=client
             )
+        if platform == "codearts":
+            # 华为云码道:GET 运营活动 delivery,按每日签到候选 claimable/CLAIMED 判态,
+            # 只读探针零写请求
+            return await checkin_codearts.codearts_probe_status(
+                name, acc["jwt"], device_map, client=client
+            )
         ok_s, checked_in, credits, code_s, msg_s = await status_check(
             name, acc["jwt"], device_map, client=client
         )
@@ -3986,6 +3993,13 @@ class CheckinScheduler:
                 # 千问办公任务中心:每日最多 3 个任务,引擎自行读规则进度做幂等,
                 # 未达标时真实调用模型完成任务并自动发积分(无需 claim)
                 result = await checkin_qwenwork.qwenwork_checkin_account(
+                    account["name"], account["jwt"], device_map, client=client
+                )
+            elif platform == "codearts":
+                # 华为云码道每日签到:GET /v1/ops/delivery?channel=IDE 筛每日签到活动,
+                # 逐个 POST /v1/ops/claim(SDK-HMAC-SHA256 签名,永久 AK/SK 空 token),
+                # 只有响应 data.status=CLAIMED 才记到账
+                result = await checkin_codearts.codearts_checkin_account(
                     account["name"], account["jwt"], device_map, client=client
                 )
             else:

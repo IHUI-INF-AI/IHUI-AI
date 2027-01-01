@@ -64,6 +64,7 @@ import { initCrashReport, reportCrash } from './utils/crash-report'
 import { startPageViewTracking, settlePageTime } from './utils/visit-tracker'
 import { registerAiAskOpener } from '@ihui/rn-app/components/ai-ask-bridge'
 import './app.css'
+import { loadHarmonyFonts } from './utils/load-harmony-fonts'
 
 // 空态 AI 出口(门 337):共享屏(TeamScreen/ExamIntroScreen 等)的空态统一走全局桥,
 // 点一下跳 AI 聊天页并预填问题;各端只在这里注册一次,屏里不再各自拼跳转。
@@ -264,9 +265,9 @@ function ThemeInitHandler() {
 function SsoLaunchHandler() {
   const { t } = useI18n()
   useLaunch((options) => {
-    // 2026-07-27 移除 loadFontFace:远程字体 https://aizhs.top/fonts/ 在小程序环境
-    // TLS 连接失败 + 渲染层 ERR_CACHE_MISS/ERR_CONNECTION_CLOSED,fail 回调只能
-    // 抑制 JS 层错误,渲染层网络错误仍上报控制台。系统字体兜底,功能不受影响。
+    // 2027-01-01 恢复字体统一:改走证书与 CORS 正常的 https://www.aizhs.top/fonts/
+    // 三档 woff2,失败静默回退系统字体栈;旧 https://aizhs.top 的 TLS 问题见 helper 注释。
+    loadHarmonyFonts()
     initPrivacyGuard()
     // 2026-07-27 移除 showShareMenu:未认证 appId(wx27028e276ffdbc5d)调用报
     // "no permission",fail 回调无法抑制微信框架内部 thirdErrorReport 上报。

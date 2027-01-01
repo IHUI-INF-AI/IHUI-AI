@@ -264,6 +264,11 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         '容器圆角红线',
         '容器/按钮/滑块改用规范圆角 rounded-xs/sm/md/lg/xl/2xl,非容器装饰件才可保留圆形;规则见 docs/UI_GUIDELINES.md §3',
       ],
+      [
+        'scripts/check-toolbar-nowrap.mjs',
+        '底栏不换行不变量',
+        'AI 面板输入框底栏(模型选择栏那行)必须保持 .ai-input-toolbar-right / .ai-input-toolbar-actions 为 flex-wrap:nowrap 且模型触发钮 :has(.model-selector-text) 为 flex-shrink:1;整文件写回 globals.css 前先取最新 HEAD 快照,勿用旧底稿覆盖',
+      ],
     ]) {
       try {
         execFileSync(process.execPath, [script, '--staged'], {

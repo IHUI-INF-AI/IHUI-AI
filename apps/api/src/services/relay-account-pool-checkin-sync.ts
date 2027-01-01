@@ -5,7 +5,7 @@
  * O64 号池↔签到助手同步:推送侧(2026-10-23 立)。
  *
  * 职责(号池 = 凭证权威源,签到侧 = 消费副本):
- * 1. 平台映射单一真相源(D5):providerCode → 签到 platform;codearts 等无签到引擎的
+ * 1. 平台映射单一真相源(D5):providerCode → 签到 platform;cursor 等无签到引擎的
  *    平台映射为 null,整批跳过(不假装同步成功)。
  * 2. 凭证推送:importAccounts 导入/覆盖后,把凭证 + cred_version 版本号推给
  *    ai-service POST /internal/checkin/pool-sync(内网 X-Internal-Secret 鉴权)。
@@ -41,14 +41,25 @@ import { resolveAccountProxyUrl } from './relay-proxy-pool.js'
 
 /** 签到平台(与 ai-service internal_checkin_pool._POOL_PLATFORMS 白名单文字一致) */
 export type CheckinPlatform =
-  'trae' | 'workbuddy' | 'qoder' | 'minimax' | 'doubao' | 'zcode' | 'raccoon' | 'loomy' | 'qwenwork'
+  | 'trae'
+  | 'workbuddy'
+  | 'qoder'
+  | 'minimax'
+  | 'doubao'
+  | 'zcode'
+  | 'raccoon'
+  | 'loomy'
+  | 'qwenwork'
+  | 'codearts'
 
 const PROVIDER_TO_CHECKIN: Record<RelayProviderCode, CheckinPlatform | null> = {
   trae: 'trae',
   workbuddy: 'workbuddy',
   qoder: 'qoder',
-  // codearts:华为云码道账号,无签到引擎 ⇒ 永不进签到池(映射即拦截)
-  codearts: null,
+  // 2027-01-01 接入华为云码道每日签到(checkin_codearts.py 引擎):客户端运营活动
+  // 接口 GET /v1/ops/delivery?channel=IDE + POST /v1/ops/claim,每日签到 50 积分
+  // (活动至 2027-02-28);永久 AK/SK 形态 token 为空,AK/SK 经 codeartsSecrets 过桥。
+  codearts: 'codearts',
   // 2026-10-27 扩容八平台:minimax 在 ai-service internal_checkin_pool 白名单内(真引擎);
   // 其余七平台无签到引擎 ⇒ null(映射即拦截,导入不被要求签到动作)
   minimax: 'minimax',
@@ -152,6 +163,12 @@ export interface PoolSyncAccount {
    * 缺省 = 不带(其它平台行为零变化)。
    */
   planToken?: string | null
+  /**
+   * 华为云码道签名凭据(2027-01-01 随每日签到引擎接入):客户端运营活动接口走
+   * SDK-HMAC-SHA256 签名,永久密钥形态 token 槽为空 ⇒ AK/SK 必须单独过桥;
+   * 缺省 = 不带(其它平台零变化)。
+   */
+  codeartsSecrets?: { accessKeyId: string; secretAccessKey: string; domainId?: string } | null
 }
 
 interface PoolSyncAccountSource {
@@ -173,6 +190,8 @@ interface PoolSyncAccountSource {
   tokenExpiresAt: Date | null
   /** ZCode plan 票(见 PoolSyncAccount.planToken 注释) */
   planToken?: string | null
+  /** 解密后的账号 secrets(仅 codearts 从中投影 AK/SK;缺省不带) */
+  secrets?: Record<string, unknown> | null
   /** 号池 extraMetadata(命名规则用:手机号优先,无手机号用用户名) */
   extraMetadata?: unknown
   /** 平台代码(命名规则复用导入侧单源判据;缺省不改名) */
@@ -204,6 +223,26 @@ export function parseSecretsEnc(
       : null
   } catch {
     return null
+  }
+}
+
+/**
+ * 华为云码道 AK/SK 投影(2027-01-01):secrets 形状权威 = codearts-adapter
+ * readSecrets(accessKeyId / secretAccessKey / domainId)。AK/SK 任一为空 ⇒ null,
+ * 引擎侧如实报缺凭据,不拿半套密钥假装可签。
+ */
+export function codeartsSecretsFromSecrets(
+  secrets: Record<string, unknown> | null | undefined,
+): { accessKeyId: string; secretAccessKey: string; domainId?: string } | null {
+  if (!secrets) return null
+  const ak = secrets['accessKeyId']
+  const sk = secrets['secretAccessKey']
+  if (typeof ak !== 'string' || !ak.trim() || typeof sk !== 'string' || !sk.trim()) return null
+  const domain = secrets['domainId']
+  return {
+    accessKeyId: ak.trim(),
+    secretAccessKey: sk.trim(),
+    ...(typeof domain === 'string' && domain.trim() ? { domainId: domain.trim() } : {}),
   }
 }
 
@@ -280,6 +319,8 @@ export function buildPoolSyncAccount(src: PoolSyncAccountSource): PoolSyncAccoun
   // zcodejwttoken,oauth access 打过去 401 ⇒ 号池把真票交给签到引擎,
   // 转发/保活仍用 oauth 槽(本投影不动池内存储,只改推送载荷)。
   const token = src.planToken ? src.planToken : src.token
+  const codeartsSecrets =
+    src.providerCode === 'codearts' ? codeartsSecretsFromSecrets(src.secrets) : null
   return {
     poolAccountId: src.id,
     ownerUserId: src.ownerUserId,
@@ -296,6 +337,7 @@ export function buildPoolSyncAccount(src: PoolSyncAccountSource): PoolSyncAccoun
     ...(src.deviceKeyPem ? { deviceKeyPem: src.deviceKeyPem } : {}),
     ...(src.devicePubPem ? { devicePubPem: src.devicePubPem } : {}),
     ...(src.planToken ? { planToken: src.planToken } : {}),
+    ...(codeartsSecrets ? { codeartsSecrets } : {}),
     expiresAt: exp,
   }
 }
@@ -806,7 +848,7 @@ interface RetryPendingResult {
   retried: number
   cleared: number
   stillPending: number
-  /** 平台无签到引擎(codearts 等):pending 无意义,直接清并计数 */
+  /** 平台无签到引擎(cursor 等):pending 无意义,直接清并计数 */
   droppedNoEngine: number
 }
 
@@ -888,6 +930,7 @@ export async function retryPendingCheckinSyncs(
         deviceKeyPem: pemFromSecrets(secretsForPem, 'deviceKeyPem'),
         devicePubPem: pemFromSecrets(secretsForPem, 'devicePubPem'),
         planToken: zcodePlanJwtFromSecrets(secretsForPem),
+        secrets: secretsForPem,
         tokenExpiresAt: row.tokenExpiresAt,
       })
       const r = await pushPoolSync(platform, [acc], fetchImpl)
@@ -1236,7 +1279,7 @@ interface CheckinReconcilePlan {
   consistent: number
   /** 签到侧无同身份键账号(缺行由 push 腿负责,不在本腿补) */
   unmatched: number
-  /** 映射域外(codearts 等无签到引擎) */
+  /** 映射域外(cursor 等无签到引擎) */
   outOfScope: number
   /** 已有 state 类 pending ⇒ 让重推腿处理 */
   pendingSkip: number
@@ -1365,6 +1408,7 @@ async function loadPoolSyncAccountById(id: string): Promise<PoolSyncAccount | nu
     deviceKeyPem: pemFromSecrets(secretsForPem, 'deviceKeyPem'),
     devicePubPem: pemFromSecrets(secretsForPem, 'devicePubPem'),
     planToken: zcodePlanJwtFromSecrets(secretsForPem),
+    secrets: secretsForPem,
     tokenExpiresAt: row.tokenExpiresAt,
   })
 }

@@ -98,6 +98,8 @@ export function RemotePreview({ deviceId, active }: { deviceId: string; active: 
     let cancelled = false
     setState('connecting')
     setFps(0)
+    // 等新票据期间摘掉旧连接，别让旧原生视图在重试等待期继续上报 error 再排一次重连。
+    setPreviewUrl('')
     void (async () => {
       try {
         const res = await fetchApi<{ wsToken: string; expiresIn: number }>('/ws/ticket', {
@@ -149,7 +151,14 @@ export function RemotePreview({ deviceId, active }: { deviceId: string; active: 
         return
       }
       setState(next.state)
-      if (next.state === 'streaming') retryAttemptRef.current = 0
+      if (next.state === 'streaming') {
+        retryAttemptRef.current = 0
+        // 断流后看门狗排了重连，但被控端晚到的画面先恢复：撤销定时器，别把已经恢复的好流拆掉。
+        if (retryTimerRef.current) {
+          clearTimeout(retryTimerRef.current)
+          retryTimerRef.current = null
+        }
+      }
       setFps(next.state === 'streaming' ? next.fps : 0)
     },
     [scheduleRetry],

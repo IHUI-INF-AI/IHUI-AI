@@ -78,6 +78,8 @@ function crc32(data) {
 
 function createPlaceholderPng(label, width, height, bgColor) {
   // 纯色占位 PNG(仅 `?placeholder=1` 调试时返回,通过 X-Placeholder header 和 tEXt chunk 标注缺失路径)
+  // 2027-01-01 深挖修合法性:原实现按 RGBA 4 字节/像素写扫描线却声明 colorType=2(RGB)、缺每行 filter 字节、
+  // tEXt 的 length/CRC 也算错 ⇒ 返回的是坏 PNG,调试占位在浏览器里打不开。现按规范生成合法 RGBA PNG。
   width = width || 64
   height = height || 64
   const rows = []
@@ -91,36 +93,25 @@ function createPlaceholderPng(label, width, height, bgColor) {
       row[px + 2] = rgba[2]
       row[px + 3] = 255
     }
-    rows.push(row)
+    rows.push(Buffer.from([0]), row) // filter type 0 (None) + scanline
   }
   const image = Buffer.concat(rows)
 
   const zlib = require('zlib')
-  const compressed = zlib.deflateRawSync(image)
+  const compressed = zlib.deflateSync(image) // PNG IDAT 必须是 zlib 封装流(旧实现 deflateRawSync 无 zlib 头,坏图)
 
-  const IHDR = makeIHDR(width, height, 2) // RGB 8bit
+  const IHDR = makeIHDR(width, height, 6) // RGBA 8bit (与 4 字节/像素扫描线一致)
   const IDAT = compressed
-  const IEND = Buffer.from([0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82])
+  const IEND = makeChunk('IEND', Buffer.alloc(0)) // 旧常量漏了 4 字节 length(只有 8 字节),规范 IEND 为 12 字节
 
-  // 附加 tEXt:用 label 标注缺失路径
-  let tEXt = Buffer.alloc(0)
-  if (label && label.length > 0 && label.length < 79) {
-    const enc = Buffer.from('Missing: ' + label.slice(0, 78))
-    tEXt = Buffer.concat([Buffer.from([0x74, 0x45, 0x58, 0x74]), enc])
-    const len = 4 + tEXt.length
-    tEXt = Buffer.concat([
-      Buffer.from([(len >> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff]),
-      tEXt,
-      Buffer.from([
-        crc32(tEXt.slice(4, tEXt.length - 4)) & 0xff,
-        (crc32(tEXt.slice(4, tEXt.length - 4)) >> 8) & 0xff,
-        (crc32(tEXt.slice(4, tEXt.length - 4)) >> 16) & 0xff,
-        (crc32(tEXt.slice(4, tEXt.length - 4)) >> 24) & 0xff,
-      ]),
-    ])
+  // 附加 tEXt:PNG 规范要求 keyword + NUL + text,文本用 Latin1 可打印字符,避免非法 chunk。
+  let textChunk = Buffer.alloc(0)
+  if (label && String(label).length > 0) {
+    const safeLabel = String(label).replace(/[^\x20-\x7e]/g, '?').slice(0, 78)
+    textChunk = makeChunk('tEXt', Buffer.from('Missing\0' + safeLabel, 'latin1'))
   }
 
-  const chunks = [IHDR, ...(tEXt.length ? [tEXt] : []), makeChunk('IDAT', IDAT), IEND]
+  const chunks = [IHDR, ...(textChunk.length ? [textChunk] : []), makeChunk('IDAT', IDAT), IEND]
   const png = Buffer.concat([PNG_SIG, ...chunks])
   return png
 }
@@ -398,8 +389,10 @@ function serveStatic(req, res, root) {
     // APK/iOS 包等下载类型:强制附件下载并保留原始文件名(.ipa 不在 MIME 表里 ⇒ 按
     // mimeFor 默认落 application/octet-stream,正是要的形态,不要再加一条 MIME)
     if (ext === '.apk' || ext === '.ipa') {
-      headers['Content-Disposition'] =
-        'attachment; filename="' + path.basename(filePath).replace(/"/g, '') + '"'
+      // 2027-01-01: Content-Disposition 也是响应头,文件名非 ASCII 同样会让 writeHead 抛 ERR_INVALID_CHAR;
+      // 统一清洗成可打印 ASCII(去掉引号/反斜杠/控制字符),绝不因磁盘文件名把进程打死。
+      const asciiName = path.basename(filePath).replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '')
+      headers['Content-Disposition'] = 'attachment; filename="' + asciiName + '"'
     }
     // 支持单段 Range + 流式读取:安装包 70MB+ 不能整包读进内存再发,否则首字节要等整包读完,
     // 多路 Range 下载也会被降级成整包重下。返回 206 + Content-Range,越界返回 416。

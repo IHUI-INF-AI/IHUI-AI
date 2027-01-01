@@ -19,7 +19,9 @@
 
 设计:docs/engineering/account-pool-checkin-sync-design.md
 平台映射单一真相源在 api 侧(D5):本模块只认 platform 白名单,零映射逻辑 ——
-codearts 等无签到引擎的平台由 api 侧在映射表就标 skipped,到这里只做白名单兜底。
+无签到引擎的平台由 api 侧在映射表就标 skipped,到这里只做白名单兜底。
+codearts(华为云码道)已于 2027-01-01 接入 checkin_codearts.py 每日签到引擎,
+需随载荷过桥 AK/SK(codeartsSecrets);永久密钥形态 token 可为空串。
 """
 
 from __future__ import annotations
@@ -43,7 +45,9 @@ router = APIRouter(prefix="/internal/checkin", tags=["checkin-internal"])
 # trae / workbuddy / qoder / minimax / doubao(2026-11-11 增)/ raccoon(2026-11-11 增)
 # / zcode(2026-11-12 增,波谷额度引擎 checkin_zcode.py)
 # / loomy(2026-12-31 增,每日积分到账登记引擎 checkin_loomy.py)
-# / qwenwork(2027-01-01 增,千问办公任务中心自动做任务领积分引擎 checkin_qwenwork.py)。
+# / qwenwork(2027-01-01 增,千问办公任务中心自动做任务领积分引擎 checkin_qwenwork.py)
+# / codearts(2027-01-01 增,华为云码道每日签到领积分引擎 checkin_codearts.py,
+#   永久 AK/SK 走 codeartsSecrets 过桥,空 token 合法)。
 # 映射在 api 侧,这里零映射逻辑。
 _POOL_PLATFORMS = (
     "trae",
@@ -55,6 +59,7 @@ _POOL_PLATFORMS = (
     "zcode",
     "loomy",
     "qwenwork",
+    "codearts",
 )
 
 
@@ -76,7 +81,9 @@ class PoolAccountIn(BaseModel):
     ownerUserId: str | None = Field(default=None, max_length=64)
     uid: str = Field(min_length=1, max_length=128)
     name: str = Field(default="", max_length=128)
-    token: str = Field(min_length=1, max_length=8192)
+    # codearts 永久 AK/SK 形态合法空 token(凭证在 codeartsSecrets 里),其余平台由
+    # pool_sync 显式拒绝空 token,不放宽有效凭证闸门。
+    token: str = Field(default="", max_length=8192)
     refreshToken: str | None = Field(default=None, max_length=8192)
     credVersion: int = Field(ge=0)
     enabled: bool = True
@@ -87,6 +94,8 @@ class PoolAccountIn(BaseModel):
     expiresAt: str | None = Field(default=None, max_length=64)
     deviceKeyPem: str | None = Field(default=None, max_length=4096)
     devicePubPem: str | None = Field(default=None, max_length=4096)
+    # 华为云码道永久访问密钥(仅 codearts 平台填充;accessKeyId/secretAccessKey/domainId)
+    codeartsSecrets: dict[str, str] | None = None
 
 
 class PoolSyncIn(BaseModel):
@@ -151,6 +160,15 @@ def _build_device_map(acc: PoolAccountIn) -> dict[str, Any]:
         dm["pool_device_key_pem"] = acc.deviceKeyPem
     if acc.devicePubPem:
         dm["pool_device_pub_pem"] = acc.devicePubPem
+    # 华为云码道每日签到引擎消费的 AK/SK(永久密钥形态 token 为空,签名必须用 AK/SK)
+    if acc.codeartsSecrets:
+        ak = (acc.codeartsSecrets.get("accessKeyId") or "").strip()
+        sk = (acc.codeartsSecrets.get("secretAccessKey") or "").strip()
+        domain = (acc.codeartsSecrets.get("domainId") or "").strip()
+        if ak and sk:
+            dm["codearts_access_key_id"] = ak
+            dm["codearts_secret_access_key"] = sk
+            dm["codearts_domain_id"] = domain
     return dm
 
 
@@ -164,7 +182,7 @@ async def pool_sync(body: PoolSyncIn, request: Request) -> dict[str, Any]:
     """账号 upsert:逐条 create_account(身份合并 + 版本防降级),结果逐条回状态。"""
     await _require_internal(request)
     if body.platform not in _POOL_PLATFORMS:
-        # 白名单外平台(如 codearts):逐条 skipped,不假装同步成功
+        # 白名单外平台(如 cursor):逐条 skipped,不假装同步成功
         return {
             "results": [
                 {
@@ -178,6 +196,17 @@ async def pool_sync(body: PoolSyncIn, request: Request) -> dict[str, Any]:
         }
     results: list[dict[str, Any]] = []
     for acc in body.accounts:
+        # 空 token 仅 codearts 合法(永久 AK/SK 在 codeartsSecrets);其余平台照旧拒收
+        if not acc.token.strip() and body.platform != "codearts":
+            results.append(
+                {
+                    "poolAccountId": acc.poolAccountId,
+                    "status": "skipped",
+                    "checkinAccountId": None,
+                    "reason": f"{body.platform} token 为空,拒绝写入签到池",
+                }
+            )
+            continue
         # 同一归属内同步:运营池(NULL)→ 系统 owner;个人池 → 该平台用户自己的 owner
         owner = acc.ownerUserId or POOL_SYNC_OWNER
         # RP-22 缺口②(2026-11-18):Trae 号必须带真实设备指纹(deviceId+machineId)

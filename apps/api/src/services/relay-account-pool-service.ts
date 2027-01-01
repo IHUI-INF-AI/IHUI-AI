@@ -1630,6 +1630,11 @@ export async function importAccounts(
             machineId: values.machineId,
             cosy: cosyPayload,
             tokenExpiresAt,
+            // 华为云码道永久 AK/SK:token 槽为空,AK/SK 必须随载荷过桥供签到签名。
+            // 本批带的 secrets 优先,未带则回退既有行底(以既有为底 + 本批覆盖)。
+            secrets: { ...(existingSecrets ?? {}), ...(incomingSecrets ?? {}) },
+            providerCode,
+            extraMetadata: extra,
             // ZCode plan 票不过桥 ⇒ 签到引擎永远领不到(plan 端点只认 zcodejwttoken);
             // 本批带的凭证图优先,覆盖导入时本批不带则回退既有行合并底
             planToken:
@@ -1688,7 +1693,7 @@ export async function importAccounts(
       error: null,
     }
   } else if (!checkinPlatform) {
-    // 平台无签到引擎(如 codearts):如实计 skipped,不推送、不落 pending、也不写徽章
+    // 平台无签到引擎(如 cursor):如实计 skipped,不推送、不落 pending、也不写徽章
     result.checkinSync = {
       pushed: 0,
       skipped: checkinPush.length + checkinUnsupportedCount,
@@ -1902,6 +1907,9 @@ async function applyPhoneCompletion(
         deviceKeyPem: pemFromSecrets(credentials.secrets, 'deviceKeyPem'),
         devicePubPem: pemFromSecrets(credentials.secrets, 'devicePubPem'),
         planToken: zcodePlanJwtFromSecrets(credentials.secrets),
+        secrets: credentials.secrets,
+        providerCode: synced.providerCode,
+        extraMetadata: synced.extraMetadata,
         tokenExpiresAt: synced.tokenExpiresAt,
       })
       const push = await pushPoolSync(platform, [acc])
@@ -2101,6 +2109,9 @@ export async function setAccountShared(
         deviceKeyPem: pemFromSecrets(credentials.secrets, 'deviceKeyPem'),
         devicePubPem: pemFromSecrets(credentials.secrets, 'devicePubPem'),
         planToken: zcodePlanJwtFromSecrets(credentials.secrets),
+        secrets: credentials.secrets,
+        providerCode: synced.providerCode,
+        extraMetadata: synced.extraMetadata,
         tokenExpiresAt: synced.tokenExpiresAt,
       })
       const push = await pushPoolSync(platform, [acc])

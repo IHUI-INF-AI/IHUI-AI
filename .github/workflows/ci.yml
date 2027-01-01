@@ -911,6 +911,8 @@ jobs:
         with:
           name: sbom-cyclonedx
           path: sbom/sbom.cdx.json
+          # 每次 CI 都生成一份,90 天默认保留曾堆到 1.1 万份/4.5GB(2027-01-01 实测);只留 1 天供当次排障
+          retention-days: 1
           # 没有产物就是失败,不能"上传了 0 个文件还记绿"
           if-no-files-found: error
 

@@ -2753,6 +2753,26 @@ if (
   process.exit(1)
 }
 
+// 🧭 AI 面板底栏不换行不变量守门(2027-01-01 李总「彻底根治 杜绝再发生」,blocking,无跳过变量)
+// 立因:底栏修复被另一条线用旧快照整文件写回 apps/web/app/globals.css 冲成 flex-wrap:wrap,
+//      线上与桌面端复发「模型选择栏那行篡位」。整文件重写对"丢了几条规则"是盲的,所以按索引面
+//      终态逐条核对:.ai-input-toolbar-right/.ai-input-toolbar-actions 必须 nowrap,唯一可压缩项
+//      = 模型触发钮(:has(.model-selector-text) flex-shrink:1),固定锚点 flex-shrink:0。
+// 判据单源:scripts/lib/toolbar-nowrap-guard.mjs;推送中继与生产构建前同源复核。
+if (
+  !run(
+    '🧭 AI 面板底栏不换行不变量守门(模型选择栏那行禁止换行, 2027-01-01 立)...',
+    'node scripts/check-toolbar-nowrap.mjs --staged',
+  )
+) {
+  console.error('❌ AI 面板底栏不换行不变量守门失败,提交已阻止')
+  console.error('   修复:以最新 HEAD 的 apps/web/app/globals.css 为底,保留 .ai-input-toolbar-right /')
+  console.error('         .ai-input-toolbar-actions 的 flex-wrap:nowrap 与 :has(.model-selector-text) flex-shrink:1;')
+  console.error('         勿把改前的旧底稿整文件写回')
+  console.error('   自检:node scripts/check-toolbar-nowrap.mjs --self-test')
+  process.exit(1)
+}
+
 // 🔲 面板族网格列数守门(2026-12-15 立,blocking)
 // 背景:模型中心族常驻右侧工作区面板(实测 ≈320–480px),但网格列数长期按视口断点写。
 //      视口 1280 被断点判成「很宽」⇒ 440px 面板里排 3~4 列 ⇒ 每列 130px,
