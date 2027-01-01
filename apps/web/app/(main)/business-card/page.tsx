@@ -17,8 +17,8 @@ import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
-import { Loading, Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
-import { ICON_BUTTON_SIZES, iconButtonClasses } from '@ihui/design-tokens'
+import { Loading, Button, buttonVariants, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
+import { ICON_BUTTON_SIZES } from '@ihui/design-tokens'
 import { Tooltip } from '@/components/feedback'
 import { Avatar } from '@/components/data/Avatar'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
@@ -185,7 +185,7 @@ export default function BusinessCardPage() {
                         <Link
                           href={`/business-card/share/${card.id}`}
                           aria-label={t('share')}
-                          className={iconButtonClasses('xs')}
+                          className={buttonVariants({ variant: 'icon-muted', size: 'icon-xs' })}
                         >
                           <ShareGlyph className={ICON_BUTTON_SIZES.xs.icon} />
                         </Link>
@@ -194,7 +194,7 @@ export default function BusinessCardPage() {
                         <Link
                           href={`/business-card/edit?id=${card.id}`}
                           aria-label={t('edit')}
-                          className={iconButtonClasses('xs')}
+                          className={buttonVariants({ variant: 'icon-muted', size: 'icon-xs' })}
                         >
                           <Pencil className={ICON_BUTTON_SIZES.xs.icon} />
                         </Link>
