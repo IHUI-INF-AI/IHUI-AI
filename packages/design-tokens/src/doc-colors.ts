@@ -67,6 +67,8 @@ export const DOC_BORDER_DARK = '#2a2a2a'
 
 // ─── 状态与通用 ────────────────────────────────────────────────────
 
+/** PDF 水印工具的颜色输入初始值（用户可改的数据默认值，不是主题渲染色） */
+export const PDF_WATERMARK_DEFAULT_COLOR = '#888888'
 /** 危险/置灰(设为不可用等),复用 chart 红 */
 export const DOC_DANGER = CHART_RED
 /** 品牌主蓝(CTA / 链接),与 BRAND_PRIMARY 同值 */

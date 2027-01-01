@@ -12,13 +12,26 @@
  *  - 全屏沉浸回调 `onFullscreenDidPresent/Dismiss`:RN 端持有沉浸态 token,小程序无需传;
  *  - 配色 `theme`:RN 端传跟随主题/皮肤的 tokens,小程序端使用浅色默认档。
  * 几何/间距全部消费 `@ihui/shared/ui/video-player-spec` 与 design-tokens,不在端内各写一份。
- *
- * 组件配色豁免(palette-exempt-file):播放器顶部/底部控件条压在黑色视频画面上,文字用白色、底用黑/白透明遮罩属于媒体浮层配色,不是页面容器底。
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { rnCssLight, rnRadius, rnRadiusFor, rnLightTokens } from '@ihui/design-tokens';
-import { Button, Loading, ProgressBar, Tappable } from '@ihui/ui-native';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type Ref,
+} from 'react'
+import {
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
+import { rnCssLight, rnRadius, rnRadiusFor, rnLightTokens } from '@ihui/design-tokens'
+import { Button, Loading, ProgressBar, Tappable } from '@ihui/ui-native'
 import {
   VP_CONTROL_BUTTON_HIT_SLOP_PX,
   VP_CONTROL_GAP_PX,
@@ -30,7 +43,7 @@ import {
   VP_PROGRESS_ROW_HEIGHT_PX,
   VP_STAGE_ASPECT,
   VP_TRACK_HEIGHT_PX,
-} from '@ihui/shared/ui/video-player-spec';
+} from '@ihui/shared/ui/video-player-spec'
 
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2] as const
 
@@ -297,10 +310,14 @@ export function VideoPlayerCore({
       ) : null}
 
       <View
-        className="absolute left-0 right-0 top-0 flex-row items-center bg-black"
-        style={{ padding: VP_OVERLAY_PADDING_PX }}
+        className="absolute left-0 right-0 top-0 flex-row items-center"
+        style={{ padding: VP_OVERLAY_PADDING_PX, backgroundColor: theme.stageBg }}
       >
-        <Text className="flex-1 text-white" style={{ fontSize: VP_LABEL_FONT_PX }} numberOfLines={1}>
+        <Text
+          className="flex-1"
+          style={{ fontSize: VP_LABEL_FONT_PX, color: theme.overlayText }}
+          numberOfLines={1}
+        >
           {title ?? ''}
         </Text>
         <Button
@@ -318,8 +335,8 @@ export function VideoPlayerCore({
       </View>
 
       <View
-        className="absolute bottom-0 left-0 right-0 bg-black"
-        style={{ padding: VP_OVERLAY_PADDING_PX }}
+        className="absolute bottom-0 left-0 right-0"
+        style={{ padding: VP_OVERLAY_PADDING_PX, backgroundColor: theme.stageBg }}
       >
         <View className="flex-row items-center" style={{ gap: VP_CONTROL_GAP_PX }}>
           <Button
@@ -344,7 +361,7 @@ export function VideoPlayerCore({
           >
             <Text style={{ color: theme.overlayText, fontSize: VP_LABEL_FONT_PX }}>{rate}x</Text>
           </Button>
-          <Text className="text-white/80" style={{ fontSize: VP_LABEL_FONT_PX }}>
+          <Text style={{ fontSize: VP_LABEL_FONT_PX, color: theme.overlayText, opacity: 0.8 }}>
             {formatTime(currentTime)} / {formatTime(duration)}
           </Text>
         </View>

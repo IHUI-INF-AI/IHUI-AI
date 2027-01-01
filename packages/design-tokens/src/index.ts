@@ -173,6 +173,7 @@ export {
   DOC_BORDER_DARK,
   DOC_DANGER,
   DOC_ACCENT,
+  PDF_WATERMARK_DEFAULT_COLOR,
 } from './doc-colors.js'
 
 // 跨端组件 props 接口统一层(ui-react + ui-native 共享)
