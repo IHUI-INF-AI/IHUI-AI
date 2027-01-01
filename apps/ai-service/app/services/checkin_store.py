@@ -2719,8 +2719,8 @@ async def list_records_since(since: datetime) -> list[dict[str, Any]]:
 
     与 list_records 的三点差异(刻意,不是重复实现):
     - 跨 owner + 不分页:调度轮要一次判完全部 enabled 账号,不需要属主面;
-    - 只要判定所需四列(id / account_id / ok / created_at),不把 message 等
-      业务字段拖出来;
+    - 只要判定所需五列(id / account_id / ok / action / created_at),不把 message 等
+      业务字段拖出来(action 用于识别 claim_required 等「未真正结算」的占位结果);
     - created_at 回 **datetime 原值**(不是 isoformat 串)—— 日界换算
       (Asia/Shanghai 自然日)留在调用方的纯函数里,可脱离 DB 单测;此处只做
       时间下界过滤,不猜时区、不改写时刻。
@@ -2729,7 +2729,7 @@ async def list_records_since(since: datetime) -> list[dict[str, Any]]:
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            SELECT id, account_id, ok, created_at
+            SELECT id, account_id, ok, action, created_at
             FROM checkin_records
             WHERE created_at >= $1
             ORDER BY created_at DESC, id DESC
@@ -2741,6 +2741,7 @@ async def list_records_since(since: datetime) -> list[dict[str, Any]]:
             "id": r["id"],
             "account_id": r["account_id"],
             "ok": r["ok"],
+            "action": r["action"],
             "created_at": r["created_at"],
         }
         for r in rows

@@ -27,6 +27,46 @@ def test_settled_today_rejects_claim_required_even_with_legacy_ok_true() -> None
 
 
 @pytest.mark.asyncio
+async def test_list_records_since_projects_action_for_settlement_check(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """判定今日是否结算的取数必须带 action,否则旧 ok=True claim_required 仍被误判。"""
+    now = datetime.now(UTC)
+
+    class _Conn:
+        async def fetch(self, sql: str, _since: datetime):
+            assert "action" in sql
+            return [
+                {
+                    "id": 1,
+                    "account_id": 9,
+                    "ok": True,
+                    "action": "claim_required",
+                    "created_at": now,
+                }
+            ]
+
+    class _Acquire:
+        async def __aenter__(self):
+            return _Conn()
+
+        async def __aexit__(self, *_exc):
+            return False
+
+    class _Pool:
+        def acquire(self):
+            return _Acquire()
+
+    async def _pool():
+        return _Pool()
+
+    monkeypatch.setattr(checkin_store, "get_shared_pool", _pool)
+    rows = await checkin_store.list_records_since(now)
+    assert rows[0]["action"] == "claim_required"
+    assert cs._settled_today(rows[0], cs._cn_day(now)) is False
+
+
+@pytest.mark.asyncio
 async def test_raccoon_reconcile_only_runs_unsettled_raccoon(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
