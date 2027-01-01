@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Maximize2 } from '@/components/icons/lucide-safe'
-import { ChevronLeft, ChevronRight, Printer, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileDown, Printer, RefreshCw } from 'lucide-react'
 import {
   Input,
   Loading,
@@ -20,6 +20,8 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import { toast } from '@/components/common'
+import { downloadBlob } from '@/lib/download'
+import { buildJpegPdf, type JpegPdfPage } from '@/lib/pptx-export-pdf'
 import { Checkbox } from '@/components/form'
 import { cn } from '@/lib/utils'
 import {
@@ -127,7 +129,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   const [printersLoading, setPrintersLoading] = React.useState(false)
   const [printerError, setPrinterError] = React.useState<string | null>(null)
   const [selectedPrinter, setSelectedPrinter] = React.useState('')
-  const [busy, setBusy] = React.useState<'local' | 'system' | null>(null)
+  const [busy, setBusy] = React.useState<'local' | 'system' | 'pdf' | null>(null)
   const orientationTouchedRef = React.useRef(false)
 
   const loadPrinters = React.useCallback(async () => {
@@ -384,6 +386,37 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
       onClose()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('buildPagesFailed'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const exportPdf = async (): Promise<void> => {
+    if (!source) return
+    setBusy('pdf')
+    try {
+      const { pages } = await prepareFinalPages()
+      const jpegPages: JpegPdfPage[] = pages.map((page) => {
+        const encoded = page.dataUrl.split(',')[1] ?? ''
+        const binary = atob(encoded)
+        const jpegBytes = new Uint8Array(binary.length)
+        for (let i = 0; i < binary.length; i += 1) jpegBytes[i] = binary.charCodeAt(i)
+        return {
+          jpegBytes,
+          pixelWidth: Math.max(1, Math.round(page.width)),
+          pixelHeight: Math.max(1, Math.round(page.height)),
+        }
+      })
+      const pdfBytes = buildJpegPdf(jpegPages)
+      if (!pdfBytes) throw new Error(t('exportPdfFailed'))
+      const baseName = fileName.replace(/\.[^.]+$/, '').trim() || title
+      const outputName = `${baseName}.pdf`
+      downloadBlob(new Blob([pdfBytes], { type: 'application/pdf' }), outputName, {
+        revokeDelayMs: 30_000,
+      })
+      toast.success(t('exportPdfSuccess', { name: outputName }))
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('exportPdfFailed'))
     } finally {
       setBusy(null)
     }
@@ -879,6 +912,20 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-container pt-3.5">
                   <Button variant="ghost" size="sm" disabled={busyAny} onClick={onClose}>
                     {t('cancel')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busyAny || !source}
+                    onClick={() => void exportPdf()}
+                    data-testid="office-print-export-pdf"
+                  >
+                    {busy === 'pdf' ? (
+                      <Loading iconOnly size="md" className="h-4 w-4" />
+                    ) : (
+                      <FileDown className="h-4 w-4" />
+                    )}
+                    {t('exportPdf')}
                   </Button>
                   <Button
                     variant="outline"
