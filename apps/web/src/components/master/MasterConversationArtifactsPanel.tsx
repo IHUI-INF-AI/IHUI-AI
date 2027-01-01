@@ -20,13 +20,13 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { PackageOpen, RefreshCw } from 'lucide-react'
-import { Button, Loading } from '@ihui/ui-react'
+import { Button, Loading, cn } from '@ihui/ui-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { formatDateTimeFields } from '@/lib/format'
 import { ArtifactCard, EmptyState } from './conversation-artifacts-card'
 import { useConversationArtifacts } from './conversation-artifacts-feed'
-import { MasterButton } from './master-button'
+import { MASTER_BUTTON_PADDING_CLASSES, MasterButton, masterButtonVariants } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
 
 interface MasterConversationArtifactsPanelProps {
@@ -83,7 +83,7 @@ export function MasterConversationArtifactsPanel({
             </MasterButton>
             <Link
               href="/artifacts"
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
+              className={cn(masterButtonVariants({ tone: 'neutral', size: 'label' }), MASTER_BUTTON_PADDING_CLASSES.label, 'bg-master-canvas hover:bg-master-surface hover:text-master-ink')}
             >
               <PackageOpen className="h-3.5 w-3.5" />
               {t('centerLink')}
