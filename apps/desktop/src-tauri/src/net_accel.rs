@@ -651,6 +651,55 @@ mod win {
             ok != 0 && code == STILL_ACTIVE
         }
     }
+
+    // ---- 跨进程「开启 / 关闭」操作闸（2027-01-02 修 8K 双开） ----
+    // 主进程和隐藏待命 broker（--broker）各跑一条 net_accel 看门狗，两边都盯 state.json。
+    // 只要「开启意愿」先落盘、链路还没起来（用户点开启 / 开机自动恢复 / 断线自愈），两边最多
+    // 4 秒内都会判定“不健康 → 去 do_enable”，各拉一份 mihomo 抢同一组端口
+    // (17890/19090/35500-35539) 和同一块 wintun 网卡 "Mihomo"：一边 bind 失败、一边 TUN
+    // 建不出来，失败的进程还留成没有端口的僵尸内核，8K 启用链路必挂。
+    // 用系统命名互斥量把「开启 / 关闭」整台机器串行化：谁抢到谁干活，没抢到的让路。
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateMutexW(attrs: *mut c_void, initial_owner: i32, name: *const u16) -> *mut c_void;
+        fn WaitForSingleObject(handle: *mut c_void, ms: u32) -> u32;
+        fn ReleaseMutex(handle: *mut c_void) -> i32;
+    }
+
+    static OP_GATE_HANDLE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+
+    /// 跨进程操作权：Drop 释放。拿不到系统互斥量句柄时退化成「恒拿到」，不阻断正常使用。
+    pub struct OpGate(Option<*mut c_void>);
+
+    impl Drop for OpGate {
+        fn drop(&mut self) {
+            if let Some(h) = self.0 {
+                unsafe {
+                    ReleaseMutex(h);
+                }
+            }
+        }
+    }
+
+    /// 尝试拿跨进程操作权，最多等 `wait_ms` 毫秒；被另一个进程占着就返回 None（让路）。
+    pub fn op_gate_try(wait_ms: u32) -> Option<OpGate> {
+        const WAIT_OBJECT_0: u32 = 0;
+        const WAIT_ABANDONED: u32 = 0x80;
+        let raw = *OP_GATE_HANDLE.get_or_init(|| unsafe {
+            let name: Vec<u16> = "Local\\IHUI_NetAccel_Op_Gate\0".encode_utf16().collect();
+            CreateMutexW(std::ptr::null_mut(), 0, name.as_ptr()) as usize
+        });
+        let h = raw as *mut c_void;
+        if h.is_null() {
+            return Some(OpGate(None));
+        }
+        let r = unsafe { WaitForSingleObject(h, wait_ms) };
+        if r == WAIT_OBJECT_0 || r == WAIT_ABANDONED {
+            Some(OpGate(Some(h)))
+        } else {
+            None
+        }
+    }
 }
 
 // ---------- 主流程 ----------
@@ -808,6 +857,15 @@ fn do_enable(app: &AppHandle) -> Result<(), String> {
     }
     ENABLE_IN_FLIGHT.store(true, Ordering::SeqCst);
     let _inflight = InFlightGuard;
+    // 跨进程互斥（主进程 / 隐藏 broker 各有一条看门狗）：抢不到说明另一进程正在开/关，这里让路，
+    // 由它收尾；看门狗下一轮复查 link_healthy() 通过就自然放行，不再两边各拉一份 mihomo 互抢端口。
+    let Some(_op_gate) = win::op_gate_try(1500) else {
+        return Ok(());
+    };
+    // 等闸期间链路已被（本轮或另一进程）拉起来：直接算成功，别推倒重来。
+    if link_healthy() && win::system_proxy_is_ours() {
+        return Ok(());
+    }
     let _guard = op_lock().lock().unwrap_or_else(|e| e.into_inner());
     match do_enable_inner(app) {
         Ok(()) => Ok(()),
@@ -972,6 +1030,9 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
 fn do_disable() {
     cancel_watch();
     let _guard = op_lock().lock().unwrap_or_else(|e| e.into_inner());
+    // 跨进程操作闸：等另一个进程的开启/自愈流程收手（最多 8 秒）再清场，避免一边起一边杀。
+    #[cfg(windows)]
+    let _op_gate = win::op_gate_try(8000);
     let data = data_dir();
     kill_recorded(&data);
     #[cfg(windows)]

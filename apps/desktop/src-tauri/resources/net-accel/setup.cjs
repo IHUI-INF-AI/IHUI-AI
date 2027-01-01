@@ -503,6 +503,10 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
       'remote-dns-resolve': true,
       dns: tpl.dns || ['1.1.1.1', '2606:4700:4700::1111'],
       'congestion-controller': 'bbr',
+      // Cloudflare 的 MASQUE 接入点按账号类型分不同 SNI：本项目的免费 WARP 身份登记在
+      // Zero Trust 组织域名下，必须用 zt-masque.cloudflareclient.com；mihomo 默认的
+      // consumer-masque 会被拒（握手超时 / unknown certificate），12 个身份全灭、40 个节点全 504。
+      sni: tpl.sni || 'zt-masque.cloudflareclient.com',
     })
   })
   const idCount = proxies.length

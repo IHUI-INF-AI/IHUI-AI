@@ -7801,7 +7801,14 @@ if ($webBg) {
     if ($routerSvc -and $routerSvc.Status -eq 'Running') {
         # 幂等:仅当 router Running 且 8801 实测健康才算"已在位";Paused/StartPending/Stopped
         # 或名义 Running 却不应答,都不得当作已在位。
+        # 2027-01-02 补:切流瞬间 8801 偶发 504(实测 00:39:51 一次)⇒ 先复探 2 次(间隔 2s+心跳)
+        # 再下结论,免得一次瞬时把在位 router 误判成"未在位"、走进只给首次迁移用的老分支。
         $hit = Invoke-Probe -Url 'http://127.0.0.1:8801/' -Contains '<!DOCTYPE html'
+        for ($pTry = 1; $pTry -le 2 -and $hit.Verdict -ne 'pass'; $pTry++) {
+            Start-Sleep -Seconds 2
+            Update-DeployLockHeartbeat
+            $hit = Invoke-Probe -Url 'http://127.0.0.1:8801/' -Contains '<!DOCTYPE html'
+        }
         if ($hit.Verdict -eq 'pass') {
             Log "OK    web router 已在位(8801 实测健康)"
         } else {
@@ -7818,7 +7825,14 @@ if ($webBg) {
             Log "首次迁入蓝绿:停单实例释放 8801 → 起 IHUI-WEB-ROUTER → 轮询证明 8801 真应答"
             $gapStart = Get-Date
             # 停单实例腾出 8801(腾不出来则 router 一定 bind 失败,由下方轮询兜住并回滚)。
-            try { Stop-Web } catch { Log "WARN  停止 IHUI-WEB 异常(继续尝试起 router,以 8801 实测为准):$_" }
+            # 2027-01-02 修:Stop-Web 失败走 Fail(exit 1),外面这层 try/catch 根本接不住;而且全量蓝绿后
+            # 单实例 IHUI-WEB 已不存在(sc stop → 1060)⇒ 瞬时 504 误入本分支时整轮被「停止 IHUI-WEB 失败」
+            # 打断(实测 00:40:02)。改为:服务在才停,不在就跳过(无事可停)。
+            if (Get-Service -Name 'IHUI-WEB' -ErrorAction SilentlyContinue) {
+                try { Stop-Web } catch { Log "WARN  停止 IHUI-WEB 异常(继续尝试起 router,以 8801 实测为准):$_" }
+            } else {
+                Log "  IHUI-WEB 单实例服务不存在(已全量蓝绿)⇒ 无需停单实例,直接走 router 起/探测"
+            }
             try { Start-Service -Name 'IHUI-WEB-ROUTER' -ErrorAction Stop } catch { Log "WARN  Start-Service IHUI-WEB-ROUTER 抛错,改由轮询判定:$_" }
             # 有界轮询(与下方"切流后就绪等待"同写法:while + Invoke-Probe + break + 心跳续锁)。
             $routerBudgetSec = 60
