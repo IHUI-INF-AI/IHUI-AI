@@ -159,4 +159,38 @@ def test_device_map_uid_keys():
     assert mm.minimax_device_map_uid({"uid": " 123 "}) == "123"
     assert mm.minimax_device_map_uid({"user_id": 456}) == "456"
     assert mm.minimax_device_map_uid({}) is None
+    # 2027-01-01:优先真实 realUserID;号池同步写入的 auto: 哈希必须忽略
+    assert mm.minimax_device_map_uid({"realUserID": "314069474482810883", "uid": "auto:abc"}) == "314069474482810883"
+    assert mm.minimax_device_map_uid({"uid": "auto:23ec87220a9e6f1a14d6ae5fde5dea6e"}) is None
+
+
+def test_parse_real_user_id():
+    body = {"data": {"userInfo": {"realUserID": "314069474482810883", "name": "x"}}}
+    assert mm.parse_real_user_id(body) == "314069474482810883"
+    assert mm.parse_real_user_id({"data": {"userInfo": {"real_user_id": 123}}}) == "123"
+    assert mm.parse_real_user_id({"data": {"userInfo": {"realUserID": "auto:abc"}}}) is None
+    assert mm.parse_real_user_id({}) is None
+
+
+async def test_checkin_resolves_real_user_id_when_only_pool_hash(monkeypatch):
+    seen = []
+
+    async def fake_fetch(token, **kwargs):
+        return "314069474482810883"
+
+    async def fake_request(path, token, user_id, *, method="POST", body=None,
+                           host=None, timeout=30, client=None, device_id="", uuid_str=""):
+        seen.append((path, user_id))
+        if path == mm.PATH_SIGNIN_CLAIM:
+            return 200, {"data": {"claim_result": 0, "points": 400}}
+        return 200, {"data": {"days": []}}
+
+    monkeypatch.setattr(mm, "minimax_fetch_real_user_id", fake_fetch)
+    monkeypatch.setattr(mm, "_mm_request", fake_request)
+    dm = {"uid": "auto:23ec87220a9e6f1a14d6ae5fde5dea6e"}
+    res = await mm.minimax_checkin_account("mm-1", "tok", dm)
+    assert res["ok"] is True and res["credits_delta"] == 400
+    assert res["user_id"] == "314069474482810883"
+    assert dm["realUserID"] == "314069474482810883"
+    assert seen and all(uid == "314069474482810883" for _, uid in seen)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

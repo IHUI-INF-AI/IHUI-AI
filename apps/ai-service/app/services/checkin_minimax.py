@@ -204,11 +204,89 @@ def minimax_host(device_map: dict[str, Any] | None) -> str:
 
 
 def minimax_device_map_uid(device_map: dict[str, Any]) -> str | None:
-    for key in ("uid", "user_id", "userId"):
+    """取 MiniMax 真实数字 user_id(realUserID)。
+
+    2027-01-01 根因修复:号池同步会把 device_map["uid"] 写成池身份哈希
+    `auto:...`,而签到接口的 user_id 参数必须是 MiniMax 数字 realUserID
+    (传 auto:... 必 401)。这里只认纯数字身份:优先捕获时落库的
+    realUserID/real_user_id,再兼容旧键 uid/user_id/userId;非数字一律视为缺失,
+    由调用方通过 /v1/api/user/info 按当前 token 现查真实 realUserID。
+    """
+    for key in ("realUserID", "real_user_id", "real_userid", "user_id", "userId", "uid"):
         val = device_map.get(key)
-        if isinstance(val, (str, int)) and str(val).strip():
+        if isinstance(val, (str, int)) and str(val).strip().isdigit():
             return str(val).strip()
     return None
+
+
+def build_identity_params() -> dict[str, str]:
+    """MiniMax /v1/api/user/info 身份查询参数(与 mcode 客户端同序)。"""
+    now_ms = int(round(time.time() * 1000))
+    return {
+        "device_platform": "mcode",
+        "biz_id": "3",
+        "app_id": "3001",
+        "version_code": "22201",
+        "unix": str(now_ms),
+        "timezone_offset": "28800",
+        "sys_language": "zh",
+        "lang": "zh",
+        "device_id": "0",
+        "os_name": "win32",
+        "browser_name": "mcode",
+        "user_id": "0",
+        "client": "mcode",
+    }
+
+
+def parse_real_user_id(body: Any) -> str | None:
+    """从 /v1/api/user/info 响应提取数字 realUserID。"""
+    if not isinstance(body, dict):
+        return None
+    data = body.get("data") if isinstance(body.get("data"), dict) else body
+    user = (
+        data.get("userInfo")
+        or data.get("user_info")
+        or body.get("userInfo")
+        or body.get("user_info")
+        or {}
+    )
+    if not isinstance(user, dict):
+        return None
+    for key in ("realUserID", "real_user_id", "real_userid"):
+        val = user.get(key)
+        if isinstance(val, (str, int)) and str(val).strip().isdigit():
+            return str(val).strip()
+    return None
+
+
+async def minimax_fetch_real_user_id(
+    token: str,
+    *,
+    host: str = MINIMAX_HOST_CN,
+    timeout: float = DEFAULT_TIMEOUT,
+    client: httpx.AsyncClient | None = None,
+) -> str | None:
+    """用当前 accessToken 现查账号数字 realUserID(身份文件/旧 device_map 缺失时自愈)。"""
+    tok = (token or "").strip()
+    if not tok:
+        return None
+    params = build_identity_params()
+    query, headers = sign_headers("/v1/api/user/info", params, "GET", None)
+    headers["Authorization"] = f"Bearer {tok}"
+    http = client if client is not None else get_http_client()
+    await checkin_outbound_gate.before_request("minimax")
+    try:
+        resp = await http.get(f"{host}/v1/api/user/info?{query}", headers=headers, timeout=timeout)
+    except Exception:  # noqa: BLE001 — 身份探测失败交由主链路按缺失处理
+        return None
+    checkin_outbound_gate.note_status(resp.status_code, "minimax")
+    if resp.status_code != 200:
+        return None
+    try:
+        return parse_real_user_id(resp.json())
+    except Exception:  # noqa: BLE001
+        return None
 
 
 async def _mm_request(
@@ -316,13 +394,21 @@ async def minimax_checkin_account(
     """MiniMax 单账号签到:先 claim(幂等,已领返回成功态),失败再查 status 归因。"""
     result = _base_result(name, minimax_device_map_uid(device_map))
     user_id = result["user_id"]
-    if not user_id:
-        result["message"] = "device_map 缺 uid(user_id 必填,缺失网关 401),请重新本机捕获"
-        return result
     tok = (token or "").strip()
     if not tok:
         result["message"] = "未配置 token(accessToken),请重新本机捕获"
         return result
+    if not user_id:
+        # 号池同步行只有 uid=auto:... 哈希,缺数字 realUserID:签发/当前 token
+        # 现查 /v1/api/user/info 自愈(不依赖本地 cli-auth 身份文件)。
+        resolved = await minimax_fetch_real_user_id(tok, timeout=timeout, client=client)
+        if resolved:
+            user_id = resolved
+            result["user_id"] = resolved
+            device_map["realUserID"] = resolved
+        else:
+            result["message"] = "device_map 缺数字 realUserID(user_id 必填,传 auto: 哈希会 401),且身份查询未返回,请重新授权"
+            return result
 
     host = minimax_host(device_map)
     device_id = str(device_map.get("device_id") or "")
