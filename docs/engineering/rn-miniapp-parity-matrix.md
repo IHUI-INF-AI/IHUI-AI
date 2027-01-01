@@ -13,9 +13,9 @@
 - 判定面: **HEAD blob**
 - 共享屏(真相源): **308**
 - 已被小程序显式镜像: **293**
-- 缺口合计: **15**(其中已判定 14 / 未判定 1) —— 本行**需要动手的只有 1 条**(= 判为缺页待造 + 未判定);其余 14 条是已判定「不承载」的结清凭据,派单等于重判一遍
-- 判定台账: **132** 行 — 路径与口径单源 `scripts/lib/cross-end-verdicts.mjs`
-- 台账三档: **缺页待造 0** / **已造页 93** / **不承载 39** — 已造页按台账 evidence 分桶:**已闭环 93** / **需裁决 0** / **真待补 0**
+- 缺口合计: **15**(其中已判定 15 / 未判定 0) —— 本行**需要动手的只有 0 条**(= 判为缺页待造 + 未判定);其余 15 条是已判定「不承载」的结清凭据,派单等于重判一遍
+- 判定台账: **133** 行 — 路径与口径单源 `scripts/lib/cross-end-verdicts.mjs`
+- 台账三档: **缺页待造 0** / **已造页 93** / **不承载 40** — 已造页按台账 evidence 分桶:**已闭环 93** / **需裁决 0** / **真待补 0**
 > ⚠ 已造页 93 条**已计入上面的覆盖率**。按台账 evidence 的显式裁决:已闭环 93 条(aligned / 已修复 / 不构成缺口)、**需产品/端侧裁决 0 条**、无显式标记的「真待补」0 条(见文末分桶单)。
 > 「真待补 0」只说明台账里没有未裁决条目,**不等于三端功能 100% 对齐**:当前没有未裁决的 blocked 结构/端点缺口；覆盖率本身也不等于功能对齐(§0.3「造好没装车 = 没有」)。旧版把全部 93 条一律派单,是另一种失真,故本单只按台账已写明的结论分桶。
 
@@ -31,7 +31,7 @@
 | 6 | `legal-doc/LegalDocScreen` | ★LegalDocScreen / KnowledgeDocScreen | pkg-user/legal-docs-hub/index / pkg-mirror/knowledge-doc/index | 🚫 不承载(已判定) | 头注自述为通用静态页(隐私政策/用户协议/Cookie 政策等,packages/app/src/features/legal-doc/LegalDocScreen.tsx:16),是多页共用杠杆而非具体页面,RN 侧亦无壳;小程序端每个具体法律页各有专属共享屏并已镜像(apps/miniapp-taro/src/pkg-about/about/privacy.tsx:4 镜像 privacy)=> 不由小程序端单独承载 |
 | 7 | `login/LoginScreen` | ★LoginScreen / ★ScanLoginScreen | pkg-mirror3/scan-login/index | 🚫 不承载(已判定) | 机主定档小程序端不该有登录页,login 页已整个删除,登录只剩我的 tab 上的弹窗一个宿主(apps/miniapp-taro/src/app.config.ts:17);共享屏是 RN 端 4-tab 完整版(packages/app/src/features/login/LoginScreen.tsx:43),本就不由小程序承载 => not-applicable |
 | 8 | `more-course/MoreCourseScreen` | ★MoreCourseScreen / CourseAnnexScreen | pkg-mirror2/more-course/index / pkg-learn/course/list | 🚫 不承载(已判定) | RN 壳为端内独占课程列表(迁移守门显式豁免 expires 2027-06-30),共享屏全仓零渲染调用方(仅 barrel 导出),孤儿;小程序页承载 @rn-shells 壳本体;2026-11-01 已订正 pkg-mirror2/more-course 页顶声明 |
-| 9 | `remote-control/NativeRemoteControlScreen` | ★NativeRemoteControlScreen / RemoteControlScreen | pkg-mirror3/remote-control/index / pkg-mirror3/remote/index | 🔲 未判定 | — |
+| 9 | `remote-control/NativeRemoteControlScreen` | ★NativeRemoteControlScreen / RemoteControlScreen | pkg-mirror3/remote-control/index / pkg-mirror3/remote/index | 🚫 不承载(已判定) | 2027-01-01 复核：共享屏 NativeRemoteControlScreen 是手机→电脑原生全屏远控（头注 :6-10 明示原生视频视图与 HUD 由 RN 宿主注入、本文件仅服务端侧原生远控屏，:25 引 react-native BackHandler）；RN 壳 apps/mobile-rn/src/screens/NativeRemoteControlScreen.tsx:52 注入 MediaCodec 原生视图与 NativeRemoteControlHud（:11 引原生视图）；小程序无原生远控视频解码/触控回传能力，pkg-mirror3/remote-control/index:7 经 RN RemoteControlScreen 仅走 WebView 回退，不承载该原生共享屏 ⇒ not-applicable；Web /remote 由 Web 控制台与专用 WebView 承载（web-rn-screen-map.jsonl:404 status=excluded）。 |
 | 10 | `plaza-cover/PlazaCoverScreen` | ★PlazaCoverScreen / AigcCoverScreen | pkg-content/plaza/cover/index / pkg-ai/model-plaza/index | 🚫 不承载(已判定) | 2026-11-06 复核:小程序无「广场引导封面」页。pkg-content/plaza/cover/index 实为开发者空间(docs/engineering/miniapp-shell-backlog.md:152 已判其原挂 PlazaCoverScreen 为假;本支页顶 :5 述明并改挂 DeveloperScreen,RN DeveloperScreen.tsx:162 真消费)。RN 侧 PlazaCoverScreen 是 plaza 入口封面(cover + features + 进入广场/发布需求),小程序从 pages/plaza/index/index 直接进广场,无该封面页 ⇒ 不承载;registry 原条目已删除。 |
 | 11 | `points/PointsScreen` | ★PointsRecordScreen | pkg-mirror3/points-record/index | 🚫 不承载(已判定) | 2026-12-24 小程序维度复核：小程序只承载积分明细页 apps/miniapp-taro/src/pkg-mirror3/points-record/index.tsx（registry → PointsRecordScreen）与积分规则页 apps/miniapp-taro/src/pkg-mirror3/point-rule/index.tsx；apps/miniapp-taro/src/app.config.ts 无积分中心页（pkg-mirror3/points/index 不存在），apps/miniapp-taro/src/api/index.ts 只有积分明细交易接口适配，无 /api/points 总览、/api/sign-in/today 签到或任务入口调用，全仓也无页面声明镜像 PointsScreen。PointsScreen 是 RN/Web 的积分中心总览屏，小程序无对应数据腿与入口，强补会造无数据重复页 ⇒ 不承载；旧 generated 裁决（route pkg-mirror3/points/index）对应页面已不存在，按现读收口。 |
 | 12 | `set-need/SetNeedScreen` | ★SetNeedScreen | pkg-content/plaza/set-need/index | 🚫 不承载(已判定) | 2026-12-24 复核：共享屏 packages/app/src/features/set-need/SetNeedScreen.tsx:25-39 是需求发布表单（title/description/lowestPrice/peakPrice/contact/cycle/imgs）；小程序 apps/miniapp-taro/src/pkg-content/plaza/set-need/index.tsx:81-92 注释与实现均为偏好选择（categories/level/budget），业务键 0 交集，两端非同一产品对象；registry 原条目已删除，小程序侧按壳台账 not-applicable 处理，不以共享屏再造第二套需求表单。证据: 页面注释第81/91-92行；共享屏 props 第25-39行。 |
@@ -47,5 +47,5 @@
 > 分类依据:台账 `evidence` 里**已显式写出**的裁决前缀(`定档 aligned` / `复核后已修复` / `不构成缺口` / `[no-change-needed]` ⇒ 已闭环;`[blocked-*]` / `[mobile-only]` / `端内已尽可修` ⇒ 需裁决)。**未命中任何标记一律留「真待补」**;不新增判据、不改 `VERDICT_KINDS`,证据过期请改台账 evidence。
 
 > 合计:已造页 93 条 = 已闭环 93 + 需裁决 0 + 真待补 0。只有「真待补」需要按对应共享屏补齐取数/交互/跳转;「已闭环」是台账自己写明的结论,不是本器新判的。
-> 侧车 `scripts/data/miniapp-blocked-ledger.jsonl` 只做 join 增列,**不参与分桶**(真相源仍是 evidence 正则,`VERDICT_KINDS` 与 132 行主台账均未改动):登记 0 / 未登记 0 / 坏行 0 / 腐烂 0 / 标签不符 0 / 到期 0 / 重复 0;待产品裁决 0 条(`decidedBy` 空是正常态,本器不替产品拍板)。任一异常都只会让本单多报并保留该行的 blocked 桶,绝不静默放行。
+> 侧车 `scripts/data/miniapp-blocked-ledger.jsonl` 只做 join 增列,**不参与分桶**(真相源仍是 evidence 正则,`VERDICT_KINDS` 与 133 行主台账均未改动):登记 0 / 未登记 0 / 坏行 0 / 腐烂 0 / 标签不符 0 / 到期 0 / 重复 0;待产品裁决 0 条(`decidedBy` 空是正常态,本器不替产品拍板)。任一异常都只会让本单多报并保留该行的 blocked 桶,绝不静默放行。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
