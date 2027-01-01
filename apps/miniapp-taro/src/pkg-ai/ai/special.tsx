@@ -222,7 +222,7 @@ export default function SpecialModelsPage() {
             totalHealthy > 0
               ? tt('ai.special.modelCount', '{n} 个可用模型', { n: totalHealthy })
               : undefined,
-          route: '/pages/plaza/index/index',
+          route: '/pkg-ai/model-plaza/index',
         })
 
         setModels(next)
