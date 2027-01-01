@@ -15,6 +15,12 @@ button:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allo
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <!-- ihui-static-controls:end -->
+<style data-ihui-static-buttons="v3">
+.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-lg{height:40px;padding:0 32px;gap:8px;font-size:14px}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+.ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
@@ -165,17 +171,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .status[data-kind="ok"] { color: var(--accent); }
   .status[data-kind="error"] { color: var(--danger); }
   .cta {
-    display: inline-block;
     font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'SimHei', sans-serif;
-    font-size: 19px;
     font-weight: bold;
     letter-spacing: 2px;
     color: #0A0A0C;
     background: var(--accent);
     border: 0;
-    border-radius: var(--radius);
-    padding: 16px 40px;
-    cursor: pointer;
     transition: background-color .15s ease, transform .1s ease;
   }
   .cta:hover { background: #C6FF33; }
@@ -214,7 +215,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     .strap { letter-spacing: 2px; font-size: 12px; }
     h1 { font-size: 23px; }
     .code { font-size: 34px; letter-spacing: 9px; text-indent: 9px; padding-left: 9px; }
-    .cta { font-size: 17px; padding: 14px 24px; width: 100%; }
+    .cta { width: 100%; }
   }
   @media (prefers-reduced-motion: reduce) {
     .cta { transition: none; }
@@ -241,7 +242,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
       <p class="box-label">VERIFICATION_CODE</p>
       <div id="code" class="code" role="button" tabindex="0" aria-label="点击复制验证码">------</div>
       <p id="status" class="status" role="status" aria-live="polite">准备就绪 · 轻点页面任意处即可复制</p>
-      <button id="copy" class="cta" type="button">一键复制</button>
+      <button id="copy" class="ihui-btn ihui-btn-lg cta" type="button">一键复制</button>
       <p class="hint">复制后返回登录 / 注册窗口,在验证码输入框按 Ctrl / Cmd + V 粘贴。</p>
     </div>
 

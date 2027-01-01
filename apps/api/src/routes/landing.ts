@@ -131,16 +131,11 @@ ${ihuiStaticFontsStyleTag()}
   .card .benefits li { font-size: 14px; color: var(--text); padding: 6px 0; display: flex; align-items: flex-start; gap: 8px; }
   .card .benefits li::before { content: "✓"; color: var(--accent); font-weight: 700; flex-shrink: 0; }
   .card .buy-btn {
-    display: block;
     width: 100%;
-    padding: 12px 20px;
     background: var(--accent);
     color: var(--accent-text);
     border: none;
-    border-radius: var(--radius-lg);
-    font-size: 15px;
     font-weight: 600;
-    cursor: pointer;
     transition: opacity 0.2s;
   }
   .card .buy-btn:hover { opacity: 0.85; }
@@ -424,7 +419,7 @@ ${ihuiStaticFontsStyleTag()}
           '<div class="price">¥' + priceYuan + '<span class="unit"> / ' + period + '</span></div>' +
           '<div class="period">一次购买,支付宝安全支付</div>' +
           '<ul class="benefits">' + benefits + '</ul>' +
-          '<button class="buy-btn" onclick="buy(\\''+item.id+'\\', \\''+priceYuan+'\\', \\''+item.levelName+'\\')">立即购买</button>' +
+          '<button class="ihui-btn buy-btn" onclick="buy(\\''+item.id+'\\', \\''+priceYuan+'\\', \\''+item.levelName+'\\')">立即购买</button>' +
         '</div>';
       }).join('');
     } catch (e) { document.getElementById('pricing').innerHTML = '<p style="color:var(--text-muted)">加载套餐失败,请刷新重试</p>'; }
