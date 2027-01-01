@@ -30,6 +30,7 @@ import {
 } from '@ihui/api-client/endpoints/subagents'
 import { isDispatchTerminalStatus } from '@ihui/shared/subagents'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { formatLocalMonthDayMinute } from '@ihui/shared/utils/date-utils'
 import NavBar from '../components/NavBar'
 import { appAlert } from '../components/BottomPops'
 import { NavChrome } from '../components/NavChrome'
@@ -42,16 +43,6 @@ import { rnSpacingFor } from '@ihui/design-tokens'
 
 /** 轮询间隔(毫秒):只给未终态派单,终态不再打后端 */
 const POLL_MS = 3000
-
-/* datetime-exempt: `M/D HH:mm` 是窄列时间戳,全年省略年份;出口模板只有 YYYY/MM/DD,硬套会把列撑破 */
-function formatTime(iso: string | undefined): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(
-    d.getMinutes(),
-  ).padStart(2, '0')}`
-}
 
 export function SubagentDispatchDetailScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
@@ -191,7 +182,8 @@ export function SubagentDispatchDetailScreen() {
                 {statusLabel(status, t)}
               </StatusPill>
               <Text className={`text-xs ${textTertiary}`}>
-                {dispatch.agentRole ?? 'subagent'} · {formatTime(dispatch.createdAt)}
+                {dispatch.agentRole ?? 'subagent'} ·
+                {formatLocalMonthDayMinute(dispatch.createdAt, dispatch.createdAt ?? '')}
               </Text>
             </View>
             <Text className={`text-sm leading-5 ${textPrimary}`}>{dispatch.goal}</Text>
@@ -219,7 +211,8 @@ export function SubagentDispatchDetailScreen() {
                 style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}
               >
                 <Text className={`mb-1 text-caption ${textTertiary}`}>
-                  {m.fromAgent} → {m.toAgent} · {formatTime(m.timestamp)}
+                  {m.fromAgent} → {m.toAgent} ·
+                  {formatLocalMonthDayMinute(m.timestamp, m.timestamp ?? '')}
                 </Text>
                 <Text className={`text-sm leading-5 ${textPrimary}`}>{m.content}</Text>
               </View>

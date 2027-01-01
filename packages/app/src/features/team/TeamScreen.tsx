@@ -40,6 +40,7 @@ import {
 import {
   Avatar,
   badgeBox,
+  badgeTextStyle,
   cardSurface,
   Loading,
   Button,
@@ -684,7 +685,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.success.light,
     },
     statsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
-    statItem: { alignItems: 'center', flex: 1, minWidth: rnSpacing['6xl']},
+    statItem: { alignItems: 'center', flex: 1, minWidth: rnSpacing['6xl'] },
     statValue: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -762,11 +763,8 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       zIndex: 10,
     },
-    // badge-exempt: 排名角标数字，走方形角标几何
     rankBadgeText: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
+      ...badgeTextStyle,
     },
     metricRow: {
       flexDirection: 'row',
@@ -871,7 +869,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     treeRow: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing.xs },
     treeArrow: { width: rnSpacing.xl, alignItems: 'center' },
-    treeArrowSpacer: { width: rnSpacing.xl},
+    treeArrowSpacer: { width: rnSpacing.xl },
     treeNodeBody: { flex: 1, flexDirection: 'row', alignItems: 'center' },
     treeNameBox: { flex: 1, marginLeft: rnSpacing.sm, marginRight: rnSpacing.sm },
     treeName: {

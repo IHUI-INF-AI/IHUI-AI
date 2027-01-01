@@ -3224,6 +3224,9 @@ def test_requested_display_index_parses_single_explicit_screen_only() -> None:
     assert voice_desktop_actions._requested_display_index("2号屏上有什么") == 1
     assert voice_desktop_actions._requested_display_index("主屏幕上打开了什么") == 0
     assert voice_desktop_actions._requested_display_index("第一块屏幕写的什么") == 0
+    assert voice_desktop_actions._requested_display_index("第五块屏幕上有什么") == 4
+    assert voice_desktop_actions._requested_display_index("第16块屏幕显示什么") == 15
+    assert voice_desktop_actions._requested_display_index("16号屏上有什么") == 15
     assert voice_desktop_actions._requested_display_index("屏幕上写的什么") is None
     assert voice_desktop_actions._requested_display_index("看看所有屏幕") is None
     assert voice_desktop_actions._requested_display_index("同时看两块屏") is None
@@ -3239,6 +3242,9 @@ def test_requested_display_index_parses_single_explicit_screen_only() -> None:
     assert voice_desktop_actions._wants_all_displays("两块屏幕上分别显示什么")
     assert voice_desktop_actions._wants_all_displays("两个显示器分别显示什么")
     assert voice_desktop_actions._wants_all_displays("所有屏幕上写了什么")
+    assert voice_desktop_actions._wants_all_displays("五块屏幕上分别显示什么")
+    assert voice_desktop_actions._wants_all_displays("同时看六个屏幕")
+    assert voice_desktop_actions._wants_all_displays("十六块屏都显示什么")
     assert voice_desktop_actions._needs_visual_screen_context("两块屏幕上分别显示什么")
     assert voice_desktop_actions._needs_visual_screen_context("两个显示器分别显示什么")
 
@@ -5897,7 +5903,7 @@ def test_live_screen_frame_context_combines_displays(monkeypatch) -> None:
     assert stats == (2, 2)
 
 
-def test_live_screen_frame_context_accepts_four_displays_and_drops_out_of_range(monkeypatch) -> None:
+def test_live_screen_frame_context_accepts_sixteen_displays_and_drops_out_of_range(monkeypatch) -> None:
     from app.services import mcp_server
 
     async def fake_vision(arguments: dict) -> dict:
@@ -5910,15 +5916,15 @@ def test_live_screen_frame_context_accepts_four_displays_and_drops_out_of_range(
     async def run() -> tuple[list[bool], str, bool, str, tuple[int, int]]:
         ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
         accepted = []
-        for index in range(4):
+        for index in range(16):
             accepted.append(
-                await ctx.submit(f"data:image/png;base64,AAA{index}", index, 4)
+                await ctx.submit(f"data:image/png;base64,AAA{index}", index, 16)
             )
-        await asyncio.sleep(0.12)
+        await asyncio.sleep(0.25)
         before = ctx.summary()
-        # 非法/越界索引(第 5 块屏)必须静默丢弃,不能回落成 0 号屏覆盖第 1 块屏。
-        invalid = await ctx.submit("data:image/png;base64,ZZZ9", 4, 4)
-        malformed = await ctx.submit("data:image/png;base64,ZZZ8", "bad", 4)
+        # 非法/越界索引(第 17 块屏)必须静默丢弃,不能回落成 0 号屏覆盖第 1 块屏。
+        invalid = await ctx.submit("data:image/png;base64,ZZZ9", 16, 16)
+        malformed = await ctx.submit("data:image/png;base64,ZZZ8", "bad", 16)
         await asyncio.sleep(0.08)
         after = ctx.summary()
         stats = ctx.stats
@@ -5926,11 +5932,14 @@ def test_live_screen_frame_context_accepts_four_displays_and_drops_out_of_range(
         return accepted, before, invalid, after, stats
 
     accepted, before, invalid, after, stats = asyncio.run(run())
-    assert accepted == [True, True, True, True]
-    assert before == "第1块屏：画面AAA0；第2块屏：画面AAA1；第3块屏：画面AAA2；第4块屏：画面AAA3"
+    assert accepted == [True] * 16
+    expected = "；".join(
+        f"第{index + 1}块屏：画面{(f'AAA{index}')[-4:]}" for index in range(16)
+    )
+    assert before == expected
     assert invalid is True
     assert after == before
-    assert stats == (4, 4)
+    assert stats == (16, 16)
 
 
 def test_live_screen_frame_context_decodes_h264_packets_and_resets_on_keyframe(
@@ -6768,7 +6777,7 @@ def test_screen_continuity_store_bounded_text_only_and_ttl() -> None:
     assert store.remember(
         _USER,
         "wc-valid-001",
-        {0: " 记事本待办 ", 1: "长" * 300, 2: "", 9: "越界"},
+        {0: " 记事本待办 ", 1: "长" * 300, 2: "", 9: "越界", 17: "超十六块"},
         2,
     )
     entry = store.restore(_USER, "wc-valid-001")
@@ -6776,7 +6785,7 @@ def test_screen_continuity_store_bounded_text_only_and_ttl() -> None:
     summaries, limit = entry
     assert summaries[0] == "记事本待办"
     assert 1 in summaries and len(summaries[1]) == 120 and summaries[1].endswith("…")
-    assert 2 not in summaries and 9 not in summaries and limit == 2
+    assert 2 not in summaries and 9 not in summaries and 17 not in summaries and limit == 2
     assert store.restore(_USER, "wc-valid-001") is None  # 取出即消费
 
     assert not store.remember(_USER, "bad id", {0: "不合法"}, 1)
@@ -6841,7 +6850,7 @@ def test_live_screen_context_restore_continuity_respects_privacy_and_display_lim
     blocked.set_foreground_available(False)
     assert blocked.restore_continuity({0: "隐私前画面"}, 1) == 0
     assert blocked.summary() == ""
-    assert blocked.export_continuity() == ({}, 4)
+    assert blocked.export_continuity() == ({}, 16)
 
 
 def test_ws_screen_summary_survives_abrupt_disconnect_only_with_same_continuity_id(
@@ -8325,6 +8334,120 @@ def test_run_desktop_goal_control_action_direct_and_fallback(monkeypatch) -> Non
     assert reply == "好了，点了「导出」。"
     assert actions[-1]["goal"] == "点导出"
     assert "action" not in actions[-1]
+
+
+def test_uia_unreachable_control_falls_back_to_ocr_physical_click(monkeypatch) -> None:
+    from app.services import mcp_server
+    from app.services import tool_image_delivery
+    from app.services.sag2_lexical import ocr_text
+
+    png_url = _tiny_png_data_url((12, 34, 56))
+    actions: list[dict] = []
+    observe_calls: list[dict] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        observe_calls.append(dict(arguments))
+        return {
+            "ok": True,
+            "result": {
+                "data": {
+                    "width": 800,
+                    "height": 600,
+                    "display": {"width": 1600, "height": 1200, "x": 100, "y": 50},
+                    "origin": {"x": 100, "y": 50},
+                }
+            },
+            "image": {"content_id": "img_ocr"},
+        }
+
+    def fake_take(ids: list[str]):
+        assert ids == ["img_ocr"]
+        return [{"data_url": png_url}], []
+
+    def fake_boxes(data: bytes):
+        assert isinstance(data, bytes) and data
+        return ([(350.0, 280.0, 450.0, 320.0, "提交订单")], 800, 600, "")
+
+    async def fake_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "mouse_click",
+                    "ok": True,
+                    "result": {"x": arguments["x"], "y": arguments["y"]},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(tool_image_delivery, "take_images_with_report", fake_take)
+    monkeypatch.setattr(ocr_text, "ocr_line_boxes", fake_boxes)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "点提交订单",
+            user_id=_USER,
+            observation="前台窗口：「自绘画布」（应用：画布）\n可见控件：未读到可点名控件",
+        )
+    )
+    assert reply == "好了，点了「提交订单」。"
+    assert actions[-1] == {"action": "mouse_click", "x": 900, "y": 650}
+    assert observe_calls[0] == {
+        "includeWindow": False,
+        "maxWidth": 1920,
+        "timeout": 4000,
+    }
+
+
+def test_ocr_control_matching_rejects_ambiguous_hits_and_maps_scaled_point() -> None:
+    match = voice_desktop_actions._match_ocr_control_target
+    lines = [
+        (10.0, 10.0, 110.0, 50.0, "提交订单"),
+        (10.0, 80.0, 110.0, 120.0, "取消"),
+    ]
+    assert match("提交订单", lines) == lines[0]
+    assert match("提交订单按钮", lines) == lines[0]
+    assert match("不存在", lines) is None
+    assert match("提交", lines) is None
+    ambiguous = [
+        (10.0, 10.0, 110.0, 50.0, "提交订单"),
+        (210.0, 10.0, 310.0, 50.0, "提交订单"),
+    ]
+    assert match("提交订单", ambiguous) is None
+    fuzzy_ambiguous = [
+        (10.0, 10.0, 110.0, 50.0, "提交订单并支付"),
+        (210.0, 10.0, 310.0, 50.0, "提交订单草稿"),
+    ]
+    assert match("提交订单", fuzzy_ambiguous) is None
+    point = voice_desktop_actions._ocr_physical_click_point(
+        (350.0, 280.0, 450.0, 320.0, "提交订单"),
+        800,
+        600,
+        {
+            "display": {"x": 100, "y": 50, "width": 1600, "height": 1200},
+            "origin": {"x": 100, "y": 50},
+        },
+    )
+    assert point == (900, 650)
+    # 截图分辨率与物理分辨率不一致时按显示器宽高缩放;越界坐标不猜。
+    assert voice_desktop_actions._ocr_physical_click_point(
+        (900.0, 610.0, 1000.0, 640.0, "提交订单"),
+        800,
+        600,
+        {"display": {"x": 0, "y": 0, "width": 1600, "height": 1200}},
+    ) is None
+    assert voice_desktop_actions._uia_observation_needs_ocr(
+        "前台窗口：「画布」\n可见控件：未读到可点名控件"
+    )
+    assert voice_desktop_actions._uia_observation_needs_ocr(
+        "前台窗口：「画布」\n可见控件（序号对应 click_index）：1:按钮「最小化」；2:按钮「关闭」"
+    )
+    assert not voice_desktop_actions._uia_observation_needs_ocr(
+        "前台窗口：「画布」\n可见控件（序号对应 click_index）：1:按钮「保存」；2:按钮「取消」"
+    )
 
 
 def test_resolve_screen_context_skips_visual_when_control_matches_colored_label(

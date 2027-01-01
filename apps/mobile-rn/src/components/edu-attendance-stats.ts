@@ -23,7 +23,7 @@ import { EDU_ATTENDANCE_STATUS_CODES } from '@ihui/types'
 //     文案仍走 `eduAttendance.status.<码>`,色档仍走 tone 四档(AGENTS §0.6);
 //  3. 算式与 web 同一条:桶聚合 → 时段升序 → total = 桶内和 → 出勤率 = present ÷ total
 //     (先 ×10000 取整再 ÷100 ⇒ 恒两位小数,与后端 /attendance/stats 的全局口径同一算式)。
-import { padNumber } from '@ihui/shared/utils/pad'
+import { shiftCalendarDayKey } from '@ihui/shared/utils/date-utils'
 import { attendanceStatusTone, type AttendanceBadgeTone } from './attendance-status'
 
 /** 考勤状态协议码(与后端 eduAttendanceRecord.status 逐字一致;新增码归 other,不在此列)。 */
@@ -223,38 +223,6 @@ export function readAttendanceStats(
   }
 }
 
-/**
- * 公历日历日加减:YYYY-MM-DD ± 整数天 ⇒ YYYY-MM-DD。
- *
- * 与时区无关的做法:把日键折成 UTC 午夜毫秒(格架上的「第几天」),加减整天后原样读回。
- * 两条不猜:
- *  - 形状不合日键契约、或 delta 不是整数 ⇒ null;
- *  - **日历上不存在**的合法形状(2026-02-31)⇒ null —— Date.UTC 会静默进位成 03-03,
- *    拿它去请求等于把「这个月没有这天」说成「3 月 3 日有考勤」。
- */
-/* datetime-exempt: 出勤统计的日期键按服务端 UTC+8 口径算,不是给用户看的文案;走用户时区会串天 */
-function shiftAttendanceDayKey(date: string, deltaDays: number): string | null {
-  if (!ATTENDANCE_DATE_RE.test(date)) return null
-  if (!Number.isInteger(deltaDays)) return null
-  const [ys, ms, ds] = date.split('-')
-  const y = Number(ys)
-  const m = Number(ms)
-  const d = Number(ds)
-  const base = Date.UTC(y, m - 1, d)
-  if (!Number.isFinite(base)) return null
-  const back = new Date(base)
-  if (back.getUTCFullYear() !== y || back.getUTCMonth() + 1 !== m || back.getUTCDate() !== d) {
-    return null
-  }
-  const shifted = new Date(base + deltaDays * 86_400_000)
-  if (!Number.isFinite(shifted.getTime())) return null
-  /* datetime-exempt: 出勤统计的日期键按服务端 UTC+8 口径算,不是给用户看的文案;走用户时区会串天 */
-  return `${padNumber(shifted.getUTCFullYear(), 4)}-${padNumber(shifted.getUTCMonth() + 1, 2)}-${padNumber(
-    shifted.getUTCDate(),
-    2,
-  )}`
-}
-
 /** 从单日清单里取首个班级 id(与小程序侧 firstClassIdOf 同口径:页面点名的那一个班)。 */
 export function firstAttendanceClassId(
   rows: ReadonlyArray<{ classId?: string | null } | null | undefined>,
@@ -281,7 +249,7 @@ export function attendanceStatsParams(input: {
   if (!ATTENDANCE_DATE_RE.test(input.date)) return null
   const days = input.windowDays ?? TREND_WINDOW_DAYS
   if (!Number.isInteger(days) || days < 1) return null
-  const startDate = shiftAttendanceDayKey(input.date, -(days - 1))
+  const startDate = shiftCalendarDayKey(input.date, -(days - 1))
   if (startDate === null) return null
   const classId = (input.classId ?? '').trim()
   return {

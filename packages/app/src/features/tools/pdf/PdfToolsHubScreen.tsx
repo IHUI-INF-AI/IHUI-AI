@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { formatFileSize } from '@ihui/shared/utils'
 import {
   PROGRESS_TICKER_CEILING,
   PROGRESS_TICKER_STEP,
@@ -158,11 +159,6 @@ const IDLE: ProcessState = { loading: false, progress: 0, taskId: null, error: f
 function parseNum(raw: string, fallback: number): number {
   const n = Number(raw)
   return Number.isFinite(n) ? n : fallback
-}
-
-/* filesize-exempt: 单位串走 i18n(t('pdfToolsPage.unitKb')),共享出口只有 B/KB/MB/GB 硬编码英文单位 */
-function formatSize(bytes: number, unitKb: string): string {
-  return `${(bytes / 1024).toFixed(1)} ${unitKb}`
 }
 
 /**
@@ -324,7 +320,12 @@ export function PdfToolsHubScreen({
         <Text style={styles.fileName} numberOfLines={1}>
           {file.name}
         </Text>
-        <Text style={styles.fileMeta}>{formatSize(file.size, t('pdfToolsPage.unitKb'))}</Text>
+        <Text style={styles.fileMeta}>
+          {formatFileSize(file.size, {
+            fixedUnit: 'KB',
+            unitLabels: { KB: t('pdfToolsPage.unitKb') },
+          })}
+        </Text>
       </View>
       <Button
         variant="icon-muted"
@@ -392,7 +393,12 @@ export function PdfToolsHubScreen({
             <Text style={styles.fileName} numberOfLines={1}>
               {it.name}
             </Text>
-            <Text style={styles.fileMeta}>{formatSize(it.size, t('pdfToolsPage.unitKb'))}</Text>
+            <Text style={styles.fileMeta}>
+              {formatFileSize(it.size, {
+                fixedUnit: 'KB',
+                unitLabels: { KB: t('pdfToolsPage.unitKb') },
+              })}
+            </Text>
           </View>
           <View style={styles.orderBtns}>
             <Button

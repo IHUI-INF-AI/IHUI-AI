@@ -13,7 +13,6 @@
  * 移动端不做拖拽改期:按日期分组展示,详情弹层里用「本地时间文本 + 快捷档」改期。
  * taskId 必须是字符串 pub-xxx(列表里的 taskId),数字 id 传给改期接口会 404。
  */
-import { padNumber } from '@ihui/shared/utils/pad'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -41,6 +40,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { cardSurface, Button, buttonForeground, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
+import { formatLocalYmdHm } from '@ihui/shared/utils/date-utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -68,14 +68,6 @@ const STATUS_KEY: Record<string, string> = {
 }
 
 const RESCHEDULABLE = new Set(['pending', 'scheduled'])
-
-/* datetime-exempt: 表单值必须按设备本地时区格式化 —— 出口统一走 Asia/Shanghai,拿去做 <input> 初值会偏时间 */
-/** 本地时间 → `YYYY-MM-DD HH:mm`(与输入框同形) */
-function toLocalInput(d: Date): string {
-  return `${d.getFullYear()}-${padNumber(d.getMonth() + 1)}-${padNumber(d.getDate())} ${padNumber(
-    d.getHours(),
-  )}:${padNumber(d.getMinutes())}`
-}
 
 /** `YYYY-MM-DD HH:mm`(本地) → Date;越界(如 2 月 31 日)按非法处理 */
 function parseLocalInput(text: string): Date | null {
@@ -147,7 +139,7 @@ export default function PublishCalendarScreen() {
     const iso = taskTime(task)
     const d = iso ? new Date(iso) : null
     const valid = d !== null && !Number.isNaN(d.getTime())
-    const key = valid ? toLocalInput(d).slice(0, 10) : 'unknown'
+    const key = valid ? formatLocalYmdHm(d).slice(0, 10) : 'unknown'
     let gi = index.get(key)
     if (gi === undefined) {
       gi = groups.length
@@ -171,7 +163,7 @@ export default function PublishCalendarScreen() {
   const openPanel = (task: Task) => {
     setPanel(task)
     const base = task.scheduledAt ? new Date(task.scheduledAt) : new Date()
-    setScheduleText(toLocalInput(Number.isNaN(base.getTime()) ? new Date() : base))
+    setScheduleText(formatLocalYmdHm(Number.isNaN(base.getTime()) ? new Date() : base))
   }
 
   const onReschedule = async () => {
@@ -207,7 +199,7 @@ export default function PublishCalendarScreen() {
   const quick = (hours: number) => {
     const d = new Date(Date.now() + hours * 3600 * 1000)
     d.setSeconds(0, 0)
-    setScheduleText(toLocalInput(d))
+    setScheduleText(formatLocalYmdHm(d))
   }
 
   const styles = makeStyles()

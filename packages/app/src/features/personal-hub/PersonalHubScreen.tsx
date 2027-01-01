@@ -16,6 +16,7 @@
 
 import { useMemo } from 'react'
 import { RefreshCw } from 'lucide-react-native'
+import { formatLocalMonthDayMinute } from '@ihui/shared/utils/date-utils'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
 import {
@@ -72,13 +73,6 @@ const CHANNEL_KEYS: Record<HubWorkItem['channel'], string> = {
   cron: 'hub.channelCron',
   github: 'hub.channelGithub',
   api: 'hub.channelApi',
-}
-
-/* datetime-exempt: `M/D HH:mm` 与历史记录列表列宽绑定,同 SubagentDispatchDetail */
-function formatWhen(iso: string): string {
-  const at = new Date(iso)
-  if (Number.isNaN(at.getTime())) return ''
-  return `${at.getMonth() + 1}/${at.getDate()} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
 }
 
 export function PersonalHubScreen({
@@ -214,7 +208,8 @@ export function PersonalHubScreen({
                       <View style={styles.itemBody}>
                         <Text style={styles.itemTitle}>{item.title}</Text>
                         <Text style={styles.itemMeta}>
-                          {t(CHANNEL_KEYS[item.channel])} · {formatWhen(item.createdAt)}
+                          {t(CHANNEL_KEYS[item.channel])} ·{' '}
+                          {formatLocalMonthDayMinute(item.createdAt)}
                           {item.resultSummary ? ` · ${item.resultSummary}` : ''}
                         </Text>
                       </View>
@@ -244,7 +239,7 @@ export function PersonalHubScreen({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    hitSlop: { top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs},
+    hitSlop: { top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs },
     container: { flex: 1, backgroundColor: tk.surface.bg },
     back: {
       fontSize: rnType.body.size,
@@ -273,8 +268,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    submitButton: {
-    },
+    submitButton: {},
     submitButtonDisabled: { opacity: 0.5 },
     submitText: {
       fontSize: rnType.body.size,

@@ -2,15 +2,29 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+export type FileSizeUnit = 'B' | 'KB' | 'MB' | 'GB' | 'TB'
+
+/** 文件大小展示选项：可锁定单位（表单/工具提示固定显示 KB）并注入各语言单位文案。 */
+export interface FormatFileSizeOptions {
+  fixedUnit?: FileSizeUnit
+  unitLabels?: Partial<Record<FileSizeUnit, string>>
+}
+
 /**
  * 格式化文件大小（1024 进制，保留 1 位小数，单位 B/KB/MB/GB/TB）。
+ * 固定单位与本地化单位串都经本出口，调用点不再手写 /1024 换算。
  */
-export function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
+export function formatFileSize(bytes: number, options?: FormatFileSizeOptions): string {
   const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB']
+  const sizes: FileSizeUnit[] = ['B', 'KB', 'MB', 'GB', 'TB']
+  const labelOf = (unit: FileSizeUnit) => options?.unitLabels?.[unit] ?? unit
+  if (options?.fixedUnit) {
+    const fixedIndex = sizes.indexOf(options.fixedUnit)
+    return `${(bytes / Math.pow(k, fixedIndex)).toFixed(1)} ${labelOf(options.fixedUnit)}`
+  }
+  if (bytes < 1024) return `${bytes} ${labelOf('B')}`
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1)
-  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`
+  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${labelOf(sizes[i])}`
 }
 
 /**

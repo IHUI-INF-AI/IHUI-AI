@@ -353,7 +353,7 @@ const BUTTON_MIN_HEIGHT: Record<string, number> = {
  * 2026-12-17 立因(NativeWind 合并顺序实证):react-native-css-interop 把 className 样式
  * 以 `[styleProp, classNameStyle]` 追加在 `style` 之后,同名属性 className 永远胜出。
  * 于是此前 118 处 `className="h-auto px-0" + style={{ paddingHorizontal: 18 }}` 的按钮
- * 横向内边距被 px-0 吃成 0(真机「重试」二字贴边裁字),历史上的 button-exempt 品类身份色
+ * 横向内边距被 px-0 吃成 0(真机「重试」二字贴边裁字),历史上靠按钮外观豁免登记的品类身份色
  * (VIP 金/微信绿)也被 variant 的 bg-* 盖掉 —— 作者写的 style 全部静默失效。
  * 现在按「style 里有哪组属性,className 就让位」处理:style 成为最终权威,
  * Button 基座的 variant/size 只在调用方没覆盖时生效。
@@ -400,7 +400,9 @@ function renderButtonLabel(
   const bare = variant === 'bare'
   const tone = BUTTON_LABEL_TONE[variant] ?? BUTTON_LABEL_TONE.outline
   const compact = size === 'xs' || size === 'sm'
-  const labelClass = bare ? '' : cn(compact ? 'text-xs' : 'text-sm', 'font-medium leading-none', tone)
+  const labelClass = bare
+    ? ''
+    : cn(compact ? 'text-xs' : 'text-sm', 'font-medium leading-none', tone)
   const resolvedLabelStyle = bare ? undefined : (labelStyle ?? BUTTON_VARIANT_LABEL_STYLE[variant])
   if (labelIsRawText(children)) {
     return (
@@ -474,8 +476,14 @@ export function Button({
   const flatStyle = flattenButtonStyle(style)
   const ownHeight = 'height' in flatStyle || 'minHeight' in flatStyle
   const minHeight = isBare ? undefined : BUTTON_MIN_HEIGHT[size ?? 'default']
-  const metricSize = size === 'xs' || size === 'sm' || size === 'default' || size === 'lg' ? size : size === undefined || size === null ? 'default' : undefined
-  const paddingHorizontal = isBare || metricSize === undefined ? undefined : BUTTON_PADDING_X[metricSize]
+  const metricSize =
+    size === 'xs' || size === 'sm' || size === 'default' || size === 'lg'
+      ? size
+      : size === undefined || size === null
+        ? 'default'
+        : undefined
+  const paddingHorizontal =
+    isBare || metricSize === undefined ? undefined : BUTTON_PADDING_X[metricSize]
   const gap = isBare || metricSize === undefined ? undefined : BUTTON_GAP[metricSize]
   // 图标档的高度由 h-*/w-* 尺寸类直接给,不落 minHeight(免与固定方形盒互相撑高)。
   // bare 档不注入任何基座样式,否则会盖掉调用方 className/style 的 flex 方向与盒模型。
@@ -545,7 +553,13 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <Loading size={size === 'xs' || size === 'sm' || size === 'icon-xs' || size === 'icon' ? ICON_SIZES.md : ICON_SIZES.xl} />
+        <Loading
+          size={
+            size === 'xs' || size === 'sm' || size === 'icon-xs' || size === 'icon'
+              ? ICON_SIZES.md
+              : ICON_SIZES.xl
+          }
+        />
       ) : (
         renderButtonLabel(children, variantKey, labelStyle, size)
       )}

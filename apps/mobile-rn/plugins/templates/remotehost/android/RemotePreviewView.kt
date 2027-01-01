@@ -69,7 +69,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
-        .pingInterval(15, TimeUnit.SECONDS)
+        // 公网中继拥塞/边缘预热时 pong 可能排在视频帧后十几秒，15 秒会误杀健康流并触发重连；
+        // 放宽到 30 秒，同时仍能兜底发现真正僵死的连接（流中断另有 10 秒卡流看门狗）。
+        .pingInterval(30, TimeUnit.SECONDS)
         .build()
     }
   }
@@ -115,6 +117,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Volatile private var streamBitrateMbps = PREVIEW_BITRATE_MBPS
   @Volatile private var streamFps = TARGET_FPS
   @Volatile private var streamMonitor = 0
+  // 本连接最近一次成功发出的 start 参数：用于区分「纯码率变化」（原地换编码器，不清解码队列）
+  // 与「分辨率/帧率/显示器/交互模式变化」（需要重建管线并等待新 ready）。全部在 sendStart/重置处同步更新。
+  private var lastSentFps = -1
+  private var lastSentWidth = -1
+  private var lastSentMonitor = -1
+  private var lastSentInteractive = false
+  private var lastSentBitrateMbps = -1.0
   @Volatile private var touchMode = "direct"
   @Volatile private var lastLatencyMs = -1
   // 切档/等被控端重建管线、被控端离线期间为 true：旧解码线程每秒的 streaming(0) 不能把
@@ -259,6 +268,16 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     emitFromAny("waiting", 0)
   }
 
+  /** 被控端重新上线/重连接管时刷新等待宽限，但保留已排队的帧与解码配置，避免已到达的 ready/首帧被清掉。 */
+  private fun refreshAwaitingReadyGrace() {
+    synchronized(lock) {
+      readyAtMs = SystemClock.elapsedRealtime()
+      stallReported = false
+      stallRecoveryAt = 0L
+      lock.notifyAll()
+    }
+  }
+
   /** 卡流处理唯一判据（主线程看门狗与解码线程共用）：先请求关键帧原地恢复，超时才报错重连。 */
   @Synchronized
   private fun checkFrameStall(now: Long) {
@@ -358,12 +377,40 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
   }
 
-  // 画质/帧率/显示器一组参数通常同帧变化：合并 160ms 再向被控端补一条 rebuild start
+  // 画质/帧率/显示器一组参数通常同帧变化：合并 160ms 再向被控端补一条 start。
+  // 纯码率变化（ABR 降档/抬档）走原地换编码器：不清解码队列、不进入等待态、不重置看门狗宽限，
+  // 只有分辨率/帧率/显示器/交互模式变化才 beginAwaitingReady + rebuild。
   private val restartTick = Runnable {
     val sock = ws
-    if (interactive && active && sock != null) {
+    if (!interactive || !active || sock == null || !wsOpened) return@Runnable
+    val sentFps: Int
+    val sentWidth: Int
+    val sentMonitor: Int
+    val sentInteractive: Boolean
+    val sentBitrate: Double
+    synchronized(this) {
+      sentFps = lastSentFps
+      sentWidth = lastSentWidth
+      sentMonitor = lastSentMonitor
+      sentInteractive = lastSentInteractive
+      sentBitrate = lastSentBitrateMbps
+    }
+    // 本连接 onOpen 还没发出首条 start：交给 onOpen 用最新参数发，不能再清队列/重置等待。
+    if (sentFps < 0) return@Runnable
+    val sameShape = sentFps == streamFps && sentWidth == streamWidth &&
+      sentMonitor == streamMonitor && sentInteractive == interactive
+    val bitrateChanged = sentBitrate > 0.0 && kotlin.math.abs(sentBitrate - streamBitrateMbps) > 0.001
+    if (!sameShape) {
       beginAwaitingReady()
       sendStart(sock, true)
+    } else if (bitrateChanged) {
+      if (readyConfigured && !awaitingReady && !hostOffline) {
+        Log.i(TAG, "in-place bitrate switch ${sentBitrate}Mbps -> ${streamBitrateMbps}Mbps")
+        sendStart(sock, true)
+      } else {
+        // 还在等 ready/离线恢复中：只把新码率带给被控端，不重置等待计时，也不清已排队的帧。
+        sendStart(sock, true)
+      }
     }
   }
 
@@ -855,6 +902,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     hostOffline = false
     readyConfigured = false
     pendingStreamingSignal = false
+    synchronized(this) {
+      lastSentFps = -1
+      lastSentWidth = -1
+      lastSentMonitor = -1
+      lastSentInteractive = false
+      lastSentBitrateMbps = -1.0
+    }
     emitFromAny("connecting", 0)
 
     synchronized(lock) {
@@ -1034,17 +1088,23 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     emitFromAny("idle", 0)
   }
 
+  @Synchronized
   private fun sendStart(webSocket: WebSocket, rebuild: Boolean = false) {
     try {
+      val fps = streamFps
+      val bitrate = streamBitrateMbps
+      val width = streamWidth
+      val monitor = streamMonitor
+      val isInteractive = interactive
       val json = JSONObject()
         .put("type", "start")
         .put("codec", "h264")
-        .put("fps", streamFps)
-        .put("bitrateMbps", streamBitrateMbps)
-        .put("width", streamWidth)
-        .put("monitor", streamMonitor)
+        .put("fps", fps)
+        .put("bitrateMbps", bitrate)
+        .put("width", width)
+        .put("monitor", monitor)
         .put("transport", "avcc")
-      if (interactive) {
+      if (isInteractive) {
         // 桌面被控端自己有真实光标，控制端不叠虚拟箭头；中继不声明直连高码率
         json.put("clientCursor", false)
         json.put("cursorMode", "system")
@@ -1053,6 +1113,11 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       }
       if (rebuild) json.put("rebuild", true)
       webSocket.send(json.toString())
+      lastSentFps = fps
+      lastSentWidth = width
+      lastSentMonitor = monitor
+      lastSentInteractive = isInteractive
+      lastSentBitrateMbps = bitrate
     } catch (e: Throwable) {
       Log.w(TAG, "send start failed: ${e.message}")
     }
@@ -1133,16 +1198,31 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         // 新 ready 或同参数重连后都要立刻要一帧 IDR，别干等周期关键帧。
         if (cfgChanged || awaitingBefore) requestKeyframeFromAnyThread(0L)
       }
-      "paired", "viewer_joined", "host_online" -> {
-        // 服务端明确说电脑不在线：保持等待态且不跑 ready 超时（服务端会把我们挂回等待队列，
-        // 电脑上线自动补发 paired/start，画面自动恢复）。在线的重连则重置看门狗并补发 start。
-        hostOffline = msg.optString("type") == "paired" && !msg.optBoolean("hostOnline", true)
-        beginAwaitingReady()
-        ws?.let { sendStart(it, true) }
+      "paired" -> {
+        // 电脑在线时服务端紧跟 after onOpen 下发 paired：onOpen 已经发过 start，这里严禁再发一次 start
+        // 或清空解码队列（旧逻辑在这里 beginAwaitingReady+sendStart，导致刚到的 ready/首帧被反复打断）。
+        val online = msg.optBoolean("hostOnline", true)
+        if (!online) {
+          hostOffline = true
+          if (!awaitingReady) beginAwaitingReady()
+        } else {
+          val wasOffline = hostOffline
+          hostOffline = false
+          if (wasOffline) refreshAwaitingReadyGrace()
+        }
+      }
+      "viewer_joined", "host_online" -> {
+        // 被控端重连接管或重新上线：服务端会把本控制端最近一次 start 原样补发给被控端，
+        // 并把已热好的管线直接续上；只需清离线标记/刷新等待宽限，绝不清解码队列，也不再补发 start。
+        val wasOffline = hostOffline
+        hostOffline = false
+        if (wasOffline || awaitingReady) refreshAwaitingReadyGrace()
       }
       "host_offline" -> {
-        hostOffline = true
-        beginAwaitingReady()
+        if (!hostOffline) {
+          hostOffline = true
+          beginAwaitingReady()
+        }
       }
       "viewer_congested" -> emitControlEvent("network_congested")
       "pong" -> {

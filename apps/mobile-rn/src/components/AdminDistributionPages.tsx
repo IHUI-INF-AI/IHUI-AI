@@ -5,6 +5,7 @@
 /** 分销中心 4 页 + SaaS 租户详情/备份 2 页（全部原生）。 */
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { basisPointsToPercent, formatBasisPointsPercent } from '@ihui/shared/utils/number-format'
 import { apiJson } from './admin-api-json.js'
 import { rnSpacing } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
@@ -370,11 +371,10 @@ export function AdminDistributionRules({ colorScheme }: AdminPageProps) {
             const id = String(row.id ?? '')
             return (
               <View key={id || str(row.name)} style={{ gap: rnSpacing['xs-loose'] }}>
-                {/* money-exempt: 费率百分比换算（非金额分转元） */}
                 <FieldLine
                   tk={tk}
                   label={str(row.name)}
-                  value={`等级 ${str(row.level)} · ${(Number(row.rate ?? 0) / 100).toFixed(2)}% · ${row.status === 'disabled' ? '已停用' : '启用中'}`}
+                  value={`等级 ${str(row.level)} · ${formatBasisPointsPercent(Number(row.rate ?? 0))} · ${row.status === 'disabled' ? '已停用' : '启用中'}`}
                 />
                 {row.description ? (
                   <Notice tk={tk} tone="muted" text={str(row.description)} />
@@ -386,7 +386,7 @@ export function AdminDistributionRules({ colorScheme }: AdminPageProps) {
                     onPress={() => {
                       setEditingId(id || null)
                       setName(String(row.name ?? ''))
-                      setRatePercent(String(Number(row.rate ?? 0) / 100))
+                      setRatePercent(String(basisPointsToPercent(Number(row.rate ?? 0))))
                       setDescription(String(row.description ?? ''))
                     }}
                   />
