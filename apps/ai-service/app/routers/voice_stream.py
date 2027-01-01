@@ -304,7 +304,15 @@ async def _voice_engine_prompt(
 # 后两条全在同一死池里,补上实测可用的 trae 与 doubao 两条独立通道,不再按同厂堆叠。
 _VOICE_DIRECT_FALLBACK_MODELS = (
     "trae/deepseek-v4.1-flash-1214",
+    # 2027-01-01 10:xx 实测:deepseek/doubao/opencode 等当前 403 或并发占满时,
+    # trae/qwen3.8-flash 与 trae/Doubao-Seed-2.1-Turbo 能真正流式出正文
+    # (首字约 8.6~8.8 秒,落在语音首字 15 秒超时内),优先于死池候选尝试。
+    "trae/qwen3.8-flash",
+    "trae/Doubao-Seed-2.1-Turbo",
     "doubao/person-deepseek-v4-1-flash-261017",
+    # 2027-01-01 实测:doubao 4.4s 出正文,opencode 5.8s 出正文;Trae 主/备选当前
+    # 不可用(套餐不含模型/号位占满)时,这两条是能真正开口的独立通道。
+    "opencode/deepseek-v4.1-flash",
     "trae/mimo-v2.6-flash",
     "trae/minimax-m3.1-flash",
     "loomy/GLM-5.3-Flash",

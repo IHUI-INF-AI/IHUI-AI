@@ -1750,6 +1750,38 @@ describe('relay-pool-model-health 被动信号接线', () => {
     if (third && !third.ok) expect(third.reason).toContain('并发已达上限(2)')
   })
 
+  it('客户端断开取消主流后立即归还并发额度(上游卡住也不泄漏号位)', async () => {
+    providerRows = [{ providerCode: 'trae', configId: 7 }]
+    accountRows = [accountRow('acct-cancel1')]
+    registerRelayAdapter(fakeAdapter({ providerCode: 'trae', maxInflightPerAccount: 1 }))
+    const enc = new TextEncoder()
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(enc.encode('data: {"choices":[{"delta":{"content":"你"}}]}\n\n'))
+              // 永不 close:模拟上游吐了首字后再也不收尾
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+        ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const model = 'trae/stalled-stream-model'
+    const first = await forwardToAccountPool(baseReq(model), model)
+    expect(first?.ok).toBe(true)
+    if (!first || !first.ok) return
+    const reader = first.response.body!.getReader()
+    const head = await reader.read()
+    expect(head.done).toBe(false)
+    // 模拟语音/浏览器首字超时后取消请求:不再读下游响应体
+    await reader.cancel()
+    const second = await forwardToAccountPool(baseReq(model), model)
+    expect(second?.ok).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('HTTP 200 流内错误帧说模型不存在,连续 2 次也记 down(不因无 404 漏报)', async () => {
     providerRows = [{ providerCode: 'trae', configId: 7 }]
     accountRows = [

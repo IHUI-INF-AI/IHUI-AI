@@ -1220,7 +1220,9 @@ function useRealtimeVoiceController(
       // 必须用 16k 的采集上下文解码:播放上下文的 sampleRate 通常是 44.1k,
       // 解出来直接喂服务端会把时长和音调全弄错。
       const ctx = ensureCaptureCtx()
-      await ctx.resume()
+      // 自动播放策略下 AudioContext 可能停在 suspended,resume() 要等用户手势才 resolve;
+      // 解码本身不依赖上下文 running,不能 await 它把文件自测按钮永久卡在忙碌态。
+      void ctx.resume().catch(() => {})
       const buf = await blob.arrayBuffer()
       const decoded = await ctx.decodeAudioData(buf)
       const f32 = decoded.getChannelData(0)

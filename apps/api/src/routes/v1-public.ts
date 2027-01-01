@@ -1370,7 +1370,10 @@ async function streamChatCompletion(
 
   const controller = new AbortController()
   const onClose = () => controller.abort()
+  // request.raw 的 close 只代表请求体读完，客户端中途断开(语音首字超时取消等)不会触发它；
+  // 必须监听响应流 raw 的 close，否则上游流照读、账号并发额度不归还，Trae 号位会被占满。
   request.raw.on('close', onClose)
+  raw.on('close', onClose)
 
   /**
    * F-722(2026-11-14):渠道流式「已写出帧之后」异常/客户端断连的就地结算出口。

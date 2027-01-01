@@ -200,11 +200,14 @@ def test_voice_direct_chain_includes_independent_fallback_providers(monkeypatch)
     monkeypatch.setattr(settings, "voice_direct_fallback_models", "")
     primary, fallbacks = voice_stream._voice_direct_chain(None)
     assert primary is None
-    assert fallbacks[:2] == [
+    assert fallbacks[:4] == [
         "trae/deepseek-v4.1-flash-1214",
+        "trae/qwen3.8-flash",
+        "trae/Doubao-Seed-2.1-Turbo",
         "doubao/person-deepseek-v4-1-flash-261017",
     ]
     assert "workbuddy/glm-5.3-flash" in fallbacks
+    assert "opencode/deepseek-v4.1-flash" in fallbacks
 
 
 def test_direct_stream_switches_to_fallback_when_primary_raises(monkeypatch):

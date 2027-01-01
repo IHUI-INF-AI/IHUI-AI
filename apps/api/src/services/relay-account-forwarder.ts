@@ -1961,7 +1961,7 @@ function parseDataLine(line: string): unknown {
 function tapAccountUsage(
   resp: Response,
   terminal: StreamTerminal | undefined,
-  onUsage: (u: UsagePair, outcome: StreamOutcome) => void,
+  onUsage: (u: UsagePair, outcome: StreamOutcome, clientAborted?: boolean) => void,
   signal?: AbortSignal,
 ): Response {
   const ct = resp.headers.get('content-type') ?? ''
@@ -1971,11 +1971,46 @@ function tapAccountUsage(
       return resp
     }
     const [pass, tap] = resp.body.tee()
+    // body.tee() 的两条支路互不联动:客户端取消主路(pass)时,如果上游卡住不再吐帧,
+    // tap 支路会永远挂在 reader.read() 上,onUsage 不回调 ⇒ 账号并发额度无法归还。
+    // 内部 tapAbort 把外部断开与主路 cancel 联动到 tap 支路,并立刻结算一次(恰好一次)。
+    const tapAbort = new AbortController()
+    const passReader = pass.getReader()
+    let settled = false
+    let last: UsagePair | null = null
+    let onClientAbortHandler: (() => void) | null = null
+    const cleanupAbort = (): void => {
+      if (signal && onClientAbortHandler) {
+        signal.removeEventListener('abort', onClientAbortHandler)
+      }
+    }
+    const settle = (
+      outcome: StreamOutcome,
+      clientAborted: boolean,
+      usage: UsagePair = last ?? ZERO_USAGE,
+    ): void => {
+      if (settled) return
+      settled = true
+      cleanupAbort()
+      onUsage(usage, outcome, clientAborted)
+    }
+    const abortTap = (): void => {
+      if (!tapAbort.signal.aborted) tapAbort.abort(new Error('client aborted'))
+    }
+    const handleClientAbort = (): void => {
+      abortTap()
+      settle(judgeStreamOutcome(new Error('client aborted'), terminal), true)
+    }
+    onClientAbortHandler = handleClientAbort
+    if (signal) {
+      if (signal.aborted) handleClientAbort()
+      else signal.addEventListener('abort', handleClientAbort, { once: true })
+    }
     void (async () => {
-      let last: UsagePair | null = null
       let tapError: unknown
       try {
-        for await (const line of readSseDataLines(tap, signal)) {
+        for await (const line of readSseDataLines(tap, tapAbort.signal)) {
+          if (settled) break
           if (isSseDone(line)) break
           const u = extractUsage(parseDataLine(line))
           if (u) last = u
@@ -1986,10 +2021,35 @@ function tapAccountUsage(
       }
       // F-671:signal 触发的 cancel 会让循环「正常结束」,但那是客户端断开而不是上游说完;
       // 显式补一个中断证据,避免断连被计成 clean 并回血。
-      if (tapError === undefined && signal?.aborted) tapError = new Error('client aborted')
-      onUsage(last ?? ZERO_USAGE, judgeStreamOutcome(tapError, terminal))
+      if (tapError === undefined && tapAbort.signal.aborted) tapError = new Error('client aborted')
+      settle(
+        judgeStreamOutcome(tapError, terminal),
+        tapAbort.signal.aborted === true &&
+          tapError instanceof Error &&
+          tapError.message === 'client aborted',
+      )
     })()
-    return new Response(pass, {
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        try {
+          const { done, value } = await passReader.read()
+          if (done) {
+            controller.close()
+            return
+          }
+          controller.enqueue(value)
+        } catch (err) {
+          controller.error(err)
+        }
+      },
+      cancel(reason) {
+        abortTap()
+        void passReader.cancel(reason).catch(() => {})
+        // pass 被下游取消一定意味着客户端不再消费:不等 tap 循环异步收尾,立刻释放并发额度。
+        settle(judgeStreamOutcome(new Error('client aborted'), terminal), true)
+      },
+    })
+    return new Response(body, {
       status: resp.status,
       statusText: resp.statusText,
       headers: resp.headers,
@@ -2987,8 +3047,9 @@ export async function forwardToAccountPool(
         const response = tapAccountUsage(
           attempt.response,
           terminal,
-          (u, outcome) => {
+          (u, outcome, clientAborted) => {
             releaseOnce() // 流结束/断开时归还并发额度(tap 保证恰好一次)
+            if (clientAborted) return // 客户端断开/取消:立即归还额度,不记成功也不记失败账
             if (!isStream || outcome === 'clean') {
               if (isStream) {
                 // 「流正常收尾」才回血 + 续亲和(审计缺陷 1 的正解)

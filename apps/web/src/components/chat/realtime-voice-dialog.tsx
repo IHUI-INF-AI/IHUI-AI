@@ -275,7 +275,8 @@ export function RealtimeVoiceDialog({
   const showErrorAsSecondary =
     Boolean(voice.errorText) && !micUnavailable && (voice.state === 'error' || !liveText)
   /** 转写/回复较长:单独占一整行展示,顶行只留状态标题与简短提示,不被右侧按钮挤成一个字。 */
-  const hasLiveText = Boolean(liveText) && !micUnavailable && !showErrorAsSecondary
+  // 麦克风失败态也可能来自「用音频文件测试」:转写/回复只要已经出现就必须展示,不能因无麦标记被吞掉。
+  const hasLiveText = Boolean(liveText) && !showErrorAsSecondary
   const secondary = micUnavailable
     ? t('realtimeVoiceHintError')
     : showErrorAsSecondary
