@@ -19,7 +19,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, CheckCircle2, PenLine, Sparkles, TriangleAlert } from 'lucide-react'
 
-import { Loading, Button, Card, CardContent, SelectableChip } from '@ihui/ui-react'
+import { Loading, Button, buttonVariants, Card, CardContent, SelectableChip, cn } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useToast } from '@/hooks/use-toast'
@@ -234,7 +234,7 @@ export default function AiDraftPage() {
                               ? t('oauthRequiredAria', { platform: platformName(platform) })
                               : t('goConnectAria', { platform: platformName(platform) })
                           }
-                          className="inline-flex items-center gap-1 rounded-md border border-line-container border-dashed px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40"
+                          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'border border-dashed border-line-container text-muted-foreground hover:bg-muted/40 hover:text-foreground')}
                         >
                           <span>{platformName(platform)}</span>
                           {tier && (

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Download, FileText, ImageOff, Play } from 'lucide-react'
-import { Button, Loading } from '@ihui/ui-react'
+import { Button, buttonVariants, Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { useWorkPanelStore } from '@/stores/work-panel'
@@ -273,7 +273,7 @@ export function MarkdownLink({
         href={hrefStr}
         target="_blank"
         rel="noopener noreferrer"
-        className="my-0 inline-flex items-center gap-1.5 rounded-md border border-line-container bg-streamed-container-bg px-2.5 py-1 text-body transition-colors hover:bg-streamed-container-bg-hover"
+        className={cn(buttonVariants({ variant: 'outline', size: 'xs' }), 'my-0 bg-streamed-container-bg shadow-none hover:bg-streamed-container-bg-hover')}
       >
         <Play className="h-3.5 w-3.5" aria-hidden />
         <span>{children}</span>
