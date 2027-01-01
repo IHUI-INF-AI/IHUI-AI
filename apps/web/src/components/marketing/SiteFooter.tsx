@@ -27,7 +27,8 @@ import {
 import { AgreementDialog } from './AgreementDialog'
 import { ContactDialog } from './ContactDialog'
 import { Tooltip } from '@/components/feedback'
-import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CHROME_CLASS } from '@ihui/ui-react/tooltip'
+import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
+import { cn } from '@/lib/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { QrImage, Button } from '@ihui/ui-react'
@@ -176,7 +177,8 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
   // - 微信号 QR 的"点击复制"行为提示放在 aria-label 中(屏幕阅读器可读,鼠标 hover 不再弹)
   const trigger =
     qr.action === 'copy' ? (
-      <Button size="xs"
+      <Button
+        size="xs"
         variant="ghost"
         type="button"
         data-unified-tooltip="true"
@@ -203,15 +205,14 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
         - 默认 scale-95 + opacity-0,group-hover/qr 时 scale-100 + opacity-100,
           transition-all duration-200 滑入
         - pointer-events-none 避免弹窗遮挡 trigger 自身 hover
-        - bg-popover + shadow-lg 与项目 Popover 视觉一致;二维码外框无描边;无圆角违规
+        - 表面、圆角、描边、投影与全站 Tooltip 同源(TOOLTIP_SURFACE_CLASS);二维码内边距取 p-3
       */}
-      {/* tooltip-exempt: 页脚二维码放大预览(图片卡,非文字提示气泡);描边/圆角/投影仍与全站 Tooltip 表面同档 */}
       <div
         role="tooltip"
         className={`pointer-events-none absolute bottom-full left-1/2 z-popover mb-2 -translate-x-1/2 translate-y-1 scale-95 opacity-0 group-hover/qr:translate-y-0 group-hover/qr:scale-100 group-hover/qr:opacity-100 ${TOOLTIP_HOVER_MOTION_CLASS}`}
       >
-        {/* 图片预览卡:表面与其他悬停气泡共用同一源(TOOLTIP_SURFACE_CHROME_CLASS),内边距按二维码留白取 p-3 */}
-        <div className={`${TOOLTIP_SURFACE_CHROME_CLASS} p-3`}>
+        {/* 图片预览卡：表面与全站提示气泡共用 TOOLTIP_SURFACE_CLASS，内边距按二维码留白取 p-3 */}
+        <div className={cn(TOOLTIP_SURFACE_CLASS, 'p-3')}>
           <QrImage src={toMediaImageUrl(qr.src)} alt={t(qr.altKey)} size="3xl" loading="lazy" />
         </div>
       </div>
@@ -369,31 +370,13 @@ export function SiteFooter({ className }: { className?: string }) {
               >
                 {t('aboutUs')}
               </Link>
-              <Button
-                variant="ghost"
-                size="xs"
-                type="button"
-                onClick={() => dlg.open('user')}
-                
-              >
+              <Button variant="ghost" size="xs" type="button" onClick={() => dlg.open('user')}>
                 {t('userAgreement')}
               </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                type="button"
-                onClick={() => dlg.open('privacy')}
-                
-              >
+              <Button variant="ghost" size="xs" type="button" onClick={() => dlg.open('privacy')}>
                 {t('privacyPolicy')}
               </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                type="button"
-                onClick={() => dlg.open('contact')}
-                
-              >
+              <Button variant="ghost" size="xs" type="button" onClick={() => dlg.open('contact')}>
                 {t('contactUs')}
               </Button>
             </div>

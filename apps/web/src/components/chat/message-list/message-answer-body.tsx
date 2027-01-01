@@ -122,21 +122,27 @@ function MessageAnswerBodyImpl(props: MessageAnswerBodyProps) {
       data-testid={`message-collapse-${messageId}`}
       data-collapsed={answerCollapsed ? 'true' : 'false'}
     >
-      <div
-        style={
-          answerCollapsed
-            ? {
-                maxHeight: `calc(${collapseLines} * var(--chat-line-height, 1.65) * 1em)`,
-                fontSize: 'calc(var(--text-strong) * var(--chat-font-scale, 1))',
-                overflow: 'hidden',
-                // mask-fade-exempt: 折叠渐隐仅为增强,同组件下方已有「展开全文」按钮(aria-expanded)显式出口,非以遮罩替代显式 UI;2026-11-28 机主拍板保留 until 2027-06-30
-                maskImage: 'linear-gradient(to bottom, #000 78%, transparent 100%)',
-                WebkitMaskImage: 'linear-gradient(to bottom, #000 78%, transparent 100%)',
-              }
-            : undefined
-        }
-      >
-        {answerBodyStyled}
+      <div className="relative">
+        <div
+          style={
+            answerCollapsed
+              ? {
+                  maxHeight: `calc(${collapseLines} * var(--chat-line-height, 1.65) * 1em)`,
+                  fontSize: 'calc(var(--text-strong) * var(--chat-font-scale, 1))',
+                  overflow: 'hidden',
+                }
+              : undefined
+          }
+        >
+          {answerBodyStyled}
+        </div>
+        {answerCollapsed ? (
+          <div
+            aria-hidden="true"
+            data-testid={`message-collapse-fade-${messageId}`}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-background to-transparent"
+          />
+        ) : null}
       </div>
       <div className="flex justify-center pt-1">
         <Button

@@ -224,10 +224,14 @@ export function NativeRemoteControlHud({
           </Text>
           <Text style={styles.loadingHint}>公网中继 · 原生硬解</Text>
           {stats.state === 'error' ? (
-            <Tappable style={[styles.retryBtn]} pressedStyle={styles.pressed} onPress={onRetry}>
-              <RotateCw size={ICON_SIZES.sm} color={HUD_TEXT} />
-              <Text style={styles.retryText}>立即重试</Text>
-            </Tappable>
+            <View style={styles.retryRow}>
+              <Button variant="overlay" size="default" onPress={onRetry}>
+                <View style={styles.hudButtonContent}>
+                  <RotateCw size={ICON_SIZES.sm} color={HUD_TEXT} />
+                  <Text style={styles.retryText}>立即重试</Text>
+                </View>
+              </Button>
+            </View>
           ) : null}
         </View>
       ) : null}
@@ -291,27 +295,15 @@ export function NativeRemoteControlHud({
             autoCorrect={false}
             blurOnSubmit={false}
           />
-          <Tappable
-            style={[styles.keyBtn]}
-            pressedStyle={styles.pressed}
-            onPress={() => sendKey('Enter')}
-          >
+          <Button variant="overlay" size="sm" onPress={() => sendKey('Enter')}>
             <Text style={styles.keyBtnText}>回车</Text>
-          </Tappable>
-          <Tappable
-            style={[styles.keyBtn]}
-            pressedStyle={styles.pressed}
-            onPress={() => sendKey('Backspace')}
-          >
+          </Button>
+          <Button variant="overlay" size="sm" onPress={() => sendKey('Backspace')}>
             <Text style={styles.keyBtnText}>退格</Text>
-          </Tappable>
-          <Tappable
-            style={[styles.keyBtn]}
-            pressedStyle={styles.pressed}
-            onPress={onToggleKeyboard}
-          >
+          </Button>
+          <Button variant="overlay" size="sm" onPress={onToggleKeyboard}>
             <Text style={styles.keyBtnText}>收起</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 
@@ -535,16 +527,14 @@ export function NativeRemoteControlHud({
               ) : null}
             </ScrollView>
 
-            <Tappable
-              style={[styles.exitBtn, confirmExit && styles.exitBtnConfirm]}
-              pressedStyle={styles.pressed}
-              onPress={handleExit}
-            >
-              <Power size={ICON_SIZES.md} color={HUD_TEXT} />
-              <Text style={styles.exitText}>
-                {confirmExit ? '再点一次确认退出远控' : '退出远控'}
-              </Text>
-            </Tappable>
+            <Button variant="destructive" size="lg" style={styles.exitBtn} onPress={handleExit}>
+              <View style={styles.hudButtonContent}>
+                <Power size={ICON_SIZES.md} color={HUD_TEXT} />
+                <Text style={styles.exitText}>
+                  {confirmExit ? '再点一次确认退出远控' : '退出远控'}
+                </Text>
+              </View>
+            </Button>
           </View>
         </View>
       ) : null}

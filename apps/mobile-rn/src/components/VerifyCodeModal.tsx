@@ -13,7 +13,6 @@ import {
   VERIFY_CODE_COUNTDOWN_FONT_PX,
   VERIFY_CODE_COUNTDOWN_SECONDS,
   VERIFY_CODE_DESC_FONT_PX,
-  VERIFY_CODE_HIDDEN_INPUT_PX,
   VERIFY_CODE_LENGTH,
   VERIFY_CODE_PHONE_FONT_PX,
 } from '@ihui/shared/ui/verify-code-modal-spec'
@@ -38,11 +37,12 @@ import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design
  * - 计时器在 unmount 与 visible=false 时清理(useCountdown 内部承担)
  * - 类型零 any,精确类型标注
  */
-import { tokens } from '../theme/active-tokens'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, type TextInput } from 'react-native'
 import { ListDialog } from './common/ListDialog'
 import { Button } from '@ihui/ui-native'
+import { TextField } from '@ihui/rn-app'
 
 interface VerifyCodeModalProps {
   visible: boolean
@@ -150,12 +150,11 @@ export function VerifyCodeModal({
               </View>
             )
           })}
-          {/* G-978007:此 TextInput 是隐藏的键盘接收器(1×1、opacity 0,见头注),
-              永不产生可见描边,聚焦视觉由上方 6 个格子的 isFocused 档承担
-              (boxFocused 已对齐墨档);故不改套共享 TextField —— 套了也没有
-              任何像素可见,反而给注册表添一个假输入框。 */}
-          {/* input-exempt: 隐藏键盘接收器(1×1、opacity 0,聚焦视觉由上方格子承担),见文件头注 */}
-          <TextInput
+          {/* 隐藏的键盘接收器(1×1、opacity 0):统一走共享 TextField 的 visuallyHidden 档位,
+              聚焦视觉由上方 6 个格子的 isFocused 档承担。 */}
+          <TextField
+            colorScheme={currentRnTheme()}
+            visuallyHidden
             ref={hiddenInputRef}
             value={fullCode}
             onChangeText={handleChangeText}
@@ -163,7 +162,6 @@ export function VerifyCodeModal({
             maxLength={length}
             caretHidden
             contextMenuHidden
-            style={styles.hiddenInput}
             accessibilityLabel={t('verify.inputA11y')}
           />
         </View>
@@ -240,14 +238,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: VERIFY_CODE_BOX_FONT_PX + 8,
   },
-  hiddenInput: {
-    position: 'absolute',
-    top: rnSpacing.none,
-    left: rnSpacing.none,
-    width: VERIFY_CODE_HIDDEN_INPUT_PX,
-    height: VERIFY_CODE_HIDDEN_INPUT_PX,
-    opacity: 0,
-  } as ViewStyle,
   countdown: {
     fontSize: VERIFY_CODE_COUNTDOWN_FONT_PX,
     textAlign: 'center',
@@ -258,7 +248,7 @@ const styles = StyleSheet.create({
   countdownResend: {
     color: tokens.brand.DEFAULT,
   },
-    confirmText: {
+  confirmText: {
     color: tokens.brand.ctaForeground,
     fontSize: VERIFY_CODE_BUTTON_FONT_PX,
     textAlign: 'center',

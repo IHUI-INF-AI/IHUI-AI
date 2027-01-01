@@ -86,8 +86,7 @@ export function NewsModelHero({
             <div
               className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-lg font-bold tracking-tight text-cyan-100"
               style={{
-                background:
-                  'linear-gradient(145deg, #164e63, #312e81 55%, #0f172a)',
+                background: 'linear-gradient(145deg, #164e63, #312e81 55%, #0f172a)',
                 // 豁免类别：模型徽标光晕效果光,不是层级投影
                 boxShadow:
                   'inset 0 0 0 1px rgba(103,232,249,0.28), 0 0 28px -8px rgba(34,211,238,0.65)',
@@ -144,27 +143,26 @@ export function NewsModelHero({
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
-            {/* 主按钮保留边缘发光皮肤，几何走共享 buttonVariants default/default */}
+            {/* 主按钮几何与投影都走共享 buttonVariants 与唯一投影档 */}
             {prefillHref ? (
               <Link
                 href={prefillHref}
                 className={cn(
                   buttonVariants({ variant: 'default', size: 'default' }),
-                  'gap-1.5 rounded-xl bg-white text-body-sm font-semibold text-slate-950 shadow-[0_0_26px_-8px_rgba(34,211,238,0.75)] hover:bg-cyan-50',
+                  'gap-1.5 rounded-xl bg-white text-body-sm font-semibold text-slate-950 shadow-elevation-sm hover:bg-cyan-50',
                 )}
               >
                 <Zap className="h-3.5 w-3.5" aria-hidden />
                 {t('importCta')}
               </Link>
             ) : null}
-            {/* 次按钮保留内描边效果光皮肤，几何走共享 buttonVariants ghost/default */}
+            {/* 次按钮几何走共享 buttonVariants ghost/default，内描边走统一线型令牌 */}
             <Link
               href="/news/leaderboard"
               className={cn(
                 buttonVariants({ variant: 'ghost', size: 'default' }),
-                'gap-1.5 rounded-xl bg-slate-800 text-body-sm font-medium text-slate-200 hover:bg-slate-700 hover:text-white',
+                'gap-1.5 rounded-xl bg-slate-800 text-body-sm font-medium text-slate-200 ring-1 ring-inset ring-line-container-strong hover:bg-slate-700 hover:text-white',
               )}
-              style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.1)' }}
             >
               {t('viewAll')}
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
@@ -225,9 +223,7 @@ export function NewsModelHero({
           {entry.capabilities ? (
             <CapabilityRadar capabilities={entry.capabilities} size={640} />
           ) : (
-            <div
-              className="rounded-xl bg-slate-900 px-4 py-8 text-center text-body-sm text-slate-400 ring-1 ring-inset ring-line-container-strong"
-            >
+            <div className="rounded-xl bg-slate-900 px-4 py-8 text-center text-body-sm text-slate-400 ring-1 ring-inset ring-line-container-strong">
               {td('noCapabilityData')}
             </div>
           )}

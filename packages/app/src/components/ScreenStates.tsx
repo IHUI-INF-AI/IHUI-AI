@@ -234,6 +234,7 @@ export function EmptyState({
   glyph,
   title,
   desc,
+  children,
   actionLabel,
   onAction,
   askAiLabel,
@@ -355,6 +356,7 @@ export function EmptyState({
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{title}</Text>
       {desc ? <Text style={styles.stateDesc}>{desc}</Text> : null}
+      {children ? <View style={styles.stateChildren}>{children}</View> : null}
       {actionLabel && onAction ? (
         <Button variant="default" style={styles.stateBtn} onPress={onAction}>
           <Text style={styles.stateBtnText}>{actionLabel}</Text>
@@ -586,6 +588,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       textAlign: 'center',
       lineHeight: rnType[EMPTY_DESC_TIER].lineHeight,
+    },
+    stateChildren: {
+      alignSelf: 'stretch',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
     },
     // 空态/错误态主钮:底色与圆角走共享 Button 默认档,这里只保留门 128 三端同脸几何(18/9)
     stateBtn: {
