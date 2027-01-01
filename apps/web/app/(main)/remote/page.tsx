@@ -775,7 +775,7 @@ export default function RemotePage() {
   })
 
   // 同档内收放码率：只改 start 的 bitrateMbps，fps/分辨率/当前画质档位保持不变；
-  // rebuild=true 让被控端按新码率停旧管线重建，避免被「已在推流」直接忽略。
+  // rebuild=true 让被控端真正应用变化：AVCC 码率单变时由编码线程原地换编码器、不重建采集管线。
   const applyBitrateCap = React.useCallback(
     (capMbps: number) => {
       // 发送前再按当前链路封顶一次：非 P2P 直连（中继/协商中/回落）绝不把原画 30Mbps 发给被控端。

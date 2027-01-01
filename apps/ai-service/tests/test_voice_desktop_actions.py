@@ -129,6 +129,14 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "滚轮往下滚",
         "向左滚动3行",
         "把鼠标滚轮往上滚五格",
+        "鼠标向右拖100像素",
+        "按住右键把鼠标向右拖 50 像素",
+        "向右拖动50像素",
+        "鼠标往左上角拖50像素",
+        "从屏幕左上角拖到右下角",
+        "把鼠标从屏幕中间拖到右上角",
+        "用右键从屏幕左边拖到屏幕右边",
+        "在副屏从左上角拖到右下角",
         "往下滚一点",
         "滚下去",
         "点击屏幕中间",
@@ -867,6 +875,145 @@ def test_mouse_wheel_goal_parses_directions_and_notches() -> None:
     assert parse("滚一下") is None
     assert parse("点击向下滚动按钮") is None
     assert parse("屏幕中间向下滚") is None
+
+
+def test_mouse_relative_drag_parses_directions_buttons_and_amounts() -> None:
+    parse = voice_desktop_actions._mouse_relative_drag
+    assert parse("鼠标向右拖100像素") == (100, 0, "右", True, "left")
+    assert parse("把鼠标向右拖 100 像素") == (100, 0, "右", True, "left")
+    assert parse("按住鼠标往左拖动 30 像素") == (-30, 0, "左", True, "left")
+    assert parse("鼠标向上拖 25") == (0, -25, "上", True, "left")
+    assert parse("向右拖动50像素") == (50, 0, "右", True, "left")
+    assert parse("按住右键把鼠标向右拖 50 像素") == (50, 0, "右", True, "right")
+    assert parse("用中键向右拖30像素") == (30, 0, "右", True, "middle")
+    assert parse("鼠标往左上角拖50像素") == (-50, -50, "左上", True, "left")
+    assert parse("鼠标向右拖一点") == (80, 0, "右", False, "left")
+    assert parse("鼠标向下拖一下") == (0, 80, "下", False, "left")
+    assert parse("鼠标向右拖") is None
+    assert parse("鼠标向右拖0") is None
+    assert parse("鼠标向右拖10001") is None
+    assert parse("把窗口向右拖50像素") is None
+    assert parse("把文件向右拖50像素") is None
+    assert parse("鼠标左右拖50像素") is None
+    assert parse("从屏幕左上角拖到右下角") is None
+
+
+def test_mouse_anchor_drag_parses_screen_anchors_and_buttons() -> None:
+    parse = voice_desktop_actions._mouse_anchor_drag
+    assert parse("从屏幕左上角拖到右下角") == ("左上", "右下", "left")
+    assert parse("把鼠标从屏幕中间拖到右上角") == ("中间", "右上", "left")
+    assert parse("按住左键从屏幕中间拖到右下角") == ("中间", "右下", "left")
+    assert parse("用右键从屏幕左边拖到屏幕右边") == ("左边", "右边", "right")
+    assert parse("在副屏从左上角拖到右下角") == ("左上", "右下", "left")
+    assert parse("屏幕左上角拖到屏幕右下角") == ("左上", "右下", "left")
+    assert parse("从屏幕中间拖到右侧") == ("中间", "右边", "left")
+    assert parse("从屏幕左上角拖到左上角") is None
+    assert parse("把文件从屏幕左上角拖到右下角") is None
+    assert parse("把窗口从屏幕左上角拖到右下角") is None
+    assert parse("从屏幕左上角拖到右下角然后点击") is None
+    assert parse("从10 20拖到30 40") is None
+    assert parse("把屏幕上的图标从左上角拖到右下角") is None
+
+
+def test_run_desktop_goal_mouse_relative_drag_uses_mouse_drag(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("相对拖拽口令不应截屏或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "按住右键把鼠标向右拖 50 像素", user_id=_USER
+        )
+    )
+    assert reply == "好了，按住右键把鼠标往右拖了50像素。"
+    assert actions[-1] == {
+        "action": "mouse_drag",
+        "relative": True,
+        "dx": 50,
+        "dy": 0,
+        "button": "right",
+    }
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("鼠标向下拖一点", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标往下拖了一点。"
+    assert actions[-1] == {
+        "action": "mouse_drag",
+        "relative": True,
+        "dx": 0,
+        "dy": 80,
+        "button": "left",
+    }
+
+
+def test_run_desktop_goal_mouse_anchor_drag_uses_mouse_drag_from_layout(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workWidth": 2560,
+        "workHeight": 1440,
+    }
+    actions: list[dict] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return _layout_shot(primary, [primary])
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom_planner(_arguments: dict) -> dict:
+        raise AssertionError("屏幕锚点拖拽不应交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom_planner)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("从屏幕左上角拖到右下角", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标从屏幕左上角拖到屏幕右下角了。"
+    assert actions[-1] == {
+        "action": "mouse_drag",
+        "x": 77,
+        "y": 43,
+        "toX": 2483,
+        "toY": 1397,
+        "button": "left",
+    }
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "用右键从屏幕左边拖到屏幕右边", user_id=_USER
+        )
+    )
+    assert reply == "好了，按住右键把鼠标从屏幕左边拖到屏幕右边了。"
+    assert actions[-1] == {
+        "action": "mouse_drag",
+        "x": 77,
+        "y": 720,
+        "toX": 2483,
+        "toY": 720,
+        "button": "right",
+    }
 
 
 def test_run_desktop_goal_mouse_wheel_uses_single_scroll_action(monkeypatch) -> None:
@@ -2175,8 +2322,28 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "滚轮往下滚",
         "向左滚动3行",
         "把鼠标滚轮往上滚五格",
+        "鼠标向右拖100像素",
+        "按住右键把鼠标向右拖 50 像素",
+        "向右拖动50像素",
+        "鼠标往左上角拖50像素",
+        "从屏幕左上角拖到右下角",
+        "把鼠标从屏幕中间拖到右上角",
+        "用右键从屏幕左边拖到屏幕右边",
+        "在副屏从左上角拖到右下角",
         "往下滚一点",
         "滚下去",
+        # 相对拖拽和屏幕锚点拖拽直接复用 mouse_drag，不截屏 OCR。
+        "鼠标向右拖100像素",
+        "把鼠标向右拖 100 像素",
+        "按住右键把鼠标向右拖 50 像素",
+        "向右拖动50像素",
+        "鼠标往左上角拖50像素",
+        "鼠标向下拖一点",
+        "从屏幕左上角拖到右下角",
+        "把鼠标从屏幕中间拖到右上角",
+        "按住左键从屏幕中间拖到右下角",
+        "用右键从屏幕左边拖到屏幕右边",
+        "在副屏从左上角拖到右下角",
         # 无鼠标主语的屏幕锚点点击同样走确定性通道，不再截屏 OCR。
         "点击屏幕中间",
         "双击屏幕中间",

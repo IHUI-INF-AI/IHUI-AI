@@ -997,6 +997,250 @@ async def run_share_task(
     )
 
 
+def build_direct_task_events(event_codes: Iterable[str]) -> list[dict[str, Any]]:
+    """构造「事件码即任务码」直连上报事件(去空、去重、保持顺序)。"""
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for raw in event_codes or ():
+        code = str(raw or "").strip()
+        if not code or code in seen:
+            continue
+        seen.add(code)
+        out.append({"eventCode": code})
+    return out
+
+
+async def run_direct_task_events(
+    client: httpx.AsyncClient,
+    token: str,
+    uid: str,
+    nickname: str,
+    task_code: str,
+    read_tasks: ReadTasks,
+    *,
+    event_codes: Iterable[str] | None = None,
+    timeout: float = 30.0,
+) -> DirectApiResult:
+    """直连事件类任务 runner:accept → /v2/report 上报任务事件 → 回读 progress 真前进才算 ok。
+
+    2027-01-01 生产 3559 真机实证:wb_finder_follow 在 /v2/report 上报
+    {"eventCode":"wb_finder_follow"} 后服务端立刻把任务从 accepted 0/1 翻成
+    completed 1/1,claim 得 +50 积分(真实余额 3459→3509);无需微信关注或打开客户端。
+    """
+    if not token or not uid:
+        return DirectApiResult(ok=False, reason=REASON_MISSING_CREDENTIAL, task_code=task_code)
+    before = parse_task_snapshot(await _safe_read(read_tasks))
+    if before is None:
+        return DirectApiResult(ok=False, reason=REASON_READ_TASKS_FAILED, task_code=task_code)
+    events = build_direct_task_events(event_codes if event_codes is not None else (task_code,))
+    if not events:
+        return DirectApiResult(
+            ok=False, reason=REASON_STEP_FAILED, task_code=task_code, before=before,
+            error="empty_task_events",
+        )
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "X-User-Id": uid,
+        "X-Domain": CHAT_BASE_CN,
+        "X-Product": "WorkBuddy",
+    }
+    try:
+        await client.post(
+            "https://www.workbuddy.cn/v2/activity/growth/tasks/accept",
+            headers=headers,
+            json={"task_codes": [task_code]},
+            timeout=timeout,
+        )
+    except Exception as exc:  # noqa: BLE001 — 收敛为结构化结果
+        return DirectApiResult(
+            ok=False, reason=REASON_STEP_FAILED, task_code=task_code,
+            before=before, error=redact(exc, (token,)),
+        )
+    report = await report_desktop(client, token, uid, nickname, events, timeout=timeout)
+    outbound = (report.outbound,)
+    if report.status != 200:
+        return DirectApiResult(
+            ok=False, reason=REASON_STEP_FAILED, task_code=task_code, before=before,
+            outbound=outbound, error=report.error or report.msg or "report 未受理",
+        )
+    after: dict[str, dict[str, Any]] | None = None
+    for attempt in range(3):
+        if attempt:
+            await asyncio.sleep(1.5)
+        snapshot = parse_task_snapshot(await _safe_read(read_tasks))
+        if snapshot is not None:
+            after = snapshot
+            if _progress_advanced(before, after, task_code):
+                break
+    if after is None:
+        return DirectApiResult(
+            ok=False, reason=REASON_READ_TASKS_FAILED, task_code=task_code,
+            before=before, outbound=outbound,
+        )
+    if _progress_advanced(before, after, task_code):
+        return DirectApiResult(
+            ok=True, reason=REASON_OK, task_code=task_code,
+            before=before, after=after, outbound=outbound,
+        )
+    return DirectApiResult(
+        ok=False, reason=REASON_NO_PROGRESS_ADVANCE, task_code=task_code,
+        before=before, after=after, outbound=outbound,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 「发现应用」点击任务(2027-01-01 真机实证):
+#   客户端打开发现应用触发 buddyapp_discover_click,进入 Buddy 应用触发
+#   buddyapp_enter_click(elementId=application_id, elementName=application_name,
+#   position=1, isFirstPage=true);走 /v2/report 后服务端把 Buddy_APP_Click 从
+#   accepted 0/1 翻成 completed,随后 claim 得 +50 积分(3409→3459 实测)。
+# ---------------------------------------------------------------------------
+
+BUDDY_APPLICATION_LIST_PATH: Final = "/api/v1/open-platform/buddy_application?limit=1"
+BUDDY_APPLICATION_SEARCH_PATH: Final = "/api/v1/open-platform/buddy_application/search"
+
+
+def build_buddy_app_click_events(
+    application_id: str, application_name: str
+) -> list[dict[str, Any]]:
+    """构造「发现应用」点击遥测事件;字段对齐客户端 reportBuddyApp* 调用。"""
+    app_id = str(application_id or "").strip()
+    app_name = str(application_name or "").strip()
+    if not app_id:
+        return []
+    return [
+        {"eventCode": "buddyapp_discover_click"},
+        {
+            "eventCode": "buddyapp_enter_click",
+            "elementId": app_id,
+            "elementName": app_name,
+            "position": 1,
+            "isFirstPage": True,
+        },
+    ]
+
+
+def parse_buddy_applications(payload: Any) -> list[dict[str, str]]:
+    """从 buddy_application 列表/搜索响应取真实应用 id 与名称。"""
+    if not isinstance(payload, Mapping):
+        return []
+    data = payload.get("data")
+    rows = data.get("applications") if isinstance(data, Mapping) else None
+    if not isinstance(rows, list):
+        return []
+    out: list[dict[str, str]] = []
+    for row in rows:
+        if not isinstance(row, Mapping):
+            continue
+        app_id = str(row.get("application_id") or "").strip()
+        if not app_id:
+            continue
+        out.append(
+            {
+                "application_id": app_id,
+                "application_name": str(
+                    row.get("application_name") or row.get("name") or ""
+                ).strip(),
+            }
+        )
+    return out
+
+
+async def _fetch_buddy_application(
+    client: httpx.AsyncClient, token: str, uid: str, timeout: float
+) -> tuple[dict[str, str] | None, str]:
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "X-User-Id": uid,
+        "x-user-id": uid,
+        "X-Domain": "copilot.tencent.com",
+        "X-Product": "WorkBuddy",
+        "X-Client-Platform": "web",
+        "User-Agent": "WorkBuddy/5.14.2",
+        "Accept": "application/json",
+    }
+    base = "https://copilot.tencent.com"
+    try:
+        response = await client.get(base + BUDDY_APPLICATION_LIST_PATH, headers=headers, timeout=timeout)
+        apps = parse_buddy_applications(response.json()) if response.status_code == 200 else []
+    except Exception:  # noqa: BLE001 — 列表失败回落下一条搜索接口
+        apps = []
+    if not apps:
+        try:
+            response = await client.post(
+                base + BUDDY_APPLICATION_SEARCH_PATH,
+                headers={**headers, "Content-Type": "application/json"},
+                json={"keyword": "WorkBuddy"},
+                timeout=timeout,
+            )
+            apps = parse_buddy_applications(response.json()) if response.status_code == 200 else []
+        except Exception as exc:  # noqa: BLE001 — 收敛为结构化失败
+            return None, redact(exc, (token,))
+    if not apps:
+        return None, "buddy_application_not_found"
+    return apps[0], ""
+
+
+async def run_buddy_app_click_task(
+    client: httpx.AsyncClient,
+    token: str,
+    uid: str,
+    nickname: str,
+    task_code: str,
+    read_tasks: ReadTasks,
+    *,
+    timeout: float = 30.0,
+) -> DirectApiResult:
+    """「发现应用」任务专用 runner:取真实应用 → 上报点击遥测 → 回读 progress 真前进才算 ok。"""
+    if not token or not uid:
+        return DirectApiResult(ok=False, reason=REASON_MISSING_CREDENTIAL, task_code=task_code)
+    before = parse_task_snapshot(await _safe_read(read_tasks))
+    if before is None:
+        return DirectApiResult(ok=False, reason=REASON_READ_TASKS_FAILED, task_code=task_code)
+    app, error = await _fetch_buddy_application(client, token, uid, timeout)
+    if app is None:
+        return DirectApiResult(
+            ok=False, reason=REASON_STEP_FAILED, task_code=task_code, before=before, error=error
+        )
+    events = build_buddy_app_click_events(app["application_id"], app["application_name"])
+    if not events:
+        return DirectApiResult(
+            ok=False, reason=REASON_STEP_FAILED, task_code=task_code, before=before,
+            error="empty_buddy_app_events",
+        )
+    report = await report_desktop(client, token, uid, nickname, events, timeout=timeout)
+    outbound = (report.outbound,)
+    if report.status != 200:
+        return DirectApiResult(
+            ok=False, reason=REASON_STEP_FAILED, task_code=task_code, before=before,
+            outbound=outbound, error=report.error or report.msg or "report 未受理",
+        )
+    after: dict[str, dict[str, Any]] | None = None
+    for attempt in range(3):
+        if attempt:
+            await asyncio.sleep(1.5)
+        snapshot = parse_task_snapshot(await _safe_read(read_tasks))
+        if snapshot is not None:
+            after = snapshot
+            if _progress_advanced(before, after, task_code):
+                break
+    if after is None:
+        return DirectApiResult(
+            ok=False, reason=REASON_READ_TASKS_FAILED, task_code=task_code,
+            before=before, outbound=outbound,
+        )
+    if _progress_advanced(before, after, task_code):
+        return DirectApiResult(
+            ok=True, reason=REASON_OK, task_code=task_code,
+            before=before, after=after, outbound=outbound,
+        )
+    return DirectApiResult(
+        ok=False, reason=REASON_NO_PROGRESS_ADVANCE, task_code=task_code,
+        before=before, after=after, outbound=outbound,
+    )
+
+
 # ---------------------------------------------------------------------------
 # WorkBuddy desktop 口径事件链(2026-11-09 实测点亮召唤专家类任务)
 #   链:市场取真实 version → 真实 chat 拿服务端 requestId → summon×3 + actual_use

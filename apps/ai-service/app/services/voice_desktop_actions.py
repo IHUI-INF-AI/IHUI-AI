@@ -877,6 +877,8 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         _mouse_relative_move(clean) is not None
         or _mouse_position_anchor(clean)
         or _mouse_wheel_goal(clean) is not None
+        or _mouse_anchor_drag(clean) is not None
+        or _mouse_relative_drag(clean) is not None
     ):
         return True
     if "剪贴板" in clean:
@@ -997,6 +999,8 @@ def _needs_visual_action_observation(text: str) -> bool:
         _mouse_relative_move(clean) is not None
         or _mouse_position_anchor(clean)
         or _mouse_wheel_goal(clean) is not None
+        or _mouse_anchor_drag(clean) is not None
+        or _mouse_relative_drag(clean) is not None
     ):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
@@ -3727,7 +3731,11 @@ def _mouse_relative_move(goal: str) -> tuple[int, int, str, bool] | None:
     subject = _RELATIVE_MOUSE_SUBJECT_RE.match(stripped)
     if not subject:
         return None
-    rest = stripped[subject.end() :]
+    return _parse_relative_mouse_vector(stripped[subject.end() :])
+
+
+def _parse_relative_mouse_vector(rest: str) -> tuple[int, int, str, bool] | None:
+    """解析“向右移50像素/往左上角挪一点”这类方向位移片段,返回 (dx,dy,方位,是否明确像素)。"""
     if not rest:
         return None
     direction_match = _RELATIVE_MOUSE_MOVE_RE.match(rest)
@@ -3862,6 +3870,143 @@ def _mouse_wheel_goal(goal: str) -> tuple[int, int, str, int] | None:
     if direction == "左":
         return -notches, 0, "左", notches
     return notches, 0, "右", notches
+
+
+_DRAG_BUTTON_PHRASE_RE = re.compile(
+    r"(?:按住|按着|按下|按|用)?(?:鼠标)?(?:左键|右键|中键)"
+)
+_DRAG_FUZZY_RE = re.compile(r"一点|一点儿|一些|一下|点儿")
+_ANCHOR_DRAG_CONNECTOR_RE = re.compile(r"拖动到|拖动至|拖到|拖至|拖向|拖往")
+_ANCHOR_DRAG_LEADING_TOKENS = (
+    "按住",
+    "按着",
+    "按下",
+    "用",
+    "在",
+    "于",
+    "从",
+    "把",
+    "将",
+    "我的",
+    "我",
+    "鼠标",
+    "光标",
+    "指针",
+    "左键",
+    "右键",
+    "中键",
+    "主屏幕",
+    "副屏幕",
+    "主屏",
+    "副屏",
+    "主显示器",
+    "副显示器",
+    "第二块屏",
+    "第二屏",
+    "显示器",
+    "屏幕",
+    "的",
+)
+
+
+def _drag_button_from_text(text: str) -> str:
+    if any(token in text for token in ("右键", "右击拖", "right drag", "right-drag")):
+        return "right"
+    if any(token in text for token in ("中键", "middle drag", "middle-drag")):
+        return "middle"
+    return "left"
+
+
+def _strip_anchor_drag_leading_tokens(text: str) -> str:
+    value = text
+    changed = True
+    while changed and value:
+        changed = False
+        for token in _ANCHOR_DRAG_LEADING_TOKENS:
+            if value.startswith(token) and len(value) > len(token):
+                value = value[len(token) :]
+                changed = True
+    return value
+
+
+def _anchor_drag_end(text: str) -> str | None:
+    matched = _match_mouse_position_anchor(text)
+    if matched is None:
+        return None
+    anchor, word = matched
+    position = text.find(word)
+    if position < 0:
+        return None
+    remainder = _SCREEN_ANCHOR_SCOPE_NOISE_RE.sub(
+        "", text[:position] + text[position + len(word) :]
+    )
+    if remainder:
+        return None
+    return anchor
+
+
+def _mouse_anchor_drag(goal: str) -> tuple[str, str, str] | None:
+    """识别“从屏幕左上角拖到右下角”这类屏幕锚点拖拽,返回 (起点锚点,终点锚点,按键)。"""
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
+    compact = compact[:-1] if compact.endswith("吗") else compact
+    if not compact or len(compact) > 60:
+        return None
+    if "屏" not in compact and "显示器" not in compact:
+        return None
+    if "窗口" in compact or "桌面" in compact:
+        return None
+    if _MOUSE_GOAL_NOISE_RE.search(compact) or _MOUSE_GOAL_OTHER_TARGET_RE.search(compact):
+        return None
+    if "拖" not in compact:
+        return None
+    stripped = _strip_action_connectors(_strip_polite_prefixes(compact))
+    connector = _ANCHOR_DRAG_CONNECTOR_RE.search(stripped)
+    if connector is None:
+        return None
+    button = _drag_button_from_text(stripped)
+    source_text = _strip_anchor_drag_leading_tokens(stripped[: connector.start()])
+    dest_text = _strip_anchor_drag_leading_tokens(stripped[connector.end() :])
+    from_anchor = _anchor_drag_end(source_text)
+    to_anchor = _anchor_drag_end(dest_text)
+    if from_anchor is None or to_anchor is None or from_anchor == to_anchor:
+        return None
+    return from_anchor, to_anchor, button
+
+
+def _mouse_relative_drag(goal: str) -> tuple[int, int, str, bool, str] | None:
+    """识别“鼠标向右拖100像素/按住右键往左拖50像素”等相对拖拽,返回 (dx,dy,方位,是否明确像素,按键)。"""
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
+    compact = compact[:-1] if compact.endswith("吗") else compact
+    if not compact or len(compact) > 60:
+        return None
+    if _MOUSE_GOAL_NOISE_RE.search(compact) or _MOUSE_GOAL_OTHER_TARGET_RE.search(compact):
+        return None
+    if any(word in compact for word in ("桌面", "窗口", "边缘", "中间", "中心", "到")):
+        return None
+    if re.search(r"点击|点一下|双击|滚|输入|粘贴|复制|删除|打开|关闭|截图|截屏", compact):
+        return None
+    if "拖" not in compact:
+        return None
+    button = _drag_button_from_text(compact)
+    text = _strip_action_connectors(_strip_polite_prefixes(compact))
+    text = _DRAG_BUTTON_PHRASE_RE.sub("", text)
+    changed = True
+    while changed and text:
+        changed = False
+        for token in ("按住", "按着", "按下", "把", "将", "我的", "我", "鼠标", "光标", "指针"):
+            if text.startswith(token) and len(text) > len(token):
+                text = text[len(token) :]
+                changed = True
+    if "左右" in text or "右左" in text or "上下" in text or "下上" in text:
+        return None
+    text = text.replace("拖动", "移").replace("拖拽", "移").replace("拖", "移")
+    vector = _parse_relative_mouse_vector(text)
+    if vector is None:
+        return None
+    dx, dy, direction, explicit = vector
+    if not explicit and not _DRAG_FUZZY_RE.search(compact):
+        return None
+    return dx, dy, direction, explicit, button
 
 
 def _mouse_position_anchor(goal: str) -> str | None:
@@ -4093,6 +4238,108 @@ async def _run_mouse_wheel_goal(
         )
 
 
+async def _run_mouse_relative_drag_goal(
+    relative_drag: tuple[int, int, str, bool, str],
+    *,
+    user_id: str,
+    activity: Any,
+) -> str:
+    """执行一次相对拖拽口令,直接复用既有 mouse_drag 的 relative 模式。"""
+    from .agent_security_prefs import security_principal_scope
+
+    dx, dy, direction, explicit, button = relative_drag
+    magnitude = max(abs(dx), abs(dy))
+    button_prefix = (
+        "按住右键" if button == "right" else "按住中键" if button == "middle" else ""
+    )
+    if explicit:
+        action_phrase = f"把鼠标往{direction}拖了{magnitude}像素。"
+    else:
+        action_phrase = f"把鼠标往{direction}拖了一点。"
+    success_reply = f"好了，{button_prefix}{action_phrase}"
+    with security_principal_scope(user_id):
+        return await _execute_direct_desktop_action(
+            {
+                "action": "mouse_drag",
+                "relative": True,
+                "dx": dx,
+                "dy": dy,
+                "button": button,
+            },
+            success_reply,
+            user_id=user_id,
+            activity=activity,
+        )
+
+
+async def _run_mouse_anchor_drag_goal(
+    goal: str,
+    drag: tuple[str, str, str],
+    *,
+    user_id: str,
+    activity: Any,
+) -> str:
+    """执行一次屏幕锚点拖拽:读布局算起终点坐标,复用既有 mouse_drag 绝对模式。"""
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    from_anchor, to_anchor, button = drag
+    label_from = _MOUSE_POSITION_LABELS.get(from_anchor, "屏幕中间")
+    label_to = _MOUSE_POSITION_LABELS.get(to_anchor, "屏幕中间")
+    button_prefix = (
+        "按住右键" if button == "right" else "按住中键" if button == "middle" else ""
+    )
+    success_reply = f"好了，{button_prefix}把鼠标从{label_from}拖到{label_to}了。"
+    with security_principal_scope(user_id):
+        for attempt in range(2):
+            if activity is not None and activity.stop_requested:
+                return "好，停手了。"
+            try:
+                shot = await mcp_server._tool_desktop_observe(
+                    {"includeWindow": False, "timeout": 8000}
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - 读布局失败要落成人话,不能炸掉语音回合
+                logger.warning("[voice-desktop] 读取屏幕布局失败: %s", exc)
+                return _FAILURE_REPLIES.get("TIMEOUT", "读取屏幕尺寸超时了，鼠标先没拖动。")
+            if not isinstance(shot, dict) or not shot.get("ok"):
+                if (
+                    attempt == 0
+                    and isinstance(shot, dict)
+                    and str(shot.get("errorCode") or "").strip() == "USER_TAKEOVER"
+                ):
+                    should_retry, failure = await _resume_desktop_session_for_new_goal(user_id)
+                    if should_retry:
+                        continue
+                    if failure:
+                        return failure
+                return desktop_failure_reply(shot if isinstance(shot, dict) else {})
+            data = _session_payload(shot)
+            rect = _pick_mouse_target_display(goal, data)
+            if rect is None:
+                return "没读到你屏幕的尺寸，鼠标先没拖动。"
+            x1, y1 = _mouse_position_point(from_anchor, rect)
+            x2, y2 = _mouse_position_point(to_anchor, rect)
+            if x1 == x2 and y1 == y2:
+                return "拖拽的起点和终点重合了，鼠标先没动。"
+            action_payload = {
+                "action": "mouse_drag",
+                "x": x1,
+                "y": y1,
+                "toX": x2,
+                "toY": y2,
+                "button": button,
+            }
+            return await _execute_direct_desktop_action(
+                action_payload,
+                success_reply,
+                user_id=user_id,
+                activity=activity,
+            )
+        return desktop_failure_reply({})
+
+
 async def _run_mouse_move_goal(
     goal: str,
     *,
@@ -4215,10 +4462,22 @@ async def run_desktop_goal(
     mouse_anchor = None if mouse_relative is not None else _mouse_position_anchor(goal)
     mouse_click = _mouse_position_click_after_anchor(goal, mouse_anchor) if mouse_anchor else None
     mouse_wheel = _mouse_wheel_goal(goal) if not (mouse_relative or mouse_anchor) else None
+    mouse_anchor_drag = (
+        _mouse_anchor_drag(goal)
+        if not (mouse_relative or mouse_anchor or mouse_wheel)
+        else None
+    )
+    mouse_relative_drag = (
+        _mouse_relative_drag(goal)
+        if not (mouse_relative or mouse_anchor or mouse_wheel or mouse_anchor_drag)
+        else None
+    )
     if (
         not mouse_relative
         and not mouse_anchor
         and not mouse_wheel
+        and not mouse_anchor_drag
+        and not mouse_relative_drag
         and not observation
         and not incremental
         and looks_like_desktop_command(goal)
@@ -4258,6 +4517,33 @@ async def run_desktop_goal(
                 work = asyncio.create_task(
                     _run_mouse_wheel_goal(
                         mouse_wheel,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if mouse_anchor_drag:
+                work = asyncio.create_task(
+                    _run_mouse_anchor_drag_goal(
+                        goal,
+                        mouse_anchor_drag,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if mouse_relative_drag:
+                work = asyncio.create_task(
+                    _run_mouse_relative_drag_goal(
+                        mouse_relative_drag,
                         user_id=user_id,
                         activity=activity,
                     )

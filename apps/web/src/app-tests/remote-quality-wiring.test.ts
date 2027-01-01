@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 const remoteDir = path.resolve(__dirname, '../../app/(main)/remote')
 const read = (rel: string) => fs.readFileSync(path.join(remoteDir, rel), 'utf8')
+const repoRoot = path.resolve(__dirname, '../../../..')
+const readRepo = (rel: string) => fs.readFileSync(path.join(repoRoot, rel), 'utf8')
 
 describe('Web 远程自适应画质接线锁', () => {
   it('远程页使用共享画质控制器并保留手动锁档', () => {
@@ -25,6 +27,16 @@ describe('Web 远程自适应画质接线锁', () => {
     expect(src).toContain('REMOTE_BITRATE_EVAL_INTERVAL_MS')
     expect(src).toContain('applyBitrateCap(evaluated.capMbps)')
     expect(src).toContain("createRemoteQualityState('uhd', 'uhd', false, 'uhd')")
+  })
+
+  it('同档调码率命中被控端原地换编码器契约，不拆采集管线', () => {
+    const page = read('page.tsx')
+    const host = readRepo('apps/desktop/remote-host/host.py')
+    expect(page).toContain('sendStart(true, true)')
+    expect(host).toContain('def request_bitrate(self, bitrate_mbps: float)')
+    expect(host).toContain('bitrate_only = (')
+    expect(host).toContain('cur_pipe.request_bitrate(req_bitrate)')
+    expect(host).toContain('原地换编码器不重建采集管线')
   })
 
   it('viewer_congested 进入控制消息分发并触发共享即时降码率', () => {

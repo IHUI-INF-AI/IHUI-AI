@@ -10,15 +10,13 @@ import type { AppThemeTokens } from '../../theme/tokens'
 /**
  * 分组列表(标题 + 行栈)的唯一真相源。
  *
- * 改 `GROUPED_LIST_HAIRLINE` 一处 ⇒ 所有引用本文件的屏(设置页、后续同形态页)行间缝同时变,
+ * 行间缝由最小间距档令牌 `2xs` 四分之一派生(1dp) ⇒ 设置页及后续同形态页行间缝同时变,
  * 不再各屏各写一个 gap。要换行高/内边距/行底,同样只动下面两个工厂。
  *
  * 为什么缝是「间距」不是「描边线」:AGENTS §4 明令禁止把单边 border / `<hr>` 当纯分割线,
- * 行边界只能靠间距或底色对比表达。1 是页底透出的发丝缝 —— 整组看着连成一张卡,
- * 行与行又留得住边界;4 太宽会把一组切成一堆独立小块。
+ * 行边界只能靠间距或底色对比表达。1dp 是页底透出的发丝缝 —— 整组看着连成一张卡,
+ * 行与行又留得住边界;4dp 太宽会把一组切成一堆独立小块。
  */
-const GROUPED_LIST_HAIRLINE = 1
-
 /** 分组标题:字号 + 颜色唯一源(设置页 / 我的页同口径,改这里两屏一起变;字重走默认 400) */
 export function groupedListSectionTitle(tk: AppThemeTokens): TextStyle {
   return {
@@ -40,7 +38,7 @@ export function groupedListCardStyle(): ViewStyle {
     borderRadius: rnRadiusFor.card,
     backgroundColor: 'transparent',
     overflow: 'hidden',
-    gap: GROUPED_LIST_HAIRLINE, // spacing-role-exempt: 1px 发丝缝是组件几何单一源,4dp 太宽会把一组卡切成碎片
+    gap: rnSpacing['2xs'] / 4, // 发丝缝 = 最小档 2dp 的四分之一
   }
 }
 

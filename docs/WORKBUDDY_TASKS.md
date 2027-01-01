@@ -1175,4 +1175,28 @@ OneID 会话(微信侧那一次授权可由他人在任意设备完成,不必机
    跑 `initiate → 真人授权 → callback`,绑定写入后由守候自动领奖。
    约束:同一微信号官方仅可领一次,两号需各绑一个**独立**微信号。
 
+### 14.9 2027-01-01 修订:旧任务下线,新两项由客户端事件接口直连完成
+
+旧 `wb_wechat_oa_subscribe_task`(公众号关注 24h)已从现网成长任务列表下线,
+`subscribe-task/status` 返回 `finder_task.task_code="wb_finder_follow"`。当前 CN 账号
+WEB 域成长任务只剩 3 项:`first_buddy`、`wb_finder_follow`、`Buddy_APP_Click`。
+§14.2–14.8 的「必须微信关注 / 人工绑定」结论只适用于已下线的旧任务,不再适用于新任务。
+
+生产账号 3559 真机实证(2027-01-01):
+
+| 任务 | 直连做法 | 结果 |
+| --- | --- | --- |
+| `wb_finder_follow` | `POST /v2/report` 上报客户端事件 `{"eventCode":"wb_finder_follow"}` | `finder_task.task_status` 立即 `accepted→completed`,任务 0/1→1/1,`claim_task` 得 +50 |
+| `Buddy_APP_Click` | `POST /v2/report` 先报 `{"eventCode":"buddyapp_discover_click"}`,再报 `{"eventCode":"buddyapp_enter_click","elementId":"<application_id>","elementName":"<application_name>","position":1,"isFirstPage":true}` | 任务立即 `accepted→completed`,`claim_task` 得 +50 |
+
+- Buddy 应用参数取自官方接口 `GET /api/v1/open-platform/buddy_application?limit=1`
+  (兜底 `POST /api/v1/open-platform/buddy_application/search`,body `{"keyword":"WorkBuddy"}`),
+  取 `data.applications[0].application_id/application_name`。
+- 仅报 `buddyapp_discover_click` 不翻面;必须带应用身份报 `buddyapp_enter_click`。
+- `verifiable:false` 只是客户端展示字段,不阻塞事件上报后的服务端判定。
+- 真实到账:余额 3409 → 3459 → 3509(每项 +50),三项均 `claimed`。
+- 代码接线:`workbuddy_direct_api.py` 的 `run_direct_task_events` / `run_buddy_app_click_task`,
+  `workbuddy_autopilot.py` 的 `direct_event` / `buddy_app_click` 路由,
+  `workbuddy_direct_actions.json` 两条 verified 动作;`PENDING_PLATFORM_REASONS` 已清空。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

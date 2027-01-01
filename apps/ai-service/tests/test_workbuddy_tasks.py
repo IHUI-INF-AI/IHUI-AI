@@ -469,7 +469,7 @@ class TestRunGrowth:
         assert out["accepted"] == ["Buddy_APP_Click"]
         assert out["unjudged"] is False
         assert state["accepted"] is True
-        assert "Buddy_APP_Click" in (out["user_action_required"] or [])
+        assert "Buddy_APP_Click" not in (out["user_action_required"] or [])
         assert any(PATH_GROWTH_TASKS_ACCEPT in p for p in rec.paths())
 
     async def test_claim_refused_without_configured_path(self, monkeypatch: pytest.MonkeyPatch):
@@ -673,6 +673,8 @@ class TestBehaviorDriver:
             "expert_use_shangjia_xuanchuan",
             "expert_use_bowangwang",
             "WorkBuddy_Valorant",
+            "Buddy_APP_Click",
+            "wb_finder_follow",
         }
         # 其余仍为 False(逐码精确列出)
         assert manual == {
@@ -682,8 +684,6 @@ class TestBehaviorDriver:
             "expert_summoned",
             "template_used",
             "wb_wechat_oa_subscribe_task",
-            "wb_finder_follow",
-            "Buddy_APP_Click",
         }
         # 全表恰为两集合之并 ⇒ 无「裸 can_automate=True 却无依据」的漏网项
         assert set(plans) == automatable | manual

@@ -3078,5 +3078,32 @@
       "_evidence": "app.asar reportShareEntryClick / reportShareChannelAction / reportShareDeeplinkResult / reportShareConversion；2026-11-11 本机真机实证"
     }
   ],
+  "wb_finder_follow": [
+    {
+      "kind": "direct_event",
+      "event_codes": ["wb_finder_follow"],
+      "verified": true,
+      "verified_evidence": {
+        "date": "2027-01-01",
+        "method": "desktop 口径 /v2/report 上报 eventCode=wb_finder_follow → subscribe-task/status 的 finder_task.task_status 立即 accepted→completed、tasks progress 0/1→1/1 → claim",
+        "criterion": "上报前 finder_task.task_status=accepted/subscribed=false/verifiable=false;上报后 task_status=completed、任务 completed 1/1;claim 得 credit 50、真实余额 3459→3509",
+        "scope": "2027-01-01 生产账号 3559 真机实证"
+      },
+      "_evidence": "2027-01-01 生产真机:单条 {\"eventCode\":\"wb_finder_follow\"} 即翻面;无需微信关注/打开客户端"
+    }
+  ],
+  "Buddy_APP_Click": [
+    {
+      "kind": "buddy_app_click",
+      "verified": true,
+      "verified_evidence": {
+        "date": "2027-01-01",
+        "method": "取真实 Buddy 应用(copilot.tencent.com /api/v1/open-platform/buddy_application?limit=1) → /v2/report 上报 buddyapp_discover_click + buddyapp_enter_click(elementId=application_id, elementName=application_name, position=1, isFirstPage=true) → 回读 progress 0→1 → claim",
+        "criterion": "buddyapp_discover_click 单独上报不翻面; buddyapp_enter_click 上报后回读 Buddy_APP_Click=completed; claim 得 credit 50、余额 3409→3459",
+        "scope": "2027-01-01 生产账号 3559 真机实证"
+      },
+      "_evidence": "app.asar reportBuddyAppDiscoverClick / reportBuddyAppEnterClick + resolveBuddyAppIdentity; 2027-01-01 生产真机实证"
+    }
+  ],
   "__fallback__": []
 }

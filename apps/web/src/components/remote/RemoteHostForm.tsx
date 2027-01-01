@@ -233,13 +233,7 @@ export function RemoteHostForm({
           {busy || loading ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
           {t('saveConnect')}
         </Button>
-        <TapTarget
-          type="button"
-          onClick={onClose}
-          className="font-[weight:inherit] rounded-md px-3 py-2 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          {t('cancel')}
-        </TapTarget>
+        <Button variant="ghost" size="default" type="button" onClick={onClose}>{t('cancel')}</Button>
       </div>
     </form>
   )

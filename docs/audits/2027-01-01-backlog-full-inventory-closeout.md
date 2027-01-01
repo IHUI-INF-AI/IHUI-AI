@@ -45,7 +45,7 @@
 
 7. **Y1-Q1-04 总管视觉一致性收敛（已完成）**：李总 2027-01-01 同意按最优建议执行后，已按方案 B（统一语义角色、保留总管克制色值）实施并验收；报告与验收记录见 `docs/audits/2027-01-01-master-visual-consistency-audit.md`、截图 `docs/audits/2027-01-01-master-visual-scheme-b-{dark,light}.png`。后续仅保留既有 `master-*` 类按批渐进迁移的长期清理，不再阻塞发布。
 8. **生产配置加固（维护窗口项）**：生产 `.env` 仍为 `NODE_ENV=development`，且 `ZCODE_RUNTIME_ENV`、`COOKIE_SECURE`、`INTERNAL_SERVICE_AUTH_MODE`、`GOOGLE_PC_REDIRECT_URI`、`PROXY_URL`、`WX_PAY_PRIVATE_KEY`、`WX_PAY_PLATFORM_CERT` 等未按生产档显式配置（部分为空）。其中运行档位会把登录 Cookie `secure`、CSRF、防自动化、调试端点等安全分支切到开发档；但线上服务正由多色蓝绿承载，必须结合 `run-api.ps1`、`Caddyfile-public443` 与登录链路在维护窗口灰度验证后再改，本轮未盲改。后续动作：维护窗口先核对 `ZCODE_RUNTIME_ENV=production` 对登录/CSRF/内部调用影响，灰度一支 API 实例真实登录回归通过后再切流。
-9. **远程控制体验补齐计划后续**：`PROJECT_PLAN.md` 中该计划仍标「暂不执行」；其中 RP-21/22/23 与大部分 P1~P6 已由 `docs/audits/2026-12-29-remote-closeout-report.md` 收口，但产品自适应画质控制器未在 Linux 内核 netem 下做真实页面端到端复验，P2P 当前口径为默认关闭（仅 `IHUI_REMOTE_P2P=1` 开启）。是否继续投入做这两项需李总明确。
+9. **远程控制体验补齐计划后续**：`PROJECT_PLAN.md` 中该计划仍标「暂不执行」；其中 RP-21/22/23 与大部分 P1~P6 已由 `docs/audits/2026-12-29-remote-closeout-report.md` 收口，但产品自适应画质控制器未在 Linux 内核 netem 下做真实页面端到端复验；P2P 当前口径为默认开启（`IHUI_REMOTE_P2P=0` 可显式关闭，现行 `host.py` 与 `test_remote_input.py` 已锁定）。Linux netem 真实页面端到端复验仍需独立网络环境，条件具备时执行。
 10. **远程被控端电源能力完整开发计划**：代码与 `simulate` 已就绪；真实电源动作/WOL/多引擎杀软验证需李总按第 3~5 项提供条件或明确接受范围。计划全文在 `PROJECT_PLAN.md` 归档区块。
 
 ### C. 已明确暂缓 / 长期路线图（不是本轮缺陷）

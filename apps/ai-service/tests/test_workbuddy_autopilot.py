@@ -495,9 +495,15 @@ async def test_oa_pending_is_platform_condition_not_unregistered() -> None:
 
 
 @pytest.mark.asyncio
-async def test_new_platform_behavior_tasks_pending_not_unregistered() -> None:
-    """2027-01-01 实测新 WEB 域任务(关注视频号 / 发现应用点击)属平台侧行为,
-    应归 pending_platform(带指引),不再落 unregistered 让巡检误记未判定。"""
+async def test_new_platform_behavior_tasks_planned_by_telemetry_chain() -> None:
+    """2027-01-01 实测新 WEB 域任务:两项都已由 /v2/report 遥测直连实证 ⇒
+    配齐动作表后应进入执行计划,既不落 unregistered 也不落 pending。"""
+    table = {
+        "wb_finder_follow": [
+            {"kind": "direct_event", "verified": True, "event_codes": ["wb_finder_follow"]}
+        ],
+        "Buddy_APP_Click": [{"kind": "buddy_app_click", "verified": True}],
+    }
     async with httpx.AsyncClient(
         transport=_transport_of(
             _row("wb_finder_follow", accept="accepted", cur=0, tgt=1),
@@ -505,17 +511,16 @@ async def test_new_platform_behavior_tasks_pending_not_unregistered() -> None:
         )
     ) as client:
         summary = await ap.run_autopilot(
-            FAKE_TOKEN, FAKE_DM, dry_run=True, table={}, client=client
+            FAKE_TOKEN, FAKE_DM, dry_run=True, table=table, client=client
         )
     assert summary["unregistered"] == []
     assert summary["undone"] == []
     assert summary["ok"] is True
-    assert summary["plan"] == []
-    by_code = {r["code"]: r for r in summary["pending_platform"]}
-    assert set(by_code) == {"wb_finder_follow", "Buddy_APP_Click"}
-    assert by_code["wb_finder_follow"]["reason"] == "wechat_follow_relation"
-    assert by_code["Buddy_APP_Click"]["reason"] == "workbuddy_client_app_click"
-    assert all(r.get("instruction") for r in by_code.values())
+    assert summary["pending_platform"] == []
+    assert summary["plan"] == [
+        {"code": "Buddy_APP_Click", "route": "buddy_app_click", "progress": "0/1"},
+        {"code": "wb_finder_follow", "route": "direct_event", "progress": "0/1"},
+    ]
 
 
 @pytest.mark.asyncio

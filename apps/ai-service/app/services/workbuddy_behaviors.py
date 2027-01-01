@@ -169,25 +169,27 @@ BEHAVIOR_PLANS: dict[str, BehaviorPlan] = {
         "2026-11-09 收口:本码依赖微信身份且 ACTION_TABLE 未登记直连动作 ⇒ can_automate 维持 False。",
     ),
     # 2027-01-01 生产 3559 真机实测:旧 18 项成长任务下线后,当前 WEB 域只剩 3 项
-    # (first_buddy 已 claimed;下面两项 accept 成功但 progress 0/1)。两者都属平台侧
-    # 真实行为,没有已取证的 HTTP 直连动作,合成遥测也不算计分。
+    # (first_buddy 已 claimed;wb_finder_follow 与 Buddy_APP_Click 均已由 /v2/report
+    # 遥测直连实证完成并可自动 claim,见下方证据)。
     "wb_finder_follow": BehaviorPlan(
         code="wb_finder_follow",
         title="关注「腾讯 WorkBuddy」公众号与视频号",
-        can_automate=False,
-        events=(),
-        instruction="在微信里关注「腾讯 WorkBuddy」官方公众号与视频号；未绑定微信时先在 WorkBuddy 账号设置里绑定微信。",
-        evidence="2027-01-01 生产真机:accept 返回 accepted、progress 0/1;任务要求微信侧关注关系,"
-        "服务端无写入关注关系的接口(ACTION_TABLE 未登记,见 docs §9)。",
+        can_automate=True,
+        events=("wb_finder_follow",),
+        instruction="凭据直连:/v2/report 上报 eventCode=wb_finder_follow → 回读 progress 1/1 → claim。",
+        evidence="2027-01-01 生产 3559 真机实证:单条 {\"eventCode\":\"wb_finder_follow\"} 上报后,"
+        "subscribe-task/status.finder_task.task_status 从 accepted 立刻变 completed,任务 progress 0/1→1/1,"
+        "claim 得 +50 积分,真实余额 3459→3509;无需微信关注或打开客户端。",
     ),
     "Buddy_APP_Click": BehaviorPlan(
         code="Buddy_APP_Click",
         title="体验 WorkBuddy「发现应用」",
-        can_automate=False,
-        events=(),
-        instruction="在 WorkBuddy 客户端或小程序里打开「发现应用」浏览一次。",
-        evidence="2027-01-01 生产真机:accept 返回 accepted、progress 0/1;ACTION_TABLE 未登记 verified 直连链,"
-        "需要真实客户端内的点击行为。",
+        can_automate=True,
+        events=("buddyapp_discover_click", "buddyapp_enter_click"),
+        instruction="凭据直连:取真实 Buddy 应用 → /v2/report 上报发现应用点击与进入应用遥测 → 回读 progress → claim。",
+        evidence="2027-01-01 生产 3559 真机实证:buddyapp_discover_click 单独上报不翻面,"
+        "buddyapp_enter_click(带真实 application_id/name)上报后任务从 accepted 0/1 变 completed,"
+        "claim 得 +50 积分,真实余额 3409→3459。",
     ),
     "WorkBuddy_Valorant": BehaviorPlan(
         code="WorkBuddy_Valorant",
