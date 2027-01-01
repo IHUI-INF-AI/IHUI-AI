@@ -1,3 +1,7 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 """总管 project_ops 工具：项目状态/健康/部署日志/触发部署与注册接线。"""
 
 from __future__ import annotations
@@ -159,6 +163,52 @@ def test_health_reports_network_error_as_structured_failure(tmp_path: Path) -> N
     assert all(item["status"] == 0 and item["error"] for item in result["services"])
 
 
+def test_health_default_urls_probe_ai_service_on_8803(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """默认健康探测必须打 AI 服务真实端口 8803，不能再误用 8813。"""
+    for key in (
+        "API_INTERNAL_BASE_URL",
+        "PROJECT_OPS_AI_HEALTH_URL",
+        "PROJECT_OPS_WEB_HEALTH_URL",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, text="ok")
+
+    tool, _state = _make_tool(tmp_path, transport=httpx.MockTransport(handler))
+    result = asyncio.run(
+        tool.handle({"action": "health"}, user_id="u-1", user_role=1)
+    )
+    assert result["allServicesOk"] is True
+    assert seen == [
+        "http://127.0.0.1:8802/api/health",
+        "http://127.0.0.1:8803/health",
+        "http://127.0.0.1:8801/robots.txt",
+    ]
+
+
+def test_health_explicit_url_override_still_wins(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PROJECT_OPS_AI_HEALTH_URL", "http://127.0.0.1:18803/health")
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, text="ok")
+
+    tool, _state = _make_tool(tmp_path, transport=httpx.MockTransport(handler))
+    result = asyncio.run(
+        tool.handle({"action": "health"}, user_id="u-1", user_role=1)
+    )
+    assert result["allServicesOk"] is True
+    assert "http://127.0.0.1:18803/health" in seen
+
+
 def test_deploy_logs_supports_keyword_and_hides_heartbeat_by_default(
     tmp_path: Path,
 ) -> None:
@@ -265,6 +315,55 @@ def test_deploy_writes_atomic_trigger_marker(tmp_path: Path) -> None:
     assert not list(request_path.parent.glob(".deploy-now.request.tmp-*"))
 
 
+def test_status_marks_dirty_scan_unavailable_when_git_status_times_out(
+    tmp_path: Path,
+) -> None:
+    tool, _state = _make_tool(tmp_path, transport=_ok_transport())
+    fake_git = tool._git  # type: ignore[assignment]
+
+    def timed_out_status(*args: str) -> str | None:
+        if args[:1] == ("status",):
+            return None
+        return fake_git(*args)
+
+    tool._git = timed_out_status  # type: ignore[method-assign]
+    result = asyncio.run(
+        tool.handle({"action": "status"}, user_id="u-1", user_role=1)
+    )
+    assert result["ok"] is True
+    assert result["repo"]["available"] is True
+    assert result["repo"]["dirtyAvailable"] is False
+    assert result["repo"]["dirtyCount"] is None
+    assert result["repo"]["dirtySample"] == []
+    assert "超时" in result["repo"]["note"]
+
+
+def test_git_uses_no_optional_locks_and_bounded_timeout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services.master_tools import project
+
+    tool = ProjectOpsTool(root=tmp_path)
+    captured: dict[str, Any] = {}
+
+    class _Proc:
+        returncode = 0
+        stdout = "ok\n"
+        stderr = ""
+
+    def fake_run(cmd: list[str], **kwargs: Any) -> _Proc:
+        captured["cmd"] = cmd
+        captured["kwargs"] = kwargs
+        return _Proc()
+
+    monkeypatch.setattr(project.shutil, "which", lambda _name: "git")
+    monkeypatch.setattr(project.subprocess, "run", fake_run)
+    assert tool._git("status", "--porcelain=v1", "-uno") == "ok"
+    assert "--no-optional-locks" in captured["cmd"]
+    assert captured["cmd"][:2] == ["git", "--no-optional-locks"]
+    assert captured["kwargs"]["timeout"] <= 2.0
+
+
 def test_unknown_action_returns_structured_error(tmp_path: Path) -> None:
     tool, _state = _make_tool(tmp_path, transport=_ok_transport())
     result = asyncio.run(tool.handle({"action": "drop_database"}))
@@ -277,3 +376,4 @@ def test_description_covers_every_action(action: str) -> None:
     from app.services.master_tools import project
 
     assert action in project.DESCRIPTION
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
