@@ -72,4 +72,7 @@ test('S4 现场载荷:此前缺失的关键图与语言包已恢复为真文件(
     assert.ok(existsSync(p), `server-root 缺文件: ${rel}`)
     assert.ok(statSync(p).size > 512, `server-root 文件不是真内容: ${rel} (${statSync(p).size}B)`)
   }
+  // /recruitment/* 不经 /remote-images 重写,走 web public 静态;该同名镜像此前是 96B 空图
+  const pubBigtp = join(ROOT, 'apps', 'web', 'public', 'recruitment', 'bigtp@2x.png')
+  assert.ok(existsSync(pubBigtp) && statSync(pubBigtp).size > 512, 'web/public/recruitment/bigtp@2x.png 仍是空白占位')
 })

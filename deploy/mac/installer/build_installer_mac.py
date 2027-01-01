@@ -118,6 +118,39 @@ def main():
     shutil.copy2(universal, os.path.join(macos_dir, 'IHUIInstaller'))
     os.chmod(os.path.join(macos_dir, 'IHUIInstaller'), 0o755)
 
+    # 安装器界面字体（与项目 Web/桌面端同一套 HarmonyOS Sans SC TTF）：
+    # 随安装器 .app 打进 Contents/Resources/fonts，并由 ATSApplicationFontsPath + CoreText 进程内注册。
+    font_dir = os.path.join(resources_dir, 'fonts')
+    os.makedirs(font_dir, exist_ok=True)
+    font_sources = {
+        'HarmonyOS_Sans_SC.ttf': [
+            'https://www.aizhs.top/fonts/HarmonyOS_Sans_SC.ttf',
+            'https://raw.githubusercontent.com/IHUI-INF-AI/IHUI-AI/main/apps/api/src/assets/fonts/HarmonyOS_Sans_SC.ttf',
+        ],
+        'HarmonyOS_Sans_SC_Bold.ttf': [
+            'https://www.aizhs.top/fonts/HarmonyOS_Sans_SC_Bold.ttf',
+            'https://raw.githubusercontent.com/IHUI-INF-AI/IHUI-AI/main/apps/api/src/assets/fonts/HarmonyOS_Sans_SC_Bold.ttf',
+        ],
+    }
+    for font_name, urls in font_sources.items():
+        font_path = os.path.join(font_dir, font_name)
+        downloaded = False
+        last_err = None
+        for url in urls:
+            try:
+                download(url, font_path)
+                with open(font_path, 'rb') as font_file:
+                    header = font_file.read(4)
+                if header not in (b'\x00\x01\x00\x00', b'OTTO', b'ttcf') or os.path.getsize(font_path) < 500000:
+                    raise RuntimeError('invalid ttf payload from ' + url)
+                downloaded = True
+                break
+            except Exception as font_err:
+                last_err = font_err
+                out('FONT_DOWNLOAD_RETRY', font_name, url, font_err)
+        if not downloaded:
+            fatal(f'missing bundled installer font {font_name}: {last_err}')
+
     plist = {
         'CFBundleDevelopmentRegion': 'zh_CN',
         'CFBundleDisplayName': display_name,
@@ -133,6 +166,7 @@ def main():
         'LSMinimumSystemVersion': '11.0',
         'NSHighResolutionCapable': True,
         'NSPrincipalClass': 'NSApplication',
+        'ATSApplicationFontsPath': 'fonts',
     }
     with open(os.path.join(contents, 'Info.plist'), 'wb') as f:
         plistlib.dump(plist, f)
