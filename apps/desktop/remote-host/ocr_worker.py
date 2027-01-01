@@ -156,24 +156,34 @@ def _effective_ink_h(ink_h, text):
 
 # ---- exact visual font calibration (identify the rendered font/size, then
 # ---- predict how many space advances a measured blank gap contains) --------
+_WIN_FONTS = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
 _EXACT_FONT_LAT = (
-    ("arial", r"C:\Windows\Fonts\arial.ttf", 0),
-    ("calibri", r"C:\Windows\Fonts\calibri.ttf", 0),
-    ("consola", r"C:\Windows\Fonts\consola.ttf", 0),
-    ("tahoma", r"C:\Windows\Fonts\tahoma.ttf", 0),
-    ("segoeui", r"C:\Windows\Fonts\segoeui.ttf", 0),
-    ("verdana", r"C:\Windows\Fonts\verdana.ttf", 0),
+    ("arial", os.path.join(_WIN_FONTS, "arial.ttf"), 0),
+    ("calibri", os.path.join(_WIN_FONTS, "calibri.ttf"), 0),
+    ("consola", os.path.join(_WIN_FONTS, "consola.ttf"), 0),
+    ("tahoma", os.path.join(_WIN_FONTS, "tahoma.ttf"), 0),
+    ("segoeui", os.path.join(_WIN_FONTS, "segoeui.ttf"), 0),
+    ("verdana", os.path.join(_WIN_FONTS, "verdana.ttf"), 0),
+    ("arialbd", os.path.join(_WIN_FONTS, "arialbd.ttf"), 0),
+    ("calibrib", os.path.join(_WIN_FONTS, "calibrib.ttf"), 0),
+    ("consolab", os.path.join(_WIN_FONTS, "consolab.ttf"), 0),
+    ("tahomabd", os.path.join(_WIN_FONTS, "tahomabd.ttf"), 0),
+    ("segoeuib", os.path.join(_WIN_FONTS, "segoeuib.ttf"), 0),
+    ("verdanab", os.path.join(_WIN_FONTS, "verdanab.ttf"), 0),
 )
 _EXACT_FONT_CJK = (
-    ("msyh", r"C:\Windows\Fonts\msyh.ttc", 0),
-    ("msyh1", r"C:\Windows\Fonts\msyh.ttc", 1),
-    ("simsun", r"C:\Windows\Fonts\simsun.ttc", 0),
-    ("simhei", r"C:\Windows\Fonts\simhei.ttf", 0),
+    ("msyh", os.path.join(_WIN_FONTS, "msyh.ttc"), 0),
+    ("msyh1", os.path.join(_WIN_FONTS, "msyh.ttc"), 1),
+    ("msyhbd", os.path.join(_WIN_FONTS, "msyhbd.ttc"), 0),
+    ("msyhbd1", os.path.join(_WIN_FONTS, "msyhbd.ttc"), 1),
+    ("simsun", os.path.join(_WIN_FONTS, "simsun.ttc"), 0),
+    ("simhei", os.path.join(_WIN_FONTS, "simhei.ttf"), 0),
 )
 _EXACT_PIL = None
 _EXACT_FONT_OBJ = {}
 _EXACT_TPL = {}
 _EXACT_GAPS = {}
+_EXACT_REF_ADV = {}
 
 def _exact_pil_modules():
     global _EXACT_PIL
@@ -279,6 +289,25 @@ def _exact_count_spaces(fontcal, px, prev_ch, next_ch):
         return None
     return None
 
+def _exact_ref_adv(path, idx, token):
+    """Advance width of token at a cached reference size (for linear size prediction)."""
+    key = (path, idx, token)
+    val = _EXACT_REF_ADV.get(key)
+    if val is None:
+        try:
+            f = _exact_font({"path": path, "index": idx, "size": 32})
+            val = float(f.getlength(token)) if f is not None else -1.0
+        except Exception:
+            val = -1.0
+        _EXACT_REF_ADV[key] = val
+    return val
+
+def _font_family_name(name):
+    s = str(name or "").rstrip("0123456789")
+    if s.endswith("bd"):
+        s = s[:-2]
+    return s
+
 def _match_font_visual(img, band_bb, token, tok_bb, specs):
     mods = _exact_pil_modules()
     if not mods or img is None or not token:
@@ -300,17 +329,28 @@ def _match_font_visual(img, band_bb, token, tok_bb, specs):
         reg = crop[:, rx0:rx1]
         ink_h = _ink_height(img, band_bb) or 14.0
         lo = max(6, int(ink_h * 0.70) - 1)
-        hi = min(48, int(ink_h * 2.25) + 3)
+        hi = max(lo, min(160, int(ink_h * 2.25) + 3))
         best = None
+        fam_scores = {}
+        early = False
+        tol = max(6.0, bw * 0.18)
         for name, path, idx in specs:
             if not os.path.isfile(path):
                 continue
-            for size in range(lo, hi + 1):
+            ref_adv = _exact_ref_adv(path, idx, token)
+            if ref_adv > 0.0:
+                s_lo = max(lo, int(32.0 * max(0.0, bw - tol) / ref_adv) - 1)
+                s_hi = min(hi, int(32.0 * (bw + tol) / ref_adv) + 2)
+            else:
+                s_lo, s_hi = lo, hi
+            if s_lo > s_hi:
+                continue
+            for size in range(s_lo, s_hi + 1):
                 f = _exact_font({"path": path, "index": idx, "size": size})
                 if f is None:
                     continue
                 try:
-                    if abs(float(f.getlength(token)) - bw) > max(6.0, bw * 0.18):
+                    if abs(float(f.getlength(token)) - bw) > tol:
                         continue
                 except Exception:
                     pass
@@ -327,7 +367,20 @@ def _match_font_visual(img, band_bb, token, tok_bb, specs):
                     continue
                 if best is None or sc > best[0]:
                     best = (sc, path, idx, size, name)
-        if not best or best[0] < 0.992:
+                fam = _font_family_name(name)
+                if sc > fam_scores.get(fam, -1.0):
+                    fam_scores[fam] = sc
+                if sc >= 0.9985:
+                    early = True
+                    break
+            if early:
+                break
+        if not best:
+            return None
+        sc0 = best[0]
+        fam = _font_family_name(best[4])
+        other = max((v for k, v in fam_scores.items() if k != fam), default=-1.0)
+        if not (sc0 >= 0.992 or (sc0 >= 0.70 and sc0 - other >= 0.04)):
             return None
         sc, path, idx, size, name = best
         f = _exact_font({"path": path, "index": idx, "size": size})
@@ -634,12 +687,18 @@ def recon_token_spaces(text, raw_boxes, img, line_bb, space_adv=None, off=None, 
         k = None
         if px is not None:
             if fontcal:
-                k = _exact_count_spaces(fontcal, px, toks[j - 1][-1], toks[j][0])
+                pc = toks[j - 1][-1]; nc = toks[j][0]
+                g0 = _exact_gap_for(fontcal, pc, nc, 0)
+                g1 = _exact_gap_for(fontcal, pc, nc, 1)
+                if g0 is not None and g1 is not None and g1 > g0 and float(px) <= float(g0) + (float(g1) - float(g0)) * 0.45:
+                    k = 0
+                else:
+                    k = _exact_count_spaces(fontcal, px, pc, nc)
             if k is None:
                 k = count_spaces_px(px, em, False, toks[j - 1][-1], mh, ink_h, space_adv=space_adv, off=off)
         if k is None:
             k = 1
-        out.append(" " * max(1, k) + toks[j])
+        out.append((" " * k if k > 0 else "") + toks[j])
     return "".join(out).strip()
 
 def recon_text_with_gaps(text, raw_boxes, img=None, line_bb=None, cjk_adv=None, fontcal=None):
@@ -750,6 +809,11 @@ def _is_cjk(ch):
     o = ord(ch) if ch else 0
     return 0x3400 <= o <= 0x9FFF or 0xF900 <= o <= 0xFAFF
 
+_LATIN_FULLWIDTH_MAP = str.maketrans({
+    "：": ":", "；": ";", "！": "!", "？": "?", "，": ",",
+    "（": "(", "）": ")", "【": "[", "】": "]", "　": " ",
+})
+
 def normalize_punct(text):
     """Normalize ASCII punctuation that is full-width in CJK context."""
     if not text:
@@ -758,6 +822,8 @@ def normalize_punct(text):
     stack = []
     n = len(text)
     has_cjk = any(_is_cjk(c) for c in text)
+    if not has_cjk:
+        return text.translate(_LATIN_FULLWIDTH_MAP)
     for i, ch in enumerate(text):
         prev = text[i - 1] if i > 0 else ""
         nxt = text[i + 1] if i + 1 < n else ""
@@ -1020,6 +1086,8 @@ def recognize(engine, raw):
         bb = rit["bb"]
         chars = rit["chars"]
         item_fontcal = font_by_idx.get(i)
+        if t and not any(_is_cjk(c) for c in t):
+            t = t.translate(_LATIN_FULLWIDTH_MAP)
         item_em, item_cjk, item_mh = estimate_em(chars) if chars else (12.0, False, 12.0)
         item_cjk_adv = None
         item_space_adv = None
@@ -1048,7 +1116,8 @@ def recognize(engine, raw):
             recon_done = False
             if not item_cjk and len(chars) > 1:
                 ctoks = [str(c[0]).strip() for c in chars]
-                if all(ctoks) and "".join(ctoks) == "".join(t.split()) and len(ctoks) == len(chars):
+                token_boxes = any(len(ct) > 1 for ct in ctoks)
+                if token_boxes and all(ctoks) and "".join(ctoks) == "".join(t.split()) and len(ctoks) == len(chars):
                     t = recon_token_spaces(" ".join(ctoks), chars, img, bb, space_adv=item_space_adv, off=item_space_off, fontcal=item_fontcal)
                     recon_done = True
             if not recon_done:
