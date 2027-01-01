@@ -202,7 +202,7 @@ export default function AiSkillDetailPage() {
             {skill.available && (
               <Link
                 href={`/agents/create?skillId=${encodeURIComponent(skill.id)}`}
-                className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 py-1 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+                className={buttonVariants({ variant: 'default', size: 'xs' })}
               >
                 <Bot className="h-3.5 w-3.5" />
                 {t('addToAgent')}

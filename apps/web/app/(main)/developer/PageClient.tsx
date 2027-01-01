@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { buttonVariants, Loading, Button, Card, CardContent } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { formatQuotaTokens as formatTokens } from '@/lib/number-format'
@@ -247,7 +247,7 @@ export default function DeveloperHomePageClient() {
               </div>
               <Link
                 href="/purchase?tab=subscribe"
-                className="rounded-md bg-muted-soft px-3 py-1.5 text-label font-medium text-primary transition-colors hover:bg-primary/20"
+                className={buttonVariants({ variant: 'tertiary', size: 'sm' })}
               >
                 {t('upgrade')}
               </Link>

@@ -12,7 +12,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { Coins, TrendingUp, Database, BarChart3, Zap, Layers, Boxes, Wallet } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
+import { buttonVariants, Loading, Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { TopUsersSection, BudgetAlertsSection, VipQuotasSection } from './AiCostSections'
@@ -311,7 +311,7 @@ export default function AiCostPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/admin/ai-metrics"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-container bg-transparent px-3 text-body shadow-elevation-sm hover:bg-muted/50"
+            className={buttonVariants({ variant: 'outline', size: 'default' })}
           >
             <span>{t('toMetrics')}</span>
           </Link>

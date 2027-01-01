@@ -8,7 +8,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ClipboardList } from 'lucide-react'
-import { Card, CardContent } from '@ihui/ui-react'
+import { buttonVariants, Card, CardContent } from '@ihui/ui-react'
 import { useToast } from '@/hooks/use-toast'
 import {
   createAgentPlan,
@@ -111,7 +111,7 @@ export function AgentPlanStudio() {
         </div>
         <Link
           href="/agent-plan/progress"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className={`shrink-0 ${buttonVariants({ variant: 'outline', size: 'sm' })}`}
         >
           <ClipboardList className="h-4 w-4" />
           {t('progressPageLink')}

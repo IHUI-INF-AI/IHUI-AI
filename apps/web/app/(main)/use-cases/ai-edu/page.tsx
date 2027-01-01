@@ -18,6 +18,7 @@ import { generateCourseSchema, type CourseSchema } from '@/lib/seo/schema-course
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
 import { RICH_USE_CASES } from '@ihui/shared/data/use-cases'
+import { buttonVariants } from '@ihui/ui-react'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('useCasesAiEdu')
@@ -199,7 +200,7 @@ export default async function AiEduPage() {
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/use-cases"
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-cta px-4 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+              className={buttonVariants({ variant: 'default', size: 'default' })}
             >
               <span>查看更多用例</span>
               <ArrowRight className="h-3.5 w-3.5" />

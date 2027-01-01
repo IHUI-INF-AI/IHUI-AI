@@ -6,6 +6,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { CodeBlock } from '@/components/docs/code-block'
 import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
+import { buttonVariants } from '@ihui/ui-react'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -288,7 +289,7 @@ client.Chat(ctx, "你好")`}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/docs/mcp"
-            className="rounded-lg bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
+            className={buttonVariants({ variant: 'default', size: 'default' })}
           >
             MCP 工具集成
           </Link>

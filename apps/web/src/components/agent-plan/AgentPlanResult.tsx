@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Activity, ClipboardList, RotateCcw } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { buttonVariants, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import type { AgentPlanDetail } from '@ihui/api-client'
 import { StatusBadge } from './StatusBadge'
@@ -71,7 +71,7 @@ export function AgentPlanResult({ detail, onReset }: Props) {
         {detail.session_id && (
           <Link
             href={`/agent-timeline?sessionId=${encodeURIComponent(detail.session_id)}`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             <Activity className="h-4 w-4" />
             {t('timelineLink')}
@@ -79,7 +79,7 @@ export function AgentPlanResult({ detail, onReset }: Props) {
         )}
         <Link
           href={`/agent-plan/progress?planId=${encodeURIComponent(detail.plan_id)}`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
         >
           <ClipboardList className="h-4 w-4" />
           {t('progressPageLink')}

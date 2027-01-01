@@ -20,6 +20,7 @@ import type { CirclesData, AsksData, Tab } from './types'
 import { PageShell } from '@/components/common'
 import { useAuth } from '@/hooks/use-auth'
 import { LoginRequiredCard } from '../_shared/ui'
+import { buttonVariants } from '@ihui/ui-react'
 
 export default function PlazaPageClient() {
   const t = useTranslations('plaza')
@@ -61,7 +62,7 @@ export default function PlazaPageClient() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/community/plaza/new"
-          className="inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           {t('publish')}
@@ -69,14 +70,14 @@ export default function PlazaPageClient() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/community/asks/edit"
-            className="inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             <HelpCircle className="h-4 w-4" aria-hidden="true" />
             {t('publishAsk')}
           </Link>
           <Link
             href="/community/circles/create"
-            className="inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t('createCircle')}

@@ -24,7 +24,7 @@ import { companyDeptRouteCount } from '@/data/company/route-catalog'
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
 import { useCompanyAccess } from './company-access'
-import { StatusPill } from '@ihui/ui-react'
+import { buttonVariants, StatusPill } from '@ihui/ui-react'
 
 interface DepartmentDetailProps {
   deptId: string
@@ -99,7 +99,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
             />
             <Link
               href={`/company/capabilities?tab=pages&dept=${dept.id}`}
-              className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+              className={buttonVariants({ variant: 'outline', size: 'default' })}
             >
               <span>{t('allPagesCount', { count: allPageCount })}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -107,7 +107,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
             {dept.domainHref && (
               <Link
                 href={dept.domainHref}
-                className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+                className={buttonVariants({ variant: 'outline', size: 'default' })}
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
                 <span>{t('domainWorkbench', { name: dept.domainName ?? '' })}</span>
@@ -116,7 +116,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
             )}
             <Link
               href="/company/capabilities"
-              className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+              className={buttonVariants({ variant: 'outline', size: 'default' })}
             >
               <span>{t('allCompanyCapabilities')}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />

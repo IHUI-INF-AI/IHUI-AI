@@ -6,7 +6,7 @@
 
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { Loading, Button, Input } from '@ihui/ui-react'
+import { buttonVariants, Loading, Button, Input } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -338,7 +338,7 @@ export default function SkillEarningsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/assets?tab=fiat"
-                className="inline-flex items-center gap-1 rounded-md bg-cta px-4 py-2 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90"
+                className={buttonVariants({ variant: 'default', size: 'default' })}
               >
                 {tWallet('withdrawBtn')}
                 <ArrowUpRight className="h-3.5 w-3.5" />

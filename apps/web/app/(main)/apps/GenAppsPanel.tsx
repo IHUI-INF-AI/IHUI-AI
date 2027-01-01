@@ -16,7 +16,7 @@ import { toast } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
-import { Loading, Button, NativeSelect, StatusPill } from '@ihui/ui-react'
+import { buttonVariants, Loading, Button, NativeSelect, StatusPill } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { createDateFormatter } from '@/lib/date-format'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -354,7 +354,7 @@ export function GenAppsPanel() {
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <Link
                     href={`/apps/${app.id}`}
-                    className="inline-flex h-8 items-center rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:opacity-90"
+                    className={buttonVariants({ variant: 'default', size: 'sm' })}
                   >
                     {t('openApp')}
                   </Link>

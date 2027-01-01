@@ -6,7 +6,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { buttonVariants, Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
@@ -379,7 +379,7 @@ export function AppsHeader() {
       {/* 2026-12-24 全站页面体检:我的应用与应用广场两页原互不相通,相互补一个直达入口。 */}
       <Link
         href="/app-square"
-        className="inline-flex shrink-0 items-center rounded-lg border border-line-container px-3 py-1.5 text-body font-medium transition hover:bg-secondary"
+        className={`shrink-0 ${buttonVariants({ variant: 'outline', size: 'sm' })}`}
       >
         {tn('appSquare')}
       </Link>

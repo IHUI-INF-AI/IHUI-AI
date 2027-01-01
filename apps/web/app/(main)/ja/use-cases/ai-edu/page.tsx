@@ -17,6 +17,7 @@ import {
   Lightbulb,
 } from 'lucide-react'
 import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
+import { buttonVariants } from '@ihui/ui-react'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -289,7 +290,7 @@ export default function AiEduPage() {
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/sso/register"
-              className="inline-flex h-11 items-center justify-center rounded-md bg-cta px-8 text-body font-medium text-cta-foreground hover:bg-cta/90"
+              className={buttonVariants({ variant: 'default', size: 'lg' })}
             >
               無料登録
             </Link>

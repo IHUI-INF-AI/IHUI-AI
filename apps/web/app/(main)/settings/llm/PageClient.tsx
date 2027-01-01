@@ -26,7 +26,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
-import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
+import { buttonVariants, Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { Container } from '@/components/layout'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { AuthGatePrompt } from '@/components/common'
@@ -609,7 +609,7 @@ export default function UserLlmConfigsPage() {
               </div>
               <Link
                 href="/admin/ai-models"
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label font-medium text-foreground transition-colors hover:border-line-container-strong hover:bg-muted/40"
+                className={`shrink-0 ${buttonVariants({ variant: 'outline', size: 'xs' })}`}
               >
                 {tV2('platformManage')}
                 <ExternalLink className="h-3.5 w-3.5" />

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 import { manualItemListJsonLd } from './_manual-chapters'
+import { buttonVariants } from '@ihui/ui-react'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -201,7 +202,7 @@ export default async function ManualIndexPage() {
         </Link>
         <Link
           href="/docs/manual/getting-started"
-          className="inline-flex items-center gap-1 rounded-lg bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
+          className={buttonVariants({ variant: 'default', size: 'default' })}
         >
           <span>{t('common.startReading')}</span>
           <ChevronRight className="h-3.5 w-3.5" aria-hidden />

@@ -7,7 +7,7 @@ import { PUBLIC_PAGE_META } from '@/lib/public-page-meta'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Layers, ArrowRight, Check, X, Sparkles, Code } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { buttonVariants, Button } from '@ihui/ui-react'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
 import {
@@ -371,7 +371,7 @@ export default function CompareIndexPage() {
                     <Link
                       key={slug}
                       href={`/compare/ihui-vs-${slug}`}
-                      className="inline-flex items-center ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label transition-colors hover:bg-primary/5"
+                      className={buttonVariants({ variant: 'outline', size: 'xs' })}
                     >
                       {competitorName(slug)}
                     </Link>

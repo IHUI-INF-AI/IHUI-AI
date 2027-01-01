@@ -13,7 +13,7 @@ import { Activity, Database, Crown, RefreshCw, Code2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { getFimMetricsSummary } from '@ihui/api-client'
-import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { buttonVariants, Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatHitRate as hitRate } from '@/lib/format'
@@ -216,7 +216,7 @@ export default function AiMetricsPage() {
         <AdminPageHeading icon={Activity} title={t('title')} subtitle={t('subtitle')} />
         <Link
           href="/admin/ai-cost"
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-container bg-transparent px-3 text-body shadow-elevation-sm hover:bg-muted/50"
+          className={buttonVariants({ variant: 'outline', size: 'default' })}
         >
           <span>{t('backToCost')}</span>
         </Link>

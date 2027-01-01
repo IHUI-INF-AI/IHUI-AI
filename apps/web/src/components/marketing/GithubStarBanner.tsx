@@ -10,6 +10,7 @@ import { Code, MessageCircle, Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { withBasePath } from '@/config/base-path'
 import { createNumberFormatter } from '@/lib/format'
+import { buttonVariants } from '@ihui/ui-react'
 
 /** 星标数按千分位展示真实数字,不缩写(缩写会让"真实数字"失真)。 */
 const STAR_FORMATTER = createNumberFormatter('zh-CN')
@@ -66,7 +67,7 @@ export function GithubStarBanner(): React.JSX.Element {
           href="https://github.com/IHUI-INF-AI/IHUI-AI"
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label font-medium transition-colors hover:bg-primary/5"
+          className={`group ${buttonVariants({ variant: 'outline', size: 'xs' })}`}
         >
           <Code className="h-3.5 w-3.5" />
           <span>{t('githubStar')}</span>
@@ -82,7 +83,7 @@ export function GithubStarBanner(): React.JSX.Element {
           href="https://github.com/IHUI-INF-AI/IHUI-AI/discussions"
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-primary/5"
+          className={`group ${buttonVariants({ variant: 'outline', size: 'xs' })}`}
         >
           <MessageCircle className="h-3.5 w-3.5" />
           <span>{t('githubCommunity')}</span>
@@ -91,7 +92,7 @@ export function GithubStarBanner(): React.JSX.Element {
           href="https://github.com/e2b-dev/awesome-ai-agents/pull/1313"
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-primary/5"
+          className={`group ${buttonVariants({ variant: 'outline', size: 'xs' })}`}
         >
           <Star className="h-3.5 w-3.5" />
           <span>{t('githubAwesomePr')}</span>

@@ -8,7 +8,7 @@
 
 'use client'
 
-import { Button } from '@ihui/ui-react'
+import { buttonVariants, Button } from '@ihui/ui-react'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -131,7 +131,7 @@ export default function OnboardingPage() {
                 </div>
                 <Link
                   href={href}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line-container px-3 py-1.5 text-body transition hover:bg-muted"
+                  className={`shrink-0 ${buttonVariants({ variant: 'outline', size: 'sm' })}`}
                 >
                   {t('go')} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -148,13 +148,13 @@ export default function OnboardingPage() {
         <span className="ml-auto inline-flex items-center gap-2 text-body">
           <Link
             href="/mcp-store"
-            className="rounded-lg border border-line-container px-3 py-1.5 transition hover:bg-muted"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             {t('mcpStore')}
           </Link>
           <Link
             href="/capability-market"
-            className="rounded-lg border border-line-container px-3 py-1.5 transition hover:bg-muted"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             {t('capabilityMarket')}
           </Link>

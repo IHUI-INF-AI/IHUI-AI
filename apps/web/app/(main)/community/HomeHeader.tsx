@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { ImageIcon, Mic, Plus, Search } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { Button } from '@ihui/ui-react'
+import { buttonVariants, Button } from '@ihui/ui-react'
 
 export function HomeHeader({
   keyword,
@@ -31,7 +31,7 @@ export function HomeHeader({
         </div>
         <Link
           href="/community/plaza/new"
-          className="ui-control mt-1 inline-flex items-center gap-1.5 rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
+          className={`mt-1 ${buttonVariants({ variant: 'outline', size: 'sm' })}`}
         >
           <Plus className="h-4 w-4" />
           {tp('publish')}

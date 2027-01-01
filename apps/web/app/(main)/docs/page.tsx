@@ -12,7 +12,7 @@ import { ProjectFilesSection } from '@/components/docs/project-files-section'
 import { BookOpen, Rocket, Container, Wrench, Brain, Files, ArrowRight } from 'lucide-react'
 import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
-import { StatusPill } from '@ihui/ui-react'
+import { buttonVariants, StatusPill } from '@ihui/ui-react'
 
 const docsJsonLd = {
   '@context': 'https://schema.org',
@@ -221,14 +221,14 @@ export default function DocsIndexPage() {
                注:该手册页在并发合并中已补入 HEAD（216 行），旧判"死链"作废，保持原指向。 */}
             <Link
               href="/docs/manual/developer-access"
-              className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+              className={buttonVariants({ variant: 'default', size: 'sm' })}
             >
               开发者接入（Codex 一键配置）
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/feature-center/documents"
-              className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-1.5 text-body text-foreground transition-colors hover:bg-accent"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
             >
               浏览文档集市
               <ArrowRight className="h-4 w-4" />

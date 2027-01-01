@@ -188,6 +188,7 @@ export default function AgentDocsPage() {
             language="ts"
             code={`// templates/my-agent.template.ts
 import { defineAgentTemplate } from '@ihui/agent-sdk'
+import { buttonVariants } from '@ihui/ui-react'
 
 export default defineAgentTemplate({
   name: '简历优化助手',
@@ -276,7 +277,7 @@ export default defineAgentTemplate({
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/docs/rag"
-            className="rounded-lg bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
+            className={buttonVariants({ variant: 'default', size: 'default' })}
           >
             知识库 RAG
           </Link>

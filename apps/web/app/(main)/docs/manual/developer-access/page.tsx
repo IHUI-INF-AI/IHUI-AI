@@ -115,7 +115,7 @@ export default function ManualDeveloperAccessPage() {
             </a>
             <Link
               href="/developer/relay/keys"
-              className="rounded-md border border-line-container px-3 py-1.5 text-label font-medium text-primary hover:bg-primary/10"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
             >
               去创建 API Key
             </Link>

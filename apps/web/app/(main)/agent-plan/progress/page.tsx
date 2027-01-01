@@ -17,7 +17,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Loading, Button, TapTarget, Input, StatusPill } from '@ihui/ui-react'
+import { buttonVariants, Loading, Button, TapTarget, Input, StatusPill } from '@ihui/ui-react'
 import {
   CheckCircle2,
   ChevronLeft,
@@ -413,7 +413,7 @@ export default function AgentPlanProgressPage() {
         </div>
         <Link
           href="/agent-plan"
-          className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
         >
           <ChevronLeft className="h-4 w-4" /> {t('goWorkbench')}
         </Link>
@@ -459,7 +459,7 @@ export default function AgentPlanProgressPage() {
             </p>
             <Link
               href="/agent-plan"
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body transition hover:bg-muted"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
             >
               {t('goWorkbench')}
             </Link>

@@ -19,6 +19,7 @@ import {
   PartyPopper,
   type LucideIcon,
 } from 'lucide-react'
+import { buttonVariants } from '@ihui/ui-react'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -331,7 +332,7 @@ export default function ManualFaqPage() {
         <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/docs/manual"
-            className="rounded-lg bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
+            className={buttonVariants({ variant: 'default', size: 'default' })}
           >
             返回手册首页
           </Link>

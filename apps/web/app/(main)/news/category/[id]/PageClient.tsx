@@ -27,7 +27,7 @@ import {
   normalizeNewsArticleList,
   normalizeNewsCategories,
 } from '@ihui/shared/news'
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { buttonVariants, Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { formatDateOnly } from '@/lib/date-utils'
 import { unwrapNewsResult } from '../../helpers'
@@ -203,7 +203,7 @@ export default function NewsCategoryPageClient() {
             ) : (
               <Link
                 href={`/news/category/${id}?page=${page - 1}`}
-                className="inline-flex h-9 items-center gap-1 rounded-md border border-line-container bg-background px-3 text-body transition-colors hover:bg-accent"
+                className={buttonVariants({ variant: 'outline', size: 'default' })}
               >
                 <ChevronLeft className="h-4 w-4" />
                 {t('prev')}
@@ -220,7 +220,7 @@ export default function NewsCategoryPageClient() {
             ) : (
               <Link
                 href={`/news/category/${id}?page=${page + 1}`}
-                className="inline-flex h-9 items-center gap-1 rounded-md border border-line-container bg-background px-3 text-body transition-colors hover:bg-accent"
+                className={buttonVariants({ variant: 'outline', size: 'default' })}
               >
                 {t('next')}
                 <ChevronRight className="h-4 w-4" />

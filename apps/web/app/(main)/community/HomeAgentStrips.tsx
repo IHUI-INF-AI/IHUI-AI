@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Bot, ChevronRight, Clock3 } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { buttonVariants, Loading } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 
 export interface RecentRow {
@@ -114,7 +114,7 @@ export function HomeMyAgentsSection({
             <Link
               key={a.id}
               href={`/agents/${a.id}`}
-              className="inline-flex items-center gap-2 rounded-lg border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
             >
               <Bot className="h-4 w-4 text-muted-foreground" />
               {a.name}

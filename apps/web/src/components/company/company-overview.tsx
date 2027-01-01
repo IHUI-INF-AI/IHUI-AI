@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Building2, Sparkles } from 'lucide-react'
 
-import { Button, StatusPill } from '@ihui/ui-react'
+import { buttonVariants, Button, StatusPill } from '@ihui/ui-react'
 
 import {
   HERO_SURFACE,
@@ -201,7 +201,7 @@ export function CompanyOverview() {
             <Link
               key={item.href}
               href={item.href}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line-divider bg-card px-3 py-2 text-label text-foreground shadow-elevation-sm transition-colors hover:border-line-container"
+              className={buttonVariants({ variant: 'outline', size: 'default' })}
             >
               <span>{t(item.labelKey)}</span>
               <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
@@ -220,7 +220,7 @@ export function CompanyOverview() {
           </div>
           <Link
             href="/company/capabilities?tab=pages"
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+            className={`shrink-0 ${buttonVariants({ variant: 'outline', size: 'default' })}`}
           >
             <span>{tp('searchAllPagesBtn')}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden />

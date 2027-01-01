@@ -14,7 +14,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { BookMarked, Search, FileText, Settings, Upload } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Card, CardHeader, CardTitle, CardContent, CardFooter, Button } from '@ihui/ui-react'
+import { buttonVariants, Loading, Card, CardHeader, CardTitle, CardContent, CardFooter, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { UploadDialog } from './UploadDialog'
 import { PageShell } from '@/components/common'
@@ -102,7 +102,7 @@ export default function KnowledgeRagPageClient() {
           </Button>
           <Link
             href="/knowledge-rag/manage"
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-body transition-colors hover:bg-accent"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             <Settings className="h-4 w-4" />
             <span>{t('manage')}</span>

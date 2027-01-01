@@ -22,6 +22,7 @@ import { Flame } from '@/components/icons/lucide-safe'
 import { cn } from '@/lib/utils'
 import type { TickerKind } from '@/lib/home-ticker'
 import { useHomeTickerItems } from '@/hooks/use-announcements'
+import { buttonVariants } from '@ihui/ui-react'
 
 interface MarqueeItem {
   id: string
@@ -163,7 +164,7 @@ export function Marquee({ items }: MarqueeProps) {
       <Link
         href="/news/announcements"
         aria-label={t('viewAll')}
-        className="flex shrink-0 items-center gap-1.5 rounded-md bg-cta px-2 py-1 text-label font-semibold text-cta-foreground transition-colors hover:bg-cta/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+        className={buttonVariants({ variant: 'default', size: 'xs' })}
       >
         <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
         {t('label')}

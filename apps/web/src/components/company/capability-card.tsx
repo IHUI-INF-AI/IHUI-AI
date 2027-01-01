@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowRight } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { buttonVariants, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { ICON_BRICK, ICON_GLYPH } from '@/components/layout/workspace-tokens'
 import { companyIcon, type CompanyCapability, type CompanyIcon } from '@/data/company/departments'
@@ -80,7 +80,7 @@ export function CapabilityCard({
                 <Link
                   key={page.href}
                   href={page.href}
-                  className="inline-flex items-center rounded-md border border-line-divider bg-muted-soft px-2 py-1 text-label text-muted-foreground transition-colors hover:border-line-container hover:text-foreground"
+                  className={buttonVariants({ variant: 'outline', size: 'xs' })}
                 >
                   {page.name}
                 </Link>

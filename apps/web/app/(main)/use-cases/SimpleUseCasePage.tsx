@@ -8,6 +8,7 @@ import { ArrowRight, Sparkles } from 'lucide-react'
 
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
+import { buttonVariants } from '@ihui/ui-react'
 
 interface SimpleUseCaseMetric {
   value: string
@@ -117,7 +118,7 @@ export function SimpleUseCasePage({
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/sso/register"
-              className="inline-flex h-11 items-center justify-center rounded-md bg-cta px-8 text-body font-medium text-cta-foreground hover:bg-cta/90"
+              className={buttonVariants({ variant: 'default', size: 'lg' })}
             >
               免费注册
             </Link>

@@ -198,6 +198,7 @@ mcp create my-server`}
             language="ts"
             code={`import { McpServer } from '@modelcontextprotocol/sdk'
 import { z } from 'zod'
+import { buttonVariants } from '@ihui/ui-react'
 
 const server = new McpServer({ name: 'order-query', version: '1.0.0' })
 
@@ -273,7 +274,7 @@ await server.connect()`}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/docs/agent"
-            className="rounded-lg bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
+            className={buttonVariants({ variant: 'default', size: 'default' })}
           >
             Agent 开发
           </Link>
