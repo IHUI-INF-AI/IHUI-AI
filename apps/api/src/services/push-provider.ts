@@ -480,17 +480,15 @@ const HUAWEI_PUSH_BASE = 'https://push-api.cloud.huawei.com/v1'
 const HUAWEI_TOKEN_REFRESH_AHEAD_MS = 60_000
 
 let cachedHuaweiAccessToken: { token: string; expireAt: number } | null = null
+/** 同批多台华为 Android 设备冷缓存只换取一次 OAuth token，避免并发重复请求上游。 */
+let huaweiAccessTokenInFlight: Promise<string | null> | null = null
 
 /** 是否配置了华为 Push（不在日志中暴露 secret）。 */
 export function isHuaweiPushConfigured(): boolean {
   return Boolean(env.HUAWEI_PUSH_APP_ID && env.HUAWEI_PUSH_APP_SECRET)
 }
 
-async function getHuaweiAccessToken(): Promise<string | null> {
-  const now = Date.now()
-  if (cachedHuaweiAccessToken && cachedHuaweiAccessToken.expireAt > now) {
-    return cachedHuaweiAccessToken.token
-  }
+async function requestHuaweiAccessToken(now: number): Promise<string | null> {
   const appId = env.HUAWEI_PUSH_APP_ID
   const appSecret = env.HUAWEI_PUSH_APP_SECRET
   if (!appId || !appSecret) return null
@@ -524,6 +522,19 @@ async function getHuaweiAccessToken(): Promise<string | null> {
   } catch {
     return null
   }
+}
+
+function getHuaweiAccessToken(): Promise<string | null> {
+  const now = Date.now()
+  if (cachedHuaweiAccessToken && cachedHuaweiAccessToken.expireAt > now) {
+    return Promise.resolve(cachedHuaweiAccessToken.token)
+  }
+  if (huaweiAccessTokenInFlight) return huaweiAccessTokenInFlight
+  const pending = requestHuaweiAccessToken(now).finally(() => {
+    if (huaweiAccessTokenInFlight === pending) huaweiAccessTokenInFlight = null
+  })
+  huaweiAccessTokenInFlight = pending
+  return pending
 }
 
 async function sendHuawei(target: PushTarget, message: PushMessage): Promise<PushResult> {
