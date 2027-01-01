@@ -8,7 +8,8 @@ import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import { Bell, X, CheckCheck, ListTodo } from 'lucide-react'
 
-import { Button, CountBadge, UnreadCountBadge } from '@ihui/ui-react'
+import {
+  TapTarget, Button, CountBadge, UnreadCountBadge } from '@ihui/ui-react'
 import { formatDate } from '@/lib/date-utils'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { NOTICE_TYPE_META } from './notice-type-meta'
@@ -133,7 +134,7 @@ export function NotificationCenter({
           ) : (
             <div className="space-y-0.5">
               {pendingDecisions.map((item) => (
-                <div
+                <TapTarget asChild><div
                   key={item.id}
                   role="button"
                   tabIndex={0}
@@ -160,7 +161,7 @@ export function NotificationCenter({
                       {item.createdAt ? ` · ${formatDate(item.createdAt)}` : ''}
                     </p>
                   </div>
-                </div>
+                </div></TapTarget>
               ))}
             </div>
           )}
@@ -180,7 +181,7 @@ export function NotificationCenter({
               const Meta = NOTICE_TYPE_META[item.type]
               const Icon = Meta.icon
               return (
-                <div
+                <TapTarget asChild><div
                   key={item.id}
                   role="button"
                   tabIndex={0}
@@ -246,7 +247,7 @@ export function NotificationCenter({
                   {!item.read && (
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
                   )}
-                </div>
+                </div></TapTarget>
               )
             })}
           </div>

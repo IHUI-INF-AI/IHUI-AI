@@ -8,7 +8,8 @@ import * as React from 'react'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { CloseButton, Button } from '@ihui/ui-react'
+import {
+  TapTarget, CloseButton, Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Avatar } from '@/components/data/Avatar'
 import { formatTimeOnly } from '@/lib/date-utils'
@@ -94,7 +95,7 @@ export function MessageBubble({ message, isSelf }: Props) {
         </span>
       </div>
       {zoomed && message.type === 'image' && (
-        <div
+        <TapTarget asChild><div
           className="fixed inset-0 z-modal flex items-center justify-center bg-black/70 p-3"
           onClick={() => setZoomed(false)}
           onKeyDown={(e) => {
@@ -121,7 +122,7 @@ export function MessageBubble({ message, isSelf }: Props) {
             className="max-h-full max-w-full rounded-lg"
             style={{ width: 'auto', height: 'auto' }}
           />
-        </div>
+        </div></TapTarget>
       )}
     </div>
   )

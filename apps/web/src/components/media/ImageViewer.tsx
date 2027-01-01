@@ -16,7 +16,8 @@ import {
   ChevronRight,
   ImageOff,
 } from 'lucide-react'
-import { Loading, CloseButton, Button } from '@ihui/ui-react'
+import {
+  TapTarget, Loading, CloseButton, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
 import { toMediaImageUrl } from '@/lib/media-proxy'
@@ -230,7 +231,7 @@ export function ImageViewer({
         )}
       </div>
       {fullscreen && (
-        <div
+        <TapTarget asChild><div
           role="button"
           tabIndex={0}
           data-state={fullscreenClosing ? 'closed' : 'open'}
@@ -274,7 +275,7 @@ export function ImageViewer({
               />
             </>
           )}
-          <div
+          <TapTarget asChild><div
             role="button"
             tabIndex={0}
             className="absolute bottom-4 left-1/2 -translate-x-1/2"
@@ -287,7 +288,7 @@ export function ImageViewer({
             }}
           >
             {controls}
-          </div>
+          </div></TapTarget>
           {/* 2026-09-16 全项目统一关闭按钮 token:onDark + floating(右上角,与全项目规范一致;
               控制条移到底部居中,与预览态布局统一) */}
           <CloseButton
@@ -299,7 +300,7 @@ export function ImageViewer({
               closeFullscreen()
             }}
           />
-        </div>
+        </div></TapTarget>
       )}
     </>
   )

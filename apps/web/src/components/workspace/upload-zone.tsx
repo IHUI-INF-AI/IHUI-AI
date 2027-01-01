@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { UploadCloud } from 'lucide-react'
-import { Input, Loading } from '@ihui/ui-react'
+import {
+  TapTarget, Input, Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { toast } from '@/components/common'
@@ -82,7 +83,7 @@ export function UploadZone({
   }
 
   return (
-    <div
+    <TapTarget asChild><div
       role="button"
       tabIndex={0}
       onClick={() => !uploading && inputRef.current?.click()}
@@ -124,7 +125,7 @@ export function UploadZone({
         <p className="font-medium">{t('dragUpload')}</p>
         <p className="text-muted-foreground">{t('clickUpload')}</p>
       </div>
-    </div>
+    </div></TapTarget>
   )
 }
 

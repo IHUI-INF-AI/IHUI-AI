@@ -52,7 +52,8 @@ import {
   interactionAllowed,
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
-import { Input, Button } from '@ihui/ui-react'
+import {
+  TapTarget, Input, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 /** 队列项展示视图(调用方从 sideQueueByConversation 桶映射;不携带元数据以外职责) */
@@ -329,7 +330,7 @@ export function QueueInteractionBar({
                 onDrop={(event) => handleDrop(event, index)}
               >
                 <Tooltip content={blockedTitleOf('reorder') ?? t('reorderAria')}>
-                  <span
+                  <TapTarget asChild><span
                     role="button"
                     tabIndex={0}
                     draggable={actionAllowed('reorder')}
@@ -347,7 +348,7 @@ export function QueueInteractionBar({
                     onKeyDown={(event) => handleReorderKey(event, index)}
                   >
                     <GripVertical className="h-3.5 w-3.5" aria-hidden />
-                  </span>
+                  </span></TapTarget>
                 </Tooltip>
                 {editing ? (
                   <>

@@ -133,6 +133,60 @@ def init_telemetry() -> Any | None:
     return _tracer
 
 
+class _NullSpan:
+    """OTel 未启用时的占位 span：所有写法都是 no-op，可安全配合 `with` 与 set_span_attributes 使用。"""
+
+    def set_attribute(self, key: str, value: Any) -> None:
+        return None
+
+    def add_event(self, name: str, attributes: dict[str, Any] | None = None) -> None:
+        return None
+
+    def set_status(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+    def record_exception(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+    def end(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+    def __enter__(self) -> "_NullSpan":
+        return self
+
+    def __exit__(self, *exc: Any) -> bool:
+        return False
+
+
+_NULL_SPAN = _NullSpan()
+
+
+def business_span(name: str, attributes: dict[str, Any] | None = None) -> Any:
+    """业务 span 上下文（2027-01-02 补建）。
+
+    mcp_server 的子代理三处 `with business_span(...)` 与本模块 set_span_attributes 是本模块的消费方，
+    但本模块此前从没有过这两个定义 ⇒ `from app.telemetry import business_span` ImportError 直接打挂
+    ai-service 启动（mcp_server 导入链 main → router → agent → agent_orchestrator → mcp_server）。
+    OTel 未启用（_tracer is None）时返回 no-op 占位 span，行为等价于不追踪。
+    """
+    if _tracer is None:
+        return _NULL_SPAN
+    return _tracer.start_as_current_span(name, attributes=attributes or None)
+
+
+def set_span_attributes(span: Any, attributes: dict[str, Any] | None = None) -> None:
+    """给 span 批量补属性；span 为空/占位对象静默跳过，None 值不写（OTel 不接受），遥测失败绝不影响业务。"""
+    if span is None or not attributes:
+        return
+    for key, value in attributes.items():
+        if value is None:
+            continue
+        try:
+            span.set_attribute(key, value)
+        except Exception:  # noqa: BLE001 — 遥测写入失败只记 debug，不打断业务
+            logger.debug("[telemetry] set_span_attributes 写入失败（忽略）: %s", key, exc_info=True)
+
+
 async def telemetry_middleware(request: Request, call_next: Any) -> Response:
     """FastAPI 中间件：为每个请求创建 span，注入 user/tenant 维度。
 

@@ -7,7 +7,8 @@
 import { useTranslations, useLocale } from 'next-intl'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { Workflow, Zap, Clock, Play, Plus } from 'lucide-react'
-import { Loading, Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@ihui/ui-react'
+import {
+  TapTarget, Loading, Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TRIGGER_BADGE, STATUS_DOT, TRIGGER_KEYS, WF_STATUS_KEYS } from './helpers'
 import type { WfStatus, WorkflowItem } from './types'
@@ -52,7 +53,7 @@ export function WorkflowCardList({ wfs, isLoading, onItemClick, onCreate }: Prop
         const stepCount = Array.isArray(w.steps) ? w.steps.length : 0
         const status: WfStatus = w.isActive ? 'active' : 'inactive'
         return (
-          <Card
+          <TapTarget asChild><Card
             key={w.id}
             role="button"
             tabIndex={0}
@@ -99,7 +100,7 @@ export function WorkflowCardList({ wfs, isLoading, onItemClick, onCreate }: Prop
                 {formatLocalDateTime(w.createdAt, locale)}
               </span>
             </CardContent>
-          </Card>
+          </Card></TapTarget>
         )
       })}
     </div>

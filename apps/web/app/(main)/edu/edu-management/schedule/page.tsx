@@ -712,7 +712,7 @@ export default function SchedulePage() {
                           return startHour === slotHour
                         })
                       return (
-                        <div
+                        <TapTarget asChild><div
                           key={`${time}-${wi}`}
                           role="button"
                           tabIndex={0}
@@ -728,7 +728,7 @@ export default function SchedulePage() {
                           }}
                         >
                           {isFirstSlot && slotEntries.map((e) => renderScheduleCard(e))}
-                        </div>
+                        </div></TapTarget>
                       )
                     })}
                   </React.Fragment>

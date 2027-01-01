@@ -11,6 +11,7 @@ import { CheckCircle2, ChevronLeft, ChevronRight, FileText, GripVertical, Plus, 
 
 import { cn } from '@/lib/utils'
 import {
+  TapTarget,
   Loading,
   Card,
   CardHeader,
@@ -335,7 +336,7 @@ export function StudyPlanDetail({
                       </div>
                       <div className="space-y-1">
                         {dayItems.map((item) => (
-                          <div
+                          <TapTarget asChild><div
                             key={item.id}
                             role="button"
                             tabIndex={0}
@@ -360,7 +361,7 @@ export function StudyPlanDetail({
                               className="h-3 w-3"
                               onClick={(e) => e.stopPropagation()}
                             />
-                          </div>
+                          </div></TapTarget>
                         ))}
                       </div>
                     </div>

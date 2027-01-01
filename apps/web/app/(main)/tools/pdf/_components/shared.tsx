@@ -9,7 +9,8 @@ import Link from 'next/link'
 import { ArrowLeft, Upload, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Alert } from '@/components/feedback'
-import { Input, ProgressBar as SharedProgressBar } from '@ihui/ui-react'
+import {
+  TapTarget, Input, ProgressBar as SharedProgressBar } from '@ihui/ui-react'
 import { pdfServiceResultUrl, uploadFileBase64 } from '@ihui/api-client'
 import {
   PROGRESS_TICKER_CEILING,
@@ -54,7 +55,7 @@ export function UploadArea({
     onFiles(Array.from(list))
   }
   return (
-    <div
+    <TapTarget asChild><div
       role="button"
       tabIndex={0}
       onDragOver={(e) => {
@@ -89,7 +90,7 @@ export function UploadArea({
         className="hidden"
         onChange={(e) => handle(e.target.files)}
       />
-    </div>
+    </div></TapTarget>
   )
 }
 

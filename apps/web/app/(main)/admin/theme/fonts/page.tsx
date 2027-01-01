@@ -10,7 +10,8 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { Upload, Type } from 'lucide-react'
 
-import { Input, Loading, Button, Card, CardContent, Switch } from '@ihui/ui-react'
+import {
+  TapTarget, Input, Loading, Button, Card, CardContent, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -96,7 +97,7 @@ export default function FontsPage() {
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           <p className="text-body font-medium">{t('uploadTitle')}</p>
-          <div
+          <TapTarget asChild><div
             className="flex flex-col items-center justify-center gap-2 rounded-lg border border-line-container border-dashed p-3 text-body text-muted-foreground"
             onClick={() => fileRef.current?.click()}
             onKeyDown={(e) => {
@@ -121,7 +122,7 @@ export default function FontsPage() {
                 e.target.value = ''
               }}
             />
-          </div>
+          </div></TapTarget>
         </CardContent>
       </Card>
 
