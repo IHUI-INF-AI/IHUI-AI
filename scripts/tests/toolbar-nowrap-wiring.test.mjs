@@ -6,7 +6,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  TOOLBAR_GUARD_OFFLINE_FILES,
   evaluateToolbarNowrapCss,
+  evaluateToolbarNowrapFile,
   runToolbarNowrapSelfTest,
 } from '../lib/toolbar-nowrap-guard.mjs'
 
@@ -21,6 +23,31 @@ test('底栏不换行判据单源自检正反成对通过', () => {
 test('仓库当前 globals.css 终态满足底栏不换行不变量', () => {
   const css = read('apps/web/app/globals.css')
   assert.deepEqual(evaluateToolbarNowrapCss(css), [])
+})
+
+test('已编译压缩 CSS(>:has 省略 *)与桌面离线兜底快照同受底栏不变量约束', () => {
+  const minified =
+    '.ai-input-toolbar-left>*,.ai-input-toolbar-actions>*,.ai-input-toolbar-send>*{flex-shrink:0}' +
+    '.ai-input-toolbar-right{flex-wrap:nowrap}' +
+    '.ai-input-toolbar-actions{flex-wrap:nowrap;max-width:calc(100% - 44px)}' +
+    '.ai-input-toolbar-actions>:has(.model-selector-text){flex-shrink:1}'
+  assert.deepEqual(evaluateToolbarNowrapCss(minified), [])
+  for (const rel of TOOLBAR_GUARD_OFFLINE_FILES) {
+    assert.deepEqual(
+      evaluateToolbarNowrapFile(read(rel), rel),
+      [],
+      `${rel} 不得停留在旧 flex-wrap:wrap 快照`,
+    )
+  }
+})
+
+test('Web 与 RN 底栏结构类/原生样式同样锁定 nowrap', () => {
+  const web = read('apps/web/src/components/chat/message-input.tsx')
+  assert.match(web, /ai-input-toolbar-right[^"`]*flex-nowrap/)
+  assert.match(web, /ai-input-toolbar-actions[^"`]*flex-nowrap/)
+  const rn = read('apps/mobile-rn/src/components/InputArea.tsx')
+  assert.match(rn, /toolbarRow:\s*\{[\s\S]*?flexWrap:\s*'nowrap'/)
+  assert.match(rn, /modelRow:\s*\{[\s\S]*?flexWrap:\s*'nowrap'/)
 })
 
 test('底栏不换行守门已接入 pre-commit / land-file / 推送中继 / 生产构建前审核 / 旁路入库器,无跳过变量', () => {
@@ -41,7 +68,8 @@ test('底栏不换行守门已接入 pre-commit / land-file / 推送中继 / 生
   assert.match(bypass, /toolbarNowrapGate = r/)
   assert.match(bypass, /toolbarNowrapGate && !toolbarNowrapGate\.pass/)
   const cli = read('scripts/check-toolbar-nowrap.mjs')
-  assert.match(cli, /checkToolbarNowrapObject\(/)
+  assert.match(cli, /checkToolbarNowrapTarget\(/)
+  assert.match(cli, /TOOLBAR_GUARD_OFFLINE_FILES/)
   assert.match(cli, /readFlag\('--rev'\)/)
   const guardian = read('scripts/guardian-runner.mjs')
   assert.match(guardian, /check-toolbar-nowrap\.mjs/)

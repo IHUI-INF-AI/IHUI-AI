@@ -14,7 +14,7 @@
 //
 // 源文件是构建资产，不是第二份实现：
 //   source/shell-compact.html  —— 1024×567 真实页面（AI 面板收起，FAB 可见）
-//   source/shell-wide.html     —— 1440×900 真实页面（AI 面板停靠，480px）
+//   source/shell-wide.html     —— 1440×900 真实页面（AI 面板停靠，真实宽度）
 //   source/shell.css           —— 同一页面当时实际加载的全部 CSS
 //
 // 线上每一次外壳改版，跑一次本脚本即可同步；离线页本身没有手写侧栏/顶栏可漂移。
@@ -29,6 +29,11 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { stripGlassCss, stripGlassFromHtml } from './lib/strip-glass-css.mjs'
+import {
+  extractStylesheetUrls,
+  normalizeStylesheetUrls,
+  sameStylesheetUrls,
+} from './lib/offline-stylesheet-urls.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const WEB = path.join(ROOT, 'apps', 'web')
@@ -90,17 +95,12 @@ async function autoCheck() {
     // 样式表路径会随构建/边缘层变体漂移(/_next/static/css/* → /__edge/css/css-*.css →
     // /_next/static/chunks/*.css),写死任一前缀都会让 remote 恒为空 ⇒ 每次构建误判换版重抓、
     // 快照版本永远对不上;改为与抓取端同口径:解析真实 <link rel="stylesheet" href>。
-    const hrefs = []
-    for (const tag of html.matchAll(/<link\b[^>]*>/gi)) {
-      if (!/\brel=["']stylesheet["']/i.test(tag[0])) continue
-      const href = tag[0].match(/\bhref=["']([^"']+)["']/i)?.[1]
-      if (href) hrefs.push(href)
-    }
-    const found = hrefs.map((href) => new URL(href, SOURCE_URL).href)
-    const normalize = (urls) => [...new Set(urls.map((u) => new URL(u, SOURCE_URL).href))].sort()
-    const remote = normalize(found)
-    const local = normalize(meta.cssUrls)
-    const same = remote.length > 0 && remote.length === local.length && remote.every((u, i) => u === local[i])
+    // 关键:按 fetch 最终响应 URL(res.url,例如 www.aizhs.top 302 到 fast.aizhs.top:8443)
+    // 解析相对 href,否则 remote 与抓取端 el.href 存下的绝对 URL 仍会因域名不同永远不等。
+    const finalUrl = res.url || SOURCE_URL
+    const remote = extractStylesheetUrls(html, finalUrl)
+    const local = normalizeStylesheetUrls(meta.cssUrls, finalUrl)
+    const same = sameStylesheetUrls(remote, local, finalUrl)
     const age = Date.now() - Date.parse(meta.capturedAt || '')
     if (same && Number.isFinite(age) && age < MAX_STALE_MS) {
       console.log(
@@ -259,7 +259,7 @@ async function main() {
           sourceUrl: SOURCE_URL,
           capturedAt: new Date().toISOString(),
           viewports: { compact: [1024, 567], wide: [1440, 900] },
-          cssUrls: cssHrefs,
+          cssUrls: normalizeStylesheetUrls(cssHrefs, SOURCE_URL),
           compactMainRect: compact.mainRect,
           wideMainRect: wide.mainRect,
         },
