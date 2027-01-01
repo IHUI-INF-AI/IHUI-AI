@@ -460,7 +460,7 @@ function createStyles(tk: AppThemeTokens) {
     priceDivider: {
       fontSize: rnType.body.size,
       color: tk.line.containerStrong,
-      marginHorizontal: rnSpacing['xs-loose'], // spacing-role-exempt: 价格行内分隔符局部间距(非页面级区块)
+      paddingHorizontal: rnSpacing['xs-loose'], // 价格行内分隔符局部间距(文本透明底,内距与旧外边距等效)
     },
     priceExtra: {
       fontSize: rnType.label.size,

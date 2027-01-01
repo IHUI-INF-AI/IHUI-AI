@@ -167,7 +167,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     // 底部留白必须覆盖悬浮 TabBar(约 62)+ 呼吸区(32):只留 20 时最后一行卡片在
     // 滚到底后仍有半张压在 TabBar 下面,三端横向对比时会被读成"卡片被截断"。
-    container: { paddingBottom: rnSpacing['6xl'] + rnSpacing['3xl'] }, // spacing-role-exempt: TabBar 遮挡预留 64+32=96,不是留白语义
+    container: { paddingBottom: rnSpacingFor.pageBottom * 3 }, // 悬浮 TabBar 遮挡预留 96dp = pageBottom(32) 的三倍(64 TabBar 区 + 32 呼吸)
     header: { paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacingFor.pagePadTop },
     headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
     title: {
@@ -205,7 +205,13 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
       justifyContent: 'flex-end',
     },
-    bannerImg: { position: 'absolute', top: rnSpacing.none, left: rnSpacing.none, right: rnSpacing.none, bottom: rnSpacing.none},
+    bannerImg: {
+      position: 'absolute',
+      top: rnSpacing.none,
+      left: rnSpacing.none,
+      right: rnSpacing.none,
+      bottom: rnSpacing.none,
+    },
     bannerMask: {
       position: 'absolute',
       top: rnSpacing.none,
@@ -266,8 +272,9 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
-    
-backgroundColor: tk.surface.card,},
+
+      backgroundColor: tk.surface.card,
+    },
     recentName: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -294,8 +301,9 @@ backgroundColor: tk.surface.card,},
       minHeight: rnSpacing['2xs'] * 132,
       borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
-    
-backgroundColor: tk.surface.card,},
+
+      backgroundColor: tk.surface.card,
+    },
     cardCover: { height: rnSpacing['2xs'] * 64, width: '100%' },
     cardCoverImg: { width: '100%', height: '100%' },
     cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
@@ -719,7 +727,7 @@ export function CommunityHomeScreen({
                       {a.description}
                     </Text>
                   ) : (
-                    <View style={{ minHeight: rnSpacing['2xs'] * 18}} />
+                    <View style={{ minHeight: rnSpacing['2xs'] * 18 }} />
                   )}
                   <View
                     style={[

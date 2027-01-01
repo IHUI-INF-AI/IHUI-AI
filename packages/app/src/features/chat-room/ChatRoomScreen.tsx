@@ -32,7 +32,14 @@ import {
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 
-import { CloseButton, AppImage, AppModal, Avatar, Tappable, UnreadCountBadge } from '@ihui/ui-native'
+import {
+  CloseButton,
+  AppImage,
+  AppModal,
+  Avatar,
+  Tappable,
+  UnreadCountBadge,
+} from '@ihui/ui-native'
 // ── 类型定义(强类型,禁用 any;内联定义对齐 MessageChatScreen 模式) ──
 
 /** 媒体消息类型(对齐历史 mediaType 推断) */
@@ -213,62 +220,64 @@ export function ChatRoomScreen({
               size="md"
             />
           )}
-          <View
-            style={[
-              styles.bubble,
-              isUser ? styles.bubbleUser : styles.bubbleSeller,
-              media && styles.bubbleMedia,
-            ]}
-          >
-            {media === 'image' && mediaUrl ? (
-              <Tappable
-                onPress={() => setPreviewUrl(mediaUrl)}
-                accessibilityRole="imagebutton"
-                accessibilityLabel={t('chatRoom.imagePreview')}
-              >
-                <AppImage source={{ uri: mediaUrl }} style={styles.messageImage} />
-              </Tappable>
-            ) : media === 'video' && mediaUrl ? (
-              renderVideo ? (
-                renderVideo(mediaUrl, item.poster)
-              ) : (
+          <View style={[styles.bubbleSlot, media && styles.bubbleSlotMedia]}>
+            <View
+              style={[
+                styles.bubble,
+                isUser ? styles.bubbleUser : styles.bubbleSeller,
+                media && styles.bubbleMedia,
+              ]}
+            >
+              {media === 'image' && mediaUrl ? (
+                <Tappable
+                  onPress={() => setPreviewUrl(mediaUrl)}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={t('chatRoom.imagePreview')}
+                >
+                  <AppImage source={{ uri: mediaUrl }} style={styles.messageImage} />
+                </Tappable>
+              ) : media === 'video' && mediaUrl ? (
+                renderVideo ? (
+                  renderVideo(mediaUrl, item.poster)
+                ) : (
+                  <Tappable
+                    accessibilityRole="button"
+                    style={styles.mediaRow}
+                    onPress={() => onOpenUrl(mediaUrl)}
+                  >
+                    <Video size={ICON_SIZES.md} color={tk.text.secondary} />
+                    <Text style={styles.mediaLink}>{t('chatRoom.videoMessage')}</Text>
+                  </Tappable>
+                )
+              ) : media === 'audio' && mediaUrl ? (
                 <Tappable
                   accessibilityRole="button"
                   style={styles.mediaRow}
                   onPress={() => onOpenUrl(mediaUrl)}
                 >
-                  <Video size={ICON_SIZES.md} color={tk.text.secondary} />
-                  <Text style={styles.mediaLink}>{t('chatRoom.videoMessage')}</Text>
+                  <Music size={ICON_SIZES.md} color={tk.text.secondary} />
+                  <Text style={styles.mediaLink}>{t('chatRoom.audioMessage')}</Text>
                 </Tappable>
-              )
-            ) : media === 'audio' && mediaUrl ? (
-              <Tappable
-                accessibilityRole="button"
-                style={styles.mediaRow}
-                onPress={() => onOpenUrl(mediaUrl)}
-              >
-                <Music size={ICON_SIZES.md} color={tk.text.secondary} />
-                <Text style={styles.mediaLink}>{t('chatRoom.audioMessage')}</Text>
-              </Tappable>
-            ) : media === 'file' && mediaUrl ? (
-              <Tappable
-                accessibilityRole="button"
-                style={styles.mediaRow}
-                onPress={() => onOpenUrl(mediaUrl)}
-              >
-                <FileText size={ICON_SIZES.md} color={tk.text.secondary} />
-                <Text style={styles.mediaLink}>{t('chatRoom.fileMessage')}</Text>
-              </Tappable>
-            ) : (
-              <Text style={styles.bubbleText}>{item.content}</Text>
-            )}
-            {/* AI 生成内容显式标识(《人工智能生成合成内容标识办法》要求;对齐 OPPO 深度合成资质审核) */}
-            {showAiLabel && !isUser && (
-              <Text style={styles.aiLabel}>{t('chatRoom.aiGenerated')}</Text>
-            )}
-            {isUser && item.read && !media ? (
-              <Text style={styles.readStatus}>{t('chatRoom.read')}</Text>
-            ) : null}
+              ) : media === 'file' && mediaUrl ? (
+                <Tappable
+                  accessibilityRole="button"
+                  style={styles.mediaRow}
+                  onPress={() => onOpenUrl(mediaUrl)}
+                >
+                  <FileText size={ICON_SIZES.md} color={tk.text.secondary} />
+                  <Text style={styles.mediaLink}>{t('chatRoom.fileMessage')}</Text>
+                </Tappable>
+              ) : (
+                <Text style={styles.bubbleText}>{item.content}</Text>
+              )}
+              {/* AI 生成内容显式标识(《人工智能生成合成内容标识办法》要求;对齐 OPPO 深度合成资质审核) */}
+              {showAiLabel && !isUser && (
+                <Text style={styles.aiLabel}>{t('chatRoom.aiGenerated')}</Text>
+              )}
+              {isUser && item.read && !media ? (
+                <Text style={styles.readStatus}>{t('chatRoom.read')}</Text>
+              ) : null}
+            </View>
           </View>
           {isUser && (
             <Avatar
@@ -494,21 +503,20 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md, // rpx(24)
       borderRadius: rnRadiusFor.bubble,
     },
+    bubbleSlot: { paddingHorizontal: rnSpacing.sm },
+    bubbleSlotMedia: { paddingHorizontal: rnSpacing.none },
     bubbleUser: {
       backgroundColor: tk.vip.gold, // 历史 #FFD700
       borderTopRightRadius: rnRadiusFor.tiny, // rpx(4)
-      marginHorizontal: rnSpacing.sm, // spacing-role-exempt: 历史 avatar margin 16rpx(气泡局部对齐,非页面级区块)
     },
     bubbleSeller: {
       backgroundColor: tk.surface.muted, // 历史 #f0f0f0
       borderTopLeftRadius: rnRadiusFor.tiny, // rpx(4)
-      marginHorizontal: rnSpacing.sm, // spacing-role-exempt: 历史 avatar margin 16rpx(气泡局部对齐,非页面级区块)
     },
     bubbleMedia: {
       paddingVertical: rnSpacing.none,
       paddingHorizontal: rnSpacing.none,
       backgroundColor: 'transparent',
-      marginHorizontal: 0,
     },
     bubbleText: {
       fontSize: rnType.body.size, // 历史 28rpx
