@@ -408,10 +408,17 @@ describe('listUserPoolModels 连通过滤', () => {
 describe('共享上游目录快照跨实例复用(2027-01-01:蓝绿切流/重启不出现少模型空窗)', () => {
   function makeSharedStore() {
     const entries = new Map<string, string>()
+    const fetchedAtByField = new Map<string, number>()
     return {
       entries,
       loadAll: async () => Object.fromEntries(entries),
       save: async (field: string, raw: string) => {
+        entries.set(field, raw)
+      },
+      saveIfNewer: async (field: string, raw: string, fetchedAt: number) => {
+        const prev = fetchedAtByField.get(field)
+        if (prev !== undefined && prev >= fetchedAt) return
+        fetchedAtByField.set(field, fetchedAt)
         entries.set(field, raw)
       },
     }

@@ -194,6 +194,21 @@ vi.mock('ioredis', () => {
         store.set(tsEntryKey, { value: String(at), expiresAt: null })
         return 1
       }
+      // 号池上游模型目录快照:按 fetchedAt 比较后写入(relay-pool-provider-catalog-store 的 saveIfNewer)。
+      if (lower.includes('ihui_pool_provider_catalog_apply_if_newer')) {
+        const stateKey = keys[0] ?? ''
+        const tsKey = keys[1] ?? ''
+        const field = String(argv[0] ?? '')
+        const raw = String(argv[1] ?? '')
+        const at = Number(argv[2] ?? 0)
+        const stateEntryKey = `${stateKey}\u0000${field}`
+        const tsEntryKey = `${tsKey}\u0000${field}`
+        const prevTs = alive(tsEntryKey)?.value
+        if (prevTs !== undefined && Number(prevTs) >= at) return 0
+        store.set(stateEntryKey, { value: raw, expiresAt: null })
+        store.set(tsEntryKey, { value: String(at), expiresAt: null })
+        return 1
+      }
       if (lower.includes('cjson.decode')) {
         const key = keys[0] ?? ''
         const raw = alive(key)?.value
