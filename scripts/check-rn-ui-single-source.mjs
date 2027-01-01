@@ -141,9 +141,7 @@ const RULES = [
     // StyleSheet 里定义 empty/emptyText 再手拼 <View><Text>,与 shared EmptyState 并存
     // ⇒ 同一句"没数据"在多个屏长多个样。
     // 只认「样式表里定义 empty 族键」这一形态:调用方传外部 style 不算,文案来源不限。
-    // 2026-12-11:经逐处核验,有一批**不能**并进共享档(字号/留白唯一源在跨端 spec、
-    // 卡片内嵌表单、56 圆底图标形态),给它们一条正式留痕通道而不是逼人改坏形态 ——
-    // 键上方 8 行内写 `/* empty-exempt: 原因 *\/` 即放行(样式表里只能用块注释)。
+    // 空态样式键一律归共享 EmptyState,不再接受行内豁免留痕。
     count: countOwnEmptyStyles,
     fix: '空态用共享 EmptyState(整屏)或 EmptyState bare(列表内 dense);不要在屏内自建 empty 样式块',
   },
@@ -1004,15 +1002,13 @@ function countButtonLabelWithoutTone(text, rel) {
  *
  * 计数口径:命中任一键即该文件记 1 处(空态一组样式是成套的,不按行累加);
  * 已消费共享 `EmptyState` 的文件不计(历史 props 适配壳已删除)。
- * 行内豁免:样式键所在行或上方 6 行写 `empty-exempt: 原因` 即整文件放行(用于确实不是空态的
- * 同名键,如"空草稿"占位)。
+ * 空态样式键一律归共享 EmptyState,不再接受行内豁免留痕。
  */
 const R31_EMPTY_KEYS =
   /\b(?:emptyText|emptyWrap|emptyItem|emptyBox|emptyTip|emptyContainer|emptyStateText|emptyStateWrap)\s*:\s*\{/
 // 2026-12-24 扩面:空态标题/描述/块/卡也是自绘空态指纹,即便同文件已引 EmptyState 仍要拦
 const R31_EMPTY_LAYOUT_KEYS = /\b(?:emptyTitle|emptyDesc|emptyBlock|emptyCard)\s*:\s*\{/
-const R31_EXEMPT = /empty-exempt:\s*\S/
-function countHandRolledEmpty(text, rel, raw) {
+function countHandRolledEmpty(text, rel) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
   const legacyHit = R31_EMPTY_KEYS.test(mask)
@@ -1027,10 +1023,6 @@ function countHandRolledEmpty(text, rel, raw) {
     )
   // 旧键族可吃 sharedEmpty 豁免;新空态版式键(标题/描述/块/卡)必须真正改用 EmptyState 组件
   if (sharedEmpty && !layoutHit) return 0
-  const rawLines = (raw ?? text).split('\n')
-  for (let i = 0; i < rawLines.length; i++) {
-    if (R31_EXEMPT.test(rawLines[i])) return 0
-  }
   return 1
 }
 
@@ -2155,13 +2147,11 @@ function countBareRefresh(text, rel) {
 }
 
 /**
- * (字号/留白唯一源在跨端 spec、卡片内嵌表单、56 圆底图标形态),
- * 键上方 8 行内写 `/* empty-exempt: 原因 *\/` 块注释即放行;没留痕的照拦。
- * 同时排除块注释区间里的示例键(JSDoc 里举例不算违规)。
+ * R5 专用计数:Screen 自建 empty 族样式键。空态样式统一归共享 EmptyState,
+ * 不设行内豁免;块注释区间里的示例键不算违规。
  */
 function countOwnEmptyStyles(text) {
   const lines = text.split('\n')
-  const used = new Set()
   const KEY = /^\s{2}empty[A-Za-z]*:\s*\{/
   let inBlock = false
   let n = 0
@@ -2174,17 +2164,6 @@ function countOwnEmptyStyles(text) {
     else if (close >= 0 && wasInBlock) inBlock = false
     if (!KEY.test(line)) continue
     if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
-    let mark = -1
-    for (let j = i; j >= Math.max(0, i - 8); j--) {
-      if (/empty-exempt:/.test(lines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
     n += 1
   }
   return n
@@ -4240,9 +4219,9 @@ function selfTest() {
       want: 1,
     },
     {
-      text: "StyleSheet.create({\n  /* empty-exempt: 字号唯一源在跨端 spec */\n  empty: {\n    alignItems: 'center',\n  },\n})",
+      text: "StyleSheet.create({\n  /* 普通注释 */\n  empty: {\n    alignItems: 'center',\n  },\n})",
       id: 'R5',
-      want: 0,
+      want: 1,
     },
     {
       text: 'StyleSheet.create({\n  /*\n   * empty: { 示例 }\n   */\n  foo: {},\n})',
@@ -4250,9 +4229,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: 'StyleSheet.create({\n  /* empty-exempt: 只这一处 */\n  empty: { a: 1 },\n  emptyText: { b: 2 },\n})',
+      text: 'StyleSheet.create({\n  /* 普通注释 */\n  empty: { a: 1 },\n  emptyText: { b: 2 },\n})',
       id: 'R5',
-      want: 1,
+      want: 2,
     },
     // R7 语义色字面量:中性叠加与插值不算,语义色算;留痕同一条只认领一处
     { text: "const s = { backgroundColor: '#262626' }", id: 'R7', want: 1 },
@@ -4861,9 +4840,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text: '// empty-exempt: 这是空草稿占位不是空态\nconst s = { emptyText: {} }',
+      text: '// 普通注释\nconst s = { emptyText: {} }',
       id: 'R31',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
     },
     // 豁免通道统一:行注释与块注释都认(2026-12-15 修 —— rawLines 曾取剥过注释的 clean 文本,
@@ -4908,9 +4887,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
     },
     {
-      text: "import { EmptyState } from '../../components/ScreenStates'\n// empty-exempt: 卡片内嵌表单空态不是整屏空态\nconst s = StyleSheet.create({ emptyTitle: { fontSize: 16 } })",
+      text: "import { EmptyState } from '../../components/ScreenStates'\n// 普通注释\nconst s = StyleSheet.create({ emptyTitle: { fontSize: 16 } })",
       id: 'R31',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
     },
     // R33:本地同名组件声明拦下;共享 import 与唯一实现自身放行
