@@ -92,6 +92,14 @@ describe('isDeadTokenError 命中面', () => {
     expect(isDeadTokenError('InvalidRegistration')).toBe(true)
     expect(isDeadTokenError('invalid registration token')).toBe(true)
     expect(isDeadTokenError('NotRegistered')).toBe(true)
+    expect(isDeadTokenError('Huawei Harmony code=80300007: All tokens are invalid.')).toBe(true)
+    expect(isDeadTokenError('Huawei code=80300007: Invalid token')).toBe(true)
+  })
+
+  it('华为鉴权/权限/参数错误不误判成设备失效', () => {
+    expect(isDeadTokenError('Huawei Harmony code=80300002: No permission')).toBe(false)
+    expect(isDeadTokenError('Huawei Harmony code=80200001: Auth error')).toBe(false)
+    expect(isDeadTokenError('Huawei Harmony code=80100003: Bad payload')).toBe(false)
   })
 
   it('超时/限流/鉴权/网络一律不算设备失效', () => {

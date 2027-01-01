@@ -28,6 +28,7 @@ import {
   type PushMessage,
   type PushResult,
 } from './push-provider.js'
+import { isDeadPushTokenError } from './push-token-error.js'
 import {
   resolveAndroidNotificationTarget,
   type AndroidNotificationTarget,
@@ -375,6 +376,23 @@ export function buildMobilePushMessage(
   }
 }
 
+/** 服务端缺凭据/鉴权失败属于永久无通道，不应按瞬时故障重试或计入退回率。 */
+export function isPermanentPushChannelError(
+  result: Pick<PushResult, 'provider' | 'error'>,
+): boolean {
+  if (result.provider === 'stub') return true
+  const err = result.error ?? ''
+  return [
+    'push_not_configured',
+    'FCM_PROJECT_ID 未配置',
+    'GETUI_APP_ID 未配置',
+    'HUAWEI_PUSH_APP_ID/SECRET 未配置',
+    'HUAWEI_HARMONY_PUSH_PROJECT_ID 未配置',
+    'Huawei Harmony access token 获取失败',
+    'Huawei Harmony JWT 生成失败',
+  ].some((marker) => err.includes(marker))
+}
+
 export async function sendMobilePushToUser(input: MobilePushInput): Promise<MobilePushResult> {
   try {
     const prefs = await loadPushPreference(input.userId)
@@ -434,24 +452,11 @@ export async function sendMobilePushToUser(input: MobilePushInput): Promise<Mobi
     results.forEach((result, index) => {
       if (result.success) return
       const err = result.error ?? ''
-      if (
-        result.provider === 'stub' ||
-        err.includes('push_not_configured') ||
-        err.includes('FCM_PROJECT_ID 未配置') ||
-        err.includes('GETUI_APP_ID 未配置') ||
-        err.includes('HUAWEI_PUSH_APP_ID/SECRET 未配置') ||
-        err.includes('HUAWEI_HARMONY_PUSH_PROJECT_ID 未配置') ||
-        err.includes('Huawei Harmony JWT 生成失败')
-      ) {
+      if (isPermanentPushChannelError(result)) {
         permanentNoChannel = true
         return
       }
-      if (
-        err.includes('DeviceNotRegistered') ||
-        err.includes('UNREGISTERED') ||
-        err.includes('registration-token-not-registered') ||
-        err.toLowerCase().includes('device not exist')
-      ) {
+      if (isDeadPushTokenError(err)) {
         const token = tokens[index]
         if (token) deadTokenIds.push(token.id)
         return

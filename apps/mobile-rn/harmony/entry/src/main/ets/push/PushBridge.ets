@@ -11,6 +11,8 @@ const API_BASE = 'https://api.aizhs.top/api';
 const WEB_BASE = 'https://www.aizhs.top';
 const PREFS_NAME = 'ihui_push_state';
 const LAST_REGISTERED_TOKEN_KEY = 'last_registered_push_token';
+const PENDING_UNREGISTER_TOKENS_KEY = 'pending_unregister_push_tokens';
+const STALE_CLEANUP_RETRY_MS = 10_000;
 
 /** 读取当前安装包版本，避免升级后仍上报写死的旧版本号。 */
 function currentAppVersion(): string {
@@ -55,6 +57,10 @@ export class PushBridge {
   private rejectedKey: string = '';
   /** 最近一次成功登记的 Push token，用于在 token 更新或应用重启后清理旧 token 的登记。 */
   private lastPushToken: string = '';
+  /** 等待向服务端注销的历史 token；失败后持久化并在后续前台同步中重试。 */
+  private pendingStaleTokens: string[] = [];
+  private cleanupInFlight: boolean = false;
+  private lastCleanupAttemptAt: number = 0;
   private prefs: preferences.Preferences | null = null;
   /** 已主动注销的 auth_token：在 Cookie 轮换/重新登录前阻止定时同步把它重新登记回去。 */
   private suppressedToken: string = '';
@@ -70,6 +76,19 @@ export class PushBridge {
         this.lastPushToken = stored;
         hilog.info(DOMAIN, TAG, 'push state loaded token length=%{public}d', stored.length);
       }
+      const storedPending = this.prefs.getSync(PENDING_UNREGISTER_TOKENS_KEY, '');
+      if (typeof storedPending === 'string' && storedPending) {
+        const parsed = JSON.parse(storedPending) as string[];
+        if (Array.isArray(parsed)) {
+          for (const item of parsed) {
+            if (typeof item === 'string' && item && this.pendingStaleTokens.indexOf(item) === -1) {
+              this.pendingStaleTokens.push(item);
+            }
+          }
+          hilog.info(DOMAIN, TAG, 'pending stale push tokens loaded count=%{public}d',
+            this.pendingStaleTokens.length);
+        }
+      }
     } catch (err) {
       const error = err as BusinessError;
       hilog.warn(DOMAIN, TAG, 'push state load failed: %{public}d %{public}s', error.code, error.message);
@@ -84,6 +103,37 @@ export class PushBridge {
     } catch (err) {
       const error = err as BusinessError;
       hilog.warn(DOMAIN, TAG, 'push state save failed: %{public}d %{public}s', error.code, error.message);
+    }
+  }
+
+  private persistPendingStaleTokens(): void {
+    if (!this.prefs) return;
+    try {
+      this.prefs.putSync(PENDING_UNREGISTER_TOKENS_KEY, JSON.stringify(this.pendingStaleTokens));
+      this.prefs.flush().catch(() => {});
+    } catch (err) {
+      const error = err as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'pending stale push tokens save failed: %{public}d %{public}s',
+        error.code, error.message);
+    }
+  }
+
+  private enqueueStaleToken(token: string): void {
+    const currentToken = AppStorage.get<string>('ihui_push_token') ?? '';
+    if (!token || token === currentToken) return;
+    if (this.pendingStaleTokens.indexOf(token) !== -1) return;
+    this.pendingStaleTokens.push(token);
+    this.persistPendingStaleTokens();
+  }
+
+  private removePendingStaleToken(token: string): void {
+    const remaining: string[] = [];
+    for (const item of this.pendingStaleTokens) {
+      if (item !== token) remaining.push(item);
+    }
+    if (remaining.length !== this.pendingStaleTokens.length) {
+      this.pendingStaleTokens = remaining;
+      this.persistPendingStaleTokens();
     }
   }
 
@@ -114,9 +164,10 @@ export class PushBridge {
     // 内存先切到新 token，避免定时器每 3 秒重复注销；真正登记成功后再持久化新值。
     const previousPushToken = this.lastPushToken;
     if (previousPushToken && previousPushToken !== pushToken) {
-      this.unregisterStaleToken(previousPushToken, authToken);
+      this.enqueueStaleToken(previousPushToken);
       this.lastPushToken = pushToken;
     }
+    this.flushPendingStaleTokens(authToken);
 
     const key = `${pushToken}:${authToken}`;
     if (key === this.registeredKey || key === this.rejectedKey || key === this.inFlightKey) return;
@@ -194,36 +245,79 @@ export class PushBridge {
     return 1;
   }
 
-  /** 仅用于 token 更新后清理旧 token 的登记，失败不阻塞新 token 登记。 */
-  private unregisterStaleToken(token: string, authToken: string): void {
-    const request = http.createHttp();
-    try {
-      request.request(
-        `${API_BASE}/push/devices/unregister`,
-        {
-          method: http.RequestMethod.POST,
-          header: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${authToken}`,
+  /** 清理单个历史 token 的登记；返回 true 表示服务端已确认注销或该登记已不存在。 */
+  private sendStaleUnregister(token: string, authToken: string): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      const request = http.createHttp();
+      try {
+        request.request(
+          `${API_BASE}/push/devices/unregister`,
+          {
+            method: http.RequestMethod.POST,
+            header: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${authToken}`,
+            },
+            extraData: JSON.stringify({ deviceToken: token }),
+            connectTimeout: 5_000,
+            readTimeout: 5_000,
           },
-          extraData: JSON.stringify({ deviceToken: token }),
-          connectTimeout: 5_000,
-          readTimeout: 5_000,
-        },
-        (err: BusinessError, data: http.HttpResponse) => {
-          if (err) {
-            hilog.warn(DOMAIN, TAG, 'stale unregister failed: %{public}s', err.message);
-          } else if (data.responseCode >= 200 && data.responseCode < 300) {
-            hilog.info(DOMAIN, TAG, 'stale unregister ok code=%{public}d', data.responseCode);
-          } else {
-            hilog.info(DOMAIN, TAG, 'stale unregister code=%{public}d', data.responseCode);
-          }
-          request.destroy();
-        },
-      );
+          (err: BusinessError, data: http.HttpResponse) => {
+            let done = false;
+            if (err) {
+              hilog.warn(DOMAIN, TAG, 'stale unregister failed: %{public}s', err.message);
+            } else if (data.responseCode >= 200 && data.responseCode < 300) {
+              done = true;
+              hilog.info(DOMAIN, TAG, 'stale unregister ok code=%{public}d', data.responseCode);
+            } else if (data.responseCode === 404) {
+              done = true;
+              hilog.info(DOMAIN, TAG, 'stale unregister already gone code=404');
+            } else {
+              hilog.info(DOMAIN, TAG, 'stale unregister code=%{public}d', data.responseCode);
+            }
+            request.destroy();
+            resolve(done);
+          },
+        );
+      } catch (e) {
+        request.destroy();
+        hilog.warn(DOMAIN, TAG, 'stale unregister request failed');
+        resolve(false);
+      }
+    });
+  }
+
+  /** 前台同步时驱动历史 token 清理；网络失败保留队列，按冷却间隔重试。 */
+  private flushPendingStaleTokens(authToken: string): void {
+    if (this.cleanupInFlight || this.pendingStaleTokens.length === 0) return;
+    const now = Date.now();
+    if (now - this.lastCleanupAttemptAt < STALE_CLEANUP_RETRY_MS) return;
+    this.lastCleanupAttemptAt = now;
+    this.cleanupInFlight = true;
+    this.runPendingStaleCleanup(authToken).catch(() => {
+      this.cleanupInFlight = false;
+    });
+  }
+
+  private async runPendingStaleCleanup(authToken: string): Promise<void> {
+    try {
+      const snapshot: string[] = [];
+      for (const item of this.pendingStaleTokens) snapshot.push(item);
+      for (const token of snapshot) {
+        if (this.pendingStaleTokens.indexOf(token) === -1) continue;
+        const activeToken = AppStorage.get<string>('ihui_push_token') ?? '';
+        if (token === activeToken) {
+          this.removePendingStaleToken(token);
+          continue;
+        }
+        const done = await this.sendStaleUnregister(token, authToken);
+        if (!done) break;
+        this.removePendingStaleToken(token);
+      }
     } catch (e) {
-      request.destroy();
-      hilog.warn(DOMAIN, TAG, 'stale unregister request failed');
+      hilog.warn(DOMAIN, TAG, 'stale unregister cleanup failed unexpectedly');
+    } finally {
+      this.cleanupInFlight = false;
     }
   }
 

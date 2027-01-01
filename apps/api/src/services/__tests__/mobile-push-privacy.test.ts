@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildMobilePushMessage,
+  isPermanentPushChannelError,
   isSensitiveNotification,
   notificationToMobilePush,
   resolveHuaweiPushCategory,
@@ -51,6 +52,24 @@ describe('移动推送锁屏隐私', () => {
     expect(message.body).not.toContain('尾号')
     expect(message.data?.sensitive).toBe(true)
     expect(message.visibility).toBe('private')
+  })
+})
+
+describe('推送永久无通道判据', () => {
+  it('缺通道与 Harmony 鉴权凭据失败都归为永久无通道', () => {
+    expect(isPermanentPushChannelError({ provider: 'stub', error: 'push_not_configured' })).toBe(true)
+    expect(
+      isPermanentPushChannelError({
+        provider: 'huawei-harmony',
+        error: 'Huawei Harmony access token 获取失败（检查 HarmonyOS 应用 OAuth 凭据）',
+      }),
+    ).toBe(true)
+    expect(
+      isPermanentPushChannelError({ provider: 'huawei-harmony', error: 'Huawei Harmony code=80300002: No permission' }),
+    ).toBe(false)
+    expect(
+      isPermanentPushChannelError({ provider: 'huawei-harmony', error: 'The operation was aborted' }),
+    ).toBe(false)
   })
 })
 
