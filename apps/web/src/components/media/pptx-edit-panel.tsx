@@ -59,7 +59,7 @@ import {
 } from './pptx-beautify'
 import { collectSpeakerNotesPayload, type PptxSpeakerNotesPayload } from './pptx-speaker-notes'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
-import { patchPptxSlideLayouts } from '@ihui/shared/utils/pptx-text-model'
+import { patchPptxSlideLayouts, type PptxSlideLayoutReason } from '@ihui/shared/utils/pptx-text-model'
 import {
   defaultPptxImageBox,
   extractPptxEditorSeed,
@@ -846,7 +846,10 @@ function loadReasonText(reason: PptxEditorReason | undefined, t: (key: string) =
   }
 }
 
-function patchReasonText(reason: PptxPatchReason | undefined, t: (key: string) => string): string {
+function patchReasonText(
+  reason: PptxPatchReason | PptxSlideLayoutReason | undefined,
+  t: (key: string) => string,
+): string {
   switch (reason) {
     case 'zip-failed':
       return t('patchZip')
@@ -867,6 +870,11 @@ function patchReasonText(reason: PptxPatchReason | undefined, t: (key: string) =
       return t('patchDeckFailed')
     case 'xml-failed':
       return t('patchXmlFailed')
+    case 'layout-missing':
+    case 'invalid-layout':
+      return t('patchLayoutFailed')
+    case 'invalid-group':
+      return t('patchShapeGroupFailed')
     default:
       return t('saveFailed')
   }
@@ -3911,7 +3919,7 @@ export function PptxEditPanel({
       if (layoutPathEdits.length > 0) {
         const layoutResult = await patchPptxSlideLayouts(nextBytes, layoutPathEdits)
         if (!layoutResult.bytes) {
-          toast.error(t('saveFailed'))
+          toast.error(patchReasonText(layoutResult.reason, t))
           return false
         }
         nextBytes = layoutResult.bytes
