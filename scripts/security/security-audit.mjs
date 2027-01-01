@@ -45,9 +45,11 @@ const GATES = Object.freeze([
   // 聚合它们 **不复制任何判据**(§0.6),只读退出码;`supportsBaseline: false`
   // 是因为它们不接受 --update-baseline(各自有差值棘轮或面口径)。
   { id: 'secret-leak', script: 'check-api-key-leak.mjs', dir: 'scripts', supportsBaseline: false, label: '密钥泄露（真实 key 不入码）' },
-  { id: 'credential-in-message', script: 'check-credential-leak-in-message.mjs', dir: 'scripts', supportsBaseline: false, timeoutMs: 900_000, label: '凭据进消息面（错误信息不带密钥）' },
+  { id: 'credential-in-message', script: 'check-credential-leak-in-message.mjs', dir: 'scripts', supportsBaseline: false, timeoutMs: 1_200_000, label: '凭据进消息面（错误信息不带密钥）' },
   { id: 'authz-column-isolation', script: 'check-authorization-column-isolation.mjs', dir: 'scripts', supportsBaseline: false, label: '授权列隔离（越权读写）' },
-  { id: 'csrf-exemption', script: 'check-csrf-exemption-shape.mjs', dir: 'scripts', supportsBaseline: false, label: 'CSRF 豁免形态' },
+  // csrf-exemption 默认 300s 在机器重载时不够(2027-01-01 实测跑过一次 code=2 空尾=超时,单跑 74s):
+  // 这一类「全仓扫+git 面」门给 600s 余量,避免把超时当未判定。
+  { id: 'csrf-exemption', script: 'check-csrf-exemption-shape.mjs', dir: 'scripts', supportsBaseline: false, timeoutMs: 600_000, label: 'CSRF 豁免形态' },
   { id: 'cookie-domain', script: 'check-auth-cookie-domain-scope.mjs', dir: 'scripts', supportsBaseline: false, label: '会话 Cookie 域作用域' },
   { id: 'auth-handler-parity', script: 'check-auth-handler-registration-parity.mjs', dir: 'scripts', supportsBaseline: false, label: '认证 handler 注册齐备' },
   // ── 对抗能力四面纳入同一张表(2026-11-24 第三批)──────────────────────

@@ -95,13 +95,23 @@ export function describeEvent(id) {
  */
 const SYSTEM_SERVICE_PATH_RE = /^(?:[A-Za-z]:\\Windows\\(?:System32|SysWOW64)\\|%SystemRoot%\\(?:System32|SysWOW64)\\)/i
 const PER_USER_SERVICE_NAME_RE = /_[0-9a-f]{4,8}$/i
+/**
+ * 2027-01-01 补:本仓生产服务全部由 DevEnv 自带的 nssm 装(服务名一律 IHUI-* 前缀),部署/自愈每装一次
+ * 就写一条 4697。原判据只认 System32 二进制 ⇒ 自家 nssm 装自家服务被当 breach(实测 10:38 安装
+ * IHUI-PUBLIC-443 触发「服务安装×1」)。收敛口径:必须同时满足「二进制正是本仓 nssm 路径」∧
+ * 「服务名 IHUI- 前缀」才算良性;同路径装别的名字、或别的路径装 IHUI-* 都仍判红。
+ */
+const OWN_NSSM_PATH_RE = /(?:^|\\)tools\\nssm\\nssm-[\d.]+\\win(?:32|64)\\nssm\.exe$/i
+const OWN_SERVICE_NAME_RE = /^IHUI[-_]/i
 
 function isBenignServiceInstall(record) {
   if (Number(record?.id) !== 4697) return false
   const rawPath = String(record?.ServiceFileName ?? '').trim().replace(/^"+|"+$/g, '')
   if (rawPath) {
     const normalized = rawPath.replace(/^\\\\\?\\/, '')
-    return SYSTEM_SERVICE_PATH_RE.test(normalized)
+    if (SYSTEM_SERVICE_PATH_RE.test(normalized)) return true
+    if (OWN_NSSM_PATH_RE.test(normalized) && OWN_SERVICE_NAME_RE.test(String(record?.ServiceName ?? '').trim())) return true
+    return false
   }
   return PER_USER_SERVICE_NAME_RE.test(String(record?.ServiceName ?? '').trim())
 }

@@ -111,12 +111,26 @@ function parseCsvLine(line) {
  *   6 Last Result | 8 Task To Run
  */
 function enumerateTasks() {
-  const text = run(
-    resolvePowerShell(),
-    ['-NoProfile', '-NonInteractive', '-Command',
-      'chcp 65001 >$null; schtasks /query /fo CSV /v /NH'],
-    180_000,
-  )
+  // 2027-01-01:机器重载时这条 pwsh→schtasks 查询偶发超过 180s → 本任务 Last Result=2 ⇒
+  // 调度体检把「哨兵自己」判成失效并走进确认/告警链(实测 11:30 撞上一次)。超时提到 300s
+  // 且失败重试一次:重载是瞬态的;重试仍失败就照旧抛(不吞未判定)。
+  let text = null
+  let lastErr = null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      text = run(
+        resolvePowerShell(),
+        ['-NoProfile', '-NonInteractive', '-Command',
+          'chcp 65001 >$null; schtasks /query /fo CSV /v /NH'],
+        300_000,
+      )
+      lastErr = null
+      break
+    } catch (err) {
+      lastErr = err
+    }
+  }
+  if (lastErr) throw lastErr
   const out = []
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(/^\uFEFF/, '').trim()
