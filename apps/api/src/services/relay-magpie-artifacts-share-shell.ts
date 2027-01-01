@@ -62,7 +62,7 @@ const SHARE_SHELL_CSS = `
 .mss-card h2{margin:0 0 10px;font-size:16px;line-height:1.3}
 .mss-card p{margin:0 0 10px;font-size:13px;color:#555}
 .mss-row{display:flex;gap:8px;align-items:center;margin:8px 0}
-.mss-row input{flex:1;min-width:0;padding:8px 10px;border:1px solid #ccc;border-radius:var(--radius-md,6px);font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fafafa;color:#111}
+.mss-row input{flex:1;min-width:0;padding:8px 10px;border:1px solid #ccc;border-radius:var(--radius-md,6px);font:12px/1.4 ${IHUI_STATIC_FONT_STACK};background:#fafafa;color:#111}
 .mss-btn{border:1px solid #ccc;background:#fff;color:#111}
 .mss-btn:hover{background:#f5f5f5}
 .mss-btn-primary{background:#111;border-color:#111;color:#fff}
@@ -70,7 +70,7 @@ const SHARE_SHELL_CSS = `
 .mss-close{float:right;width:28px;height:28px;border:0;border-radius:999px;background:#f0f0f0;cursor:pointer;font-size:16px;line-height:1}
 .mss-qr{display:grid;place-items:center;padding:12px;background:#fff}
 .mss-qr svg{width:100%;max-width:240px;height:auto;display:block}
-.mss-qr-url{margin-top:8px;font:11px/1.4 ui-monospace,monospace;word-break:break-all;color:#555;text-align:center}
+.mss-qr-url{margin-top:8px;font:11px/1.4 ${IHUI_STATIC_FONT_STACK};word-break:break-all;color:#555;text-align:center}
 .mss-note{font-size:12px;color:#666;margin-top:8px}
 .mss-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 10px}
 .mss-tab{padding:4px 8px;border:1px solid #ccc;border-radius:var(--radius-md,6px);background:#fff;cursor:pointer;font-size:11px}
