@@ -2,14 +2,12 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-# :80 图片 CDN 常守活(G-37③ 载体,2026-10-25 立)。
-# 为什么是看门狗任务而不是服务:本机 nssm 缺失(全盘实测),而 cmd.exe 服务载体
-# 会被 SCM 30 秒就绪窗超时杀宿主(本机三枚 IHUI* cmd 服务全 Stopped 即同型病,
-# 2026-10-25 实测复现一次)。本脚本由计划任务 IHUI-ImageCDN-Watch 派发:
-# 触发器 = 开机 + 每 1 分钟重复;幂等 —— :80 已在监听就退出,绝不起第二份
-# (cdn-server.js 的 listen 无 error 处理,双起会互杀)。
-# 回退:schtasks /change /tn IHUI-ImageCDN-Watch /disable 后按需手跑 run-cdn.bat。
+# [已退役 · 2027-01-01 收口] 旧 :80 看门狗脚本。
+# 现唯一运行载体是 nssm 服务 IHUI-IMAGE-CDN(High 优先级/Auto/自动重启/SCM 恢复)。
+# 本脚本仅供历史回退查阅,不再被任何计划任务或服务调用;若被误调度,检测到
+# IHUI-IMAGE-CDN 服务在位会立即退出,绝不另起第二份 cdn-server 抢 :80。
 $ErrorActionPreference = 'Stop'
+if (Get-Service -Name 'IHUI-IMAGE-CDN' -ErrorAction SilentlyContinue) { exit 0 }
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 $deployDir = Split-Path $MyInvocation.MyCommand.Path -Parent | Split-Path -Parent
