@@ -11,6 +11,7 @@ import { Loading } from '@ihui/ui-react'
 import type { EChartsOption } from 'echarts'
 import { cn } from '@/lib/utils'
 import { chartText, TYPE_STEPS, STROKE_WIDTH } from '@ihui/design-tokens'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import {
   TOOLTIP_MOTION_DURATION_MS,
   TOOLTIP_PADDING_X_PX,
@@ -56,6 +57,7 @@ function unifyTooltipConfig<T extends Record<string, unknown>>(tooltip: T): T {
     textStyle: {
       ...textStyle,
       color: 'var(--color-popover-foreground)',
+      fontFamily: IHUI_STATIC_FONT_STACK,
       fontSize: TYPE_STEPS.label.size,
       lineHeight: TYPE_STEPS.label.lineHeight,
     },
@@ -134,7 +136,7 @@ export function EChart({
     () =>
       applyUnifiedChartTip({
         backgroundColor: 'transparent',
-        textStyle: isDark ? { color: textColor } : undefined,
+        textStyle: { fontFamily: IHUI_STATIC_FONT_STACK, ...(isDark ? { color: textColor } : {}) },
         ...option,
       }),
     [option, isDark, textColor],
