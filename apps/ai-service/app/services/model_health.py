@@ -114,6 +114,14 @@ _STRIP_PREFIXES = (
 )
 # 不是 OpenAI 兼容协议(或需要特殊账号参数)的 provider:不做直连探测,避免误判
 _PROBE_SKIP_CODES = frozenset({"aihorde", "anthropic", "doubao_web"})
+
+# 2027-01-01 立:这些用途的模型不是聊天补全协议(图像生成走 images、语音识别走
+# audio/transcriptions、向量/重排/音乐各有专用端点)。模型级探活统一发的是
+# /chat/completions,拿它的报错判死会把真实可用的媒体模型误藏(实测 Cloudflare
+# flux-1-schnell 报 "Additional or unevaluated properties '/messages'"、whisper 报
+# "required properties at '/' are 'audio'" 都被误判为 down)。它们交给 provider 级
+# 可用性巡检兜底,模型级不据此隐藏,与无凭据/非 OpenAI 兼容模型的既有口径一致。
+_NON_CHAT_PROBE_CATEGORIES = frozenset({"image", "asr", "embedding", "rerank", "music"})
 # 错误文案里的账户级关键词:余额不足/配额/限流/鉴权失败(即使 HTTP 400 也不能据此隐藏模型)
 _ACCOUNT_LEVEL_KEYWORDS = (
     "credit balance",
@@ -899,6 +907,8 @@ class ModelHealthService:
     def __init__(self) -> None:
         # model_id -> 上游 provider 提示(来自 /llm/models 条目,推断失败时兜底)
         self._catalog: dict[str, str] = {}
+        # model_id -> 用途分类(chat/image/asr/...);模型级聊天探活只适用于对话协议
+        self._categories: dict[str, str] = {}
         self._states: dict[str, ModelProbeState] = {}
         self._lock = asyncio.Lock()
         self._loop_task: asyncio.Task[None] | None = None
@@ -956,11 +966,13 @@ class ModelHealthService:
         只登记已通过 provider 级过滤的模型,未配 key 的厂商不浪费探测请求。
         """
         catalog: dict[str, str] = {}
+        categories: dict[str, str] = {}
         for m in models:
             mid = str(m.get("id") or "")
             if not mid:
                 continue
             catalog[mid] = str(m.get("provider") or "")
+            categories[mid] = str(m.get("category") or "chat").strip().lower()
         # 只清理 TTL 超期的状态;不能因为厂商级临时 DOWN 导致目录里暂时没有该厂商,
         # 就删掉模型级结论 —— 否则厂商恢复后死模型会重新显示,最长要等下一轮 30 分钟复测。
         now = time.time()
@@ -970,6 +982,7 @@ class ModelHealthService:
             if (now - state.checked_at) >= STATUS_TTL_S
         ]
         self._catalog = catalog
+        self._categories = categories
         for mid in stale:
             self._states.pop(mid, None)
 
@@ -1727,6 +1740,11 @@ class ModelHealthService:
         stream_ok=True 表示 SSE 首块已解析成功;False 表示可用但流式不达标;
         None 表示模型不可用 / 未探测。工具调用能力在同一连接上顺带测一次。
         """
+        if self._categories.get(model_id, "") in _NON_CHAT_PROBE_CATEGORIES:
+            # 非聊天协议模型不能用 /chat/completions 判活:400 只能说明探查请求
+            # 形态不对,不代表模型坏了;不据此隐藏。
+            return ProbeOutcome(ok=True)
+
         target = _build_probe_target(model_id, provider_hint)
         if target is None:
             # 判不出厂商 / 非 OpenAI 兼容 / 本地 provider / 无凭据:不据此隐藏
