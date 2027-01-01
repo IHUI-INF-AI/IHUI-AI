@@ -120,9 +120,15 @@ beforeEach(() => {
   spies.setPendingAiPrompt.mockReset()
   spies.openMaster.mockReset()
   spies.enqueue.mockReset()
+  window.localStorage.clear()
+  vi.spyOn(Date.prototype, 'getHours').mockReturnValue(9)
 })
 
-afterEach(() => cleanup())
+afterEach(() => {
+  vi.restoreAllMocks()
+  window.localStorage.clear()
+  cleanup()
+})
 
 describe('CreatedAgentsEmptyStart', () => {
   it('默认只铺 4 行，并把总数和剩余数写在文案里', () => {
@@ -228,9 +234,15 @@ describe('CreatedAgentsEmptyStart', () => {
     render(<CreatedAgentsEmptyStart ctx={makeCtx()} />)
 
     const cases: Array<[string, string]> = [
-      ['帮我建一个每天盯竞品更新的智能体', '盯竞品'],
-      ['让代码助手把这周失败的任务归一下类，说说共同的卡点', '查卡点'],
-      ['每周一早上帮我出一份上周的运行复盘', '周复盘'],
+      [
+        '让代码助手查一下最近的构建和测试哪里在报错，先挑最影响交付的修',
+        '查报错',
+      ],
+      [
+        '把这周改动最多的几个文件过一遍，看看有没有漏掉的边界情况和测试',
+        '查改动',
+      ],
+      ['新的一天先帮我把今天的活儿排个轻重缓急，挑出最该先动手的三件', '排今天'],
     ]
     for (const [prompt, label] of cases) {
       const button = screen.getByRole('button', { name: prompt })
@@ -238,9 +250,26 @@ describe('CreatedAgentsEmptyStart', () => {
       expect(button.getAttribute('data-tooltip')).toBe(prompt)
     }
 
-    fireEvent.click(screen.getByRole('button', { name: '帮我建一个每天盯竞品更新的智能体' }))
-    expect(spies.setPendingAiPrompt).toHaveBeenCalledWith('帮我建一个每天盯竞品更新的智能体')
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: '让代码助手查一下最近的构建和测试哪里在报错，先挑最影响交付的修',
+      }),
+    )
+    expect(spies.setPendingAiPrompt).toHaveBeenCalledWith(
+      '让代码助手查一下最近的构建和测试哪里在报错，先挑最影响交付的修',
+    )
     expect(spies.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('空态换角色后底部示例跟着换成该角色，本地记住选择', () => {
+    render(<CreatedAgentsEmptyStart ctx={makeCtx()} />)
+    fireEvent.click(screen.getByTestId('master-starter-role-operations'))
+    expect(
+      screen.getByRole('button', {
+        name: '把最近各渠道的曝光、点击和转化拉出来比一比，找出最该调整投放的那一项',
+      }).textContent,
+    ).toBe('看投放')
+    expect(window.localStorage.getItem('master:starter-role')).toBe('operations')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

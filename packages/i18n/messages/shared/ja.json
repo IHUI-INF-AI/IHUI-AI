@@ -7765,12 +7765,27 @@
       "rewriteExtra": "まず想定読者と公開チャネルを確認する。不明なら一般的な読者向けに書く。\n口語化は相づちを増やすことではなく、長い文を短くし、専門用語を分かりやすい言葉に置き換えること。\n書き換え後は「何を変えたか」を一文添え、著者が比べられるようにする。"
     },
     "starters": {
-      "watchCompetitor": "競合の更新を毎日チェックするエージェントを作ってください",
-      "watchCompetitorLabel": "競合",
-      "failureTriage": "コードアシスタントに今週失敗したタスクを分類させ、共通のボトルネックを教えてください",
-      "failureTriageLabel": "原因",
-      "weeklyReview": "毎週月曜の朝に先週の実行の振り返りを作ってください",
-      "weeklyReviewLabel": "週報"
+      "roleLabel": "役割",
+      "roleAria": "役割で例文を切り替え",
+      "roleDeveloper": "開発者",
+      "roleOperations": "運営",
+      "roleFinance": "財務",
+      "developerFirst": "直近のビルドとテストのエラーをコードアシスタントに調べてもらい、納品に一番影響するものを先に直して",
+      "developerFirstLabel": "不具合",
+      "developerSecond": "今週変更が多かったファイルを見直して、見落としている境界ケースやテストがないか確認して",
+      "developerSecondLabel": "差分",
+      "operationsFirst": "最近のチャネル別の表示回数・クリック・成約を比べて、配信を一番調整すべき施策を教えて",
+      "operationsFirstLabel": "広告",
+      "operationsSecond": "今週の各プラットフォームのコンテンツ成果を整理して、来週の予定に入れるべき再現性のあるテーマを3つ挙げて",
+      "operationsSecondLabel": "記事",
+      "financeFirst": "最近の収入・支出・未回収を照合して、今日まず追いかけるべき3件を出して",
+      "financeFirstLabel": "入金",
+      "financeSecond": "直近1か月の入出金を分類して、支出が多く削るべき項目を2つ指摘して",
+      "financeSecondLabel": "支出",
+      "morning": "新しい一日の始まり。今日の仕事を優先度順に並べて、最初に手を付けるべき3件を選んで",
+      "morningLabel": "今日",
+      "evening": "今日はもうひと段落。やり残したことを確認して、明日先にやることを順番に並べて",
+      "eveningLabel": "明日"
     },
     "followup": {
       "defaultAgent": "実行エージェント",

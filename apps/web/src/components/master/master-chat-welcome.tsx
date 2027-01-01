@@ -7,6 +7,7 @@ import { getMasterStarterPromptItems } from '@ihui/shared'
 import { QuickActionButton } from '@ihui/ui-react'
 
 import { MasterCapabilityMapCard } from './MasterCapabilityMapCard'
+import { MasterStarterRoleTabs, useMasterStarterRole } from './master-starter-role'
 
 /**
  * 总管对话的空态引导（2026-12-10 O76 第三十七刀），从 MasterChatPanel 原样抽出。
@@ -40,14 +41,18 @@ export function MasterChatWelcome({
 }: MasterChatWelcomeProps) {
   const t = useTranslations('masterChat')
   const rootT = useTranslations()
-  const starters = getMasterStarterPromptItems(rootT)
+  const [starterRole, setStarterRole] = useMasterStarterRole()
+  const starters = getMasterStarterPromptItems(rootT, { role: starterRole })
   return (
     <div className="rounded-xl bg-master-surface px-4 py-3 text-left text-body leading-6 text-master-ink-muted">
       <p>{t('welcomeLead')}</p>
       <p className="mt-1.5">{t('welcomeName', { name: masterName })}</p>
       {showStarters ? (
-        <div className="mt-3">
-          <p className="text-size-label font-medium text-master-ink">{t('welcomeTry')}</p>
+        <div className="mt-3" data-testid="master-chat-starters">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <p className="text-size-label font-medium text-master-ink">{t('welcomeTry')}</p>
+            <MasterStarterRoleTabs role={starterRole} onChange={setStarterRole} />
+          </div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {starters.map((item) => (
               <QuickActionButton
