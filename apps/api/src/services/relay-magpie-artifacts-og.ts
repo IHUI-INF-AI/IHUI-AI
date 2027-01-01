@@ -2,13 +2,14 @@
  * 制品与分享页的 Open Graph 预览卡：纯 SVG 生成与头部元数据注入。
  *
  * 对齐上游 `GET /a/<id>/og.svg` 与 `og:image`/`og:type`/`og:url`/`twitter:card`：
- * - 预览图是纯离线 SVG，不依赖字体、外链或浏览器渲染；
+ * - 预览图是纯离线 SVG，文字转轮廓后不依赖字体、外链或浏览器渲染；
  * - 邀请制分享只显示 “Shared page”，不泄露标题、描述与文件；
  * - 所有标题/描述都做 XML 转义，注入 HTML 时做属性转义。
  */
 
 import { rnRadius } from '@ihui/design-tokens'
 import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { outlineSvgTexts } from './svg-text-outline.js'
 
 export interface ArtifactOgMeta {
   title: string
@@ -130,15 +131,17 @@ export function renderArtifactOgSvg(card: ArtifactOgCardInput): string {
   const initialEl = initial
     ? `<text x="1028" y="198" text-anchor="middle" fill="#ffffff" fill-opacity="0.92" font-family="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="118" font-weight="800">${xmlEscape(initial)}</text>`
     : `<g transform="translate(958 112)" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-width="8" stroke-linejoin="round"><rect x="0" y="0" width="140" height="140" rx="${rnRadius['2xl']}"/><path d="M26 108 L74 58 L100 84 L114 70 L114 114 L26 114 Z" fill="#ffffff" fill-opacity="0.88" stroke="none"/><circle cx="48" cy="42" r="12" fill="#ffffff" fill-opacity="0.88" stroke="none"/></g>`
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}" role="img" aria-label="${attrEscape(title)}">`,
-    `<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" rx="0" fill="${color}"/>`,
-    `<rect x="56" y="56" width="${OG_WIDTH - 112}" height="${OG_HEIGHT - 112}" rx="${rnRadius['2xl']}" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>`,
-    initialEl,
-    titleTspans,
-    descriptionEl,
-    '</svg>',
-  ].join('')
+  return outlineSvgTexts(
+    [
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}" role="img" aria-label="${attrEscape(title)}">`,
+      `<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" rx="0" fill="${color}"/>`,
+      `<rect x="56" y="56" width="${OG_WIDTH - 112}" height="${OG_HEIGHT - 112}" rx="${rnRadius['2xl']}" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>`,
+      initialEl,
+      titleTspans,
+      descriptionEl,
+      '</svg>',
+    ].join(''),
+  )
 }
 
 /** 生成 Open Graph / Twitter 卡片所需的 meta 标签串（转义属性值）。 */

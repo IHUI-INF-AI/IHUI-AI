@@ -4,6 +4,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
+  IHUI_STATIC_FONT_STACK,
+  ihuiStaticFontsStyleTag,
+} from '@ihui/shared/design/static-html-fonts'
+import {
   buildGridMergeMaps,
   cellRotationCss,
   parseCellRefAbs,
@@ -296,10 +300,10 @@ export function buildSpreadsheetPrintHtml(
     : `.sheet-table{width:auto;}`
   return (
     `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/>` +
-    `<title>${escapeHtml(input.title)}</title><style>` +
+    `<title>${escapeHtml(input.title)}</title>${ihuiStaticFontsStyleTag()}<style>` +
     `@page{size:${pageSize};margin:${margin}mm;}` +
     `*{box-sizing:border-box;}` +
-    `html,body{margin:0;padding:0;color:#111827;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',Arial,sans-serif;font-size:10.5pt;}` +
+    `html,body{margin:0;padding:0;color:#111827;font-family:${IHUI_STATIC_FONT_STACK};font-size:10.5pt;}` +
     `body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}` +
     `section.sheet{width:100%;}` +
     `.print-header{font-size:9pt;color:#4b5563;border-bottom:1px solid currentColor;padding-bottom:4px;margin-bottom:8px;}` +

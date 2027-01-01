@@ -9,6 +9,12 @@ button:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allo
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <!-- ihui-static-controls:end -->
+<style data-ihui-static-buttons="v3">
+.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-lg{height:40px;padding:0 32px;gap:8px;font-size:14px}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+.ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{TITLE}}</title>
@@ -20,7 +26,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.4 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--surf)}
 header strong{margin-right:auto;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
-button{font:inherit;padding:5px 10px;border-radius:var(--radius-lg,8px);border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button{border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 .fxbar{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid var(--line)}
 .fxbar span{min-width:44px;font-weight:600;color:var(--accent)}
 .fxbar input{flex:1;padding:5px 8px;border:1px solid var(--line);border-radius:var(--radius-md,6px);background:transparent;color:var(--fg);font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
@@ -37,10 +43,10 @@ td.num input{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header>
   <strong>{{TITLE}}</strong>
-  <button id="addRow" type="button">+ Row</button>
-  <button id="addCol" type="button">+ Column</button>
-  <button id="csvBtn" type="button">Export CSV</button>
-  <button id="jsonBtn" type="button">Export JSON</button>
+  <button class="ihui-btn ihui-btn-xs" id="addRow" type="button">+ Row</button>
+  <button class="ihui-btn ihui-btn-xs" id="addCol" type="button">+ Column</button>
+  <button class="ihui-btn ihui-btn-xs" id="csvBtn" type="button">Export CSV</button>
+  <button class="ihui-btn ihui-btn-xs" id="jsonBtn" type="button">Export JSON</button>
 </header>
 <div class="fxbar">
   <span id="addr">A1</span>

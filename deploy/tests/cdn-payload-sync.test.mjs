@@ -51,9 +51,10 @@ test('S2 部署脚本:发布时自动同步 remote-locales 并幂等补齐 remot
   assert.ok(calls.length >= 2, `两个发布点都要接线(热路径+切流后补建),实得 ${calls.length} 处`)
 })
 
-test('S3 监控探针:公网图片探针改为现存真实路径 /remote-images/model.png', () => {
+test('S3 监控探针:公网图片探针改为现存真实路径 /remote-images/model.png 且覆盖语言包', () => {
   const src = read('deploy/win/ihui-monitor.ps1')
   assert.match(src, /https:\/\/aizhs\.top\/remote-images\/model\.png/, '探针未切到现存真图路径')
+  assert.match(src, /https:\/\/aizhs\.top\/remote-locales\/en\.b64\.txt/, '公网探针未覆盖 remote-locales 语言包')
   assert.doesNotMatch(src, /\$u in @\([^)]*setting_icon\.png/, 'foreach URL 列表仍探测已退场的 setting_icon.png')
 })
 

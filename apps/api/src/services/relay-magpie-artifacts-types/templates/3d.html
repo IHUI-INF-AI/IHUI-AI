@@ -9,6 +9,12 @@ button:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allo
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <!-- ihui-static-controls:end -->
+<style data-ihui-static-buttons="v3">
+.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-lg{height:40px;padding:0 32px;gap:8px;font-size:14px}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+.ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{TITLE}}</title>
@@ -18,7 +24,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 html,body{margin:0;height:100%;background:#0b0e16;color:#f4f4f5;font:13px/1.4 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;overflow:hidden}
 .hud{position:fixed;top:14px;left:14px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:var(--radius-xl,12px);background:#11141e;border:1px solid rgba(255,255,255,.14)}
 .hud strong{margin-right:6px;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
-button{font:inherit;padding:4px 9px;border-radius:var(--radius-lg,8px);border:1px solid rgba(255,255,255,.18);background:#1f222c;color:#fff;cursor:pointer}
+button{border:1px solid rgba(255,255,255,.18);background:#1f222c;color:#fff}
 button.on{background:#3b82f6;border-color:#3b82f6}
 canvas{display:block;width:100%;height:100%;cursor:grab}
 canvas:active{cursor:grabbing}
@@ -27,13 +33,13 @@ canvas:active{cursor:grabbing}
 <body>
 <div class="hud">
   <strong>{{TITLE}}</strong>
-  <button data-mesh="cube" class="on" type="button">Cube</button>
-  <button data-mesh="octa" type="button">Octahedron</button>
-  <button data-mesh="torus" type="button">Torus</button>
-  <button id="wireBtn" type="button">Wireframe</button>
-  <button id="rotBtn" class="on" type="button">Auto-Orbit</button>
-  <button id="isoBtn" type="button">Iso View</button>
-  <button id="snapBtn" type="button">Save PNG</button>
+  <button data-mesh="cube" class="ihui-btn ihui-btn-xs on" type="button">Cube</button>
+  <button class="ihui-btn ihui-btn-xs" data-mesh="octa" type="button">Octahedron</button>
+  <button class="ihui-btn ihui-btn-xs" data-mesh="torus" type="button">Torus</button>
+  <button class="ihui-btn ihui-btn-xs" id="wireBtn" type="button">Wireframe</button>
+  <button id="rotBtn" class="ihui-btn ihui-btn-xs on" type="button">Auto-Orbit</button>
+  <button class="ihui-btn ihui-btn-xs" id="isoBtn" type="button">Iso View</button>
+  <button class="ihui-btn ihui-btn-xs" id="snapBtn" type="button">Save PNG</button>
 </div>
 <canvas id="c"></canvas>
 <script>

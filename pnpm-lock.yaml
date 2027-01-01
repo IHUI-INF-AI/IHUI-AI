@@ -312,6 +312,9 @@ importers:
       fastify-plugin:
         specifier: ^6.0.0
         version: 6.0.0
+      fontkit:
+        specifier: ^2.0.4
+        version: 2.0.4
       hyparquet:
         specifier: ^1.29.2
         version: 1.29.2
