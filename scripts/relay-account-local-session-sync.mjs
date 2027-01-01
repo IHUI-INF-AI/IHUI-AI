@@ -26,7 +26,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const LOG_FILE = path.join(ROOT, '.tmp', 'client-session-sync.log')
 
 /**
- * 与用户态回灌批次同源(8 条;WorkBuddy 2026-12-30 恢复为 client-first 双向收敛,CodeArts 2026-12-31 接入)。
+ * 与用户态回灌批次同源(9 条;WorkBuddy 2026-12-30 恢复为 client-first 双向收敛,CodeArts 2026-12-31 接入,
+ * 千问办公 2027-01-01 接入:本机客户端轮换 refreshToken 后回灌,池内更新时不覆盖)。
  *
  * MiniMax 已改由生产侧 `minimax_token_broker` 唯一续期(真实约 30 分钟有效寿命,提前 15 分钟换票)。
  * 本机 mcode auth.json 是旧会话槽位,expiresAtMs 是上游展示的 12 小时假寿命,mtime 更旧却会被
@@ -44,6 +45,8 @@ const LEGS = [
   { name: 'codearts', script: 'sync-codearts-client-session.mjs', args: [] },
   // 豆包桌面按多 Profile 并存,Default 常为空壳;必须全 Profile 扫描才能取到活会话
   { name: 'doubao', script: 'sync-doubao-client-session.mjs', args: ['--all-profiles'] },
+  // 千问办公:auth-v2.dat/auth.dat → DPAPI/AES-GCM 提取,池内票更新时不覆盖
+  { name: 'qwenwork', script: 'sync-qwenwork-client-session.mjs', args: [] },
 ]
 
 function parseArgs(argv) {
@@ -90,7 +93,7 @@ async function main(argv) {
   if (options.help) {
     process.stdout.write(
       '用法: node scripts/relay-account-local-session-sync.mjs [--log] [--json]\n' +
-        '  由自有守护进程 scripts/pool-local-agent.mjs 每 10 分钟调度,顺序回灌 8 条客户端会话腿(含 CodeArts;MiniMax 由生产 broker 单写)。\n',
+        '  由自有守护进程 scripts/pool-local-agent.mjs 每 10 分钟调度,顺序回灌 9 条客户端会话腿(含 CodeArts、千问办公;MiniMax 由生产 broker 单写)。\n',
     )
     return 0
   }

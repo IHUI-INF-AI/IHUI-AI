@@ -712,19 +712,45 @@ async def qwenwork_checkin_account(
         if outcome.get("fatal"):
             break
 
+    # 2027-01-01 加固:完成数不足 remaining 或平台进度未确认前不得报「今日已结算」。
+    # 原实现只按 completed>0 返回 ok=True,一旦第 2/3 个任务失败,调度器会把该号标 done,
+    # 剩余任务当天不再补跑。现在以平台规则 progress.used 为准,必须确认追平 limit。
     if completed > 0:
+        confirmed_used = used + completed
+        rule_after, status_after, err_after = await _fetch_daily_rule(http, session_token, timeout)
+        confirmed_ok = False
+        if rule_after is not None:
+            confirmed_used = max(confirmed_used, int(rule_after.get("used") or 0))
+            confirmed_ok = confirmed_used >= int(rule_after.get("limit") or limit)
+        if confirmed_ok:
+            result.update(
+                ok=True,
+                status="ok",
+                action="checkin",
+                code=0,
+                credits=int(points_total),
+                credits_delta=int(points_total),
+                message=(
+                    f"千问办公自动完成 {completed} 个任务,获得 {points_total} 积分"
+                    f"(今日进度 {confirmed_used}/{limit})"
+                ),
+            )
+            return result
+        detail = failures[0] if failures else (err_after or "平台进度尚未确认")
         result.update(
-            ok=True,
-            status="ok",
-            action="checkin",
+            ok=False,
+            status="partial",
+            action="checkin_partial",
             code=0,
-            credits=int(points_total),
-            credits_delta=int(points_total),
+            credits=int(points_total) if points_total > 0 else None,
+            credits_delta=int(points_total) if points_total > 0 else None,
             message=(
-                f"千问办公自动完成 {completed} 个任务,获得 {points_total} 积分"
-                f"(今日进度 {used + completed}/{limit})"
+                f"千问办公本次完成 {completed} 个任务({points_total} 积分),"
+                f"今日进度仅确认 {confirmed_used}/{limit},未到结算上限,将自动补跑: {detail}"
             ),
         )
+        if status_after:
+            result["http_status"] = status_after
         return result
     result["message"] = failures[0] if failures else "千问办公今日任务执行失败"
     return result

@@ -175,6 +175,12 @@ _QODER_RETRY_DEFAULT_TIMES = "11:00,12:30"
 _JOB_ID_ZCODE = "checkin_daily_zcode"
 _JOB_ID_ZCODE_RETRY = "checkin_daily_zcode_retry"
 _ZCODE_RETRY_DEFAULT_TIMES = "20:30,22:00"
+# 千问办公任务中心补跑/到账确认(2027-01-01 加固):任务中心每天 0 点刷新,最多 3 个
+# 任务自动发积分。此前只依赖分散槽位一次主跑 + 最多 3 次尝试,部分完成还会被误判为
+# 今日已结算。现在独立补跑 job 每 30 分钟扫一次「今日尚无 ok=True 结算记录」的 qwenwork
+# 号,直到平台规则 progress.used 追平 limit 落成 ok=True;补跑失败不消耗放弃次数,
+# 确保跨过重启/部分失败/临时限流后当天仍能自动到账。
+_JOB_ID_QWENWORK_RECONCILE = "checkin_qwenwork_reconcile"
 # 单轮补跑账号上限:异常数据(号池被灌进几千个 qoder 号)不得把上游一轮打爆;
 # 超出的留给下一个补跑时刻,而不是放宽风控去追。
 _QODER_RETRY_MAX_PER_ROUND = 200
@@ -799,6 +805,20 @@ def _spaced_tick_minutes() -> int:
         return 3
 
 
+def _qwenwork_reconcile_minutes() -> int:
+    raw = os.environ.get("CHECKIN_QWENWORK_RECONCILE_MINUTES")
+    if raw is None or not raw.strip():
+        return 30
+    try:
+        return max(5, int(raw))
+    except ValueError:
+        logger.warning(
+            "[checkin_scheduler] CHECKIN_QWENWORK_RECONCILE_MINUTES 非法,按 30 处理: %r",
+            raw,
+        )
+        return 30
+
+
 def _spaced_min_gap_seconds() -> float:
     raw = os.environ.get("CHECKIN_SPACED_MIN_GAP_SECONDS")
     if raw is None or not raw.strip():
@@ -1054,6 +1074,8 @@ class CheckinScheduler:
         self._qoder_rounds_today: int = 0
         # ZCode 补跑轮防重入(2026-11-12):与 Qoder 同型风险,同一时刻只允许一轮。
         self._zcode_retry_running: bool = False
+        # 千问办公补跑/到账确认轮防重入(2027-01-01):与其它补跑同型,不叠打上游。
+        self._qwenwork_reconcile_running: bool = False
         # 启动补偿(2026-11-04):上一轮是否已跑过的**进程内**只读快照,供 status()
         # 暴露「补了哪个节拍、为什么、几个账号、结果如何」。进程内语义(重启即清空);
         # 幂等性不靠它,靠 checkin_records 的今日 ok 记录(见 run_startup_compensation)。
@@ -1218,6 +1240,18 @@ class CheckinScheduler:
                 IntervalTrigger(minutes=_spaced_tick_minutes()),
                 _JOB_ID_SPACED,
             )
+        # 千问办公任务中心补跑/到账确认(2027-01-01):独立于分散槽位,每 30 分钟扫一次
+        # 「今日尚无 ok=True 结算记录」的 qwenwork 号,直到平台规则进度追平每日上限。
+        _add(
+            self._qwenwork_reconcile_tick,
+            IntervalTrigger(minutes=_qwenwork_reconcile_minutes()),
+            _JOB_ID_QWENWORK_RECONCILE,
+        )
+        # 启动 60s 后立即补一轮千问办公:部署重启若发生在晚间,不等下一个 30 分钟节拍,
+        # 避免跨过零点丢掉当日任务(00:00~00:04 仍由 tick 内部的零点门拦住)。
+        self._qwenwork_reconcile_boot_task = asyncio.create_task(
+            self._qwenwork_reconcile_after_delay(60)
+        )
         # WP-B(2026-10-09):每日积分快照 job,与签到 job 同一启用开关
         _add(
             self._daily_credits_snapshot,
@@ -1852,12 +1886,28 @@ class CheckinScheduler:
             for acc in accounts:
                 cd_end = cooldowns.get(acc["id"])
                 if cd_end is not None and cd_end > now:
-                    logger.info(
-                        "[checkin_scheduler] 账号冷却中跳过",
-                        account=acc["name"],
-                        until=cd_end.isoformat(),
-                    )
-                    continue
+                    cleared = False
+                    if acc.get("platform") == "qwenwork" and await self._overlay_pool_cred(acc):
+                        try:
+                            await checkin_store.clear_open_cooldowns(acc["id"])
+                            cooldowns.pop(acc["id"], None)
+                            cleared = True
+                            logger.info(
+                                "[checkin_scheduler] 号池换票解冷却: %s(%s),重新纳入本轮签到",
+                                acc.get("name"),
+                                acc.get("id"),
+                            )
+                        except Exception as e:  # noqa: BLE001 - 解冷却失败不阻断其它号
+                            logger.warning(
+                                "[checkin_scheduler] 解冷却失败 %s: %s", acc.get("name"), e
+                            )
+                    if not cleared:
+                        logger.info(
+                            "[checkin_scheduler] 账号冷却中跳过",
+                            account=acc["name"],
+                            until=cd_end.isoformat(),
+                        )
+                        continue
                 if _seen_any:
                     delay = random.uniform(_BATCH_JITTER_MIN, _BATCH_JITTER_MAX)
                     logger.info(
@@ -2103,7 +2153,7 @@ class CheckinScheduler:
                 # 旧票判死留下的永久冷却(SessionDead=-1)会把已经救活的号继续关着:
                 # 池票明确新于本地票时先解冷却,让这枚号回到计划(方向仍是少动:
                 # 只有池票明确更新才解,没池票/池票不新一律照旧跳过)。
-                if acc.get("platform") in ("trae", "workbuddy") and await self._overlay_pool_cred(acc):
+                if acc.get("platform") in ("trae", "workbuddy", "qwenwork") and await self._overlay_pool_cred(acc):
                     try:
                         await checkin_store.clear_open_cooldowns(acc["id"])
                     except Exception as e:  # noqa: BLE001 - 解冷却失败不阻断其它号
@@ -3369,6 +3419,86 @@ class CheckinScheduler:
         finally:
             self._zcode_retry_running = False
 
+    async def _qwenwork_reconcile_after_delay(self, delay: float) -> None:
+        """启动后延迟补一轮千问办公补跑(不阻塞主服务启动,异常只记日志)。"""
+        try:
+            await asyncio.sleep(delay)
+            await self._qwenwork_reconcile_tick()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 — 启动补跑永不拖垮主服务
+            logger.warning("[checkin_scheduler] 千问办公启动补跑异常: %s", e)
+
+    async def _qwenwork_reconcile_tick(self) -> None:
+        """千问办公补跑/到账确认轮(2027-01-01 加固,每 30 分钟)。
+
+        为什么独立于分散槽位:任务中心每天 0 点刷新、最多 3 个任务自动发积分;
+        分散计划可能把 qwenwork 排到 08:30 之后,且尝试上限 3 次用尽就 STATE_GAVE_UP。
+        本 job 只挑「今天还没有 ok=True 结算记录」的 qwenwork 号,每次都重新读平台
+        规则进度(已达标会返回 skip_already 落 ok=True),所以:
+        - 零点刷新后最早一批补跑就能自动做任务,不必等白天随机槽位;
+        - 部分完成(引擎返回 ok=False/partial)、临时 429/5xx、进程重启、槽位放弃
+          都会在后续轮次自动补到 ok=True 为止,不设放弃次数;
+        - 已有今日 ok=True 的号完全不再打接口,不放大风控。
+        冷却/出站暂停/批互斥/错峰纪律全部沿用 `_run_batch`,不另开口子。
+        """
+        if checkin_outbound_gate.paused_remaining() > 0:
+            return
+        if self._batch_running:
+            return
+        # 零点平台进度可能还没切到新一天:00:00~00:04 不跑,避免把昨日 3/3 的
+        # skip_already 记成今天的结算记录(否则当天会被误判已结算)。
+        cn_now = datetime.now(_CN_TZ)
+        if (cn_now.hour, cn_now.minute) < (0, 5):
+            return
+        if self._qwenwork_reconcile_running:
+            logger.warning(
+                "[checkin_scheduler] 上一轮 千问办公补跑 仍在跑,本次跳过(不叠打上游)"
+            )
+            return
+        self._qwenwork_reconcile_running = True
+        try:
+            loaded = await self._load_accounts_and_cooldowns("千问办公补跑")
+            if loaded is None:
+                return
+            accounts, cooldowns = loaded
+            qwenwork_accounts = [a for a in accounts if a.get("platform") == "qwenwork"]
+            if not qwenwork_accounts:
+                return
+            today = _cn_day(datetime.now(UTC))
+            try:
+                records = await checkin_store.list_records_since(_cn_day_start(today))
+            except Exception as e:  # noqa: BLE001 - 判不出今日结果就不盲打
+                logger.warning(
+                    "[checkin_scheduler] 千问办公补跑读取今日记录失败(本轮放弃): %s", e
+                )
+                return
+            settled = {r["account_id"] for r in records if _settled_today(r, today)}
+            pending = [acc for acc in qwenwork_accounts if acc["id"] not in settled]
+            if not pending:
+                logger.debug(
+                    "[checkin_scheduler] 千问办公补跑: %d 个号今日均已结算,无需补跑",
+                    len(qwenwork_accounts),
+                )
+                return
+            if len(pending) > _QODER_RETRY_MAX_PER_ROUND:
+                logger.warning(
+                    "[checkin_scheduler] 千问办公补跑待补 %d 个号超单轮上限 %d,本轮只跑前 %d 个",
+                    len(pending),
+                    _QODER_RETRY_MAX_PER_ROUND,
+                    _QODER_RETRY_MAX_PER_ROUND,
+                )
+                pending = pending[:_QODER_RETRY_MAX_PER_ROUND]
+            logger.info(
+                "[checkin_scheduler] 千问办公补跑轮: 共 %d 个号,今日已结算 %d 个,本轮补跑 %d 个",
+                len(qwenwork_accounts),
+                len(qwenwork_accounts) - len([a for a in qwenwork_accounts if a["id"] not in settled]),
+                len(pending),
+            )
+            await self._run_batch(pending, cooldowns, "千问办公补跑")
+        finally:
+            self._qwenwork_reconcile_running = False
+
     async def _daily_credits_snapshot(self) -> None:
         """每日积分快照:遍历 enabled 账号逐个查余额并 upsert 当日快照。
 
@@ -3532,16 +3662,18 @@ class CheckinScheduler:
     # ===== 单账号执行 =====
 
     async def _overlay_pool_cred(self, account: dict[str, Any]) -> bool:
-        """池优先换票(trae/workbuddy,2026-12-08):本地票旧、池票新时用池票。
+        """池优先换票(trae/workbuddy/qwenwork,2026-12-08):本地票旧、池票新时用池票。
 
         号池是凭证权威(各端刷新都回流这里),checkin 侧却可能停在几天前:
         实测 trae 18729898554 本地 JWT 12-02 过期、池票 12-21 才过期;workbuddy
         ok502319984 本地 401、池票 2027-09 有效。所谓「号死了」很多时候只是两边
         票不同步。只换「池票明确新于本地票」的情形:本地票有效且不比池票旧时
         一律保持本地 —— 宁可少换,不拿不明票覆盖可用票。
+        qwenwork(2027-01-01 加):token 校验 401 会落 10 年 SessionDead 冷却,但
+        本机客户端/池换出的新票到来后必须能自动解冷却,否则一次 401 就永久停签。
         """
         platform = str(account.get("platform") or "")
-        if platform not in ("trae", "workbuddy"):
+        if platform not in ("trae", "workbuddy", "qwenwork"):
             return False
         dm = dict(account.get("device_map") or {})
         if platform == "workbuddy" and str(dm.get("login_type") or "").lower() == "web":
