@@ -82,3 +82,13 @@ test('S6 bootstrap-autonomy:新机缺失 IHUI-IMAGE-CDN 时必须走专用安装
   const call = src.indexOf('install-image-cdn-service.ps1', at)
   assert.ok(at > 0 && call > at, '专用安装器调用必须在通用 nssm install 分支之前')
 })
+
+test('S7 退役看门狗 cdn-watchdog:服务在位立即退出,不得抢 :80 起第二份', () => {
+  const src = read('deploy/win/cdn-watchdog.ps1')
+  const guard = src.indexOf("Get-Service -Name 'IHUI-IMAGE-CDN'")
+  const launch = src.indexOf('Start-Process -FilePath $node')
+  assert.ok(guard > 0, '缺 IHUI-IMAGE-CDN 服务在位守卫')
+  assert.ok(launch > guard, '服务守卫必须位于拉起 cdn-server 之前')
+  const block = src.slice(guard, launch)
+  assert.match(block, /exit 0/, '服务在位时必须直接退出')
+})

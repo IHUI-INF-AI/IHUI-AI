@@ -25,6 +25,10 @@ import {
   readStaticControlsSource,
   renderStaticControlsBlock,
 } from '../../../scripts/lib/static-html-controls-source.mjs'
+import {
+  readStaticButtonsSource,
+  renderStaticButtonsBlock,
+} from '../../../scripts/lib/static-html-buttons-source.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const WEB = path.join(ROOT, 'apps', 'web')
@@ -148,7 +152,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .status-heading { font-size: 24px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; }
 .status-detail { max-width: 34em; font-size: 14px; line-height: 1.7; color: var(--color-muted-foreground); }
 .status-actions { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
-.retry-btn { display: inline-flex; height: 36px; align-items: center; gap: 8px; border-radius: 6px; background: var(--color-cta); padding: 0 16px; font-size: 14px; font-weight: 500; line-height: 1; color: var(--color-cta-foreground); box-shadow: var(--shadow-elevation-sm); transition: background-color .15s ease; }
+.retry-btn { background: var(--color-cta); font-weight: 500; color: var(--color-cta-foreground); box-shadow: var(--shadow-elevation-sm); transition: background-color .15s ease; }
 .retry-btn:hover { background: color-mix(in srgb, var(--color-cta) 90%, transparent); }
 .retry-note { display: flex; align-items: center; gap: 7px; font-size: 12px; line-height: 1.5; color: var(--color-muted-foreground); }
 
@@ -209,11 +213,13 @@ const css = stripExternalFonts(read(path.join(SOURCE, 'shell.css')))
 const meta = JSON.parse(read(path.join(SOURCE, 'meta.json')))
 const buildStamp = `<!-- offline-shell source=${meta.sourceUrl} captured=${meta.capturedAt} css=${meta.cssUrls.length} -->`
 const controlsBlock = renderStaticControlsBlock(readStaticControlsSource(ROOT))
+const buttonsBlock = renderStaticButtonsBlock(readStaticButtonsSource(ROOT))
 
 const html = `<!doctype html>
 <html lang="zh-CN" class="{{OFFLINE_THEME}}">
 <head>
 ${controlsBlock}
+${buttonsBlock}
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta http-equiv="refresh" content="15" />

@@ -9,6 +9,14 @@ button:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allo
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <!-- ihui-static-controls:end -->
+<!-- ihui-static-buttons:start (generated from packages/shared/src/design/static-html-buttons.ts) -->
+<style data-ihui-static-buttons="v3">
+.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-lg{height:40px;padding:0 32px;gap:8px;font-size:14px}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+.ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+</style>
+<!-- ihui-static-buttons:end -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta http-equiv="refresh" content="15" />
@@ -72,7 +80,7 @@ button, a {-webkit-tap-highlight-color: transparent;}
 .status-heading {font-size: 24px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em;}
 .status-detail {max-width: 34em; font-size: 14px; line-height: 1.7; color: var(--color-muted-foreground);}
 .status-actions {display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 4px;}
-.retry-btn {display: inline-flex; height: 36px; align-items: center; gap: 8px; border-radius: 6px; background: var(--color-cta); padding: 0 16px; font-size: 14px; font-weight: 500; line-height: 1; color: var(--color-cta-foreground); box-shadow: var(--shadow-elevation-sm); transition: background-color .15s ease;}
+.retry-btn {background: var(--color-cta); font-weight: 500; color: var(--color-cta-foreground); box-shadow: var(--shadow-elevation-sm); transition: background-color .15s ease;}
 .retry-btn:hover {background: color-mix(in srgb, var(--color-cta) 90%, transparent);}
 .retry-note {display: flex; align-items: center; gap: 7px; font-size: 12px; line-height: 1.5; color: var(--color-muted-foreground);}
 
@@ -128,7 +136,7 @@ body.tone-info {--status-color: var(--color-info); --status-bg: #e2f4fc; --statu
             <h2 id="offline-heading" class="status-heading">{{OFFLINE_HEADING}}</h2>
             <p class="status-detail">{{OFFLINE_DETAIL}}</p>
             <div class="status-actions">
-              <a class="retry-btn" href="/retry?theme={{OFFLINE_THEME}}"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>重新连接</a>
+              <a class="ihui-btn retry-btn" href="/retry?theme={{OFFLINE_THEME}}"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>重新连接</a>
             </div>
             <div class="retry-note"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 lucide lucide-clock" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span>{{OFFLINE_RETRY_NOTE}}</span></div>
           </div>
@@ -238,7 +246,7 @@ body.tone-info {--status-color: var(--color-info); --status-bg: #e2f4fc; --statu
             <h2 id="offline-heading-wide" class="status-heading">{{OFFLINE_HEADING}}</h2>
             <p class="status-detail">{{OFFLINE_DETAIL}}</p>
             <div class="status-actions">
-              <a class="retry-btn" href="/retry?theme={{OFFLINE_THEME}}"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>重新连接</a>
+              <a class="ihui-btn retry-btn" href="/retry?theme={{OFFLINE_THEME}}"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>重新连接</a>
             </div>
             <div class="retry-note"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 lucide lucide-clock" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span>{{OFFLINE_RETRY_NOTE}}</span></div>
           </div>

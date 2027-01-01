@@ -188,3 +188,11 @@ test('S8 全仓根相对图片引用守门:源码写到的 /...png|jpg|svg 必�
   assert.ok(seen.size >= 300, `根相对图片引用数异常偏少: ${seen.size}`)
   assert.deepEqual(missing, [], `源码引用了不存在的站内图片: ${missing.slice(0, 10).join(', ')}`)
 })
+
+test('S9 运维指南与现架构一致:主站反代 + 服务入口 + 不再保留旧独立域名/DNS 指引', () => {
+  const doc = read('deploy/README.md')
+  assert.match(doc, /www\.aizhs\.top\/remote-images\/model\.png/, '缺主站反代验证地址')
+  assert.match(doc, /install-image-cdn-service\.ps1/, '缺现役服务安装入口')
+  assert.match(doc, /127\.0\.0\.1:80/, '缺仅环回监听说明')
+  assert.ok(!doc.includes('img.aizhs.top'), '仍残留已退场的独立图片域名指引,会误导运维去改 DNS')
+})
