@@ -191,6 +191,38 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "重新加载一下页面",
         "小方能打开记事本吗",
         "好的，打开记事本",
+        "复制",
+        "帮我复制一下",
+        "粘贴",
+        "保存",
+        "重做",
+        "全选",
+        "剪切",
+        "刷新",
+        "强制刷新",
+        "全屏",
+        "放大",
+        "缩小",
+        "默认大小",
+        "后退",
+        "前进",
+        "新标签页",
+        "下一个标签页",
+        "切换到第 3 个标签页",
+        "最后一个标签页",
+        "切换窗口",
+        "任务视图",
+        "左半屏",
+        "回车",
+        "按一下空格",
+        "按Ctrl加C",
+        "快捷键 Shift+Ctrl+S",
+        "按Ctrl加号",
+        "按Esc",
+        "按 F12",
+        "回到顶部",
+        "上一页",
+        "粘贴纯文本",
     ):
         assert voice_desktop_actions.looks_like_desktop_command(text), text
 
@@ -920,6 +952,178 @@ def test_mouse_wheel_goal_parses_directions_and_notches() -> None:
     assert parse("屏幕中间向下滚") is None
 
 
+def test_keyboard_shortcut_goal_parses_aliases_and_combos() -> None:
+    parse = voice_desktop_actions._keyboard_shortcut_goal
+    assert parse("复制") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]},
+        "好了，复制了。",
+    )
+    assert parse("帮我复制一下") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]},
+        "好了，复制了。",
+    )
+    assert parse("保存") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "S"]},
+        "好了，保存了。",
+    )
+    assert parse("撤销一下") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "Z"]},
+        "好了，撤销了。",
+    )
+    assert parse("剪切") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "X"]},
+        "好了，剪切了。",
+    )
+    assert parse("粘贴纯文本") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "Shift", "V"]},
+        "好了，粘贴成纯文本了。",
+    )
+    assert parse("刷新") == (
+        {"action": "keyboard_press", "key": "F5"},
+        "好了，刷新了。",
+    )
+    assert parse("强制刷新") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "Shift", "R"]},
+        "好了，强制刷新了。",
+    )
+    assert parse("全屏") == (
+        {"action": "keyboard_press", "key": "F11"},
+        "好了，切换全屏了。",
+    )
+    assert parse("退出全屏") == (
+        {"action": "keyboard_press", "key": "F11"},
+        "好了，切换全屏了。",
+    )
+    assert parse("放大") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "="]},
+        "好了，放大了。",
+    )
+    assert parse("默认大小") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "0"]},
+        "好了，恢复默认大小了。",
+    )
+    assert parse("后退") == (
+        {"action": "keyboard_hotkey", "keys": ["Alt", "Left"]},
+        "好了，后退了。",
+    )
+    assert parse("新标签页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "T"]},
+        "好了，新建标签页了。",
+    )
+    assert parse("切换到第 3 个标签页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "3"]},
+        "好了，切到第3个标签页了。",
+    )
+    assert parse("最后一个标签页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "9"]},
+        "好了，切到最后一个标签页了。",
+    )
+    assert parse("切换窗口") == (
+        {"action": "keyboard_hotkey", "keys": ["Alt", "Tab"]},
+        "好了，切换到下一个窗口了。",
+    )
+    assert parse("任务视图") == (
+        {"action": "keyboard_hotkey", "keys": ["Win", "Tab"]},
+        "好了，打开任务视图了。",
+    )
+    assert parse("左半屏") == (
+        {"action": "keyboard_hotkey", "keys": ["Win", "Left"]},
+        "好了，把窗口放到左半屏了。",
+    )
+    assert parse("回车") == (
+        {"action": "keyboard_press", "key": "Enter"},
+        "好了，按了回车。",
+    )
+    assert parse("按回车") == (
+        {"action": "keyboard_press", "key": "Enter"},
+        "好了，按了回车。",
+    )
+    assert parse("按一下空格") == (
+        {"action": "keyboard_press", "key": "Space"},
+        "好了，按了空格。",
+    )
+    assert parse("按 空格 键") == (
+        {"action": "keyboard_press", "key": "Space"},
+        "好了，按了空格。",
+    )
+    assert parse("按Esc") == (
+        {"action": "keyboard_press", "key": "Esc"},
+        "好了，按了Esc键。",
+    )
+    assert parse("回到顶部") == (
+        {"action": "keyboard_press", "key": "Home"},
+        "好了，回到顶部了。",
+    )
+    assert parse("上一页") == (
+        {"action": "keyboard_press", "key": "PageUp"},
+        "好了，向上翻页了。",
+    )
+    assert parse("按 Ctrl+C") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]},
+        "好了，按了快捷键「Ctrl+C」。",
+    )
+    assert parse("按一下 ctrl+c") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]},
+        "好了，按了快捷键「Ctrl+C」。",
+    )
+    assert parse("Ctrl+C") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]},
+        "好了，按了快捷键「Ctrl+C」。",
+    )
+    assert parse("Control+C") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]},
+        "好了，按了快捷键「Ctrl+C」。",
+    )
+    assert parse("Ctrl C") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]},
+        "好了，按了快捷键「Ctrl+C」。",
+    )
+    assert parse("按Ctrl加C") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]},
+        "好了，按了快捷键「Ctrl+C」。",
+    )
+    assert parse("快捷键 Shift+Ctrl+S") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "Shift", "S"]},
+        "好了，按了快捷键「Ctrl+Shift+S」。",
+    )
+    assert parse("Shift+Ctrl+S") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "Shift", "S"]},
+        "好了，按了快捷键「Ctrl+Shift+S」。",
+    )
+    assert parse("按Ctrl加号") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "+"]},
+        "好了，按了快捷键「Ctrl+加号」。",
+    )
+    assert parse("Ctrl+加号") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "+"]},
+        "好了，按了快捷键「Ctrl+加号」。",
+    )
+    assert parse("按Alt+F4") == (
+        {"action": "keyboard_hotkey", "keys": ["Alt", "F4"]},
+        "好了，按了快捷键「Alt+F4」。",
+    )
+    assert parse("按F5") == (
+        {"action": "keyboard_press", "key": "F5"},
+        "好了，按了F5。",
+    )
+    assert parse("按 F12") == (
+        {"action": "keyboard_press", "key": "F12"},
+        "好了，按了F12。",
+    )
+    assert parse("复制这段文字") is None
+    assert parse("请把这个复制一下") is None
+    assert parse("按Ctrl") is None
+    assert parse("按Ctrl+Foo") is None
+    assert parse("按Ctrl+Ctrl+C") is None
+    assert parse("按Ctrl+C+V") is None
+    assert parse("按一加C") is None
+    assert parse("按Ctrl+") is None
+    assert parse("Ctrl+Foo") is None
+    assert parse("1+1等于几") is None
+    assert parse("取消") is None
+    assert parse("双击那个文件") is None
+
+
 def test_mouse_relative_drag_parses_directions_buttons_and_amounts() -> None:
     parse = voice_desktop_actions._mouse_relative_drag
     assert parse("鼠标向右拖100像素") == (100, 0, "右", True, "left")
@@ -1212,6 +1416,53 @@ def test_run_desktop_goal_mouse_wheel_uses_single_scroll_action(monkeypatch) -> 
     )
     assert reply == "好了，滚轮往上滚了一下。"
     assert actions[-1] == {"action": "mouse_scroll", "deltaX": 0, "deltaY": 1}
+
+
+def test_run_desktop_goal_keyboard_shortcut_reuses_keyboard_actions(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("纯键盘快捷键口令不应截屏或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("帮我复制一下", user_id=_USER)
+    )
+    assert reply == "好了，复制了。"
+    assert actions[-1] == {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("按回车", user_id=_USER)
+    )
+    assert reply == "好了，按了回车。"
+    assert actions[-1] == {"action": "keyboard_press", "key": "Enter"}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("按一下 ctrl+c", user_id=_USER)
+    )
+    assert reply == "好了，按了快捷键「Ctrl+C」。"
+    assert actions[-1] == {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("最后一个标签页", user_id=_USER)
+    )
+    assert reply == "好了，切到最后一个标签页了。"
+    assert actions[-1] == {"action": "keyboard_hotkey", "keys": ["Ctrl", "9"]}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("Ctrl加号", user_id=_USER)
+    )
+    assert reply == "好了，按了快捷键「Ctrl+加号」。"
+    assert actions[-1] == {"action": "keyboard_hotkey", "keys": ["Ctrl", "+"]}
 
 
 def test_run_desktop_goal_mouse_position_click_uses_single_mouse_click_action(monkeypatch) -> None:
@@ -2540,6 +2791,50 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "右击屏幕中间两次",
         "点击屏幕中间鼠标左键两次",
         "屏幕中间鼠标中键点两下",
+        # 纯键盘快捷键与常用编辑/浏览器别名直接复用 keyboard_press / keyboard_hotkey，不截屏 OCR。
+        "复制",
+        "帮我复制一下",
+        "粘贴",
+        "保存",
+        "撤销一下",
+        "重做",
+        "全选",
+        "剪切",
+        "刷新",
+        "强制刷新",
+        "全屏",
+        "退出全屏",
+        "放大",
+        "缩小",
+        "默认大小",
+        "后退",
+        "前进",
+        "新标签页",
+        "下一个标签页",
+        "切换到第 3 个标签页",
+        "最后一个标签页",
+        "切换窗口",
+        "任务视图",
+        "左半屏",
+        "回车",
+        "按回车",
+        "按一下空格",
+        "按Esc",
+        "按F5",
+        "按 F12",
+        "按 Ctrl+C",
+        "按一下 ctrl+c",
+        "Ctrl+C",
+        "Control+C",
+        "按Ctrl加C",
+        "快捷键 Shift+Ctrl+S",
+        "Shift+Ctrl+S",
+        "按Ctrl加号",
+        "Ctrl加号",
+        "回到顶部",
+        "上一页",
+        "往上翻一页",
+        "粘贴纯文本",
     ):
         assert not voice_desktop_actions._needs_visual_action_observation(text), text
 

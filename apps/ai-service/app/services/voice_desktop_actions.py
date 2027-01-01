@@ -879,6 +879,7 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         or _mouse_wheel_goal(clean) is not None
         or _mouse_anchor_drag(clean) is not None
         or _mouse_relative_drag(clean) is not None
+        or _keyboard_shortcut_goal(clean) is not None
     ):
         return True
     if "剪贴板" in clean:
@@ -1001,6 +1002,7 @@ def _needs_visual_action_observation(text: str) -> bool:
         or _mouse_wheel_goal(clean) is not None
         or _mouse_anchor_drag(clean) is not None
         or _mouse_relative_drag(clean) is not None
+        or _keyboard_shortcut_goal(clean) is not None
     ):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
@@ -4073,6 +4075,514 @@ def _mouse_relative_drag(goal: str) -> tuple[int, int, str, bool, str] | None:
     return dx, dy, direction, explicit, button
 
 
+_KEYBOARD_TAIL_PARTICLE_RE = re.compile(r"(?:一下|吧|呀|啊|嘛|呗|呢|哈|哦|喔)+$")
+_KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
+    "复制": (("Ctrl", "C"), "复制了"),
+    "拷贝": (("Ctrl", "C"), "复制了"),
+    "copy": (("Ctrl", "C"), "复制了"),
+    "粘贴": (("Ctrl", "V"), "粘贴了"),
+    "贴上": (("Ctrl", "V"), "粘贴了"),
+    "paste": (("Ctrl", "V"), "粘贴了"),
+    "剪切": (("Ctrl", "X"), "剪切了"),
+    "剪下": (("Ctrl", "X"), "剪切了"),
+    "cut": (("Ctrl", "X"), "剪切了"),
+    "全选": (("Ctrl", "A"), "全选了"),
+    "selectall": (("Ctrl", "A"), "全选了"),
+    "撤销": (("Ctrl", "Z"), "撤销了"),
+    "撤回": (("Ctrl", "Z"), "撤销了"),
+    "undo": (("Ctrl", "Z"), "撤销了"),
+    "重做": (("Ctrl", "Y"), "重做了"),
+    "redo": (("Ctrl", "Y"), "重做了"),
+    "保存": (("Ctrl", "S"), "保存了"),
+    "save": (("Ctrl", "S"), "保存了"),
+    "新建": (("Ctrl", "N"), "新建了"),
+    "new": (("Ctrl", "N"), "新建了"),
+    "查找": (("Ctrl", "F"), "打开查找了"),
+    "find": (("Ctrl", "F"), "打开查找了"),
+    "打印": (("Ctrl", "P"), "打印了"),
+    "print": (("Ctrl", "P"), "打印了"),
+    "另存为": (("Ctrl", "Shift", "S"), "打开另存为了"),
+    "保存为": (("Ctrl", "Shift", "S"), "打开另存为了"),
+    "saveas": (("Ctrl", "Shift", "S"), "打开另存为了"),
+    "打开文件": (("Ctrl", "O"), "打开文件了"),
+    "openfile": (("Ctrl", "O"), "打开文件了"),
+    "新建窗口": (("Ctrl", "N"), "新建窗口了"),
+    "新窗口": (("Ctrl", "N"), "新建窗口了"),
+    "newwindow": (("Ctrl", "N"), "新建窗口了"),
+    "opennewindow": (("Ctrl", "N"), "新建窗口了"),
+    "地址栏": (("Ctrl", "L"), "聚焦地址栏了"),
+    "聚焦地址栏": (("Ctrl", "L"), "聚焦地址栏了"),
+    "打开地址栏": (("Ctrl", "L"), "聚焦地址栏了"),
+    "addressbar": (("Ctrl", "L"), "聚焦地址栏了"),
+    "focusaddressbar": (("Ctrl", "L"), "聚焦地址栏了"),
+    "下载内容": (("Ctrl", "J"), "打开下载内容了"),
+    "打开下载": (("Ctrl", "J"), "打开下载内容了"),
+    "查看下载": (("Ctrl", "J"), "打开下载内容了"),
+    "downloads": (("Ctrl", "J"), "打开下载内容了"),
+    "添加书签": (("Ctrl", "D"), "添加书签了"),
+    "收藏当前页": (("Ctrl", "D"), "添加书签了"),
+    "收藏这个页面": (("Ctrl", "D"), "添加书签了"),
+    "bookmarkthispage": (("Ctrl", "D"), "添加书签了"),
+    "粘贴纯文本": (("Ctrl", "Shift", "V"), "粘贴成纯文本了"),
+    "粘贴为纯文本": (("Ctrl", "Shift", "V"), "粘贴成纯文本了"),
+    "纯文本粘贴": (("Ctrl", "Shift", "V"), "粘贴成纯文本了"),
+    "pasteasplaintext": (("Ctrl", "Shift", "V"), "粘贴成纯文本了"),
+    "pasteplaintext": (("Ctrl", "Shift", "V"), "粘贴成纯文本了"),
+    "新标签页": (("Ctrl", "T"), "新建标签页了"),
+    "新建标签页": (("Ctrl", "T"), "新建标签页了"),
+    "打开新标签页": (("Ctrl", "T"), "新建标签页了"),
+    "newtab": (("Ctrl", "T"), "新建标签页了"),
+    "重新打开标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开关闭的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "恢复关闭的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "reopentab": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "reopenclosedtab": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "历史记录": (("Ctrl", "H"), "打开历史记录了"),
+    "浏览历史": (("Ctrl", "H"), "打开历史记录了"),
+    "history": (("Ctrl", "H"), "打开历史记录了"),
+    "强制刷新": (("Ctrl", "Shift", "R"), "强制刷新了"),
+    "硬刷新": (("Ctrl", "Shift", "R"), "强制刷新了"),
+    "hardrefresh": (("Ctrl", "Shift", "R"), "强制刷新了"),
+    "forcereload": (("Ctrl", "Shift", "R"), "强制刷新了"),
+    "刷新": (None, "刷新了"),
+    "刷新页面": (None, "刷新了"),
+    "重新加载": (None, "刷新了"),
+    "reload": (None, "刷新了"),
+    "放大": (("Ctrl", "="), "放大了"),
+    "放大页面": (("Ctrl", "="), "放大了"),
+    "zoomin": (("Ctrl", "="), "放大了"),
+    "缩小": (("Ctrl", "-"), "缩小了"),
+    "缩小页面": (("Ctrl", "-"), "缩小了"),
+    "zoomout": (("Ctrl", "-"), "缩小了"),
+    "默认大小": (("Ctrl", "0"), "恢复默认大小了"),
+    "恢复默认大小": (("Ctrl", "0"), "恢复默认大小了"),
+    "原始大小": (("Ctrl", "0"), "恢复默认大小了"),
+    "实际大小": (("Ctrl", "0"), "恢复默认大小了"),
+    "zoomreset": (("Ctrl", "0"), "恢复默认大小了"),
+    "后退": (("Alt", "Left"), "后退了"),
+    "返回上一页": (("Alt", "Left"), "后退了"),
+    "goback": (("Alt", "Left"), "后退了"),
+    "前进": (("Alt", "Right"), "前进了"),
+    "前进一页": (("Alt", "Right"), "前进了"),
+    "goforward": (("Alt", "Right"), "前进了"),
+    "下一个标签页": (("Ctrl", "Tab"), "切到下一个标签页了"),
+    "下一个标签": (("Ctrl", "Tab"), "切到下一个标签页了"),
+    "下一标签页": (("Ctrl", "Tab"), "切到下一个标签页了"),
+    "nexttab": (("Ctrl", "Tab"), "切到下一个标签页了"),
+    "上一个标签页": (("Ctrl", "Shift", "Tab"), "切到上一个标签页了"),
+    "上一个标签": (("Ctrl", "Shift", "Tab"), "切到上一个标签页了"),
+    "上一标签页": (("Ctrl", "Shift", "Tab"), "切到上一个标签页了"),
+    "previoustab": (("Ctrl", "Shift", "Tab"), "切到上一个标签页了"),
+    "左半屏": (("Win", "Left"), "把窗口放到左半屏了"),
+    "放到左半屏": (("Win", "Left"), "把窗口放到左半屏了"),
+    "贴到左边": (("Win", "Left"), "把窗口放到左半屏了"),
+    "贴靠左边": (("Win", "Left"), "把窗口放到左半屏了"),
+    "窗口放左边": (("Win", "Left"), "把窗口放到左半屏了"),
+    "向左分屏": (("Win", "Left"), "把窗口放到左半屏了"),
+    "右半屏": (("Win", "Right"), "把窗口放到右半屏了"),
+    "放到右半屏": (("Win", "Right"), "把窗口放到右半屏了"),
+    "贴到右边": (("Win", "Right"), "把窗口放到右半屏了"),
+    "贴靠右边": (("Win", "Right"), "把窗口放到右半屏了"),
+    "窗口放右边": (("Win", "Right"), "把窗口放到右半屏了"),
+    "向右分屏": (("Win", "Right"), "把窗口放到右半屏了"),
+    "切换窗口": (("Alt", "Tab"), "切换到下一个窗口了"),
+    "下一个窗口": (("Alt", "Tab"), "切换到下一个窗口了"),
+    "下一个应用": (("Alt", "Tab"), "切换到下一个窗口了"),
+    "switchwindow": (("Alt", "Tab"), "切换到下一个窗口了"),
+    "nextwindow": (("Alt", "Tab"), "切换到下一个窗口了"),
+    "nextapp": (("Alt", "Tab"), "切换到下一个窗口了"),
+    "上一个窗口": (("Alt", "Shift", "Tab"), "切换到上一个窗口了"),
+    "上一个应用": (("Alt", "Shift", "Tab"), "切换到上一个窗口了"),
+    "previouswindow": (("Alt", "Shift", "Tab"), "切换到上一个窗口了"),
+    "prevwindow": (("Alt", "Shift", "Tab"), "切换到上一个窗口了"),
+    "previousapp": (("Alt", "Shift", "Tab"), "切换到上一个窗口了"),
+    "任务视图": (("Win", "Tab"), "打开任务视图了"),
+    "所有窗口": (("Win", "Tab"), "打开任务视图了"),
+    "taskview": (("Win", "Tab"), "打开任务视图了"),
+}
+_KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
+    "回车": ("Enter", "回车"),
+    "回车键": ("Enter", "回车"),
+    "换行": ("Enter", "回车"),
+    "enter": ("Enter", "Enter"),
+    "return": ("Enter", "Enter"),
+    "取消键": ("Esc", "Esc"),
+    "esc": ("Esc", "Esc"),
+    "escape": ("Esc", "Esc"),
+    "空格": ("Space", "空格"),
+    "空格键": ("Space", "空格"),
+    "space": ("Space", "空格"),
+    "spacebar": ("Space", "空格"),
+    "退格": ("Backspace", "退格"),
+    "退格键": ("Backspace", "退格"),
+    "backspace": ("Backspace", "退格"),
+    "制表符": ("Tab", "Tab"),
+    "tab": ("Tab", "Tab"),
+    "删除键": ("Delete", "删除键"),
+    "delete": ("Delete", "删除键"),
+    "del": ("Delete", "删除键"),
+    "上箭头": ("Up", "上箭头"),
+    "向上箭头": ("Up", "上箭头"),
+    "上方向键": ("Up", "上箭头"),
+    "向上方向键": ("Up", "上箭头"),
+    "arrowup": ("Up", "上箭头"),
+    "下箭头": ("Down", "下箭头"),
+    "向下箭头": ("Down", "下箭头"),
+    "下方向键": ("Down", "下箭头"),
+    "向下方向键": ("Down", "下箭头"),
+    "arrowdown": ("Down", "下箭头"),
+    "左箭头": ("Left", "左箭头"),
+    "向左箭头": ("Left", "左箭头"),
+    "左方向键": ("Left", "左箭头"),
+    "向左方向键": ("Left", "左箭头"),
+    "arrowleft": ("Left", "左箭头"),
+    "右箭头": ("Right", "右箭头"),
+    "向右箭头": ("Right", "右箭头"),
+    "右方向键": ("Right", "右箭头"),
+    "向右方向键": ("Right", "右箭头"),
+    "arrowright": ("Right", "右箭头"),
+    "上一页": ("PageUp", "上一页"),
+    "向上翻页": ("PageUp", "向上翻页"),
+    "往上翻一页": ("PageUp", "向上翻页"),
+    "往前翻一页": ("PageUp", "向上翻页"),
+    "pageup": ("PageUp", "PageUp"),
+    "pgup": ("PageUp", "PageUp"),
+    "下一页": ("PageDown", "下一页"),
+    "向下翻页": ("PageDown", "向下翻页"),
+    "往下翻一页": ("PageDown", "向下翻页"),
+    "往后翻一页": ("PageDown", "向下翻页"),
+    "pagedown": ("PageDown", "PageDown"),
+    "pgdn": ("PageDown", "PageDown"),
+    "回到顶部": ("Home", "回到顶部"),
+    "到顶部": ("Home", "回到顶部"),
+    "滚到顶部": ("Home", "回到顶部"),
+    "去顶部": ("Home", "回到顶部"),
+    "跳转到顶部": ("Home", "回到顶部"),
+    "回到底部": ("End", "回到底部"),
+    "到底部": ("End", "回到底部"),
+    "滚到底部": ("End", "回到底部"),
+    "去底部": ("End", "回到底部"),
+    "跳转到底部": ("End", "回到底部"),
+    "capslock": ("CapsLock", "大写锁定"),
+    "printscreen": ("PrintScreen", "截屏键"),
+    "prtsc": ("PrintScreen", "截屏键"),
+}
+_KEYBOARD_SINGLE_KEY_BY_PREFIX: tuple[tuple[str, str, str], ...] = (
+    ("开发者工具", "F12", "开发者工具"),
+    ("打开开发者工具", "F12", "开发者工具"),
+    ("devtools", "F12", "开发者工具"),
+    ("developertools", "F12", "开发者工具"),
+    ("刷新", "F5", "刷新"),
+    ("刷新页面", "F5", "刷新"),
+    ("全屏", "F11", "切换全屏"),
+    ("退出全屏", "F11", "切换全屏"),
+    ("切换全屏", "F11", "切换全屏"),
+    ("fullscreen", "F11", "切换全屏"),
+)
+_KEYBOARD_KEY_NAMES: dict[str, str] = {
+    "ctrl": "Ctrl",
+    "control": "Ctrl",
+    "控制": "Ctrl",
+    "控制键": "Ctrl",
+    "shift": "Shift",
+    "上档": "Shift",
+    "上档键": "Shift",
+    "alt": "Alt",
+    "option": "Alt",
+    "opt": "Alt",
+    "win": "Win",
+    "windows": "Win",
+    "meta": "Win",
+    "super": "Win",
+    "cmd": "Win",
+    "command": "Win",
+    "徽标": "Win",
+    "徽标键": "Win",
+    "开始键": "Win",
+    "esc": "Esc",
+    "escape": "Esc",
+    "退出键": "Esc",
+    "enter": "Enter",
+    "return": "Enter",
+    "回车": "Enter",
+    "回车键": "Enter",
+    "换行": "Enter",
+    "tab": "Tab",
+    "制表符": "Tab",
+    "space": "Space",
+    "spacebar": "Space",
+    "空格": "Space",
+    "空格键": "Space",
+    "backspace": "Backspace",
+    "退格": "Backspace",
+    "退格键": "Backspace",
+    "delete": "Delete",
+    "del": "Delete",
+    "删除键": "Delete",
+    "up": "Up",
+    "arrowup": "Up",
+    "上": "Up",
+    "上方向键": "Up",
+    "上箭头": "Up",
+    "向上箭头": "Up",
+    "down": "Down",
+    "arrowdown": "Down",
+    "下": "Down",
+    "下方向键": "Down",
+    "下箭头": "Down",
+    "向下箭头": "Down",
+    "left": "Left",
+    "arrowleft": "Left",
+    "左": "Left",
+    "左方向键": "Left",
+    "左箭头": "Left",
+    "向左箭头": "Left",
+    "right": "Right",
+    "arrowright": "Right",
+    "右": "Right",
+    "右方向键": "Right",
+    "右箭头": "Right",
+    "向右箭头": "Right",
+    "home": "Home",
+    "end": "End",
+    "pageup": "PageUp",
+    "pgup": "PageUp",
+    "pagedown": "PageDown",
+    "pgdn": "PageDown",
+    "capslock": "CapsLock",
+    "printscreen": "PrintScreen",
+    "prtsc": "PrintScreen",
+    "=": "=",
+    "等号": "=",
+    "等于": "=",
+    "-": "-",
+    "减号": "-",
+    "+": "+",
+    "加号": "+",
+    "[": "[",
+    "左方括号": "[",
+    "]": "]",
+    "右方括号": "]",
+    "\\": "\\",
+    "反斜杠": "\\",
+    ";": ";",
+    "分号": ";",
+    "'": "'",
+    "引号": "'",
+    ",": ",",
+    "逗号": ",",
+    ".": ".",
+    "句号": ".",
+    "/": "/",
+    "斜杠": "/",
+    "`": "`",
+}
+_KEYBOARD_MODIFIER_ORDER = ("Ctrl", "Alt", "Shift", "Win")
+_KEYBOARD_MODIFIERS = frozenset(_KEYBOARD_MODIFIER_ORDER)
+_KEYBOARD_TAB_INDEX_RE = re.compile(
+    r"^(?:切换到|切到|转到|switchto|goto)?(?:第?([一二三四五六七八九1-9])个?(?:标签页|标签|页签|tab)|(?:标签页|标签|页签|tab)([1-9]))$"
+)
+_KEYBOARD_CN_DIGITS = {
+    "一": "1",
+    "二": "2",
+    "三": "3",
+    "四": "4",
+    "五": "5",
+    "六": "6",
+    "七": "7",
+    "八": "8",
+    "九": "9",
+}
+
+
+def _normalize_keyboard_key(raw: str) -> str | None:
+    token = (raw or "").strip()
+    if not token:
+        return None
+    lower = token.lower()
+    if lower in _KEYBOARD_KEY_NAMES:
+        return _KEYBOARD_KEY_NAMES[lower]
+    if len(lower) == 1 and lower.isascii() and lower.isalnum():
+        return lower.upper()
+    if re.fullmatch(r"f(?:[1-9]|1[0-9]|2[0-4])", lower):
+        return lower.upper()
+    return None
+
+
+def _keyboard_tab_index(compact: str) -> tuple[str, str] | None:
+    if compact in ("最后一个标签页", "最后一个标签", "最后一个tab", "lasttab", "tab9"):
+        return "9", "切到最后一个标签页了"
+    matched = _KEYBOARD_TAB_INDEX_RE.fullmatch(compact)
+    if matched is None:
+        return None
+    raw = matched.group(1) or matched.group(2) or ""
+    digit = _KEYBOARD_CN_DIGITS.get(raw, raw)
+    if not digit or digit not in "123456789":
+        return None
+    return digit, f"切到第{digit}个标签页了"
+
+
+def _keyboard_explicit_command(
+    base: str,
+) -> tuple[dict[str, Any], str] | None:
+    lower = base.lower()
+    body = ""
+    for prefix in (
+        "按下快捷键",
+        "按快捷键",
+        "快捷键",
+        "按一下",
+        "按键",
+        "按下",
+        "按住",
+        "按",
+        "press",
+        "hotkey",
+        "shortcut",
+    ):
+        if lower.startswith(prefix) and len(base) > len(prefix):
+            body = base[len(prefix) :].strip()
+            break
+    if not body:
+        if re.match(
+            r"^(?:ctrl|control|shift|alt|win|windows|cmd|command|meta|super|option|opt|控制|上档|徽标|开始|控制键|上档键|徽标键|开始键)\s*[\s+＋和加]\s*\S",
+            base,
+            flags=re.IGNORECASE,
+        ):
+            body = base
+    if not body:
+        return None
+    body = re.sub(r"\s+", " ", body).strip()
+    body = re.sub(r"\s+键$", "键", body)
+    normalized = body.replace("加号键", "+__PLUSKEY__").replace("加号", "+__PLUSKEY__")
+    normalized = re.sub(
+        r"\s*(?:再按|然后按|接着按|再加|再加上|然后)\s*", "+", normalized, flags=re.IGNORECASE
+    )
+    normalized = normalized.replace("＋", "+").replace("和", "+").replace("加", "+")
+    if "+" in normalized:
+        parts = [part.strip() for part in normalized.split("+") if part.strip()]
+    else:
+        parts = [part for part in normalized.split() if part]
+    if not parts or len(parts) > 4:
+        return None
+    keys: list[str] = []
+    for part in parts:
+        part = part.replace("__PLUSKEY__", "加号")
+        key = _normalize_keyboard_key(part)
+        if key is None:
+            return None
+        keys.append(key)
+    if len(keys) == 1:
+        key = keys[0]
+        if key in _KEYBOARD_MODIFIERS:
+            return None
+        return {
+            "action": "keyboard_press",
+            "key": key,
+        }, _keyboard_single_key_speech(key)
+    modifiers: list[str] = []
+    main_key: str | None = None
+    for key in keys:
+        if key in _KEYBOARD_MODIFIERS:
+            if key in modifiers:
+                return None
+            modifiers.append(key)
+        elif main_key is None:
+            main_key = key
+        else:
+            return None
+    if main_key is None:
+        return None
+    ordered = [key for key in _KEYBOARD_MODIFIER_ORDER if key in modifiers]
+    ordered.append(main_key)
+    combo_parts = ["加号" if key == "+" else key for key in ordered]
+    combo = "+".join(combo_parts)
+    return {"action": "keyboard_hotkey", "keys": ordered}, f"按了快捷键「{combo}」"
+
+
+def _keyboard_single_key_speech(key: str, fallback: str = "") -> str:
+    if key == "Enter":
+        return "按了回车"
+    if key == "Space":
+        return "按了空格"
+    if key == "Esc":
+        return "按了Esc键"
+    if key == "Backspace":
+        return "按了退格键"
+    if key == "Delete":
+        return "按了删除键"
+    if key == "Tab":
+        return "按了Tab键"
+    if key == "Up":
+        return "按了上方向键"
+    if key == "Down":
+        return "按了下方向键"
+    if key == "Left":
+        return "按了左方向键"
+    if key == "Right":
+        return "按了右方向键"
+    if key == "Home":
+        return "回到顶部了"
+    if key == "End":
+        return "回到底部了"
+    if key == "PageUp":
+        return "向上翻页了"
+    if key == "PageDown":
+        return "向下翻页了"
+    if key == "CapsLock":
+        return "切换大写锁定了"
+    if key == "PrintScreen":
+        return "按了截屏键"
+    return f"按了{fallback or key}"
+
+
+def _keyboard_shortcut_goal(goal: str) -> tuple[dict[str, Any], str] | None:
+    """识别纯键盘快捷键口令,复用既有 keyboard_press / keyboard_hotkey 一次执行。"""
+    base = _normalize_text(goal).strip().rstrip("。.!！?？,，;；")
+    base = _strip_polite_prefixes(base).strip()
+    base = _KEYBOARD_TAIL_PARTICLE_RE.sub("", base).strip()
+    raw_compact = re.sub(r"\s+", "", base).lower()
+    base = _strip_action_connectors(base).strip()
+    base = _KEYBOARD_TAIL_PARTICLE_RE.sub("", base).strip()
+    if not base or len(base) > 60:
+        return None
+    compact = re.sub(r"\s+", "", base).lower()
+    if raw_compact in ("最后一个标签页", "最后一个标签", "最后一个tab", "lasttab", "tab9"):
+        return {
+            "action": "keyboard_hotkey",
+            "keys": ["Ctrl", "9"],
+        }, "好了，切到最后一个标签页了。"
+    if compact in _KEYBOARD_HOTKEY_ALIASES:
+        keys, speech = _KEYBOARD_HOTKEY_ALIASES[compact]
+        if keys is None:
+            return {"action": "keyboard_press", "key": "F5"}, f"好了，{speech}。"
+        return {"action": "keyboard_hotkey", "keys": list(keys)}, f"好了，{speech}。"
+    for alias in _KEYBOARD_SINGLE_KEY_BY_PREFIX:
+        if compact == alias[0]:
+            return {
+                "action": "keyboard_press",
+                "key": alias[1],
+            }, f"好了，打开{alias[2]}了。" if alias[2] == "开发者工具" else f"好了，{alias[2]}了。"
+    if compact in _KEYBOARD_PRESS_ALIASES:
+        key, spoken = _KEYBOARD_PRESS_ALIASES[compact]
+        return {
+            "action": "keyboard_press",
+            "key": key,
+        }, f"好了，{_keyboard_single_key_speech(key, spoken)}。"
+    tab_dim = _keyboard_tab_index(compact)
+    if tab_dim is not None:
+        digit, speech = tab_dim
+        return {
+            "action": "keyboard_hotkey",
+            "keys": ["Ctrl", digit],
+        }, f"好了，{speech}。"
+    explicit = _keyboard_explicit_command(base)
+    if explicit is not None:
+        payload, speech = explicit
+        return payload, f"好了，{speech}。"
+    return None
+
+
 def _mouse_position_anchor(goal: str) -> str | None:
     """识别“把鼠标移到屏幕中间/某角/某边”这类相对位置口令,返回锚点名或 None。
 
@@ -4277,6 +4787,25 @@ async def _execute_direct_desktop_action(
                 return failure
         return desktop_failure_reply(result)
     return desktop_failure_reply({})
+
+
+async def _run_keyboard_shortcut_goal(
+    shortcut: tuple[dict[str, Any], str],
+    *,
+    user_id: str,
+    activity: Any,
+) -> str:
+    """执行一次纯键盘快捷键口令,直接复用既有 keyboard_press / keyboard_hotkey。"""
+    from .agent_security_prefs import security_principal_scope
+
+    action_payload, success_reply = shortcut
+    with security_principal_scope(user_id):
+        return await _execute_direct_desktop_action(
+            action_payload,
+            success_reply,
+            user_id=user_id,
+            activity=activity,
+        )
 
 
 async def _run_mouse_wheel_goal(
@@ -4529,12 +5058,24 @@ async def run_desktop_goal(
         if not (mouse_relative or mouse_anchor or mouse_wheel or mouse_anchor_drag)
         else None
     )
+    keyboard_shortcut = (
+        _keyboard_shortcut_goal(goal)
+        if not (
+            mouse_relative
+            or mouse_anchor
+            or mouse_wheel
+            or mouse_anchor_drag
+            or mouse_relative_drag
+        )
+        else None
+    )
     if (
         not mouse_relative
         and not mouse_anchor
         and not mouse_wheel
         and not mouse_anchor_drag
         and not mouse_relative_drag
+        and not keyboard_shortcut
         and not observation
         and not incremental
         and looks_like_desktop_command(goal)
@@ -4601,6 +5142,19 @@ async def run_desktop_goal(
                 work = asyncio.create_task(
                     _run_mouse_relative_drag_goal(
                         mouse_relative_drag,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if keyboard_shortcut:
+                work = asyncio.create_task(
+                    _run_keyboard_shortcut_goal(
+                        keyboard_shortcut,
                         user_id=user_id,
                         activity=activity,
                     )
