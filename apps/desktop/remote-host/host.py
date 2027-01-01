@@ -417,49 +417,16 @@ def apply_input(event: dict, monitor: int = 0) -> None:
 
 
 
-def _privacy_font_path() -> str:
-    """隐私屏文案字体：安装包内置字体优先，源码运行时回落仓库字体。"""
-    here = os.path.dirname(os.path.abspath(__file__))
-    candidates = (
-        os.path.join(here, "fonts", "HarmonyOS_Sans_SC.ttf"),
-        os.path.join(os.path.dirname(os.path.dirname(here)), "web", "public", "fonts", "HarmonyOS_Sans_SC.ttf"),
-    )
-    for candidate in candidates:
-        if os.path.isfile(candidate):
-            return candidate
-    return ""
-
-
 PRIVACY_SCRIPT = """
-import sys
 import tkinter as tk
+import tkinter.font as tkfont
 r = tk.Tk()
 r.attributes('-fullscreen', True)
 r.attributes('-topmost', True)
 r.overrideredirect(True)
 r.configure(bg='black')
-text = '屏幕已隐藏'
-font_path = sys.argv[1] if len(sys.argv) > 1 else ''
-label = None
-if font_path:
-    try:
-        from PIL import Image, ImageDraw, ImageFont, ImageTk
-        font = ImageFont.truetype(font_path, 38)
-        bbox = font.getbbox(text)
-        w, h = max(1, bbox[2] - bbox[0]), max(1, bbox[3] - bbox[1])
-        pad = 12
-        image = Image.new('RGB', (w + pad * 2, h + pad * 2), 'black')
-        ImageDraw.Draw(image).text((pad - bbox[0], pad - bbox[1]), text, font=font, fill='#2a2a2a')
-        photo = ImageTk.PhotoImage(image)
-        label = tk.Label(r, image=photo, bg='black', bd=0, highlightthickness=0)
-        label.image = photo
-    except Exception:
-        label = None
-if label is None:
-    import tkinter.font as tkfont
-    ui_font = 'HarmonyOS Sans SC' if 'HarmonyOS Sans SC' in tkfont.families(r) else 'Microsoft YaHei'
-    label = tk.Label(r, text=text, fg='#2a2a2a', bg='black', font=(ui_font, 28))
-label.pack(expand=True)
+ui_font = 'HarmonyOS Sans SC' if 'HarmonyOS Sans SC' in tkfont.families(r) else 'Microsoft YaHei'
+tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=(ui_font, 28)).pack(expand=True)
 r.mainloop()
 """
 
@@ -474,7 +441,7 @@ def set_privacy(on: bool) -> None:
             return
         try:
             _privacy_proc = subprocess.Popen(
-                [sys.executable, "-c", PRIVACY_SCRIPT, _privacy_font_path()],
+                [sys.executable, "-c", PRIVACY_SCRIPT],
                 creationflags=0x08000000,
             )
             print("[host] 隐私屏幕已开启", flush=True)
@@ -4849,6 +4816,35 @@ async def serve_forever(
             await asyncio.sleep(wait)
 
 
+# 断线重连采集管线保温：API 蓝绿切换/网络抖动会主动断开被控端 WS，旧实现 run() finally
+# 无条件 stop 采集管线，导致每次重连都要重新导入媒体库/DXGI/NVENC 冷启动（3~10 秒首帧等待）。
+# 断线时把仍在运行的管线暂存在这里，下一轮 run() 成功接管则原地续流；15 秒无人接管才真正停止释放资源。
+_WARM_PIPELINE_STATE: dict = {"pipeline": None, "ready": None, "stop_task": None}
+_WARM_PIPELINE_GRACE_SEC = 15.0
+
+
+async def _stop_warm_pipeline_later(pipe) -> None:
+    try:
+        await asyncio.sleep(_WARM_PIPELINE_GRACE_SEC)
+    except asyncio.CancelledError:
+        return
+    if _WARM_PIPELINE_STATE.get("pipeline") is not pipe:
+        return
+    _WARM_PIPELINE_STATE["pipeline"] = None
+    _WARM_PIPELINE_STATE["ready"] = None
+    _WARM_PIPELINE_STATE["stop_task"] = None
+    try:
+        pipe.running = False
+        await asyncio.to_thread(pipe.stop)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[host] 停止保温采集管线异常：{exc}", flush=True)
+    try:
+        trim_working_set()
+    except Exception:  # noqa: BLE001
+        pass
+    print("[host] 重连宽限到期，停止保温采集管线", flush=True)
+
+
 async def run(
     conn_urls: list[str],
     fps: int,
@@ -5049,6 +5045,34 @@ async def run(
     # 最近一次下发的解码参数：新控制端挂到已在推流的房间时（重复 start 被忽略）
     # 必须补发一份，否则它永远等不到 ready（2026-12-21 手机预览小窗补）。
     last_ready_payload: dict | None = None
+    warm_pipe = _WARM_PIPELINE_STATE.get("pipeline")
+    if warm_pipe is not None and getattr(warm_pipe, "running", False):
+        # 接管上一轮连接断开后仍在运行的采集管线：同一个事件循环，换一个新唤醒事件并主动要 IDR，
+        # 让重连后的第一帧就是干净关键帧；被控端 start 处理走 same_params/bitrate_only 原地续流。
+        pipeline = warm_pipe
+        last_ready_payload = _WARM_PIPELINE_STATE.get("ready")
+        _WARM_PIPELINE_STATE["pipeline"] = None
+        _WARM_PIPELINE_STATE["ready"] = None
+        _WARM_PIPELINE_STATE["stop_task"] = None
+        try:
+            pipeline._loop = asyncio.get_running_loop()
+            pipeline._wake = asyncio.Event()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            pipeline.request_keyframe()
+        except Exception:  # noqa: BLE001
+            pass
+        print(
+            f"[host] 接管断线前仍在运行的采集管线（{getattr(pipeline, 'fps', '?')}fps/"
+            f"{getattr(pipeline, 'bitrate_mbps', '?')}Mbps），跳过冷启动",
+            flush=True,
+        )
+    elif warm_pipe is not None:
+        # 残留管线已停：清理引用，等新 start 正常冷启动
+        _WARM_PIPELINE_STATE["pipeline"] = None
+        _WARM_PIPELINE_STATE["ready"] = None
+        _WARM_PIPELINE_STATE["stop_task"] = None
     # 控制面文本（ready / host_ping / 保活探测）走独立队列由单独协程发送：
     # 2026-12-22 实测主连接拥塞时 pump 里直接 await main_ws.send 会被背压卡死，
     # 整条帧泵停摆 -> 被控端发送 0.0fps、手机画面冻结，而 WS 还活着看起来像“在线”。
@@ -6216,10 +6240,11 @@ async def run(
                                 and hasattr(cur_pipe, "request_bitrate")
                             )
                             if bitrate_only:
+                                prev_bitrate = cur_pipe.bitrate_mbps
                                 cur_pipe.request_bitrate(req_bitrate)
                                 cur_pipe.p2p_direct = direct_high
                                 print(
-                                    f"[host] 收到码率切换请求：{cur_pipe.bitrate_mbps}Mbps → "
+                                    f"[host] 收到码率切换请求：{prev_bitrate}Mbps → "
                                     f"{req_bitrate}Mbps，原地换编码器不重建采集管线",
                                     flush=True,
                                 )
@@ -6489,10 +6514,28 @@ async def run(
             # 不会释放 transport，幽灵连接会吃满服务端每用户 12 条连接配额。
             _hard_abort_ws(ws)
         if pipeline:
-            try:
-                await asyncio.to_thread(pipeline.stop)
-            except Exception:  # noqa: BLE001
-                pass
+            if auth_close in (4001, 4003, 4004) or not getattr(pipeline, "running", False):
+                # 凭据失效/管线已自行停止：立即释放，不保温。
+                try:
+                    await asyncio.to_thread(pipeline.stop)
+                except Exception:  # noqa: BLE001
+                    pass
+            else:
+                # 蓝绿切换/网络断开：采集与编码仍在跑，先保温 15 秒等下一轮 run() 接管；
+                # 若期间已有更新一轮的保温管线，旧管线当场停掉，避免多管线同时占 GPU。
+                prev_warm = _WARM_PIPELINE_STATE.get("pipeline")
+                if prev_warm is not None and prev_warm is not pipeline:
+                    try:
+                        prev_warm.running = False
+                        await asyncio.to_thread(prev_warm.stop)
+                    except Exception:  # noqa: BLE001
+                        pass
+                _WARM_PIPELINE_STATE["pipeline"] = pipeline
+                _WARM_PIPELINE_STATE["ready"] = last_ready_payload
+                _WARM_PIPELINE_STATE["stop_task"] = asyncio.create_task(
+                    _stop_warm_pipeline_later(pipeline)
+                )
+                print("[host] 连接断开，采集管线保温 15 秒等待重连接管", flush=True)
         if auth_close in (4001, 4003, 4004):
             raise HostTokenInvalid(f"close={auth_close}")
 

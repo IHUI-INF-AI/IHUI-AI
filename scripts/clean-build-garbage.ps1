@@ -50,8 +50,13 @@
 param(
   [switch]$DryRun,
   [switch]$InstallTask,
+  [switch]$AgentTmpOnly,
+  [switch]$SkipAgentTmp,
   [string]$TaskName = 'IHUI-CleanBuildGarbage',
-  [string]$TaskTime = '04:00'
+  [string]$TaskTime = '04:00',
+  [int]$AgentTmpBuildAgeHours = 2,
+  [int]$AgentTmpAgeDays = 1,
+  [int]$AgentTmpIntervalMinutes = 120
 )
 
 $ErrorActionPreference = 'Continue'
@@ -134,9 +139,92 @@ function Test-RustBuildRunning {
   return $false
 }
 
+# .ihui-agent/tmp 历史构建临时目录自动清扫（2027-01-01 立，李总「不能再留垃圾」）
+# 根因：各会话在仓库 tmp 下成批生成 cold*/dist*/crate-*/res*/no-glass-audit 等
+# 数百 MB 级构建与截图目录，旧 prune-tmp-scratch 只移不删且 14 天才动，实测涨到 43GB。
+# 判据：① 已知构建族超过 AgentTmpBuildAgeHours 即删；② 其他临时条目超过 AgentTmpAgeDays 即删；
+#       ③ tmp-bloat-keep 台账命中的顶层条目永不动；④ 运行中进程命令/可执行路径引用的
+#          顶层目录永不动（避免误删正在构建或测试的目录）；⑤ 台账读不到 ⇒ 整段跳过。
+function Invoke-AgentTmpPrune {
+  Log '[7/7] .ihui-agent/tmp 构建临时目录（保留台账 + 活动进程保护）'
+  $tmpRoot = Join-Path $repoRoot '.ihui-agent\tmp'
+  if (-not (Test-Path -LiteralPath $tmpRoot)) {
+    Log '  [OK] tmp 目录不存在，无需处理'
+    return [double]0
+  }
+  $now = Get-Date
+  $ledgerPath = Join-Path $repoRoot 'scripts\data\tmp-bloat-keep.json'
+  try {
+    $ledger = Get-Content -LiteralPath $ledgerPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+    $keepTop = @()
+    foreach ($e in @($ledger.entries)) {
+      if (-not ($e -and $e.rel)) { continue }
+      $review = [string]$e.reviewBy
+      $keepValid = $false
+      if ($review -match '^\d{4}-\d{2}-\d{2}$') {
+        try {
+          $expiry = [datetime]::ParseExact($review, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture).AddDays(1)
+          $keepValid = ($now -lt $expiry)
+        } catch { $keepValid = $false }
+      }
+      if ($keepValid) { $keepTop += ((($e.rel -replace '\\', '/') -split '/')[0]) }
+    }
+  } catch {
+    Log ("  [SKIP] 保留台账读不到或形状坏（{0}）⇒ 本轮不删，宁可多报一次也不误删" -f $_.Exception.Message) 'WARN'
+    return [double]0
+  }
+  $procTop = @()
+  try {
+    Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | ForEach-Object {
+      $txt = [string]$_.ExecutablePath + ' ' + [string]$_.CommandLine
+      foreach ($m in [regex]::Matches($txt, '\.ihui-agent[\\/]tmp[\\/]([^\\/"''\s]+)')) {
+        $procTop += $m.Groups[1].Value
+      }
+    }
+  } catch { }
+  $protect = @($keepTop + $procTop) | Sort-Object -Unique
+  $buildCut = $now.AddHours(-[Math]::Max(1, $AgentTmpBuildAgeHours))
+  $oldCut = $now.AddDays(-[Math]::Max(1, $AgentTmpAgeDays))
+  $buildRe = '^(cold\d+[a-z0-9]*|coldroot\d*|coldtest\d+|coldpaint\d+trace|cold_bench_trace|cold36trace|cold[-_]?localappdata|dist\d+[a-z0-9]*|crate-.+|res\d+[a-z0-9-]*|runtime-v2-.+|resources\d+|models\d+|ocr[a-z0-9-]*|rapidocr\d+|ex\d+|gitee-clear-\d+|no-glass-audit|store-status-\d+|test\d+|unify-all|bench\d+|benchroot\d+|relroot\d+|main-scripts-\d+)$'
+  $toDelete = New-Object 'System.Collections.Generic.List[string]'
+  foreach ($it in @(Get-ChildItem -LiteralPath $tmpRoot -Force -ErrorAction SilentlyContinue)) {
+    if ($it.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { continue }
+    if ($protect -contains $it.Name) { continue }
+    $expired = $false
+    if ($it.Name -match $buildRe) { $expired = $it.LastWriteTime -lt $buildCut }
+    elseif ($it.LastWriteTime -lt $oldCut) { $expired = $true }
+    if ($expired) { $toDelete.Add($it.FullName) }
+  }
+  if ($toDelete.Count -eq 0) {
+    Log '  [OK] 无可清理的历史构建临时条目'
+    return [double]0
+  }
+  Log ("  [判定] 命中 {0} 个历史/构建临时条目（构建族>{1}h、其他>{2}d；保留 {3} 条、活动进程目录 {4} 条）" -f $toDelete.Count, $AgentTmpBuildAgeHours, $AgentTmpAgeDays, $keepTop.Count, (@($procTop | Sort-Object -Unique)).Count)
+  if ($DryRun) {
+    foreach ($p in ($toDelete | Select-Object -First 30)) { Log ("  {0} {1}" -f $delTag, $p) }
+    if ($toDelete.Count -gt 30) { Log ("  … 另有 {0} 项" -f ($toDelete.Count - 30)) }
+    return [double]0
+  }
+  $manifest = Join-Path ([System.IO.Path]::GetTempPath()) ('ihui-agent-tmp-prune-' + [guid]::NewGuid().ToString('N') + '.txt')
+  try {
+    [System.IO.File]::WriteAllLines($manifest, [string[]]$toDelete, [System.Text.UTF8Encoding]::new($false))
+    $cleanRun = Join-Path $PSScriptRoot 'ops\clean-run.ps1'
+    $psExe = if (Test-Path -LiteralPath 'C:\Program Files\PowerShell\7\pwsh.exe') { 'C:\Program Files\PowerShell\7\pwsh.exe' } else { (Get-Process -Id $PID).Path }
+    & $psExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $cleanRun -DeleteManifest $manifest -TimeoutSeconds 1800 | Out-Null
+    $rc = $LASTEXITCODE
+    $still = @($toDelete | Where-Object { Test-Path -LiteralPath $_ }).Count
+    $removed = $toDelete.Count - $still
+    Log ("  [OK] 删除 {0} 条 / 剩余 {1} 条（clean-run rc={2}）" -f $removed, $still, $rc)
+    if ($still -gt 0) { Log ("  [WARN] {0} 条未删掉（可能被占用），下轮重试" -f $still) 'WARN' }
+  } catch {
+    Log ("  [WARN] 清理执行失败: {0}" -f $_.Exception.Message) 'WARN'
+  }
+  return [double]0
+}
+
 # ===== -InstallTask:注册/更新每周计划任务后直接退出 =====
 if ($InstallTask) {
-  Log "注册计划任务 $TaskName(每周日 $TaskTime)"
+  Log "注册计划任务 $TaskName(每周日 $TaskTime) + IHUI-AgentTmpPrune(每 $AgentTmpIntervalMinutes 分钟)"
   $existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
   if ($existing) {
     Log "  任务已存在,先移除旧版(幂等)"
@@ -146,7 +234,7 @@ if ($InstallTask) {
   if (-not $pwsh) { $pwsh = 'pwsh' }
   $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At $TaskTime
   $action = New-ScheduledTaskAction -Execute $pwsh `
-    -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\clean-build-garbage.ps1`"" `
+    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSScriptRoot\clean-build-garbage.ps1`"" `
     -WorkingDirectory $repoRoot
   $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
@@ -158,6 +246,24 @@ if ($InstallTask) {
   $check = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
   if ($check) { Log ("  [OK] 已注册,状态={0};触发器=每周日 {1}" -f $check.State, $TaskTime) }
   else { Log "  [FAIL] 注册未生效,请检查上面的报错" 'WARN'; exit 1 }
+
+  $tmpName = 'IHUI-AgentTmpPrune'
+  $existingTmp = Get-ScheduledTask -TaskName $tmpName -ErrorAction SilentlyContinue
+  if ($existingTmp) { Unregister-ScheduledTask -TaskName $tmpName -Confirm:$false }
+  $tmpTrigger = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(2)) `
+    -RepetitionInterval (New-TimeSpan -Minutes $AgentTmpIntervalMinutes) `
+    -RepetitionDuration (New-TimeSpan -Days 3650)
+  $tmpAction = New-ScheduledTaskAction -Execute $pwsh `
+    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSScriptRoot\clean-build-garbage.ps1`" -AgentTmpOnly" `
+    -WorkingDirectory $repoRoot
+  $tmpSettings = New-ScheduledTaskSettingsSet `
+    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -StartWhenAvailable -RestartCount 2 -RestartInterval (New-TimeSpan -Minutes 5) `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew
+  Register-ScheduledTask -TaskName $tmpName -Trigger $tmpTrigger -Action $tmpAction -Settings $tmpSettings -Principal $principal -Force | Out-Null
+  $checkTmp = Get-ScheduledTask -TaskName $tmpName -ErrorAction SilentlyContinue
+  if ($checkTmp) { Log ("  [OK] {0} 已注册,状态={1};每 {2} 分钟只清 .ihui-agent/tmp" -f $tmpName, $checkTmp.State, $AgentTmpIntervalMinutes) }
+  else { Log ("  [FAIL] {0} 注册未生效" -f $tmpName) 'WARN'; exit 1 }
   exit 0
 }
 
@@ -165,6 +271,16 @@ Log "=========================================="
 if ($DryRun) { Log '构建垃圾清理 —— DRY RUN(不删任何东西)' 'WARN' } else { Log '构建垃圾清理开始' }
 $beforeFree = (Get-PSDrive $sysDrive -ErrorAction SilentlyContinue).Free
 [double]$freed = 0
+if ($AgentTmpOnly) {
+  $null = Invoke-AgentTmpPrune
+  $afterFree = (Get-PSDrive $sysDrive -ErrorAction SilentlyContinue).Free
+  if ($beforeFree -and $afterFree) {
+    Log ("{0} 盘可用: {1} GB → {2} GB(本次释放 {3} GB)" -f $sysDrive, `
+      [math]::Round($beforeFree/1GB,2), [math]::Round($afterFree/1GB,2), [math]::Round(($afterFree-$beforeFree)/1GB,2))
+  }
+  Log '=========================================='
+  exit 0
+}
 
 # ===== [1/6] Turbopack 编译缓存 =====
 Log '[1/6] Turbopack 编译缓存'
@@ -348,6 +464,11 @@ if (Test-RustBuildRunning) {
   }
   $freed += $hashFreed
   Log ("  [OK] 旧 build hash 目录:{0} 删除 / {1} 保留,释放 {2} MB" -f $hashRemoved, $hashKept, [math]::Round($hashFreed/1MB,1))
+}
+
+# ===== [7/7] .ihui-agent/tmp 构建临时目录（2027-01-01 新增，独立任务每 2 小时跑） =====
+if (-not $SkipAgentTmp) {
+  $null = Invoke-AgentTmpPrune
 }
 
 # ===== 总结 =====

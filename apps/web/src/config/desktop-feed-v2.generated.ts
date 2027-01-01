@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.50.3",
+  "version": "1.50.4",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.50.3：外链冷启动再压——首屏关键子资源（脚本、样式、字体、首屏图片）在进程启动极早期与页面 HTML 并行预取到内存，WebView2 首航请求命中后直接从内存回包，省去渲染阻塞资源的网络往返；未就绪、超时或刷新自动回落正常网络，不阻塞首航也不返回旧内容。保留 1.50.2 截屏识字多字体空格还原 240/240，保留 1.50.1 关闭按钮即时响应与旧启动器自动更新修复。完全离线、零付费。",
+  "notes": "智汇AI 桌面端 1.50.4：截屏识字（OCR）再扩围——字体标定支持大字到 160 像素，新增微软雅黑粗体与六种拉丁粗体，修复 Consolas 等宽字体被逐字符拆框后凭空多空格，以及纯英文行全角标点错误；新增大字号/粗体评测 315 项全部正确，连同原 240 项多字体多字号空格评测共 555 项全对，真实界面截图、浅底暗色、2K/4K、小字与表格基准均一致。保留 1.50.3 外链冷启动首屏资源预取、1.50.2 多字体空格还原、1.50.1 关闭按钮即时响应与旧启动器自动更新修复。完全离线、零付费。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.50.3-windows-x86_64.zip",
-    "size": 274769370,
-    "sha256": "a24f7ed067d4715b5f57fa896329752f343a027f9e1abbccf50b0f126daa54fc",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcElod3g3eTgzejhHdmh1M0NhNEVxYWo5ckViVTR3WGJ4NWxISENtUno0L1pEelhMbUlKU3NnazZRazhyM0NBR092aERmK1V2RDh1Qnpmd2l2WG1RZkFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODE1OTg1CWZpbGU6aWh1aS0xLjUwLjMtd2luZG93cy14ODZfNjQuemlwCkovWFUxNW1OVXB0cVNaMzAwaWY0MmVQZzZDZWNxVlpvM0JqWU1LUnpFSlVQZm1Jb0dRVVB2UGNKWVBzWnVsd0lUOVZoL0ZHM3VoUEMyRU52YVQ4b0RRPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.50.4-windows-x86_64.zip",
+    "size": 274835126,
+    "sha256": "94b01f77408660ddb21f542ee4d8802f5b4aec86ef5d226d3da97fe7979fe12d",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEpyZ0xwSGw1N3pQU1Z3cHFVeXQxbHF4NXdsV1YyMzlaU2RYdWNQcmFiR1Rpb2NXcjVvNDBxd0VDbXErMDAva2NlZUxCbFZ5T3dKQ2RPL2RWbEErQ1FzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODE4NTM5CWZpbGU6aWh1aS0xLjUwLjQtd2luZG93cy14ODZfNjQuemlwCnhlZ3dLTGZoQ2NQR0hoSlhqOGJvb3Iyc2FxZjkvUEY2MkZ6c2hITm1nZFloN0lORzBZdFdFN2t2Q3k3eU5aM0ZpeUFabWlDU2tUSnN1aGg2dVhld0FBPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

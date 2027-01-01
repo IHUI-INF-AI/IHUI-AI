@@ -113,6 +113,7 @@ jobs:
           name: openapi-fresh
           path: .ihui-agent/tmp/openapi.fresh.json
           if-no-files-found: ignore
+          retention-days: 1
 
       # 失败分诊(公开 annotations):唯一实现 = scripts/ci-failure-triage.sh,本步骤只注入参数。
       # 立因与行为契约见该脚本头注;边界:只在 failure() 分支跑,不碰上面任何步骤的判据

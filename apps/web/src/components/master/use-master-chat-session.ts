@@ -21,6 +21,14 @@ import type {
 type MasterUndoListReply = { changes?: MasterUndoChange[]; manual?: MasterUndoChange | null }
 type MasterUndoApplyReply = { ok?: boolean; message?: string }
 
+/** 已看过的会话历史快照（Y1-Q4-03）：再次切回先显本地缓存，不等历史接口往返。 */
+type MasterHistorySnapshot = {
+  messages: ChatMessage[]
+  acceptance: MasterAcceptance | null
+}
+
+const HISTORY_CACHE_LIMIT = 8
+
 /**
  * 总管对话的会话状态（2026-12-19 从 MasterChatPanel 拆出）：
  * 读历史回放、切换会话、新开一段、删除当前会话后的归零，以及「新建任务把 prop 置空」的清理。
@@ -51,8 +59,23 @@ export function useMasterChatSession({
   // 也不能只信 previousInitialSessionRef —— 从历史列表切过去的会话只改了 state、prop 仍是 undefined，
   // 点「新建任务」时 previous 读到空就清不掉画面。
   const sessionIdRef = useRef<string | undefined>(initialSessionId)
+  // 会话切换序号：切走后迟到的历史回填一律作废，避免覆盖用户刚刚切到的新会话或新发的一轮。
+  const switchSeqRef = useRef(0)
+  // 最近看过的会话历史（LRU 上限 8 条）：只在内存里保留当前面板生命周期，不写本地存储。
+  const historyCacheRef = useRef<Map<string, MasterHistorySnapshot>>(new Map())
   messagesRef.current = messages
   sessionIdRef.current = sessionId
+
+  const rememberHistory = useCallback((sid: string, snapshot: MasterHistorySnapshot) => {
+    const cache = historyCacheRef.current
+    cache.delete(sid)
+    cache.set(sid, snapshot)
+    while (cache.size > HISTORY_CACHE_LIMIT) {
+      const oldest = cache.keys().next().value
+      if (oldest === undefined) break
+      cache.delete(oldest)
+    }
+  }, [])
 
   /**
    * 读一个会话的历史并将其还原成消息数组（2026-12-04 抽成公共件）。
@@ -62,9 +85,7 @@ export function useMasterChatSession({
    * 失败返回 null 而不抛：历史读不出来不该阻断"继续在同一会话上说话"。
    */
   const loadHistory = useCallback(
-    async (
-      sid: string,
-    ): Promise<{ messages: ChatMessage[]; acceptance: MasterAcceptance | null } | null> => {
+    async (sid: string): Promise<MasterHistorySnapshot | null> => {
       try {
         const payload = await fetchApi<NonNullable<MasterHistoryReply['data']>>(
           `/api/master/chat/history?session_id=${encodeURIComponent(sid)}`,
@@ -84,12 +105,14 @@ export function useMasterChatSession({
         const messages = rows
           .map((row, index) => historyMessageToChat(row, index))
           .filter((message): message is ChatMessage => message !== null)
-        return { messages, acceptance: latestAcceptance }
+        const snapshot: MasterHistorySnapshot = { messages, acceptance: latestAcceptance }
+        rememberHistory(sid, snapshot)
+        return snapshot
       } catch {
         return null
       }
     },
-    [],
+    [rememberHistory],
   )
 
   /** 拉当前会话的可撤回改动（2026-12-30 撤回条）；读不到就不显示，不打断对话。 */
@@ -142,7 +165,8 @@ export function useMasterChatSession({
    * 切到某个历史会话。
    *
    * 流式中不切：正在跑的回答属于当前会话，切走会让它在错误的上下文里落库。
-   * 切换后立即清空画面再异步回填 —— 否则用户会先看到上一段对话停留在屏幕上。
+   * 看过一次的会话直接先用内存快照回填（不再清空画面等接口），后台再静默校对一次服务端最新历史；
+   * 没看过的仍先清空画面再异步回填，避免把上一段对话错留在新会话标题下。
    */
   const switchToSession = useCallback(
     async (sid: string) => {
@@ -150,33 +174,53 @@ export function useMasterChatSession({
       if (sid === sessionId) return
       const previousSid = sessionId
       const previousMessages = messagesRef.current
+      const seq = ++switchSeqRef.current
       setSessionId(sid)
       onSessionIdChange?.(sid)
-      setMessages([])
       setMemoryNotice(null)
-      setAcceptance(null)
       setUndoChanges([])
       setUndoManual(null)
+      const cached = historyCacheRef.current.get(sid)
+      if (cached) {
+        rememberHistory(sid, cached)
+        setMessages(cached.messages)
+        setAcceptance(cached.acceptance)
+        void refreshUndo(sid)
+        void loadHistory(sid).then((fresh) => {
+          if (!fresh || switchSeqRef.current !== seq || sendingRef.current) return
+          // 本地刚发出的消息可能比后台回包更新：只接受不短于当前消息数的结果，避免回退刚发的一轮。
+          if (fresh.messages.length < messagesRef.current.length) return
+          setMessages(fresh.messages)
+          setAcceptance(fresh.acceptance)
+        })
+        return
+      }
+      setMessages([])
+      setAcceptance(null)
       const restored = await loadHistory(sid)
       if (restored === null) {
         // 读不到就退回上一段：不能让一次点击把用户正在看的对话清空，
         // 也不要把 sessionId 留在一个没读出来的会话上。
-        setSessionId(previousSid)
-        onSessionIdChange?.(previousSid ?? null)
-        setMessages(previousMessages)
+        if (switchSeqRef.current === seq) {
+          setSessionId(previousSid)
+          onSessionIdChange?.(previousSid ?? null)
+          setMessages(previousMessages)
+        }
         toast.error(t('toastError'), { description: t('toastErrorDesc') })
         return
       }
+      if (switchSeqRef.current !== seq) return
       setMessages(restored.messages)
       setAcceptance(restored.acceptance)
       void refreshUndo(sid)
     },
-    [loadHistory, onSessionIdChange, refreshUndo, sessionId, t],
+    [loadHistory, onSessionIdChange, refreshUndo, rememberHistory, sessionId, t],
   )
 
   /** 新开一段总管对话：清空 session 与画面，由下一轮发送生成 master- 前缀的新 ID。 */
   const startNewSession = useCallback(() => {
     if (sendingRef.current) return
+    switchSeqRef.current += 1
     setSessionId(undefined)
     onSessionIdChange?.(null)
     setMessages([])
@@ -188,6 +232,9 @@ export function useMasterChatSession({
 
   /** 会话工具条把当前这条删了：画面与外层一起归零。 */
   const handleCurrentDeleted = useCallback(() => {
+    switchSeqRef.current += 1
+    const deletedSid = sessionIdRef.current
+    if (deletedSid) historyCacheRef.current.delete(deletedSid)
     setSessionId(undefined)
     onSessionIdChange?.(null)
     setMessages([])
@@ -197,7 +244,14 @@ export function useMasterChatSession({
     setUndoManual(null)
   }, [onSessionIdChange])
 
+  // 当前会话的消息（含刚完成的一轮）持续回写快照：下次切回直接拿最新的，不会停留在第一次加载时的旧内容。
   useEffect(() => {
+    if (!sessionId || messages.length === 0) return
+    rememberHistory(sessionId, { messages, acceptance })
+  }, [acceptance, messages, rememberHistory, sessionId])
+
+  useEffect(() => {
+    switchSeqRef.current += 1
     const previous = previousInitialSessionRef.current
     previousInitialSessionRef.current = initialSessionId
     if (initialSessionId) {
@@ -221,9 +275,10 @@ export function useMasterChatSession({
     if (messagesRef.current.length > 0) return
 
     let alive = true
+    const seq = switchSeqRef.current
     void (async () => {
       const restored = await loadHistory(initialSessionId)
-      if (!alive || !restored) return
+      if (!alive || !restored || switchSeqRef.current !== seq) return
       if (restored.messages.length > 0) {
         setMessages((prev) => (prev.length > 0 ? prev : restored.messages))
       }

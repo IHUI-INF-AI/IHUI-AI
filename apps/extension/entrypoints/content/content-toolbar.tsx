@@ -338,7 +338,7 @@ export function ensureContentStyles(doc: Document): void {
         margin-right: 8px;
       }
       .ihui-ctx-popup .ihui-ctx-phonetic {
-        font-family: var(--font-mono, monospace);
+        font-family: ${IHUI_CONTENT_FONT_STACK};
         font-size: var(--text-caption, 11px);
         color: var(--color-muted-foreground);
       }

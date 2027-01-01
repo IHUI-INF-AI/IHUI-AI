@@ -18,6 +18,7 @@ import { randomBytes } from 'node:crypto'
 import { posix } from 'node:path'
 import { Buffer } from 'node:buffer'
 import * as cheerio from 'cheerio'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import { openArtifactCdpBrowser, type CdpReplBrowser } from './relay-magpie-artifacts-repl-cdp.js'
 import {
   ArtifactError,
@@ -338,7 +339,7 @@ function makeCanvasStub(): Record<string, unknown> {
     fillStyle: '#000',
     strokeStyle: '#000',
     lineWidth: 1,
-    font: '10px sans-serif',
+    font: `10px ${IHUI_STATIC_FONT_STACK}`,
     textAlign: 'start',
     textBaseline: 'alphabetic',
     globalAlpha: 1,

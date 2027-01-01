@@ -159,7 +159,7 @@ export function buildStoryStageHtml({ plan, stageSvg, lightSvg, darkSvg, default
 <title>${escapeHtml(title)} · Archify Story Stage</title>
 ${softwareNoticesHtml}
 <style>
-:root{font-family:"HarmonyOS Sans SC UI","HarmonyOS Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+@font-face{font-family:'HarmonyOS Sans SC UI';font-style:normal;font-weight:400;font-display:swap;src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');}@font-face{font-family:'HarmonyOS Sans SC UI';font-style:normal;font-weight:500;font-display:swap;src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');}@font-face{font-family:'HarmonyOS Sans SC UI';font-style:normal;font-weight:600 700;font-display:swap;src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');}:root{font-family:"HarmonyOS Sans SC UI","HarmonyOS Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 ${stageThemeCss(styles)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--stage-bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center;padding:16px 20px}
@@ -231,11 +231,11 @@ ${toolbar.css}
 @media(forced-colors:active){.stage-star-icon{forced-color-adjust:none;background:LinkText}.stage-gh,.stage-feedback-icon,.stage-feedback-item-icon{forced-color-adjust:none;background:ButtonText}}
 .controls{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px}
 .timeline{flex:1;min-width:120px;accent-color:var(--accent)}
-.clock{font:500 12px/1 ui-monospace,Consolas,monospace;color:var(--muted);min-width:96px;text-align:right;font-variant-numeric:tabular-nums}
+.clock{font:500 12px/1 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;color:var(--muted);min-width:96px;text-align:right;font-variant-numeric:tabular-nums}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
 .stage-step{background-color:var(--surface);color:var(--ink);border-color:var(--border);border-radius:10px;padding:8px 10px;text-align:left;display:flex;align-items:center;gap:8px}
 .stage-step.is-active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.step-num{font:600 11px/1 ui-monospace,Consolas,monospace;color:var(--accent)}
+.step-num{font:600 11px/1 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;color:var(--accent)}
 .step-title{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stage-status{margin:0;font-size:12px;color:var(--muted)}
 </style>

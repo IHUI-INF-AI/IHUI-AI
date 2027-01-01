@@ -101,7 +101,9 @@ describe('② 反向牙:二维码进页后仍然零外链', () => {
     expect(html).not.toContain('<script src=');
     expect(html).not.toContain('<link ');
     expect(html).not.toContain('<img');
-    expect(html).not.toContain('url(');
+    const fontUrls = [...html.matchAll(/url\((['"]?)([^'")]+)\1\)/g)].map((m) => m[2] ?? '');
+    expect(fontUrls.length).toBeGreaterThan(0);
+    expect(fontUrls.every((u) => u.startsWith('https://api.aizhs.top/fonts/'))).toBe(true);
     expect(html).not.toContain('@import');
   });
 

@@ -3,10 +3,10 @@
    which only reads on black. System fonts only, so the page stays offline. */
 .a3d { --a3d-bg: #0c0a0e; --a3d-panel: #141117; --a3d-panel-2: #1b171f; --a3d-line: #2b2530; --a3d-ink: #f4ecef; --a3d-muted: #a99ca4; --a3d-faint: #75696f;
   --a3d-plain: #f7e6ea; --a3d-info: #ff8fb1; --a3d-warning: #ff3b6b; --a3d-core: #c9b8ff; --a3d-focus: #ffb3c8;
-  --a3d-mono: ui-monospace, Menlo, Consolas, monospace;
+  --a3d-mono: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --a3d-glass: #14131c; --a3d-glass-line: rgba(255, 255, 255, .09); --a3d-rail: 268px; --a3d-fly-w: 384px; --a3d-shift: calc(var(--a3d-rail) / 2);
   position: relative; display: block; height: 100%; min-height: 0; overflow: hidden; color: var(--a3d-ink); background: var(--a3d-bg);
-  font: 14px/1.5 system-ui, -apple-system, "PingFang SC", "Segoe UI", sans-serif; color-scheme: dark; }
+  font: 14px/1.5 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; color-scheme: dark; }
 .a3d:not([data-fly="closed"]) { --a3d-shift: calc((var(--a3d-fly-w) + 24px) / 2); }
 .a3d :focus-visible { outline: 2px solid var(--a3d-focus); outline-offset: 2px; }
 .a3d button { font: inherit; }
@@ -87,7 +87,7 @@
 .a3d-kick { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; color: #a1a1aa; font-size: 11.5px; }
 .a3d-kick i { width: 8px; height: 8px; border-radius: 50%; }
 .a3d-pill { padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--tone) 18%, transparent); color: var(--tone); font-weight: 600; font-size: 11px; }
-.a3d-title { margin: 6px 0 0; font: 650 22px/1.25 system-ui, -apple-system, "PingFang SC", sans-serif; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.a3d-title { margin: 6px 0 0; font: 650 22px/1.25 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .a3d-title.a3d-mono { font-size: 17px; font-family: var(--a3d-mono); }
 .a3d-sub { margin: 3px 0 0; color: #a1a1aa; font: 12px var(--a3d-mono); overflow-wrap: anywhere; }
 .a3d-off { color: var(--a3d-warning); }
@@ -120,7 +120,7 @@
 .a3d-k { color: var(--a3d-faint); font-size: 11px; font-weight: 500; letter-spacing: .06em; margin: 18px 0 6px; }
 .a3d-side-head .a3d-k { margin: 2px 0 6px; }
 .a3d-card { background: var(--a3d-panel-2); border: 1px solid var(--a3d-line); border-radius: 8px; padding: 11px 12px; display: grid; gap: 6px; font-size: 13px; }
-.a3d-card h4 { margin: 0; font: 600 15px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-wrap: anywhere; }
+.a3d-card h4 { margin: 0; font: 600 15px/1.3 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; overflow-wrap: anywhere; }
 .a3d-card p { margin: 0; overflow-wrap: anywhere; }
 .a3d-card-k { font-size: 11px; color: var(--a3d-faint); }
 .a3d-mono, .a3d-card h4.a3d-mono { font-family: var(--a3d-mono); font-size: 12px; overflow-wrap: anywhere; }

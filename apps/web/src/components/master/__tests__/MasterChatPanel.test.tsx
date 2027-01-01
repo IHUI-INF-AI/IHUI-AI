@@ -804,5 +804,77 @@ describe('MasterChatPanel', () => {
     // 失败不能让画面变空：上一段的内容与当前会话都要退回来
     await waitFor(() => expect(screen.getByText('上一段的问题还在屏幕上')).toBeTruthy())
   })
+
+  it('切回看过的会话先用本地快照立刻显示，不等历史接口返回', async () => {
+    let historyOneCalls = 0
+    const never = new Promise<never>(() => {})
+    const fetchMock = vi.fn((url: string) => {
+      const u = String(url)
+      if (u.includes('/chat/sessions')) {
+        return okEnvelope({
+          total: 2,
+          sessions: [
+            {
+              session_id: 'master-1',
+              title: '会话甲',
+              last_message: '甲的历史消息',
+              updated_at: '2026-12-02T10:00:00Z',
+            },
+            {
+              session_id: 'master-2',
+              title: '会话乙',
+              last_message: '乙的历史消息',
+              updated_at: '2026-12-01T10:00:00Z',
+            },
+          ],
+        })
+      }
+      if (u.includes('/chat/history') && u.includes('master-1')) {
+        historyOneCalls += 1
+        // 第二次是切回后的后台校对：故意悬住，证明画面来自内存快照而不是等它回包。
+        if (historyOneCalls > 1) return never
+        return okEnvelope({
+          session_id: 'master-1',
+          messages: [
+            {
+              role: 'user',
+              content: '甲的历史消息',
+              created_at: '2026-12-02T10:00:00Z',
+            },
+          ],
+        })
+      }
+      if (u.includes('/chat/history') && u.includes('master-2')) {
+        return okEnvelope({
+          session_id: 'master-2',
+          messages: [
+            {
+              role: 'user',
+              content: '乙的历史消息',
+              created_at: '2026-12-01T10:00:00Z',
+            },
+          ],
+        })
+      }
+      return okEnvelope({})
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderPanel('master-1')
+    await screen.findByText('甲的历史消息')
+
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('会话乙')
+    fireEvent.click(screen.getByText('会话乙'))
+    await screen.findByText('乙的历史消息')
+
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('会话甲')
+    fireEvent.click(screen.getByText('会话甲'))
+
+    // 同步断言：后台历史接口还悬着，但旧会话已经用快照回填到画面。
+    expect(screen.getByText('甲的历史消息')).toBeTruthy()
+    await waitFor(() => expect(historyOneCalls).toBeGreaterThanOrEqual(2))
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
