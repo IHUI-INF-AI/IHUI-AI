@@ -21,13 +21,16 @@
  *   node scripts/prune-rotated-nssm-logs.mjs --json
  *
  * 安全边界(任一条不成立就不删,而不是删了再解释):
- *  ① 认两种**已轮转**的名字形态:`svc-<名>-nssm-<err|out>-<时间戳>.log` 与
- *     `svc-<名>-nssm-<时间戳>.log`(后者是 nssm 在 stdout/stderr 指向同一个文件时产出的形态,
+ *  ① 认**已轮转**的名字形态:`[svc-]<名>-nssm-<err|out>-<时间戳>.log` 与
+ *     `[svc-]<名>-nssm-<时间戳>.log`(后者是 nssm 在 stdout/stderr 指向同一个文件时产出的形态,
  *     没有流段)。正在写的那份(名字里没有时间戳)两种都永不进候选。
  *     ⚠ 2026-09-27 实测:旧判据只认带流段那一种,于是 `D:\DevEnv\logs` 里 164 份 / 1,004MB
  *     (svc-api 97 份 734MB、svc-ai 27 份 270MB,另 prometheus/rsshub 各 20 份)整族隐身,
  *     而工具打印的是"可回收候选 20 份 / 0.1 MB" —— 一份诚实却只量了一小层的报告,
  *     比没有报告更糟,因为它替人做出"这一维已经收口了"的判断。
+ *     ⚠ 2027-01-01 实测又一层:`api-green-nssm-<时间戳>.log` / `api-blue-nssm-<时间戳>.log`
+ *     没有 `svc-` 前缀,旧判据只认 `svc-` ⇒ 这族 1188 份 / 4.3GB 整族隐身(每天 +50 份)。
+ *     现 `svc-` 前缀改为可选,服务名仍进 m[1] 分组(api-green / api-blue 各一组)。
  *  ② 刚轮转下来的文件可能仍被句柄占着 ⇒ mtime 距今不足 1 小时的一律跳过。
  *  ③ 大批量阀门:单次 >40 份或 >512MB 时 `--apply` 拒绝执行(需要 `--allow-mass`),
  *     与归档器 `archive-completed-tasks.mjs` 的"大批量只挡自动档"是同一条设计。
@@ -50,7 +53,11 @@ const LOGS_DIR = join(devEnvArtifactRoot('logs'), 'logs')
 
 // 流段可选:带 `-err-`/`-out-` 的是分双流配置,不带的是 stdout/stderr 合写一份文件的配置。
 // 时间戳仍是必需的那一格 —— 它才是"已轮转"的唯一凭据,活文件名里没有它。
-const ROTATED_RE = /^svc-(.+)-nssm-(?:(err|out)-)?(\d{8}T\d{6}(?:\.\d{1,3})?)\.log$/
+// 2027-01-01:`svc-` 前缀改为可选。api 蓝绿两个 nssm 服务的 stdout 轮转名是
+// `api-green-nssm-<时间戳>.log` / `api-blue-nssm-<时间戳>.log`(没有 svc- 前缀),
+// 旧判据只认 `svc-` ⇒ 实测这族 1188 份 / 4.3GB 整族隐身(每天还在 +50 份),清理器却报"无候选"。
+// 放宽后服务名照样进 m[1] 分组(api-green / api-blue / api-router 各成一组),活文件仍因缺时间戳而不进候选。
+const ROTATED_RE = /^(?:svc-)?(.+)-nssm-(?:(err|out)-)?(\d{8}T\d{6}(?:\.\d{1,3})?)\.log$/
 const MIN_AGE_MS = 60 * 60 * 1000
 const MASS_FILES = 40
 const MASS_BYTES = 512 * 1024 * 1024
@@ -193,7 +200,18 @@ function __selfTest() {
     { keep: 1, nowMs: now },
   )
   ok(r7c.groups === 2 && r7c.kept.some((k) => k.name.includes('-err-')), '用例7c:同服务的合写组不得顶掉 err 组的额度')
-  console.info(`--self-test: ${fails === 0 ? '✅ 全部通过' : `❌ 失败 ${fails} 条`} (7 组用例)`)
+  // 8 api 蓝绿服务的轮转名没有 `svc-` 前缀(`api-green-nssm-<TS>.log`):必须进射程且按服务名分家,
+  //   活文件 `api-green-nssm.log` 永不进候选(2027-01-01:实测这族 1188 份 / 4.3GB 整族隐身)。
+  const apiRot = (color, ts) => `api-${color}-nssm-${ts}.log`
+  const e8 = []
+  for (let i = 1; i <= 4; i++) e8.push(mk(apiRot('green', `202609${String(i).padStart(2, '0')}T010000.100`), 10, i * day))
+  for (let i = 1; i <= 3; i++) e8.push(mk(apiRot('blue', `202609${String(i).padStart(2, '0')}T010000.200`), 10, i * day))
+  e8.push(mk('api-green-nssm.log', 10, 30 * day))
+  const r8 = planPrune(e8, { keep: 2, nowMs: now })
+  ok(r8.groups === 2, '用例8:api-green 与 api-blue 必须各自成组')
+  ok(r8.kept.length === 4 && r8.candidate.filter((c) => c.group === 'api-green|log').length === 2, '用例8:每组各留 2 份、其余进候选')
+  ok(!r8.candidate.some((c) => c.name === 'api-green-nssm.log'), '用例8:api 活文件不得进候选')
+  console.info(`--self-test: ${fails === 0 ? '✅ 全部通过' : `❌ 失败 ${fails} 条`} (8 组用例)`)
   return fails === 0 ? 0 : 1
 }
 
