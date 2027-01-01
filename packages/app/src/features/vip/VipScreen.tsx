@@ -36,6 +36,7 @@ import { VipBenefitsSection, VipPlansSection } from './VipSections'
 import { VipEnterpriseEntry } from './VipEnterpriseEntry'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BottomActionDock } from '../../components/BottomActionDock'
 import { ErrorToast } from '../../components/ErrorToast'
 
 import {
@@ -263,7 +264,7 @@ export function VipScreen({
       </ScrollView>
 
       {buyBar ? (
-        <View style={styles.buyBar}>
+        <BottomActionDock colorScheme={colorScheme} style={styles.buyBar}>
           {buyBar.price !== undefined ? (
             <View style={styles.buyPrice}>
               <Text style={styles.buyPriceSymbol}>¥</Text>
@@ -278,7 +279,7 @@ export function VipScreen({
             accessibilityLabel={buyBar.label}
             style={styles.buyBtn}
           />
-        </View>
+        </BottomActionDock>
       ) : null}
 
       {overlay ? (
@@ -484,8 +485,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-      // region-bg-exempt: 停靠在页面底部的购买操作栏(chrome 条,非正文区域容器)
-      backgroundColor: tk.surface.card,
     },
     buyPrice: { flexDirection: 'row', alignItems: 'flex-end' },
     buyPriceSymbol: {

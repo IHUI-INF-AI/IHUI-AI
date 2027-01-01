@@ -38,6 +38,7 @@ import {
 } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BottomActionDock } from '../../components/BottomActionDock'
 
 /** 讲师详情共享屏 — props 注入式跨端组件 */
 
@@ -271,7 +272,7 @@ export function LecturerDetailScreen({
 
       {/* 底部动作条:联系讲师(私信/电话选项由 wrapper 的 onContact 决定);
           宿主传 onViewCourses 时同排加「查看全部课程」(小程序 teacher/detail 迁壳的缺口,不传即零变化)。 */}
-      <View style={styles.footerBar}>
+      <BottomActionDock colorScheme={colorScheme} style={styles.footerBar}>
         {onViewCourses ? (
           <View style={styles.footerRow}>
             <Button
@@ -295,7 +296,7 @@ export function LecturerDetailScreen({
             {t('teacher.detail.contact')}
           </Button>
         )}
-      </View>
+      </BottomActionDock>
     </PageShell>
   )
 }
@@ -483,8 +484,6 @@ function createStyles(tk: AppThemeTokens) {
     footerBar: {
       paddingHorizontal: rnSpacing.md, // rpx(24)
       paddingVertical: rnSpacing.sm, // rpx(16)
-      // region-bg-exempt: 停靠在页面底部的动作栏(chrome 条,非正文区域容器)
-      backgroundColor: tk.surface.card,
     },
     /* 「查看全部课程 + 联系讲师」双按钮排(仅宿主传 onViewCourses 时出现;单按钮路径保持原档) */
     footerRow: {
