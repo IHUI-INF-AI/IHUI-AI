@@ -8991,3 +8991,63 @@ def test_readable_uia_partial_drag_target_falls_back_to_ocr(monkeypatch) -> None
         "toY": 215,
     }
 
+
+def test_unknown_probe_without_observation_still_falls_back_to_ocr_click(
+    monkeypatch,
+) -> None:
+    """探活未知且窗口摘要为空时，明确点名的控件仍应尝试截屏 OCR 再回落规划。"""
+    from app.services import mcp_server
+    from app.services import tool_image_delivery
+    from app.services.sag2_lexical import ocr_text
+
+    png_url = _tiny_png_data_url((12, 34, 56))
+    actions: list[dict] = []
+
+    async def unknown_probe(_user_id: str) -> tuple[None, str]:
+        return None, ""
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return {
+            "ok": True,
+            "result": {
+                "data": {
+                    "width": 800,
+                    "height": 600,
+                    "display": {"width": 800, "height": 600, "x": 0, "y": 0},
+                }
+            },
+            "image": {"content_id": "img_ocr_no_observation"},
+        }
+
+    def fake_take(_ids: list[str]):
+        return [{"data_url": png_url}], []
+
+    def fake_boxes(_data: bytes):
+        return ([(300.0, 200.0, 420.0, 240.0, "保存")], 800, 600, "")
+
+    async def fake_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "mouse_click",
+                    "ok": True,
+                    "result": {"x": arguments["x"], "y": arguments["y"]},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(voice_desktop_actions, "_probe_desktop_connection", unknown_probe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(tool_image_delivery, "take_images_with_report", fake_take)
+    monkeypatch.setattr(ocr_text, "ocr_line_boxes", fake_boxes)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("点保存按钮", user_id=_USER)
+    )
+    assert actions[-1] == {"action": "mouse_click", "x": 360, "y": 220}
+    assert reply == "好了，点了「保存」。"
+
+
