@@ -24,7 +24,7 @@
 2. Web 页面加载完成后，`Index.ets` 读取 `localStorage['ihui-auth']` 的 access token，通过 `window.IHUIHarmonyPush.register(token)` 交给原生桥。
 3. 原生桥以 `pushProvider='huawei-harmony'`、`deviceType='harmony'` 调用 `https://api.aizhs.top/api/push/devices/register`。
 4. 服务端 `push-provider.ts` 走华为 v3：`https://push-api.cloud.huawei.com/v3/{projectId}/messages:send`，`push-type: 0`，`notification.category='IM'`。
-5. 点击通知时，`clickAction={actionType:1, action:'ihui.push.open', uri:'ihui://push', data:{clickUrl}}`，`EntryAbility.onNewWant` 把 `clickUrl` 写入 `AppStorage`，WebView 加载对应页面。
+5. 点击通知时，`clickAction={actionType:1, action:'ihui.push.open', uri:'ihui://push', data:{clickUrl}}`，`EntryAbility.onCreate/onNewWant` 把 `clickUrl` 写入 `AppStorage`；`Index.ets` 监听变更并在首屏加载完成后补跳一次，冷启动与后台唤醒都能进入目标页。
 
 ## 上架前必须补齐
 
@@ -58,6 +58,6 @@ node scripts/harmony-build.mjs --json
 
 - `zh.ai.sq.hm` 是 AGC 已登记的 HarmonyOS 应用包名；Android 仍是 `zh.ai.sq`，两者不能相同。
 - `PushBridge` 的 Web token 读取依赖 Web 版 `ihui-auth` 结构；Web 改登录存储时必须同步改 `Index.ets` 的注入脚本。
-- 2027-01-01 实测：在官方 HarmonyOS 7.0.0(26.0.1) 本地模拟器 + 调试签名 Profile 下，不依赖 `agconnect-services.json` 即可让 `getToken()` 返回 112 位 Push Token，并经生产 v3 通道到达通知栏；`agconnect-services.json` 仍是正式上架配置项，不要用 Android 的文件冒充鸿蒙配置。
+- 2027-01-01 实测：在官方 HarmonyOS 7.0.0(26.0.1) 本地模拟器 + 调试签名 Profile 下，不依赖 `agconnect-services.json` 即可让 `getToken()` 返回 112 位 Push Token，并经生产 v3 通道到达通知栏；`agconnect-services.json` 仍是正式上架配置项，不要用 Android 的文件冒充鸿蒙配置。点击通知的 `clickAction(actionType=1)` 会以 `action=ihui.push.open`、`uri=ihui://push` 拉起 EntryAbility，`data.clickUrl` 位于 `want.parameters.clickUrl`；冷启动点击通知进入目标页已实测通过。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

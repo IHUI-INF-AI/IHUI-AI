@@ -1,7 +1,10 @@
 import { webview } from '@kit.ArkWeb';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { PushBridge } from '../push/PushBridge';
 
 const WEB_BASE = 'https://www.aizhs.top';
+const DOMAIN = 0x0000;
+const TAG = 'IHUIIndex';
 
 /**
  * 鸿蒙适配第一阶段：ArkWeb 加载与五端同一套 Web 业务，原生 Push Kit 负责
@@ -20,9 +23,20 @@ struct Index {
   @StorageLink('ihui_pending_push_url') @Watch('onPendingPushUrlChanged') pendingPushUrl: string = '';
 
   onPendingPushUrlChanged(): void {
-    if (!this.pendingPushUrl || !this.pendingPushUrl.startsWith('https://')) return;
-    this.controller.loadUrl(this.pendingPushUrl);
+    this.consumePendingPushUrl();
+  }
+
+  /** 冷启动点击通知时 onCreate 先写入目标页，首屏加载完成后补跳一次。 */
+  private consumePendingPushUrl(): void {
+    const url = this.pendingPushUrl;
+    if (!url || !url.startsWith('https://')) return;
     AppStorage.setOrCreate('ihui_pending_push_url', '');
+    try {
+      this.controller.loadUrl(url);
+      hilog.info(DOMAIN, TAG, 'push deeplink navigate url=%{public}s', url);
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'push deeplink navigate failed: %{public}s', JSON.stringify(e));
+    }
   }
 
   onBackPress(): boolean {
@@ -48,6 +62,7 @@ struct Index {
         })
         .onPageEnd(() => {
           this.loading = false;
+          this.consumePendingPushUrl();
           this.syncWebToken();
         })
         .onErrorReceive(() => {

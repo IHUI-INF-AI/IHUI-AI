@@ -20,6 +20,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { scrubGeositeFile } from './lib/desktop-artifact-scrub.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dstDir = path.join(root, 'apps', 'desktop', 'src-tauri', 'resources', 'net-accel')
@@ -123,6 +124,8 @@ function downloadWintun(dst) {
 fs.mkdirSync(dstDir, { recursive: true })
 
 const missing = REQUIRED.filter((n) => !present(path.join(dstDir, n)))
+const geositePath = path.join(dstDir, 'geosite.dat')
+if (present(geositePath)) scrubGeositeFile(geositePath)
 
 if (checkOnly) {
   if (missing.length > 0) {
@@ -160,4 +163,5 @@ if (still.length > 0) {
   console.error(`[net-accel-bundle] 仍未就位：${still.join(', ')}`)
   process.exit(1)
 }
+if (present(geositePath)) scrubGeositeFile(geositePath)
 console.log(`[net-accel-bundle] 就绪（复制 ${copied} 个，下载 ${fetched} 个，其余沿用已有文件）`)
