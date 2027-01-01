@@ -6425,10 +6425,11 @@ function Invoke-StaleCopyRecovery {
     return ($unknown.Count -eq 0 -and ($recovered + $sameTip) -gt 0)
 }
 
+# 2027-01-01:先清「git 已删、磁盘残留」的未跟踪旧版本尸体(不挡 merge,却会被扫工作树的构建守门命中)。
+# 位置刻意在 behind 分支之外:正常 ff 轮与 -deployLatest 强制轮(HEAD 已含 remote tip 时 behind=0)都走到这里。
+Invoke-WorktreeDebrisSweep
 if ($behind -gt 0) {
     Log "本地落后远端 $behind 个提交,进行 fast-forward merge(本轮钉住的显式 sha)"
-    # 2027-01-01:先清「git 已删、磁盘残留」的未跟踪旧版本尸体(不挡 merge,却会被扫工作树的构建守门命中)。
-    Invoke-WorktreeDebrisSweep
     # 前置现场对齐(实现见 Invoke-WorktreeAlign):脏工作树是 ff-only 最常见的失败原因,其中一部分
     # 是可自愈的幻影漂移。工作树本就干净时不跑自愈,省掉逐路径扫 git log 的开销。
     $dirtyBefore = Get-TrackedDirtyEntry
