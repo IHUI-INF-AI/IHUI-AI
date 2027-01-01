@@ -122,6 +122,25 @@ def test_needs_screen_context_positive_and_negative() -> None:
     assert not voice_desktop_actions.needs_screen_context("帮我写一篇关于春天的作文")
 
 
+def test_contextual_screen_questions_match_without_saying_screen() -> None:
+    for text in (
+        "帮我看下这是啥",
+        "你看看这上面写的啥",
+        "帮我看看这是什么东西",
+        "你瞅瞅这是啥意思",
+    ):
+        assert voice_desktop_actions._needs_visual_screen_context(text), text
+        assert voice_desktop_actions.needs_screen_context(text), text
+        assert not voice_desktop_actions.looks_like_desktop_command(text), text
+    for text in (
+        "帮我看看这个句子什么意思",
+        "帮我看看这段代码写的什么",
+        "帮我看看这个方案怎么样",
+        "帮我看看这个单词怎么读",
+    ):
+        assert not voice_desktop_actions._needs_visual_screen_context(text), text
+
+
 def test_summarize_active_window_lists_controls_and_caps_at_twelve() -> None:
     window = {
         "title": "无标题 - 记事本",
