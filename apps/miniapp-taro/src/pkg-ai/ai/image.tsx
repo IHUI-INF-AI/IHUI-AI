@@ -84,6 +84,7 @@ export default function ImagePage() {
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
   const [imageModels, setImageModels] = useState<Array<{ id: string; name: string }>>([])
+  const [modelsLoading, setModelsLoading] = useState(true)
   const [modelId, setModelId] = useState('')
 
   useDidShow(() => {
@@ -91,6 +92,7 @@ export default function ImagePage() {
     setFavorites(loadFavorites())
     const incoming = router.params.prompt
     if (incoming) setPrompt(safeDecodeURIComponent(incoming))
+    setModelsLoading(true)
     void fetchModels()
       .then((res) => {
         const healthy = (res?.models || []).filter((m) => (m.health_status || 'healthy') === 'healthy')
@@ -104,6 +106,7 @@ export default function ImagePage() {
         )
       })
       .catch((e) => logger.error('ai/image', '加载图像模型目录', e))
+      .finally(() => setModelsLoading(false))
   })
 
   useShareAppMessage(() => ({
@@ -113,9 +116,13 @@ export default function ImagePage() {
 
   const onGenerate = useCallback(async () => {
     if (!prompt || loading) return
+    if (!modelId) {
+      onToast(t('ai.image.emptyModels'), { kind: 'error' })
+      return
+    }
     setLoading(true)
     try {
-      const res = await generateImage({ prompt, size, model: modelId || undefined })
+      const res = await generateImage({ prompt, size, model: modelId })
       setResult(res.url)
       const item: HistoryItem = {
         id: `${Date.now()}`,
@@ -179,6 +186,16 @@ export default function ImagePage() {
         <View className="flex-1 flex items-center justify-center p-[32rpx]">
           <Image className="max-w-full max-h-[600rpx] rounded-lg" src={result} mode="aspectFit" />
         </View>
+      ) : modelsLoading && !imageModels.length ? (
+        <View className="flex-1 flex items-center justify-center p-[32rpx]">
+          <Text className="text-body-sm leading-[normal] text-muted-foreground">
+            {t('ai.image.loadingModels')}
+          </Text>
+        </View>
+      ) : !imageModels.length ? (
+        <View className="flex-1 flex items-center justify-center p-[32rpx]">
+          <EmptyState title={t('ai.image.emptyModels')} />
+        </View>
       ) : (
         <View className="flex-1 flex flex-col items-center justify-center">
           <LineIcon name="palette" size={120} color="var(--color-text-tertiary)" />
@@ -206,7 +223,7 @@ export default function ImagePage() {
           </SharedButton>
         </View>
       ) : null}
-      {!result ? (
+      {!result && imageModels.length > 0 ? (
         <View className="px-[32rpx] pb-[24rpx]">
           <Text className="text-label text-muted-foreground">{t('ai.image.tryThese')}</Text>
           <View className="flex flex-wrap gap-[16rpx] mt-[16rpx]">
@@ -225,14 +242,15 @@ export default function ImagePage() {
           </View>
         </View>
       ) : null}
-      <View className="py-[24rpx] px-[32rpx]">
-        <FocusTextarea
-          className="w-full min-h-[192rpx] p-[24rpx] bg-transparent border border-line-container rounded-md text-label box-border"
-          value={prompt}
-          placeholder={t('ai.image.placeholder')}
-          maxlength={500}
-          onInput={(e) => setPrompt(e.detail.value)}
-        />
+      {imageModels.length > 0 ? (
+        <View className="py-[24rpx] px-[32rpx]">
+          <FocusTextarea
+            className="w-full min-h-[192rpx] p-[24rpx] bg-transparent border border-line-container rounded-md text-label box-border"
+            value={prompt}
+            placeholder={t('ai.image.placeholder')}
+            maxlength={500}
+            onInput={(e) => setPrompt(e.detail.value)}
+          />
         {imageModels.length > 0 ? (
           <View className="flex gap-[12rpx] mt-[16rpx] flex-wrap">
             {imageModels.map((m) => (
@@ -286,11 +304,12 @@ export default function ImagePage() {
           hoverClass="opacity-60"
           className="mt-[32rpx] w-full"
           onClick={onGenerate}
-          disabled={!prompt || loading}
+          disabled={!prompt || loading || !modelId}
         >
           {loading ? t('ai.image.generating') : t('ai.image.generate')}
         </SharedButton>
-      </View>
+        </View>
+      ) : null}
 
       <View className="mx-[24rpx] mt-[24rpx] mb-[48rpx] bg-card rounded-lg p-[24rpx]">
         <Text className="block text-body font-medium text-foreground mb-[16rpx]">
