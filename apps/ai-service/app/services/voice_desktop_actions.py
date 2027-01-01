@@ -883,6 +883,7 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         or _window_move_goal(clean) is not None
         or _app_focus_goal(clean) is not None
         or _typing_goal(clean) is not None
+        or _clipboard_goal(clean) is not None
     ):
         return True
     if "剪贴板" in clean:
@@ -1009,6 +1010,7 @@ def _needs_visual_action_observation(text: str) -> bool:
         or _window_move_goal(clean) is not None
         or _app_focus_goal(clean) is not None
         or _typing_goal(clean) is not None
+        or _clipboard_goal(clean) is not None
     ):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
@@ -5181,6 +5183,123 @@ def _typing_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     )
 
 
+_CLIPBOARD_TERMS = ("剪贴板", "粘贴板", "剪切板")
+_CLIPBOARD_READ_HINTS = (
+    "看看",
+    "看一下",
+    "看下",
+    "瞧瞧",
+    "查一下",
+    "查查",
+    "读一下",
+    "读读",
+    "念一下",
+    "念念",
+    "有什么",
+    "是什么",
+    "写了什么",
+    "写着什么",
+    "内容",
+    "告诉我",
+    "说说",
+    "啥",
+)
+_CLIPBOARD_EXPLAIN_HINTS = (
+    "什么意思",
+    "意思",
+    "怎么用",
+    "咋用",
+    "如何",
+    "为什么",
+    "为啥",
+    "原理",
+    "区别",
+    "教程",
+    "作用",
+    "功能",
+    "用法",
+    "设置",
+    "怎么打开",
+    "在哪",
+    "怎么",
+    "步骤",
+    "介绍",
+    "说明",
+    "定义",
+)
+_CLIPBOARD_WRITE_FROM_RE = re.compile(
+    r"^(?:把|将)(?P<content>.+?)(?:复制|拷贝|放|放到|放进|写入|写到|存到|存进|存)"
+    r"(?:到|进|入|在)?(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
+    r"(?:[:：](?P<tail>.+))?$"
+)
+_CLIPBOARD_WRITE_TO_RE = re.compile(
+    r"^(?:复制|拷贝|写入|写到|放进|放到|存进|存到)"
+    r"(?:到|进|入|在)?(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
+    r"[\s:：]*(?P<content>.+)$"
+)
+_CLIPBOARD_SENSITIVE_HINT_RE = re.compile(
+    r"密码|口令|验证码|私钥|助记词|银行卡|信用卡|password|passwd|token|secret|bearer|api[_-]?key",
+    re.IGNORECASE,
+)
+_CLIPBOARD_SECRET_VALUE_RE = re.compile(
+    r"sk-[A-Za-z0-9_-]{12,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}|\b\d{16,19}\b"
+)
+
+
+def _clean_clipboard_content(raw: str) -> str:
+    body = raw.strip().rstrip("。.!！;；,，").strip()
+    body = body.rstrip("吧呗嘛").strip()
+    if len(body) >= 2 and body[0] in "“\"'‘「" and body[-1] in "”\"'’」":
+        body = body[1:-1].strip()
+    return body
+
+
+def _clipboard_goal(goal: str) -> tuple[dict[str, Any], str | None] | None:
+    """识别剪贴板读取/写入口令,复用既有 clipboard_get / clipboard_set。"""
+    raw = _normalize_text(goal).strip().rstrip("。.!！?？,，;；~～")
+    if not raw or len(raw) > 650 or not any(term in raw for term in _CLIPBOARD_TERMS):
+        return None
+    text = _strip_action_connectors(_strip_polite_prefixes(raw)).strip()
+    if not text or not any(term in text for term in _CLIPBOARD_TERMS):
+        return None
+    # 写入口令先判:复制的内容本身可以包含“功能、意思、为什么”等字眼,不做解释类词拦截。
+    write_match = _CLIPBOARD_WRITE_TO_RE.match(text) or _CLIPBOARD_WRITE_FROM_RE.match(text)
+    if write_match:
+        tail = write_match.groupdict().get("tail") or ""
+        content = _clean_clipboard_content(tail or write_match.group("content"))
+        if not content or len(content) > 500:
+            return None
+        if content in ("这段文字", "这段内容", "以下文字", "下面这段文字", "这段", "内容", "文字"):
+            return None
+        return (
+            {"action": "clipboard_set", "content": content},
+            "好了，复制到剪贴板了。",
+        )
+    if any(
+        word in text
+        for word in (*_CLIPBOARD_EXPLAIN_HINTS, "清空", "清除", "删除", "删掉", "粘贴到", "复制到", "写入", "写到", "放进", "放到")
+    ):
+        return None
+    if any(token in text for token in ("然后", "接着", "随后")):
+        return None
+    if (
+        text.endswith("是什么")
+        and "里" not in text
+        and "中" not in text
+        and "上" not in text
+    ):
+        return None
+    if not any(hint in text for hint in _CLIPBOARD_READ_HINTS) and text not in (
+        "剪贴板",
+        "粘贴板",
+        "剪切板",
+        "剪贴板里",
+        "剪贴板内容",
+    ):
+        return None
+    return ({"action": "clipboard_get"}, None)
+
+
 def _mouse_position_anchor(goal: str) -> str | None:
     """识别“把鼠标移到屏幕中间/某角/某边”这类相对位置口令,返回锚点名或 None。
 
@@ -5345,10 +5464,11 @@ def _mouse_position_point(anchor: str, rect: tuple[float, float, float, float]) 
 
 async def _execute_direct_desktop_action(
     action_payload: dict[str, Any],
-    success_reply: str,
+    success_reply: str | Callable[[dict[str, Any]], str],
     *,
     user_id: str,
     activity: Any,
+    failure_formatter: Callable[[dict[str, Any]], str] | None = None,
 ) -> str:
     """执行一条确定性桌面动作,复用既有 desktop_act 并在 USER_TAKEOVER 时恢复重试一次。"""
     from . import mcp_server
@@ -5373,7 +5493,7 @@ async def _execute_direct_desktop_action(
         if result.get("ok"):
             if activity is not None:
                 activity.completed += 1
-            return success_reply
+            return success_reply(result) if callable(success_reply) else success_reply
         if (
             attempt == 0
             and str(result.get("errorCode") or "").strip() == "USER_TAKEOVER"
@@ -5383,6 +5503,10 @@ async def _execute_direct_desktop_action(
                 continue
             if failure:
                 return failure
+        if failure_formatter is not None:
+            formatted = failure_formatter(result)
+            if formatted:
+                return formatted
         return desktop_failure_reply(result)
     return desktop_failure_reply({})
 
@@ -5403,6 +5527,99 @@ async def _run_preset_desktop_goal(
             success_reply,
             user_id=user_id,
             activity=activity,
+        )
+
+
+def _clipboard_text_from_desktop_result(result: dict[str, Any]) -> str | None:
+    """从 desktop_act 回执里递归取出 clipboard 文本字段,兼容端侧多层包装。"""
+    queue: list[Any] = [result]
+    seen: set[int] = set()
+    depth = 0
+    while queue and depth < 8:
+        next_queue: list[Any] = []
+        for holder in queue:
+            if not isinstance(holder, dict) or id(holder) in seen:
+                continue
+            seen.add(id(holder))
+            value = holder.get("clipboard")
+            if isinstance(value, str):
+                return value
+            for key in ("result", "data"):
+                child = holder.get(key)
+                if isinstance(child, dict):
+                    next_queue.append(child)
+        queue = next_queue
+        depth += 1
+    return None
+
+
+def _clipboard_failure_text(result: dict[str, Any]) -> str:
+    """拼出剪贴板失败回执里的可读错误文本,用于识别剪贴板为空这一类非故障情况。"""
+    pieces: list[str] = []
+    queue: list[Any] = [result]
+    seen: set[int] = set()
+    while queue:
+        holder = queue.pop(0)
+        if not isinstance(holder, dict) or id(holder) in seen:
+            continue
+        seen.add(id(holder))
+        for key in ("error", "message", "detail", "errorCode"):
+            value = holder.get(key)
+            if isinstance(value, str) and value.strip():
+                pieces.append(value.strip())
+        for key in ("result", "data"):
+            child = holder.get(key)
+            if isinstance(child, dict):
+                queue.append(child)
+    return " ".join(pieces).lower()
+
+
+def _clipboard_read_speech(result: dict[str, Any]) -> str:
+    """把剪贴板文本折成安全播报;疑似敏感凭据只提示不朗读,过长内容截断。"""
+    text = _clipboard_text_from_desktop_result(result)
+    if text is None:
+        return "剪贴板里现在没有文字。"
+    clean = re.sub(r"\s+", " ", text).strip()
+    if not clean:
+        return "剪贴板里现在没有文字。"
+    if _CLIPBOARD_SENSITIVE_HINT_RE.search(clean) or _CLIPBOARD_SECRET_VALUE_RE.search(clean):
+        return "剪贴板里有一段可能含敏感信息的文字，我先不念出来。"
+    if len(clean) > 180:
+        clean = clean[:179].rstrip() + "…"
+    return f"剪贴板里是：{clean}"
+
+
+def _clipboard_empty_failure_reply(result: dict[str, Any]) -> str:
+    raw = _clipboard_failure_text(result)
+    if any(
+        token in raw
+        for token in (
+            "not available",
+            "contentnotavailable",
+            "clipboard is empty",
+            "clipboard empty",
+            "no clipboard",
+            "no text",
+            "剪贴板为空",
+            "剪贴板没有",
+            "剪贴板里没有",
+        )
+    ):
+        return "剪贴板里现在没有文字。"
+    return ""
+
+
+async def _run_clipboard_read_goal(*, user_id: str, activity: Any) -> str:
+    """读取剪贴板文本,复用既有 clipboard_get 与接管恢复重试。"""
+    from .agent_security_prefs import security_principal_scope
+
+    with security_principal_scope(user_id):
+        return await _execute_direct_desktop_action(
+            {"action": "clipboard_get"},
+            _clipboard_read_speech,
+            user_id=user_id,
+            activity=activity,
+            failure_formatter=_clipboard_empty_failure_reply,
         )
 
 
@@ -5656,6 +5873,11 @@ async def run_desktop_goal(
         if not (mouse_relative or mouse_anchor or mouse_wheel or mouse_anchor_drag)
         else None
     )
+    clipboard_action = (
+        _clipboard_goal(goal)
+        if not (mouse_relative or mouse_anchor or mouse_wheel or mouse_anchor_drag or mouse_relative_drag)
+        else None
+    )
     keyboard_shortcut = (
         _keyboard_shortcut_goal(goal)
         if not (
@@ -5664,6 +5886,7 @@ async def run_desktop_goal(
             or mouse_wheel
             or mouse_anchor_drag
             or mouse_relative_drag
+            or clipboard_action
         )
         else None
     )
@@ -5676,6 +5899,7 @@ async def run_desktop_goal(
             or mouse_anchor_drag
             or mouse_relative_drag
             or keyboard_shortcut
+            or clipboard_action
         )
         else None
     )
@@ -5689,6 +5913,7 @@ async def run_desktop_goal(
             or mouse_relative_drag
             or keyboard_shortcut
             or window_action
+            or clipboard_action
         )
         else None
     )
@@ -5703,6 +5928,7 @@ async def run_desktop_goal(
             or keyboard_shortcut
             or window_action
             or app_focus
+            or clipboard_action
         )
         else None
     )
@@ -5716,6 +5942,7 @@ async def run_desktop_goal(
         and not window_action
         and not app_focus
         and not typing_action
+        and not clipboard_action
         and not observation
         and not incremental
         and looks_like_desktop_command(goal)
@@ -5786,6 +6013,28 @@ async def run_desktop_goal(
                         activity=activity,
                     )
                 )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if clipboard_action:
+                clipboard_payload, clipboard_reply = clipboard_action
+                if clipboard_payload.get("action") == "clipboard_get" and clipboard_reply is None:
+                    work = asyncio.create_task(
+                        _run_clipboard_read_goal(
+                            user_id=user_id,
+                            activity=activity,
+                        )
+                    )
+                else:
+                    work = asyncio.create_task(
+                        _run_preset_desktop_goal(
+                            clipboard_action,
+                            user_id=user_id,
+                            activity=activity,
+                        )
+                    )
                 try:
                     return await asyncio.shield(work)
                 except asyncio.CancelledError:
