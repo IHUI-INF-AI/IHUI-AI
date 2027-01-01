@@ -131,6 +131,8 @@ interface FcmServiceAccount {
 }
 
 let cachedFcmAccessToken: { token: string; expireAt: number } | null = null
+/** F-682 同型：并发未命中共享同一次 OAuth 请求，避免同批多 token 各自等待/惊醒慢上游。 */
+let fcmAccessTokenInFlight: Promise<string | null> | null = null
 
 function isBase64(s: string): boolean {
   try {
@@ -179,11 +181,7 @@ function pemToDer(pem: string): ArrayBuffer {
   return der.buffer.slice(der.byteOffset, der.byteOffset + der.byteLength)
 }
 
-async function getFcmAccessToken(): Promise<string | null> {
-  const now = Date.now()
-  if (cachedFcmAccessToken && cachedFcmAccessToken.expireAt > now + 60000) {
-    return cachedFcmAccessToken.token
-  }
+async function requestFcmAccessToken(now: number): Promise<string | null> {
   const sa = decodeFcmServiceAccount()
   if (!sa) return null
   const payload = {
@@ -207,6 +205,19 @@ async function getFcmAccessToken(): Promise<string | null> {
     expireAt: now + 3600 * 1000,
   }
   return data.access_token
+}
+
+function getFcmAccessToken(): Promise<string | null> {
+  const now = Date.now()
+  if (cachedFcmAccessToken && cachedFcmAccessToken.expireAt > now + 60000) {
+    return Promise.resolve(cachedFcmAccessToken.token)
+  }
+  if (fcmAccessTokenInFlight) return fcmAccessTokenInFlight
+  const pending = requestFcmAccessToken(now).finally(() => {
+    if (fcmAccessTokenInFlight === pending) fcmAccessTokenInFlight = null
+  })
+  fcmAccessTokenInFlight = pending
+  return pending
 }
 
 async function sendFcm(target: PushTarget, message: PushMessage): Promise<PushResult> {

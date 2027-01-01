@@ -133,5 +133,40 @@ describe('FCM 消息体 Android 渠道/音源块', () => {
     expect(result.success).toBe(false)
     expect(result.error).toContain('FCM access token 获取失败')
   })
+
+  it('并发多 token 冷缓存共享同一次 FCM OAuth 换取', async () => {
+    env.FCM_PROJECT_ID = 'ihui-test'
+    env.FCM_SERVICE_ACCOUNT_KEY = fcmServiceAccountKey
+    const urls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input)
+        urls.push(url)
+        if (url.includes('/token')) {
+          await new Promise((resolve) => setTimeout(resolve, 20))
+          return new Response(JSON.stringify({ access_token: 'at-shared' }), { status: 200 })
+        }
+        return new Response(JSON.stringify({ name: 'projects/ihui-test/messages/ok' }), {
+          status: 200,
+        })
+      }),
+    )
+    vi.resetModules()
+    const { sendPushBatch } = (await import('../push-provider.js')) as unknown as {
+      sendPushBatch: (
+        targets: Array<{ token: string }>,
+        msg: Record<string, unknown>,
+      ) => Promise<Array<{ success: boolean }>>
+    }
+
+    const results = await sendPushBatch(
+      [{ token: 'tok-a' }, { token: 'tok-b' }, { token: 'tok-c' }],
+      { title: 't', body: 'b' },
+    )
+    expect(results.every((r) => r.success)).toBe(true)
+    expect(urls.filter((u) => u.includes('/token')).length).toBe(1)
+    expect(urls.filter((u) => u.includes('messages:send')).length).toBe(3)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
