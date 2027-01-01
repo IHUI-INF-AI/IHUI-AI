@@ -79,6 +79,14 @@ export const masterComposerStyles = StyleSheet.create({
     position: 'absolute',
     right: SPEC.input.clearRight,
     top: SPEC.input.clearTop,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rnRadiusFor.control,
+    overflow: 'hidden',
+  },
+  clearHit: {
+    width: '100%',
+    height: '100%',
   },
   counterInTextRow: {
     position: 'absolute',

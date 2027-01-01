@@ -325,17 +325,18 @@ export function PlazaScreen({
       )}
       {/* 悬浮发布按钮:全宽 wrapper 居中(flex 居中,不用百分比/负 margin,各 Yoga 版本一致) + 内层 50dp 圆;wrapper pointerEvents 透传,触区仅圆钮 */}
       <View style={styles.fabWrap} pointerEvents="box-none">
-        {/* button-exempt: 广场悬浮发布主钮显式 auto 保留 50×50 品牌圆钮几何 */}
-        <Button
-          variant="default"
-          size="auto"
-          onPress={onPublish}
-          accessibilityLabel={t('plazaScreen.publish')}
-          style={styles.fabCircle}
-          pressedStyle={styles.fabPressed}
-        >
-          <Text style={styles.fabIcon}>＋</Text>
-        </Button>
+        <View style={styles.fabCircle}>
+          <Button
+            variant="bare"
+            size="auto"
+            onPress={onPublish}
+            accessibilityLabel={t('plazaScreen.publish')}
+            style={styles.fabHit}
+            pressedStyle={styles.fabPressed}
+          >
+            <Text style={styles.fabIcon}>＋</Text>
+          </Button>
+        </View>
       </View>
       {/* 三段共享弹层(2026-11-05 上收):赛道分类抽屉 / 身份切换 / 详情居中弹层。
           RN 与小程序都传同一组 props(数据驱动),RN 真渲染 —— 不是小程序专属 prop。 */}
@@ -488,8 +489,7 @@ function createStyles(tk: AppThemeTokens) {
     priceDone: {
       color: tk.success.deepText,
     } as TextStyle,
-    chatBtn: {
-    } as ViewStyle,
+    chatBtn: {} as ViewStyle,
     chatBtnText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
@@ -514,7 +514,10 @@ function createStyles(tk: AppThemeTokens) {
     fabPressed: {
       opacity: 0.6,
     } as ViewStyle,
-    // button-exempt: 悬浮发布主钮保留 50×50 品牌圆钮几何，共享按钮尺寸档最大 40
+    fabHit: {
+      width: '100%',
+      height: '100%',
+    } as ViewStyle,
     fabCircle: {
       width: rnSpacing['2xs'] * 25,
       height: rnSpacing['2xs'] * 25,

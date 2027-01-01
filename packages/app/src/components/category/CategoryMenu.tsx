@@ -26,13 +26,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import type { CategoryItem, ColorSchemeName } from './types'
-import {
-  AppModal,
-  BUTTON_DISABLED_OPACITY as DISABLED_OPACITY,
-  OptionChip,
-  Tappable,
-  useReduceMotionEnabled,
-} from '@ihui/ui-native'
+import { AppModal, Button, OptionChip, Tappable, useReduceMotionEnabled } from '@ihui/ui-native'
 import { CategoryItemContent, categoryItemA11yLabel } from './category-bar-core'
 import { renderRnCategoryIcon, rnCategoryPrimitives } from './rn-primitives'
 
@@ -155,7 +149,12 @@ export function computePanelStyle({
 }): ViewStyle {
   const edge = 16
   if (!anchor) {
-    return { top: rnSpacing['2xs'] * 48, left: edge, width: screenWidth - edge * 2, maxHeight: panelMaxHeight }
+    return {
+      top: rnSpacing['2xs'] * 48,
+      left: edge,
+      width: screenWidth - edge * 2,
+      maxHeight: panelMaxHeight,
+    }
   }
   const anchorRight = anchor.x + anchor.width
   const alignRight = anchor.x + anchor.width / 2 > screenWidth / 2
@@ -357,22 +356,17 @@ export function CategoryMenu({
   return (
     <View style={style} testID={testID}>
       {hideTrigger ? null : (
-        <Tappable
-          onPress={openPanel}
-          disabled={disabled}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open, disabled }}
-          accessibilityLabel={triggerA11yLabel ?? selected?.a11yLabel ?? displayLabel}
-        >
-          <View
-            ref={triggerRef}
-            collapsable={false}
-            style={[
-              styles.trigger,
-              activated ? styles.triggerActivated : null,
-              disabled ? styles.triggerDisabled : null,
-            ]}
+        <View ref={triggerRef} collapsable={false} style={styles.triggerAnchor}>
+          <Button
+            variant={activated ? 'brand-outline' : 'secondary'}
+            size="sm"
+            onPress={openPanel}
+            disabled={disabled}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open, disabled }}
+            accessibilityLabel={triggerA11yLabel ?? selected?.a11yLabel ?? displayLabel}
+            style={styles.trigger}
           >
             <Text
               numberOfLines={1}
@@ -392,8 +386,8 @@ export function CategoryMenu({
                 color={activated ? tk.line.selected : tk.text.secondary}
               />
             </Animated.View>
-          </View>
-        </Tappable>
+          </Button>
+        </View>
       )}
       <AppModal visible={rendered} variant="none" onRequestClose={closePanel}>
         <Animated.View style={[styles.backdrop, { opacity: fade }]}>
@@ -476,22 +470,14 @@ export function CategoryMenu({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    // button-exempt: 分类菜单触发器：字段描边 + maxWidth 自适应
-    trigger: {
-      height: rnSpacing['3xl'],
+    triggerAnchor: {
       alignSelf: 'flex-start',
       maxWidth: '100%',
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.card,
-      flexDirection: 'row',
-      alignItems: 'center',
+    },
+    trigger: {
+      maxWidth: '100%',
       gap: rnSpacing.sm,
     },
-    triggerActivated: { borderColor: tk.line.selected },
-    triggerDisabled: { opacity: DISABLED_OPACITY },
     triggerText: {
       flexShrink: 1,
       fontSize: rnType.bodySm.size,
@@ -555,7 +541,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     chipTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
-    chipImage: { width: rnSpacing['md-loose'], height: rnSpacing['md-loose']},
+    chipImage: { width: rnSpacing['md-loose'], height: rnSpacing['md-loose'] },
     chipCount: {
       height: rnSpacing.lg,
       minWidth: rnSpacing.lg,

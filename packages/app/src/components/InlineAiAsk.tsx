@@ -15,13 +15,14 @@
  * 未注册 opener 时渲染 null —— 不留死按钮(AGENTS §0b)。
  */
 
-import { StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 
 import {
   FONT_WEIGHTS,
   ICON_SIZES,
   rnCssDark,
   rnCssLight,
+  rnRadiusFor,
   rnType,
 } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
@@ -55,24 +56,26 @@ export function InlineAiAsk({
   // 2026-12-18 与 ScreenStates 整屏「问 AI」收口成同一套品牌语言:暖纸底 + 金 Sparkles + 深墨字
   const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
   return (
-    /* button-exempt: 「问 AI」暖纸底属品牌身份色,与 ScreenStates 整屏问 AI 同一套视觉语言 */
-    <Button
-      variant="ghost"
-      size="xs"
-      accessibilityLabel={label}
-      testID={testID}
-      onPress={onPress ?? (() => void openAiAsk(prompt))}
-      style={[styles.wrap, { backgroundColor: master.masterSoft }]}
-    >
-      <Sparkles size={ICON_SIZES.md} color={master.masterGold} />
-      <Text style={[styles.label, { color: master.masterInk }]}>{label}</Text>
-    </Button>
+    <View style={[styles.wrap, { backgroundColor: master.masterSoft }]}>
+      <Button
+        variant="ghost"
+        size="xs"
+        accessibilityLabel={label}
+        testID={testID}
+        onPress={onPress ?? (() => void openAiAsk(prompt))}
+      >
+        <Sparkles size={ICON_SIZES.md} color={master.masterGold} />
+        <Text style={[styles.label, { color: master.masterInk }]}>{label}</Text>
+      </Button>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   wrap: {
     alignSelf: 'flex-start',
+    borderRadius: rnRadiusFor.control,
+    overflow: 'hidden',
   },
   label: {
     fontSize: rnType.label.size,

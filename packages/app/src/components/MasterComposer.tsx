@@ -570,7 +570,10 @@ export function MasterComposer({
       testID="master-composer-send"
       onPressIn={sendPlaneMotion.pressIn}
       onPressOut={sendPlaneMotion.pressOut}
-      onPress={() => { sendPlaneMotion.launch(); submitNow() }}
+      onPress={() => {
+        sendPlaneMotion.launch()
+        submitNow()
+      }}
       disabled={!canSend}
       accessibilityRole="button"
       accessibilityLabel={sendLabel}
@@ -578,7 +581,9 @@ export function MasterComposer({
       {loading ? (
         <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
       ) : (
-        <Animated.View style={sendPlaneMotion.style}><Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} /></Animated.View>
+        <Animated.View style={sendPlaneMotion.style}>
+          <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+        </Animated.View>
       )}
     </Button>
   )
@@ -690,10 +695,7 @@ export function MasterComposer({
                   </Tappable>
                 )}
                 {value.length > 0 ? (
-                  /* button-exempt: 悬浮在输入框内的清除钮需与卡片同底色遮住正文，属浮层身份色 */
-                  <Button
-                    variant="icon-muted"
-                    size="auto"
+                  <View
                     style={[
                       styles.clearInTextRow,
                       {
@@ -702,14 +704,20 @@ export function MasterComposer({
                         height: SPEC.input.clearButton,
                       },
                     ]}
-                    onPress={() => onChangeText('')}
-                    disabled={disabled || loading}
-                    hitSlop={4}
-                    accessibilityRole="button"
-                    accessibilityLabel={clearLabel}
                   >
-                    <Brush size={ICON_SIZES.md} color={tk.text.secondary} />
-                  </Button>
+                    <Button
+                      variant="icon-muted"
+                      size="auto"
+                      style={styles.clearHit}
+                      onPress={() => onChangeText('')}
+                      disabled={disabled || loading}
+                      hitSlop={4}
+                      accessibilityRole="button"
+                      accessibilityLabel={clearLabel}
+                    >
+                      <Brush size={ICON_SIZES.md} color={tk.text.secondary} />
+                    </Button>
+                  </View>
                 ) : null}
                 {value.length > 0 ? (
                   <Text
