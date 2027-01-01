@@ -87,6 +87,7 @@ class BehaviorPlan:
 #   expert_use_maidehao / expert_use_douyinyin / expert_use_shangjia_xuanchuan /
 #   expert_use_bowangwang(后 5 项本轮本仓实测点亮并领奖,见 docs §13.3/§13.4)。
 # 仍维持 can_automate=False 的:wechat_linked / wb_wechat_oa_subscribe_task(依赖微信身份)、
+# first_buddy(2027-01-01 起补登记,无已实证 verified 直连链)、
 # first_chat / skill_installed / expert_summoned / template_used(非平台计分码,属行为分类)。
 # ---------------------------------------------------------------------------
 
@@ -190,6 +191,17 @@ BEHAVIOR_PLANS: dict[str, BehaviorPlan] = {
         evidence="2027-01-01 生产 3559 真机实证:buddyapp_discover_click 单独上报不翻面,"
         "buddyapp_enter_click(带真实 application_id/name)上报后任务从 accepted 0/1 变 completed,"
         "claim 得 +50 积分,真实余额 3409→3459。",
+    ),
+    "first_buddy": BehaviorPlan(
+        code="first_buddy",
+        title="领取一只 Buddy",
+        can_automate=False,
+        events=(),
+        instruction="在 WorkBuddy 客户端新建 1 个任务并向 Buddy 发送一条对话,完成后回任务中心领奖(+300 积分)。",
+        evidence="2027-01-01 生产 3559 真机:该任务已 claimed(progress 1/1,奖励 300 积分/8 能量/1 Buddy);"
+        "ACTION_TABLE 中 old first_buddy 链含只读 chat 与 3 个 buddyapp_* 事件但未标 verified,"
+        "未拿到新号未接受态的真实可重复实证 ⇒ 保持 can_automate=False、进 pending_platform 给人话指引,"
+        "不再落 unregistered 让诊断误以为引擎漏接线。",
     ),
     "WorkBuddy_Valorant": BehaviorPlan(
         code="WorkBuddy_Valorant",

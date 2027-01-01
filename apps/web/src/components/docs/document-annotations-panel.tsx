@@ -510,9 +510,9 @@ export function DocumentAnnotationsPanel({
                   </Button>
                   <Tooltip content={t('deleteAria')}>
                     <RowDeleteButton
-                      variant="ghost"
-                      size="sm"
-                      className="ml-auto h-6 gap-1 px-1.5 text-size-badge text-muted-foreground hover:text-rose-600"
+                      variant="icon-muted"
+                      size="icon-xs"
+                      className="ml-auto text-muted-foreground hover:text-rose-600"
                       onClick={() => void removeRoot(root)}
                       aria-label={t('deleteAria')}
                       tone="default"

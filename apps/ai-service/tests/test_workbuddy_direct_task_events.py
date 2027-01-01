@@ -78,3 +78,37 @@ async def test_direct_task_event_no_progress_is_not_ok() -> None:
 
     assert result.ok is False
     assert result.reason == wda.REASON_NO_PROGRESS_ADVANCE
+
+
+@pytest.mark.asyncio
+async def test_execute_task_code_delegates_verified_direct_event_kind(monkeypatch) -> None:
+    """execute_task_code 遇到已实证 direct_event 动作 ⇒ 委派专用 runner,不再报 unsupported_kind。"""
+    step = wda.ActionStep(
+        kind="direct_event", verified=True, spec={"event_codes": ["wb_finder_follow"]}
+    )
+    monkeypatch.setitem(wda.ACTION_TABLE, "wb_finder_follow", [step])
+    state = {"completed": False, "reported": False}
+
+    def transport(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v2/activity/growth/tasks/accept":
+            return httpx.Response(200, json={"code": 0, "data": {}})
+        if request.url.path == "/v2/report":
+            state["reported"] = True
+            state["completed"] = True
+            return httpx.Response(200, json={"code": 0, "msg": "OK"})
+        raise AssertionError(f"unexpected request: {request.method} {request.url}")
+
+    async def read_tasks() -> dict:
+        return _tasks_payload(state["completed"])
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(transport)) as client:
+        result = await wda.execute_task_code(
+            "wb_finder_follow",
+            {"access_token": "token", "uid": "uid", "nickname": "nick"},
+            client,
+            read_tasks,
+        )
+
+    assert state["reported"] is True
+    assert result.ok is True
+    assert result.reason == wda.REASON_OK

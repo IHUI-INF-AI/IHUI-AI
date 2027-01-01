@@ -666,7 +666,7 @@ export function RemoteConsole() {
                         {t('edit')}
                       </Button>
                       <RowDeleteButton
-                        variant="bare"
+                        variant="icon-muted"
                         size="icon-xs"
                         tone="default"
                         type="button"

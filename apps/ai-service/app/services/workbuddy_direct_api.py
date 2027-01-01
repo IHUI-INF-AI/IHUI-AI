@@ -136,8 +136,12 @@ FALLBACK_NOTE: Final = (
     " register_action_table(load_action_table(path)),不改执行器。"
 )
 
+# 2027-01-01 深度巡检修正:WEB 成长域的 accept_status="accepted" 只表示「已领取、等真实行为」,
+# 不是完成态(见 docs/WORKBUDDY_TASKS.md §14 与 workbuddy_tasks.py 注释)。此前把 accepted 混进
+# 完成态并叠加「状态只要变化就算前进」,会让新号任务在被 accept 后(status not_accepted→accepted)
+# 被误判为 ok=True。完成态只保留真正达标/领奖状态。
 _DONE_STATUSES: Final = frozenset(
-    {"claimed", "done", "finished", "completed", "accepted", "rewarded"}
+    {"claimed", "done", "finished", "completed", "rewarded"}
 )
 _PLACEHOLDER_RE: Final = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _RE_BEARER: Final = re.compile(r"Bearer\s+\S+", re.IGNORECASE)
@@ -532,6 +536,7 @@ def build_context(
         "message_id": str(uuid.uuid4()),
         "task_code": task_code,
         "expert_id": expert_id,
+        "nickname": str(dm.get("nickname") or "user"),
         "host": host.rstrip("/"),
     }
 
@@ -654,7 +659,11 @@ def _progress_advanced(
     after: dict[str, dict[str, Any]] | None,
     task_code: str,
 ) -> bool:
-    """真前进判据:progress.current 增大,或业务态进入完成态/发生非空变化。"""
+    """真前进判据:progress.current 增大,或业务态进入真正完成态(claimed/completed 等)。
+
+    不接受「任意状态变化」:新任务被 accept 时 status 会从 not_accepted/available 变 accepted,
+    这只是受理态而非计分完成态,必须回读 progress 真增长才算 ok(防伪造 §0.3)。
+    """
     if not before or not after:
         return False
     b = before.get(task_code)
@@ -667,7 +676,7 @@ def _progress_advanced(
     bs, as_ = _status_of(b), _status_of(a)
     if as_ in _DONE_STATUSES and as_ != bs:
         return True
-    return bool(as_ and bs and as_ != bs)
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -841,6 +850,29 @@ async def execute_task_code(
             return _result(REASON_UNREGISTERED)
         if not allow and any(not step.verified for step in steps):
             return _result(REASON_UNVERIFIED_BLOCKED)
+        # 2027-01-01 巡检补线:动作表里已实证的专用链(kind=direct_event / buddy_app_click /
+        # share_chain)此前只由 autopilot.route_of 消费,execute_task_code(如 workbuddy_tasks
+        # 的 _fire 默认行为驱动)见到非 http kind 会直接 REASON_UNSUPPORTED_KIND,导致手动
+        # run_growth 把这几项误判成待用户实操。这里按同一执行器单源委派,不复制报文逻辑。
+        if len(steps) == 1 and steps[0].kind in ("direct_event", "buddy_app_click", "share_chain"):
+            kind = steps[0].kind
+            event_codes = steps[0].spec.get("event_codes")
+            nickname = str(merged.get("nickname") or "user")
+            if kind == "direct_event":
+                return await run_direct_task_events(
+                    http_client, token, uid, nickname, task_code, read_tasks,
+                    event_codes=event_codes if isinstance(event_codes, (list, tuple)) else None,
+                    timeout=opt.timeout,
+                )
+            if kind == "buddy_app_click":
+                return await run_buddy_app_click_task(
+                    http_client, token, uid, nickname, task_code, read_tasks,
+                    timeout=opt.timeout,
+                )
+            return await run_share_task(
+                http_client, token, uid, nickname, task_code, read_tasks,
+                event_codes=event_codes if isinstance(event_codes, (list, tuple)) else None,
+            )
         foreign = next((step for step in steps if step.kind != "http"), None)
         if foreign is not None:
             # desktop_expert / claim 等专链动作:通用执行器不猜报文,零出站拒跑。
@@ -1198,6 +1230,25 @@ async def run_buddy_app_click_task(
     before = parse_task_snapshot(await _safe_read(read_tasks))
     if before is None:
         return DirectApiResult(ok=False, reason=REASON_READ_TASKS_FAILED, task_code=task_code)
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "X-User-Id": uid,
+        "X-Domain": CHAT_BASE_CN,
+        "X-Product": "WorkBuddy",
+    }
+    try:
+        await client.post(
+            "https://www.workbuddy.cn/v2/activity/growth/tasks/accept",
+            headers=headers,
+            json={"task_codes": [task_code]},
+            timeout=timeout,
+        )
+    except Exception as exc:  # noqa: BLE001 — 收敛为结构化结果
+        return DirectApiResult(
+            ok=False, reason=REASON_STEP_FAILED, task_code=task_code,
+            before=before, error=redact(exc, (token,)),
+        )
     app, error = await _fetch_buddy_application(client, token, uid, timeout)
     if app is None:
         return DirectApiResult(

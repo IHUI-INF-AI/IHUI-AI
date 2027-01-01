@@ -120,7 +120,7 @@ export function MasterScheduleItemRow({
           <Pencil className="h-3.5 w-3.5" aria-hidden />
         </Button>
         <RowDeleteButton
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           tone="default"
           type="button"
