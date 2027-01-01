@@ -115,8 +115,8 @@ describe('原生远控公网中继卡流恢复', () => {
 
   it('画面表面重建时重置宽限，退到后台销毁表面时不空转重连', () => {
     const available = source.slice(
-      source.indexOf('override fun onSurfaceTextureAvailable'),
-      source.indexOf('override fun onSurfaceTextureDestroyed'),
+      source.indexOf('private fun activateSurface'),
+      source.indexOf('private fun deactivateSurface'),
     )
     expect(available).toContain('lastRenderedAt = now')
     expect(available).toContain('readyAtMs = now')
@@ -127,7 +127,7 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(available).toContain('streamErrored = false')
 
     const destroyed = source.slice(
-      source.indexOf('override fun onSurfaceTextureDestroyed'),
+      source.indexOf('private fun deactivateSurface'),
       source.indexOf('// —— WebSocket 控制面 ——'),
     )
     expect(destroyed).toContain('lastRenderedAt = 0L')
@@ -139,6 +139,18 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(source).toContain('releaseForNoSurface = true')
     expect(source).toContain('old?.let { releaseCodec(it) }')
     expect(source).toContain('releaseStaleSurfaces()')
+  })
+
+  it('全屏原生远控切 SurfaceView 硬件合成，列表预览保留 TextureView，旧表面回调晚到不覆盖新表面', () => {
+    expect(source).toContain('private val surfaceView = SurfaceView(reactCtx)')
+    expect(source).toContain('SurfaceHolder.Callback')
+    expect(source).toContain('usingSurfaceView = value')
+    expect(source).toContain('override fun surfaceCreated(holder: SurfaceHolder)')
+    expect(source).toContain('override fun surfaceDestroyed(holder: SurfaceHolder)')
+    // 旧 TextureView/离开全屏后的旧 SurfaceView 回调晚到，必须按 expected 身份守卫，不能把新表面清空或提前释放
+    expect(source).toContain('if (expected == null || surface !== expected) return')
+    expect(source).toContain('if (usingSurfaceView) {')
+    expect(source).toContain('surfaceView.holder.setFormat(PixelFormat.OPAQUE)')
   })
 
   it('WebSocket 握手被弱网黑洞时 12 秒看门狗报错，不会永久停在正在连接', () => {
@@ -250,7 +262,7 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(pong).toContain('if (!streamErrored)')
     expect(pong.indexOf('if (!streamErrored)')).toBeLessThan(pong.indexOf('emit(lastState'))
     // paired/host_online 补发 start 也带 rebuild=true，避免沿用房间里的旧码率管线。
-    expect(source).toContain('ws?.let { sendStart(it, true) }')
+    expect(source).toMatch(/ws\?\.let \{[^}]*sendStart\(it, true\) \}/)
   })
 
   it('连上并 ready 后迟迟等不到首帧时也先索要关键帧，不在 8 秒内空等，非交互预览同样有看门狗', () => {
@@ -383,6 +395,15 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(rendered).toContain('if (!streaming || recoveredFromError || signalNow)')
   })
 
+  it('同解码形状的码率切换 ready 原地更新 CSD，不拆正在出流的解码器', () => {
+    const ready = source.slice(source.indexOf('"ready" ->'), source.indexOf('"paired"'))
+    expect(ready).toContain('canHotSwapDecoderConfig(cfgSps, cfgPps, cfgW, cfgH')
+    expect(ready).toContain('hotSwappedCfg = true')
+    expect(ready).toContain('if (hotSwappedCfg) requestKeyframeFromAnyThread(0L)')
+    expect(source).toContain('private fun canHotSwapDecoderConfig(')
+    expect(source).toContain('!oldPps.contentEquals(newPps)')
+  })
+
   it('解码器重建后主动补要 IDR，连续超大关键帧交给重连与 ABR 而不是无限死循环', () => {
     expect(source).toContain('4 * 1024 * 1024')
     const recreate = source.slice(
@@ -434,7 +455,12 @@ describe('原生远控公网中继卡流恢复', () => {
   })
 
   it('中继上报发送缓冲拥塞时原生立即转发给共享屏做即时降码率', () => {
-    expect(source).toContain('"viewer_congested" -> emitControlEvent("network_congested")')
+    const congested = source.slice(
+      source.indexOf('"viewer_congested" ->'),
+      source.indexOf('"pong" ->'),
+    )
+    expect(congested).toContain('Log.i(TAG, "viewer_congested at')
+    expect(congested).toContain('emitControlEvent("network_congested")')
     expect(screenSource).toContain("type === 'network_congested'")
     expect(screenSource).toContain('reduceRemoteBitrateNow(bitrateStateRef.current, now)')
   })

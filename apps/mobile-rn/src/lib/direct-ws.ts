@@ -15,9 +15,14 @@
  */
 import { cancelTimer } from '@ihui/shared/utils/timer-slot'
 import { fetchApi, type WebSocketLike } from '@ihui/api-client'
-import { DIRECT_API_BASE_URL, WS_BASE_URL } from './config'
+import {
+  DIRECT_API_BASE_URL,
+  DIRECT_REMOTE_WS_BASE_URL,
+  WS_BASE_URL,
+} from './config'
 import {
   DIRECT_RETRY_COOLDOWN_MS,
+  isDirectReachable,
   rewriteUrlToDirect,
 } from './direct-transport'
 
@@ -30,6 +35,35 @@ function toWebSocketBase(base: string): string {
     .replace(/^https:/i, 'wss:')
     .replace(/^http:/i, 'ws:')
     .replace(/\/+$/, '')
+}
+
+/**
+ * 原生远控（OkHttp/MediaCodec）不走 JS WebSocket 代理，单次连接只能带一个基址。
+ * 直连已确认可达时优先国内直连入口（fast.aizhs.top:8444 远控专用直连通道，实测 20~50ms），
+ * 否则回落稳定主入口（www，Cloudflare 隧道实测多 0.5~1.5s，公网中继会严重积压）。
+ * 换票请求本身走 fetchApi 的直连优先 + 回退，失败后状态会刷新，下一次重连自动切回稳定入口。
+ */
+export function resolveDirectWsBase(
+  primaryBase: string,
+  directApiBase: string,
+  directReachable: boolean,
+): string {
+  return directReachable && typeof directApiBase === 'string' && directApiBase
+    ? directApiBase
+    : primaryBase
+}
+
+/**
+ * 读取当前直连健康态，返回原生远控本次建连应使用的 WS 基址。
+ * 直连健康时走 8444 专用通道直连 API（绕开公网边缘 Node 的 GC 停顿）；
+ * 未配置直连或直连健康探针失败时回落稳定主入口（www）。
+ */
+export function resolveNativeRemoteWsBase(
+  primaryBase: string = WS_BASE_URL,
+  directRemoteWsBase: string = DIRECT_REMOTE_WS_BASE_URL || DIRECT_API_BASE_URL,
+  directReachable: boolean = isDirectReachable(),
+): string {
+  return resolveDirectWsBase(primaryBase, directRemoteWsBase, directReachable)
 }
 
 /** 把 http(s) 基址对应的 ws(s) URL 改写到直连域名；非主基址或空配置返回 null。 */

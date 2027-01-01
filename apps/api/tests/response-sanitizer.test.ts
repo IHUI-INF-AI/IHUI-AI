@@ -397,6 +397,34 @@ describe('response-sanitizer — sanitizeData (递归脱敏)', () => {
   it('空数组返回空数组', () => {
     expect(sanitizeData([], keys)).toEqual([])
   })
+
+  it('未命中敏感字段时原样返回同一引用（供响应层跳过重复序列化）', () => {
+    const data = {
+      code: 0,
+      data: {
+        items: [
+          { id: 1, title: '公开资讯', tags: ['ai'] },
+          { id: 2, title: '公开资讯 2', meta: { tokens: 12 } },
+        ],
+      },
+    }
+    expect(sanitizeData(data, keys)).toBe(data)
+    expect(sanitizeData(data.data.items, keys)).toBe(data.data.items)
+  })
+
+  it('仅在命中敏感字段的层级复制，未改动分支保持同一引用', () => {
+    const clean = { id: 1, title: 'ok' }
+    const data = { clean, nested: { password: 'secret', keep: { id: 2 } } }
+    const out = sanitizeData(data, keys) as {
+      clean: typeof clean
+      nested: { password: string; keep: { id: number } }
+    }
+    expect(out).not.toBe(data)
+    expect(out.clean).toBe(clean)
+    expect(out.nested.password).toBe('***')
+    expect(out.nested.keep).toBe(data.nested.keep)
+    expect(data.nested.password).toBe('secret')
+  })
 })
 
 describe('response-sanitizer — DataMaskingPipeline', () => {

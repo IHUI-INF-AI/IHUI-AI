@@ -10,7 +10,7 @@
 
 import { NativeModules, Platform } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
-import { WS_BASE_URL } from './config'
+import { resolveNativeRemoteWsBase } from './direct-ws'
 import { fetchApi } from '@ihui/api-client'
 
 type NativeStatus = { running: boolean; text: string; accessibilityReady: boolean; autoHost?: boolean }
@@ -96,7 +96,7 @@ export async function startHosting(
     name: deviceLabel(),
     platform: Platform.OS,
   })
-  const wsUrl = `${WS_BASE_URL}/ws/remote?${params.toString()}`
+  const wsUrl = `${resolveNativeRemoteWsBase()}/ws/remote?${params.toString()}`
   return native.start(wsUrl, options?.fps ?? 60, options?.bitrate ?? 8_000_000)
 }
 

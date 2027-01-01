@@ -4,6 +4,7 @@
 package __PACKAGE__.remotehost
 
 import android.content.Context
+import android.graphics.PixelFormat
 import android.graphics.SurfaceTexture
 import android.media.MediaCodec
 import android.media.MediaFormat
@@ -16,7 +17,10 @@ import android.util.Base64
 import android.util.Log
 import android.view.MotionEvent
 import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.TextureView
+import android.view.View
 import android.widget.FrameLayout
 import org.json.JSONArray
 import com.facebook.react.bridge.Arguments
@@ -50,7 +54,7 @@ import java.util.concurrent.locks.LockSupport
  * 轻微抖动就会把实际画面压成 1fps 个位数。）
  */
 class RemotePreviewView(private val reactCtx: ReactContext) :
-  FrameLayout(reactCtx), TextureView.SurfaceTextureListener {
+  FrameLayout(reactCtx), TextureView.SurfaceTextureListener, SurfaceHolder.Callback {
 
   companion object {
     private const val TAG = "IHUIRemotePreview"
@@ -84,7 +88,15 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   )
 
   private val main = Handler(Looper.getMainLooper())
+  // 列表预览/小窗继续用 TextureView（可随列表滚动、圆角裁剪正常）；
+  // 全屏原生远控（interactive=true）切到 SurfaceView：画面由 SurfaceFlinger 硬件合成层直接送屏，
+  // 绕过 TextureView 的额外 GPU 纹理拷贝与合成缓冲池（2027-01-02 真机日志 BufferPoolAccessor 8/9 used、
+  // hwcomposer fps 跌到 1.99 的背压根源），降低缓冲占用与显示延迟。
   private val texture = TextureView(reactCtx)
+  private val surfaceView = SurfaceView(reactCtx)
+  private var usingSurfaceView = false
+  private var textureSurface: Surface? = null
+  private var surfaceViewSurface: Surface? = null
 
   private val lock = Object()
   private val queue = ArrayDeque<Frame>()
@@ -207,6 +219,10 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   private val OFFLINE_LINK_TIMEOUT_MS = 45000L
   @Volatile private var wsOpened = false
   @Volatile private var lastInboundAt = 0L
+  // 收包节奏诊断（受 lock 保护）：区分「链路/中继到包缺口」与「解码器或本机停顿」。
+  private var rxFramesInWindow = 0
+  private var rxLastFrameAtMs = 0L
+  private var rxMaxGapMs = 0L
 
   private var lastState = ""
   private var lastFps = -1
@@ -418,6 +434,10 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     setBackgroundColor(0xFF0B0D12.toInt())
     texture.surfaceTextureListener = this
     addView(texture, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    surfaceView.holder.setFormat(PixelFormat.OPAQUE)
+    surfaceView.holder.addCallback(this)
+    surfaceView.visibility = View.GONE
+    addView(surfaceView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
   }
 
   fun setPreviewUrl(url: String?) {
@@ -453,8 +473,24 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     interactive = value
     isClickable = value
     isFocusable = value
-    main.post { requestLayout() }
+    usingSurfaceView = value
+    main.post {
+      syncSurfaceViews()
+      requestLayout()
+      applyVideoLayout()
+    }
     if (value) scheduleRestart()
+  }
+
+  /** 全屏远控用 SurfaceView、其余场景用 TextureView；切换时旧表面由统一生命周期回调安全释放。 */
+  private fun syncSurfaceViews() {
+    if (usingSurfaceView) {
+      if (texture.visibility != View.GONE) texture.visibility = View.GONE
+      if (surfaceView.visibility != View.VISIBLE) surfaceView.visibility = View.VISIBLE
+    } else {
+      if (surfaceView.visibility != View.GONE) surfaceView.visibility = View.GONE
+      if (texture.visibility != View.VISIBLE) texture.visibility = View.VISIBLE
+    }
   }
 
   fun setStreamWidth(value: Int) {
@@ -570,12 +606,14 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       val l = (w - vw) / 2
       val t = (h - vh) / 2
       texture.layout(l, t, l + vw, t + vh)
+      surfaceView.layout(l, t, l + vw, t + vh)
       videoLeft = l.toFloat()
       videoTop = t.toFloat()
       videoRight = (l + vw).toFloat()
       videoBottom = (t + vh).toFloat()
     } else {
       texture.layout(0, 0, w, h)
+      surfaceView.layout(0, 0, w, h)
       videoLeft = 0f
       videoTop = 0f
       videoRight = w.toFloat()
@@ -752,11 +790,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     resetTouch()
   }
 
-  // —— TextureView 生命周期 ——
+  // —— 画面表面生命周期（TextureView 列表预览 + SurfaceView 全屏远控）——
 
-  override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
-    val s = Surface(st)
-    val now = SystemClock.elapsedRealtime()
+  /**
+   * 统一接管新画面表面：替换旧 Surface、清空旧队列并立即向被控端要 IDR。
+   * 仅由主线程的 TextureView/SurfaceView 回调调用，解码线程通过 surfaceSerial 感知并重建 codec。
+   */
+  private fun activateSurface(s: Surface, now: Long) {
     val sock = ws
     val connected = sock != null
     val askKeyframe = interactive && connected
@@ -792,13 +832,14 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     if (askKeyframe) requestKeyframeFromAnyThread(0L)
   }
 
-  override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) = Unit
-
-  override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
-
-  override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+  /**
+   * 统一释放画面表面。expected 用于防止模式切换时旧回调晚到把新表面清空：
+   * 只有当前生效的表面与 expected 相同才真正摘除；旧表面在 activateSurface 替换时已入 staleSurfaces。
+   */
+  private fun deactivateSurface(expected: Surface?) {
     var releaseNow: Surface? = null
     synchronized(lock) {
+      if (expected == null || surface !== expected) return
       surfaceReady = false
       surfaceSerial += 1
       val old = surface
@@ -821,7 +862,47 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     } catch (_: Throwable) {
       // 已经释放
     }
+  }
+
+  override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
+    val s = Surface(st)
+    if (usingSurfaceView) {
+      // 已切到全屏 SurfaceView：旧 TextureView 回调晚到，直接放掉新包装，不覆盖当前画面表面
+      try {
+        s.release()
+      } catch (_: Throwable) {
+        // 已经释放
+      }
+      return
+    }
+    textureSurface = s
+    activateSurface(s, SystemClock.elapsedRealtime())
+  }
+
+  override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) = Unit
+
+  override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+
+  override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+    val old = textureSurface
+    textureSurface = null
+    deactivateSurface(old)
     return true
+  }
+
+  override fun surfaceCreated(holder: SurfaceHolder) {
+    if (!usingSurfaceView) return
+    val s = holder.surface
+    surfaceViewSurface = s
+    activateSurface(s, SystemClock.elapsedRealtime())
+  }
+
+  override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
+
+  override fun surfaceDestroyed(holder: SurfaceHolder) {
+    val old = surfaceViewSurface
+    surfaceViewSurface = null
+    deactivateSurface(old)
   }
 
   // —— WebSocket 控制面 ——
@@ -1159,32 +1240,55 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         val nextH = msg.optInt("height", 0)
         var cfgChanged = false
         var awaitingBefore = false
+        var hotSwappedCfg = false
         synchronized(lock) {
           val sameCfg = cfgSps?.contentEquals(parsed.first) == true &&
             cfgPps?.contentEquals(parsed.second) == true &&
             cfgW == nextW && cfgH == nextH
           awaitingBefore = awaitingReady
+          val hotSwap = !sameCfg && !awaitingBefore && readyConfigured && !hostOffline &&
+            canHotSwapDecoderConfig(cfgSps, cfgPps, cfgW, cfgH, parsed.first, parsed.second, nextW, nextH)
           if (!sameCfg || awaitingBefore) {
-            if (!sameCfg) {
+            if (hotSwap) {
+              // 中继下 ABR 每次切码率，被控端都会用新码率重开编码器并补发一份 ready：
+              // 分辨率/profile/level/PPS 都没变，只有 SPS 尾部的码率/HRD 参数变化。
+              // 这种「同解码形状」的 CSD 刷新不能拆掉正在出流的 MediaCodec（否则每次切码率都断 0.4 秒，
+              // 帧率掉到 30-50fps 触发 ABR 再降档，8↔7.2↔5.76 循环振荡）。只更新缓存给下次重建用。
               cfgSps = parsed.first
               cfgPps = parsed.second
               cfgW = nextW
               cfgH = nextH
-              cfgSerial += 1
-              cfgChanged = true
+              readyConfigured = true
+              hostOffline = false
+              hotSwappedCfg = true
+              rxLastFrameAtMs = 0L
+              rxMaxGapMs = 0L
+              rxFramesInWindow = 0
+            } else {
+              if (!sameCfg) {
+                cfgSps = parsed.first
+                cfgPps = parsed.second
+                cfgW = nextW
+                cfgH = nextH
+                cfgSerial += 1
+                cfgChanged = true
+              }
+              lastRenderedAt = 0L
+              readyAtMs = SystemClock.elapsedRealtime()
+              stallReported = false
+              streamErrored = false
+              stallRecoveryAt = 0L
+              lastKeyframeReqAt = 0L
+              cueOverflowLocked()
+              awaitingReady = false
+              readyConfigured = true
+              hostOffline = false
+              rxLastFrameAtMs = 0L
+              rxMaxGapMs = 0L
+              rxFramesInWindow = 0
+              if (awaitingBefore) pendingStreamingSignal = true
+              lock.notifyAll()
             }
-            lastRenderedAt = 0L
-            readyAtMs = SystemClock.elapsedRealtime()
-            stallReported = false
-            streamErrored = false
-            stallRecoveryAt = 0L
-            lastKeyframeReqAt = 0L
-            cueOverflowLocked()
-            awaitingReady = false
-            readyConfigured = true
-            hostOffline = false
-            if (awaitingBefore) pendingStreamingSignal = true
-            lock.notifyAll()
           } else {
             // 同一套 SPS/PPS 的重复 ready（被控端收到重复 start 时补发的旧管线参数）：不拆正在出流的解码器。
             readyConfigured = true
@@ -1195,8 +1299,10 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           requestLayout()
           applyVideoLayout()
         }
+        Log.i(TAG, "ready ${nextW}x${nextH} sps=${parsed.first.size}B pps=${parsed.second.size}B hotSwap=$hotSwappedCfg cfgChanged=$cfgChanged")
         // 新 ready 或同参数重连后都要立刻要一帧 IDR，别干等周期关键帧。
         if (cfgChanged || awaitingBefore) requestKeyframeFromAnyThread(0L)
+        if (hotSwappedCfg) requestKeyframeFromAnyThread(0L)
       }
       "paired" -> {
         // 电脑在线时服务端紧跟 after onOpen 下发 paired：onOpen 已经发过 start，这里严禁再发一次 start
@@ -1224,11 +1330,15 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           beginAwaitingReady()
         }
       }
-      "viewer_congested" -> emitControlEvent("network_congested")
+      "viewer_congested" -> {
+        Log.i(TAG, "viewer_congested at ${System.currentTimeMillis()}")
+        emitControlEvent("network_congested")
+      }
       "pong" -> {
         val sentAt = msg.optLong("t", 0L)
         if (sentAt > 0L) {
           lastLatencyMs = (SystemClock.elapsedRealtime() - sentAt).toInt().coerceIn(0, 9999)
+          if (lastLatencyMs >= 80) Log.i(TAG, "pong rtt=${lastLatencyMs}ms state=$lastState")
           // error 期间不回放旧状态：每 2 秒一次的 pong 若反复上报 error 会重复计 ABR 失败样本，
           // 或回放 streaming 把共享屏的重连定时器误取消。
           if (!streamErrored) {
@@ -1246,6 +1356,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     var wantKeyframe = false
     synchronized(lock) {
       if (!decodeRunning || !surfaceReady || cfgSps == null) return
+      val rxNow = SystemClock.elapsedRealtime()
+      if (rxLastFrameAtMs > 0L) {
+        val gap = rxNow - rxLastFrameAtMs
+        if (gap > rxMaxGapMs) rxMaxGapMs = gap
+      }
+      rxLastFrameAtMs = rxNow
+      rxFramesInWindow += 1
       if (dropUntilKey) {
         if (!key) {
           wantKeyframe = true
@@ -1324,6 +1441,30 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
     if (sps == null || pps == null) return null
     return sps to pps
+  }
+
+  /**
+   * 纯码率切换时编码器重开，NVENC 只会改写 SPS 尾部的码率/HRD 字段：
+   * 解码语义相关的 profile/compat/level、宽高与完整 PPS 都没变时，现有 MediaCodec 可原地继续解码。
+   * 只要宽高、level、SPS 尺寸或 PPS 有任何变化，仍重建解码器，避免花屏。
+   */
+  private fun canHotSwapDecoderConfig(
+    oldSps: ByteArray?,
+    oldPps: ByteArray?,
+    oldW: Int,
+    oldH: Int,
+    newSps: ByteArray,
+    newPps: ByteArray,
+    newW: Int,
+    newH: Int,
+  ): Boolean {
+    if (oldSps == null || oldPps == null) return false
+    if (oldW <= 0 || oldH <= 0 || oldW != newW || oldH != newH) return false
+    if (oldSps.size < 4 || newSps.size != oldSps.size) return false
+    if (oldSps[0] != newSps[0] || oldSps[1] != newSps[1] ||
+      oldSps[2] != newSps[2] || oldSps[3] != newSps[3]) return false
+    if (!oldPps.contentEquals(newPps)) return false
+    return !oldSps.contentEquals(newSps)
   }
 
   private fun withStartCode(nal: ByteArray): ByteArray {
@@ -1482,11 +1623,20 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       val rawFps = ((framesInWindow.toLong() * 1000L) / elapsed).toInt()
       // 源流是 60fps，追赶突发放帧时瞬时渲染数可能超过 60；角标只报有效流帧率，封顶 60。
       val fps = rawFps.coerceIn(0, TARGET_FPS)
-      val pending = synchronized(lock) { queue.size }
+      var pending = 0
+      var rxCount = 0
+      var rxGap = 0L
+      synchronized(lock) {
+        pending = queue.size
+        rxCount = rxFramesInWindow
+        rxGap = rxMaxGapMs
+        rxFramesInWindow = 0
+        rxMaxGapMs = 0L
+      }
       framesInWindow = 0
       windowStart = now
       if (streaming && !streamErrored && !awaitingReady) {
-        Log.d(TAG, "render fps=$rawFps shown=$fps pending=$pending")
+        Log.d(TAG, "render fps=$rawFps shown=$fps pending=$pending rx=$rxCount rxMaxGap=${rxGap}ms")
         // 出过画面后即使这一秒 0 帧也保持 streaming：让 ABR 把 0 帧当作低帧窗口连续计数并降码率，
         // 不能切到 waiting 清空 ABR 统计、只剩无限重连；但看门狗已报 error 或正在等新 ready 时必须停发，
         // 不能把共享屏刚排上的重连定时器取消，也不能把切档等待误翻回 streaming。
