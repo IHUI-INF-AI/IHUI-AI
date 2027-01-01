@@ -12,7 +12,8 @@ import { Minus, Sparkles, TrendingDown, TrendingUp, Zap } from 'lucide-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { CapabilityRadar } from '../ai-news/components/CapabilityRadar'
 import { NewsModelCopyButton } from './NewsModelCopyButton'
-import { StatusPill } from '@ihui/ui-react'
+import { StatusPill, buttonVariants } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
 
 const CORNER_COLOR = '1px solid rgba(103,232,249,0.38)'
 function vendorInitials(vendor: string): string {
@@ -143,20 +144,26 @@ export function NewsModelHero({
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
-            {/* 豁免类别：主按钮边缘发光效果光 */}
+            {/* 主按钮保留边缘发光皮肤，几何走共享 buttonVariants default/default */}
             {prefillHref ? (
               <Link
                 href={prefillHref}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-body-sm font-semibold text-slate-950 shadow-[0_0_26px_-8px_rgba(34,211,238,0.75)] transition-colors hover:bg-cyan-50"
+                className={cn(
+                  buttonVariants({ variant: 'default', size: 'default' }),
+                  'gap-1.5 rounded-xl bg-white text-body-sm font-semibold text-slate-950 shadow-[0_0_26px_-8px_rgba(34,211,238,0.75)] hover:bg-cyan-50',
+                )}
               >
                 <Zap className="h-3.5 w-3.5" aria-hidden />
                 {t('importCta')}
               </Link>
             ) : null}
-            {/* 豁免类别：次按钮内描边效果光 */}
+            {/* 次按钮保留内描边效果光皮肤，几何走共享 buttonVariants ghost/default */}
             <Link
               href="/news/leaderboard"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2.5 text-body-sm font-medium text-slate-200 transition-colors hover:bg-slate-700 hover:text-white"
+              className={cn(
+                buttonVariants({ variant: 'ghost', size: 'default' }),
+                'gap-1.5 rounded-xl bg-slate-800 text-body-sm font-medium text-slate-200 hover:bg-slate-700 hover:text-white',
+              )}
               style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.1)' }}
             >
               {t('viewAll')}
