@@ -125,8 +125,7 @@
 > 旧平台 已退出发布、同步、下载与镜像链路，不再需要 `旧平台令牌` / `旧平台账号`。
 > `release-desktop.yml`、移动端发版与站点下载均不再调用 旧平台；旧的 旧平台 相关 Secrets 可在仓库 Settings 中删除。
 >
-> ~~`GITCODE_TOKEN` / `GITCODE_OWNER`~~ — **已废弃（2026-10-23）**。GitCode 渠道整体弃用，两个 secret
-> 可在仓库 Settings → Secrets 里删除；`mirror-to-cn.yml` 与 `scripts/setup-mirror-repos.mjs` 已同时删除。
+> 旧平台镜像相关两个 secret（`旧平台_TOKEN` / `旧平台_OWNER` 一类旧命名）**已于 2026-10-23 废弃并移除**。渠道整体弃用后不再需要，仓库 Settings → Secrets 中可删除；`mirror-to-cn.yml` 与 `scripts/setup-mirror-repos.mjs` 已同时删除。
 
 ## 可选 Secrets
 
