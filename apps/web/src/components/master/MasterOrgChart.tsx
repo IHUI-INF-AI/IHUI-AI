@@ -78,11 +78,13 @@ function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }
     <li>
       <Button
         type="button"
-        variant="bare"
+        variant="ghost"
         size="auto"
+        padX="1"
+        padY="1.5"
         aria-label={t('rowAria', { name: label.title })}
         onClick={() => setBriefOpen(true)}
-        className={`group -mx-1 flex w-auto items-start gap-2 rounded-md px-1 py-1.5 text-left transition-colors hover:bg-master-soft focus-visible:bg-master-soft ${MASTER_FOCUS_RING}`}
+        className={`group -mx-1 flex w-auto items-start gap-2 rounded-md text-left transition-colors hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft ${MASTER_FOCUS_RING}`}
       >
         <AgentAvatar
           name={label.title}
