@@ -9232,14 +9232,17 @@ export function auditDrizzleJournalSync(opts = {}) {
 }
 
 /**
- * 客户端会话回灌计划任务的**常驻**派发点(尺子 = `scripts/check-qoder-session-sync-task.mjs`,2026-10-31 立)。
+ * 客户端会话回灌腿的**常驻**派发点(尺子 = `scripts/check-qoder-session-sync-task.mjs`,2026-10-31 立;
+ * 2027-01-01 起 qoder 改判号池刷新腿,文案口径随之更新)。
  *
  * 两条腿共用同一把尺子与同一份派发逻辑,只差任务名/日志/文案(§0.6):
- * - qoder    : 登录态用 DPAPI 加密,服务身份(LocalSystem)读不到;
+ * - qoder    : 已移出 client-first,客户端回灌退役;leg_state 改判号池 qoder 刷新腿
+ *              (worker 每轮 sweep 写 .ihui-agent/state/relay-account-pool-qoder-refresh.json),
+ *              失守 = 号池刷新腿最近没成功换出票(或守护心跳/会话新鲜度失守);
  * - workbuddy: 令牌密钥只在 WorkBuddy 主进程 inspector,服务身份同样看不到,且要求客户端在运行。
- * 两者的失效形态都是**安静** —— 池里那枚号照旧 healthy,直到票过期才发现没人续。
+ * 失效形态都是**安静** —— 池里那枚号照旧 healthy,直到票过期才发现没人续。
  * 判机器状态 ⇒ 刻意不进提交链(§12e),本函数是它们唯一调度器。
- * 未判定只写日志不喊人(§0.3);红项的出路直接给幂等重建命令(§5e-1 可整改性)。
+ * 未判定只写日志不喊人(§0.3);红项的出路按腿给可执行的恢复动作(§5e-1 可整改性)。
  */
 const CLIENT_SYNC_LEGS = {
   qoder: {
@@ -9248,11 +9251,11 @@ const CLIENT_SYNC_LEGS = {
     logPath: 'D:\\DevEnv\\logs\\qoder-session-sync.log',
     title: 'Qoder 号池保活腿失效(本机会话不再回灌)',
     impact:
-      '运营池里本机 Qoder 号不再自动回灌客户端新票,池侧只剩「票过期后兜底刷新」;' +
-      '客户端长期不再续期时会掉号(池里其它 Qoder 号不受这条腿影响)。',
-    hint: '若报 Qoder 数据目录缺失,先确认 Qoder 客户端已在 Administrator 会话登录',
+      '2027-01-01 起 Qoder 已移出 client-first:票由号池刷新器 refreshExpiring/recoverDown 自己续,' +
+      '本机 Qoder 客户端降级为可选回灌源。这条腿失守 ⇒ Qoder 票过期后直接掉号,客户端登录态救不回来。',
+    hint: '先看守护与刷新腿状态:node scripts/pool-local-agent.mjs --status;状态件 .ihui-agent/state/relay-account-pool-qoder-refresh.json(最近一次成功时间/结果)',
     identityNote:
-      'DPAPI 绑定登录用户,任务身份必须是 InteractiveToken;改成 S4U/服务账号结构上读不到凭据。',
+      'Qoder 票续期由号池刷新器直连上游完成,不再依赖本机 Qoder 客户端 DPAPI 凭据;客户端不在位不算未判定。',
   },
   workbuddy: {
     label: 'WorkBuddy',
@@ -9368,14 +9371,22 @@ export function auditClientSyncTask(kind, opts = {}) {
       const detail = breaches
         .map(([k, d]) => `${k}: ${String(d?.reason || '')}${d?.reading ? ` (${d.reading})` : ''}`)
         .join('\n')
+      const rulerNote =
+        kind === 'qoder'
+          ? '尺子:scripts/check-qoder-session-sync-task.mjs(只读:守护心跳 + 号池 qoder 刷新腿状态件,不触库)'
+          : '尺子:scripts/check-qoder-session-sync-task.mjs(只读:计划任务 XML + 日志区段/新鲜度,不触库)'
+      const remedy =
+        kind === 'qoder'
+          ? '① 看守护状态 node scripts/pool-local-agent.mjs --status(不在跑就重启守护);'
+          : `① 幂等重建任务+pwsh -File scripts/setup-qoder-session-sync-task.ps1 -Kind ${kind} -RunNow;`
       notify(
         leg.title,
         `读数:\n${detail}\n` +
           `影响:${leg.impact}\n` +
-          `尺子:scripts/check-qoder-session-sync-task.mjs(只读:计划任务 XML + 日志区段/新鲜度,不触库)\n` +
+          `${rulerNote}\n` +
           `取证:node scripts/check-qoder-session-sync-task.mjs --json --task "${leg.taskName}" --log "${leg.logPath}"` +
           `(或读 .ihui-agent/state/${kind}-sync-task-last.json)\n` +
-          `出路:① 幂等重建任务+pwsh -File scripts/setup-qoder-session-sync-task.ps1 -Kind ${kind} -RunNow;` +
+          `出路:${remedy}` +
           `② ${leg.hint};` +
           `③ 复跑上面的取证命令直到 overall=ok。\n` +
           `注意:${leg.identityNote}`,

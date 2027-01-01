@@ -183,7 +183,7 @@ function runDispatch(stdout, over = {}, fn = auditQoderSessionSyncTask) {
   }
 }
 
-test('D1 breach ⇒ 只喊一次,身份只含维名,正文带幂等重建出路', () => {
+test('D1 breach ⇒ 只喊一次,身份只含维名,正文带可执行的恢复出路(2027-01-01 起 qoder 判号池刷新腿)', () => {
   const dims = dimsOf({ wrapperExists: false })
   const { result, calls } = runDispatch(JSON.stringify({ overall: 'breach', dims }))
   assert.equal(calls.length, 1)
@@ -191,9 +191,9 @@ test('D1 breach ⇒ 只喊一次,身份只含维名,正文带幂等重建出路'
   const [title, body, opts] = calls[0]
   assert.match(title, /Qoder 号池保活腿失效/)
   assert.equal(opts.dedupKey, 'qoder;dims=task_wrapper')
-  assert.match(body, /setup-qoder-session-sync-task\.ps1/)
-  assert.match(body, /-Kind qoder/)
-  assert.match(body, /InteractiveToken/)
+  assert.match(body, /pool-local-agent\.mjs --status/)
+  assert.match(body, /relay-account-pool-qoder-refresh\.json/)
+  assert.doesNotMatch(body, /setup-qoder-session-sync-task\.ps1/)
 })
 
 test('D3 WorkBuddy 腿共用同一判据,身份/出路按腿分开', () => {

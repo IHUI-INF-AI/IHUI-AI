@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2027-01-01T11:38:47.903Z",
+  "sealedAt": "2027-01-01T14:05:54.109Z",
   "sealedBy": "root-guard --seal",
-  "reason": "登记底栏不换行不变量守门为 guardian 门 366/366p(同批重封受保护清单 guardian-runner,行为仅新增门与文档点名)",
+  "reason": "git-guardian qoder 腿文案改为号池刷新腿口径(2027-01-01 qoder 移出 client-first 改造同源),哨兵测试断言同批更新",
   "targets": [
     {
       "id": "guardian-runner",
@@ -28,7 +28,7 @@
       "id": "git-guardian",
       "path": "scripts/git-guardian.mjs",
       "mode": "file",
-      "sha256": "54b7cad72f43fce0ab9c07f604d45502f7586e5713defb0e1781fc7c08389ebe"
+      "sha256": "7eb67b0d5ebd1a0591a8f52dab18bce7340eaca47c3cf4fd09901702dc1d4799"
     },
     {
       "id": "gate-scope",
