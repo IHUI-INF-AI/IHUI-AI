@@ -42,7 +42,7 @@ export const NATIVE_QUALITY_PRESETS: Record<NativeQualityKey, NativeQualityPrese
     label: '流畅',
     hint: '弱网 / 手机流量',
     fps: 60,
-    bitrateMbps: 1.2,
+    bitrateMbps: 1.5,
     width: 960,
   },
   hd: { key: 'hd', label: '高清', hint: '日常办公', fps: 60, bitrateMbps: 3, width: 1280 },
@@ -297,7 +297,8 @@ export function NativeRemoteControlScreen({
     const timer = setInterval(() => {
       const current = statsRef.current
       const now = Date.now()
-      if (current.state !== 'streaming' || current.fps <= 0) return
+      if (current.state !== 'streaming') return
+      if (current.fps < 0) return
       if (now - streamingSinceRef.current < NATIVE_BITRATE_WARMUP_MS) return
       if (now - bitrateEvalAtRef.current < NATIVE_BITRATE_EVAL_INTERVAL_MS) return
       bitrateEvalAtRef.current = now

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { memo, useMemo, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { COLOR_BLACK, OFFICE_PREVIEW_COLORS } from '@ihui/design-tokens'
 import type { DocxPreviewModel, DocxPreviewRun } from './office-preview-model'
@@ -127,7 +127,7 @@ function paragraphAlignStyle(align: DocxPreviewModel['paragraphs'][number]['alig
 }
 
 /** 只读 A4 纸面：白纸 + 保留页边距 + 正文段落 / 表格行（含查找命中分段高亮）。 */
-export function DocxPaperPage({
+export const DocxPaperPage = memo(function DocxPaperPage({
   model,
   items,
   metrics,
@@ -138,7 +138,30 @@ export function DocxPaperPage({
   testID,
 }: DocxPaperPageProps) {
   const height = metrics.pageHeightPt * scale
-  const highlightRanges = matches ?? []
+  // 命中索引：段落按 paragraphIndex、表格按 tableIndex:row:col 预分桶，避免每个段落/单元格都全量扫描 matches。
+  const { paragraphMatches, tableCellRanges } = useMemo(() => {
+    const byParagraph = new Map<number, DocxFindMatch[]>()
+    const byCell = new Map<string, TextHighlightRange[]>()
+    for (const match of matches ?? []) {
+      if (match.source === 'paragraph') {
+        const index = match.paragraphIndex ?? -1
+        const bucket = byParagraph.get(index)
+        if (bucket) bucket.push(match)
+        else byParagraph.set(index, [match])
+      } else {
+        const key = `${match.tableIndex ?? -1}:${match.row ?? -1}:${match.col ?? -1}`
+        const range: TextHighlightRange = {
+          start: match.start,
+          end: match.end,
+          active: match.id === activeMatchId,
+        }
+        const bucket = byCell.get(key)
+        if (bucket) bucket.push(range)
+        else byCell.set(key, [range])
+      }
+    }
+    return { paragraphMatches: byParagraph, tableCellRanges: byCell }
+  }, [matches, activeMatchId])
   return (
     <View
       testID={testID}
@@ -180,7 +203,7 @@ export function DocxPaperPage({
             ]
           }
           const ranges = docxParagraphHighlightRanges(
-            highlightRanges,
+            paragraphMatches.get(item.paragraphIndex) ?? [],
             item.paragraphIndex,
             item.textStart,
             item.textEnd,
@@ -224,19 +247,8 @@ export function DocxPaperPage({
                 )
                 if (merge && (merge.row !== row || merge.col !== col)) continue
                 const text = cells[col] ?? ''
-                const cellRanges: TextHighlightRange[] = highlightRanges
-                  .filter(
-                    (match) =>
-                      match.source === 'table' &&
-                      match.tableIndex === item.tableIndex &&
-                      match.row === row &&
-                      match.col === col,
-                  )
-                  .map((match) => ({
-                    start: match.start,
-                    end: match.end,
-                    active: match.id === activeMatchId,
-                  }))
+                const cellRanges: readonly TextHighlightRange[] =
+                  tableCellRanges.get(`${item.tableIndex}:${row}:${col}`) ?? []
                 const segments = splitTextByHighlights(text, cellRanges)
                 rendered.push(
                   <View
@@ -272,4 +284,4 @@ export function DocxPaperPage({
       })}
     </View>
   )
-}
+})

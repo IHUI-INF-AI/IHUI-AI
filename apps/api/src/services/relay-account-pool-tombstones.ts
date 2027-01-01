@@ -61,17 +61,34 @@ export function credentialCoreFingerprintFromCreds(creds: {
   token?: unknown
   refreshToken?: unknown
   cookies?: unknown
+  tokenExpiresAt?: unknown
 }): string {
   const cookies = Array.isArray(creds.cookies) ? creds.cookies : []
   const cookiesFingerprint =
     cookies.length > 0
       ? createHash('sha256').update(JSON.stringify(cookies)).digest('hex').slice(0, 16)
       : ''
+  // 与 pool-sync-plan.mjs 的 credentialCoreFingerprint 逐元素对齐:四元组
+  // token / refreshToken / token 到期(归一化到秒) / cookies 指纹。少带到期元素会让
+  // 生产的删除墓碑永远匹配不上同步器算出的指纹,死号下一轮又被本地镜像推回。
+  const rawExpiry =
+    typeof creds.tokenExpiresAt === 'string'
+      ? creds.tokenExpiresAt
+      : creds.tokenExpiresAt instanceof Date
+        ? creds.tokenExpiresAt.toISOString()
+        : ''
+  const ms = Date.parse(rawExpiry)
+  const tokenExpiresAt = !rawExpiry
+    ? ''
+    : Number.isFinite(ms)
+      ? new Date(Math.floor(ms / 1000) * 1000).toISOString()
+      : rawExpiry
   return createHash('sha256')
     .update(
       JSON.stringify([
         String(creds.token ?? ''),
         String(creds.refreshToken ?? ''),
+        tokenExpiresAt,
         cookiesFingerprint,
       ]),
     )
@@ -85,6 +102,7 @@ export function poolAccountCredentialCoreFingerprint(row: {
   refreshTokenEnc?: unknown
   cookiesEnc?: unknown
   secretsEnc?: unknown
+  tokenExpiresAt?: unknown
 }): string | null {
   if (typeof row.tokenEnc !== 'string' || !row.tokenEnc) return null
   try {
@@ -94,7 +112,10 @@ export function poolAccountCredentialCoreFingerprint(row: {
       cookiesEnc: typeof row.cookiesEnc === 'string' ? row.cookiesEnc : null,
       secretsEnc: typeof row.secretsEnc === 'string' ? row.secretsEnc : null,
     } as never)
-    return credentialCoreFingerprintFromCreds(creds)
+    return credentialCoreFingerprintFromCreds({
+      ...creds,
+      tokenExpiresAt: row.tokenExpiresAt,
+    })
   } catch {
     return null
   }

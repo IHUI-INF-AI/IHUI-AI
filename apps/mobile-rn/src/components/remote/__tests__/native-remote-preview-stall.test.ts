@@ -10,6 +10,10 @@ const source = readFileSync(
   resolve(process.cwd(), 'plugins/templates/remotehost/android/RemotePreviewView.kt'),
   'utf8',
 )
+const screenSource = readFileSync(
+  resolve(process.cwd(), '../../packages/app/src/features/remote-control/NativeRemoteControlScreen.tsx'),
+  'utf8',
+)
 
 describe('原生远控公网中继卡流恢复', () => {
   it('短暂卡流先请求关键帧原地恢复，持续 10 秒才重连', () => {
@@ -29,7 +33,7 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(source).not.toContain('lastFrameReceivedAt')
     expect(source).toMatch(/val last = lastRenderedAt/)
     expect(source).toMatch(
-      /fun onRendered\(\)\s*\{[\s\S]*?lastRenderedAt = SystemClock\.elapsedRealtime\(\)/,
+      /fun onRendered\(\)\s*\{[\s\S]*?val now = SystemClock\.elapsedRealtime\(\)[\s\S]*?lastRenderedAt = now/,
     )
     // 收包线程不得刷新看门狗时间，否则解码线程卡死时会被误判为仍在出帧。
     const handleBinary = source.slice(
@@ -37,6 +41,8 @@ describe('原生远控公网中继卡流恢复', () => {
       source.indexOf('private fun cueOverflowLocked'),
     )
     expect(handleBinary).not.toContain('lastRenderedAt')
+    // 还没画面表面时不攒帧（回前台会清队列重新要关键帧），避免后台白耗流量和内存。
+    expect(handleBinary).toContain('!surfaceReady')
   })
 
   it('画面表面重建时重置宽限，退到后台销毁表面时不空转重连', () => {
@@ -47,6 +53,7 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(available).toContain('lastRenderedAt = now')
     expect(available).toContain('readyAtMs = now')
     expect(available).toContain('stallReported = false')
+    expect(available).toContain('keyframe_req')
 
     const destroyed = source.slice(
       source.indexOf('override fun onSurfaceTextureDestroyed'),
@@ -65,6 +72,17 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(onOpen.indexOf('readyAtMs = SystemClock.elapsedRealtime()')).toBeLessThan(
       onOpen.indexOf('sendStart(webSocket)'),
     )
+  })
+
+  it('卡流 0 帧时保持 streaming 并让 ABR 把 0 帧当低帧窗口计数，而不是清空降码率统计', () => {
+    const publishFps = source.slice(
+      source.indexOf('fun publishFps'),
+      source.indexOf('fun drain('),
+    )
+    expect(publishFps).toContain('emitFromAny("streaming", fps)')
+    expect(publishFps).not.toContain('if (fps > 0) "streaming" else "waiting"')
+    expect(screenSource).not.toContain('current.fps <= 0')
+    expect(screenSource).toContain('if (current.state !== \'streaming\') return')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

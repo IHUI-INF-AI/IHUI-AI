@@ -482,6 +482,7 @@ def parse_detail(body: dict[str, Any] | None) -> dict[str, Any]:
     reward: dict[str, Any] = _raw_reward if isinstance(_raw_reward, dict) else {}
     return {
         "code": code if isinstance(code, int) else None,
+        "has_daily_task": isinstance(task, dict),
         "checked_in": dc.get("checked_in_today") is True,
         "continuous_days": dc.get("continuous_days"),
         "reward": reward.get("reward_amount") if isinstance(reward.get("reward_amount"), int) else None,
@@ -572,7 +573,39 @@ async def doubao_checkin_account(
         if cls:
             result["classified_error"] = cls
         return result
+    # 2027-01-01 实证:客户端指纹 detail 可能只回 chat_activity、不下发 daily_signin
+    # (web 指纹同账号同时回 daily_signin + checked_in_today=true + 连续天数)。只信客户端
+    # 指纹会把已签到账号误判成未签 → 反复打写接口(710010702)甚至把网页 code=0 当成功。
+    # 客户端缺签到任务/未签态时，用 web 指纹补读同一 scene 的签到态与任务存在性。
+    if not parsed["has_daily_task"] or not parsed["checked_in"]:
+        w_status, w_body = await _db_request(
+            PATH_DETAIL,
+            token,
+            {"campaign_group_code": scene},
+            timeout=timeout,
+            client=client,
+            query=None,
+            use_client_fingerprint=False,
+        )
+        if w_status == 200 and isinstance(w_body, dict):
+            w_parsed = parse_detail(w_body)
+            if w_parsed.get("code") == 0:
+                if w_parsed.get("has_daily_task"):
+                    parsed["has_daily_task"] = True
+                if w_parsed.get("checked_in"):
+                    parsed["checked_in"] = True
+                for _k in ("continuous_days", "reward", "credits"):
+                    if parsed.get(_k) is None and w_parsed.get(_k) is not None:
+                        parsed[_k] = w_parsed[_k]
     result["credits"] = parsed["credits"]
+    if not parsed["has_daily_task"]:
+        result["message"] = "今日未下发每日签到任务(detail 无 daily_signin 任务),不记为已签到"
+        result["classified_error"] = {
+            "type": "BusinessError",
+            "cooldown_seconds": 3600,
+            "reason": "daily_task_missing",
+        }
+        return result
     if parsed["checked_in"]:
         result.update(ok=True, status="already", action="skip_already", message="今日已签到,无需重复领取")
         return result
@@ -623,6 +656,30 @@ async def doubao_checkin_account(
             scene=scene,
         )
         if leg.get("ok"):
+            # 网页写接口 code=0 不等于积分已到账(可能只是幂等空操作):回读 web 指纹
+            # detail 的 checked_in_today 才算签成,避免把"已签/未下发"误记成成功。
+            confirm_checked = False
+            cf_status, cf_body = await _db_request(
+                PATH_DETAIL,
+                token,
+                {"campaign_group_code": scene},
+                timeout=timeout,
+                client=client,
+                query=None,
+                use_client_fingerprint=False,
+            )
+            if cf_status == 200 and isinstance(cf_body, dict):
+                confirm_checked = parse_detail(cf_body).get("checked_in") is True
+            result["web_leg"] = {
+                "checked": leg.get("checked"),
+                "reward": leg.get("reward"),
+                "continuous_days": leg.get("continuous_days"),
+                "confirmed_checked_in": confirm_checked,
+            }
+            if not confirm_checked:
+                result["code"] = leg.get("code")
+                result["message"] = "网页签到返回 code=0 但回读未确认签到态,不冒记成功"
+                return result
             result.update(
                 ok=True,
                 status="ok",
@@ -633,11 +690,6 @@ async def doubao_checkin_account(
                 credits_delta=parsed["reward"] if parsed.get("reward") is not None else leg.get("reward"),
                 classified_error=None,
             )
-            result["web_leg"] = {
-                "checked": leg.get("checked"),
-                "reward": leg.get("reward"),
-                "continuous_days": leg.get("continuous_days"),
-            }
             return result
         result["message"] = f"{result['message']}|网页内也失败: {leg.get('message')}"
         if leg.get("code") is not None:

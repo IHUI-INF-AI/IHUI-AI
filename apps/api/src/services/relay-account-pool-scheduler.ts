@@ -2531,6 +2531,7 @@ export async function enforceTerminalDeadAccountCleanup(now: Date = new Date()):
                 refreshTokenEnc: aiRelayAccountPool.refreshTokenEnc,
                 cookiesEnc: aiRelayAccountPool.cookiesEnc,
                 secretsEnc: aiRelayAccountPool.secretsEnc,
+                tokenExpiresAt: aiRelayAccountPool.tokenExpiresAt,
               })
             if (deleted.length === 0) return null
             const deletedRow = deleted[0]!

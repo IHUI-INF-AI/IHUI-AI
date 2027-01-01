@@ -62,14 +62,44 @@ export function normalizeDoubaoMobile(raw) {
 }
 
 /**
+ * 从 Cookie 包里解析 sid_guard 到期时间(秒)。
+ * 豆包 sid_guard 形如 `issued|ttl|...`(可能 URL 编码);缺失/坏形状返回 null。
+ */
+export function doubaoSessionGuardExpiry(cookies) {
+  for (const c of Array.isArray(cookies) ? cookies : []) {
+    if (!c || typeof c !== 'object') continue
+    const name = typeof c.name === 'string' ? c.name : typeof c.key === 'string' ? c.key : ''
+    if (name !== 'sid_guard' || typeof c.value !== 'string') continue
+    try {
+      const parts = decodeURIComponent(c.value).split('|')
+      const issued = Number(parts[1])
+      const ttl = Number(parts[2])
+      if (Number.isFinite(issued) && Number.isFinite(ttl) && issued > 0 && ttl > 0) {
+        return issued + ttl
+      }
+    } catch {
+      return null
+    }
+  }
+  return null
+}
+
+/**
  * 切号前置:判定这枚票是否仍被豆包服务端认作有效登录(2026-11-26)。
  * 号池票可能是历史导入时被 UTF-8 解码损坏/早已过期的死票;写回腿只保证"落点写进去了",
  * 客户端启动后仍判未登录。写回前问服务端一次,accepted 才写,rejected 直接 fail-closed。
+ * 2027-01-01 补:账号信息接口在 sid_guard 过期后仍可能回手机号,必须先用
+ * sid_guard 自身到期时间判死,否则过期会话会被反复当 accepted 写回号池。
  * @returns {Promise<{verdict:'accepted'|'rejected'|'undetermined',reason:string,mobile:string|null}>}
  */
 export async function verifyDoubaoSession(cookies, opts = {}) {
   const cookieHeader = cookieHeaderFromCookies(cookies)
   if (!cookieHeader) return { verdict: 'undetermined', reason: 'no-cookie-header', mobile: null }
+  const guardExpiry = doubaoSessionGuardExpiry(cookies)
+  const nowSec = Math.floor(Date.now() / 1000)
+  if (guardExpiry !== null && guardExpiry <= nowSec) {
+    return { verdict: 'rejected', reason: 'sid_guard 已过期', mobile: null }
+  }
   const fetchImpl = opts.fetchImpl ?? globalThis.fetch.bind(globalThis)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 6000)
