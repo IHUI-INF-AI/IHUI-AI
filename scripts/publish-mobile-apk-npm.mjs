@@ -46,6 +46,8 @@ import { clientHomeEnvs } from './lib/client-home.mjs'
 const PACKAGE_NAME = '@ihui-ai/mobile-apk'
 const NPM_REGISTRY_META = 'https://registry.npmjs.org/@ihui-ai%2fmobile-apk'
 const NPMMIRROR_SYNC_URL = 'https://registry.npmmirror.com/-/package/@ihui-ai%2fmobile-apk/syncs'
+/** 旧版本弃用标记文案(发新版后自动打到所有更老的版本上)。 */
+const DEPRECATE_MESSAGE = '历史版本已弃用：这是历史安装包，不再维护；请安装最新版 @ihui-ai/mobile-apk@latest'
 const BLOCK = 65535
 const APK_TAR_OFFSET = 512
 const GZIP_DATA_OFFSET = 10
@@ -280,6 +282,73 @@ async function publishToNpm(tgzPath) {
   throw new Error(
     `npm publish 失败(exit=${result.status ?? 'null'}): ${(stderr || stdout).trim().slice(-800)}`,
   )
+}
+
+/**
+ * 发新版后顺手给 npm 上所有更老的版本打「已弃用」标记(2027-01-01 立,李总:别一点点留垃圾)。
+ * 为什么不直接删:npm 规定绕过 2FA 的自动化发布令牌不得 unpublish(403),且超 72h 的版本还要
+ * 满足「周下载 <300」才准撤(本包周下载 1700+,不符合) —— 官方给的替代就是 deprecate:
+ * 谁安装旧版都会看到「历史版本已弃用,请安装最新版」的警告,最新版不标。
+ * 失败只告警,不阻断发布(发布链本体此时已成功)。
+ */
+async function deprecateOlderVersions(currentVersion) {
+  let meta = null
+  try {
+    meta = await fetchNpmMeta()
+  } catch (e) {
+    console.warn(
+      `[npm-mirror] 取 npm 版本列表失败,跳过旧版本弃用标记(不阻断发布): ${e instanceof Error ? e.message : e}`,
+    )
+    return
+  }
+  // 实测 npm registry 不接受范围式 deprecate(422),只认单个版本号;逐版本处理,
+  // 且只处理「比当前旧、还没打同一句标记」的版本,正常发新版只会有上一个 latest 需要补标。
+  const stale = Object.keys(meta?.versions ?? {}).filter((v) => {
+    if (v === currentVersion) return false
+    return meta.versions[v]?.deprecated !== DEPRECATE_MESSAGE
+  })
+  if (!stale.length) {
+    console.log(`[npm-mirror] npm 上历史版本均已带弃用标记,无需处理`)
+    return
+  }
+  // 优先用 node 直接跑 npm-cli.js:Windows 下若经 cmd 壳传中文文案会被控制台代码页弄乱码,
+  // 直连 node 无壳、无引号问题(生产机 node22-lts 自带 node_modules\npm\bin\npm-cli.js)。
+  const cliJs = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js')
+  const useNodeCli = fs.existsSync(cliJs)
+  const cmd = useNodeCli ? process.execPath : process.platform === 'win32' ? 'npm.cmd' : 'npm'
+  const leading = useNodeCli ? [cliJs] : []
+  let ok = 0
+  let fail = 0
+  for (const v of stale) {
+    const result = spawnSync(
+      cmd,
+      [
+        ...leading,
+        'deprecate',
+        `${PACKAGE_NAME}@${v}`,
+        DEPRECATE_MESSAGE,
+        '--registry',
+        'https://registry.npmjs.org/',
+      ],
+      {
+        env: npmEnv(),
+        encoding: 'utf8',
+        timeout: 60_000,
+        shell: !useNodeCli && process.platform === 'win32',
+      },
+    )
+    if (result.status === 0) ok += 1
+    else {
+      fail += 1
+      console.warn(
+        `[npm-mirror] 旧版本 ${v} 弃用标记失败: ${String(result.stderr || result.stdout || '')
+          .trim()
+          .slice(-200)}`,
+      )
+    }
+  }
+  if (ok > 0) console.log(`[npm-mirror] 已给 ${ok} 个 npm 历史版本打弃用标记(装旧版会提示换最新版)`)
+  if (fail > 0) console.warn(`[npm-mirror] 仍有 ${fail} 个历史版本弃用标记失败(不阻断发布)`)
 }
 
 async function probeNpmTarball(versionMeta, expectedTgzBytes) {
@@ -583,6 +652,7 @@ async function main() {
     manifestPath,
   }
   console.log(`[npm-mirror] 发布并验证完成:\n${JSON.stringify(summary, null, 2)}`)
+  await deprecateOlderVersions(args.version)
   return 0
 }
 
