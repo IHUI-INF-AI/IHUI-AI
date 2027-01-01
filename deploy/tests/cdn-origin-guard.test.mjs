@@ -8,6 +8,7 @@
 // 跑法:node --test deploy/tests/cdn-origin-guard.test.mjs
 // =============================================================================
 import { createRequire } from 'node:module'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -92,4 +93,24 @@ test('接线锁:cdn-server.js 在 listen 之前引入并调用守卫(exit 2)', (
   assert.ok(listenAt > callAt, '守卫必须位于 http 监听之前')
   assert.match(src.slice(callAt, listenAt), /process\.exit\(2\)/, '拒绝启动必须以非零码退出')
   assert.doesNotMatch(src, /process\.exit\(2\)[\s\S]{0,200}listen\(cfg\.httpPort/, '守卫不得放行到 listen')
+})
+
+test('实机反证:服务在位时直接 spawn cdn-server --http-port 80 必须 exit 2(不抢端口)', (t) => {
+  const svc = guard.queryCdnService()
+  if (!svc.exists) return t.skip('本机未安装 IHUI-IMAGE-CDN 服务,跳过实机拒绝测试')
+  const r = spawnSync(
+    process.execPath,
+    [
+      join(ROOT, 'deploy', 'cdn-server.js'),
+      '--root',
+      join(ROOT, 'deploy', 'server-root'),
+      '--http-port',
+      '80',
+      '--host',
+      '127.0.0.1',
+    ],
+    { encoding: 'utf8', timeout: 15000, windowsHide: true },
+  )
+  assert.equal(r.status, 2, `野节点直跑 :80 必须被守卫拒绝(exit 2),实际 status=${r.status} stderr=${r.stderr}`)
+  assert.match(`${r.stdout || ''}${r.stderr || ''}`, /拒绝启动/, '拒绝输出缺少明确原因')
 })
