@@ -18,18 +18,18 @@
                           │ 路由器端口映射 443→本机443, 80→本机80
                           ▼
               另一台电脑: cdn-server.js (Node)
-              静态根目录 server-root/
-              ├── remote-images/...   (191 张已有真图)
-              ├── sys-mini/...        (188 个占位空文件,缺真图)
+              静态根目录 server-root/（不入库，由部署环 Publish-CdnStaticPayload 从仓内真源补齐）
+              ├── remote-images/...   (本地真图全集 + 登记表/活代码引用路径，scripts/generate-remote-images.mjs 自动落盘)
+              ├── remote-locales/...  (en/ja/ko/zh-TW 语言包，部署环从 apps/miniapp-taro/src/assets/remote-locales 同步)
+              ├── sys-mini/...        (小图标，生成器/本地真图补齐)
               ├── tabbar/...
-              └── MANIFEST.txt        (占位清单)
+              └── downloads/...       (下载面，Publish-DownloadsSurface 维护)
 ```
 
 **行为：**
 
-- 文件存在 → 返回真图（7 天浏览器缓存）
-- 文件不存在或为空 → 返回灰色占位 PNG + `X-Placeholder: missing-image` 响应头（开发期肉眼可见哪张缺）
-- 未注册路径 → 404 JSON
+- 文件存在且非空 → 返回真文件（图片 7 天浏览器缓存）
+- 文件不存在（或 0 字节）→ 404 / 410 JSON + `no-store`，让前端 onError 与监控都能看见；仅显式调试请求 `?placeholder=1` 才回灰色占位 PNG + `X-Placeholder: missing-image`（2027-01-01 现读口径）
 
 ## 前置条件（一次性）
 
@@ -92,7 +92,7 @@ wacs.exe --plugin DNS.CF --host img.aizhs.top --cfapitoken <你的API令牌>
 ```
 cdn-server.js
 deploy-cdn.ps1
-server-root/          ← 本仓库整个目录复制过去（含 191 张真图 + 占位结构）
+server-root/          ← 生产由部署环自动同步(remote-images/remote-locales/downloads);手工拷贝会漏载荷
 ```
 
 ## 推荐路径：复用 aizhs.top 所在穿透机 + Cloudflare 回源（零证书）
@@ -109,7 +109,7 @@ server-root/          ← 本仓库整个目录复制过去（含 191 张真图 
 
 ```powershell
 .\cdn-bootstrap.ps1              # 默认 HTTP :80，自动探测 server-root
-.\cdn-bootstrap.ps1 -Install     # 另外注册开机自启计划任务 IHUI-ImageCDN
+.\cdn-bootstrap.ps1 -Install     # 仅在无 nssm 服务时注册旧开机任务；服务 IHUI-IMAGE-CDN 在位会跳过
 ```
 
 > **本机（`D:\IHUI-AI`）的载体不是那个计划任务**（2026-09-29 改）。开机任务只拉起一次、
@@ -137,8 +137,8 @@ server-root/          ← 本仓库整个目录复制过去（含 191 张真图 
 | Cloudflare DNS（aizhs.top zone） | 添加 `img` A/CNAME 记录 → 同穿透机，**橙云开**；SSL/TLS 模式保持 Flexible |
 | 微信公众平台                     | downloadFile 合法域名加 `https://img.aizhs.top`                           |
 
-验证：浏览器打开 `https://img.aizhs.top/tabbar/tabbar/home.png`
-（缺真图的路径返回灰底占位 PNG，响应头带 `X-Placeholder: missing-image`）。
+验证：浏览器打开 `https://aizhs.top/remote-images/model.png`（活路径真图，404 JSON 表示源站载荷缺失；
+调试缺图占位仅在带 `?placeholder=1` 时返回，带 `X-Placeholder: missing-image` 响应头）。
 
 > 若不使用 Cloudflare 回源而要求源站自证 HTTPS，则回到下方 win-acme 方案。
 
