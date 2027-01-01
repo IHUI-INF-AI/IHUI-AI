@@ -12,6 +12,7 @@ import { toast } from '@/components/common/Toaster'
 import { Avatar } from '@/components/data/Avatar'
 import { Modal, Drawer, ConfirmDialog } from '@/components/feedback'
 import {
+  Button,
   Input,
   Loading,
   Select,
@@ -126,21 +127,23 @@ export function UserDialog({
                   name={detailUser.nickname || 'U'}
                   size="lg"
                 />
-                <button
-                  
-                  
+                <Button
+                  variant="ghost"
+                  size="auto"
+                  padX="0"
+                  padY="0"
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   disabled={uploading}
                   aria-label={t('uploadAvatar')}
-                  className="absolute inset-0 flex bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 disabled:opacity-60"
+                  className="absolute inset-0 flex items-center justify-center rounded-none bg-black/50 text-white opacity-0 transition-opacity hover:bg-black/50 group-hover:opacity-100 group-focus-within:opacity-100 disabled:opacity-60"
                 >
                   {uploading ? (
                     <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Camera className="h-4 w-4" />
                   )}
-                </button>
+                </Button>
                 <Input
                   ref={fileRef}
                   type="file"
