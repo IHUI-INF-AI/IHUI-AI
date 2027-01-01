@@ -46,6 +46,8 @@ interface PoolModelState {
   down: boolean
   /** 最近一次 404 / 主动复测尝试时刻(down 后复测节拍按它起算) */
   checkedAt: number
+  /** 下一次允许主动复测的时刻;缺省按 checkedAt + 20 分钟(兼容旧共享快照) */
+  nextRecheckAt?: number
   /** 最近一次上报的原始模型名(保留大小写/前缀,供主动复测还原上游请求名) */
   probeModel: string
   /** 所属平台(供复测按 provider 反查账号) */
@@ -121,6 +123,7 @@ function serializeState(key: string, state: PoolModelState): string {
       consecutiveNotFound: state.consecutiveNotFound,
       down: state.down,
       checkedAt: state.checkedAt,
+      ...(state.nextRecheckAt !== undefined ? { nextRecheckAt: state.nextRecheckAt } : {}),
       probeModel: state.probeModel,
       providerCode: state.providerCode,
     },
@@ -153,7 +156,9 @@ function parseSharedStates(rawByField: Record<string, string>): Map<string, Pool
         !Number.isFinite(st.consecutiveNotFound) ||
         typeof st.checkedAt !== 'number' ||
         !Number.isFinite(st.checkedAt) ||
-        typeof st.down !== 'boolean'
+        typeof st.down !== 'boolean' ||
+        (st.nextRecheckAt !== undefined &&
+          (typeof st.nextRecheckAt !== 'number' || !Number.isFinite(st.nextRecheckAt)))
       ) {
         invalidCount += 1
         continue
@@ -163,6 +168,7 @@ function parseSharedStates(rawByField: Record<string, string>): Map<string, Pool
         probeModel: st.probeModel,
         consecutiveNotFound: Math.max(0, Math.floor(st.consecutiveNotFound)),
         checkedAt: st.checkedAt,
+        ...(st.nextRecheckAt !== undefined ? { nextRecheckAt: st.nextRecheckAt } : {}),
         down: st.down,
       })
     } catch {
@@ -356,7 +362,8 @@ export function listDueDownPoolModelEntries(
   const due: DownPoolModelEntry[] = []
   for (const [key, state] of states) {
     if (!state.down) continue
-    if (now - state.checkedAt < POOL_MODEL_DOWN_RECHECK_AFTER_MS) continue
+    const dueAt = state.nextRecheckAt ?? state.checkedAt + POOL_MODEL_DOWN_RECHECK_AFTER_MS
+    if (now < dueAt) continue
     const sep = key.indexOf(KEY_SEP)
     due.push({
       providerCode: state.providerCode,
@@ -370,18 +377,20 @@ export function listDueDownPoolModelEntries(
 }
 
 /**
- * 记录一次主动复测尝试:保持 down 结论,只把计时起点推到 now,
- * 让失败的复测按 20 分钟节拍重试,不会每轮都打上游。
+ * 记录一次主动复测尝试:保持 down 结论,只重排下次复测时间,
+ * 默认 20 分钟后再试;探测因账号冷却/临时网络等未判定时可传更短重试间隔。
  */
 export function markDownModelRecheckAttempt(
   providerCode: string,
   upstreamModelId: string,
   now: number = Date.now(),
+  retryDelayMs: number = POOL_MODEL_DOWN_RECHECK_AFTER_MS,
 ): void {
   const key = stateKey(providerCode, upstreamModelId)
   const state = states.get(key)
   if (!state || !state.down) return
   state.checkedAt = now
+  state.nextRecheckAt = now + Math.max(0, retryDelayMs)
   enqueuePersist({ kind: 'save', key, raw: serializeState(key, state) })
 }
 

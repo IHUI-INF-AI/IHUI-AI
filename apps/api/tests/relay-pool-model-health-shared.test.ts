@@ -152,6 +152,25 @@ describe('号池模型健康态共享持久化', () => {
     expect(listDueDownPoolModelEntries(dueAt + POOL_MODEL_DOWN_RECHECK_AFTER_MS)).toHaveLength(1)
   })
 
+  it('短重试计时 nextRecheckAt 也随共享态持久化,重启后仍按 5 分钟到期', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2027-01-01T00:00:00.000Z'))
+    const { store } = makeSharedStore()
+    setPoolModelHealthPersistenceForTest(store)
+    markDown('trae', 'trae/Short-Retry')
+    await flushPoolModelHealthPersistence()
+
+    const dueAt = Date.now() + POOL_MODEL_DOWN_RECHECK_AFTER_MS
+    markDownModelRecheckAttempt('trae', 'trae/Short-Retry', dueAt, 5 * 60 * 1000)
+    await flushPoolModelHealthPersistence()
+
+    resetPoolModelHealthMemoryForTest()
+    expect(await syncPoolModelHealthFromSharedState()).toBe(true)
+    expect(isModelDown('trae', 'short-retry')).toBe(true)
+    expect(listDueDownPoolModelEntries(dueAt + 5 * 60 * 1000 - 1)).toHaveLength(0)
+    expect(listDueDownPoolModelEntries(dueAt + 5 * 60 * 1000)).toHaveLength(1)
+  })
+
   it('新增 down 写入失败后,恢复同步不会被共享旧值抹掉,并自动补写', async () => {
     const { store, fields, setAvailable } = makeSharedStore()
     setPoolModelHealthPersistenceForTest(store)

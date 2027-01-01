@@ -33,6 +33,21 @@ import {
 import { getAccountsCooldownState, tryAcquireSharedLock } from './relay-account-shared-state.js'
 
 export const POOL_MODEL_RECHECK_TICK_MS = 5 * 60 * 1000
+/** 账号冷却/临时网络/上游 5xx 等未判定失败:5 分钟后下一拍即可重试,不按模型级失败长藏 20 分钟。 */
+export const POOL_MODEL_RECHECK_TRANSIENT_RETRY_MS = 5 * 60 * 1000
+const POOL_MODEL_RECHECK_TRANSIENT_KINDS = new Set([
+  'no_account',
+  'probe_error',
+  'auth',
+  'credit',
+  'session_dead',
+  'risk',
+  'rate',
+  'network',
+  'timeout',
+  'server',
+  'parse',
+])
 const POOL_MODEL_RECHECK_MAX_PER_TICK = 5
 const POOL_MODEL_RECHECK_MAX_ACCOUNTS = 2
 const POOL_MODEL_RECHECK_TIMEOUT_MS = 15_000
@@ -178,6 +193,15 @@ export async function recheckDuePoolModels(
           summary.recovered += 1
         } else {
           summary.stillDown += 1
+          if (POOL_MODEL_RECHECK_TRANSIENT_KINDS.has(outcome.kind)) {
+            markDownModelRecheckAttempt(
+              entry.providerCode,
+              entry.probeModel,
+              now,
+              POOL_MODEL_RECHECK_TRANSIENT_RETRY_MS,
+            )
+            await flushPoolModelHealthPersistence()
+          }
         }
       } catch (err) {
         summary.errors += 1
