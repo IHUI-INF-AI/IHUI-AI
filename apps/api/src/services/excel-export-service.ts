@@ -16,6 +16,7 @@
 
 import { padNumber } from '@ihui/shared/utils/pad'
 import ExcelJS from 'exceljs'
+import { applyHarmonyExcelFont } from '../utils/excel-font.js'
 
 // =============================================================================
 // 类型定义
@@ -143,6 +144,8 @@ export async function exportToExcel(
       cell.border = THIN_BORDER
     })
   })
+
+  applyHarmonyExcelFont(ws)
 
   // 冻结表头
   if (freezeHeader) {

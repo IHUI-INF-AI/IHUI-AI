@@ -1713,6 +1713,9 @@ def _excel_aggregate_sync(path: Path, arguments: dict[str, Any]) -> dict[str, An
     )
 
 
+HARMONY_EXCEL_FONT_NAME = "HarmonyOS Sans SC"
+
+
 def _excel_write_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from openpyxl import Workbook, load_workbook
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -1743,6 +1746,9 @@ def _excel_write_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     if mode == "create":
         wb = Workbook()
         wb.remove(wb.active)
+        # openpyxl 默认字体 0 是 Calibri：新建工作簿把默认字体改为项目统一的 HarmonyOS Sans SC，
+        # 未显式设字体的单元格与后续新增单元格都继承该字体。
+        wb._fonts[0] = Font(name=HARMONY_EXCEL_FONT_NAME, size=11)
     else:
         try:
             wb = load_workbook(str(path))
@@ -1778,7 +1784,7 @@ def _excel_write_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
 
         if header:
             for cell in ws[first_row]:
-                cell.font = Font(bold=True, color="FFFFFF")
+                cell.font = Font(name=HARMONY_EXCEL_FONT_NAME, bold=True, color="FFFFFF")
                 cell.fill = PatternFill("solid", fgColor="1F4E79")
                 cell.alignment = Alignment(horizontal="center", vertical="center")
             ws.freeze_panes = ws.cell(row=first_row + 1, column=1)
@@ -2544,7 +2550,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         continue
                     cell.value = None
                     if mode == "all":
-                        cell.font = Font()
+                        cell.font = Font(name=HARMONY_EXCEL_FONT_NAME)
                         cell.fill = PatternFill(fill_type=None)
                         cell.border = Border()
                         cell.alignment = Alignment()
@@ -2880,7 +2886,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         for c in range(c1, c2 + 1):
                             cell = ws.cell(row=row_index, column=c)
                             cell.value = None
-                            cell.font = Font()
+                            cell.font = Font(name=HARMONY_EXCEL_FONT_NAME)
                             cell.fill = PatternFill(fill_type=None)
                             cell.border = Border()
                             cell.alignment = Alignment()
@@ -5007,9 +5013,9 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     operation=op_index,
                 )
 
-            header_font = Font(bold=True)
+            header_font = Font(name=HARMONY_EXCEL_FONT_NAME, bold=True)
             header_fill = PatternFill("solid", fgColor="DDEBF7")
-            total_font = Font(bold=True)
+            total_font = Font(name=HARMONY_EXCEL_FONT_NAME, bold=True)
             thin_side = Side(style="thin", color="B7C9E2")
             cell_border = Border(
                 left=thin_side, right=thin_side, top=thin_side, bottom=thin_side
@@ -5028,6 +5034,8 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         cell.alignment = Alignment(horizontal="center")
                     elif row_offset == len(matrix) - 1:
                         cell.font = total_font
+                    else:
+                        cell.font = Font(name=HARMONY_EXCEL_FONT_NAME)
             first_column_width = min(
                 30,
                 max(12, max(len(_as_text(row_cells[0])) for row_cells in matrix) + 4),
@@ -6450,6 +6458,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 )
                 rule_font = (
                     Font(
+                        name=HARMONY_EXCEL_FONT_NAME,
                         color=f"FF{font_color}" if font_color else None,
                         bold=bold if bold is not None else None,
                     )

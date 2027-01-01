@@ -13,6 +13,7 @@ import type { WechatExportFormat, WechatExportInput, WechatExportResult } from '
 import { dbRead } from '../../db/index.js';
 
 import { AppError } from '../../errors/AppError.js';
+import { applyHarmonyExcelFont } from '../../utils/excel-font.js';
 
 import { assertAccountForUser } from './guards.js';
 
@@ -116,6 +117,7 @@ async function buildExcel(rows: ExportMessageRow[]): Promise<string> {
       messageId: row.platformMessageId,
     })
   }
+  applyHarmonyExcelFont(sheet)
   const buffer = await workbook.xlsx.writeBuffer()
   return Buffer.from(buffer as unknown as ArrayBuffer).toString('base64')
 }
