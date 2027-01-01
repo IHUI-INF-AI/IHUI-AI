@@ -2,23 +2,23 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-'use client'
+"use client";
 
-import { ArrowUpRight } from '@/components/icons/lucide-safe'
-import * as React from 'react'
-import Link from 'next/link'
-import { useTranslations } from 'next-intl'
-import { Sparkles } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
+import { ArrowUpRight } from "@/components/icons/lucide-safe";
+import * as React from "react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Sparkles } from "lucide-react";
+import { Button } from "@ihui/ui-react";
+import { SearchInput } from "@ihui/ui-react/search-input";
 import {
   CAPABILITY_DOMAINS,
   CAPABILITY_TOTAL,
   type CapabilityDomain,
   type CapabilityItem,
-} from '@/components/marketing/home-capability-atlas'
-import { useAiPanelStore } from '@/stores/ai-panel'
-import { useChatStore } from '@/stores/chat'
+} from "@/components/marketing/home-capability-atlas";
+import { useAiPanelStore } from "@/stores/ai-panel";
+import { useChatStore } from "@/stores/chat";
 
 /**
  * 第 2 屏：能力速览 / 能力全景（2026-12-21 首页改版核心，独立成一个整屏分页）
@@ -32,73 +32,83 @@ import { useChatStore } from '@/stores/chat'
  *   卡片无边框、单一圆角与间距令牌；悬停用黑底反白，不使用彩色渐变与发光
  */
 
-const HOME_ATLAS_SECTION_ID = 'home-capability-atlas'
+const HOME_ATLAS_SECTION_ID = "home-capability-atlas";
 
-const ALL = 'all'
+const ALL = "all";
 
 function matchItem(item: CapabilityItem, q: string): boolean {
-  if (!q) return true
-  return item.name.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q)
+  if (!q) return true;
+  return (
+    item.name.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q)
+  );
 }
 
 const CHIP_BASE =
-  'inline-flex h-5 items-center justify-center gap-1 rounded-lg border px-1.5 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-caption leading-none shadow-elevation-sm transition-all min-[800px]:px-2 min-[760px]:w-[calc((100%_-_1.25rem)/6)] min-[840px]:w-auto'
-const CHIP_ON = 'border-transparent bg-foreground text-background'
+  "inline-flex h-5 items-center justify-center gap-1 rounded-lg border text-size-caption leading-none shadow-elevation-sm transition-all min-[760px]:w-[calc((100%_-_1.25rem)/6)] min-[840px]:w-auto";
+const CHIP_ON = "border-transparent bg-foreground text-background";
 const CHIP_OFF =
-  'border-line-divider bg-card text-muted-foreground hover:border-line-container hover:text-foreground'
+  "border-line-divider bg-card text-muted-foreground hover:border-line-container hover:text-foreground";
 
 export function HomeCapabilityAtlas() {
-  const t = useTranslations('marketing.atlas')
-  const [query, setQuery] = React.useState('')
-  const [activeDomain, setActiveDomain] = React.useState<string>(ALL)
-  const [hovered, setHovered] = React.useState<CapabilityItem | null>(null)
+  const t = useTranslations("marketing.atlas");
+  const [query, setQuery] = React.useState("");
+  const [activeDomain, setActiveDomain] = React.useState<string>(ALL);
+  const [hovered, setHovered] = React.useState<CapabilityItem | null>(null);
 
-  const q = query.trim().toLowerCase()
-  const domains: { domain: CapabilityDomain; items: CapabilityItem[] }[] = React.useMemo(() => {
-    return CAPABILITY_DOMAINS.filter((d) => activeDomain === ALL || d.id === activeDomain)
-      .map((domain) => ({
-        domain,
-        items: domain.items.filter(
-          (it) => matchItem(it, q) || (q.length > 0 && domain.name.toLowerCase().includes(q)),
-        ),
-      }))
-      .filter((g) => g.items.length > 0)
-  }, [q, activeDomain])
+  const q = query.trim().toLowerCase();
+  const domains: { domain: CapabilityDomain; items: CapabilityItem[] }[] =
+    React.useMemo(() => {
+      return CAPABILITY_DOMAINS.filter(
+        (d) => activeDomain === ALL || d.id === activeDomain,
+      )
+        .map((domain) => ({
+          domain,
+          items: domain.items.filter(
+            (it) =>
+              matchItem(it, q) ||
+              (q.length > 0 && domain.name.toLowerCase().includes(q)),
+          ),
+        }))
+        .filter((g) => g.items.length > 0);
+    }, [q, activeDomain]);
 
-  const matchedCount = domains.reduce((sum, g) => sum + g.items.length, 0)
-  const singleDomain = activeDomain !== ALL
+  const matchedCount = domains.reduce((sum, g) => sum + g.items.length, 0);
+  const singleDomain = activeDomain !== ALL;
 
   const askAi = () => {
-    const text = query.trim()
+    const text = query.trim();
     useChatStore.setState(
-      text ? { draftInput: `帮我用智汇 AI 完成：${text}`, draftAutoSend: false } : {},
-    )
-    useAiPanelStore.getState().openPanel()
-  }
+      text
+        ? { draftInput: `帮我用智汇 AI 完成：${text}`, draftAutoSend: false }
+        : {},
+    );
+    useAiPanelStore.getState().openPanel();
+  };
 
   const clearQuery = () => {
-    setQuery('')
-    setHovered(null)
-  }
+    setQuery("");
+    setHovered(null);
+  };
 
   const pickDomain = (id: string) => {
-    setActiveDomain((prev) => (prev === id ? ALL : id))
-    setHovered(null)
-  }
+    setActiveDomain((prev) => (prev === id ? ALL : id));
+    setHovered(null);
+  };
 
   const bindHover = (item: CapabilityItem) => ({
     onMouseEnter: () => setHovered(item),
     onFocus: () => setHovered(item),
-  })
+  });
 
   return (
     <section
       id={HOME_ATLAS_SECTION_ID}
-      aria-label={t('title')}
+      aria-label={t("title")}
       className="relative mx-auto flex w-full max-w-[1440px] flex-col gap-1.5 min-[768px]:gap-2"
       onMouseLeave={() => setHovered(null)}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHovered(null)
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setHovered(null);
       }}
     >
       {/* 标题区：编辑风小眉题 + 大号黑体主标题，紧凑给 96 项能力留出一屏空间 */}
@@ -106,15 +116,18 @@ export function HomeCapabilityAtlas() {
         <div className="flex items-center gap-2">
           <span aria-hidden="true" className="h-px w-5 min-[768px]:w-8" />
           <p className="font-edix text-size-badge uppercase leading-3 tracking-[0.28em] text-muted-foreground">
-            {t('titleEn')}
+            {t("titleEn")}
           </p>
           <span aria-hidden="true" className="h-px w-5 min-[768px]:w-8" />
         </div>
         <h2 className="text-display-xl font-extrabold tracking-tight text-foreground">
-          {t('title')}
+          {t("title")}
         </h2>
         <p className="mx-auto max-w-3xl text-size-caption leading-4 text-muted-foreground min-[768px]:text-label">
-          {t('subtitle', { domains: CAPABILITY_DOMAINS.length, total: CAPABILITY_TOTAL })}
+          {t("subtitle", {
+            domains: CAPABILITY_DOMAINS.length,
+            total: CAPABILITY_TOTAL,
+          })}
         </p>
       </div>
 
@@ -123,18 +136,18 @@ export function HomeCapabilityAtlas() {
         <SearchInput
           value={query}
           onChange={(e) => {
-            setQuery(e.target.value)
-            setHovered(null)
+            setQuery(e.target.value);
+            setHovered(null);
           }}
-          placeholder={t('searchPlaceholder')}
-          aria-label={t('searchPlaceholder')}
-          clearAriaLabel={t('clear')}
+          placeholder={t("searchPlaceholder")}
+          aria-label={t("searchPlaceholder")}
+          clearAriaLabel={t("clear")}
           wrapperClassName="w-full min-[840px]:w-52"
         />
         <div
           className="flex flex-wrap items-center justify-center gap-1 min-[840px]:justify-start"
           role="group"
-          aria-label={t('title')}
+          aria-label={t("title")}
         >
           <Button
             size="auto"
@@ -142,14 +155,14 @@ export function HomeCapabilityAtlas() {
             type="button"
             aria-pressed={activeDomain === ALL}
             onClick={() => pickDomain(ALL)}
-            padX="0"
-            padY="0"
+            padX="responsive-1.5"
+            padY="top-hairline-calc"
             className={`gap-0 justify-start hover:bg-transparent ${CHIP_BASE} ${activeDomain === ALL ? `${CHIP_ON} hover:text-background` : CHIP_OFF}`}
           >
-            {t('all')} · {CAPABILITY_TOTAL}
+            {t("all")} · {CAPABILITY_TOTAL}
           </Button>
           {CAPABILITY_DOMAINS.map((d) => {
-            const active = activeDomain === d.id
+            const active = activeDomain === d.id;
             return (
               <Button
                 size="auto"
@@ -158,13 +171,13 @@ export function HomeCapabilityAtlas() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => pickDomain(d.id)}
-                padX="0"
-                padY="0"
+                padX="responsive-1.5"
+                padY="top-hairline-calc"
                 className={`gap-0 justify-start hover:bg-transparent ${CHIP_BASE} ${active ? `${CHIP_ON} hover:text-background` : CHIP_OFF}`}
               >
                 {d.name}
               </Button>
-            )
+            );
           })}
         </div>
       </div>
@@ -173,7 +186,7 @@ export function HomeCapabilityAtlas() {
           className="-mt-0.5 text-center text-size-caption leading-4 text-muted-foreground"
           aria-live="polite"
         >
-          {t('matched', { count: matchedCount })}
+          {t("matched", { count: matchedCount })}
         </p>
       ) : null}
 
@@ -187,7 +200,7 @@ export function HomeCapabilityAtlas() {
             />
             <div className="relative p-3 min-[768px]:p-4">
               {domains.map(({ domain, items }) => {
-                const Icon = domain.icon
+                const Icon = domain.icon;
                 return (
                   <div key={domain.id} className="flex flex-col gap-2">
                     <div className="flex items-start gap-2.5">
@@ -199,7 +212,7 @@ export function HomeCapabilityAtlas() {
                           {domain.name}
                           <span className="rounded-md bg-secondary px-1.5 py-0.5 text-size-caption font-semibold leading-4 text-foreground">
                             {items.length}
-                            {t('itemsUnit')}
+                            {t("itemsUnit")}
                           </span>
                         </h3>
                         <p className="mt-0.5 text-label leading-5 text-muted-foreground">
@@ -239,7 +252,7 @@ export function HomeCapabilityAtlas() {
                       ))}
                     </ul>
                   </div>
-                )
+                );
               })}
             </div>
           </div>
@@ -247,7 +260,7 @@ export function HomeCapabilityAtlas() {
           /* 全部：5×2 领域卡片速览，96 项能力名全部列出，一屏放完 */
           <div className="grid w-full grid-cols-2 gap-2 min-[600px]:grid-cols-3 min-[768px]:grid-cols-5 min-[1100px]:gap-2.5">
             {domains.map(({ domain, items }) => {
-              const Icon = domain.icon
+              const Icon = domain.icon;
               return (
                 <div
                   key={domain.id}
@@ -262,7 +275,7 @@ export function HomeCapabilityAtlas() {
                     </h3>
                     <span className="ml-auto hidden shrink-0 text-size-badge font-medium text-muted-foreground min-[1100px]:inline">
                       {items.length}
-                      {t('itemsUnit')}
+                      {t("itemsUnit")}
                     </span>
                   </div>
                   <ul className="flex flex-wrap gap-x-0.5 gap-y-0.5">
@@ -286,21 +299,23 @@ export function HomeCapabilityAtlas() {
                     ))}
                   </ul>
                 </div>
-              )
+              );
             })}
           </div>
         )
       ) : (
         <div className="mx-auto flex max-w-xl flex-col items-center gap-2 rounded-xl bg-card px-6 py-6 text-center shadow-elevation-sm">
           <Sparkles className="h-5 w-5 text-primary" aria-hidden="true" />
-          <p className="text-body font-medium text-foreground">{t('empty', { query })}</p>
-          <p className="text-label text-muted-foreground">{t('emptyHint')}</p>
+          <p className="text-body font-medium text-foreground">
+            {t("empty", { query })}
+          </p>
+          <p className="text-label text-muted-foreground">{t("emptyHint")}</p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Button variant="outline" size="sm" onClick={clearQuery}>
-              {t('clear')}
+              {t("clear")}
             </Button>
             <Button size="sm" onClick={askAi}>
-              {t('askAi')}
+              {t("askAi")}
             </Button>
           </div>
         </div>
@@ -311,16 +326,24 @@ export function HomeCapabilityAtlas() {
         <div className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-card px-3 py-0.5 text-center text-size-caption leading-5 text-muted-foreground shadow-elevation-sm">
           {hovered ? (
             <>
-              <Sparkles className="h-3 w-3 shrink-0 text-foreground" aria-hidden="true" />
+              <Sparkles
+                className="h-3 w-3 shrink-0 text-foreground"
+                aria-hidden="true"
+              />
               <span className="min-w-0">
-                <span className="font-semibold text-foreground">{hovered.name}</span>：
-                {hovered.desc}
+                <span className="font-semibold text-foreground">
+                  {hovered.name}
+                </span>
+                ：{hovered.desc}
               </span>
             </>
           ) : (
             <>
-              <Sparkles className="h-3 w-3 shrink-0 text-foreground" aria-hidden="true" />
-              <span>{t('hint')}</span>
+              <Sparkles
+                className="h-3 w-3 shrink-0 text-foreground"
+                aria-hidden="true"
+              />
+              <span>{t("hint")}</span>
             </>
           )}
         </div>
@@ -333,19 +356,25 @@ export function HomeCapabilityAtlas() {
           prefetch={false}
           className="inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:text-muted-foreground"
         >
-          {t('browseAll')}
+          {t("browseAll")}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
         <span className="text-muted-foreground/40" aria-hidden="true">
           ·
         </span>
-        <Button size="xs" variant="default" type="button" onClick={askAi} className="gap-1">
+        <Button
+          size="xs"
+          variant="default"
+          type="button"
+          onClick={askAi}
+          className="gap-1"
+        >
           <Sparkles className="h-3 w-3" aria-hidden="true" />
-          {t('askAi')}
+          {t("askAi")}
         </Button>
       </div>
     </section>
-  )
+  );
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
