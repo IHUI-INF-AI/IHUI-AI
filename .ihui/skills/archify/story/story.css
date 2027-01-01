@@ -42,7 +42,7 @@ html:not([data-story-ready]) .viewport{opacity:0}
 .note-relation{display:flex;align-items:baseline;gap:.6cqw;font-size:1.06cqw;color:var(--note-ink);line-height:1.5}
 .note-relation i{font-style:normal;color:#9bacbd}
 .code-excerpt{margin-top:.25cqw;border-top:1px solid #b9cadb;padding-top:.7cqw}
-.code-title{display:flex;justify-content:space-between;gap:1cqw;color:#4e6988;font:500 .92cqw/1.5 Consolas,"Cascadia Code",monospace;margin-bottom:.5cqw}
+.code-title{display:flex;justify-content:space-between;gap:1cqw;color:#4e6988;font-family:inherit;font-weight:500;font-size:.92cqw;line-height:1.5;margin-bottom:.5cqw}
 .code-revision{color:#8b9db1}
 .code-lines{font:400 .96cqw/1.5 Consolas,"Cascadia Code",monospace;color:#647b94}
 .code-row{display:grid;grid-template-columns:2.6cqw minmax(0,1fr);gap:.6cqw}

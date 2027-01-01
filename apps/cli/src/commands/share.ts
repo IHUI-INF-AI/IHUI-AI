@@ -124,7 +124,7 @@ ${SHARE_FONT_STYLE}
   body { font-family: ${IHUI_STATIC_FONT_STACK}; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: ${DOC_TEXT_STRONG}; line-height: 1.6; }
   .meta { background: ${DOC_BG_CARD}; border-radius: ${RADIUS_CSS_PX.md}; padding: 1rem; margin: 1rem 0; font-size: 0.875rem; word-break: break-all; }
   .meta code { background: ${DOC_BG_HOVER}; padding: 0.1em 0.4em; border-radius: ${RADIUS_CSS_PX.xs}; }
-  .hash-badge { display: inline-block; background: ${DOC_BG_DARK}; color: ${DOC_TEXT_DARK}; padding: 0.2em 0.6em; border-radius: ${RADIUS_CSS_PX.xs}; font-family: monospace; font-size: 0.8em; }
+  .hash-badge { display: inline-block; background: ${DOC_BG_DARK}; color: ${DOC_TEXT_DARK}; padding: 0.2em 0.6em; border-radius: ${RADIUS_CSS_PX.xs}; font-family: ${IHUI_STATIC_FONT_STACK}; font-size: 0.8em; }
   .integrity { display: inline-block; margin-left: 0.5rem; font-size: 0.8em; color: ${DOC_TEXT_MUTED}; }
   .integrity-ok { color: ${DOC_BRAND}; }
   .integrity-fail { color: ${DOC_DANGER}; }
