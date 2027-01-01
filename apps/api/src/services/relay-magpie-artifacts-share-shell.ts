@@ -8,6 +8,7 @@
 import QRCode from 'qrcode'
 import { ELEVATION_CSS } from '@ihui/design-tokens'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { staticHtmlButtonsStyleTag } from '@ihui/shared/design/static-html-buttons'
 import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 
 export interface ShareShellFile {
@@ -44,7 +45,6 @@ export async function shareQrSvg(text: string, size = 220): Promise<string> {
 const SHARE_SHELL_CSS = `
 :root{--shadow-elevation-sm:${ELEVATION_CSS.sm};--shadow-elevation-md:${ELEVATION_CSS.md};--shadow-elevation-lg:${ELEVATION_CSS.lg};--shadow-elevation-xl:${ELEVATION_CSS.xl}}
 #mss-bar{position:fixed;top:12px;right:12px;z-index:2147483000;font:13px/1.4 ${IHUI_STATIC_FONT_STACK};color:#111}
-#mss-bar button,#mss-bar a.mss-btn{font:inherit}
 .mss-more{width:34px;height:34px;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:#fff;color:#111;cursor:pointer;box-shadow:var(--shadow-elevation-md);display:grid;place-items:center;font-size:18px;line-height:1;padding:0}
 .mss-more:hover{background:#fff}
 .mss-menu{display:none;position:absolute;top:42px;right:0;width:232px;padding:6px;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.12);background:#fff;box-shadow:var(--shadow-elevation-lg);color:#111}
@@ -63,7 +63,7 @@ const SHARE_SHELL_CSS = `
 .mss-card p{margin:0 0 10px;font-size:13px;color:#555}
 .mss-row{display:flex;gap:8px;align-items:center;margin:8px 0}
 .mss-row input{flex:1;min-width:0;padding:8px 10px;border:1px solid #ccc;border-radius:var(--radius-md,6px);font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fafafa;color:#111}
-.mss-btn{padding:8px 12px;border:1px solid #ccc;border-radius:var(--radius-md,6px);background:#fff;color:#111;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.mss-btn{border:1px solid #ccc;background:#fff;color:#111}
 .mss-btn:hover{background:#f5f5f5}
 .mss-btn-primary{background:#111;border-color:#111;color:#fff}
 .mss-btn-primary:hover{background:#222}
@@ -128,10 +128,10 @@ function shellMarkup(cfg: ShareShellConfig, qrSvg: string): string {
 <h2 id="mss-remix-title">Remix 此页面</h2>
 <p>把它导入成你自己的本地制品；导入后的页面只保留安全能力，不携带原制品的文件、MCP 或桌面权限。</p>
 <div class="mss-lab">应用深链</div>
-<div class="mss-row"><input id="mss-deep-link" readonly><button type="button" class="mss-btn" data-mss-copy="mss-deep-link">复制</button></div>
+<div class="mss-row"><input id="mss-deep-link" readonly><button type="button" class="ihui-btn ihui-btn-sm mss-btn" data-mss-copy="mss-deep-link">复制</button></div>
 <div class="mss-lab">命令行导入</div>
-<div class="mss-row"><input id="mss-cli" readonly><button type="button" class="mss-btn" data-mss-copy="mss-cli">复制</button></div>
-<div class="mss-row"><a class="mss-btn mss-btn-primary" id="mss-remix-download" href="${bundlePath}" download="artifact-bundle.json">下载 bundle</a></div>
+<div class="mss-row"><input id="mss-cli" readonly><button type="button" class="ihui-btn ihui-btn-sm mss-btn" data-mss-copy="mss-cli">复制</button></div>
+<div class="mss-row"><a class="ihui-btn ihui-btn-sm mss-btn mss-btn-primary" id="mss-remix-download" href="${bundlePath}" download="artifact-bundle.json">下载 bundle</a></div>
 <div class="mss-status" id="mss-remix-status" role="status"></div>
 </div></div>
 <div class="mss-modal" id="mss-qr-modal" role="dialog" aria-modal="true" aria-labelledby="mss-qr-title">
@@ -144,7 +144,7 @@ function shellMarkup(cfg: ShareShellConfig, qrSvg: string): string {
 <div class="mss-card"><button type="button" class="mss-close" data-mss-close aria-label="关闭">×</button>
 <h2 id="mss-source-title">页面源码</h2>
 <div class="mss-tabs" id="mss-source-tabs"></div>
-<div class="mss-row"><span id="mss-source-name" class="mss-note" style="flex:1;margin:0"></span><button type="button" class="mss-btn" id="mss-source-copy">复制</button></div>
+<div class="mss-row"><span id="mss-source-name" class="mss-note" style="flex:1;margin:0"></span><button type="button" class="ihui-btn ihui-btn-sm mss-btn" id="mss-source-copy">复制</button></div>
 <pre class="mss-pre" id="mss-source-body">选择上方文件查看源码</pre>
 <div class="mss-status" id="mss-source-status" role="status"></div>
 </div></div>
@@ -152,7 +152,7 @@ function shellMarkup(cfg: ShareShellConfig, qrSvg: string): string {
 <div class="mss-card mss-card-wide"><button type="button" class="mss-close" data-mss-close aria-label="关闭">×</button>
 <h2 id="mss-access-title">访问管理</h2>
 <div id="mss-access-body"><div class="mss-empty">正在加载访问设置…</div></div>
-<div class="mss-row mss-hidden" id="mss-owner-key-row"><input id="mss-owner-key-input" type="password" autocomplete="off" placeholder="输入店主密钥（X-Owner-Key）"><button type="button" class="mss-btn" id="mss-owner-key-unlock">解锁</button></div>
+<div class="mss-row mss-hidden" id="mss-owner-key-row"><input id="mss-owner-key-input" type="password" autocomplete="off" placeholder="输入店主密钥（X-Owner-Key）"><button type="button" class="ihui-btn ihui-btn-sm mss-btn" id="mss-owner-key-unlock">解锁</button></div>
 <div class="mss-status" id="mss-access-status" role="status"></div>
 </div></div>
 <div id="mss-clipboard" class="mss-hidden" aria-hidden="true"></div>`
@@ -175,7 +175,8 @@ export async function injectShareShell(html: string, cfg: ShareShellConfig): Pro
     cli: cli,
     owner: Boolean(cfg.owner),
   })
-  const controlsStyle = staticHtmlControlsStyleTag() + ihuiStaticFontsStyleTag()
+  const controlsStyle =
+    staticHtmlControlsStyleTag() + staticHtmlButtonsStyleTag() + ihuiStaticFontsStyleTag()
   let output = html
   if (/<head[^>]*>/i.test(output)) {
     output = output.replace(/<head[^>]*>/i, (m) => `${m}${controlsStyle}`)
@@ -233,7 +234,7 @@ var f1=el('label','mss-field','访问模式');var accessSel=el('select');[['anyo
 var f2=el('label','mss-field','新访客默认角色');var defSel=roleOptions(el('select'),state.defaultRole||'view');f2.appendChild(defSel);grid.appendChild(f2);
 sec.appendChild(grid);
 var chk=el('label','mss-check');var chkInput=el('input');chkInput.type='checkbox';chkInput.checked=Boolean(state.comments);chk.appendChild(chkInput);chk.appendChild(el('span',null,'允许访客评论'));sec.appendChild(chk);
-var saveBtn=el('button','mss-btn mss-btn-primary','保存访问设置');saveBtn.type='button';saveBtn.addEventListener('click',function(){saveBtn.disabled=true;setAccessStatus('正在保存…');accessApi('/access','PATCH',{access:accessSel.value,defaultRole:defSel.value,comments:chkInput.checked}).then(function(next){renderAccess(next);setAccessStatus('访问设置已保存')}).catch(function(e){saveBtn.disabled=false;accessError(e)})});sec.appendChild(saveBtn);body.appendChild(sec);
+var saveBtn=el('button','ihui-btn ihui-btn-sm mss-btn mss-btn-primary','保存访问设置');saveBtn.type='button';saveBtn.addEventListener('click',function(){saveBtn.disabled=true;setAccessStatus('正在保存…');accessApi('/access','PATCH',{access:accessSel.value,defaultRole:defSel.value,comments:chkInput.checked}).then(function(next){renderAccess(next);setAccessStatus('访问设置已保存')}).catch(function(e){saveBtn.disabled=false;accessError(e)})});sec.appendChild(saveBtn);body.appendChild(sec);
 
 var reqs=Array.isArray(state.requests)?state.requests.filter(function(r){return r.status==='pending'}):[];var rsec=el('div','mss-section');rsec.appendChild(el('h3',null,'待审批申请（'+reqs.length+'）'));
 if(!reqs.length){rsec.appendChild(el('div','mss-empty','没有待审批的访问申请'))}else{reqs.forEach(function(req){var row=el('div','mss-list-row');var main=el('div','mss-list-main');main.appendChild(el('div',null,(req.name||'访客')+' · '+req.visitor));if(req.note)main.appendChild(el('div','mss-list-sub',req.note));row.appendChild(main);var btns=el('div','mss-row');btns.style.margin='0';var ok=el('button','mss-mini','通过');ok.type='button';ok.addEventListener('click',function(){ok.disabled=true;accessApi('/access','PATCH',{decideRequestId:req.id,decision:'approve',inviteRole:state.defaultRole||'view'}).then(function(next){renderAccess(next);setAccessStatus('已通过申请')}).catch(function(e){ok.disabled=false;accessError(e)})});var no=el('button','mss-mini mss-signout','拒绝');no.type='button';no.addEventListener('click',function(){no.disabled=true;accessApi('/access','PATCH',{decideRequestId:req.id,decision:'deny'}).then(function(next){renderAccess(next);setAccessStatus('已拒绝申请')}).catch(function(e){no.disabled=false;accessError(e)})});btns.appendChild(ok);btns.appendChild(no);row.appendChild(btns);rsec.appendChild(row)})}body.appendChild(rsec);
@@ -242,7 +243,7 @@ var acl=Array.isArray(state.acl)?state.acl:[];var asec=el('div','mss-section');a
 if(!acl.length){asec.appendChild(el('div','mss-empty','ACL 名单为空'))}else{acl.forEach(function(entry){var row=el('div','mss-list-row');var main=el('div','mss-list-main');main.appendChild(el('div',null,entry.subject));main.appendChild(el('div','mss-list-sub',(entry.label||entry.subject)+' · '+(entry.role||'view')));row.appendChild(main);var rm=el('button','mss-mini','移除');rm.type='button';rm.addEventListener('click',function(){rm.disabled=true;accessApi('/access','PATCH',{remove:entry.subject}).then(function(next){renderAccess(next);setAccessStatus('已移除 ACL 条目')}).catch(function(e){rm.disabled=false;accessError(e)})});row.appendChild(rm);asec.appendChild(row)})}body.appendChild(asec);
 
 var links=Array.isArray(state.links)?state.links:[];var lsec=el('div','mss-section');lsec.appendChild(el('h3',null,'邀请链接（'+links.length+'）'));var lgrid=el('div','mss-grid');var lrole=roleOptions(el('select'),'view');var fRole=el('label','mss-field','角色');fRole.appendChild(lrole);var fUses=el('label','mss-field','最多使用次数');var uses=el('input');uses.type='number';uses.min='1';uses.value='1';fUses.appendChild(uses);var fTtl=el('label','mss-field','有效小时（0 永久）');var ttl=el('input');ttl.type='number';ttl.min='0';ttl.value='24';fTtl.appendChild(ttl);lgrid.appendChild(fRole);lgrid.appendChild(fUses);lgrid.appendChild(fTtl);lsec.appendChild(lgrid);
-var create=el('button','mss-btn','创建邀请链接');create.type='button';create.addEventListener('click',function(){create.disabled=true;accessApi('/invite-links','POST',{role:lrole.value,maxUses:Number(uses.value)||1,ttlHours:Number(ttl.value)||0}).then(function(res){var link=res&&res.link||{};if(link.url){setAccessStatus('已创建邀请链接：'+link.url)}return accessApi('/access','GET')}).then(function(next){renderAccess(next)}).catch(function(e){create.disabled=false;accessError(e)})});lsec.appendChild(create);
+var create=el('button','ihui-btn ihui-btn-sm mss-btn','创建邀请链接');create.type='button';create.addEventListener('click',function(){create.disabled=true;accessApi('/invite-links','POST',{role:lrole.value,maxUses:Number(uses.value)||1,ttlHours:Number(ttl.value)||0}).then(function(res){var link=res&&res.link||{};if(link.url){setAccessStatus('已创建邀请链接：'+link.url)}return accessApi('/access','GET')}).then(function(next){renderAccess(next)}).catch(function(e){create.disabled=false;accessError(e)})});lsec.appendChild(create);
 if(!links.length){lsec.appendChild(el('div','mss-empty','还没有邀请链接'))}else{links.forEach(function(link){var row=el('div','mss-list-row');var main=el('div','mss-list-main');main.appendChild(el('div',null,(link.role||'view')+' · 已用 '+(link.uses||0)+'/'+(link.maxUses||1)+(link.exp?' · 到期 '+new Date(link.exp).toLocaleString():' · 永久')));if(link.url)main.appendChild(el('div','mss-list-sub',link.url));row.appendChild(main);var rev=el('button','mss-mini mss-signout','撤销');rev.type='button';rev.addEventListener('click',function(){rev.disabled=true;accessApi('/invite-links/'+encodeURIComponent(link.id||link.token||''),'DELETE').then(function(){return accessApi('/access','GET')}).then(function(next){renderAccess(next);setAccessStatus('已撤销邀请链接')}).catch(function(e){rev.disabled=false;accessError(e)})});row.appendChild(rev);lsec.appendChild(row)})}body.appendChild(lsec);
 }
 var unlock=$('mss-owner-key-unlock');if(unlock){unlock.addEventListener('click',function(){var inp=$('mss-owner-key-input');var val=inp?inp.value.trim():'';if(!val){setAccessStatus('请先输入店主密钥');return}ownerKey=val;loadAccess()})}

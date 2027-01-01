@@ -14,10 +14,11 @@
  * staticHtmlButtonsStyleTag() 注入一次；按钮同时保留页面自己的颜色类。
  */
 
-export const STATIC_HTML_BUTTONS_VERSION = 'v1'
+export const STATIC_HTML_BUTTONS_VERSION = 'v2'
 export const STATIC_HTML_BUTTONS_ATTR = 'data-ihui-static-buttons'
 
 export const STATIC_HTML_BUTTONS_CSS = `.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
 .ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}`
 
 /** 生成静态按钮几何档的 <style> 标签；CSP 页面可传入 nonce。 */
