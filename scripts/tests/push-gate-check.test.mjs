@@ -1294,3 +1294,38 @@ test('i18n 合并丢新增语言包：分支新增整份语言包被合并结果
     await cleanup(repo.dir)
   }
 })
+
+test('i18n 删键台账过期：until 早于提交日期 → 不再作为豁免，接收端拦截', async () => {
+  const repo = makeRepo()
+  try {
+    const file = 'packages/i18n/messages/web/zh-CN.json'
+    const pack = (obj) => JSON.stringify(obj, null, 2) + '\n'
+    const base = commitFiles(repo, { [file]: pack({ app: { label: '待删文案' } }) }, 'base: 含待删词条')
+    const expiredLedger = JSON.stringify(
+      {
+        removals: [
+          {
+            file,
+            keys: ['app.label'],
+            reason: '历史已过期的删键登记',
+            until: '2020-01-01',
+          },
+        ],
+      },
+      null,
+      2,
+    )
+    const bad = commitFiles(
+      repo,
+      { [file]: pack({ app: {} }), 'scripts/data/i18n-key-removals.json': expiredLedger },
+      'chore(i18n): 借用过期台账删除 app.label',
+    )
+    const rBad = await checkPush({ cwd: repo.dir, oldrev: base, newrev: bad, ref: 'refs/heads/main' })
+    assert.equal(rBad.ok, false, `${JSON.stringify(rBad.stats)} ${rBad.errors.join(' | ')}`)
+    assert.equal(rBad.stats.i18nValue, 'violation')
+    assert.match(rBad.errors.join('\n'), /未声明词条/)
+    assert.match(rBad.errors.join('\n'), /app\.label/)
+  } finally {
+    await cleanup(repo.dir)
+  }
+})

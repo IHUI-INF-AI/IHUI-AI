@@ -17,7 +17,8 @@
  *   同型补充(2027-01-01):38e2189eff 删掉的 paymentMethodsToday 等词条也是靠人工善后才补回;
  *   推送接收端的键引用门只查被代码引用的键,零引用词条被整段删除会静默丢失,因此本门同时拦
  *   "删除既有词条/整份语言包"——合法清理必须预先写入 scripts/data/i18n-key-removals.json 台账
- *   (按 文件::键路径 精确匹配),或在提交信息正文写 `i18n-key-removal-ok: <至少4字说明>`。
+ *   (按 文件::键路径 精确匹配，且台账 until 到期日必须 >= 提交日期；过期豁免不再放行),
+ *   或在提交信息正文写 `i18n-key-removal-ok: <至少4字说明>`。
  *   合并丢弃盲区(2027-01-02 补):若分支把词条改成全新文案/新增词条,合并时选了第一父旧文件导致
  *   该改动消失,结果相对第一父无 diff、新文案也从未出现过,旧判据看不见;现对每个合并提交做三路
  *   核对(merge-base vs 两父 vs 合并结果),父分支相对 base 的改动/新增被合并结果丢掉即判红——
@@ -127,6 +128,15 @@ export function checkRange({ base, head, maxHistory = 40 }) {
       const m = commitMsg().match(/i18n-merge-drop-ok:\s*([^\n\r]*)/)
       return Boolean(m && m[1].trim().length >= 4)
     }
+    let dayCache = null
+    const commitDay = () => {
+      if (dayCache !== null) return dayCache
+      dayCache = (gitText(['show', '-s', '--format=%cs', sha]) || '').trim()
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dayCache)) {
+        throw new Error(`${sha.slice(0, 10)} 取不到提交日期，无法校验删键台账有效期`)
+      }
+      return dayCache
+    }
     let ledgerCache = null
     const removedByLedger = () => {
       if (ledgerCache !== null) return ledgerCache
@@ -139,8 +149,12 @@ export function checkRange({ base, head, maxHistory = 40 }) {
         } catch (e) {
           throw new Error(`${sha.slice(0, 10)} i18n-key-removals.json 解析失败: ${String(e.message || e).slice(0, 160)}`)
         }
+        const today = commitDay()
         for (const entry of Array.isArray(parsed.removals) ? parsed.removals : []) {
           if (!entry || typeof entry.file !== 'string') continue
+          const until = typeof entry.until === 'string' ? entry.until : ''
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) continue
+          if (until < today) continue // 过期豁免失效，不能用于删键
           const keys = Array.isArray(entry.keys) ? entry.keys : entry.key ? [entry.key] : []
           for (const k of keys) if (typeof k === 'string' && k) ledgerCache.add(`${entry.file}::${k}`)
         }
