@@ -864,6 +864,18 @@ def test_screen_anchor_relocation_without_subject_parses_common_phrases() -> Non
     assert parse("把窗口移到屏幕中间") == (None, None)
     assert parse("把图片放到屏幕中间") == (None, None)
     assert parse("移到中间") == (None, None)
+    assert parse("悬停在屏幕中间") == ("中间", None)
+    assert parse("停在屏幕中心") == ("中间", None)
+    assert parse("鼠标悬停在屏幕右上角") == ("右上", None)
+    assert parse("鼠标悬停在右上角") == ("右上", None)
+    assert parse("把鼠标停在屏幕中间") == ("中间", None)
+    assert parse("鼠标停在屏幕中心") == ("中间", None)
+    assert parse("鼠标移过去停在屏幕右边") == ("右边", None)
+    assert parse("鼠标移到屏幕中间停一下") == ("中间", None)
+    assert parse("鼠标移到屏幕右上角悬停") == ("右上", None)
+    assert parse("让鼠标在屏幕中间停一下") == ("中间", None)
+    assert parse("把鼠标停在窗口中间") == (None, None)
+    assert parse("鼠标悬停在按钮上") == (None, None)
 
 
 def test_mouse_wheel_goal_parses_directions_and_notches() -> None:
@@ -1039,6 +1051,49 @@ def test_run_desktop_goal_mouse_anchor_drag_uses_mouse_drag_from_layout(monkeypa
         "toX": 2483,
         "toY": 720,
         "button": "right",
+    }
+
+
+def test_run_desktop_goal_mouse_hover_reuses_anchor_move(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workWidth": 2560,
+        "workHeight": 1440,
+    }
+    actions: list[dict] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return _layout_shot(primary, [primary])
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom_planner(_arguments: dict) -> dict:
+        raise AssertionError("悬停到屏幕锚点不应交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom_planner)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "鼠标悬停在屏幕右上角", user_id=_USER
+        )
+    )
+    assert reply == "好了，把鼠标移到屏幕右上角了。"
+    assert actions[-1] == {
+        "action": "mouse_move",
+        "x": 2483,
+        "y": 43,
+        "absolute": True,
     }
 
 
@@ -2381,7 +2436,6 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "把那个文件拖到回收站",
         "把桌面上的文件拖到回收站",
         "删除桌面上的旧文件",
-        "鼠标悬停在左上角",
         "把屏幕上的报错圈一下",
     ):
         assert voice_desktop_actions.needs_screen_context(text), text
@@ -2450,6 +2504,17 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "帮我在屏幕中间点击一下",
         "能帮我点击屏幕中间吗",
         "在副屏右边双击",
+        # 悬停/停靠到屏幕锚点只移动鼠标不点击，同样走确定性通道。
+        "鼠标悬停在右上角",
+        "鼠标悬停在屏幕右上角",
+        "把鼠标停在屏幕中间",
+        "鼠标停在屏幕中心",
+        "鼠标移过去停在屏幕右边",
+        "鼠标移到屏幕中间停一下",
+        "鼠标移到屏幕右上角悬停",
+        "让鼠标在屏幕中间停一下",
+        "悬停在屏幕中间",
+        "停在屏幕中心",
         # 中键点击、三击和明确两次点击也走同一锚点通道，不截屏 OCR。
         "中键点击屏幕中间",
         "用中键点击屏幕中间",
