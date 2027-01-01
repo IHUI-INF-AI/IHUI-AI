@@ -212,6 +212,8 @@ export function evaluateRemoteQuality(
  * 同档位内的自适应码率（ABR）：不改分辨率与帧率档位，只在帧率掉到低阈值时收缩码率、
  * 恢复稳定后再逐级抬回，避免广域网抖动时直接冻结或被迫降清晰度。
  * 与档位控制器共用同一套低/高帧阈值，Web / RN 禁止另定判据。
+ * 常规档位收缩下限为 1.5Mbps；档位起播码率本身低于该值（流畅档 1.2Mbps）时
+ * 以档位值为上限且不再下调，避免把流畅档强行抬高到 1.5Mbps。
  */
 export const REMOTE_BITRATE_MIN_MBPS = 1.5
 /** 起播/重建管线后的预热窗口：解码帧率要几秒才爬满，等读数稳定再做码率决策，避免把切档/重建瞬态误判成弱网。 */
@@ -226,7 +228,7 @@ export const REMOTE_BITRATE_UPGRADE_STREAK = 4
 export const REMOTE_BITRATE_RECOVERY_COOLDOWN_MS = 12000
 
 export interface RemoteBitrateState {
-  /** 当前生效码率上限（Mbps），始终位于 [MIN, maxMbps] 内。 */
+  /** 当前生效码率上限（Mbps），始终不大于 maxMbps；档位起播码率低于 MIN 时保持档位值。 */
   capMbps: number
   /** 该档位允许的最高码率（Mbps）。 */
   maxMbps: number
@@ -249,8 +251,8 @@ export function createRemoteBitrateState(maxMbps: number): RemoteBitrateState {
   const safeMax =
     Number.isFinite(maxMbps) && maxMbps > 0 ? roundMbps(maxMbps) : REMOTE_BITRATE_MIN_MBPS
   return {
-    capMbps: Math.max(REMOTE_BITRATE_MIN_MBPS, safeMax),
-    maxMbps: Math.max(REMOTE_BITRATE_MIN_MBPS, safeMax),
+    capMbps: safeMax,
+    maxMbps: safeMax,
     lowStreak: 0,
     highStreak: 0,
     lastChangeAtMs: null,
@@ -259,7 +261,8 @@ export function createRemoteBitrateState(maxMbps: number): RemoteBitrateState {
 
 /**
  * 中继发送缓冲已明确拥塞时的即时降码率：不等帧率连续低两个窗口、也不受 8 秒冷却阻挡，
- * 立刻按同一档内收缩因子收一档（仍守 1.5Mbps 下限），让画面先恢复流畅再按冷却规则回升。
+ * 立刻按同一档内收缩因子收一档（常规档位守 1.5Mbps 下限；流畅档 1.2Mbps 已低于下限则不再下调），
+ * 让画面先恢复流畅再按冷却规则回升。
  */
 export function reduceRemoteBitrateNow(
   state: RemoteBitrateState,

@@ -9,6 +9,7 @@ import {
   REMOTE_BITRATE_RECOVERY_COOLDOWN_MS,
   REMOTE_BITRATE_WARMUP_MS,
   REMOTE_QUALITY_COOLDOWN_MS,
+  REMOTE_QUALITY_PRESETS,
   createRemoteBitrateState,
   createRemoteQualityState,
   evaluateRemoteBitrate,
@@ -239,6 +240,20 @@ describe('remote-quality-controller 档内自适应码率', () => {
   it('预热窗口与评估节拍由共享层统一，Web 与 RN 不再各写一份', () => {
     expect(REMOTE_BITRATE_WARMUP_MS).toBe(10000)
     expect(REMOTE_BITRATE_EVAL_INTERVAL_MS).toBe(1000)
+  })
+
+  it('流畅档起播码率低于 1.5Mbps 下限时按档位值起播，不被强行抬高或继续下调', () => {
+    const smooth = createRemoteBitrateState(REMOTE_QUALITY_PRESETS.smooth.bitrateMbps)
+    expect(smooth.capMbps).toBe(1.2)
+    expect(smooth.maxMbps).toBe(1.2)
+    let out = evaluateRemoteBitrate(smooth, { fps: 0 }, 1000)
+    expect(out.action).toBe('none')
+    out = evaluateRemoteBitrate(out.state, { fps: 0 }, 2000)
+    expect(out.action).toBe('none')
+    expect(out.capMbps).toBe(1.2)
+    const congested = reduceRemoteBitrateNow(smooth, 3000)
+    expect(congested.action).toBe('none')
+    expect(congested.capMbps).toBe(1.2)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
