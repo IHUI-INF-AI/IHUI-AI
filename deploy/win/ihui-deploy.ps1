@@ -8817,6 +8817,11 @@ foreach ($ptn in @('IHUI-EdgeWatch', 'NetKeep-Race', 'NetKeep-NodeRace', 'NetKee
 # 持续挂红直到下次触发;部署环收尾顺手补跑一次,不等待下一个周期。
 foreach ($ctn in @('IHUI-Boot-Status-Refresh-Boot', 'IHUI-AI env-egress-probe', 'IHUI-Attack-Attribution', 'IHUI-Attack-Attribution-Boot', 'IHUI-CLI-TOKEN-REFRESH', 'IHUI-DiskRollingCleanup', 'IHUI-TencentSmsSync', 'IHUI-Security-Evidence-Intake', 'IHUI-Security-Repair')) {
     try {
+        # 2027-01-02 补:只在「上次结果非 0」时才补跑。此前每次部署都无条件触发这 9 个任务
+        # (实测一天 8 轮 × 9 = 72 行 catch-up),其中 IHUI-Attack-Attribution 是日产、IHUI-DiskRollingCleanup 是周任务,
+        # 每次部署都重跑一遍纯属多余。上次结果已是 0 ⇒ 没有要「复测刷新」的东西,跳过。
+        $ci = Get-ScheduledTaskInfo -TaskName $ctn -ErrorAction SilentlyContinue
+        if ($ci -and $ci.LastTaskResult -eq 0) { continue }
         Start-ScheduledTask -TaskName $ctn -ErrorAction Stop
         Log "TASK-HEAL catch-up $ctn 已触发"
     } catch { Log "WARN  TASK-HEAL catch-up $ctn 未触发:$($_.Exception.Message)" }
