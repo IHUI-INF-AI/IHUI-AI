@@ -15,6 +15,11 @@ button:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allo
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <!-- ihui-static-controls:end -->
+<style data-ihui-static-buttons="v2">
+.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+.ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+</style>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>接入向导 · IHUI AI 智汇AI</title>
@@ -38,7 +43,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .card h2{margin:0 0 6px;font-size:19px;display:flex;align-items:center;gap:10px}
   .n{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#172640;color:#8db6ff;font-weight:700;font-size:14px;flex:none}
   .card p{margin:6px 0;color:var(--muted);font-size:14px}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:6px;line-height:1;font-weight:600;text-decoration:none;font-size:14px;border:1px solid transparent;cursor:pointer}
+  .btn{font-weight:600;border:1px solid transparent}
   .btn.primary{background:linear-gradient(180deg,#5b96ff,#3f78e6);color:#fff;box-shadow:0 10px 30px rgba(79,140,255,.28)}
   .btn.ghost{border-color:var(--line);color:var(--text);background:#0e1424}
   .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
@@ -79,8 +84,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     <h2><span class="n">1</span>先拿到完整密钥</h2>
     <p>登录后打开「开发者中心 → API 密钥」，点「新建 Key」，名称随便填（例如“我的电脑”）。创建成功的弹窗里复制<strong>完整接入凭证</strong>，形如 <code>ihui_xxxx.sk_xxxx</code>，两段都要。</p>
     <div class="row">
-      <a class="btn primary" href="https://www.aizhs.top/developer/relay/keys" target="_blank" rel="noopener">打开密钥管理（新窗口）</a>
-      <a class="btn ghost" href="https://www.aizhs.top/docs/manual/developer-access" target="_blank" rel="noopener">看图文教程</a>
+      <a class="ihui-btn btn primary" href="https://www.aizhs.top/developer/relay/keys" target="_blank" rel="noopener">打开密钥管理（新窗口）</a>
+      <a class="ihui-btn btn ghost" href="https://www.aizhs.top/docs/manual/developer-access" target="_blank" rel="noopener">看图文教程</a>
     </div>
   </div>
 
@@ -91,12 +96,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     <div id="hint" class="hint">粘贴后按钮会自动亮起。密钥留在本机，关闭页面即忘。</div>
 
     <div class="row">
-      <button id="win" class="btn primary" disabled onclick="dlWin()">⬇ 下载 Windows 双击包（.cmd）</button>
-      <button id="mac" class="btn mac" disabled onclick="dlMac()">🍎 下载 Mac 双击包（.command）</button>
+      <button id="win" class="ihui-btn btn primary" disabled onclick="dlWin()">⬇ 下载 Windows 双击包（.cmd）</button>
+      <button id="mac" class="ihui-btn btn mac" disabled onclick="dlMac()">🍎 下载 Mac 双击包（.command）</button>
     </div>
     <div class="row">
-      <a class="btn ghost" href="./ihui-codex-setup.cmd" download>通用 Windows 包（需再粘贴密钥）</a>
-      <a class="btn ghost" href="./ihui-codex-setup.sh" download>通用 macOS / Linux 脚本</a>
+      <a class="ihui-btn btn ghost" href="./ihui-codex-setup.cmd" download>通用 Windows 包（需再粘贴密钥）</a>
+      <a class="ihui-btn btn ghost" href="./ihui-codex-setup.sh" download>通用 macOS / Linux 脚本</a>
     </div>
     <p class="mini" style="margin-top:12px">Mac 用户：浏览器下载会去掉可执行权限，下载后<strong>右键 → 打开</strong>；若仍被拦，右键「显示简介 → 打开方式 → 终端」。</p>
   </div>
@@ -114,8 +119,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
       </div>
     </div>
     <div class="row">
-      <a class="btn ghost" href="https://www.aizhs.top/developer/relay/keys" target="_blank" rel="noopener">去「测试连接」验证</a>
-      <a class="btn ghost" href="./ihui-3step-poster.png" download>下载群发海报</a>
+      <a class="ihui-btn btn ghost" href="https://www.aizhs.top/developer/relay/keys" target="_blank" rel="noopener">去「测试连接」验证</a>
+      <a class="ihui-btn btn ghost" href="./ihui-3step-poster.png" download>下载群发海报</a>
     </div>
     <p class="hint">脚本会做两次自检：先验证密钥能列模型，再发 1 个 token 真聊一句。余额为 0 时只提示充值，不会中断安装。</p>
   </div>
