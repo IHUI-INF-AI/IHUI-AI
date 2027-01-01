@@ -147,7 +147,6 @@
       border: 2px solid transparent;
       background: var(--dot-color);
       box-shadow: inset 0 0 0 1px #4a4a4e;
-      cursor: pointer;
       transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
     /* 颜色与粗细用 data 属性选择器落地,避免内联 style(页面 CSP 不放行内联样式)。 */
@@ -166,16 +165,11 @@
     .width-btn {
       position: relative;
       appearance: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
       width: 26px;
       height: 34px;
       padding: 0;
       flex: none;
-      border-radius: 6px;
       background: transparent;
-      cursor: pointer;
       transition: background-color 0.12s ease;
     }
     .width-btn:hover { background: var(--shot-bar-hover); }
@@ -409,17 +403,17 @@
     </button>
     <span class="divider" aria-hidden="true"></span>
     <span class="style-group" id="colorGroup" role="group" aria-label="标注颜色">
-      <button type="button" class="style-dot tip" data-color="#fa5151" data-tip="红色" aria-label="红色" aria-pressed="true"></button>
-      <button type="button" class="style-dot tip" data-color="#ff9f0a" data-tip="橙色" aria-label="橙色" aria-pressed="false"></button>
-      <button type="button" class="style-dot tip" data-color="#ffd60a" data-tip="黄色" aria-label="黄色" aria-pressed="false"></button>
-      <button type="button" class="style-dot tip" data-color="#32d74b" data-tip="绿色" aria-label="绿色" aria-pressed="false"></button>
-      <button type="button" class="style-dot tip" data-color="#0a84ff" data-tip="蓝色" aria-label="蓝色" aria-pressed="false"></button>
-      <button type="button" class="style-dot tip" data-color="#ffffff" data-tip="白色" aria-label="白色" aria-pressed="false"></button>
+      <button type="button" class="ihui-btn ihui-btn-xs style-dot tip" data-color="#fa5151" data-tip="红色" aria-label="红色" aria-pressed="true"></button>
+      <button type="button" class="ihui-btn ihui-btn-xs style-dot tip" data-color="#ff9f0a" data-tip="橙色" aria-label="橙色" aria-pressed="false"></button>
+      <button type="button" class="ihui-btn ihui-btn-xs style-dot tip" data-color="#ffd60a" data-tip="黄色" aria-label="黄色" aria-pressed="false"></button>
+      <button type="button" class="ihui-btn ihui-btn-xs style-dot tip" data-color="#32d74b" data-tip="绿色" aria-label="绿色" aria-pressed="false"></button>
+      <button type="button" class="ihui-btn ihui-btn-xs style-dot tip" data-color="#0a84ff" data-tip="蓝色" aria-label="蓝色" aria-pressed="false"></button>
+      <button type="button" class="ihui-btn ihui-btn-xs style-dot tip" data-color="#ffffff" data-tip="白色" aria-label="白色" aria-pressed="false"></button>
     </span>
     <span class="style-group" id="widthGroup" role="group" aria-label="线条粗细与字号">
-      <button type="button" class="width-btn tip" data-level="0" data-tip="细（细线 / 小字）" aria-label="细" aria-pressed="false"><span class="width-bar"></span></button>
-      <button type="button" class="width-btn tip" data-level="1" data-tip="中（默认粗细 / 中字）" aria-label="中" aria-pressed="true"><span class="width-bar"></span></button>
-      <button type="button" class="width-btn tip" data-level="2" data-tip="粗（粗线 / 大字）" aria-label="粗" aria-pressed="false"><span class="width-bar"></span></button>
+      <button type="button" class="ihui-btn ihui-btn-xs width-btn tip" data-level="0" data-tip="细（细线 / 小字）" aria-label="细" aria-pressed="false"><span class="width-bar"></span></button>
+      <button type="button" class="ihui-btn ihui-btn-xs width-btn tip" data-level="1" data-tip="中（默认粗细 / 中字）" aria-label="中" aria-pressed="true"><span class="width-bar"></span></button>
+      <button type="button" class="ihui-btn ihui-btn-xs width-btn tip" data-level="2" data-tip="粗（粗线 / 大字）" aria-label="粗" aria-pressed="false"><span class="width-bar"></span></button>
     </span>
     <span class="divider" aria-hidden="true"></span>
     <button type="button" class="ihui-btn ihui-btn-xs tool-btn tip" id="undoBtn" data-tip="撤销（Ctrl+Z）" aria-label="撤销">

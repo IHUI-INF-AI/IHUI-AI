@@ -116,12 +116,11 @@
         gap: 7px;
       }
       .seg button {
-        display: flex;
         flex-direction: column;
-        align-items: center;
         gap: 2px;
+        height: auto;
         padding: 8px 6px;
-        border-radius: 6px;
+        line-height: 1.35;
         border: 1px solid var(--line);
         background: var(--panel-soft);
         color: #dce6f4;
@@ -304,13 +303,13 @@
           <span class="hint">影响点击与输入节奏</span>
         </div>
         <div class="seg" role="radiogroup" aria-labelledby="title-speed">
-          <button type="button" data-speed="deliberate" role="radio" aria-checked="false">
+          <button type="button" data-speed="deliberate" role="radio" aria-checked="false" class="ihui-btn">
             <strong>稳重</strong><span>每步多确认，节奏慢</span>
           </button>
-          <button type="button" data-speed="balanced" role="radio" aria-checked="false">
+          <button type="button" data-speed="balanced" role="radio" aria-checked="false" class="ihui-btn">
             <strong>均衡</strong><span>默认节奏，稳妥不拖</span>
           </button>
-          <button type="button" data-speed="fast" role="radio" aria-checked="false">
+          <button type="button" data-speed="fast" role="radio" aria-checked="false" class="ihui-btn">
             <strong>快速</strong><span>移动更快，减少停顿</span>
           </button>
         </div>
@@ -322,13 +321,13 @@
           <span class="hint">单独控制拖拽与滑动路径快慢</span>
         </div>
         <div class="seg" role="radiogroup" aria-labelledby="title-pointer">
-          <button type="button" data-pointer="slow" role="radio" aria-checked="false">
+          <button type="button" data-pointer="slow" role="radio" aria-checked="false" class="ihui-btn">
             <strong>慢速</strong><span>拖拽更稳，便于看清</span>
           </button>
-          <button type="button" data-pointer="standard" role="radio" aria-checked="false">
+          <button type="button" data-pointer="standard" role="radio" aria-checked="false" class="ihui-btn">
             <strong>标准</strong><span>默认鼠标速度</span>
           </button>
-          <button type="button" data-pointer="fast" role="radio" aria-checked="false">
+          <button type="button" data-pointer="fast" role="radio" aria-checked="false" class="ihui-btn">
             <strong>快速</strong><span>拖拽更干脆</span>
           </button>
         </div>
@@ -340,10 +339,10 @@
           <span class="hint">影响实时语音与总管文字/单聊回答速度</span>
         </div>
         <div class="seg" role="radiogroup" aria-labelledby="title-model-speed">
-          <button type="button" data-model-speed="default" role="radio" aria-checked="false">
+          <button type="button" data-model-speed="default" role="radio" aria-checked="false" class="ihui-btn">
             <strong>默认</strong><span>默认模型，质量优先</span>
           </button>
-          <button type="button" data-model-speed="fastest" role="radio" aria-checked="false">
+          <button type="button" data-model-speed="fastest" role="radio" aria-checked="false" class="ihui-btn">
             <strong>最快</strong><span>切到快档模型，回答更快</span>
           </button>
         </div>
@@ -358,10 +357,10 @@
           <span class="hint">默认开启，仅本机设置页可关闭</span>
         </div>
         <div class="seg" role="radiogroup" aria-labelledby="title-computer-control">
-          <button type="button" data-computer-control="false" role="radio" aria-checked="false">
+          <button type="button" data-computer-control="false" role="radio" aria-checked="false" class="ihui-btn">
             <strong>关闭</strong><span>不允许读屏与键鼠操作</span>
           </button>
-          <button type="button" data-computer-control="true" role="radio" aria-checked="true" class="active">
+          <button type="button" data-computer-control="true" role="radio" aria-checked="true" class="ihui-btn active">
             <strong>开启</strong><span>允许智能体读屏与键鼠操作</span>
           </button>
         </div>
@@ -376,10 +375,10 @@
           <span class="hint">默认关闭，由独立看屏进程持续看屏</span>
         </div>
         <div class="seg" role="radiogroup" aria-labelledby="title-watch-daemon">
-          <button type="button" data-watch-daemon="false" role="radio" aria-checked="false">
+          <button type="button" data-watch-daemon="false" role="radio" aria-checked="false" class="ihui-btn">
             <strong>关闭</strong><span>不启用常驻看屏</span>
           </button>
-          <button type="button" data-watch-daemon="true" role="radio" aria-checked="false">
+          <button type="button" data-watch-daemon="true" role="radio" aria-checked="false" class="ihui-btn">
             <strong>开启</strong><span>主程序退出后仍继续看屏</span>
           </button>
         </div>
@@ -394,13 +393,13 @@
           <span class="hint">记上你习惯贴的那一角</span>
         </div>
         <div class="seg" role="radiogroup" aria-labelledby="title-corner">
-          <button type="button" data-corner="center" role="radio" aria-checked="false">
+          <button type="button" data-corner="center" role="radio" aria-checked="false" class="ihui-btn">
             <strong>顶部居中</strong><span>默认位置</span>
           </button>
-          <button type="button" data-corner="left" role="radio" aria-checked="false">
+          <button type="button" data-corner="left" role="radio" aria-checked="false" class="ihui-btn">
             <strong>左上角</strong><span>贴左边缘</span>
           </button>
-          <button type="button" data-corner="right" role="radio" aria-checked="false">
+          <button type="button" data-corner="right" role="radio" aria-checked="false" class="ihui-btn">
             <strong>右上角</strong><span>贴右边缘</span>
           </button>
         </div>
