@@ -49,8 +49,11 @@ const mindFile: AiWorkspaceFile = {
   createdAt: '2026-12-31',
 }
 
+const LIGHT_SCHEME = 'light' as const
+
 const baseProps = {
   t,
+  colorScheme: LIGHT_SCHEME,
   project: { id: 'p1', name: '测试项目' },
   loading: false,
   error: '',

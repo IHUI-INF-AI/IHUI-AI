@@ -22,6 +22,7 @@ import {
   rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
+import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { appAlert } from '../components/BottomPops'
 import { WEB_BASE_URL } from '../lib/config'
@@ -51,6 +52,7 @@ function extractPairCode(data: string): string {
  * 让不是同一账号的手机用户不必手工输入。
  */
 export function RemoteAssistScanScreen() {
+  const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const isFocused = useIsFocused()
   const [permission, requestPermission] = useCameraPermissions()
@@ -163,7 +165,7 @@ export function RemoteAssistScanScreen() {
           <BackChevron
             onPress={() => navigation.goBack()}
             label="取消扫码"
-            colorScheme="dark"
+            colorScheme={resolvedTheme}
             color={tokens.surface.light}
           />
           <Text style={styles.titleWhite}>扫一扫协助码</Text>

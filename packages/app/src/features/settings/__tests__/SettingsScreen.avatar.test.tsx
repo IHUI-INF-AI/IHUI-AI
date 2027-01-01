@@ -17,8 +17,11 @@ import { SettingsScreen } from '../SettingsScreen'
 
 const t = ((key: string) => key) as unknown as TFunction
 
+const LIGHT_SCHEME = 'light' as const
+
 const baseProps: SettingsScreenProps = {
   t,
+  colorScheme: LIGHT_SCHEME,
   user: null,
   locale: 'zh-CN',
   localeOptions: [{ value: 'zh-CN', label: '简体中文' }],

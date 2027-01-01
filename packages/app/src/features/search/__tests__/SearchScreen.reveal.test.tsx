@@ -21,6 +21,7 @@ vi.mock('../../../components/ScreenStates', () => ({
 }))
 
 const t = ((key: string) => key) as unknown as TFunction
+const LIGHT_SCHEME = 'light' as const
 
 afterEach(() => {
   cleanup()
@@ -41,7 +42,7 @@ describe('SearchScreen 搜索框显隐', () => {
         onSearch={vi.fn()}
         onPressItem={vi.fn()}
         onBack={vi.fn()}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
       />,
     )
 
