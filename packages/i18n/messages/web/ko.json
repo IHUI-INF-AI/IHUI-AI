@@ -25277,7 +25277,7 @@
       "bitableMoveFieldDown": "필드 아래로 이동",
       "bitableResizeColumn": "열 너비 조정",
       "bitableResizeColumnHint": "드래그하여 열 너비 조정, 두 번 클릭하면 기본값으로 복원",
-      "bitableShortcutHint": "셀을 편집한 뒤 Ctrl+S로 저장하고 Ctrl+Z로 실행 취소, Ctrl+Y 또는 Ctrl+Shift+Z로 다시 실행할 수 있습니다.",
+      "bitableShortcutHint": "셀을 편집한 뒤 Ctrl+S로 저장하고 Ctrl+Z로 실행 취소, Ctrl+Y 또는 Ctrl+Shift+Z로 다시 실행할 수 있으며 Esc로 현재 셀 편집을 끝낼 수 있습니다.",
       "bitableGridGroupBy": "필드로 그룹화",
       "bitableDuplicateRecords": "선택한 레코드 복제",
       "bitableDuplicateRecord": "이 레코드 복제",

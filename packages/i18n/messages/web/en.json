@@ -25272,7 +25272,7 @@
       "bitableMoveFieldDown": "Move field down",
       "bitableResizeColumn": "Resize column",
       "bitableResizeColumnHint": "Drag to resize the column; double-click to reset",
-      "bitableShortcutHint": "After editing cells, press Ctrl+S to save, Ctrl+Z to undo, and Ctrl+Y or Ctrl+Shift+Z to redo.",
+      "bitableShortcutHint": "After editing cells, press Ctrl+S to save, Ctrl+Z to undo, Ctrl+Y or Ctrl+Shift+Z to redo, and Esc to leave the current cell edit.",
       "bitableGridGroupBy": "Group by field",
       "bitableDuplicateRecords": "Duplicate selected records",
       "bitableDuplicateRecord": "Duplicate record",

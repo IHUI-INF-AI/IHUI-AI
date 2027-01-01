@@ -25277,7 +25277,7 @@
       "bitableMoveFieldDown": "フィールドを下へ移動",
       "bitableResizeColumn": "列幅を調整",
       "bitableResizeColumnHint": "ドラッグで列幅を調整、ダブルクリックで既定値に戻す",
-      "bitableShortcutHint": "セルを編集したら Ctrl+S で保存、Ctrl+Z で元に戻し、Ctrl+Y または Ctrl+Shift+Z でやり直せます。",
+      "bitableShortcutHint": "セルを編集したら Ctrl+S で保存、Ctrl+Z で元に戻し、Ctrl+Y または Ctrl+Shift+Z でやり直せます。Esc で現在のセル編集を終了できます。",
       "bitableGridGroupBy": "フィールドでグループ化",
       "bitableDuplicateRecords": "選択したレコードを複製",
       "bitableDuplicateRecord": "このレコードを複製",

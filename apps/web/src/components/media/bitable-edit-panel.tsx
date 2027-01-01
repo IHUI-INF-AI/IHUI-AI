@@ -168,6 +168,15 @@ export function BitableEditPanel({
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.nativeEvent.isComposing) return
+    if (event.key === 'Escape') {
+      const target = event.target as HTMLElement | null
+      const tagName = target?.tagName
+      if (tagName === 'INPUT' || tagName === 'TEXTAREA') {
+        event.preventDefault()
+        target?.blur()
+      }
+      return
+    }
     const mod = event.metaKey || event.ctrlKey
     if (!mod) return
     const key = event.key.toLowerCase()

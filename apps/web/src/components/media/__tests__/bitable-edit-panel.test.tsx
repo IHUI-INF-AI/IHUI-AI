@@ -87,7 +87,7 @@ const MESSAGES: Record<string, string> = {
   bitableDuplicateRecords: '复制所选记录',
   bitableDeleteRecords: '删除所选记录',
   bitableClearSelection: '取消选择',
-  bitableShortcutHint: '编辑单元格后可按 Ctrl+S 保存、Ctrl+Z 撤销、Ctrl+Y 或 Ctrl+Shift+Z 重做。',
+  bitableShortcutHint: '编辑单元格后可按 Ctrl+S 保存、Ctrl+Z 撤销、Ctrl+Y 或 Ctrl+Shift+Z 重做，按 Esc 退出当前单元格编辑。',
 }
 
 vi.mock('next-intl', () => ({
@@ -639,9 +639,14 @@ describe('BitableEditPanel 多维表格编辑面板', () => {
     expect(undoButton.disabled).toBe(true)
     expect(redoButton.disabled).toBe(true)
     expect(screen.getByTestId('bitable-shortcut-hint').textContent).toContain('Ctrl+S')
+    expect(screen.getByTestId('bitable-shortcut-hint').textContent).toContain('Esc')
 
     fireEvent.click(screen.getByTestId('bitable-add-record'))
     const cell = () => screen.getByLabelText('任务名称 · 1') as HTMLInputElement
+    cell().focus()
+    expect(document.activeElement).toBe(cell())
+    fireEvent.keyDown(cell(), { key: 'Escape' })
+    expect(document.activeElement).not.toBe(cell())
     fireEvent.change(cell(), { target: { value: '第一版' } })
     fireEvent.change(cell(), { target: { value: '第二版' } })
     fireEvent.click(screen.getByTestId('bitable-undo'))

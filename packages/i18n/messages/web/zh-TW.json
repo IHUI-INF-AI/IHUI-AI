@@ -25287,7 +25287,7 @@
       "bitableMoveFieldDown": "下移欄位",
       "bitableResizeColumn": "調整欄寬",
       "bitableResizeColumnHint": "拖曳調整欄寬，雙擊恢復預設",
-      "bitableShortcutHint": "編輯儲存格後可按 Ctrl+S 儲存、Ctrl+Z 復原、Ctrl+Y 或 Ctrl+Shift+Z 重做。",
+      "bitableShortcutHint": "編輯儲存格後可按 Ctrl+S 儲存、Ctrl+Z 復原、Ctrl+Y 或 Ctrl+Shift+Z 重做，按 Esc 離開目前儲存格編輯。",
       "bitableGridGroupBy": "依欄位分組",
       "bitableDuplicateRecords": "複製所選記錄",
       "bitableDuplicateRecord": "複製此記錄",
