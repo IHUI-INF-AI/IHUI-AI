@@ -14,8 +14,8 @@
 //   S4 现场:server-root 关键缺失文件已恢复且为真图(>512B)
 // 跑法:node --test deploy/tests/cdn-payload-sync.test.mjs
 // =============================================================================
-import { existsSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -82,4 +82,22 @@ test('S4 现场载荷:此前缺失的关键图与语言包已恢复为真文件(
   // /recruitment/* 不经 /remote-images 重写,走 web public 静态;该同名镜像此前是 96B 空图
   const pubBigtp = join(ROOT, 'apps', 'web', 'public', 'recruitment', 'bigtp@2x.png')
   assert.ok(existsSync(pubBigtp) && statSync(pubBigtp).size > 512, 'web/public/recruitment/bigtp@2x.png 仍是空白占位')
+  // 本地真图全集必须逐张同尺寸上位(老版小程序/dist-alipay 仍可能请求其中任一旧键)
+  const localImgRoot = join(ROOT, 'apps', 'miniapp-taro', 'src', 'assets', 'remote', 'images')
+  const localFiles = []
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (/\.(png|jpe?g|gif|webp|svg)$/i.test(e.name)) localFiles.push(p)
+    }
+  }
+  walk(localImgRoot)
+  assert.ok(localFiles.length >= 40, `本地真图源数量异常: ${localFiles.length}`)
+  for (const src of localFiles) {
+    const rel = 'remote-images/' + relative(localImgRoot, src).replace(/\\/g, '/')
+    const dst = join(root, rel)
+    assert.ok(existsSync(dst), `本地真图未上 CDN: ${rel}`)
+    assert.equal(statSync(dst).size, statSync(src).size, `CDN 与本地真图尺寸不一致: ${rel}`)
+  }
 })
