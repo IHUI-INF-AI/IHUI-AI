@@ -24,6 +24,7 @@ import { Activity, AlertTriangle, ShieldAlert } from 'lucide-react'
 import { judgeMasterPulse } from '@ihui/shared'
 
 import { Tooltip } from '@/components/feedback'
+import { Button } from '@ihui/ui-react'
 import {
   refreshMasterPendingCount,
   useMasterPendingCount,
@@ -50,20 +51,24 @@ function StatusBadge({
 }) {
   return (
     <Tooltip content={label}>
-      <button
+      <Button
+        variant="ghost"
+        size="auto"
+        padX="1"
+        padY="0"
         type="button"
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={expanded}
         onClick={onClick}
         className={cn(
-          'inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums transition hover:opacity-80',
+          'h-4 min-w-4 gap-0.5 rounded-md text-size-badge font-semibold leading-none tabular-nums transition hover:bg-transparent hover:opacity-80 [&_svg]:size-2.5',
           tone,
         )}
       >
         <Icon className="h-2.5 w-2.5" aria-hidden />
         {value}
-      </button>
+      </Button>
     </Tooltip>
   )
 }
@@ -140,20 +145,24 @@ export function MasterStatusBar({ className, onDark, onOpenActivity, onFollowupR
         </Tooltip>
       ) : quiet ? (
         <Tooltip content={t('quietTip')}>
-          <button
+          <Button
+            variant="ghost"
+            size="auto"
+            padX="1"
+            padY="0"
             type="button"
             aria-label={t('activityOpenAria')}
             aria-haspopup="dialog"
             aria-expanded={activityGroup !== null}
             onClick={() => toggleGroup('active')}
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-1 text-badge leading-none transition hover:bg-master-soft',
+              'gap-1 rounded-md text-size-badge font-normal leading-none transition hover:bg-master-soft',
               weakOnDark,
             )}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
             {t('quiet')}
-          </button>
+          </Button>
         </Tooltip>
       ) : (
         <>
