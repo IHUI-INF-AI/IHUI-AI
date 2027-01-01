@@ -587,20 +587,30 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
   override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
     val s = Surface(st)
+    val now = SystemClock.elapsedRealtime()
+    val sock = ws
+    val askKeyframe = interactive && sock != null
     synchronized(lock) {
       surface = s
       surfaceReady = true
       surfaceSerial += 1
       queue.clear()
       dropUntilKey = true
-      // 新画面表面从当前时刻重新给 2.5 秒关键帧宽限：返回前台时旧的时间戳不能直接触发超时重连
-      val now = SystemClock.elapsedRealtime()
+      // 新画面表面从当前时刻重新给关键帧宽限：返回前台时旧的时间戳不能直接触发超时重连
       lastRenderedAt = now
       readyAtMs = now
       stallReported = false
       stallRecoveryAt = 0L
-      lastKeyframeReqAt = 0L
+      lastKeyframeReqAt = if (askKeyframe) now else 0L
       lock.notifyAll()
+    }
+    // 表面是全新且队列在等关键帧：立即向被控端要一帧 IDR，不用干等 2.5 秒看门狗
+    if (askKeyframe) {
+      try {
+        sock?.send("{\"type\":\"keyframe_req\"}")
+      } catch (_: Throwable) {
+        // 连接刚断就交给看门狗重连
+      }
     }
   }
 
@@ -925,7 +935,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val key = (raw[0].toInt() and 1) != 0
     val payload = raw.copyOfRange(9, n)
     synchronized(lock) {
-      if (!decodeRunning || cfgSps == null) return
+      if (!decodeRunning || !surfaceReady || cfgSps == null) return
       if (dropUntilKey) {
         if (!key) return
         dropUntilKey = false
@@ -1093,8 +1103,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
     fun onRendered() {
       framesInWindow += 1
+      val now = SystemClock.elapsedRealtime()
       // 只有真正解码上屏才重置卡流看门狗：收包正常但解码线程或 MediaCodec 卡死时仍会按时请求关键帧或重连。
-      lastRenderedAt = SystemClock.elapsedRealtime()
+      if (stallRecoveryAt > 0L) {
+        Log.i(TAG, "preview recovered after ${now - stallRecoveryAt}ms")
+      }
+      lastRenderedAt = now
       stallReported = false
       stallRecoveryAt = 0L
       lastKeyframeReqAt = 0L
@@ -1116,7 +1130,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       windowStart = now
       if (streaming) {
         Log.d(TAG, "render fps=$rawFps shown=$fps pending=$pending")
-        emitFromAny(if (fps > 0) "streaming" else "waiting", fps)
+        // 出过画面后即使这一秒 0 帧也保持 streaming：让 ABR 把 0 帧当作低帧窗口连续计数并降码率，
+        // 不能切到 waiting 清空 ABR 统计、只剩无限重连。
+        emitFromAny("streaming", fps)
       }
     }
 
