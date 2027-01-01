@@ -160,22 +160,6 @@ export default function SpecialModelsPage() {
               route: '/pkg-ai/ai/video',
             })
           }
-
-          const voiceCount = primary.filter((m) => {
-            const cat = categoryOf(m)
-            return cat === 'tts' || cat === 'asr'
-          }).length
-          if (voiceCount > 0) {
-            next.push({
-              key: 'feature-voice',
-              name: tt('ai.special.cat.voice', 'AI 语音'),
-              desc: tt('ai.special.voiceDesc', '实时语音对话，按住说话即可交流'),
-              icon: ICONS.aimusic,
-              category: 'voice',
-              badge: tt('ai.special.modelCount', '{n} 个可用模型', { n: voiceCount }),
-              route: '/pkg-ai/ai/voice',
-            })
-          }
         } else {
           failed = true
           logger.error('ai/special', tt('aiSpecial.q1', '加载模型目录'), modelsRes.reason)
