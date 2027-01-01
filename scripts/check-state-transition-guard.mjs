@@ -93,7 +93,7 @@
  */
 
 import { makeEqRecorder } from './lib/selftest-registrant.mjs'
-import { makeScopedFaceLister } from './lib/scan-utils.mjs'
+import { makeFaceReader, makeScopedFaceLister } from './lib/scan-utils.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
