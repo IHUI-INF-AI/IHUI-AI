@@ -15,6 +15,9 @@ const TAG = 'IHUIEntryAbility';
  * 服务端 v3 下发通道已打通后，下一阶段可直接替换为 RNOH 容器而不动推送链路。
  */
 export default class EntryAbility extends UIAbility {
+  private tokenRetryTimer: number = -1;
+  private tokenRetryCount: number = 0;
+
   onCreate(want: Want, _launchParam: AbilityConstant.LaunchParam): void {
     AppStorage.setOrCreate('ihui_push_token', '');
     this.capturePushWant(want);
@@ -23,6 +26,10 @@ export default class EntryAbility extends UIAbility {
   }
 
   onDestroy(): void {
+    if (this.tokenRetryTimer >= 0) {
+      clearTimeout(this.tokenRetryTimer);
+      this.tokenRetryTimer = -1;
+    }
     this.unregisterTokenUpdateListener();
   }
 
@@ -46,12 +53,27 @@ export default class EntryAbility extends UIAbility {
   private initPushToken(): void {
     pushService.getToken()
       .then((token: string) => {
+        this.tokenRetryCount = 0;
         AppStorage.setOrCreate('ihui_push_token', token);
         hilog.info(DOMAIN, TAG, 'push token acquired length=%{public}d', token.length);
       })
       .catch((err: BusinessError) => {
         hilog.error(DOMAIN, TAG, 'getToken failed: %{public}d %{public}s', err.code, err.message);
+        this.scheduleTokenRetry();
       });
+  }
+
+  /** 启动时网络或 Push 服务未就绪导致 getToken 失败时，退避重试，避免整场会话都没有 token。 */
+  private scheduleTokenRetry(): void {
+    if (this.tokenRetryTimer >= 0 || this.tokenRetryCount >= 5) return;
+    this.tokenRetryCount += 1;
+    const delayMs = 3_000 * this.tokenRetryCount;
+    hilog.info(DOMAIN, TAG, 'push token retry scheduled attempt=%{public}d delayMs=%{public}d',
+      this.tokenRetryCount, delayMs);
+    this.tokenRetryTimer = setTimeout(() => {
+      this.tokenRetryTimer = -1;
+      this.initPushToken();
+    }, delayMs);
   }
 
   private tokenUpdateCallback: (token: string) => void = (token: string) => {
