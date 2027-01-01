@@ -1,9 +1,34 @@
 {
   "schema": "button-dynamic-padding-exemptions/v1",
   "generatedAt": "2027-01-01",
-  "baselineCommit": "6ad0aecfab56fe1fc6d5a1591b76f038c6902db4",
-  "caliber": "node scripts/audit-web-button-tiers.mjs --list（<Button> 动态 className 表达式内字符串字面量含 px- / py- 词元的行，即 DYN_PAD；按 file + className 多重集与清单对账，行号随改动漂移不作键）",
-  "rule": "动态 className 内边距覆盖已清零：内边距统一走 Button 基座 padX/padY 档；清单必须保持 0 条，新增覆盖由 audit-web-button-tiers --check 判红。",
-  "count": 0,
-  "items": []
+  "baselineCommit": "9d92335eff7e944a7ecdbe1c119aedd30b36d2e4",
+  "caliber": "node scripts/audit-web-button-tiers.mjs --list（<Button> 动态 className 表达式内字符串字面量/模板片段含 px- / py- 词元，或引用文件内顶层带内边距常量/调用，即 DYN_PAD；按 file + className 多重集与清单对账，行号随改动漂移不作键）",
+  "rule": "常规动态内边距覆盖走 Button 基座 padX/padY 档；本清单只登记 padX/padY 档位表无法表达响应当量或域内 cva 同源的结构性自绘项，新增命中默认由 --check 判红。",
+  "count": 3,
+  "items": [
+    {
+      "file": "apps/web/src/components/marketing/HomeCapabilityAtlas.tsx",
+      "line": 139,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "`gap-0 justify-start hover:bg-transparent ${CHIP_BASE} ${activeDomain === ALL ? `${CHIP_ON} hover:text-background` : CHIP_OFF}`",
+      "reason": "营销能力全景域 chip（size=auto 自绘 h-5 微标签）：CHIP_BASE 常量承载 min-[800px]:px-2 响应式水平内边距与 pt-[calc] 顶距，padX/padY 档位表无法表达响应式变体，属结构性自绘几何"
+    },
+    {
+      "file": "apps/web/src/components/marketing/HomeCapabilityAtlas.tsx",
+      "line": 154,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "`gap-0 justify-start hover:bg-transparent ${CHIP_BASE} ${active ? `${CHIP_ON} hover:text-background` : CHIP_OFF}`",
+      "reason": "营销能力全景域 chip（size=auto 自绘 h-5 微标签）：CHIP_BASE 常量承载 min-[800px]:px-2 响应式水平内边距与 pt-[calc] 顶距，padX/padY 档位表无法表达响应式变体，属结构性自绘几何"
+    },
+    {
+      "file": "apps/web/src/components/master/master-button.tsx",
+      "line": 103,
+      "size": "auto",
+      "variant": "tertiary",
+      "className": "cn(masterButtonVariants({ tone, size }), className)",
+      "reason": "master 域描边按钮薄壳（自定义 masterButtonVariants cva）：badge/caption/compact/label 四档密度内边距与 tone 体系同源于域内 cva，底层 Button 设为 size=auto 仅作无障碍/焦点外壳，属结构性域内组件"
+    }
+  ]
 }

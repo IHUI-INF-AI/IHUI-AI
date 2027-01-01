@@ -422,6 +422,21 @@ describe('实时语音胶囊 / Portal 宿主', () => {
     unmount()
   })
 
+  it('麦克风失败态下音频文件测试结束后,保留已出现的回复不被无麦错误条吞掉', () => {
+    voiceMock.state = 'listening'
+    voiceMock.reply = '用音频文件跑出来的真实回复'
+    voiceMock.errorText = '没有检测到可用的麦克风，请检查设备后重试'
+    const host = makeContainerHost()
+    render(<RealtimeVoiceDialog open onClose={vi.fn()} />, { container: host })
+    const region = document.querySelector('[role="region"]') as HTMLElement
+    expect(region.querySelector('[data-testid="realtime-voice-live-text"]')?.textContent).toBe(
+      '用音频文件跑出来的真实回复',
+    )
+    expect(region.querySelector('[data-testid="realtime-voice-mic-error"]')?.textContent).toContain(
+      '没有检测到可用的麦克风',
+    )
+  })
+
   it('拉出/收回有 200ms 进出场动画,退场播完才卸载并回调 onExitComplete', async () => {
     const onExit = vi.fn()
     const host = makeContainerHost()

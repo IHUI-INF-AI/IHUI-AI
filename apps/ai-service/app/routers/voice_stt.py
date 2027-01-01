@@ -241,20 +241,36 @@ def _get_whisper_model() -> Any:
                 _ensure_nvidia_dll_dirs()
                 dll_dirs_ready = True
             try:
-                _whisper_model = WhisperModel(
+                candidate = WhisperModel(
                     model_ref,
                     device=device,
                     compute_type=compute,
                 )
+                if device == "cuda":
+                    # CUDA 的 WhisperModel 构造只登记设备,不会真正加载算子;cublas/cudnn
+                    # 缺失要等第一次解码才炸(2027-01-01 现场:auto 选到 cuda 后启动预热
+                    # 报 cublas64_12.dll not found,模型单例却留在 cuda,之后每句语音都卡到
+                    # 转写超时)。auto 档必须先用一段非静音音频跑通真实推理,失败就换下一档。
+                    import numpy as np
+
+                    probe = (0.3 * np.sin(2 * np.pi * 440 * np.arange(16000) / 16000)).astype(
+                        np.float32
+                    )
+                    probe_segments, _ = candidate.transcribe(
+                        probe, language="zh", vad_filter=False, beam_size=1
+                    )
+                    for _ in probe_segments:  # 必须消费生成器才会真正执行推理
+                        pass
             except Exception as exc:  # noqa: BLE001 - 设备不可用属于本机环境差异
                 last_error = exc
                 logger.warning(
-                    "faster-whisper 以 device=%s compute=%s 加载失败,尝试下一档: %s",
+                    "faster-whisper 以 device=%s compute=%s 加载或试跑失败,尝试下一档: %s",
                     device,
                     compute,
                     exc,
                 )
                 continue
+            _whisper_model = candidate
             logger.info(
                 "faster-whisper 模型加载完成: %s (device=%s, compute=%s)",
                 model_ref,

@@ -132,4 +132,46 @@ def test_transcribe_sync_passes_beam_size_default_one(tmp_path):
     voice_stt._transcribe_sync(model, wav, None)
     assert voice_stt._WHISPER_BEAM_SIZE == 1
     assert model.calls[0]["beam_size"] == 1
+
+
+def test_get_whisper_model_auto_falls_back_to_cpu_when_cuda_inference_fails(monkeypatch):
+    """auto 档 cuda 构造成功但首跑缺 cublas 时必须丢弃并回落 CPU,不能把坏单例留在线。"""
+    import sys
+    import types
+
+    created: list[tuple[str, str]] = []
+
+    class _BrokenCudaModel:
+        def __init__(self, model_ref, *, device, compute_type):
+            self.device = device
+            created.append((device, compute_type))
+
+        def transcribe(self, audio, **kwargs):
+            if self.device == "cuda":
+                def _broken():
+                    raise RuntimeError(
+                        "Library cublas64_12.dll is not found or cannot be loaded"
+                    )
+                    yield  # pragma: no cover
+
+                return _broken(), None
+            return iter(()), None
+
+    monkeypatch.setitem(
+        sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=_BrokenCudaModel)
+    )
+    monkeypatch.setattr(voice_stt, "_whisper_model", None)
+    monkeypatch.setattr(voice_stt, "_WHISPER_DEVICE", "auto")
+    monkeypatch.setattr(voice_stt, "_WHISPER_COMPUTE_TYPE", "")
+    monkeypatch.setattr(voice_stt, "_WHISPER_MODEL_DIR", "")
+    monkeypatch.setattr(voice_stt, "_WHISPER_SIZE", "small")
+    monkeypatch.setattr(voice_stt, "_ensure_nvidia_dll_dirs", lambda: None)
+
+    try:
+        model = voice_stt._get_whisper_model()
+        assert isinstance(model, _BrokenCudaModel)
+        assert model.device == "cpu"
+        assert created == [("cuda", "float16"), ("cpu", "int8")]
+    finally:
+        voice_stt._whisper_model = None
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

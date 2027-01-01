@@ -101,6 +101,23 @@ export function scanButtonTiers(rel, src) {
     }
     ts.forEachChild(e, (c) => collectLiteralTexts(c, out))
   }
+  // 文件内顶层常量(字符串/模板/cva 调用等)若带 px-/py-，被 <Button className> 引用时同样算内边距旁路；
+  // 对象字面量常量(如 SHELL_TOKENS)不做整对象猜测，避免把对象的其他属性误记到 Button 上。
+  const padConstNames = []
+  for (const stmt of sf.statements) {
+    if (!ts.isVariableStatement(stmt)) continue
+    for (const decl of stmt.declarationList.declarations) {
+      if (!ts.isIdentifier(decl.name) || !decl.initializer) continue
+      let init = decl.initializer
+      while (ts.isAsExpression(init) || ts.isSatisfiesExpression(init)) init = init.expression
+      if (ts.isObjectLiteralExpression(init) || ts.isArrayLiteralExpression(init)) continue
+      const texts = []
+      collectLiteralTexts(init, texts)
+      if (texts.some((t) => PAD_TOKEN_RE.test(t))) padConstNames.push(decl.name.text)
+    }
+  }
+  const referencesPadConst = (text) =>
+    padConstNames.some((name) => new RegExp(`(^|[^\\w.$])${name}(?=[^\\w$.]|$)`).test(text))
   const visit = (node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       if (node.tagName.getText() === 'Button') {
@@ -143,7 +160,7 @@ export function scanButtonTiers(rel, src) {
             if (expr) {
               const lits = []
               collectLiteralTexts(expr, lits)
-              if (lits.some((t) => PAD_TOKEN_RE.test(t))) {
+              if (lits.some((t) => PAD_TOKEN_RE.test(t)) || referencesPadConst(expr.getText(sf))) {
                 dynPadding.push({
                   file: rel,
                   line,
@@ -197,7 +214,10 @@ export function scanButtonTiers(rel, src) {
               } else {
                 const lits = []
                 collectLiteralTexts(init, lits)
-                if (lits.some((t) => PAD_TOKEN_RE.test(t))) {
+                if (
+                  lits.some((t) => PAD_TOKEN_RE.test(t)) ||
+                  referencesPadConst(init.getText(sf))
+                ) {
                   dynPadding.push({
                     file: rel,
                     line,
@@ -334,6 +354,11 @@ function selfTest() {
     [
       '模板字符串 className 里的 px-/py- 也计入 DYN_PAD',
       "<Button size=\"auto\" className={`inline-flex gap-1 px-2 py-1 ${active ? 'x' : 'y'}`}>x</Button>",
+      1,
+    ],
+    [
+      '文件内顶层常量带内边距被 Button 引用也计入 DYN_PAD',
+      `const CHIP = 'px-2 text-xs'\nfunction X() { return <Button size="auto" className={CHIP}>x</Button> }`,
       1,
     ],
   ]

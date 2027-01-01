@@ -47,13 +47,18 @@ afterEach(cleanup)
 
 describe('SkillMarketPurchasesScreen', () => {
   it('空列表给出“我的购买”空态', () => {
-    render(<SkillMarketPurchasesScreen {...baseProps()} />)
+    render(<SkillMarketPurchasesScreen {...baseProps()} colorScheme={colorScheme} />)
     expect(screen.getByText('skillsMarket.myPurchasesEmpty')).toBeTruthy()
   })
 
   it('展开退款表单后，满 5 字才能提交并回调购买 id 与原因', () => {
     const onRequestRefund = vi.fn()
-    render(<SkillMarketPurchasesScreen {...baseProps({ items: [purchase()], onRequestRefund })} />)
+    render(
+      <SkillMarketPurchasesScreen
+        {...baseProps({ items: [purchase()], onRequestRefund })}
+        colorScheme={colorScheme}
+      />,
+    )
     expect(screen.getByText('写作助手')).toBeTruthy()
     fireEvent.click(screen.getByText('skillsMarket.requestRefund'))
     const input = screen.getByPlaceholderText('skillsMarket.refundReasonPlaceholder')
@@ -64,7 +69,12 @@ describe('SkillMarketPurchasesScreen', () => {
 
   it('不足 5 字时按钮禁用，不触发回调', () => {
     const onRequestRefund = vi.fn()
-    render(<SkillMarketPurchasesScreen {...baseProps({ items: [purchase()], onRequestRefund })} />)
+    render(
+      <SkillMarketPurchasesScreen
+        {...baseProps({ items: [purchase()], onRequestRefund })}
+        colorScheme={colorScheme}
+      />,
+    )
     fireEvent.click(screen.getByText('skillsMarket.requestRefund'))
     fireEvent.input(screen.getByPlaceholderText('skillsMarket.refundReasonPlaceholder'), {
       target: { value: '不退' },
@@ -91,6 +101,7 @@ describe('SkillMarketPurchasesScreen', () => {
             }),
           ],
         })}
+        colorScheme={colorScheme}
       />,
     )
     expect(screen.queryByText('skillsMarket.requestRefund')).toBeNull()

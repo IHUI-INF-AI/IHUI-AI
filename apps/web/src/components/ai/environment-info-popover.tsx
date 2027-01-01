@@ -158,7 +158,7 @@ function PopoverHeader({ onViewFull, t }: { onViewFull: () => void; t: EnvT }) {
           onClick={onViewFull}
           aria-label={t('viewFull')}
           data-testid="env-info-view-full"
-          
+
           variant="icon-muted"
         >
           <Plus aria-hidden />
@@ -637,7 +637,7 @@ function EnvActionRow({
   href?: string
 }) {
   const cls = cn(
-    'flex h-8 w-full items-center gap-2 px-3 transition-colors',
+    'flex h-8 w-full items-center gap-2 transition-colors',
     href ? '' : 'text-left',
     disabled ? 'cursor-not-allowed opacity-50' : 'hover:bg-accent/40',
   )
@@ -650,7 +650,13 @@ function EnvActionRow({
   )
   if (href) {
     return (
-      <a href={href} target="_blank" rel="noreferrer" className={cls} data-testid={testId}>
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        className={cn(cls, 'px-3')}
+        data-testid={testId}
+      >
         {inner}
       </a>
     )
@@ -662,6 +668,7 @@ function EnvActionRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
+      padX="3"
       className={cls}
       data-testid={testId}
     >
