@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Loading, Button } from '@ihui/ui-react'
+import { Loading, Button, buttonVariants } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import {
   GitBranch,
@@ -274,7 +274,7 @@ function FullBody({
             href={snapshot.pullRequest.url ?? '#'}
             target="_blank"
             rel="noreferrer"
-            className="rounded-md bg-muted-soft px-2 py-1.5 text-foreground/80 transition-colors hover:bg-accent"
+            className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'bg-muted-soft text-foreground/80 hover:bg-accent')}
             data-testid="env-full-pr"
           >
             PR #{snapshot.pullRequest.number}: {snapshot.pullRequest.title}
