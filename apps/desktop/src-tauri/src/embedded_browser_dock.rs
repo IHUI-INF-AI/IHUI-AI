@@ -17597,14 +17597,16 @@ const READER_SCRIPT: &str = r##"(function(){
       : { bg:'#f6f3ec', fg:'#1f2328', title:'#111111', muted:'#6b6b63', card:'#ffffff', border:'#d8d4ca', code:'#ebe7dd', quote:'#55524b' };
     var root = document.createElement('div');
     root.id = '__ihui_reader_root';
-    root.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:' + palette.bg + ';color:' + palette.fg + ';overflow:auto;padding:40px 20px 96px;box-sizing:border-box;';
+    root.style.cssText = '--radius-md:6px;position:fixed;inset:0;z-index:2147483646;background:' + palette.bg + ';color:' + palette.fg + ';overflow:auto;padding:40px 20px 96px;box-sizing:border-box;';
     var sheet = document.createElement('style');
     sheet.textContent =
-      '#__ihui_reader_root .rd-wrap{max-width:760px;margin:0 auto;font:18px/1.85 'HarmonyOS Sans SC Reader','HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;}' +
-      '#__ihui_reader_root .rd-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:0 auto 18px;font:14px/1.4 'HarmonyOS Sans SC Reader','HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:' + palette.muted + ';}' +
+      '#__ihui_reader_root .rd-wrap{max-width:760px;margin:0 auto;font:18px/1.85 "HarmonyOS Sans SC Reader","HarmonyOS Sans SC UI","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;}' +
+      '#__ihui_reader_root .rd-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:0 auto 18px;font:14px/1.4 "HarmonyOS Sans SC Reader","HarmonyOS Sans SC UI","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;color:' + palette.muted + ';}' +
       '#__ihui_reader_root .rd-actions{display:flex;align-items:center;gap:8px;}' +
-      '#__ihui_reader_root .rd-close,#__ihui_reader_root .rd-font{border:1px solid ' + palette.border + ';background:' + palette.card + ';color:' + palette.fg + ';border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;}' +
-      '#__ihui_reader_root .rd-font{padding:5px 10px;font-weight:600;}' +
+      '#__ihui_reader_root .ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}' +
+      '#__ihui_reader_root .ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}' +
+      '#__ihui_reader_root .rd-close,#__ihui_reader_root .rd-font{border:1px solid ' + palette.border + ';background:' + palette.card + ';color:' + palette.fg + ';cursor:pointer;}' +
+      '#__ihui_reader_root .rd-font{font-weight:600;}' +
       '#__ihui_reader_root .rd-close:disabled,#__ihui_reader_root .rd-font:disabled{opacity:.4;cursor:not-allowed;}' +
       '#__ihui_reader_root .rd-close:focus-visible,#__ihui_reader_root .rd-font:focus-visible{outline:2px solid currentColor;outline-offset:2px;}' +
       '#__ihui_reader_root h1{font-size:1.56em;line-height:1.35;margin:0 0 24px;color:' + palette.title + ';}' +
@@ -17632,18 +17634,21 @@ const READER_SCRIPT: &str = r##"(function(){
     actions.className = 'rd-actions';
     var fontMinus = document.createElement('button');
     fontMinus.className = 'rd-font';
+    fontMinus.classList.add('ihui-btn', 'ihui-btn-xs');
     fontMinus.type = 'button';
     fontMinus.textContent = 'A−';
     fontMinus.title = LBL.fontSmaller || '缩小字号';
     fontMinus.setAttribute('aria-label', fontMinus.title);
     var fontPlus = document.createElement('button');
     fontPlus.className = 'rd-font';
+    fontPlus.classList.add('ihui-btn', 'ihui-btn-xs');
     fontPlus.type = 'button';
     fontPlus.textContent = 'A+';
     fontPlus.title = LBL.fontLarger || '放大字号';
     fontPlus.setAttribute('aria-label', fontPlus.title);
     var close = document.createElement('button');
     close.className = 'rd-close';
+    close.classList.add('ihui-btn');
     close.type = 'button';
     close.textContent = LBL.exit || '退出阅读模式';
     close.onclick = exitReader;
