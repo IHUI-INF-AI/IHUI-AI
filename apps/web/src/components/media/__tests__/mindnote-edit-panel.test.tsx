@@ -94,4 +94,20 @@ describe('MindNoteEditPanel 键盘大纲交互', () => {
     expect(inputs[2]!.value).toBe('新节点')
     await waitFor(() => expect(document.activeElement).toBe(inputs[2]))
   })
+
+  it('非根节点的行内提供「添加同级」按钮，点击即可新增同级并聚焦', async () => {
+    let doc = createMindNoteDoc('按钮同级大纲')
+    doc = addMindNoteChild(doc, doc.root.id, '第一项')
+    const file = new File([serializeMindNote(doc)], '按钮同级大纲.imind', { type: 'application/json' })
+    render(<MindNoteEditPanel file={file} name="按钮同级大纲.imind" onClose={() => undefined} />)
+    await screen.findAllByLabelText('节点文案')
+    // 根节点没有同级，只有非根节点行出现「添加同级」按钮
+    const siblingButtons = screen.getAllByTestId('mindnote-add-sibling')
+    expect(siblingButtons).toHaveLength(1)
+    fireEvent.click(siblingButtons[0]!)
+    await waitFor(() => expect(screen.getAllByLabelText('节点文案')).toHaveLength(3))
+    const inputs = screen.getAllByLabelText('节点文案') as HTMLInputElement[]
+    expect(inputs[2]!.value).toBe('新节点')
+    await waitFor(() => expect(document.activeElement).toBe(inputs[2]))
+  })
 })
