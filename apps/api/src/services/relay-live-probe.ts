@@ -341,6 +341,9 @@ function firstChoice(chunk: Record<string, unknown>): Record<string, unknown> | 
     : null
 }
 
+const EMPTY_CHUNK_PREVIEW = '(无增量首帧)'
+const EMPTY_COMPLETION_PREVIEW = '(空 completion)'
+
 function chunkPreview(chunk: Record<string, unknown>): string {
   const choice = firstChoice(chunk)
   const delta =
@@ -350,12 +353,19 @@ function chunkPreview(chunk: Record<string, unknown>): string {
   const content = typeof delta?.content === 'string' ? delta.content : ''
   const reasoning = typeof delta?.reasoning_content === 'string' ? delta.reasoning_content : ''
   const finish = typeof choice?.finish_reason === 'string' ? choice.finish_reason : ''
+  const hasToolCalls = Array.isArray(delta?.tool_calls) && delta.tool_calls.length > 0
   const parts: string[] = []
   const text = content || reasoning
   if (text) parts.push(`content="${text.slice(0, 60)}"`)
-  if (finish) parts.push(`finish=${finish}`)
-  if (chunk.usage && typeof chunk.usage === 'object') parts.push('usage=有')
-  return parts.join(' ') || '(无增量首帧)'
+  if (hasToolCalls) parts.push('tool_calls=有')
+  if (finish && finish !== 'error') parts.push(`finish=${finish}`)
+  // 2027-01-01:仅 usage 帧(没有内容/工具调用/finish)不算有效进展;否则上游错误后
+  // 补发的 usage 帧或适配器注入的空 usage 对象会被预览成有效帧,把不可用误判为通过。
+  if (parts.length === 0) return EMPTY_CHUNK_PREVIEW
+  if (chunk.usage && typeof chunk.usage === 'object' && Object.keys(chunk.usage).length > 0) {
+    parts.push('usage=有')
+  }
+  return parts.join(' ')
 }
 
 function completionPreview(completion: Record<string, unknown>): string {
@@ -365,14 +375,25 @@ function completionPreview(completion: Record<string, unknown>): string {
       ? (choice.message as Record<string, unknown>)
       : null
   const content = typeof message?.content === 'string' ? message.content : ''
+  const reasoning = typeof message?.reasoning_content === 'string' ? message.reasoning_content : ''
   const finish = typeof choice?.finish_reason === 'string' ? choice.finish_reason : ''
   const hasToolCalls = Array.isArray(message?.tool_calls) && message.tool_calls.length > 0
   const parts: string[] = []
-  if (content) parts.push(`content="${content.slice(0, 60)}"`)
+  const text = content || reasoning
+  if (text) parts.push(`content="${text.slice(0, 60)}"`)
   if (hasToolCalls) parts.push('tool_calls=有')
-  if (finish) parts.push(`finish=${finish}`)
-  if (completion.usage && typeof completion.usage === 'object') parts.push('usage=有')
-  return parts.join(' ') || '(空 completion)'
+  if (finish && finish !== 'error') parts.push(`finish=${finish}`)
+  // 同 chunkPreview:空 choices + 适配器归一化补出的 usage:{} 不能算成功 completion;
+  // WorkBuddy 的 HTTP 200 JSON 错误信封正会被 normalizeCompletion 补成这种形状。
+  if (parts.length === 0) return EMPTY_COMPLETION_PREVIEW
+  if (
+    completion.usage &&
+    typeof completion.usage === 'object' &&
+    Object.keys(completion.usage).length > 0
+  ) {
+    parts.push('usage=有')
+  }
+  return parts.join(' ')
 }
 
 // =============================================================================
@@ -388,8 +409,8 @@ function makeProbeRequest(model: string, stream: boolean): NormalizedChatRequest
   }
 }
 
-/** 通用单请求路径(WorkBuddy/CodeArts):buildChatRequest → fetch → 翻译 */
-async function chatViaSingleRequest(
+/** 通用单请求路径(WorkBuddy/CodeArts):buildChatRequest → fetch → 翻译(导出供探针单测) */
+export async function chatViaSingleRequest(
   adapter: RelayUpstreamAdapter,
   ctx: AdapterAccountContext,
   model: string,
@@ -420,18 +441,36 @@ async function chatViaSingleRequest(
     if (!res.body) throw new ProbeFailError('empty', '流式响应无 body')
     const state: StreamState = {}
     let preview = ''
+    let sawTranslated = false
+    let lastNonContent = ''
     try {
       for await (const line of readSseDataLines(res.body)) {
         if (line.includes('[DONE]')) break
         const translated = adapter.translateStreamChunk(ctx, line, state)
         if (!translated) continue
-        preview = chunkPreview(translated.openaiChunk)
-        break
+        sawTranslated = true
+        // 2027-01-01:只有角色/错误信封的非内容帧不能算通过;继续读到有效内容帧或流结束。
+        // 旧实现一见 translateStreamChunk 有返回就 break,WorkBuddy HTTP 200 错误帧会被
+        // 预览成 (无增量首帧) 并直接判 PASS,把不可用模型/凭据误报成可用。
+        const framePreview = chunkPreview(translated.openaiChunk)
+        if (framePreview !== EMPTY_CHUNK_PREVIEW) {
+          preview = framePreview
+          break
+        }
+        lastNonContent = JSON.stringify(translated.openaiChunk).slice(0, 200)
+        if (translated.done) break
       }
     } finally {
       await res.body.cancel().catch(() => {})
     }
-    if (!preview) throw new ProbeFailError('empty', 'SSE 流未产生任何可翻译帧')
+    if (!preview) {
+      throw new ProbeFailError(
+        'empty',
+        sawTranslated
+          ? `SSE 流未产生有效内容帧: ${lastNonContent || '(空帧)'}`
+          : 'SSE 流未产生任何可翻译帧',
+      )
+    }
     return `首帧 ${preview}`
   }
 
@@ -472,8 +511,8 @@ async function chatViaSingleRequest(
   return completionPreview(adapter.translateNonStream(ctx, json))
 }
 
-/** 多段式路径(Trae):executeChat 整体执行 */
-async function chatViaExecuteChat(
+/** 多段式路径(Trae):executeChat 整体执行(导出供探针单测) */
+export async function chatViaExecuteChat(
   adapter: RelayUpstreamAdapter,
   ctx: AdapterAccountContext,
   model: string,
@@ -493,11 +532,27 @@ async function chatViaExecuteChat(
   if (stream) {
     if (!result.stream) throw new ProbeFailError('empty', 'executeChat 未返回流式序列')
     let preview = ''
+    let sawChunk = false
+    let lastNonContent = ''
     for await (const chunk of result.stream) {
-      preview = chunkPreview(chunk)
-      break // for-await 提前 break 会触发 generator.return → 适配器收尾(如 Trae stop)
+      sawChunk = true
+      // 2027-01-01:同单请求路径,跳过错把占位预览当真判 PASS 的非内容帧(角色帧/错误帧),
+      // 读到首个有效内容/finish 帧再收尾;始终没有有效帧就按空流失败。
+      const framePreview = chunkPreview(chunk)
+      if (framePreview !== EMPTY_CHUNK_PREVIEW) {
+        preview = framePreview
+        break // for-await 提前 break 会触发 generator.return → 适配器收尾(如 Trae stop)
+      }
+      lastNonContent = JSON.stringify(chunk).slice(0, 200)
     }
-    if (!preview) throw new ProbeFailError('empty', '流式序列未产生任何 chunk')
+    if (!preview) {
+      throw new ProbeFailError(
+        'empty',
+        sawChunk
+          ? `流式序列未产生有效内容帧: ${lastNonContent || '(空帧)'}`
+          : '流式序列未产生任何 chunk',
+      )
+    }
     return `首帧 ${preview}`
   }
   if (!result.completion) throw new ProbeFailError('empty', 'executeChat 未返回 completion')
