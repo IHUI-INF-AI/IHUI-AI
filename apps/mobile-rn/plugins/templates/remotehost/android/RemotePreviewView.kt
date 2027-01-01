@@ -44,7 +44,7 @@ import java.util.concurrent.locks.LockSupport
  *   ws URL（role=viewer, deviceId=...）→ 发 start（60fps / 640 宽 / 2.5Mbps / avcc）
  *   → 收 ready（avcC 配置）→ 收二进制帧（9 字节头 + AVCC 负载）→ MediaCodec 硬解到 TextureView。
  *
- * 60fps 的关键：解码在独立线程上持续跑、输入队列留足 1.5 秒缓冲吸收网络/解码抖动，
+ * 60fps 的关键：解码在独立线程上持续跑、输入队列留足 4 秒缓冲吸收公网隧道的突发抖动（与 Web 端一致），
  * 只有真正持续积压时才丢到最近的关键帧；输出直接渲染到 Surface，不经过 JS 桥，也不依赖 WebView。
  * （2026-12-21 修：此前队列上限仅 3 帧且一溢出就丢到下一个关键帧，而编码每秒才一个关键帧，
  * 轻微抖动就会把实际画面压成 1fps 个位数。）
@@ -59,7 +59,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     private const val PREVIEW_BITRATE_MBPS = 2.5
     private const val FALLBACK_WIDTH = 1280
     private const val FALLBACK_HEIGHT = 720
-    private const val MAX_QUEUE_FRAMES = 90
+    private const val MAX_QUEUE_FRAMES = 240
     // 网络突发会在手机上堆出几十帧陈画面：队列超过上限就临时「只解码不上屏」
     // 快速把积压压回低水位，解码参考链照常延续，画面仍然按 60Hz 出最新内容。
     private const val LATENCY_HIGH_FRAMES = 18
@@ -145,12 +145,18 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   private val scrollStepPx: Float by lazy { 26f * resources.displayMetrics.density }
   private val twoFingerSlopPx: Float by lazy { 10f * resources.displayMetrics.density }
 
-  // 卡流看门狗（2026-12-22）：被控端停发/代理丢帧时 WS 不会报错，旧画面会一直冻在最后一帧，
-  // 角标还停在旧 FPS 看起来像在线。超过 2.5 秒没收到任何新帧就上报 error，让 JS 重新取票重连。
+  // 卡流看门狗（2026-12-22，2027-01-01 公网中继恢复改造）：被控端停发/代理丢帧时 WS 不会报错，
+  // 旧画面会一直冻在最后一帧。广域网 2~3 秒突发停顿并不代表连接已死：超过 2.5 秒没收到新帧先向
+  // 被控端请求强制关键帧原地恢复（与 Web 端 use-remote-video-receiver 同一协议），只有持续 10 秒仍无帧
+  // 才上报 error 让 JS 重新取票重连，避免一次短暂拥塞就拆掉 WS 与解码器。
   @Volatile private var lastFrameReceivedAt = 0L
   @Volatile private var readyAtMs = 0L
   @Volatile private var stallReported = false
-  private val STALL_TIMEOUT_MS = 2500L
+  @Volatile private var stallRecoveryAt = 0L
+  @Volatile private var lastKeyframeReqAt = 0L
+  private val STALL_KEYFRAME_AFTER_MS = 2500L
+  private val STALL_RECONNECT_AFTER_MS = 10000L
+  private val KEYFRAME_REQ_INTERVAL_MS = 1000L
   private val READY_TIMEOUT_MS = 8000L
 
   private var lastState = ""
@@ -188,22 +194,48 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
   }
 
+  /** 卡流处理唯一判据（主线程看门狗与解码线程共用）：先请求关键帧原地恢复，超时才报错重连。 */
+  @Synchronized
+  private fun checkFrameStall(now: Long) {
+    if (stallReported) return
+    val last = lastFrameReceivedAt
+    val ref = if (last > 0L) last else readyAtMs
+    if (ref <= 0L) return
+    val idle = now - ref
+    if (last <= 0L) {
+      if (idle > READY_TIMEOUT_MS) {
+        stallReported = true
+        Log.w(TAG, "preview ready timeout: no frames for ${idle}ms")
+        emitFromAny("error", 0)
+      }
+      return
+    }
+    if (idle <= STALL_KEYFRAME_AFTER_MS) return
+    if (stallRecoveryAt == 0L) {
+      stallRecoveryAt = now
+      Log.w(TAG, "preview stalled: no frames for ${idle}ms, requesting keyframe")
+    }
+    if (lastKeyframeReqAt == 0L || now - lastKeyframeReqAt >= KEYFRAME_REQ_INTERVAL_MS) {
+      lastKeyframeReqAt = now
+      try {
+        ws?.send("{\"type\":\"keyframe_req\"}")
+      } catch (_: Throwable) {
+        // WS 已断时交给超时分支重连
+      }
+    }
+    if (idle > STALL_RECONNECT_AFTER_MS) {
+      stallReported = true
+      Log.w(TAG, "preview stalled: keyframe recovery timed out after ${idle}ms")
+      emitFromAny("error", 0)
+    }
+  }
+
   // 交互远控独立卡流看门狗：解码线程若卡在 MediaCodec 里，也不能让旧画面一直冻住不重连。
   private val stallTick = object : Runnable {
     override fun run() {
       val gen = connectionGen
       if (!active || !interactive || ws == null || gen != connectionGen) return
-      val now = SystemClock.elapsedRealtime()
-      val last = lastFrameReceivedAt
-      val ref = if (last > 0L) last else readyAtMs
-      if (!stallReported && ref > 0L) {
-        val limit = if (last > 0L) STALL_TIMEOUT_MS else READY_TIMEOUT_MS
-        if (now - ref > limit) {
-          stallReported = true
-          Log.w(TAG, "preview stalled: no frames for ${now - ref}ms")
-          emitFromAny("error", 0)
-        }
-      }
+      checkFrameStall(SystemClock.elapsedRealtime())
       main.postDelayed(this, 1_000)
     }
   }
@@ -663,6 +695,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       lastFrameReceivedAt = 0L
       readyAtMs = 0L
       stallReported = false
+      stallRecoveryAt = 0L
+      lastKeyframeReqAt = 0L
       decodeRunning = true
       decodeEpoch += 1
       val epoch = decodeEpoch
@@ -837,6 +871,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           lastFrameReceivedAt = 0L
           readyAtMs = SystemClock.elapsedRealtime()
           stallReported = false
+          stallRecoveryAt = 0L
+          lastKeyframeReqAt = 0L
           cueOverflowLocked()
           lock.notifyAll()
         }
@@ -890,6 +926,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       queue.addLast(Frame(payload, key, nextPtsUs))
       lastFrameReceivedAt = SystemClock.elapsedRealtime()
       stallReported = false
+      stallRecoveryAt = 0L
+      lastKeyframeReqAt = 0L
       lock.notifyAll()
     }
   }
@@ -1166,18 +1204,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
         val f = frame
         if (f == null) {
-          // 看门狗：超过 2.5 秒没有新帧（或被控端停发）直接上报 error 触发 JS 重连；
+          // 看门狗与主线程共用同一判据：先请求关键帧原地恢复，持续 10 秒无帧才 error 重连；
           // 若只是还没等到 ready，8 秒仍无任何解码配置也重连一次，避免一直转圈假等待。
-          val nowMs = SystemClock.elapsedRealtime()
-          val ref = if (lastFrameReceivedAt > 0L) lastFrameReceivedAt else readyAtMs
-          if (!stallReported && ref > 0L) {
-            val limit = if (lastFrameReceivedAt > 0L) STALL_TIMEOUT_MS else READY_TIMEOUT_MS
-            if (nowMs - ref > limit) {
-              stallReported = true
-              Log.w(TAG, "preview stalled: no frames for ${nowMs - ref}ms")
-              emitFromAny("error", 0)
-            }
-          }
+          checkFrameStall(SystemClock.elapsedRealtime())
           try {
             drain(c, 0)
             publishFps()
