@@ -467,7 +467,8 @@ export function buildModelPickerOptions(
         if (channel === 'pool' && poolScope !== scope) continue
       }
       const healthStatus = route.health_status ?? m.health_status
-      if (healthStatus === 'down') continue
+      // 与 Web 选择器同一口径:只放行探活实测 healthy 的通道,down/pending/unknown 不露出。
+      if (healthStatus !== 'healthy') continue
       const provider = route.provider ?? m.provider ?? ''
       const label = formatModelDisplayLabel(m.name, route.id, provider || undefined)
       if (/^\d{1,3}$/.test(label.trim())) continue
