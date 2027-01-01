@@ -4,27 +4,34 @@
   "tasks": {
     "IHUI-AI auto-evolve": {
       "ignoreFailure": true,
-      "note": "2026-12-26 复核:12-17 换机后该任务动作仍是旧机 D:\\DevEnv\\ihui-jobs 引导器;仓库里的 12-16 重写版引导器指向旧部署循环(同样是 D: 路径且会常驻空转),而现行部署与自治候选分别由 IHUI-DEPLOYLOOP 服务、IHUI-Autonomy-Candidates 任务承担。旧任务不再修复、不重注册,失败只留痕不告警。2027-01-01 复核:该任务既不重注册,就不该再留在 expectedCadence(否则调度哨兵每轮报 breach),已从 expectedCadence 摘除;职责由 IHUI-DEPLOYLOOP 服务与 IHUI-Autonomy-Candidates 任务承担"
+      "note": "2026-12-26 复核:12-17 换机后该任务动作仍是旧机 D:\\DevEnv\\ihui-jobs 引导器;仓库里的 12-16 重写版引导器指向旧部署循环(同样是 D: 路径且会常驻空转),而现行部署与自治候选分别由 IHUI-DEPLOYLOOP 服务、IHUI-Autonomy-Candidates 任务承担。旧任务不再修复、不重注册,失败只留痕不告警。2027-01-01 复核:该任务既不重注册,就不该再留在 expectedCadence(否则调度哨兵每轮报 breach),已从 expectedCadence 摘除;职责由 IHUI-DEPLOYLOOP 服务与 IHUI-Autonomy-Candidates 任务承担 2027-01-01 确认:任务已停用并在此登记有意停用(不再启用)。",
+      "disabledIntent": true
     },
     "IHUI-Delivery-Guard": {
       "ignoreFailure": true,
-      "note": "2026-12-26 复核:旧引导器职责(守护节奏器)已由可见任务 IHUI-Guardian-Pacemaker 与 IHUI-GIT-GUARD 服务承担;旧任务动作指向旧机 D: 路径,保留为历史、不重注册,失败只留痕不告警"
+      "note": "2026-12-26 复核:旧引导器职责(守护节奏器)已由可见任务 IHUI-Guardian-Pacemaker 与 IHUI-GIT-GUARD 服务承担;旧任务动作指向旧机 D: 路径,保留为历史、不重注册,失败只留痕不告警 2027-01-01 确认:任务已停用并在此登记有意停用(不再启用)。",
+      "disabledIntent": true
     },
     "IHUI-CLAMAV-Freshclam": {
       "ignoreFailure": true,
-      "note": "2026-12-26 复核:本机未安装 ClamAV(C:\\Program Files\\ClamAV\\freshclam.exe 不存在),生成式应用平台也未启用;任务保留但无载荷,失败只留痕不告警"
+      "note": "2026-12-26 复核:本机未安装 ClamAV(C:\\Program Files\\ClamAV\\freshclam.exe 不存在),生成式应用平台也未启用;任务保留但无载荷,失败只留痕不告警 2027-01-01 确认:任务已停用并在此登记有意停用(不再启用)。",
+      "disabledIntent": true
     },
     "IHUI-AI-SERVICE": {
       "ignoreFailure": true,
-      "note": "2026-12-26 复核:同名 Windows 服务 IHUI-AI-SERVICE 已由 run-ai.ps1 直接托管(uvicorn 8803)且健康;此计划任务尝试再起一个监听同端口的 uvicorn 实例,属于换机后遗留的重复入口,失败只留痕不告警,不重注册"
+      "note": "2026-12-26 复核:同名 Windows 服务 IHUI-AI-SERVICE 已由 run-ai.ps1 直接托管(uvicorn 8803)且健康;此计划任务尝试再起一个监听同端口的 uvicorn 实例,属于换机后遗留的重复入口,失败只留痕不告警,不重注册 2027-01-01 确认:任务已停用并在此登记有意停用(不再启用)。",
+      "disabledIntent": true
     },
     "IHUI-API": {
       "ignoreFailure": true,
-      "note": "2026-12-26 复核:现行生产 API 由 IHUI-API-BLUE/GREEN 蓝绿服务 + 路由器承载,旧计划任务(node22 --import tsx src/index.ts)是旧端口遗留入口;失败只留痕不告警,不重注册"
+      "note": "2026-12-26 复核:现行生产 API 由 IHUI-API-BLUE/GREEN 蓝绿服务 + 路由器承载,旧计划任务(node22 --import tsx src/index.ts)是旧端口遗留入口;失败只留痕不告警,不重注册 2027-01-01 确认:任务已停用并在此登记有意停用(不再启用)。",
+      "disabledIntent": true
     },
     "IHUI-EO-Origin-Heal": {
-      "ignoreFailure": true,
-      "note": "2026-12-26 复核:入口已修成仓库相对路径,但本机生产 .env 只有通用 TENCENT_SECRET_ID/KEY 且其账号下查不到 EdgeOne 站点 aizhs.top(zone-not-found),只读对账恒判未判定;未配置 IHUI_EO_SECRET_ID/KEY 前不告警,只留痕,需要时配好专属凭据后人工带 --apply 运行"
+      "note": "2026-12-26 复核:入口已修成仓库相对路径,但本机生产 .env 只有通用 TENCENT_SECRET_ID/KEY 且其账号下查不到 EdgeOne 站点 aizhs.top(zone-not-found),只读对账恒判未判定;未配置 IHUI_EO_SECRET_ID/KEY 前不告警,只留痕,需要时配好专属凭据后人工带 --apply 运行 2027-01-01:按脚本约定 2=未判定(缺 EdgeOne 专属凭据,只读对账恒未判定),名册登记 benignResults:[2] 只留痕不告警。 2027-01-01:ignoreFailure 换成精确的 benignResults:[2](只放行脚本约定的未判定码;其它返回码照常 breach)。",
+      "benignResults": [
+        2
+      ]
     },
     "IHUI-DesktopWallpaper": {
       "ignoreFailure": true,
