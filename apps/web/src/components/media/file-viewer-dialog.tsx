@@ -290,6 +290,32 @@ export function FileViewerDialog({
   const [panel, setPanel] = React.useState<
     'edit' | 'ai' | 'revision' | 'versions' | 'minutes' | 'share' | null
   >(null)
+  // 未显式传 version 的入口：进入编辑面板时先读取版本链最新版本号，作为本次保存的基线版本。
+  const [openedVersion, setOpenedVersion] = React.useState<number | undefined>(undefined)
+  React.useEffect(() => {
+    setOpenedVersion(target?.version)
+  }, [target?.fileId, target?.version])
+  React.useEffect(() => {
+    if (panel !== 'edit') return
+    const fileId = target?.fileId
+    if (!fileId || typeof target.version === 'number') return
+    let cancelled = false
+    void fetchApi<{ list?: Array<{ version?: number }> }>(
+      `/api/workspace/files/${encodeURIComponent(fileId)}/versions`,
+    )
+      .then((result) => {
+        if (cancelled || !result.success) return
+        const latest = (result.data?.list ?? []).reduce((max, item) => {
+          const value = Number(item.version)
+          return Number.isFinite(value) && value > max ? value : max
+        }, 0)
+        if (latest > 0) setOpenedVersion(latest)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [panel, target?.fileId, target?.version])
   const [reloadKey, setReloadKey] = React.useState(0)
   const [workspaceHost, setWorkspaceHost] = React.useState<HTMLElement | null>(null)
   const [printOpen, setPrintOpen] = React.useState(false)
@@ -621,7 +647,11 @@ export function FileViewerDialog({
     const originalName = target.name
     const type = nextBlob.type || 'application/octet-stream'
     const baseVersion =
-      typeof target.version === 'number' && target.version > 0 ? target.version : undefined
+      typeof target.version === 'number' && target.version > 0
+        ? target.version
+        : typeof openedVersion === 'number' && openedVersion > 0
+          ? openedVersion
+          : undefined
     void (async () => {
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
