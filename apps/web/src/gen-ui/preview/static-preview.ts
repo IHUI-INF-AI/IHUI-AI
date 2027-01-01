@@ -78,8 +78,7 @@ h1{font-size:20px;margin:0 0 4px}
 .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
 .tabs{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--border);
   border-radius:var(--radius-lg);background:var(--muted-bg);margin-bottom:16px}
-.tab{border:0;background:transparent;padding:6px 12px;border-radius:var(--radius-lg);font-size:13px;
-  color:var(--muted-fg);cursor:pointer}
+.tab{border:0;background:transparent;color:var(--muted-fg)}
 /* 豁免类别: 预览页独立样式(无设计令牌上下文) */
 .tab.on{background:#fff;color:var(--fg);box-shadow:0 1px 2px color-mix(in srgb, #0f172a 8%, transparent)}
 table{width:100%;border-collapse:collapse}
@@ -149,8 +148,8 @@ export function renderPreviewHtml({
     .filter((filter) => filter.kind === 'tabs')
     .map(
       (filter) => `<div class="tabs">
-        <button class="tab on">${esc(filter.allLabel ?? 'All')}</button>
-        ${filter.options.map((option) => `<button class="tab">${esc(option.label)}</button>`).join('')}
+        <button class="ihui-btn ihui-btn-sm tab on">${esc(filter.allLabel ?? 'All')}</button>
+        ${filter.options.map((option) => `<button class="ihui-btn ihui-btn-sm tab">${esc(option.label)}</button>`).join('')}
       </div>`,
     )
     .join('')

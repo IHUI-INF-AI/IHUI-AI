@@ -228,7 +228,8 @@ describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
     const resetSheet = await resetZip.file('xl/worksheets/sheet1.xml')!.async('string')
     const resetTag = /<c r="A1"[^>]*>/.exec(resetSheet)?.[0] ?? ''
     const resetStyle = Number(/ s="(\d+)"/.exec(resetTag)?.[1] ?? '0')
-    const resetXfs = [...resetStyles.matchAll(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g)].map(
+    const resetCellXfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(resetStyles)?.[1] ?? ''
+    const resetXfs = [...resetCellXfs.matchAll(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g)].map(
       (match) => match[0],
     )
     const resetFontId = Number(/\bfontId="(\d+)"/.exec(resetXfs[resetStyle] ?? '')?.[1] ?? '0')
