@@ -342,8 +342,8 @@ export function AppsClient() {
               <Link
                 href={`/capability-apps/${encodeURIComponent(app.id)}`}
                 className={cn(
-                  'rounded-md bg-cta px-2.5 py-1 text-label font-medium text-cta-foreground',
-                  'hover:bg-cta/90',
+                  buttonVariants({ variant: 'default', size: 'xs' }),
+                  'text-label',
                 )}
               >
                 {t('open')}

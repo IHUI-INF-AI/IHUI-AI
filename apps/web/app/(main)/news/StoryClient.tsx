@@ -10,7 +10,7 @@ import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Check, Clock3, Copy, FileText, Newspaper, Radio, Sparkles } from 'lucide-react'
 import { ArrowUpDown, ArrowUpRight, ExternalLink, Flame } from '@/components/icons/lucide-safe'
-import { Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
+import { Button, buttonVariants, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import {
   buildNewsStoryBrief,
@@ -117,7 +117,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
           <NewsDeskNav />
           <Link
             href="/news/hot"
-            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-caption font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'gap-1 rounded-lg text-caption text-muted-foreground')}
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
             热点榜

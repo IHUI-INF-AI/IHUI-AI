@@ -7,6 +7,8 @@
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { buttonVariants } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
 import { useLocale, useTranslations } from 'next-intl'
 import { BarChart3, Radar } from 'lucide-react'
 import type { AiWorldLeaderboardSourceId } from '@ihui/types'
@@ -119,7 +121,7 @@ export function NewsModelAuthority({
         </div>
         <Link
           href="/news/leaderboard?view=authoritative"
-          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-body-sm font-medium text-primary transition-colors hover:bg-accent"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'gap-1 rounded-lg text-body-sm font-medium text-primary hover:bg-accent hover:text-primary')}
         >
           {t('authorityCta')}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

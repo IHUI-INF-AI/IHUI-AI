@@ -10,7 +10,8 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Globe, Package } from 'lucide-react'
 
-import { Button, Card } from '@ihui/ui-react'
+import { Button, buttonVariants, Card } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
 import {
   getPlatformMeta,
   isDownloadPlatform,
@@ -202,7 +203,7 @@ export function DownloadDetailContent({
               href={meta.githubReleasesUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'gap-1.5 text-body text-muted-foreground')}
             >
               <ExternalLink className="h-3.5 w-3.5" />
               {t('downloadGithubReleases')}
@@ -213,7 +214,7 @@ export function DownloadDetailContent({
               href={meta.docsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'gap-1.5 text-body text-muted-foreground')}
             >
               <ExternalLink className="h-3.5 w-3.5" />
               {t('downloadDocs')}
