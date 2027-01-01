@@ -20,6 +20,7 @@ import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import type { MasterPendingQueue as MasterPendingQueueData } from '@ihui/shared/utils/master-pending'
 
 import { PortalPanel } from '@/components/feedback/portal-panel'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { MasterPendingQueue } from './MasterPendingQueue'
 import { MasterRunRecoveryActions } from './master-run-recovery-actions'
@@ -72,8 +73,9 @@ interface MasterActivityPanelProps {
   onFollowupRun?: (run: MasterActivityRun, kind: RunFollowupKind, revisedGoal?: string) => void
 }
 
-const ICON_BTN = `inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink ${MASTER_FOCUS_RING}`
-const ROW_CLASS = `flex w-full items-start gap-2 rounded-lg bg-master-soft px-2.5 py-2 text-left transition ${MASTER_FOCUS_RING}`
+const ICON_BTN = `h-6 w-6 shrink-0 rounded-md text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink [&_svg]:size-3.5 ${MASTER_FOCUS_RING}`
+const ROW_BUTTON_CLASS = `flex w-full items-start gap-2 rounded-lg bg-master-soft text-left text-master-ink whitespace-normal font-normal transition [&_svg]:size-3.5 ${MASTER_FOCUS_RING}`
+const ROW_CLASS = `${ROW_BUTTON_CLASS} px-2.5 py-2`
 
 function GroupEmpty({ children }: { children: React.ReactNode }) {
   return (
@@ -193,15 +195,19 @@ export function MasterActivityPanel({
       </>
     )
     const summary = onOpen ? (
-      <button
+      <Button
         key={run.id}
+        variant="ghost"
+        size="auto"
+        padX="2.5"
+        padY="2"
         type="button"
         onClick={() => openTask(run.id, variant)}
-        className={cn(ROW_CLASS, 'hover:bg-master-soft-4')}
+        className={cn(ROW_BUTTON_CLASS, 'hover:bg-master-soft-4 hover:text-master-ink')}
         data-testid={`master-activity-run-${run.id}`}
       >
         {body}
-      </button>
+      </Button>
     ) : (
       <div key={run.id} className={ROW_CLASS} data-testid={`master-activity-run-${run.id}`}>
         {body}
@@ -211,14 +217,18 @@ export function MasterActivityPanel({
     return (
       <div key={run.id} className="rounded-xl bg-master-soft">
         {onOpen ? (
-          <button
+          <Button
+            variant="ghost"
+            size="auto"
+            padX="2.5"
+            padY="2"
             type="button"
             onClick={() => openTask(run.id, variant)}
-            className={cn(ROW_CLASS, 'bg-transparent hover:bg-master-soft-4')}
+            className={cn(ROW_BUTTON_CLASS, 'bg-transparent hover:bg-master-soft-4 hover:text-master-ink')}
             data-testid={`master-activity-run-${run.id}`}
           >
             {body}
-          </button>
+          </Button>
         ) : (
           <div
             className={cn(ROW_CLASS, 'bg-transparent')}
@@ -268,45 +278,53 @@ export function MasterActivityPanel({
             {t('activityTitle')}
           </h2>
           {onRefresh ? (
-            <button
+            <Button
+              variant="icon-muted"
+              size="auto"
               type="button"
               onClick={onRefresh}
               aria-label={t('activityRefresh')}
               className={ICON_BTN}
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-            </button>
+            </Button>
           ) : null}
-          <button
+          <Button
+            variant="icon-muted"
+            size="auto"
             type="button"
             onClick={onClose}
             aria-label={t('activityClose')}
             className={ICON_BTN}
           >
             <X className="h-3.5 w-3.5" aria-hidden />
-          </button>
+          </Button>
         </div>
 
         <div
           role="tablist"
           aria-label={t('activityTitle')}
-          className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-master-soft p-1"
+          className="mt-2 flex gap-1 rounded-lg bg-master-soft p-1"
         >
           {tabs.map((tab) => {
             const Icon = tab.icon
             const selected = group === tab.key
             return (
-              <button
+              <Button
                 key={tab.key}
+                variant="ghost"
+                size="auto"
+                padX="1.5"
+                padY="1.5"
                 type="button"
                 role="tab"
                 aria-selected={selected}
                 data-testid={`master-activity-tab-${tab.key}`}
                 onClick={() => onGroupChange(tab.key)}
                 className={cn(
-                  'inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-size-caption transition',
+                  'min-h-7 min-w-0 flex-1 justify-center gap-1 rounded-md text-size-caption font-normal transition hover:bg-transparent [&_svg]:size-3.5',
                   selected
-                    ? 'bg-master-surface font-medium text-master-ink shadow-elevation-sm'
+                    ? 'bg-master-surface font-medium text-master-ink shadow-elevation-sm hover:bg-master-surface hover:text-master-ink'
                     : 'text-master-ink-muted hover:text-master-ink',
                 )}
               >
@@ -315,7 +333,7 @@ export function MasterActivityPanel({
                 <span className="shrink-0 tabular-nums">
                   {tab.count === null ? '—' : tab.count}
                 </span>
-              </button>
+              </Button>
             )
           })}
         </div>
@@ -348,26 +366,34 @@ export function MasterActivityPanel({
         </div>
 
         {onOpen && group !== 'pending' ? (
-          <button
+          <Button
+            variant="ghost"
+            size="auto"
+            padX="1"
+            padY="1"
             type="button"
             onClick={() =>
               onOpen('tasks', { statusGroup: group === 'failed' ? 'failed' : 'active' })
             }
-            className={`mt-2 inline-flex items-center gap-1 rounded-md px-1 py-1 text-size-caption text-master-ink-muted transition hover:text-master-ink ${MASTER_FOCUS_RING}`}
+            className={`mt-2 gap-1 rounded-md text-size-caption font-normal text-master-ink-muted transition hover:bg-transparent hover:text-master-ink [&_svg]:size-3.5 ${MASTER_FOCUS_RING}`}
           >
             {t('activityViewAll')}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-          </button>
+          </Button>
         ) : null}
         {onOpen && group === 'pending' && pendingItems.length > 0 ? (
-          <button
+          <Button
+            variant="ghost"
+            size="auto"
+            padX="1"
+            padY="1"
             type="button"
             onClick={() => onOpen('approvals')}
-            className={`mt-2 inline-flex items-center gap-1 rounded-md px-1 py-1 text-size-caption text-master-ink-muted transition hover:text-master-ink ${MASTER_FOCUS_RING}`}
+            className={`mt-2 gap-1 rounded-md text-size-caption font-normal text-master-ink-muted transition hover:bg-transparent hover:text-master-ink [&_svg]:size-3.5 ${MASTER_FOCUS_RING}`}
           >
             {t('activityViewAll')}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-          </button>
+          </Button>
         ) : null}
       </div>
     </PortalPanel>
