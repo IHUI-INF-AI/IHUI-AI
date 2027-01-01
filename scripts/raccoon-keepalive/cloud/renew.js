@@ -329,7 +329,7 @@ async function renewOne(cdp, seed, account) {
       if (u.pathname === '/auth/callback') {
         callbackData = { code: u.searchParams.get('code') || '', state: u.searchParams.get('state') || '' }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-        res.end('<!doctype html><meta charset="utf-8"><title>授权完成</title><body><h2>授权完成</h2></body>')
+        res.end('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>授权完成</title><style>@font-face{font-family:\'HarmonyOS Sans SC UI\';src:url(\'https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2\') format(\'woff2\');font-weight:400;font-display:swap}body{margin:0;padding:24px;font-family:\'HarmonyOS Sans SC UI\',\'HarmonyOS Sans SC\',\'PingFang SC\',\'Microsoft YaHei\',sans-serif}</style></head><body><h2>授权完成</h2></body></html>')
         callbackResolve(callbackData)
       } else {
         res.writeHead(404); res.end('not found')

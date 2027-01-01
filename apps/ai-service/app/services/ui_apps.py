@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..core.static_html_fonts import FONT_STACK, embedded_font_style_tag
+
 UI_APP_MIME = "text/html;profile=mcp-app"
 
 
@@ -37,11 +39,12 @@ _SHELL = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
+__FONT_STYLE__
 <style>
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 12px; font: 13px/1.5 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    margin: 0; padding: 12px; font: 13px/1.5 __FONT_STACK__;
     color: #1f2328; background: #fff;
   }
   @media (prefers-color-scheme: dark) {
@@ -188,6 +191,8 @@ def _html(title: str, kind: str) -> str:
     return (
         _SHELL.replace("__TITLE__", title)
         .replace("__KIND__", kind)
+        .replace("__FONT_STACK__", FONT_STACK)
+        .replace("__FONT_STYLE__", embedded_font_style_tag())
     )
 
 

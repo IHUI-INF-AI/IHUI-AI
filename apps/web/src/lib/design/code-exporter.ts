@@ -13,6 +13,11 @@
  * 自研实现,不引入新依赖。
  */
 
+import {
+  IHUI_STATIC_FONT_STACK,
+  ihuiStaticFontsStyleTag,
+} from '@ihui/shared/design/static-html-fonts'
+
 export type ExportFormat = 'react' | 'vue' | 'html'
 
 interface ExportOptions {
@@ -160,8 +165,9 @@ function generateHtmlPage(name: string, body: string, css: string): string {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${name}</title>
+${ihuiStaticFontsStyleTag(undefined, 'https://www.aizhs.top/fonts')}
 ${styleBlock}</head>
-<body>
+<body style="font-family:${IHUI_STATIC_FONT_STACK}">
 ${body}
 </body>
 </html>

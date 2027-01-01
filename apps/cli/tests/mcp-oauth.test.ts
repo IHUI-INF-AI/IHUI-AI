@@ -474,7 +474,9 @@ describe('mcp-oauth startLocalCallbackServer', () => {
     });
 
     // 改前/改后都走同一套五字符转义(顺序 & < > " '),产出 HTML 必须逐字节一致。
-    expect(body).toBe('<html><body>OAuth 失败: &#39;&quot;&lt;&gt;&amp;x</body></html>');
+    expect(body.startsWith('<!doctype html>')).toBe(true);
+    expect(body).toContain('data-ihui-fonts="v1"');
+    expect(body).toContain('OAuth 失败: &#39;&quot;&lt;&gt;&amp;x');
     await rejection;
   });
 

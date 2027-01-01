@@ -33,6 +33,7 @@ vi.mock('mermaid', () => ({
 
 import { MermaidDiagram, __test__ as mermaidTest } from '../MermaidDiagram'
 import { MERMAID_RENDER_BUDGET } from '@/components/ai/mermaid-render-budget'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 
 /** 超结构档但不超字符/行档的一段图(与纯函数面同一夹具口径)。 */
 function overComplexitySource(): string {
@@ -82,6 +83,11 @@ describe('MermaidDiagram 预算闸', () => {
     const { container } = render(<MermaidDiagram code="graph TD;A-->B" />)
     await waitFor(() => expect(container.innerHTML).toContain('<svg'))
     expect(mockMermaidRender).toHaveBeenCalledTimes(1)
+    expect(mockMermaidInitialize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        themeVariables: expect.objectContaining({ fontFamily: IHUI_STATIC_FONT_STACK }),
+      }),
+    )
   })
 
   it('超预算:一次都不进 render,且回落成「提示 + 源码」而不是空白', async () => {

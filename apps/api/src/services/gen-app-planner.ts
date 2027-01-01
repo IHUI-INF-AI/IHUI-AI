@@ -6,6 +6,7 @@
 // 这里是确定性规划层（不依赖外部模型）；AI 侧可把模型产出的结构化意图喂给同一契约。
 
 import { staticHtmlButtonsStyleTag } from '@ihui/shared/design/static-html-buttons'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import {
   genAppSpecSchema,
   type GenAppBlock,
@@ -310,7 +311,7 @@ function toolPages(name: string, prompt: string): GenAppPage[] {
         {
           code: `<!doctype html><html><head><meta charset="utf-8"><style>
 /* 豁免类别:生成页独立样式(无设计令牌上下文) */
-body{margin:0;display:grid;place-items:center;min-height:100vh;background:#0f172a;color:#e2e8f0;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
+body{margin:0;display:grid;place-items:center;min-height:100vh;background:#0f172a;color:#e2e8f0;font-family:${IHUI_STATIC_FONT_STACK}}
 #stage{position:relative;width:min(92vw,560px);height:320px;border-radius:18px;background:linear-gradient(135deg,#134e4a,#0f172a);overflow:hidden;box-shadow:0 20px 60px color-mix(in srgb, #000 53%, transparent)}
 #ball{position:absolute;width:44px;height:44px;border-radius:12px;background:#2dd4bf;left:20px;top:140px;transition:transform .06s}
 #score{position:absolute;left:16px;top:12px;font-weight:700}
@@ -337,7 +338,7 @@ setInterval(()=>{score++;scoreEl.textContent='得分 '+score},1000); loop();
         {
           code: `<!doctype html><html><head>${staticHtmlButtonsStyleTag()}<meta charset="utf-8"><style>
 /* 豁免类别:生成页独立样式(无设计令牌上下文) */
-body{margin:0;padding:24px;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;background:#f8fafc;color:#0f172a}
+body{margin:0;padding:24px;font-family:${IHUI_STATIC_FONT_STACK};background:#f8fafc;color:#0f172a}
 .card{max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 8px 30px color-mix(in srgb, #0f172a 8%, transparent)}
 input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;margin:6px 0 12px;font-size:15px}
 .ops{display:flex;gap:8px;flex-wrap:wrap}button{border:0;background:#0f766e;color:#fff;font-weight:600}
