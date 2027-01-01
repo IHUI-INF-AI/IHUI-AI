@@ -465,6 +465,37 @@ class TestCheckinFlow:
         assert camp_headers["cosy-clienttype"] == CLIENT_TYPE_DEFAULT
 
     @pytest.mark.asyncio
+    async def test_partial_claim_is_not_marked_settled(self, jwt):
+        """多个可领活动只成功一部分时不得报 ok=True,否则调度器今日不再补领剩余活动。"""
+        calls = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            calls.append((request.method, request.url.path))
+            if request.url.path == PATH_CAMPAIGNS:
+                return httpx.Response(
+                    200,
+                    json={"campaigns": [_campaign("c-1", "CLAIMABLE"), _campaign("c-2", "CLAIMABLE", amount=50)]},
+                )
+            if request.url.path == PATH_CLAIM.replace("{cid}", "c-1"):
+                return httpx.Response(
+                    200,
+                    json={"data": {"status": "CLAIMED", "benefit": {"kind": "CREDITS", "amount": 100}}},
+                )
+            if request.url.path == PATH_CLAIM.replace("{cid}", "c-2"):
+                return httpx.Response(500, json={"message": "upstream busy"})
+            return httpx.Response(404)
+
+        dm = {"cosy": {"machine_id": "mid"}}
+        result = await qoder_checkin_account("acc1", jwt, dm, client=make_client(handler))
+        assert result["ok"] is False
+        assert result["status"] == "partial"
+        assert result["action"] == "claim_partial"
+        assert result["credits"] == 100 and result["credits_delta"] == 100
+        assert result["classified_error"] == {"type": "Server", "cooldown_seconds": 600}
+        assert "1 项未领取" in result["message"]
+        assert any(p == PATH_CLAIM.replace("{cid}", "c-2") for _, p in calls)
+
+    @pytest.mark.asyncio
     async def test_challenge_page_non_json_fuses(self, jwt):
         """第五件套:活动查询拿到 2xx 非 JSON(WAF 挑战页)→ Challenge 熔断
         + 出站全局暂停,绝不继续 claim。"""

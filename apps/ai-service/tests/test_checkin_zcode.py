@@ -142,6 +142,33 @@ async def test_claim_flow_claims_each_plan() -> None:
     assert auth == "Bearer jwt" and sink[0].headers["X-Device-Mid"] and sink[0].headers["X-ZCode-App-Version"]
 
 
+async def test_claim_partial_success_is_not_marked_settled() -> None:
+    """两计划只领到一项时不得报 ok=True,否则剩余计划当天不会再补领。"""
+    sink: list[httpx.Request] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        sink.append(request)
+        if request.url.path.endswith(PATH_PREVIEW):
+            return httpx.Response(200, json=_preview_body([
+                {"plan_id": "pa", "grant_units": 300},
+                {"plan_id": "pb", "grant_units": 200},
+            ]))
+        if request.url.path.endswith(PATH_CLAIM):
+            pid = json.loads(request.content.decode())["plan_id"]
+            if pid == "pa":
+                return httpx.Response(200, json={"code": 0, "data": {"plan": {"plan_id": pid}}})
+            return httpx.Response(500, json={"code": 9999, "msg": "upstream busy"})
+        raise AssertionError(f"意外端点: {request.url.path}")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        r = await zcode_claim_account("n1", "jwt", {"pool_uid": "u1"}, client=client)
+    assert r["ok"] is False
+    assert r["status"] == "partial" and r["action"] == "claim_partial"
+    assert r["credits"] == 300 and r["credits_delta"] == 300
+    assert r["classified_error"] == {"type": "SoftRate", "cooldown_seconds": 300}
+    assert "1 项未领取" in r["message"]
+
+
 async def test_claim_uses_plan_jwt_when_present() -> None:
     sink: list[httpx.Request] = []
     async with _transport(sink, [{"plan_id": "pa", "grant_units": 1}]) as client:

@@ -630,7 +630,9 @@ async def qoder_checkin_account(
 
     granted = 0
     claimed_ok = False
+    claimed_count = 0
     last_status: int | None = None
+    last_failed_status: int | None = None
     for camp in claimable:
         cid = str(camp.get("campaignId") or "")
         if not cid:
@@ -644,6 +646,7 @@ async def qoder_checkin_account(
         payload = data_field if isinstance(data_field, dict) else (c_data if isinstance(c_data, dict) else {})
         if c_status == 200 and payload.get("status") == "CLAIMED":
             claimed_ok = True
+            claimed_count += 1
             raw_benefit = payload.get("benefit")
             benefit = raw_benefit if isinstance(raw_benefit, dict) else {}
             amount = benefit.get("amount")
@@ -654,11 +657,38 @@ async def qoder_checkin_account(
             if isinstance(amount, (int, float)):
                 granted += int(amount)
         elif c_status in (0, -1):
+            if claimed_ok:
+                # 2027-01-01 加固:已领到部分权益时不能丢弃已得积分或按 ok 结算。
+                remaining = len(claimable) - claimed_count
+                result.update(
+                    ok=False,
+                    status="partial",
+                    action="claim_partial",
+                    code=0,
+                    message=(
+                        f"部分领取成功 +{granted} Credits,仍有 {remaining} 项因网络异常未领取,"
+                        "将自动补跑"
+                    ),
+                    http_status=None,
+                    credits=granted if granted > 0 else None,
+                    credits_delta=granted if granted > 0 else None,
+                )
+                return result
             result["message"] = "网络异常"
             result["http_status"] = None
             return result
+        else:
+            last_failed_status = c_status
+            if c_status == 401:
+                error_type, cooldown_secs = qoder_classify_error(c_status, None)
+                if error_type != "Unknown":
+                    result["classified_error"] = {
+                        "type": error_type,
+                        "cooldown_seconds": cooldown_secs,
+                    }
+                break
 
-    if claimed_ok:
+    if claimed_ok and claimed_count >= len(claimable):
         result.update(
             ok=True,
             status="success",
@@ -670,6 +700,41 @@ async def qoder_checkin_account(
             credits_delta=granted,
         )
         logger.info("Qoder 领取成功", name=name, user_id=user_id, credits=granted)
+        return result
+
+    if claimed_ok:
+        # 2027-01-01 加固:多个可领活动里只领到一部分时,原实现直接 ok=True,
+        # 调度器会当成"今日已结算",剩余活动当天永不补领。改判 partial(ok=False),
+        # 保留已得积分并在消息里说明剩余数量,让 Qoder 补跑轮继续补到全部领完。
+        remaining = len(claimable) - claimed_count
+        fail_status = last_failed_status if last_failed_status is not None else last_status
+        if fail_status is not None and 200 <= fail_status < 400:
+            error_type, cooldown_secs = "Challenge", CHALLENGE_COOLDOWN_SECONDS
+            checkin_outbound_gate.note_challenge("qoder")
+        else:
+            error_type, cooldown_secs = qoder_classify_error(fail_status, None)
+        if error_type != "Unknown" and result.get("classified_error") is None:
+            result["classified_error"] = {"type": error_type, "cooldown_seconds": cooldown_secs}
+        result.update(
+            ok=False,
+            status="partial",
+            action="claim_partial",
+            code=0,
+            message=(
+                f"部分领取成功 +{granted} Credits,仍有 {remaining} 项未领取"
+                f"(HTTP {fail_status}),将自动补跑"
+            ),
+            http_status=200,
+            credits=granted if granted > 0 else None,
+            credits_delta=granted if granted > 0 else None,
+        )
+        logger.warning(
+            "Qoder 部分领取成功,等待补跑",
+            name=name,
+            user_id=user_id,
+            credits=granted,
+            remaining=remaining,
+        )
         return result
 
     if claimable:
