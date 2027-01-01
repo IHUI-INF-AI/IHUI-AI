@@ -26,7 +26,7 @@
  *   node scripts/security/security-event-intake.mjs --stats      # 只看已落盘统计
  */
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
@@ -186,6 +186,33 @@ function appendEvents(rows) {
   mkdirSync(STATE_DIR, { recursive: true })
   const lines = rows.map((r) => JSON.stringify(r)).join('\n')
   appendFileSync(EVENTS_FILE, `${lines}\n`, 'utf8')
+  trimEventsLedgerIfOversize()
+}
+
+// 台账保留上限（2027-01-02 立）：只增不删的证据台账实测 246MB / 99.3 万行（12-17 起，约 15MB/日）。
+// 超 256MB 时保留最新 ~160MB（在换行边界切，丢掉更早的行），原子改名替换；失败不影响本轮抽取。
+// 游标走 recordId（不看文件内容），裁旧行不影响增量正确性。
+const EVENTS_SOFT_MAX_BYTES = 256 * 1024 * 1024
+const EVENTS_KEEP_BYTES = 160 * 1024 * 1024
+
+function trimEventsLedgerIfOversize() {
+  try {
+    if (!existsSync(EVENTS_FILE)) return
+    const size = statSync(EVENTS_FILE).size
+    if (size <= EVENTS_SOFT_MAX_BYTES) return
+    const buf = readFileSync(EVENTS_FILE)
+    let start = Math.max(0, buf.length - EVENTS_KEEP_BYTES)
+    const nl = buf.indexOf(0x0a, start)
+    if (nl >= 0) start = nl + 1
+    const tmp = `${EVENTS_FILE}.trim.tmp`
+    writeFileSync(tmp, buf.subarray(start))
+    renameSync(tmp, EVENTS_FILE)
+    console.error(
+      `[trim] 台账超 ${Math.round(EVENTS_SOFT_MAX_BYTES / 1048576)}MB ⇒ 保留最新 ${Math.round((buf.length - start) / 1048576)}MB（丢最旧 ${Math.round(start / 1048576)}MB），游标不受影响`,
+    )
+  } catch (e) {
+    console.error(`[trim] 台账超限但裁剪失败（不影响抽取）: ${String(e?.message || e).slice(0, 120)}`)
+  }
 }
 
 function appendRunLedger(row) {
