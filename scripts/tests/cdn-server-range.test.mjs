@@ -13,6 +13,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
@@ -151,4 +152,10 @@ test('CDN 健壮性:畸形百分号编码与 %00 路径回 400,进程绝不能�
   const alive = await fetch(cdn.base)
   assert.equal(alive.status, 200, '畸形请求后服务必须仍存活可用')
   assert.equal((await alive.arrayBuffer()).byteLength, BODY.length)
+})
+
+test('CDN 占位图缓存有上限:源码必须限制 placeholderCache 大小', () => {
+  const src = readFileSync(CDN, 'utf8')
+  assert.match(src, /const PLACEHOLDER_CACHE_MAX = 256/, '占位图缓存必须有上限(防随机路径 OOM)')
+  assert.match(src, /placeholderCache\.size >= PLACEHOLDER_CACHE_MAX/, '占位图缓存未执行上限淘汰')
 })

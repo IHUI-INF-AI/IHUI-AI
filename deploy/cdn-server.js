@@ -172,12 +172,21 @@ function makeIHDR(w, h, colorType) {
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
 // 缓存占位图,避免重复生成
+// 2027-01-01 加固:占位图缓存必须有上限。外部可通过 ?placeholder=1 对任意随机路径触发占位图生成,
+// 原 Map 无上限会让内存随随机路径无限增长(最终 OOM 崩进程,又是一次"图片 CDN 无应答")。
 const placeholderCache = new Map()
+const PLACEHOLDER_CACHE_MAX = 256
 function getPlaceholder(label) {
   const key = label || 'unknown'
   if (placeholderCache.has(key)) return placeholderCache.get(key)
   const png = createPlaceholderPng(key, 64, 64, '#374151')
-  if (png) placeholderCache.set(key, png)
+  if (png) {
+    if (placeholderCache.size >= PLACEHOLDER_CACHE_MAX) {
+      const oldest = placeholderCache.keys().next().value
+      if (oldest !== undefined) placeholderCache.delete(oldest)
+    }
+    placeholderCache.set(key, png)
+  }
   return png
 }
 
