@@ -23,7 +23,7 @@ const rot = (svc, stream, ts) => `svc-${svc}-nssm-${stream}-${ts}.log`
 test('M1 判据只住在源文件里(轮转名正则全仓恰好一处)', () => {
   assert.equal(typeof planPrune, 'function')
   const selfSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'prune-rotated-nssm-logs.test.mjs'), 'utf8')
-  const occurrencesIn = (t) => (t.match(/\/\^svc-/g) || []).length
+  const occurrencesIn = (t) => (t.match(/\/\^\(\?:svc-\)\?/g) || []).length
   assert.equal(occurrencesIn(SRC), 1, '源文件里那份轮转名正则必须恰有一处')
   assert.equal(occurrencesIn(selfSrc), 0, '测试面不得出现第二份该判据的字面量')
 })
@@ -97,6 +97,24 @@ test('M8 合写组不得顶掉同服务 err/out 组的保留名额(分组键的�
   const r = planPrune(input, { keep: 1, nowMs: NOW })
   assert.equal(r.groups, 2, 'api|log 与 api|err 必须是两组')
   assert.ok(r.kept.some((k) => k.name.includes('-err-')), '唯一的 err 份不得被合写型挤出保留集')
+})
+
+// M11 —— 2027-01-01 实测的又一层整族失明:api 蓝绿两个 nssm 服务的 stdout 轮转名没有 `svc-` 前缀
+// (`api-green-nssm-<TS>.log` / `api-blue-nssm-<TS>.log`),旧正则只认 `^svc-` ⇒ 这族 1188 份 / 4.3GB
+// 整族不进射程,清理器还打印"无候选"。射程放宽后必须:① 两种颜色各自成组 ② 活文件不得进候选。
+test('M11 无 svc- 前缀的 api-<色>-nssm 轮转名必须进射程,活文件不得进候选', () => {
+  const apiRot = (color, ts) => `api-${color}-nssm-${ts}.log`
+  const input = []
+  for (let i = 1; i <= 4; i++) input.push(mk(apiRot('green', `202609${String(i).padStart(2, '0')}T010000.100`)))
+  for (let i = 1; i <= 3; i++) input.push(mk(apiRot('blue', `202609${String(i).padStart(2, '0')}T010000.200`)))
+  const r = planPrune(input, { keep: 2, nowMs: NOW })
+  assert.equal(r.groups, 2, 'api-green 与 api-blue 必须各自成组(不同服务不共用保留额度)')
+  assert.equal(r.kept.length, 4, '两组各留 2 份')
+  assert.equal(r.candidate.length, 3, '旧判据在这一族上整族失明(命中 0 份)')
+  const live = 'api-green-nssm.log'
+  const r2 = planPrune([mk(live, 10, 30 * DAY), mk(apiRot('green', '20260901T010000.100'))], { keep: 0, nowMs: NOW })
+  assert.ok(!r2.candidate.some((c) => c.name === live), 'api 活文件(名字里没时间戳)不得进候选')
+  assert.equal(r2.notRotatedCount, 1)
 })
 
 // ─────────── 落点反向锁(§15b):logs 根只许有一个出口,本模块不得再自己截盘符 ───────────

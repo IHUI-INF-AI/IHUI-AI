@@ -1654,6 +1654,42 @@ function Invoke-CanarySampleRetention {
         for ($i = 0; $i -lt $n; $i++) { try { Remove-Item -LiteralPath $all[$i].FullName -Force -ErrorAction Stop } catch { } }
     } catch { }
 }
+function Invoke-RotatedNssmLogRetention {
+    # 2027-01-01 立:api 蓝绿两个 nssm 服务的 stdout 轮转副本(api-green-nssm-<时间戳>.log / api-blue-nssm-<时间戳>.log)
+    # 此前在清理器射程外(旧正则只认 svc- 前缀)且没有任何定时任务调用清理器 ⇒ 实测 1188 份 / 4.3GB,每天还 +50 份。
+    # 判据单源 = scripts\prune-rotated-nssm-logs.mjs(跳过活文件与 <1h 刚轮转的);这里每轮调用一次,每组只留最新 6 份。
+    try {
+        $pruner = Join-Path $Root 'scripts\prune-rotated-nssm-logs.mjs'
+        if (-not (Test-Path -LiteralPath $pruner)) { return }
+        $nodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
+        if (-not $nodeExe) { return }
+        $out = & $nodeExe $pruner --apply --keep 6 --allow-mass 2>&1 | Out-String
+        foreach ($l in ($out -split "`r?`n")) {
+            $t = "$l".Trim()
+            if ($t -match '^✅ 已删|^❌|^⚠️') { Log "  [nssm-log] $t" }
+        }
+    } catch { }
+}
+function Invoke-StateStaleLockSweep {
+    # 2027-01-01 立:.ihui-agent\state 顶层 *.stale-* 是抢锁改名留下的残骸(object-space-land.lock.stale-<pid>-<ts>),
+    # 与 deploy-locks 那族不同这里此前没有任何回收 ⇒ 实测 280 枚(最旧 12-17)。同口径:只删 8 小时前的、整目录保留最近 40 枚。
+    try {
+        $sd = Join-Path $Root '.ihui-agent\state'
+        if (-not (Test-Path -LiteralPath $sd)) { return }
+        $all = @(Get-ChildItem -LiteralPath $sd -Force -Filter '*.stale-*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc)
+        $cut = $all.Count - 40
+        if ($cut -le 0) { return }
+        $before = (Get-Date).ToUniversalTime().AddHours(-8)
+        $n = 0
+        for ($i = 0; $i -lt $cut; $i++) {
+            $f = $all[$i]
+            if ($f.LastWriteTimeUtc -lt $before) {
+                try { Remove-Item -LiteralPath $f.FullName -Recurse -Force -ErrorAction Stop; $n++ } catch { }
+            }
+        }
+        if ($n -gt 0) { Log "  [state-gc] 陈旧锁残骸回收 $n 枚(余 $($all.Count - $n) 枚)" }
+    } catch { }
+}
 function Remove-StaleGitIndexLock {
     # 本机 unlink 被安全软件挂成 DeletePending:git 自己删 index.lock 删不掉,下一轮必撞
     # "Unable to create '.../.git/index.lock': File exists"。只按年龄(≥5s)挪走,不碰活锁。
@@ -6440,6 +6476,8 @@ function Invoke-StaleCopyRecovery {
 # 位置刻意在 behind 分支之外:正常 ff 轮与 -deployLatest 强制轮(HEAD 已含 remote tip 时 behind=0)都走到这里。
 Invoke-WorktreeDebrisSweep
 Invoke-CanarySampleRetention
+Invoke-RotatedNssmLogRetention
+Invoke-StateStaleLockSweep
 if ($behind -gt 0) {
     Log "本地落后远端 $behind 个提交,进行 fast-forward merge(本轮钉住的显式 sha)"
     # 前置现场对齐(实现见 Invoke-WorktreeAlign):脏工作树是 ff-only 最常见的失败原因,其中一部分
