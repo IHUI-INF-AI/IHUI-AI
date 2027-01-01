@@ -3252,6 +3252,27 @@ def _speak_step(step: dict[str, Any]) -> str:
     return "做了一步操作"
 
 
+def _mouse_click_speech(button: str, count: int) -> str:
+    """把鼠标点击的按键与次数翻成人话,播报与用户口令一致。"""
+    if button == "middle":
+        if count == 3:
+            return "中键三击了"
+        if count == 2:
+            return "中键双击了"
+        return "中键点击了"
+    if button == "right":
+        if count == 3:
+            return "右键三击了"
+        if count == 2:
+            return "右键双击了"
+        return "右键点击了"
+    if count == 3:
+        return "三击了"
+    if count == 2:
+        return "双击了"
+    return "点击了"
+
+
 def _align_click_speech_with_goal(speech: str, goal: str) -> str:
     """让播报动词跟用户原话一致：双击/右键操作别只说成“点了”。"""
     clean_goal = _normalize_text(goal)
@@ -3549,16 +3570,16 @@ _MOUSE_ANCHOR_PASSIVE_TAIL_RE = re.compile(r"^(?:移动|挪动|移|挪|走|过�
 _MOUSE_ANCHOR_CLICK_CONNECTORS_RE = re.compile(
     r"^(?:(?:然后|接着|之后|以后|并且|并|再|还|后))+"
 )
+_MOUSE_ANCHOR_CLICK_VERB_PATTERN = r"(?:连续点击|连续点|连点|双击|三击|点击|点开|点一下|单击|点|按一下|按)"
+_MOUSE_ANCHOR_CLICK_COUNT_PATTERN = r"(?:一下|1下|一次|1次|两下|2下|两次|2次|二下|二次|三下|3下|三次|3次)"
 _MOUSE_ANCHOR_CLICK_TAIL_RE = re.compile(
-    r"^(?:用)?(?:"
-    r"(?:双击|点两下|点击两下|点2下|连点两下)(?:一下)?(?:鼠标)?(?:左键|右键)?"
-    r"|(?:鼠标)?(?:左键|右键)(?:双击|点两下|点击两下|点2下|连点两下)"
-    r"|(?:鼠标)?(?:左键|右键)(?:点击|点一下|点开|单击|点|按一下|按)(?:一下)?"
-    r"|(?:点击|点一下|点开|单击|点|按一下|按)(?:一下)?(?:鼠标)?(?:左键|右键)"
-    r"|(?:点击|点一下|点开|单击|点|按一下|按)(?:一下)?"
-    r"|右击|鼠标右键|右键"
-    r")$"
+    rf"^(?:用)?(?:"
+    rf"(?:鼠标)?(?:左键|右键|中键){_MOUSE_ANCHOR_CLICK_VERB_PATTERN}(?:{_MOUSE_ANCHOR_CLICK_COUNT_PATTERN})?"
+    rf"|(?:鼠标)?{_MOUSE_ANCHOR_CLICK_VERB_PATTERN}(?:{_MOUSE_ANCHOR_CLICK_COUNT_PATTERN})?(?:鼠标)?(?:左键|右键|中键)?"
+    rf")$"
 )
+_MOUSE_ANCHOR_MULTI_COUNT_RE = re.compile(r"两下|2下|两次|2次|二下|二次")
+_MOUSE_ANCHOR_TRIPLE_COUNT_RE = re.compile(r"三下|3下|三次|3次")
 
 
 def _mouse_click_action_from_tail(tail: str) -> tuple[str, int] | None:
@@ -3568,10 +3589,34 @@ def _mouse_click_action_from_tail(tail: str) -> tuple[str, int] | None:
     while previous != text:
         previous = text
         text = _MOUSE_ANCHOR_CLICK_CONNECTORS_RE.sub("", text)
-    if not text or not _MOUSE_ANCHOR_CLICK_TAIL_RE.fullmatch(text):
+    if not text:
         return None
-    button = "right" if "右" in text else "left"
-    count = 2 if any(token in text for token in ("双击", "两下", "2下")) else 1
+    if text in ("右键", "鼠标右键", "右击"):
+        return "right", 1
+    if not _MOUSE_ANCHOR_CLICK_TAIL_RE.fullmatch(text):
+        return None
+    if "右键" in text or "右击" in text:
+        button = "right"
+    elif "中键" in text:
+        button = "middle"
+    else:
+        button = "left"
+    has_extra_count = bool(
+        _MOUSE_ANCHOR_MULTI_COUNT_RE.search(text)
+        or _MOUSE_ANCHOR_TRIPLE_COUNT_RE.search(text)
+    )
+    if ("双击" in text or "三击" in text) and has_extra_count:
+        return None
+    if "三击" in text:
+        count = 3
+    elif "双击" in text:
+        count = 2
+    elif _MOUSE_ANCHOR_TRIPLE_COUNT_RE.search(text):
+        count = 3
+    elif _MOUSE_ANCHOR_MULTI_COUNT_RE.search(text):
+        count = 2
+    else:
+        count = 1
     return button, count
 
 
@@ -4379,14 +4424,7 @@ async def _run_mouse_move_goal(
         label = _MOUSE_POSITION_LABELS.get(anchor, "屏幕中间")
         if click is not None:
             button, count = click
-            if button == "right" and count >= 2:
-                click_phrase = "右键双击了"
-            elif count >= 2:
-                click_phrase = "双击了"
-            elif button == "right":
-                click_phrase = "右键点击了"
-            else:
-                click_phrase = "点击了"
+            click_phrase = _mouse_click_speech(button, count)
             success_reply = f"好了，把鼠标移到{label}并{click_phrase}。"
         else:
             success_reply = f"好了，把鼠标移到{label}了。"
