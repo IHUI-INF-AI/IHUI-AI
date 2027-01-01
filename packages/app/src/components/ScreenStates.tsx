@@ -16,9 +16,7 @@ import {
   rnCssDark,
   rnCssLight,
 } from '@ihui/design-tokens'
-import {
-  SCREEN_STATES_STATE_MIN_HEIGHT_PX,
-} from '@ihui/shared/ui/screen-states-spec'
+import { SCREEN_STATES_STATE_MIN_HEIGHT_PX } from '@ihui/shared/ui/screen-states-spec'
 import type {
   EmptyStateContractProps,
   ErrorStateContractProps,
@@ -26,9 +24,12 @@ import type {
   ScreenSkeletonContractProps,
 } from '@ihui/shared/ui/screen-states-contract'
 import {
+  EMPTY_BARE_PADDING_Y_PX,
+  EMPTY_DENSE_GAP_PX,
+  EMPTY_DENSE_GLYPH_PX,
+  EMPTY_DENSE_PADDING_PX,
   EMPTY_DESC_TIER,
   EMPTY_GAP_PX,
-  EMPTY_DENSE_GLYPH_PX,
   EMPTY_ICON_BOX_PX,
   EMPTY_ICON_PX,
   EMPTY_ICON_RADIUS_TIER,
@@ -328,8 +329,8 @@ export function EmptyState({
         flex: dense ? 0 : 1,
         alignItems: 'center',
         justifyContent: 'center',
-        padding: dense ? rnSpacing.xl : rnSpacing['3xl'],
-        gap: dense ? rnSpacing.sm : EMPTY_GAP_PX,
+        padding: dense ? EMPTY_DENSE_PADDING_PX : EMPTY_PADDING_Y_PX,
+        gap: dense ? EMPTY_DENSE_GAP_PX : EMPTY_GAP_PX,
         minHeight: dense ? 0 : SCREEN_STATES_STATE_MIN_HEIGHT_PX,
         opacity: enter,
       }}
@@ -419,8 +420,8 @@ export function ErrorState({
         flex: dense ? 0 : 1,
         alignItems: 'center',
         justifyContent: 'center',
-        padding: dense ? rnSpacing.xl : rnSpacing['3xl'],
-        gap: dense ? rnSpacing.sm : EMPTY_GAP_PX,
+        padding: dense ? EMPTY_DENSE_PADDING_PX : EMPTY_PADDING_Y_PX,
+        gap: dense ? EMPTY_DENSE_GAP_PX : EMPTY_GAP_PX,
         minHeight: dense ? 0 : SCREEN_STATES_STATE_MIN_HEIGHT_PX,
         opacity: enter,
       }}
@@ -563,7 +564,7 @@ function createStyles(tk: AppThemeTokens) {
     // 极简档:与端内存量 emptyText 样式逐项相等(居中 / 上下 2xl / bodySm / text.medium)
     stateBareText: {
       textAlign: 'center',
-      paddingVertical: rnSpacing['2xl'],
+      paddingVertical: EMPTY_BARE_PADDING_Y_PX,
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
