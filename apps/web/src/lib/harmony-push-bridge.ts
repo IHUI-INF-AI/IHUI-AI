@@ -6,7 +6,9 @@ type HarmonyPushBridge = {
   unregister?: () => Promise<boolean> | number
 }
 
-const HARMONY_PUSH_LOGOUT_TIMEOUT_MS = 3000
+// 原生注销单次连接/读取各 1.5s；弱网首次超时后还要留给轮询触发重试并完成的时间，
+// 否则 Web 会在原生重试完成前就吊销会话，导致重试请求被 401 拒绝。
+const HARMONY_PUSH_LOGOUT_TIMEOUT_MS = 6000
 const HARMONY_PUSH_POLL_MS = 50
 /** 原生返回 1 表示正在注销，页面需要继续轮询到 0/2 再发起登出。 */
 const HARMONY_PUSH_UNREGISTER_PENDING = 1

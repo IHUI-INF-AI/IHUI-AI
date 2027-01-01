@@ -78,6 +78,27 @@ describe('unregisterHarmonyPushBeforeLogout', () => {
     expect(unregister.mock.calls.length).toBeGreaterThan(1)
   })
 
+  it('默认超时覆盖弱网首次失败后的重试窗口', async () => {
+    vi.useFakeTimers()
+    try {
+      const start = Date.now()
+      const calls: number[] = []
+      const unregister = vi.fn(() => {
+        calls.push(Date.now())
+        return Date.now() - start >= 3500 ? 2 : 1
+      })
+      ;(window as TestWindow).ihuiHarmonyPush = { unregister }
+
+      const pending = unregisterHarmonyPushBeforeLogout()
+      await vi.advanceTimersByTimeAsync(4500)
+      await pending
+      expect(calls.length).toBeGreaterThan(1)
+      expect(calls[calls.length - 1] - start).toBeGreaterThanOrEqual(3500)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('两套 Web 登出入口先后触发时合并为一次原生调用', async () => {
     let finish: (value: boolean) => void = () => {}
     const unregister = vi.fn(
