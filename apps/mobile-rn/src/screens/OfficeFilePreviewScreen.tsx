@@ -893,6 +893,7 @@ export function OfficeFilePreviewScreen() {
         : null
   const share = useShare()
   const dragStartRef = useRef<{ id: string; x: number; y: number } | null>(null)
+  const boardDragStartDocRef = useRef<BoardDoc | null>(null)
   const pinchRef = useRef<number | null>(null)
   const pptxBoxKeyRef = useRef(1)
   const pptxDupKeyRef = useRef(1)
@@ -910,6 +911,10 @@ export function OfficeFilePreviewScreen() {
   const [mindnoteHistoryState, setMindnoteHistoryState] = useState({ canUndo: false, canRedo: false })
   mindnoteRef.current = mindnote
   const [board, setBoard] = useState<BoardDoc | null>(null)
+  const boardRef = useRef<BoardDoc | null>(null)
+  const boardHistoryRef = useRef<HistoryStack<BoardDoc>>(emptyHistoryStack<BoardDoc>())
+  const [boardHistoryState, setBoardHistoryState] = useState({ canUndo: false, canRedo: false })
+  boardRef.current = board
   const [bitable, setBitable] = useState<BitableDoc | null>(null)
   const [officeBytes, setOfficeBytes] = useState<Uint8Array | null>(null)
   const [docxSeed, setDocxSeed] = useState<{
@@ -1145,6 +1150,52 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }, [])
 
+  // 画板本地撤销/重做：与思维笔记共用同一份共享历史栈；拖拽手势在松手时合并为一步。
+  const applyBoard = useCallback((updater: (current: BoardDoc) => BoardDoc): void => {
+    const current = boardRef.current
+    if (!current) return
+    const next = updater(current)
+    if (next === current) return
+    boardRef.current = next
+    boardHistoryRef.current = pushHistory(boardHistoryRef.current, current)
+    setBoard(next)
+    setBoardHistoryState({ canUndo: true, canRedo: false })
+  }, [])
+
+  const undoBoard = useCallback((): void => {
+    const current = boardRef.current
+    if (!current) return
+    const step = undoHistory(boardHistoryRef.current, current)
+    if (!step) return
+    boardRef.current = step.state
+    boardHistoryRef.current = step.stack
+    setBoard(step.state)
+    setBoardHistoryState({
+      canUndo: historyCanUndo(step.stack),
+      canRedo: historyCanRedo(step.stack),
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }, [])
+
+  const redoBoard = useCallback((): void => {
+    const current = boardRef.current
+    if (!current) return
+    const step = redoHistory(boardHistoryRef.current, current)
+    if (!step) return
+    boardRef.current = step.state
+    boardHistoryRef.current = step.stack
+    setBoard(step.state)
+    setBoardHistoryState({
+      canUndo: historyCanUndo(step.stack),
+      canRedo: historyCanRedo(step.stack),
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }, [])
+
   const load = useCallback(async () => {
     setStatus('loading')
     setError('')
@@ -1154,6 +1205,9 @@ export function OfficeFilePreviewScreen() {
     mindnoteHistoryRef.current = emptyHistoryStack<MindNoteDoc>()
     setMindnoteHistoryState({ canUndo: false, canRedo: false })
     setBoard(null)
+    boardRef.current = null
+    boardHistoryRef.current = emptyHistoryStack<BoardDoc>()
+    setBoardHistoryState({ canUndo: false, canRedo: false })
     setBitable(null)
     setOfficeBytes(null)
     setDocxSeed(null)
@@ -5493,6 +5547,16 @@ export function OfficeFilePreviewScreen() {
       ? buildBitableDashboard(activeTable, visibleBitableRecords, activeView, bitable ?? undefined)
       : []
 
+  // 拖拽手势合并为一步撤销：按下时记基线快照，松手/被中断时若确实移动过才压栈。
+  const commitBoardDrag = (): void => {
+    const base = boardDragStartDocRef.current
+    boardDragStartDocRef.current = null
+    const current = boardRef.current
+    if (!base || !current || base === current) return
+    boardHistoryRef.current = pushHistory(boardHistoryRef.current, base)
+    setBoardHistoryState({ canUndo: true, canRedo: false })
+  }
+
   const boardPanResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onPanResponderGrant: (evt) => {
@@ -5512,6 +5576,7 @@ export function OfficeFilePreviewScreen() {
         .reverse()
         .find((el) => lx >= el.x && lx <= el.x + el.w && ly >= el.y && ly <= el.y + el.h)
       dragStartRef.current = hit ? { id: hit.id, x: hit.x, y: hit.y } : null
+      boardDragStartDocRef.current = hit ? boardRef.current : null
     },
     onPanResponderMove: (evt, gesture) => {
       const touches = evt.nativeEvent.touches
@@ -5529,23 +5594,26 @@ export function OfficeFilePreviewScreen() {
       }
       const start = dragStartRef.current
       if (!start) return
+      const current = boardRef.current
+      if (!current) return
+      const next = updateBoardElement(current, start.id, {
+        x: start.x + Math.round(gesture.dx),
+        y: start.y + Math.round(gesture.dy),
+      })
+      if (next === current) return
       setDirty(true)
       setSaveHint('')
       setSaveError('')
-      setBoard((current) =>
-        current
-          ? updateBoardElement(current, start.id, {
-              x: start.x + Math.round(gesture.dx),
-              y: start.y + Math.round(gesture.dy),
-            })
-          : current,
-      )
+      boardRef.current = next
+      setBoard(next)
     },
     onPanResponderRelease: () => {
+      commitBoardDrag()
       dragStartRef.current = null
       pinchRef.current = null
     },
     onPanResponderTerminate: () => {
+      commitBoardDrag()
       dragStartRef.current = null
       pinchRef.current = null
     },
@@ -5826,6 +5894,28 @@ export function OfficeFilePreviewScreen() {
             <Button variant="ghost" size="auto" onPress={() => void exportBoardSvg()}>
               <Text className="text-sm text-primary">导出 SVG</Text>
             </Button>
+            <Button variant="ghost" size="auto" onPress={undoBoard}>
+              <Text
+                className={
+                  boardHistoryState.canUndo
+                    ? 'text-sm text-primary'
+                    : 'text-sm text-muted-foreground'
+                }
+              >
+                撤销
+              </Text>
+            </Button>
+            <Button variant="ghost" size="auto" onPress={redoBoard}>
+              <Text
+                className={
+                  boardHistoryState.canRedo
+                    ? 'text-sm text-primary'
+                    : 'text-sm text-muted-foreground'
+                }
+              >
+                重做
+              </Text>
+            </Button>
             <Button
               variant="ghost"
               size="auto"
@@ -5853,7 +5943,7 @@ export function OfficeFilePreviewScreen() {
               setDirty(true)
               setSaveHint('')
               setSaveError('')
-              setBoard((current) => (current ? renameBoardDoc(current, text) : current))
+              applyBoard((current) => (current ? renameBoardDoc(current, text) : current))
             }}
           />
           {board.elements.length === 0 ? (
@@ -5934,7 +6024,7 @@ export function OfficeFilePreviewScreen() {
                       setDirty(true)
                       setSaveHint('')
                       setSaveError('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current ? updateBoardElement(current, el.id, { text }) : current,
                       )
                     }}
@@ -5948,7 +6038,7 @@ export function OfficeFilePreviewScreen() {
                       setDirty(true)
                       setSaveHint('')
                       setSaveError('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current ? updateBoardElement(current, el.id, { x: el.x - 20 }) : current,
                       )
                     }}
@@ -5962,7 +6052,7 @@ export function OfficeFilePreviewScreen() {
                       setDirty(true)
                       setSaveHint('')
                       setSaveError('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current ? updateBoardElement(current, el.id, { x: el.x + 20 }) : current,
                       )
                     }}
@@ -5976,7 +6066,7 @@ export function OfficeFilePreviewScreen() {
                       setDirty(true)
                       setSaveHint('')
                       setSaveError('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current ? updateBoardElement(current, el.id, { y: el.y - 20 }) : current,
                       )
                     }}
@@ -5990,7 +6080,7 @@ export function OfficeFilePreviewScreen() {
                       setDirty(true)
                       setSaveHint('')
                       setSaveError('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current ? updateBoardElement(current, el.id, { y: el.y + 20 }) : current,
                       )
                     }}
@@ -6004,7 +6094,7 @@ export function OfficeFilePreviewScreen() {
                       setDirty(true)
                       setSaveHint('')
                       setSaveError('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current
                           ? updateBoardElement(current, el.id, { w: Math.max(8, el.w - 20) })
                           : current,
@@ -6020,7 +6110,7 @@ export function OfficeFilePreviewScreen() {
                       setDirty(true)
                       setSaveHint('')
                       setSaveError('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current ? updateBoardElement(current, el.id, { w: el.w + 20 }) : current,
                       )
                     }}
@@ -6034,7 +6124,7 @@ export function OfficeFilePreviewScreen() {
                       setDirty(true)
                       setSaveHint('')
                       setSaveError('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current
                           ? updateBoardElement(current, el.id, { h: Math.max(8, el.h - 20) })
                           : current,
@@ -6050,7 +6140,7 @@ export function OfficeFilePreviewScreen() {
                       setDirty(true)
                       setSaveHint('')
                       setSaveError('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current ? updateBoardElement(current, el.id, { h: el.h + 20 }) : current,
                       )
                     }}
@@ -6065,7 +6155,7 @@ export function OfficeFilePreviewScreen() {
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
-                      setBoard((current) => {
+                      applyBoard((current) => {
                         if (!current) return current
                         const index = BOARD_NOTE_COLORS.indexOf(el.color ?? '')
                         const color = BOARD_NOTE_COLORS[(index + 1) % BOARD_NOTE_COLORS.length]
@@ -6082,7 +6172,7 @@ export function OfficeFilePreviewScreen() {
                       if (linkFromId && linkFromId !== el.id) {
                         setDirty(true)
                         setSaveHint('')
-                        setBoard((current) =>
+                        applyBoard((current) =>
                           current ? addBoardConnector(current, linkFromId, el.id) : current,
                         )
                         setLinkFromId(null)
@@ -6101,7 +6191,7 @@ export function OfficeFilePreviewScreen() {
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current ? duplicateBoardElement(current, el.id) : current,
                       )
                     }}
@@ -6114,7 +6204,7 @@ export function OfficeFilePreviewScreen() {
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current ? bringBoardElementToFront(current, el.id) : current,
                       )
                     }}
@@ -6127,7 +6217,7 @@ export function OfficeFilePreviewScreen() {
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current ? sendBoardElementToBack(current, el.id) : current,
                       )
                     }}
@@ -6140,7 +6230,7 @@ export function OfficeFilePreviewScreen() {
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
-                      setBoard((current) =>
+                      applyBoard((current) =>
                         current ? removeBoardElement(current, el.id) : current,
                       )
                     }}
@@ -6169,7 +6259,7 @@ export function OfficeFilePreviewScreen() {
                         setDirty(true)
                         setSaveHint('')
                         setSaveError('')
-                        setBoard((current) =>
+                        applyBoard((current) =>
                           current
                             ? updateBoardConnectorLabel(current, connector.id, label)
                             : current,
@@ -6182,7 +6272,7 @@ export function OfficeFilePreviewScreen() {
                       onPress={() => {
                         setDirty(true)
                         setSaveHint('')
-                        setBoard((current) =>
+                        applyBoard((current) =>
                           current ? removeBoardConnector(current, connector.id) : current,
                         )
                       }}
@@ -6199,7 +6289,7 @@ export function OfficeFilePreviewScreen() {
               onPress={() => {
                 setDirty(true)
                 setSaveHint('')
-                setBoard((current) =>
+                applyBoard((current) =>
                   current
                     ? addBoardElement(
                         current,
@@ -6222,7 +6312,7 @@ export function OfficeFilePreviewScreen() {
                 setDirty(true)
                 setSaveHint('')
                 setSaveError('')
-                setBoard((current) =>
+                applyBoard((current) =>
                   current
                     ? addBoardElement(
                         current,
@@ -6245,7 +6335,7 @@ export function OfficeFilePreviewScreen() {
                 setDirty(true)
                 setSaveHint('')
                 setSaveError('')
-                setBoard((current) =>
+                applyBoard((current) =>
                   current
                     ? addBoardElement(
                         current,
