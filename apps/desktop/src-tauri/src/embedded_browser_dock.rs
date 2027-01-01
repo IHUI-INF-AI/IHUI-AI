@@ -17600,8 +17600,8 @@ const READER_SCRIPT: &str = r##"(function(){
     root.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:' + palette.bg + ';color:' + palette.fg + ';overflow:auto;padding:40px 20px 96px;box-sizing:border-box;';
     var sheet = document.createElement('style');
     sheet.textContent =
-      '#__ihui_reader_root .rd-wrap{max-width:760px;margin:0 auto;font:18px/1.85 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;}' +
-      '#__ihui_reader_root .rd-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:0 auto 18px;font:14px/1.4 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:' + palette.muted + ';}' +
+      '#__ihui_reader_root .rd-wrap{max-width:760px;margin:0 auto;font:18px/1.85 'HarmonyOS Sans SC Reader','HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;}' +
+      '#__ihui_reader_root .rd-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:0 auto 18px;font:14px/1.4 'HarmonyOS Sans SC Reader','HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:' + palette.muted + ';}' +
       '#__ihui_reader_root .rd-actions{display:flex;align-items:center;gap:8px;}' +
       '#__ihui_reader_root .rd-close,#__ihui_reader_root .rd-font{border:1px solid ' + palette.border + ';background:' + palette.card + ';color:' + palette.fg + ';border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;}' +
       '#__ihui_reader_root .rd-font{padding:5px 10px;font-weight:600;}' +
@@ -17726,9 +17726,36 @@ fn reader_config(labels: Option<Value>, dark: Option<bool>) -> Value {
     })
 }
 
+/// 阅读模式展示的是任意外部文章正文，固定 UI 子集字库覆盖不到大部分汉字；
+/// 这里直接内嵌项目完整的常用汉字 woff2（Regular 覆盖 GB2312 一二级、Bold 覆盖一级），
+/// 以 FontFace 二进制源注册为独立字族，不依赖第三方站点的 CSP / 外链 / 本机安装字体。
+const READER_FONT_REGULAR_WOFF2: &[u8] =
+    include_bytes!("../shell/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2");
+const READER_FONT_BOLD_WOFF2: &[u8] =
+    include_bytes!("../shell/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2");
+
+pub(crate) fn reader_font_js() -> String {
+    use base64::Engine as _;
+    let regular = base64::engine::general_purpose::STANDARD.encode(READER_FONT_REGULAR_WOFF2);
+    let bold = base64::engine::general_purpose::STANDARD.encode(READER_FONT_BOLD_WOFF2);
+    let mut js = String::with_capacity(regular.len() + bold.len() + 1024);
+    js.push_str(
+        "(function(){try{if(window.__ihuiReaderFontInstalled)return;window.__ihuiReaderFontInstalled=true;if(typeof FontFace==='undefined'||!document.fonts||typeof atob!=='function')return;var defs=[['400','",
+    );
+    js.push_str(&regular);
+    js.push_str("'],['700','");
+    js.push_str(&bold);
+    js.push_str(
+        "']];for(var j=0;j<defs.length;j++){var b=atob(defs[j][1]);var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var f=new FontFace('HarmonyOS Sans SC Reader',a.buffer,{style:'normal',weight:defs[j][0],display:'swap'});document.fonts.add(f);try{f.load().catch(function(){});}catch(_){}}}catch(_){}})();\n",
+    );
+    js
+}
+
 fn render_reader_script(config: &Value) -> String {
     let cfg = serde_json::to_string(config).unwrap_or_else(|_| "{}".to_string());
-    READER_SCRIPT.replace("__IHUI_READER_CONFIG__", &cfg)
+    let mut js = reader_font_js();
+    js.push_str(&READER_SCRIPT.replace("__IHUI_READER_CONFIG__", &cfg));
+    js
 }
 
 fn reader_state_store() -> &'static Mutex<Option<HashMap<u64, (String, Value)>>> {
@@ -30272,6 +30299,9 @@ mod tests {
         assert!(js.contains("exitReader"));
         assert!(js.contains("fontSmaller"));
         assert!(js.contains("applyFontSize"));
+        assert!(js.contains("new FontFace('HarmonyOS Sans SC Reader'"));
+        assert!(js.contains("HarmonyOS Sans SC Reader"));
+        assert!(js.contains("__ihuiReaderFontInstalled"));
         let fallback = reader_config(None, None);
         assert_eq!(fallback["labels"]["title"], "阅读模式");
         assert_eq!(fallback["labels"]["fontLarger"], "放大字号");

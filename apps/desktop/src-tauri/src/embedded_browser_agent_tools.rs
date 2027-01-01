@@ -801,7 +801,14 @@ pub(crate) async fn call_tool_for(
 ) -> Result<(Value, Option<FrameTarget>, tauri::webview::Webview), String> {
     let wv = ensure_assets(app, dock_tabs).await?;
     let mut target = resolve_frame_target_on(&wv, params_hint).await?;
-    let script = tool_call_script(fn_name, &args)?;
+    let mut script = tool_call_script(fn_name, &args)?;
+    if fn_name == "highlight" {
+        // 高亮标注文字是动态内容，固定 UI 子集字库覆盖不到时会在标签里逐字回退系统字体；
+        // 高亮动作执行前按需注入完整 Harmony 常用字库（与阅读模式共用同一注册脚本）。
+        let mut with_font = crate::embedded_browser_dock::reader_font_js();
+        with_font.push_str(&script);
+        script = with_font;
+    }
     let value = eval_frame_script_with_retry(&wv, params_hint, &target, &script, timeout).await?;
     // prepare/prepareDrag/focus 可能把元素 scrollIntoView，连带滚动父页面或父框架；
     // 必须在页内准备完成后再量一次偏移，否则 CDP 真鼠键会点到滚动前的旧坐标。
@@ -3204,6 +3211,7 @@ mod tests {
         assert!(TOOLS_JS.contains("inspectStyle: inspectStyleAction"));
         assert!(TOOLS_JS.contains("function highlightAction"));
         assert!(TOOLS_JS.contains("__ihui_agent_highlight_root"));
+        assert!(TOOLS_JS.contains("HarmonyOS Sans SC Reader"));
         assert!(TOOLS_JS.contains("selection: selectionAction"));
         assert!(TOOLS_JS.contains("highlight: highlightAction"));
         assert!(TOOLS_JS.contains("params.waitResponse === true"));
