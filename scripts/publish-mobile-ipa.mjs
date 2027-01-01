@@ -451,6 +451,22 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
     out(`[ipa] WARN 逐文件清单重写失败(不阻断发布,部署环会重算): ${e?.message ?? e}`)
   }
 
+  // 发版即回收历史安装包(iOS 此前从没清过:2027-01-01 现读下载目录攒了 30 个历史 ipa 共 1.4GB):
+  // 与安卓站点腿/本地构建同一实现(prune-mobile-apk.mjs),APK/IPA 各按自己的 302 指针只留当前版。
+  try {
+    const { pruneMobileDownloads } = await import('./prune-mobile-apk.mjs')
+    const pr = await (deps.pruneMobileDownloads ?? pruneMobileDownloads)({ dir })
+    if (pr.ok) {
+      out(
+        `[ipa] ✓ 历史安装包已回收:删 ${pr.removed.length} 个 / 回收 ${pr.freedMB} MB,现留 ${pr.keep.join(', ') || '(无)'}`,
+      )
+    } else {
+      out(`[ipa] WARN 历史安装包回收未判定(不改发布结果,一个文件都没删): ${pr.undetermined}`)
+    }
+  } catch (e) {
+    out(`[ipa] WARN 历史安装包回收失败(不阻断发布): ${e?.message ?? e}`)
+  }
+
   const verdict = await (deps.verifySiteLegLive ?? verifySiteLegLive)({
     latestKey: LATEST_IPA_KEY,
     latestUrl: `${deps.localOrigin ?? LOCAL_ORIGIN}${SITE_LEG.UrlPrefix}/${LATEST_IPA_KEY}`,

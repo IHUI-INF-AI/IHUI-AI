@@ -1,4 +1,4 @@
-# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -23,8 +23,8 @@
        APK apksigner 验签 + 证书指纹必须等于正式 keystore;AAB jarsigner 验签 + 同指纹;
        debug 签名/换签名一律判失败;APK/AAB 体积对 scripts/data/mobile-release-size-baseline.json
        比较(超 +15% 告警、超 +30% 判红;首次/更新基线须显式 -UpdateSizeBaseline)
-    5. 发布到固定下载地址(-NoPublish 可跳过):先发 npm 国内镜像腿(@ihui-ai/mobile-apk)，
-       再发 OSS 快腿与站点主腿 + app_versions 登记（旧平台 已彻底弃用，不再上传任何 旧平台 产物）——
+    5. 发布到固定下载地址(-NoPublish 可跳过):先 node scripts/publish-mobile-apk-gitee.py
+       (16 份分片腿 + 清单, 并行下载的源), 再发站点腿 + app_versions 登记 ——
        本机有生产 checkout 就地跑 publish-mobile-apk.mjs, 没有则走 publish-mobile-apk-remote.ps1
        (scp 进生产 checkout, 由同一支发布链执行); 两条路都以公网 latest 切到本次版本收尾
        落版本名副本 + 翻指针 ⇒ 用户链接恒定,不必跟着版本号换地址
@@ -524,7 +524,7 @@ try {
   # android/ 是 prebuild 生成物:OkHttp 强制 HTTP/1.1 的注入同样会被 prebuild 重置,故与签名配置一起幂等重打。
   node scripts/patch-rn-okhttp-http1.mjs
   if ($LASTEXITCODE -ne 0) { throw 'patch-rn-okhttp-http1.mjs 失败' }
-  # 打包开关:把 native .so 压缩进 APK(体积 <100MB),随 prebuild 重置需幂等重打。
+  # 打包开关:把 native .so 压缩进 APK(体积 <100MB,Gitee 单文件腿可用),随 prebuild 重置需幂等重打。
   node scripts/patch-rn-apk-packaging.mjs
   if ($LASTEXITCODE -ne 0) { throw 'patch-rn-apk-packaging.mjs 失败' }
   # llama 后端变体最小集合裁剪(CMake 白名单 + 打包排除),同样随 prebuild 重置需幂等重打。
@@ -1107,7 +1107,7 @@ if ($NoPublish) {
   try {
     # 5.0a 先发 npm 镜像包(@ihui-ai/mobile-apk):客户端下载主源是 npmmirror CDN 8 路并发×24 宽条带。
     # 若这一步缺失,新版本 latest 会提示升级但镜像腿拿不到包,只能回落慢速单文件腿 ⇒ 速度回退。
-    # 必须在站点腿与版本登记之前完成并等 CDN 直链校验通过,失败即阻断发布。
+    # 必须在 Gitee/站点腿与版本登记之前完成并等 CDN 直链校验通过,失败即阻断发布。
     $NpmMirrorScript = Join-Path $RepoRoot 'scripts/publish-mobile-apk-npm.mjs'
     if (-not (Test-Path $NpmMirrorScript)) {
       throw "缺 $NpmMirrorScript —— 客户端 npm 镜像快源无处发布,不许发布站点腿"
@@ -1116,7 +1116,7 @@ if ($NoPublish) {
     if ($LASTEXITCODE -ne 0) {
       throw "publish-mobile-apk-npm.mjs 失败 (exit=$LASTEXITCODE) —— npm 镜像快源未就绪,不许发布站点腿"
     }
-    # 旧平台已彻底弃用：不再发布分片/单文件腿，也不再读取旧平台令牌。
+    # Gitee 已彻底弃用：不再发布分片/单文件腿，也不再读取 GITEE_TOKEN。
     # 5.0b 站点腿固定指针是移动端主下载腿（npm 国内镜像 CDN 为首选加速腿）。
     $FastUrl = ''
     # 5.0c 快腿(OSS `apk.aizhs.top`,CNAME 直连 oss-cn-beijing):先体检证书(剩余 <21 天自动续签),
@@ -1177,14 +1177,14 @@ if ($NoPublish) {
   } finally { Pop-Location }
 }
 
-# 发版后回收旧 APK(2026-12-15 立):单包 ≈108MB,此前无回收逻辑,目录一天就攒到 1.2GB。
-# 保留「最近 3 版 + 线上 302 指向 + 固定地址实物」,指针读不出时脚本自己 exit 2 不删。
+# 发版后回收历史安装包(2026-12-15 立;2027-01-01 扩到 iOS 且只留当前版):单包 ≈40~108MB,此前无回收逻辑,目录一天就攒到 1.2GB。
+# 只留「线上 302 指向的当前这一版」(APK/IPA 各一份),指针读不出时脚本自己 exit 2 不删。
 # 清理失败只告警 —— 磁盘问题是可恢复的,不该把一次成功发布判成失败。
 if (-not $NoPublish) {
-  Write-Host "`n[prune] 回收旧 APK(保留最近 3 版 + 线上 302 指向 + 固定地址实物)..."
-  node (Join-Path $RepoRoot 'scripts/prune-mobile-apk.mjs') --keep 3
+  Write-Host "`n[prune] 回收历史安装包(只留线上 302 指向的当前版:APK + IPA)..."
+  node (Join-Path $RepoRoot 'scripts/prune-mobile-apk.mjs')
   if ($LASTEXITCODE -ne 0) {
-    Write-Warning "[prune] 旧 APK 回收未完成(exit=$LASTEXITCODE);本次发布成功,但磁盘会继续涨,下次发版前请人工看一眼"
+    Write-Warning "[prune] 历史安装包回收未完成(exit=$LASTEXITCODE);本次发布成功,但磁盘会继续涨,下次发版前请人工看一眼"
   }
 }
 

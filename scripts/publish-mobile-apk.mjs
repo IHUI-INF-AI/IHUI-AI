@@ -240,14 +240,26 @@ function parseStoredTgzHead(head) {
   if (!Buffer.isBuffer(head) || head.length < 1024) throw new Error('npm 镜像 tar 头响应不足 1KB')
   const flags = head[NPM_MIRROR_GZIP_DATA_OFFSET] ?? 0
   const btype = (flags >> 1) & 0x03
-  const len = (head[NPM_MIRROR_GZIP_DATA_OFFSET + 1] ?? 0) | ((head[NPM_MIRROR_GZIP_DATA_OFFSET + 2] ?? 0) << 8)
-  const nlen = (head[NPM_MIRROR_GZIP_DATA_OFFSET + 3] ?? 0) | ((head[NPM_MIRROR_GZIP_DATA_OFFSET + 4] ?? 0) << 8)
+  const len =
+    (head[NPM_MIRROR_GZIP_DATA_OFFSET + 1] ?? 0) |
+    ((head[NPM_MIRROR_GZIP_DATA_OFFSET + 2] ?? 0) << 8)
+  const nlen =
+    (head[NPM_MIRROR_GZIP_DATA_OFFSET + 3] ?? 0) |
+    ((head[NPM_MIRROR_GZIP_DATA_OFFSET + 4] ?? 0) << 8)
   if (btype !== 0 || (len ^ 0xffff) !== nlen || len === 0) {
     throw new Error('npm 镜像不是零压缩 gzip 存储块格式')
   }
   const tarAt = NPM_MIRROR_GZIP_DATA_OFFSET + 5
-  const name = head.subarray(tarAt, tarAt + 100).toString('ascii').replace(/\0[\s\S]*$/, '').trim()
-  const sizeRaw = head.subarray(tarAt + 124, tarAt + 136).toString('ascii').replace(/\0/g, '').trim()
+  const name = head
+    .subarray(tarAt, tarAt + 100)
+    .toString('ascii')
+    .replace(/\0[\s\S]*$/, '')
+    .trim()
+  const sizeRaw = head
+    .subarray(tarAt + 124, tarAt + 136)
+    .toString('ascii')
+    .replace(/\0/g, '')
+    .trim()
   if (!/^[0-7]+$/.test(sizeRaw)) throw new Error(`npm 镜像 tar 大小字段非法:${sizeRaw}`)
   return { name, size: parseInt(sizeRaw, 8) }
 }
@@ -301,7 +313,8 @@ export async function verifyNpmMirrorLeg({
   try {
     const signal = () => AbortSignal.timeout(10_000)
     const headRes = await fetchImpl(url, { headers: { Range: 'bytes=0-1023' }, signal: signal() })
-    if (headRes.status !== 206) return { ok: false, url, reason: `CDN 探测返回 HTTP ${headRes.status}` }
+    if (headRes.status !== 206)
+      return { ok: false, url, reason: `CDN 探测返回 HTTP ${headRes.status}` }
     const head = Buffer.from(await headRes.arrayBuffer())
     const parsed = parseStoredTgzHead(head)
     const expectedName = `package/ihui-ai-${v}-${code}.apk`
@@ -317,8 +330,7 @@ export async function verifyNpmMirrorLeg({
     const firstBlock = Math.floor(uStart / 65535)
     const lastBlock = Math.floor((uEnd - 1) / 65535)
     const tgzStart = NPM_MIRROR_GZIP_DATA_OFFSET + firstBlock * NPM_MIRROR_BLOCK_BYTES
-    const tgzEnd =
-      NPM_MIRROR_GZIP_DATA_OFFSET + lastBlock * NPM_MIRROR_BLOCK_BYTES + 5 + 65535 - 1
+    const tgzEnd = NPM_MIRROR_GZIP_DATA_OFFSET + lastBlock * NPM_MIRROR_BLOCK_BYTES + 5 + 65535 - 1
     const chunkRes = await fetchImpl(url, {
       headers: { Range: `bytes=${tgzStart}-${tgzEnd}` },
       signal: signal(),
@@ -789,6 +801,25 @@ async function main() {
     console.log('[publish] ✓ 逐文件清单已重写(update-files.json)')
   } catch (e) {
     console.log(`[publish] WARN 逐文件清单重写失败(不阻断发布,部署环会重算): ${e?.message ?? e}`)
+  }
+
+  // 发版即回收历史安装包(2027-01-01 李总定规:「谁会安历史包」—— 下载目录只留当前这一版):
+  // 官方 CI→生产中继链此前从不回收(只有本地 build 脚本调过,且在另一条路),iOS ipa 更是从没清过。
+  // 与 CLI/本地构建同一实现(prune-mobile-apk.mjs),APK/IPA 各按自己的 302 指针只留当前版。
+  try {
+    const { pruneMobileDownloads } = await import('./prune-mobile-apk.mjs')
+    const pr = await pruneMobileDownloads({ dir: plan.chosen.dir })
+    if (pr.ok) {
+      console.log(
+        `[publish] ✓ 历史安装包已回收:删 ${pr.removed.length} 个 / 回收 ${pr.freedMB} MB,现留 ${pr.keep.join(', ') || '(无)'}`,
+      )
+    } else {
+      console.log(
+        `[publish] WARN 历史安装包回收未判定(不改发布结果,一个文件都没删): ${pr.undetermined}`,
+      )
+    }
+  } catch (e) {
+    console.log(`[publish] WARN 历史安装包回收失败(不阻断发布): ${e?.message ?? e}`)
   }
 
   // 公网自证分两种结局,口径必须分开(2026-12-18 李总投诉"每次构建都报失败"后收口):

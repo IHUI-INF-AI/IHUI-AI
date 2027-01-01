@@ -5,12 +5,17 @@
 // 镜像测试:判据一律 import 源脚本(§22c),本文件不复制任何实现
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 import { LATEST_KEY } from '../lib/mobile-download-leg.mjs'
-import { planPrune, planDropCandidates, readPointerUrl } from '../prune-mobile-apk.mjs'
+import {
+  planPrune,
+  planDropCandidates,
+  readPointerUrl,
+  pruneMobileDownloads,
+} from '../prune-mobile-apk.mjs'
 
 const P = (name) => ({ names: name, keep: 3 })
 
@@ -87,7 +92,10 @@ test('P5 指针文件缺失/坏 JSON/缺 url 键 一律读不出(调用方据此
       join(dir, `${LATEST_KEY}.redirect.json`),
       JSON.stringify({ url: 'https://www.aizhs.top/downloads/mobile/ihui-ai-1.0.0-1.apk' }),
     )
-    assert.equal(readPointerUrl({ dir }), 'https://www.aizhs.top/downloads/mobile/ihui-ai-1.0.0-1.apk')
+    assert.equal(
+      readPointerUrl({ dir }),
+      'https://www.aizhs.top/downloads/mobile/ihui-ai-1.0.0-1.apk',
+    )
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -120,5 +128,87 @@ test('P8 无指针时仍把它当唯一兜底保护(与 P3 同语义,防回归)'
   assert.deepEqual(plan.staleAlias, [], '没指针 ⇒ 绝不能删这唯一的一份')
   assert.equal(plan.protectedBy[LATEST_KEY], '固定下载地址实物')
   assert.deepEqual(plan.keep, [LATEST_KEY])
+})
+
+test('P9 iOS ipa 同规则回收:只留指针指向的当前版,历史 ipa 全删;apk 各自独立不误删', () => {
+  const names = [
+    'ihui-ai-1.48.0-104800000.apk',
+    'ihui-ai-1.49.2-104902000.apk',
+    'ihui-ai-1.48.1-104801000.ipa',
+    'ihui-ai-1.49.0-104900000.ipa',
+    'ihui-ai-1.49.2-104902000.ipa',
+  ]
+  const plan = planPrune({
+    names,
+    pointerUrl: 'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.49.2-104902000.apk',
+    ipaPointerUrl: 'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.49.2-104902000.ipa',
+  })
+  assert.deepEqual(plan.keep.sort(), [
+    'ihui-ai-1.49.2-104902000.apk',
+    'ihui-ai-1.49.2-104902000.ipa',
+  ])
+  assert.deepEqual(plan.drop.sort(), [
+    'ihui-ai-1.48.0-104800000.apk',
+    'ihui-ai-1.48.1-104801000.ipa',
+    'ihui-ai-1.49.0-104900000.ipa',
+  ])
+})
+
+test('P10 默认 keep=1(不传 keep 也只留当前版,不再默认留 3 版)', () => {
+  const plan = planPrune({
+    names: ['ihui-ai-1.0.0-1.apk', 'ihui-ai-1.1.0-2.apk', 'ihui-ai-1.2.0-3.apk'],
+    pointerUrl: 'https://x/downloads/mobile/ihui-ai-1.2.0-3.apk',
+  })
+  assert.deepEqual(plan.keep, ['ihui-ai-1.2.0-3.apk'])
+  assert.deepEqual(plan.drop, ['ihui-ai-1.0.0-1.apk', 'ihui-ai-1.1.0-2.apk'])
+})
+
+test('P11 某个平台有版本副本却缺指针 ⇒ pruneMobileDownloads 未判定(code=2),一个文件都不动', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'prune-ipa-ptr-'))
+  try {
+    writeFileSync(join(dir, 'ihui-ai-1.49.2-104902000.apk'), 'a')
+    writeFileSync(join(dir, 'ihui-ai-1.48.1-104801000.ipa'), 'b')
+    writeFileSync(
+      join(dir, `${LATEST_KEY}.redirect.json`),
+      JSON.stringify({
+        url: 'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.49.2-104902000.apk',
+      }),
+    )
+    const res = await pruneMobileDownloads({ dir })
+    assert.equal(res.ok, false)
+    assert.equal(res.code, 2)
+    assert.match(res.undetermined, /ihui-ai-latest\.ipa\.redirect\.json/)
+    assert.ok(existsSync(join(dir, 'ihui-ai-1.48.1-104801000.ipa')), '未判定时绝不删文件')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('P12 指针齐全时 pruneMobileDownloads 真删历史 ipa 并重写 update-files.json', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'prune-ipa-run-'))
+  try {
+    writeFileSync(join(dir, 'ihui-ai-1.49.2-104902000.ipa'), 'new-ipa')
+    writeFileSync(join(dir, 'ihui-ai-1.48.1-104801000.ipa'), 'old-ipa')
+    writeFileSync(
+      join(dir, 'ihui-ai-latest.ipa.redirect.json'),
+      JSON.stringify({
+        url: 'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.49.2-104902000.ipa',
+      }),
+    )
+    const res = await pruneMobileDownloads({ dir })
+    assert.equal(res.ok, true)
+    assert.deepEqual(
+      res.removed.map((r) => r.name),
+      ['ihui-ai-1.48.1-104801000.ipa'],
+    )
+    assert.ok(existsSync(join(dir, 'ihui-ai-1.49.2-104902000.ipa')))
+    assert.ok(!existsSync(join(dir, 'ihui-ai-1.48.1-104801000.ipa')))
+    const manifest = JSON.parse(readFileSync(join(dir, 'update-files.json'), 'utf8'))
+    const listed = manifest.files.map((f) => f.path)
+    assert.ok(!listed.includes('ihui-ai-1.48.1-104801000.ipa'), '清单里不许再列已删掉的历史包')
+    assert.ok(listed.includes('ihui-ai-1.49.2-104902000.ipa'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
