@@ -12,6 +12,12 @@
   <title>IHUI 协作条</title>
   <link rel="stylesheet" href="shell-controls.css" />
   <link rel="stylesheet" href="desktop-fonts.css" />
+  <style data-ihui-static-buttons="v3">
+  .ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+  .ihui-btn-lg{height:40px;padding:0 32px;gap:8px;font-size:14px}
+  .ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+  .ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+  </style>
   <style>
     :root {
       --accent: #59b7ff;
@@ -207,35 +213,21 @@
     }
     .mode-chip {
       flex: 0 0 auto;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 28px;
       font-size: 10px;
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 0 8px;
-      border-radius: 6px;
       color: var(--accent-strong);
       background: var(--accent-soft);
-      white-space: nowrap;
     }
     .mode-chip:hover { filter: brightness(1.12); }
     .mode-chip[hidden] { display: none; }
     .speed-chip {
       flex: 0 0 auto;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 28px;
       font-size: 10px;
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 0 8px;
-      border-radius: 6px;
       color: rgba(226, 233, 244, 0.8);
       background: #32353d;
-      white-space: nowrap;
     }
     .speed-chip:hover { filter: brightness(1.16); }
     .state-sub {
@@ -288,10 +280,6 @@
     .btn-wake:disabled { opacity: 0.65; cursor: default; }
     .btn-wake[hidden] { display: none; }
     .btn-resume {
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 6px;
-      font-size: 12px;
       font-weight: 650;
       color: #0e1116;
       background: linear-gradient(180deg, #ffffff, #dce3ee);
@@ -371,12 +359,8 @@
     }
     .command-draft {
       flex: 0 0 auto;
-      height: 28px;
-      padding: 0 8px;
-      border-radius: 6px;
       font-size: 11px;
       font-weight: 650;
-      white-space: nowrap;
       color: #0e1116;
       background: linear-gradient(180deg, #ffffff, #dce3ee);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
@@ -386,13 +370,9 @@
     .command-draft:active { transform: scale(0.95); }
     .command-voice {
       flex: 0 0 auto;
-      height: 28px;
-      padding: 0 8px;
-      border-radius: 6px;
       border: 1px solid rgba(62, 224, 161, 0.46);
       font-size: 11px;
       font-weight: 650;
-      white-space: nowrap;
       color: #e8fff7;
       background: #254943;
       transition: transform 120ms ease, background 120ms ease;
@@ -415,23 +395,23 @@
     <div class="status-copy" data-tauri-drag-region>
       <div class="title-row">
         <span class="state-label" id="state-label">待命</span>
-        <button type="button" class="mode-chip" id="mode-chip" aria-label="点击切换电脑控制模式" hidden>标准</button>
-        <button type="button" class="speed-chip" id="speed-chip" aria-label="点击切换操作速度">均衡</button>
+        <button type="button" class="ihui-btn ihui-btn-xs mode-chip" id="mode-chip" aria-label="点击切换电脑控制模式" hidden>标准</button>
+        <button type="button" class="ihui-btn ihui-btn-xs speed-chip" id="speed-chip" aria-label="点击切换操作速度">均衡</button>
       </div>
       <span class="state-sub" id="state-sub">说说你想让我做什么</span>
     </div>
     <div class="command-bar" id="command-bar">
       <span class="command-prompt" id="command-prompt" aria-hidden="true">口令</span>
       <input class="command-input" id="command-input" type="text" maxlength="4000" autocomplete="off" spellcheck="false" placeholder="打开记事本，然后输入 你好" aria-label="输入本地快捷口令或对语音助手说的话" />
-      <button class="command-voice" id="command-voice" type="button" aria-label="发给语音助手" hidden>发给语音</button>
-      <button class="command-draft" id="command-draft" type="button" aria-label="放进对话框草稿">转草稿</button>
+      <button class="ihui-btn ihui-btn-xs command-voice" id="command-voice" type="button" aria-label="发给语音助手" hidden>发给语音</button>
+      <button class="ihui-btn ihui-btn-xs command-draft" id="command-draft" type="button" aria-label="放进对话框草稿">转草稿</button>
     </div>
     <div class="wave" id="wave" aria-hidden="true"></div>
     <div class="actions">
       <button class="btn-wake" id="btn-wake" type="button" aria-label="对小方说话，共享屏幕">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.2" width="4" height="7.2" rx="2" /><path d="M4 8.2a4 4 0 008 0M8 12.2v2" /></svg>
       </button>
-      <button class="btn-resume" id="btn-resume" type="button" aria-label="恢复 AI 操作" hidden>恢复</button>
+      <button class="ihui-btn ihui-btn-sm btn-resume" id="btn-resume" type="button" aria-label="恢复 AI 操作" hidden>恢复</button>
       <button class="btn-mute" id="btn-mute" type="button" aria-label="静音麦克风" aria-pressed="false" hidden>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.2" width="4" height="7.2" rx="2" /><path d="M4 8.2a4 4 0 008 0M8 12.2v2" /><path class="mute-slash" d="M2.5 2.5l11 11" /></svg>
       </button>
