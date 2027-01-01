@@ -2836,7 +2836,7 @@ const POOL_MODEL_PROBE_MAX_ACCOUNTS = 3
  * 候选号健康度排序(好号优先):健康 > 非 down,cred_version 高优先,票面新优先。
  * 只排传入的可调度号,不改变归属;纯粹决定"先拿哪枚号去试清单"。
  */
-function sortModelProbeAccounts(rows: AiRelayAccountPool[]): AiRelayAccountPool[] {
+export function sortModelProbeAccounts(rows: AiRelayAccountPool[]): AiRelayAccountPool[] {
   return [...rows].sort((a, b) => {
     const healthyDelta =
       (b.healthStatus === 'healthy' ? 1 : 0) - (a.healthStatus === 'healthy' ? 1 : 0)
