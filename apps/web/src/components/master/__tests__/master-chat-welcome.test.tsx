@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
@@ -44,18 +44,29 @@ const chat = zhCockpit.masterChat
 const starters = sharedZh.master.starters
 
 const EXPECTED = [
-  [starters.watchCompetitorLabel, starters.watchCompetitor, starters.watchCompetitor],
-  [starters.failureTriageLabel, starters.failureTriage, starters.failureTriage],
-  [starters.weeklyReviewLabel, starters.weeklyReview, starters.weeklyReview],
+  [starters.developerFirstLabel, starters.developerFirst, starters.developerFirst],
+  [starters.developerSecondLabel, starters.developerSecond, starters.developerSecond],
+  [starters.morningLabel, starters.morning, starters.morning],
 ] as const
 
-afterEach(cleanup)
+let getHoursSpy: ReturnType<typeof vi.spyOn>
+
+beforeEach(() => {
+  window.localStorage.clear()
+  getHoursSpy = vi.spyOn(Date.prototype, 'getHours').mockReturnValue(9)
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  window.localStorage.clear()
+  cleanup()
+})
 
 describe('MasterChatWelcome', () => {
   it('只露共享词库三句开口示例的 2-3 字短标签，完整提示放悬停与无障碍名称', () => {
     render(<MasterChatWelcome masterName="总管" onPrompt={vi.fn()} />)
 
-    expect(screen.getAllByRole('button')).toHaveLength(3 + 1) // 三句示例 + 能力地图折叠钮
+    expect(screen.getByTestId('master-starter-role-developer').getAttribute('aria-pressed')).toBe('true')
     for (const [label, tooltip, prompt] of EXPECTED) {
       expect(Array.from(label).length).toBeLessThanOrEqual(3)
       const button = screen.getByRole('button', { name: prompt })
@@ -78,8 +89,34 @@ describe('MasterChatWelcome', () => {
 
   it('showStarters=false 时只留欢迎语和能力地图（/master 首屏左侧精简态）', () => {
     render(<MasterChatWelcome masterName="总管" onPrompt={vi.fn()} showStarters={false} />)
-    expect(screen.queryByRole('button', { name: starters.watchCompetitor })).toBeNull()
+    expect(screen.queryByRole('button', { name: starters.developerFirst })).toBeNull()
     expect(screen.getByTestId('master-capability-map')).toBeTruthy()
     expect(screen.getByText(chat.welcomeLead)).toBeTruthy()
+  })
+
+  it('换角色换前两条、时段只换第三条，并把角色记住', () => {
+    const onPrompt = vi.fn()
+    render(<MasterChatWelcome masterName="总管" onPrompt={onPrompt} />)
+    expect(screen.getByRole('button', { name: starters.developerFirst })).toBeTruthy()
+    expect(screen.getByRole('button', { name: starters.morning })).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('master-starter-role-operations'))
+    expect(screen.getByRole('button', { name: starters.operationsFirst })).toBeTruthy()
+    expect(screen.getByRole('button', { name: starters.operationsSecond })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: starters.developerFirst })).toBeNull()
+    expect(screen.getByRole('button', { name: starters.morning })).toBeTruthy()
+    expect(window.localStorage.getItem('master:starter-role')).toBe('operations')
+
+    fireEvent.click(screen.getByTestId('master-starter-role-finance'))
+    expect(screen.getByRole('button', { name: starters.financeFirst })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: starters.financeFirst }))
+    expect(onPrompt).toHaveBeenLastCalledWith(starters.financeFirst)
+  })
+
+  it('傍晚时段自动把第三条换成收尾示例', () => {
+    getHoursSpy.mockReturnValue(18)
+    render(<MasterChatWelcome masterName="总管" onPrompt={vi.fn()} />)
+    expect(screen.getByRole('button', { name: starters.evening })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: starters.morning })).toBeNull()
   })
 })

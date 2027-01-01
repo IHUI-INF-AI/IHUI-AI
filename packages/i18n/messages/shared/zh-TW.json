@@ -7765,12 +7765,27 @@
       "rewriteExtra": "先問清目標讀者與發佈管道；沒問清就按最普通的大眾讀者寫。\n口語化不是加語氣詞，是把長句拆短、把術語換成白話。\n改完附一句「改了什麼」，方便作者對照。"
     },
     "starters": {
-      "watchCompetitor": "幫我建一個每天盯競品更新的智慧體",
-      "watchCompetitorLabel": "盯競品",
-      "failureTriage": "讓程式助手把這週失敗的任務歸類一下，說說共同的卡點",
-      "failureTriageLabel": "查卡點",
-      "weeklyReview": "每週一早上幫我出一份上週的運行復盤",
-      "weeklyReviewLabel": "週復盤"
+      "roleLabel": "角色",
+      "roleAria": "按角色切換開口示例",
+      "roleDeveloper": "開發者",
+      "roleOperations": "營運",
+      "roleFinance": "財務",
+      "developerFirst": "讓程式助手查一下最近的建置和測試哪裡在報錯，先挑最影響交付的修",
+      "developerFirstLabel": "查報錯",
+      "developerSecond": "把這週改動最多的幾個檔案過一遍，看看有沒有漏掉的邊界情況和測試",
+      "developerSecondLabel": "查改動",
+      "operationsFirst": "把最近各管道的曝光、點擊和轉化拉出來比一比，找出最該調整投放的那一項",
+      "operationsFirstLabel": "看投放",
+      "operationsSecond": "整理這週各平台的內容表現，挑出值得複刻的三類選題，列成下週排期",
+      "operationsSecondLabel": "排內容",
+      "financeFirst": "核對一下最近的收入、支出和未回款，列出今天最該先跟進的三筆",
+      "financeFirstLabel": "對回款",
+      "financeSecond": "把最近一個月的流水按類歸一下，指出花得最多、最該砍的兩項開銷",
+      "financeSecondLabel": "看開支",
+      "morning": "新的一天先幫我把今天的活兒排個輕重緩急，挑出最該先動手的三件",
+      "morningLabel": "排今天",
+      "evening": "今天差不多了，幫我過一遍沒做完的事，排好明天先幹哪幾件",
+      "eveningLabel": "理明天"
     },
     "followup": {
       "defaultAgent": "執行智慧體",

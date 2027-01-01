@@ -48,6 +48,7 @@ import { useMasterMemory } from '@ihui/rn-app/features/master/use-master-memory'
 import { useMasterPersona } from '@ihui/rn-app/features/master/use-master-persona'
 // 晨报(2026-12-17)：与 Web 同一份判据与话术，当天只在第一次进总管时播一次。
 import { useMasterMorningBrief } from '@ihui/rn-app/features/master/use-master-morning-brief'
+import { useMasterStarterRole } from '@ihui/rn-app/features/master/use-master-starter-role'
 // 总管留言条(2026-12-17)：刚有结果 / 审批压着 / 最近失败，与 Web 的 MasterNudge 对齐。
 import { useMasterNudge } from '@ihui/rn-app/features/master/use-master-nudge'
 
@@ -77,7 +78,11 @@ export function MasterScreen() {
   const { resolvedTheme } = useTheme()
   const { locale, t } = useI18n()
   // 空态开口示例跟随当前语言（此前硬编码中文，切英日韩仍是中文）。
-  const starterPrompts = useMemo(() => getMasterStarterPromptItems(t), [t])
+  const [starterRole, setStarterRole] = useMasterStarterRole(storage)
+  const starterPrompts = useMemo(
+    () => getMasterStarterPromptItems(t, { role: starterRole }),
+    [t, starterRole],
+  )
   // 总管屏失焦（跳去任务/审批/定时等子屏）时停掉本屏的留言条轮询，回来再重读。
   const isFocused = useIsFocused()
   // 2026-12-16：从「我的任务」失败卡点恢复动作后，带一句预填恢复指令回总管。
@@ -358,6 +363,8 @@ export function MasterScreen() {
       errorText={chat.errorText || undefined}
       restoring={chat.restoring}
       starterPrompts={starterPrompts}
+      starterRole={starterRole}
+      onChangeStarterRole={setStarterRole}
       sessions={chat.sessions}
       sessionsLoading={chat.sessionsLoading}
       currentSessionId={chat.sessionId}

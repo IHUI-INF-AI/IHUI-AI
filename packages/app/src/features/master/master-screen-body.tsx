@@ -26,14 +26,17 @@ import type { MasterMemoryDistilled } from './master-chat-types'
 import type { MasterUndoChange } from '@ihui/shared/master/chat'
 import { MasterUndoBar } from './master-undo-bar'
 import {
+  MASTER_STARTER_ROLE_LABEL_KEYS,
+  MASTER_STARTER_ROLES,
   masterStatusLabel,
   type MasterPulseCounts,
   type MasterStarterPromptItem,
+  type MasterStarterRole,
 } from '@ihui/shared'
 import { MasterTodayBoard } from './master-today-board'
 import { MasterCapabilityMap } from './master-capability-map'
 
-import { CloseButton, Button, FadeSlideIn, QuickActionButton, Tappable } from '@ihui/ui-native'
+import { CloseButton, Button, FadeSlideIn, OptionChip, QuickActionButton, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { ErrorToast } from '../../components/ErrorToast'
 import { MasterComposer as SharedMasterComposer } from '../../components/MasterComposer'
@@ -45,6 +48,8 @@ export function MasterEmptyState({
   restoring,
   welcomeLines,
   starterPrompts,
+  starterRole,
+  onChangeStarterRole,
   onPickStarter,
   originLabel,
   tk,
@@ -59,6 +64,8 @@ export function MasterEmptyState({
   restoring: boolean
   welcomeLines: string[]
   starterPrompts?: readonly MasterStarterPromptItem[]
+  starterRole?: MasterStarterRole
+  onChangeStarterRole?: (role: MasterStarterRole) => void
   onPickStarter?: (text: string) => void
   originLabel: string | null
   tk: ReturnType<typeof getTokens>
@@ -112,6 +119,30 @@ export function MasterEmptyState({
           <FadeSlideIn delay={80 + welcomeLines.length * 70}>
             <View style={styles.starterBox}>
               <Text style={styles.starterHint}>{t('master.body.starterHint')}</Text>
+              {starterRole && onChangeStarterRole ? (
+                <View
+                  style={styles.starterRoleRow}
+                  accessibilityLabel={t('master.starters.roleAria')}
+                >
+                  <Text style={styles.starterRoleLabel}>{t('master.starters.roleLabel')}</Text>
+                  {MASTER_STARTER_ROLES.map((roleOption) => {
+                    const active = starterRole === roleOption
+                    const label = t(MASTER_STARTER_ROLE_LABEL_KEYS[roleOption])
+                    return (
+                      <OptionChip
+                        key={roleOption}
+                        role="radio"
+                        selected={active}
+                        variant="soft"
+                        inactiveSurface="muted"
+                        label={label}
+                        accessibilityLabel={label}
+                        onPress={() => onChangeStarterRole(roleOption)}
+                      />
+                    )
+                  })}
+                </View>
+              ) : null}
               {starterPrompts.map((item, index) => (
                 <QuickActionButton
                   key={item.prompt}

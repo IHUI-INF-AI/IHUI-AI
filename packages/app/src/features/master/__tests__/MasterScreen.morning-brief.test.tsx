@@ -158,4 +158,19 @@ describe('MasterScreen 空态开口示例', () => {
     expect(screen.queryByRole('button', { name: /填入示例/ })).toBeNull()
     expect(screen.queryByText(/点一句填进输入框/)).toBeNull()
   })
+
+  it('传角色与回调时显示三枚角色单选片，点一下把新角色交给宿主', () => {
+    const onChangeStarterRole = vi.fn()
+    render(
+      <MasterScreen
+        {...baseProps}
+        starterPrompts={[{ label: '查报错', prompt: '让代码助手查一下最近的构建报错' }]}
+        starterRole="developer"
+        onChangeStarterRole={onChangeStarterRole}
+      />,
+    )
+    expect(screen.getByRole('radio', { name: '开发者' }).getAttribute('aria-pressed')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: '运营' }))
+    expect(onChangeStarterRole).toHaveBeenCalledWith('operations')
+  })
 })

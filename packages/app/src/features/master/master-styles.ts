@@ -144,6 +144,16 @@ export function createMasterStyles(tk: AppThemeTokens) {
         lineHeight: rnType.caption.lineHeight,
         color: tk.text.secondary,
       },
+      starterRoleRow: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: rnSpacing.xs,
+      },
+      starterRoleLabel: {
+        fontSize: rnType.caption.size,
+        color: tk.text.secondary,
+      },
       composer: {
         flexDirection: 'row',
         alignItems: 'flex-end',
