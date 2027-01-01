@@ -44,32 +44,36 @@ export function CanvasViewDock({
       className="absolute bottom-3 left-3 z-20 flex items-center gap-0.5 rounded-lg border border-line-container bg-card p-1 text-foreground shadow-elevation-md"
     >
       <Tooltip content={t('undo')}>
-        <Button
-          type="button"
-          size="icon-xs"
-          variant="icon-muted"
-          aria-label={t('undo')}
-          data-testid="canvas-undo"
-          className="rounded-md"
-          disabled={!canUndo}
-          onClick={onUndo}
-        >
-          <Undo2 className="h-4 w-4" />
-        </Button>
+        <span className="inline-flex">
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="icon-muted"
+            aria-label={t('undo')}
+            data-testid="canvas-undo"
+            className="rounded-md"
+            disabled={!canUndo}
+            onClick={onUndo}
+          >
+            <Undo2 className="h-4 w-4" />
+          </Button>
+        </span>
       </Tooltip>
       <Tooltip content={t('redo')}>
-        <Button
-          type="button"
-          size="icon-xs"
-          variant="icon-muted"
-          aria-label={t('redo')}
-          data-testid="canvas-redo"
-          className="rounded-md"
-          disabled={!canRedo}
-          onClick={onRedo}
-        >
-          <Redo2 className="h-4 w-4" />
-        </Button>
+        <span className="inline-flex">
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="icon-muted"
+            aria-label={t('redo')}
+            data-testid="canvas-redo"
+            className="rounded-md"
+            disabled={!canRedo}
+            onClick={onRedo}
+          >
+            <Redo2 className="h-4 w-4" />
+          </Button>
+        </span>
       </Tooltip>
 
       <span className="mx-0.5 h-4 w-px shrink-0 bg-line-container" aria-hidden="true" />

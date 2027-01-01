@@ -1569,26 +1569,30 @@ export function FileViewerDialog({
                       : ''}
                   </span>
                   <Tooltip content={a11yT('docxFindPrev')}>
-                    <Button
-                      variant="icon-muted"
-                      size="icon-xs"
-                      aria-label={a11yT('docxFindPrev')}
-                      disabled={findCount <= 0}
-                      onClick={() => moveFindMatch(-1)}
-                    >
-                      <ChevronUp className="h-4 w-4" />
-                    </Button>
+                    <span className="inline-flex">
+                      <Button
+                        variant="icon-muted"
+                        size="icon-xs"
+                        aria-label={a11yT('docxFindPrev')}
+                        disabled={findCount <= 0}
+                        onClick={() => moveFindMatch(-1)}
+                      >
+                        <ChevronUp className="h-4 w-4" />
+                      </Button>
+                    </span>
                   </Tooltip>
                   <Tooltip content={a11yT('docxFindNext')}>
-                    <Button
-                      variant="icon-muted"
-                      size="icon-xs"
-                      aria-label={a11yT('docxFindNext')}
-                      disabled={findCount <= 0}
-                      onClick={() => moveFindMatch(1)}
-                    >
-                      <ChevronDown className="h-4 w-4" />
-                    </Button>
+                    <span className="inline-flex">
+                      <Button
+                        variant="icon-muted"
+                        size="icon-xs"
+                        aria-label={a11yT('docxFindNext')}
+                        disabled={findCount <= 0}
+                        onClick={() => moveFindMatch(1)}
+                      >
+                        <ChevronDown className="h-4 w-4" />
+                      </Button>
+                    </span>
                   </Tooltip>
                   <Tooltip content={a11yT('docxFindClose')}>
                     <Button
