@@ -1614,9 +1614,7 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
                 tray_reveal_main_window(app, "tray_menu_show", "用户点托盘菜单「显示主窗口」");
             }
             "tray.hide" => {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.hide();
-                }
+                let _ = hide_main_window(app);
             }
             "tray.theme" => {
                 deliver_tray_action(app, "toggle_theme");
@@ -1755,7 +1753,7 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
                             // 不弹菜单、只切显隐),不再按平台分叉。
                             if let Some(window) = app.get_webview_window("main") {
                                 if window.is_visible().unwrap_or(false) {
-                                    let _ = window.hide();
+                                    let _ = hide_main_window(app);
                                 } else {
                                     log::info!("[window-show] site=tray_single_click_toggle trigger=用户左键单击托盘(左键=窗口开关档)");
                                     let _ = window.show();
@@ -3742,6 +3740,13 @@ pub(crate) fn reveal_window_to_front_now(
 static REVEAL_WORKER_BUSY: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// 用户隐藏纪元（每次通过统一隐藏出口收起主窗就 +1）。
+/// 隐藏前已排队或正在跑的原生亮窗线程、cloak 不可见显形线程在每次动手前核对它，
+/// 发现已变化就立刻放弃——否则用户刚点关闭，几百毫秒前排队的那次亮窗把窗口又亮回来。
+#[cfg(target_os = "windows")]
+static USER_HIDE_EPOCH: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+
 
 /// 2027-01-01(隐藏待命·DWM cloak 不可见显形):
 /// 隐藏 broker 常驻时先把主窗以 DWM cloak 形态显形（Win32 可见、DWM 不合成），
@@ -3818,6 +3823,7 @@ pub(crate) fn schedule_hidden_broker_cloak_show(app: tauri::AppHandle) {
     if BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst) {
         return;
     }
+    let hide_epoch = USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst);
     let _ = std::thread::Builder::new()
         .name("ihui-broker-cloak".into())
         .spawn(move || {
@@ -3845,6 +3851,10 @@ pub(crate) fn schedule_hidden_broker_cloak_show(app: tauri::AppHandle) {
                 log::info!("[hidden-broker] 已有外链点击，跳过 cloak 不可见显形");
                 return;
             }
+            if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+                log::info!("[hidden-broker] 用户已隐藏主窗，跳过 cloak 不可见显形");
+                return;
+            }
             let Some(hwnd) = crate::main_window_hwnd() else {
                 return;
             };
@@ -3862,6 +3872,10 @@ pub(crate) fn schedule_hidden_broker_cloak_show(app: tauri::AppHandle) {
                 SW_SHOWNOACTIVATE, WS_EX_TOOLWINDOW,
             };
             if unsafe { IsWindowVisible(hwnd).as_bool() } {
+                return;
+            }
+            if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+                log::info!("[hidden-broker] 用户已隐藏主窗，放弃 cloak 不可见显形");
                 return;
             }
             if !unsafe { set_dwm_cloak_raw(hwnd, true) } {
@@ -3904,6 +3918,7 @@ fn spawn_reveal_window_worker(raw: isize, site: String) {
         log::info!("[window-show] site={site} 原生前景线程仍在执行，跳过重复亮窗");
         return;
     }
+    let hide_epoch = USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst);
     let spawned = std::thread::Builder::new()
         .name("ihui-reveal-fg".into())
         .spawn(move || {
@@ -3912,7 +3927,12 @@ fn spawn_reveal_window_worker(raw: isize, site: String) {
                 let root = GetAncestor(raw, GA_ROOT);
                 if root.0.is_null() { raw } else { root }
             };
-            force_windows_foreground(hwnd, &site);
+            if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+                log::info!("[window-show] site={site} 排队期间用户已隐藏主窗 ⇒ 放弃本次亮窗");
+                REVEAL_WORKER_BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
+                return;
+            }
+            force_windows_foreground(hwnd, &site, hide_epoch);
             REVEAL_WORKER_BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
         });
     if spawned.is_err() {
@@ -4311,7 +4331,7 @@ fn reveal_window_to_front_sync(window: &tauri::WebviewWindow, _site: &str, _trig
 }
 
 #[cfg(target_os = "windows")]
-fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) {
+fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str, hide_epoch: u64) {
     if silent_launch_requested() {
         log::info!("[window-show] site={site} silent_launch=1 ⇒ 拒绝原生强制亮窗");
         return;
@@ -4328,6 +4348,10 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
     };
     use windows::Win32::UI::WindowsAndMessaging::SetWindowLongPtrW;
     let t_native = std::time::Instant::now();
+    if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+        log::info!("[window-show] site={site} 用户已隐藏主窗 ⇒ 取消原生亮窗");
+        return;
+    }
     if BROKER_CLOAK_ACTIVE.swap(false, std::sync::atomic::Ordering::SeqCst) {
         let t_uncloak = std::time::Instant::now();
         let ok = unsafe { set_dwm_cloak_raw(hwnd, false) };
@@ -4365,6 +4389,10 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
         let mut t_attach = 0u128;
         let mut t_fallback = 0u128;
         let iconic = IsIconic(hwnd).as_bool();
+        if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+            log::info!("[window-show] site={site} 用户已隐藏主窗 ⇒ 取消原生亮窗(show 前)");
+            return;
+        }
         if !IsWindowVisible(hwnd).as_bool() || iconic {
             let t = std::time::Instant::now();
             if iconic {
@@ -4375,6 +4403,10 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
             t_show = t.elapsed().as_millis();
             crate::startup_trace("reveal-worker-shown");
         }
+        if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+            log::info!("[window-show] site={site} 用户已隐藏主窗 ⇒ 取消原生置前(show 后)");
+            return;
+        }
         // 先走直接置前：外部唤起方已 AllowSetForegroundWindow(ASFW_ANY)，SetForegroundWindow
         // 本身就会把窗口提到前台。实测旧的 BringWindowToTop 先手要阻塞 12~14ms 且仍未真正
         // 拿到前台，接着才挂接输入队列；改为直接 SetForegroundWindow，成功就零挂接。
@@ -4383,16 +4415,20 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
             let _ = SetForegroundWindow(hwnd);
             t_setfg = t.elapsed().as_millis();
         }
-        // 第二级快速通道：直路被前台锁拦住时，先走任务栏同款的 SwitchToThisWindow；
-        // 仍不行就轻敲一次 Alt 解锁前台锁再 SetForegroundWindow。两者都是非阻塞调用，
-        // 不依赖当前前台窗口(如正忙的豆包)的 UI 线程响应，避免 AttachThreadInput 挂接
-        // 在对方线程繁忙时卡 100ms~1s（实测一次 978ms，把整窗显形拖到 1.3s）。
+        if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+            log::info!("[window-show] site={site} 用户已隐藏主窗 ⇒ 取消原生置前(setfg 后)");
+            return;
+        }
         if GetForegroundWindow() != hwnd {
             let t = std::time::Instant::now();
             unsafe {
                 SwitchToThisWindow(hwnd, true);
             }
             t_switch = t.elapsed().as_millis();
+            if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+                log::info!("[window-show] site={site} 用户已隐藏主窗 ⇒ 取消原生置前(switch 后)");
+                return;
+            }
             if GetForegroundWindow() != hwnd {
                 // 零位移鼠标输入事件：让系统把“最后输入”记到本进程，解锁前台限制；
                 // 不移动光标、不点击任何东西。随后给系统 2ms 落定再置前。
@@ -4403,6 +4439,10 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
                     let _ = SetForegroundWindow(hwnd);
                 }
                 t_mouse = t.elapsed().as_millis();
+                if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+                    log::info!("[window-show] site={site} 用户已隐藏主窗 ⇒ 取消原生置前(mouse 后)");
+                    return;
+                }
             }
             if GetForegroundWindow() != hwnd {
                 let t = std::time::Instant::now();
@@ -4414,6 +4454,10 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
                     let _ = SetForegroundWindow(hwnd);
                 }
                 t_alt = t.elapsed().as_millis();
+                if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+                    log::info!("[window-show] site={site} 用户已隐藏主窗 ⇒ 取消原生置前(alt 后)");
+                    return;
+                }
             }
         }
         if GetForegroundWindow() != hwnd {
@@ -4427,6 +4471,11 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
             let t = std::time::Instant::now();
             let attached =
                 fg_tid != 0 && fg_tid != cur_tid && AttachThreadInput(cur_tid, fg_tid, true).as_bool();
+            if attached && USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+                let _ = AttachThreadInput(cur_tid, fg_tid, false);
+                log::info!("[window-show] site={site} 用户已隐藏主窗 ⇒ 取消原生置前(attach 后)");
+                return;
+            }
             if attached {
                 let _ = SetForegroundWindow(hwnd);
                 if GetForegroundWindow() != hwnd {
@@ -4436,6 +4485,10 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
                 let _ = AttachThreadInput(cur_tid, fg_tid, false);
             }
             t_attach = t.elapsed().as_millis();
+        }
+        if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+            log::info!("[window-show] site={site} 用户已隐藏主窗 ⇒ 取消原生置前(fallback 前)");
+            return;
         }
         if GetForegroundWindow() != hwnd {
             // 2026-12-28 实测:曾用「短暂 TOPMOST 再恢复」兜底，主线程里两次 SetWindowPos
@@ -6412,14 +6465,63 @@ fn spawn_close_ask_watchdog(app: tauri::AppHandle, generation: u64) {
     });
 }
 
+/// 隐藏主窗的**唯一实现**（关闭到托盘 / 托盘隐藏 / 托盘开关 / 全局快捷键 / 壁纸模式共用）。
+///
+/// 立因（2027-01-01 李总实报"关闭按钮总卡、点了没反应、有时关得特别慢"）：
+/// 主窗是 `visible:false` 建出来、再由后台亮窗线程原生 `ShowWindow` 点亮的，tao 只认自己的
+/// 进程内 flags 账 —— 隐藏后它的 VISIBLE 标志可能一直是 false，之后 `window.hide()` 的 diff
+/// 为空会直接跳过 ShowWindow（返回 Ok 但窗口纹丝不动，实测日志 hide 返回 Ok 后 native_visible=true）。
+/// 所以统一走这里：① 先调 tao hide 把内部标志落成隐藏；② 按真实 Win32 `IsWindowVisible` 复核，
+/// 还可见就补一刀原生 `SW_HIDE`；③ 推进隐藏纪元，让隐藏前已排队/在跑的原生亮窗线程作废。
+pub(crate) fn hide_main_window(app: &tauri::AppHandle) -> bool {
+    #[cfg(target_os = "windows")]
+    USER_HIDE_EPOCH.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    } else if let Some(window) = app.get_window("main") {
+        let _ = window.hide();
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let Some(hwnd) = main_window_hwnd() else {
+            log::warn!("[window-show] hide_main_window: 主窗 HWND 尚未登记，无法复核隐藏结果");
+            return false;
+        };
+        unsafe {
+            use windows::Win32::UI::WindowsAndMessaging::{IsWindowVisible, ShowWindow, SW_HIDE};
+            // 隐藏 broker 的 DWM cloak 待命窗在 Win32 眼里是"可见"的：先解除 cloak 并还原扩展样式。
+            if BROKER_CLOAK_ACTIVE.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                let _ = set_dwm_cloak_raw(hwnd, false);
+                let saved_ex = BROKER_CLOAK_SAVED_EXSTYLE.load(std::sync::atomic::Ordering::SeqCst);
+                if saved_ex != 0 {
+                    use windows::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, GWL_EXSTYLE};
+                    let _ = SetWindowLongPtrW(hwnd, GWL_EXSTYLE, saved_ex);
+                }
+                cloak_own_caption_overlays(false);
+            }
+            if IsWindowVisible(hwnd).as_bool() {
+                // tao 的可见标志与真实窗口脱节时 hide() 不会发 ShowWindow，这里按真实状态补刀；
+                // 主窗 owner subclass 收到 WM_SHOWWINDOW 会同步收起原生窗控覆盖层。
+                let _ = ShowWindow(hwnd, SW_HIDE);
+                let still = IsWindowVisible(hwnd).as_bool();
+                log::info!(
+                    "[window-show] 主窗隐藏补刀: tao 标志未同步, 原生 SW_HIDE 生效={}",
+                    !still
+                );
+                return !still;
+            }
+            true
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        true
+    }
+}
+
 /// 隐藏主窗口 + 持久化状态 —— 与历史「关闭即隐藏到托盘」那条路径逐字同形。
 fn apply_close_hide(app: &tauri::AppHandle) {
-    match app.get_webview_window("main") {
-        Some(window) => {
-            let _ = window.hide();
-        }
-        None => log::warn!("[desktop-prefs] 关窗去向=hide 但 main 窗口不在,无事可做"),
-    }
+    let _ = hide_main_window(app);
     let _ = save_window_state(Some("main".to_string()), app.clone());
 }
 
@@ -11937,9 +12039,7 @@ pub fn run() {
             auto_refresh::start(app.handle().clone(), !start_hidden && !home_wallpaper_on);
             if home_wallpaper_on {
                 home_wallpaper::ensure_user_host(app.handle());
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.hide();
-                }
+                let _ = hide_main_window(app.handle());
                 log::info!("[home-wallpaper] 启动即常驻桌面:已拉起用户模式壁纸并保持主窗隐藏");
             }
             // 2026-10-21 撤(票 L7220 P3):这里原来是一枚"15s 硬超时仍不可见 ⇒ 盲调
@@ -11973,9 +12073,7 @@ pub fn run() {
                 !start_hidden
             );
             if start_hidden {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.hide();
-                }
+                let _ = hide_main_window(app.handle());
             } else if argv_has_minimized {
                 // 参数被盖掉这件事必须看得见,不能静默(否则下次没人知道为什么"自启不最小化了")。
                 log::info!(
@@ -12000,7 +12098,7 @@ pub fn run() {
                     }
                     if let Some(window) = app.get_webview_window("main") {
                         if window.is_visible().unwrap_or(false) {
-                            let _ = window.hide();
+                            let _ = hide_main_window(app);
                         } else {
                             log::info!("[window-show] site=shortcut_ctrl_shift_i trigger=用户按全局快捷键 Ctrl+Shift+I");
                             let _ = window.show();

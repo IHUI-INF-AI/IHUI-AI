@@ -180,6 +180,33 @@ def workbuddy_device_map_uid(device_map: dict[str, Any]) -> str | None:
     return None
 
 
+def workbuddy_global_headers(
+    token: str,
+    device_map: dict[str, Any] | None = None,
+    *,
+    referer_path: str = "/profile/plans-usage",
+) -> dict[str, str]:
+    """国际域(www.workbuddy.ai)统一请求头:单源复用 realm/uid 判定。
+
+    2027-01-01 生产只读实证:global 票必须带 Bearer + x-user-id + web 身份头,
+    打到 www.workbuddy.ai 才 200;错发 copilot.tencent.com 恒 401。
+    """
+    uid = workbuddy_device_map_uid(device_map or {}) or workbuddy_extract_uid(token)
+    headers: dict[str, str] = {
+        "accept": "application/json, text/plain, */*",
+        "content-type": "application/json",
+        "authorization": f"Bearer {token}",
+        "user-agent": _GLOBAL_UA,
+        "origin": GLOBAL_BASE,
+        "referer": f"{GLOBAL_BASE}{referer_path}",
+        "accept-language": "en-US",
+        "x-client-platform": "web",
+    }
+    if uid:
+        headers["x-user-id"] = uid
+    return headers
+
+
 def workbuddy_is_web_mode(device_map: dict[str, Any]) -> bool:
     """device_map.login_type == "web" ⇒ 网页登录 Cookie 模式(jwt 字段存 Cookie 串)。"""
     return str((device_map or {}).get("login_type") or "").strip().lower() == "web"
@@ -326,7 +353,6 @@ async def _wb_post(
     HTTP 状态码判定,不扫响应体(上游 issue:响应体含随机 requestId)。
     """
     realm = workbuddy_realm(token, device_map)
-    uid = workbuddy_device_map_uid(device_map or {}) or workbuddy_extract_uid(token)
     headers: dict[str, str] = {
         "accept": "application/json",
         "content-type": "application/json",
@@ -337,18 +363,7 @@ async def _wb_post(
     candidates = [path]
     if realm == "global":
         base = GLOBAL_BASE
-        headers.update(
-            {
-                "accept": "application/json, text/plain, */*",
-                "user-agent": _GLOBAL_UA,
-                "origin": GLOBAL_BASE,
-                "referer": f"{GLOBAL_BASE}/profile/plans-usage",
-                "accept-language": "en-US",
-                "x-client-platform": "web",
-            }
-        )
-        if uid:
-            headers["x-user-id"] = uid
+        headers = workbuddy_global_headers(token, device_map)
         alt = "/v2" + path if path.startswith("/billing/") else path.replace("/v2", "", 1)
         if alt != path:
             candidates.append(alt)

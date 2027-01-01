@@ -73,6 +73,7 @@ class BehaviorPlan:
     events: tuple[str, ...] = ()
     instruction: str = ""
     evidence: str = ""
+    non_scoring_guidance: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -101,6 +102,7 @@ BEHAVIOR_PLANS: dict[str, BehaviorPlan] = {
         code="first_chat",
         title="完成一次对话",
         can_automate=False,
+        non_scoring_guidance=True,
         events=("chat_message_send",),
         instruction="在 WorkBuddy 客户端(桌面端/网页端)发起一次任意对话即可。",
         evidence="2026-11-05 真机:accept 回 task not found(不在战役内);真客户端 Bearer 真实对话后仍 available;"
@@ -110,6 +112,7 @@ BEHAVIOR_PLANS: dict[str, BehaviorPlan] = {
         code="skill_installed",
         title="安装一个技能",
         can_automate=False,
+        non_scoring_guidance=True,
         events=("skill_installed",),
         instruction="在 WorkBuddy 客户端打开技能面板,安装任意一个技能(内置或市场均可)。",
         evidence="2026-11-05 真机:accept 回 task not found;合成 skill_installed 事件 200 code:0 而 progress 不动。"
@@ -119,6 +122,7 @@ BEHAVIOR_PLANS: dict[str, BehaviorPlan] = {
         code="wechat_linked",
         title="绑定微信",
         can_automate=False,
+        non_scoring_guidance=True,
         events=("wechat_linked",),
         instruction="在 WorkBuddy 客户端「设置 → 账号 → 绑定微信」完成微信 OAuth 授权。",
         evidence="绑定微信依赖真实微信 OAuth 回调(微信侧判分),服务端无法代做;accept 亦回 task not found。"
@@ -128,6 +132,7 @@ BEHAVIOR_PLANS: dict[str, BehaviorPlan] = {
         code="expert_summoned",
         title="召唤一次专家",
         can_automate=False,
+        non_scoring_guidance=True,
         events=("expert_summoned",),
         instruction="在 WorkBuddy 客户端打开专家面板,召唤任意一个专家一次。",
         evidence="2026-11-05 真机:accept 回 task not found;合成 expert_actual_use 事件 200 code:0 而 progress 不动。"
@@ -139,6 +144,7 @@ BEHAVIOR_PLANS: dict[str, BehaviorPlan] = {
         code="template_used",
         title="使用一次模板",
         can_automate=False,
+        non_scoring_guidance=True,
         events=("template_used",),
         instruction="在 WorkBuddy 客户端新建对话时选择一个模板,或在模板库里使用一次模板。",
         evidence="2026-11-05 真机:accept 回 task not found;合成 template_used 事件 200 code:0 而 progress 不动。"
@@ -161,6 +167,27 @@ BEHAVIOR_PLANS: dict[str, BehaviorPlan] = {
         evidence="2026-11-05 真机:该码 accept_status=accepted、progress 0/1 ⇒ 已接受等真实关注动作;"
         "关注动作发生在微信侧,服务端引擎只能待用户实操。"
         "2026-11-09 收口:本码依赖微信身份且 ACTION_TABLE 未登记直连动作 ⇒ can_automate 维持 False。",
+    ),
+    # 2027-01-01 生产 3559 真机实测:旧 18 项成长任务下线后,当前 WEB 域只剩 3 项
+    # (first_buddy 已 claimed;下面两项 accept 成功但 progress 0/1)。两者都属平台侧
+    # 真实行为,没有已取证的 HTTP 直连动作,合成遥测也不算计分。
+    "wb_finder_follow": BehaviorPlan(
+        code="wb_finder_follow",
+        title="关注「腾讯 WorkBuddy」公众号与视频号",
+        can_automate=False,
+        events=(),
+        instruction="在微信里关注「腾讯 WorkBuddy」官方公众号与视频号；未绑定微信时先在 WorkBuddy 账号设置里绑定微信。",
+        evidence="2027-01-01 生产真机:accept 返回 accepted、progress 0/1;任务要求微信侧关注关系,"
+        "服务端无写入关注关系的接口(ACTION_TABLE 未登记,见 docs §9)。",
+    ),
+    "Buddy_APP_Click": BehaviorPlan(
+        code="Buddy_APP_Click",
+        title="体验 WorkBuddy「发现应用」",
+        can_automate=False,
+        events=(),
+        instruction="在 WorkBuddy 客户端或小程序里打开「发现应用」浏览一次。",
+        evidence="2027-01-01 生产真机:accept 返回 accepted、progress 0/1;ACTION_TABLE 未登记 verified 直连链,"
+        "需要真实客户端内的点击行为。",
     ),
     "WorkBuddy_Valorant": BehaviorPlan(
         code="WorkBuddy_Valorant",
@@ -299,6 +326,12 @@ def classify_growth_task_automation(code: str) -> BehaviorPlan | None:
     if not code:
         return None
     return BEHAVIOR_PLANS.get(str(code))
+
+
+def is_non_scoring_guidance(code: str) -> bool:
+    """CLI 域 5 项新手引导是否不计分/不适用 accept 接口(单源在 BEHAVIOR_PLANS)。"""
+    plan = classify_growth_task_automation(code)
+    return bool(plan and plan.non_scoring_guidance)
 
 
 def human_action_checklist(codes: list[str]) -> list[dict[str, str]]:

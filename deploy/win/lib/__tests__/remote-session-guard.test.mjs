@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -10,6 +10,7 @@ import {
   countActiveRemoteViewers,
   isRemoteSessionActive,
   listActiveRemoteSessions,
+  pruneStaleRemoteSessionFiles,
   waitForRemoteSessionsIdle,
   writeRemoteSessionPresence,
 } from '../remote-session-guard.mjs'
@@ -72,4 +73,20 @@ test('waitForRemoteSessionsIdle 等会话结束且连续静默 quietMs 才放行
     const elapsed = Date.now() - started
     assert.ok(elapsed >= 220, `elapsed=${elapsed}ms 应包含等待会话结束 + 静默窗`)
     assert.ok(logs.some((m) => m.includes('viewer=1') && m.includes('edge-x')))
+  }))
+
+test('pruneStaleRemoteSessionFiles 清过期 10 分钟以上的在场文件与残写 tmp，有效文件不动', () =>
+  withTempDir((dir) => {
+    const now = Date.now()
+    writeRemoteSessionPresence('edge-old', 2, now - 30 * 60_000) // expiresAt 已过期 20+ 分钟
+    writeRemoteSessionPresence('edge-live', 1, now) // 仍在有效期
+    const tmpName = 'edge-dead.json.tmp-1-abc'
+    writeFileSync(join(dir, tmpName), '{}')
+    const oldT = new Date(now - 30 * 60_000)
+    utimesSync(join(dir, tmpName), oldT, oldT)
+    const removed = pruneStaleRemoteSessionFiles(now)
+    assert.equal(removed, 2)
+    assert.equal(existsSync(join(dir, 'edge-old.json')), false)
+    assert.equal(existsSync(join(dir, 'edge-live.json')), true)
+    assert.equal(existsSync(join(dir, tmpName)), false)
   }))

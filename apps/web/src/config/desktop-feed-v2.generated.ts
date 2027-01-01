@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.49.8",
+  "version": "1.50.0",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.49.8：后台装好、点一下重启生效。",
+  "notes": "智汇AI 桌面端 1.50.0：根治关闭按钮卡死、点了没反应、关闭慢——停靠 WebView2 环境按数据目录缓存复用，关闭不再被主线程创建环境卡住；主窗隐藏统一出口并校验真实可见性，修复 tao 可见标志脱节导致 hide 返回成功但窗口不隐藏，同时让隐藏前排队/进行中的亮窗与 cloak 显形自动作废，不会刚关又被亮回来。桌面端保持 1.49.9 截屏识字多字体空格还原升级全部能力，完全离线、零付费。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.49.8-windows-x86_64.zip",
-    "size": 273105553,
-    "sha256": "a67b7ca271aab51fc999c627d05c51154b88354fd6c5582899516e510ec9f05c",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEVJczNsYkVqbFJqZlFnRy9GNmVCcjBKMklveXlmcVIzSzVXZ1RYdnZ0Kzk2Y2lvNEx6Nkt4UDQ0Z2JISE56eWxiVVo5R0FFUFZNemx2VTF4a3hGK3dZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzk5NjAxCWZpbGU6aWh1aS0xLjQ5Ljgtd2luZG93cy14ODZfNjQuemlwClpGeXlQK2xtbzh3RGN0VmVjOUpHeHI4c2lYS3BlbVhMbjVscVNiaW9tVU9BUFFKbGlOcGJzdmFWaEFybmFuT2lBMExySXNRWEMxUG5jQWhkWVJzNkRnPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.50.0-windows-x86_64.zip",
+    "size": 273110459,
+    "sha256": "f0343e1cec0a0cea58adeed4426b6ba031d631b2ccaf3fcf560942f3342b26a0",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEpsVXIraUM4OGtPNUt4TC91ekNFMXp4eVJpSDR3S1Nhb2pqeElnd2JIdkdmbDVOdmxTWEJUbHNrYkVCcnFXa2xzdS95MTVNbngrRDVQTmpzUHJNT1EwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODA1NTMxCWZpbGU6aWh1aS0xLjUwLjAtd2luZG93cy14ODZfNjQuemlwCjh6N1FBTmY0ejl1T2F6eHI3V0l5bmkzaDdhU0taeVhjYk11Sng4aFdaWG1ycnFicTNJSzdUOE5DWjc0Tk12b1lXcUFHSHpsSWs1bnVOWHZXY0FKWEJRPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

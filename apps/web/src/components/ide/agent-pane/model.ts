@@ -9,13 +9,9 @@ import type {
 } from '@ihui/api-client'
 import type { PlanStepStatus, TerminalTask } from '@/hooks/use-agent-progress'
 import type { InlineDiffInfo } from '@/components/ai/types'
-import { FALLBACK_MODELS } from '@ihui/shared'
 
-// 2026-09-09 0-6 组件拆分:MODEL_OPTIONS 由 agent-pane.tsx 收敛进 model(纯数据,无 JSX)
-export const MODEL_OPTIONS: ReadonlyArray<{ value: string; labelKey?: string; label?: string }> = [
-  { value: '', labelKey: 'agentPane.modelDefault' },
-  ...FALLBACK_MODELS.map((m) => ({ value: m.value, label: m.label })),
-]
+// 2026-09-09 0-6 组件拆分:纯数据/解析工具,无 JSX。
+// 2027-01-01:模型选项改由 AgentInputArea 从统一健康目录动态拉取,不再内置静态 FALLBACK。
 
 export const CHANGE_TOOL_NAMES = new Set(['edit_file', 'write_file'])
 

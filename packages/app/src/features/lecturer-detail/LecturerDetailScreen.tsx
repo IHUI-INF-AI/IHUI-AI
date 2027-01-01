@@ -272,7 +272,7 @@ export function LecturerDetailScreen({
 
       {/* 底部动作条:联系讲师(私信/电话选项由 wrapper 的 onContact 决定);
           宿主传 onViewCourses 时同排加「查看全部课程」(小程序 teacher/detail 迁壳的缺口,不传即零变化)。 */}
-      <BottomActionDock colorScheme={colorScheme} style={styles.footerBar}>
+      <BottomActionDock colorScheme={colorScheme} style={styles.footer}>
         {onViewCourses ? (
           <View style={styles.footerRow}>
             <Button
@@ -481,7 +481,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     /* 底部动作条 */
-    footerBar: {
+    footer: {
       paddingHorizontal: rnSpacing.md, // rpx(24)
       paddingVertical: rnSpacing.sm, // rpx(16)
     },

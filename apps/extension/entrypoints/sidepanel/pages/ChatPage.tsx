@@ -33,7 +33,7 @@ import { GitBranch, Send } from 'lucide-react'
 import { formatTokenCount, isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils'
 // 差距①第 ① 腿:发送准入回执的稳定输入 ID —— 生成的唯一实现在共享层,端内不造第二源。
 import { createInputId } from '@ihui/shared/chat/send-admission'
-import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS } from '@ihui/shared'
+// 2027-01-01:选择器只展示真实探测健康的模型,不再内置 FALLBACK 硬编码兜底。
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../../src/i18n'
@@ -113,16 +113,6 @@ interface Ctx {
   onLogout: () => void
 }
 
-// 共享层兜底模型(FallbackModel:value/label/vendor)→ LlmModel 形态
-// 2026-08-04 Phase E 收敛:13 个硬编码模型收敛到共享层 3 个(AGENTS.md §3)
-const FALLBACK_MODELS: LlmModel[] = SHARED_FALLBACK_MODELS.map((m) => ({
-  id: m.value,
-  name: m.label,
-  provider: m.vendor,
-  context_length: 8192,
-  input_price: 0,
-}))
-
 // D106(2026-09-24):单消息 steer 交代上限,对齐后端 _STEER_QUEUE_LIMIT 与 web appendSteerNotice
 const STEER_NOTICE_MAX = 8
 
@@ -177,8 +167,8 @@ export default function ChatPage() {
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [error, setError] = useState('')
-  const [modelsRaw, setModelsRaw] = useState<LlmModel[]>(FALLBACK_MODELS)
-  const [model, setModel] = useState<string>(FALLBACK_MODELS[0]!.id)
+  const [modelsRaw, setModelsRaw] = useState<LlmModel[]>([])
+  const [model, setModel] = useState<string>('auto')
   // 2026-12-03 来源档:扩展端与 Web/RN/小程序同一契约,顶部切换「我的号池 / 平台+运营池」,
   // 目录过滤与发送都只认当前档,个人号与运营号绝不串用。
   const [storedPoolScope, setPoolScope] = useState<ChatModelPoolScope>('ops')
@@ -377,16 +367,22 @@ export default function ChatPage() {
     fetchChatModels()
       .then((res) => {
         if (cancelled) return
-        const list = res?.models?.length ? res.models : FALLBACK_MODELS
+        // 2027-01-01:不再用 FALLBACK_MODELS 冒充可用模型;成功空目录同样覆盖清空。
+        const list = res?.models ?? []
         setModelsRaw(list)
+        if (list.length === 0) {
+          setModel('auto')
+          setModelChannel('platform')
+          return
+        }
         const scope: ChatModelPoolScope = isAdmin
-          ? res.default
+          ? res?.default
             ? poolScopeForModelId(list, res.default)
             : 'ops'
           : 'ops'
         const scoped = groupChatModelsByScope(list, scope)
         const def =
-          res.default && scoped.some((m) => m.id === res.default)
+          res?.default && scoped.some((m) => m.id === res.default)
             ? res.default
             : (scoped[0]?.id ?? list[0]?.id)
         if (def) {
@@ -400,7 +396,11 @@ export default function ChatPage() {
         }
       })
       .catch(() => {
-        if (!cancelled) setModelsRaw(FALLBACK_MODELS)
+        if (!cancelled) {
+          setModelsRaw([])
+          setModel('auto')
+          setModelChannel('platform')
+        }
       })
     return () => {
       cancelled = true
@@ -1356,6 +1356,9 @@ export default function ChatPage() {
           }}
           aria-label={t('chat.selectModel')}
         >
+          {models.length === 0 ? (
+            <option value="auto">{t('chat.modelAutoDescription')}</option>
+          ) : null}
           {split.primary.map((m) => (
             <option key={m.id} value={m.id}>
               {publicModelLabel(m.name || m.id)}

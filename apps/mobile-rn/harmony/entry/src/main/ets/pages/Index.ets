@@ -1,5 +1,6 @@
 import { webview } from '@kit.ArkWeb';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { common } from '@kit.AbilityKit';
 import { PushBridge } from '../push/PushBridge';
 
 const WEB_BASE = 'https://www.aizhs.top';
@@ -32,6 +33,10 @@ struct Index {
   @StorageProp('ihui_push_token') @Watch('onPushTokenChanged') pushToken: string = '';
 
   aboutToAppear(): void {
+    const context = this.getUIContext().getHostContext();
+    if (context) {
+      this.bridge.initialize(context as common.UIAbilityContext);
+    }
     this.syncPushRegistration();
     this.syncTimer = setInterval(() => {
       this.syncPushRegistration();
@@ -57,9 +62,14 @@ struct Index {
   private consumePendingPushUrl(): void {
     const url = this.pendingPushUrl;
     if (!url || !url.startsWith('https://')) return;
-    AppStorage.setOrCreate('ihui_pending_push_url', '');
+    // 页面还在加载时先保留目标页，等首屏 onPageEnd 再跳，避免 loadUrl 被首屏加载覆盖或提前失败丢链接。
+    if (this.loading) {
+      hilog.info(DOMAIN, TAG, 'push deeplink deferred while loading');
+      return;
+    }
     try {
       this.controller.loadUrl(url);
+      AppStorage.setOrCreate('ihui_pending_push_url', '');
       hilog.info(DOMAIN, TAG, 'push deeplink navigate url=%{public}s', url);
     } catch (e) {
       hilog.error(DOMAIN, TAG, 'push deeplink navigate failed: %{public}s', JSON.stringify(e));

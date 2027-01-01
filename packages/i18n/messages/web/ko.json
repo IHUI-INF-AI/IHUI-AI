@@ -21580,6 +21580,8 @@
     "modelConfigured": "현재 모델의 API Key가 설정되어 있습니다",
     "modelFree": "무료",
     "modelHistoryEmpty": "일치하는 모델이 없습니다",
+    "modelCatalogEmpty": "검증된 사용 가능한 모델이 없습니다. 새로고침하여 다시 확인하세요.",
+    "refreshModelsAria": "모델 목록 새로고침",
     "modelHistorySearch": "이전 모델 검색",
     "modelHistoryToggle": "이전 모델",
     "modelIntegratedTooltip": "모델 연동: LiteLLM에 연동됨, .env에 API Key 설정 시 활성화",

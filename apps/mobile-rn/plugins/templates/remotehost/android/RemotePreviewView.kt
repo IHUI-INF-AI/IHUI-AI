@@ -120,6 +120,17 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   // 切档/等被控端重建管线、被控端离线期间为 true：旧解码线程每秒的 streaming(0) 不能把
   // 共享屏刚设的 waiting 又翻回 streaming（否则 HUD 冻帧冒充已连接、ABR 预热也被提前启动）。
   @Volatile private var awaitingReady = false
+  // 已连上被控端 WS，但对方还没有发 ready（冷启动导入媒体库实测 15~31 秒，满负载可达 35 秒）：
+  // 等 ready 的宽限必须覆盖冷启动，只有 ready 已到却迟迟没有首帧时才用较短的首帧超时。
+  @Volatile private var hostOffline = false
+  @Volatile private var readyConfigured = false
+  // 同一套 SPS/PPS 的重复 ready（例如服务端补发 start）不清 codec，靠这个标志让首帧上屏时
+  // 立即补发 streaming，不用等下一次整秒帧率上报。
+  @Volatile private var pendingStreamingSignal = false
+  // 视图从窗口摘掉（导航离屏/组件卸载）只断连接，不把用户期望的 active 改掉；重新挂回仍按 active 恢复。
+  @Volatile private var attached = false
+  // OkHttp 回调可能早于主线程把 ws=socket 落盘：记录本代连接是否已经终止，避免死 socket 覆盖 ws 字段。
+  @Volatile private var terminalGen = 0
 
   // 视频在容器里的实际绘制矩形：等比居中（contain），用于触摸归一化到被控端 0..1 坐标
   private var videoLeft = 0f
@@ -176,7 +187,11 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   // 等关键帧期间每来一帧非关键帧就补一次请求（250ms 节流，与 Web 端一致）：
   // 被控端 keepalive 管线重连后不重建，只补发 ready；若只等约 4 秒一次的周期 IDR，重连后要黑屏几秒。
   private val WAIT_KEYFRAME_REQ_INTERVAL_MS = 250L
-  private val READY_TIMEOUT_MS = 8000L
+  // 被控端冷启动要先导入媒体大库再回 ready（满负载实测可达 31~35 秒）：8 秒就报错会让控制端
+  // 发 stop 掐掉正在导入的管线，重连又从零冷启动，陷入永远起不来。ready 到的宽限 45 秒；
+  // ready 已下发却一直没有首帧超过 12 秒才重连（此时被控端自己的 12 秒看门狗也会自愈）。
+  private val READY_TIMEOUT_MS = 45000L
+  private val FIRST_FRAME_TIMEOUT_MS = 12000L
   private val CONNECT_TIMEOUT_MS = 12000L
   @Volatile private var wsOpened = false
 
@@ -215,17 +230,40 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
   }
 
+  /**
+   * 进入等待被控端 ready 的统一入口：清掉旧管线残留帧、重置看门狗宽限并如实上报等待态。
+   * 切档重建、被控端重启接管（paired/host_online）、电脑离线都用同一套，避免旧帧/旧时间戳在
+   * 等待期间触发看门狗误重连，或每秒 streaming(0) 把等待态翻回已连接。
+   */
+  private fun beginAwaitingReady() {
+    awaitingReady = true
+    readyConfigured = false
+    synchronized(lock) {
+      queue.clear()
+      dropUntilKey = true
+      nextPtsUs = 0L
+      lastRenderedAt = 0L
+      readyAtMs = SystemClock.elapsedRealtime()
+      stallReported = false
+      stallRecoveryAt = 0L
+      lastKeyframeReqAt = 0L
+      lock.notifyAll()
+    }
+    emitFromAny("waiting", 0)
+  }
+
   /** 卡流处理唯一判据（主线程看门狗与解码线程共用）：先请求关键帧原地恢复，超时才报错重连。 */
   @Synchronized
   private fun checkFrameStall(now: Long) {
     if (stallReported) return
+    // 电脑明确离线时不再计时重连：服务端会把控制端挂回等待队列，电脑上线自动补发 paired 并恢复画面。
+    if (hostOffline) return
     val last = lastRenderedAt
     val ref = if (last > 0L) last else readyAtMs
     if (ref <= 0L) return
     val idle = now - ref
     if (last <= 0L) {
-      // 连上并 ready 后迟迟等不到首帧：同样先索要 IDR 原地恢复（250ms 补要由收包侧负责、这里每秒一次兜底），
-      // 只有超过 8 秒仍无任何画面才报错重连；不能在 8 秒里只是干等。
+      // 等 ready/首帧期间同样先索要 IDR 原地恢复（250ms 补要由收包侧负责、这里每秒一次兜底）。
       if (idle > STALL_KEYFRAME_AFTER_MS) {
         if (stallRecoveryAt == 0L) {
           stallRecoveryAt = now
@@ -233,10 +271,15 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         }
         requestKeyframeFromAnyThread(KEYFRAME_REQ_INTERVAL_MS)
       }
-      if (idle > READY_TIMEOUT_MS) {
+      val timeout = if (readyConfigured) FIRST_FRAME_TIMEOUT_MS else READY_TIMEOUT_MS
+      if (idle > timeout) {
         stallReported = true
         streamErrored = true
-        Log.w(TAG, "preview ready timeout: no frames for ${idle}ms")
+        if (readyConfigured) {
+          Log.w(TAG, "preview first frame timeout: ready but no frames for ${idle}ms")
+        } else {
+          Log.w(TAG, "preview ready timeout: host not ready for ${idle}ms")
+        }
         emitFromAny("error", 0)
       }
       return
@@ -288,7 +331,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       if (wsOpened || ws == null) return
       Log.w(TAG, "preview websocket connect timeout")
       val dead = ws
-      disconnect()
+      disconnect(false)
       try {
         dead?.cancel()
       } catch (_: Throwable) {
@@ -302,8 +345,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   private val restartTick = Runnable {
     val sock = ws
     if (interactive && active && sock != null) {
-      awaitingReady = true
-      emitFromAny("waiting", 0)
+      beginAwaitingReady()
       sendStart(sock, true)
     }
   }
@@ -318,8 +360,10 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val next = url?.trim().orEmpty()
     if (next == wsUrl) return
     wsUrl = next
-    if (active) {
-      disconnect()
+    if (active && attached) {
+      // 换票据/重试不向被控端发 stop：旧 WS 关闭后服务端会通知 viewer_left 并留 15 秒宽限，
+      // 新连接很快挂回同一房间时取消停流并沿用已热好的采集/编码管线，避免每次重试都冷启动。
+      disconnect(false)
       if (wsUrl.isNotEmpty()) connect()
     }
   }
@@ -329,13 +373,14 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     active = value
     // 预览/全屏远控激活时保持屏幕常亮：否则 10 分钟系统息屏会直接掐断 WebSocket/解码。
     keepScreenOn = value
-    if (active) {
-      if (wsUrl.isNotEmpty()) {
-        disconnect()
+    if (value) {
+      if (wsUrl.isNotEmpty() && attached) {
+        disconnect(false)
         connect()
       }
     } else {
-      disconnect()
+      // 用户主动退出/页面失焦才立刻通知被控端停流，及时释放被控端 GPU 与采集。
+      disconnect(true)
     }
   }
 
@@ -414,8 +459,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     when (msg.optString("type")) {
       "input" -> msg.optJSONObject("event")?.let { sendInput(it) }
       "send" -> msg.optJSONObject("message")?.let { sendRaw(it) }
-      "restart" -> ws?.let { sendStart(it, true) }
-      "disconnect" -> disconnect()
+      "restart" -> ws?.let { beginAwaitingReady(); sendStart(it, true) }
+      "disconnect" -> disconnect(true)
       "batch" -> {
         val ops = msg.optJSONArray("ops") ?: return
         for (i in 0 until ops.length()) {
@@ -427,18 +472,20 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
+    attached = true
     keepScreenOn = active
     if (active && wsUrl.isNotEmpty() && ws == null) connect()
   }
 
   override fun onDetachedFromWindow() {
-    active = false
+    // 只断连接，不清用户期望的 active：导航压栈/组件重挂时同一 prop 不会变，清掉就再也连不回来。
+    attached = false
     keepScreenOn = false
     main.removeCallbacks(pingTick)
     main.removeCallbacks(stallTick)
     main.removeCallbacks(holdRunnable)
     main.removeCallbacks(restartTick)
-    disconnect()
+    disconnect(active)
     super.onDetachedFromWindow()
   }
 
@@ -787,10 +834,14 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     wsOpened = false
     streamErrored = false
     awaitingReady = false
+    hostOffline = false
+    readyConfigured = false
+    pendingStreamingSignal = false
     emitFromAny("connecting", 0)
 
     synchronized(lock) {
       dropUntilKey = true
+      nextPtsUs = 0L
       queue.clear()
       lastRenderedAt = 0L
       readyAtMs = 0L
@@ -814,9 +865,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           if (myGen != connectionGen) return
           wsOpened = true
           streamErrored = false
+          awaitingReady = true
+          hostOffline = false
+          readyConfigured = false
           main.removeCallbacks(connectTimeoutTick)
           synchronized(lock) {
-            // 连上就开始算“等 ready”宽限：被控端漏回 ready 时 8 秒后能报错重连，不会永久转圈假等待。
+            // 连上就开始算「等 ready」宽限：被控端冷启动导入媒体库可能十几秒到 35 秒，
+            // 45 秒内仍不 ready 才报错重连，不会把正在导入的管线掐掉陷入冷启动死循环。
             lastRenderedAt = 0L
             readyAtMs = SystemClock.elapsedRealtime()
             stallReported = false
@@ -858,6 +913,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
           if (myGen != connectionGen) return
+          terminalGen = myGen
           main.removeCallbacks(connectTimeoutTick)
           main.removeCallbacks(keepaliveTick)
           main.removeCallbacks(pingTick)
@@ -865,12 +921,16 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           ws = null
           streamErrored = true
           awaitingReady = false
+          hostOffline = false
+          readyConfigured = false
+          pendingStreamingSignal = false
           stallReported = true
           if (active) emitFromAny("error", 0) else emitFromAny("idle", 0)
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
           if (myGen != connectionGen) return
+          terminalGen = myGen
           Log.w(TAG, "preview websocket failed: ${t.message}")
           main.removeCallbacks(connectTimeoutTick)
           main.removeCallbacks(keepaliveTick)
@@ -879,21 +939,36 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           ws = null
           streamErrored = true
           awaitingReady = false
+          hostOffline = false
+          readyConfigured = false
+          pendingStreamingSignal = false
           stallReported = true
           if (active) emitFromAny("error", 0) else emitFromAny("idle", 0)
         }
       },
     )
+    // 回调可能已经在 newWebSocket 返回前跑完（立即失败/被取消）：先落盘再复核终态，避免死 socket 留在 ws 字段。
     ws = socket
-    main.removeCallbacks(connectTimeoutTick)
-    if (!wsOpened) main.postDelayed(connectTimeoutTick, CONNECT_TIMEOUT_MS)
+    if (terminalGen == myGen) {
+      ws = null
+    } else {
+      main.removeCallbacks(connectTimeoutTick)
+      if (!wsOpened) main.postDelayed(connectTimeoutTick, CONNECT_TIMEOUT_MS)
+    }
   }
 
-  private fun disconnect() {
+  /**
+   * 断开当前连接并回收解码线程。sendStop=true 只用于用户主动退出/页面失焦：立即通知被控端停流；
+   * 换票据/重试/握手超时走 sendStop=false，靠服务端 viewer_left 的 15 秒宽限保住已热好的采集管线。
+   */
+  private fun disconnect(sendStop: Boolean) {
     connectionGen += 1
     wsOpened = false
     streamErrored = true
     awaitingReady = false
+    hostOffline = false
+    readyConfigured = false
+    pendingStreamingSignal = false
     // 旧解码线程在断开后不能再触发第二次 error（否则共享屏会把同一次故障重复计入 ABR）。
     stallReported = true
     main.removeCallbacks(connectTimeoutTick)
@@ -905,7 +980,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val old = ws
     ws = null
     try {
-      if (interactive && old != null) old.send("{\"type\":\"stop\"}")
+      if (sendStop && interactive && old != null) old.send("{\"type\":\"stop\"}")
     } catch (_: Throwable) {
       // 已断开
     }
@@ -994,36 +1069,61 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           Log.w(TAG, "invalid avcC description")
           return
         }
+        val nextW = msg.optInt("width", 0)
+        val nextH = msg.optInt("height", 0)
+        var cfgChanged = false
+        var awaitingBefore = false
         synchronized(lock) {
-          cfgSps = parsed.first
-          cfgPps = parsed.second
-          cfgW = msg.optInt("width", 0)
-          cfgH = msg.optInt("height", 0)
-          cfgSerial += 1
-          lastRenderedAt = 0L
-          readyAtMs = SystemClock.elapsedRealtime()
-          stallReported = false
-          streamErrored = false
-          awaitingReady = false
-          stallRecoveryAt = 0L
-          lastKeyframeReqAt = 0L
-          cueOverflowLocked()
-          lock.notifyAll()
+          val sameCfg = cfgSps?.contentEquals(parsed.first) == true &&
+            cfgPps?.contentEquals(parsed.second) == true &&
+            cfgW == nextW && cfgH == nextH
+          awaitingBefore = awaitingReady
+          if (!sameCfg || awaitingBefore) {
+            if (!sameCfg) {
+              cfgSps = parsed.first
+              cfgPps = parsed.second
+              cfgW = nextW
+              cfgH = nextH
+              cfgSerial += 1
+              cfgChanged = true
+            }
+            lastRenderedAt = 0L
+            readyAtMs = SystemClock.elapsedRealtime()
+            stallReported = false
+            streamErrored = false
+            stallRecoveryAt = 0L
+            lastKeyframeReqAt = 0L
+            cueOverflowLocked()
+            awaitingReady = false
+            readyConfigured = true
+            hostOffline = false
+            if (awaitingBefore) pendingStreamingSignal = true
+            lock.notifyAll()
+          } else {
+            // 同一套 SPS/PPS 的重复 ready（被控端收到重复 start 时补发的旧管线参数）：不拆正在出流的解码器。
+            readyConfigured = true
+            hostOffline = false
+          }
         }
-        if (interactive) main.post {
+        if (interactive && cfgChanged) main.post {
           requestLayout()
           applyVideoLayout()
         }
-        // 新 ready 可能是同参数重连时被控端补发的旧管线参数：立刻要一帧 IDR，别等周期关键帧。
-        requestKeyframeFromAnyThread(0L)
+        // 新 ready 或同参数重连后都要立刻要一帧 IDR，别干等周期关键帧。
+        if (cfgChanged || awaitingBefore) requestKeyframeFromAnyThread(0L)
       }
       "paired", "viewer_joined", "host_online" -> {
+        // 服务端明确说电脑不在线：保持等待态且不跑 ready 超时（服务端会把我们挂回等待队列，
+        // 电脑上线自动补发 paired/start，画面自动恢复）。在线的重连则重置看门狗并补发 start。
+        hostOffline = msg.optString("type") == "paired" && !msg.optBoolean("hostOnline", true)
+        beginAwaitingReady()
         ws?.let { sendStart(it, true) }
       }
       "host_offline" -> {
-        awaitingReady = true
-        emitFromAny("waiting", 0)
+        hostOffline = true
+        beginAwaitingReady()
       }
+      "viewer_congested" -> emitControlEvent("network_congested")
       "pong" -> {
         val sentAt = msg.optLong("t", 0L)
         if (sentAt > 0L) {
@@ -1170,7 +1270,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     format.setByteBuffer("csd-0", ByteBuffer.wrap(withStartCode(sps)))
     format.setByteBuffer("csd-1", ByteBuffer.wrap(withStartCode(pps)))
     format.setInteger(MediaFormat.KEY_FRAME_RATE, TARGET_FPS)
-    format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2 * 1024 * 1024)
+    // 原画 1080P 满屏细节的 IDR 可能超过 2MB，给解码器 4MB 输入缓冲，避免关键帧被反复拒收。
+    format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 4 * 1024 * 1024)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       try {
         format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
@@ -1229,6 +1330,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     var appliedSurface = -1L
     var csd = ByteArray(0)
     var waitKey = true
+    var oversizedKeyframes = 0
     var outW = 0
     var outH = 0
     var framesInWindow = 0
@@ -1249,6 +1351,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       // 连接已失败/断开后，队列里残留的帧仍可能被解码上屏；不能把它当成「画面已恢复」
       // 去清掉 streamErrored 并上报 streaming，否则共享屏刚排上的重连定时器又会被取消。
       if (streamErrored && (ws == null || !wsOpened)) return
+      // 切档/等被控端重建管线（awaitingReady）或电脑离线期间，切档瞬间已在管线里的最后一帧
+      // 仍可能出队上屏：不能让它把 waiting 翻回 streaming，也不能重置等待宽限计时。
+      if (awaitingReady || hostOffline) return
       framesInWindow += 1
       val now = SystemClock.elapsedRealtime()
       // 只有真正解码上屏才重置卡流看门狗：收包正常但解码线程或 MediaCodec 卡死时仍会按时请求关键帧或重连。
@@ -1258,10 +1363,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       lastRenderedAt = now
       stallReported = false
       val recoveredFromError = streamErrored
+      val signalNow = pendingStreamingSignal
+      pendingStreamingSignal = false
       streamErrored = false
       stallRecoveryAt = 0L
       lastKeyframeReqAt = 0L
-      if (!streaming || recoveredFromError) {
+      if (!streaming || recoveredFromError || signalNow) {
         streaming = true
         emitFromAny("streaming", 0)
       }
@@ -1379,6 +1486,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           appliedCfg = -1L
           appliedSurface = -1L
           waitKey = true
+          oversizedKeyframes = 0
           streaming = false
           framesInWindow = 0
           windowStart = SystemClock.elapsedRealtime()
@@ -1393,6 +1501,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           appliedCfg = serial
           appliedSurface = surfId
           waitKey = true
+          oversizedKeyframes = 0
           // 新编码配置/新画面表面等于重新起播：必须回到未出流状态，首帧上屏时立刻上报 streaming，
           // 否则 ABR 重建管线后 HUD 会一直停在等待态直到下一次整秒帧率上报。
           streaming = false
@@ -1412,6 +1521,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
             streamErrored = true
             stallReported = true
             emitFromAny("error", 0)
+          } else {
+            // 解码器是新建/重建的，必须等 IDR 才能出帧；主动补要一帧，不干等周期关键帧。
+            requestKeyframeFromAnyThread(WAIT_KEYFRAME_REQ_INTERVAL_MS)
           }
           continue
         }
@@ -1439,7 +1551,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
             appliedCfg = -1L
             appliedSurface = -1L
             waitKey = true
+            oversizedKeyframes = 0
             if (epoch == decodeEpoch) synchronized(lock) { cueOverflowLocked() }
+            requestKeyframeFromAnyThread(WAIT_KEYFRAME_REQ_INTERVAL_MS)
           } catch (e: Throwable) {
             Log.w(TAG, "drain error: ${e.message}")
           }
@@ -1465,9 +1579,23 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
             waitKey = true
             // 单帧超出解码器输入缓冲时不能干等约 4 秒一次的周期关键帧：清队列回到等关键帧并立刻补要 IDR。
             synchronized(lock) { if (epoch == decodeEpoch) cueOverflowLocked() }
+            val need = annex.size
+            val cap = buf?.capacity() ?: 0
+            Log.w(TAG, "decoder input buffer too small: need=$need cap=$cap key=${f.key}")
+            // 普通 P 帧超限通常下一帧就正常；连续两个关键帧都塞不进 4MB 缓冲说明该档位 IDR 体积
+            // 超过解码器能力，继续无限索要 IDR 只会死循环，报错交给共享屏重连并让 ABR 降码率。
+            if (f.key) oversizedKeyframes += 1 else oversizedKeyframes = 0
+            if (oversizedKeyframes >= 2) {
+              stallReported = true
+              streamErrored = true
+              awaitingReady = false
+              Log.w(TAG, "decoder keyframe repeatedly exceeds input buffer: need=$need cap=$cap")
+              emitFromAny("error", 0)
+              break
+            }
             requestKeyframeFromAnyThread(WAIT_KEYFRAME_REQ_INTERVAL_MS)
-            Log.w(TAG, "decoder input buffer too small: need=${annex.size} cap=${buf?.capacity() ?: 0}")
           } else {
+            oversizedKeyframes = 0
             buf.clear()
             buf.put(annex)
             c.queueInputBuffer(
@@ -1491,7 +1619,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           appliedCfg = -1L
           appliedSurface = -1L
           waitKey = true
+          oversizedKeyframes = 0
           synchronized(lock) { if (epoch == decodeEpoch) cueOverflowLocked() }
+          requestKeyframeFromAnyThread(WAIT_KEYFRAME_REQ_INTERVAL_MS)
         } catch (e: Throwable) {
           Log.w(TAG, "decode error: ${e.message}")
         }

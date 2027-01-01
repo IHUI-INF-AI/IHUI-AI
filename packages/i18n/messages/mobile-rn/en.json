@@ -893,6 +893,7 @@
     "modelHistoryToggle": "Legacy models",
     "modelHistorySearch": "Search legacy models",
     "modelHistoryEmpty": "No matching models",
+    "modelCatalogEmpty": "No verified models are available. Refresh to recheck.",
     "modelCategoryChat": "Chat",
     "modelCategoryVision": "Vision",
     "modelCategoryEmbedding": "Embedding",

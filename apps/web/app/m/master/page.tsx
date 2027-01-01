@@ -158,7 +158,7 @@ export default function MobileMasterPage() {
   ).filter((group) => group.links.length > 0)
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-master-soft-2">
+    <div className="master-scope flex h-[100dvh] flex-col bg-master-soft-2">
       <header className="relative z-20 shrink-0 bg-master-canvas pt-[max(0.5rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2 px-3 py-2">
           <Button

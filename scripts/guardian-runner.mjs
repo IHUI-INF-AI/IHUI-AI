@@ -7808,6 +7808,34 @@ const checks = [
       '',
     ].join('\n'),
   },
+  // 366:底栏(模型选择栏那行)不换行不变量守门(2027-01-01 李总定规「彻底根治 杜绝再发生」)。
+  // 立因:AI 面板输入框底栏被长模型名挤成两行后三条垂直基线错位(篡位);修复曾被并发整文件写回 globals.css 冲掉一次。
+  // 判据单一真相源 scripts/lib/toolbar-nowrap-guard.mjs(evaluateToolbarNowrapCss),无跳过变量。
+  // 全链硬拦:pre-commit --staged / guardian 全量 / push 门 366p / push-gate-check 接收端 /
+  // Web 构建(ui-redline-range) / land-file 入库硬门;缺省判 HEAD 面(--staged ⇒ 索引面,--worktree 仅人工)。
+  {
+    id: '366',
+    label: '🧭 AI面板底栏不换行不变量守门(模型选择栏那行被长模型名挤成两行/篡位即红)',
+    script: 'check-toolbar-nowrap.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/app/globals.css',
+      'scripts/check-toolbar-nowrap.mjs',
+      'scripts/lib/toolbar-nowrap-guard.mjs',
+    ],
+    onFailHint: [
+      '',
+      '  💡 红 = apps/web/app/globals.css 的底栏终态不满足:.ai-input-toolbar-right /',
+      '     .ai-input-toolbar-actions 必须 flex-wrap:nowrap;模型触发钮',
+      '     .ai-input-toolbar-actions > *:has(.model-selector-text) 必须 flex-shrink:1;',
+      '     固定锚点(left/actions/send 直接子项)必须 flex-shrink:0。',
+      '     多半是有人拿旧底稿整文件写回了 globals.css:先取最新 HEAD 快照再合并,不要覆盖。',
+      '     单独复验:node scripts/check-toolbar-nowrap.mjs --head',
+      '     本门无跳过变量:修完再提交。',
+      '',
+    ].join('\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===
@@ -9700,6 +9728,29 @@ const pushGateChecks = [
       '  💡 红 = 待推送提交引入/扩大了宽÷高>2.5:1 的按钮/页签(矮胖),或远控页签不在 grid-cols-4 等宽网格。',
       '     修法见 docs/UI_GUIDELINES.md §16:改用 size 档位或加高 min-h-*,多列网格减列/加宽容器。',
       '     单独复验:node scripts/check-control-aspect.mjs',
+      '     本门无跳过变量。',
+      '',
+    ].join('\n'),
+  },
+  // --- 366p (2027-01-01 新增,底栏不换行不变量守门,push 门,blocking) ---
+  // 与主门 366 共用同一脚本与同一判据,无跳过变量;
+  // pre-push 复核 HEAD 面终态,防 --no-verify 提交把底栏规则冲掉带进远端。
+  {
+    id: '366p',
+    label: '🧭 AI面板底栏不换行不变量守门(push 复核)',
+    script: 'check-toolbar-nowrap.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/app/globals.css',
+      'scripts/check-toolbar-nowrap.mjs',
+      'scripts/lib/toolbar-nowrap-guard.mjs',
+    ],
+    onFailHint: [
+      '',
+      '  💡 红 = 待推送提交的 HEAD 面底栏终态不满足不换行不变量(模型选择栏那行会被挤成两行/篡位)。',
+      '     修法:以最新 HEAD 的 apps/web/app/globals.css 为底恢复 flex-wrap:nowrap 与模型钮 flex-shrink:1。',
+      '     单独复验:node scripts/check-toolbar-nowrap.mjs --head',
       '     本门无跳过变量。',
       '',
     ].join('\n'),

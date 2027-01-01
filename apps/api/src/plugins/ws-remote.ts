@@ -203,7 +203,14 @@ function emptyPowerCapabilities(): RemotePowerCapabilities {
     hibernationEnabled: false,
     sessionState: 'unknown',
     powerMode: 'off',
-    wol: { supported: false, mac: null, broadcast: null, ipv4: null, adapter: null, relayEligible: false },
+    wol: {
+      supported: false,
+      mac: null,
+      broadcast: null,
+      ipv4: null,
+      adapter: null,
+      relayEligible: false,
+    },
     probedAt: 0,
   }
 }
@@ -223,12 +230,19 @@ function emptyPowerFields(online: boolean): RemotePowerDeviceFields {
   }
 }
 
-function powerFieldsFor(userId: string, deviceId: string, online: boolean): RemotePowerDeviceFields {
+function powerFieldsFor(
+  userId: string,
+  deviceId: string,
+  online: boolean,
+): RemotePowerDeviceFields {
   return remotePowerManager.getDeviceFields(userId, deviceId) || emptyPowerFields(online)
 }
 
 /** 控制端列表接口用；只读快照，不改任何连接状态。includeOffline 时返回管理器里已知的离线设备。 */
-export function listOnlineDevices(userId: string, options: { includeOffline?: boolean } = {}): OnlineDevice[] {
+export function listOnlineDevices(
+  userId: string,
+  options: { includeOffline?: boolean } = {},
+): OnlineDevice[] {
   const map = devicesByUser.get(userId)
   const onlineIds = new Set<string>()
   const list: OnlineDevice[] = [...(map?.values() ?? [])].map((d) => {
@@ -271,7 +285,9 @@ export function listOnlineDevices(userId: string, options: { includeOffline?: bo
 }
 
 function hasSystemCursorForPlatform(platform: string, declared?: string): boolean {
-  const raw = String(declared ?? '').trim().toLowerCase()
+  const raw = String(declared ?? '')
+    .trim()
+    .toLowerCase()
   if (raw) return !['0', 'false', 'no', 'off'].includes(raw)
   const p = platform.trim().toLowerCase()
   return p === 'windows' || p === 'win32' || p === 'darwin' || p === 'macos' || p === 'linux'
@@ -354,6 +370,22 @@ const viewerCongestedUntilKey = new WeakSet<WebSocket>()
 const hostKeyframeRequestAt = new WeakMap<WebSocket, number>()
 const HOST_KEYFRAME_REQUEST_INTERVAL_MS = 500
 
+/** 同一被控端 500ms 内最多补要一帧 IDR，拥塞与乱序缺口共用这一个节流入口。 */
+function requestHostKeyframe(room: DeviceRoom, nowMs: number): boolean {
+  if (room.socket.readyState !== 1) return false
+  const lastRequestAt = hostKeyframeRequestAt.get(room.socket) ?? 0
+  if (lastRequestAt > 0 && nowMs - lastRequestAt < HOST_KEYFRAME_REQUEST_INTERVAL_MS) return false
+  hostKeyframeRequestAt.set(room.socket, nowMs)
+  try {
+    // 被控端主循环识别 keyframe_req：下一帧编码为 IDR，缓冲回落后马上有可放行的关键帧。
+    room.socket.send(JSON.stringify({ type: 'keyframe_req' }))
+    return true
+  } catch {
+    // 被控端正在断开，close 事件会负责收尾
+    return false
+  }
+}
+
 /**
  * 中继需要向被控端要一帧 IDR 的时机（AVCC）：
  * 1. 刚进入拥塞态时先要一次（网络突发可能很快排空）；
@@ -424,6 +456,14 @@ function broadcastFrame(room: DeviceRoom, frame: Buffer): void {
     if (decision.congested) viewerCongestedUntilKey.add(viewer)
     else viewerCongestedUntilKey.delete(viewer)
     const nowMs = Date.now()
+    if (decision.congested && !congested && transport === 'avcc') {
+      // 公网中继发送缓冲首次超限就立即告知控制端降码率，不必等帧率连续低了几个窗口（约几十秒）。
+      try {
+        viewer.send(JSON.stringify({ type: 'viewer_congested' }), { binary: false })
+      } catch {
+        // 控制端正在断开，交给 close 清理
+      }
+    }
     if (
       shouldRequestHostKeyframeForCongestion({
         transport,
@@ -435,13 +475,7 @@ function broadcastFrame(room: DeviceRoom, frame: Buffer): void {
       }) &&
       room.socket.readyState === 1
     ) {
-      hostKeyframeRequestAt.set(room.socket, nowMs)
-      try {
-        // 被控端主循环识别 keyframe_req：下一帧编码为 IDR，缓冲回落后马上有可放行的关键帧。
-        room.socket.send(JSON.stringify({ type: 'keyframe_req' }))
-      } catch {
-        // 被控端正在断开，close 事件会负责收尾
-      }
+      requestHostKeyframe(room, nowMs)
     }
     if (!decision.send) continue
     try {
@@ -481,6 +515,13 @@ function sweepReorder(room: DeviceRoom): void {
     if (id < minId) room.reorder.delete(id)
   }
   room.nextFrameId = minId
+  const nextEntry = room.reorder.get(minId)
+  const nextIsKeyframe =
+    nextEntry !== undefined && nextEntry.frame.length >= 9 && (nextEntry.frame[0]! & 1) === 1
+  if (!nextIsKeyframe) {
+    // 缺口跳过后放行的后续 P 帧缺少参考帧会花屏，补要一帧 IDR 尽快恢复干净画面。
+    requestHostKeyframe(room, Date.now())
+  }
   flushReorder(room)
 }
 
@@ -602,10 +643,7 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
 
         const name = text(query.name, '桌面端')
         const platform = text(query.platform, 'windows')
-        const hasSystemCursor = hasSystemCursorForPlatform(
-          platform,
-          text(query.systemCursor, ''),
-        )
+        const hasSystemCursor = hasSystemCursorForPlatform(platform, text(query.systemCursor, ''))
         const map = userDeviceMap(userId)
         const prev = map.get(deviceId)
         if (prev && prev.socket !== socket) {
@@ -658,6 +696,8 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
             viewerBinding.room = room
             pendingViewers.delete(viewerSocket)
           }
+          // 新被控端接管后旧房间的拥塞等关键帧状态与内容已经不对应，清掉避免误丢新流前几帧。
+          viewerCongestedUntilKey.delete(viewerSocket)
         }
         sendJson(socket, {
           type: 'host_ready',
@@ -713,7 +753,10 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           const raw = data.toString()
           if (raw.startsWith('{')) {
             try {
-              const msg = JSON.parse(raw) as { type?: string; code?: string } & Record<string, unknown>
+              const msg = JSON.parse(raw) as { type?: string; code?: string } & Record<
+                string,
+                unknown
+              >
               if (msg.type === 'pair_code' && typeof msg.code === 'string') {
                 const ok = registerPairCode(msg.code, userId, deviceId)
                 sendJson(socket, { type: 'pair_code_ack', ok, code: msg.code })
@@ -735,7 +778,13 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
             }
           }
           for (const viewer of room.viewers) {
-            if (viewer.readyState === 1) viewer.send(data, { binary: false })
+            if (viewer.readyState === 1) {
+              try {
+                viewer.send(data, { binary: false })
+              } catch {
+                // 控制端正在断开，close 事件会负责清理
+              }
+            }
           }
         })
 

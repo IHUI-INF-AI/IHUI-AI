@@ -26,6 +26,8 @@ const hoisted = vi.hoisted(() => ({
   poolError: false,
   poolOpts: null as unknown,
   upstreamError: false,
+  upstreamCalls: 0,
+  lastUpstreamUrl: '',
   upstreamModels: [] as Array<Record<string, unknown>>,
   upstreamUnavailable: [{ id: 'stepfun/dead', reason: 'quota' }] as Array<Record<string, unknown>>,
   contextIndex: new Map<string, number>(),
@@ -43,7 +45,9 @@ vi.mock('../../db/queries.js', () => ({
   isSystemAdminUser: async () => hoisted.admin,
 }))
 vi.mock('../../utils/ai-service-fetch.js', () => ({
-  aiServiceFetch: async () => {
+  aiServiceFetch: async (_ctx: unknown, url?: string) => {
+    hoisted.upstreamCalls += 1
+    hoisted.lastUpstreamUrl = String(url ?? '')
     if (hoisted.upstreamError) throw new Error('ai-service down')
     return new Response(
       JSON.stringify({
@@ -86,6 +90,8 @@ beforeEach(async () => {
   hoisted.poolError = false
   hoisted.poolOpts = null
   hoisted.upstreamError = false
+  hoisted.upstreamCalls = 0
+  hoisted.lastUpstreamUrl = ''
   hoisted.poolItems = []
   hoisted.upstreamModels = []
   hoisted.contextIndex = new Map()
@@ -449,9 +455,10 @@ describe('GET /api/chat/models', () => {
     }
     expect(firstBody.data.models[0]?.caps_verified).toMatchObject({ stream: true })
 
-    // 模拟 ai-service 重启窗口:平台腿失败,但最近成功快照仍在 10 分钟有效期内。
+    // 模拟 ai-service 重启窗口:平台腿失败(force 强制真打上游),但最近成功快照仍在 10 分钟有效期内。
     hoisted.upstreamError = true
-    const second = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    const second = await app.inject({ method: 'GET', url: '/api/chat/models?force=1' })
+    expect(hoisted.upstreamCalls).toBe(2)
     const secondBody = second.json() as {
       data: { models: Array<Record<string, unknown>> }
     }
@@ -463,6 +470,56 @@ describe('GET /api/chat/models', () => {
       context: { ok: true, tokens: 16000 },
     })
     expect(row?.capabilities).toEqual({ vision: true, reasoning: true, tools: true, fim: false })
+  })
+
+  it('force=1 绕过 15 秒快照新鲜窗并取到 AI 服务最新目录', async () => {
+    hoisted.upstreamModels = [{ id: 'swiftapi/first', name: 'First', provider: 'swiftapi' }]
+    const first = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(
+      (first.json() as { data: { models: Array<{ id: string }> } }).data.models.map((m) => m.id),
+    ).toEqual(['swiftapi/first'])
+    expect(hoisted.upstreamCalls).toBe(1)
+    expect(hoisted.lastUpstreamUrl).toBe('/api/llm/models')
+
+    // 15 秒新鲜窗内普通请求仍走快照,不打 AI 服务。
+    hoisted.upstreamModels = [{ id: 'swiftapi/second', name: 'Second', provider: 'swiftapi' }]
+    const cached = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(
+      (cached.json() as { data: { models: Array<{ id: string }> } }).data.models.map((m) => m.id),
+    ).toEqual(['swiftapi/first'])
+    expect(hoisted.upstreamCalls).toBe(1)
+
+    // force=1 必须同步绕过快照,并要求 AI 服务跳过自身缓存。
+    const forced = await app.inject({ method: 'GET', url: '/api/chat/models?force=1' })
+    expect(hoisted.upstreamCalls).toBe(2)
+    expect(hoisted.lastUpstreamUrl).toBe('/api/llm/models?fresh=1')
+    expect(
+      (forced.json() as { data: { models: Array<{ id: string }> } }).data.models.map((m) => m.id),
+    ).toEqual(['swiftapi/second'])
+  })
+
+  it('平台目录成功返回空时覆盖旧快照,后续请求不再复活已下线模型', async () => {
+    hoisted.upstreamModels = [{ id: 'swiftapi/old', name: 'Old', provider: 'swiftapi' }]
+    const first = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(
+      (first.json() as { data: { models: Array<{ id: string }> } }).data.models.map((m) => m.id),
+    ).toEqual(['swiftapi/old'])
+
+    // 全部模型被判死/隐藏:AI 服务成功返回空列表,不得回退旧快照。
+    hoisted.upstreamModels = []
+    const emptied = await app.inject({ method: 'GET', url: '/api/chat/models?force=1' })
+    expect(emptied.statusCode).toBe(200)
+    expect(
+      (emptied.json() as { data: { models: Array<{ id: string }> } }).data.models,
+    ).toEqual([])
+    expect(hoisted.upstreamCalls).toBe(2)
+
+    // 后续普通请求命中"成功空"快照,仍为空而不是旧的 swiftapi/old。
+    const after = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(
+      (after.json() as { data: { models: Array<{ id: string }> } }).data.models,
+    ).toEqual([])
+    expect(hoisted.upstreamCalls).toBe(2)
   })
 
   it('普通用户看到的模型名剥掉 @cf 路由前缀，但 id 保持不变', async () => {

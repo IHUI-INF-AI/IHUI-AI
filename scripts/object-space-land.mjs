@@ -3868,6 +3868,46 @@ function runControlAspectGate({ root, tree, base, paths }) {
 }
 
 /**
+ * AI 面板输入框底栏不换行不变量涉事判据(2027-01-01 李总「彻底根治 杜绝再发生」):
+ * 旁路入库通道(commit-tree + CAS)不跑 pre-commit,造树处硬拦;不设跳过变量。
+ */
+function runToolbarNowrapGate({ root, tree, base, paths }) {
+  const gate = join(dirname(fileURLToPath(import.meta.url)), 'check-toolbar-nowrap.mjs')
+  try {
+    const out = execFileSync(
+      process.execPath,
+      [gate, '--rev', tree, '--base', base, '--only', paths.join(';'), '--root', root],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: Number(process.env.IHUI_LAND_TOOLBAR_NOWRAP_TIMEOUT_MS || 120000),
+        maxBuffer: 64 << 20,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    return { pass: true, out: String(out) }
+  } catch (e) {
+    const rc = e.status ?? 9
+    const killed =
+      e.status === undefined && e.signal ? ` | 孩子被 ${e.signal} 掐死 ⇒ 预检没跑完,这不是判定` : ''
+    const out = String((e.stdout ?? '') + (e.stderr ?? ''))
+    if (rc === 1) {
+      return {
+        pass: false,
+        why: '底栏不换行不变量涉事判据判红(底栏被长模型名挤成两行/篡位,或模型钮不可压缩),拒绝落盘',
+        out,
+      }
+    }
+    return {
+      pass: false,
+      undetermined: true,
+      why: `底栏不换行不变量涉事判据未判定(rc=${rc})${killed},拒绝落盘`,
+      out,
+    }
+  }
+}
+
+/**
  * 容器圆角红线涉事判据(2027-01-01 李总"彻底根治、堵死任何可能"):
  * 旁路入库通道(commit-tree + CAS)不跑 pre-commit,造树处按区间硬拦,不设跳过变量。
  */
@@ -3970,6 +4010,7 @@ async function main() {
   let noDividerGate = null
   let buttonHeightGate = null
   let controlAspectGate = null
+  let toolbarNowrapGate = null
   let roundedFullGate = null
 
   const head0 = git(['rev-parse', 'HEAD'], { root })
@@ -4569,6 +4610,16 @@ async function main() {
           if (!r.pass) return r.why
         }
         {
+          const r = runToolbarNowrapGate({
+            root,
+            tree,
+            base: head,
+            paths: entries.map((e) => e.path),
+          })
+          toolbarNowrapGate = r
+          if (!r.pass) return r.why
+        }
+        {
           const r = runRoundedFullGate({
             root,
             tree,
@@ -4681,6 +4732,19 @@ async function main() {
             '多列网格减列/加宽容器;整行通栏 CTA/输入框例外(规范 docs/UI_GUIDELINES.md §16)。本门不设跳过变量。',
         )
         process.exit(controlAspectGate.undetermined ? 2 : 1)
+      }
+      if (toolbarNowrapGate && !toolbarNowrapGate.pass) {
+        console.error(`❌ ${toolbarNowrapGate.why}(未创建任何 commit、HEAD 与主索引均未动):`)
+        for (const line of String(toolbarNowrapGate.out ?? '')
+          .split('\n')
+          .slice(-16))
+          if (line.trim()) console.error(`   ${line.slice(0, 240)}`)
+        console.error(
+          '   出路:以最新 HEAD 的 apps/web/app/globals.css 为底,保留 .ai-input-toolbar-right / ' +
+            '.ai-input-toolbar-actions 的 flex-wrap:nowrap、模型触发钮 flex-shrink:1、固定锚点 flex-shrink:0;' +
+            '不要把旧底稿整文件写回。本门不设跳过变量。',
+        )
+        process.exit(toolbarNowrapGate.undetermined ? 2 : 1)
       }
       if (roundedFullGate && !roundedFullGate.pass) {
         console.error(`❌ ${roundedFullGate.why}(未创建任何 commit、HEAD 与主索引均未动):`)

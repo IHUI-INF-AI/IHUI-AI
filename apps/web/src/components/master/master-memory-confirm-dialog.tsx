@@ -56,7 +56,7 @@ export function MasterMemoryConfirmDialog({
       <div
         ref={panelRef}
         className={cn(
-          'w-full rounded-xl bg-master-card p-4 text-master-ink shadow-elevation-xl',
+          'w-full rounded-xl bg-master-surface p-4 text-master-ink shadow-elevation-xl',
           width,
         )}
       >

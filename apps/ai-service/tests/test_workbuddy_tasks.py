@@ -255,7 +255,9 @@ class TestRunGrowth:
                 PATH_GROWTH_TASKS_ACCEPT: ok_envelope({}),
                 PATH_GROWTH_STREAK: ok_envelope({}),
                 "/billing/meter/checkin-status": ok_envelope({"total_credits": 10}),
-                PATH_GROWTH_TASKS: ok_envelope({"tasks": [task_row()]}),
+                PATH_GROWTH_TASKS: ok_envelope(
+                    {"tasks": [task_row(code="Expert_lighthouse", status="available")]}
+                ),
             }
         )
         async with rec.client() as client:
@@ -286,19 +288,21 @@ class TestRunGrowth:
                 PATH_GROWTH_STREAK: ok_envelope(
                     {"streak": {"days": 5, "next_tier": "7d"}, "makeup_cards": {"balance": 0, "max": 4}}
                 ),
-                PATH_GROWTH_TASKS: ok_envelope({"tasks": [task_row()]}),
+                PATH_GROWTH_TASKS: ok_envelope(
+                    {"tasks": [task_row(code="Expert_lighthouse", status="available")]}
+                ),
             }
         )
         async with rec.client() as client:
             out = await wt.run_growth(TOKEN, {}, dry_run=False, client=client)
         assert out["ok"] is True
-        assert out["accepted"] == ["first_chat"]
+        assert out["accepted"] == ["Expert_lighthouse"]
         assert out["credit_delta"] == 30  # 130-100 实测差量,不是猜的
         assert out["unjudged"] is False
         assert "streak_days=5" in (out["reason"] or "")
         accept_call = [c for c in rec.calls if PATH_GROWTH_TASKS_ACCEPT in c[1]][0]
         assert accept_call[0] == "POST"
-        assert accept_call[2] == {"codes": ["first_chat"]}
+        assert accept_call[2] == {"codes": ["Expert_lighthouse"]}
 
     async def test_accept_envelope_ok_but_pertask_error_not_counted(
         self, monkeypatch: pytest.MonkeyPatch
@@ -311,25 +315,36 @@ class TestRunGrowth:
                 PATH_GROWTH_TASKS_ACCEPT: ok_envelope(
                     {
                         "results": [
-                            {"task_code": "first_chat", "status": "error", "message": "task not found"},
-                            {"task_code": "skill_installed", "status": "ok"},
+                            {
+                                "task_code": "Expert_lighthouse",
+                                "status": "error",
+                                "message": "task not found",
+                            },
+                            {"task_code": "template_5", "status": "ok"},
                         ]
                     }
                 ),
                 PATH_GROWTH_STREAK: ok_envelope({}),
                 "/billing/meter/checkin-status": ok_envelope({"total_credits": 10}),
-                PATH_GROWTH_TASKS: ok_envelope({"tasks": [task_row()]}),
+                PATH_GROWTH_TASKS: ok_envelope(
+                    {
+                        "tasks": [
+                            task_row(code="Expert_lighthouse", status="available"),
+                            task_row(code="template_5", status="available"),
+                        ]
+                    }
+                ),
             }
         )
         async with rec.client() as client:
             out = await wt.run_growth(TOKEN, {}, dry_run=False, client=client)
         # 只有任务级成功的进入 accepted;失败的如实落 reason,不冒充成功
-        assert out["accepted"] == ["skill_installed"]
-        assert "first_chat 失败" in (out["reason"] or "")
+        assert out["accepted"] == ["template_5"]
+        assert "Expert_lighthouse 失败" in (out["reason"] or "")
         assert "task not found" in (out["reason"] or "")
         accept_call = [c for c in rec.calls if PATH_GROWTH_TASKS_ACCEPT in c[1]][0]
         assert accept_call[0] == "POST"
-        assert accept_call[2] == {"task_codes": ["first_chat"]}
+        assert accept_call[2] == {"task_codes": ["Expert_lighthouse", "template_5"]}
 
     async def test_accept_already_accepted_is_success_state(
         self, monkeypatch: pytest.MonkeyPatch
@@ -354,7 +369,14 @@ class TestRunGrowth:
                 ),
                 PATH_GROWTH_STREAK: ok_envelope({}),
                 "/billing/meter/checkin-status": ok_envelope({"total_credits": 10}),
-                PATH_GROWTH_TASKS: ok_envelope({"tasks": [task_row()]}),
+                PATH_GROWTH_TASKS: ok_envelope(
+                    {
+                        "tasks": [
+                            task_row(code="Expert_lighthouse", status="available"),
+                            task_row(code="template_5", status="available"),
+                        ]
+                    }
+                ),
             }
         )
         async with rec.client() as client:
@@ -363,6 +385,88 @@ class TestRunGrowth:
         # 已完成的那条按失败态记账(如实说明原因),不进 accepted
         assert "task already completed" in (out["reason"] or "")
         assert "template_5" not in out["accepted"]
+
+    async def test_cli_guidance_skips_accept_and_does_not_fail_growth(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """2027-01-01 真机:CLI 域 5 项是非计分新手引导,accept 永远 task not found。
+        不得再发包,也不得把整族 ok 拖成 False(否则每轮巡检都误红)。"""
+        monkeypatch.setattr(settings, "workbuddy_tasks_behavior_driver_enabled", False)
+        cli_codes = [
+            "first_chat",
+            "skill_installed",
+            "wechat_linked",
+            "expert_summoned",
+            "template_used",
+        ]
+        rec = Recorder(
+            {
+                PATH_GROWTH_TASKS_ACCEPT: ok_envelope({}),
+                PATH_GROWTH_STREAK: ok_envelope({}),
+                "/billing/meter/checkin-status": ok_envelope({"total_credits": 10}),
+                PATH_GROWTH_TASKS: ok_envelope(
+                    {"tasks": [task_row(code=c, status="available") for c in cli_codes]}
+                ),
+            }
+        )
+        async with rec.client() as client:
+            out = await wt.run_growth(TOKEN, {}, dry_run=False, client=client)
+        assert out["ok"] is True
+        assert out["accepted"] == []
+        assert out["unjudged"] is False
+        assert PATH_GROWTH_TASKS_ACCEPT not in " ".join(rec.paths())
+        assert "CLI 新手引导 5 项不计分" in (out["reason"] or "")
+
+    async def test_growth_auto_accepts_web_not_accepted_tasks(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """WEB 域 not_accepted 任务由 growth 自动 accept;接受后不再当待处理失败。"""
+        monkeypatch.setattr(settings, "workbuddy_tasks_behavior_driver_enabled", False)
+        state = {"accepted": False}
+
+        def web_list(_request: httpx.Request) -> httpx.Response:
+            status = "accepted" if state["accepted"] else "not_accepted"
+            return httpx.Response(
+                200,
+                json=ok_envelope(
+                    {
+                        "tasks": [
+                            {
+                                "task_code": "Buddy_APP_Click",
+                                "title": "体验发现应用",
+                                "accept_status": status,
+                                "progress": {"current": 0, "target": 1},
+                            }
+                        ]
+                    }
+                ),
+            )
+
+        def accept(_request: httpx.Request) -> httpx.Response:
+            state["accepted"] = True
+            return httpx.Response(
+                200,
+                json=ok_envelope(
+                    {"results": [{"task_code": "Buddy_APP_Click", "status": "ok"}]}
+                ),
+            )
+
+        rec = Recorder(
+            {
+                "www.workbuddy.cn/v2/activity/growth/tasks": web_list,
+                PATH_GROWTH_TASKS_ACCEPT: accept,
+                PATH_GROWTH_STREAK: ok_envelope({}),
+                "/billing/meter/checkin-status": ok_envelope({"total_credits": 10}),
+                PATH_GROWTH_TASKS: ok_envelope({"tasks": []}),
+            }
+        )
+        async with rec.client() as client:
+            out = await wt.run_growth(TOKEN, {}, dry_run=False, client=client)
+        assert out["accepted"] == ["Buddy_APP_Click"]
+        assert out["unjudged"] is False
+        assert state["accepted"] is True
+        assert "Buddy_APP_Click" in (out["user_action_required"] or [])
+        assert any(PATH_GROWTH_TASKS_ACCEPT in p for p in rec.paths())
 
     async def test_claim_refused_without_configured_path(self, monkeypatch: pytest.MonkeyPatch):
         """claim 路径留空 ⇒ 拒绝执行并点名"不猜 URL"(§0.3)。
@@ -574,6 +678,8 @@ class TestBehaviorDriver:
             "expert_summoned",
             "template_used",
             "wb_wechat_oa_subscribe_task",
+            "wb_finder_follow",
+            "Buddy_APP_Click",
         }
         # 全表恰为两集合之并 ⇒ 无「裸 can_automate=True 却无依据」的漏网项
         assert set(plans) == automatable | manual

@@ -26,6 +26,7 @@ import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { Check, Settings, Sparkles } from 'lucide-react-native'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { OptionChip, Tappable } from '@ihui/ui-native'
+import { EmptyState } from '@ihui/rn-app'
 import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
 import { useI18n } from '../i18n'
 import {
@@ -319,15 +320,27 @@ export default function ModelPickerList({
       {promoBanner}
       {topContent}
       {topRows}
-      <ModelList
-        style={styles.list}
-        variant="picker"
-        groups={groups}
-        selectionMode="single"
-        selectedIds={effectiveSelectedIds}
-        onSelectChange={handleSelectChange}
-        onContentSizeChange={onContentSizeChange}
-      />
+      {groups.length === 0 ? (
+        <EmptyState
+          bare
+          testID="model-picker-empty"
+          title={t('chat.modelCatalogEmpty')}
+          colorScheme={currentRnTheme()}
+          bareSize="body"
+          bareTone="secondary"
+          barePadding="xl"
+        />
+      ) : (
+        <ModelList
+          style={styles.list}
+          variant="picker"
+          groups={groups}
+          selectionMode="single"
+          selectedIds={effectiveSelectedIds}
+          onSelectChange={handleSelectChange}
+          onContentSizeChange={onContentSizeChange}
+        />
+      )}
     </View>
   )
 }

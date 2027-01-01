@@ -154,7 +154,7 @@ import {
 } from '@ihui/shared/chat/question-response'
 
 import { apiFailureToText, logger, toFriendlyOr, UPLOAD_DOCUMENT_MIMES } from '@ihui/shared/utils'
-import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS, toUserFriendlyMessage } from '@ihui/shared'
+import { toUserFriendlyMessage } from '@ihui/shared'
 // 按子路径取:RN 的 vitest 把 `@ihui/shared/utils` 父别名指向测试替身, 父入口取不到本模块
 import { resolveEffectiveContextLimit } from '@ihui/shared/utils/context-window-tiers'
 import { createUuidV4 } from '@ihui/shared/utils/client-id'
@@ -714,14 +714,6 @@ const toChatScreenModel = (m: LlmModel): ChatScreenModel => ({
 
 // ── 常量 ──
 
-const FALLBACK_MODELS: LlmModel[] = SHARED_FALLBACK_MODELS.map((m) => ({
-  id: m.value,
-  name: m.label,
-  provider: m.vendor,
-  context_length: 8192,
-  input_price: 0,
-}))
-
 /** 素材库分类(对齐 Uniapp MaterialList 的 4 tab:文本/图片/视频/音频) */
 const MATERIAL_CATEGORY_KEYS: readonly MaterialCategory[] = [
   { key: 'text', label: 'chat.assetCatText' },
@@ -988,7 +980,8 @@ export function ChatScreen() {
   const [turnBusy, setTurnBusy] = useState(false)
   const [turnNote, setTurnNote] = useState<string | undefined>(undefined)
   const realtimeSessionRef = useRef<string | null>(null)
-  const [modelsRaw, setModelsRaw] = useState<LlmModel[]>(FALLBACK_MODELS)
+  // 2027-01-01:只展示真实探测健康的模型,初始不再塞未验证的 FALLBACK 列表。
+  const [modelsRaw, setModelsRaw] = useState<LlmModel[]>([])
   // 问 AI 待发槽等默认模型落定后再发，避免抢跑用兜底 auto/首个未校验档
   const [modelsReady, setModelsReady] = useState(false)
   // 已在 Chat 屏内点「问 AI」时导航不会重新聚焦，靠版本订阅立刻消费待发槽
@@ -1020,7 +1013,7 @@ export function ChatScreen() {
   }, [])
   // 2026-12-03:首页选中的模型随导航参数带入。此前 ChatScreen 只认 conversationId,
   // 首页选了号池模型进聊天仍回落到列表第一个(平台模型),选择器与实际发送不一致。
-  const [model, setModel] = useState<string>(route.params?.modelId ?? FALLBACK_MODELS[0]!.id)
+  const [model, setModel] = useState<string>(route.params?.modelId ?? 'auto')
   // 当前模型容量与生效上下文上限:上下文选择条、发送链、用量面板共用同一份计算
   const currentModelCapacity = useMemo(() => {
     const hit = models.find((m) => m.id === model)
@@ -1039,16 +1032,6 @@ export function ChatScreen() {
     }
   }, [modelsRaw, model, t])
   const [modelsRefreshing, setModelsRefreshing] = useState(false)
-  const refreshModelCatalog = useCallback((): void => {
-    setModelsRefreshing(true)
-    void fetchChatModels()
-      .then((res) => {
-        const list = res?.models ?? []
-        if (list.length > 0) setModelsRaw(list)
-      })
-      .catch(() => {})
-      .finally(() => setModelsRefreshing(false))
-  }, [])
   const effectiveContextLimit = useMemo(
     () => resolveEffectiveContextLimit(modelConfigOverrides.contextLimit, currentModelCapacity),
     [modelConfigOverrides.contextLimit, currentModelCapacity],
@@ -1071,6 +1054,42 @@ export function ChatScreen() {
   modelChannelRef.current = modelChannel
   const modelPoolScopeRef = useRef(modelPoolScope)
   modelPoolScopeRef.current = isAdmin ? modelPoolScope : 'ops'
+  /** 手动刷新模型目录:force 绕过服务端快照,成功空目录也覆盖并切回 auto。 */
+  const refreshModelCatalog = useCallback((): void => {
+    setModelsRefreshing(true)
+    void fetchChatModels({ force: true })
+      .then((res) => {
+        const list = res?.models ?? []
+        setModelsRaw(list)
+        const scope = effectivePoolScope
+        const current = modelRef.current
+        if (list.length === 0) {
+          setPoolScope('ops')
+          setModel('auto')
+          setModelChannel('platform')
+          setModelPoolScope('ops')
+          return
+        }
+        if (current === 'auto' || list.some((m) => m.id === current || m.bare_model === current)) {
+          return
+        }
+        const picked = pickDefaultRnChatModel(list, scope, [current])
+        if (!picked) {
+          setPoolScope('ops')
+          setModel('auto')
+          setModelChannel('platform')
+          setModelPoolScope('ops')
+          return
+        }
+        setModel(picked.id)
+        setModelChannel(picked.channel ?? 'platform')
+        setModelPoolScope(picked.poolScope ?? scope)
+      })
+      .catch(() => {
+        // 失败保留当前已验证列表
+      })
+      .finally(() => setModelsRefreshing(false))
+  }, [effectivePoolScope])
   const [agents, setAgents] = useState<Agent[]>([])
 
   // 输入框键盘焦点状态(handleInputFocus/handleInputBlur 维护,供 SharedChatScreen isInputFocused 等 UI 调整)
@@ -1578,7 +1597,8 @@ export function ChatScreen() {
     fetchChatModels()
       .then((res) => {
         if (cancelled) return
-        const list = res?.models?.length ? res.models : FALLBACK_MODELS
+        // 2027-01-01:不再在空/失败时回退 FALLBACK_MODELS;成功空目录是合法结论。
+        const list = res?.models ?? []
         setModelsRaw(list)
         const scope = isAdmin
           ? (route.params?.modelPoolScope ??
@@ -1587,10 +1607,12 @@ export function ChatScreen() {
         setPoolScope(scope)
         // 默认值只从选择器过滤后的可选对话档里挑（2026-12-24）：服务端 default 可能
         // 带厂商前缀别名或指向已隐藏档，不能直接信，也绝不回落到 modelsRaw[0]。
-        const picked = pickDefaultRnChatModel(list, scope, [route.params?.modelId, res.default])
+        const picked = pickDefaultRnChatModel(list, scope, [route.params?.modelId, res?.default])
         if (!picked) {
-          setModelsRaw(FALLBACK_MODELS)
+          setPoolScope('ops')
+          setModel('auto')
           setModelChannel('platform')
+          setModelPoolScope('ops')
           setModelsReady(true)
           return
         }
@@ -1601,9 +1623,11 @@ export function ChatScreen() {
       })
       .catch(() => {
         if (!cancelled) {
-          setModelsRaw(FALLBACK_MODELS)
+          setModelsRaw([])
           setPoolScope('ops')
+          setModel('auto')
           setModelChannel('platform')
+          setModelPoolScope('ops')
           setModelsReady(true)
         }
       })
@@ -4155,7 +4179,7 @@ export function ChatScreen() {
   // ── 模型选择器条目(由 models 派生) ──
   // category / modelTier 原样透传给 ModelPickerList:默认只展示 latest + 对话/视觉类,
   // 其余(历史版本 + embedding/rerank/TTS/ASR/图像等非对话模型)收进「历史模型」折叠区。
-  // 字段缺失(老后端/降级 FALLBACK_MODELS)时由共享层兜底为 latest+chat,不会误藏模型。
+  // 字段缺失(老后端)时由共享层兜底为 latest+chat,不会误藏模型。
   const modelPickerItems: ModelListItem[] = useMemo(
     () => buildRnModelPickerItems(modelsRaw, effectivePoolScope, isAdmin),
     [modelsRaw, effectivePoolScope, isAdmin],

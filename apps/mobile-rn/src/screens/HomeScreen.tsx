@@ -538,11 +538,14 @@ export function HomeScreen() {
     : { name: t('chat.modelAuto'), capabilities: undefined, efforts: undefined }
   const refreshChatModels = useCallback((): void => {
     setModelsRefreshing(true)
-    void fetchChatModels()
+    void fetchChatModels({ force: true })
       .then((res) => {
         if (!homeAliveRef.current) return
         const list = res?.models ?? []
-        if (list.length > 0) setChatCatalog(list)
+        setChatCatalog(list)
+        setSelectedModel((prev) =>
+          prev && list.some((m) => m.id === prev.id) ? prev : null,
+        )
       })
       .catch(() => {})
       .finally(() => {
@@ -778,11 +781,14 @@ export function HomeScreen() {
       .then((res) => {
         if (!homeAliveRef.current) return
         const list = res?.models ?? []
-        if (list.length === 0) {
-          modelsRequestedRef.current = false
-          return
-        }
         setChatCatalog(list)
+        setSelectedModel((prev) =>
+          prev && list.some((m) => m.id === prev.id) ? prev : null,
+        )
+        if (list.length === 0) {
+          // 成功空目录是合法结论(当前没有健康模型),清空已选并允许下次打开再重试。
+          modelsRequestedRef.current = false
+        }
       })
       .catch(() => {
         modelsRequestedRef.current = false

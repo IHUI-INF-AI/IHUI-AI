@@ -11,7 +11,10 @@ const source = readFileSync(
   'utf8',
 )
 const screenSource = readFileSync(
-  resolve(process.cwd(), '../../packages/app/src/features/remote-control/NativeRemoteControlScreen.tsx'),
+  resolve(
+    process.cwd(),
+    '../../packages/app/src/features/remote-control/NativeRemoteControlScreen.tsx',
+  ),
   'utf8',
 )
 const hudSource = readFileSync(
@@ -20,6 +23,10 @@ const hudSource = readFileSync(
 )
 const previewSource = readFileSync(
   resolve(process.cwd(), 'src/components/remote/RemotePreview.tsx'),
+  'utf8',
+)
+const shellScreenSource = readFileSync(
+  resolve(process.cwd(), 'src/screens/NativeRemoteControlScreen.tsx'),
   'utf8',
 )
 
@@ -73,7 +80,7 @@ describe('原生远控公网中继卡流恢复', () => {
       screenSource.indexOf('// 票据获取 + 重连'),
     )
     expect(requestTicket).toContain('streamingSinceRef.current = 0')
-    expect(requestTicket).toContain('state: \'connecting\'')
+    expect(requestTicket).toContain("state: 'connecting'")
     expect(requestTicket).toContain('fps: 0')
     expect(requestTicket).not.toContain("prev.state === 'streaming' ? prev.state : 'connecting'")
   })
@@ -83,20 +90,24 @@ describe('原生远控公网中继卡流恢复', () => {
       screenSource.indexOf('const evaluateFailedAttempt'),
       screenSource.indexOf('const scheduleRetry'),
     )
-    expect(failed).toContain('evaluateRemoteBitrate(bitrateStateRef.current, { fps: 0 }, Date.now())')
+    expect(failed).toContain(
+      'evaluateRemoteBitrate(bitrateStateRef.current, { fps: 0 }, Date.now())',
+    )
     expect(failed).toContain('setBitrateMbps(evaluated.capMbps)')
     const onStats = screenSource.slice(
       screenSource.indexOf('const onStats = useCallback'),
       screenSource.indexOf('// ABR 独立按 1 秒采样'),
     )
     expect(onStats.indexOf('evaluateFailedAttempt()')).toBeGreaterThan(-1)
-    expect(onStats.indexOf('evaluateFailedAttempt()')).toBeLessThan(onStats.indexOf('scheduleRetry()'))
+    expect(onStats.indexOf('evaluateFailedAttempt()')).toBeLessThan(
+      onStats.indexOf('scheduleRetry()'),
+    )
     // 同一次故障的多条 error 不能重复计 ABR 失败样本（重连定时器已在时只保留首条）。
     expect(onStats).toContain('if (!retryTimerRef.current)')
     // 错误后画面若在被控端晚到恢复，进入 streaming 必须撤销待执行的重连定时器，不能拆掉已恢复的好流。
     const streamingBranch = onStats.slice(
       onStats.indexOf("if (next.state === 'streaming')"),
-      onStats.indexOf("} else {", onStats.indexOf("if (next.state === 'streaming')")),
+      onStats.indexOf('} else {', onStats.indexOf("if (next.state === 'streaming')")),
     )
     expect(streamingBranch).toContain('clearTimeout(retryTimerRef.current)')
     expect(streamingBranch).toContain('retryTimerRef.current = null')
@@ -137,23 +148,26 @@ describe('原生远控公网中继卡流恢复', () => {
       source.indexOf('override fun onAttachedToWindow'),
     )
     expect(tick).toContain('preview websocket connect timeout')
-    expect(tick).toContain('disconnect()')
+    expect(tick).toContain('disconnect(false)')
     expect(tick).toContain('dead?.cancel()')
     expect(tick).toContain('emitFromAny("error", 0)')
     const connect = source.slice(
       source.indexOf('private fun connect()'),
-      source.indexOf('private fun disconnect()'),
+      source.indexOf('private fun disconnect('),
     )
     expect(connect).toContain('main.postDelayed(connectTimeoutTick, CONNECT_TIMEOUT_MS)')
     const destroy = source.slice(
-      source.indexOf('private fun disconnect()'),
+      source.indexOf('private fun disconnect('),
       source.indexOf('private fun sendStart'),
     )
     expect(destroy).toContain('main.removeCallbacks(connectTimeoutTick)')
     expect(destroy).toContain('wsOpened = false')
+    expect(destroy).toContain('private fun disconnect(sendStop: Boolean)')
   })
 
-  it('WebSocket 连上就开始等 ready 计时，被控端漏回 ready 时能超时重连', () => {
+  it('WebSocket 连上就开始等 ready 计时，冷启动宽限 45 秒，ready 后首帧超时 12 秒', () => {
+    expect(source).toContain('READY_TIMEOUT_MS = 45000L')
+    expect(source).toContain('FIRST_FRAME_TIMEOUT_MS = 12000L')
     const onOpen = source.slice(
       source.indexOf('override fun onOpen('),
       source.indexOf('override fun onMessage('),
@@ -185,34 +199,30 @@ describe('原生远控公网中继卡流恢复', () => {
   })
 
   it('卡流 0 帧时保持 streaming 并让 ABR 把 0 帧当低帧窗口计数，而不是清空降码率统计', () => {
-    const publishFps = source.slice(
-      source.indexOf('fun publishFps'),
-      source.indexOf('fun drain('),
-    )
+    const publishFps = source.slice(source.indexOf('fun publishFps'), source.indexOf('fun drain('))
     expect(publishFps).toContain('emitFromAny("streaming", fps)')
     expect(publishFps).not.toContain('if (fps > 0) "streaming" else "waiting"')
     expect(screenSource).not.toContain('current.fps <= 0')
-    expect(screenSource).toContain('if (current.state !== \'streaming\') return')
+    expect(screenSource).toContain("if (current.state !== 'streaming') return")
   })
 
   it('看门狗上报 error 后停发每秒 streaming(0)，避免把共享屏刚排上的重连定时器误取消', () => {
-    const publishFps = source.slice(
-      source.indexOf('fun publishFps'),
-      source.indexOf('fun drain('),
-    )
+    const publishFps = source.slice(source.indexOf('fun publishFps'), source.indexOf('fun drain('))
     expect(publishFps).toContain('if (streaming && !streamErrored && !awaitingReady)')
     const stallTimeout = source.slice(
       source.indexOf('if (idle > STALL_RECONNECT_AFTER_MS)'),
       source.indexOf('// 交互远控独立卡流看门狗'),
     )
     expect(stallTimeout).toContain('streamErrored = true')
-    expect(stallTimeout.indexOf('streamErrored = true')).toBeLessThan(stallTimeout.indexOf('emitFromAny("error", 0)'))
+    expect(stallTimeout.indexOf('streamErrored = true')).toBeLessThan(
+      stallTimeout.indexOf('emitFromAny("error", 0)'),
+    )
     const rendered = source.slice(
       source.indexOf('fun onRendered()'),
       source.indexOf('fun publishFps('),
     )
     expect(rendered).toContain('val recoveredFromError = streamErrored')
-    expect(rendered).toContain('if (!streaming || recoveredFromError)')
+    expect(rendered).toContain('if (!streaming || recoveredFromError || signalNow)')
     // 连接失败后残留队列帧仍会被解码：连接不在线时不能当恢复，必须继续压住 streaming。
     expect(rendered).toContain('if (streamErrored && (ws == null || !wsOpened)) return')
     // WS 关闭/失败时也必须先封口每秒 streaming(0)，否则共享屏的重连定时器会被旧解码线程取消。
@@ -221,13 +231,17 @@ describe('原生远控公网中继卡流恢复', () => {
       source.indexOf('override fun onFailure('),
     )
     expect(closed).toContain('streamErrored = true')
-    expect(closed.indexOf('streamErrored = true')).toBeLessThan(closed.indexOf('emitFromAny("error", 0)'))
+    expect(closed.indexOf('streamErrored = true')).toBeLessThan(
+      closed.indexOf('emitFromAny("error", 0)'),
+    )
     const failed = source.slice(
       source.indexOf('override fun onFailure('),
-      source.indexOf('private fun disconnect()'),
+      source.indexOf('private fun disconnect('),
     )
     expect(failed).toContain('streamErrored = true')
-    expect(failed.indexOf('streamErrored = true')).toBeLessThan(failed.indexOf('emitFromAny("error", 0)'))
+    expect(failed.indexOf('streamErrored = true')).toBeLessThan(
+      failed.indexOf('emitFromAny("error", 0)'),
+    )
     // pong 只更新延迟；error 期间不得回放旧状态（重复计失败样本或取消重连）。
     const pong = source.slice(
       source.indexOf('"pong" ->'),
@@ -267,12 +281,21 @@ describe('原生远控公网中继卡流恢复', () => {
       source.indexOf('private val restartTick'),
       source.indexOf('init {'),
     )
-    expect(restart).toContain('awaitingReady = true')
-    expect(restart.indexOf('awaitingReady = true')).toBeLessThan(
-      restart.indexOf('emitFromAny("waiting", 0)'),
+    expect(restart).toContain('beginAwaitingReady()')
+    const helper = source.slice(
+      source.indexOf('private fun beginAwaitingReady()'),
+      source.indexOf('private fun checkFrameStall'),
     )
-    const hostOffline = source.slice(source.indexOf('"host_offline" ->'), source.indexOf('"pong" ->'))
-    expect(hostOffline).toContain('awaitingReady = true')
+    expect(helper).toContain('awaitingReady = true')
+    expect(helper.indexOf('awaitingReady = true')).toBeLessThan(
+      helper.indexOf('emitFromAny("waiting", 0)'),
+    )
+    const hostOffline = source.slice(
+      source.indexOf('"host_offline" ->'),
+      source.indexOf('"viewer_congested"'),
+    )
+    expect(hostOffline).toContain('hostOffline = true')
+    expect(hostOffline).toContain('beginAwaitingReady()')
     const ready = source.slice(source.indexOf('"ready" ->'), source.indexOf('"paired"'))
     expect(ready).toContain('awaitingReady = false')
     expect(source).toContain('@Volatile private var awaitingReady = false')
@@ -289,13 +312,120 @@ describe('原生远控公网中继卡流恢复', () => {
 
   it('小窗预览重试前摘掉旧连接，恢复出流时撤销重连定时器', () => {
     expect(previewSource).toContain('别让旧原生视图在重试等待期继续上报 error')
-    expect(previewSource).toContain('setPreviewUrl(\'\')')
+    expect(previewSource).toContain("setPreviewUrl('')")
     const stats = previewSource.slice(
       previewSource.indexOf('const onStats = useCallback'),
       previewSource.indexOf('const streaming = state'),
     )
     expect(stats).toContain('clearTimeout(retryTimerRef.current)')
     expect(stats).toContain('retryTimerRef.current = null')
+  })
+
+  it('冷启动宽限覆盖媒体库导入耗时，电脑离线不算超时，ready 后才有 12 秒首帧上限', () => {
+    const stall = source.slice(
+      source.indexOf('private fun checkFrameStall'),
+      source.indexOf('private fun requestKeyframeFromAnyThread'),
+    )
+    expect(stall).toContain('if (hostOffline) return')
+    expect(stall).toContain(
+      'val timeout = if (readyConfigured) FIRST_FRAME_TIMEOUT_MS else READY_TIMEOUT_MS',
+    )
+    expect(stall).toContain('preview first frame timeout')
+    const paired = source.slice(source.indexOf('"paired"'), source.indexOf('"host_offline"'))
+    expect(paired).toContain('hostOnline')
+    expect(paired).toContain('beginAwaitingReady()')
+  })
+
+  it('换票据/重试不清被控端热管线，只有用户退出/失焦才发 stop', () => {
+    const previewUrl = source.slice(
+      source.indexOf('fun setPreviewUrl'),
+      source.indexOf('fun setActive'),
+    )
+    expect(previewUrl).toContain('disconnect(false)')
+    expect(previewUrl).not.toContain('disconnect(true)')
+    const active = source.slice(
+      source.indexOf('fun setActive'),
+      source.indexOf('fun setInteractive'),
+    )
+    expect(active).toContain('disconnect(false)')
+    expect(active).toContain('disconnect(true)')
+    const tick = source.slice(
+      source.indexOf('private val connectTimeoutTick'),
+      source.indexOf('private val restartTick'),
+    )
+    expect(tick).toContain('disconnect(false)')
+  })
+
+  it('同参数重复 ready 不重建正在出流的解码器，等 ready 后靠首帧补发 streaming', () => {
+    const ready = source.slice(source.indexOf('"ready" ->'), source.indexOf('"paired"'))
+    expect(ready).toContain('val sameCfg')
+    expect(ready).toContain('if (!sameCfg || awaitingBefore)')
+    expect(ready).toContain('cfgSerial += 1')
+    expect(ready).toContain('pendingStreamingSignal = true')
+    expect(ready).toContain('if (cfgChanged || awaitingBefore) requestKeyframeFromAnyThread(0L)')
+    const rendered = source.slice(
+      source.indexOf('fun onRendered()'),
+      source.indexOf('fun publishFps('),
+    )
+    expect(rendered).toContain('if (awaitingReady || hostOffline) return')
+    expect(rendered).toContain('val signalNow = pendingStreamingSignal')
+    expect(rendered).toContain('if (!streaming || recoveredFromError || signalNow)')
+  })
+
+  it('解码器重建后主动补要 IDR，连续超大关键帧交给重连与 ABR 而不是无限死循环', () => {
+    expect(source).toContain('4 * 1024 * 1024')
+    const recreate = source.slice(
+      source.indexOf('if (newSps != null && newPps != null)'),
+      source.indexOf('val c = codec'),
+    )
+    expect(recreate).toContain('requestKeyframeFromAnyThread(WAIT_KEYFRAME_REQ_INTERVAL_MS)')
+    const tiny = source.slice(
+      source.indexOf('if (buf == null || buf.capacity() < annex.size)'),
+      source.indexOf('buf.clear()'),
+    )
+    expect(tiny).toContain('oversizedKeyframes >= 2')
+    expect(tiny).toContain('decoder keyframe repeatedly exceeds input buffer')
+    expect(tiny).toContain('emitFromAny("error", 0)')
+    expect(tiny).toContain('break')
+  })
+
+  it('视图摘下只断连接不改 active，重新挂回能按 active 自动重连；回调早到不写回死 socket', () => {
+    const attached = source.slice(
+      source.indexOf('override fun onAttachedToWindow'),
+      source.indexOf('override fun onDetachedFromWindow'),
+    )
+    expect(attached).toContain('attached = true')
+    expect(attached).toContain('if (active && wsUrl.isNotEmpty() && ws == null) connect()')
+    const detached = source.slice(
+      source.indexOf('override fun onDetachedFromWindow'),
+      source.indexOf('override fun onTouchEvent'),
+    )
+    expect(detached).toContain('attached = false')
+    expect(detached).not.toContain('active = false')
+    expect(detached).toContain('disconnect(active)')
+    const connect = source.slice(
+      source.indexOf('private fun connect()'),
+      source.indexOf('private fun disconnect('),
+    )
+    expect(connect.indexOf('ws = socket')).toBeLessThan(
+      connect.indexOf('if (terminalGen == myGen)'),
+    )
+    expect(source).toContain('@Volatile private var terminalGen = 0')
+    expect(source).toContain('terminalGen = myGen')
+  })
+
+  it('失焦暂停取票/重连并让原生视图失活，重复点当前档位不重置 ABR', () => {
+    expect(shellScreenSource).toContain('active={focused}')
+    expect(screenSource).toContain('if (!focusedRef.current) return')
+    expect(screenSource).toContain('if (!focused) {')
+    expect(screenSource).toContain("prev.state === 'idle'")
+    expect(screenSource).toContain('if (qualityRef.current === key) return')
+  })
+
+  it('中继上报发送缓冲拥塞时原生立即转发给共享屏做即时降码率', () => {
+    expect(source).toContain('"viewer_congested" -> emitControlEvent("network_congested")')
+    expect(screenSource).toContain("type === 'network_congested'")
+    expect(screenSource).toContain('reduceRemoteBitrateNow(bitrateStateRef.current, now)')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
