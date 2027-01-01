@@ -18,6 +18,10 @@ const hudSource = readFileSync(
   resolve(process.cwd(), 'src/components/remote/NativeRemoteControlHud.tsx'),
   'utf8',
 )
+const previewSource = readFileSync(
+  resolve(process.cwd(), 'src/components/remote/RemotePreview.tsx'),
+  'utf8',
+)
 
 describe('原生远控公网中继卡流恢复', () => {
   it('短暂卡流先请求关键帧原地恢复，持续 10 秒才重连', () => {
@@ -196,7 +200,7 @@ describe('原生远控公网中继卡流恢复', () => {
       source.indexOf('fun publishFps'),
       source.indexOf('fun drain('),
     )
-    expect(publishFps).toContain('if (streaming && !streamErrored)')
+    expect(publishFps).toContain('if (streaming && !streamErrored && !awaitingReady)')
     const stallTimeout = source.slice(
       source.indexOf('if (idle > STALL_RECONNECT_AFTER_MS)'),
       source.indexOf('// 交互远控独立卡流看门狗'),
@@ -256,6 +260,42 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(hudSource).not.toContain('直接连接被控电脑')
     expect(hudSource).toContain('公网中继 · 原生硬解')
     expect(hudSource).toContain('经公网中继传输')
+  })
+
+  it('切档或电脑离线等待 ready 期间不再每秒回放 streaming(0)，ready 才解除等待', () => {
+    const restart = source.slice(
+      source.indexOf('private val restartTick'),
+      source.indexOf('init {'),
+    )
+    expect(restart).toContain('awaitingReady = true')
+    expect(restart.indexOf('awaitingReady = true')).toBeLessThan(
+      restart.indexOf('emitFromAny("waiting", 0)'),
+    )
+    const hostOffline = source.slice(source.indexOf('"host_offline" ->'), source.indexOf('"pong" ->'))
+    expect(hostOffline).toContain('awaitingReady = true')
+    const ready = source.slice(source.indexOf('"ready" ->'), source.indexOf('"paired"'))
+    expect(ready).toContain('awaitingReady = false')
+    expect(source).toContain('@Volatile private var awaitingReady = false')
+  })
+
+  it('单帧超出解码器输入缓冲时清队列并立刻补要关键帧，不干等 4 秒周期 IDR', () => {
+    const decode = source.slice(
+      source.indexOf('if (buf == null || buf.capacity() < annex.size)'),
+      source.indexOf('buf.clear()'),
+    )
+    expect(decode).toContain('cueOverflowLocked()')
+    expect(decode).toContain('requestKeyframeFromAnyThread(WAIT_KEYFRAME_REQ_INTERVAL_MS)')
+  })
+
+  it('小窗预览重试前摘掉旧连接，恢复出流时撤销重连定时器', () => {
+    expect(previewSource).toContain('别让旧原生视图在重试等待期继续上报 error')
+    expect(previewSource).toContain('setPreviewUrl(\'\')')
+    const stats = previewSource.slice(
+      previewSource.indexOf('const onStats = useCallback'),
+      previewSource.indexOf('const streaming = state'),
+    )
+    expect(stats).toContain('clearTimeout(retryTimerRef.current)')
+    expect(stats).toContain('retryTimerRef.current = null')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
