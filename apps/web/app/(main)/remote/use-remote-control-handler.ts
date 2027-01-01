@@ -67,6 +67,7 @@ interface RemoteControlHandlerContext {
   termSeqRef: { current: number }
   transportRef: { current: 'avcc' | 'fmp4' }
   onFrame: (frame: VideoFrame) => void
+  onViewerCongested: () => void
   playAudioChunk: (b64: string) => void
   applyHostCursorCapability: (hasSystemCursor: boolean) => void
   sendStart: (force?: boolean, rebuild?: boolean) => void
@@ -100,6 +101,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
     termSeqRef,
     transportRef,
     onFrame,
+    onViewerCongested,
     playAudioChunk,
     applyHostCursorCapability,
     sendStart,
@@ -294,6 +296,11 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         closeP2P()
         setMessage(tr('hostOfflineWait'))
         setPhase('waiting')
+        return
+      }
+      if (kind === 'viewer_congested') {
+        // 公网中继发送缓冲首次超限：不等帧率连续低两个窗口和冷却，立即按共享 ABR 收缩码率。
+        onViewerCongested()
         return
       }
       if (kind === 'pong') {
@@ -524,6 +531,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
       cancelRelayStart,
       closeP2P,
       onFrame,
+      onViewerCongested,
       playAudioChunk,
       sendStart,
       setupMse,

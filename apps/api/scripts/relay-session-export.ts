@@ -28,8 +28,12 @@ import { getFlag } from './script-args.js'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, join, resolve, sep } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { basename, dirname, join, resolve, sep } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import {
+  IHUI_STATIC_FONT_FACES,
+  IHUI_STATIC_FONT_STACK,
+} from '@ihui/shared/design/static-html-fonts'
 import { findConversationFiles, resolveAccountId } from './relay-session-move.js'
 import { loadLedger } from './relay-session-links.js'
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
@@ -165,6 +169,26 @@ interface ConversationExport {
   messages: ExportMessage[]
 }
 
+let embeddedFontFaceCssCache: string | null = null
+
+/** 自包含导出零外链:三档 HarmonyOS Sans SC 字重直接以 data URI 内嵌,离线打开也不再回退系统字体 */
+function embeddedFontFaceCss(): string {
+  if (embeddedFontFaceCssCache !== null) return embeddedFontFaceCssCache
+  const fontsDir = join(
+    dirname(fileURLToPath(import.meta.url)),
+    '..',
+    '..',
+    'web',
+    'public',
+    'fonts',
+  )
+  embeddedFontFaceCssCache = IHUI_STATIC_FONT_FACES.map((face) => {
+    const base64 = readFileSync(join(fontsDir, face.file)).toString('base64')
+    return `@font-face{font-family:'HarmonyOS Sans SC UI';src:url('data:font/woff2;base64,${base64}') format('woff2');font-weight:${face.weight};font-style:normal;font-display:swap}`
+  }).join('')
+  return embeddedFontFaceCssCache
+}
+
 /** 自包含 HTML:内联 CSS、零外链、零脚本;标题为空时用会话 id 占位并如实标注 */
 function renderHtml(conv: ConversationExport, exportedAt: string): string {
   const escId = escapeHtml(conv.conversationId)
@@ -189,9 +213,9 @@ function renderHtml(conv: ConversationExport, exportedAt: string): string {
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     `<title>${heading}${titleNote}</title>`,
     '<style>',
+    embeddedFontFaceCss(),
     '*{box-sizing:border-box}',
-    'body{margin:0;padding:2rem 1rem;background:#f6f7f9;color:#1d2129;' +
-      'font-family:"HarmonyOS Sans SC UI","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}',
+    `body{margin:0;padding:2rem 1rem;background:#f6f7f9;color:#1d2129;font-family:${IHUI_STATIC_FONT_STACK};line-height:1.6}`,
     'main{max-width:52rem;margin:0 auto}',
     'h1{font-size:1.25rem;margin:0 0 0.25rem}',
     '.meta{color:#6b7280;font-size:0.75rem;margin:0 0 1.25rem}',

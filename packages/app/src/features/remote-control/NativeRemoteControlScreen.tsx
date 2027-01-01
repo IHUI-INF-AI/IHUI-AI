@@ -15,6 +15,8 @@ import { remoteReconnectDelay } from '@ihui/shared/constants/remote-connection'
 import {
   createRemoteBitrateState,
   evaluateRemoteBitrate,
+  REMOTE_BITRATE_EVAL_INTERVAL_MS,
+  REMOTE_BITRATE_WARMUP_MS,
   REMOTE_QUALITY_ORDER,
   REMOTE_QUALITY_PRESETS,
   reduceRemoteBitrateNow,
@@ -95,11 +97,6 @@ export interface NativeRemoteControlScreenProps {
   /** 注入端内原生 HUD 浮层（安全区、剪贴板等平台能力留在宿主）。 */
   renderHud: (props: NativeRemoteControlHudRenderProps) => ReactNode
 }
-
-/** 起播/重建管线后的预热窗口：切档后解码帧率要约 5-8 秒才爬满，等读数稳定再做码率决策，避免把切档瞬态误判成弱网。 */
-const NATIVE_BITRATE_WARMUP_MS = 10000
-/** 每秒最多评估一次 ABR，给统计留出稳定窗口。 */
-const NATIVE_BITRATE_EVAL_INTERVAL_MS = 1000
 
 function viewerWsBase(wsBaseUrl: string): string {
   return wsBaseUrl.replace(/\/+$/, '').replace(/^http/, 'ws')
@@ -304,8 +301,8 @@ export function NativeRemoteControlScreen({
       const now = Date.now()
       if (current.state !== 'streaming') return
       if (current.fps < 0) return
-      if (now - streamingSinceRef.current < NATIVE_BITRATE_WARMUP_MS) return
-      if (now - bitrateEvalAtRef.current < NATIVE_BITRATE_EVAL_INTERVAL_MS) return
+      if (now - streamingSinceRef.current < REMOTE_BITRATE_WARMUP_MS) return
+      if (now - bitrateEvalAtRef.current < REMOTE_BITRATE_EVAL_INTERVAL_MS) return
       bitrateEvalAtRef.current = now
       const evaluated = evaluateRemoteBitrate(bitrateStateRef.current, { fps: current.fps }, now)
       bitrateStateRef.current = evaluated.state
@@ -314,7 +311,7 @@ export function NativeRemoteControlScreen({
         setBitrateMbps(evaluated.capMbps)
         streamingSinceRef.current = 0
       }
-    }, NATIVE_BITRATE_EVAL_INTERVAL_MS)
+    }, REMOTE_BITRATE_EVAL_INTERVAL_MS)
     return () => clearInterval(timer)
   }, [stats.state])
 

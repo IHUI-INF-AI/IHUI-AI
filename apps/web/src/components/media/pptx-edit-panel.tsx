@@ -1338,12 +1338,13 @@ export function PptxEditPanel({
     if (!seed) return 0
     let count = 0
     for (const slide of slides) {
-      if (slide.blank) continue
       const draft = layoutDrafts[slide.key]
       if (!draft) continue
       const sourceIndex = slide.copyOfIndex ?? slide.originIndex
-      if (sourceIndex === undefined) continue
-      const base = seed.slides.find((item) => item.index === sourceIndex)?.layoutPath
+      const base =
+        sourceIndex !== undefined
+          ? seed.slides.find((item) => item.index === sourceIndex)?.layoutPath
+          : seed.slides[0]?.layoutPath
       if (draft !== base) count += 1
     }
     return count
@@ -3941,13 +3942,14 @@ export function PptxEditPanel({
       const layoutPathEdits: { slideIndex: number; layoutPath: string }[] = []
       for (let slidePos = 0; slidePos < slides.length; slidePos += 1) {
         const slide = slides[slidePos]!
-        if (slide.blank) continue
         const draft = layoutDrafts[slide.key]
         if (!draft) continue
         const sourceIndex = slide.copyOfIndex ?? slide.originIndex
-        if (sourceIndex === undefined) continue
-        const base = seed.slides.find((item) => item.index === sourceIndex)?.layoutPath
-        // 写回结果里的页序与界面列表顺序一致（含复制页、重排后的页），按最终页序定位。
+        const base =
+          sourceIndex !== undefined
+            ? seed.slides.find((item) => item.index === sourceIndex)?.layoutPath
+            : seed.slides[0]?.layoutPath
+        // 写回结果里的页序与界面列表顺序一致（含新增页、复制页、重排后的页），按最终页序定位。
         if (draft !== base) layoutPathEdits.push({ slideIndex: slidePos, layoutPath: draft })
       }
       totalEdits += layoutPathEdits.length
@@ -4562,12 +4564,13 @@ export function PptxEditPanel({
                           seed?.slides.find(
                             (item) => item.index === (active.copyOfIndex ?? active.originIndex),
                           )?.layoutPath ??
+                          (active.blank ? seed?.slides[0]?.layoutPath : undefined) ??
                           ''
                         }
                         onChange={(event) =>
                           setLayoutDrafts((prev) => ({ ...prev, [active.key]: event.target.value }))
                         }
-                        disabled={(seed?.layouts?.length ?? 0) === 0 || active.blank}
+                        disabled={(seed?.layouts?.length ?? 0) === 0}
                         className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
                       >
                         <option value="">{t('slideLayoutKeep')}</option>

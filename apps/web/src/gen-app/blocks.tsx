@@ -53,7 +53,7 @@ import {
   statusTone,
 } from './spec'
 
-import { Button, Loading, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Button, Loading, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 
 function PrimaryButton({
   children,
@@ -61,17 +61,19 @@ function PrimaryButton({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <TapTarget
+    <Button
+      variant="default"
+      size="default"
       type="button"
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-body font-medium text-white shadow-elevation-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50',
+        'rounded-[var(--gen-radius)] text-body font-medium text-white shadow-elevation-sm hover:brightness-110 disabled:cursor-not-allowed',
         className,
       )}
       style={{ background: 'var(--gen-primary)' }}
       {...props}
     >
       {children}
-    </TapTarget>
+    </Button>
   )
 }
 

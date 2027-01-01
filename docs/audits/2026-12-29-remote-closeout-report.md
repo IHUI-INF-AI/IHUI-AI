@@ -88,6 +88,14 @@
 - 1.2 Mbps 流畅档请求（60 fps / 960 宽）在 1 Mbit + 150ms + 0% 丢包下实测 46.02 fps / 0.926 Mbps，首帧 870ms，帧间隔 p95 47.8ms、最大 287ms。
 - **口径**：本轮仍是固定码率裸 WebSocket 客户端，不执行自动降档；不能把固定 8 Mbps 源在 1 Mbit 下的 7.28 fps 当作产品自适应后的最终状态。产品 Web/RN 页面的自适应画质控制器未在本轮内核 netem 下做真实页面端到端复验，保持上文原有边界说明。至此 RP-23 唯一剩余外部项“Linux tc netem 内核级弱网复测”已补齐。
 
+## Web 同档位 ABR 与拥塞即时降码率补齐（2027-01-01 补充）
+
+- **发现的缺口**：Web 远程页默认把档位控制器 `floor/ceiling` 同时锁在 `uhd`（保留李总要求的 1080p60 清晰度下限），导致 `evaluateRemoteQuality` 实际空转；同时 Web 页未接入共享同档 ABR，`viewer_congested` 控制消息也被忽略。弱网下只能等被控端发送背压被动掉帧，只有 RN 原生远控具备档内码率自适应。
+- **共享层**：`packages/shared/src/constants/remote-quality-controller.ts` 新增 `REMOTE_BITRATE_WARMUP_MS`（10 秒）与 `REMOTE_BITRATE_EVAL_INTERVAL_MS`（1 秒）作为 Web / RN 唯一来源；RN `NativeRemoteControlScreen.tsx` 删除端内重复常量并改引共享层，不改变既有 ABR 判据（0.72 收缩、1.25 抬回、1.5Mbps 下限、12 秒恢复冷却）。
+- **Web 接线**：`apps/web/app/(main)/remote/page.tsx` 接入共享 `createRemoteBitrateState` / `evaluateRemoteBitrate`：仅 streaming 且页面可见时按 10 秒预热、每秒最多一次评估；码率变化只改 `start.bitrateMbps` 并带 `rebuild=true` 让被控端按新码率重建编码管线，fps/宽度/当前画质档位保持不变；手动选档、恢复本地偏好与断开会话时把 ABR 重置为该档位完整码率。`use-remote-control-handler.ts` 增加 `viewer_congested` 分支，调用共享 `reduceRemoteBitrateNow`，不等预热与冷却立即收一档。
+- **验证**：共享控制器单测 14/14（含新增共享预热/节拍常量用例）、Web 接线测试 7/7（新增 Web ABR 与 `viewer_congested` 接线用例，并修正两条被并行提交遗留的过期断言）、移动端原生远控回归测试 24/24 全部通过；改动文件 ESLint 0 错误（`page.tsx` 仅既有 `tr` 依赖 warning）；Web 全量 `tsc --noEmit` 的既有存量错误不涉及本次改动文件。
+- **边界**：本次是代码接线与单元/接线测试补齐，仍没有在 Linux 内核 `tc netem` 下用真实 Web 页面跑端到端弱网复验；上表固定码率裸 WebSocket 读数不作为 Web ABR 自适应后的效果结论。
+
 ## RP-21 / RP-22 复核销项（2027-01-01）
 
 - **RP-21（P5 设备配对与新手引导）**：真机扫码权限弹窗、扫码取景页、真机 Web `/remote` 协助码页、设备列表与实时预览均有真机实拍截图；李总个人安卓手机已于 2026-12-29 实际扫码配对成功（生产 `/api/remote/devices` 当时返回 `lichunchuan-desktop online=True viewers=1`，随后完成 DXGI / P2P / 60fps / 单光标修复，详见上文两节）。剩余外部项“真实扫码配对”已完成。

@@ -459,6 +459,50 @@ describe('远程控制转发 /ws/remote', () => {
     expect(type).toBe('viewer_left')
     host.close()
   })
+
+  it('AVCC 控制端发送缓冲超限时中继立即下发 viewer_congested，便于手机不等帧率窗口立刻降码率', async () => {
+    const host = await open(`${base}?role=host&token=u-21&deviceId=d21`)
+    const hostInbox = collect(host)
+    await hostInbox.next() // host_ready
+
+    const viewer = await open(`${base}?role=viewer&token=u-21&deviceId=d21`)
+    const viewerInbox = collect(viewer)
+    await viewerInbox.next() // paired
+    await hostInbox.next() // viewer_joined
+
+    viewer.send(JSON.stringify({ type: 'start', transport: 'avcc', bitrateMbps: 8, fps: 60 }))
+    const start = JSON.parse(String(await hostInbox.next()))
+    expect(start.type).toBe('start')
+
+    viewer.pause()
+    const frame = Buffer.alloc(256 * 1024)
+    frame[0] = 0x00 // 单连接 AVCC P 帧（bit7=0 不走多 lane 重排；bit0=0 非关键帧）
+    for (let i = 0; i < 160; i += 1) host.send(frame)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    viewer.resume()
+
+    let congested = false
+    const deadline = Date.now() + 5000
+    while (!congested && Date.now() < deadline) {
+      const raw = await Promise.race([
+        viewerInbox.next(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 500)),
+      ])
+      if (raw === null) break
+      if (typeof raw !== 'string') continue
+      try {
+        if ((JSON.parse(raw) as { type?: string }).type === 'viewer_congested') congested = true
+      } catch {
+        // 忽略非 JSON 文本
+      }
+    }
+    expect(congested).toBe(true)
+    const keyframeRequest = await nextHostMessageOfType(hostInbox, 'keyframe_req')
+    expect(keyframeRequest.type).toBe('keyframe_req')
+
+    host.close()
+    viewer.close()
+  })
 })
 
 describe('AVCC 背压按整段 GOP 跳帧（不破坏 H.264 参考链）', () => {

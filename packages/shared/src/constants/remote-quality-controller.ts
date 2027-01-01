@@ -214,6 +214,10 @@ export function evaluateRemoteQuality(
  * 与档位控制器共用同一套低/高帧阈值，Web / RN 禁止另定判据。
  */
 export const REMOTE_BITRATE_MIN_MBPS = 1.5
+/** 起播/重建管线后的预热窗口：解码帧率要几秒才爬满，等读数稳定再做码率决策，避免把切档/重建瞬态误判成弱网。 */
+export const REMOTE_BITRATE_WARMUP_MS = 10000
+/** ABR 评估节拍：每秒最多评估一次，给统计窗口留出稳定样本。 */
+export const REMOTE_BITRATE_EVAL_INTERVAL_MS = 1000
 export const REMOTE_BITRATE_DOWN_FACTOR = 0.72
 export const REMOTE_BITRATE_UP_FACTOR = 1.25
 /** 升档要求连续健康窗口数（配合 1 秒评估周期即 4 秒）。 */

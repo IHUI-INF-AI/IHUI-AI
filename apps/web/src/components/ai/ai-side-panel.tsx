@@ -3653,15 +3653,14 @@ export function AISidePanel() {
             // Pane 默认锚点(2026-07-29 立):AgentTaskProgressPane 用这个 data-testid 找到 AI 面板容器
             // 作为 Pane 默认位置的视口坐标系锚点,空消息时也能定位(不再依赖 message-list-inline-panel)
             data-testid="ai-side-panel-aside"
-            // 2026-12-19 李总定档:普通对话面板整块以无限画布为底(工作区面板底色 + 点阵,
+            // 2026-12-19 李总定档:普通对话面板整块以无限画布为底(纯白/纯黑底色 + 点阵,
             // 点阵位移/缩放由 ChatFlowCanvas 写入 --ai-flow-grid-* 同步),标题栏与输入区背后容器
             // 不再自带实底色,点阵从顶部到输入框背后连续透出;输入卡 .ai-input-shell 自身仍是
             // bg-card 卡片,浮在画布之上保证可读性。总管模式不挂画布,继续保留 bg-shell-panel 实底。
-            // 2027-01-01 方案 B:通用 AI 面板不再引用总管色板,统一使用全站工作区语义变量 shell-panel。
             // 底纹直接写在面板内联样式中,不依赖全局 CSS 类,避免跨文件样式漂移。
             className={cn(
               'relative flex h-full flex-col overflow-hidden',
-              'bg-shell-panel',
+              masterMode ? 'bg-shell-panel' : 'bg-master-canvas',
               // 手机全屏浮窗:无圆角;桌面/平板浮窗 + docked:保持 rounded-xl
               // (手机端的安全区内边距由 globals.css 的 `.ai-panel-root.fixed.inset-0 > aside`
               //  统一给,别在这里再写一份 Tailwind padding —— 两处同时生效会出现双份来源)
@@ -3670,9 +3669,10 @@ export function AISidePanel() {
             style={
               !masterMode && !canvasOpen
                 ? {
-                    backgroundColor: 'var(--color-shell-panel)',
+                    backgroundColor: 'var(--color-master-canvas)',
+                    // 豁免类别：点阵装饰图案(非结构面底色)
                     backgroundImage:
-                      'radial-gradient(circle, var(--color-line-container) 1px, transparent 1px)',
+                      'radial-gradient(circle, color-mix(in srgb, var(--color-muted-foreground) 18%, var(--color-master-canvas)) 1px, transparent 1px)',
                     backgroundSize: 'var(--ai-flow-grid-size, 24px) var(--ai-flow-grid-size, 24px)',
                     backgroundPosition: 'var(--ai-flow-grid-x, 0px) var(--ai-flow-grid-y, 0px)',
                   }

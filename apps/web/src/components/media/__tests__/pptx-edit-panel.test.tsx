@@ -2240,5 +2240,46 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(switched).toBe(1)
   })
 
+
+  it('新建空白页可另选版式，保存后新页版式与原来默认版式不同', async () => {
+    const bytes = await makeLayoutPptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="空白页版式验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+    await screen.findByTestId('pptx-edit-slide-2')
+    fireEvent.click(screen.getByTestId('pptx-edit-add-slide'))
+    expect(screen.getByTestId('pptx-edit-slide-3')).toBeTruthy()
+    const select = (await screen.findByLabelText('幻灯片版式')) as HTMLSelectElement
+    await waitFor(() => expect(select.disabled).toBe(false))
+    const target = Array.from(select.options)
+      .map((item) => item.value)
+      .find((value) => value.endsWith('slideLayout2.xml'))!
+    fireEvent.change(select, { target: { value: target } })
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const zip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
+    const relsFiles = Object.keys(zip.files).filter((name) =>
+      /^ppt\/slides\/_rels\/slide\d+\.xml\.rels$/.test(name),
+    )
+    let switched = 0
+    for (const file of relsFiles) {
+      const xml = await zip.file(file)!.async('string')
+      if (xml.includes('slideLayout2.xml')) switched += 1
+    }
+    expect(switched).toBe(1)
+  })
+
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
