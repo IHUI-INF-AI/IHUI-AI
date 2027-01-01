@@ -948,6 +948,52 @@ def test_visual_screen_question_detection_positive_and_negative() -> None:
         assert not voice_desktop_actions._needs_visual_screen_context(text), text
 
 
+def test_requested_display_index_parses_single_explicit_screen_only() -> None:
+    assert voice_desktop_actions._requested_display_index("第二块屏幕上写的什么") == 1
+    assert voice_desktop_actions._requested_display_index("看看第二块屏幕") == 1
+    assert voice_desktop_actions._requested_display_index("第2个显示器显示什么") == 1
+    assert voice_desktop_actions._requested_display_index("2号屏上有什么") == 1
+    assert voice_desktop_actions._requested_display_index("主屏幕上打开了什么") == 0
+    assert voice_desktop_actions._requested_display_index("第一块屏幕写的什么") == 0
+    assert voice_desktop_actions._requested_display_index("屏幕上写的什么") is None
+    assert voice_desktop_actions._requested_display_index("看看所有屏幕") is None
+    assert voice_desktop_actions._requested_display_index("同时看两块屏") is None
+    assert (
+        voice_desktop_actions._requested_display_index("第二块屏和第3块屏分别显示什么")
+        is None
+    )
+    assert voice_desktop_actions._needs_visual_screen_context("看看第二块屏幕上写的什么")
+    assert voice_desktop_actions._needs_visual_screen_context("看看第二块屏幕")
+
+
+def test_read_screen_visual_context_targets_requested_display(monkeypatch) -> None:
+    from app.services import mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid = _stash_fake_screen_image("data:image/png;base64,DISPLAY2")
+    observe_calls: list[dict] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        observe_calls.append(dict(arguments))
+        return {"ok": True, "image": {"content_id": cid}}
+
+    async def fake_vision(_arguments: dict) -> dict:
+        return {"ok": True, "analysis": "第二块屏显示着任务管理器"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    summary = asyncio.run(
+        voice_desktop_actions.read_screen_visual_context("第二块屏幕上写的什么", _USER)
+    )
+    assert summary == "第二块屏显示着任务管理器"
+    assert observe_calls[0]["displayIndices"] == [1]
+    assert observe_calls[0]["includeWindow"] is False
+
+    asyncio.run(voice_desktop_actions.read_screen_visual_context("屏幕上写的什么", _USER))
+    assert "displayIndices" not in observe_calls[1]
+
+
 def test_read_screen_visual_context_uses_targeted_vision_prompt(monkeypatch) -> None:
     from app.services import agent_security_prefs, mcp_server
     from app.services.tool_image_delivery import reset_image_stash
@@ -1129,6 +1175,67 @@ def test_resolve_screen_context_action_with_visual_reference_merges_and_caches(m
     # 紧跟的普通点击指令可复用上一句刚合并的视觉观察，不再重复截图
     assert asyncio.run(voice_desktop_actions.resolve_screen_context("点确定", _USER, cache)) == result
     assert len(calls) == 2
+
+
+def test_resolve_screen_context_runs_window_read_and_visual_in_parallel(monkeypatch) -> None:
+    async def scenario() -> None:
+        started: set[str] = set()
+        release = asyncio.Event()
+
+        async def fake_read(_user_id: str) -> str:
+            started.add("read")
+            await asyncio.wait_for(release.wait(), timeout=0.6)
+            return "前台窗口：「系统设置」（应用：设置）"
+
+        async def fake_visual(_text: str, _user_id: str) -> str:
+            started.add("visual")
+            release.set()
+            return "屏幕中间有蓝色“继续同步”按钮"
+
+        monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_read)
+        monkeypatch.setattr(
+            voice_desktop_actions, "read_screen_visual_context", fake_visual
+        )
+        result = await voice_desktop_actions.resolve_screen_context(
+            "屏幕上这个报错什么意思", _USER
+        )
+        assert started == {"read", "visual"}
+        assert result == (
+            "前台窗口：「系统设置」（应用：设置）\n"
+            "当前屏幕画面：屏幕中间有蓝色“继续同步”按钮"
+        )
+
+    asyncio.run(scenario())
+
+
+def test_resolve_screen_context_isolates_window_and_visual_errors(monkeypatch) -> None:
+    async def broken_read(_user_id: str) -> str:
+        raise RuntimeError("窗口读取异常")
+
+    async def good_visual(_text: str, _user_id: str) -> str:
+        return "截图里显示“同步完成”提示"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", broken_read)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_visual_context", good_visual)
+    result = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("屏幕上这个报错什么意思", _USER)
+    )
+    assert result == "当前屏幕画面：截图里显示“同步完成”提示"
+
+    async def good_read(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def broken_action_visual(_text: str, _user_id: str) -> str:
+        raise RuntimeError("视觉理解异常")
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", good_read)
+    monkeypatch.setattr(
+        voice_desktop_actions, "read_screen_action_visual_context", broken_action_visual
+    )
+    action_result = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("点这个按钮", _USER)
+    )
+    assert action_result == "前台窗口：「记事本」（应用：记事本）"
 
 
 def test_resolve_screen_context_plain_action_skips_action_screenshot(monkeypatch) -> None:
@@ -2459,6 +2566,8 @@ def test_desktop_screen_view_command_only_matches_multi_screen_view_requests() -
         "刚才两块屏幕分别显示什么",
         "帮我看看刚才两块屏幕显示什么",
         "刚才后台收到的第1帧和第2帧分别显示了什么",
+        "看看第二块屏幕上写的什么",
+        "看看第2块屏幕",
     ):
         assert voice_desktop_actions.desktop_screen_view_command(text) is None, text
 
