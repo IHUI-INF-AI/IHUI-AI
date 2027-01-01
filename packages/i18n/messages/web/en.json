@@ -49113,6 +49113,8 @@
     "pptxExportImageAria": "Export slide {n} as image",
     "pptxExportImageSuccess": "Exported “{name}”",
     "pptxExportImageFailed": "Failed to export image. Please try again.",
+    "pptxExportPdf": "Export PDF",
+    "pptxExportPdfFailed": "Failed to export PDF. Please try again.",
     "officeTruncatedNote": " (document is long; only the beginning was reviewed)",
     "aiReviewFullNoIssuesPositions": "AI read {count} locations: no issues found.",
     "aiReviewFullFoundNewPositions": "AI read {count} locations and found {found} new comments",
