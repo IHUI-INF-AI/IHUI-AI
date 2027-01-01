@@ -14,7 +14,7 @@ function asciiBytes(text: string): Uint8Array {
   return bytes
 }
 
-function concatBytes(chunks: readonly Uint8Array[]): Uint8Array {
+function concatBytes(chunks: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
   let total = 0
   for (const chunk of chunks) total += chunk.length
   const out = new Uint8Array(total)
@@ -27,7 +27,7 @@ function concatBytes(chunks: readonly Uint8Array[]): Uint8Array {
 }
 
 /** 把多张 JPEG 页面合成为 PDF 字节；空列表返回 null。 */
-export function buildJpegPdf(pages: readonly JpegPdfPage[]): Uint8Array | null {
+export function buildJpegPdf(pages: readonly JpegPdfPage[]): Uint8Array<ArrayBuffer> | null {
   if (pages.length === 0) return null
   const chunks: Uint8Array[] = []
   const offsets: number[] = [0]

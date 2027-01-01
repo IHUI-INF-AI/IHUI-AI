@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { formatCny } from '@/lib/display-currency'
 import { ProgressBar } from '@/components/common'
+import { TapTarget } from '@ihui/ui-react'
 
 interface CourseCardProps {
   title: string

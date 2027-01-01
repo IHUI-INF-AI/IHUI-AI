@@ -6,6 +6,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { Smartphone, Coins } from 'lucide-react'
+import { buttonVariants } from '@ihui/ui-react'
 import { CodeBlock } from '@/components/docs/code-block'
 import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 

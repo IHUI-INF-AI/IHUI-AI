@@ -42,12 +42,8 @@ export async function unregisterHarmonyPushBeforeLogout(
         while (state === HARMONY_PUSH_UNREGISTER_PENDING && Date.now() < deadline) {
           await delay(HARMONY_PUSH_POLL_MS)
           const next = unregister()
-          if (typeof next === 'number') {
-            state = next
-          } else {
-            await Promise.race([next, delay(Math.max(0, deadline - Date.now()))])
-            break
-          }
+          if (typeof next !== 'number') break
+          state = next
         }
         return
       }
