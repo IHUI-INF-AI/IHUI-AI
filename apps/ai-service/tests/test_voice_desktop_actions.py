@@ -130,6 +130,7 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "你可以打开记事本吗",
         "把窗口还原",
         "重新加载一下页面",
+        "小方能打开记事本吗",
         "好的，打开记事本",
     ):
         assert voice_desktop_actions.looks_like_desktop_command(text), text
@@ -192,6 +193,8 @@ def test_contextual_screen_questions_match_without_saying_screen() -> None:
         "你看看这上面写的啥",
         "帮我看看这是什么东西",
         "你瞅瞅这是啥意思",
+        "这里写的什么",
+        "这儿显示的啥",
     ):
         assert voice_desktop_actions._needs_visual_screen_context(text), text
         assert voice_desktop_actions.needs_screen_context(text), text

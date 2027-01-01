@@ -252,3 +252,29 @@ def test_non_chat_models_skip_context_probe_and_stale_caps(monkeypatch) -> None:
     caps = svc.get_caps_verified("@cf/black-forest-labs/flux-1-schnell")
     assert caps["context"]["ok"] is None
     assert caps["stream"] is None and caps["tools"] is None
+
+
+def test_prepare_runtime_catalog_keeps_modality_entries(monkeypatch) -> None:
+    """启动自举与 /llm/models 必须共用同一条目录管线:模态条目不能被 availability 摘掉。
+
+    生产实测自举少了 restore_modality_entries,探测目录只有 144 个模型,TTS 等
+    30 个模态条目落在外面,遗留的 429 状态等不到复测恢复。
+    """
+    from app.services import model_catalog_policy as policy
+    from app.services.model_availability import model_availability
+
+    models = [
+        {"id": "gemini/gemini-3.8-flash-tts", "provider": "gemini"},
+        {"id": "openai/gpt-chat", "provider": "openai"},
+        {"id": "loomy/seedance-2-0", "provider": "loomy"},
+    ]
+    monkeypatch.setattr(
+        model_availability,
+        "get_available_models",
+        lambda items: [m for m in items if m.get("provider") == "openai"],
+    )
+    out = policy.prepare_runtime_catalog(models)
+    ids = {m["id"] for m in out}
+    assert "gemini/gemini-3.8-flash-tts" in ids
+    assert "loomy/seedance-2-0" in ids
+    assert "openai/gpt-chat" in ids
