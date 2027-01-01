@@ -113,6 +113,35 @@ async def test_doubao_checkin_no_daily_task_in_both_fingerprints_fails_closed(
     assert calls == [doubao_mod.PATH_DETAIL, doubao_mod.PATH_DETAIL]
 
 
+@pytest.mark.asyncio
+async def test_probe_and_query_use_web_detail_to_confirm_state(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """探针与余额查询同样补读 web 指纹,不再把客户端缺任务误报成未签/无积分。"""
+    calls: list[bool] = []
+
+    async def fake_db_request(path: str, token: str, body: dict, **kwargs: Any):
+        assert path == doubao_mod.PATH_DETAIL
+        is_client = kwargs.get("use_client_fingerprint") is True
+        calls.append(is_client)
+        if is_client:
+            return 200, {
+                "code": 0,
+                "data": {"tasks": [{"task_kind": "chat_activity"}], "progress": {"total_amount": 9800}},
+            }
+        return 200, _detail_body(True, reward=200, total=9800)
+
+    monkeypatch.setattr(doubao_mod, "_db_request", fake_db_request)
+    ok, checked, credits, msg = await doubao_mod.doubao_probe_status(
+        "doubao", "sessionid=abc; uid_tt=1", {}
+    )
+    assert ok is True and checked is True and credits == 9800
+    assert "已签" in msg and "9800" in msg
+    q = await doubao_mod.doubao_query_credits("sessionid=abc; uid_tt=1", {})
+    assert q == {"error": None, "remaining": 9800}
+    assert calls == [True, False, True, False]
+
+
 def test_parse_detail_non_dict_is_safe() -> None:
     p = parse_detail(None)
     assert p["code"] is None
