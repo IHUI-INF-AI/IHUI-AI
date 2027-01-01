@@ -1045,7 +1045,7 @@ while ($true) {
     Log "入口腿登记表读不出,本轮按全探处理(不静默失明):$($_.Exception.Message)"
   }
 
-  foreach ($u in @("https://aizhs.top/", "https://aizhs.top/api/health", "https://bsm.aizhs.top/", "https://api.aizhs.top/api/health", "https://aizhs.top/remote-images/model.png")) {
+  foreach ($u in @("https://aizhs.top/", "https://aizhs.top/api/health", "https://bsm.aizhs.top/", "https://api.aizhs.top/api/health", "https://aizhs.top/remote-images/model.png", "https://aizhs.top/remote-locales/en.b64.txt")) {
     $hostKey = ''
     try { $hostKey = ([uri]$u).Host } catch { $hostKey = '' }
     if ($hostKey -and $legUnavailable.ContainsKey($hostKey)) {
