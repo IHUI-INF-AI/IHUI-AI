@@ -13,6 +13,7 @@
 
 import sharp from 'sharp'
 import { z } from 'zod'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import { escapeXml } from '@ihui/shared/utils/xml-escape'
 import { outlineSvgTexts } from '../svg-text-outline.js'
 import { normalizeDateLabel } from './personal-secretary.js'
@@ -213,7 +214,7 @@ function shellSvg(body: string, theme: CardTheme): string {
   <rect width="${PERSONAL_CARD_WIDTH}" height="${PERSONAL_CARD_HEIGHT}" fill="url(#bg)"/>
   <rect width="${PERSONAL_CARD_WIDTH}" height="${PERSONAL_CARD_HEIGHT}" fill="url(#glowA)"/>
   <rect width="${PERSONAL_CARD_WIDTH}" height="${PERSONAL_CARD_HEIGHT}" fill="url(#glowB)"/>
-  <g font-family="'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" fill="${p.baseText}">
+  <g font-family="${IHUI_STATIC_FONT_STACK}" fill="${p.baseText}">
     ${body}
   </g>
 </svg>`
