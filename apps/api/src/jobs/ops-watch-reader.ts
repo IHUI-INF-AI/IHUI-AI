@@ -351,9 +351,36 @@ export function scanUndeliveredDir(dir: string, stat: typeof statSync = statSync
  * CDN 活性+内容探测(2027-01-01 升级):必须拿到 2xx、Content-Type 为 image/* 且响应体 ≥ minBytes(默认 512B 真图)才算活着。
  * 旧口径"任何 HTTP 应答(含 404)都算活着"会把源站静态载荷全丢(remote-images 全 404)误判成健康;
  * 空图/占位图(96B)/错误 JSON/HTML 错误页也不该算活着。连接失败/超时/非 2xx/非图片/响应过小都算失败,
- * 默认 2 次尝试(间隔 800ms)吸收单次抖动,整轮预算仍受 timeoutMs 约束。
+ * 默认 2 次尝试(间隔 800ms),每次尝试各受 timeoutMs 约束。
+ *
+ * 2027-01-01 深度加固:达到 minBytes 即取消读取并释放连接,不再 arrayBuffer() 把整包响应读进内存
+ * (探针 URL 若被配到大文件/被误路由到大资源,也不会给 API 进程制造内存尖峰)。
  */
 export const CDN_PROBE_MIN_BYTES = 512
+async function bodyHasAtLeastBytes(res: Response, minBytes: number): Promise<boolean> {
+  const body = res.body as ReadableStream<Uint8Array> | null | undefined
+  if (body && typeof body.getReader === 'function') {
+    const reader = body.getReader()
+    let total = 0
+    try {
+      while (total < minBytes) {
+        const { done, value } = await reader.read()
+        if (done) break
+        if (value) total += value.byteLength
+      }
+    } finally {
+      try {
+        await reader.cancel()
+      } catch {
+        /* 流已关闭/取消失败都不影响判据 */
+      }
+    }
+    return total >= minBytes
+  }
+  const buf = await res.arrayBuffer()
+  return buf.byteLength >= minBytes
+}
+
 export async function probeCdnLiveness(
   url: string,
   timeoutMs = 5_000,
@@ -376,8 +403,7 @@ export async function probeCdnLiveness(
         try { await res.body?.cancel() } catch { /* 忽略清理失败 */ }
         throw new Error(`非图片 Content-Type: ${contentType || '(empty)'}`)
       }
-      const buf = await res.arrayBuffer()
-      if (buf.byteLength < minBytes) throw new Error(`响应体过小 ${buf.byteLength}B`)
+      if (!(await bodyHasAtLeastBytes(res, minBytes))) throw new Error(`响应体过小(<${minBytes}B)`)
       return true
     } catch {
       if (attempt < retries - 1) await new Promise((r) => setTimeout(r, retryGapMs))

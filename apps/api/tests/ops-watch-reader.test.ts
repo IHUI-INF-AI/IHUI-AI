@@ -403,9 +403,41 @@ describe('probeCdnLiveness — 必须拿到 2xx 且响应体 ≥512B 真图才�
     const ok = await probeCdnLiveness(
       'http://127.0.0.1/remote-images/model.png',
       100,
-      (async () => new Response('tiny', { status: 200 })) as unknown as typeof fetch,
+      (async () => new Response('tiny', { status: 200, headers: { 'content-type': 'image/png' } })) as unknown as typeof fetch,
     )
     expect(ok).toBe(false)
+  })
+  it('200 真图流式读取达到阈值即停并取消,不把大响应整包读进内存', async () => {
+    let pulls = 0
+    let cancelled = false
+    let buffered = false
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1
+        if (pulls === 1) controller.enqueue(new Uint8Array(600))
+        else return new Promise<void>(() => {})
+      },
+      cancel() {
+        cancelled = true
+      },
+    })
+    const fake = {
+      ok: true,
+      headers: new Headers({ 'content-type': 'image/png' }),
+      body: stream,
+      arrayBuffer: async () => {
+        buffered = true
+        throw new Error('must not buffer whole body')
+      },
+    }
+    const ok = await probeCdnLiveness(
+      'http://127.0.0.1/remote-images/model.png',
+      300,
+      (async () => fake) as unknown as typeof fetch,
+    )
+    expect(ok).toBe(true)
+    expect(cancelled).toBe(true)
+    expect(buffered).toBe(false)
   })
   it('fetch 抛(连接拒绝/超时)⇒ false', async () => {
     const ok = await probeCdnLiveness('http://127.0.0.1/remote-images/model.png', 100, (async () => {
