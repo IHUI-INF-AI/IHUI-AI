@@ -21,6 +21,7 @@ import {
   rnCssLight,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
+import { BottomActionDock } from '../../components/BottomActionDock'
 
 import { badgeBox, AppImage, Button, Tappable, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 /** AIGC 封面选择共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
@@ -128,7 +129,7 @@ export function AigcCoverScreen({
         </Button>
       </ScrollView>
 
-      <View style={styles.footer}>
+      <BottomActionDock colorScheme={colorScheme} style={styles.footer}>
         <Button
           variant="default"
           onPress={() => selected && onConfirm(selected)}
@@ -136,7 +137,7 @@ export function AigcCoverScreen({
         >
           <Text style={styles.confirmText}>{t('aigcCover.confirmBtn')}</Text>
         </Button>
-      </View>
+      </BottomActionDock>
     </PageShell>
   )
 }
@@ -207,8 +208,6 @@ function createStyles(tk: AppThemeTokens) {
     footer: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
-      // region-bg-exempt: 停靠在页面底部的确认操作栏(chrome 条,非正文区域容器)
-      backgroundColor: tk.surface.card,
     },
     confirmText: {
       color: tk.surface.light,

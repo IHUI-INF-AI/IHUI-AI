@@ -79,7 +79,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.inputBg,
     },
-        qtyValue: {
+    qtyValue: {
       minWidth: 20,
       textAlign: 'center',
       fontSize: rnType.body.size,
@@ -99,8 +99,6 @@ export function createCartStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.xl,
-      // region-bg-exempt: 停靠在页面底部的结算操作栏(chrome 条,非正文区域容器)
-      backgroundColor: tk.surface.card,
     },
     selectAllRow: {
       flexDirection: 'row',
@@ -129,7 +127,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.danger.deepText,
     },
-        checkoutText: {
+    checkoutText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,

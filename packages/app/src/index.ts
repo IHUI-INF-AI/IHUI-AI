@@ -426,6 +426,8 @@ export { MoreLink } from './components'
 export { BackChevron } from './components'
 
 export { PageShell } from './components'
+export { BottomActionDock } from './components'
+export type { BottomActionDockProps } from './components'
 export { ListPager } from './components/ListPager'
 export type { ListPagerProps } from './components/ListPager'
 

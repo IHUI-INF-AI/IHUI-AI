@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { createCartStyles } from './cart-styles'
 import { AppImage, Button, Checkbox, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { BottomActionDock } from '../../components/BottomActionDock'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
 /**
@@ -178,7 +179,7 @@ export function CartScreen({
         ListEmptyComponent={emptyState}
       />
       {items.length > 0 ? (
-        <View style={styles.footer}>
+        <BottomActionDock colorScheme={colorScheme} style={styles.footer}>
           <Tappable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: allSelected }}
@@ -203,7 +204,7 @@ export function CartScreen({
               {t('cart.checkout')}({totalCount})
             </Text>
           </Button>
-        </View>
+        </BottomActionDock>
       ) : null}
     </PageShell>
   )

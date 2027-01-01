@@ -21,6 +21,7 @@ import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/Scre
 import { ErrorToast } from '../../components/ErrorToast'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BottomActionDock } from '../../components/BottomActionDock'
 
 import {
   AppModal,
@@ -207,9 +208,11 @@ export function StudyPlanScreen({
       )}
 
       {renderFooter ? (
-        <View style={styles.footer}>{renderFooter()}</View>
+        <BottomActionDock colorScheme={colorScheme} style={styles.footer}>
+          {renderFooter()}
+        </BottomActionDock>
       ) : footerAction ? (
-        <View style={styles.footer}>
+        <BottomActionDock colorScheme={colorScheme} style={styles.footer}>
           <Button
             size="lg"
             style={styles.footerAction}
@@ -219,7 +222,7 @@ export function StudyPlanScreen({
           >
             {footerAction.label}
           </Button>
-        </View>
+        </BottomActionDock>
       ) : null}
 
       <AppModal
@@ -364,8 +367,6 @@ function createStyles(tk: AppThemeTokens) {
     footer: {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
-      // region-bg-exempt: 停靠在页面底部的操作栏(chrome 条,非正文区域容器)
-      backgroundColor: tk.surface.card,
     },
     footerAction: {
       alignSelf: 'stretch',

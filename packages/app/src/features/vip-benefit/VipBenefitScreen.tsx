@@ -22,6 +22,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
 import { PageShell } from '../../components/PageShell'
+import { BottomActionDock } from '../../components/BottomActionDock'
 import {
   CloseButton,
   badgeTextStyle,
@@ -182,11 +183,11 @@ export function VipBenefitScreen({
       </ScrollView>
 
       {upgrade ? (
-        <View style={styles.bottomBar}>
+        <BottomActionDock colorScheme={colorScheme} style={styles.bottomBar}>
           <Button variant="vip" size="lg" onPress={upgrade.onPress}>
             <Text style={styles.upgradeText}>{upgrade.label}</Text>
           </Button>
-        </View>
+        </BottomActionDock>
       ) : null}
       {popup ? (
         <View style={styles.overlay}>
@@ -280,8 +281,6 @@ function createStyles(tk: AppThemeTokens) {
     bottomBar: {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-      // region-bg-exempt: 停靠在页面底部的升级操作栏(chrome 条,非正文区域容器)
-      backgroundColor: tk.surface.card,
     },
     upgradeText: {
       fontSize: rnType.title.size,

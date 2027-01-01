@@ -24,6 +24,8 @@ export { SectionHeader } from './SectionHeader'
 export { BackChevron } from './BackChevron'
 
 export { PageShell } from './PageShell'
+export { BottomActionDock } from './BottomActionDock'
+export type { BottomActionDockProps } from './BottomActionDock'
 export { ListPager } from './ListPager'
 export type { ListPagerProps } from './ListPager'
 
@@ -35,7 +37,6 @@ export { HeaderIconButton } from './HeaderIconButton'
 
 /** 顶栏(PageFrame / NavChrome)与底栏(TabBar)四周遮罩:实底托住栏体 + EdgeFadeMask 24px 边缘渐隐 */
 export { BarHaloMask } from './BarHaloMask'
-
 
 export { ScrollJumpButton } from './ScrollJumpButton'
 
