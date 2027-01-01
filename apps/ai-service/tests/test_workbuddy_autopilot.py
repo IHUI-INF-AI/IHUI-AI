@@ -263,6 +263,36 @@ async def test_target_reached_claim_only() -> None:
     assert summary["credits"] == 100
 
 
+@pytest.mark.asyncio
+async def test_claim_failure_makes_summary_not_ok() -> None:
+    """真前进但领奖失败 ⇒ undone 有 claim-failed 且整轮 ok=False(2027-01-01 修正)。"""
+    async def generic_runner(task_code, ctx, http, read_tasks, **k: Any) -> wda.DirectApiResult:
+        return wda.DirectApiResult(
+            ok=True, reason=wda.REASON_OK, task_code=task_code,
+            after=_after_snap(task_code, cur=1.0, accept="completed"),
+        )
+
+    def transport(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/subscribe-task/status"):
+            return httpx.Response(200, json={"code": 0, "data": {}})
+        if req.method == "GET" and req.url.path.endswith("/growth/tasks"):
+            return httpx.Response(
+                200, json={"code": 0, "data": {"tasks": [_row(GENERIC_CODE)]}}
+            )
+        if req.method == "POST" and req.url.path.endswith("/claim"):
+            return httpx.Response(500, json={"code": 500, "msg": "claim failed"})
+        raise AssertionError(f"意外出站:{req.method} {req.url}")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(transport)) as client:
+        summary = await ap.run_autopilot(
+            FAKE_TOKEN, FAKE_DM, table=_table_generic_only(),
+            generic_runner=generic_runner, client=client,
+        )
+    assert summary["claimed"] == []
+    assert any(u.get("reason") == "claim-failed" for u in summary["undone"])
+    assert summary["ok"] is False
+
+
 # ---------------------------------------------------------------------------
 # unregistered:零出站只登记(防伪造纪律)
 # ---------------------------------------------------------------------------
@@ -288,6 +318,7 @@ async def test_unregistered_code_zero_outbound() -> None:
         )
     assert summary["unregistered"] == [UNREG_CODE]
     assert summary["executed"] == []
+    assert summary["ok"] is False
 
 
 # ---------------------------------------------------------------------------
@@ -570,6 +601,66 @@ async def test_subscribe_status_reading_keeps_full_server_verdict() -> None:
     assert st["task_status"] == "accepted"
     assert st["advanced"] is False
     assert summary["subscribe_status_refreshed"] is True
+
+
+@pytest.mark.asyncio
+async def test_subscribe_status_keeps_finder_task_verdict() -> None:
+    """新任务在 data.finder_task,旧 subscribe_task 仍在但 task_status=none ⇒ 两个都留档。"""
+    def transport(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/subscribe-task/status"):
+            return httpx.Response(
+                200,
+                json={"code": 0, "data": {
+                    "subscribe_task": {
+                        "task_code": "wb_wechat_oa_subscribe_task",
+                        "subscribed": False, "remaining_seconds": -1,
+                        "task_status": "none", "advanced": False,
+                    },
+                    "finder_task": {
+                        "task_code": "wb_finder_follow",
+                        "subscribed": True, "remaining_seconds": 0,
+                        "task_status": "claimed", "advanced": True,
+                    },
+                }},
+            )
+        return httpx.Response(200, json={"code": 0, "data": {"tasks": []}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(transport)) as client:
+        summary = await ap.run_autopilot(
+            FAKE_TOKEN, FAKE_DM, dry_run=True, table={}, client=client
+        )
+    st = summary["subscribe_status"]
+    assert st["task_status"] == "none"  # 旧键顶层字段保持兼容
+    assert st["finder_task"] == {
+        "task_code": "wb_finder_follow",
+        "subscribed": True,
+        "remaining_seconds": 0,
+        "task_status": "claimed",
+        "advanced": True,
+    }
+
+
+@pytest.mark.asyncio
+async def test_first_buddy_goes_pending_platform_not_unregistered() -> None:
+    """first_buddy 已有行为规划(人工引导)⇒ 进 pending_platform 而非 unregistered。"""
+    def transport(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/subscribe-task/status"):
+            return httpx.Response(200, json={"code": 0, "data": {}})
+        return httpx.Response(
+            200,
+            json={"code": 0, "data": {"tasks": [
+                _row("first_buddy", accept="accepted", cur=0, tgt=1)
+            ]}},
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(transport)) as client:
+        summary = await ap.run_autopilot(
+            FAKE_TOKEN, FAKE_DM, dry_run=True, table={}, client=client
+        )
+    assert summary["unregistered"] == []
+    assert [p["code"] for p in summary["pending_platform"]] == ["first_buddy"]
+    assert summary["pending_platform"][0]["reason"] == "manual_behavior_required"
+    assert summary["pending_platform"][0]["instruction"]
 
 
 @pytest.mark.asyncio

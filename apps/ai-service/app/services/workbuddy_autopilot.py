@@ -199,6 +199,16 @@ async def read_subscribe_task_status(
     reading: dict[str, Any] = {"http_ok": True}
     if isinstance(task, dict):
         reading.update({k: task.get(k) for k in SUBSCRIBE_STATUS_FIELDS})
+    # 2027-01-01 巡检修正:新任务已从 subscribe_task 迁到 finder_task(现网两者并存,
+    # 旧 subscribe_task.task_status=none、finder_task.task_status=claimed)。旧实现只读旧键,
+    # 诊断会把「已领奖」误看成「none」。保留旧键到顶层兼容既有消费方,同时把 finder_task
+    # 原样结构化留档,后续判定/审计可读到真实任务终态。
+    finder = data.get("finder_task") if isinstance(data, dict) else None
+    if isinstance(finder, dict):
+        reading["finder_task"] = {
+            "task_code": finder.get("task_code"),
+            **{k: finder.get(k) for k in SUBSCRIBE_STATUS_FIELDS},
+        }
     return reading
 
 
@@ -523,8 +533,13 @@ async def run_autopilot(
                         summary["undone"].append(
                             {"code": code, "reason": "claim-failed", "status": receipt.get("status")}
                         )
-        summary["ok"] = not summary["read_failed"] and not any(
-            e.get("ok") is False for e in summary["executed"]
+        # 2027-01-01 巡检修正:真前进(executed ok)但领奖失败也必须 ok=False,
+        # 且未登记任务码(=引擎没有 verified 链)不能算「全部处理完成」。
+        summary["ok"] = (
+            not summary["read_failed"]
+            and not summary["undone"]
+            and not summary["unregistered"]
+            and not any(e.get("ok") is False for e in summary["executed"])
         )
         return summary
     except Exception as exc:  # noqa: BLE001 — 整轮兜底:结构化收敛,不抛到调度器

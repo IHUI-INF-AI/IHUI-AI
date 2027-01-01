@@ -684,6 +684,7 @@ class TestBehaviorDriver:
             "expert_summoned",
             "template_used",
             "wb_wechat_oa_subscribe_task",
+            "first_buddy",
         }
         # 全表恰为两集合之并 ⇒ 无「裸 can_automate=True 却无依据」的漏网项
         assert set(plans) == automatable | manual
