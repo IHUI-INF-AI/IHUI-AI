@@ -11,7 +11,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { rnRadius } from '@ihui/design-tokens'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, MessageSquare, Play, Sparkles, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, MessageSquare, Play, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { AiReviewFinding, PreviewAnnotationPin } from '@/lib/document-annotations'
 import {
@@ -21,6 +21,7 @@ import {
 } from '@/lib/document-annotations'
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { toast } from '@/components/common'
+import { downloadBlob } from '@/lib/download'
 import { Loading, Button, TapTarget, useWorkspacePortalContainer, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -721,6 +722,7 @@ function VisualSlideView({
   onAiReview,
   aiReviewBusy = false,
   shapeAnimations,
+  exportName,
 }: {
   slide: PptxVisualSlide
   cx: number
@@ -732,8 +734,12 @@ function VisualSlideView({
   onAnnotationSelect?: (id: string) => void
   onAiReview?: () => void
   aiReviewBusy?: boolean
+  /** 传入（可为空串）时在页脚显示导出本页图片按钮；空格或未传则不显示。 */
+  exportName?: string
 }) {
   const tv = useTranslations('documentViewer')
+  const [exportingImage, setExportingImage] = React.useState(false)
+  const slideCanvasRef = React.useRef<HTMLDivElement | null>(null)
   const slidePins = annotationPins.filter((pin) => pin.kind === 'pptx' && pin.slide === slide.index)
   const pinsByShape = new Map<number, PreviewAnnotationPin[]>()
   for (const pin of slidePins) {
@@ -747,6 +753,46 @@ function VisualSlideView({
   }
   const stacks = new Map<string, number>()
 
+  const exportSlideImage = async (): Promise<void> => {
+    const element = slideCanvasRef.current
+    if (!element || exportingImage) return
+    setExportingImage(true)
+    try {
+      const { default: html2canvas } = await import('html2canvas')
+      const canvas = await html2canvas(element, {
+        backgroundColor: '#ffffff',
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        ignoreElements: (node) =>
+          node instanceof HTMLElement &&
+          (node.getAttribute('data-testid') === 'pptx-shape-hit' ||
+            node.getAttribute('data-testid') === 'pptx-annotation-pin' ||
+            node.getAttribute('data-testid') === 'pptx-annotation-shape'),
+      })
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, 'image/png')
+      })
+      if (!blob) {
+        toast.error(tv('pptxExportImageFailed'))
+        return
+      }
+      const baseName = (exportName ?? '')
+        .trim()
+        .replace(/\.pptx$/i, '')
+        .replace(/[\\/:*?"<>|]+/g, '_')
+      const fileName = baseName
+        ? `${baseName}-第${slide.index}页.png`
+        : `幻灯片-第${slide.index}页.png`
+      downloadBlob(blob, fileName, { revokeDelayMs: 30_000 })
+      toast.success(tv('pptxExportImageSuccess', { name: fileName }))
+    } catch {
+      toast.error(tv('pptxExportImageFailed'))
+    } finally {
+      setExportingImage(false)
+    }
+  }
+
   return (
     <figure
       data-testid="pptx-visual-slide"
@@ -754,6 +800,7 @@ function VisualSlideView({
       className="mx-auto w-full max-w-[880px]"
     >
       <div
+        ref={slideCanvasRef}
         className="relative w-full overflow-hidden rounded-xs shadow-elevation-sm"
         style={
           {
@@ -927,23 +974,43 @@ function VisualSlideView({
       </div>
       <div className="mt-1 flex items-center justify-between px-0.5 text-size-badge text-muted-foreground">
         <span>{tv('slideNumber', { n: slide.index })}</span>
-        {onAiReview ? (
-          <Button
-            variant="brand-ai"
-            type="button"
-            onClick={onAiReview}
-            disabled={aiReviewBusy}
-            className="flex rounded disabled:opacity-60"
-            aria-label={tv('aiReviewSlideAria', { n: slide.index })}
-          >
-            {aiReviewBusy ? (
-              <Loading iconOnly size="md" className="h-3 w-3" />
-            ) : (
-              <Sparkles className="h-3 w-3" />
-            )}
-            {tv('aiReviewPage')}
-          </Button>
-        ) : null}
+        <div className="flex items-center gap-1.5">
+          {exportName !== undefined ? (
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => void exportSlideImage()}
+              disabled={exportingImage}
+              className="flex rounded disabled:opacity-60"
+              aria-label={tv('pptxExportImageAria', { n: slide.index })}
+              data-testid="pptx-export-slide-image"
+            >
+              {exportingImage ? (
+                <Loading iconOnly size="md" className="h-3 w-3" />
+              ) : (
+                <Download className="h-3 w-3" />
+              )}
+              {tv('pptxExportImage')}
+            </Button>
+          ) : null}
+          {onAiReview ? (
+            <Button
+              variant="brand-ai"
+              type="button"
+              onClick={onAiReview}
+              disabled={aiReviewBusy}
+              className="flex rounded disabled:opacity-60"
+              aria-label={tv('aiReviewSlideAria', { n: slide.index })}
+            >
+              {aiReviewBusy ? (
+                <Loading iconOnly size="md" className="h-3 w-3" />
+              ) : (
+                <Sparkles className="h-3 w-3" />
+              )}
+              {tv('aiReviewPage')}
+            </Button>
+          ) : null}
+        </div>
       </div>
       {(slide.notes || slide.index > 0) && (
         <figcaption className="mt-1 flex items-start gap-2 px-1 text-label text-muted-foreground">
@@ -1376,6 +1443,7 @@ export function PptxPreview({
             slide={slide}
             cx={deck.cx}
             cy={deck.cy}
+            exportName={documentName ?? ''}
             onSelect={(slideNumber, element) => setSelected({ slide: slideNumber, element })}
             annotationPins={annotationPins}
             focusedAnnotationId={focusedAnnotationId}
