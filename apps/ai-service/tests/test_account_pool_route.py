@@ -79,20 +79,21 @@ def test_pool_prefix_is_not_rewritten():
 def test_every_relay_provider_prefix_routes_to_account_pool():
     """apps/api 的全部账号池渠道句柄都必须被判成账号池模型。
 
-    单一真相源 = apps/api/src/services/relay-account-format.ts 的 ``RELAY_PROVIDERS``。
+    单一真相源 = packages/types/src/relay-providers.ts 的 ``RELAY_PROVIDERS``
+    （apps/api/src/services/relay-account-format.ts 原样转出）。
     2026-12-20 实测:``trae/Doubao-Seed-2.1-Pro`` 漏在表外,ai-service 回落时
     掉进默认 openai 路由并挂满 API 侧 60s 超时,评测客户端 4 次重试叠成 300s
     TimeoutError。以后新增平台只改 RELAY_PROVIDERS 而漏这里,本用例直接点名。
     """
     repo_root = Path(__file__).resolve().parents[3]
-    source = repo_root / "apps/api/src/services/relay-account-format.ts"
+    source = repo_root / "packages/types/src/relay-providers.ts"
     assert source.is_file(), f"账号池渠道单一真相源不存在: {source}"
     match = re.search(
         r"export const RELAY_PROVIDERS = \[(.*?)\] as const",
         source.read_text(encoding="utf-8"),
         flags=re.S,
     )
-    assert match, "relay-account-format.ts 未找到 RELAY_PROVIDERS 数组"
+    assert match, "packages/types/src/relay-providers.ts 未找到 RELAY_PROVIDERS 数组"
     providers = re.findall(r"['\"]([a-z0-9_-]+)['\"]", match.group(1))
     assert len(providers) >= 10, f"RELAY_PROVIDERS 解析异常: {providers}"
     for provider in providers:
@@ -152,6 +153,7 @@ def test_call_marks_pool_only_and_raises_timeout(monkeypatch):
     kwargs: dict = {"timeout": 30, "extra_headers": {"X-Trace": "1"}, "num_retries": 2}
     route.apply_account_pool_call(kwargs, "http://127.0.0.1:8802/v1/")
     assert kwargs["extra_headers"][route.ACCOUNT_POOL_ONLY_HEADER] == "1"
+    assert kwargs["extra_headers"][route.CALLER_AGENT_HEADER] == route.AI_SERVICE_CALLER_AGENT
     assert kwargs["extra_headers"]["x-internal-service-ticket"] == "signed-ticket"
     assert kwargs["extra_headers"]["X-Trace"] == "1"
     assert kwargs["timeout"] == route.ACCOUNT_POOL_TIMEOUT_S
@@ -219,6 +221,7 @@ def test_relay_transport_uses_server_key_and_skips_pool_only(monkeypatch):
     assert kwargs["extra_headers"] == {
         "X-Trace": "1",
         route.NO_AI_FALLBACK_HEADER: "1",
+        route.CALLER_AGENT_HEADER: route.AI_SERVICE_CALLER_AGENT,
     }
     # 超时照样要抬起来:少了这一步 relay 等于没通(2026-12-16 实测每条都超时)
     assert kwargs["timeout"] == route.ACCOUNT_POOL_RELAY_TIMEOUT_S

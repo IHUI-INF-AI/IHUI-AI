@@ -28,8 +28,8 @@ from app.services.model_sync import (
     is_relay_owned_provider,
 )
 
-_API_ROOT = Path(__file__).resolve().parents[2] / "api" / "src" / "services"
-_TS_FORMAT_FILE = _API_ROOT / "relay-account-format.ts"
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_TS_FORMAT_FILE = _REPO_ROOT / "packages" / "types" / "src" / "relay-providers.ts"
 
 
 def _ts_relay_providers() -> set[str]:
