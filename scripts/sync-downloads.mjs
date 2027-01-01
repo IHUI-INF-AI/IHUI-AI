@@ -38,7 +38,7 @@
  * 守门:脚本本身在 scripts/ 下,符合 §25 豁免(正式工具)。
  */
 import { readFile, writeFile, copyFile, stat, readdir, mkdir } from 'node:fs/promises'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { crc32, deflateRawSync } from 'node:zlib'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -490,6 +490,24 @@ async function syncExtension(opts) {
     log('info', `  [dry-run] 源目录大小: ${formatBytes(totalSize)} (${entries.length} 个顶层条目)`)
     assets.push({ href, sizeBytes: 0, format: 'Chrome MV3 ZIP' })
     return { version, assets }
+  }
+
+  // 只保留当前版本的扩展包：旧版本 zip 会随净面目录被部署环反复带回复活，禁止堆积。
+  try {
+    let pruned = 0
+    for (const name of readdirSync(targetDir)) {
+      if (/^IHUI-AI-Extension-chrome-v.*\.zip$/i.test(name) && name !== targetName) {
+        try {
+          rmSync(join(targetDir, name), { force: true })
+          pruned++
+        } catch {
+          /* 被占用时留给部署环处理 */
+        }
+      }
+    }
+    if (pruned > 0) log('info', `  ${C.dim}prune (stale)${C.reset} ${pruned} 个旧扩展包`)
+  } catch {
+    /* 目标目录尚不存在时跳过 */
   }
 
   // 幂等性检查:如果目标 zip 存在,且源目录内最新文件 mtime <= 目标 mtime,则跳过
