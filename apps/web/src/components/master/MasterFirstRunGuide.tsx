@@ -18,12 +18,12 @@ import { Sparkles, X } from 'lucide-react'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useTranslations } from 'next-intl'
-import zhCN from '@ihui/i18n/messages/web/zh-CN.json'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 
 export const MASTER_FIRST_RUN_GUIDE_STORAGE_KEY = 'ihui.master.firstRunGuide.dismissed.v1'
 
-export const MASTER_FIRST_RUN_GUIDE_PROMPT = zhCN.masterCockpit.guidePrompt
+/** 首屏引导的预填提示词键（Y1-Q4-03）：文案走当前语言词库，绝不把整本 2MB 词库包静态打进客户端。 */
+export const MASTER_FIRST_RUN_GUIDE_PROMPT_KEY = 'guidePrompt' as const
 
 const STEPS = [
   { titleKey: 'guideStep1Title', descKey: 'guideStep1Desc' },
@@ -58,7 +58,7 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
   if (guest || hidden) return null
 
   const startTour = () => {
-    setPendingAiPrompt(t('guidePrompt'))
+    setPendingAiPrompt(t(MASTER_FIRST_RUN_GUIDE_PROMPT_KEY))
     useAiPanelStore.getState().openMaster()
     setHidden(true)
   }
@@ -105,8 +105,8 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
               size="xs"
               type="button"
               onClick={startTour}
-              data-tooltip={t('guidePrompt')}
-              aria-label={t('guidePrompt')}
+              data-tooltip={t(MASTER_FIRST_RUN_GUIDE_PROMPT_KEY)}
+              aria-label={t(MASTER_FIRST_RUN_GUIDE_PROMPT_KEY)}
 
             >
               <Sparkles className="h-3 w-3" aria-hidden />

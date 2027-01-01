@@ -145,7 +145,7 @@
 
 - **Y1-Q4-01 四端 parity**：Web / 桌面悬浮窗 / RN / 小程序 的总管入口与能力逐项对表，缺口补齐（跨端同批铁律）。当前缺口（2026-12-30 静态对账：60/92 有原生直接入口、2 个半入口、30 个仅对话动作待优先后续补齐，不计为已完成）：`workspace_agents` 5、`subagent_roles` 4、`tool_pack` 4（按设计仅对话）、`project_ops` 4、`master_memory` 写/忘/项目简报 4、`agent_ops` 4、`company_ops` 待办 3、`agent_registry` 2（明细见 `docs/audits/2026-12-30-总管能力面总审计.md` B2 节）；悬浮窗 420×640 纯对话壳按设计减法，不复制主窗口导航。
 - **Y1-Q4-02 悬浮窗 2.0**（**已完成 2027-01-01**）：新增「最近结果」卡（两行摘要 / 展开完整结果 / 复制 / 收起）与三枚快速追问（继续展开 / 下一步怎么做 / 整理成三条要点），点击复用悬浮窗既有 `sendMessage` 会话上下文；顶栏语音按钮改为派发 `master:open-realtime-voice`，复用既有 `RealtimeVoiceDialog` 实时语音胶囊并自动开录（工具栏入口仍先弹胶囊、不自动开录）。平台独占：桌面悬浮窗；真实页面截图见 `docs/audits/2027-01-01-y1-q4-02-master-float-assist.png` 与 `docs/audits/2027-01-01-y1-q4-02-master-float-voice.png`，验收记录见 `docs/audits/2027-01-01-y1-q4-02-master-float-2.md`。
-- **Y1-Q4-03 性能**：驾驶舱首屏 LCP、会话切换时延、长会话滚动（2027-01-01 生产复测：`/master` 服务端 TTFB 2.9–78ms、暖缓存数据就绪 1.3s；冷缓存新标签 5.3s，入口 JS 约 5.7MB/96 分包，需做首屏包体瘦身）。
+- **Y1-Q4-03 性能**（**已完成 2027-01-01**）：移除首屏引导对整本 2.17MB Web 词库的静态导入，改走 `guidePrompt` 当前语言键；总管会话新增 8 条内存 LRU 历史快照，切回已看过的会话先本地秒开再后台静默校对。隔离生产首载首屏 JS 由 96 分包 / 约 5.73MB 降到 82 分包 / 约 3.04MB（约 -47%），暖重载 TTFB 181ms / DCL 323ms / load 436ms；长会话 60 条真实页面滚动核对通过。真实页面截图见 `docs/audits/2027-01-01-y1-q4-03-master-performance.png` 与 `docs/audits/2027-01-01-y1-q4-03-master-long-session-scroll.png`，验收记录见 `docs/audits/2027-01-01-y1-q4-03-master-performance.md`。
 - **Y1-Q4-04 年度复盘**：全年审计复检 + 指标看板 + 2028 计划细化。
 
 **2027 年验收指标**：首屏 3 秒可见待办与派活入口；审计断链清零；待确认聚合率 100%；四端入口一致；5 语言齐全。
