@@ -19,8 +19,9 @@
  *   node scripts/store-session/store-session-cloud-sync.mjs --seed <store-sessions.json>
  */
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -59,6 +60,8 @@ function candidateSeedPaths() {
   for (const drive of ['F', 'D', 'E']) {
     out.push(path.join(`${drive}:`, 'BaiduSyncdisk', '密钥', 'store-sessions.json'))
   }
+  const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local')
+  out.push(path.join(local, 'com.ihui.desktop', 'store-sessions.json'))
   return out
 }
 
@@ -96,16 +99,22 @@ function snapshotHash(providerCode, slot) {
 function mintAdminToken(argv) {
   const envToken = process.env.IHUI_STORE_SESSION_ADMIN_TOKEN
   if (envToken) return envToken.trim()
-  const identityFile =
-    option(argv, '--identity-file') || process.env.IHUI_ADMIN_IDENTITY_FILE || DEFAULT_IDENTITY_FILE
-  if (!fs.existsSync(identityFile)) {
+  const explicitIdentity = option(argv, '--identity-file') || process.env.IHUI_ADMIN_IDENTITY_FILE
+  const identityFile = explicitIdentity || DEFAULT_IDENTITY_FILE
+  const args = [MINT_SCRIPT, '--print', '--ttl-sec', '300']
+  if (fs.existsSync(identityFile)) {
+    args.push('--identity-file', identityFile)
+  } else if (explicitIdentity) {
     throw new Error(`缺少生产管理员身份文件：${identityFile}`)
   }
-  const out = execFileSync(
-    process.execPath,
-    [MINT_SCRIPT, '--print', '--ttl-sec', '300', '--identity-file', identityFile],
-    { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 30_000 },
-  )
+  // 2027-01-01:未显式指定身份文件且默认路径不在本机(本机只有 C: 盘,没有 D:/DevEnv/secrets)时,
+  // 回落 mint_e2e_token 的默认签法(连库选最高权限用户,AGENTS §0d 同款);显式指定却缺失仍硬报错。
+  const out = execFileSync(process.execPath, args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 30_000,
+  })
   const token = String(out)
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -344,6 +353,21 @@ async function main() {
 }
 
 if (path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
+  // 2027-01-01:本机 www.aizhs.top 解析到本机边缘(证书由 IHUI Local Edge Root 签,只进 Windows 根库、
+  // 不在 Node 内置 CA 里)⇒ 不带 --use-system-ca 时 fetch 恒 SELF_SIGNED_CERT_IN_CHAIN。
+  // Node 22.15+/24 认这面旗:未带旗时用系统 CA 库重入自身一遍,其余参数/环境原样透传。
+  if (
+    !process.execArgv.includes('--use-system-ca') &&
+    process.allowedNodeEnvironmentFlags.has('--use-system-ca') &&
+    process.env.IHUI_CLOUD_SYNC_REEXEC !== '1'
+  ) {
+    const re = spawnSync(
+      process.execPath,
+      ['--use-system-ca', fileURLToPath(import.meta.url), ...process.argv.slice(2)],
+      { stdio: 'inherit', windowsHide: true, env: { ...process.env, IHUI_CLOUD_SYNC_REEXEC: '1' } },
+    )
+    process.exit(re.status ?? 1)
+  }
   main()
     .then((code) => {
       process.exitCode = code ?? 0
