@@ -108,6 +108,12 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "截个图",
         "把鼠标移到右上角",
         "把鼠标放到屏幕中间",
+        "把鼠标移到屏幕中间然后点击",
+        "鼠标往右上角移50像素",
+        "鼠标往屏幕右上角移50像素",
+        "鼠标往右上角移一点",
+        "鼠标往屏幕右边挪一点",
+        "把鼠标回到屏幕中间",
         "鼠标悬停在右上角",
         "剪贴板里有什么",
         "把屏幕上的报错圈一下",
@@ -513,6 +519,38 @@ def test_mouse_position_anchor_parses_common_phrases() -> None:
     assert parse("把鼠标往右下角移") == "右下"
     assert parse("鼠标向屏幕中间挪") == "中间"
     assert parse("鼠标向右移50像素") is None
+    assert parse("把鼠标移到屏幕中间然后点击") == "中间"
+    assert parse("把鼠标移到屏幕中间双击") == "中间"
+    assert parse("把鼠标移到屏幕中间右键") == "中间"
+    assert parse("把鼠标移到屏幕中间左键单击一下") == "中间"
+    assert parse("把鼠标移到屏幕中间点击确定") is None
+    assert parse("把鼠标移到屏幕中间滚动") is None
+    assert parse("把鼠标回到屏幕中间") == "中间"
+    assert parse("鼠标回中") == "中间"
+    assert parse("鼠标居中") == "中间"
+    assert parse("鼠标往右上角移50像素") is None
+    assert parse("鼠标往屏幕右边挪一点") is None
+
+
+def test_mouse_position_click_after_anchor_parses_common_phrases() -> None:
+    def parse(text: str) -> tuple[str | None, tuple[str, int] | None]:
+        anchor = voice_desktop_actions._mouse_position_anchor(text)
+        click = voice_desktop_actions._mouse_position_click_after_anchor(text, anchor)
+        return anchor, click
+
+    assert parse("把鼠标移到屏幕中间然后点击") == ("中间", ("left", 1))
+    assert parse("鼠标移到屏幕左上角点一下") == ("左上", ("left", 1))
+    assert parse("把鼠标移到屏幕中间双击") == ("中间", ("left", 2))
+    assert parse("把鼠标移到屏幕中间双击一下") == ("中间", ("left", 2))
+    assert parse("把鼠标移到屏幕中间右键") == ("中间", ("right", 1))
+    assert parse("把鼠标移到屏幕中间右键点击") == ("中间", ("right", 1))
+    assert parse("把鼠标移到屏幕中间右击") == ("中间", ("right", 1))
+    assert parse("把鼠标移到屏幕中间点一下右键") == ("中间", ("right", 1))
+    assert parse("把鼠标移到屏幕中间左键单击一下") == ("中间", ("left", 1))
+    assert parse("把鼠标移到屏幕中间右键双击") == ("中间", ("right", 2))
+    assert parse("把鼠标移到屏幕中间") == ("中间", None)
+    assert parse("把鼠标移到屏幕中间点击确定") == (None, None)
+    assert parse("把鼠标移到屏幕中间滚动") == (None, None)
 
 
 def test_mouse_position_goal_skips_visual_screen_capture(monkeypatch) -> None:
@@ -531,6 +569,8 @@ def test_mouse_position_goal_skips_visual_screen_capture(monkeypatch) -> None:
     )
     assert context == "前台窗口：「桌面」（应用：资源管理器）"
     assert voice_desktop_actions._needs_visual_action_observation("鼠标向右移动50像素") is False
+    assert voice_desktop_actions._needs_visual_action_observation("把鼠标移到屏幕中间然后点击") is False
+    assert voice_desktop_actions._needs_visual_action_observation("鼠标往右上角移50像素") is False
     relative_context = asyncio.run(
         voice_desktop_actions.resolve_screen_context("鼠标向右移动50像素", _USER)
     )
@@ -550,6 +590,10 @@ def test_mouse_relative_move_parses_directions_and_amounts() -> None:
     assert parse("把鼠标往右边移50像素") == (50, 0, "右", True)
     assert parse("鼠标向右移动五十个像素") == (50, 0, "右", True)
     assert parse("鼠标向下移动50px") == (0, 50, "下", True)
+    assert parse("鼠标往右上角移50像素") == (50, -50, "右上", True)
+    assert parse("鼠标往屏幕右上角移50像素") == (50, -50, "右上", True)
+    assert parse("鼠标往右上角移一点") == (80, -80, "右上", False)
+    assert parse("鼠标往屏幕右边挪一点") == (80, 0, "右", False)
     for text in (
         "把鼠标移到右边",
         "把鼠标移到屏幕中间",
@@ -718,6 +762,72 @@ def test_run_desktop_goal_mouse_position_uses_layout_without_planner(monkeypatch
         "act",
         {"action": "mouse_move", "x": 1280, "y": 672, "absolute": True},
     )
+
+
+def test_run_desktop_goal_mouse_position_click_uses_single_mouse_click_action(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workWidth": 2560,
+        "workHeight": 1440,
+    }
+    actions: list[dict] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return _layout_shot(primary, [primary])
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom_planner(_arguments: dict) -> dict:
+        raise AssertionError("锚点后纯点击动作不应交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom_planner)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到屏幕中间然后点击", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间并点击了。"
+    assert actions[-1] == {
+        "action": "mouse_click",
+        "x": 1280,
+        "y": 720,
+        "button": "left",
+        "count": 1,
+    }
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("鼠标移到屏幕左上角右键点击", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕左上角并右键点击了。"
+    assert actions[-1] == {
+        "action": "mouse_click",
+        "x": 77,
+        "y": 43,
+        "button": "right",
+        "count": 1,
+    }
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到屏幕中间双击", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间并双击了。"
+    assert actions[-1] == {
+        "action": "mouse_click",
+        "x": 1280,
+        "y": 720,
+        "button": "left",
+        "count": 2,
+    }
 
 
 def test_run_desktop_goal_mouse_position_picks_named_or_foreground_display(monkeypatch) -> None:
@@ -1883,6 +1993,12 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         # 相对位置/相对位移鼠标移动已走确定性通道(读布局或直接相对位移,不截屏 OCR)。
         "把鼠标移到右上角",
         "把鼠标放到屏幕中间",
+        "把鼠标移到屏幕中间然后点击",
+        "鼠标往右上角移50像素",
+        "鼠标往屏幕右上角移50像素",
+        "鼠标往右上角移一点",
+        "鼠标往屏幕右边挪一点",
+        "把鼠标回到屏幕中间",
         "鼠标向右移动50像素",
         "把鼠标往左上挪一点",
     ):

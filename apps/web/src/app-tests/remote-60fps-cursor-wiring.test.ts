@@ -44,14 +44,16 @@ describe('远程控制 60 帧 + 单光标接线锁（2026-12-29 李总实报）'
     expect(gestures).toContain("sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })")
   })
 
-  it('被控端按自身系统光标能力决定是否跳过系统光标叠加，并覆盖并行准备两条路径', () => {
+  it('被控端按自身系统光标能力决定是否跳过系统光标叠加，并保留并行缩放与两条管线光标守卫', () => {
     const host = read('apps/desktop/remote-host/host.py')
     expect(host).toContain('def monitor_point(')
     expect(host).toContain('def monitor_bounds(')
     expect(host).toContain('def _host_has_system_cursor(')
-    expect(host).toContain('_scale_cursor_to_i420_parallel(')
+    expect(host).toContain('_can_parallel_scale(')
+    expect(host).toContain('_resize_rgb_split_into(')
+    expect(host).toContain('_resize_rgb_thirds_into(')
     expect(host).toContain('client_cursor')
-    expect(host).toContain('if not self.client_cursor:')
+    expect(host.match(/if not self\.client_cursor:/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
     expect(host).toMatch(/os\.environ\.get\("IHUI_REMOTE_P2P",\s*"1"\)/)
     // P2P 直连打开后网页端要求按当前档位重建高码率管线；回落/直连假死时也要求重建安全档。
     const signaling = read('apps/web/app/(main)/remote/use-remote-p2p-signaling.ts')
