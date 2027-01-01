@@ -1269,3 +1269,28 @@ test('i18n 合并丢改动：分支全新文案被合并结果覆盖（结果与
     await cleanup(repo.dir)
   }
 })
+
+test('i18n 合并丢新增语言包：分支新增整份语言包被合并结果丢弃（净树同第一父）→ 三路核对拦截', async () => {
+  const repo = makeRepo()
+  try {
+    const file = 'packages/i18n/messages/web/zh-CN.json'
+    const pack = JSON.stringify({ app: { label: '新语言包文案' } }, null, 2) + '\n'
+    const branch = repo.git(['symbolic-ref', '--short', 'HEAD'])
+    const base = commitFiles(repo, { 'docs/base.md': 'base\n' }, 'base: 无语言包')
+    repo.git(['checkout', '-q', '-b', 'feature-add-locale', base])
+    commitFiles(repo, { [file]: pack }, 'feature: 新增整份语言包')
+    repo.git(['checkout', '-q', branch])
+    const main = commitFiles(repo, { 'docs/main.md': 'main\n' }, 'main: 无关改动')
+    repo.git(['merge', '--no-ff', '--no-commit', 'feature-add-locale'])
+    fs.rmSync(path.join(repo.dir, file), { force: true })
+    repo.git(['add', '-A'])
+    repo.git(['commit', '-q', '-m', 'merge: 误删分支新增的整份语言包'])
+    const mergeBad = repo.git(['rev-parse', 'HEAD'])
+    const rBad = await checkPush({ cwd: repo.dir, oldrev: main, newrev: mergeBad, ref: 'refs/heads/main' })
+    assert.equal(rBad.ok, false, `${JSON.stringify(rBad.stats)} ${rBad.errors.join(' | ')}`)
+    assert.equal(rBad.stats.i18nValue, 'violation')
+    assert.match(rBad.errors.join('\n'), /合并丢弃第二父新增的整份语言包/)
+  } finally {
+    await cleanup(repo.dir)
+  }
+})

@@ -158,6 +158,23 @@ export function checkRange({ base, head, maxHistory = 40 }) {
           const allInLedger = keyCount > 0 && [...prev.map.keys()].every((k) => removedByLedger().has(`${file}::${k}`))
           if (isKeyRemovalWaived() || allInLedger) waived.push(item)
           else violations.push(item)
+        } else if (parents.length > 1) {
+          const baseLine = gitText(['merge-base', parents[0], parents[1]])
+          if (baseLine) {
+            const baseRev = baseLine.trim().split(/\s+/)[0]
+            const baseTree = loadTree(baseRev, file)
+            const otherTree = loadTree(parents[1], file)
+            if (baseTree.missing && !otherTree.missing) {
+              const item = {
+                sha,
+                file,
+                kind: 'merge-dropped-change',
+                detail: `合并丢弃第二父新增的整份语言包（原含 ${otherTree.map.size} 个词条）`,
+              }
+              if (isMergeDropWaived()) waived.push(item)
+              else violations.push(item)
+            }
+          }
         }
         continue
       }
