@@ -263,7 +263,28 @@ _QUESTION_HINTS = (
     "步骤是什么",
     "怎么回事",
 )
-_POLITE_PREFIXES = ("请", "麻烦", "帮我", "帮忙", "你给我", "给我", "你")
+_POLITE_PREFIXES = (
+    "请",
+    "麻烦",
+    "帮我",
+    "帮忙",
+    "你给我",
+    "给我",
+    "能不能帮我",
+    "可不可以帮我",
+    "能帮我",
+    "可以帮我",
+    "能不能",
+    "可不可以",
+    "你",
+)
+_LEADING_VOICE_PUNCT_RE = re.compile(r"^[\s,，。.!！?？、;；:：~～…]+")
+_VOICE_WAKE_PREFIX_RE = re.compile(
+    r"^(?:小方|豆包)[\s,，。.!！?？、;；:：~～…]*(?=(?:请|麻烦|帮我|帮忙|能不能帮我|可不可以帮我|能帮我|可以帮我|能不能|可不可以|给我|你|把|在|"
+    r"打开|启动|关闭|关掉|点|按|输入|切|截|显示|刷新|撤销|重做|剪切|复制|粘贴|拖|删|全选|另存|保存|"
+    r"最小化|最大化|还原|置顶|取消置顶|滚动|滚|翻|移动|移到|放到|悬停|标注|圈|切换|新建|退出|放大|缩小))"
+)
+_VOICE_FILLER_PREFIX_RE = re.compile(r"^(?:嗯|啊|呃|哦|哎|那个|就是)[\s,，。.!！?？、;；:：~～…]+")
 _DESKTOP_VERBS = (
     "打开",
     "启动",
@@ -323,6 +344,9 @@ _DESKTOP_VERBS = (
     "删掉",
     "重命名",
     "改名",
+    "撤销",
+    "重做",
+    "剪切",
     "全选",
     "取消全选",
     "刷新",
@@ -340,6 +364,7 @@ _DESKTOP_VERBS = (
     "后退",
     "前进",
     "全屏",
+    "退出全屏",
     "放大",
     "缩小",
 )
@@ -650,9 +675,20 @@ def _strip_polite_prefixes(clean: str) -> str:
     changed = True
     while changed and stripped:
         changed = False
+        cleaned = _LEADING_VOICE_PUNCT_RE.sub("", stripped)
+        if cleaned != stripped:
+            stripped = cleaned
+            changed = True
+        for pattern in (_VOICE_WAKE_PREFIX_RE, _VOICE_FILLER_PREFIX_RE):
+            match = pattern.match(stripped)
+            if match:
+                rest = _LEADING_VOICE_PUNCT_RE.sub("", stripped[match.end() :])
+                if rest != stripped:
+                    stripped = rest
+                    changed = True
         for prefix in _POLITE_PREFIXES:
             if stripped.startswith(prefix) and len(stripped) > len(prefix):
-                stripped = stripped[len(prefix) :].strip()
+                stripped = _LEADING_VOICE_PUNCT_RE.sub("", stripped[len(prefix) :].strip())
                 changed = True
     return stripped
 
@@ -674,7 +710,7 @@ def _extract_click_target(stripped: str) -> str:
     match = _CLICK_COMMAND_RE.match(stripped)
     if not match:
         return ""
-    target = match.group(1).strip().strip("吧呀啊了的")
+    target = match.group(1).strip().strip("吧呀啊了的吗嘛呗呢，。！？!?；;：:…")
     if not target or len(target) > 24:
         return ""
     return target
