@@ -502,6 +502,7 @@
   "ai": {
     "messageVersion": {
       "history": "歷史版本",
+      "loadingModels": "正在載入影片模型...",
       "regenerateFailed": "重新產生失敗"
     },
     "contextUsage": {
@@ -756,6 +757,7 @@
       "downloadFailed": "下載失敗,請重試",
       "downloadSuccess": "已儲存到相簿",
       "emptyHistory": "暫無歷史記錄",
+      "emptyModels": "暫無可用影片模型",
       "failed": "生成失敗",
       "generate": "生成影片",
       "generateFailed": "生成失敗,請重試",

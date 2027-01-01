@@ -6,13 +6,10 @@ import { useI18n } from '@/i18n'
 import { View, Text, ScrollView } from '@tarojs/components'
 import { FocusTextarea, OpenTypeButton } from '@/components/FocusField'
 import Taro, { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
-import { useState, useCallback, useMemo } from 'react'
-import {
-  generateVideoKling,
-  generateVideoDoubao,
-  generateVideoDashscope,
-  soraRequestEnd,
-} from '@/api'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
+import { fetchModels, generateAgnesVideo, getAgnesVideoTask } from '@/api'
+import { categoryOf, splitModelCatalog } from '@/utils/model-catalog'
+import { isExecutableMediaModel } from '@ihui/shared/constants/model-catalog'
 import { logger } from '@/utils/logger'
 import VideoPlayer from '@/components/VideoPlayer'
 import { EmptyState, ErrorState } from '@/components/ScreenStates.taro'
@@ -23,60 +20,21 @@ import { onToast } from '@/host/on-toast'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { Tappable, Button as SharedButton } from '@ihui/ui-native'
 
-type Vendor = 'sora2' | 'kling' | 'doubao' | 'dashscope'
 type Status = 'idle' | 'pending' | 'running' | 'succeeded' | 'failed'
 
-interface VendorMeta {
-  key: Vendor
-  nameKey: string
-  descKey: string
-  available: boolean
+interface VideoModelOption {
+  id: string
+  name: string
 }
 
-const VENDORS: VendorMeta[] = [
-  {
-    key: 'sora2',
-    nameKey: 'ai.video.vendors.sora2',
-    descKey: 'ai.video.vendors.sora2Desc',
-    available: false,
-  },
-  {
-    key: 'kling',
-    nameKey: 'ai.video.vendors.kling',
-    descKey: 'ai.video.vendors.klingDesc',
-    available: true,
-  },
-  {
-    key: 'doubao',
-    nameKey: 'ai.video.vendors.doubao',
-    descKey: 'ai.video.vendors.doubaoDesc',
-    available: true,
-  },
-  {
-    key: 'dashscope',
-    nameKey: 'ai.video.vendors.dashscope',
-    descKey: 'ai.video.vendors.dashscopeDesc',
-    available: true,
-  },
-]
-
-interface ParamMeta {
-  labelKey: string
-  key: 'duration' | 'resolution' | 'fps'
-  options: string[]
-}
-
-const PARAMS: ParamMeta[] = [
-  { labelKey: 'ai.video.duration', key: 'duration', options: ['5', '10'] },
-  { labelKey: 'ai.video.resolution', key: 'resolution', options: ['720p', '1080p'] },
-  { labelKey: 'ai.video.fps', key: 'fps', options: ['24', '30'] },
-]
-
+const RESOLUTIONS = ['720p', '1080p']
+const POLL_INTERVAL_MS = 5000
+const POLL_MAX_FAILURES = 3
 const STORAGE_KEY = 'ihui_video_history'
 
 interface HistoryItem {
   id: string
-  vendor: Vendor
+  vendor: string
   prompt: string
   videoUrl?: string
   createdAt: number
@@ -101,45 +59,66 @@ function saveHistory(items: HistoryItem[]): void {
 
 function extractVideoUrl(data: unknown): string {
   if (!data || typeof data !== 'object') return ''
+  if (Array.isArray(data)) {
+    for (const item of data) {
+      const url = extractVideoUrl(item)
+      if (url) return url
+    }
+    return ''
+  }
   const obj = data as Record<string, unknown>
   for (const key of ['url', 'videoUrl', 'video_url', 'downloadUrl', 'output']) {
     const v = obj[key]
     if (typeof v === 'string' && /^https?:\/\//.test(v)) return v
   }
-  if (Array.isArray(obj.results) && obj.results.length) return extractVideoUrl(obj.results[0])
+  for (const key of ['result', 'data', 'output', 'metadata', 'results']) {
+    const nested = obj[key]
+    if (nested && typeof nested === 'object') {
+      const url = extractVideoUrl(nested)
+      if (url) return url
+    }
+  }
   return ''
-}
-
-const API_MAP: Record<Vendor, (data: unknown) => Promise<unknown>> = {
-  sora2: soraRequestEnd,
-  kling: generateVideoKling,
-  doubao: generateVideoDoubao,
-  dashscope: generateVideoDashscope,
 }
 
 export default function VideoPage() {
   const { t } = useI18n()
   const router = useRouter()
-  const [vendor, setVendor] = useState<Vendor>('kling')
+  const [vendor, setVendor] = useState('')
+  const [models, setModels] = useState<VideoModelOption[]>([])
+  const [modelsLoading, setModelsLoading] = useState(true)
   const [prompt, setPrompt] = useState('')
-  const [params, setParams] = useState({ duration: '5', resolution: '720p', fps: '24' })
+  const [resolution, setResolution] = useState('720p')
   const [status, setStatus] = useState<Status>('idle')
+  const [taskId, setTaskId] = useState('')
   const [resultUrl, setResultUrl] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [history, setHistory] = useState<HistoryItem[]>([])
+  const pendingRef = useRef<{ prompt: string; vendor: string } | null>(null)
 
   useDidShow(() => {
     setHistory(loadHistory())
     const incoming = router.params.prompt
     if (incoming) setPrompt(safeDecodeURIComponent(incoming))
+    setModelsLoading(true)
+    void fetchModels()
+      .then((res) => {
+        const healthy = (res?.models || []).filter((m) => (m.health_status || 'healthy') === 'healthy')
+        const primary = splitModelCatalog(healthy).primary
+        const options = primary
+          .filter((m) => categoryOf(m) === 'video' && isExecutableMediaModel(m.id, 'video'))
+          .map((m) => ({ id: m.id, name: m.name || m.id }))
+        setModels(options)
+        setVendor((prev) => (options.some((o) => o.id === prev) ? prev : options[0]?.id || ''))
+      })
+      .catch((e) => logger.error('ai/video', '加载视频模型目录', e))
+      .finally(() => setModelsLoading(false))
   })
 
   useShareAppMessage(() => ({
     title: t('ai.video.title'),
     path: '/pkg-ai/ai/video',
   }))
-
-  const currentVendor = VENDORS.find((v) => v.key === vendor)!
 
   const statusText = useMemo(() => {
     switch (status) {
@@ -156,43 +135,110 @@ export default function VideoPage() {
     }
   }, [status, t])
 
+  const recordSuccess = useCallback((url: string, pending: { prompt: string; vendor: string }) => {
+    setResultUrl(url)
+    setStatus('succeeded')
+    setErrorMsg('')
+    const item: HistoryItem = {
+      id: `${Date.now()}`,
+      vendor: pending.vendor,
+      prompt: pending.prompt,
+      videoUrl: url,
+      createdAt: Date.now(),
+      status: 'succeeded',
+    }
+    const next = [item, ...loadHistory()].slice(0, 10)
+    setHistory(next)
+    saveHistory(next)
+  }, [])
+
+  useEffect(() => {
+    if (!taskId) return
+    let stopped = false
+    let failures = 0
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const tick = async () => {
+      try {
+        const task = await getAgnesVideoTask(taskId)
+        if (stopped) return
+        failures = 0
+        const url = extractVideoUrl(task.result) || extractVideoUrl(task)
+        if (task.status === 'succeeded') {
+          const pending = pendingRef.current
+          pendingRef.current = null
+          setTaskId('')
+          if (url && pending) {
+            recordSuccess(url, pending)
+          } else {
+            setStatus('failed')
+            setErrorMsg(t('ai.video.generateFailed'))
+          }
+          return
+        }
+        if (task.status === 'failed') {
+          pendingRef.current = null
+          setTaskId('')
+          setStatus('failed')
+          setErrorMsg(task.error || t('ai.video.generateFailed'))
+          return
+        }
+        setStatus(task.status === 'running' ? 'running' : 'pending')
+        timer = setTimeout(tick, POLL_INTERVAL_MS)
+      } catch (e) {
+        if (stopped) return
+        failures += 1
+        if (failures >= POLL_MAX_FAILURES) {
+          logger.error('ai/video', '轮询视频任务', e)
+          pendingRef.current = null
+          setTaskId('')
+          setStatus('failed')
+          setErrorMsg(toFriendlyOr(e, t('ai.video.generateFailed')))
+        } else {
+          timer = setTimeout(tick, POLL_INTERVAL_MS)
+        }
+      }
+    }
+    void tick()
+    return () => {
+      stopped = true
+      if (timer) clearTimeout(timer)
+    }
+  }, [taskId, t, recordSuccess])
+
   const onGenerate = useCallback(async () => {
-    if (!prompt || status === 'pending' || status === 'running') return
-    if (!currentVendor.available) {
+    if (!prompt || !vendor || status === 'pending' || status === 'running') return
+    if (!models.some((m) => m.id === vendor)) {
       onToast(t('ai.video.modelUnavailable'), { kind: 'error' })
       return
     }
     setStatus('pending')
     setErrorMsg('')
     setResultUrl('')
-    const payload = { prompt, ...params }
+    const pending = { prompt, vendor }
+    pendingRef.current = pending
     try {
-      const res = (await API_MAP[vendor](payload)) as unknown
-      setStatus('running')
-      const url = extractVideoUrl(res)
-      if (url) {
-        setStatus('succeeded')
-        setResultUrl(url)
-        const item: HistoryItem = {
-          id: `${Date.now()}`,
-          vendor,
-          prompt,
-          videoUrl: url,
-          createdAt: Date.now(),
-          status: 'succeeded',
-        }
-        const next = [item, ...loadHistory()].slice(0, 10)
-        setHistory(next)
-        saveHistory(next)
-      } else {
-        onToast(t('ai.video.taskSubmitted'), { kind: 'info' })
+      const ack = await generateAgnesVideo({
+        prompt,
+        model: vendor.split('/').pop(),
+        mode: 'text',
+        size: resolution.toUpperCase(),
+      })
+      const immediateUrl = extractVideoUrl(ack.raw) || extractVideoUrl(ack)
+      if (immediateUrl) {
+        pendingRef.current = null
+        recordSuccess(immediateUrl, pending)
+        return
       }
+      if (!ack.taskId) throw new Error('video task returned no taskId')
+      setStatus(ack.status === 'running' ? 'running' : 'pending')
+      setTaskId(ack.taskId)
     } catch (e) {
       logger.error('ai/video', '生成视频', e)
+      pendingRef.current = null
       setStatus('failed')
       setErrorMsg(toFriendlyOr(e, t('ai.video.generateFailed')))
     }
-  }, [prompt, status, currentVendor, vendor, params, t])
+  }, [prompt, vendor, status, models, resolution, t, recordSuccess])
 
   const replayHistory = useCallback((item: HistoryItem) => {
     setVendor(item.vendor)
@@ -200,8 +246,14 @@ export default function VideoPage() {
     if (item.videoUrl) {
       setResultUrl(item.videoUrl)
       setStatus('succeeded')
+      setErrorMsg('')
     }
   }, [])
+
+  const modelLabel = useCallback(
+    (id: string) => models.find((m) => m.id === id)?.name || id.split('/').pop() || id,
+    [models],
+  )
 
   const onDownload = useCallback(async () => {
     if (!resultUrl) return
@@ -225,59 +277,61 @@ export default function VideoPage() {
   return (
     <ThemeRoot className="min-h-screen bg-[var(--color-screen-canvas)]">
       <ScrollView scrollY className="h-screen">
-        <View className="flex gap-[16rpx] px-[24rpx] py-[24rpx]">
-          {VENDORS.map((v) => (
-            <SharedButton
-              size="default"
-              variant={vendor === v.key ? 'default' : 'tertiary'}
-              key={v.key}
-              className="flex-1"
-              onClick={() => setVendor(v.key)}
-              hoverClass="opacity-60"
-            >
-              <View className="flex flex-col items-center">
+        {models.length ? (
+          <View className="flex flex-wrap gap-[16rpx] px-[24rpx] py-[24rpx]">
+            {models.map((m) => (
+              <SharedButton
+                size="default"
+                variant={vendor === m.id ? 'default' : 'tertiary'}
+                key={m.id}
+                className="flex-1"
+                onClick={() => setVendor(m.id)}
+                hoverClass="opacity-60"
+              >
                 <Text
-                  className={`block text-sm ${vendor === v.key ? 'text-[var(--color-cta-foreground)]' : 'text-muted-foreground'}`}
+                  className={`block text-sm ${vendor === m.id ? 'text-[var(--color-cta-foreground)]' : 'text-muted-foreground'}`}
                 >
-                  {t(v.nameKey)}
+                  {m.name}
                 </Text>
-                {!v.available ? (
-                  <Text
-                    className={`block text-badge opacity-70 ${vendor === v.key ? 'text-[var(--color-cta-foreground)]' : 'text-muted-foreground'}`}
-                  >
-                    {t('ai.video.notAvailable')}
-                  </Text>
-                ) : null}
-              </View>
-            </SharedButton>
-          ))}
-        </View>
+              </SharedButton>
+            ))}
+          </View>
+        ) : null}
 
-        <View className="mx-[24rpx] mt-[16rpx] bg-card rounded-lg p-[24rpx]">
-          <Text className="block text-label text-muted-foreground mb-[16rpx]">
-            {t(currentVendor.descKey)}
-          </Text>
-          <FocusTextarea
-            className="w-full min-h-[192rpx] p-[24rpx] text-label bg-transparent border border-line-container rounded-md box-border"
-            placeholder={t('ai.video.promptPlaceholder')}
-            maxlength={500}
-            value={prompt}
-            onInput={(e) => setPrompt(e.detail.value)}
-          />
-          <View className="flex gap-[16rpx] mt-[24rpx]">
-            {PARAMS.map((p) => (
-              <View key={p.key} className="flex-1">
+        {!modelsLoading && !models.length ? (
+          <View className="mx-[24rpx] mt-[16rpx] bg-card rounded-lg p-[24rpx]">
+            <EmptyState title={t('ai.video.emptyModels')} />
+          </View>
+        ) : null}
+
+        {modelsLoading && !models.length ? (
+          <View className="px-[24rpx] py-[24rpx]">
+            <Text className="block text-label text-muted-foreground">{t('ai.video.loadingModels')}</Text>
+          </View>
+        ) : null}
+
+        {models.length ? (
+          <View className="mx-[24rpx] mt-[16rpx] bg-card rounded-lg p-[24rpx]">
+            <FocusTextarea
+              className="w-full min-h-[192rpx] p-[24rpx] text-label bg-transparent border border-line-container rounded-md box-border"
+              placeholder={t('ai.video.promptPlaceholder')}
+              maxlength={500}
+              value={prompt}
+              onInput={(e) => setPrompt(e.detail.value)}
+            />
+            <View className="flex gap-[16rpx] mt-[24rpx]">
+              <View className="flex-1">
                 <Text className="block text-badge text-muted-foreground mb-[8rpx]">
-                  {t(p.labelKey)}
+                  {t('ai.video.resolution')}
                 </Text>
                 <View className="flex gap-[8rpx]">
-                  {p.options.map((opt) => (
+                  {RESOLUTIONS.map((opt) => (
                     <SharedButton
                       size="xs"
-                      variant={params[p.key] === opt ? 'default' : 'tertiary'}
+                      variant={resolution === opt ? 'default' : 'tertiary'}
                       key={opt}
                       className="flex-1"
-                      onClick={() => setParams((prev) => ({ ...prev, [p.key]: opt }))}
+                      onClick={() => setResolution(opt)}
                       hoverClass="opacity-60"
                     >
                       {opt}
@@ -285,19 +339,19 @@ export default function VideoPage() {
                   ))}
                 </View>
               </View>
-            ))}
+            </View>
+            <SharedButton
+              size="lg"
+              variant="default"
+              hoverClass="opacity-60"
+              className="mt-[24rpx] w-full"
+              disabled={!prompt || !vendor || status === 'pending' || status === 'running'}
+              onClick={onGenerate}
+            >
+              {status === 'pending' || status === 'running' ? statusText : t('ai.video.generate')}
+            </SharedButton>
           </View>
-          <SharedButton
-            size="lg"
-            variant="default"
-            hoverClass="opacity-60"
-            className="mt-[24rpx] w-full"
-            disabled={!prompt || status === 'pending' || status === 'running'}
-            onClick={onGenerate}
-          >
-            {status === 'pending' || status === 'running' ? statusText : t('ai.video.generate')}
-          </SharedButton>
-        </View>
+        ) : null}
 
         {status !== 'idle' && status !== 'failed' ? (
           <View className="mx-[24rpx] mt-[16rpx] bg-card rounded-lg p-[24rpx]">
@@ -351,8 +405,7 @@ export default function VideoPage() {
                 >
                   <Text className="flex-1 text-label text-foreground truncate">{h.prompt}</Text>
                   <Text className="text-badge text-[var(--color-text-tertiary)] ml-[16rpx]">
-                    {t(VENDORS.find((v) => v.key === h.vendor)?.nameKey ?? '')} ·{' '}
-                    {fmtTime(h.createdAt)}
+                    {modelLabel(h.vendor)} · {fmtTime(h.createdAt)}
                   </Text>
                 </Tappable>
               ))}

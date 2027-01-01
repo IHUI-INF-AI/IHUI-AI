@@ -1809,6 +1809,30 @@ export const generateVideoDashscope = (data: unknown) => post('/ai/dashscope/vid
 
 /** 豆包 - 视频生成（POST /api/ai/doubao/video） */
 export const generateVideoDoubao = (data: unknown) => post('/ai/doubao/video', data)
+/** Agnes 视频任务提交回执（POST /api/ai/agnes/video） */
+export interface AgnesVideoTaskAck {
+  taskId?: string
+  status?: string
+  raw?: unknown
+}
+/** Agnes - 视频生成（POST /api/ai/agnes/video，异步任务，需轮询 tasks/:taskId） */
+export const generateAgnesVideo = (data: {
+  prompt: string
+  model?: string
+  mode?: 'text' | 'image'
+  size?: string
+  image?: string
+}) => post<AgnesVideoTaskAck>('/ai/agnes/video', data)
+/** Agnes 视频任务状态（后端 AsyncTask，result 内归一化 video_url） */
+export interface AgnesVideoTask {
+  taskId?: string
+  status?: 'pending' | 'running' | 'succeeded' | 'failed'
+  result?: Record<string, unknown> | null
+  error?: string
+}
+/** Agnes - 查询视频任务状态（GET /api/ai/agnes/video/tasks/:taskId） */
+export const getAgnesVideoTask = (taskId: string) =>
+  get<AgnesVideoTask>(`/ai/agnes/video/tasks/${encodeURIComponent(taskId)}`)
 /** 即梦 - 图片生成（POST /api/ai/volcengine/jimeng/image） */
 
 /** 火山引擎 - 图片生成（POST /api/ai/volcengine/visual/generate，匹配 :reqKey 路由） */
