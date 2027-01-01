@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Animated, Pressable, Text, View, type ViewStyle } from './rn'
+import { Animated, Text, View, type ViewStyle } from './rn'
 import { AppModal } from './app-modal'
 import { ELEVATION_STEPS, cn, type RnElevation } from '@ihui/design-tokens'
 import { Tappable } from './tappable'
@@ -145,9 +145,7 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
         {children}
       </Tappable>
       <AppModal visible={visible} variant="none" onRequestClose={hide}>
-        {/* pressable-exempt: 遮罩层,按压即隐藏,不应带按压态反馈 */}
-        {/* pressable-exempt: 点外部关闭的透明捕获层,与遮罩同类 */}
-        <Pressable className="flex-1" onPress={hide}>
+        <Tappable feedback={false} className="flex-1" onPress={hide}>
           <Animated.View
             pointerEvents="none"
             onLayout={(e: { nativeEvent: { layout: { width: number; height: number } } }) =>
@@ -180,7 +178,7 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
               </Text>
             </View>
           </Animated.View>
-        </Pressable>
+        </Tappable>
       </AppModal>
     </>
   )

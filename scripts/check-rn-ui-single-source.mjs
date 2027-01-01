@@ -1929,22 +1929,6 @@ function countBareConsole(text, rel, raw) {
  */
 function countBarePressable(text) {
   const src = stripComments(text)
-  const lines = src.split('\n')
-  // 行起始偏移表(留痕按"标签所在行往上 8 行"找,行号要从字符偏移反推)
-  const lineStarts = [0]
-  for (let k = 0; k < src.length; k++) if (src[k] === '\n') lineStarts.push(k + 1)
-  /** 标签上方 8 行内写 `{/* pressable-exempt: 原因 *\/}` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/pressable-exempt:/.test(lines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
-  const used = new Set()
   let n = 0
   const re = /<(Pressable|TouchableOpacity)\b/g
   let m
@@ -1978,14 +1962,14 @@ function countBarePressable(text) {
     // 豁免⑥:className 已自带按压反馈(nativewind active:opacity-*),再套 Tappable 是双档
     if (/active:opacity/.test(attrs)) continue
     if (selfClosing) {
-      if (!exempted(m.index)) n += 1
+      n += 1
       re.lastIndex = i + 1
       continue
     }
     // 豁免②:函数 children(TouchableOpacity 不吃函数 children,无需豁免)
     const tail = src.slice(i + 1, i + 64)
     if (tag === 'Pressable' && /^\s*\{\s*\(\s*\{/.test(tail)) continue
-    if (!exempted(m.index)) n += 1
+    n += 1
     re.lastIndex = i + 1
   }
   return n
@@ -4261,20 +4245,6 @@ function selfTest() {
     { text: '<Pressable style={styles.pickerMask} onPress={go} />', id: 'R6', want: 0 },
     { text: '<Pressable className="flex-1 bg-black/50" onPress={onClose} />', id: 'R6', want: 0 },
     { text: '<Pressable style={styles.row} onPress={go}>x</Pressable>', id: 'R6', want: 1 },
-    // R6 留痕通道两例:带留痕放行 / 超 8 行不管用
-    {
-      text: '{/* pressable-exempt: 全屏遮罩关闭层 */}\n<Pressable style={styles.body} onPress={onClose} />',
-      id: 'R6',
-      want: 0,
-    },
-    {
-      text:
-        '{/* pressable-exempt: 太远 */}\n' +
-        '\n'.repeat(9) +
-        '<Pressable style={styles.body} onPress={onClose} />',
-      id: 'R6',
-      want: 1,
-    },
     // R5 四例:自建 empty 键该拦 / 块注释留痕放行 / 注释里的示例不算 / 一处留痕不牵连同文件第二处
     {
       text: "StyleSheet.create({\n  empty: {\n    alignItems: 'center',\n  },\n})",
