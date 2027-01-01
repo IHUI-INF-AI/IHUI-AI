@@ -3572,6 +3572,51 @@ def _match_mouse_position_anchor(compact: str) -> tuple[str, str] | None:
     return None
 
 
+_SCREEN_ANCHOR_SCOPE_NOISE_RE = re.compile(
+    r"(?:主屏幕|副屏幕|主显示器|副显示器|第二块屏|第二显示器|另一块屏|另一个屏|"
+    r"主屏|副屏|第二屏|显示器|屏幕上|屏幕里|屏幕中|屏幕|区域|位置|地方|的)"
+)
+_SCREEN_ANCHOR_SUBJECT_RE = re.compile(r"^(?:鼠标|光标|指针)")
+
+
+def _screen_anchor_click_spec(goal: str) -> tuple[str, str, int] | None:
+    """识别“点击屏幕中间/双击屏幕左上角/在屏幕中间点一下”这类无鼠标主语的锚点点击。
+
+    只接纯点击动作;带窗口/桌面/具名按钮或额外动作一律不抢,避免把“点击屏幕上的按钮”
+    误当成点击屏幕中心。复用既有 mouse_click 与屏幕布局,不另建动作通道。
+    """
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
+    compact = compact[:-1] if compact.endswith("吗") else compact
+    if not compact or len(compact) > 60:
+        return None
+    if "屏" not in compact and "显示器" not in compact:
+        return None
+    if "窗口" in compact or "桌面" in compact:
+        return None
+    if _MOUSE_GOAL_NOISE_RE.search(compact) or _MOUSE_GOAL_OTHER_TARGET_RE.search(compact):
+        return None
+    stripped = _strip_action_connectors(_strip_polite_prefixes(compact))
+    while stripped.startswith(("在", "于")) and len(stripped) > 1:
+        stripped = stripped[1:]
+    matched = _match_mouse_position_anchor(stripped)
+    if matched is None:
+        return None
+    anchor, word = matched
+    position = stripped.find(word)
+    if position < 0:
+        return None
+    leftover = stripped[:position] + stripped[position + len(word) :]
+    leftover = _SCREEN_ANCHOR_SCOPE_NOISE_RE.sub("", leftover)
+    leftover = _SCREEN_ANCHOR_SUBJECT_RE.sub("", leftover)
+    leftover = _strip_action_connectors(leftover)
+    while leftover.startswith(("在", "于")) and len(leftover) > 1:
+        leftover = leftover[1:]
+    click = _mouse_click_action_from_tail(leftover)
+    if click is None:
+        return None
+    return anchor, click[0], click[1]
+
+
 def _parse_relative_mouse_number(raw: str) -> int | None:
     """把阿拉伯数字或“五十/一百二十/两千”这类口语数字换算成整数。"""
     text = (raw or "").strip()
@@ -3677,6 +3722,9 @@ def _mouse_position_anchor(goal: str) -> str | None:
     """
     if _mouse_relative_move(goal) is not None:
         return None
+    screen_click = _screen_anchor_click_spec(goal)
+    if screen_click is not None:
+        return screen_click[0]
     compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
     if not compact or len(compact) > 60:
         return None
@@ -3716,9 +3764,12 @@ def _mouse_position_anchor(goal: str) -> str | None:
 
 
 def _mouse_position_click_after_anchor(goal: str, anchor: str | None) -> tuple[str, int] | None:
-    """取锚点口令末尾的纯点击动作;没有点击或带具名目标时返回 None。"""
+    """取锚点口令的点击动作;没有点击或带具名目标时返回 None。"""
     if not anchor:
         return None
+    screen_click = _screen_anchor_click_spec(goal)
+    if screen_click is not None and screen_click[0] == anchor:
+        return screen_click[1], screen_click[2]
     compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
     matched = _match_mouse_position_anchor(compact)
     if matched is None or matched[0] != anchor:
