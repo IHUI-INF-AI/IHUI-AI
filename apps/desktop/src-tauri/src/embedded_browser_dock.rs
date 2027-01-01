@@ -20933,6 +20933,22 @@ fn install_dock_accelerator(
 static DOCK_ENV_PREWARM_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// 真实停靠标签的 WebView2 控制器是否已建成（add_child 成功即真）。
+/// 预热保活线程看到它后立即释放环境句柄退出，不再终身每 20ms 空转。
+#[cfg(target_os = "windows")]
+static DOCK_ENV_CONTROLLER_READY: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// 环境预热线程的保活去向：建环境后何时释放句柄退出。
+#[cfg(target_os = "windows")]
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PrewarmKeepAlive {
+    /// 建完即放（普通启动路径的只读探测）。
+    None,
+    /// 停靠标签真实控制器建成后放（冷启动外链 / 隐藏 broker 首次点外链）。
+    DockController,
+}
+
 /// 早启版停靠 WebView2 环境预热：在 Tauri Builder/预检/主窗创建之前（`run()` 里拿到
 /// identifier 后立即调用）只创建轻量环境句柄，路径/容器/参数与真实停靠标签复用同一套
 /// 真相源；拿不到目录或已预热过则返回 false，由原插件 setup 入口兜底，保证非 Windows
@@ -20981,7 +20997,7 @@ pub(crate) fn spawn_dock_environment_prewarm_early(identifier: &str) -> bool {
     // 0x802A000C 只能从创建对象的线程调用该方法），无法安全“收养”到主线程 wry 真实标签；
     // 因此结构上只允许主线程创建唯一一个真实停靠控制器，后台线程最多只轻量预热环境句柄，
     // 从根上消除“同 profile 两套控制器并发创建”这一长尾来源。
-    spawn_webview2_environment_prewarm("dock", dir, args, true, true);
+    spawn_webview2_environment_prewarm("dock", dir, args, true, PrewarmKeepAlive::DockController);
     true
 }
 
@@ -21000,7 +21016,7 @@ pub(crate) fn spawn_dock_environment_prewarm(app: &AppHandle) {
     let _ = std::fs::create_dir_all(&dir);
     let args = container_browser_args(container_spec.as_ref());
     // 只建轻量环境句柄，绝不建隐藏控制器（见 spawn_dock_environment_prewarm_early 的根治说明）。
-    spawn_webview2_environment_prewarm("dock", dir, args, true, false);
+    spawn_webview2_environment_prewarm("dock", dir, args, true, PrewarmKeepAlive::None);
 }
 
 /// 起后台 STA 线程创建 WebView2 环境句柄。只做轻量环境创建，绝不创建隐藏控制器：
@@ -21013,7 +21029,7 @@ fn spawn_webview2_environment_prewarm(
     dir: std::path::PathBuf,
     args: String,
     browser_extensions_enabled: bool,
-    keep_alive: bool,
+    keep_alive: PrewarmKeepAlive,
 ) {
     use std::sync::mpsc;
     use webview2_com::Microsoft::Web::WebView2::Win32::*;
@@ -21073,13 +21089,12 @@ fn spawn_webview2_environment_prewarm(
             match result {
                 Ok(env) => {
                     crate::startup_trace(&ready_stage);
-                    if keep_alive {
-                        // 三十五压：冷启动外链专用。环境句柄保持存活并持续抽本线程消息，
-                        // 让 WebView2 浏览器进程一直热着；主线程随后真实 add_child 创建同
-                        // profile/同参数环境时可复用这份热进程，实测省掉冷启浏览器进程的
-                        // 0.4~3s。注意绝不能 drop(env)（drop 会触发浏览器退出，与主线程
-                        // add_child 撞上退租/重启窗口，反而拖成数秒）。
-                        crate::startup_trace("dock-env-prewarm-keepalive");
+                    if keep_alive != PrewarmKeepAlive::None {
+                        // 环境句柄保持存活并持续抽本线程消息，让 WebView2 浏览器进程一直热着；
+                        // 主线程随后真实 add_child 创建同 profile/同参数环境时可复用这份热进程。
+                        // 真实控制器建成后即释放句柄退出，修掉旧版保活线程终身每 20ms 空转。
+                        let keep_stage = format!("{tag}-env-prewarm-keepalive");
+                        crate::startup_trace(&keep_stage);
                         loop {
                             unsafe {
                                 let mut msg: windows::Win32::UI::WindowsAndMessaging::MSG =
@@ -21098,13 +21113,22 @@ fn spawn_webview2_environment_prewarm(
                                 }
                             }
                             std::hint::black_box(&env);
+                            let release = match keep_alive {
+                                PrewarmKeepAlive::DockController => DOCK_ENV_CONTROLLER_READY
+                                    .load(std::sync::atomic::Ordering::Acquire),
+                                PrewarmKeepAlive::None => true,
+                            };
+                            if release {
+                                break;
+                            }
                             std::thread::sleep(std::time::Duration::from_millis(20));
                         }
                     }
                     // 只建环境句柄供确认 WebView2 运行时/配置可用；真实控制器唯一一份
                     // 由主线程 wry 创建，详见 spawn_dock_environment_prewarm_early。
                     drop(env);
-                    crate::startup_trace("dock-env-prewarm-env-only");
+                    let done_stage = format!("{tag}-env-prewarm-env-only");
+                    crate::startup_trace(&done_stage);
                 }
                 Err(e) => {
                     log::warn!("[embedded-browser-dock] {tag} WebView2 环境预热失败: {e}");
@@ -21871,6 +21895,7 @@ fn create_tab_locked(
     ) {
         Ok(wv) => {
             crate::startup_trace("dock-add-child-returned");
+            DOCK_ENV_CONTROLLER_READY.store(true, Ordering::SeqCst);
             // 先 add_child 再把宿位收编为主窗子窗：主窗最小化时，子窗的 WebView2
             // 控制器创建会以 E_INVALIDARG(参数错误) 失败；放在主窗最小化前仍是独立
             // 隐藏顶层窗，能正常建 WebView2，之后再由 place_host 挂成子窗。

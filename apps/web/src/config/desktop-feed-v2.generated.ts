@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.49.2",
+  "version": "1.49.3",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.49.2：截屏文字识别准确率再提升——暗色主题截图自动反色增强，4K 暗色大图识别行数从 7/10 提升到 10/10，修复小字中英文标点重复（如逗号、冒号）问题，保持完全离线、零付费；包含 1.49.1 外链冷启动优化。",
+  "notes": "智汇AI 桌面端 1.49.3：后台装好、点一下重启生效。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.49.2-windows-x86_64.zip",
-    "size": 273101175,
-    "sha256": "b48b389215efba8b37d4739e05de29d5e13bc6fd10ffe4e28847f1dc573f577a",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE11MFB2cDlTWFJLQWRvS3VZNi9iT2trMFIwRE5KcGF1QnV4ZitVbHliRlRaVW4wTW16by9UMy9rR2oya216OXR1QXpzbDZHbHMvN0lkSnFOWGU2OVFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzg1OTc3CWZpbGU6aWh1aS0xLjQ5LjItd2luZG93cy14ODZfNjQuemlwClhUVTgwTnF2a0hKUU83WmxXZ1RJbTc4NGQzSWpLVk1JUlJzU1NJcmQ3dEpUTjltUUFWdzRWTmloVXNKSThITE1lbG1VTmdydzNPVGk0RWdpZ2NmSEN3PT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.49.3-windows-x86_64.zip",
+    "size": 273102362,
+    "sha256": "d35a26a5a6bd2bc52cabfe516a90c09c38c723de7ac8a4b7052ca29d38892d51",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEQ4S01LQ1R5SGlLcUVRcGx0RXpCTEt4OUVic2ZTbnVOTWNEYm14RThNN1B4U2ZjMnpJTmhTV0xidEhIUFpWWHl5OVhjMU1hQXozRURMMU9ydW0yRWcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzg5Mzg0CWZpbGU6aWh1aS0xLjQ5LjMtd2luZG93cy14ODZfNjQuemlwClc2OFloeXNRa1VzdjlVaVBTVVRFWndjbHBEMkYzRFdYZ2l1MkJGczB3RkZVQTc1eGdubkJVQUplaVpQT3VXNWNGZnN4UlF0UFZNNjU2T3JRbnVmYkJ3PT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

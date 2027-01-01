@@ -9989,14 +9989,49 @@ fn cold_descendant_webview2_pids(root_pid: u32) -> Vec<u32> {
     out
 }
 
+/// 读取挂到当前进程的辅助作业对象里的全部进程 PID。
+/// 子进程创建时自动加入该作业，不再每轮全量枚举系统进程表（Toolhelp 快照在启动
+/// 高峰要遍历数百个无关进程并建哈希表，是启动期自身 CPU 的主要来源）。
+#[cfg(target_os = "windows")]
+fn cold_job_process_ids(job: windows::Win32::Foundation::HANDLE) -> Vec<u32> {
+    use windows::Win32::System::JobObjects::{JobObjectBasicProcessIdList, QueryInformationJobObject};
+    #[repr(C)]
+    struct JobPidList {
+        assigned: u32,
+        listed: u32,
+        pids: [usize; 1024],
+    }
+    let mut buf = JobPidList { assigned: 0, listed: 0, pids: [0; 1024] };
+    let mut ret: u32 = 0;
+    let ok = unsafe {
+        QueryInformationJobObject(
+            Some(job),
+            JobObjectBasicProcessIdList,
+            &mut buf as *mut _ as *mut std::ffi::c_void,
+            std::mem::size_of::<JobPidList>() as u32,
+            Some(&mut ret),
+        )
+        .is_ok()
+    };
+    if !ok {
+        return Vec::new();
+    }
+    let n = (buf.listed as usize).min(1024);
+    let mut out = Vec::with_capacity(n);
+    for &p in &buf.pids[..n] {
+        out.push(p as u32);
+    }
+    out
+}
+
 /// 2026-12-31(纯冷启动极速·第二轮):高负载下 `add_child` 建 WebView2 控制器墙钟
 /// 2.7~4.7s、进程 CPU 仅 ~0.27s，瓶颈是普通优先级队列排队。改为：
 /// 1) 主进程提升到 HIGH（而非 ABOVE_NORMAL）；
-/// 2) 后台观察线程每 30ms 把新出现的全部 msedgewebview2 后代也提到 HIGH，
-///    防止 Chromium 把新 renderer/GPU 进程设回 NORMAL 后又被后台进程挤占；
+/// 2) 后台观察线程把当前进程挂进一个**无限制辅助作业对象**，子进程创建时自动入组，
+///    每轮只查作业 PID 列表（O(1) 内核调用）把新出现的后代提到 HIGH，不再每 30ms
+///    全量枚举系统进程表；已持有句柄每轮仍复核，Chromium 自行降回 NORMAL 时立刻压回；
 /// 3) 看到目标页 Finished 后再保留 1.2s（让主界面第二套 WebView2 也高优先级挂载）即还原，
-///    兜底上限 15s；还原时把全部后代中仍为 HIGH/ABOVE_NORMAL 的一并降回 NORMAL，
-///    修掉旧实现“子进程继承高优先级后永久不还原”的尾巴。
+///    兜底上限 15s；还原时把全部后代中仍为 HIGH/ABOVE_NORMAL 的一并降回 NORMAL。
 #[cfg(target_os = "windows")]
 fn boost_cold_external_startup_priority() {
     use windows::Win32::System::Threading::{
@@ -10030,14 +10065,69 @@ fn boost_cold_external_startup_priority() {
                 PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
             };
             use winapi::shared::ntdef::HANDLE;
+            use windows::Win32::System::JobObjects::{AssignProcessToJobObject, CreateJobObjectW};
 
             let self_pid = std::process::id();
             let start = std::time::Instant::now();
+            // 无限制辅助作业：只用于 O(1) 读取本进程及全部后代 PID。子进程自动入组；
+            // 还原时关闭句柄不影响进程，孤儿清理仍由 kill-on-close 主作业负责。
+            let mut job = unsafe {
+                match CreateJobObjectW(None, windows::core::PCWSTR::null()) {
+                    Ok(j) => {
+                        if AssignProcessToJobObject(j, windows::Win32::System::Threading::GetCurrentProcess()).is_ok() {
+                            Some(j)
+                        } else {
+                            let _ = windows::Win32::Foundation::CloseHandle(j);
+                            None
+                        }
+                    }
+                    Err(_) => None,
+                }
+            };
+            let mut used_job_scan = job.is_some();
             let mut boosted: Vec<(u32, HANDLE)> = Vec::new();
             let mut finished_since: Option<std::time::Instant> = None;
+            let mut last_scan: Option<std::time::Instant> = None;
+            let mut scans: u32 = 0;
             loop {
-                let pids = cold_descendant_webview2_pids(self_pid);
-                // 已记录的子进程也每轮复核：Chromium 会在启动后把自己的浏览器/渲染/网络进程
+                let now = std::time::Instant::now();
+                let finished = COLD_EXTERNAL_FIRST_PAGE_FINISHED
+                    .load(std::sync::atomic::Ordering::Relaxed);
+                // 前 600ms 每 50ms 抓一次新生的浏览器/渲染进程，之后降到 180ms；
+                // 已持有句柄每个周期仍复核，Chromium 自行降回普通优先级时立刻压回 HIGH。
+                let scan_interval_ms: u64 = if !finished && start.elapsed() < std::time::Duration::from_millis(600) {
+                    50
+                } else {
+                    180
+                };
+                let scan_due = last_scan
+                    .map(|t| now.duration_since(t) >= std::time::Duration::from_millis(scan_interval_ms))
+                    .unwrap_or(true);
+                let pids = if scan_due {
+                    last_scan = Some(now);
+                    scans += 1;
+                    let mut list: Vec<u32> = if let Some(j) = job {
+                        cold_job_process_ids(j)
+                            .into_iter()
+                            .filter(|p| *p != self_pid)
+                            .collect()
+                    } else {
+                        cold_descendant_webview2_pids(self_pid)
+                    };
+                    // 兜底：若辅助作业拿不到任何后代（例如被宿主外层作业策略限制），
+                    // 400ms 后自动退回 Toolhelp 进程树扫描，保证提速不牺牲正确性。
+                    if list.is_empty() && start.elapsed() >= std::time::Duration::from_millis(400) {
+                        if let Some(j) = job.take() {
+                            unsafe { let _ = windows::Win32::Foundation::CloseHandle(j); }
+                        }
+                        used_job_scan = false;
+                        list = cold_descendant_webview2_pids(self_pid);
+                    }
+                    list
+                } else {
+                    Vec::new()
+                };
+                // 已记录的子进程每个周期复核：Chromium 会在启动后把自己的浏览器/渲染/网络进程
                 // 重新设回 NORMAL/ABOVE_NORMAL，只提一次会被它改回去，必须持续压回 HIGH。
                 boosted.retain(|(pid, h)| unsafe {
                     let cur = GetPriorityClass(*h);
@@ -10070,9 +10160,7 @@ fn boost_cold_external_startup_priority() {
                         }
                     }
                 }
-                if COLD_EXTERNAL_FIRST_PAGE_FINISHED
-                    .load(std::sync::atomic::Ordering::Relaxed)
-                {
+                if finished {
                     let since = *finished_since.get_or_insert_with(std::time::Instant::now);
                     if since.elapsed() >= std::time::Duration::from_millis(1200) {
                         break;
@@ -10081,9 +10169,19 @@ fn boost_cold_external_startup_priority() {
                 if start.elapsed() >= std::time::Duration::from_millis(15000) {
                     break;
                 }
-                std::thread::sleep(std::time::Duration::from_millis(30));
+                let sleep_ms: u64 = if !finished && start.elapsed() < std::time::Duration::from_millis(600) {
+                    25
+                } else {
+                    90
+                };
+                std::thread::sleep(std::time::Duration::from_millis(sleep_ms));
             }
-            // 先还原主进程，再做一次全量后代收尾扫描（覆盖扫描间隙里新生的子进程）。
+            startup_trace(&format!(
+                "cold-prio-watch-done scans={scans} boosted={} job={}",
+                boosted.len(),
+                if used_job_scan { 1 } else { 0 }
+            ));
+            // 先还原主进程，再做一次后代收尾扫描（覆盖扫描间隙里新生的子进程）。
             startup_trace("cold-priority-restore-start");
             restore_cold_external_process_priority();
             unsafe {
@@ -10094,7 +10192,14 @@ fn boost_cold_external_startup_priority() {
                     }
                     let _ = CloseHandle(*h);
                 }
-                for pid in cold_descendant_webview2_pids(self_pid) {
+                let tail_pids: Vec<u32> = match job {
+                    Some(j) => cold_job_process_ids(j)
+                        .into_iter()
+                        .filter(|p| *p != self_pid)
+                        .collect(),
+                    None => cold_descendant_webview2_pids(self_pid),
+                };
+                for pid in tail_pids {
                     let h = OpenProcess(
                         PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
                         0,
@@ -10108,6 +10213,9 @@ fn boost_cold_external_startup_priority() {
                         let _ = CloseHandle(h);
                     }
                 }
+            }
+            if let Some(j) = job {
+                unsafe { let _ = windows::Win32::Foundation::CloseHandle(j); }
             }
             startup_trace("cold-priority-restored");
         });
@@ -10541,10 +10649,10 @@ pub fn run() {
     if crate::cold_external_boot_active() {
         let early_args: Vec<String> = std::env::args().collect();
         let hidden_broker = crate::hidden_broker_boot_active();
-        if hidden_broker
-            || (crate::default_browser::url_from_args(&early_args).is_some()
-                && !early_args.iter().any(|a| a == "--minimized"))
-        {
+        let visible_url_launch = !hidden_broker
+            && crate::default_browser::url_from_args(&early_args).is_some()
+            && !early_args.iter().any(|a| a == "--minimized");
+        if hidden_broker || visible_url_launch {
             let _ = crate::embedded_browser_dock::spawn_dock_environment_prewarm_early(
                 &app_identifier,
             );
