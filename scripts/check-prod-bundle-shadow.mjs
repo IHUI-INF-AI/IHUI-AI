@@ -161,11 +161,6 @@ export const PAIRS = [
     why: '服务 IHUI-WEB 的执行体(8801)',
   },
   {
-    tracked: 'deploy/scripts/prod-bundle/svc/run-ai.ps1',
-    runner: 'deploy/prod-bundle/svc/run-ai.ps1',
-    why: '服务 IHUI-AI-SERVICE 的执行体(8803)',
-  },
-  {
     tracked: 'deploy/scripts/prod-bundle/svc/run-api-blue.ps1',
     runner: 'deploy/prod-bundle/svc/run-api-blue.ps1',
     why: '服务 IHUI-API-BLUE 的蓝槽启动器(8842,委托同目录 run-api.ps1)',
