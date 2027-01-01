@@ -12,10 +12,10 @@
 import { useRef, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 
-import { TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { MasterInlineNotice } from './master-inline-notice'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
+import { MasterButton } from './master-button'
 
 export function MasterMemoryConfirmDialog({
   titleId,
@@ -70,22 +70,12 @@ export function MasterMemoryConfirmDialog({
           </MasterInlineNotice>
         ) : null}
         <div className="mt-3 flex justify-end gap-2">
-          <TapTarget
-            type="button"
-            className="rounded-md border border-line-container px-2.5 py-1 text-caption text-master-ink-muted"
-            disabled={confirmBusy}
-            onClick={onCancel}
-          >
+          <MasterButton tone="neutral" size="caption" disabled={confirmBusy} onClick={onCancel}>
             {t('cancelBtn')}
-          </TapTarget>
-          <TapTarget
-            type="button"
-            className="rounded-md bg-master-red px-2.5 py-1 text-caption font-medium text-master-red-foreground"
-            disabled={confirmBusy}
-            onClick={onConfirm}
-          >
+          </MasterButton>
+          <MasterButton tone="dangerSolid" size="caption" disabled={confirmBusy} onClick={onConfirm}>
             {confirmBusy ? (busyText ?? t('cleaning')) : (confirmText ?? t('confirmClear'))}
-          </TapTarget>
+          </MasterButton>
         </div>
       </div>
     </div>

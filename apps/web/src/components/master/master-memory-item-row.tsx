@@ -14,10 +14,11 @@ import { FlaskConical, MessageSquare, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import type { MemoryLayerItem } from '@ihui/api-client'
-import { TapTarget, Textarea, Button } from '@ihui/ui-react'
+import { Textarea, Button } from '@ihui/ui-react'
 import { memoryCreatedLabel } from './master-memory-model'
 import { Tooltip } from '@/components/feedback'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
+import { MasterButton } from './master-button'
 
 /**
  * 一条记忆的「来自哪次对话」入口（2026-12-13 立）。
@@ -105,21 +106,22 @@ export function MasterMemoryItemRow({
             </p>
           ) : null}
           <div className="flex justify-end gap-1.5">
-            <TapTarget
-              type="button"
+            <MasterButton
+              tone="neutral"
+              size="badge"
               disabled={editBusy}
               onClick={onCancelEdit}
-              className="rounded-md border border-line-container px-2 py-0.5 text-size-badge text-master-ink-muted"
             >
               {t('editCancel')}
-            </TapTarget>
-            <TapTarget
+            </MasterButton>
+            <MasterButton
+              tone="inkSolid"
+              size="badge"
               type="submit"
               disabled={editBusy || !draft.trim()}
-              className="ui-control rounded-md bg-master-ink px-2 py-0.5 text-size-badge font-medium text-master-ink-foreground disabled:opacity-50"
             >
               {editBusy ? t('editSaving') : t('editSave')}
-            </TapTarget>
+            </MasterButton>
           </div>
         </form>
       </li>
