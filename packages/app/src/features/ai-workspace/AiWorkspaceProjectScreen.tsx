@@ -331,7 +331,8 @@ export function AiWorkspaceProjectScreen({
                     {formatSize(file.size)} · {formatDateYmd(file.createdAt)}
                   </Text>
                   <View style={styles.fileActions}>
-                    {onPreviewOfficeFile && /\.(imind|iboard|ibase)$/i.test(file.name) ? (
+                    {/* 只读预览入口：自研档(imind/iboard/ibase) + RN 只读预览承接的 docx/pptx/xlsx */}
+                    {onPreviewOfficeFile && /\.(imind|iboard|ibase|docx|pptx|xlsx)$/i.test(file.name) ? (
                       <Button
                         variant="outline"
                         size="sm"

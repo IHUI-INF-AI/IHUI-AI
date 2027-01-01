@@ -53,7 +53,6 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnRadiusFor,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { Button, badgeTextStyle, badgeBox, Checkbox, Tappable } from '@ihui/ui-native'
@@ -62,10 +61,18 @@ import { ModelListSkeleton } from '@ihui/rn-app/features/model-list/ModelListSke
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_MARGIN_LEFT_PX,
+  MODEL_LIST_BADGE_PADDING_X_PX,
+  MODEL_LIST_BADGE_PADDING_Y_PX,
+  MODEL_LIST_CHECK_BOX_PX,
   MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
+  MODEL_LIST_EMPTY_PADDING_Y_PX,
   MODEL_LIST_NAME_FONT_PX,
   MODEL_LIST_POPUP_PAD_TOP_PX,
+  MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
+  MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
   MODEL_LIST_SECTION_HEADER_FONT_PX,
+  modelListCardRadiusStyle,
+  modelListRowRadiusStyle,
 } from '@ihui/shared/ui/model-list-spec'
 
 /** 排名第一徽章金色(design-tokens 无同值金色,复刻 rankone 用;文字用品牌对比白) */
@@ -333,7 +340,7 @@ function Row({
             <Text style={styles.paidBadgeText}>{priceText}</Text>
           </View>
         )}
-        {selected ? <Checkbox checked /> : null}
+        {selected ? <Checkbox checked boxSize={MODEL_LIST_CHECK_BOX_PX} /> : null}
       </Tappable>
     </Animated.View>
   )
@@ -620,7 +627,7 @@ function AgentModeRow({
       <View style={styles.body}>
         <Text style={styles.name}>{t('model.agentMode')}</Text>
       </View>
-      {selected ? <Checkbox checked /> : null}
+      {selected ? <Checkbox checked boxSize={MODEL_LIST_CHECK_BOX_PX} /> : null}
     </Tappable>
   )
 }
@@ -782,13 +789,15 @@ export default function ModelList({
       ListHeaderComponent={renderAgentHeader}
       stickySectionHeadersEnabled
       ListEmptyComponent={
-        <EmptyState
-          bare
-          bareSize="label"
-          barePadding="xl"
-          colorScheme={currentRnTheme()}
-          title={t('common.empty')}
-        />
+        <View style={styles.listEmpty}>
+          <EmptyState
+            bare
+            bareSize="label"
+            barePadding="none"
+            colorScheme={currentRnTheme()}
+            title={t('common.empty')}
+          />
+        </View>
       }
       contentContainerStyle={
         variant === 'popup' ? [styles.listBody, styles.popupBody] : styles.listBody
@@ -809,6 +818,10 @@ const styles = StyleSheet.create({
     // 底部留白唯一源在 spec(小程序端同档补在 popup 容器上,规则 3)
     paddingBottom: MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
   },
+  listEmpty: {
+    // 空态上下留白与小程序端同用 MODEL_LIST_EMPTY_PADDING_Y_PX；EmptyState 本体不再叠档
+    paddingVertical: MODEL_LIST_EMPTY_PADDING_Y_PX,
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -827,16 +840,16 @@ const styles = StyleSheet.create({
   },
   sectionHeaderTitle: {
     flex: 1,
-    fontSize: rnType.body.size,
+    fontSize: MODEL_LIST_NAME_FONT_PX,
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   sectionCount: {
     minWidth: rnSpacing.xl,
-    paddingHorizontal: rnSpacing.xs,
-    paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadiusFor.card,
+    paddingHorizontal: MODEL_LIST_BADGE_PADDING_X_PX,
+    paddingVertical: MODEL_LIST_BADGE_PADDING_Y_PX,
+    ...modelListCardRadiusStyle((px) => px),
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
@@ -855,7 +868,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     // 行是可点控件，圆角与小程序同槽 Button 的 rounded-md 同取 control 档(6)：
     // 选中态整行铺 muted 底时四角不再方角，两端列表行同形。
-    borderRadius: rnRadiusFor.control,
+    ...modelListRowRadiusStyle((px) => px),
     // 行容器不铺底(L1 契约):它落在列表/弹层里,底色由父卡透出。
     // 2026-12-14:原刷 surface.bg,在弹层卡里每行都是一条与页底同色的灰洞。
     backgroundColor: 'transparent',
@@ -874,7 +887,7 @@ const styles = StyleSheet.create({
     // 圆角与小程序同一枚 logo 块同档:小程序默认列表位是 `w-10 h-10 rounded-lg bg-muted`
     // (40 见方 +  muted 底 + 首字母),此前本端写 xl 属跨端不同档,现收 card 档(用户定档:
     // 卡片一律 lg=8;40 见方的字块不是 panel,panel 档归弹窗/面板容器)。
-    borderRadius: rnRadiusFor.card,
+    ...modelListCardRadiusStyle((px) => px),
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
@@ -938,6 +951,8 @@ const styles = StyleSheet.create({
   },
   freeBadge: {
     ...badgeBox,
+    paddingHorizontal: MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
+    paddingVertical: MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
     backgroundColor: tokens.success.lighter,
   },
   freeBadgeText: {
@@ -946,6 +961,8 @@ const styles = StyleSheet.create({
   },
   paidBadge: {
     ...badgeBox,
+    paddingHorizontal: MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
+    paddingVertical: MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
     backgroundColor: tokens.warning.amberLight,
   },
   paidBadgeText: {
@@ -955,7 +972,7 @@ const styles = StyleSheet.create({
   // 选择器行（对齐 Web ModelSelector 行：24 图标 + 18 名称 + 当前徽章 + 纯文本倍率 + 详情折叠）
   pickerRowWrap: {
     marginHorizontal: rnSpacing.sm,
-    borderRadius: rnRadiusFor.card,
+    ...modelListCardRadiusStyle((px) => px),
     backgroundColor: 'transparent',
   },
   pickerRowSelected: {
@@ -967,11 +984,11 @@ const styles = StyleSheet.create({
     gap: rnSpacing['2xs'],
     paddingHorizontal: rnSpacing.sm,
     paddingTop: rnSpacing.sm,
-    paddingBottom: rnSpacing.xs,
+    paddingBottom: rnSpacing['xs-loose'],
   },
   platformHeaderText: {
-    fontSize: rnType.strong.size,
-    lineHeight: rnType.strong.lineHeight,
+    fontSize: MODEL_LIST_NAME_FONT_PX,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -983,7 +1000,7 @@ const styles = StyleSheet.create({
   pickerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: rnSpacing['5xl'],
+    minHeight: rnSpacing['4xl'],
   },
   pickerMain: {
     flex: 1,
@@ -991,7 +1008,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing['sm-loose'],
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing.xs,
+    paddingVertical: rnSpacing['xs-loose'],
   },
   pickerNameWrap: {
     flex: 1,
@@ -1047,8 +1064,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing['xs-loose'],
   },
   pickerPriceBase: {
-    fontSize: rnType.strong.size,
-    lineHeight: rnType.strong.lineHeight,
+    fontSize: MODEL_LIST_NAME_FONT_PX,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.regular,
     color: tokens.text.secondary,
     textDecorationLine: 'line-through',
@@ -1067,10 +1084,10 @@ const styles = StyleSheet.create({
     marginHorizontal: rnSpacing.sm,
     marginBottom: rnSpacingFor.cardGap,
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.card,
+    paddingVertical: rnSpacing['xs-loose'],
+    ...modelListCardRadiusStyle((px) => px),
     backgroundColor: tokens.surface.card,
-    gap: rnSpacing.xs,
+    gap: rnSpacing['xs-loose'],
   },
   detailCapsRow: {
     flexDirection: 'row',

@@ -277,6 +277,8 @@ _DESKTOP_VERBS = (
     "取消置顶",
     "移到",
     "移动",
+    "放到",
+    "悬停",
     "切换",
     "切到",
     "切回",
@@ -583,6 +585,15 @@ _VISUAL_ACTION_REFERENCE_HINTS = (
     "那个窗口",
     "这个菜单",
     "那个菜单",
+    "右上角",
+    "右下角",
+    "左上角",
+    "左下角",
+    "屏幕中间",
+    "屏幕左边",
+    "屏幕右边",
+    "屏幕上面",
+    "屏幕下面",
 )
 
 _FAILURE_REPLIES = {
@@ -753,11 +764,15 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     if any(hint in clean for hint in _QUESTION_HINTS):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
+    if "剪贴板" in clean:
+        return True
     if _KEY_PRESS_COMMAND_RE.match(stripped) or any(
         stripped.startswith(verb) for verb in _DESKTOP_VERBS
     ):
         return True
     if stripped.startswith(("把", "在")) and any(verb in stripped for verb in _DESKTOP_VERBS):
+        return True
+    if stripped.startswith("鼠标") and any(verb in stripped for verb in _DESKTOP_VERBS):
         return True
     if any(word in clean for word in ("帮我", "帮忙", "请")) and any(
         verb in clean for verb in _DESKTOP_VERBS

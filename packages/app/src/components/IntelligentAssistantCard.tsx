@@ -279,6 +279,7 @@ export function IntelligentAssistantCard({
 }
 
 function makeStyles(tk: ReturnType<typeof getTokens>) {
+  const cardBase = tk.surface.card
   return StyleSheet.create({
     container: {
       position: 'relative',
@@ -334,7 +335,7 @@ function makeStyles(tk: ReturnType<typeof getTokens>) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      backgroundColor: solidTintHex(tk.vip.gold, 0.16, tk.surface.card),
+      backgroundColor: solidTintHex(tk.vip.gold, 0.16, cardBase),
       borderWidth: STROKE_WIDTH.base,
       borderColor: withAlpha(tk.vip.goldEnd, 0.42), // stroke-exempt: 暖金助手卡品牌装饰描边
     },
@@ -366,7 +367,7 @@ function makeStyles(tk: ReturnType<typeof getTokens>) {
       paddingRight: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: solidTintHex(tk.vip.gold, 0.1, tk.surface.card),
+      backgroundColor: solidTintHex(tk.vip.gold, 0.1, cardBase),
       borderWidth: STROKE_WIDTH.base,
       borderColor: withAlpha(tk.vip.goldEnd, 0.32), // stroke-exempt: 暖金助手卡品牌装饰描边
     },

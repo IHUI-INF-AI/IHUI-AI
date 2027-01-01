@@ -23,7 +23,11 @@ export interface DocxPaperPageProps {
   readonly testID?: string
 }
 
-function sliceRuns(runs: readonly DocxPreviewRun[], textStart: number, textEnd: number): DocxPreviewRun[] {
+function sliceRuns(
+  runs: readonly DocxPreviewRun[],
+  textStart: number,
+  textEnd: number,
+): DocxPreviewRun[] {
   const sliced: DocxPreviewRun[] = []
   let cursor = 0
   for (const run of runs) {
@@ -165,10 +169,11 @@ export const DocxPaperPage = memo(function DocxPaperPage({
   return (
     <View
       testID={testID}
-      className="self-center overflow-hidden rounded-md bg-white"
+      className="self-center overflow-hidden rounded-md"
       style={{
         width,
         height,
+        backgroundColor: OFFICE_PREVIEW_COLORS.paper,
         paddingTop: metrics.marginTopPt * scale,
         paddingBottom: metrics.marginBottomPt * scale,
         paddingLeft: metrics.marginLeftPt * scale,
@@ -211,7 +216,10 @@ export const DocxPaperPage = memo(function DocxPaperPage({
           )
           const segments = buildStyledSegments(runs, ranges)
           return (
-            <View key={`p-${item.paragraphIndex}-${item.textStart}`} style={{ marginBottom: 6 * scale }}>
+            <View
+              key={`p-${item.paragraphIndex}-${item.textStart}`}
+              style={{ marginBottom: 6 * scale }}
+            >
               <Text
                 className="text-left"
                 style={{ textAlign: paragraphAlignStyle(paragraph.align) }}
@@ -233,17 +241,17 @@ export const DocxPaperPage = memo(function DocxPaperPage({
         const rowIndexes: number[] = []
         for (let row = item.rowStart; row < item.rowEnd; row += 1) rowIndexes.push(row)
         return (
-          <View
-            key={`t-${item.tableIndex}-${item.rowStart}`}
-            className="mb-2 border border-border"
-          >
+          <View key={`t-${item.tableIndex}-${item.rowStart}`} className="mb-2 border border-border">
             {rowIndexes.map((row) => {
               const cells = table.rows[row] ?? []
               const rendered: ReactNode[] = []
               for (let col = 0; col < cells.length; col += 1) {
                 const merge = table.merges.find(
                   (m) =>
-                    row >= m.row && row < m.row + m.rowSpan && col >= m.col && col < m.col + m.colSpan,
+                    row >= m.row &&
+                    row < m.row + m.rowSpan &&
+                    col >= m.col &&
+                    col < m.col + m.colSpan,
                 )
                 if (merge && (merge.row !== row || merge.col !== col)) continue
                 const text = cells[col] ?? ''
@@ -256,7 +264,12 @@ export const DocxPaperPage = memo(function DocxPaperPage({
                     className="border border-border p-1"
                     style={{ flex: merge?.colSpan ?? 1 }}
                   >
-                    <Text style={{ fontSize: Math.max(6, 10.5 * scale), lineHeight: 10.5 * scale * 1.55 }}>
+                    <Text
+                      style={{
+                        fontSize: Math.max(6, 10.5 * scale),
+                        lineHeight: 10.5 * scale * 1.55,
+                      }}
+                    >
                       {segments.map((segment, segmentIndex) => (
                         <Text
                           key={`c-${row}-${col}-${segmentIndex}`}

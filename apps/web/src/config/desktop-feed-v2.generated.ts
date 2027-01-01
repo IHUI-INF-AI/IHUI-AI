@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.49.3",
+  "version": "1.49.4",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.49.3：后台装好、点一下重启生效。",
+  "notes": "智汇AI 桌面端 1.49.4：截屏文字识别准确率升级——新增短文本二次校验、全半角标点与中英混排空格规范化；浅/暗评测各 11 行逐字一致，表格 8/8 全对，2K 与 1600 小字仅剩分栏空格归一化差异，4K 极小符号行仍受原图可读性限制；完全离线、零付费，含 1.49.3 外链冷启动优化。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.49.3-windows-x86_64.zip",
-    "size": 273102362,
-    "sha256": "d35a26a5a6bd2bc52cabfe516a90c09c38c723de7ac8a4b7052ca29d38892d51",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEQ4S01LQ1R5SGlLcUVRcGx0RXpCTEt4OUVic2ZTbnVOTWNEYm14RThNN1B4U2ZjMnpJTmhTV0xidEhIUFpWWHl5OVhjMU1hQXozRURMMU9ydW0yRWcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzg5Mzg0CWZpbGU6aWh1aS0xLjQ5LjMtd2luZG93cy14ODZfNjQuemlwClc2OFloeXNRa1VzdjlVaVBTVVRFWndjbHBEMkYzRFdYZ2l1MkJGczB3RkZVQTc1eGdubkJVQUplaVpQT3VXNWNGZnN4UlF0UFZNNjU2T3JRbnVmYkJ3PT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.49.4-windows-x86_64.zip",
+    "size": 273104305,
+    "sha256": "539e49d8be0e1124852576e8ceb994c5c95d11e764d1211336588d048d30de40",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcExjdENQVEVOUWU4VjRVbFV5Vi9RU1dHZVhnNlV2QWZPMThaaGdoYURzTGYvVnQ5OTUwZElTWkhzMTVoTHRLNm5jL0VpTGNZbk1TaDkyV2tibjNwWGdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzkxNzgxCWZpbGU6aWh1aS0xLjQ5LjQtd2luZG93cy14ODZfNjQuemlwCnZtWisyZFNHc0dtYlFGOGluL0VLc0FZTFAwSU56cGlKMVBTNzkrM1ZVSFpsUDhLb2xBSmk2WGhaQnlNUVRQZklyTWozQ3pxbkFublNoVVJua3pMWEN3PT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

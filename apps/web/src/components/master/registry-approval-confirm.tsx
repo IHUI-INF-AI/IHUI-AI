@@ -133,7 +133,6 @@ function ApprovalConfirmDialogBody({
           >
             {deciding === 'reject' ? t('rejecting') : t('rejectDelete')}
           </Button>
-          {/* button-exempt: 总管页刻意不引组件库，避免把整套组件图拖进首屏编译（文件头注已登记该决定） */}
           <Button
             variant="destructive"
             size="xs"

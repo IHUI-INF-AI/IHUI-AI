@@ -188,3 +188,42 @@ def test_non_chat_models_not_marked_down_by_chat_probe(monkeypatch) -> None:
         "@cf/black-forest-labs/flux-1-schnell",
         "@cf/openai/whisper-large-v3-turbo",
     }
+
+
+def test_non_chat_models_skip_context_probe_and_stale_caps(monkeypatch) -> None:
+    """媒体模型标 healthy 后不能进入 16k 长上下文聊天针测,历史 context_ok=False 也不透出。"""
+    monkeypatch.setenv("MODEL_HEALTH_CONTEXT_PROBES_PER_CYCLE", "10")
+    monkeypatch.setenv("MODEL_HEALTH_CONTEXT_PROBE_TOKENS", "500")
+    svc = _service()
+    svc.observe_catalog(
+        [
+            {"id": "@cf/black-forest-labs/flux-1-schnell", "provider": "cloudflare_workers_ai"},
+            {"id": "gemini/gemini-3.8-flash-tts", "provider": "gemini"},
+            {"id": "openai/gpt-chat", "provider": "openai"},
+        ]
+    )
+    svc._states = {
+        "@cf/black-forest-labs/flux-1-schnell": ModelProbeState(
+            status="healthy", context_ok=False, context_tokens=16000
+        ),
+        "gemini/gemini-3.8-flash-tts": ModelProbeState(status="healthy", context_ok=False),
+        "openai/gpt-chat": ModelProbeState(status="healthy"),
+    }
+    calls: list[str] = []
+
+    async def fake_probe(target, tokens):
+        calls.append(target.upstream_model)
+        return True, ""
+
+    monkeypatch.setattr(
+        mh,
+        "_build_probe_target",
+        lambda mid, hint: mh._ProbeTarget("alpha", "http://x", {}, None, mid),
+    )
+    monkeypatch.setattr(svc, "_probe_context", fake_probe)
+    asyncio.run(svc._run_context_probes())
+
+    assert calls == ["openai/gpt-chat"], "只有对话类模型参与长上下文针测"
+    caps = svc.get_caps_verified("@cf/black-forest-labs/flux-1-schnell")
+    assert caps["context"]["ok"] is None
+    assert caps["stream"] is None and caps["tools"] is None

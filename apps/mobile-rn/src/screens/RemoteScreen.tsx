@@ -809,7 +809,10 @@ export function RemoteScreen() {
 
       {/* 授权前把「应用范围」讲清楚：系统弹窗默认是「共享一个应用」，选错电脑只能看到这一个 App */}
       <AppModal visible={guideOpen} variant="fade" onRequestClose={() => setGuideOpen(false)}>
-        <View className="flex-1 items-center justify-center bg-black px-6">
+        <View
+          className="flex-1 items-center justify-center px-6"
+          style={{ backgroundColor: tokens.overlay.modal }}
+        >
           <View
             style={[
               cardSurface(tokens),
