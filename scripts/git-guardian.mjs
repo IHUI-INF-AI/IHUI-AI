@@ -332,7 +332,7 @@ export function guardianPauseState(root) {
 }
 /** origin = GitHub SSH(仓库唯一权威源;严禁改回 https,见 AGENTS.md §5b 铁律) */
 const GITHUB_SSH_URL = 'ssh://git@ssh.github.com:443/IHUI-INF-AI/IHUI-AI.git'
-// 〈原 6 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l132(门 103 C1 收口)〉首意: 2026-10-23 机主令:GitCode/\u0047itee **代码镜像仓早已弃用**,此处不再保留任何镜像远端常量。
+// 〈原 6 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l132(门 103 C1 收口)〉首意: 2026-10-23 机主令:旧代码镜像平台 **代码镜像仓早已弃用**,此处不再保留任何镜像远端常量。
 const SSH_COMMAND =
   'ssh -i C:/Users/Administrator/.ssh/id_ed25519_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20'
 const TASK_NAME = 'IHUI-AI git-guardian'
@@ -11639,7 +11639,7 @@ function healFromRemote() {
   // —— 还原完整远端与仓库配置(2026-09-12 15:30 补齐)——
   // 旧版只设 origin=https,会丢掉部署私钥 sshCommand,
   // 导致「自愈成功后 origin 变成 https」违反 AGENTS.md §5b「严禁改回 https」。
-  // 2026-10-23:\u0067itee/gitcode 镜像远端写回已删除(弃用仓,不得由自愈复活)。
+  // 2026-10-23:旧代码镜像平台两条镜像远端写回已删除(弃用仓,不得由自愈复活)。
   restoreRemoteConfig()
   git(['config', 'core.hooksPath', '.husky'], true)
   git(['config', 'gc.auto', '0'], true)
