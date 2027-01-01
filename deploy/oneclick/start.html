@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <style>
   :root{--bg:#0b1020;--card:#121a2f;--line:#22304f;--text:#e8eefc;--muted:#93a4c8;--brand:#4f8cff;--ok:#22c55e;--warn:#f59e0b}
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#1b2a52 0%,#0b1020 60%);color:var(--text);line-height:1.7}
+  body{margin:0;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#1b2a52 0%,#0b1020 60%);color:var(--text);line-height:1.7}
   .wrap{max-width:960px;margin:0 auto;padding:48px 20px 80px}
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}
   .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px}
@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   .btn.mac{background:linear-gradient(180deg,#3a4256,#2b3245);color:#fff}
   .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-  input[type=text]{width:100%;margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0c1428;color:var(--text);font-size:15px;font-family:ui-monospace,Consolas,monospace}
+  input[type=text]{width:100%;margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0c1428;color:var(--text);font-size:15px;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
   input[type=text]:focus{outline:none;border-color:rgba(79,140,255,.6);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
   .hint{font-size:13px;color:#7f92b8;margin-top:8px}
   .hint.bad{color:#f87171}
@@ -61,6 +61,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#16233d;border:1px solid var(--line);color:#dbe8ff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
+<style data-ihui-static-fonts="v1">@font-face{font-family:'HarmonyOS Sans SC UI';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC UI';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC UI';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2) format('woff2');font-weight:600 700;font-style:normal;font-display:swap}</style>
 </head>
 <body>
 <div class="wrap">

@@ -57,7 +57,7 @@ const BUILT_IN_TYPES: ArtifactType[] = [
       '/a/_libs/fonts.css',
     ],
     designNotes:
-      'Use clean editorial typography (Inter + Space Grotesk via /a/_libs/fonts.css), live TOC outline, data-comment-target on headings, db autosave, /a/_libs/marked.js (Marked 15), and /a/_libs/katex.js + katex.css for offline math.',
+      'Use clean editorial typography (HarmonyOS Sans SC via /a/_libs/fonts.css), live TOC outline, data-comment-target on headings, db autosave, /a/_libs/marked.js (Marked 15), and /a/_libs/katex.js + katex.css for offline math.',
     templateFile: 'templates/docs.html',
   },
   {
@@ -331,7 +331,7 @@ export function formatTypesGuide(typeID = ''): string {
     list = [t]
   }
   let out =
-    'Artifact Types Ecosystem (publish_artifact supports type: "<id>" to seed an interactive offline app; offline libs & OFL fonts live under /a/_libs/):\n'
+    'Artifact Types Ecosystem (publish_artifact supports type: "<id>" to seed an interactive offline app; offline libs & HarmonyOS Sans SC fonts live under /a/_libs/):\n'
   for (const t of list) {
     out += `\n- ${t.id} (${t.name}): ${t.description}\n  icon: ${t.icon} | capabilities: ${stableJson(t.capabilities)}`
     if (t.offlineLibs && t.offlineLibs.length > 0) {

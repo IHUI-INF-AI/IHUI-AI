@@ -16328,7 +16328,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             bullet_color_element.append(bullet_srgb)
                             insert_paragraph_bullet(bullet_color_element)
                         bullet_font_element = OxmlElement("a:buFont")
-                        bullet_font_element.set("typeface", "Arial")
+                        bullet_font_element.set("typeface", "HarmonyOS Sans SC")
                         insert_paragraph_bullet(bullet_font_element)
                         bullet_char_element = OxmlElement("a:buChar")
                         bullet_char_element.set("char", bullet_char)

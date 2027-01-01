@@ -702,7 +702,7 @@ interface XlsxStylesState {
   dxfs: string[]
 }
 
-const DEFAULT_FONT_XML = '<font><sz val="12"/><color theme="1"/><name val="Calibri"/></font>'
+const DEFAULT_FONT_XML = '<font><sz val="12"/><color theme="1"/><name val="HarmonyOS Sans SC"/></font>'
 const NONE_FILL_XML = '<fill><patternFill patternType="none"/></fill>'
 const DEFAULT_BORDER_XML = '<border><left/><right/><top/><bottom/><diagonal/></border>'
 const DEFAULT_XF_XML = '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
@@ -810,7 +810,7 @@ function modifyFontXml(baseFont: string, patch: XlsxStylePatch): string {
     xml = xml.replace(/<szCs\b[^>]*\/>/g, '')
   }
   if (patch.fontFamily !== undefined) {
-    const family = patch.fontFamily?.trim() || 'Calibri'
+    const family = patch.fontFamily?.trim() || 'HarmonyOS Sans SC'
     replaceChild('name', `<name val="${escapeXmlAttr(family)}"/>`)
     xml = xml.replace(/<scheme\b[^>]*\/>/g, '')
   }

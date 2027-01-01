@@ -776,7 +776,7 @@ function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): v
           pPr.setAttribute('marL', '342900')
           pPr.setAttribute('indent', '-342900')
           const buFont = doc.createElementNS(A_NS, 'a:buFont')
-          buFont.setAttribute('typeface', 'Arial')
+          buFont.setAttribute('typeface', 'HarmonyOS Sans SC')
           const buChar = doc.createElementNS(A_NS, 'a:buChar')
           buChar.setAttribute('char', bullet === 'dot' ? '•' : '–')
           pPr.insertBefore(buFont, anchor)

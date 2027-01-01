@@ -235,7 +235,7 @@ describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
     const resetFonts = [
       ...resetStyles.matchAll(/<font\b[^>]*?>[\s\S]*?<\/font>|<font\b[^>]*?\/>/g),
     ].map((match) => match[0])
-    expect(resetFonts[resetFontId]).toContain('<name val="Calibri"/>')
+    expect(resetFonts[resetFontId]).toContain('<name val="HarmonyOS Sans SC"/>')
     expect(resetFonts[resetFontId]).not.toContain('微软雅黑')
   })
 

@@ -27,7 +27,8 @@ import { z } from 'zod'
 import { success, error } from '../../utils/response.js'
 import { publicUploadsDir } from '../../utils/upload-paths.js'
 import { parseIdParam } from './_shared.js'
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
+import { PDFDocument } from 'pdf-lib'
+import { renderPdfWatermarkOverlay } from '../../services/pdf-service.js'
 
 const pdfFileIdQuerySchema = z.object({
   fileId: z.uuid().optional(),
@@ -83,15 +84,6 @@ const watermarkSchema = z.object({
   position: z.enum(WATERMARK_POSITIONS).optional(),
   rotation: z.number().min(-180).max(180).optional(),
 })
-
-function hexColorToRgb(hex: string | undefined) {
-  if (!hex) return rgb(0.45, 0.45, 0.45)
-  return rgb(
-    parseInt(hex.slice(1, 3), 16) / 255,
-    parseInt(hex.slice(3, 5), 16) / 255,
-    parseInt(hex.slice(5, 7), 16) / 255,
-  )
-}
 
 /**
  * 源文件定位:落盘名 = fileId 本身(files.ts:235-236 的 `join(UPLOAD_DIR, fileId)`,无扩展名)。
@@ -261,41 +253,31 @@ export const pdfRoutes: FastifyPluginAsync = async (server) => {
       const opacity = body.data.opacity ?? 0.15
       const rotation = body.data.rotation ?? 45
       const position = body.data.position ?? 'middle-center'
-      const color = hexColorToRgb(body.data.color)
+      const color = body.data.color ?? '#737373'
       const doc = await PDFDocument.load(await readStoredPdf(body.data.fileId))
-      // 使用标准 Helvetica 保证英文/数字稳定渲染；当前字体不含 CJK，中文需先明确提示而不是静默画成空白。
-      const font = await doc.embedFont(StandardFonts.Helvetica)
-      let textWidth: number
-      try {
-        textWidth = font.widthOfTextAtSize(text, fontSize)
-      } catch {
-        return reply
-          .status(400)
-          .send(error(400, '水印文本暂仅支持英文、数字与常用符号，请修改后重试'))
-      }
       const margin = Math.max(24, fontSize * 0.75)
-      const rows = ['top', 'middle', 'bottom'] as const
-      const cols = ['left', 'center', 'right'] as const
-      const [row, col] = position.split('-') as [(typeof rows)[number], (typeof cols)[number]]
+      const [row, col] = position.split('-') as [
+        'top' | 'middle' | 'bottom',
+        'left' | 'center' | 'right',
+      ]
+      // 水印层由 pdfkit 复用项目统一 HarmonyOS Sans SC 字体绘制透明叠加页，支持中文与英文水印。
       for (const page of doc.getPages()) {
         const { width, height } = page.getSize()
-        const x =
-          col === 'left' ? margin : col === 'right' ? width - textWidth - margin : (width - textWidth) / 2
-        const y =
-          row === 'top'
-            ? height - fontSize - margin
-            : row === 'bottom'
-              ? margin
-              : (height - fontSize) / 2
-        page.drawText(text, {
-          x,
-          y,
-          size: fontSize,
-          font,
+        const overlay = await renderPdfWatermarkOverlay({
+          width,
+          height,
+          text,
+          fontSize,
           color,
-          rotate: degrees(rotation),
           opacity,
+          rotation,
+          row,
+          col,
+          margin,
         })
+        const [embedded] = await doc.embedPdf(overlay, [0])
+        if (!embedded) throw new Error('水印图层生成失败')
+        page.drawPage(embedded, { x: 0, y: 0, width, height })
       }
       const taskId = writePdfResult(await doc.save())
       return reply.status(201).send(

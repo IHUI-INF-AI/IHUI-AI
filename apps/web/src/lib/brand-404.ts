@@ -19,6 +19,8 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
+import { ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
+
 export const BRAND_404_TITLE = '404 · 页面未找到 | 智汇AI'
 
 /** 当前活跃 dist 目录;与 next.config.ts 的 IHUI_BUILD_DIST 同源。 */
@@ -55,6 +57,7 @@ export function assembleBrand404Html({
     '<meta name="robots" content="noindex">',
     `<title>${title}</title>`,
     `<style>${css}</style>`,
+    ihuiStaticFontsStyleTag(),
     '</head><body>',
     markup,
     '</body></html>',

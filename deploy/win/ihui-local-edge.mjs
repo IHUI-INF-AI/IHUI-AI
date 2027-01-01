@@ -4098,7 +4098,7 @@ function sendBadGateway(res, err) {
     res.writeHead(502, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
   }
   if (!res.writableEnded) {
-    res.end(`<!doctype html><meta charset="utf-8"><title>本机加速器暂不可用</title><body style="font:15px/1.7 system-ui;padding:32px">本机加速器暂不可用：${String(err?.message || err)}</body>`)
+    res.end(`<!doctype html><meta charset="utf-8"><title>本机加速器暂不可用</title><style>@font-face{font-family:'HarmonyOS Sans SC UI';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2) format('woff2');font-display:swap}body{font:15px/1.7 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;padding:32px}</style><body>本机加速器暂不可用：${String(err?.message || err)}</body>`)
   }
 }
 

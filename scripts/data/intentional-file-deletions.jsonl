@@ -18447,3 +18447,6 @@
 {"path":"apps/miniapp-taro/src/pkg-user/user/avatar.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
 {"path":"apps/miniapp-taro/src/pkg-user/user/phone.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
 {"path":"apps/miniapp-taro/src/pkg-user/user/realname.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/api/src/services/relay-magpie-artifacts-libs/inter.woff2","reason":"Magpie离线字体统一为HarmonyOS Sans SC并保留旧家族名别名，旧Inter/DM Sans/Space Grotesk字体文件已无引用"}
+{"path":"apps/api/src/services/relay-magpie-artifacts-libs/dm-sans.woff2","reason":"Magpie离线字体统一为HarmonyOS Sans SC并保留旧家族名别名，旧Inter/DM Sans/Space Grotesk字体文件已无引用"}
+{"path":"apps/api/src/services/relay-magpie-artifacts-libs/space-grotesk.woff2","reason":"Magpie离线字体统一为HarmonyOS Sans SC并保留旧家族名别名，旧Inter/DM Sans/Space Grotesk字体文件已无引用"}

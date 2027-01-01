@@ -62,13 +62,19 @@ const BUNDLED_META: Record<string, { version: string; global?: string; descripti
   },
   'fonts.css': {
     version: '1.0',
-    description: 'Offline @font-face declarations for Inter, DM Sans, and Space Grotesk',
+    description: 'Offline @font-face declarations for HarmonyOS Sans SC (project unified font)',
   },
-  'inter.woff2': { version: '4.0', description: 'Inter variable webfont (SIL OFL 1.1)' },
-  'dm-sans.woff2': { version: '4.0', description: 'DM Sans variable webfont (SIL OFL 1.1)' },
-  'space-grotesk.woff2': {
-    version: '2.0',
-    description: 'Space Grotesk variable webfont (SIL OFL 1.1)',
+  'harmonyos-sans-sc-regular.woff2': {
+    version: '1.0',
+    description: 'HarmonyOS Sans SC regular webfont (project unified font)',
+  },
+  'harmonyos-sans-sc-medium.woff2': {
+    version: '1.0',
+    description: 'HarmonyOS Sans SC medium webfont (project unified font)',
+  },
+  'harmonyos-sans-sc-bold.woff2': {
+    version: '1.0',
+    description: 'HarmonyOS Sans SC bold webfont (project unified font)',
   },
   'react.js': {
     version: '19.2.8',

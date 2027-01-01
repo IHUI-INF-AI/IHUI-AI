@@ -105,12 +105,18 @@ interface PDFDocumentLike {
   rect(x: number, y: number, w: number, h: number): PDFDocumentLike
   fill(color?: string): PDFDocumentLike
   addPage(): PDFDocumentLike
+  widthOfString(text: string): number
+  fillOpacity(n: number): PDFDocumentLike
+  save(): PDFDocumentLike
+  restore(): PDFDocumentLike
+  translate(x: number, y: number): PDFDocumentLike
+  rotate(angle: number): PDFDocumentLike
   end(): void
   on(event: 'end' | 'finish' | 'error', cb: () => void): PDFDocumentLike
 }
 
 interface PDFKitModule {
-  default: new (opts: { size: string; margin: number }) => PDFDocumentLike
+  default: new (opts: { size: string | [number, number]; margin: number }) => PDFDocumentLike
 }
 
 interface ReportPDFInput {
@@ -266,6 +272,62 @@ export async function generateReportPDF(input: ReportPDFInput): Promise<PDFResul
       // pdfkit 实例化/调用失败(字体缺失/WritableBuffer 接口不全等):显式失败,不再用空白 PDF 冒充成功
       logger.error('[pdf-service] generateReportPDF error:', { err: err as Error })
       resolve(failure('报表 PDF 渲染失败'))
+    }
+  })
+}
+
+export interface PdfWatermarkOverlayInput {
+  width: number
+  height: number
+  text: string
+  fontSize: number
+  color: string
+  opacity: number
+  rotation: number
+  row: 'top' | 'middle' | 'bottom'
+  col: 'left' | 'center' | 'right'
+  margin: number
+}
+
+/**
+ * 生成单页透明水印叠加层，交给 pdf-lib 合并到原 PDF 页面。
+ * 复用 pdf-service 统一的 HarmonyOS Sans SC 中文字体，支持中文水印并与其他 PDF 导出一致。
+ */
+export async function renderPdfWatermarkOverlay(input: PdfWatermarkOverlayInput): Promise<Buffer> {
+  const mod = await loadPdfKit()
+  if (!mod) throw new Error('PDF 生成组件未安装')
+  return new Promise<Buffer>((resolve, reject) => {
+    try {
+      const doc = new mod.default({ size: [input.width, input.height], margin: 0 })
+      const buf = new WritableBuffer()
+      buf.on('finish', () => resolve(buf.getBuffer()))
+      buf.on('error', reject)
+      doc.pipe(buf as unknown as NodeJS.WritableStream)
+      registerChineseFonts(doc as unknown as PDFDocumentLike)
+      const d = doc as unknown as PDFDocumentLike
+      d.font(bodyFont()).fontSize(input.fontSize)
+      const textWidth = d.widthOfString(input.text)
+      const x =
+        input.col === 'left'
+          ? input.margin
+          : input.col === 'right'
+            ? input.width - textWidth - input.margin
+            : (input.width - textWidth) / 2
+      const y =
+        input.row === 'top'
+          ? input.margin
+          : input.row === 'bottom'
+            ? input.height - input.fontSize - input.margin
+            : (input.height - input.fontSize) / 2
+      d.save()
+      d.translate(x + textWidth / 2, y + input.fontSize / 2)
+      d.rotate(-input.rotation)
+      d.fillColor(input.color).fillOpacity(input.opacity).font(bodyFont()).fontSize(input.fontSize)
+      d.text(input.text, -textWidth / 2, -input.fontSize / 2, { lineBreak: false })
+      d.restore()
+      d.end()
+    } catch (err) {
+      reject(err instanceof Error ? err : new Error(String(err)))
     }
   })
 }

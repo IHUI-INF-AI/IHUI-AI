@@ -459,11 +459,23 @@ def build_semantic_sheet(tile_pngs: list[bytes], *, cell: int = 230) -> bytes:
     size = cell * 3 + gap * 2 + pad * 2
     sheet = Image.new("RGB", (size, size), "white")
     draw = ImageDraw.Draw(sheet)
-    font_path = r"C:\Windows\Fonts\arialbd.ttf"
-    try:
-        font = ImageFont.truetype(font_path, 30)
-    except Exception:  # noqa: BLE001
-        font = ImageFont.load_default()
+    from pathlib import Path
+
+    here = Path(__file__).resolve()
+    font_candidates = [
+        here.parents[3] / "web" / "public" / "fonts" / "HarmonyOS_Sans_SC_Bold.ttf",
+        here.parents[4] / "apps" / "web" / "public" / "fonts" / "HarmonyOS_Sans_SC_Bold.ttf",
+        Path(r"C:\Windows\Fonts\arialbd.ttf"),
+        Path(r"C:\Windows\Fonts\simhei.ttf"),
+    ]
+    font = ImageFont.load_default()
+    for font_path in font_candidates:
+        try:
+            if font_path.exists():
+                font = ImageFont.truetype(str(font_path), 30)
+                break
+        except Exception:  # noqa: BLE001
+            continue
     for i, raw in enumerate(tile_pngs[:9]):
         tile = Image.open(BytesIO(raw)).convert("RGB").resize(
             (cell, cell), Image.Resampling.LANCZOS

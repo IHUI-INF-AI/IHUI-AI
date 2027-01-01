@@ -17,7 +17,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 :root{color-scheme:light dark;--bg:#f8f9fb;--dot:#dcdee3;--panel:#fff;--fg:#18181b;--line:rgba(0,0,0,.12);--accent:#0a84ff}
 [data-theme="dark"]{--bg:#121318;--dot:#2d2e35;--panel:#1c1e26;--fg:#f4f4f5;--line:rgba(255,255,255,.13)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:radial-gradient(var(--dot) 1px,var(--bg) 1px) 0 0/22px 22px,var(--bg);color:var(--fg);font:13px/1.4 'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:radial-gradient(var(--dot) 1px,var(--bg) 1px) 0 0/22px 22px,var(--bg);color:var(--fg);font:13px/1.4 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;overflow:hidden}
 .bar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--radius-xl,12px);background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.14);flex-wrap:wrap}
 button{font:inherit;padding:5px 9px;border-radius:var(--radius-lg,8px);border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
 button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -83,7 +83,7 @@ function drawItem(it) {
   } else if (it.kind === "note") {
     ctx.fillStyle = "#fef08a"; ctx.strokeStyle = "#eab308"; ctx.lineWidth = 1.5;
     ctx.fillRect(it.x, it.y, 150, 90); ctx.strokeRect(it.x, it.y, 150, 90);
-    ctx.fillStyle = "#18181b"; ctx.font = "13px Inter, sans-serif";
+    ctx.fillStyle = "#18181b"; ctx.font = "13px 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
     ctx.fillText(it.text || "Note", it.x + 10, it.y + 26, 130);
   }
   ctx.restore();

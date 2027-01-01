@@ -419,12 +419,14 @@ def apply_input(event: dict, monitor: int = 0) -> None:
 
 PRIVACY_SCRIPT = """
 import tkinter as tk
+import tkinter.font as tkfont
 r = tk.Tk()
 r.attributes('-fullscreen', True)
 r.attributes('-topmost', True)
 r.overrideredirect(True)
 r.configure(bg='black')
-tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=('Microsoft YaHei', 28)).pack(expand=True)
+ui_font = 'HarmonyOS Sans SC' if 'HarmonyOS Sans SC' in tkfont.families(r) else 'Microsoft YaHei'
+tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=(ui_font, 28)).pack(expand=True)
 r.mainloop()
 """
 

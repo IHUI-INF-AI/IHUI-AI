@@ -36,12 +36,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     #050506 页底 / #0A0A0C 卡片 / #F5F5F0 墨白 / #C9C9C2 正文 / #8A8A85 弱字
     / #B4FF00 品牌酸绿 / #FF3B2F 信号红 / #3A3A40 细线。**禁蓝色系**。
   - 版式与「智汇通报 / THE MECHANICAL DISPATCH」邮件一致,用户从邮件点进来不换视觉语境。
-  - 自包含:零外部字体 / 图片 / 脚本 / 网络请求,离线也能复制(静态导出直出)。
+  - 自包含:字体走站内自托管 /fonts(无第三方请求),无外部图片/脚本,离线也能复制(静态导出直出)。
   - 隐私:no-referrer + noindex;读到参数后立刻 replaceState 抹掉地址栏 query。
   - 安全:code 只接受 4-16 位字母数字白名单,所有 DOM 写入走 textContent,绝不拼
     innerHTML;本页不校验、不消费验证码,有效期裁决权始终在后端 code-store。
 -->
 <style>
+@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}
   :root {
     --page-bg: #050506;
     --card-bg: #0A0A0C;
@@ -76,7 +79,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   }
   .masthead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 48px; }
   .eyebrow {
-    font-family: Consolas, 'Courier New', monospace;
+    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 13px;
     letter-spacing: 2px;
     color: var(--dim);
@@ -94,14 +97,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   }
   .sigil i { color: var(--accent); font-style: normal; }
   .strap {
-    font-family: Consolas, 'Courier New', monospace;
+    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 13px;
     letter-spacing: 4px;
     color: var(--dim);
     margin: 6px 0 0;
   }
   .tag {
-    font-family: Consolas, 'Courier New', monospace;
+    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 14px;
     letter-spacing: 3px;
     color: var(--accent);
@@ -124,7 +127,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     margin: 0 0 22px;
   }
   .box-label {
-    font-family: Consolas, 'Courier New', monospace;
+    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 12px;
     letter-spacing: 3px;
     color: var(--dim);
@@ -132,7 +135,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   }
   .code {
     display: inline-block;
-    font-family: Consolas, 'Courier New', monospace;
+    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 44px;
     font-weight: bold;
     letter-spacing: 16px;
@@ -154,7 +157,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .status {
     min-height: 22px;
     margin: 16px 0 20px;
-    font-family: Consolas, 'Courier New', monospace;
+    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 14px;
     letter-spacing: 1px;
     color: var(--dim);
@@ -198,7 +201,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .foot {
     margin-top: 22px;
     padding-top: 16px;
-    font-family: Consolas, 'Courier New', monospace;
+    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 13px;
     line-height: 1.9;
     color: var(--dim);

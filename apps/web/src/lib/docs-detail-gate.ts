@@ -15,6 +15,8 @@
 // docProbeHttpStatus 落(AGENTS.md §22c:判据一律 import 源模块)。
 import type { NextRequest } from 'next/server'
 
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
+
 import { docProbeHttpStatus, probeDocBySlug, type DocProbeOptions } from './docs-slug-probe'
 
 /**
@@ -148,12 +150,12 @@ export function docsGateResponseHeaders(csp?: string | null): Headers {
   return headers
 }
 
-/** 硬状态码响应体:自包含 HTML(零脚本、零外链),404 与 500 文案分开且互不冒充。 */
+/** 硬状态码响应体:自包含 HTML(零脚本、仅同源自托管字体),404 与 500 文案分开且互不冒充。 */
 export function renderDocsGateHtml(status: 404 | 500): string {
   const [title, heading, detail] =
     status === 404
       ? ['页面不存在', '文档不存在', '这个文档链接无效或已被移除。']
       : ['服务暂时不可用', '文档服务暂时不可用', '后端异常或超时,请稍后重试。']
-  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${status} · ${title} | 智汇AI</title><style>html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}main{display:flex;min-height:100%;align-items:center;justify-content:center;padding:24px}div{max-width:520px;text-align:center}strong{display:block;font-size:40px;letter-spacing:.04em;color:#58a6ff}h1{margin:12px 0 8px;font-size:22px}p{margin:0 0 24px;color:#8b949e}a{color:#58a6ff;text-decoration:none}a:hover{text-decoration:underline}</style></head><body><main><div><strong>${status}</strong><h1>${heading}</h1><p>${detail}</p><a href="/docs">返回文档中心</a></div></main></body></html>`
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${status} · ${title} | 智汇AI</title>${ihuiStaticFontsStyleTag()}<style>html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font:15px/1.6 ${IHUI_STATIC_FONT_STACK}}main{display:flex;min-height:100%;align-items:center;justify-content:center;padding:24px}div{max-width:520px;text-align:center}strong{display:block;font-size:40px;letter-spacing:.04em;color:#58a6ff}h1{margin:12px 0 8px;font-size:22px}p{margin:0 0 24px;color:#8b949e}a{color:#58a6ff;text-decoration:none}a:hover{text-decoration:underline}</style></head><body><main><div><strong>${status}</strong><h1>${heading}</h1><p>${detail}</p><a href="/docs">返回文档中心</a></div></main></body></html>`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

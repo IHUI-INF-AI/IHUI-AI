@@ -43,17 +43,17 @@ describe('Magpie Artifacts offline bundled libraries', () => {
     expect(names).toEqual(
       expect.arrayContaining([
         'chart.js',
-        'dm-sans.woff2',
         'fonts.css',
         'grid.css',
         'grid.js',
-        'inter.woff2',
+        'harmonyos-sans-sc-bold.woff2',
+        'harmonyos-sans-sc-medium.woff2',
+        'harmonyos-sans-sc-regular.woff2',
         'lucide.js',
         'marked.js',
         'mermaid.js',
         'react-dom.js',
         'react.js',
-        'space-grotesk.woff2',
         'sucrase.js',
         'tailwind.js',
         'd3.js',
@@ -76,9 +76,9 @@ describe('Magpie Artifacts offline bundled libraries', () => {
       ['mermaid.js', 1_000_000, 'text/javascript', 'MagpieMermaid', '11.17.2'],
       ['marked.js', 25_000, 'text/javascript', 'MagpieMarked', '15.0.12'],
       ['fonts.css', 200, 'text/css', '@font-face', '1.0'],
-      ['inter.woff2', 100_000, 'font/woff2', 'wOF2', '4.0'],
-      ['dm-sans.woff2', 30_000, 'font/woff2', 'wOF2', '4.0'],
-      ['space-grotesk.woff2', 30_000, 'font/woff2', 'wOF2', '2.0'],
+      ['harmonyos-sans-sc-regular.woff2', 30_000, 'font/woff2', 'wOF2', '1.0'],
+      ['harmonyos-sans-sc-medium.woff2', 30_000, 'font/woff2', 'wOF2', '1.0'],
+      ['harmonyos-sans-sc-bold.woff2', 30_000, 'font/woff2', 'wOF2', '1.0'],
       ['react.js', 7_000, 'text/javascript', 'React', '19.2.8'],
       ['react-dom.js', 150_000, 'text/javascript', 'createRoot', '19.2.8'],
       ['lucide.js', 500_000, 'text/javascript', 'LucideReact', '1.37.0'],
@@ -160,7 +160,7 @@ describe('Magpie Artifacts offline bundled libraries', () => {
     expect(artifactLibContentType('map.json')).toBe('application/json; charset=utf-8')
     expect(artifactLibContentType('mod.wasm')).toBe('application/wasm')
     expect(artifactLibContentType('pic.svg')).toBe('image/svg+xml')
-    expect(artifactLibContentType('inter.woff2')).toBe('font/woff2')
+    expect(artifactLibContentType('harmonyos-sans-sc-regular.woff2')).toBe('font/woff2')
     expect(artifactLibContentType('f.woff')).toBe('font/woff')
     expect(artifactLibContentType('f.ttf')).toBe('font/ttf')
     expect(artifactLibContentType('blob.bin')).toBe('application/octet-stream')

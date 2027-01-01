@@ -46,7 +46,7 @@ const PAGE_NETWORK_TIMEOUT_MS = 5000
 // 2026-12-13 根因修复：原列表含 `/offline.html`，但 Next 生产环境不会把 public 下的
 // `.html` 当静态文件发（实测 404）⇒ cache.addAll 整体 reject ⇒ SW 永不 install/activate。
 // 离线页改为下方内联字符串，不再依赖任何文件。
-const CORE_ASSETS = ['/manifest.json']
+const CORE_ASSETS = ['/manifest.json', '/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2', '/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2', '/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2']
 const HOTFIX_MARK = 'IHUI 2026-12-13 hotfix'
 // 2026-12-13 根治布局漂移：这里曾把工作区强制 right/bottom=8px、padding=0，
 // 会覆盖页面自己的壳层留白，导致每次修好布局后老客户端又被这段 CSS 拽回去。
@@ -76,7 +76,7 @@ button{cursor:pointer}
 button:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allowed}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
-<!-- ihui-static-controls:end --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智汇AI · 网络暂时不可用</title><style>html,body{height:100%}body{margin:0;background:#f5f5f5;color:#111;font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;display:grid;place-items:center;padding:24px}main{width:min(520px,100%);background:#fff;border:1px solid #e5e5e5;border-radius:16px;padding:40px 36px;text-align:center;box-shadow:0 12px 40px rgb(0 0 0/.08)}.logo{font-size:30px;font-weight:800;margin:0 0 4px}.logo i{font-style:normal;color:#0b6bcb}.sub{color:#666;margin:0 0 28px;font-size:13px}h1{font-size:20px;margin:0 0 10px}p{color:#666;margin:0 0 24px}button{appearance:none;border:0;border-radius:6px;background:#0b6bcb;color:#fff;font:inherit;font-weight:600;padding:11px 22px;cursor:pointer}</style></head><body><main><div class="logo">智汇<i>AI</i></div><div class="sub">不止于办公</div><h1>网络暂时不可用</h1><p>页面已经保存在本机，恢复网络后会自动加载最新内容。</p><button onclick="location.reload()">重新加载</button></main></body></html>`
+<!-- ihui-static-controls:end --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智汇AI · 网络暂时不可用</title><style data-ihui-static-fonts="v1">@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}</style><style>html,body{height:100%}body{margin:0;background:#f5f5f5;color:#111;font:15px/1.7 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;display:grid;place-items:center;padding:24px}main{width:min(520px,100%);background:#fff;border:1px solid #e5e5e5;border-radius:16px;padding:40px 36px;text-align:center;box-shadow:0 12px 40px rgb(0 0 0/.08)}.logo{font-size:30px;font-weight:800;margin:0 0 4px}.logo i{font-style:normal;color:#0b6bcb}.sub{color:#666;margin:0 0 28px;font-size:13px}h1{font-size:20px;margin:0 0 10px}p{color:#666;margin:0 0 24px}button{appearance:none;border:0;border-radius:6px;background:#0b6bcb;color:#fff;font:inherit;font-weight:600;padding:11px 22px;cursor:pointer}</style></head><body><main><div class="logo">智汇<i>AI</i></div><div class="sub">不止于办公</div><h1>网络暂时不可用</h1><p>页面已经保存在本机，恢复网络后会自动加载最新内容。</p><button onclick="location.reload()">重新加载</button></main></body></html>`
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -136,7 +136,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // 静态资源:cache-first（Next 静态分包与边缘 immutable 合并包/字体同策；版本号变更会整批清旧缓存）
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/__edge/js/') || url.pathname.startsWith('/__edge/fonts/')) {
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/__edge/js/') || url.pathname.startsWith('/__edge/fonts/') || url.pathname.startsWith('/fonts/') || request.destination === 'font') {
     event.respondWith(
       caches.match(request).then(
         (cached) =>

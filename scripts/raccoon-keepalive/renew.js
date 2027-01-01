@@ -312,7 +312,7 @@ async function renewOne(context, row) {
   const callbackServer = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
     res.end(
-      '<!doctype html><meta charset="utf-8"><title>授权完成</title><body style="font-family:sans-serif;padding:40px"><h2>授权完成</h2><p>请回到 IHUI 保活任务。</p></body>',
+      `<!doctype html><meta charset="utf-8"><title>授权完成</title><style>@font-face{font-family:'HarmonyOS Sans SC UI';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2) format('woff2');font-display:swap}body{font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;padding:40px}</style><body><h2>授权完成</h2><p>请回到 IHUI 保活任务。</p></body>`,
     )
   })
   callbackServer.on('error', () => {})

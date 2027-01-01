@@ -25,24 +25,24 @@
   <g transform="translate(76 118)">
     <rect width="220" height="46" rx="23" fill="#ffffff" fill-opacity="0.12"/>
     <circle cx="30" cy="23" r="7" fill="#99f6e4"/>
-    <text x="48" y="30" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="21" font-weight="600" fill="#ccfbf1">进阶课程 · 12 课时</text>
-    <text x="0" y="168" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="82" font-weight="800" fill="#ffffff">MCP 协议开发</text>
-    <text x="2" y="240" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="31" font-weight="500" fill="#a7f3d0">让大模型安全连接任意外部工具</text>
-    <text x="2" y="304" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="23" fill="#d1fae5" fill-opacity="0.76">Server 开发 · Tool 定义 · Resource 管理 · Client 集成</text>
+    <text x="48" y="30" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="600" fill="#ccfbf1">进阶课程 · 12 课时</text>
+    <text x="0" y="168" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="82" font-weight="800" fill="#ffffff">MCP 协议开发</text>
+    <text x="2" y="240" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="31" font-weight="500" fill="#a7f3d0">让大模型安全连接任意外部工具</text>
+    <text x="2" y="304" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" fill="#d1fae5" fill-opacity="0.76">Server 开发 · Tool 定义 · Resource 管理 · Client 集成</text>
   </g>
 
   <g transform="translate(748 112)" filter="url(#shadow)">
     <rect width="392" height="414" rx="26" fill="#042f2a" fill-opacity="0.78" stroke="#5eead4" stroke-opacity="0.25"/>
     <g>
       <rect x="54" y="48" width="284" height="72" rx="16" fill="#0f766e"/>
-      <text x="196" y="78" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="15" font-weight="700" fill="#99f6e4" letter-spacing="2">HOST / CLIENT</text>
+      <text x="196" y="78" text-anchor="middle" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="700" fill="#99f6e4" letter-spacing="2">HOST / CLIENT</text>
       <text x="196" y="102" text-anchor="middle" font-family="Consolas,monospace" font-size="18" fill="#ecfdf5">LLM Application</text>
 
       <path d="M196 120v52" stroke="#5eead4" stroke-width="3" stroke-dasharray="7 7"/>
       <circle cx="196" cy="146" r="8" fill="#5eead4"/>
 
       <rect x="54" y="172" width="284" height="62" rx="16" fill="#115e59"/>
-      <text x="196" y="199" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="15" font-weight="700" fill="#99f6e4" letter-spacing="2">PROTOCOL</text>
+      <text x="196" y="199" text-anchor="middle" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="700" fill="#99f6e4" letter-spacing="2">PROTOCOL</text>
       <text x="196" y="221" text-anchor="middle" font-family="Consolas,monospace" font-size="17" fill="#ecfdf5">JSON-RPC 2.0</text>
 
       <path d="M196 234v38" stroke="#5eead4" stroke-width="3" stroke-dasharray="7 7"/>
@@ -58,9 +58,9 @@
           <circle cx="302" cy="320" r="14"/>
           <path d="M280 348h44"/>
         </g>
-        <text x="90" y="392" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#ccfbf1">Tool</text>
-        <text x="196" y="392" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#cffafe">Resource</text>
-        <text x="302" y="392" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#d1fae5">Prompt</text>
+        <text x="90" y="392" text-anchor="middle" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="600" fill="#ccfbf1">Tool</text>
+        <text x="196" y="392" text-anchor="middle" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="600" fill="#cffafe">Resource</text>
+        <text x="302" y="392" text-anchor="middle" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="600" fill="#d1fae5">Prompt</text>
       </g>
     </g>
   </g>

@@ -25,10 +25,10 @@
   <g transform="translate(76 118)">
     <rect width="206" height="46" rx="23" fill="#ffffff" fill-opacity="0.13"/>
     <circle cx="30" cy="23" r="7" fill="#fcd34d"/>
-    <text x="48" y="30" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="21" font-weight="600" fill="#fef3c7">基础课程 · 6 课时</text>
-    <text x="0" y="168" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="78" font-weight="800" fill="#ffffff">AI 教育方法论</text>
-    <text x="2" y="240" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="31" font-weight="500" fill="#fed7aa">把 AI 用进每一堂真实的课</text>
-    <text x="2" y="304" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="23" fill="#ffedd5" fill-opacity="0.8">教学设计 · 个性化学习路径 · 学情分析 · 教育伦理</text>
+    <text x="48" y="30" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="600" fill="#fef3c7">基础课程 · 6 课时</text>
+    <text x="0" y="168" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="78" font-weight="800" fill="#ffffff">AI 教育方法论</text>
+    <text x="2" y="240" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="31" font-weight="500" fill="#fed7aa">把 AI 用进每一堂真实的课</text>
+    <text x="2" y="304" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" fill="#ffedd5" fill-opacity="0.8">教学设计 · 个性化学习路径 · 学情分析 · 教育伦理</text>
   </g>
 
   <g transform="translate(738 110)" filter="url(#shadow)">
@@ -54,6 +54,6 @@
       </g>
     </g>
     <rect x="108" y="358" width="190" height="34" rx="17" fill="#fb923c" fill-opacity="0.25"/>
-    <text x="203" y="381" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="16" font-weight="700" fill="#ffedd5">AI + 因材施教</text>
+    <text x="203" y="381" text-anchor="middle" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#ffedd5">AI + 因材施教</text>
   </g>
 </svg>

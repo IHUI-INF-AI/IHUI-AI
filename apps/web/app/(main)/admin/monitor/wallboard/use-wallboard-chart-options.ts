@@ -20,6 +20,8 @@ import {
   withAlpha,
 } from '@ihui/design-tokens'
 
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
+
 import { tzParts } from './data-time'
 import { AXIS, fg, seriesGlow } from './chart-theme'
 import type {
@@ -195,8 +197,8 @@ export function useWallboardChartOptions({
             offsetCenter: [0, '2%'],
             color: cpuValue === null ? chartText(isDark) : fg(isDark),
             fontSize: TYPE_STEPS.headline.size,
-            // @font-display — 大屏 KPI 数字专用显示字族,非正文
-            fontFamily: 'Bahnschrift, DIN Alternate, sans-serif',
+            // 统一项目字体：大屏 KPI 数字同样使用 HarmonyOS Sans SC
+            fontFamily: IHUI_STATIC_FONT_STACK,
             formatter: cpuValue === null ? () => '—' : '{value}%',
           },
           data: [{ value: cpuValue ?? 0, name: t('gaugeCpu') }],
@@ -231,8 +233,8 @@ export function useWallboardChartOptions({
             offsetCenter: [0, '2%'],
             color: memValue === null ? chartText(isDark) : fg(isDark),
             fontSize: TYPE_STEPS.headline.size,
-            // @font-display — 大屏 KPI 数字专用显示字族,非正文
-            fontFamily: 'Bahnschrift, DIN Alternate, sans-serif',
+            // 统一项目字体：大屏 KPI 数字同样使用 HarmonyOS Sans SC
+            fontFamily: IHUI_STATIC_FONT_STACK,
             formatter: memValue === null ? () => '—' : '{value}%',
           },
           data: [{ value: memValue ?? 0, name: t('gaugeMem') }],
