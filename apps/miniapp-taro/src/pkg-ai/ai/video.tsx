@@ -87,6 +87,7 @@ export default function VideoPage() {
   const [vendor, setVendor] = useState('')
   const [models, setModels] = useState<VideoModelOption[]>([])
   const [modelsLoading, setModelsLoading] = useState(true)
+  const [modelsError, setModelsError] = useState(false)
   const [prompt, setPrompt] = useState('')
   const [resolution, setResolution] = useState('720p')
   const [status, setStatus] = useState<Status>('idle')
@@ -96,12 +97,10 @@ export default function VideoPage() {
   const [history, setHistory] = useState<HistoryItem[]>([])
   const pendingRef = useRef<{ prompt: string; vendor: string } | null>(null)
 
-  useDidShow(() => {
-    setHistory(loadHistory())
-    const incoming = router.params.prompt
-    if (incoming) setPrompt(safeDecodeURIComponent(incoming))
+  const loadModels = useCallback(() => {
     setModelsLoading(true)
-    void fetchModels()
+    setModelsError(false)
+    return fetchModels()
       .then((res) => {
         const healthy = (res?.models || []).filter((m) => (m.health_status || 'healthy') === 'healthy')
         const primary = splitModelCatalog(healthy).primary
@@ -111,8 +110,18 @@ export default function VideoPage() {
         setModels(options)
         setVendor((prev) => (options.some((o) => o.id === prev) ? prev : options[0]?.id || ''))
       })
-      .catch((e) => logger.error('ai/video', '加载视频模型目录', e))
+      .catch((e) => {
+        logger.error('ai/video', '加载视频模型目录', e)
+        setModelsError(true)
+      })
       .finally(() => setModelsLoading(false))
+  }, [])
+
+  useDidShow(() => {
+    setHistory(loadHistory())
+    const incoming = router.params.prompt
+    if (incoming) setPrompt(safeDecodeURIComponent(incoming))
+    void loadModels()
   })
 
   useShareAppMessage(() => ({
@@ -300,7 +309,15 @@ export default function VideoPage() {
 
         {!modelsLoading && !models.length ? (
           <View className="mx-[24rpx] mt-[16rpx] bg-card rounded-lg p-[24rpx]">
-            <EmptyState title={t('ai.video.emptyModels')} />
+            {modelsError ? (
+              <EmptyState
+                title={t('ai.video.loadModelsFailed')}
+                actionLabel={t('common.retry')}
+                onAction={() => void loadModels()}
+              />
+            ) : (
+              <EmptyState title={t('ai.video.emptyModels')} />
+            )}
           </View>
         ) : null}
 

@@ -659,7 +659,8 @@
         "수채화",
         "3D",
         "픽셀"
-      ]
+      ],
+      "loadModelsFailed": "이미지 모델을 불러오지 못했습니다. 탭하여 다시 시도"
     },
     "inputArea": {
       "holdToSpeak": "누르고 말하기",
@@ -785,7 +786,8 @@
         "doubaoDesc": "Doubao 모델로 비디오 생성",
         "dashscope": "DashScope",
         "dashscopeDesc": "Alibaba Cloud DashScope로 비디오 생성"
-      }
+      },
+      "loadModelsFailed": "비디오 모델을 불러오지 못했습니다. 탭하여 다시 시도"
     },
     "voice": {
       "chatFailed": "대화 실패, 재시도",

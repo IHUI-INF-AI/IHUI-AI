@@ -659,7 +659,8 @@
         "水彩",
         "3D",
         "像素"
-      ]
+      ],
+      "loadModelsFailed": "图像模型加载失败，请点击重试"
     },
     "inputArea": {
       "holdToSpeak": "按住说话",
@@ -785,7 +786,8 @@
         "doubaoDesc": "使用豆包模型生成视频",
         "dashscope": "DashScope",
         "dashscopeDesc": "使用阿里云 DashScope 生成视频"
-      }
+      },
+      "loadModelsFailed": "视频模型加载失败，请点击重试"
     },
     "voice": {
       "chatFailed": "对话失败,请重试",
