@@ -7651,6 +7651,34 @@ def _set_run_font(run: Any, name: str, size: float | None = None, bold: bool | N
         run.font.color.rgb = RGBColor.from_string(color.replace("#", "").upper())
 
 
+def _set_ppt_run_font(run: Any, name: str = "HarmonyOS Sans SC") -> None:
+    """统一 PPT run 的 latin/ea/cs 三套字体槽，避免中文回退到主题字体。"""
+    from pptx.oxml.ns import qn
+
+    run.font.name = name
+    r_pr = run._r.get_or_add_rPr()
+    anchor = r_pr.find(qn("a:latin"))
+    for tag in ("a:ea", "a:cs"):
+        el = r_pr.find(qn(tag))
+        if el is None:
+            el = r_pr.makeelement(qn(tag), {})
+            if anchor is not None:
+                anchor.addnext(el)
+            else:
+                r_pr.append(el)
+        el.set("typeface", name)
+        anchor = el
+
+
+def _apply_ppt_notes_font(slide: Any, name: str = "HarmonyOS Sans SC") -> None:
+    """给新建或重写的备注页文字 run 设置项目字体，避免备注区落到主题默认字体。"""
+    if not slide.has_notes_slide:
+        return
+    for paragraph in slide.notes_slide.notes_text_frame.paragraphs:
+        for run in paragraph.runs:
+            _set_ppt_run_font(run, name)
+
+
 def _apply_word_table_style(table: Any, headers: list[Any], rows: list[list[Any]]) -> None:
     """统一 Word 表格样式：网格边框、表头底纹与字体。"""
     from docx.oxml import OxmlElement
@@ -14429,7 +14457,7 @@ def _ppt_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         paragraph.alignment = align
         run = paragraph.add_run()
         run.text = text
-        run.font.name = "HarmonyOS Sans SC"
+        _set_ppt_run_font(run)
         run.font.size = Pt(size)
         run.font.bold = bold
         run.font.color.rgb = color
@@ -14489,7 +14517,7 @@ def _ppt_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             paragraph.line_spacing = 1.15
             run = paragraph.add_run()
             run.text = f"• {text}"
-            run.font.name = "HarmonyOS Sans SC"
+            _set_ppt_run_font(run)
             run.font.size = Pt(size)
             run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
 
@@ -14516,10 +14544,16 @@ def _ppt_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     if isinstance(row, list):
                         for c, value in enumerate(row[:cols]):
                             tbl.cell(r_off, c).text = _as_text(value)
+                for table_row in tbl.rows:
+                    for table_cell in table_row.cells:
+                        for paragraph in table_cell.text_frame.paragraphs:
+                            for run in paragraph.runs:
+                                _set_ppt_run_font(run)
 
         notes = _as_text(item.get("notes") or "").strip()
         if notes:
             slide.notes_slide.notes_text_frame.text = notes
+            _apply_ppt_notes_font(slide)
         add_text(slide, 12.2, 7.05, 0.8, 0.3, str(idx), 10, False, gray, PP_ALIGN.RIGHT)
 
     def save(tmp: str) -> None:
@@ -17143,6 +17177,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 return err
             text = _as_text(raw_op.get("text"))
             slide.notes_slide.notes_text_frame.text = text
+            _apply_ppt_notes_font(slide)
         elif op == "set_slide_background":
             from pptx.dml.color import RGBColor
 
@@ -17286,7 +17321,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 paragraph.line_spacing = 1.15
                 run = paragraph.add_run()
                 run.text = line
-                run.font.name = "HarmonyOS Sans SC"
+                _set_ppt_run_font(run)
                 run.font.size = Pt(font_size)
                 run.font.bold = bold
                 run.font.color.rgb = color
@@ -17460,7 +17495,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     paragraph.alignment = align_map[align_key]
                     run = paragraph.add_run()
                     run.text = line
-                    run.font.name = "HarmonyOS Sans SC"
+                    _set_ppt_run_font(run)
                     run.font.size = Pt(font_size if font_size is not None else 16)
                     run.font.bold = bold
                     run.font.color.rgb = RGBColor.from_string(font_hex or "FFFFFF")
@@ -17562,7 +17597,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 paragraph = frame.paragraphs[0]
                 run = paragraph.add_run()
                 run.text = title.replace("\n", " ")
-                run.font.name = "HarmonyOS Sans SC"
+                _set_ppt_run_font(run)
                 run.font.size = Pt(28)
                 run.font.bold = True
                 run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
@@ -17584,11 +17619,12 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     paragraph.line_spacing = 1.15
                     run = paragraph.add_run()
                     run.text = f"• {item}"
-                    run.font.name = "HarmonyOS Sans SC"
+                    _set_ppt_run_font(run)
                     run.font.size = Pt(size)
                     run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
             if notes:
                 slide.notes_slide.notes_text_frame.text = notes
+                _apply_ppt_notes_font(slide)
             if to_index is not None and to_index < len(prs.slides) - 1:
                 slide_id_list = prs.slides._sldIdLst
                 element = list(slide_id_list)[-1]
@@ -18715,7 +18751,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     cell.fill.fore_color.rgb = RGBColor(0x1F, 0x29, 0x37)
                     for paragraph in cell.text_frame.paragraphs:
                         for run in paragraph.runs:
-                            run.font.name = "HarmonyOS Sans SC"
+                            _set_ppt_run_font(run)
                             run.font.bold = True
                             run.font.size = Pt(12)
                             run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
@@ -18725,7 +18761,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     cell = table.cell(r_idx, c_idx)
                     for paragraph in cell.text_frame.paragraphs:
                         for run in paragraph.runs:
-                            run.font.name = "HarmonyOS Sans SC"
+                            _set_ppt_run_font(run)
                             run.font.size = Pt(11)
                             run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
         elif op == "add_image":
