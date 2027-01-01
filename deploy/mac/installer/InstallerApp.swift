@@ -1,6 +1,27 @@
 import Cocoa
 import QuartzCore
 import Darwin
+import CoreText
+
+private enum Typography {
+    static let regularName = "HarmonyOS_Sans_SC"
+    static let boldName = "HarmonyOS_Sans_SC_Bold"
+    static let fontFamily = "HarmonyOS Sans SC"
+
+    /// 注册安装器包内自带的 HarmonyOS Sans SC 字体（不写入系统字体表，仅本进程可见）。
+    static func registerBundledFonts() {
+        for name in [regularName, boldName] {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "ttf") else { continue }
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+    }
+
+    /// 安装器界面统一字体：与 Web/桌面端共用 HarmonyOS Sans SC，缺字/注册失败时才回落系统字体。
+    static func font(size: CGFloat, weight: NSFont.Weight) -> NSFont {
+        let name = weight.rawValue >= NSFont.Weight.semibold.rawValue ? boldName : regularName
+        return NSFont(name: name, size: size) ?? NSFont.systemFont(ofSize: size, weight: weight)
+    }
+}
 
 private enum Palette {
     private static func dynamic(light: NSColor, dark: NSColor) -> NSColor {
@@ -220,15 +241,15 @@ final class InstallerViewController: NSViewController {
         }
         iconShadowView.addSubview(iconView)
 
-        titleLabel = makeLabel("智汇AI", font: .systemFont(ofSize: 26, weight: .bold), color: Palette.title)
+        titleLabel = makeLabel("智汇AI", font: Typography.font(size: 26, weight: .bold), color: Palette.title)
         titleLabel.frame = NSRect(x: 0, y: 158, width: width, height: 34)
         rootView.addSubview(titleLabel)
 
-        subtitleLabel = makeLabel("你的 AI 超级工作台", font: .systemFont(ofSize: 14.5, weight: .regular), color: Palette.subtitle)
+        subtitleLabel = makeLabel("你的 AI 超级工作台", font: Typography.font(size: 14.5, weight: .regular), color: Palette.subtitle)
         subtitleLabel.frame = NSRect(x: 0, y: 198, width: width, height: 20)
         rootView.addSubview(subtitleLabel)
 
-        versionLabel = makeLabel(appVersion, font: .systemFont(ofSize: 12, weight: .regular), color: Palette.tertiary)
+        versionLabel = makeLabel(appVersion, font: Typography.font(size: 12, weight: .regular), color: Palette.tertiary)
         versionLabel.frame = NSRect(x: 0, y: 226, width: width, height: 16)
         rootView.addSubview(versionLabel)
 
@@ -245,14 +266,14 @@ final class InstallerViewController: NSViewController {
         progressIndicator.isDisplayedWhenStopped = false
         installButton.addSubview(progressIndicator)
 
-        errorLabel = makeLabel("", font: .systemFont(ofSize: 11, weight: .regular), color: Palette.error)
+        errorLabel = makeLabel("", font: Typography.font(size: 11, weight: .regular), color: Palette.error)
         errorLabel.frame = NSRect(x: 24, y: 322, width: width - 48, height: 16)
         errorLabel.maximumNumberOfLines = 1
         errorLabel.lineBreakMode = .byTruncatingTail
         errorLabel.isHidden = true
         rootView.addSubview(errorLabel)
 
-        footerLabel = makeLabel("适用于 macOS 11.0 或更高版本", font: .systemFont(ofSize: 11.5, weight: .regular), color: Palette.tertiary)
+        footerLabel = makeLabel("适用于 macOS 11.0 或更高版本", font: Typography.font(size: 11.5, weight: .regular), color: Palette.tertiary)
         footerLabel.frame = NSRect(x: 0, y: height - 34, width: width, height: 16)
         rootView.addSubview(footerLabel)
     }
@@ -274,7 +295,7 @@ final class InstallerViewController: NSViewController {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
         let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 16.5, weight: .semibold),
+            .font: Typography.font(size: 16.5, weight: .semibold),
             .foregroundColor: NSColor.white,
             .paragraphStyle: paragraph,
         ]
@@ -516,6 +537,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: InstallerViewController!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Typography.registerBundledFonts()
         buildMenu()
         let size = InstallerViewController.windowSize
         let rect = NSRect(x: 0, y: 0, width: size.width, height: size.height)
