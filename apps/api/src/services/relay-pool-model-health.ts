@@ -286,15 +286,21 @@ export function normalizePoolUpstreamModelId(providerCode: string, modelId: stri
  */
 export function isModelNotFoundSignal(text: string): boolean {
   if (!text) return false
+  if (/\bnot_found_error\b/i.test(text) && /\bmodel\b|模型/i.test(text)) return true
   return (
     /\bmodel[_\s-]*not[_\s-]*(?:found|exist(?:s)?)\b/i.test(text) ||
     /\b(?:no\s+such|unknown)\s+model\b/i.test(text) ||
-    /\bmodel\s+[`'"\[]?[A-Za-z0-9._:/-]+[`'"\]]?\s+not\s+found\b/i.test(text) ||
+    /\binvalid[_\s-]+model(?:\s+name)?\b/i.test(text) ||
+    // Anthropic/Gemini 风格:model: claude-x not found / models/gemini-x is not found
+    /\bmodel\s*[:=]\s*\S[^\n]{0,80}\bnot\s+found\b/i.test(text) ||
+    /\bmodels\/[^\s"'`]+[^\n]{0,40}\bnot\s+found\b/i.test(text) ||
+    /\bmodel\s+[`'"\[]?[A-Za-z0-9._:/-]+[`'"\]]?\s+(?:is\s+)?not\s+found\b/i.test(text) ||
     /\bmodel\s*\[[^\]]+\]\s*service\s+info\s+not\s+found\b/i.test(text) ||
     /\bmodel\b[^\n]{0,80}\b(?:does\s+not\s+exist|doesn['’]t\s+exist|not\s+supported|is\s+unsupported)\b/i.test(
       text,
     ) ||
-    /模型[^\n]{0,40}(?:不存在|未找到|已下线|不支持)/.test(text)
+    /模型[^\n]{0,40}(?:不存在|未找到|已下线|不支持)/.test(text) ||
+    /(?:找不到|无法找到)\s*模型/.test(text)
   )
 }
 
