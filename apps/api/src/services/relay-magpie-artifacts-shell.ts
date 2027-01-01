@@ -133,20 +133,36 @@ const ARTIFACT_SHELL_ROW_BUTTON_IDS = [
   'installOk',
 ] as const
 
-/** 给查看器 .row 动作行的文本按钮补共享静态按钮档；样式放进产物尾部，保持原巨型模板行不动。 */
+const ARTIFACT_SHELL_CHROME_BUTTON_IDS = [
+  'findPrev',
+  'findNext',
+  'add',
+  'toggle',
+  'traceBtn',
+  'callMute',
+  'callEnd',
+  'dictStop',
+  'ttsStop',
+  'drawerClose',
+] as const
+
+/** 给查看器 .row 动作行与工具/抽屉文本按钮补共享静态按钮档；样式放进产物尾部，保持原巨型模板行不动。 */
 function upgradeArtifactShellRowButtons(html: string, nonce: string): string {
-  const rowButtonStyle = `<style nonce="${nonce}" data-magpie-artifact-shell-buttons>.row button.ihui-btn{font-size:12px;line-height:1;padding:0 12px}</style>`
+  const rowButtonStyle = `<style nonce="${nonce}" data-magpie-artifact-shell-buttons>.row button.ihui-btn{font-size:12px;line-height:1;padding:0 12px}#bar button.ihui-btn,#callBar button.ihui-btn,#drawerTop button.ihui-btn{font-size:12px;line-height:1;padding:0 12px}</style>`
   let out = html.replace(
     '</head>',
     `${staticHtmlButtonsStyleTag(nonce)}${rowButtonStyle}</head>`,
   )
-  for (const id of ARTIFACT_SHELL_ROW_BUTTON_IDS) {
+  for (const id of [...ARTIFACT_SHELL_ROW_BUTTON_IDS, ...ARTIFACT_SHELL_CHROME_BUTTON_IDS]) {
+    const sizeClass = (ARTIFACT_SHELL_CHROME_BUTTON_IDS as readonly string[]).includes(id)
+      ? 'ihui-btn-xs'
+      : 'ihui-btn-sm'
     const re = new RegExp(`(<button\\b[^>]*\\bid="${id}"[^>]*)(>)`)
     out = out.replace(re, (_m: string, head: string, close: string) => {
       if (head.includes(' class="')) {
-        return `${head.replace(' class="', ' class="ihui-btn ihui-btn-sm ')}${close}`
+        return `${head.replace(' class="', ` class="ihui-btn ${sizeClass} `)}${close}`
       }
-      return `${head} class="ihui-btn ihui-btn-sm"${close}`
+      return `${head} class="ihui-btn ${sizeClass}"${close}`
     })
   }
   return out
