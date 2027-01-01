@@ -1,6 +1,8 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 """总管两段式破坏性动作确认硬门测试（2026-12-27）。"""
 
 from __future__ import annotations
@@ -623,3 +625,134 @@ async def test_pending_shared_through_redis_across_workers(
     assert confirmed["ok"] is True
     assert len(calls) == 2
     assert fake.data == {}, "确认成功后应同时消费共享 Redis 里的预检记录"
+
+@pytest.mark.asyncio
+async def test_pending_queue_lists_and_confirms_with_trusted_token(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(dict(args))
+        if args.get("confirm"):
+            return {"ok": True, "action": "delete", "data": {"result": {"deleted": True}}}
+        return {
+            "ok": True,
+            "action": "delete",
+            "data": {"result": {"needsConfirm": True, "id": "abc", "name": "数据助手"}},
+        }
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "workspace_agents", _fake_handler)
+
+    preview = await mcp_mod.mcp_server.call_tool(
+        "workspace_agents",
+        {"action": "delete", "id": "abc"},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert preview["ok"] is True
+
+    listed = await conf.list_pending_items("u1")
+    assert len(listed) == 1
+    item = listed[0]
+    assert item["kind"] == "agent_delete"
+    assert "数据助手" in item["title"]
+    assert "args" not in item and "fingerprint" not in item
+
+    # 别的用户拿不到也确认不了这条待办
+    assert await conf.list_pending_items("u2") == []
+    denied = await conf.confirm_pending("u2", item["id"])
+    assert denied["ok"] is False and denied["error"]["code"] == "CONFIRMATION_NOT_FOUND"
+
+    # 用户不必再发一条聊天消息：一键确认先重跑预检，再用受限令牌执行原参数
+    confirmed = await conf.confirm_pending("u1", item["id"])
+    assert confirmed["ok"] is True
+    assert calls[-1]["confirm"] is True
+    assert calls[-1]["id"] == "abc"
+    assert await conf.list_pending_items("u1") == []
+
+
+@pytest.mark.asyncio
+async def test_pending_queue_rejects_when_preview_content_drifted(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    calls: list[dict[str, Any]] = []
+    state = {"version": 1}
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(dict(args))
+        if args.get("confirm"):
+            return {"ok": True, "action": "memory_update", "data": {"memoryId": "m1"}}
+        return {
+            "ok": True,
+            "action": "memory_update",
+            "data": {
+                "status": "preview",
+                "needsConfirm": True,
+                "before": {"content": f"旧内容-{state['version']}"},
+                "after": {"content": "新内容"},
+            },
+        }
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "master_memory", _fake_handler)
+    await mcp_mod.mcp_server.call_tool(
+        "master_memory",
+        {"action": "memory_update", "memoryId": "m1", "content": "新内容"},
+        user_id="u1",
+        session_id="s1",
+    )
+    listed = await conf.list_pending_items("u1")
+    assert len(listed) == 1 and listed[0]["kind"] == "memory_update"
+
+    # 目标记忆在预检后被别人改了 -> 重跑预检摘要不同 -> 拒绝执行
+    state["version"] = 2
+    stale = await conf.confirm_pending("u1", listed[0]["id"])
+    assert stale["ok"] is False
+    assert stale["error"]["code"] == "CONFIRMATION_STALE"
+    assert all(not c.get("confirm") for c in calls)
+    # 失效项从队列移除，避免反复误点
+    assert await conf.list_pending_items("u1") == []
+
+
+@pytest.mark.asyncio
+async def test_pending_queue_reject_invalidates_model_confirm(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(dict(args))
+        if args.get("confirm"):
+            return {"ok": True, "action": "cancel", "data": {"canceled": {"text": "喝水提醒"}}}
+        return {
+            "ok": True,
+            "action": "cancel",
+            "data": {"status": "preview", "needsConfirm": True, "canceled": {"text": "喝水提醒"}},
+        }
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "master_schedule", _fake_handler)
+    await mcp_mod.mcp_server.call_tool(
+        "master_schedule",
+        {"action": "cancel", "taskId": "task-1"},
+        user_id="u1",
+        session_id="s1",
+    )
+    listed = await conf.list_pending_items("u1")
+    assert len(listed) == 1 and listed[0]["kind"] == "schedule_cancel"
+
+    rejected = await conf.reject_pending("u1", listed[0]["id"])
+    assert rejected["ok"] is True
+    assert await conf.list_pending_items("u1") == []
+
+    # 驳回后，模型即使下一轮拿到用户「确认」也不能复用已被驳回的预检凭证
+    _fake_turn["stamp"] = "t2"
+    _fake_turn["content"] = "确认取消这条提醒"
+    denied = await mcp_mod.mcp_server.call_tool(
+        "master_schedule",
+        {"action": "cancel", "taskId": "task-1", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert denied["ok"] is False
+    assert all(not c.get("confirm") for c in calls)
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

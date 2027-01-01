@@ -53,6 +53,7 @@ export function MasterEmptyState({
   todayScheduleLoading,
   onRefreshTodayBoard,
   todayBoardRefreshing,
+  onOpenApprovals,
 }: {
   styles: ScreenStyles
   restoring: boolean
@@ -66,6 +67,7 @@ export function MasterEmptyState({
   todayScheduleLoading?: boolean
   onRefreshTodayBoard?: () => void
   todayBoardRefreshing?: boolean
+  onOpenApprovals?: () => void
 }) {
   const t = useMasterT()
   // 单聊等没有接总管三态/定时数据的宿主不画今日总账：四个全「—」的假面板只会误导。
@@ -82,6 +84,7 @@ export function MasterEmptyState({
             todayScheduleLoading={todayScheduleLoading}
             onRefresh={onRefreshTodayBoard}
             refreshing={todayBoardRefreshing}
+            onOpenApprovals={onOpenApprovals}
           />
         </FadeSlideIn>
       ) : null}
@@ -145,8 +148,10 @@ export function MasterNoticeBars({
   onDismissMemoryNotice,
   onUndoMemoryNotice,
   undoChanges,
+  undoManual,
   undoing,
   onUndoLatest,
+  onOpenUndoManual,
   voiceErrorText,
   voiceStatusText,
   morningBrief,
@@ -170,8 +175,10 @@ export function MasterNoticeBars({
   onDismissMemoryNotice?: () => void
   onUndoMemoryNotice?: () => Promise<{ ok: boolean; undone: number; error?: string }>
   undoChanges?: MasterUndoChange[]
+  undoManual?: MasterUndoChange | null
   undoing?: boolean
   onUndoLatest?: (changeId?: string) => Promise<{ ok: boolean; message: string }>
+  onOpenUndoManual?: (href: string) => void
   voiceErrorText: string
   voiceStatusText: string
   morningBrief?: { title: string; detail: string } | null
@@ -221,6 +228,7 @@ export function MasterNoticeBars({
     (onOpenArtifacts && artifactsCount > 0) ||
     (memoryNotice && total > 0) ||
     (undoChanges && undoChanges.length > 0) ||
+    !!undoManual?.manual?.href ||
     voiceErrorText ||
     voiceStatusText
   )
@@ -229,12 +237,14 @@ export function MasterNoticeBars({
     <View style={styles.noticeStack}>
       <ErrorToast message={errorText} />
 
-      {/* 撤回条（2026-12-30）：最近一条可撤回改动，点一下还原。 */}
-      {undoChanges && undoChanges.length > 0 && onUndoLatest ? (
+      {/* 撤回条（2026-12-30）：最近一条可撤回改动点一下还原；撤不了的最新一步给手动直达入口。 */}
+      {((undoChanges && undoChanges.length > 0) || !!undoManual?.manual?.href) && onUndoLatest ? (
         <MasterUndoBar
-          changes={undoChanges}
+          changes={undoChanges ?? []}
+          manual={undoManual}
           undoing={undoing === true}
           onUndo={onUndoLatest}
+          onOpenManual={onOpenUndoManual}
           tk={tk}
         />
       ) : null}

@@ -41,26 +41,21 @@ import sharedZh from '@ihui/i18n/messages/shared/zh-CN.json'
 import { MasterChatWelcome } from '../master-chat-welcome'
 
 const chat = zhCockpit.masterChat
-const onboarding = sharedZh.master.onboarding
+const starters = sharedZh.master.starters
 
 const EXPECTED = [
-  ['跑样板', onboarding.demoTitle, onboarding.demoPrompt],
-  ['派一单', chat.welcomeTryPrompt, chat.welcomeTryPrompt],
-  ['智能体', chat.welcomeAgentsPrompt, chat.welcomeAgentsPrompt],
-  ['建写手', chat.welcomeWriterPrompt, chat.welcomeWriterPrompt],
-  ['看动态', chat.welcomeTodayPrompt, chat.welcomeTodayPrompt],
-  ['周复盘', chat.welcomeReviewPrompt, chat.welcomeReviewPrompt],
-  ['体检', chat.welcomeHealthPrompt, chat.welcomeHealthPrompt],
-  ['扩编', chat.welcomeExpandPrompt, chat.welcomeExpandPrompt],
-  ['变现', chat.welcomeMonetizePrompt, chat.welcomeMonetizePrompt],
+  [starters.watchCompetitorLabel, starters.watchCompetitor, starters.watchCompetitor],
+  [starters.failureTriageLabel, starters.failureTriage, starters.failureTriage],
+  [starters.weeklyReviewLabel, starters.weeklyReview, starters.weeklyReview],
 ] as const
 
 afterEach(cleanup)
 
 describe('MasterChatWelcome', () => {
-  it('九枚快捷键只露 2-3 字短标签，完整提示放悬停与无障碍名称', () => {
+  it('只露共享词库三句开口示例的 2-3 字短标签，完整提示放悬停与无障碍名称', () => {
     render(<MasterChatWelcome masterName="总管" onPrompt={vi.fn()} />)
 
+    expect(screen.getAllByRole('button')).toHaveLength(3 + 1) // 三句示例 + 能力地图折叠钮
     for (const [label, tooltip, prompt] of EXPECTED) {
       expect(Array.from(label).length).toBeLessThanOrEqual(3)
       const button = screen.getByRole('button', { name: prompt })
@@ -79,5 +74,12 @@ describe('MasterChatWelcome', () => {
     expect(onPrompt.mock.calls.map(([prompt]) => prompt)).toEqual(
       EXPECTED.map(([, , prompt]) => prompt),
     )
+  })
+
+  it('showStarters=false 时只留欢迎语和能力地图（/master 首屏左侧精简态）', () => {
+    render(<MasterChatWelcome masterName="总管" onPrompt={vi.fn()} showStarters={false} />)
+    expect(screen.queryByRole('button', { name: starters.watchCompetitor })).toBeNull()
+    expect(screen.getByTestId('master-capability-map')).toBeTruthy()
+    expect(screen.getByText(chat.welcomeLead)).toBeTruthy()
   })
 })

@@ -87,6 +87,25 @@ describe('MasterUndoBar（2026-12-30 撤回条）', () => {
     expect(container.querySelector('[data-testid="master-undo-bar"]')).toBeNull()
   })
 
+  it('最新一步不能自动撤回时显示手动直达入口，不渲染普通撤回按钮', () => {
+    renderZh(
+      <MasterUndoBar
+        changes={[]}
+        manual={{
+          summary: '解散了团队「调研小组」',
+          manual: { label: '去协作团队手动重建', href: '/master?view=collab' },
+        }}
+        undoing={false}
+        onUndo={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(/不能自动撤回：解散了团队「调研小组」/)).toBeTruthy()
+    const link = screen.getByTestId('master-undo-manual-action')
+    expect(link.getAttribute('href')).toBe('/master?view=collab')
+    expect(link.textContent).toContain('去协作团队手动重建')
+    expect(screen.queryByTestId('master-undo-bar')).toBeNull()
+  })
+
   it('撤回中禁用按钮，防重复点', () => {
     renderZh(
       <MasterUndoBar

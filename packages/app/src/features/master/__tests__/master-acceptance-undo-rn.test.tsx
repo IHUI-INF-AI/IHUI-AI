@@ -56,6 +56,27 @@ describe('MasterUndoBar（RN 撤回条，2026-12-30）', () => {
     expect(onUndo).toHaveBeenCalledWith('undo_abc')
   })
 
+  it('最新一步不能自动撤回时显示手动入口并调用 onOpenManual(href)', () => {
+    const onOpenManual = vi.fn()
+    render(
+      <MasterUndoBar
+        tk={getTokens('light')}
+        changes={[]}
+        manual={{
+          summary: '解散了团队「调研小组」',
+          manual: { label: '去协作团队手动重建', href: '/master?view=collab' },
+        }}
+        undoing={false}
+        onUndo={vi.fn()}
+        onOpenManual={onOpenManual}
+      />,
+    )
+    expect(screen.getByText(/不能自动撤回：解散了团队「调研小组」/)).toBeTruthy()
+    fireEvent.click(screen.getByTestId('master-undo-manual-bar'))
+    expect(onOpenManual).toHaveBeenCalledWith('/master?view=collab')
+    expect(screen.queryByTestId('master-undo-bar')).toBeNull()
+  })
+
   it('没有可撤回改动不渲染', () => {
     const { container } = render(
       <MasterUndoBar tk={getTokens('light')} changes={[]} undoing={false} onUndo={vi.fn()} />,

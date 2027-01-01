@@ -21,6 +21,7 @@ from . import (
     knowledge_graph,
     knowledge_write,
     master_chat,
+    master_confirmations,
     master_projects,
     master_remote,
     master_runs,
@@ -42,6 +43,9 @@ api_v1_router.include_router(master_runs.router, prefix="/ai/master", tags=["v1-
 # 总管定时任务 HTTP 面（2026-12-11）：/ai/master/schedule 的列表与撤销，
 # 供 Web 控制台展示/撤销；归属过滤与 stub 防御全在 MasterScheduleTool 内。
 api_v1_router.include_router(master_schedule.router, prefix="/ai/master", tags=["v1-master-schedule"])
+# 总管待拍板统一队列显式 HTTP 面（Y1-Q2-01，2027-01-01）：列表/一键确认/驳回，
+# 预检摘要重核与受限令牌执行都在 master_tool_confirmation 内，不另起第二套确认语义。
+api_v1_router.include_router(master_confirmations.router, prefix="/ai/master", tags=["v1-master-confirmations"])
 # 总管项目档案 HTTP 面（2026-12-19）：/ai/master/projects 列表与 /projects/brief 只读档案，
 # 供驾驶舱「项目档案 / 项目切换」；白名单与摘要实现全在 master_tools/memory.py。
 api_v1_router.include_router(master_projects.router, prefix="/ai/master", tags=["v1-master-projects"])

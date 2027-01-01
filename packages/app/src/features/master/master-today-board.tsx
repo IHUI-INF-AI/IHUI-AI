@@ -13,7 +13,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-react-native'
 import type { MasterPulseCounts } from '@ihui/shared'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, cardSurface } from '@ihui/ui-native'
+import { Button, Tappable, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { useMasterT } from './master-i18n'
 
@@ -25,6 +25,8 @@ interface MasterTodayBoardProps {
   /** 刷新今日总账（对齐 Web 右上角刷新钮）；不传就不显示刷新钮 */
   onRefresh?: () => void
   refreshing?: boolean
+  /** 有待确认事项时点「待确认」格直接去审批（对齐 Web 首屏一键去确认）；不传则不可点 */
+  onOpenApprovals?: () => void
 }
 
 export function MasterTodayBoard({
@@ -34,6 +36,7 @@ export function MasterTodayBoard({
   todayScheduleLoading = false,
   onRefresh,
   refreshing = false,
+  onOpenApprovals,
 }: MasterTodayBoardProps) {
   const t = useMasterT()
   const tiles = [
@@ -93,19 +96,47 @@ export function MasterTodayBoard({
         ) : null}
       </View>
       <View style={styles.row}>
-        {tiles.slice(0, 2).map((tile) => (
-          <View key={tile.key} style={styles.tile}>
-            <View style={styles.tileLabelRow}>
-              <tile.Icon size={ICON_SIZES.xs} color={tile.color} />
-              <Text style={styles.tileLabel} numberOfLines={1}>
-                {tile.label}
+        {tiles.slice(0, 2).map((tile) => {
+          const actionable =
+            tile.key === 'pending' &&
+            typeof tile.value === 'number' &&
+            tile.value > 0 &&
+            !!onOpenApprovals
+          const content = (
+            <>
+              <View style={styles.tileLabelRow}>
+                <tile.Icon size={ICON_SIZES.xs} color={tile.color} />
+                <Text style={styles.tileLabel} numberOfLines={1}>
+                  {tile.label}
+                </Text>
+              </View>
+              <Text style={[styles.tileValue, { color: tile.color }]}>
+                {tile.value === null ? (tile.loading ? '…' : '—') : tile.value}
               </Text>
+              {actionable ? (
+                <Text style={styles.pendingAction}>{t('master.today.pendingAction')}</Text>
+              ) : null}
+            </>
+          )
+          return (
+            <View key={tile.key} style={styles.tile}>
+              {actionable ? (
+                <Tappable
+                  style={styles.tilePress}
+                  onPress={() => {
+                    onOpenApprovals?.()
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${tile.label} ${tile.value} ${t('master.today.pendingAction')}`}
+                >
+                  {content}
+                </Tappable>
+              ) : (
+                content
+              )}
             </View>
-            <Text style={[styles.tileValue, { color: tile.color }]}>
-              {tile.value === null ? (tile.loading ? '…' : '—') : tile.value}
-            </Text>
-          </View>
-        ))}
+          )
+        })}
       </View>
       <View style={styles.row}>
         {tiles.slice(2).map((tile) => (
@@ -169,6 +200,13 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.subtitle.size,
       lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
+    },
+    tilePress: { flex: 1, gap: rnSpacing.xs },
+    pendingAction: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.warning.amberText,
     },
   })
 }

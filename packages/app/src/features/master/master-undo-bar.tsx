@@ -11,7 +11,7 @@
  */
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { RotateCcw } from 'lucide-react-native'
+import { Info, RotateCcw } from 'lucide-react-native'
 import type { MasterUndoChange } from '@ihui/shared/master/chat'
 import { ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
@@ -21,18 +21,51 @@ import { useMasterT } from './master-i18n'
 
 export function MasterUndoBar({
   changes,
+  manual,
   undoing,
   onUndo,
+  onOpenManual,
   tk,
 }: {
   changes: MasterUndoChange[]
+  manual?: MasterUndoChange | null
   undoing: boolean
   onUndo: (changeId?: string) => Promise<{ ok: boolean; message: string }>
+  onOpenManual?: (href: string) => void
   tk: AppThemeTokens
 }) {
   const t = useMasterT()
   const [error, setError] = useState('')
   const latest = Array.isArray(changes) ? changes[0] : undefined
+  const manualHref = String(manual?.manual?.href || '').trim()
+  if (!latest && manualHref && onOpenManual) {
+    const manualSummary = String(manual?.summary || t('master.undo.fallbackSummary'))
+    const manualLabel = String(manual?.manual?.label || t('master.undo.manualAction'))
+    return (
+      <View style={styles.wrap}>
+        <Tappable
+          testID="master-undo-manual-bar"
+          style={[
+            styles.bar,
+            {
+              backgroundColor: tk.surface.muted,
+              borderColor: tk.line.container,
+              borderWidth: StyleSheet.hairlineWidth,
+            },
+          ]}
+          onPress={() => onOpenManual(manualHref)}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('master.undo.manualLatest', { summary: manualSummary })}；${manualLabel}`}
+        >
+          <Info size={ICON_SIZES.sm} color={tk.text.secondary} />
+          <Text numberOfLines={1} style={[styles.summary, { color: tk.text.secondary }]}>
+            {t('master.undo.manualLatest', { summary: manualSummary })}
+          </Text>
+          <Text style={[styles.action, { color: tk.text.primary }]}>{manualLabel}</Text>
+        </Tappable>
+      </View>
+    )
+  }
   if (!latest) return null
   const summary = String(latest.summary || t('master.undo.fallbackSummary'))
 

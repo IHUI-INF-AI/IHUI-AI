@@ -19,6 +19,10 @@
 
 import * as React from 'react'
 import { fetchApi } from '@ihui/api-client'
+import {
+  normalizeMasterPendingQueue,
+  type MasterPendingQueue,
+} from '@ihui/shared/utils/master-pending'
 import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
 // 2026-12-22 性能优化：待确认压着时 4 秒跟手，静止时降到 30 秒；审批落地后仍由
@@ -26,8 +30,8 @@ import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 const ACTIVE_MS = 4_000
 const IDLE_MS = 30_000
 
-let snapshot: number | null = null
-const listeners = new Set<(value: number | null) => void>()
+let snapshot: MasterPendingQueue | null = null
+const listeners = new Set<(value: MasterPendingQueue | null) => void>()
 let timer: number | undefined
 let subscribers = 0
 let inFlight = false
@@ -47,14 +51,13 @@ async function load(): Promise<void> {
   if (inFlight) return
   inFlight = true
   try {
-    const body = await fetchApi<{ total?: number }>(
-      '/api/agent-registry/approvals?status=pending&limit=1',
-      { credentials: 'include' },
-    )
-    if (!body.success || typeof body.data?.total !== 'number') {
-      throw new Error('pending unavailable')
-    }
-    snapshot = body.data.total
+    const body = await fetchApi<unknown>('/api/master/pending-decisions?limit=5', {
+      credentials: 'include',
+    })
+    if (!body.success) throw new Error('pending unavailable')
+    const queue = normalizeMasterPendingQueue(body.data)
+    if (!queue) throw new Error('pending unavailable')
+    snapshot = queue
   } catch {
     snapshot = null
   } finally {
@@ -71,7 +74,7 @@ function schedule(): void {
   timer = window.setTimeout(() => {
     timer = undefined
     void runOnce()
-  }, cadenceFor(snapshot))
+  }, cadenceFor(snapshot ? snapshot.total : null))
 }
 
 async function runOnce(): Promise<void> {
@@ -154,11 +157,17 @@ function subscribe(onChange: () => void): () => void {
   }
 }
 
-const getSnapshot = (): number | null => snapshot
-const getServerSnapshot = (): number | null => null
+const getQueueSnapshot = (): MasterPendingQueue | null => snapshot
+const getCountSnapshot = (): number | null => (snapshot ? snapshot.total : null)
+const getServerSnapshot = (): null => null
+
+/** 全站共享的待拍板队列（数量 + 前几条明细）；null = 尚未取到或取不到。 */
+export function useMasterPendingQueue(): MasterPendingQueue | null {
+  return React.useSyncExternalStore(subscribe, getQueueSnapshot, getServerSnapshot)
+}
 
 export function useMasterPendingCount(): number | null {
-  return React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+  return React.useSyncExternalStore(subscribe, getCountSnapshot, getServerSnapshot)
 }
 
 export const __test__ = { cadenceFor }

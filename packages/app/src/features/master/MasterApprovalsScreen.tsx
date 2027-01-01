@@ -16,7 +16,7 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { Button, Refreshable } from '@ihui/ui-native'
-import { RefreshCw } from 'lucide-react-native'
+import { Check, RefreshCw, X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
@@ -24,6 +24,7 @@ import { MasterApprovalItemCard } from './master-approvals-card'
 import { createApprovalStyles } from './master-approvals-styles'
 import type { MasterApprovalSummary } from './master-approvals-meta'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import { masterPendingKindKey, type MasterPendingItem } from '@ihui/shared/utils/master-pending'
 
 export type { MasterApprovalSummary } from './master-approvals-meta'
 
@@ -41,6 +42,14 @@ interface MasterApprovalsScreenProps {
   onApprove: (id: string, typedName: string, reason?: string) => Promise<void> | void
   /** 驳回：不删了，原因可空 */
   onReject: (id: string, reason?: string) => Promise<void> | void
+  /**
+   * Y1-Q2-01 统一待拍板队列（审批单/记忆确认/删除预检/取消定时/运行中决策）。
+   * 传了它就渲染统一队列与一键确认；不传保持旧的审批单卡片形态（兼容旧宿主与测试）。
+   */
+  unifiedItems?: MasterPendingItem[]
+  onConfirmPending?: (item: MasterPendingItem) => Promise<void> | void
+  onRejectPending?: (item: MasterPendingItem) => Promise<void> | void
+  onOpenRuntime?: (item: MasterPendingItem) => void
   testID?: string
 }
 
@@ -55,6 +64,10 @@ export function MasterApprovalsScreen({
   onBack,
   onApprove,
   onReject,
+  unifiedItems,
+  onConfirmPending,
+  onRejectPending,
+  onOpenRuntime,
   testID,
 }: MasterApprovalsScreenProps) {
   const tk = getTokens(colorScheme)
@@ -66,6 +79,22 @@ export function MasterApprovalsScreen({
   const [failure, setFailure] = useState<{ id: string; message: string } | null>(null)
 
   const pending = useMemo(() => items.filter((item) => item.status === 'pending'), [items])
+  const unifiedList = unifiedItems
+  const unified = unifiedList !== undefined
+  const hasAny = unified ? unifiedList.length > 0 : pending.length > 0
+  const submitUnified = async (kind: 'confirm' | 'reject', item: MasterPendingItem) => {
+    if (busy) return
+    setBusy(`${item.id}:${kind}`)
+    setFailure(null)
+    try {
+      if (kind === 'confirm') await onConfirmPending?.(item)
+      else await onRejectPending?.(item)
+    } catch {
+      setFailure({ id: item.id, message: t('masterPending.failed') })
+    } finally {
+      setBusy('')
+    }
+  }
 
   const submit = async (kind: 'approve' | 'reject', item: MasterApprovalSummary) => {
     if (busy) return
@@ -87,7 +116,7 @@ export function MasterApprovalsScreen({
     }
   }
 
-  if (loading && items.length === 0) {
+  if (loading && items.length === 0 && (!unified || unifiedList.length === 0)) {
     return (
       <View style={styles.container} testID={testID}>
         <ScreenSkeleton colorScheme={colorScheme} variant="list" count={3} />
@@ -95,7 +124,7 @@ export function MasterApprovalsScreen({
     )
   }
 
-  if (error && items.length === 0) {
+  if (error && items.length === 0 && (!unified || unifiedList.length === 0)) {
     return (
       <View style={styles.container} testID={testID}>
         <ErrorState
@@ -128,11 +157,11 @@ export function MasterApprovalsScreen({
           </Button>
         ) : null}
       </View>
-      {pending.length === 0 ? (
+      {!hasAny ? (
         <EmptyState
           glyph="✓"
-          title={t('masterApprovals.empty')}
-          desc={t('masterApprovals.emptyHint')}
+          title={unified ? t('masterPending.emptyTitle') : t('masterApprovals.empty')}
+          desc={unified ? t('masterPending.emptyHint') : t('masterApprovals.emptyHint')}
           colorScheme={colorScheme}
         />
       ) : (
@@ -143,24 +172,79 @@ export function MasterApprovalsScreen({
             onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
           }
         >
-          {pending.map((item) => (
-            <MasterApprovalItemCard
-              key={item.id}
-              item={item}
-              t={t}
-              tk={tk}
-              styles={styles}
-              locale={locale}
-              openId={openId}
-              typedName={typedName}
-              setTypedName={setTypedName}
-              busy={busy}
-              failure={failure}
-              setOpenId={setOpenId}
-              setFailure={setFailure}
-              submit={submit}
-            />
-          ))}
+          {unified
+            ? unifiedList.map((item) => {
+                const failed = failure?.id === item.id ? failure.message : ''
+                return (
+                  <View key={item.id} style={styles.card} testID={`master-pending-item-${item.id}`}>
+                    <Text style={styles.meta}>
+                      {t(`masterPending.${masterPendingKindKey(item.kind)}`)}
+                    </Text>
+                    <Text style={styles.cardTitle}>{item.title}</Text>
+                    {item.summary ? <Text style={styles.meta}>{item.summary}</Text> : null}
+                    {item.detail ? <Text style={styles.meta}>{item.detail}</Text> : null}
+                    {failed ? (
+                      <Text style={styles.mismatch} accessibilityRole="alert">
+                        {failed}
+                      </Text>
+                    ) : null}
+                    <View style={styles.confirmFoot}>
+                      {item.confirmable ? (
+                        <>
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            disabled={Boolean(busy)}
+                            onPress={() => void submitUnified('reject', item)}
+                          >
+                            <X size={ICON_SIZES.md} color={tk.text.secondary} />
+                            <Text style={styles.ghostText}>{t('masterPending.reject')}</Text>
+                          </Button>
+                          <Button
+                            variant="default"
+                            size="xs"
+                            disabled={Boolean(busy)}
+                            onPress={() => void submitUnified('confirm', item)}
+                          >
+                            <Check size={ICON_SIZES.md} color={tk.surface.onBrand} />
+                            <Text style={styles.dangerText}>
+                              {busy === `${item.id}:confirm`
+                                ? t('masterPending.processing')
+                                : t('masterPending.confirm')}
+                            </Text>
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onPress={() => onOpenRuntime?.(item)}
+                        >
+                          <Text style={styles.ghostText}>{t('masterPending.openRuntime')}</Text>
+                        </Button>
+                      )}
+                    </View>
+                  </View>
+                )
+              })
+            : pending.map((item) => (
+                <MasterApprovalItemCard
+                  key={item.id}
+                  item={item}
+                  t={t}
+                  tk={tk}
+                  styles={styles}
+                  locale={locale}
+                  openId={openId}
+                  typedName={typedName}
+                  setTypedName={setTypedName}
+                  busy={busy}
+                  failure={failure}
+                  setOpenId={setOpenId}
+                  setFailure={setFailure}
+                  submit={submit}
+                />
+              ))}
         </ScrollView>
       )}
     </View>

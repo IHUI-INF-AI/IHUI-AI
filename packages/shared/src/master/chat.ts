@@ -153,6 +153,12 @@ export interface MasterAcceptance {
   source?: string
 }
 
+/** 不能自动撤回时的「手动处理」入口：label 给人看，href 直达对应页面。 */
+export interface MasterUndoManualAction {
+  label?: string | null
+  href?: string | null
+}
+
 /** 对话框「撤回条」的一条：与 `master_undo.list_changes` 的 slim 形状逐一对应。 */
 export interface MasterUndoChange {
   changeId?: string | null
@@ -164,6 +170,8 @@ export interface MasterUndoChange {
   ts?: string | null
   undoable?: boolean
   undone?: boolean
+  undoneAt?: string | null
+  manual?: MasterUndoManualAction | null
 }
 
 export interface MasterHistoryRow {

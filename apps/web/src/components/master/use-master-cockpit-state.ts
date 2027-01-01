@@ -52,6 +52,9 @@ export function useMasterCockpitState({
   const router = useRouter()
   const pathname = usePathname()
   const [pane, setPane] = React.useState<CockpitPane>('agents')
+  // 2027-01-01 Y1-Q1-02：驾驶舱首屏默认只留「今日待拍板 / 一句话派活 / 三条开口示例」三块；
+  // 智能体库 + 动态两栏降为二级页签，点页签或首页二级入口才展开，再点「总览」回来。
+  const [homeActive, setHomeActive] = React.useState(true)
   // 项目档案深链不占工作区内容槽：直接弹独立弹层（Esc / 焦点圈定由弹层自己的 useMasterOverlayTrap 管）。
   const [projectOpen, setProjectOpen] = React.useState(initialView === 'project')
   const [opsView, setOpsView] = React.useState<CockpitOverlay | null>(
@@ -151,6 +154,8 @@ export function useMasterCockpitState({
     router,
     pane,
     setPane,
+    homeActive,
+    setHomeActive,
     projectOpen,
     setProjectOpen,
     opsView,

@@ -142,16 +142,18 @@ vi.mock('@/stores/language', () => ({
     return sel ? sel(state) : state
   },
 }))
-vi.mock('@/stores/notification', () => ({
-  useNotificationStore: (sel: (s: Record<string, unknown>) => unknown) =>
-    sel({
-      notifications: h.notifications,
-      unreadCount: h.notifications.length,
-      markAllAsRead: vi.fn(),
-      markAsRead: vi.fn(),
-      hydrateNotifications: h.hydrateNotifications,
-    }),
-}))
+vi.mock('@/stores/notification', () => {
+  const state = () => ({
+    notifications: h.notifications,
+    unreadCount: h.notifications.length,
+    markAllAsRead: vi.fn(),
+    markAsRead: vi.fn(),
+    hydrateNotifications: h.hydrateNotifications,
+  })
+  const useNotificationStore = (sel: (s: Record<string, unknown>) => unknown) => sel(state())
+  Object.assign(useNotificationStore, { getState: state })
+  return { useNotificationStore }
+})
 vi.mock('@/stores/chat', () => {
   const state = { conversationId: null as string | null, setConversationId: h.setConversationId }
   const useChatStore = (sel: (s: typeof state) => unknown) => sel(state)

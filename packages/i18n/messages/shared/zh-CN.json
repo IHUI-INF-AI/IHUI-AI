@@ -8681,7 +8681,8 @@
       "failed": "近 24 小时失败",
       "title": "今日总账",
       "hint": "现读运行账本、待确认与定时任务，取不到显示「—」",
-      "refreshA11y": "刷新今日总账"
+      "refreshA11y": "刷新今日总账",
+      "pendingAction": "去确认"
     },
     "agentsHook": {
       "emptyDisplayName": "显示名不能为空。",
@@ -8828,7 +8829,9 @@
       "undoing": "撤回中…",
       "done": "已撤回",
       "failed": "撤回没成功",
-      "fallbackSummary": "上一步改动"
+      "fallbackSummary": "上一步改动",
+      "manualLatest": "不能自动撤回：{summary}",
+      "manualAction": "去手动处理"
     }
   },
   "aiCareerQuestions": {
@@ -8930,6 +8933,34 @@
       "personalityTest3": "性格测试3",
       "personalityTest4": "性格测试4",
       "personalityTest5": "性格测试5"
+    }
+  },
+  "masterPending": {
+    "filterAll": "全部",
+    "filterActionable": "待确认",
+    "filterRuntime": "进行中",
+    "refresh": "刷新",
+    "emptyTitle": "现在没有要你拍板的事",
+    "emptyHint": "总管的删除预检、记忆确认、取消定时和运行中审批都会出现在这里",
+    "confirm": "确认",
+    "reject": "驳回",
+    "processing": "处理中",
+    "openRuntime": "去处理",
+    "stale": "事项内容已经变了，请回对话重新发起",
+    "expired": "这件事已经过期，不用再处理了",
+    "failed": "操作没成功，请稍后再试",
+    "kinds": {
+      "registry_approval": "智能体审批",
+      "agent_delete": "删除智能体",
+      "team_dissolve": "解散团队",
+      "role_delete": "删除角色",
+      "memory_update": "更新记忆",
+      "memory_forget": "删除记忆",
+      "schedule_cancel": "取消定时",
+      "tool_approval": "工具审批",
+      "permissions": "权限确认",
+      "elicitation": "补充信息",
+      "confirm": "待确认"
     }
   }
 }

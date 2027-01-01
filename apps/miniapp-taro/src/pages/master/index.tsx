@@ -361,8 +361,21 @@ export default function MasterPage() {
         onDismissMemoryNotice={chat.dismissMemoryNotice}
         onUndoMemoryNotice={chat.undoMemoryNotice}
         undoChanges={chat.undoChanges}
+        undoManual={chat.undoManual}
         undoing={chat.undoing}
         onUndoLatest={chat.undoLatest}
+        onOpenUndoManual={(href) => {
+          const target = href.includes('view=collab')
+            ? '/pkg-user/agent-teams/index'
+            : href.includes('view=schedule')
+              ? '/pkg-mirror/master-schedule/index'
+              : href.includes('/master/approvals')
+                ? '/pkg-user/master-approvals/index'
+                : href.includes('/subagents')
+                  ? '/pkg-user/subagents/index'
+                  : '/pkg-user/my-agents/index'
+          void Taro.navigateTo({ url: target })
+        }}
         onCopyMessage={copyText}
         sessions={chat.sessions}
         sessionsLoading={chat.sessionsLoading}

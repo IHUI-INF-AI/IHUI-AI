@@ -44127,6 +44127,26 @@
     "actionDelete": "Delete"
   },
   "masterCockpit": {
+    "homeOverview": "Overview",
+    "homePendingTitle": "Waiting for your decision today",
+    "homePendingSubtitle": "Everything that needs your sign-off lands here; unresolved items block work behind them.",
+    "homePendingCountUnit": "waiting for your confirmation",
+    "homePendingZero": "Nothing is waiting for your confirmation right now",
+    "homePendingGuest": "Sign in to see what needs your decision today",
+    "homePendingUnavailable": "Couldn't load pending items; try refreshing",
+    "homePendingAction": "Review",
+    "homePendingLogin": "Sign in",
+    "homeRefreshAria": "Refresh pending count",
+    "homeAskTitle": "Assign work in a sentence",
+    "homeAskDesc": "Say what needs doing, just like you would to a colleague.",
+    "homeStartersTitle": "Three ways to start",
+    "homeStartersDesc": "Not sure what to say? Tap one to send it straight to the supervisor.",
+    "homeSecondaryAria": "More supervisor entry points",
+    "homeOpenLibrary": "Agents",
+    "homeOpenPulse": "Activity",
+    "homeOpenOps": "Operations",
+    "homeAllEntries": "All entry points",
+    "homeProjectLabel": "Project files",
     "libraryAria": "Agent library",
     "workspaceAria": "Supervisor workspace",
     "closeWorkspaceAria": "Close workspace",
@@ -44590,7 +44610,9 @@
       "undoing": "Undoing…",
       "done": "Undone",
       "failed": "Undo failed",
-      "fallbackSummary": "Last change"
+      "fallbackSummary": "Last change",
+      "manualLatest": "Can't undo automatically: {summary}",
+      "manualAction": "Handle manually"
     }
   },
   "masterSchedule": {
@@ -51532,5 +51554,33 @@
     "approvalsBack": "Back to cockpit",
     "mobileTitle": "AI Chief · Mobile",
     "mobileDesc": "Assign tasks to the Chief on your phone and review tasks and deliverables."
+  },
+  "masterPending": {
+    "filterAll": "All",
+    "filterActionable": "To confirm",
+    "filterRuntime": "In progress",
+    "refresh": "Refresh",
+    "emptyTitle": "Nothing needs your decision right now",
+    "emptyHint": "Deletion prechecks, memory confirmations, schedule cancellations, and live approvals all show up here",
+    "confirm": "Confirm",
+    "reject": "Dismiss",
+    "processing": "Working…",
+    "openRuntime": "Review",
+    "stale": "This item changed. Start it again from the chat.",
+    "expired": "This item has expired; no action needed.",
+    "failed": "That didn't work. Please try again.",
+    "kinds": {
+      "registry_approval": "Agent approval",
+      "agent_delete": "Delete agent",
+      "team_dissolve": "Dissolve team",
+      "role_delete": "Delete role",
+      "memory_update": "Update memory",
+      "memory_forget": "Forget memory",
+      "schedule_cancel": "Cancel schedule",
+      "tool_approval": "Tool approval",
+      "permissions": "Permission check",
+      "elicitation": "More info",
+      "confirm": "To confirm"
+    }
   }
 }

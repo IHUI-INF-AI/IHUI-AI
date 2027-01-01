@@ -24431,7 +24431,11 @@ class MCPServer:
                             session_id=session_id,
                             user_id=user_id,
                         )
-                elif isinstance(result, dict) and result.get("ok") is True:
+                elif (
+                    isinstance(result, dict)
+                    and result.get("ok") is True
+                    and not _master_conf.is_preview_probe()
+                ):
                     await _master_conf.remember_preview(
                         _g_tool,
                         _g_action,
@@ -24439,6 +24443,7 @@ class MCPServer:
                         session_id=session_id,
                         user_id=user_id,
                         result=result,
+                        arguments=arguments if isinstance(arguments, dict) else None,
                     )
             # 2026-09-09 媒体任务统一落库:对话内媒体工具(video/music/tts/image/改图)
             # 提交即持久化到 media_tasks,支撑"我的媒体任务"查询/取消;DB 异常仅告警,
@@ -24891,7 +24896,11 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "agent_teams",
                     "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
         try:
-            return await agent_teams_tool.handle(arguments, user_id=user_id)
+            return await agent_teams_tool.handle(
+                arguments,
+                user_id=user_id,
+                session_id=str(arguments.get("__session_id") or "").strip() or None,
+            )
         except Exception as exc:  # noqa: BLE001 - 工具必须回结构化错误,不向 agent loop 抛裸异常
             return {"ok": False, "tool": "agent_teams",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
@@ -24976,7 +24985,11 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "workspace_agents",
                     "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
         try:
-            return await workspace_agents_tool.handle(arguments, user_id=user_id)
+            return await workspace_agents_tool.handle(
+                arguments,
+                user_id=user_id,
+                session_id=str(arguments.get("__session_id") or "").strip() or None,
+            )
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "tool": "workspace_agents",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
@@ -24987,7 +25000,11 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "subagent_roles",
                     "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
         try:
-            return await subagent_roles_tool.handle(arguments, user_id=user_id)
+            return await subagent_roles_tool.handle(
+                arguments,
+                user_id=user_id,
+                session_id=str(arguments.get("__session_id") or "").strip() or None,
+            )
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "tool": "subagent_roles",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
@@ -25028,7 +25045,11 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "company_ops",
                     "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
         try:
-            return await company_ops_tool.handle(arguments, user_id=user_id)
+            return await company_ops_tool.handle(
+                arguments,
+                user_id=user_id,
+                session_id=str(arguments.get("__session_id") or "").strip() or None,
+            )
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "tool": "company_ops",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}

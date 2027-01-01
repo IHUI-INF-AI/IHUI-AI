@@ -133,7 +133,7 @@ DESCRIPTION = (
     "恢复给 enabled=true（按原节奏接着跑）。"
     "cancel 撤销（taskId 必填，只能撤自己的；两段式：第一次不带 confirm 只回将撤销的任务摘要、不删除，"
     "必须把摘要给用户看并得到明确同意后，才可带 confirm=true 再调一次；同一轮预检+确认会被服务端拒绝；"
-    "只想暂时停跑用 update enabled=false，cancel 后原配置不可恢复）。"
+    "只想暂时停跑用 update enabled=false；cancel 后可在同一对话里说撤回，按取消前快照重建一条。"
     "run 立刻试跑一次（taskId 必填）：不等下一个触发点，马上验证这条配置对不对。每人最多 20 条。"
     "回执里只说「什么时间、提醒什么/派给谁」，**不要把 taskId 念给用户**（那是内部标识，"
     "用户记不住也用不上）；用户要改要撤时说哪一条，你先 list 对上就行。"
@@ -541,6 +541,104 @@ class MasterScheduleTool:
             "lastResult": task.get("last_result") or None,
         }
 
+    async def restore_task_snapshot(
+        self,
+        *,
+        task_id: str,
+        user_id: str,
+        snapshot: Any,
+    ) -> dict[str, Any]:
+        """撤回「修改定时任务」：把触发配置、回调与启停恢复成改动前快照。"""
+        from ..scheduler_service import task_scheduler
+
+        if not isinstance(snapshot, dict) or not task_id:
+            return {
+                "ok": False,
+                "error": {"code": "INVALID_UNDO_SNAPSHOT", "message": "改动前快照缺失，无法恢复"},
+            }
+        current = await task_scheduler.get_task(task_id)
+        task = current.get("task") if isinstance(current, dict) else None
+        if not isinstance(task, dict):
+            return {
+                "ok": False,
+                "error": {
+                    "code": "TASK_NOT_FOUND",
+                    "message": "这条定时任务已经不在了，可能已被撤销或删除",
+                },
+            }
+        owner = str(task.get("owner_user_id") or "")
+        if owner and owner != user_id:
+            return {
+                "ok": False,
+                "error": {"code": "TASK_FORBIDDEN", "message": "这条定时任务不属于当前账号，不能撤回"},
+            }
+        result = await task_scheduler.update_task(
+            task_id,
+            trigger_config=snapshot.get("triggerConfig"),
+            trigger_type=snapshot.get("triggerType"),
+            callback=snapshot.get("callback"),
+            enabled=bool(snapshot.get("enabled", True)),
+        )
+        if not result.get("ok"):
+            return {
+                "ok": False,
+                "error": {
+                    "code": str(result.get("errorCode") or "SCHEDULE_RESTORE_FAILED"),
+                    "message": str(result.get("message") or "恢复定时任务失败"),
+                },
+            }
+        return {
+            "ok": True,
+            "data": {"taskId": result.get("task_id") or task_id, "restored": True},
+        }
+
+    async def recreate_task_from_snapshot(
+        self,
+        *,
+        user_id: str,
+        snapshot: Any,
+    ) -> dict[str, Any]:
+        """撤回「撤销定时任务」：按取消前快照重新建一条并重新排程。"""
+        from ..scheduler_service import task_scheduler
+
+        if not isinstance(snapshot, dict):
+            return {
+                "ok": False,
+                "error": {"code": "INVALID_UNDO_SNAPSHOT", "message": "取消前快照缺失，无法重建"},
+            }
+        trigger_type = str(snapshot.get("triggerType") or "")
+        trigger_config = snapshot.get("triggerConfig")
+        callback = snapshot.get("callback")
+        if not trigger_type or not isinstance(trigger_config, dict) or not isinstance(callback, dict):
+            return {
+                "ok": False,
+                "error": {"code": "INVALID_UNDO_SNAPSHOT", "message": "取消前快照不完整，无法重建"},
+            }
+        result = await task_scheduler.add_task(
+            None,
+            trigger_type,
+            trigger_config,
+            callback,
+            conversation_id=snapshot.get("conversationId"),
+            owner_user_id=user_id,
+            run_immediately=False,
+        )
+        if not result.get("ok"):
+            return {
+                "ok": False,
+                "error": {
+                    "code": str(result.get("errorCode") or "SCHEDULE_RECREATE_FAILED"),
+                    "message": str(result.get("message") or "重建定时任务失败"),
+                },
+            }
+        new_id = str(result.get("task_id") or "")
+        if new_id and not bool(snapshot.get("enabled", True)):
+            await task_scheduler.update_task(new_id, enabled=False)
+        return {
+            "ok": True,
+            "data": {"taskId": new_id, "recreated": True, "nextRunAt": result.get("next_run_at") or None},
+        }
+
     async def handle(
         self,
         arguments: dict[str, Any],
@@ -716,6 +814,18 @@ class MasterScheduleTool:
                         str(result.get("message") or "定时任务没改成"),
                     )
                 refreshed = await task_scheduler.get_task(payload["taskId"])
+                refreshed_task = (
+                    refreshed.get("task")
+                    if refreshed.get("ok") and isinstance(refreshed.get("task"), dict)
+                    else None
+                )
+                await master_undo.record_schedule_update(
+                    user_id=user_id,
+                    session_id=session_id,
+                    payload=payload,
+                    before=current,
+                    result=refreshed_task,
+                )
                 return envelope(
                     data={
                         # 同样不回 taskId：入参已经有 id 了，回显只会被原样念给用户。
@@ -774,6 +884,12 @@ class MasterScheduleTool:
                     error_code,
                     "该提醒不属于当前账号，不能撤销" if error_code == "TASK_FORBIDDEN" else message,
                 )
+            await master_undo.record_schedule_cancel(
+                user_id=user_id,
+                session_id=session_id,
+                payload=payload,
+                before=task,
+            )
             return envelope(data={"canceled": summary})
 
         except MasterToolError as error:

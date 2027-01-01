@@ -44132,6 +44132,26 @@
     "actionDelete": "삭제"
   },
   "masterCockpit": {
+    "homeOverview": "개요",
+    "homePendingTitle": "오늘 내 결정 대기",
+    "homePendingSubtitle": "확인이 필요한 일은 모두 여기에 모입니다. 처리하지 않으면 뒤 작업이 막힙니다.",
+    "homePendingCountUnit": "건 확인 대기",
+    "homePendingZero": "지금 확인을 기다리는 항목이 없습니다",
+    "homePendingGuest": "로그인하면 오늘 내 결정 대기를 볼 수 있습니다",
+    "homePendingUnavailable": "확인 대기 수를 불러올 수 없습니다. 나중에 새로고침하세요",
+    "homePendingAction": "확인하기",
+    "homePendingLogin": "로그인해서 보기",
+    "homeRefreshAria": "확인 대기 수 새로고침",
+    "homeAskTitle": "한 문장으로 일 맡기기",
+    "homeAskDesc": "동료에게 말하듯 할 일을 총관에게 바로 말하세요.",
+    "homeStartersTitle": "세 가지 시작 예시",
+    "homeStartersDesc": "어떻게 말할지 모르겠다면 여기서 눌러 총관에게 바로 보내세요.",
+    "homeSecondaryAria": "총관 추가 입구",
+    "homeOpenLibrary": "에이전트 라이브러리",
+    "homeOpenPulse": "총관 동향",
+    "homeOpenOps": "운영",
+    "homeAllEntries": "모든 입구",
+    "homeProjectLabel": "프로젝트 자료",
     "libraryAria": "에이전트 라이브러리",
     "workspaceAria": "슈퍼바이저 워크스페이스",
     "closeWorkspaceAria": "워크스페이스 닫기",
@@ -44595,7 +44615,9 @@
       "undoing": "되돌리는 중…",
       "done": "되돌렸습니다",
       "failed": "되돌리기 실패",
-      "fallbackSummary": "직전 변경"
+      "fallbackSummary": "직전 변경",
+      "manualLatest": "자동으로 되돌릴 수 없음: {summary}",
+      "manualAction": "수동으로 처리"
     }
   },
   "masterSchedule": {
@@ -51537,5 +51559,33 @@
     "approvalsBack": "조종석으로 돌아가기",
     "mobileTitle": "AI 총관 · 모바일",
     "mobileDesc": "휴대폰에서 총관에게 직접 일을 맡기고 작업과 결과물을 확인하세요."
+  },
+  "masterPending": {
+    "filterAll": "전체",
+    "filterActionable": "확인 대기",
+    "filterRuntime": "진행 중",
+    "refresh": "새로고침",
+    "emptyTitle": "지금 결정이 필요한 항목이 없습니다",
+    "emptyHint": "삭제 사전 점검, 기억 확인, 예약 취소, 실행 중 승인이 여기에 표시됩니다",
+    "confirm": "확인",
+    "reject": "거부",
+    "processing": "처리 중",
+    "openRuntime": "처리하기",
+    "stale": "내용이 바뀌었습니다. 대화에서 다시 시작해 주세요.",
+    "expired": "만료된 항목이라 처리할 필요가 없습니다.",
+    "failed": "작업하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "kinds": {
+      "registry_approval": "에이전트 승인",
+      "agent_delete": "에이전트 삭제",
+      "team_dissolve": "팀 해산",
+      "role_delete": "역할 삭제",
+      "memory_update": "기억 업데이트",
+      "memory_forget": "기억 삭제",
+      "schedule_cancel": "예약 취소",
+      "tool_approval": "도구 승인",
+      "permissions": "권한 확인",
+      "elicitation": "추가 정보",
+      "confirm": "확인 대기"
+    }
   }
 }

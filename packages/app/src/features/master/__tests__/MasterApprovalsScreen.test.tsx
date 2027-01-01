@@ -27,6 +27,15 @@ const TEXTS: Record<string, string> = {
   'masterApprovals.approveReason': '移动端确认',
   'masterApprovals.rejectReason': '移动端取消',
   'masterApprovals.locale': 'zh',
+  'masterPending.kinds.memory_update': '更新记忆',
+  'masterPending.kinds.tool_approval': '工具审批',
+  'masterPending.confirm': '确认',
+  'masterPending.reject': '驳回',
+  'masterPending.processing': '处理中',
+  'masterPending.openRuntime': '去处理',
+  'masterPending.failed': '操作没成功，请稍后再试',
+  'masterPending.emptyTitle': '现在没有要你拍板的事',
+  'masterPending.emptyHint': '待拍板事项会出现在这里',
 }
 
 function t(key: string, values?: Record<string, unknown>): string {
@@ -134,6 +143,64 @@ describe('MasterApprovalsScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: '批准删除' }))
 
     expect(await screen.findByText('操作没成功，稍后再试')).toBeTruthy()
+  })
+
+  it('统一队列：行内一键确认与驳回，运行中决策点去处理', async () => {
+    const onConfirmPending = vi.fn(async () => undefined)
+    const onRejectPending = vi.fn(async () => undefined)
+    const onOpenRuntime = vi.fn()
+    const items = [
+      {
+        id: 'tool:mc_1',
+        kind: 'memory_update' as const,
+        source: 'master' as const,
+        title: '更新一条长期记忆',
+        summary: '记住偏好简洁汇报',
+        detail: '',
+        createdAt: null,
+        expiresAt: null,
+        confirmable: true,
+        confirmEndpoint: '/api/master/pending-decisions/tool/mc_1/confirm',
+        rejectEndpoint: '/api/master/pending-decisions/tool/mc_1/reject',
+      },
+      {
+        id: 'rt1',
+        kind: 'tool_approval' as const,
+        source: 'runtime' as const,
+        title: '工具审批',
+        summary: 'run_command: git push',
+        detail: '',
+        createdAt: null,
+        expiresAt: null,
+        confirmable: false,
+        sessionId: 'conv-1',
+      },
+    ]
+    render(
+      <MasterApprovalsScreen
+        t={t}
+        colorScheme={LIGHT_SCHEME}
+        items={[]}
+        unifiedItems={items}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+        onConfirmPending={onConfirmPending}
+        onRejectPending={onRejectPending}
+        onOpenRuntime={onOpenRuntime}
+      />,
+    )
+
+    expect(screen.getByText('更新一条长期记忆')).toBeTruthy()
+    expect(screen.getAllByText('工具审批').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: '确认' }))
+    expect(onConfirmPending).toHaveBeenCalledWith(items[0])
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '驳回' }).getAttribute('aria-disabled')).toBe('false'),
+    )
+    fireEvent.click(screen.getByRole('button', { name: '驳回' }))
+    expect(onRejectPending).toHaveBeenCalledWith(items[0])
+    fireEvent.click(screen.getByRole('button', { name: '去处理' }))
+    expect(onOpenRuntime).toHaveBeenCalledWith(items[1])
   })
 
   it('没有待确认时给人话空态，不摆空表', () => {

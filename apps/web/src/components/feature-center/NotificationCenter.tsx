@@ -35,6 +35,10 @@ export interface PendingDecisionView {
   type: 'tool_approval' | 'permissions' | 'elicitation' | string
   summary: string
   createdAt: string | null
+  /** 统一待拍板队列（Y1-Q2-01）：条目自带的中文类型标签（可选） */
+  typeLabel?: string
+  /** 指向总管审批页等深链；有值时点击直接跳转，不再只切会话开面板 */
+  href?: string
 }
 
 export interface NotificationCenterProps {
@@ -146,13 +150,13 @@ export function NotificationCenter({
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-medium">
-                      {item.summary || decisionTypeLabel(item.type)}
+                      {item.summary || item.typeLabel || decisionTypeLabel(item.type)}
                     </p>
                     {item.threadId && (
                       <p className="truncate text-label text-muted-foreground">{item.threadId}</p>
                     )}
                     <p className="mt-0.5 text-label text-muted-foreground">
-                      {decisionTypeLabel(item.type)}
+                      {item.typeLabel ?? decisionTypeLabel(item.type)}
                       {item.createdAt ? ` · ${formatDate(item.createdAt)}` : ''}
                     </p>
                   </div>

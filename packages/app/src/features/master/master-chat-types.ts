@@ -141,6 +141,7 @@ export interface UseMasterChatResult {
   undoMemoryNotice: () => Promise<{ ok: boolean; undone: number; error?: string }>
   /** 本会话可撤回改动（与 Web 同一份 /chat/undo 台账，2026-12-30 撤回条） */
   undoChanges: MasterUndoChange[]
+  undoManual?: MasterUndoChange | null
   undoing: boolean
   /** 点「撤回」：撤最近一条（或指定 changeId），返回结果供宿主提示 */
   undoLatest: (changeId?: string) => Promise<{ ok: boolean; message: string }>

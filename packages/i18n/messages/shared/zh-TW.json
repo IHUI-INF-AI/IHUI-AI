@@ -8681,7 +8681,8 @@
       "failed": "近 24 小時失敗",
       "title": "今日總帳",
       "hint": "現讀運行帳本、待確認與定時任務，取不到顯示「—」",
-      "refreshA11y": "重新整理今日總帳"
+      "refreshA11y": "重新整理今日總帳",
+      "pendingAction": "去確認"
     },
     "agentsHook": {
       "emptyDisplayName": "顯示名稱不能為空。",
@@ -8828,7 +8829,9 @@
       "undoing": "撤回中…",
       "done": "已撤回",
       "failed": "撤回沒成功",
-      "fallbackSummary": "上一步改動"
+      "fallbackSummary": "上一步改動",
+      "manualLatest": "不能自動撤回：{summary}",
+      "manualAction": "去手動處理"
     }
   },
   "aiCareerQuestions": {
@@ -8930,6 +8933,34 @@
       "personalityTest3": "性格測試3",
       "personalityTest4": "性格測試4",
       "personalityTest5": "性格測試5"
+    }
+  },
+  "masterPending": {
+    "filterAll": "全部",
+    "filterActionable": "待確認",
+    "filterRuntime": "進行中",
+    "refresh": "重新整理",
+    "emptyTitle": "現在沒有要你拍板的事",
+    "emptyHint": "總管的刪除預檢、記憶確認、取消定時和進行中審批都會出現在這裡",
+    "confirm": "確認",
+    "reject": "駁回",
+    "processing": "處理中",
+    "openRuntime": "去處理",
+    "stale": "事項內容已經變了，請回對話重新發起",
+    "expired": "這件事已經過期，不用再處理了",
+    "failed": "操作沒成功，請稍後再試",
+    "kinds": {
+      "registry_approval": "智慧體審批",
+      "agent_delete": "刪除智慧體",
+      "team_dissolve": "解散團隊",
+      "role_delete": "刪除角色",
+      "memory_update": "更新記憶",
+      "memory_forget": "刪除記憶",
+      "schedule_cancel": "取消定時",
+      "tool_approval": "工具審批",
+      "permissions": "權限確認",
+      "elicitation": "補充資訊",
+      "confirm": "待確認"
     }
   }
 }

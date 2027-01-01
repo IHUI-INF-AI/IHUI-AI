@@ -36,6 +36,7 @@ import {
 } from '../services/agent-registry-service.js'
 import {
   createDeleteApproval,
+  discardDefinitionForUndo,
   precheckDelete,
   restoreAgentDefinition,
 } from '../services/agent-registry-approval-service.js'
@@ -205,6 +206,7 @@ const registryOpsSchema = z
       'precheck_delete',
       'delete',
       'restore',
+      'discard',
       'run_list',
       'run_get',
       'run_logs',
@@ -688,6 +690,14 @@ export async function agentRegistryInternalRoutes(server: FastifyInstance): Prom
         break
       case 'restore':
         result = await restoreAgentDefinition(actor, requireField(body.id, 'id'))
+        break
+      case 'discard':
+        // 只给总管撤回台账的逆操作用：软删刚新建/克隆/恢复的定义，仍需版本与阻断项校验。
+        result = await discardDefinitionForUndo(
+          actor,
+          requireField(body.id, 'id'),
+          body.ifVersion,
+        )
         break
       case 'run_list':
         // 两种口径：给了 definitionId 就按那个智能体列（注册表控制台用）；

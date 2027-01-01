@@ -18,6 +18,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { usePathname } from 'next/navigation'
 
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
@@ -35,6 +36,10 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 export function MasterAssistantPanel() {
   const t = useTranslations('masterQuickLinks')
   const defaultMasterNameText = t('defaultMasterName')
+  const pathname = usePathname()
+  // 2027-01-01 Y1-Q1-02：/master 首屏已收成右侧三块，左侧面板同步做减法——
+  // 快捷入口与重复的 9 条示例不再和右侧抢首屏；其他页面仍保留原快捷入口组。
+  const masterFirstScreen = pathname === '/master'
   const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
   const setMasterSessionId = useAiPanelStore((state) => state.setMasterSessionId)
   // 停靠面板也把「当前这一页」带给总管（2026-12-16）：此前只有桌面悬浮窗
@@ -118,13 +123,15 @@ export function MasterAssistantPanel() {
       />
       <MasterPersonaSettings value={persona} onSave={savePersona} />
 
-      <MasterAssistantQuickLinks
-        modelTier={persona.modelTier}
-        running={running}
-        pending={pending}
-        sickCount={sickCount}
-        onOpenAudit={() => setAuditOpen(true)}
-      />
+      {!masterFirstScreen ? (
+        <MasterAssistantQuickLinks
+          modelTier={persona.modelTier}
+          running={running}
+          pending={pending}
+          sickCount={sickCount}
+          onOpenAudit={() => setAuditOpen(true)}
+        />
+      ) : null}
       <MasterOperationLogDialog
         open={auditOpen}
         onClose={() => setAuditOpen(false)}
@@ -135,6 +142,7 @@ export function MasterAssistantPanel() {
         <MasterChatPanel
           masterName={masterName}
           pageContext={pageContext}
+          minimalWelcome={masterFirstScreen}
           initialSessionId={masterSessionId ?? undefined}
           onSessionIdChange={setMasterSessionId}
         />

@@ -26,6 +26,7 @@ import { useTranslations } from 'next-intl'
 import {
   Bot,
   Brain,
+  Compass,
   FolderGit2,
   LayoutDashboard,
   LayoutGrid,
@@ -75,6 +76,9 @@ const ACTION_SHAPE =
 
 interface MasterCockpitHeaderProps {
   pane: CockpitPane
+  /** 2027-01-01 Y1-Q1-02：首屏是否为「总览」三块；false 时才展开智能体/动态二级栏。 */
+  homeActive: boolean
+  onOpenHome: () => void
   onPaneChange: (pane: CockpitPane) => void
   /** 1280–1535 且停靠对话：工作面收成页签，这排按钮要在宽档也显示。 */
   compactDock?: boolean
@@ -93,6 +97,8 @@ interface MasterCockpitHeaderProps {
 
 export function MasterCockpitHeader({
   pane,
+  homeActive,
+  onOpenHome,
   onPaneChange,
   compactDock = false,
   onOpenMemory,
@@ -182,21 +188,32 @@ export function MasterCockpitHeader({
 
       <nav
         aria-label={t('navAria')}
-        className={cn(
-          'ml-auto flex shrink-0 items-center gap-0.5 rounded-lg bg-master-soft p-0.5',
-          !compactDock && 'lg:hidden',
-        )}
+        className="ml-auto flex shrink-0 items-center gap-0.5 rounded-lg bg-master-soft p-0.5"
       >
+        <Button
+          size="xs"
+          variant={homeActive ? 'secondary' : 'ghost'}
+          type="button"
+          data-testid="master-cockpit-home-tab"
+          onClick={onOpenHome}
+          aria-pressed={homeActive}
+          aria-label={t('homeOverview')}
+          className="gap-1 text-size-label"
+        >
+          <Compass className="h-3.5 w-3.5" aria-hidden />
+          <span className="hidden @[440px]:inline">{t('homeOverview')}</span>
+        </Button>
         {PANES.map((item) => {
           const Icon = item.icon
           const label = t(item.labelKey)
-          const active = pane === item.key
+          const active = !homeActive && pane === item.key
           return (
             <Button
               size="xs"
               variant={active ? 'secondary' : 'ghost'}
               key={item.key}
               type="button"
+              data-testid={`master-cockpit-pane-tab-${item.key}`}
               onClick={() => onPaneChange(item.key)}
               aria-pressed={active}
               aria-label={label}
@@ -222,6 +239,7 @@ export function MasterCockpitHeader({
             页头这一棵直达入口打开同一个固定工作区面板（页签原地切换），入口不再藏在二级。 */}
         <Button
           variant="ghost"
+          data-testid="master-cockpit-ops"
           onClick={onOpenOps}
           aria-label={t('actionOps')}
           padX="2"

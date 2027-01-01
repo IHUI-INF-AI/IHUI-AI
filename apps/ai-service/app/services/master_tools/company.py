@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...tools.api_ops_common import dispatch, fail
+from .. import master_undo
 
 TOOL_NAME = "company_ops"
 
@@ -347,7 +348,13 @@ def validate_arguments(action: str, payload: dict[str, Any]) -> dict[str, Any] |
 
 
 class CompanyOpsTool:
-    async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+    async def handle(
+        self,
+        arguments: dict[str, Any],
+        *,
+        user_id: str,
+        session_id: str | None = None,
+    ) -> dict[str, Any]:
         action = _clean_text(arguments.get("action"))
         payload = _build_payload(action, arguments)
         invalid = validate_arguments(action, payload)
@@ -371,12 +378,71 @@ class CompanyOpsTool:
             payload["name"] = _clean_text(payload.pop("workflowName", ""))
         if action in _CONFIRM_REQUIRED_ACTIONS:
             payload.pop("confirm", None)
-        return await dispatch(
+        result = await dispatch(
             TOOL_NAME,
             {"action": action, "payload": payload, "__user_id": user_id},
             _ROUTES,
             hint=_HINT,
         )
+        await _record_company_manual_undo(
+            user_id=user_id,
+            session_id=session_id,
+            action=action,
+            payload=payload,
+            result=result,
+        )
+        return result
+
+
+_COMPANY_MANUAL_ACTIONS: dict[str, tuple[str, str, str]] = {
+    "todo_claim": ("认领了流程待办", "去一人公司待办手动处理", "/company"),
+    "todo_resolve": ("处理了流程待办", "去一人公司待办手动处理", "/company"),
+    "workflow_create": ("新建了自动化流程", "去工作流自动化手动处理", "/workflows"),
+    "workflow_update": ("修改了自动化流程", "去工作流自动化手动处理", "/workflows"),
+    "workflow_delete": ("删除了自动化流程", "去工作流自动化手动处理", "/workflows"),
+    "workflow_trigger": ("触发了自动化流程", "去工作流自动化手动处理", "/workflows"),
+    "workflow_instance_cancel": ("取消了自动化流程实例", "去工作流自动化手动处理", "/workflows"),
+    "workflow_instance_retry": ("重试了自动化流程实例", "去工作流自动化手动处理", "/workflows"),
+}
+
+
+async def _record_company_manual_undo(
+    *,
+    user_id: str,
+    session_id: str | None,
+    action: str,
+    payload: dict[str, Any],
+    result: Any,
+) -> None:
+    """一人公司待办与自定义自动化暂不能自动撤回：成功改动后记手动直达入口。"""
+    mapping = _COMPANY_MANUAL_ACTIONS.get(action)
+    if not mapping or not session_id or not isinstance(result, dict) or not result.get("ok"):
+        return
+    verb, label, href = mapping
+    body = result.get("data") if isinstance(result.get("data"), dict) else result
+    name = str(
+        body.get("title")
+        or body.get("name")
+        or payload.get("title")
+        or payload.get("name")
+        or body.get("workflowName")
+        or payload.get("workflowName")
+        or body.get("id")
+        or payload.get("id")
+        or "这一项"
+    )
+    target_id = str(body.get("id") or payload.get("id") or "")
+    await master_undo.record_manual_action(
+        user_id=user_id,
+        session_id=session_id,
+        tool=TOOL_NAME,
+        action=action,
+        target_id=target_id,
+        target_name=name,
+        summary=f"{verb}「{name}」",
+        manual_label=label,
+        manual_href=href,
+    )
 
 
 company_ops_tool = CompanyOpsTool()

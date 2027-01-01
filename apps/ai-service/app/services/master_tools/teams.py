@@ -37,6 +37,7 @@ from ...core.internal_ticket import (
 )
 from ...core.tool_argument_hygiene import coerce_schema_value
 from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
+from .. import master_undo
 from .registry import MasterToolError, _api_base_url, _legacy_secret
 
 TOOL_NAME = "agent_teams"
@@ -45,6 +46,9 @@ ACTION_VALUES = [
     "list",
     "create",
     "get",
+    "team_tree",
+    "broadcast_tree",
+    "observability",
     "add_member",
     "remove_member",
     "dissolve",
@@ -60,28 +64,119 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/create/get/add_member/remove_member/dissolve/list_inbox/send_message/discuss/mark_inbox_read/handoff'},
-        "teamId": {"type": "string", "maxLength": 64, "description": "团队 id（get/add_member/remove_member/dissolve/list_inbox/send_message/discuss/mark_inbox_read/handoff 必填）"},
+        "action": {
+            "type": "string",
+            "enum": ACTION_VALUES,
+            "description": "动作名:list/create/get/team_tree/broadcast_tree/observability/add_member/remove_member/dissolve/list_inbox/send_message/discuss/mark_inbox_read/handoff",
+        },
+        "teamId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "团队 id（get/team_tree/broadcast_tree/add_member/remove_member/dissolve/list_inbox/send_message/discuss/mark_inbox_read/handoff 必填）",
+        },
         "name": {"type": "string", "maxLength": 128, "description": "团队中文名（create 必填）"},
-        "memberKind": {"type": "string", "description": "成员类型:agent 智能体、human 真人", "enum": ["agent", "human"]},
-        "memberId": {"type": "string", "maxLength": 128, "description": "成员 id（agent 传智能体注册表 id，human 传用户 id）"},
-        "role": {"type": "string", "description": "团队角色:lead 负责人、member 普通成员", "enum": ["lead", "member"]},
-        "toMemberKind": {"type": "string", "description": "接收方类型:agent 智能体、human 真人", "enum": ["agent", "human"]},
-        "toMemberId": {"type": "string", "maxLength": 128, "description": "接收方 id（agent 传智能体 id，human 传用户 id）"},
-        "fromMemberKind": {"type": "string", "description": "发起方类型:agent 智能体、human 真人", "enum": ["agent", "human"]},
-        "fromMemberId": {"type": "string", "maxLength": 128, "description": "发起方 id（handoff 可选，默认当前成员）"},
-        "text": {"type": "string", "maxLength": 4000, "description": "消息/任务正文（send_message 与 discuss 必填，≤4000 字）"},
-        "entryId": {"type": "string", "maxLength": 64, "description": "收件箱条目 id（mark_inbox_read 必填）"},
-        "artifactPath": {"type": "string", "maxLength": 1024, "description": "要转交的产物路径（handoff 必填）"},
-        "sha256": {"type": "string", "maxLength": 64, "description": "产物摘要（可选，不传自动按路径计算）"},
-        "idempotencyKey": {"type": "string", "maxLength": 128, "description": "幂等键（同一任务重复提交返回原结果，防重复启动）"},
+        "parentTeamId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "上级团队 id（create 可选；给了就建成该团队的子团队，调用者须是上级团队 lead）",
+        },
+        "memberKind": {
+            "type": "string",
+            "description": "成员类型:agent 智能体、human 真人",
+            "enum": ["agent", "human"],
+        },
+        "memberId": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "成员 id（agent 传智能体注册表 id，human 传用户 id）",
+        },
+        "role": {
+            "type": "string",
+            "description": "团队角色:lead 负责人、member 普通成员",
+            "enum": ["lead", "member"],
+        },
+        "toMemberKind": {
+            "type": "string",
+            "description": "接收方类型:agent 智能体、human 真人",
+            "enum": ["agent", "human"],
+        },
+        "toMemberId": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "接收方 id（agent 传智能体 id，human 传用户 id）",
+        },
+        "fromMemberKind": {
+            "type": "string",
+            "description": "发起方类型:agent 智能体、human 真人",
+            "enum": ["agent", "human"],
+        },
+        "fromMemberId": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "发起方 id（handoff 可选，默认当前成员）",
+        },
+        "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "消息/任务/广播正文（send_message、discuss、broadcast_tree 必填，≤4000 字）",
+        },
+        "entryId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "收件箱条目 id（mark_inbox_read 必填）",
+        },
+        "artifactPath": {
+            "type": "string",
+            "maxLength": 1024,
+            "description": "要转交的产物路径（handoff 必填）",
+        },
+        "sha256": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "产物摘要（可选，不传自动按路径计算）",
+        },
+        "idempotencyKey": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "幂等键（同一任务重复提交返回原结果，防重复启动）",
+        },
         # send_message 后是否让收件智能体立刻执行（2026-12-08）。缺省只投递。
-        "dispatch": {"type": "boolean", "description": "send_message 后是否让收件智能体立刻真实执行（默认 false 仅投递）"},
+        "dispatch": {
+            "type": "boolean",
+            "description": "send_message 后是否让收件智能体立刻真实执行（默认 false 仅投递）",
+        },
         # discuss 全队研讨轮数，缺省 2：第 1 轮各自产出，第 2 轮带着全队摘要接力。
-        "rounds": {"type": "integer", "minimum": 1, "maximum": 2, "description": "discuss 轮数，缺省 2（1-2）"},
-        "includeDissolved": {"type": "boolean", "description": "list 时是否包含已解散团队（默认 false）"},
-        "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "返回条数上限 1-50（默认 20）"},
-        "confirm": {"type": "boolean", "description": "解散确认：dissolve 第一次不传只回预检摘要，用户明确同意后传 true 再调"},
+        "rounds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2,
+            "description": "discuss 轮数，缺省 2（1-2）",
+        },
+        "includeDissolved": {
+            "type": "boolean",
+            "description": "list 时是否包含已解散团队（默认 false）",
+        },
+        "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "返回条数上限 1-200（默认 50）；单页最多 200 条，翻页用 nextCursor",
+        },
+        "cursor": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "翻页游标：传上一页结果里的 nextCursor 取下一页（get / list_inbox 支持）",
+        },
+        "windowSec": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600,
+            "description": "观测窗口秒数 1-3600（observability 可选，默认 60）：吞吐与延迟按该窗口统计",
+        },
+        "confirm": {
+            "type": "boolean",
+            "description": "解散确认：dissolve 第一次不传只回预检摘要，用户明确同意后传 true 再调",
+        },
     },
 }
 
@@ -89,8 +184,16 @@ DESCRIPTION = (
     "管理你的「协作团队」（agent-teams）。团队本身：list 列出我所在的团队"
     "（默认只列进行中，includeDissolved=true 可回看已解散；同一账号可以同时有多个进行中团队，"
     "一个智能体也可以同时属于多个团队）；create 新建"
-    "（name 是中文名）；get 看某个团队的"
-    "成员与负责人；add_member 拉成员（agent 的 memberId 传智能体注册表里的 id，"
+    "（name 是中文名；可选 parentTeamId 建成某个团队的子团队，调用者须是上级团队 lead）；get 看某个团队的"
+    "成员与负责人；team_tree 看团队树（本团队的上级/层级/物化路径 + 直接子团队及各子团队在队人数）；"
+    "broadcast_tree 沿团队树把一条消息（text）广播给整棵子树所有在队成员的收件箱"
+    "（仅本团队 lead 可发；同一成员只投最浅层团队；可选 idempotencyKey 防重复；"
+    "任一收件人未读已满会整体 429，不静默漏投）；"
+    "observability 看整站协作运行快照（无需 teamId；可选 windowSec 1-3600 默认 60 秒）："
+    "在线席位/总席位、消息吞吐与 P50/P95/P99 延迟、积压（消息表 pending/failed 与流待确认/滞后）、"
+    "死信、流分片与消费者数；用户问「现在多少席位在线、消息有没有积压/死信、跑得顺不顺」时先调它，"
+    "按回执数字如实回答，不编造；"
+    "add_member 拉成员（agent 的 memberId 传智能体注册表里的 id，"
     "human 传用户 id；role 默认 member）；remove_member 移出成员（memberKind + "
     "memberId）；dissolve 解散（两段式：第一次不带 confirm 只回预检摘要，"
     "必须把摘要给用户看并得到明确同意后，才可带 confirm=true 再调一次）。"
@@ -117,12 +220,17 @@ _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
 # 不相关字段在发 HTTP 之前就丢掉，避免 create 顺手带上 text / confirm 这类噪声。
 _ACTION_FIELDS: dict[str, frozenset[str]] = {
     "list": frozenset({"action", "includeDissolved", "limit"}),
-    "create": frozenset({"action", "name"}),
-    "get": frozenset({"action", "teamId"}),
+    "create": frozenset({"action", "name", "parentTeamId"}),
+    "get": frozenset({"action", "teamId", "limit", "cursor"}),
+    "team_tree": frozenset({"action", "teamId"}),
+    "broadcast_tree": frozenset(
+        {"action", "teamId", "text", "idempotencyKey", "fromMemberKind", "fromMemberId"}
+    ),
+    "observability": frozenset({"action", "windowSec"}),
     "add_member": frozenset({"action", "teamId", "memberKind", "memberId", "role"}),
     "remove_member": frozenset({"action", "teamId", "memberKind", "memberId"}),
     "dissolve": frozenset({"action", "teamId", "confirm"}),
-    "list_inbox": frozenset({"action", "teamId", "toMemberKind", "toMemberId", "limit"}),
+    "list_inbox": frozenset({"action", "teamId", "toMemberKind", "toMemberId", "limit", "cursor"}),
     "send_message": frozenset(
         {"action", "teamId", "toMemberKind", "toMemberId", "text", "idempotencyKey", "dispatch"}
     ),
@@ -216,9 +324,7 @@ class AgentTeamsTool:
             # 与 registry/ops/schedule 同一判据(core.tool_argument_hygiene):
             # 模型 strict 面填的 "None"/空串/全零 UUID 一律当「没给」。
             if key in _ALLOWED_ARGS and key in allowed and not _is_blank_tool_value(value):
-                payload[key] = coerce_schema_value(
-                    value, INPUT_SCHEMA["properties"].get(key)
-                )
+                payload[key] = coerce_schema_value(value, INPUT_SCHEMA["properties"].get(key))
 
         if action == "handoff":
             artifact_path = str(payload.get("artifactPath") or "").strip()
@@ -243,7 +349,13 @@ class AgentTeamsTool:
                 payload["sha256"] = actual
         return payload
 
-    async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+    async def handle(
+        self,
+        arguments: dict[str, Any],
+        *,
+        user_id: str,
+        session_id: str | None = None,
+    ) -> dict[str, Any]:
         request_id = f"req_{uuid.uuid4().hex[:12]}"
         started = time.monotonic()
 
@@ -288,6 +400,12 @@ class AgentTeamsTool:
                 )
             )
 
+        await master_undo.record_team_change(
+            user_id=user_id,
+            session_id=session_id,
+            payload=payload,
+            result=result,
+        )
         if payload["action"] == "list" and isinstance(result, dict):
             items = result.get("items")
             items = items if isinstance(items, list) else []
@@ -301,13 +419,15 @@ class AgentTeamsTool:
         if payload["action"] == "list_inbox" and isinstance(result, dict):
             entries = result.get("entries")
             entries = entries if isinstance(entries, list) else []
-            return envelope(
-                data={
-                    "total": result.get("total", len(entries)),
-                    "count": len(entries),
-                    "entries": [entry for entry in entries if isinstance(entry, dict)],
-                }
-            )
+            data: dict[str, Any] = {
+                "total": result.get("total", len(entries)),
+                "count": len(entries),
+                "entries": [entry for entry in entries if isinstance(entry, dict)],
+            }
+            # AT6-P1-01：收件箱改游标分页，把下一页游标原样交给模型，方便继续翻页
+            if result.get("nextCursor"):
+                data["nextCursor"] = result["nextCursor"]
+            return envelope(data=data)
         return envelope(data=result)
 
     async def _post_ops(self, payload: dict[str, Any], *, user_id: str) -> Any:

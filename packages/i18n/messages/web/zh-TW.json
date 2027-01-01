@@ -44142,6 +44142,26 @@
     "actionDelete": "刪除"
   },
   "masterCockpit": {
+    "homeOverview": "總覽",
+    "homePendingTitle": "今日待你拍板",
+    "homePendingSubtitle": "需要你確認的事都收在這裡，不處理會卡住後面的活。",
+    "homePendingCountUnit": "件待你確認",
+    "homePendingZero": "目前沒有待你確認的事",
+    "homePendingGuest": "登入後查看今日待你拍板的事",
+    "homePendingUnavailable": "待確認數暫時取不到，稍後重新整理",
+    "homePendingAction": "去確認",
+    "homePendingLogin": "登入查看",
+    "homeRefreshAria": "重新整理待確認數",
+    "homeAskTitle": "一句話派活",
+    "homeAskDesc": "像跟同事說話一樣，把要做的事直接告訴總管。",
+    "homeStartersTitle": "三條開口範例",
+    "homeStartersDesc": "不知道怎麼說就從這裡點一句，直接發給總管。",
+    "homeSecondaryAria": "更多總管入口",
+    "homeOpenLibrary": "智慧體庫",
+    "homeOpenPulse": "總管動態",
+    "homeOpenOps": "營運",
+    "homeAllEntries": "全部入口",
+    "homeProjectLabel": "專案檔案",
     "libraryAria": "智能體庫",
     "workspaceAria": "總管工作區",
     "closeWorkspaceAria": "關閉工作區",
@@ -44605,7 +44625,9 @@
       "undoing": "撤回中…",
       "done": "已撤回",
       "failed": "撤回沒成功",
-      "fallbackSummary": "上一步改動"
+      "fallbackSummary": "上一步改動",
+      "manualLatest": "不能自動撤回：{summary}",
+      "manualAction": "去手動處理"
     }
   },
   "masterSchedule": {
@@ -51547,5 +51569,33 @@
     "approvalsBack": "回駕駛艙",
     "mobileTitle": "AI 總管 · 行動端",
     "mobileDesc": "在手機上直接給總管派活、看任務和交付物"
+  },
+  "masterPending": {
+    "filterAll": "全部",
+    "filterActionable": "待確認",
+    "filterRuntime": "進行中",
+    "refresh": "重新整理",
+    "emptyTitle": "現在沒有要你拍板的事",
+    "emptyHint": "總管的刪除預檢、記憶確認、取消定時和進行中審批都會出現在這裡",
+    "confirm": "確認",
+    "reject": "駁回",
+    "processing": "處理中",
+    "openRuntime": "去處理",
+    "stale": "事項內容已經變了，請回對話重新發起",
+    "expired": "這件事已經過期，不用再處理了",
+    "failed": "操作沒成功，請稍後再試",
+    "kinds": {
+      "registry_approval": "智慧體審批",
+      "agent_delete": "刪除智慧體",
+      "team_dissolve": "解散團隊",
+      "role_delete": "刪除角色",
+      "memory_update": "更新記憶",
+      "memory_forget": "刪除記憶",
+      "schedule_cancel": "取消定時",
+      "tool_approval": "工具審批",
+      "permissions": "權限確認",
+      "elicitation": "補充資訊",
+      "confirm": "待確認"
+    }
   }
 }

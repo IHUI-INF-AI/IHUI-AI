@@ -69,6 +69,8 @@ export function useMasterChat({
   const [memoryNotice, setMemoryNotice] = useState<UseMasterChatResult['memoryNotice']>(null)
   // 本会话还能撤回的改动（2026-12-30 撤回条，与 Web 同一份 /chat/undo 台账）。
   const [undoChanges, setUndoChanges] = useState<MasterUndoChange[]>([])
+  // 最新一步不能自动撤回时的手动直达入口（解散团队/工作台草稿/自定义角色等）。
+  const [undoManual, setUndoManual] = useState<MasterUndoChange | null>(null)
   const [undoing, setUndoing] = useState(false)
 
   const sessionRef = useRef<string | null>(null)
@@ -90,16 +92,18 @@ export function useMasterChat({
     async (sid: string | null) => {
       if (!sid) {
         setUndoChanges([])
+        setUndoManual(null)
         return
       }
       try {
-        const res = await request<{ changes?: MasterUndoChange[] }>(
+        const res = await request<{ changes?: MasterUndoChange[]; manual?: MasterUndoChange | null }>(
           `${historyBase ?? apiBase}/chat/undo`,
           { params: { session_id: sid } },
         )
         if (!aliveRef.current) return
         if (res.success && res.data) {
           setUndoChanges(Array.isArray(res.data.changes) ? res.data.changes : [])
+          setUndoManual(res.data.manual ?? null)
         }
       } catch {
         // 撤回条是副功能：读不到不打断主对话。
@@ -332,6 +336,7 @@ export function useMasterChat({
     setErrorText('')
     setMemoryNotice(null)
     setUndoChanges([])
+    setUndoManual(null)
     void persist(null)
   }, [persist])
 
@@ -398,6 +403,7 @@ export function useMasterChat({
         setMessages([])
         setMemoryNotice(null)
         setUndoChanges([])
+        setUndoManual(null)
         void persist(null)
       }
     },
@@ -422,6 +428,7 @@ export function useMasterChat({
     dismissMemoryNotice,
     undoMemoryNotice,
     undoChanges,
+    undoManual,
     undoing,
     undoLatest,
   }

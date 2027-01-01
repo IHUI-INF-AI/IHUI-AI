@@ -44132,6 +44132,26 @@
     "actionDelete": "削除"
   },
   "masterCockpit": {
+    "homeOverview": "概要",
+    "homePendingTitle": "今日あなたの判断待ち",
+    "homePendingSubtitle": "確認が必要なものはここに集まります。未処理だと後続の作業が止まります。",
+    "homePendingCountUnit": "件の確認待ち",
+    "homePendingZero": "現在あなたの確認待ちはありません",
+    "homePendingGuest": "ログインすると今日の判断待ちを確認できます",
+    "homePendingUnavailable": "確認待ち件数を取得できません。後で更新してください",
+    "homePendingAction": "確認する",
+    "homePendingLogin": "ログインして見る",
+    "homeRefreshAria": "確認待ち件数を更新",
+    "homeAskTitle": "ひとことで仕事を頼む",
+    "homeAskDesc": "同僚に話すように、やってほしいことを総管に伝えてください。",
+    "homeStartersTitle": "3つの話しかけ例",
+    "homeStartersDesc": "何から話すか迷ったら、ここをタップしてそのまま総管に送れます。",
+    "homeSecondaryAria": "総管のその他の入口",
+    "homeOpenLibrary": "エージェントライブラリ",
+    "homeOpenPulse": "総管の動向",
+    "homeOpenOps": "運営",
+    "homeAllEntries": "すべての入口",
+    "homeProjectLabel": "プロジェクト資料",
     "libraryAria": "エージェントライブラリ",
     "workspaceAria": "スーパーバイザーワークスペース",
     "closeWorkspaceAria": "ワークスペースを閉じる",
@@ -44595,7 +44615,9 @@
       "undoing": "元に戻しています…",
       "done": "元に戻しました",
       "failed": "元に戻せませんでした",
-      "fallbackSummary": "直前の変更"
+      "fallbackSummary": "直前の変更",
+      "manualLatest": "自動で元に戻せません：{summary}",
+      "manualAction": "手動で対処"
     }
   },
   "masterSchedule": {
@@ -51537,5 +51559,33 @@
     "approvalsBack": "コックピットに戻る",
     "mobileTitle": "AI 総管 · モバイル",
     "mobileDesc": "スマホから直接総管に仕事を頼み、タスクと成果物を確認できます。"
+  },
+  "masterPending": {
+    "filterAll": "すべて",
+    "filterActionable": "確認待ち",
+    "filterRuntime": "進行中",
+    "refresh": "更新",
+    "emptyTitle": "今あなたの判断が必要なものはありません",
+    "emptyHint": "削除の事前確認、記憶の確認、スケジュールの取り消し、実行中の承認がここに表示されます",
+    "confirm": "確認",
+    "reject": "却下",
+    "processing": "処理中",
+    "openRuntime": "対応する",
+    "stale": "内容が変わりました。チャットからもう一度開始してください。",
+    "expired": "期限切れのため対応は不要です。",
+    "failed": "操作に失敗しました。もう一度お試しください。",
+    "kinds": {
+      "registry_approval": "エージェント承認",
+      "agent_delete": "エージェント削除",
+      "team_dissolve": "チーム解散",
+      "role_delete": "ロール削除",
+      "memory_update": "記憶の更新",
+      "memory_forget": "記憶の削除",
+      "schedule_cancel": "スケジュール取り消し",
+      "tool_approval": "ツール承認",
+      "permissions": "権限確認",
+      "elicitation": "追加情報",
+      "confirm": "確認待ち"
+    }
   }
 }

@@ -8681,7 +8681,8 @@
       "failed": "24 時間以内の失敗",
       "title": "今日のサマリー",
       "hint": "実行台帳・確認待ち・予定タスクを現読。取れない場合は「—」を表示",
-      "refreshA11y": "今日のサマリーを更新"
+      "refreshA11y": "今日のサマリーを更新",
+      "pendingAction": "確認する"
     },
     "agentsHook": {
       "emptyDisplayName": "表示名は空にできません。",
@@ -8828,7 +8829,9 @@
       "undoing": "元に戻しています…",
       "done": "元に戻しました",
       "failed": "元に戻せませんでした",
-      "fallbackSummary": "直前の変更"
+      "fallbackSummary": "直前の変更",
+      "manualLatest": "自動で元に戻せません：{summary}",
+      "manualAction": "手動で対処"
     }
   },
   "aiCareerQuestions": {
@@ -8930,6 +8933,34 @@
       "personalityTest3": "性格テスト3",
       "personalityTest4": "性格テスト4",
       "personalityTest5": "性格テスト5"
+    }
+  },
+  "masterPending": {
+    "filterAll": "すべて",
+    "filterActionable": "確認待ち",
+    "filterRuntime": "進行中",
+    "refresh": "更新",
+    "emptyTitle": "今あなたの判断が必要なものはありません",
+    "emptyHint": "削除の事前確認、記憶の確認、スケジュールの取り消し、実行中の承認がここに表示されます",
+    "confirm": "確認",
+    "reject": "却下",
+    "processing": "処理中",
+    "openRuntime": "対応する",
+    "stale": "内容が変わりました。チャットからもう一度開始してください。",
+    "expired": "期限切れのため対応は不要です。",
+    "failed": "操作に失敗しました。もう一度お試しください。",
+    "kinds": {
+      "registry_approval": "エージェント承認",
+      "agent_delete": "エージェント削除",
+      "team_dissolve": "チーム解散",
+      "role_delete": "ロール削除",
+      "memory_update": "記憶の更新",
+      "memory_forget": "記憶の削除",
+      "schedule_cancel": "スケジュール取り消し",
+      "tool_approval": "ツール承認",
+      "permissions": "権限確認",
+      "elicitation": "追加情報",
+      "confirm": "確認待ち"
     }
   }
 }

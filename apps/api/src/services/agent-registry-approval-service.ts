@@ -154,45 +154,49 @@ export async function createDeleteApproval(
 
   const tokenHash = createHash('sha256').update(precheckToken).digest('hex')
   const expiresAt = new Date(Date.now() + APPROVAL_TTL_MS)
-  const inserted = await db
-    .insert(agentManagementApprovals)
-    .values({
-      definitionId: definition.id,
-      definitionName: definition.name,
-      definitionVersion: definition.version,
-      action: 'delete',
-      actorUserId: actor.userId,
-      status: 'pending',
-      precheckTokenHash: tokenHash,
-      impactHash: report.impactHash.replace(/^sha256:/, ''),
-      impactSnapshot: report as unknown as Record<string, unknown>,
-      reason: reason ?? null,
-      requestId: actor.requestId ?? null,
-      traceId: actor.traceId ?? null,
-      ip: actor.ip ?? null,
-      userAgent: actor.userAgent ?? null,
-      expiresAt,
-    })
-    .returning()
-  const approval = inserted[0]
-  if (!approval) fail('AGENT_INTERNAL_ERROR', '创建审批后未返回行')
+  const created = await db.transaction(async (tx) => {
+    const inserted = await tx
+      .insert(agentManagementApprovals)
+      .values({
+        definitionId: definition.id,
+        definitionName: definition.name,
+        definitionVersion: definition.version,
+        action: 'delete',
+        actorUserId: actor.userId,
+        status: 'pending',
+        precheckTokenHash: tokenHash,
+        impactHash: report.impactHash.replace(/^sha256:/, ''),
+        impactSnapshot: report as unknown as Record<string, unknown>,
+        reason: reason ?? null,
+        requestId: actor.requestId ?? null,
+        traceId: actor.traceId ?? null,
+        ip: actor.ip ?? null,
+        userAgent: actor.userAgent ?? null,
+        expiresAt,
+      })
+      .returning()
+    const approval = inserted[0]
+    if (!approval) fail('AGENT_INTERNAL_ERROR', '创建审批后未返回行')
 
-  const auditId = await writeRegistryAudit(
-    actor,
-    'agent.definition.delete_requested',
-    definition,
-    'success',
-    {
-      approvalId: approval.id,
-      impactHash: report.impactHash,
-    },
-  )
+    const auditId = await writeRegistryAudit(
+      actor,
+      'agent.definition.delete_requested',
+      definition,
+      'success',
+      {
+        approvalId: approval.id,
+        impactHash: report.impactHash,
+      },
+      tx,
+    )
+    return { approval, auditId }
+  })
   return {
-    approvalId: approval.id,
+    approvalId: created.approval.id,
     status: 'pending',
-    expiresAt: approval.expiresAt.toISOString(),
+    expiresAt: created.approval.expiresAt.toISOString(),
     impact: report as unknown as Record<string, unknown>,
-    auditId,
+    auditId: created.auditId,
   }
 }
 
@@ -253,54 +257,58 @@ export async function createPurgeApproval(
   const impactHash = purgeImpactHash(report, versions)
   const token = randomBytes(32).toString('hex')
   const expiresAt = new Date(Date.now() + APPROVAL_TTL_MS)
-  const inserted = await db
-    .insert(agentManagementApprovals)
-    .values({
-      definitionId: definition.id,
-      definitionName: definition.name,
-      definitionVersion: definition.version,
-      action: 'purge',
-      actorUserId: actor.userId,
-      status: 'pending',
-      precheckTokenHash: createHash('sha256').update(token).digest('hex'),
-      impactHash,
-      impactSnapshot: {
-        ...report,
-        kind: 'purge',
-        archive: {
-          definition: toDefinitionView(definition, true),
-          versions: versions.map((version) => ({
-            version: version.version,
-            changeKind: version.changeKind,
-            snapshot: version.snapshot,
-            createdAt: version.createdAt.toISOString(),
-          })),
-        },
-      } as unknown as Record<string, unknown>,
-      reason: reason ?? null,
-      requestId: actor.requestId ?? null,
-      traceId: actor.traceId ?? null,
-      ip: actor.ip ?? null,
-      userAgent: actor.userAgent ?? null,
-      expiresAt,
-    })
-    .returning()
-  const approval = inserted[0]
-  if (!approval) fail('AGENT_INTERNAL_ERROR', '创建清除审批后未返回行')
+  const created = await db.transaction(async (tx) => {
+    const inserted = await tx
+      .insert(agentManagementApprovals)
+      .values({
+        definitionId: definition.id,
+        definitionName: definition.name,
+        definitionVersion: definition.version,
+        action: 'purge',
+        actorUserId: actor.userId,
+        status: 'pending',
+        precheckTokenHash: createHash('sha256').update(token).digest('hex'),
+        impactHash,
+        impactSnapshot: {
+          ...report,
+          kind: 'purge',
+          archive: {
+            definition: toDefinitionView(definition, true),
+            versions: versions.map((version) => ({
+              version: version.version,
+              changeKind: version.changeKind,
+              snapshot: version.snapshot,
+              createdAt: version.createdAt.toISOString(),
+            })),
+          },
+        } as unknown as Record<string, unknown>,
+        reason: reason ?? null,
+        requestId: actor.requestId ?? null,
+        traceId: actor.traceId ?? null,
+        ip: actor.ip ?? null,
+        userAgent: actor.userAgent ?? null,
+        expiresAt,
+      })
+      .returning()
+    const approval = inserted[0]
+    if (!approval) fail('AGENT_INTERNAL_ERROR', '创建清除审批后未返回行')
 
-  const auditId = await writeRegistryAudit(
-    actor,
-    'agent.definition.purge_requested',
-    definition,
-    'success',
-    { approvalId: approval.id, impactHash, archivedVersions: versions.length },
-  )
+    const auditId = await writeRegistryAudit(
+      actor,
+      'agent.definition.purge_requested',
+      definition,
+      'success',
+      { approvalId: approval.id, impactHash, archivedVersions: versions.length },
+      tx,
+    )
+    return { approval, auditId }
+  })
   return {
-    approvalId: approval.id,
+    approvalId: created.approval.id,
     status: 'pending',
-    expiresAt: approval.expiresAt.toISOString(),
-    impact: approval.impactSnapshot,
-    auditId,
+    expiresAt: created.approval.expiresAt.toISOString(),
+    impact: created.approval.impactSnapshot,
+    auditId: created.auditId,
   }
 }
 
@@ -375,22 +383,26 @@ export async function rejectApproval(
   if (row.status !== 'pending' && row.status !== 'approved') {
     fail('APPROVAL_MISMATCH', `审批当前状态 ${row.status} 不能拒绝`)
   }
-  const updated = await db
-    .update(agentManagementApprovals)
-    .set({ status: 'rejected', decidedAt: new Date(), reason: reason ?? row.reason })
-    .where(
-      and(eq(agentManagementApprovals.id, id), eq(agentManagementApprovals.status, row.status)),
+  const approval = await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(agentManagementApprovals)
+      .set({ status: 'rejected', decidedAt: new Date(), reason: reason ?? row.reason })
+      .where(
+        and(eq(agentManagementApprovals.id, id), eq(agentManagementApprovals.status, row.status)),
+      )
+      .returning()
+    const rowAfter = updated[0]
+    if (!rowAfter) fail('APPROVAL_CONSUMED', '审批状态已变化')
+    await writeRegistryAudit(
+      actor,
+      'agent.definition.delete_rejected',
+      { id: row.definitionId ?? '', name: row.definitionName, version: row.definitionVersion },
+      'success',
+      { approvalId: id },
+      tx,
     )
-    .returning()
-  const approval = updated[0]
-  if (!approval) fail('APPROVAL_CONSUMED', '审批状态已变化')
-  await writeRegistryAudit(
-    actor,
-    'agent.definition.delete_rejected',
-    { id: row.definitionId ?? '', name: row.definitionName, version: row.definitionVersion },
-    'success',
-    { approvalId: id },
-  )
+    return rowAfter
+  })
   return toApprovalView(approval)
 }
 
@@ -826,17 +838,74 @@ export async function restoreAgentDefinition(
     const row = rows[0]
     if (!row) fail('AGENT_VERSION_CONFLICT', '定义版本已变化，请重试')
     await writeDefinitionVersion(tx, row, 'restore', actor.userId, '恢复定义')
-    return row
+    const auditId = await writeRegistryAudit(
+      actor,
+      'agent.definition.restored',
+      row,
+      'success',
+      {
+        fromDeletedAt: definition.deletedAt?.toISOString() ?? null,
+      },
+      tx,
+    )
+    return { row, auditId }
   })
-  const auditId = await writeRegistryAudit(
-    actor,
-    'agent.definition.restored',
-    restored,
-    'success',
-    {
-      fromDeletedAt: definition.deletedAt?.toISOString() ?? null,
-    },
-  )
-  return { ...toDefinitionView(restored, true), auditId }
+  return { ...toDefinitionView(restored.row, true), auditId: restored.auditId }
+}
+
+/**
+ * 撤回「新建 / 克隆 / 恢复」智能体：不进模型可见工具，只由总管撤回台账的逆操作调用。
+ * 仍然走 30 天回收站的软删，不硬删；版本变了或已有活跃引用/运行/定时等阻断项时如实报错。
+ */
+export async function discardDefinitionForUndo(
+  actor: AgentRegistryActor,
+  id: string,
+  expectedVersion?: number,
+): Promise<AgentDefinitionView & { auditId: string }> {
+  const definition = await findDefinitionOrThrow(id)
+  if (!(await canManageDefinition(actor, definition))) {
+    fail('AGENT_FORBIDDEN', '无权撤回该智能体定义')
+  }
+  if (definition.isBuiltin) fail('AGENT_PROTECTED', '内置定义不能撤回')
+  if (definition.status === 'deleted') fail('AGENT_DELETED', '定义已经是删除状态')
+  if (expectedVersion !== undefined && definition.version !== expectedVersion) {
+    fail('AGENT_VERSION_CONFLICT', '这个智能体建好之后又被改过，不能自动撤回，请手动处理')
+  }
+  const report = await buildPrecheckReport(definition)
+  if (report.blocking.length > 0) {
+    fail(
+      'AGENT_DELETE_BLOCKED',
+      '这个智能体已经被任务、定时或会话引用，不能自动撤回；请先停用或解除引用后再手动删除',
+    )
+  }
+  const now = new Date()
+  const purgeAfter = new Date(now.getTime() + DELETE_RETENTION_MS)
+  const discarded = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(agentDefinitions)
+      .set({
+        status: 'deleted',
+        deletedAt: now,
+        purgeAfter,
+        version: definition.version + 1,
+        updatedBy: actor.userId,
+        updatedAt: now,
+      })
+      .where(and(eq(agentDefinitions.id, id), eq(agentDefinitions.version, definition.version)))
+      .returning()
+    const row = rows[0]
+    if (!row) fail('AGENT_VERSION_CONFLICT', '定义版本已变化，撤回失败，请手动处理')
+    await writeDefinitionVersion(tx, row, 'delete', actor.userId, '撤回新建/克隆/恢复')
+    const auditId = await writeRegistryAudit(
+      actor,
+      'agent.definition.discarded_for_undo',
+      row,
+      'success',
+      { impactHash: report.impactHash, fromVersion: definition.version },
+      tx,
+    )
+    return { row, auditId }
+  })
+  return { ...toDefinitionView(discarded.row, true), auditId: discarded.auditId }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

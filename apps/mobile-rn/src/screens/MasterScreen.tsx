@@ -420,8 +420,18 @@ export function MasterScreen() {
       onDismissMemoryNotice={chat.dismissMemoryNotice}
       onUndoMemoryNotice={chat.undoMemoryNotice}
       undoChanges={chat.undoChanges}
+      undoManual={chat.undoManual}
       undoing={chat.undoing}
       onUndoLatest={chat.undoLatest}
+      onOpenUndoManual={(href) => {
+        if (href.includes('view=collab')) navigation.navigate('MasterTeams')
+        else if (href.includes('view=schedule')) navigation.navigate('MasterSchedule')
+        else if (href.includes('/master/approvals')) navigation.navigate('MasterApprovals')
+        else if (href.includes('/subagents')) navigation.navigate('Subagents')
+        else if (href.includes('/agent-workbench') || href.includes('/agents'))
+          navigation.navigate('MyAgents')
+        else navigation.navigate('Master')
+      }}
       onBack={() => navigation.goBack()}
       originPageName={origin?.pageName ?? null}
       originEntityId={origin?.entityId ?? null}

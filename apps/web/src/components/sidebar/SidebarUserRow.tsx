@@ -87,6 +87,12 @@ import {
   markNotificationRead,
 } from '@ihui/api-client'
 import { UnreadCountBadge } from '@ihui/ui-react'
+import {
+  masterPendingKindKey,
+  normalizeMasterPendingQueue,
+  type MasterPendingItem,
+} from '@ihui/shared/utils/master-pending'
+import { masterApi } from '@/components/master/master-api'
 // 2026-12-15 李总实报「头像菜单里没有检查更新」:桌面壳版本由 update_v2 管,
 // 这里只做同一套检查的第二个入口 —— 与托盘「检查更新」派发同一个事件,
 // 不另写一份下载/重启逻辑。
@@ -150,6 +156,9 @@ export function SidebarUserRow({
   onCloseMobile: () => void
 }) {
   const t = useTranslations('nav')
+  const tPending = useTranslations('masterPending')
+  const tPendingRef = React.useRef(tPending)
+  tPendingRef.current = tPending
   const tfx = useTranslations('fxStatus')
   const tc = useTranslations('common')
   const tm = useTranslations('messageDetail')
@@ -223,9 +232,37 @@ export function SidebarUserRow({
   React.useEffect(() => {
     if (!msgOpen) return
     let cancelled = false
-    listPendingDecisions()
-      .then((res) => {
-        if (!cancelled) setPendingDecisions(res.success ? (res.data.items ?? []) : [])
+    // Y1-Q2-01：待决策区聚合统一队列（审批单/记忆确认/删除预检/取消定时）+ 运行中决策。
+    // 旧接口继续保留给运行时决策兜底；统一队列覆盖 registry/master 两类，成功即优先展示。
+    const fetchUnified = (): Promise<MasterPendingItem[]> =>
+      masterApi<unknown>('/api/master/pending-decisions?limit=8')
+        .then((raw) => {
+          const queue = normalizeMasterPendingQueue(raw)
+          return queue ? queue.items.filter((item) => item.source !== 'runtime') : []
+        })
+        .catch(() => [])
+    Promise.all([listPendingDecisions().catch(() => null), fetchUnified()])
+      .then(([legacy, unified]) => {
+        if (cancelled) return
+        const runtime: PendingDecisionView[] = legacy?.success
+          ? (legacy.data.items ?? []).map((item) => ({
+              id: item.id,
+              threadId: item.threadId,
+              type: item.type,
+              summary: item.summary,
+              createdAt: item.createdAt,
+            }))
+          : []
+        const confirmable: PendingDecisionView[] = unified.map((item) => ({
+          id: item.id,
+          threadId: item.sessionId ?? null,
+          type: item.kind,
+          typeLabel: tPendingRef.current(masterPendingKindKey(item.kind) as never),
+          summary: item.summary ? `${item.title} · ${item.summary}` : item.title,
+          createdAt: item.createdAt,
+          href: '/master/approvals',
+        }))
+        setPendingDecisions([...confirmable, ...runtime])
       })
       .catch(() => {
         // 静默落空态:收件箱是只读增强,失败不弹任何打扰
@@ -272,10 +309,14 @@ export function SidebarUserRow({
   const setConversationId = useChatStore((s) => s.setConversationId)
   const openPanel = useAiPanelStore((s) => s.openPanel)
   const handleDecisionItemClick = (item: PendingDecisionView) => {
-    if (item.threadId) setConversationId(item.threadId)
-    openPanel()
     setMsgOpen(false)
     onCloseMobile()
+    if (item.href) {
+      navigate(item.href)
+      return
+    }
+    if (item.threadId) setConversationId(item.threadId)
+    openPanel()
   }
 
   const handleLogout = () => {

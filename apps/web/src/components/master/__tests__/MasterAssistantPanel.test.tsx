@@ -33,8 +33,17 @@ vi.mock('next-intl', async () => {
   }
 })
 
+const pathnameState = vi.hoisted(() => ({ value: '/master/approvals' }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => pathnameState.value,
+}))
+
+const chatPanelState = vi.hoisted(() => ({ minimalWelcome: false }))
 vi.mock('../MasterChatPanel', () => ({
-  MasterChatPanel: () => <div data-testid="master-chat-panel-stub" />,
+  MasterChatPanel: (props: { minimalWelcome?: boolean }) => {
+    chatPanelState.minimalWelcome = Boolean(props.minimalWelcome)
+    return <div data-testid="master-chat-panel-stub" />
+  },
 }))
 
 // 体检读数走共享轮询源；单测里直接给一份快照，不由测试去碰轮询定时器。
@@ -71,6 +80,8 @@ vi.mock('@/hooks/use-master-run-pulse', () => ({
 }))
 
 beforeEach(() => {
+  pathnameState.value = '/master/approvals'
+  chatPanelState.minimalWelcome = false
   healthState.critical = 0
   pulseState.pending = 1
   pulseState.active = 2
@@ -246,6 +257,23 @@ describe('MasterAssistantPanel', () => {
       '/master?view=schedule',
     )
     expect(screen.getByTestId('master-open-schedule').textContent).toContain('定时任务')
+  })
+
+  it('/master 首屏精简：隐藏快捷入口条，对话面板切到精简欢迎', async () => {
+    pathnameState.value = '/master'
+    render(<MasterAssistantPanel />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
+    expect(screen.queryByTestId('master-open-artifacts')).toBeNull()
+    expect(screen.queryByTestId('master-more-links')).toBeNull()
+    expect(chatPanelState.minimalWelcome).toBe(true)
+  })
+
+  it('其他页面保留完整快捷入口，对话面板仍是完整欢迎', async () => {
+    pathnameState.value = '/workspace'
+    render(<MasterAssistantPanel />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
+    expect(screen.getByTestId('master-open-artifacts')).toBeTruthy()
+    expect(chatPanelState.minimalWelcome).toBe(false)
   })
 
   it('改名成功后,面板里的名字跟着变', async () => {

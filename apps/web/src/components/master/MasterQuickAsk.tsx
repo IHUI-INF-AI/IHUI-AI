@@ -17,9 +17,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Sparkles, X } from 'lucide-react'
 
-import { useAiPanelStore } from '@/stores/ai-panel'
-import { useMasterFollowupStore } from '@/stores/master-followup'
-import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
+import { askMaster } from './master-ask'
 import { cn } from '@/lib/utils'
 import { ComposerSendStopActions, ComposerShell } from '@/components/chat/composer-frame'
 import { Input, Button } from '@ihui/ui-react'
@@ -44,17 +42,8 @@ function writeDraft(value: string): void {
   }
 }
 
-/** 把一句话交给总管（单一出口：驾驶舱输入条、命令面板共用）。 */
-export function askMaster(question: string, options: { guest?: boolean } = {}): boolean {
-  if (options.guest) {
-    openLoginDialogOnce('/master')
-    return false
-  }
-  useAiPanelStore.getState().openMaster()
-  const text = question.trim()
-  if (text) useMasterFollowupStore.getState().enqueue(text)
-  return true
-}
+// 兼容既有调用方（CommandPalette / 项目档案等）：唯一实现已抽到 master-ask。
+export { askMaster } from './master-ask'
 
 export function MasterQuickAsk({
   guest = false,

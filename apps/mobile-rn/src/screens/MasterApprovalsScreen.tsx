@@ -15,37 +15,28 @@ import { useCallback, useState } from 'react'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 
 import { fetchApi } from '@ihui/api-client'
+import { MasterApprovalsScreen as SharedMasterApprovalsScreen } from '@ihui/rn-app'
 import {
-  MasterApprovalsScreen as SharedMasterApprovalsScreen,
-  type MasterApprovalSummary,
-} from '@ihui/rn-app'
+  normalizeMasterPendingQueue,
+  type MasterPendingItem,
+} from '@ihui/shared/utils/master-pending'
 
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { WEB_BASE_URL } from '../lib/config'
-import { toMasterApprovalSummary as toSummary } from '@ihui/shared/utils/master-approval'
 
-interface RawApproval {
-  id: string
-  action?: string
-  status: string
-  definitionName?: string | null
-  reason?: string | null
-  expiresAt?: string | null
-  requestedAt?: string | null
-  impactSnapshot?: { findings?: Array<{ domain?: string; count?: number; hint?: string }> }
-}
-
-interface ApprovalListPayload {
-  items?: RawApproval[]
-  total?: number
-}
-
+/**
+ * AI 总管 ·「待你确认」(mobile-rn 宿主, 2026-12-09 立；2027-01-01 接入统一待拍板队列)。
+ *
+ * 屏体在 `@ihui/rn-app` 的 `MasterApprovalsScreen`（与小程序同一份）：
+ * 列表取 `/api/master/pending-decisions`（审批单/记忆确认/删除预检/取消定时/运行中决策），
+ * 确认/驳回按条目自带端点提交（审批单仍带逐字 typedName，总管预检仍由后端重核摘要）。
+ */
 export function MasterApprovalsScreen() {
   const navigation = useNavigation()
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
-  const [items, setItems] = useState<MasterApprovalSummary[]>([])
+  const [pendingItems, setPendingItems] = useState<MasterPendingItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -53,12 +44,13 @@ export function MasterApprovalsScreen() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetchApi<ApprovalListPayload>(
-        `${WEB_BASE_URL}/api/agent-registry/approvals`,
-        { params: { status: 'pending', limit: 20 } },
-      )
+      const res = await fetchApi<unknown>(`${WEB_BASE_URL}/api/master/pending-decisions`, {
+        params: { limit: 50 },
+      })
       if (!res.success) throw new Error(res.error)
-      setItems((res.data?.items ?? []).map(toSummary))
+      const queue = normalizeMasterPendingQueue(res.data)
+      if (!queue) throw new Error('bad payload')
+      setPendingItems(queue.items)
     } catch {
       setError(t('masterApprovals.failed'))
     } finally {
@@ -72,27 +64,40 @@ export function MasterApprovalsScreen() {
     }, [load]),
   )
 
-  const decide = async (id: string, path: 'approve' | 'reject', body: Record<string, unknown>) => {
-    const res = await fetchApi(
-      `${WEB_BASE_URL}/api/agent-registry/approvals/${encodeURIComponent(id)}/${path}`,
-      { method: 'POST', body: JSON.stringify(body) },
-    )
+  const decidePending = async (item: MasterPendingItem, action: 'confirm' | 'reject') => {
+    const endpoint = action === 'confirm' ? item.confirmEndpoint : item.rejectEndpoint
+    if (!item.confirmable || !endpoint) throw new Error('not actionable')
+    const body = (action === 'confirm' ? item.confirmBody : item.rejectBody) ?? {}
+    const res = await fetchApi(`${WEB_BASE_URL}${endpoint}`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
     if (!res.success) throw new Error(res.error)
     await load()
+  }
+
+  const openRuntime = (item: MasterPendingItem) => {
+    const nav = navigation as unknown as {
+      navigate: (name: string, params?: Record<string, unknown>) => void
+    }
+    nav.navigate('Chat', item.sessionId ? { conversationId: item.sessionId } : undefined)
   }
 
   return (
     <SharedMasterApprovalsScreen
       t={(key, values) => t(key, values as Record<string, string | number> | undefined)}
       colorScheme={resolvedTheme}
-      // 玻璃页头的返回键:导航栈 headerShown:false,不给 onBack 就没有返回入口。
       onBack={() => navigation.goBack()}
-      items={items}
+      items={[]}
+      unifiedItems={pendingItems}
       loading={loading}
       error={error}
       onRefresh={() => void load()}
-      onApprove={(id, typedName, reason) => decide(id, 'approve', { typedName, reason })}
-      onReject={(id, reason) => decide(id, 'reject', { reason })}
+      onApprove={async () => {}}
+      onReject={async () => {}}
+      onConfirmPending={(item) => decidePending(item, 'confirm')}
+      onRejectPending={(item) => decidePending(item, 'reject')}
+      onOpenRuntime={openRuntime}
       testID="master-approvals-screen"
     />
   )

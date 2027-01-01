@@ -46,6 +46,8 @@ import { teamRoutes } from './teams.js'
 import { agentTeamRoutes } from './agent-team.js'
 // 同一份团队的内部面(2026-12-08 立):只认内部服务票,给 ai-service 的 agent_teams 工具用
 import { agentTeamsInternalRoutes } from './agent-teams-internal.js'
+// 待你拍板统一队列(2027-01-01):审批单、总管确认与运行中待决策合并读取
+import { masterDecisionsRoutes } from './master-decisions.js'
 import { rbacRoutes } from './rbac.js'
 import { workflowRoutes } from './workflows.js'
 import { commentRoutes } from './comments.js'
@@ -815,6 +817,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(agentTeamRoutes, { prefix: '/api' })
   // 内部面不用人类 JWT,只认内部服务票(scope=agent-teams);对外不可达
   server.register(agentTeamsInternalRoutes, { prefix: '/api/internal/agent-teams' })
+  // 待你拍板统一队列:GET /api/master/pending-decisions + 工具确认/驳回代理
+  server.register(masterDecisionsRoutes, { prefix: '/api/master' })
   server.register(chatRoutes, { prefix: '/api/chat' })
   // 2026-12-02 立:聊天模型统一目录(平台 + 号池一份清单,带 channel)
   server.register(chatModelCatalogRoutes, { prefix: '/api/chat' })

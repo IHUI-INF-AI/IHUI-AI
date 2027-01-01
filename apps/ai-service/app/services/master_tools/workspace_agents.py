@@ -28,6 +28,7 @@ from ...core.internal_ticket import (
     internal_service_headers,
 )
 from ...core.tool_argument_hygiene import coerce_schema_value
+from .. import master_undo
 from .registry import MasterToolError, _api_base_url, _legacy_secret, build_action_payload
 
 TOOL_NAME = "workspace_agents"
@@ -128,7 +129,13 @@ class WorkspaceAgentsTool:
         )
         return payload
 
-    async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+    async def handle(
+        self,
+        arguments: dict[str, Any],
+        *,
+        user_id: str,
+        session_id: str | None = None,
+    ) -> dict[str, Any]:
         request_id = f"req_{uuid.uuid4().hex[:12]}"
         started = time.monotonic()
 
@@ -169,6 +176,35 @@ class WorkspaceAgentsTool:
                 )
             )
 
+        action = str(payload.get("action") or "")
+        mutated = action in {"create", "update", "link", "delete"} and not (
+            isinstance(result, dict) and result.get("confirmRequired") is True
+        )
+        if mutated and session_id:
+            body = result if isinstance(result, dict) else {}
+            name = str(
+                body.get("name")
+                or body.get("displayName")
+                or payload.get("name")
+                or payload.get("displayName")
+                or body.get("id")
+                or payload.get("id")
+                or "工作台智能体"
+            )
+            verb = {"create": "新建", "update": "修改", "link": "调整关联", "delete": "删除"}.get(
+                action, "改动"
+            )
+            await master_undo.record_manual_action(
+                user_id=user_id,
+                session_id=session_id,
+                tool="workspace_agents",
+                action=action,
+                target_id=str(body.get("id") or payload.get("id") or ""),
+                target_name=name,
+                summary=f"{verb}了工作台智能体「{name}」",
+                manual_label="去工作台智能体手动处理",
+                manual_href="/agent-workbench",
+            )
         if payload["action"] == "list" and isinstance(result, dict):
             raw_items = result.get("items")
             items = raw_items if isinstance(raw_items, list) else []

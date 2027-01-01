@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useTranslations } from 'next-intl'
-import { buildOnboardingDemoPrompt, buildOnboardingDemoTitle } from '@ihui/shared/master'
+import { getMasterStarterPromptItems } from '@ihui/shared'
 import { QuickActionButton } from '@ihui/ui-react'
 
 import { MasterCapabilityMapCard } from './MasterCapabilityMapCard'
@@ -22,56 +22,46 @@ import { MasterCapabilityMapCard } from './MasterCapabilityMapCard'
  *
  * 2026-12-30：短标签此前仍有 6-8 字（「先派件小事试试」），统一收到 2-3 字
  * （「派一单」「体检」「变现」）；完整提示词放悬停提示与无障碍名称，仍一键发送。
+ *
+ * 2027-01-01 Y1-Q1-02：示例收敛为共享词库那三句（盯竞品 / 查卡点 / 周复盘），
+ * 与驾驶舱首屏、RN/小程序共用同一份 getMasterStarterPromptItems，不再各写 9 条。
+ * showStarters=false 时只留欢迎语和能力地图（/master 首屏左侧精简态）。
  */
-const PROMPTS = [
-  { onboarding: true },
-  { labelKey: 'welcomeTryLabel', promptKey: 'welcomeTryPrompt' },
-  { labelKey: 'welcomeAgentsLabel', promptKey: 'welcomeAgentsPrompt' },
-  { labelKey: 'welcomeWriterLabel', promptKey: 'welcomeWriterPrompt' },
-  { labelKey: 'welcomeTodayLabel', promptKey: 'welcomeTodayPrompt' },
-  { labelKey: 'welcomeReviewLabel', promptKey: 'welcomeReviewPrompt' },
-  // 2026-12-18：体检 / 扩编 / 变现是 12-16/17 上线的主打能力，冷启动引导补齐，
-  // 新用户第一眼就能看到「一人公司」这条主线，不必先摸进驾驶舱右栏。
-  { labelKey: 'welcomeHealthLabel', promptKey: 'welcomeHealthPrompt' },
-  { labelKey: 'welcomeExpandLabel', promptKey: 'welcomeExpandPrompt' },
-  { labelKey: 'welcomeMonetizeLabel', promptKey: 'welcomeMonetizePrompt' },
-] as const
-
 interface MasterChatWelcomeProps {
   masterName: string
   onPrompt: (prompt: string) => void
+  showStarters?: boolean
 }
 
-export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomeProps) {
+export function MasterChatWelcome({
+  masterName,
+  onPrompt,
+  showStarters = true,
+}: MasterChatWelcomeProps) {
   const t = useTranslations('masterChat')
   const rootT = useTranslations()
-  const onboardingTitle = buildOnboardingDemoTitle(rootT)
-  const onboardingPrompt = buildOnboardingDemoPrompt(rootT)
+  const starters = getMasterStarterPromptItems(rootT)
   return (
     <div className="rounded-xl bg-master-surface px-4 py-3 text-left text-body leading-6 text-master-ink-muted">
       <p>{t('welcomeLead')}</p>
       <p className="mt-1.5">{t('welcomeName', { name: masterName })}</p>
-      <div className="mt-3">
-        <p className="text-size-label font-medium text-master-ink">{t('welcomeTry')}</p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {PROMPTS.map((item) => {
-            const onboarding = 'onboarding' in item
-            const label = onboarding ? t('welcomeOnboardingLabel') : t(item.labelKey)
-            const prompt = onboarding ? onboardingPrompt : t(item.promptKey)
-            const tooltip = onboarding ? onboardingTitle : prompt
-            return (
+      {showStarters ? (
+        <div className="mt-3">
+          <p className="text-size-label font-medium text-master-ink">{t('welcomeTry')}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {starters.map((item) => (
               <QuickActionButton
-                key={prompt}
-                data-tooltip={tooltip}
-                aria-label={prompt}
-                onClick={() => onPrompt(prompt)}
+                key={item.prompt}
+                data-tooltip={item.prompt}
+                aria-label={item.prompt}
+                onClick={() => onPrompt(item.prompt)}
               >
-                {label}
+                {item.label}
               </QuickActionButton>
-            )
-          })}
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
       <MasterCapabilityMapCard onPrompt={onPrompt} />
     </div>
   )

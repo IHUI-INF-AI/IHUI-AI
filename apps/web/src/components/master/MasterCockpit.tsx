@@ -15,6 +15,7 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 
 import { MasterCockpitHeader } from './master-cockpit-header'
+import { MasterCockpitHome } from './MasterCockpitHome'
 import { MasterCockpitPanes } from './master-cockpit-panes'
 import { MasterFirstRunGuide } from './MasterFirstRunGuide'
 import { useMasterCockpitState, type MasterCockpitInitialView } from './use-master-cockpit-state'
@@ -76,6 +77,8 @@ export function MasterCockpit({
     router,
     pane,
     setPane,
+    homeActive,
+    setHomeActive,
     projectOpen,
     setProjectOpen,
     opsView,
@@ -144,7 +147,12 @@ export function MasterCockpit({
 
       <MasterCockpitHeader
         pane={pane}
-        onPaneChange={setPane}
+        homeActive={homeActive}
+        onOpenHome={() => setHomeActive(true)}
+        onPaneChange={(next) => {
+          setPane(next)
+          setHomeActive(false)
+        }}
         compactDock={compactDock}
         onOpenMemory={() => setMemoryOpen(true)}
         onOpenPersona={() => setPersonaOpen(true)}
@@ -161,51 +169,69 @@ export function MasterCockpit({
         onOpenChat={openMasterChat}
       />
 
-      <MasterFirstRunGuide guest={personaGuest} />
-
-      {/* 2026-12-19：常驻「问总管」入口。对话仍在右侧全局面板，但这一页任何时候都能直接开口：
-          回车即把这句话放进总管发送队列并打开面板，不用先找顶栏按钮再切面板。 */}
-      <MasterQuickAsk guest={personaGuest} />
-
       {/* 待确认条数变化用读屏播报（视觉上不占位）；数字仍由状态条与动态栏负责展示。 */}
       <p className="sr-only" role="status" aria-live="polite">
         {(pendingCount ?? 0) > 0 ? t('pendingConfirmAnnounce', { count: pendingCount ?? 0 }) : ''}
       </p>
 
-      <MasterCockpitPanes
-        panesRef={panesRef}
-        compactDock={compactDock}
-        pane={pane}
-        rightWidth={widths.right}
-        libraryAria={t('libraryAria')}
-        handleProps={{
-          onPointerDown: beginDrag('right'),
-          onPointerMove,
-          onPointerUp: endDrag,
-          onReset: reset,
-          onNudge: nudge,
-        }}
-        agents={<MasterCreatedAgentsPanel className="rounded-xl" />}
-        pulse={
-          <MasterPulseRail
-            onOpen={(view, opts) => {
-              // 待确认统一走 /master/approvals 的三端同一份屏（带逐字输入名称闸）。
-              // 舱内再开一份只点确认的旧列表，等于同一件事两个安全口径 —— 那才是真风险。
-              if (view === 'approvals') {
-                router.push('/master/approvals')
-                return
-              }
-              setTaskStatusGroup(opts?.statusGroup ?? null)
-              setTaskRunId(opts?.runId ?? null)
-              setOpsView(view)
+      {homeActive ? (
+        <MasterCockpitHome
+          guest={personaGuest}
+          quickAsk={<MasterQuickAsk guest={personaGuest} className="mx-0 mt-0" />}
+          onOpenAgents={() => {
+            setPane('agents')
+            setHomeActive(false)
+          }}
+          onOpenPulse={() => {
+            setPane('pulse')
+            setHomeActive(false)
+          }}
+          onOpenOps={() => setOpsView(lastOpsTab)}
+        />
+      ) : (
+        <>
+          <MasterFirstRunGuide guest={personaGuest} />
+
+          {/* 2026-12-19：常驻「问总管」入口。对话仍在右侧全局面板，但这一页任何时候都能直接开口：
+              回车即把这句话放进总管发送队列并打开面板，不用先找顶栏按钮再切面板。 */}
+          <MasterQuickAsk guest={personaGuest} />
+
+          <MasterCockpitPanes
+            panesRef={panesRef}
+            compactDock={compactDock}
+            pane={pane}
+            rightWidth={widths.right}
+            libraryAria={t('libraryAria')}
+            handleProps={{
+              onPointerDown: beginDrag('right'),
+              onPointerMove,
+              onPointerUp: endDrag,
+              onReset: reset,
+              onNudge: nudge,
             }}
-            onOpenHealth={() => setOpsView('health')}
-            onOpenLedger={() => setOpsView('ledger')}
-            onOpenExpand={() => setOpsView('expand')}
-            onOpenMonetize={() => setOpsView('monetize')}
+            agents={<MasterCreatedAgentsPanel className="rounded-xl" />}
+            pulse={
+              <MasterPulseRail
+                onOpen={(view, opts) => {
+                  // 待确认统一走 /master/approvals 的三端同一份屏（带逐字输入名称闸）。
+                  // 舱内再开一份只点确认的旧列表，等于同一件事两个安全口径 —— 那才是真风险。
+                  if (view === 'approvals') {
+                    router.push('/master/approvals')
+                    return
+                  }
+                  setTaskStatusGroup(opts?.statusGroup ?? null)
+                  setTaskRunId(opts?.runId ?? null)
+                  setOpsView(view)
+                }}
+                onOpenHealth={() => setOpsView('health')}
+                onOpenLedger={() => setOpsView('ledger')}
+                onOpenExpand={() => setOpsView('expand')}
+                onOpenMonetize={() => setOpsView('monetize')}
+              />
+            }
           />
-        }
-      />
+        </>
+      )}
 
       {opsView === 'schedule' ? (
         <MasterScheduleDialog

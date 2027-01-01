@@ -8681,7 +8681,8 @@
       "failed": "Failed in 24h",
       "title": "Today at a glance",
       "hint": "Reads live run ledger, confirmations and schedules; shows “—” when unavailable",
-      "refreshA11y": "Refresh today at a glance"
+      "refreshA11y": "Refresh today at a glance",
+      "pendingAction": "Review"
     },
     "agentsHook": {
       "emptyDisplayName": "Display name cannot be empty.",
@@ -8828,7 +8829,9 @@
       "undoing": "Undoing…",
       "done": "Undone",
       "failed": "Undo failed",
-      "fallbackSummary": "Last change"
+      "fallbackSummary": "Last change",
+      "manualLatest": "Can't undo automatically: {summary}",
+      "manualAction": "Handle manually"
     }
   },
   "aiCareerQuestions": {
@@ -8930,6 +8933,34 @@
       "personalityTest3": "Personality Test 3",
       "personalityTest4": "Personality Test 4",
       "personalityTest5": "Personality Test 5"
+    }
+  },
+  "masterPending": {
+    "filterAll": "All",
+    "filterActionable": "To confirm",
+    "filterRuntime": "In progress",
+    "refresh": "Refresh",
+    "emptyTitle": "Nothing needs your decision right now",
+    "emptyHint": "Deletion prechecks, memory confirmations, schedule cancellations, and live approvals all show up here",
+    "confirm": "Confirm",
+    "reject": "Dismiss",
+    "processing": "Working…",
+    "openRuntime": "Review",
+    "stale": "This item changed. Start it again from the chat.",
+    "expired": "This item has expired; no action needed.",
+    "failed": "That didn't work. Please try again.",
+    "kinds": {
+      "registry_approval": "Agent approval",
+      "agent_delete": "Delete agent",
+      "team_dissolve": "Dissolve team",
+      "role_delete": "Delete role",
+      "memory_update": "Update memory",
+      "memory_forget": "Forget memory",
+      "schedule_cancel": "Cancel schedule",
+      "tool_approval": "Tool approval",
+      "permissions": "Permission check",
+      "elicitation": "More info",
+      "confirm": "To confirm"
     }
   }
 }

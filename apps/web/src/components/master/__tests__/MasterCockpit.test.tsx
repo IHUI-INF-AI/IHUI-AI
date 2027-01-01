@@ -8,9 +8,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // next-intl：真站有 provider，组件单测没有；按 zh-CN 真词条解析，断言照旧读中文。
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const { default: sharedZh } = await import('@ihui/i18n/messages/shared/zh-CN.json')
+  const merged = {
+    ...zh,
+    master: {
+      ...((zh as Record<string, unknown>).master as Record<string, unknown> | undefined),
+      ...sharedZh.master,
+    },
+  }
   const lookup = (ns: string, key: string) => {
-    let node: unknown = zh
-    for (const part of `${ns}.${key}`.split('.')) {
+    let node: unknown = merged
+    for (const part of (ns ? `${ns}.${key}` : key).split('.')) {
       node = (node as Record<string, unknown> | undefined)?.[part]
     }
     return typeof node === 'string' ? node : key
@@ -141,6 +149,12 @@ vi.mock('../MasterOperationLogDialog', () => ({
 }))
 vi.mock('@/hooks/use-master-pending-count', () => ({
   useMasterPendingCount: () => 2,
+  useMasterPendingQueue: () => ({
+    total: 2,
+    items: [],
+    counts: { registry: 2, master: 0, runtime: 0 },
+  }),
+  refreshMasterPendingCount: vi.fn(),
 }))
 
 vi.mock('next/dynamic', async () => {
@@ -198,13 +212,78 @@ beforeEach(() => {
 })
 
 describe('MasterCockpit', () => {
-  it('这一页不再自带对话框：只留智能体库与动态栏', () => {
+  it('默认首屏只留三块（今日待你拍板 / 一句话派活 / 三条开口示例），不再直接铺智能体库与动态栏', () => {
     render(<MasterCockpit />)
 
     expect(screen.queryByTestId('master-chat')).toBeNull()
-    expect(screen.getByTestId('master-agents')).toBeTruthy()
-    expect(screen.getByTestId('master-pulse')).toBeTruthy()
+    expect(screen.getByTestId('master-cockpit-home')).toBeTruthy()
+    expect(screen.getByTestId('master-home-pending')).toBeTruthy()
+    expect(screen.getByTestId('master-home-pending-count').textContent).toBe('2')
+    expect(screen.getByTestId('master-home-ask')).toBeTruthy()
+    expect(screen.getByTestId('master-home-starters')).toBeTruthy()
+    expect(screen.getAllByTestId('master-home-starter')).toHaveLength(3)
+    expect(screen.queryByTestId('master-agents')).toBeNull()
+    expect(screen.queryByTestId('master-pulse')).toBeNull()
     expect(screen.getByText('AI 总管')).toBeTruthy()
+  })
+
+  it('首屏「待你拍板」待确认大于 0 时一键去 /master/approvals', () => {
+    render(<MasterCockpit />)
+    const action = screen.getByTestId('master-home-pending-action')
+    expect(action.getAttribute('href')).toBe('/master/approvals')
+    expect(action.textContent).toContain('去确认')
+  })
+
+  it('首屏三条开口示例点一下直接交给总管（走共享三条词条，不再 9 条）', async () => {
+    const { useMasterFollowupStore } = await import('@/stores/master-followup')
+    useMasterFollowupStore.setState({ pending: null })
+    render(<MasterCockpit />)
+    const starters = screen.getAllByTestId('master-home-starter')
+    expect(starters.map((el) => el.textContent)).toEqual(['盯竞品', '查卡点', '周复盘'])
+    fireEvent.click(starters[0])
+    expect(useMasterFollowupStore.getState().pending).toBe('帮我建一个每天盯竞品更新的智能体')
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
+    useMasterFollowupStore.setState({ pending: null })
+  })
+
+  it('从首屏二级入口进「智能体库」，页头「总览」能回三块首屏', () => {
+    render(<MasterCockpit />)
+    expect(screen.getByTestId('master-cockpit-home')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '智能体库' }))
+    expect(screen.queryByTestId('master-cockpit-home')).toBeNull()
+    expect(screen.getByTestId('master-agents')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('master-cockpit-home-tab'))
+    expect(screen.getByTestId('master-cockpit-home')).toBeTruthy()
+  })
+
+  it('首屏「全部入口」折叠里保留 9 个深链视图（含项目档案）', () => {
+    render(<MasterCockpit />)
+    const links = screen.getByTestId('master-home-all-entries').querySelectorAll('a')
+    const hrefs = Array.from(links).map((a) => a.getAttribute('href'))
+    for (const expected of [
+      '/master?view=artifacts',
+      '/master?view=tasks',
+      '/master?view=collab',
+      '/master?view=health',
+      '/master?view=schedule',
+      '/master?view=ledger',
+      '/master?view=expand',
+      '/master?view=monetize',
+      '/master?view=project',
+    ]) {
+      expect(hrefs).toContain(expected)
+    }
+  })
+
+  it('游客在首屏看到登录提示，不把取不到的待确认数画成 0', () => {
+    personaGuestState.guest = true
+    openLoginMock.mockClear()
+    render(<MasterCockpit />)
+    expect(screen.queryByTestId('master-home-pending-count')).toBeNull()
+    expect(screen.getByText('登录后查看今日待你拍板的事')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('master-home-pending-login'))
+    expect(openLoginMock).toHaveBeenCalledWith('/master')
+    personaGuestState.guest = false
   })
 
   it('宽屏(≥1536)进页即把全局面板切到总管形态（对话唯一入口）', () => {
@@ -218,6 +297,8 @@ describe('MasterCockpit', () => {
     setViewportWidth(1440)
     render(<MasterCockpit />)
 
+    // 首屏默认是总览，点页头「智能体」进入二级工作面后才出现两栏骨架。
+    fireEvent.click(screen.getByTestId('master-cockpit-pane-tab-agents'))
     await waitFor(() => {
       expect(useAiPanelStore.getState().masterMode).toBe(true)
       expect(useAiPanelStore.getState().floatMode).toBe(false)
@@ -228,7 +309,7 @@ describe('MasterCockpit', () => {
 
     const panes = document.querySelector('[data-master-panes]') as HTMLElement
     expect(panes.getAttribute('data-pane')).toBe('agents')
-    fireEvent.click(screen.getByRole('button', { name: '动态' }))
+    fireEvent.click(screen.getByTestId('master-cockpit-pane-tab-pulse'))
     expect(panes.getAttribute('data-pane')).toBe('pulse')
     expect(useAiPanelStore.getState().floatMode).toBe(false)
   })
@@ -248,7 +329,7 @@ describe('MasterCockpit', () => {
     expect(useAiPanelStore.getState().masterMode).toBe(false)
     expect(useAiPanelStore.getState().open).toBe(false)
     // 页面本身照常渲染，页头仍留着「总管对话」这个手动入口
-    expect(screen.getByTestId('master-agents')).toBeTruthy()
+    expect(screen.getByTestId('master-cockpit-home')).toBeTruthy()
     expect(screen.getByRole('button', { name: /打开总管对话/ })).toBeTruthy()
   })
 
@@ -264,13 +345,13 @@ describe('MasterCockpit', () => {
     render(<MasterCockpit />)
     expect(screen.queryByTestId('master-workspace')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: '运营' }))
+    fireEvent.click(screen.getByTestId('master-cockpit-ops'))
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('health')
   })
 
   it('工作区固定在页面主工作区内显示：不盖住侧栏与顶部页签，也不是固定定位的模态抽屉', () => {
     render(<MasterCockpit />)
-    fireEvent.click(screen.getByRole('button', { name: '运营' }))
+    fireEvent.click(screen.getByTestId('master-cockpit-ops'))
 
     const workspace = screen.getByRole('region', { name: '总管工作区' })
     const host = workspace.parentElement as HTMLElement
@@ -298,6 +379,7 @@ describe('MasterCockpit', () => {
 
   it('动态栏的体检 / 账本 / 扩编 / 变现四枚入口落在同一个工作区面板的对应页签', () => {
     render(<MasterCockpit />)
+    fireEvent.click(screen.getByTestId('master-cockpit-pane-tab-pulse'))
     const cases: Array<[string, string]> = [
       ['动态栏体检', 'health'],
       ['动态栏账本', 'ledger'],
@@ -314,12 +396,13 @@ describe('MasterCockpit', () => {
 
   it('页头「运营」记住上次停留的运营页签：上次看扩编，下次点运营直接回扩编', () => {
     render(<MasterCockpit />)
+    fireEvent.click(screen.getByTestId('master-cockpit-pane-tab-pulse'))
 
     fireEvent.click(screen.getByRole('button', { name: '动态栏扩编' }))
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('expand')
     fireEvent.click(screen.getByRole('button', { name: '收起工作区' }))
 
-    fireEvent.click(screen.getByRole('button', { name: '运营' }))
+    fireEvent.click(screen.getByTestId('master-cockpit-ops'))
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('expand')
   })
 
@@ -331,7 +414,7 @@ describe('MasterCockpit', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('master-workspace')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: '运营' }))
+    fireEvent.click(screen.getByTestId('master-cockpit-ops'))
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('ledger')
   })
 
@@ -455,7 +538,7 @@ describe('MasterCockpit', () => {
    */
   it('工作区面板不再套模态焦点陷阱，页签可自然聚焦，Esc 仍收起工作区', () => {
     render(<MasterCockpit />)
-    const trigger = screen.getByRole('button', { name: '运营' })
+    const trigger = screen.getByTestId('master-cockpit-ops')
     fireEvent.click(trigger)
 
     expect(screen.getByRole('region', { name: '总管工作区' })).toBeTruthy()
@@ -542,6 +625,8 @@ describe('MasterCockpit', () => {
     window.localStorage.removeItem(MASTER_FIRST_RUN_GUIDE_STORAGE_KEY)
     resetPendingAiPrompt()
     render(<MasterCockpit />)
+    // 新手引导随智能体/动态降为二级：先进二级视图再断言。
+    fireEvent.click(screen.getByTestId('master-cockpit-pane-tab-agents'))
 
     const guide = await screen.findByTestId('master-first-run-guide')
     expect(guide.textContent).toContain('说出目标')
@@ -559,6 +644,7 @@ describe('MasterCockpit', () => {
   it('新手引导点「不再提示」后写入本地记忆并收起', async () => {
     window.localStorage.removeItem(MASTER_FIRST_RUN_GUIDE_STORAGE_KEY)
     render(<MasterCockpit />)
+    fireEvent.click(screen.getByTestId('master-cockpit-pane-tab-agents'))
     await screen.findByTestId('master-first-run-guide')
 
     fireEvent.click(screen.getByRole('button', { name: '不再提示' }))
@@ -571,6 +657,7 @@ describe('MasterCockpit', () => {
     personaGuestState.guest = true
     window.localStorage.removeItem(MASTER_FIRST_RUN_GUIDE_STORAGE_KEY)
     render(<MasterCockpit />)
+    fireEvent.click(screen.getByTestId('master-cockpit-pane-tab-agents'))
 
     await waitFor(() => {
       expect(screen.queryByTestId('master-first-run-guide')).toBeNull()

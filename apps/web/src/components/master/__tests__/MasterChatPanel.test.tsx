@@ -27,9 +27,17 @@ vi.mock('@/components/chat/message-list/MessageList', async () => ({
 // next-intl：真站有 provider，组件单测没有；按 zh-CN 真词条解析，断言照旧读中文。
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const { default: sharedZh } = await import('@ihui/i18n/messages/shared/zh-CN.json')
+  const merged = {
+    ...zh,
+    master: {
+      ...((zh as Record<string, unknown>).master as Record<string, unknown> | undefined),
+      ...sharedZh.master,
+    },
+  }
   const lookup = (ns: string, key: string) => {
-    let node: unknown = zh
-    for (const part of `${ns}.${key}`.split('.')) {
+    let node: unknown = merged
+    for (const part of (ns ? `${ns}.${key}` : key).split('.')) {
       node = (node as Record<string, unknown> | undefined)?.[part]
     }
     return typeof node === 'string' ? node : key
@@ -178,6 +186,7 @@ function renderPanel(
   initialSessionId?: string,
   pageContext?: MasterChatPageContext | null,
   showPageContextCapsule = true,
+  minimalWelcome = false,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -190,6 +199,7 @@ function renderPanel(
             initialSessionId={initialSessionId}
             pageContext={pageContext}
             showPageContextCapsule={showPageContextCapsule}
+            minimalWelcome={minimalWelcome}
           />
         </TooltipProvider>
       </QueryClientProvider>
@@ -409,16 +419,30 @@ describe('MasterChatPanel', () => {
     )
 
     renderPanel()
-    // 开屏例句不再只是"照着打字"的文案:点一下就走同一条发送链路。
-    // 2026-12-30 起按钮只露 2-3 字短标签，无障碍名/悬停提示仍是完整提示词，发出去的也是完整那句话。
-    const writerButton = screen.getByRole('button', { name: '建一个专写小红书文案的智能体' })
-    expect(writerButton.textContent).toBe('建写手')
-    expect(writerButton.getAttribute('data-tooltip')).toBe('建一个专写小红书文案的智能体')
-    fireEvent.click(writerButton)
+    // 开屏例句已收敛为共享词库三句:点一下就走同一条发送链路。
+    // 按钮只露 2-3 字短标签，无障碍名/悬停提示仍是完整提示词，发出去的也是完整那句话。
+    const competitorButton = screen.getByRole('button', {
+      name: '帮我建一个每天盯竞品更新的智能体',
+    })
+    expect(competitorButton.textContent).toBe('盯竞品')
+    expect(competitorButton.getAttribute('data-tooltip')).toBe('帮我建一个每天盯竞品更新的智能体')
+    fireEvent.click(competitorButton)
 
     await screen.findByText('好的')
     const body = calls.filter((call) => call.url.includes('/api/master/chat'))[0]?.body
-    expect(body).toMatchObject({ message: '建一个专写小红书文案的智能体' })
+    expect(body).toMatchObject({ message: '帮我建一个每天盯竞品更新的智能体' })
+  })
+
+  it('minimalWelcome 时不重复渲染今日总账与开口示例，只留精简欢迎与能力地图', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope({ items: [], total: 0 })),
+    )
+    renderPanel(undefined, undefined, true, true)
+
+    expect(screen.queryByTestId('master-today-pending')).toBeNull()
+    expect(screen.queryByRole('button', { name: '帮我建一个每天盯竞品更新的智能体' })).toBeNull()
+    expect(screen.getByTestId('master-capability-map')).toBeTruthy()
   })
 
   it('刷新后按 session_id 回放历史消息和工具卡', async () => {

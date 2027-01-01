@@ -64,4 +64,32 @@ describe('MasterTodayBoard（RN 空态总账）', () => {
     )
     expect(screen.queryByRole('button', { name: '刷新今日总账' })).toBeNull()
   })
+
+  it('有待确认且传了回调时，点待确认格一键去审批；为 0 或未传回调时不出现入口', () => {
+    const onOpenApprovals = vi.fn()
+    render(
+      <MasterTodayBoard
+        tk={getTokens('light')}
+        pulse={{ active: 1, pending: 2, failed: 0 }}
+        todaySchedule={0}
+        onOpenApprovals={onOpenApprovals}
+      />,
+    )
+    const entry = screen.getByRole('button', { name: '待确认 2 去确认' })
+    expect(screen.getByText('去确认')).toBeTruthy()
+    fireEvent.click(entry)
+    expect(onOpenApprovals).toHaveBeenCalledTimes(1)
+
+    cleanup()
+    render(
+      <MasterTodayBoard
+        tk={getTokens('light')}
+        pulse={{ active: 1, pending: 0, failed: 0 }}
+        todaySchedule={0}
+        onOpenApprovals={onOpenApprovals}
+      />,
+    )
+    expect(screen.queryByText('去确认')).toBeNull()
+    expect(screen.queryByRole('button', { name: /待确认 0/ })).toBeNull()
+  })
 })

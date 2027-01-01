@@ -18,7 +18,7 @@ import type {
 } from './master-chat-panel-types'
 
 /** 对话页「撤回条」的一条：与 `/api/master/chat/undo` 的 changes 行同形。 */
-type MasterUndoListReply = { changes?: MasterUndoChange[] }
+type MasterUndoListReply = { changes?: MasterUndoChange[]; manual?: MasterUndoChange | null }
 type MasterUndoApplyReply = { ok?: boolean; message?: string }
 
 /**
@@ -41,6 +41,8 @@ export function useMasterChatSession({
   const [acceptance, setAcceptance] = useState<MasterAcceptance | null>(null)
   // 本会话还能撤回的改动（2026-12-30 撤回条，读 master_undo 同一份台账）。
   const [undoChanges, setUndoChanges] = useState<MasterUndoChange[]>([])
+  // 最近一步本身不能自动撤回时（解散团队/工作台草稿等），给一条带 manual.href 的直达入口。
+  const [undoManual, setUndoManual] = useState<MasterUndoChange | null>(null)
   const [undoing, setUndoing] = useState(false)
   const sendingRef = useRef(false)
   const messagesRef = useRef<ChatMessage[]>(messages)
@@ -94,6 +96,7 @@ export function useMasterChatSession({
   const refreshUndo = useCallback(async (sid: string | undefined) => {
     if (!sid) {
       setUndoChanges([])
+      setUndoManual(null)
       return
     }
     try {
@@ -103,6 +106,7 @@ export function useMasterChatSession({
       )
       if (!payload.success || !payload.data) return
       setUndoChanges(Array.isArray(payload.data.changes) ? payload.data.changes : [])
+      setUndoManual(payload.data.manual ?? null)
     } catch {
       // 撤回条取不到是副功能，不影响主对话。
     }
@@ -152,6 +156,7 @@ export function useMasterChatSession({
       setMemoryNotice(null)
       setAcceptance(null)
       setUndoChanges([])
+      setUndoManual(null)
       const restored = await loadHistory(sid)
       if (restored === null) {
         // 读不到就退回上一段：不能让一次点击把用户正在看的对话清空，
@@ -178,6 +183,7 @@ export function useMasterChatSession({
     setMemoryNotice(null)
     setAcceptance(null)
     setUndoChanges([])
+    setUndoManual(null)
   }, [onSessionIdChange])
 
   /** 会话工具条把当前这条删了：画面与外层一起归零。 */
@@ -188,6 +194,7 @@ export function useMasterChatSession({
     setMemoryNotice(null)
     setAcceptance(null)
     setUndoChanges([])
+    setUndoManual(null)
   }, [onSessionIdChange])
 
   useEffect(() => {
@@ -205,6 +212,7 @@ export function useMasterChatSession({
       setMessages([])
       setAcceptance(null)
       setUndoChanges([])
+      setUndoManual(null)
     }
   }, [initialSessionId])
 
@@ -240,6 +248,7 @@ export function useMasterChatSession({
     handleCurrentDeleted,
     acceptance,
     undoChanges,
+    undoManual,
     undoing,
     refreshUndo,
     undoLatest,

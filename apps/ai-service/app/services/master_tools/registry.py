@@ -887,6 +887,10 @@ class AgentRegistryTool:
         shaped, shape_error = _shape_outcome(action, result)
         if shape_error is not None:
             if shape_error.code == "APPROVAL_REQUIRED":
+                if action == "delete":
+                    await master_undo.record_registry_change(
+                        user_id=user_id, session_id=session_id, payload=payload, result=result
+                    )
                 return {
                     **base,
                     "status": "pending_approval",
@@ -975,11 +979,47 @@ class AgentRegistryTool:
 
         data, shape_error = _shape_outcome(payload["action"], result)
         if shape_error is not None:
+            if payload["action"] == "delete" and shape_error.code == "APPROVAL_REQUIRED":
+                # 审批删除的真实执行在「待你确认」里发生；发起时先记台账，
+                # 审批通过后用户说「撤回刚才删除」才能用 restore 恢复。
+                await master_undo.record_registry_change(
+                    user_id=user_id, session_id=session_id, payload=payload, result=result
+                )
             return envelope(error=shape_error)
         await master_undo.record_registry_change(
             user_id=user_id, session_id=session_id, payload=payload, result=result
         )
         return envelope(data=data)
+
+    async def discard_definition(
+        self,
+        *,
+        user_id: str,
+        definition_id: str,
+        if_version: int | None = None,
+    ) -> dict[str, Any]:
+        """撤回新建/克隆/恢复：调用内部 ops 的 discard，只软删刚建/刚恢复的定义。
+
+        不进模型可见 ACTION_VALUES：只有 master_undo 的逆操作能走到这里，
+        并要求服务端再次校验权限、版本与运行中引用；失败如实回错误，不假绿。
+        """
+        payload: dict[str, Any] = {"action": "discard", "id": definition_id}
+        if if_version is not None:
+            payload["ifVersion"] = if_version
+        try:
+            result = await self._post_ops(payload, user_id=user_id)
+        except MasterToolError as error:
+            return {"ok": False, "error": _error_body(error)}
+        except (httpx.HTTPError, InternalServiceCredentialError, ValueError) as error:
+            return {
+                "ok": False,
+                "error": {
+                    "code": "STORAGE_UNAVAILABLE",
+                    "message": f"注册表服务不可用: {error}",
+                    "retryable": True,
+                },
+            }
+        return {"ok": True, "data": result}
 
     async def _post_ops(self, payload: dict[str, Any], *, user_id: str) -> Any:
         headers = internal_service_headers(

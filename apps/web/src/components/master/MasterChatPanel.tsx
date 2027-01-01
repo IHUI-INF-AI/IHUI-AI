@@ -55,6 +55,7 @@ export function MasterChatPanel({
   focusOnMount = false,
   pageContext = null,
   showPageContextCapsule = true,
+  minimalWelcome = false,
 }: MasterChatPanelProps) {
   const t = useTranslations('masterChat')
   const tPlan = useTranslations('masterDispatch')
@@ -92,6 +93,7 @@ export function MasterChatPanel({
     handleCurrentDeleted,
     acceptance,
     undoChanges,
+    undoManual,
     undoing,
     refreshUndo,
     undoLatest,
@@ -219,7 +221,12 @@ export function MasterChatPanel({
             {/* 最近一次异步派发的结构化对账（2026-12-30）：达成/部分达成/未达成/无法验证。 */}
             <MasterAcceptanceCard acceptance={acceptance} />
             {/* 本会话还能撤回的改动（2026-12-30）：一条人话 + 一键撤回，失败如实提示。 */}
-            <MasterUndoBar changes={undoChanges} undoing={undoing} onUndo={undoLatest} />
+            <MasterUndoBar
+              changes={undoChanges}
+              manual={undoManual}
+              undoing={undoing}
+              onUndo={undoLatest}
+            />
             <MasterSessionTasks sessionId={sessionId} />
           </>
         }
@@ -228,7 +235,13 @@ export function MasterChatPanel({
           emptyHint: t('emptyHint'),
           // 今日总账 + 欢迎语块较高：中等高度下让空态隐去吉祥物/口号/提示，避免正文被输入框裁切
           emptyExtraDense: true,
-          emptyExtra: (
+          emptyExtra: minimalWelcome ? (
+            <MasterChatWelcome
+              masterName={displayName}
+              onPrompt={(prompt) => void sendMessage(prompt)}
+              showStarters={false}
+            />
+          ) : (
             <div className="space-y-2">
               <MasterTodayBoard />
               <MasterChatWelcome

@@ -69,8 +69,10 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     onDismissMemoryNotice,
     onUndoMemoryNotice,
     undoChanges,
+    undoManual,
     undoing = false,
     onUndoLatest,
+    onOpenUndoManual,
     onVoiceToggle,
     voiceBusy = false,
     voiceRecording = false,
@@ -98,6 +100,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     onDismissNudge,
     sessionTasks,
     onOpenTasks,
+    onOpenApprovals,
     onDelegateToMaster,
     delegateLabel,
   } = props
@@ -166,6 +169,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               todayScheduleLoading={todayScheduleLoading}
               onRefreshTodayBoard={onRefreshTodayBoard}
               todayBoardRefreshing={todayBoardRefreshing}
+              onOpenApprovals={onOpenApprovals}
             />
           </ScrollView>
         ) : (
@@ -209,8 +213,10 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           onDismissMemoryNotice={onDismissMemoryNotice}
           onUndoMemoryNotice={onUndoMemoryNotice}
           undoChanges={undoChanges}
+          undoManual={undoManual}
           undoing={undoing}
           onUndoLatest={onUndoLatest}
+          onOpenUndoManual={onOpenUndoManual}
           voiceErrorText={voiceErrorText}
           voiceStatusText={voiceRecording || voiceBusy ? '' : voiceStatusText}
           morningBrief={morningBrief}

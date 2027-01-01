@@ -15,7 +15,8 @@
  * 只显示、只触发；撤回后置与安全边界仍在服务端 master_undo。
  */
 
-import { Undo2 } from 'lucide-react'
+import { Info, Undo2 } from 'lucide-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
@@ -26,17 +27,45 @@ import type { MasterUndoChange } from './master-chat-panel-types'
 
 export function MasterUndoBar({
   changes,
+  manual,
   undoing,
   onUndo,
   className,
 }: {
   changes: MasterUndoChange[]
+  manual?: MasterUndoChange | null
   undoing: boolean
   onUndo: (changeId?: string) => Promise<{ ok: boolean; message: string }>
   className?: string
 }) {
   const t = useTranslations('masterChat')
   const latest = Array.isArray(changes) ? changes[0] : undefined
+  const manualHref = String(manual?.manual?.href || '').trim()
+  if (!latest && manualHref) {
+    const manualSummary = String(manual?.summary || t('undo.fallbackSummary'))
+    const manualLabel = String(manual?.manual?.label || t('undo.manualAction'))
+    return (
+      <section
+        data-testid="master-undo-manual-bar"
+        aria-label={t('undo.aria')}
+        className={cn('px-4 pb-1.5', className)}
+      >
+        <div className="flex items-center gap-1.5 rounded-lg bg-master-canvas px-2.5 py-1.5">
+          <Info className="h-3 w-3 shrink-0 text-master-ink-muted" aria-hidden />
+          <span className="min-w-0 flex-1 truncate text-size-caption text-master-ink-muted">
+            {t('undo.manualLatest', { summary: manualSummary })}
+          </span>
+          <Link
+            href={manualHref}
+            className="shrink-0 text-size-caption font-medium text-master-ink underline-offset-2 hover:underline"
+            data-testid="master-undo-manual-action"
+          >
+            {manualLabel}
+          </Link>
+        </div>
+      </section>
+    )
+  }
   if (!latest) return null
 
   const summary = String(latest.summary || t('undo.fallbackSummary'))

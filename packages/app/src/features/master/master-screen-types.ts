@@ -400,8 +400,10 @@ export interface SharedMasterScreenProps {
   onUndoMemoryNotice?: () => Promise<{ ok: boolean; undone: number; error?: string }>
   // ── 撤回条（2026-12-30）：本会话可撤回的改动，与 Web /chat/undo 同一份台账 ──
   undoChanges?: MasterUndoChange[]
+  undoManual?: MasterUndoChange | null
   undoing?: boolean
   onUndoLatest?: (changeId?: string) => Promise<{ ok: boolean; message: string }>
+  onOpenUndoManual?: (href: string) => void
   onOpenArtifacts?: () => void
   /**
    * 语音输入（2026-12-09）：点一下开始、再点一下结束并转写，转写结果由宿主决定

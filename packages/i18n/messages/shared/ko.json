@@ -8681,7 +8681,8 @@
       "failed": "24시간 내 실패",
       "title": "오늘 요약",
       "hint": "실행 장부, 확인 대기, 예약 작업을 실시간으로 읽습니다. 가져오지 못하면 “—”로 표시",
-      "refreshA11y": "오늘 요약 새로고침"
+      "refreshA11y": "오늘 요약 새로고침",
+      "pendingAction": "확인하기"
     },
     "agentsHook": {
       "emptyDisplayName": "표시 이름은 비울 수 없습니다.",
@@ -8828,7 +8829,9 @@
       "undoing": "되돌리는 중…",
       "done": "되돌렸습니다",
       "failed": "되돌리기 실패",
-      "fallbackSummary": "직전 변경"
+      "fallbackSummary": "직전 변경",
+      "manualLatest": "자동으로 되돌릴 수 없음: {summary}",
+      "manualAction": "수동으로 처리"
     }
   },
   "aiCareerQuestions": {
@@ -8930,6 +8933,34 @@
       "personalityTest3": "성격 검사 3",
       "personalityTest4": "성격 검사 4",
       "personalityTest5": "성격 검사 5"
+    }
+  },
+  "masterPending": {
+    "filterAll": "전체",
+    "filterActionable": "확인 대기",
+    "filterRuntime": "진행 중",
+    "refresh": "새로고침",
+    "emptyTitle": "지금 결정이 필요한 항목이 없습니다",
+    "emptyHint": "삭제 사전 점검, 기억 확인, 예약 취소, 실행 중 승인이 여기에 표시됩니다",
+    "confirm": "확인",
+    "reject": "거부",
+    "processing": "처리 중",
+    "openRuntime": "처리하기",
+    "stale": "내용이 바뀌었습니다. 대화에서 다시 시작해 주세요.",
+    "expired": "만료된 항목이라 처리할 필요가 없습니다.",
+    "failed": "작업하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "kinds": {
+      "registry_approval": "에이전트 승인",
+      "agent_delete": "에이전트 삭제",
+      "team_dissolve": "팀 해산",
+      "role_delete": "역할 삭제",
+      "memory_update": "기억 업데이트",
+      "memory_forget": "기억 삭제",
+      "schedule_cancel": "예약 취소",
+      "tool_approval": "도구 승인",
+      "permissions": "권한 확인",
+      "elicitation": "추가 정보",
+      "confirm": "확인 대기"
     }
   }
 }

@@ -3359,16 +3359,20 @@ async def master_chat_undo_list(
     与总管工具 `master_undo` 读同一份台账（`master_undo.list_changes`），
     文案/结构同源；旧会话没有台账时返回空列表，不报错。
     """
-    from ...services.master_undo import list_changes
+    from ...services.master_undo import latest_manual_change, list_changes
 
     principal = await require_request_user_id(request)
     user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
     _verify_master_chat_session_owner(session_id, user_id)
     changes = await list_changes(user_id or "", session_id)
+    try:
+        manual = await latest_manual_change(user_id or "", session_id)
+    except Exception:  # noqa: BLE001 - 读不到手动兜底不影响可撤回列表
+        manual = None
     return {
         "code": 0,
         "message": "ok",
-        "data": {"session_id": session_id, "changes": changes},
+        "data": {"session_id": session_id, "changes": changes, "manual": manual},
     }
 
 
