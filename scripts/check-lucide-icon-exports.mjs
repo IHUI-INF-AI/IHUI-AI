@@ -101,6 +101,7 @@ function inScanScope(rel) {
 
 function git(gitArgs, opts = {}) {
   return execFileSync('git', gitArgs, {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: repoRoot,
     encoding: 'utf8',
     maxBuffer: 512 * 1024 * 1024,
@@ -114,6 +115,7 @@ function readBatchObjects(prefix, rels) {
   if (!rels.length) return []
   const input = rels.map((r) => `${prefix}${r}`).join('\n') + '\n'
   const buf = execFileSync('git', ['cat-file', '--batch'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: repoRoot,
     input,
     maxBuffer: 1024 * 1024 * 1024,

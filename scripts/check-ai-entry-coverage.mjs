@@ -33,7 +33,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 // 判面层(门 312):直跑单门必须走共享判面层,由它做「门体与被判修订同代」自检
@@ -62,7 +62,9 @@ function resolveFace(argv = process.argv, env = process.env) {
 }
 
 function gitOut(args) {
-  return execSync(`git ${args}`, { windowsHide: true, cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  // 2027-01-01:execSync 经 cmd.exe 派生 git 在本机 100% EBUSY(gate 193);改成 argv 数组 + stdio。
+  const argv = args.match(/(?:[^\s"]+|"[^"]*")+/g).map((t) => t.replace(/^"|"$/g, ''))
+  return execFileSync('git', argv, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 }
 
 function repoRel(file) {

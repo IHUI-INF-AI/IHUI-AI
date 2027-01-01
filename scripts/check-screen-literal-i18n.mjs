@@ -71,6 +71,7 @@ function walk(dir, acc = []) {
 function readStaged(rel) {
   try {
     return execFileSync('git', ['show', `:${rel}`], {
+      stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
       cwd: ROOT,
       encoding: 'utf8',

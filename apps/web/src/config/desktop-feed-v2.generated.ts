@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.48.0",
+  "version": "1.48.1",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.48.0：截屏新增三项效率能力——① 提取文字（Windows 本机离线 OCR，识别结果按行重排并自动去掉汉字间多余空格，可一键复制）；② 一键打码（自动识别选区内的文字位置并整块马赛克，可 Ctrl+Z 整批撤销）；③ 贴图置顶（把框选或整窗截图钉在屏幕最上层，可拖动、悬停关闭或 Esc/右键/双击关闭）。同步统一截屏与贴图页面为 HarmonyOS Sans SC 字体，包含 1.47.9 冷启动外链 0ms 立即挂载主界面优化（实测外链页加载完成到主界面挂载开始约 15ms、整窗缓存预览撤收约 0.49s），以及 1.47.7 截屏常驻采集快速响应、整窗自动识别与 1.47.8 冷启动首屏无缝交接优化。",
+  "notes": "智汇AI 桌面端 1.48.1：外链冷启动极致优化——两条路径并行接管：① 缓存整窗首屏继续在 0.1~0.2 秒级出现，后台预解码直接生成 DIB 位图省去主线程换序与拷贝；② 外链页开始加载（Started）就并行挂载主界面子 WebView，不再等页面加载完成才串行挂载；③ 只有目标页和主界面双方都就绪才同步撤掉预览（主线程直接销毁，不再排队被延迟 40~460ms），消除接管空窗。实测同机交替对比：主界面挂载开始约由 2.1s 提前到 0.7s，预览撤收由 1.48.0 的超过 4s 缩短到 1.9s，主界面加载完成约由 4.4s 缩短到 2.1s；真实屏幕实拍 0.51s 已见整窗完整首屏，约 2.0s 真实页面与主界面完整就位、无白屏黑闪。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.48.0-windows-x86_64.zip",
-    "size": 199296524,
-    "sha256": "5c864c925edb6a18da07131d5ea42eb78339e4be89a5d360f426de3610a31152",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE5jZGVlSkZaVmNQQ1hHN0RPWndFa21UeUhzZXg0cWdTMEl2ZUZUUlN5eURNNFRMc21LaWRVN2VOaE11WWUybjROSE1IalVEYzhKclJvdW1hZzlLaFFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzc0MDIwCWZpbGU6aWh1aS0xLjQ4LjAtd2luZG93cy14ODZfNjQuemlwCkxLRnRPNUNkaFFRODhncWJqSzgzaXVTYU5MRm9KVWRsQnJRSGdHNHB1MGM4Mmd6QUtPT28xSzVJa3VzNmVqYnBhTG0wUWVObVhRRk1Edm42UVpKUERnPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.48.1-windows-x86_64.zip",
+    "size": 199303333,
+    "sha256": "52c88c4deccbed74d9cd279114471e8ab2621d058ba8215e44a3000dc8935c02",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcFBnTVM3SmNlOUg4Wm10RnhOQkkwQ0grMmhoeHQ3R2RTNzVQN3pUNGRyYkN2ejQ0Q0tGUHkraTJCRG4yVTVqUzJtcE0xOGNyVHl6K3NLeGpYaEIwT3dZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzc5Mjc5CWZpbGU6aWh1aS0xLjQ4LjEtd2luZG93cy14ODZfNjQuemlwClIrbXBGblFrRUtLOVJLTUMvNmk0aDdxUkhrRVhoSC8yb1M2MjYwRGFrQ2hNMWpGanVndVlkdFdoY1pnRTRGQTUzSTF3TklyU2YwcVkyNzNnV3pKeENnPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

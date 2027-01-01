@@ -18,6 +18,7 @@ const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 
 function git(root, args, env) {
   return spawnSync('git', args, {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: root,
     env,
     encoding: 'utf8',

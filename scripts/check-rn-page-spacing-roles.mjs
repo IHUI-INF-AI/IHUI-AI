@@ -108,6 +108,7 @@ function ensureStaged(paths) {
     let ls = ''
     try {
       ls = execFileSync('git', ['ls-files', '-s', '--', ...batch], {
+        stdio: ['ignore', 'pipe', 'pipe'],
         cwd: ROOT,
         encoding: 'utf8',
         maxBuffer: 64 * 1024 * 1024,
@@ -132,6 +133,7 @@ function ensureStaged(paths) {
   if (entries.length > 0) {
     try {
       const out = execFileSync('git', ['cat-file', '--batch'], {
+        stdio: ['ignore', 'pipe', 'pipe'],
         cwd: ROOT,
         input: entries.map(([sha]) => sha).join('\n') + '\n',
         maxBuffer: 512 * 1024 * 1024,
@@ -218,6 +220,7 @@ function walk(dirAbs, out = []) {
 function listFace(rootDirs, fileFilter) {
   if (STAGED) {
     const out = execFileSync('git', ['ls-files', '--', ...rootDirs], {
+      stdio: ['ignore', 'pipe', 'pipe'],
       cwd: ROOT,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
@@ -1451,7 +1454,7 @@ function countRoleConsumers(role) {
       const out = execFileSync(
         'git',
         ['grep', '--cached', '-l', '-F', `rnSpacingFor.${role}`, '--', ...RN_ROOTS],
-        { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
+        { stdio: ['ignore', 'pipe', 'pipe'], cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
       )
       return out.split('\n').filter(Boolean).length
     } catch {
@@ -1490,6 +1493,7 @@ for (const [role, step] of Object.entries(ROLE_STEPS)) {
 function listScreenFiles() {
   if (STAGED) {
     const out = execFileSync('git', ['ls-files', '--', 'apps/mobile-rn/src', 'packages/app/src'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
       cwd: ROOT,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,

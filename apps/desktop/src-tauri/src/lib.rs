@@ -8154,15 +8154,22 @@ fn attach_cold_shell_main_webview(
     #[cfg(target_os = "windows")]
     crate::embedded_browser_dock::stop_host_zorder_guard();
     startup_trace("cold-shell-raise-dock-hosts");
+    // 2027-01-01(外链冷启动并行接管):主界面子 webview 已提前/并行挂载完成且目标页也
+    // Finished 时，宿位已抬回最上层，立刻撤掉缓存预览让真实页面接棒；若目标页尚在加载，
+    // 则留给 dock 的 Finished 回调收预览（双方都就绪才撤，绝不在加载中露白）。
+    if cold_external_first_page_finished() {
+        startup_trace("cold-preview-handoff-after-main-attach");
+        // 此刻就在主线程且宿位已抬回最上层：同步销毁预览窗，避免再投递主线程队列被
+        // 后续 deferred-eval 等长任务压到几百毫秒后（实测延迟 40~460ms）。
+        crate::cold_preview::hide_now();
+    }
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.set_title(localized_app_name());
         startup_trace("cold-shell-caption-start");
         window_chrome::enable_native_caption_buttons(&w);
         startup_trace("cold-shell-caption-done");
     }
-    // 停靠宿位已抬回最上层后，等一帧合成再撤掉缓存首屏预览，让真实外链页无缝接手；
-    // 预览若更早收起会在主界面挂载期间露出空白主界面。
-    crate::cold_preview::schedule_hide(40);
+    // 缓存首屏预览的撤收已在上方抬回停靠宿位后按双方就绪状态排程，这里不再重复计时。
     log::info!(
         "[cold-boot] 两段式主窗第二段就绪:子 webview main 已挂载并直接加载线上首页,客户区 {}x{}",
         size.width,
@@ -9895,6 +9902,11 @@ static COLD_EXTERNAL_FIRST_PAGE_FINISHED: std::sync::atomic::AtomicBool =
 
 pub(crate) fn mark_cold_external_first_page_finished() {
     COLD_EXTERNAL_FIRST_PAGE_FINISHED.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// 冷启动首条目标页是否已经 Finished（预览撤收与预暖补位共用这一份事实）。
+pub(crate) fn cold_external_first_page_finished() -> bool {
+    COLD_EXTERNAL_FIRST_PAGE_FINISHED.load(std::sync::atomic::Ordering::SeqCst)
 }
 
 /// 列出当前进程的后代里全部 msedgewebview2 进程 PID（按父 PID 建树，包含多级后代）。

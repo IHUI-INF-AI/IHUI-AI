@@ -131,6 +131,7 @@ function pushTo(url, refspec) {
       refspec,
     ],
     {
+      stdio: ['ignore', 'pipe', 'pipe'],
       cwd: MAIN_REPO,
       env: cleanGitEnv({
         GIT_CONFIG_GLOBAL: fs.existsSync(EMPTY_GITCONFIG)

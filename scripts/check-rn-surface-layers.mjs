@@ -81,7 +81,7 @@
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { listFaceFiles, catBatch } from './lib/face-reader.mjs'
@@ -1231,7 +1231,8 @@ function main() {
   if (face === 'staged') {
     try {
       stagedChanged = new Set(
-        execSync('git diff --cached --name-only -z', {
+        execFileSync('git', ['diff', '--cached', '--name-only', '-z'], {
+          stdio: ['ignore', 'pipe', 'pipe'],
           windowsHide: true,
           cwd: repoRoot,
           encoding: 'utf8',

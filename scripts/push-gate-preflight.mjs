@@ -26,7 +26,7 @@ function parseArgs(argv) {
 }
 
 function git(args, cwd) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', windowsHide: true, maxBuffer: 32 * 1024 * 1024 }).trim()
+  return execFileSync('git', args, { stdio: ['ignore', 'pipe', 'pipe'], cwd, encoding: 'utf8', windowsHide: true, maxBuffer: 32 * 1024 * 1024 }).trim()
 }
 
 function resolveCommit(cwd, rev) {

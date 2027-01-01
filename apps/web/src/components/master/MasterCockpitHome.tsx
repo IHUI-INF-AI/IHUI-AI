@@ -49,7 +49,7 @@ interface MasterCockpitHomeProps {
 
 const CARD_CLASS =
   'rounded-xl border border-line-divider bg-master-surface px-4 py-3 shadow-elevation-sm'
-const SECONDARY_BUTTON_CLASS = `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink ${MASTER_FOCUS_RING}`
+const SECONDARY_BUTTON_CLASS = `gap-1.5 rounded-md text-size-caption font-normal text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink [&_svg]:size-3.5 ${MASTER_FOCUS_RING}`
 
 export function MasterCockpitHome({
   guest = false,
@@ -200,18 +200,42 @@ export function MasterCockpitHome({
           aria-label={t('homeSecondaryAria')}
           className="flex flex-wrap items-center gap-1 pt-0.5"
         >
-          <button type="button" onClick={onOpenAgents} className={SECONDARY_BUTTON_CLASS}>
+          <Button
+            variant="ghost"
+            size="auto"
+            padX="2.5"
+            padY="1.5"
+            type="button"
+            onClick={onOpenAgents}
+            className={SECONDARY_BUTTON_CLASS}
+          >
             <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
             {t('homeOpenLibrary')}
-          </button>
-          <button type="button" onClick={onOpenPulse} className={SECONDARY_BUTTON_CLASS}>
+          </Button>
+          <Button
+            variant="ghost"
+            size="auto"
+            padX="2.5"
+            padY="1.5"
+            type="button"
+            onClick={onOpenPulse}
+            className={SECONDARY_BUTTON_CLASS}
+          >
             <PanelRightOpen className="h-3.5 w-3.5" aria-hidden />
             {t('homeOpenPulse')}
-          </button>
-          <button type="button" onClick={onOpenOps} className={SECONDARY_BUTTON_CLASS}>
+          </Button>
+          <Button
+            variant="ghost"
+            size="auto"
+            padX="2.5"
+            padY="1.5"
+            type="button"
+            onClick={onOpenOps}
+            className={SECONDARY_BUTTON_CLASS}
+          >
             <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
             {t('homeOpenOps')}
-          </button>
+          </Button>
         </div>
 
         <details

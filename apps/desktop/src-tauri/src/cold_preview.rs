@@ -16,12 +16,42 @@ use tauri::Url;
 
 use crate::embedded_browser_dock::DockRect;
 
+#[cfg(target_os = "windows")]
+struct PrebuiltDib {
+    raw: isize,
+}
+
+#[cfg(target_os = "windows")]
+impl PrebuiltDib {
+    fn take(&mut self) -> isize {
+        let raw = self.raw;
+        self.raw = 0;
+        raw
+    }
+}
+
+#[cfg(target_os = "windows")]
+impl Drop for PrebuiltDib {
+    fn drop(&mut self) {
+        if self.raw != 0 {
+            unsafe {
+                windows::Win32::Graphics::Gdi::DeleteObject(
+                    windows::Win32::Graphics::Gdi::HGDIOBJ(self.raw as *mut core::ffi::c_void),
+                );
+            }
+            self.raw = 0;
+        }
+    }
+}
+
 struct Preloaded {
     key: String,
     width: u32,
     height: u32,
     rgba: Vec<u8>,
     decode_ms: u128,
+    #[cfg(target_os = "windows")]
+    dib: Option<PrebuiltDib>,
 }
 
 static PRELOAD: Mutex<Option<Preloaded>> = Mutex::new(None);
@@ -123,7 +153,7 @@ pub(crate) fn preload_for_url_async(url: &Url) {
     let _ = std::thread::Builder::new()
         .name("ihui-cold-preview-load".into())
         .spawn(move || {
-            if let Some(pre) = decode_cached_key(&key) {
+            if let Some(pre) = decode_cached_key(&key, true) {
                 log::info!(
                     "[cold-preview] 预解码完成 {}x{} 用时 {}ms",
                     pre.width,
@@ -137,7 +167,50 @@ pub(crate) fn preload_for_url_async(url: &Url) {
         });
 }
 
-fn decode_cached_key(key: &str) -> Option<Preloaded> {
+#[cfg(target_os = "windows")]
+fn build_prebuilt_dib(width: u32, height: u32, rgba: &[u8]) -> Option<PrebuiltDib> {
+    use windows::Win32::Graphics::Gdi::{
+        CreateDIBSection, DeleteObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
+        HGDIOBJ,
+    };
+    let total = (width as usize).checked_mul(height as usize)?.checked_mul(4)?;
+    if rgba.len() < total {
+        return None;
+    }
+    let mut bmi = BITMAPINFO::default();
+    bmi.bmiHeader = BITMAPINFOHEADER {
+        biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+        biWidth: width as i32,
+        biHeight: -(height as i32),
+        biPlanes: 1,
+        biBitCount: 32,
+        biCompression: BI_RGB.0,
+        ..Default::default()
+    };
+    let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+    let hbmp = match unsafe { CreateDIBSection(None, &bmi, DIB_RGB_COLORS, &mut bits, None, 0) } {
+        Ok(b) => b,
+        Err(_) => return None,
+    };
+    if bits.is_null() {
+        let _ = unsafe { DeleteObject(HGDIOBJ(hbmp.0)) };
+        return None;
+    }
+    unsafe {
+        let dst = std::slice::from_raw_parts_mut(bits as *mut u8, total);
+        for (d, s) in dst.chunks_exact_mut(4).zip(rgba.chunks_exact(4)) {
+            d[0] = s[2];
+            d[1] = s[1];
+            d[2] = s[0];
+            d[3] = 255;
+        }
+    }
+    Some(PrebuiltDib {
+        raw: hbmp.0 as isize,
+    })
+}
+
+fn decode_cached_key(key: &str, prebuild_dib: bool) -> Option<Preloaded> {
     let start = std::time::Instant::now();
     let file = preview_file(key)?;
     let bytes = std::fs::read(&file).ok()?;
@@ -151,13 +224,36 @@ fn decode_cached_key(key: &str) -> Option<Preloaded> {
     for px in rgba.chunks_exact_mut(4) {
         px[3] = 255;
     }
-    Some(Preloaded {
-        key: key.to_string(),
-        width,
-        height,
-        rgba,
-        decode_ms: start.elapsed().as_millis(),
-    })
+    let decode_ms = start.elapsed().as_millis();
+    #[cfg(target_os = "windows")]
+    {
+        // 后台预解码线程顺手把整幅 BGRA 直接写进 DIB：主线程到时只建窗挂图，
+        // 不再在主线程做整幅像素换序和 DIB 拷贝（实测这段占首屏 20~30ms）。
+        let dib = if prebuild_dib {
+            build_prebuilt_dib(width, height, &rgba)
+        } else {
+            None
+        };
+        Some(Preloaded {
+            key: key.to_string(),
+            width,
+            height,
+            rgba,
+            decode_ms,
+            dib,
+        })
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = prebuild_dib;
+        Some(Preloaded {
+            key: key.to_string(),
+            width,
+            height,
+            rgba,
+            decode_ms,
+        })
+    }
 }
 
 /// 停靠页稳定后落一张当前视口 JPEG（仅公开白名单路径，且同键 15 分钟内不重复抓）。
@@ -230,9 +326,9 @@ pub(crate) fn show_for_cold_tab(app: &AppHandle, rect: DockRect, url: &Url) {
     };
     // 后台预解码线程若被开机高峰挤占（有时几百毫秒才跑完），这里同步兜底一次，
     // 把首屏预览的等待上限锁死在一次 JPEG 解码（约 40ms），不让首屏继续空窗。
-    let pre = match pre {
+    let mut pre = match pre {
         Some(p) => p,
-        None => match decode_cached_key(&key) {
+        None => match decode_cached_key(&key, false) {
             Some(p) => {
                 log::info!(
                     "[cold-preview] 同步兜底解码 {}x{} 用时 {}ms",
@@ -277,89 +373,116 @@ pub(crate) fn show_for_cold_tab(app: &AppHandle, rect: DockRect, url: &Url) {
     }
 
     let (src_w, src_h) = (pre.width, pre.height);
-    let mut bgra = if src_w == w as u32 && src_h == h as u32 {
-        let mut bgra = pre.rgba;
-        for px in bgra.chunks_exact_mut(4) {
-            px.swap(0, 2);
+    // 后台预解码线程已把整幅 BGRA 直接写进同尺寸 DIB 时，主线程直接挂图，零换序零拷贝。
+    #[cfg(target_os = "windows")]
+    let prebuilt_exact = pre
+        .dib
+        .as_ref()
+        .map(|d| d.raw != 0)
+        .unwrap_or(false)
+        && src_w == w as u32
+        && src_h == h as u32;
+    #[cfg(not(target_os = "windows"))]
+    let prebuilt_exact = false;
+    let hbmp = if prebuilt_exact {
+        #[cfg(target_os = "windows")]
+        {
+            let raw = pre.dib.as_mut().map(|d| d.take()).unwrap_or(0);
+            if raw == 0 {
+                return;
+            }
+            windows::Win32::Graphics::Gdi::HBITMAP(raw as *mut core::ffi::c_void)
         }
-        bgra
-    } else if (src_w as i64 - w as i64).abs() <= 1 && (src_h as i64 - h as i64).abs() <= 1 {
-        // 1px 级舍入差直接居中裁切，免掉整幅重采样，首屏更快。
-        let src = match image::RgbaImage::from_raw(src_w, src_h, pre.rgba) {
-            Some(img) => img,
-            None => return,
-        };
-        let cx = (src_w - w as u32) / 2;
-        let cy = (src_h - h as u32) / 2;
-        let cropped = image::imageops::crop_imm(&src, cx, cy, w as u32, h as u32).to_image();
-        let mut bgra = cropped.into_raw();
-        for px in bgra.chunks_exact_mut(4) {
-            px.swap(0, 2);
+        #[cfg(not(target_os = "windows"))]
+        {
+            return;
         }
-        bgra
     } else {
-        // 窗口尺寸与截图时不一致时按等比铺满裁切（cover），绝不拉伸变形。
-        let src = match image::RgbaImage::from_raw(pre.width, pre.height, pre.rgba) {
-            Some(img) => img,
-            None => return,
-        };
-        let src_ar = pre.width as f64 / pre.height.max(1) as f64;
-        let dst_ar = w as f64 / h.max(1) as f64;
-        let (cw, ch) = if src_ar > dst_ar {
-            (
-                ((pre.height as f64 * dst_ar).round() as u32).clamp(1, pre.width),
-                pre.height,
-            )
+        let mut bgra = if src_w == w as u32 && src_h == h as u32 {
+            let mut bgra = pre.rgba;
+            for px in bgra.chunks_exact_mut(4) {
+                px.swap(0, 2);
+            }
+            bgra
+        } else if (src_w as i64 - w as i64).abs() <= 1 && (src_h as i64 - h as i64).abs() <= 1 {
+            // 1px 级舍入差直接居中裁切，免掉整幅重采样，首屏更快。
+            let src = match image::RgbaImage::from_raw(src_w, src_h, pre.rgba) {
+                Some(img) => img,
+                None => return,
+            };
+            let cx = (src_w - w as u32) / 2;
+            let cy = (src_h - h as u32) / 2;
+            let cropped = image::imageops::crop_imm(&src, cx, cy, w as u32, h as u32).to_image();
+            let mut bgra = cropped.into_raw();
+            for px in bgra.chunks_exact_mut(4) {
+                px.swap(0, 2);
+            }
+            bgra
         } else {
-            (
-                pre.width,
-                ((pre.width as f64 / dst_ar).round() as u32).clamp(1, pre.height),
-            )
+            // 窗口尺寸与截图时不一致时按等比铺满裁切（cover），绝不拉伸变形。
+            let src = match image::RgbaImage::from_raw(pre.width, pre.height, pre.rgba) {
+                Some(img) => img,
+                None => return,
+            };
+            let src_ar = pre.width as f64 / pre.height.max(1) as f64;
+            let dst_ar = w as f64 / h.max(1) as f64;
+            let (cw, ch) = if src_ar > dst_ar {
+                (
+                    ((pre.height as f64 * dst_ar).round() as u32).clamp(1, pre.width),
+                    pre.height,
+                )
+            } else {
+                (
+                    pre.width,
+                    ((pre.width as f64 / dst_ar).round() as u32).clamp(1, pre.height),
+                )
+            };
+            let cx = (pre.width - cw) / 2;
+            let cy = (pre.height - ch) / 2;
+            let cropped = image::imageops::crop_imm(&src, cx, cy, cw, ch).to_image();
+            let resized = image::imageops::resize(
+                &cropped,
+                w as u32,
+                h as u32,
+                image::imageops::FilterType::Triangle,
+            );
+            let mut bgra = resized.into_raw();
+            for px in bgra.chunks_exact_mut(4) {
+                px.swap(0, 2);
+            }
+            bgra
         };
-        let cx = (pre.width - cw) / 2;
-        let cy = (pre.height - ch) / 2;
-        let cropped = image::imageops::crop_imm(&src, cx, cy, cw, ch).to_image();
-        let resized = image::imageops::resize(
-            &cropped,
-            w as u32,
-            h as u32,
-            image::imageops::FilterType::Triangle,
-        );
-        let mut bgra = resized.into_raw();
-        for px in bgra.chunks_exact_mut(4) {
-            px.swap(0, 2);
-        }
-        bgra
-    };
 
-    let mut bmi = BITMAPINFO::default();
-    bmi.bmiHeader = BITMAPINFOHEADER {
-        biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-        biWidth: w,
-        biHeight: -h,
-        biPlanes: 1,
-        biBitCount: 32,
-        biCompression: BI_RGB.0,
-        ..Default::default()
+        let mut bmi = BITMAPINFO::default();
+        bmi.bmiHeader = BITMAPINFOHEADER {
+            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: w,
+            biHeight: -h,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        };
+        let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+        let hbmp = match unsafe {
+            CreateDIBSection(None, &bmi, DIB_RGB_COLORS, &mut bits, None, 0)
+        } {
+            Ok(b) => b,
+            Err(_) => return,
+        };
+        if bits.is_null() || bgra.len() < (w as usize * h as usize * 4) {
+            let _ = unsafe { DeleteObject(HGDIOBJ(hbmp.0)) };
+            return;
+        }
+        unsafe {
+            std::ptr::copy_nonoverlapping(
+                bgra.as_ptr(),
+                bits as *mut u8,
+                w as usize * h as usize * 4,
+            );
+        }
+        hbmp
     };
-    let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
-    let hbmp = match unsafe {
-        CreateDIBSection(None, &bmi, DIB_RGB_COLORS, &mut bits, None, 0)
-    } {
-        Ok(b) => b,
-        Err(_) => return,
-    };
-    if bits.is_null() || bgra.len() < (w as usize * h as usize * 4) {
-        let _ = unsafe { DeleteObject(HGDIOBJ(hbmp.0)) };
-        return;
-    }
-    unsafe {
-        std::ptr::copy_nonoverlapping(
-            bgra.as_ptr(),
-            bits as *mut u8,
-            w as usize * h as usize * 4,
-        );
-    }
 
     let Ok(module) = (unsafe { windows::Win32::System::LibraryLoader::GetModuleHandleW(None) }) else {
         let _ = unsafe { DeleteObject(HGDIOBJ(hbmp.0)) };

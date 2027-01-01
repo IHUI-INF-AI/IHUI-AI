@@ -117,7 +117,7 @@ function readStdin() {
 }
 
 function gitCwd(args) {
-  const r = spawnSync('git', args, { cwd: process.cwd(), env: process.env, encoding: 'utf8' });
+  const r = spawnSync('git', args, { stdio: ['ignore', 'pipe', 'pipe'], cwd: process.cwd(), env: process.env, encoding: 'utf8' });
   return r.status === 0 ? (r.stdout || '').trim() : '';
 }
 
@@ -128,6 +128,7 @@ function pushTo(url, refspec, extraArgs = [], timeoutMs = 120000) {
   } catch {}
   const started = Date.now();
   const r = spawnSync('git', ['-c', 'credential.helper=store', '-c', 'credential.interactive=never', 'push', '--no-verify', '-q', ...extraArgs, url, refspec], {
+    stdio: ['ignore', 'pipe', 'pipe'],
     cwd: process.cwd(),
     env: {
       ...process.env,

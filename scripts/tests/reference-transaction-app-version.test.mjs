@@ -17,6 +17,7 @@ test('reference-transaction: 拦截非法/缺失 app-version.json，合法版本
 
   const git = (args) =>
     spawnSync('git', args, {
+      stdio: ['ignore', 'pipe', 'pipe'],
       cwd: repo,
       encoding: 'utf8',
       env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' },
