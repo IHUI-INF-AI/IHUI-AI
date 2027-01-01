@@ -680,19 +680,19 @@ async def test_probe_platform_parsers(monkeypatch, clock):
     #   code=0  =未签→顺带领取成功   ⇒ ok=True/checked_in=True
     #   401/403 =会话失效            ⇒ ok=False/checked_in=None
     #   网络异常/非 JSON/未知 code    ⇒ ok=False/checked_in=None(宁缺勿假)
-    async def wb_already(path, token, timeout, client=None):
+    async def wb_already(path, token, timeout, client=None, device_map=None):
         return 400, {"code": 10001, "msg": "今天已签到，请明天再来"}
 
-    async def wb_claimed(path, token, timeout, client=None):
+    async def wb_claimed(path, token, timeout, client=None, device_map=None):
         return 200, {"code": 0, "data": {"credit": 5, "streak_days": 1}}
 
-    async def wb_dead(path, token, timeout, client=None):
+    async def wb_dead(path, token, timeout, client=None, device_map=None):
         return 401, {"code": 401}
 
-    async def wb_net(path, token, timeout, client=None):
+    async def wb_net(path, token, timeout, client=None, device_map=None):
         return 0, None
 
-    async def wb_unknown_code(path, token, timeout, client=None):
+    async def wb_unknown_code(path, token, timeout, client=None, device_map=None):
         return 200, {"code": 50000, "msg": "活动已结束"}
 
     monkeypatch.setattr(wb_mod, "_wb_post", wb_already)
@@ -1965,7 +1965,7 @@ async def test_task_run_dry_run_emits_only_read_only_requests(client, fake_store
                 "tasks": [
                     {
                         "task_id": 1,
-                        "code": "first_chat",
+                        "code": "Expert_lighthouse",
                         "title": "完成一次对话",
                         "description": "使用 WorkBuddy 完成至少一次对话交互",
                         "icon_url": "",
@@ -1977,7 +1977,7 @@ async def test_task_run_dry_run_emits_only_read_only_requests(client, fake_store
             }
         ),
         PATH_GROWTH_STREAK: ok_env({"streak": {"days": 5, "next_tier": "7d"}}),
-        "/billing/meter/checkin-status": ok_env({"total_credits": 100}),
+        "/billing/meter/get-user-resource-summary": ok_env({"TotalCredits": "100"}),
     }
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -2004,7 +2004,7 @@ async def test_task_run_dry_run_emits_only_read_only_requests(client, fake_store
     assert PATH_GROWTH_TASKS in paths  # 只读列表确实打了
     assert all(m == "GET" for m, _p in calls), calls
     assert PATH_GROWTH_TASKS_ACCEPT not in paths
-    assert "/billing/meter/checkin-status" not in paths  # dry-run 连余额探针都不发
+    assert "/billing/meter/get-user-resource-summary" not in paths  # dry-run 连余额探针都不发
 
     # 正向对照:同族非 dry_run ⇒ accept 的写侧 POST 真的发出(预演/实跑不是同一张脸)
     calls.clear()

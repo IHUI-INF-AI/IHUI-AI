@@ -20,7 +20,7 @@ import pytest
 
 from app.services.checkin_outbound import CHALLENGE_COOLDOWN_SECONDS, checkin_outbound_gate
 from app.services.checkin_workbuddy import (
-    PATH_CHECKIN_STATUS,
+    PATH_CREDIT_SUMMARY,
     PATH_DAILY_CHECKIN,
     workbuddy_checkin_account,
     workbuddy_classify_error,
@@ -390,45 +390,53 @@ class TestCheckinFlow:
 
 class TestQueryCredits:
     @pytest.mark.asyncio
-    async def test_status_with_balance(self, jwt):
+    async def test_summary_parses_total_credits_string(self, jwt):
+        """2027-01-01 实证:真实余额在余额汇总 data.TotalCredits(字符串数字)。"""
+
         def handler(request: httpx.Request) -> httpx.Response:
-            assert request.url.path == PATH_CHECKIN_STATUS
-            return httpx.Response(200, json={"code": 0, "data": {"remaining": 3200, "today_checked_in": True}})
+            assert request.url.path == PATH_CREDIT_SUMMARY
+            assert request.headers.get("x-client-platform") == "web"
+            assert request.headers.get("authorization") == f"Bearer {jwt}"
+            return httpx.Response(
+                200,
+                json={"code": 0, "msg": "OK", "data": {"TotalCredits": "3409"}},
+            )
 
         result = await workbuddy_query_credits(jwt, {"uid": UID}, client=make_client(handler))
-        assert result == {"remaining": 3200, "error": None}
+        assert result == {"remaining": 3409, "error": None}
 
     @pytest.mark.asyncio
-    async def test_status_with_total_credits_field(self, jwt):
-        """2026-10-17 生产实证:官方余额字段名是 `total_credits`(下划线+复数)。
-
-        修复前:候选键只有 total_credit/totalCredit/credits 三个错形 ⇒ 永远解析
-        不到 ⇒ 官方积分列全报「状态响应不含积分余额字段」(李总报障根因)。
-        """
-        real_payload = {
-            "active": False,
-            "today_checked_in": False,
-            "streak_days": 0,
-            "daily_credit": 0,
-            "today_credit": 0,
-            "total_credits": 450,
-        }
+    async def test_summary_global_routes_to_ai_domain(self):
+        payload = {"sub": UID, "iss": "https://www.workbuddy.ai/", "exp": int(time.time()) + 3600}
+        token = f"{_b64({'alg': 'RS256'})}.{_b64(payload)}.sig"
 
         def handler(request: httpx.Request) -> httpx.Response:
-            return httpx.Response(200, json={"code": 0, "msg": "OK", "data": real_payload})
+            assert str(request.url) == f"https://www.workbuddy.ai{PATH_CREDIT_SUMMARY}"
+            assert request.headers.get("x-client-platform") == "web"
+            assert request.headers.get("x-user-id") == UID
+            return httpx.Response(200, json={"code": 0, "data": {"TotalCredits": "25"}})
+
+        result = await workbuddy_query_credits(token, {"uid": UID}, client=make_client(handler))
+        assert result == {"remaining": 25, "error": None}
+
+    @pytest.mark.asyncio
+    async def test_summary_int_total_credits(self, jwt):
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, json={"code": 0, "data": {"TotalCredits": 450}})
 
         result = await workbuddy_query_credits(jwt, {"uid": UID}, client=make_client(handler))
         assert result == {"remaining": 450, "error": None}
 
     @pytest.mark.asyncio
-    async def test_status_without_balance_honest_error(self, jwt):
-        """实测 status 可能只回 today_checked_in ⇒ 如实报错,不编造数值。"""
+    async def test_summary_without_balance_honest_error(self, jwt):
+        """响应缺 TotalCredits ⇒ 如实报错,不编造数值。"""
+
         def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(200, json={"code": 0, "data": {"today_checked_in": True}})
 
         result = await workbuddy_query_credits(jwt, {"uid": UID}, client=make_client(handler))
         assert result["remaining"] is None
-        assert result["error"] is not None and "余额" in result["error"]
+        assert result["error"] is not None and "TotalCredits" in result["error"]
 
     @pytest.mark.asyncio
     async def test_status_401(self, jwt):
@@ -519,9 +527,11 @@ class TestWebMode:
     @pytest.mark.asyncio
     async def test_web_query_credits(self):
         def handler(request: httpx.Request) -> httpx.Response:
-            return httpx.Response(
-                200, json={"code": 0, "data": {"today_checked_in": True, "credit": 42}}
-            )
+            assert str(request.url) == f"https://www.workbuddy.cn{PATH_CREDIT_SUMMARY}"
+            assert request.headers.get("cookie") == self.COOKIE
+            assert request.headers.get("x-client-platform") == "web"
+            assert request.headers.get("authorization") is None
+            return httpx.Response(200, json={"code": 0, "data": {"TotalCredits": "42"}})
 
         result = await workbuddy_query_credits(self.COOKIE, dict(self.WEB_MAP), client=make_client(handler))
         assert result == {"remaining": 42, "error": None}
