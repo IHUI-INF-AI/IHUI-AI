@@ -118,6 +118,22 @@ function sendAdminAlert(text) {
 }
 
 /**
+ * 单张 Cookie 的 expires → 毫秒时间戳;读不到 / 哨兵值(2038-01-19=2^31-1、9999 年这类
+ * 「永不过期」占位)一律返回 0(不算寿命上限)。只读 expires,不碰 Cookie 值。
+ */
+function cookieExpiryMs(raw) {
+  let ms = 0
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) ms = raw > 1e12 ? raw : raw * 1000
+  else if (typeof raw === 'string' && raw) {
+    const t = Date.parse(raw)
+    if (Number.isFinite(t)) ms = t
+  }
+  const rawNum = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : raw
+  if (rawNum === 2147483647 || rawNum === 2147483647000 || ms > Date.UTC(2099, 0, 1)) return 0
+  return ms
+}
+
+/**
  * 读本机种子，算出每个平台「最晚一张持久 Cookie 的到期时刻」——就是这套会话的寿命上限。
  * 只读 expires，不碰 Cookie 值；文件读不到（只读、被锁、不存在）就当作没有信息。
  */
@@ -130,18 +146,45 @@ function loadSessionDeadlines() {
     const cookies = Array.isArray(entry?.cookies) ? entry.cookies : []
     let latest = 0
     for (const c of cookies) {
-      const raw = c?.expires
-      let ms = 0
-      if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) ms = raw > 1e12 ? raw : raw * 1000
-      else if (typeof raw === 'string' && raw) {
-        const t = Date.parse(raw)
-        if (Number.isFinite(t)) ms = t
-      }
+      const ms = cookieExpiryMs(c?.expires)
       if (ms > latest) latest = ms
     }
     if (latest > 0) deadlines.set(code, latest)
   }
   return deadlines
+}
+
+/**
+ * 2027-01-02:到期预警不再只靠本机种子(种子只覆盖 7 个系统)。云端托管快照里每个平台每张
+ * Cookie 都带 expires —— 用 admin 令牌 POST /api/admin/store-session/pull 只取 expires 算
+ * 「最晚一张持久 Cookie 的到期时刻」,覆盖云端挂了的全部平台。只读时间戳,绝不记录 Cookie 值;
+ * 单家取不到(404/超时/格式不符)就算了,种子能算的照旧算。
+ */
+async function fetchCloudDeadlines(token, codes) {
+  const out = new Map()
+  for (const code of codes) {
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/store-session/pull`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ providerCode: code }),
+        signal: AbortSignal.timeout(15_000),
+      })
+      if (!res.ok) continue
+      const body = await res.json()
+      const cookies = body?.data?.snapshot?.cookies
+      if (!Array.isArray(cookies)) continue
+      let latest = 0
+      for (const c of cookies) {
+        const ms = cookieExpiryMs(c?.expires)
+        if (ms > latest) latest = ms
+      }
+      if (latest > 0) out.set(code, latest)
+    } catch {
+      /* 单家取不到不影响其它平台 */
+    }
+  }
+  return out
 }
 
 function dayText(ms) {
@@ -240,6 +283,15 @@ async function main() {
 
   // 到期预警：只管还在线的平台。已经掉线的走掉线提醒，不重复啰嗦。
   const deadlines = loadSessionDeadlines()
+  // 2027-01-02:云端托管快照的 expires 一并算进来(覆盖全部在册平台,不再只有种子那 7 家);两侧取较晚者。
+  try {
+    for (const [code, ms] of await fetchCloudDeadlines(token, watched)) {
+      const cur = deadlines.get(code) || 0
+      if (ms > cur) deadlines.set(code, ms)
+    }
+  } catch {
+    /* 云端快照整体取不到时,种子那部分照旧生效 */
+  }
   for (const code of watched) {
     const deadline = deadlines.get(code)
     if (!deadline) continue
