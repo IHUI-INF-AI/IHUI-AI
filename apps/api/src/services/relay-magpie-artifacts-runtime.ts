@@ -19,6 +19,7 @@ import { artifactsDir } from './relay-magpie-artifacts.js'
 import { allowArtifactMinuteRate } from './relay-magpie-artifacts-rate.js'
 import { ELEVATION_CSS, rnRadius } from '@ihui/design-tokens'
 import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import {
   STATIC_HTML_BUTTONS_CSS,
   ensureStaticHtmlButtonsStyleTag,
@@ -840,7 +841,13 @@ export function injectArtifactRuntime(html: string, config: ArtifactRuntimeConfi
     // `/a/_libs/jsx.js` 自身已带 Sucrase 与自动运行器；页面已引用它时不再注入第二份运行器，避免重复编译。
     if (!usesJsxBundle) jsxTags += `<script>${ARTIFACT_TSX_RUNNER_JS}</script>`
   }
-  const tags = `<script>window.__MAGPIE_ARTIFACT__=${json};</script><script>${ARTIFACT_RUNTIME_JS}</script>${jsxTags}`
+  // 每个制品页都补齐项目字体：未自行引入 fonts.css 的自由 HTML 也拿到 HarmonyOS Sans SC 字族，
+  // 同时兼容旧制品写死的 Inter / DM Sans / Space Grotesk 别名；已引入时由 ensure 幂等去重。
+  const fontLink = /(?:href|url)\s*[=(]\s*['"]?[^'")\s>]*fonts\.css/i.test(html)
+    ? ''
+    : '<link rel="stylesheet" href="/a/_libs/fonts.css">'
+  const tags =
+    `${fontLink}<script>window.__MAGPIE_ARTIFACT__=${json};</script><script>${ARTIFACT_RUNTIME_JS}</script>${jsxTags}`
   let out: string
   if (/<head\b[^>]*>/i.test(html)) out = html.replace(/<head\b[^>]*>/i, (m) => `${m}${tags}`)
   else if (/<html\b[^>]*>/i.test(html))
@@ -851,7 +858,7 @@ export function injectArtifactRuntime(html: string, config: ArtifactRuntimeConfi
       out = `${html.slice(0, dt.index + dt[0].length)}<head>${tags}</head>${html.slice(dt.index + dt[0].length)}`
     } else out = `<head>${tags}</head>${html}`
   }
-  return ensureStaticHtmlButtonsStyleTag(ensureStaticHtmlControlsStyleTag(out))
+  return ensureIhuiStaticFontsStyleTag(ensureStaticHtmlButtonsStyleTag(ensureStaticHtmlControlsStyleTag(out)))
 }
 
 /**

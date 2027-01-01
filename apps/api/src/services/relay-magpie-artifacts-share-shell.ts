@@ -9,7 +9,7 @@ import QRCode from 'qrcode'
 import { ELEVATION_CSS } from '@ihui/design-tokens'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
 import { staticHtmlButtonsStyleTag } from '@ihui/shared/design/static-html-buttons'
-import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
+import { IHUI_STATIC_FONT_STACK, ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 
 export interface ShareShellFile {
   path: string
@@ -175,9 +175,8 @@ export async function injectShareShell(html: string, cfg: ShareShellConfig): Pro
     cli: cli,
     owner: Boolean(cfg.owner),
   })
-  const controlsStyle =
-    staticHtmlControlsStyleTag() + staticHtmlButtonsStyleTag() + ihuiStaticFontsStyleTag()
-  let output = html
+  const controlsStyle = staticHtmlControlsStyleTag() + staticHtmlButtonsStyleTag()
+  let output = ensureIhuiStaticFontsStyleTag(html)
   if (/<head[^>]*>/i.test(output)) {
     output = output.replace(/<head[^>]*>/i, (m) => `${m}${controlsStyle}`)
   } else if (/<\/head>/i.test(output)) {

@@ -111,6 +111,9 @@ describe('Magpie Artifacts 页面内 text/tsx 运行器', () => {
     expect(injected).toContain('<script src="/a/_libs/lucide.js"></script>')
     expect(injected).toContain('<script src="/a/_libs/sucrase.js"></script>')
     expect(injected).toContain('__magpieRunInlineTsx')
+    expect(injected).toContain('<link rel="stylesheet" href="/a/_libs/fonts.css">')
+    expect(injected).toContain('data-ihui-fonts="v1"')
+    expect(injected).toContain('HarmonyOS Sans SC UI')
 
     const withoutTsx = injectArtifactRuntime(
       '<!doctype html><html><head></head><body><p>plain</p></body></html>',
@@ -134,6 +137,8 @@ describe('Magpie Artifacts 页面内 text/tsx 运行器', () => {
     const sharedPage = await app.inject({ method: 'GET', url: `/s/${share.id}/` })
     expect(sharedPage.statusCode).toBe(200)
     expect(sharedPage.body).toContain(`/s/${share.id}/_libs/sucrase.js`)
+    expect(sharedPage.body).toContain(`href="/s/${share.id}/_libs/fonts.css"`)
+    expect(sharedPage.body).toContain('data-ihui-fonts="v1"')
     expect(sharedPage.body).toContain(`/s/${share.id}/_libs/react.js`)
     expect(sharedPage.body).not.toContain('/a/_libs/')
     const lib = await app.inject({ method: 'GET', url: `/s/${share.id}/_libs/sucrase.js` })
