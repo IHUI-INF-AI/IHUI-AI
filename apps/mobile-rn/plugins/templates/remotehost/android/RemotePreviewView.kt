@@ -74,7 +74,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
   }
 
-  private data class Frame(val payload: ByteArray, val key: Boolean, val ptsUs: Long)
+  private data class Frame(
+    val payload: ByteArray,
+    val offset: Int,
+    val key: Boolean,
+    val ptsUs: Long,
+  )
 
   private val main = Handler(Looper.getMainLooper())
   private val texture = TextureView(reactCtx)
@@ -84,6 +89,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   private var decodeRunning = false
   private var decodeThread: Thread? = null
   private var surface: Surface? = null
+  // 旧 Surface 不能在主线程直接 release：解码线程可能仍持有以它配置的 MediaCodec。
+  // 销毁/替换时先入队，由解码线程先停掉 codec 再释放，避免原生层访问已释放 Surface 闪退。
+  private val staleSurfaces = ArrayList<Surface>()
   private var surfaceReady = false
   private var surfaceSerial = 0L
   private var cfgSps: ByteArray? = null
@@ -98,7 +106,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Volatile private var wsUrl = ""
   @Volatile private var active = false
   @Volatile private var connectionGen = 0
-  private var ws: WebSocket? = null
+  @Volatile private var ws: WebSocket? = null
 
   // —— 全屏原生远控扩展（2026-12-31）：与预览同一解码/WS 管线，只多开交互与画质参数 ——
   // interactive=true 时接管触摸事件、发 input 事件、按画质参数发送 start；false 保持原预览行为。
@@ -153,12 +161,17 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Volatile private var lastRenderedAt = 0L
   @Volatile private var readyAtMs = 0L
   @Volatile private var stallReported = false
+  // 看门狗已经上报 error 后，每秒 0 帧统计必须闭嘴：否则共享屏刚排上的重连定时器
+  // 会被下一条 streaming(0fps) 当成「画面晚到已恢复」取消，冻结画面永远不重连。
+  @Volatile private var streamErrored = false
   @Volatile private var stallRecoveryAt = 0L
   @Volatile private var lastKeyframeReqAt = 0L
   private val STALL_KEYFRAME_AFTER_MS = 2500L
   private val STALL_RECONNECT_AFTER_MS = 10000L
   private val KEYFRAME_REQ_INTERVAL_MS = 1000L
   private val READY_TIMEOUT_MS = 8000L
+  private val CONNECT_TIMEOUT_MS = 12000L
+  @Volatile private var wsOpened = false
 
   private var lastState = ""
   private var lastFps = -1
@@ -206,6 +219,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     if (last <= 0L) {
       if (idle > READY_TIMEOUT_MS) {
         stallReported = true
+        streamErrored = true
         Log.w(TAG, "preview ready timeout: no frames for ${idle}ms")
         emitFromAny("error", 0)
       }
@@ -226,6 +240,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
     if (idle > STALL_RECONNECT_AFTER_MS) {
       stallReported = true
+      streamErrored = true
       Log.w(TAG, "preview stalled: keyframe recovery timed out after ${idle}ms")
       emitFromAny("error", 0)
     }
@@ -238,6 +253,23 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       if (!active || !interactive || ws == null || gen != connectionGen) return
       checkFrameStall(SystemClock.elapsedRealtime())
       main.postDelayed(this, 1_000)
+    }
+  }
+
+  // WebSocket 握手看门狗：TCP/TLS 或升级响应被弱网黑洞时 OkHttp 可能迟迟不回调，
+  // 不能一直停在「正在连接」；超过 12 秒仍未 onOpen 就按连接错误交给共享屏重连/降码率。
+  private val connectTimeoutTick = object : Runnable {
+    override fun run() {
+      if (wsOpened || ws == null) return
+      Log.w(TAG, "preview websocket connect timeout")
+      val dead = ws
+      disconnect()
+      try {
+        dead?.cancel()
+      } catch (_: Throwable) {
+        // 已经取消
+      }
+      if (active) emitFromAny("error", 0) else emitFromAny("idle", 0)
     }
   }
 
@@ -590,7 +622,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val now = SystemClock.elapsedRealtime()
     val sock = ws
     val askKeyframe = interactive && sock != null
+    var releasePrev: Surface? = null
     synchronized(lock) {
+      val prev = surface
+      if (prev != null && prev !== s) {
+        if (decodeRunning) staleSurfaces.add(prev) else releasePrev = prev
+      }
       surface = s
       surfaceReady = true
       surfaceSerial += 1
@@ -600,9 +637,15 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       lastRenderedAt = now
       readyAtMs = now
       stallReported = false
+      streamErrored = false
       stallRecoveryAt = 0L
       lastKeyframeReqAt = if (askKeyframe) now else 0L
       lock.notifyAll()
+    }
+    try {
+      releasePrev?.release()
+    } catch (_: Throwable) {
+      // 已经释放
     }
     // 表面是全新且队列在等关键帧：立即向被控端要一帧 IDR，不用干等 2.5 秒看门狗
     if (askKeyframe) {
@@ -619,15 +662,15 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
 
   override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+    var releaseNow: Surface? = null
     synchronized(lock) {
       surfaceReady = false
       surfaceSerial += 1
-      try {
-        surface?.release()
-      } catch (_: Throwable) {
-        // 已经释放
-      }
+      val old = surface
       surface = null
+      if (old != null) {
+        if (decodeRunning) staleSurfaces.add(old) else releaseNow = old
+      }
       queue.clear()
       dropUntilKey = true
       // 退到后台/画面容器销毁期间停止卡流计时，避免在后台空转重连
@@ -637,6 +680,11 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       stallRecoveryAt = 0L
       lastKeyframeReqAt = 0L
       lock.notifyAll()
+    }
+    try {
+      releaseNow?.release()
+    } catch (_: Throwable) {
+      // 已经释放
     }
     return true
   }
@@ -712,6 +760,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     if (url.isEmpty()) return
     if (ws != null) return
     val myGen = ++connectionGen
+    wsOpened = false
+    streamErrored = false
     emitFromAny("connecting", 0)
 
     synchronized(lock) {
@@ -737,6 +787,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       object : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
           if (myGen != connectionGen) return
+          wsOpened = true
+          streamErrored = false
+          main.removeCallbacks(connectTimeoutTick)
           synchronized(lock) {
             // 连上就开始算“等 ready”宽限：被控端漏回 ready 时 8 秒后能报错重连，不会永久转圈假等待。
             lastRenderedAt = 0L
@@ -745,7 +798,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
             stallRecoveryAt = 0L
             lastKeyframeReqAt = 0L
           }
-          sendStart(webSocket)
+          // 新连接显式带 rebuild：同一房间 15 秒内还留着旧参数管线（或 Web 端高码率管线）时，
+          // 被控端只在 rebuild=true 且参数不同才重建；否则会忽略我们的新码率，继续按旧码率推流。
+          sendStart(webSocket, true)
           emitFromAny("waiting", 0)
           main.removeCallbacks(keepaliveTick)
           main.postDelayed(keepaliveTick, 10_000)
@@ -778,29 +833,42 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
           if (myGen != connectionGen) return
+          main.removeCallbacks(connectTimeoutTick)
           main.removeCallbacks(keepaliveTick)
           main.removeCallbacks(pingTick)
           main.removeCallbacks(stallTick)
           ws = null
+          streamErrored = true
+          stallReported = true
           if (active) emitFromAny("error", 0) else emitFromAny("idle", 0)
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
           if (myGen != connectionGen) return
           Log.w(TAG, "preview websocket failed: ${t.message}")
+          main.removeCallbacks(connectTimeoutTick)
           main.removeCallbacks(keepaliveTick)
           main.removeCallbacks(pingTick)
           main.removeCallbacks(stallTick)
           ws = null
+          streamErrored = true
+          stallReported = true
           if (active) emitFromAny("error", 0) else emitFromAny("idle", 0)
         }
       },
     )
     ws = socket
+    main.removeCallbacks(connectTimeoutTick)
+    if (!wsOpened) main.postDelayed(connectTimeoutTick, CONNECT_TIMEOUT_MS)
   }
 
   private fun disconnect() {
     connectionGen += 1
+    wsOpened = false
+    streamErrored = true
+    // 旧解码线程在断开后不能再触发第二次 error（否则共享屏会把同一次故障重复计入 ABR）。
+    stallReported = true
+    main.removeCallbacks(connectTimeoutTick)
     main.removeCallbacks(keepaliveTick)
     main.removeCallbacks(pingTick)
     main.removeCallbacks(stallTick)
@@ -835,6 +903,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
       }
+      if (!t.isAlive) releaseStaleSurfaces()
+    } else if (t == null) {
+      releaseStaleSurfaces()
     }
     emitFromAny("idle", 0)
   }
@@ -904,6 +975,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           lastRenderedAt = 0L
           readyAtMs = SystemClock.elapsedRealtime()
           stallReported = false
+          streamErrored = false
           stallRecoveryAt = 0L
           lastKeyframeReqAt = 0L
           cueOverflowLocked()
@@ -915,14 +987,18 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         }
       }
       "paired", "viewer_joined", "host_online" -> {
-        ws?.let { sendStart(it) }
+        ws?.let { sendStart(it, true) }
       }
       "host_offline" -> emitFromAny("waiting", 0)
       "pong" -> {
         val sentAt = msg.optLong("t", 0L)
         if (sentAt > 0L) {
           lastLatencyMs = (SystemClock.elapsedRealtime() - sentAt).toInt().coerceIn(0, 9999)
-          main.post { emit(lastState.ifEmpty { "streaming" }, lastFps.coerceAtLeast(0)) }
+          // error 期间不回放旧状态：每 2 秒一次的 pong 若反复上报 error 会重复计 ABR 失败样本，
+          // 或回放 streaming 把共享屏的重连定时器误取消。
+          if (!streamErrored) {
+            main.post { emit(lastState.ifEmpty { "streaming" }, lastFps.coerceAtLeast(0)) }
+          }
         }
       }
     }
@@ -931,9 +1007,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   private fun handleBinary(bytes: ByteString) {
     val n = bytes.size
     if (n <= 9) return
-    val raw = bytes.toByteArray()
-    val key = (raw[0].toInt() and 1) != 0
-    val payload = raw.copyOfRange(9, n)
+    val key = (bytes[0].toInt() and 1) != 0
     synchronized(lock) {
       if (!decodeRunning || !surfaceReady || cfgSps == null) return
       if (dropUntilKey) {
@@ -956,7 +1030,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         }
       }
       nextPtsUs += 16_667L
-      queue.addLast(Frame(payload, key, nextPtsUs))
+      // 只做一次整帧字节拷贝，负载偏移 9 由 Frame.offset 记录，避免每帧多分配/复制 16KB 负载。
+      // 等关键帧期间、后台无画面表面期间、队列溢出丢弃的帧都在分配之前直接返回。
+      queue.addLast(Frame(bytes.toByteArray(), 9, key, nextPtsUs))
       lock.notifyAll()
     }
   }
@@ -1011,10 +1087,10 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     return out
   }
 
-  private fun toAnnexB(payload: ByteArray, key: Boolean, csd: ByteArray): ByteArray {
-    val out = ByteArrayOutputStream(payload.size + if (key) csd.size else 0 + 64)
+  private fun toAnnexB(payload: ByteArray, offset: Int, key: Boolean, csd: ByteArray): ByteArray {
+    val out = ByteArrayOutputStream(payload.size - offset + (if (key) csd.size else 0) + 64)
     if (key) out.write(csd)
-    var off = 0
+    var off = offset
     val n = payload.size
     while (off + 4 <= n) {
       val len = ((payload[off].toInt() and 0xFF) shl 24) or
@@ -1079,6 +1155,26 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
   }
 
+  /** 只由解码线程或确认解码线程已退出时调用：先释放 codec，再释放旧 Surface。 */
+  private fun releaseStaleSurfaces() {
+    val pending = synchronized(lock) {
+      if (staleSurfaces.isEmpty()) {
+        emptyList()
+      } else {
+        val copy = ArrayList(staleSurfaces)
+        staleSurfaces.clear()
+        copy
+      }
+    }
+    for (old in pending) {
+      try {
+        old.release()
+      } catch (_: Throwable) {
+        // 已经释放
+      }
+    }
+  }
+
   private fun decodeLoop(epoch: Long) {
     var codec: MediaCodec? = null
     var appliedCfg = -1L
@@ -1102,6 +1198,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
 
     fun onRendered() {
+      // 连接已失败/断开后，队列里残留的帧仍可能被解码上屏；不能把它当成「画面已恢复」
+      // 去清掉 streamErrored 并上报 streaming，否则共享屏刚排上的重连定时器又会被取消。
+      if (streamErrored && (ws == null || !wsOpened)) return
       framesInWindow += 1
       val now = SystemClock.elapsedRealtime()
       // 只有真正解码上屏才重置卡流看门狗：收包正常但解码线程或 MediaCodec 卡死时仍会按时请求关键帧或重连。
@@ -1110,9 +1209,11 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       }
       lastRenderedAt = now
       stallReported = false
+      val recoveredFromError = streamErrored
+      streamErrored = false
       stallRecoveryAt = 0L
       lastKeyframeReqAt = 0L
-      if (!streaming) {
+      if (!streaming || recoveredFromError) {
         streaming = true
         emitFromAny("streaming", 0)
       }
@@ -1128,10 +1229,11 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       val pending = synchronized(lock) { queue.size }
       framesInWindow = 0
       windowStart = now
-      if (streaming) {
+      if (streaming && !streamErrored) {
         Log.d(TAG, "render fps=$rawFps shown=$fps pending=$pending")
         // 出过画面后即使这一秒 0 帧也保持 streaming：让 ABR 把 0 帧当作低帧窗口连续计数并降码率，
-        // 不能切到 waiting 清空 ABR 统计、只剩无限重连。
+        // 不能切到 waiting 清空 ABR 统计、只剩无限重连；但看门狗已报 error 后必须停发，
+        // 不能把共享屏刚排上的重连定时器取消掉。
         emitFromAny("streaming", fps)
       }
     }
@@ -1189,6 +1291,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         var surf: Surface? = null
 
         var stopLoop = false
+        var releaseForNoSurface = false
         synchronized(lock) {
           while (decodeRunning && epoch == decodeEpoch) {
             serial = cfgSerial
@@ -1196,6 +1299,10 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
             surf = surface
             val surfOk = surfaceReady && surf != null && surf.isValid
             val haveCfg = cfgSps != null && cfgPps != null
+            if (!surfOk && (codec != null || staleSurfaces.isNotEmpty())) {
+              releaseForNoSurface = true
+              break
+            }
             if (surfOk && haveCfg && (serial != appliedCfg || surfId != appliedSurface)) {
               newSps = cfgSps
               newPps = cfgPps
@@ -1216,13 +1323,33 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           if (!decodeRunning || epoch != decodeEpoch) stopLoop = true
         }
         if (stopLoop) break
+        if (releaseForNoSurface) {
+          // 画面表面没了：在解码线程里先停 codec，再释放主线程入队的旧 Surface，随后等新表面重新建解码器。
+          val old = codec
+          codec = null
+          old?.let { releaseCodec(it) }
+          appliedCfg = -1L
+          appliedSurface = -1L
+          waitKey = true
+          streaming = false
+          framesInWindow = 0
+          windowStart = SystemClock.elapsedRealtime()
+          releaseStaleSurfaces()
+          continue
+        }
 
         if (newSps != null && newPps != null) {
           codec?.let { releaseCodec(it) }
           codec = null
+          releaseStaleSurfaces()
           appliedCfg = serial
           appliedSurface = surfId
           waitKey = true
+          // 新编码配置/新画面表面等于重新起播：必须回到未出流状态，首帧上屏时立刻上报 streaming，
+          // 否则 ABR 重建管线后 HUD 会一直停在等待态直到下一次整秒帧率上报。
+          streaming = false
+          framesInWindow = 0
+          windowStart = SystemClock.elapsedRealtime()
           csd = withStartCode(newSps) + withStartCode(newPps)
           outW = if (newW > 0) newW else FALLBACK_WIDTH
           outH = if (newH > 0) newH else FALLBACK_HEIGHT
@@ -1234,6 +1361,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           }
           if (codec == null) {
             streaming = false
+            streamErrored = true
+            stallReported = true
             emitFromAny("error", 0)
           }
           continue
@@ -1269,7 +1398,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           waitKey = false
         }
         try {
-          val annex = toAnnexB(f.payload, f.key, csd)
+          val annex = toAnnexB(f.payload, f.offset, f.key, csd)
           val inIdx = c.dequeueInputBuffer(4_000)
           if (inIdx < 0) {
             synchronized(lock) { queue.addFirst(f) }
@@ -1312,6 +1441,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       }
     } finally {
       codec?.let { releaseCodec(it) }
+      releaseStaleSurfaces()
     }
   }
 }
