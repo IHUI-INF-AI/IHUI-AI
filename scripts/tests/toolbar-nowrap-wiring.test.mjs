@@ -23,7 +23,7 @@ test('仓库当前 globals.css 终态满足底栏不换行不变量', () => {
   assert.deepEqual(evaluateToolbarNowrapCss(css), [])
 })
 
-test('底栏不换行守门已接入 pre-commit / land-file / 推送中继 / 生产构建前审核,无跳过变量', () => {
+test('底栏不换行守门已接入 pre-commit / land-file / 推送中继 / 生产构建前审核 / 旁路入库器,无跳过变量', () => {
   const pre = read('scripts/lib/pre-commit-hook.js')
   assert.match(pre, /check-toolbar-nowrap\.mjs\s+--staged/)
   const land = read('scripts/land-file.mjs')
@@ -35,6 +35,16 @@ test('底栏不换行守门已接入 pre-commit / land-file / 推送中继 / 生
   const redline = read('scripts/lib/ui-redline-range.mjs')
   assert.match(redline, /import \{ checkToolbarNowrapTarget \} from '\.\/toolbar-nowrap-guard\.mjs'/)
   assert.match(redline, /checkToolbarNowrapTarget\(\{ root, target, env \}\)/)
+  const bypass = read('scripts/object-space-land.mjs')
+  assert.match(bypass, /function runToolbarNowrapGate\(\{ root, tree, base, paths \}\)/)
+  assert.match(bypass, /const r = runToolbarNowrapGate\(\{/)
+  assert.match(bypass, /toolbarNowrapGate = r/)
+  assert.match(bypass, /toolbarNowrapGate && !toolbarNowrapGate\.pass/)
+  const cli = read('scripts/check-toolbar-nowrap.mjs')
+  assert.match(cli, /checkToolbarNowrapObject\(/)
+  assert.match(cli, /readFlag\('--rev'\)/)
+  const guardian = read('scripts/guardian-runner.mjs')
+  assert.match(guardian, /check-toolbar-nowrap\.mjs/)
   const gateFiles = [
     'scripts/lib/pre-commit-hook.js',
     'scripts/land-file.mjs',
@@ -42,6 +52,7 @@ test('底栏不换行守门已接入 pre-commit / land-file / 推送中继 / 生
     'scripts/lib/ui-redline-range.mjs',
     'scripts/check-toolbar-nowrap.mjs',
     'scripts/lib/toolbar-nowrap-guard.mjs',
+    'scripts/object-space-land.mjs',
   ]
   // 只钉本守门自己的跳过变量命名(NOWRAP/TOOLBAR_NOWRAP);pre-commit-hook 里既有
   // HUSKY_SKIP_CHAT_TOOLBAR_PARITY 属于跨端工具条一致性门,与本门无关,不得误伤。

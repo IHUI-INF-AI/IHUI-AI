@@ -1,13 +1,16 @@
 import { http } from '@kit.NetworkKit';
 import { webview } from '@kit.ArkWeb';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { bundleManager } from '@kit.AbilityKit';
+import { bundleManager, common } from '@kit.AbilityKit';
+import { preferences } from '@kit.ArkData';
 import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 
 const DOMAIN = 0x0000;
 const TAG = 'IHUIHarmonyPush';
 const API_BASE = 'https://api.aizhs.top/api';
 const WEB_BASE = 'https://www.aizhs.top';
+const PREFS_NAME = 'ihui_push_state';
+const LAST_REGISTERED_TOKEN_KEY = 'last_registered_push_token';
 
 /** 读取当前安装包版本，避免升级后仍上报写死的旧版本号。 */
 function currentAppVersion(): string {
@@ -50,12 +53,39 @@ export class PushBridge {
   private inFlightKey: string = '';
   private registeredKey: string = '';
   private rejectedKey: string = '';
-  /** 最近一次 sync 看到的 Push token，用于在 tokenUpdate 后清理旧 token 的登记。 */
+  /** 最近一次成功登记的 Push token，用于在 token 更新或应用重启后清理旧 token 的登记。 */
   private lastPushToken: string = '';
+  private prefs: preferences.Preferences | null = null;
   /** 已主动注销的 auth_token：在 Cookie 轮换/重新登录前阻止定时同步把它重新登记回去。 */
   private suppressedToken: string = '';
   private unregisterBusy: boolean = false;
   private unregisterCompleted: boolean = false;
+
+  /** 读取上次成功登记的 Push token，应用重启后系统换发 token 时仍能清理旧登记。 */
+  initialize(context: common.UIAbilityContext): void {
+    try {
+      this.prefs = preferences.getPreferencesSync(context, { name: PREFS_NAME });
+      const stored = this.prefs.getSync(LAST_REGISTERED_TOKEN_KEY, '');
+      if (typeof stored === 'string' && stored) {
+        this.lastPushToken = stored;
+        hilog.info(DOMAIN, TAG, 'push state loaded token length=%{public}d', stored.length);
+      }
+    } catch (err) {
+      const error = err as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'push state load failed: %{public}d %{public}s', error.code, error.message);
+    }
+  }
+
+  private persistRegisteredToken(token: string): void {
+    if (!this.prefs) return;
+    try {
+      this.prefs.putSync(LAST_REGISTERED_TOKEN_KEY, token);
+      this.prefs.flush().catch(() => {});
+    } catch (err) {
+      const error = err as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'push state save failed: %{public}d %{public}s', error.code, error.message);
+    }
+  }
 
   /**
    * 同步一次设备登记。由页面加载完成、Push token 就绪以及前台定时器共同驱动：
@@ -64,8 +94,6 @@ export class PushBridge {
   async sync(): Promise<void> {
     const pushToken = AppStorage.get<string>('ihui_push_token') ?? '';
     if (!pushToken) return;
-    const previousPushToken = this.lastPushToken;
-    this.lastPushToken = pushToken;
 
     let cookieHeader = '';
     try {
@@ -82,9 +110,12 @@ export class PushBridge {
     }
     // 出现新的有效会话 Cookie 后，允许下一次退出重新走注销。
     this.unregisterCompleted = false;
-    // Push Kit 换了新 token：用当前仍有效的会话注销旧 token 的服务器登记，避免设备表残留。
+    // Push Kit 换了新 token：用当前仍有效的会话注销上次登记过的旧 token，避免设备表残留。
+    // 内存先切到新 token，避免定时器每 3 秒重复注销；真正登记成功后再持久化新值。
+    const previousPushToken = this.lastPushToken;
     if (previousPushToken && previousPushToken !== pushToken) {
       this.unregisterStaleToken(previousPushToken, authToken);
+      this.lastPushToken = pushToken;
     }
 
     const key = `${pushToken}:${authToken}`;
@@ -128,6 +159,11 @@ export class PushBridge {
         } else if (data.responseCode >= 200 && data.responseCode < 300) {
           this.registeredKey = key;
           AppStorage.setOrCreate('ihui_push_registered', true);
+          // 只持久化当前仍是系统最新 token 的成功登记，避免轮换竞态把旧 token 写回去。
+          if ((AppStorage.get<string>('ihui_push_token') ?? '') === pushToken) {
+            this.lastPushToken = pushToken;
+            this.persistRegisteredToken(pushToken);
+          }
           hilog.info(DOMAIN, TAG, 'register ok code=%{public}d', data.responseCode);
         } else {
           if (data.responseCode === 401 || data.responseCode === 403) this.rejectedKey = key;

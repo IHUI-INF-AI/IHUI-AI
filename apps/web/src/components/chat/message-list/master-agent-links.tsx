@@ -38,7 +38,7 @@ function MasterAgentLinksImpl({ toolCalls }: { toolCalls?: readonly AgentLinkToo
   if (links.length === 0) return null
   return (
     <div data-testid="master-agent-links" className="mt-2 flex flex-wrap items-center gap-1.5">
-      <span className="text-size-caption text-master-ink-faint">{t('relatedAgents')}</span>
+      <span className="text-size-caption text-muted-foreground">{t('relatedAgents')}</span>
       {links.map((link) => {
         const label = link.displayName || t('fallbackAgentName')
         return (
@@ -56,7 +56,7 @@ function MasterAgentLinksImpl({ toolCalls }: { toolCalls?: readonly AgentLinkToo
                 new CustomEvent('master:talk-definition', { detail: { id: link.id } }),
               )
             }}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption text-muted-foreground transition hover:bg-muted hover:text-foreground"
           >
             <MessageCircle className="h-3.5 w-3.5 shrink-0" />
             <span>{label}</span>

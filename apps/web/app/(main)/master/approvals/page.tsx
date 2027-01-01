@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page() {
   const t = await getTranslations('masterMeta')
   return (
-    <div className="flex h-full min-h-0 flex-col bg-master-surface px-4">
+    <div className="master-scope flex h-full min-h-0 flex-col bg-master-surface px-4">
       <header className="flex h-10 shrink-0 items-center gap-2">
         <Link
           href="/master"

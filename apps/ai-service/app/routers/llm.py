@@ -4521,12 +4521,12 @@ _CATALOG_SNAPSHOT_TTL_S = 30.0
 _catalog_snapshot_cache: tuple[float, list[dict[str, Any]]] | None = None
 
 
-async def _catalog_snapshot() -> list[dict[str, Any]]:
+async def _catalog_snapshot(force: bool = False) -> list[dict[str, Any]]:
     """取一份目录快照(30 秒内复用)。返回值是缓存内的同一个 list,**调用方只能读**。"""
     global _catalog_snapshot_cache
     now = time.monotonic()
     cached = _catalog_snapshot_cache
-    if cached is not None and now - cached[0] < _CATALOG_SNAPSHOT_TTL_S:
+    if not force and cached is not None and now - cached[0] < _CATALOG_SNAPSHOT_TTL_S:
         return cached[1]
     data = await build_model_catalog()
     _catalog_snapshot_cache = (now, data)
@@ -4540,9 +4540,16 @@ _model_catalog_response_cache: dict[tuple[bool, bool], tuple[float, dict[str, An
 _model_catalog_admin_cache: dict[str, tuple[float, bool]] = {}
 
 
-def reset_model_catalog_caches_for_test() -> None:
-    """测试隔离用：清掉目录响应与管理员身份短缓存。"""
+def invalidate_model_catalog_caches() -> None:
+    """作废 /llm/models 的目录快照与响应缓存(健康状态/目录发生变化后调用)。"""
+    global _catalog_snapshot_cache
+    _catalog_snapshot_cache = None
     _model_catalog_response_cache.clear()
+
+
+def reset_model_catalog_caches_for_test() -> None:
+    """测试隔离用：清掉目录快照、目录响应与管理员身份短缓存。"""
+    invalidate_model_catalog_caches()
     _model_catalog_admin_cache.clear()
 
 
@@ -4599,15 +4606,16 @@ async def list_models(request: Request) -> dict[str, Any]:
     is_admin = await _resolve_model_catalog_admin(uid)
     stub_mode = llm_gateway._is_stub_mode()
     cache_key = (is_admin, stub_mode)
+    force_fresh = str(request.query_params.get("fresh") or "").lower() in {"1", "true"}
     _now = time.monotonic()
     _cached = _model_catalog_response_cache.get(cache_key)
-    if _cached is not None and _now - _cached[0] < _MODEL_CATALOG_RESPONSE_TTL_S:
+    if not force_fresh and _cached is not None and _now - _cached[0] < _MODEL_CATALOG_RESPONSE_TTL_S:
         return _cached[1]
 
     # 2026-12-15:走 30 秒目录快照(匿名公开后防刷);浅拷贝外层 list —— 下面会往
     # 每个 dict 里补 caps/points_multiplier/category 等字段,这些写入全是幂等 setdefault
     # 形态,污染缓存也得到同样的值,不值得为每个请求 deepcopy 几百个模型。
-    default_models = list(await _catalog_snapshot())
+    default_models = list(await _catalog_snapshot(force=force_fresh))
 
     # 模型可用性过滤(2026-07-31 立,用户规则:只显示可完美接通调用的模型)
     # stub 模式下绕过过滤(本地开发无 key,所有模型都不可用会被过滤光)
@@ -4733,7 +4741,10 @@ async def list_models(request: Request) -> dict[str, Any]:
         m["caps_verified"] = model_health.get_caps_verified(str(mid))
     default_model_id = settings.litellm_model
     visible_ids = {str(m.get("id") or "") for m in default_models}
-    if default_models and default_model_id not in visible_ids:
+    if not default_models:
+        # 严格白名单下可能暂时没有健康模型;默认值不能指向不在目录里的模型。
+        default_model_id = "auto"
+    elif default_model_id not in visible_ids:
         preferred = next(
             (
                 m

@@ -16,7 +16,6 @@ import { ArrowLeft, Settings } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { openChatHome } from '@/lib/open-chat-home'
-import { FALLBACK_MODELS } from '@ihui/shared'
 import { Loading, Button, Card, CardContent, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
@@ -31,8 +30,8 @@ interface ChatSettings {
 }
 
 // 用户已配置的模型列表(settings/llm v2-providers)。
-// configured 非空 → 只返回后端配置(可用且有配额)的模型,不合并任何硬编码;
-// 空/查询无数据 → 降级共享已验证兜底 FALLBACK_MODELS(仅后端不可达时使用)。
+// 只展示后端真实配置且启用的模型;空/查询无数据时返回空列表,不再降级到
+// 未经探测的静态 FALLBACK 模型(2027-01-01 严格白名单口径)。
 function useConfiguredModels(enabled: boolean) {
   const { data } = useQuery({
     queryKey: ['v2-providers'],
@@ -41,30 +40,37 @@ function useConfiguredModels(enabled: boolean) {
     enabled,
   })
   return React.useMemo(() => {
-    const configured = (data?.groups ?? [])
+    return (data?.groups ?? [])
       .flatMap((g) => g.providers)
       .flatMap((p) => (p.models ?? []).filter((m) => m.enabled))
       .map((m) => ({ value: m.modelId, label: m.displayName ?? m.modelId }))
-    if (configured.length > 0) return configured
-    return FALLBACK_MODELS.map((f) => ({ value: f.value, label: f.label }))
   }, [data])
 }
 
 export default function ChatSettingsPage() {
   const router = useRouter()
   const t = useTranslations('chatSettingsPage')
+  const tChat = useTranslations('chat')
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
   const MODELS = useConfiguredModels(allow)
 
   const [form, setForm] = React.useState<ChatSettings>({
-    model: MODELS[0]?.value ?? FALLBACK_MODELS[0]?.value ?? '',
+    model: '',
     temperature: '0.7',
     maxTokens: '2048',
     systemPrompt: '',
   })
   const [err, setErr] = React.useState<string | null>(null)
+
+  // 配置列表异步返回后补选默认模型;旧选择已不在列表时回落到第一条可用配置。
+  React.useEffect(() => {
+    if (MODELS.length === 0) return
+    setForm((f) =>
+      f.model && MODELS.some((m) => m.value === f.model) ? f : { ...f, model: MODELS[0]!.value },
+    )
+  }, [MODELS])
 
   const saveMut = useMutation({
     mutationFn: () => {
@@ -93,6 +99,10 @@ export default function ChatSettingsPage() {
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)
+    if (!form.model) {
+      setErr(tChat('modelCatalogEmpty'))
+      return
+    }
     const temp = Number(form.temperature)
     const maxT = Number(form.maxTokens)
     if (Number.isNaN(temp) || temp < 0 || temp > 2) {
@@ -136,9 +146,13 @@ export default function ChatSettingsPage() {
                 <NativeSelect
                   id="cs-model"
                   value={form.model}
+                  disabled={MODELS.length === 0}
                   onChange={(e) => update('model', e.target.value)}
                   className="flex h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 >
+                  {MODELS.length === 0 ? (
+                    <option value="">{tChat('modelCatalogEmpty')}</option>
+                  ) : null}
                   {MODELS.map((m) => (
                     <option key={m.value} value={m.value}>
                       {m.label}
@@ -204,7 +218,7 @@ export default function ChatSettingsPage() {
             >
               {t('cancel')}
             </Button>
-            <Button type="submit" disabled={saveMut.isPending}>
+            <Button type="submit" disabled={saveMut.isPending || MODELS.length === 0}>
               {saveMut.isPending && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
               {saveMut.isPending ? t('saving') : t('save')}
             </Button>

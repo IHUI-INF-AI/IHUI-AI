@@ -20,7 +20,8 @@
   页面没访问过时不探测;首个目录注册后最多 60s 内自动开跑。
 - 每 30 分钟自动全量复测;GET /llm/models/refresh/status 供前端手动刷新轮询。
 - 429/401/402/403 属账户级错误,不据此隐藏单个模型(那是 provider 级判定的职责,
-  否则一次限流就能把整家模型全抹掉)。
+  否则一次限流就能把整家模型全抹掉);但同一模型连续两次账户级鉴权失败(401/403)
+  仍会降级为 down(等待复测恢复),避免失效 key 永久显示 healthy。
 - 状态是进程内缓存,超过 STATUS_TTL_S 未复测的状态自动失效(避免一次偶发失败永久隐藏)。
 - stub 模式不探测也不过滤(本地开发无 key)。
 
@@ -63,6 +64,16 @@ from .model_availability import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _invalidate_llm_catalog_caches() -> None:
+    """尽力通知 /llm/models 作废响应与目录快照缓存(延迟导入防循环依赖)。"""
+    try:
+        from ..routers.llm import invalidate_model_catalog_caches
+
+        invalidate_model_catalog_caches()
+    except Exception:  # pragma: no cover - 测试或独立调用时路由未必已加载
+        pass
 
 # 自动复测间隔(秒)— 用户要求每半小时跑一遍
 PROBE_INTERVAL_S = 1800
@@ -1008,7 +1019,10 @@ class ModelHealthService:
         stale = [
             mid
             for mid, state in self._states.items()
-            if (now - state.checked_at) >= STATUS_TTL_S
+            # 与落盘/恢复同一 TTL:硬失败(auth/quota/model_missing)保留 6h,
+            # 普通 pending/healthy 1h;不能一进 observe_catalog 就把 2h 前的 auth
+            # 结论清掉(否则重启恢复后首个 /llm/models 请求立刻丢失归因)。
+            if (now - state.checked_at) >= _ttl_of(state)
         ]
         self._catalog = catalog
         self._categories = categories
@@ -1039,12 +1053,17 @@ class ModelHealthService:
     async def _run_full_refresh(self, *, reason: str, force_upstream: bool) -> None:
         """完整刷新编排。上游同步失败绝不阻断健康探测(探测是可用性底线)。"""
         try:
-            await self._sync_upstream_if_due(reason=reason, force=force_upstream)
-        except asyncio.CancelledError:
-            raise
-        except Exception as e:  # pragma: no cover - 兜底,不因同步异常丢掉探测
-            logger.warning("[model-health] 上游同步阶段异常,继续健康探测: %s", e)
-        await self._refresh_all()
+            try:
+                await self._sync_upstream_if_due(reason=reason, force=force_upstream)
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:  # pragma: no cover - 兜底,不因同步异常丢掉探测
+                logger.warning("[model-health] 上游同步阶段异常,继续健康探测: %s", e)
+            await self._refresh_all()
+        finally:
+            # 刷新完成后立刻作废目录响应/快照缓存,前端轮询 running=false 后重拉
+            # /llm/models 必须看到本轮新结论,不能命中刷新前缓存的旧目录。
+            _invalidate_llm_catalog_caches()
 
     async def _sync_upstream_if_due(self, *, reason: str, force: bool) -> None:
         """按节流拉一次上游模型清单,并据最新 DB 重建探测候选目录。
@@ -1174,16 +1193,23 @@ class ModelHealthService:
         # 可见目录的 healthy/down 计数,否则接口会把 220 个可用模型误报成一半 down。
         healthy = 0
         down = 0
+        pending = 0
+        unknown = 0
         catalog = list(self._catalog)
         total = len(catalog)
         for mid in catalog:
             state = self._states.get(mid)
             if state is None:
+                unknown += 1
                 continue
             if state.status == "healthy":
                 healthy += 1
             elif state.status == "down":
                 down += 1
+            elif state.status == "pending":
+                pending += 1
+            else:
+                unknown += 1
         return {
             "running": bool(self._running or self._upstream_sync_running or task_running),
             "total": total,
@@ -1192,6 +1218,8 @@ class ModelHealthService:
             "checked_at": self._last_checked_at,
             "healthy": healthy,
             "down": down,
+            "pending": pending,
+            "unknown": unknown,
             "upstream_sync": {
                 **self._upstream_sync_state,
                 "running": self._upstream_sync_running,
@@ -1200,25 +1228,17 @@ class ModelHealthService:
         }
 
     def filter_available(self, models: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """只放行已实测健康的模型（未验证/待定/判死一律不摆进选择器）。
+        """只放行状态明确为 healthy 的模型（任何状态缺失/待定/判死一律隐藏）。
 
-        2027-01-01 修：此前只隐藏 TTL 内的 down，pending（例如首次探测就 401/403 的
-        swiftapi 密钥失效模型）会一直留在 /llm/models 与 /api/chat/models。用户明确要求
-        目录中只保留可连通可用的模型，所以这里改为白名单：有探测台账时，只有
-        status == "healthy" 的模型放行；新同步进来尚未探测的模型也先隐藏，等下一轮
-        探测确认健康后再出现。台账完全为空（全新安装/测试环境）时保持宽松口径，
-        避免首启探测完成前整份目录变空。
+        2027-01-01 严格白名单:不再有「台账为空时宽松放行全部」的旧口径 ——
+        全新安装、状态文件丢失或清空后，在首轮真实探测确认前目录为空，
+        避免未经任何验证的模型被摆进选择器；探测完成后健康模型自动出现。
         """
-        states_loaded = bool(self._states)
         out: list[dict[str, Any]] = []
         for m in models:
             mid = str(m.get("id") or "")
             state = self._states.get(mid)
-            if state is None:
-                if not states_loaded:
-                    out.append(m)
-                continue
-            if state.status == "healthy":
+            if state is not None and state.status == "healthy":
                 out.append(m)
         return out
 
@@ -1298,6 +1318,7 @@ class ModelHealthService:
         if status:
             state.status = status
         self._save_states()
+        _invalidate_llm_catalog_caches()
         return reason
 
     def get_caps_verified(self, model_id: str) -> dict[str, Any]:
@@ -1413,6 +1434,7 @@ class ModelHealthService:
                 consecutive_failures=0,
             )
             self._save_states()
+            _invalidate_llm_catalog_caches()
             return
         lowered = (error or "").lower()
         if any(k in lowered for k in _ACCOUNT_LEVEL_KEYWORDS) and not any(
@@ -1429,15 +1451,19 @@ class ModelHealthService:
                 error=_redact_secrets(error or "connectivity test failed")[:200],
             )
             self._save_states()
+            _invalidate_llm_catalog_caches()
             return
+        probe_reason = _reason_of(error or "connectivity test failed", 0)
         self._states[cid] = replace(
             prev,
             status="down",
             checked_at=time.time(),
             error=_redact_secrets(error or "connectivity test failed")[:200],
             consecutive_failures=prev.consecutive_failures + 1,
+            reason=probe_reason or prev.reason,
         )
         self._save_states()
+        _invalidate_llm_catalog_caches()
 
     def _load_states(self) -> None:
         """从落盘文件恢复上一轮健康状态(只保留 TTL 内的条目)。"""
@@ -1554,9 +1580,9 @@ class ModelHealthService:
             if llm_gateway._is_stub_mode():
                 return False
             models = await build_model_catalog()
-            # 与 /llm/models 共用唯一整理管线(分类→provider 过滤→模态补回→前沿过滤),
-            # 自举目录必须与对外目录逐条一致;否则启动探测漏掉 TTS/视频/图像条目,
-            # 它们遗留的 down 状态要等下一轮 30 分钟复测才可能恢复。
+            # 与 /llm/models 共用唯一整理管线(分类→provider 过滤→前沿过滤),
+            # 自举目录必须与对外目录逐条一致;provider 不可用的模型(含模态档)
+            # 不得进入探测目录,避免把已 DOWN 平台的模型当成候选。
             from .model_catalog_policy import prepare_runtime_catalog
 
             models = prepare_runtime_catalog(models)
@@ -1628,15 +1654,26 @@ class ModelHealthService:
                         tools_error=outcome.tools_error,
                     )
                 elif outcome.account_level:
-                    # 账户级错误(限流/鉴权):不把已实测健康的好模型抹掉,保留上次结论;
-                    # 但必须刷新 checked_at 并写明原因,否则未验证模型会既没结论又没归因。
+                    # 账户级错误(限流/鉴权):单次 401/403 先保留已实测健康的好模型
+                    # (relay 单号抖动由上层故障转移兜住);但同一凭据连续达到
+                    # MAX_CONSECUTIVE_FAILURES 次仍失败,说明 key 确实失效,必须降级
+                    # 隐藏等待复测恢复,不能永久显示 healthy(之前会永远保留)。
                     prev.error = outcome.error
                     prev.checked_at = time.time()
                     prev.latency_ms = outcome.latency_ms
+                    probe_reason = _reason_of(outcome.error, outcome.http_status)
                     if prev.status != "healthy":
-                        probe_reason = _reason_of(outcome.error, outcome.http_status)
                         if probe_reason:
                             prev.reason = probe_reason
+                    elif probe_reason == "auth":
+                        failures = prev.consecutive_failures + 1
+                        prev.consecutive_failures = failures
+                        if failures >= MAX_CONSECUTIVE_FAILURES:
+                            prev.status = "down"
+                            prev.reason = "auth"
+                    elif prev.consecutive_failures:
+                        # 限流/网络等非鉴权账户级错误不计入 auth 失败账。
+                        prev.consecutive_failures = 0
                     self._states[mid] = prev
                 else:
                     failures = prev.consecutive_failures + 1

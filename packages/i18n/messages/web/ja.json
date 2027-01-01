@@ -21580,6 +21580,8 @@
     "modelConfigured": "現在のモデルの API Key は設定済みです",
     "modelFree": "無料",
     "modelHistoryEmpty": "一致するモデルがありません",
+    "modelCatalogEmpty": "検証済みの利用可能なモデルがありません。更新して再確認してください。",
+    "refreshModelsAria": "モデル一覧を更新",
     "modelHistorySearch": "過去のモデルを検索",
     "modelHistoryToggle": "過去のモデル",
     "modelIntegratedTooltip": "モデル連携:LiteLLMに連携済み、.envでAPI Keyを設定すると有効化",

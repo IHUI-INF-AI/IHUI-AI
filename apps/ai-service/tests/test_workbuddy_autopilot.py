@@ -495,6 +495,30 @@ async def test_oa_pending_is_platform_condition_not_unregistered() -> None:
 
 
 @pytest.mark.asyncio
+async def test_new_platform_behavior_tasks_pending_not_unregistered() -> None:
+    """2027-01-01 实测新 WEB 域任务(关注视频号 / 发现应用点击)属平台侧行为,
+    应归 pending_platform(带指引),不再落 unregistered 让巡检误记未判定。"""
+    async with httpx.AsyncClient(
+        transport=_transport_of(
+            _row("wb_finder_follow", accept="accepted", cur=0, tgt=1),
+            _row("Buddy_APP_Click", accept="accepted", cur=0, tgt=1),
+        )
+    ) as client:
+        summary = await ap.run_autopilot(
+            FAKE_TOKEN, FAKE_DM, dry_run=True, table={}, client=client
+        )
+    assert summary["unregistered"] == []
+    assert summary["undone"] == []
+    assert summary["ok"] is True
+    assert summary["plan"] == []
+    by_code = {r["code"]: r for r in summary["pending_platform"]}
+    assert set(by_code) == {"wb_finder_follow", "Buddy_APP_Click"}
+    assert by_code["wb_finder_follow"]["reason"] == "wechat_follow_relation"
+    assert by_code["Buddy_APP_Click"]["reason"] == "workbuddy_client_app_click"
+    assert all(r.get("instruction") for r in by_code.values())
+
+
+@pytest.mark.asyncio
 async def test_oa_completed_is_claimed_automatically() -> None:
     """服务端一旦判完成 ⇒ claim-only 自动领奖,绑定/关注生效后零人工收口。"""
     async with httpx.AsyncClient(

@@ -324,12 +324,15 @@ interface FetchChatModelsOptions {
   apiKey?: string
   /** 单次请求超时(毫秒);缺省走 fetchApi 的 30s。 */
   timeoutMs?: number
+  /** 手动刷新:绕过服务端平台目录快照并强制读取最新健康结论 */
+  force?: boolean
 }
 
 export async function fetchChatModels(
   options: FetchChatModelsOptions = {},
 ): Promise<FetchModelsResult> {
-  const res = await fetchApi<FetchModelsResult>('/chat/models', {
+  const path = options.force ? '/chat/models?force=1' : '/chat/models'
+  const res = await fetchApi<FetchModelsResult>(path, {
     method: 'GET',
     ...(options.baseUrl ? { baseUrl: options.baseUrl } : {}),
     ...(options.apiKey ? { headers: { Authorization: `Bearer ${options.apiKey}` } } : {}),

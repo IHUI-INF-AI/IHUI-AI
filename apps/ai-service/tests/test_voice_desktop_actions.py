@@ -496,6 +496,269 @@ def test_run_desktop_goal_unknown_probe_continues_to_planner(monkeypatch) -> Non
     assert calls == [{"goal": "打开记事本"}]
 
 
+def test_mouse_position_anchor_parses_common_phrases() -> None:
+    parse = voice_desktop_actions._mouse_position_anchor
+    assert parse("把鼠标移到屏幕中间") == "中间"
+    assert parse("帮我把光标挪到主屏左上角") == "左上"
+    assert parse("鼠标放到屏幕右下角") == "右下"
+    assert parse("把指针移到屏幕右边中间") == "右中"
+    assert parse("光标移到屏幕顶部中间") == "上中"
+    assert parse("鼠标移到屏幕左边") == "左边"
+    assert parse("鼠标移到中间") == "中间"
+    assert parse("把窗口移到屏幕中间") is None
+    assert parse("把鼠标移到窗口中间") is None
+    assert parse("鼠标怎么移到屏幕中间") is None
+    assert parse("别把鼠标移到屏幕中间") is None
+    assert parse("把鼠标移到按钮上") is None
+
+
+def test_mouse_position_goal_skips_visual_screen_capture(monkeypatch) -> None:
+    async def boom_visual(*_args, **_kwargs) -> str:
+        raise AssertionError("相对位置鼠标移动不需要截图视觉识别")
+
+    async def fake_window(_user_id: str) -> str:
+        return "前台窗口：「桌面」（应用：资源管理器）"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_visual_context", boom_visual)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_action_visual_context", boom_visual)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_window)
+    assert voice_desktop_actions._needs_visual_action_observation("把鼠标移到屏幕中间") is False
+    context = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("把鼠标移到屏幕中间", _USER)
+    )
+    assert context == "前台窗口：「桌面」（应用：资源管理器）"
+
+
+def _layout_shot(display: dict, displays: list[dict]) -> dict:
+    return {
+        "ok": True,
+        "result": {"data": {"display": display, "displays": displays}},
+    }
+
+
+def test_run_desktop_goal_mouse_position_uses_layout_without_planner(monkeypatch) -> None:
+    from app.services import agent_security_prefs, mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workX": 0,
+        "workY": 0,
+        "workWidth": 2560,
+        "workHeight": 1344,
+    }
+    calls: list[tuple] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        calls.append(
+            ("observe", dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        return _layout_shot(primary, [primary])
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        calls.append(("act", dict(arguments)))
+        return {"ok": True}
+
+    async def boom_planner(_arguments: dict) -> dict:
+        raise AssertionError("相对位置鼠标移动不应交给快判模型猜坐标")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom_planner)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到屏幕中间", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间了。"
+    assert calls[0] == ("observe", {"includeWindow": False, "timeout": 8000}, _USER)
+    assert calls[1] == (
+        "act",
+        {"action": "mouse_move", "x": 1280, "y": 672, "absolute": True},
+    )
+
+
+def test_run_desktop_goal_mouse_position_picks_named_or_foreground_display(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workWidth": 2560,
+        "workHeight": 1440,
+    }
+    secondary = {
+        "index": 1,
+        "primary": False,
+        "x": 2560,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "workWidth": 1920,
+        "workHeight": 1040,
+    }
+    actions: list[dict] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return _layout_shot(secondary, [primary, secondary])
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到屏幕右边", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕右边了。"
+    assert actions[-1] == {"action": "mouse_move", "x": 4422, "y": 520, "absolute": True}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到主屏幕左上角", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕左上角了。"
+    assert actions[-1] == {"action": "mouse_move", "x": 77, "y": 43, "absolute": True}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到副屏右下角", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕右下角了。"
+    assert actions[-1] == {"action": "mouse_move", "x": 4422, "y": 1009, "absolute": True}
+
+
+def test_run_desktop_goal_mouse_position_handles_offline_and_missing_layout(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def boom_act(_arguments: dict) -> dict:
+        raise AssertionError("拿不到屏幕布局或桌面离线时不应下发鼠标动作")
+
+    async def offline_observe(_arguments: dict) -> dict:
+        return {"ok": False, "errorCode": "TARGET_NOT_CONNECTED", "error": "桌面端未连接"}
+
+    async def empty_layout_observe(_arguments: dict) -> dict:
+        return {"ok": True, "result": {"data": {"displays": []}}}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", boom_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", offline_observe)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到屏幕中间", user_id=_USER)
+    )
+    assert reply == voice_desktop_actions._FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", empty_layout_observe)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到屏幕中间", user_id=_USER)
+    )
+    assert "屏幕的尺寸" in (reply or "")
+
+
+def test_run_desktop_goal_mouse_position_resumes_after_takeover(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workWidth": 2560,
+        "workHeight": 1344,
+    }
+    actions: list[dict] = []
+    session_calls: list[str] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return _layout_shot(primary, [primary])
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        if len(actions) == 1:
+            return {"ok": False, "errorCode": "USER_TAKEOVER", "error": "user took over"}
+        return {"ok": True}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {"ok": True, "result": {"data": {"userTaken": True, "stopped": False}}}
+        if action == "session_resume":
+            return {"ok": True}
+        return {"ok": False}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到屏幕中间", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间了。"
+    assert session_calls == ["session_status", "session_resume"]
+    assert len(actions) == 2
+    assert actions[0] == actions[1] == {
+        "action": "mouse_move",
+        "x": 1280,
+        "y": 672,
+        "absolute": True,
+    }
+
+
+def test_run_desktop_goal_mouse_position_resumes_when_observe_blocked_by_takeover(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workWidth": 2560,
+        "workHeight": 1344,
+    }
+    observe_calls: list[dict] = []
+    actions: list[dict] = []
+    session_calls: list[str] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        observe_calls.append(dict(arguments))
+        if len(observe_calls) == 1:
+            return {"ok": False, "errorCode": "USER_TAKEOVER", "error": "user took over"}
+        return _layout_shot(primary, [primary])
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {"ok": True, "result": {"data": {"userTaken": True, "stopped": False}}}
+        if action == "session_resume":
+            return {"ok": True}
+        return {"ok": False}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到屏幕中间", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间了。"
+    assert session_calls == ["session_status", "session_resume"]
+    assert len(observe_calls) == 2
+    assert actions == [{"action": "mouse_move", "x": 1280, "y": 672, "absolute": True}]
+
+
 def test_probe_desktop_connection_success_offline_unknown_and_error(monkeypatch) -> None:
     from app.services import agent_security_prefs, mcp_server
 
@@ -1459,8 +1722,6 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "把那个文件拖到回收站",
         "把桌面上的文件拖到回收站",
         "删除桌面上的旧文件",
-        "把鼠标移到右上角",
-        "把鼠标放到屏幕中间",
         "鼠标悬停在左上角",
         "把屏幕上的报错圈一下",
     ):
@@ -1479,6 +1740,9 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "点开任务管理器",
         "双击打开",
         "删除聊天记录",
+        # 相对位置鼠标移动已走确定性坐标换算(读显示器布局,不截屏 OCR)。
+        "把鼠标移到右上角",
+        "把鼠标放到屏幕中间",
     ):
         assert not voice_desktop_actions._needs_visual_action_observation(text), text
 

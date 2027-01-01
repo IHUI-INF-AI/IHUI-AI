@@ -28,6 +28,7 @@
 | 7 | 总管工具面与提示词 | 2027-01-01 19:25 现读：`python -m app.scripts.audit_master_surface --json` → `violations=[]`；`python -m app.scripts.check_master_prompt_structure --json` → `exampleCount=7`；领导层自动闭环真实复验 9/9 通过（8 席位，既有 8/60/120 文档见 `docs/audits/2027-01-01-agent-team-p4-01-leadership-loop-acceptance.md`）。 |
 | 8 | 路线图状态收口 | `docs/master-5y-roadmap-2027-2031.md` 已补记：`project_ops.health` 修复（8813→8803，三项 200、`allServicesOk=true`）、Y1-Q1-06 当前进展、Y1-Q2-04 与 Y1-Q3-01~04 已完成；`PROJECT_PLAN.md` 的「产物统一改造」区块标注为 2026-12-27 已完成归档。 |
 | 9 | 代码落库 | 前述代码/测试/计划改动已通过临时索引基于远端主线构造提交并推送；推送时远端 `origin/main` 为 `d9c460bf287b5ccfd9850b22d7048174766e525a`，随后平行主线推进到 `e333603d4729db59e347de5e91b3a12d6abb3501`。本轮文档收口提交 **`ee4b431b17633416f5be3ae01128e5f8e691db56`** 已基于 `e333603d47` 推送成功，`git merge-base --is-ancestor d9c460bf28 ee4b431b17` 返回 0，确认前序修复未丢失；本次提交只含 `PROJECT_PLAN.md`、`docs/master-5y-roadmap-2027-2031.md` 与本记录 3 个文件。 |
+| 10 | Y1-Q1-04 方案 B 视觉收敛（李总同意最优建议后实施） | `globals.css` 增加 `.master-scope` 语义映射 + 自定义皮肤/高对比覆盖；总管各根容器挂 `master-scope`；修复 3 处未定义 `master-card`、收口 3 个跨界 `master-*` 引用；内置浏览器真实 `/master` 亮/暗、高对比、皮肤随访与通用 AI 面板计算样式实测通过，截图 `docs/audits/2027-01-01-master-visual-scheme-b-{dark,light}.png`；Web 定向 36 passed；详见审计报告第八节。 |
 
 ## 三、当前仍开放的待办（全量，按类型）
 
@@ -42,7 +43,7 @@
 
 ### B. 需李总拍板后才能动
 
-7. **Y1-Q1-04 总管视觉一致性收敛**：A/B/C 三方案已完成审计，推荐方案 B（统一语义角色、保留总管克制色值）；确认前不改 `tokens.css`/组件类名。证据：`docs/audits/2027-01-01-master-visual-consistency-audit.md` 与色板对照图。
+7. **Y1-Q1-04 总管视觉一致性收敛（已完成）**：李总 2027-01-01 同意按最优建议执行后，已按方案 B（统一语义角色、保留总管克制色值）实施并验收；报告与验收记录见 `docs/audits/2027-01-01-master-visual-consistency-audit.md`、截图 `docs/audits/2027-01-01-master-visual-scheme-b-{dark,light}.png`。后续仅保留既有 `master-*` 类按批渐进迁移的长期清理，不再阻塞发布。
 8. **生产配置加固（维护窗口项）**：生产 `.env` 仍为 `NODE_ENV=development`，且 `ZCODE_RUNTIME_ENV`、`COOKIE_SECURE`、`INTERNAL_SERVICE_AUTH_MODE`、`GOOGLE_PC_REDIRECT_URI`、`PROXY_URL`、`WX_PAY_PRIVATE_KEY`、`WX_PAY_PLATFORM_CERT` 等未按生产档显式配置（部分为空）。其中运行档位会把登录 Cookie `secure`、CSRF、防自动化、调试端点等安全分支切到开发档；但线上服务正由多色蓝绿承载，必须结合 `run-api.ps1`、`Caddyfile-public443` 与登录链路在维护窗口灰度验证后再改，本轮未盲改。后续动作：维护窗口先核对 `ZCODE_RUNTIME_ENV=production` 对登录/CSRF/内部调用影响，灰度一支 API 实例真实登录回归通过后再切流。
 9. **远程控制体验补齐计划后续**：`PROJECT_PLAN.md` 中该计划仍标「暂不执行」；其中 RP-21/22/23 与大部分 P1~P6 已由 `docs/audits/2026-12-29-remote-closeout-report.md` 收口，但产品自适应画质控制器未在 Linux 内核 netem 下做真实页面端到端复验，P2P 当前口径为默认关闭（仅 `IHUI_REMOTE_P2P=1` 开启）。是否继续投入做这两项需李总明确。
 10. **远程被控端电源能力完整开发计划**：代码与 `simulate` 已就绪；真实电源动作/WOL/多引擎杀软验证需李总按第 3~5 项提供条件或明确接受范围。计划全文在 `PROJECT_PLAN.md` 归档区块。

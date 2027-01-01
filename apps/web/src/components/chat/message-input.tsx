@@ -1014,8 +1014,8 @@ function MessageInputImpl(props: MessageInputProps) {
                   「更多工具」抽屉(toolsMenuItems)。
                   第四轮:流式期间的中途引导 / 打断并发送 回到底栏 send cluster,
                   与 Stop 并列(时间敏感动作必须 1 击可达);空闲仍只有发送一枚。 */}
-              <div className="ai-input-toolbar-right flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1">
-                <div className="ai-input-toolbar-actions flex min-w-0 flex-wrap items-center justify-end gap-1">
+              <div className="ai-input-toolbar-right flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-1">
+                <div className="ai-input-toolbar-actions flex min-w-0 flex-nowrap items-center justify-end gap-1">
                   {/* 实时语音对话(2026-12-03):一击直达,与「+ 菜单」的抽屉生命周期解耦。
                       原路要 4 击且藏在条件挂载的抽屉里,说到一半鼠标移开就断线。 */}
                   <MemoRealtimeVoiceButton disabled={isStreaming} paneId={paneId} />

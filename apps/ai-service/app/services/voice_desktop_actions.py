@@ -983,6 +983,10 @@ def _needs_visual_action_observation(text: str) -> bool:
         or desktop_screen_view_command(clean)
     ):
         return False
+    # 相对位置鼠标移动只需要显示器尺寸/工作区,由确定性通道直接换算坐标,
+    # 不要再为了“屏幕中间”截整屏做视觉识别(一次 OCR 要白等十几秒)。
+    if _mouse_position_anchor(clean):
+        return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
     target = _extract_click_target(stripped)
     deictic_click = bool(
@@ -3316,13 +3320,13 @@ class DesktopGoalInterrupted(asyncio.CancelledError):
         self.desktop_stop_needed = bool(stop_needed)
 
 
-async def _retry_desktop_goal_after_resume(
-    payload: dict[str, Any], user_id: str, activity: Any
-) -> str | None:
-    """急停/接管后收到明确新桌面口令:走既有 session_resume 本机确认,确认后只重试一次。"""
-    from . import mcp_server
-    from .agent_security_prefs import security_principal_scope
+async def _resume_desktop_session_for_new_goal(user_id: str) -> tuple[bool, str | None]:
+    """急停/接管后收到明确新桌面口令前的恢复前检;返回 (是否已恢复可重试, 失败口语或 None)。
 
+    (False, None) 表示当前会话不需要恢复或状态读不到:调用方保留原失败播报,不自动弹确认;
+    (False, 口语) 表示恢复确认超时/被拒/失败,把该口语直接播报给用户;
+    (True, "") 表示已通过既有 session_resume 恢复,可以重试一次。
+    """
     try:
         status_result = await asyncio.wait_for(
             _call_desktop_session("session_status", user_id),
@@ -3332,12 +3336,12 @@ async def _retry_desktop_goal_after_resume(
         raise
     except Exception as exc:  # noqa: BLE001 - 状态读不到就不自动弹恢复确认
         logger.info("[voice-desktop] 新口令前读取会话状态失败: %s", exc)
-        return None
+        return False, None
     if not isinstance(status_result, dict) or not status_result.get("ok"):
-        return None
+        return False, None
     status = _session_payload(status_result)
     if not (bool(status.get("stopped")) or bool(status.get("userTaken"))):
-        return None
+        return False, None
     try:
         resume_result = await asyncio.wait_for(
             _call_desktop_session("session_resume", user_id),
@@ -3346,11 +3350,25 @@ async def _retry_desktop_goal_after_resume(
     except asyncio.CancelledError:
         raise
     except TimeoutError:
-        return _FAILURE_REPLIES["CONFIRM_TIMEOUT"]
+        return False, _FAILURE_REPLIES["CONFIRM_TIMEOUT"]
     except Exception:  # noqa: BLE001
-        return _FAILURE_REPLIES["TIMEOUT"]
+        return False, _FAILURE_REPLIES["TIMEOUT"]
     if not (isinstance(resume_result, dict) and resume_result.get("ok")):
-        return desktop_failure_reply(resume_result if isinstance(resume_result, dict) else {})
+        failure = desktop_failure_reply(resume_result if isinstance(resume_result, dict) else {})
+        return False, failure
+    return True, ""
+
+
+async def _retry_desktop_goal_after_resume(
+    payload: dict[str, Any], user_id: str, activity: Any
+) -> str | None:
+    """急停/接管后收到明确新桌面口令:走既有 session_resume 本机确认,确认后只重试一次。"""
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    should_retry, failure = await _resume_desktop_session_for_new_goal(user_id)
+    if not should_retry:
+        return failure
     try:
         with security_principal_scope(user_id):
             retry_work = asyncio.create_task(mcp_server._tool_desktop_act(payload))
@@ -3421,6 +3439,248 @@ async def _drain_in_flight_desktop_goal(
         return False
 
 
+_MOUSE_GOAL_PUNCT_RE = re.compile(r"[\s,，。.!！?？、;；:：\"'“”‘’（）()]+")
+_MOUSE_GOAL_SUBJECT_RE = re.compile(r"鼠标|光标|指针")
+_MOUSE_GOAL_MOVE_RE = re.compile(
+    r"移到|移动到|挪到|挪动到|放到|放至|移至|移去|移回|移往|挪往|挪去|挪回|移进|移上|摆到|放回"
+)
+_MOUSE_GOAL_OTHER_TARGET_RE = re.compile(
+    r"按钮|图标|链接|输入框|文本框|菜单|标签|图片|表格|文字|控件|任务栏|托盘"
+)
+_MOUSE_GOAL_NOISE_RE = re.compile(
+    r"怎么|怎样|如何|为什么|为啥|教程|教我|步骤|方法|原理|什么意思|啥意思|是什么|不要|别|不用|不许|停止|取消"
+)
+# 相对位置按“先角落、再边中、最后整边”的顺序匹配,避免“右上角”被“上边”抢走。
+_MOUSE_POSITION_ANCHORS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("左上", ("左上角", "左上方", "左上侧", "左上边", "左上")),
+    ("右上", ("右上角", "右上方", "右上侧", "右上边", "右上")),
+    ("左下", ("左下角", "左下方", "左下侧", "左下边", "左下")),
+    ("右下", ("右下角", "右下方", "右下侧", "右下边", "右下")),
+    ("左中", ("左边中间", "左侧中间", "左边中", "左侧中", "左中间", "中间偏左", "偏左")),
+    ("右中", ("右边中间", "右侧中间", "右边中", "右侧中", "右中间", "中间偏右", "偏右")),
+    ("上中", ("上边中间", "上方中间", "顶部中间", "中间偏上", "偏上")),
+    ("下中", ("下边中间", "下方中间", "底部中间", "中间偏下", "偏下")),
+    ("中间", ("正中间", "正中央", "正中", "中心", "中央", "中间")),
+    ("左边", ("左边", "左侧", "左面", "最左", "靠左")),
+    ("右边", ("右边", "右侧", "右面", "最右", "靠右")),
+    ("上边", ("上边", "上方", "上面", "顶部", "顶端", "最上", "靠上")),
+    ("下边", ("下边", "下方", "下面", "底部", "底端", "最下", "靠下")),
+)
+_MOUSE_POSITION_LABELS = {
+    "中间": "屏幕中间",
+    "左上": "屏幕左上角",
+    "右上": "屏幕右上角",
+    "左下": "屏幕左下角",
+    "右下": "屏幕右下角",
+    "左中": "屏幕左边中间",
+    "右中": "屏幕右边中间",
+    "上中": "屏幕上边中间",
+    "下中": "屏幕下边中间",
+    "左边": "屏幕左边",
+    "右边": "屏幕右边",
+    "上边": "屏幕上边",
+    "下边": "屏幕下边",
+}
+
+
+def _compact_goal_text(goal: str) -> str:
+    return _MOUSE_GOAL_PUNCT_RE.sub("", _normalize_text(goal))
+
+
+def _mouse_position_anchor(goal: str) -> str | None:
+    """识别“把鼠标移到屏幕中间/某角/某边”这类相对位置口令,返回锚点名或 None。
+
+    这类口令不依赖模型猜像素坐标:先读桌面端返回的显示器布局,再按真实
+    工作区算绝对坐标交给既有 mouse_move 动作。
+    """
+    compact = _compact_goal_text(goal)
+    if not compact or len(compact) > 60:
+        return None
+    if not _MOUSE_GOAL_SUBJECT_RE.search(compact):
+        return None
+    if not _MOUSE_GOAL_MOVE_RE.search(compact):
+        return None
+    if _MOUSE_GOAL_OTHER_TARGET_RE.search(compact):
+        return None
+    if _MOUSE_GOAL_NOISE_RE.search(compact):
+        return None
+    if "屏" not in compact and "显示器" not in compact:
+        # “鼠标移到中间/左上角”按整块屏处理;“鼠标移到窗口中间”这类另有宾语的不抢。
+        if "窗口" in compact:
+            return None
+        if not re.fullmatch(r"(?:请|帮我|麻烦)?(?:把|将)?(?:鼠标|光标|指针)(?:光标|箭头)?"
+                            r"(?:移到|移动到|挪到|放到|移至|移回|放回).+", compact):
+            return None
+    for anchor, words in _MOUSE_POSITION_ANCHORS:
+        if any(word in compact for word in words):
+            return anchor
+    return None
+
+
+def _as_finite_number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _display_work_rect(display: dict[str, Any]) -> tuple[float, float, float, float] | None:
+    """取显示器工作区矩形(物理像素);缺工作区字段时退回整块屏范围。"""
+    left = _as_finite_number(display.get("workX"))
+    if left is None:
+        left = _as_finite_number(display.get("x"))
+    top = _as_finite_number(display.get("workY"))
+    if top is None:
+        top = _as_finite_number(display.get("y"))
+    width = _as_finite_number(display.get("workWidth"))
+    if width is None:
+        width = _as_finite_number(display.get("width"))
+    height = _as_finite_number(display.get("workHeight"))
+    if height is None:
+        height = _as_finite_number(display.get("height"))
+    if left is None or top is None or width is None or height is None:
+        return None
+    if width <= 2 or height <= 2:
+        return None
+    return left, top, width, height
+
+
+def _pick_mouse_target_display(
+    goal: str, data: dict[str, Any]
+) -> tuple[float, float, float, float] | None:
+    """按口令里的主屏/副屏字样选目标显示器;没点名就跟随前台窗口所在屏。"""
+    raw_displays = data.get("displays")
+    displays = [
+        item
+        for item in raw_displays
+        if isinstance(item, dict) and _display_work_rect(item) is not None
+    ] if isinstance(raw_displays, list) else []
+    compact = _compact_goal_text(goal)
+    chosen: dict[str, Any] | None = None
+    if any(word in compact for word in ("副屏", "副屏幕", "副显示器", "第二屏", "第二块屏", "第二显示器", "另一块屏", "另一个屏")):
+        chosen = next((item for item in displays if not item.get("primary")), None)
+        if chosen is None and len(displays) > 1:
+            chosen = displays[1]
+    elif any(word in compact for word in ("主屏", "主屏幕", "主显示器")):
+        chosen = next((item for item in displays if item.get("primary")), None)
+    if chosen is None:
+        current = data.get("display")
+        if isinstance(current, dict) and _display_work_rect(current) is not None:
+            chosen = current
+    if chosen is None and displays:
+        chosen = displays[0]
+    if chosen is None:
+        return None
+    return _display_work_rect(chosen)
+
+
+def _mouse_position_point(anchor: str, rect: tuple[float, float, float, float]) -> tuple[int, int]:
+    """把锚点换算成工作区内的物理像素坐标,四角/四边向内留 3% 安全边距。"""
+    left, top, width, height = rect
+    pad_x = min(max(8.0, width * 0.03), width / 2.0)
+    pad_y = min(max(8.0, height * 0.03), height / 2.0)
+    center_x = left + width / 2.0
+    center_y = top + height / 2.0
+    right = left + width - pad_x
+    bottom = top + height - pad_y
+    points = {
+        "中间": (center_x, center_y),
+        "左上": (left + pad_x, top + pad_y),
+        "右上": (right, top + pad_y),
+        "左下": (left + pad_x, bottom),
+        "右下": (right, bottom),
+        "左中": (left + pad_x, center_y),
+        "右中": (right, center_y),
+        "上中": (center_x, top + pad_y),
+        "下中": (center_x, bottom),
+        "左边": (left + pad_x, center_y),
+        "右边": (right, center_y),
+        "上边": (center_x, top + pad_y),
+        "下边": (center_x, bottom),
+    }
+    px, py = points.get(anchor, (center_x, center_y))
+    x = round(min(max(px, math.ceil(left)), math.floor(left + width - 1)))
+    y = round(min(max(py, math.ceil(top)), math.floor(top + height - 1)))
+    return x, y
+
+
+async def _run_mouse_position_goal(
+    goal: str, anchor: str, *, user_id: str, activity: Any
+) -> str:
+    """执行一次相对位置鼠标移动:复用桌面观察读布局 + 既有 mouse_move 动作。
+
+    接管/急停后收到这句新口令:沿用既有 session_resume 本机确认,确认后只重试一次;
+    恢复前连只读观察也会被端侧以 USER_TAKEOVER 拦下,因此恢复入口同时覆盖观察与动作两段。
+    """
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    label = _MOUSE_POSITION_LABELS.get(anchor, "屏幕中间")
+    success_reply = f"好了，把鼠标移到{label}了。"
+    with security_principal_scope(user_id):
+        for attempt in range(2):
+            if activity is not None and activity.stop_requested:
+                return "好，停手了。"
+            try:
+                shot = await mcp_server._tool_desktop_observe(
+                    {"includeWindow": False, "timeout": 8000}
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - 读布局失败要落成人话,不能炸掉语音回合
+                logger.warning("[voice-desktop] 读取屏幕布局失败: %s", exc)
+                return _FAILURE_REPLIES.get("TIMEOUT", "读取屏幕尺寸超时了，鼠标先没动。")
+            if not isinstance(shot, dict) or not shot.get("ok"):
+                if (
+                    attempt == 0
+                    and isinstance(shot, dict)
+                    and str(shot.get("errorCode") or "").strip() == "USER_TAKEOVER"
+                ):
+                    should_retry, failure = await _resume_desktop_session_for_new_goal(user_id)
+                    if should_retry:
+                        continue
+                    if failure:
+                        return failure
+                return desktop_failure_reply(shot if isinstance(shot, dict) else {})
+            data = _session_payload(shot)
+            rect = _pick_mouse_target_display(goal, data)
+            if rect is None:
+                return "没读到你屏幕的尺寸，鼠标先没动。"
+            x, y = _mouse_position_point(anchor, rect)
+            if activity is not None and activity.stop_requested:
+                return "好，停手了。"
+            action_payload = {"action": "mouse_move", "x": x, "y": y, "absolute": True}
+            if activity is not None:
+                activity.started += 1
+                activity.in_flight += 1
+            try:
+                result = await mcp_server._tool_desktop_act(action_payload)
+            except asyncio.CancelledError:
+                if activity is not None:
+                    activity.cancelled_in_flight = True
+                raise
+            finally:
+                if activity is not None:
+                    activity.in_flight = max(0, activity.in_flight - 1)
+            if not isinstance(result, dict):
+                return desktop_failure_reply({})
+            if result.get("ok"):
+                if activity is not None:
+                    activity.completed += 1
+                return success_reply
+            if (
+                attempt == 0
+                and str(result.get("errorCode") or "").strip() == "USER_TAKEOVER"
+            ):
+                should_retry, failure = await _resume_desktop_session_for_new_goal(user_id)
+                if should_retry:
+                    continue
+                if failure:
+                    return failure
+            return desktop_failure_reply(result)
+        return desktop_failure_reply({})
+
+
 async def run_desktop_goal(
     goal: str,
     *,
@@ -3439,7 +3699,8 @@ async def run_desktop_goal(
     from .agent_security_prefs import security_principal_scope
 
     payload: dict[str, Any] = {"goal": goal}
-    if not observation and not incremental and looks_like_desktop_command(goal):
+    mouse_anchor = _mouse_position_anchor(goal)
+    if not mouse_anchor and not observation and not incremental and looks_like_desktop_command(goal):
         online, probed_observation = await _probe_desktop_connection(user_id)
         if online is False:
             return _FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
@@ -3455,6 +3716,17 @@ async def run_desktop_goal(
     token = mcp_server._DESKTOP_GOAL_ACTIVITY.set(activity)
     try:
         try:
+            if mouse_anchor:
+                work = asyncio.create_task(
+                    _run_mouse_position_goal(
+                        goal, mouse_anchor, user_id=user_id, activity=activity
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
             with security_principal_scope(user_id):
                 work = asyncio.create_task(mcp_server._tool_desktop_act(payload))
                 try:

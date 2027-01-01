@@ -893,6 +893,7 @@
     "modelHistoryToggle": "歷史模型",
     "modelHistorySearch": "搜尋歷史模型",
     "modelHistoryEmpty": "沒有符合的模型",
+    "modelCatalogEmpty": "暫無可驗證可用的模型，請點擊重新整理重測",
     "modelCategoryChat": "對話推理",
     "modelCategoryVision": "視覺理解",
     "modelCategoryEmbedding": "向量嵌入",

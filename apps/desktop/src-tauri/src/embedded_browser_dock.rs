@@ -20755,6 +20755,50 @@ fn inject_opener_proxy(app: &AppHandle, id: u64) {
 }
 
 #[cfg(target_os = "windows")]
+type DockWebviewEnvironment =
+    webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Environment;
+
+/// 停靠标签共享的 WebView2 环境缓存（按数据目录区分，绝不跨目录混用）。
+/// 2027-01-01(关闭卡死根治)：旧实现每个停靠标签的 add_child 都在主线程里现调
+/// CreateCoreWebView2EnvironmentWithOptions 并 wait_with_pump。实测隐藏后再被外链唤起时，
+/// 这个二次环境创建会卡死数十秒甚至永久，主线程被占住 ⇒ 关闭按钮/ WM_CLOSE 全部无响应。
+/// WebView2 官方要求同一 user data folder 复用一个 environment；这里从首枚控制器取回
+/// environment 并缓存，后续标签 builder.with_environment 直接复用，不再重复建环境。
+#[cfg(target_os = "windows")]
+struct SendDockEnvironment(DockWebviewEnvironment);
+// WebView2 环境接口是 COM 对象，引用计数线程安全；这里只做跨线程搬运与克隆，
+// 真正的 CreateCoreWebView2Controller 仍在主线程（add_child 的 run_on_main_thread 内）调用。
+#[cfg(target_os = "windows")]
+unsafe impl Send for SendDockEnvironment {}
+
+#[cfg(target_os = "windows")]
+static DOCK_ENVIRONMENTS: OnceLock<Mutex<HashMap<String, SendDockEnvironment>>> = OnceLock::new();
+
+#[cfg(target_os = "windows")]
+fn dock_environment_cache() -> &'static Mutex<HashMap<String, SendDockEnvironment>> {
+    DOCK_ENVIRONMENTS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+#[cfg(target_os = "windows")]
+fn cached_dock_environment(key: &str) -> Option<DockWebviewEnvironment> {
+    dock_environment_cache()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(key).map(|e| e.0.clone()))
+}
+
+#[cfg(target_os = "windows")]
+fn remember_dock_environment(key: &str, wv: &Webview) {
+    let key = key.to_string();
+    let _ = wv.with_webview(move |pw| {
+        let env = pw.environment();
+        if let Ok(mut map) = dock_environment_cache().lock() {
+            map.entry(key).or_insert(SendDockEnvironment(env));
+        }
+    });
+}
+
+#[cfg(target_os = "windows")]
 fn install_dock_accelerator(
     app: &AppHandle,
     wv: &Webview,
@@ -21810,10 +21854,20 @@ fn create_tab_locked(
     // 主窗已占用默认 profile，子 webview 再用同一目录会 0x8007139F（文件夹被锁），
     // 故这里用**专属的 dock-profile**：与主窗隔离，但所有停靠标签之间共享。
     // 目录跨启动稳定（不带 pid），登录态才能留住。
+    #[cfg(target_os = "windows")]
+    let mut dock_env_key: Option<String> = None;
     if let Some(base) = browser_data_dir(app) {
         // 不同身份容器使用独立数据目录，彼此 Cookie/本地存储/缓存互不相通。
         let dir = base.join(container_profile_name(&container));
         let _ = std::fs::create_dir_all(&dir);
+        #[cfg(target_os = "windows")]
+        {
+            let key = dir.to_string_lossy().to_string();
+            if let Some(env) = cached_dock_environment(&key) {
+                builder = builder.with_environment(env);
+            }
+            dock_env_key = Some(key);
+        }
         builder = builder.data_directory(dir);
     }
     // 停靠浏览器支持 Chromium 扩展（仅 Windows WebView2）：与主窗隔离的 dock-profile
@@ -21895,6 +21949,10 @@ fn create_tab_locked(
     ) {
         Ok(wv) => {
             crate::startup_trace("dock-add-child-returned");
+            #[cfg(target_os = "windows")]
+            if let Some(key) = dock_env_key.as_deref() {
+                remember_dock_environment(key, &wv);
+            }
             DOCK_ENV_CONTROLLER_READY.store(true, Ordering::SeqCst);
             // 先 add_child 再把宿位收编为主窗子窗：主窗最小化时，子窗的 WebView2
             // 控制器创建会以 E_INVALIDARG(参数错误) 失败；放在主窗最小化前仍是独立

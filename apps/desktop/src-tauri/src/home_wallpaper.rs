@@ -112,9 +112,7 @@ pub fn set_mode(app: &AppHandle, enable: bool) -> Result<serde_json::Value, Stri
         // 给自启 lnk 写入留一点时间,再拉起宿主(两次调用同一 exe,互不阻塞)
         std::thread::sleep(std::time::Duration::from_millis(600));
         run_host(&dir, &["--user"])?;
-        if let Some(w) = app.get_webview_window("main") {
-            let _ = w.hide();
-        }
+        let _ = crate::hide_main_window(app);
         log::info!("[home-wallpaper] 已开启:host={}", dir.display());
         Ok(serde_json::json!({ "enabled": true, "hostDir": dir.to_string_lossy() }))
     } else {

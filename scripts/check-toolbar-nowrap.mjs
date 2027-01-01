@@ -10,6 +10,8 @@
 //   node scripts/check-toolbar-nowrap.mjs --head     (HEAD 提交面,与缺省同义,保留显式写法)
 //   node scripts/check-toolbar-nowrap.mjs --worktree (磁盘工作区,仅人工复核)
 //   node scripts/check-toolbar-nowrap.mjs --self-test (夹具正反成对自检)
+//   node scripts/check-toolbar-nowrap.mjs --rev <tree> --root <dir> (旁路入库 object-space-land / 统一硬门造树复核;
+//     --base/--only 为统一硬门实参、本门只审固定文件 apps/web/app/globals.css;文件被删时 requireFile 判未判定)
 // 退出码:0 通过 / 1 判红(终态缺 nowrap 或模型钮不可压缩等) / 2 未判定。
 // 取材面:仓库内容统一走 scripts/lib/face-reader.mjs 的 readFace(面随参数,不散写 git show)。
 import { dirname, resolve } from 'node:path'
@@ -17,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFace } from './lib/face-reader.mjs'
 import {
   TOOLBAR_GUARD_FILE,
+  checkToolbarNowrapObject,
   evaluateToolbarNowrapCss,
   runToolbarNowrapSelfTest,
 } from './lib/toolbar-nowrap-guard.mjs'
@@ -45,6 +48,35 @@ export function main(argv = process.argv.slice(2)) {
     console.log(`✅ check-toolbar-nowrap self-test 全部通过(${st.total} 例,正反成对)`)
     return 0
   }
+  const readFlag = (name) => {
+    const i = argv.indexOf(name)
+    if (i >= 0) return argv[i + 1] ?? null
+    const eq = argv.find((a) => a.startsWith(`${name}=`))
+    return eq ? eq.slice(name.length + 1) : null
+  }
+  const rev = readFlag('--rev')
+  const rootArg = readFlag('--root')
+  const root = rootArg ? resolve(rootArg) : SCRIPT_ROOT
+  if (rev) {
+    const got = checkToolbarNowrapObject({
+      root,
+      objectSpec: `${rev}:${TOOLBAR_GUARD_FILE}`,
+      requireFile: true,
+    })
+    if (got.error) {
+      console.error(`❌ 底栏不换行不变量守门未判定:取材失败(${rev}:${TOOLBAR_GUARD_FILE}) ${got.error}`)
+      return 2
+    }
+    const violations = got.violations ?? []
+    if (violations.length) {
+      printViolations(violations)
+      return 1
+    }
+    console.log(
+      '✅ 底栏不换行不变量守门通过(flex-wrap:nowrap + 模型触发钮 flex-shrink:1 + 固定锚点 flex-shrink:0)',
+    )
+    return 0
+  }
   const face = argv.includes('--worktree')
     ? 'worktree'
     : argv.includes('--staged')
@@ -52,7 +84,7 @@ export function main(argv = process.argv.slice(2)) {
       : 'head'
   let text = null
   try {
-    const map = readFace(SCRIPT_ROOT, [TOOLBAR_GUARD_FILE], face)
+    const map = readFace(root, [TOOLBAR_GUARD_FILE], face)
     text = map.get(TOOLBAR_GUARD_FILE) ?? null
   } catch (e) {
     console.error(`❌ 底栏不换行不变量守门未判定:取材失败(${face}) ${e?.message ?? e}`)

@@ -150,16 +150,13 @@ def restore_modality_entries(
     originals: list[dict[str, Any]],
     kept: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """把被"chat 探针"误杀的模态档补回(2026-11-21 立,纯判据,无 IO)。
+    """历史纯函数:把被 chat 探针误杀的模态档补回(2027-01-01 起不再进入运行管线)。
 
-    病灶:``model_health.filter_available`` 的探针打的是 chat completion,对
-    image/video/tts/asr/ocr 模型必然失败,于是把模态档整批判死 —— 生产实测
-    ``/llm/models`` 只剩 21 条全 chat,image/video/vision 一条不剩,选择器里
-    自然看不到它们。"能不能产出"对媒体模型该由生成通道裁决(POST /image-gen
-    对未接通模型回 400 并给可用清单),不该由 chat 探针代判。
-
-    只补**被摘掉的**模态条目(``kept`` 里已有 id 一律不动),因此重复调用幂等;
-    非模态条目与"探针判死"的聊天模型行为逐字不变。
+    非对话模型现已由 ``model_health`` 跳过聊天探针并标记 healthy,不再需要
+    「绕过 provider 可用性过滤把模态条目无条件补回」——那会把已判 DOWN/密钥失效
+    的平台(如 401 的 SiliconFlow、解析失败的 Cloudflare)的模型重新放回目录。
+    保留函数与导出仅为兼容历史调用;运行时必须走 ``prepare_runtime_catalog``,
+    所有用途统一服从 provider 可用性过滤。
     """
     kept_ids = {str(m.get("id") or "") for m in kept}
     restored = list(kept)
@@ -175,17 +172,15 @@ def restore_modality_entries(
 def prepare_runtime_catalog(models: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """对外目录与健康探测共用的唯一目录整理管线。
 
-    顺序固定为「分类标注 → provider 可用性过滤 → 模态条目补回 → 前沿过滤」。
-    `/llm/models` 与 `model_health._ensure_catalog` 都必须走这里:此前自举链路
-    少了模态补回,启动探测目录只有 144 个聊天模型,30 个 TTS/视频/图像类模型
-    被漏在外面,历史遗留的 TTS 429 状态永远等不到复测恢复。
+    顺序固定为「分类标注 → provider 可用性过滤 → 前沿过滤」。
+    `/llm/models` 与 `model_health._ensure_catalog` 都必须走这里。
+    2027-01-01 移除模态条目无条件补回:非对话模型已跳过聊天探针,若 provider 本身
+    不可用(未配 key / DOWN / 鉴权失效)其全部模型(含 TTS/图像/embedding)必须隐藏。
     """
     from .model_availability import model_availability
     from .model_catalog import annotate_models
 
     annotate_models(models)
-    originals = list(models)
-    kept = model_availability.get_available_models(originals)
-    kept = restore_modality_entries(originals, kept)
+    kept = model_availability.get_available_models(list(models))
     return filter_frontier(kept)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

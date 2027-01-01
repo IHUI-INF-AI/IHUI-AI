@@ -87,9 +87,16 @@ async function autoCheck() {
     const res = await fetch(SOURCE_URL, { signal: AbortSignal.timeout(20_000) })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const html = await res.text()
-    const found = [...html.matchAll(/\/_next\/static\/css\/[a-z0-9]+\.css/g)].map((m) =>
-      new URL(m[0], SOURCE_URL).href,
-    )
+    // 样式表路径会随构建/边缘层变体漂移(/_next/static/css/* → /__edge/css/css-*.css →
+    // /_next/static/chunks/*.css),写死任一前缀都会让 remote 恒为空 ⇒ 每次构建误判换版重抓、
+    // 快照版本永远对不上;改为与抓取端同口径:解析真实 <link rel="stylesheet" href>。
+    const hrefs = []
+    for (const tag of html.matchAll(/<link\b[^>]*>/gi)) {
+      if (!/\brel=["']stylesheet["']/i.test(tag[0])) continue
+      const href = tag[0].match(/\bhref=["']([^"']+)["']/i)?.[1]
+      if (href) hrefs.push(href)
+    }
+    const found = hrefs.map((href) => new URL(href, SOURCE_URL).href)
     const normalize = (urls) => [...new Set(urls.map((u) => new URL(u, SOURCE_URL).href))].sort()
     const remote = normalize(found)
     const local = normalize(meta.cssUrls)

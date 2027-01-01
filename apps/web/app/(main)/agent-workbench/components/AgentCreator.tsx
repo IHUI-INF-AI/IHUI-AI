@@ -31,7 +31,6 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { listLlmModels } from '@ihui/api-client'
-import { FALLBACK_MODELS } from '@ihui/shared/constants/fallback-models'
 import {
   isArchivedModel,
   normalizeCategory,
@@ -49,11 +48,6 @@ interface CreatorModel {
   id: string
   category: ModelUsageCategory
   tier: ModelTier
-}
-
-/** API 不可达时的兜底列表(人工挑选的当前可用主力,一律按最新对话模型处理) */
-function toFallbackModels(): CreatorModel[] {
-  return FALLBACK_MODELS.map((m) => ({ id: m.value, category: 'chat', tier: 'latest' }))
 }
 
 /** "历史模型"展开按钮的哨兵 value(不会与真实模型 id 冲突,且 onSelect 被 preventDefault 拦下) */
@@ -86,9 +80,6 @@ const TOOL_OPTIONS = [
   'web_fetch',
 ]
 
-// 共享已验证兜底(仅后端不可达时使用;FALLBACK_MODELS 来自 @ihui/shared,全部已验证连通)
-const FALLBACK_MODEL_VALUES = FALLBACK_MODELS.map((f) => f.value)
-
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -97,24 +88,23 @@ interface Props {
 
 export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
   const t = useTranslations('agentCreator')
+  const tChat = useTranslations('chat')
   const [name, setName] = React.useState('')
   const [role, setRole] = React.useState('coder')
-  const [model, setModel] = React.useState(FALLBACK_MODEL_VALUES[0] ?? '')
+  const [model, setModel] = React.useState('')
   const [tools, setTools] = React.useState<string[]>(['read_file', 'grep', 'glob'])
   const [permissionMode, setPermissionMode] = React.useState('default')
   const [maxIterations, setMaxIterations] = React.useState(25)
   const [systemPrompt, setSystemPrompt] = React.useState('')
-  // 2026-08-29 立:模型带分类字段(用途 + 代次),历史模型默认折叠
-  const [models, setModels] = React.useState<CreatorModel[]>(() =>
-    FALLBACK_MODEL_VALUES.map((id) => ({ id, category: 'chat', tier: 'latest' })),
-  )
+  // 2026-08-29 立:模型带分类字段(用途 + 代次),历史模型默认折叠;
+  // 2027-01-01 起只展示真实探测健康的目录,初始/失败/空不再塞静态 FALLBACK。
+  const [models, setModels] = React.useState<CreatorModel[]>([])
   const [showHistory, setShowHistory] = React.useState(false)
   const [submitting, setSubmitting] = React.useState(false)
   const [err, setErr] = React.useState<string | null>(null)
 
-  // 拉取模型列表:主源 = 后端已过滤(可用+有配额)的 /llm/models。
-  // API 成功且非空 → 仅展示后端列表,不混入任何硬编码模型;
-  // API 失败/空 → 降级共享已验证兜底 FALLBACK_MODELS(后端不可达时的最小降级)。
+  // 拉取模型列表:唯一主源 = 后端已按健康白名单过滤的 /llm/models。
+  // API 失败或成功返回空 → 保持空目录并清空已选模型,不拿未验证模型冒充可用。
   React.useEffect(() => {
     if (!open) return
     let cancelled = false
@@ -129,7 +119,8 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
         }>()
         if (cancelled) return
         if (!res.success || !res.data) {
-          setModels(toFallbackModels())
+          setModels([])
+          setModel('')
           return
         }
         const list = (res.data.models ?? [])
@@ -139,10 +130,12 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
             category: normalizeCategory(m.category),
             tier: normalizeTier(m.model_tier),
           }))
-        setModels(list.length > 0 ? list : toFallbackModels())
+        setModels(list)
+        setModel((prev) => (prev && list.some((m) => m.id === prev) ? prev : (list[0]?.id ?? '')))
       } catch {
         if (cancelled) return
-        setModels(toFallbackModels())
+        setModels([])
+        setModel('')
       }
     })()
     return () => {
@@ -168,7 +161,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
   const reset = () => {
     setName('')
     setRole('coder')
-    setModel(FALLBACK_MODEL_VALUES[0] ?? '')
+    setModel('')
     setTools(['read_file', 'grep', 'glob'])
     setPermissionMode('default')
     setMaxIterations(25)
@@ -180,6 +173,10 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
     e.preventDefault()
     if (!name.trim()) {
       setErr(t('nameRequired'))
+      return
+    }
+    if (!model) {
+      setErr(tChat('modelCatalogEmpty'))
       return
     }
     setSubmitting(true)
@@ -254,6 +251,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
               <Label>{t('modelLabel')}</Label>
               <Select
                 value={model}
+                disabled={models.length === 0}
                 onValueChange={setModel}
                 onOpenChange={(o) => {
                   // 每次关闭弹层都收起历史模型,回到"默认只看最新"状态
@@ -264,6 +262,11 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  {visibleModels.length === 0 && archivedModels.length === 0 ? (
+                    <div className="px-2 py-1.5 text-body text-muted-foreground">
+                      {tChat('modelCatalogEmpty')}
+                    </div>
+                  ) : null}
                   {visibleModels.map((m) => (
                     <SelectItem key={m.id} value={m.id}>
                       {m.id}

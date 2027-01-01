@@ -148,14 +148,17 @@ from app.core.logging import get_logger
 from app.services.checkin_engine import DEFAULT_TIMEOUT, client_for
 from app.services.checkin_outbound import OutboundPaused, checkin_outbound_gate
 from app.services.checkin_workbuddy import (
+    GLOBAL_BASE,
     PATH_CHECKIN_STATUS,
     PATH_WEB_CHECKIN_STATUS,
     WB_BASE,
     WB_WEB_BASE,
     workbuddy_classify_error,
     workbuddy_extract_uid,
+    workbuddy_global_headers,
     workbuddy_is_web_mode,
     workbuddy_query_credits,
+    workbuddy_realm,
     workbuddy_web_cookie,
     workbuddy_web_ua,
 )
@@ -163,6 +166,7 @@ from app.services.workbuddy_behaviors import (
     build_default_activity_reporter,
     classify_growth_task_automation,
     human_action_checklist,
+    is_non_scoring_guidance,
 )
 
 logger = get_logger(__name__)
@@ -382,6 +386,23 @@ async def _wb_request(
     http = client if client is not None else client_for(device_map)[0]
     token = (jwt or "").strip()
     web_cookie = workbuddy_web_cookie(jwt, device_map)
+
+    # 国际域(.ai)走自己的 www.workbuddy.ai 域与 web 身份头;沿用 CN 域会恒 401。
+    # path 统一用原生长路径(实测 global 的 /activity/growth/* 与 /v2 前缀均可用)。
+    if workbuddy_realm(jwt, device_map) == "global":
+        headers = workbuddy_global_headers(
+            token, device_map, referer_path="/profile/growth-center"
+        )
+        status, payload = await _post_once(
+            GLOBAL_BASE.rstrip("/") + path,
+            headers,
+            body,
+            timeout=timeout,
+            http=http,
+            method=method,
+            extra_headers=extra_headers,
+        )
+        return status, payload, "global"
 
     def _token_headers() -> dict[str, str]:
         return {
@@ -1068,6 +1089,74 @@ async def run_growth(
             await eff_client.aclose()
 
 
+async def _request_growth_accept(
+    jwt: str,
+    device_map: dict[str, Any],
+    codes: list[str],
+    *,
+    accept_field: str,
+    client: httpx.AsyncClient,
+    timeout: float,
+) -> tuple[list[str], list[str], bool]:
+    """批量 accept 成长任务并逐任务解析 results[]。返回 (accepted, reasons, unjudged)。"""
+    accepted: list[str] = []
+    reasons: list[str] = []
+    unjudged = False
+    if not codes:
+        return accepted, reasons, unjudged
+    if not accept_field:
+        reasons.append(
+            f"accept {len(codes)} 项未执行:请求体字段名未判定 —— 2026-10-28 真机对 "
+            '`{}` / `{"code":…}` / `{"task_code":…}` / `{"codes":[…]}` 四种形态一律 '
+            '400 "invalid request"(路由在、鉴权过,只是 body 不对);'
+            "配 WORKBUDDY_TASKS_ACCEPT_FIELD 后才发(§0.3 拒绝猜字段)"
+        )
+        return accepted, reasons, True
+    status, payload, mode = await _wb_request(
+        PATH_GROWTH_TASKS_ACCEPT,
+        jwt,
+        device_map,
+        {accept_field: codes},
+        client=client,
+        timeout=timeout,
+    )
+    fail = _failure_reason(status, payload, mode)
+    if fail is not None:
+        reasons.append(f"accept {fail}")
+        return accepted, reasons, status in (0, -1) or not isinstance(payload, dict)
+    code, data = _envelope(payload)
+    if code is None:
+        reasons.append("accept 信封不可解析")
+        return accepted, reasons, True
+    if code != _CODE_OK:
+        reasons.append(f"accept 上游 code={code}{_msg_suffix(payload)}")
+        return accepted, reasons, False
+    # 2026-11-05 真机实证:信封 code=0 ≠ 全部成功 —— data.results[] 逐任务给
+    # {task_code, status, message}。实测三态语义(账号 3564,同一轮 accept):
+    #   status="error"  + message="task not found"        ⇒ 码不在该战役内(CLI 域 5 码);
+    #   status="error"  + message="task already completed" ⇒ 已完成,不必再 accept;
+    #   status="already_accepted"(无 message、无 error 字段) ⇒ **成功态**:
+    #     该任务此前已被接受、现在等真实行为(progress 仍 0/target 1)。
+    # ⇒ 「already_accepted」必须记为 accepted(成功),不得当失败;而 accepted 的
+    #    语义是「已接受等行为」,不是「完成待领」(这一点此前被误读过)。
+    results = (data or {}).get("results") if isinstance(data, dict) else None
+    if isinstance(results, list) and results:
+        ok_set = {"ok", "success", "accepted", "done", "already_accepted"}
+        for r in results:
+            if not isinstance(r, dict):
+                continue
+            rc = str(r.get("task_code") or "")
+            rst = str(r.get("status") or "").strip().lower()
+            if rst in ok_set:
+                accepted.append(rc)
+            else:
+                reasons.append(f"accept {rc} 失败({rst or '无status'}: {r.get('message')})")
+    else:
+        # 上游未回逐任务 results(旧形态)⇒ 按整包成功记账(保持旧行为)
+        accepted = list(codes)
+    return accepted, reasons, unjudged
+
+
 async def _run_growth_inner(
     jwt: str,
     device_map: dict[str, Any],
@@ -1089,26 +1178,54 @@ async def _run_growth_inner(
             reason=lst["reason"],
             unjudged=bool(lst["unjudged"]),
         )
-    to_accept, to_claim = classify_growth_tasks(lst["tasks"])
-    if dry_run:
+    # 国际域(.ai)实测:任务列表可读(5 项首次引导任务,status=available),但
+    # POST /activity/growth/tasks/accept 回 task not found ⇒ 无 accept 语义;
+    # 这些是行为分类任务而非计分码。只读巡检即视为正常,绝不向 accept 写侧盲打。
+    if workbuddy_realm(jwt, device_map) == "global":
         return _run_result(
             "growth",
             ok=True,
-            reason=f"dry-run:待 accept {len(to_accept)} 项、可 claim {len(to_claim)} 项,零写侧调用",
+            credit_delta=None,
+            reason=(
+                f"global 域只读巡检:{len(lst['tasks'])} 项首次引导任务"
+                "(无 accept 接口,不写侧)"
+            ),
+            unjudged=False,
+        )
+    to_accept, to_claim = classify_growth_tasks(lst["tasks"])
+    guidance_skipped = [c for c in to_accept if is_non_scoring_guidance(c)]
+    to_accept = [c for c in to_accept if not is_non_scoring_guidance(c)]
+    if dry_run:
+        dry_reason = (
+            f"dry-run:待 accept {len(to_accept)} 项、可 claim {len(to_claim)} 项,零写侧调用"
+        )
+        if guidance_skipped:
+            dry_reason += f";CLI 新手引导 {len(guidance_skipped)} 项不计分(accept 不适用)"
+        return _run_result(
+            "growth",
+            ok=True,
+            reason=dry_reason,
             unjudged=False,
         )
     accepted: list[str] = []
     claimed: list[str] = []
     reasons: list[str] = []
     unjudged = False
+    if guidance_skipped:
+        reasons.append(
+            f"CLI 新手引导 {len(guidance_skipped)} 项不计分(accept 接口不适用,已跳过:"
+            + ",".join(guidance_skipped)
+            + ")"
+        )
 
     # 上报→重判→claim 闭环(与 workbuddy2api "上报→达标→领奖"同语义):若注入了活动计分
     # 回调,先为本轮 to_accept 任务补计分事件,再重新拉列表判定有无因上报而达标、进入
     # claimable 集的任务。回调为 None ⇒ 跳过(§0.3 不假造 task_code↔event_code 映射,
     # 也不空转刷次数);常规调度未接线时 growth 仅按上游已 completed 态 claim。
-    if activity_reporter is not None and to_accept:
+    # 这里仍把 CLI 5 项交给行为回调登记待实操清单(原语义保留),只是随后不向 accept 发包。
+    if activity_reporter is not None and (to_accept or guidance_skipped):
         scored = 0
-        for code_item in to_accept:
+        for code_item in [*to_accept, *guidance_skipped]:
             try:
                 await activity_reporter(code_item)
                 scored += 1
@@ -1120,6 +1237,14 @@ async def _run_growth_inner(
             lst2 = await list_growth_tasks(jwt, device_map, client=client, timeout=timeout)
             if lst2["ok"]:
                 to_accept, to_claim2 = classify_growth_tasks(lst2["tasks"])
+                guidance_skipped = [c for c in to_accept if is_non_scoring_guidance(c)]
+                if guidance_skipped and not any("CLI 新手引导" in r for r in reasons):
+                    reasons.append(
+                        f"CLI 新手引导 {len(guidance_skipped)} 项不计分(accept 接口不适用,已跳过:"
+                        + ",".join(guidance_skipped)
+                        + ")"
+                    )
+                to_accept = [c for c in to_accept if not is_non_scoring_guidance(c)]
                 to_claim = list(dict.fromkeys(to_claim + to_claim2))
                 reasons.append(
                     f"计分 {scored} 项后重判:待 accept {len(to_accept)} / 可 claim {len(to_claim)}"
@@ -1130,60 +1255,12 @@ async def _run_growth_inner(
 
     accept_field = (settings.workbuddy_tasks_accept_field or "").strip()
     if to_accept:
-        if not accept_field:
-            reasons.append(
-                f"accept {len(to_accept)} 项未执行:请求体字段名未判定 —— 2026-10-28 真机对 "
-                '`{}` / `{"code":…}` / `{"task_code":…}` / `{"codes":[…]}` 四种形态一律 '
-                '400 "invalid request"(路由在、鉴权过,只是 body 不对);'
-                "配 WORKBUDDY_TASKS_ACCEPT_FIELD 后才发(§0.3 拒绝猜字段)"
-            )
-            unjudged = True
-        else:
-            status, payload, mode = await _wb_request(
-                PATH_GROWTH_TASKS_ACCEPT,
-                jwt,
-                device_map,
-                {accept_field: to_accept},
-                client=client,
-                timeout=timeout,
-            )
-            fail = _failure_reason(status, payload, mode)
-            if fail is not None:
-                reasons.append(f"accept {fail}")
-                unjudged = status in (0, -1) or not isinstance(payload, dict)
-            else:
-                code, data = _envelope(payload)
-                if code is None:
-                    reasons.append("accept 信封不可解析")
-                    unjudged = True
-                elif code != _CODE_OK:
-                    reasons.append(f"accept 上游 code={code}{_msg_suffix(payload)}")
-                else:
-                    # 2026-11-05 真机实证:信封 code=0 ≠ 全部成功 —— data.results[] 逐任务给
-                    # {task_code, status, message}。实测三态语义(账号 3564,同一轮 accept):
-                    #   status="error"  + message="task not found"        ⇒ 码不在该战役内(CLI 域 5 码);
-                    #   status="error"  + message="task already completed" ⇒ 已完成,不必再 accept;
-                    #   status="already_accepted"(无 message、无 error 字段) ⇒ **成功态**:
-                    #     该任务此前已被接受、现在等真实行为(progress 仍 0/target 1)。
-                    # ⇒ 「already_accepted」必须记为 accepted(成功),不得当失败;而 accepted 的
-                    #    语义是「已接受等行为」,不是「完成待领」(这一点此前被误读过)。
-                    results = (data or {}).get("results") if isinstance(data, dict) else None
-                    if isinstance(results, list) and results:
-                        ok_set = {"ok", "success", "accepted", "done", "already_accepted"}
-                        for r in results:
-                            if not isinstance(r, dict):
-                                continue
-                            rc = str(r.get("task_code") or "")
-                            rst = str(r.get("status") or "").strip().lower()
-                            if rst in ok_set:
-                                accepted.append(rc)
-                            else:
-                                reasons.append(
-                                    f"accept {rc} 失败({rst or '无status'}: {r.get('message')})"
-                                )
-                    else:
-                        # 上游未回逐任务 results(旧形态)⇒ 按整包成功记账(保持旧行为)
-                        accepted = list(to_accept)
+        acc_ok, acc_reasons, acc_unjudged = await _request_growth_accept(
+            jwt, device_map, to_accept, accept_field=accept_field, client=client, timeout=timeout
+        )
+        accepted.extend(acc_ok)
+        reasons.extend(acc_reasons)
+        unjudged = unjudged or acc_unjudged
     claim_path_tmpl = (settings.workbuddy_tasks_claim_path or "").strip()
     if to_claim:
         if not claim_path_tmpl:
@@ -1210,6 +1287,31 @@ async def _run_growth_inner(
     web_behavior_codes: list[str] = []
     try:
         wl = await list_growth_tasks(jwt, device_map, client=client, timeout=timeout, web=True)
+        if wl["ok"] and not dry_run:
+            pending_web = [
+                str(t.get("task_code") or "")
+                for t in wl["tasks"]
+                if str(t.get("accept_status") or t.get("status") or "") == "not_accepted"
+                and str(t.get("task_code") or "")
+            ]
+            if pending_web:
+                acc_ok, acc_reasons, acc_unjudged = await _request_growth_accept(
+                    jwt,
+                    device_map,
+                    list(dict.fromkeys(pending_web)),
+                    accept_field=accept_field,
+                    client=client,
+                    timeout=timeout,
+                )
+                accepted.extend(c for c in acc_ok if c not in accepted)
+                reasons.extend(acc_reasons)
+                unjudged = unjudged or acc_unjudged
+                if acc_ok:
+                    wl2 = await list_growth_tasks(
+                        jwt, device_map, client=client, timeout=timeout, web=True
+                    )
+                    if wl2["ok"]:
+                        wl = wl2
         if wl["ok"]:
             # 已完成判定面:CLI 域用配置 claimable 集(默认 completed);WEB 域状态落在
             # accept_status,终态为 claimed(已完成已领)。
@@ -2064,6 +2166,15 @@ async def run_family(
     runner = _FAMILY_RUNNERS.get(kind)
     if runner is None:
         return _run_result(kind, ok=False, reason=f"未知任务族:{kind}", unjudged=True)
+    # 国际域(.ai)只开放 growth 任务列表;travel/redeem/lottery 等接口统一回空 data,
+    # activity 上报主机未取证(CN 专用)。除 growth 外一律只读跳过,不冒充失败。
+    if kind != "growth" and workbuddy_realm(jwt, device_map) == "global":
+        return _run_result(
+            kind,
+            ok=True,
+            reason="global 域未开放该任务族(只读跳过)",
+            unjudged=False,
+        )
     if kind == "blackcat":
         return await runner(
             jwt,

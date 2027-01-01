@@ -1,5 +1,6 @@
 import { webview } from '@kit.ArkWeb';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { common } from '@kit.AbilityKit';
 import { PushBridge } from '../push/PushBridge';
 
 const WEB_BASE = 'https://www.aizhs.top';
@@ -32,6 +33,10 @@ struct Index {
   @StorageProp('ihui_push_token') @Watch('onPushTokenChanged') pushToken: string = '';
 
   aboutToAppear(): void {
+    const context = this.getUIContext().getHostContext();
+    if (context) {
+      this.bridge.initialize(context as common.UIAbilityContext);
+    }
     this.syncPushRegistration();
     this.syncTimer = setInterval(() => {
       this.syncPushRegistration();

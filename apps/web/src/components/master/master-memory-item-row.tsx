@@ -97,7 +97,7 @@ export function MasterMemoryItemRow({
             disabled={editBusy}
             aria-label={t('editFieldAria')}
             onChange={(event) => setDraft(event.target.value)}
-            className="w-full resize-y rounded-md border border-line-container bg-master-card px-2 py-1.5 text-size-caption leading-relaxed text-master-ink shadow-none outline-none focus:border-line-focus"
+            className="w-full resize-y rounded-md border border-line-container bg-master-surface px-2 py-1.5 text-size-caption leading-relaxed text-master-ink shadow-none outline-none focus:border-line-focus"
           />
           {editError ? (
             <p role="alert" className="text-size-badge leading-4 text-master-red">
@@ -116,7 +116,7 @@ export function MasterMemoryItemRow({
             <TapTarget
               type="submit"
               disabled={editBusy || !draft.trim()}
-              className="ui-control rounded-md bg-master-ink px-2 py-0.5 text-size-badge font-medium text-master-card disabled:opacity-50"
+              className="ui-control rounded-md bg-master-ink px-2 py-0.5 text-size-badge font-medium text-master-ink-foreground disabled:opacity-50"
             >
               {editBusy ? t('editSaving') : t('editSave')}
             </TapTarget>

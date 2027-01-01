@@ -121,7 +121,7 @@ export function SidebarQuickActions({
               {masterPending !== null && masterPending > 0 && (
                 <CountBadge
                   count={masterPending}
-                  toneClassName="bg-master-red-soft text-master-red"
+                  toneClassName="bg-danger-tint text-danger"
                   aria-label={t('pendingCountAria', { count: masterPending })}
                   className="absolute -right-0.5 -top-0.5"
                 />
@@ -148,7 +148,7 @@ export function SidebarQuickActions({
               {masterPending !== null && masterPending > 0 && (
                 <CountBadge
                   aria-label={t('pendingCountAria', { count: masterPending })}
-                  toneClassName="bg-master-red-soft text-master-red"
+                  toneClassName="bg-danger-tint text-danger"
                   className="ml-1 shrink-0"
                 >
                   {formatUnreadBadgeText(masterPending)}

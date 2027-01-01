@@ -112,7 +112,7 @@ export function MasterAssistantPanel() {
 
   return (
     <section
-      className="flex h-full min-h-0 flex-1 flex-col bg-master-surface"
+      className="master-scope flex h-full min-h-0 flex-1 flex-col bg-master-surface"
       data-testid="master-assistant-panel"
     >
       <MasterIdentityHeader

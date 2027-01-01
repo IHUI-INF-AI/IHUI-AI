@@ -51,7 +51,7 @@ export function MasterCockpitWorkspace({
       data-workspace-embedded="true"
       role="region"
       aria-label={t('workspaceAria')}
-      className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-master-surface text-master-ink"
+      className="master-scope flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-master-surface text-master-ink"
     >
       <div className="flex h-10 shrink-0 items-center justify-between gap-2 px-3">
         <span className="text-body font-medium">{t('workspaceTitle')}</span>
