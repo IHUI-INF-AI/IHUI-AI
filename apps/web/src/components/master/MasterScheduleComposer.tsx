@@ -38,7 +38,6 @@ import {
   type ScheduleTranslator,
   type TriggerKind,
 } from './master-schedule-composer-model'
-import { MasterButton } from './master-button'
 
 export function MasterScheduleComposer({
   onCreated,
@@ -243,9 +242,9 @@ export function MasterScheduleComposer({
       )}
 
       <div className="flex items-center justify-end gap-2 pt-0.5">
-        <MasterButton tone="neutral" size="caption" onClick={onCancel} disabled={busy}>
+        <Button variant="ghost" size="xs" type="button" onClick={onCancel} disabled={busy}>
           {t('cancel')}
-        </MasterButton>
+        </Button>
         <Button size="xs"
           variant="tertiary"
           type="button"
