@@ -447,17 +447,19 @@ export function StudyIndexScreen({
       )}
 
       {onPublish ? (
-        <Button
-          variant="default"
-          size="auto"
-          onPress={onPublish}
-          // 悬浮发布钮是全屏最显眼的单一动作,按下必须立刻有回执(2026-11-13)。
-          style={styles.fab}
-
-          accessibilityLabel={t('studyIndex.publishVideo')}
-        >
-          <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-        </Button>
+        <View style={styles.fabShell}>
+          <Button
+            variant="bare"
+            size="auto"
+            onPress={onPublish}
+            // 悬浮发布钮是全屏最显眼的单一动作,按下必须立刻有回执(2026-11-13)。
+            style={styles.fabHit}
+            pressedStyle={styles.fabPressed}
+            accessibilityLabel={t('studyIndex.publishVideo')}
+          >
+            <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+          </Button>
+        </View>
       ) : null}
     </View>
   )
@@ -466,8 +468,7 @@ export function StudyIndexScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
-    // button-exempt: 悬浮发布主按钮显式 auto 保留 56 品牌圆钮几何
-    fab: {
+    fabShell: {
       position: 'absolute',
       right: rnSpacing['2xl'],
       bottom: rnSpacing['3xl'],
@@ -487,6 +488,11 @@ function createStyles(tk: AppThemeTokens) {
       // 取唯一层级档(四元组 + elevation 同档携带),两端同一层级,不另写裸值。
       ...ELEVATION_STEPS.md,
     } as ViewStyle,
+    fabHit: {
+      width: '100%',
+      height: '100%',
+    } as ViewStyle,
+    fabPressed: { opacity: 0.6 } as ViewStyle,
     // 区域容器按四层契约保持透明(L1),只留页边距与垂直节奏;曾铺 surface.card,页底上横一条白带。
     searchBar: {
       paddingHorizontal: rnSpacingFor.pagePadX,

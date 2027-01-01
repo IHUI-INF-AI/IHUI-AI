@@ -14,7 +14,7 @@ import {
 } from 'react-native'
 import { cardSurface, AppImage, Button, ProgressBar, Tappable } from '@ihui/ui-native'
 import { ChevronRight } from 'lucide-react-native'
-import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 
 import {
@@ -162,14 +162,14 @@ export function LearnDevelopScreen({
         ) : null}
         {onContact ? (
           <Button
-            variant="ghost"
+            variant="warning"
             size="default"
             onPress={onContact}
             accessibilityLabel={t('learnDevelop.contactLabel')}
-            style={[styles.detailsButtonBox, styles.detailsButton]}
+            style={styles.detailsButtonBox}
             pressedStyle={styles.detailsButtonPressed}
           >
-            <Text style={styles.detailsButtonText}>{t('learnDevelop.contactLabel')}</Text>
+            {t('learnDevelop.contactLabel')}
           </Button>
         ) : null}
         {footerEntry ? (
@@ -237,24 +237,6 @@ function createStyles(tk: AppThemeTokens) {
       width: rnSpacing['2xs'] * 93.5,
       marginTop: rnSpacing['2xl'],
     } as ViewStyle,
-    // button-exempt: 订阅详情钮用琥珀身份色(warning.amber)+ 同色柔光,共享 Button 变体无琥珀档
-    detailsButton: {
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.warning.amber,
-      // 豁免类别:身份色效果光(琥珀底 + 同色柔光,共享 Button 变体无此档;非层级投影)
-      elevation: 3,
-      shadowColor: tk.warning.amberLight,
-      shadowOffset: { width: rnSpacing.none, height: rnSpacing.none},
-      shadowOpacity: 0.4,
-      shadowRadius: 5,
-    } as ViewStyle,
-    detailsButtonText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      // 琥珀底在亮暗两档都是高亮色,文字固定用深墨,避免深色主题继承 text-foreground 变成白字压琥珀
-      color: baseTokens.gray['800'],
-    } as TextStyle,
     detailsButtonPressed: { opacity: 0.6 } as ViewStyle,
     sectionTitle: {
       fontSize: rnType.title.size,

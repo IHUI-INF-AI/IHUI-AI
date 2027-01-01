@@ -205,15 +205,56 @@ function readRequiredSecret(file, label) {
   return value
 }
 
-function tasklistHasReceiver() {
+/**
+ * 列出所有 pg_receivewal.exe 的 PID（tasklist CSV 输出解析）。
+ * 返回 { ok: true, pids: number[] }；tasklist 取不到（高负载下 15s 可能超时）⇒ { ok: false }。
+ */
+export function parseReceiverPids(output) {
+  const pids = []
+  for (const line of String(output || '').split(/\r?\n/)) {
+    const m = /^"pg_receivewal\.exe","(\d+)"/i.exec(line.trim())
+    if (m) pids.push(Number(m[1]))
+  }
+  return pids
+}
+
+/**
+ * 纯判据：拿到进程表探针后该怎么处置接收进程。
+ *   unknown = 查不到进程表 ⇒ 本轮不拉（下一轮再查；绝不靠猜再加一个）
+ *   spawn   = 真的 0 个 ⇒ 拉一个
+ *   none    = 正好 1 个 ⇒ 不动
+ *   dedupe  = 多于 1 个 ⇒ 全清掉再拉一个
+ * 立因（2027-01-02）：旧实现 tasklistHasReceiver() 把「tasklist 超时/失败」当「没有接收进程」⇒ 再拉一个；
+ * 而 pg_receivewal 抢不到复制槽时不会退出，每 5 秒重连一次（"replication slot is active for PID …"）
+ * ⇒ 实测堆到 23 个（只 1 个持槽，其余 22 个空转刷屏）+ pg-wal-receiver.log 158MB + 对 PG 持续建连。
+ */
+export function decideReceiverAction(probe) {
+  if (!probe || !probe.ok) return 'unknown'
+  const n = Array.isArray(probe.pids) ? probe.pids.length : 0
+  if (n === 0) return 'spawn'
+  if (n === 1) return 'none'
+  return 'dedupe'
+}
+
+function listReceiverPids() {
   const tasklist = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tasklist.exe')
-  const r = spawnSync(tasklist, ['/FI', 'IMAGENAME eq pg_receivewal.exe', '/NH'], {
+  const r = spawnSync(tasklist, ['/FI', 'IMAGENAME eq pg_receivewal.exe', '/FO', 'CSV', '/NH'], {
     encoding: 'utf8',
     windowsHide: true,
     timeout: 15000,
   })
-  if (r.error || r.status !== 0) return false
-  return String(r.stdout || '').toLowerCase().includes('pg_receivewal.exe')
+  if (r.error || r.status !== 0) return { ok: false, pids: [] }
+  return { ok: true, pids: parseReceiverPids(r.stdout) }
+}
+
+function killReceivers(pids) {
+  const taskkill = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe')
+  let killed = 0
+  for (const pid of pids) {
+    const r = spawnSync(taskkill, ['/F', '/PID', String(pid)], { encoding: 'utf8', windowsHide: true, timeout: 15000 })
+    if (r.status === 0) killed += 1
+  }
+  return killed
 }
 
 function readSlotState() {
@@ -313,7 +354,14 @@ function readState() {
 
 function ensureWalReceiver() {
   const p = paths()
-  if (tasklistHasReceiver()) return { started: false }
+  const probe = listReceiverPids()
+  const action = decideReceiverAction(probe)
+  if (action === 'unknown') return { started: false, unknown: true }
+  if (action === 'none') return { started: false }
+  if (action === 'dedupe') {
+    const killed = killReceivers(probe.pids)
+    appendLog(`发现 ${probe.pids.length} 个重复 pg_receivewal(只有 1 个能持复制槽,其余只会每 5 秒重连刷屏)⇒ 已结束 ${killed} 个,重新拉起单个接收进程`)
+  }
   const password = readRequiredSecret(p.pgPasswordFile, '数据库超管口令')
   const exe = resolveReceiverExe(p.devEnvRoot)
   mkdirSync(p.walDir, { recursive: true })

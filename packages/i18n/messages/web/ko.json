@@ -49120,6 +49120,7 @@
     "pptxExportImageFailed": "이미지 내보내기에 실패했습니다. 잠시 후 다시 시도하세요.",
     "pptxExportPdf": "PDF 내보내기",
     "pptxExportPdfFailed": "PDF 내보내기에 실패했습니다. 잠시 후 다시 시도하세요.",
+    "pptxExportAllImages": "모든 이미지 내보내기",
     "officeTruncatedNote": "(문서가 길어 앞부분만 검토)",
     "aiReviewFullNoIssuesPositions": "AI가 {count}개 위치를 읽었습니다: 지적할 문제가 없습니다.",
     "aiReviewFullFoundNewPositions": "AI가 {count}개 위치를 읽고 새 의견 {found}개를 발견했습니다",

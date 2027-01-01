@@ -814,5 +814,26 @@ describe('parsePptxVisual', () => {
     expect(html2canvasMock).toHaveBeenCalledTimes(2)
   })
 
+
+  it('预览可一键导出全部幻灯片图片打包为 ZIP', async () => {
+    html2canvasMock.mockResolvedValue({
+      width: 800,
+      height: 600,
+      toBlob: (callback: (blob: Blob | null) => void) =>
+        callback(new Blob(['png-bytes'], { type: 'image/png' })),
+    })
+    render(<PptxPreview data={await makePptx()} documentName="方案.pptx" />)
+    await screen.findByTestId('pptx-visual-deck')
+    await screen.findAllByTestId('pptx-export-slide-image')
+    fireEvent.click(screen.getByTestId('pptx-export-all-images'))
+    await waitFor(() => expect(downloadBlobMock).toHaveBeenCalledTimes(1))
+    expect(downloadBlobMock.mock.calls[0][1]).toBe('方案-全部图片.zip')
+    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer())
+    const names = Object.keys(zip.files).filter((name) => name.endsWith('.png'))
+    expect(names.sort()).toEqual(['第1页.png', '第2页.png'])
+    expect(html2canvasMock).toHaveBeenCalledTimes(2)
+  })
+
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

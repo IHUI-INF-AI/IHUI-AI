@@ -11,7 +11,6 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -229,8 +228,9 @@ export function AigcPublishScreen({
               ))}
               {files.length < 5 ? (
                 <Button
+                  variant="outline"
                   size="auto"
-                  className="flex-col bg-transparent"
+                  className="flex-col"
                   style={styles.fileAdd}
                   onPress={onPickImage}
                   disabled={uploading}
@@ -403,17 +403,12 @@ function createStyles(tk: AppThemeTokens) {
       top: -rnSpacing['xs-loose'],
       right: -rnSpacing['xs-loose'],
     },
-    // button-exempt: 附件添加瓦片是 76×76 方形虚线占位框,不是常规文本按钮
     fileAdd: {
       width: rnSpacing['2xs'] * 38,
       height: rnSpacing['2xs'] * 38,
-      borderRadius: rnRadiusFor.panel,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       borderStyle: 'dashed',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
     },
     fileAddIcon: {
       fontSize: ICON_SIZES['2xl'],

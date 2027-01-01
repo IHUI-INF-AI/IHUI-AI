@@ -492,30 +492,33 @@ function WeChatLoginButton({
 }) {
   const disabled = !opt.enabled || opt.forceDisabled === true
   return (
-    <Button
-      size="lg"
-      style={styles.wechatLoginBtn}
-      onPress={() => !disabled && onPress?.('wechat')}
-      disabled={disabled}
-      accessibilityLabel={t('auth.wechatLoginBtn')}
-    >
-      {loading ? (
-        <Loading size={ICON_SIZES.md} color={tk.surface.light} />
-      ) : (
-        <>
-          {opt.iconNode ? (
-            <View style={imageStyles.thirdPartyIcon}>{opt.iconNode}</View>
-          ) : opt.iconSource ? (
-            <AppImage
-              source={opt.iconSource}
-              style={imageStyles.thirdPartyIcon}
-              resizeMode="contain"
-            />
-          ) : null}
-          <Text style={styles.wechatLoginBtnText}>{t('auth.wechatLoginBtn')}</Text>
-        </>
-      )}
-    </Button>
+    <View style={styles.wechatLoginBtn}>
+      <Button
+        variant="bare"
+        size="lg"
+        style={styles.wechatLoginHit}
+        onPress={() => !disabled && onPress?.('wechat')}
+        disabled={disabled}
+        accessibilityLabel={t('auth.wechatLoginBtn')}
+      >
+        {loading ? (
+          <Loading size={ICON_SIZES.md} color={tk.surface.light} />
+        ) : (
+          <>
+            {opt.iconNode ? (
+              <View style={imageStyles.thirdPartyIcon}>{opt.iconNode}</View>
+            ) : opt.iconSource ? (
+              <AppImage
+                source={opt.iconSource}
+                style={imageStyles.thirdPartyIcon}
+                resizeMode="contain"
+              />
+            ) : null}
+            <Text style={styles.wechatLoginBtnText}>{t('auth.wechatLoginBtn')}</Text>
+          </>
+        )}
+      </Button>
+    </View>
   )
 }
 
@@ -1765,8 +1768,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.brand.DEFAULT,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    sendCodeBtn: {
-    },
+    sendCodeBtn: {},
     sendCodeBtnText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -1862,8 +1864,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 前景取 OAUTH_BUTTON_FOREGROUND 而非 tk.surface.light —— 后者是随主题反转的档,
     // 深色档案下 = #262626,压在恒定的品牌绿上就成了"绿底深灰字"(2026-09-29 真机实拍),
     // 而同枚按钮的图标(wx-white.svg)是白的。品牌底恒定 ⇒ 其上前景也必须恒定。
-    // button-exempt: 微信品牌绿是第三方登录的身份色(OAUTH_BRAND_COLORS.wechat),
-    // 共享 Button 变体里没有也不该有品牌位;高度已走 rnControlHeight.medium(40)。
+    wechatLoginHit: { width: '100%' },
     wechatLoginBtn: {
       flexDirection: 'row',
       borderRadius: rnRadius.md,
@@ -1967,8 +1968,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.secondary,
       textAlign: 'center',
     },
-    qrRefreshBtn: {
-    },
+    qrRefreshBtn: {},
     qrRefreshText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -2025,8 +2025,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       justifyContent: 'center',
       gap: rnSpacing.md,
     },
-    qrOpenWebBtn: {
-    },
+    qrOpenWebBtn: {},
     qrOpenWebText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

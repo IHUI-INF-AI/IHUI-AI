@@ -2,14 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
@@ -183,33 +176,31 @@ export function HelpScreen({
                 <Text style={styles.sectionTitle}>{t('feedback.title')}</Text>
                 <Text style={styles.fieldLabel}>{t('certApply.name')}</Text>
                 <Input
-                 
                   value={feedbackName ?? ''}
                   onChangeText={onFeedbackNameChange}
                   placeholder={t('feedback.namePlaceholder')}
-                 
+
                   autoCapitalize="none"
                   autoCorrect={false}
                 />
                 <Text style={styles.fieldLabel}>{t('feedback.contact')}</Text>
                 <Input
-                 
                   value={feedbackContact ?? ''}
                   onChangeText={onFeedbackContactChange}
                   placeholder={t('feedback.contactPlaceholder')}
-                 
+
                   autoCapitalize="none"
                   autoCorrect={false}
                 />
                 <Text style={styles.fieldLabel}>{t('courseQAAsk.question')}</Text>
                 <Input
-                 
                   value={feedbackContent ?? ''}
                   onChangeText={onFeedbackContentChange}
                   placeholder={t('feedback.contentPlaceholder')}
-                 
+
                   multiline
-                 style={styles.fieldInputMulti} />
+                  style={styles.fieldInputMulti}
+                />
                 <Text style={styles.feedbackTip}>{t('feedback.tip')}</Text>
                 <Button
                   variant="default"
@@ -392,15 +383,13 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginTop: rnSpacing['2xl'],
     },
-    // button-exempt: 上一篇/下一篇是双行标题+箭头的卡片式导航链接，不是按钮控件
     neighborBtn: {
+      ...cardSurface(tk),
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
     },
     neighborBtnRight: { justifyContent: 'flex-end' },
     neighborTitle: {
@@ -428,7 +417,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-fieldInputMulti: { minHeight: rnSpacing['2xs'] * 44, textAlignVertical: 'top' },
+    fieldInputMulti: { minHeight: rnSpacing['2xs'] * 44, textAlignVertical: 'top' },
     feedbackTip: {
       marginTop: rnSpacing.md,
       fontSize: rnType.label.size,

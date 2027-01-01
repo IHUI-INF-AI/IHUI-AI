@@ -19,16 +19,9 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { RESOURCE_TYPE_OPTIONS } from '@ihui/types'
-import { Tappable, Button } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
 import type { TFunction } from '../../types'
@@ -386,7 +379,9 @@ export function ResourceEditScreen({
                 </Button>
               </View>
             ) : (
-              <Tappable
+              <Button
+                variant="outline"
+                size="auto"
                 onPress={onPickFile}
                 disabled={uploading}
                 style={styles.dashBtn}
@@ -395,7 +390,7 @@ export function ResourceEditScreen({
                 <Text style={styles.dashText}>
                   {uploading ? t('resourceEdit.uploading') : t('resourceEdit.pickFile')}
                 </Text>
-              </Tappable>
+              </Button>
             )}
             <Text style={styles.hint}>{t('resourceEdit.fileHint')}</Text>
           </View>
@@ -461,14 +456,10 @@ const createStyles = (tk: AppThemeTokens) =>
     fileName: { flex: 1, color: tk.text.primary, fontSize: rnType.bodySm.size },
 
     smallBtnText: { color: tk.text.secondary, fontSize: rnType.caption.size },
-    // button-exempt: 虚线文件占位上传框，非按钮外观
     dashBtn: {
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: STROKE_WIDTH.base,
       borderStyle: 'dashed',
-      borderColor: tk.line.container,
-      borderRadius: rnRadiusFor.control,
       paddingVertical: rnSpacing.md,
     },
     dashText: { color: tk.text.secondary, fontSize: rnType.bodySm.size },

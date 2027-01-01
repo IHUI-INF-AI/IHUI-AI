@@ -18,7 +18,6 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnRadiusFor,
@@ -27,7 +26,7 @@ import {
   rnType,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
-import { cardSurface, Tappable, Button } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
 import type { TFunction } from '../../types'
@@ -114,9 +113,7 @@ export function GenUiAuditVerifyScreen({
     setPublicKeyError(null)
     void loadPublicKey()
       .then((text) => setPublicKey(text))
-      .catch((e: unknown) =>
-        setPublicKeyError(toFriendlyOr(e, t('genUiVerify.error'))),
-      )
+      .catch((e: unknown) => setPublicKeyError(toFriendlyOr(e, t('genUiVerify.error'))))
       .finally(() => setPublicKeyBusy(false))
   }, [loadPublicKey, publicKey, publicKeyBusy, t])
 
@@ -187,7 +184,9 @@ export function GenUiAuditVerifyScreen({
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('genUiVerify.step1')}</Text>
           <Text style={styles.hint}>{t('genUiVerify.step1Desc')}</Text>
-          <Tappable
+          <Button
+            variant="outline"
+            size="auto"
             onPress={onPick}
             disabled={busy}
             style={styles.dashBtn}
@@ -199,7 +198,7 @@ export function GenUiAuditVerifyScreen({
             <Text style={styles.hint}>
               {fileName ? `${t('genUiVerify.picked')}: ${fileName}` : t('genUiVerify.step1Desc')}
             </Text>
-          </Tappable>
+          </Button>
           <View style={styles.row}>
             <Button
               variant="outline"
@@ -249,7 +248,12 @@ export function GenUiAuditVerifyScreen({
           <Text style={styles.cardTitle}>{t('genUiVerify.step2')}</Text>
 
           {!result && !error && !busy ? (
-            <EmptyState bare title={t('genUiVerify.empty')} colorScheme={colorScheme} barePadding="sm" />
+            <EmptyState
+              bare
+              title={t('genUiVerify.empty')}
+              colorScheme={colorScheme}
+              barePadding="sm"
+            />
           ) : null}
           {busy ? <Text style={styles.hint}>{t('genUiVerify.busy')}</Text> : null}
           {error ? (
@@ -328,15 +332,11 @@ const createStyles = (tk: AppThemeTokens) =>
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.size * 1.6,
     },
-    // button-exempt: 虚线文件占位上传框，非按钮外观
     dashBtn: {
       marginTop: rnSpacing.xs,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: STROKE_WIDTH.base,
       borderStyle: 'dashed',
-      borderColor: tk.line.container,
-      borderRadius: rnRadiusFor.control,
       paddingVertical: rnSpacing.md,
       gap: rnSpacing['2xs'],
     },
