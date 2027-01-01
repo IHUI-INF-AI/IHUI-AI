@@ -439,7 +439,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
               onChange={(event) => setTopic(event.target.value)}
               maxLength={120}
               placeholder={t('minutesTopicPlaceholder')}
-              className="font-[weight:inherit] h-auto w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-label shadow-none outline-none placeholder:text-muted-foreground focus:border-violet-500"
+              className="font-[weight:inherit] h-auto w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-label shadow-none outline-none placeholder:text-muted-foreground focus:border-line-selected"
             />
             <Button
               data-testid="meeting-minutes-start"
@@ -648,7 +648,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                             type="datetime-local"
                             value={todoDraft.at}
                             onChange={(event) => setTodoDraft({ index, at: event.target.value })}
-                            className="mt-1 h-auto w-full rounded-md border border-line-container bg-background px-2 py-1 text-label shadow-none outline-none focus:border-violet-500"
+                            className="mt-1 h-auto w-full rounded-md border border-line-container bg-background px-2 py-1 text-label shadow-none outline-none focus:border-line-selected"
                           />
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <Button

@@ -54,7 +54,7 @@
   align-items: center;
   justify-content: center;
   background-color: var(--color-master-soft);
-  border-color: var(--color-master-gold-line);
+  border-color: var(--color-line-selected);
 }
 
 /* 字符字形撑盒:字号与 RN fontSize: GLYPH_BOX_SIZES.sm 同源,取 CSS 变量 --glyph-sm(52rpx)。 */

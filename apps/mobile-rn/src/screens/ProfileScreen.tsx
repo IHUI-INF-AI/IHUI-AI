@@ -1184,7 +1184,7 @@ function EditProfileModal({
               }
               textColor={tokens.text.primary}
             />
-            <View style={styles.editProfileAvatarIndicator}>
+            <View style={styles.editProfileAvatarFill}>
               <SquarePen size={ICON_SIZES.xs} color={tokens.brand.ctaForeground} />
             </View>
           </View>
@@ -2731,7 +2731,7 @@ const styles = StyleSheet.create({
     width: rnSpacing['6xl'],
     height: rnSpacing['6xl'],
   },
-  editProfileAvatarIndicator: {
+  editProfileAvatarFill: {
     position: 'absolute',
     right: -rnSpacing.xs,
     bottom: -rnSpacing.xs,

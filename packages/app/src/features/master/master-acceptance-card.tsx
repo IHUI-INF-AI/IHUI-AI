@@ -13,7 +13,7 @@ import { Text, View } from 'react-native'
 import { StyleSheet } from 'react-native'
 import type { MasterAcceptance } from '@ihui/shared/master/chat'
 import { badgeBox, badgeTextStyle } from '@ihui/ui-native'
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { useMasterT } from './master-i18n'
 
@@ -54,7 +54,7 @@ export function MasterAcceptanceCard({
         {
           backgroundColor: tk.surface.muted,
           borderColor: tk.line.container,
-          borderWidth: StyleSheet.hairlineWidth,
+          borderWidth: STROKE_WIDTH.hairline,
         },
       ]}
     >

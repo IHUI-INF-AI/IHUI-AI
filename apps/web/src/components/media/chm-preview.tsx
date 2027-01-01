@@ -136,7 +136,9 @@ export function ChmPreview({ src, name, className }: ChmPreviewProps) {
               </p>
             ) : (
               filtered.map((topic) => (
-                <Button padX="2" padY="1.5"
+                <Button
+                  padX="2"
+                  padY="1.5"
                   key={topic.path}
                   variant={topic.path === activeTopic?.path ? 'secondary' : 'ghost'}
                   size="auto"
@@ -156,7 +158,7 @@ export function ChmPreview({ src, name, className }: ChmPreviewProps) {
         <section className="flex max-h-[560px] min-h-[320px] flex-col gap-3 overflow-auto rounded-md border border-line-container bg-background p-4">
           {activeTopic ? (
             <>
-              <div className="flex flex-col gap-1 border-b border-line-container/70 pb-2">
+              <div className="flex flex-col gap-1">
                 <h3 className="text-heading font-medium text-foreground">{activeTopic.title}</h3>
                 <p className="truncate text-label text-muted-foreground">{activeTopic.path}</p>
               </div>

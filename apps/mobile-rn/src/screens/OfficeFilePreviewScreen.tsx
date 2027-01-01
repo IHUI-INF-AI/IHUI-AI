@@ -5775,7 +5775,7 @@ export function OfficeFilePreviewScreen() {
           </View>
           <Input
             plain
-            className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+            className="rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
             value={mindnote.title}
             placeholder="思维笔记标题"
             onChangeText={(text) => {
@@ -5814,7 +5814,7 @@ export function OfficeFilePreviewScreen() {
               </Button>
               <Input
                 plain
-                className="flex-1 rounded-md border border-border px-1 py-0.5 text-sm text-foreground"
+                className="flex-1 rounded-md border border-line-container px-1 py-0.5 text-sm text-foreground"
                 value={node.text}
                 placeholder="输入节点内容"
                 onChangeText={(text) => {
@@ -5956,7 +5956,7 @@ export function OfficeFilePreviewScreen() {
           </View>
           <Input
             plain
-            className="mb-2 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+            className="mb-2 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
             value={board.name}
             placeholder="画板名称"
             onChangeText={(text) => {
@@ -6016,7 +6016,7 @@ export function OfficeFilePreviewScreen() {
                       height: el.h,
                       ...(el.color ? { backgroundColor: el.color } : {}),
                     }}
-                    className="items-center justify-center overflow-hidden rounded-md border border-border p-1"
+                    className="items-center justify-center overflow-hidden rounded-md border border-line-container p-1"
                   >
                     <Text className="text-center text-sm text-foreground" numberOfLines={3}>
                       {el.text || (el.type === 'rect' ? '' : el.type === 'note' ? '便签' : '文本')}
@@ -6029,7 +6029,7 @@ export function OfficeFilePreviewScreen() {
           <View className="mt-4 gap-2">
             <Text className="text-xs font-medium text-muted-foreground">编辑元素</Text>
             {board.elements.map((el) => (
-              <View key={el.id} className="gap-1 rounded border border-border p-2">
+              <View key={el.id} className="gap-1 rounded border border-line-container p-2">
                 {el.type === 'rect' ? (
                   <Text className="text-xs text-muted-foreground">
                     矩形（{el.w}×{el.h}）
@@ -6037,7 +6037,7 @@ export function OfficeFilePreviewScreen() {
                 ) : (
                   <Input
                     plain
-                    className="rounded-md border border-border px-1 py-0.5 text-sm text-foreground"
+                    className="rounded-md border border-line-container px-1 py-0.5 text-sm text-foreground"
                     value={el.text}
                     placeholder={el.type === 'note' ? '便签内容' : '文本内容'}
                     onChangeText={(text) => {
@@ -6272,7 +6272,7 @@ export function OfficeFilePreviewScreen() {
                     </Text>
                     <Input
                       plain
-                      className="flex-1 rounded-md border border-border px-1 py-0.5 text-xs text-foreground"
+                      className="flex-1 rounded-md border border-line-container px-1 py-0.5 text-xs text-foreground"
                       value={connector.label ?? ''}
                       placeholder="连线标签"
                       onChangeText={(label) => {
@@ -6414,7 +6414,7 @@ export function OfficeFilePreviewScreen() {
           <View className="flex-row items-center gap-1">
             <Input
               plain
-              className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+              className="flex-1 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
               value={docxCustomColorDraft}
               placeholder="自定义字色（六位色值，如 FF8800）"
               onChangeText={setDocxCustomColorDraft}
@@ -6432,7 +6432,7 @@ export function OfficeFilePreviewScreen() {
                 <View key={paragraphIndex} className="gap-1">
                   <Input
                     plain
-                    className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                    className="rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                     value={docxSeed.paragraphs[paragraphIndex] ?? ''}
                     placeholder={`第 ${paragraphIndex + 1} 段`}
                     onChangeText={(next) => {
@@ -6556,7 +6556,7 @@ export function OfficeFilePreviewScreen() {
                     </Button>
                   </View>
                   {paragraphRuns.length > 0 && !paragraphTextChanged ? (
-                    <View className="gap-1 rounded-md border border-border px-2 py-1">
+                    <View className="gap-1 rounded-md border border-line-container px-2 py-1">
                       <Text className="text-xs text-muted-foreground">局部文字片段格式</Text>
                       {paragraphRuns.map((run) => {
                         const effective = docxRunEffectiveOf(run)
@@ -7006,7 +7006,7 @@ export function OfficeFilePreviewScreen() {
                   <Input
                     key={`${table.sourceIndex}-${rowIndex}-${colIndex}`}
                     plain
-                    className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                    className="rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                     value={cell}
                     placeholder={`第 ${rowIndex + 1} 行第 ${colIndex + 1} 列`}
                     onFocus={() =>
@@ -7257,7 +7257,7 @@ export function OfficeFilePreviewScreen() {
                   return header ? `第${col + 1}列（${header}）` : `第${col + 1}列`
                 }
                 return (
-                  <View className="gap-1 rounded-md border border-border p-2">
+                  <View className="gap-1 rounded-md border border-line-container p-2">
                     <Text className="text-xs text-muted-foreground">
                       拖拽下方列字段到「行字段」或「值字段」区域
                     </Text>
@@ -7268,7 +7268,7 @@ export function OfficeFilePreviewScreen() {
                         className={
                           xlsxPivotDragField !== null
                             ? 'flex-1 rounded-md border border-line-selected bg-muted p-2'
-                            : 'flex-1 rounded-md border border-border p-2'
+                            : 'flex-1 rounded-md border border-line-container p-2'
                         }
                       >
                         <Text className="text-xs text-foreground">
@@ -7281,7 +7281,7 @@ export function OfficeFilePreviewScreen() {
                         className={
                           xlsxPivotDragField !== null
                             ? 'flex-1 rounded-md border border-line-selected bg-muted p-2'
-                            : 'flex-1 rounded-md border border-border p-2'
+                            : 'flex-1 rounded-md border border-line-container p-2'
                         }
                       >
                         <Text className="text-xs text-foreground">
@@ -7337,7 +7337,7 @@ export function OfficeFilePreviewScreen() {
                             className={
                               dragging
                                 ? 'rounded-md border border-line-selected bg-muted px-2 py-1'
-                                : 'rounded-md border border-border px-2 py-1'
+                                : 'rounded-md border border-line-container px-2 py-1'
                             }
                           >
                             <Text className="text-xs text-primary">{fieldLabelOf(col)}</Text>
@@ -7351,7 +7351,7 @@ export function OfficeFilePreviewScreen() {
             : null}
           {xlsxSeed.sheets[xlsxSheetIndex] &&
           (xlsxChartSeed.get(xlsxSeed.sheets[xlsxSheetIndex]!.name) ?? []).length > 0 ? (
-            <View className="gap-1 rounded-md border border-border p-2">
+            <View className="gap-1 rounded-md border border-line-container p-2">
               <Text className="text-xs text-muted-foreground">工作表图表</Text>
               {(xlsxChartSeed.get(xlsxSeed.sheets[xlsxSheetIndex]!.name) ?? []).map((chart) => (
                 <View
@@ -7509,7 +7509,7 @@ export function OfficeFilePreviewScreen() {
               <View className="flex-row items-center gap-1">
                 <Input
                   plain
-                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  className="flex-1 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                   value={xlsxValidationDraft}
                   placeholder="当前单元格下拉选项（用逗号分隔）"
                   onChangeText={setXlsxValidationDraft}
@@ -7521,7 +7521,7 @@ export function OfficeFilePreviewScreen() {
               <View className="flex-row items-center gap-1">
                 <Input
                   plain
-                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  className="flex-1 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                   value={xlsxNumberRangeDraft}
                   placeholder="范围（最小值,最大值）"
                   onChangeText={setXlsxNumberRangeDraft}
@@ -7536,7 +7536,7 @@ export function OfficeFilePreviewScreen() {
               <View className="flex-row items-center gap-1">
                 <Input
                   plain
-                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  className="flex-1 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                   value={xlsxTextLengthDraft}
                   placeholder="文本长度上限（1~255）"
                   onChangeText={setXlsxTextLengthDraft}
@@ -7566,7 +7566,7 @@ export function OfficeFilePreviewScreen() {
               <View className="flex-row flex-wrap items-center gap-1">
                 <Input
                   plain
-                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  className="flex-1 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                   value={xlsxConditionDraft}
                   placeholder="条件值或文字（用于大于/小于/包含）"
                   onChangeText={setXlsxConditionDraft}
@@ -7626,7 +7626,7 @@ export function OfficeFilePreviewScreen() {
               <View className="flex-row items-center gap-1">
                 <Input
                   plain
-                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  className="flex-1 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                   value={xlsxHyperlinkDraft}
                   placeholder="链接地址（http/https/mailto 或 # 开头）"
                   onChangeText={setXlsxHyperlinkDraft}
@@ -7652,7 +7652,7 @@ export function OfficeFilePreviewScreen() {
               <View className="flex-row flex-wrap items-center gap-1">
                 <Input
                   plain
-                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  className="flex-1 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                   value={xlsxSparklineDraft}
                   placeholder="迷你图数据区域（如 B2:F2）"
                   onChangeText={setXlsxSparklineDraft}
@@ -7694,7 +7694,7 @@ export function OfficeFilePreviewScreen() {
             <View className="flex-row items-center gap-1">
               <Input
                 plain
-                className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                className="flex-1 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                 value={xlsxRenameDraft}
                 placeholder="输入新的工作表名称"
                 onChangeText={setXlsxRenameDraft}
@@ -7968,7 +7968,7 @@ export function OfficeFilePreviewScreen() {
                           key={`${rowIndex}-${colIndex}`}
                           plain
                           className={[
-                            'w-28 rounded-md border border-border px-1 py-0.5 text-xs text-foreground',
+                            'w-28 rounded-md border border-line-container px-1 py-0.5 text-xs text-foreground',
                             cellStyle?.bold ? 'font-bold' : '',
                             cellStyle?.italic ? 'italic' : '',
                             cellStyle?.underline ? 'underline' : '',
@@ -8341,7 +8341,7 @@ export function OfficeFilePreviewScreen() {
                         ) : null}
                         {slideLayoutInfo?.background ? (
                           <View
-                            className="h-3 w-3 rounded-full border border-border"
+                            className="h-3 w-3 rounded-full border border-line-container"
                             style={{ backgroundColor: `#${slideLayoutInfo.background}` }}
                           />
                         ) : slideLayoutInfo?.backgroundGradient?.length ? (
@@ -8349,7 +8349,7 @@ export function OfficeFilePreviewScreen() {
                             {slideLayoutInfo.backgroundGradient.map((color, colorIndex) => (
                               <View
                                 key={`layout-gradient-${colorIndex}-${color}`}
-                                className="h-3 w-3 rounded-full border border-border"
+                                className="h-3 w-3 rounded-full border border-line-container"
                                 style={{ backgroundColor: `#${color}` }}
                               />
                             ))}
@@ -8371,7 +8371,7 @@ export function OfficeFilePreviewScreen() {
                       {slideLayoutPlaceholders.length > 0 ? (
                         <View>
                           <View
-                            className="w-full overflow-hidden rounded-md border border-border bg-muted"
+                            className="w-full overflow-hidden rounded-md border border-line-container bg-muted"
                             style={{
                               height: OFFICE_PREVIEW_LAYOUT_PREVIEW_HEIGHT,
                               ...(slideLayoutInfo?.background
@@ -8404,7 +8404,7 @@ export function OfficeFilePreviewScreen() {
                             {slideLayoutPlaceholders.map((placeholder, placeholderIndex) => (
                               <View
                                 key={`layout-box-${placeholderIndex}-${placeholder.name}`}
-                                className="absolute rounded-md border border-border bg-background p-0.5"
+                                className="absolute rounded-md border border-line-container bg-background p-0.5"
                                 style={{
                                   left: `${Math.max(0, ((placeholder.x ?? 0) / layoutCanvasWidth) * 100)}%`,
                                   top: `${Math.max(0, ((placeholder.y ?? 0) / layoutCanvasHeight) * 100)}%`,
@@ -8422,7 +8422,7 @@ export function OfficeFilePreviewScreen() {
                             {slideLayoutPlaceholders.map((placeholder, placeholderIndex) => (
                               <View
                                 key={`layout-ph-${placeholderIndex}-${placeholder.name}`}
-                                className="rounded-md border border-border px-2 py-1"
+                                className="rounded-md border border-line-container px-2 py-1"
                               >
                                 <Text className="text-xs text-muted-foreground">
                                   {`${layoutPlaceholderLabel(placeholder.type)} · ${placeholder.name}（${layoutInch(placeholder.x)},${layoutInch(placeholder.y)} 英寸 · ${layoutInch(placeholder.width)}×${layoutInch(placeholder.height)}）`}
@@ -8619,7 +8619,7 @@ export function OfficeFilePreviewScreen() {
                     </View>
                   ) : null}
                   {slideAnimations.length > 0 ? (
-                    <View className="gap-1 rounded-md border border-border p-2">
+                    <View className="gap-1 rounded-md border border-line-container p-2">
                       <View className="flex-row flex-wrap items-center gap-1">
                         <Text className="text-xs text-muted-foreground">
                           {`本页动画序列（${slideAnimations.length} 条）`}
@@ -8695,7 +8695,7 @@ export function OfficeFilePreviewScreen() {
                     <Input
                       plain
                       multiline
-                      className="min-h-16 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                      className="min-h-16 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                       value={pptxNotesOf(slide.slideIndex)}
                       onChangeText={(text) => updatePptxSpeakerNotes(slide.slideIndex, text)}
                       placeholder="输入本页演讲者备注，可换行"
@@ -8867,7 +8867,7 @@ export function OfficeFilePreviewScreen() {
                               </Button>
                             </View>
                             {active ? (
-                              <View className="gap-1 rounded-md border border-border p-2">
+                              <View className="gap-1 rounded-md border border-line-container p-2">
                                 {(() => {
                                   const previewUri =
                                     pptxImageEdits.get(imageKey) ?? info.previewDataUrl
@@ -8946,7 +8946,7 @@ export function OfficeFilePreviewScreen() {
                                         拖动小画布调整图片位置
                                       </Text>
                                       <View
-                                        className="overflow-hidden rounded border border-border bg-muted"
+                                        className="overflow-hidden rounded border border-line-container bg-muted"
                                         style={{ width: padWidth, height: padHeight }}
                                         {...dragResponder.panHandlers}
                                       >
@@ -9149,7 +9149,10 @@ export function OfficeFilePreviewScreen() {
                         (op.kind === 'add' || op.chartIndex === chartInfo.chartIndex),
                     )
                     return (
-                      <View key={chartKey} className="gap-1 rounded-md border border-border p-2">
+                      <View
+                        key={chartKey}
+                        className="gap-1 rounded-md border border-line-container p-2"
+                      >
                         <View className="flex-row flex-wrap items-center gap-1">
                           <Text className="text-xs font-medium text-foreground">
                             {`图表 ${chartInfo.chartIndex + 1} · ${pptxChartTypeLabel(chartData.chartType)}${chartEdited || chartObjectPending ? '（待保存）' : ''}`}
@@ -9197,7 +9200,7 @@ export function OfficeFilePreviewScreen() {
                           <View className="flex-row items-center gap-1">
                             <Input
                               plain
-                              className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                              className="flex-1 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                               value={pptxChartDraft.text}
                               onChangeText={(text) =>
                                 setPptxChartDraft((current) =>
@@ -9480,7 +9483,7 @@ export function OfficeFilePreviewScreen() {
                         <View className="flex-row items-center gap-1">
                           <Input
                             plain
-                            className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                            className="flex-1 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                             value={block.text}
                             placeholder={`文本 ${block.sourceIndex + 1}`}
                             onFocus={() => setPptxActiveShapeKey(blockKey)}
@@ -9556,7 +9559,7 @@ export function OfficeFilePreviewScreen() {
                           </Button>
                         </View>
                         {blockRuns.length > 0 && !blockTextChanged ? (
-                          <View className="gap-1 rounded-md border border-border px-2 py-1">
+                          <View className="gap-1 rounded-md border border-line-container px-2 py-1">
                             <Text className="text-xs text-muted-foreground">局部文字片段格式</Text>
                             {blockRuns.map((run) => {
                               const richKey = `${slide.slideIndex}:${run.sourceIndex}:${run.paragraphIndex}:${run.runIndex}`
@@ -9787,7 +9790,7 @@ export function OfficeFilePreviewScreen() {
                             >
                               <Input
                                 plain
-                                className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                                className="rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                                 value={cell.text}
                                 placeholder={`第 ${cell.row + 1} 行第 ${cell.col + 1} 列`}
                                 onChangeText={(next) =>
@@ -9967,7 +9970,7 @@ export function OfficeFilePreviewScreen() {
                     <View key={box.key} className="flex-row items-center gap-1">
                       <Input
                         plain
-                        className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                        className="flex-1 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
                         value={box.text}
                         placeholder={`新文本框 ${boxIndex + 1}`}
                         onChangeText={(next) => updatePptxNewBoxText(box.key, next)}
@@ -10027,7 +10030,7 @@ export function OfficeFilePreviewScreen() {
           </View>
           <Input
             plain
-            className="mb-2 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+            className="mb-2 rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
             value={bitable.name}
             placeholder="多维表格名称"
             onChangeText={(text) => {
@@ -10053,7 +10056,7 @@ export function OfficeFilePreviewScreen() {
                       className={
                         index === tableIndex
                           ? 'rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground'
-                          : 'rounded-md border border-border px-2 py-1 text-xs text-muted-foreground'
+                          : 'rounded-md border border-line-container px-2 py-1 text-xs text-muted-foreground'
                       }
                     >
                       {table.name}
@@ -10083,7 +10086,7 @@ export function OfficeFilePreviewScreen() {
             <View className="mb-2 flex-row items-center gap-2">
               <Input
                 plain
-                className="flex-1 rounded-md border border-border px-1 py-0.5 text-xs text-foreground"
+                className="flex-1 rounded-md border border-line-container px-1 py-0.5 text-xs text-foreground"
                 value={activeTable.name}
                 placeholder="数据表名称"
                 onChangeText={(text) => {
@@ -10128,7 +10131,7 @@ export function OfficeFilePreviewScreen() {
                     className={
                       index === viewIndex
                         ? 'rounded-md bg-secondary px-2 py-1 text-xs text-foreground'
-                        : 'rounded-md border border-border px-2 py-1 text-xs text-muted-foreground'
+                        : 'rounded-md border border-line-container px-2 py-1 text-xs text-muted-foreground'
                     }
                   >
                     {view.name}
@@ -10158,7 +10161,7 @@ export function OfficeFilePreviewScreen() {
             <View className="mb-2 flex-row items-center gap-2">
               <Input
                 plain
-                className="flex-1 rounded-md border border-border px-1 py-0.5 text-xs text-foreground"
+                className="flex-1 rounded-md border border-line-container px-1 py-0.5 text-xs text-foreground"
                 value={activeView.name}
                 placeholder="视图名称"
                 onChangeText={(text) => {
@@ -10223,7 +10226,10 @@ export function OfficeFilePreviewScreen() {
           {bitableViewType === 'kanban' ? (
             <ScrollView horizontal className="mb-3">
               {kanbanGroups.map((group) => (
-                <View key={group.key} className="mr-2 w-36 rounded border border-border p-2">
+                <View
+                  key={group.key}
+                  className="mr-2 w-36 rounded border border-line-container p-2"
+                >
                   <Text className="mb-1 text-xs font-semibold text-foreground">
                     {(group.key || '未分组') + '（' + group.records.length + '）'}
                   </Text>
@@ -10241,7 +10247,7 @@ export function OfficeFilePreviewScreen() {
             </ScrollView>
           ) : null}
           {bitableViewType === 'calendar' && calendarResult ? (
-            <View className="mb-3 gap-1 rounded border border-border p-2">
+            <View className="mb-3 gap-1 rounded border border-line-container p-2">
               <Text className="text-xs font-semibold text-foreground">日历视图</Text>
               {calendarResult.items.length === 0 ? (
                 <EmptyState
@@ -10260,7 +10266,7 @@ export function OfficeFilePreviewScreen() {
             </View>
           ) : null}
           {bitableViewType === 'gantt' && ganttResult ? (
-            <View className="mb-3 gap-1 rounded border border-border p-2">
+            <View className="mb-3 gap-1 rounded border border-line-container p-2">
               <Text className="text-xs font-semibold text-foreground">甘特视图</Text>
               {ganttResult.items.length === 0 ? (
                 <EmptyState
@@ -10279,7 +10285,7 @@ export function OfficeFilePreviewScreen() {
             </View>
           ) : null}
           {bitableViewType === 'dashboard' && dashboardWidgets.length > 0 ? (
-            <View className="mb-3 gap-1 rounded border border-border p-2">
+            <View className="mb-3 gap-1 rounded border border-line-container p-2">
               <Text className="text-xs font-semibold text-foreground">仪表盘视图</Text>
               {dashboardWidgets.map((item) => (
                 <Text key={item.widget.id} className="text-xs text-muted-foreground">
@@ -10299,7 +10305,7 @@ export function OfficeFilePreviewScreen() {
             <View>
               {activeTable ? (
                 <>
-                  <View className="flex-row border-b border-border pb-1">
+                  <View className="flex-row border-b border-line-container pb-1">
                     <Text className="w-8 text-xs text-muted-foreground">选</Text>
                     {activeTable.fields.map((field) => (
                       <View key={field.id} className="w-28 flex-row items-center">
@@ -10311,7 +10317,7 @@ export function OfficeFilePreviewScreen() {
                           <>
                             <Input
                               plain
-                              className="flex-1 rounded-md border border-border px-1 text-xs font-semibold text-foreground"
+                              className="flex-1 rounded-md border border-line-container px-1 text-xs font-semibold text-foreground"
                               value={field.name}
                               onChangeText={(text) => {
                                 setDirty(true)
@@ -10352,7 +10358,7 @@ export function OfficeFilePreviewScreen() {
                     ))}
                   </View>
                   {visibleBitableRecords.map((record) => (
-                    <View key={record.id} className="flex-row border-b border-border py-1">
+                    <View key={record.id} className="flex-row border-b border-line-container py-1">
                       <Button
                         variant="ghost"
                         size="auto"
@@ -10465,7 +10471,7 @@ export function OfficeFilePreviewScreen() {
                           <Input
                             plain
                             key={field.id}
-                            className="w-28 rounded-md border border-border px-1 text-xs text-foreground"
+                            className="w-28 rounded-md border border-line-container px-1 text-xs text-foreground"
                             value={
                               typeof value === 'string'
                                 ? value
@@ -10536,7 +10542,7 @@ export function OfficeFilePreviewScreen() {
           multiPicker &&
           multiPickerField &&
           multiPickerField.type === 'multi_select' ? (
-            <View className="mt-2 gap-1 rounded border border-border p-2">
+            <View className="mt-2 gap-1 rounded border border-line-container p-2">
               <Text className="text-xs font-medium text-muted-foreground">
                 选择「{multiPickerField.name}」的选项
               </Text>
@@ -10572,7 +10578,7 @@ export function OfficeFilePreviewScreen() {
                         className={
                           selected
                             ? 'flex-row items-center gap-1 rounded-md bg-primary px-2 py-1'
-                            : 'flex-row items-center gap-1 rounded-md border border-border px-2 py-1'
+                            : 'flex-row items-center gap-1 rounded-md border border-line-container px-2 py-1'
                         }
                       >
                         {selected ? (
@@ -10603,7 +10609,7 @@ export function OfficeFilePreviewScreen() {
           multiPicker &&
           multiPickerField &&
           multiPickerField.type === 'single_select' ? (
-            <View className="mt-2 gap-1 rounded border border-border p-2">
+            <View className="mt-2 gap-1 rounded border border-line-container p-2">
               <Text className="text-xs font-medium text-muted-foreground">
                 选择「{multiPickerField.name}」
               </Text>
@@ -10637,7 +10643,7 @@ export function OfficeFilePreviewScreen() {
                         className={
                           selected
                             ? 'rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground'
-                            : 'rounded-md border border-border px-2 py-1 text-xs text-muted-foreground'
+                            : 'rounded-md border border-line-container px-2 py-1 text-xs text-muted-foreground'
                         }
                       >
                         {option}

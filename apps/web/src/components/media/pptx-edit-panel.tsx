@@ -4432,7 +4432,7 @@ export function PptxEditPanel({
           <div className="flex-1 p-4">
             <div
               role="alert"
-              className="rounded-md border border-destructive/20 bg-destructive-soft px-3 py-3 text-body text-destructive"
+              className="rounded-md bg-destructive-soft px-3 py-3 text-body text-destructive"
             >
               {loadError}
             </div>

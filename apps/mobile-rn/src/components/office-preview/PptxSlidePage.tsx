@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react'
 import { Text, View } from 'react-native'
-import { OFFICE_PREVIEW_COLORS, rnSpacing } from '@ihui/design-tokens'
+import { OFFICE_PREVIEW_COLORS, STROKE_WIDTH, rnSpacing } from '@ihui/design-tokens'
 import { OFFICE_PREVIEW_PAGE_SHADOW } from './office-preview-geometry'
 import type { PptxPreviewSlide } from './office-preview-model'
 import {
@@ -84,7 +84,7 @@ export const PptxSlidePage = memo(function PptxSlidePage({
             width: `${shape.box.w * 100}%`,
             height: `${shape.box.h * 100}%`,
             ...(shape.fill ? { backgroundColor: shape.fill } : {}),
-            ...(shape.line ? { borderColor: shape.line, borderWidth: 1 } : {}),
+            ...(shape.line ? { borderColor: shape.line, borderWidth: STROKE_WIDTH.base } : {}),
             ...(shape.rotation ? { transform: [{ rotate: `${shape.rotation}deg` }] } : {}),
           }}
         />
@@ -104,7 +104,7 @@ export const PptxSlidePage = memo(function PptxSlidePage({
               height: `${block.box.h * 100}%`,
               padding: rnSpacing['2xs'],
               ...(block.fill ? { backgroundColor: block.fill } : {}),
-              ...(block.line ? { borderColor: block.line, borderWidth: 1 } : {}),
+              ...(block.line ? { borderColor: block.line, borderWidth: STROKE_WIDTH.base } : {}),
             }}
           >
             <Text

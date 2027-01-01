@@ -225,7 +225,7 @@ export function MindNoteEditPanel({
       <div
         role="alert"
         data-testid="mindnote-edit-error"
-        className="m-4 rounded-xl border border-destructive/20 bg-destructive-soft px-3 py-3 text-body text-destructive"
+        className="m-4 rounded-xl bg-destructive-soft px-3 py-3 text-body text-destructive"
       >
         {t('mindnoteEditInvalidFile')}
       </div>
@@ -255,7 +255,9 @@ export function MindNoteEditPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0 flex-1 truncate text-body font-medium">{doc.title || name}</span>
-        {dirty ? <StatusPill className="bg-muted-soft text-foreground">{t('mindnoteUnsaved')}</StatusPill> : null}
+        {dirty ? (
+          <StatusPill className="bg-muted-soft text-foreground">{t('mindnoteUnsaved')}</StatusPill>
+        ) : null}
         <div className="ml-auto flex items-center gap-2">
           <Tooltip content={`${t('mindnoteUndo')} · Ctrl+Z`}>
             <span className="inline-flex">
@@ -315,7 +317,11 @@ export function MindNoteEditPanel({
             style={{ paddingLeft: depth * 18 }}
           >
             {hasChildren ? (
-              <Tooltip content={node.collapsed ? t('mindnoteExpandChildren') : t('mindnoteCollapseChildren')}>
+              <Tooltip
+                content={
+                  node.collapsed ? t('mindnoteExpandChildren') : t('mindnoteCollapseChildren')
+                }
+              >
                 <span className="inline-flex">
                   <Button
                     variant="ghost"
@@ -372,7 +378,9 @@ export function MindNoteEditPanel({
                   variant="ghost"
                   size="icon"
                   aria-label={t('mindnoteAddChild')}
-                  onClick={() => apply((current) => addMindNoteChild(current, node.id, t('mindnoteNewNode')))}
+                  onClick={() =>
+                    apply((current) => addMindNoteChild(current, node.id, t('mindnoteNewNode')))
+                  }
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </Button>
@@ -437,9 +445,7 @@ export function MindNoteEditPanel({
           </div>
         ))}
       </div>
-      <p className="text-label text-muted-foreground">
-        {t('mindnoteHint')}
-      </p>
+      <p className="text-label text-muted-foreground">{t('mindnoteHint')}</p>
     </div>
   )
 }

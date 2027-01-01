@@ -126,7 +126,7 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
 
   return (
     <View
-      className="mx-2 mb-2 gap-2 rounded-xl border border-border p-2"
+      className="mx-2 mb-2 gap-2 rounded-xl border border-line-container p-2"
       testID="office-members-panel"
     >
       {error ? <Text className="text-xs text-destructive">{error}</Text> : null}
@@ -170,7 +170,7 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
       <View className="mt-2 flex-row flex-wrap items-center gap-2">
         <Input
           plain
-          className="min-w-32 flex-1 rounded-md border border-border px-2 py-1 text-xs text-foreground"
+          className="min-w-32 flex-1 rounded-md border border-line-container px-2 py-1 text-xs text-foreground"
           value={username}
           placeholder="输入用户名添加成员"
           onChangeText={setUsername}
@@ -181,7 +181,7 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
               className={
                 item === role
                   ? 'rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground'
-                  : 'rounded-md border border-border px-2 py-1 text-xs text-muted-foreground'
+                  : 'rounded-md border border-line-container px-2 py-1 text-xs text-muted-foreground'
               }
             >
               {ROLE_LABELS[item]}

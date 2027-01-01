@@ -1428,7 +1428,7 @@ export function BitableGrid({
             placeholder={t('bitableAttachmentPlaceholder')}
             rows={2}
             className={cn(
-              'min-h-14 resize-y rounded-md border border-line-container bg-background px-2 py-1 text-body outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'min-h-14 resize-y rounded-md border border-line-container bg-background px-2 py-1 text-body outline-none focus-visible:ring-2 focus-visible:ring-line-focus',
               inForm ? 'w-full min-w-0' : 'w-full min-w-[10rem]',
             )}
           />
@@ -3957,7 +3957,7 @@ export function BitableGrid({
                     'rounded-md border px-3 py-2 text-body',
                     formStatus.kind === 'ok'
                       ? 'border-line-container bg-secondary text-foreground'
-                      : 'border-destructive/40 bg-destructive-soft text-destructive',
+                      : 'border-line-danger bg-destructive-soft text-destructive',
                   )}
                 >
                   {formStatus.text}
@@ -4111,7 +4111,7 @@ export function BitableGrid({
                         className={cn(
                           'flex items-center gap-2 rounded-md border px-2 py-1 text-label',
                           included
-                            ? 'border-primary/40 bg-background'
+                            ? 'border-line-selected bg-background'
                             : 'border-line-container bg-muted-soft text-muted-foreground',
                         )}
                       >

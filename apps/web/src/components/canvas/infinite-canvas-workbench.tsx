@@ -446,9 +446,7 @@ export function InfiniteCanvasWorkbench() {
     (factor: number) => {
       const el = containerRef.current
       const center = { x: (el?.clientWidth ?? 1000) / 2, y: (el?.clientHeight ?? 640) / 2 }
-      animateViewportTo(
-        viewportForPinch(store.getState().doc.viewport, center, center, factor),
-      )
+      animateViewportTo(viewportForPinch(store.getState().doc.viewport, center, center, factor))
     },
     [animateViewportTo, store],
   )
@@ -1173,7 +1171,7 @@ export function InfiniteCanvasWorkbench() {
                   top: 12,
                   width: `min(300px, calc(100% - ${activityLeft + 12}px))`,
                 }}
-                className="pointer-events-none absolute z-20 rounded-xl border border-line-divider/70 bg-shell-panel px-2.5 py-2"
+                className="pointer-events-none absolute z-20 rounded-xl border border-line-divider bg-shell-panel px-2.5 py-2"
               >
                 <div className="flex items-start gap-2 text-label font-medium text-foreground">
                   {activeLabel ? (
@@ -1269,8 +1267,10 @@ export function InfiniteCanvasWorkbench() {
             )}
 
             {sync.status === 'conflict' && (
-              <div className="absolute left-1/2 top-3 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container/80 bg-card px-2.5 py-1.5 shadow-elevation-sm">
-                <span className="text-size-caption text-foreground">{sync.error ?? t('cloudNewer')}</span>
+              <div className="absolute left-1/2 top-3 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-divider bg-card px-2.5 py-1.5 shadow-elevation-sm">
+                <span className="text-size-caption text-foreground">
+                  {sync.error ?? t('cloudNewer')}
+                </span>
                 <Button type="button" size="sm" onClick={() => void controller.overwriteRemote()}>
                   {t('keepLocalOverwrite')}
                 </Button>
@@ -1286,7 +1286,7 @@ export function InfiniteCanvasWorkbench() {
             )}
 
             {sync.status === 'error' && (
-              <div className="absolute left-1/2 top-3 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-container/80 bg-card px-2.5 py-1.5 shadow-elevation-sm">
+              <div className="absolute left-1/2 top-3 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-divider bg-card px-2.5 py-1.5 shadow-elevation-sm">
                 <span className="truncate text-size-caption text-destructive">
                   {sync.error ?? t('saveFailed')}
                 </span>

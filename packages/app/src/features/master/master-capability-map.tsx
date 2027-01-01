@@ -34,7 +34,7 @@ export function MasterCapabilityMap({
       testID="master-capability-map"
       style={[
         styles.root,
-        { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tk.line.container },
+        { borderTopWidth: STROKE_WIDTH.hairline, borderTopColor: tk.line.container },
       ]}
     >
       <Tappable
@@ -87,7 +87,7 @@ export function MasterCapabilityMap({
                   {
                     backgroundColor: tk.surface.muted,
                     borderColor: tk.line.container,
-                    borderWidth: StyleSheet.hairlineWidth,
+                    borderWidth: STROKE_WIDTH.hairline,
                   },
                 ]}
               >

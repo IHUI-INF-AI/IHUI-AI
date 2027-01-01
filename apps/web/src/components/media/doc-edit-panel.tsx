@@ -2245,8 +2245,7 @@ export function DocEditPanel({
 
   // 查找命中数实时跟随正文与大小写口径刷新；搜索词为空时不展示计数。
   const matchCount = React.useMemo(
-    () =>
-      findText.trim() ? countDocxEditorMatches(html, findText, { matchCase }) : 0,
+    () => (findText.trim() ? countDocxEditorMatches(html, findText, { matchCase }) : 0),
     [html, findText, matchCase],
   )
 
@@ -2495,7 +2494,6 @@ export function DocEditPanel({
             onClick={() => setReviewOpen(true)}
             disabled={loading || !!loadError}
             data-testid="doc-edit-review-toggle"
-
           >
             <FileDiff className="h-4 w-4" />
             {t('reviewCompare')}
@@ -2515,7 +2513,6 @@ export function DocEditPanel({
             aria-expanded={aiOpen}
             disabled={loading || !!loadError}
             data-testid="doc-edit-ai-toggle"
-
           >
             <Sparkles className="h-4 w-4" />
             {t('aiRewrite')}
@@ -2526,12 +2523,11 @@ export function DocEditPanel({
             onClick={() => setFindOpen((value) => !value)}
             aria-expanded={findOpen}
             data-testid="doc-edit-find-toggle"
-
           >
             <Search className="h-4 w-4" />
             {t('findReplace')}
           </Button>
-          <Button variant="ghost" size="sm" onClick={onClose} >
+          <Button variant="ghost" size="sm" onClick={onClose}>
             <X className="h-4 w-4" />
             {t('exitEditing')}
           </Button>
@@ -2566,7 +2562,7 @@ export function DocEditPanel({
         ) : loadError ? (
           <div
             role="alert"
-            className="rounded-md border border-destructive/20 bg-destructive-soft px-3 py-3 text-body text-destructive"
+            className="rounded-md bg-destructive-soft px-3 py-3 text-body text-destructive"
           >
             {loadError}
           </div>
@@ -3278,7 +3274,6 @@ export function DocEditPanel({
                                 size="xs"
                                 onClick={() => resetTable(table)}
                                 data-testid={`doc-edit-table-reset-${table.sourceIndex}`}
-
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
                                 {t('restoreTable')}
@@ -4416,7 +4411,6 @@ export function DocEditPanel({
                   size="xs"
                   onClick={chooseAddImage}
                   data-testid="doc-edit-add-image"
-
                 >
                   <ImagePlus className="h-3.5 w-3.5" />
                   {t('insertImage')}
@@ -4482,7 +4476,6 @@ export function DocEditPanel({
                                 onClick={() => resetImage(image)}
                                 aria-label={t('resetImageAria', { name: image.name })}
                                 data-testid={`doc-edit-image-reset-${key}`}
-
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
                                 {t('restoreOriginal')}
@@ -4494,7 +4487,6 @@ export function DocEditPanel({
                               onClick={() => chooseReplaceImage(image)}
                               aria-label={t('replaceImageAria', { name: image.name })}
                               data-testid={`doc-edit-image-replace-${key}`}
-
                             >
                               {t('replaceImage')}
                             </Button>
@@ -4671,7 +4663,6 @@ export function DocEditPanel({
                       disabled={aiBusyAction !== null}
                       onClick={() => void runSelectionAi(item.action)}
                       data-testid={`doc-edit-ai-${item.action}`}
-
                     >
                       {aiBusyAction === item.action ? (
                         <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -4711,7 +4702,6 @@ export function DocEditPanel({
                     disabled={aiBusyAction !== null || !aiInstruction.trim()}
                     onClick={() => void runSelectionAi('custom')}
                     data-testid="doc-edit-ai-custom"
-
                   >
                     {aiBusyAction === 'custom' ? (
                       <Loading iconOnly size="md" className="h-3.5 w-3.5" />

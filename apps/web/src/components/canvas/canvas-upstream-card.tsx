@@ -43,7 +43,7 @@ export function CanvasUpstreamCard({
         data-upstream-count={portEntries.length}
         className={cn(
           'shrink-0 rounded-lg border p-2 text-size-caption',
-          cardOk ? 'border-line-container bg-muted-soft' : 'border-destructive/40 bg-destructive-soft',
+          cardOk ? 'border-line-container bg-muted-soft' : 'border-line-danger bg-destructive-soft',
         )}
       >
         <div className="truncate font-medium text-muted-foreground">
@@ -96,7 +96,7 @@ export function CanvasUpstreamCard({
         'shrink-0 rounded-lg border p-2 text-size-caption',
         upstream.ok
           ? 'border-line-container bg-muted-soft'
-          : 'border-destructive/40 bg-destructive-soft',
+          : 'border-line-danger bg-destructive-soft',
       )}
     >
       <div className="flex items-center justify-between gap-2">

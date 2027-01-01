@@ -386,10 +386,10 @@ interface CertificateBatchResult {
 }
 
 const STATUS_STYLE: Record<WorkflowStatus, string> = {
-  done: 'border-success/30 bg-success-tint',
-  active: 'border-primary/40 bg-muted-soft',
+  done: 'border-line-container bg-success-tint',
+  active: 'border-line-selected bg-muted-soft',
   todo: 'border-line-container bg-muted-soft',
-  warning: 'border-warning/40 bg-warning-tint',
+  warning: 'border-line-container bg-warning-tint',
 }
 
 const STATUS_LABEL: Record<WorkflowStatus, string> = {
@@ -1038,7 +1038,7 @@ export function AiWorkflowTab({
           </div>
         ) : workflow ? (
           <div className="mt-3 space-y-3">
-            <div className="rounded-lg border border-line-container bg-muted-soft p-3">
+            <div className="rounded-lg bg-muted-soft p-3">
               <div className="flex items-start gap-2">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
@@ -1111,7 +1111,7 @@ export function AiWorkflowTab({
                   workflow.metrics.inPeriodVoucherCount ?? workflow.metrics.voucherCount,
                 ],
               ].map(([label, value]) => (
-                <div key={String(label)} className="rounded-md border border-line-container p-2">
+                <div key={String(label)} className="rounded-md p-2">
                   <div className="text-size-caption text-muted-foreground">{label}</div>
                   <div className="mt-1 text-lg font-semibold tabular-nums">{value}</div>
                 </div>
@@ -1119,7 +1119,7 @@ export function AiWorkflowTab({
             </div>
 
             {returnResult && (
-              <div className="rounded-lg border border-primary/30 bg-muted-soft p-3 text-size-caption">
+              <div className="rounded-lg bg-muted-soft p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 申报表生成结果（最近截止 {returnResult.dueDate ?? '待确认'}）
@@ -1183,7 +1183,7 @@ export function AiWorkflowTab({
             )}
 
             {returnReviewResult && (
-              <div className="rounded-lg border border-primary/30 bg-muted-soft p-3 text-size-caption">
+              <div className="rounded-lg bg-muted-soft p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 申报表复核结果（最近截止 {returnReviewResult.dueDate ?? '待确认'}）
@@ -1255,7 +1255,7 @@ export function AiWorkflowTab({
             )}
 
             {returnSubmitResult && (
-              <div className="rounded-lg border border-primary/30 bg-muted-soft p-3 text-size-caption">
+              <div className="rounded-lg bg-muted-soft p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 提交复核结果（最近截止 {returnSubmitResult.dueDate ?? '待确认'}）
@@ -1308,7 +1308,7 @@ export function AiWorkflowTab({
             )}
 
             {returnApproveResult && (
-              <div className="rounded-lg border border-primary/30 bg-muted-soft p-3 text-size-caption">
+              <div className="rounded-lg bg-muted-soft p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">AI 复核审批结果</span>
                   <Button
@@ -1359,7 +1359,7 @@ export function AiWorkflowTab({
             )}
 
             {bankVoucherResult && (
-              <div className="rounded-lg border border-primary/30 bg-muted-soft p-3 text-size-caption">
+              <div className="rounded-lg bg-muted-soft p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 自动记账结果（期间 {bankVoucherResult.period}）
@@ -1568,7 +1568,7 @@ export function AiWorkflowTab({
             </div>
 
             {confirmReturnSubmit && (
-              <div className="rounded-lg border border-warning/40 bg-warning-tint p-3 text-size-caption">
+              <div className="rounded-lg bg-warning-tint p-3 text-size-caption">
                 <p className="font-medium">确认提交复核？</p>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   将把本期 {workflow.metrics.currentDraftTaskCount ?? 0}{' '}
@@ -1596,7 +1596,7 @@ export function AiWorkflowTab({
             )}
 
             {(workflow.metrics.pendingReviewReturnCount ?? 0) > 0 && (
-              <div className="rounded-lg border border-primary/30 bg-muted-soft p-3 text-size-caption">
+              <div className="rounded-lg bg-muted-soft p-3 text-size-caption">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">税局预填数比对</span>
                   <span className={pendingPrefillCount > 0 ? 'text-warning' : 'text-success'}>
@@ -1614,10 +1614,7 @@ export function AiWorkflowTab({
                 ) : prefillQ.data && prefillQ.data.items.length > 0 ? (
                   <div className="mt-2 space-y-2">
                     {prefillQ.data.items.map((item) => (
-                      <div
-                        key={item.returnId}
-                        className="rounded-md border border-line-container bg-background p-2"
-                      >
+                      <div key={item.returnId} className="rounded-md bg-background p-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium">{item.formName}</span>
                           <span className="text-muted-foreground">
@@ -1651,7 +1648,7 @@ export function AiWorkflowTab({
                           )}
                         </div>
                         {prefillOpenId === item.returnId && (
-                          <div className="mt-2 space-y-2 rounded border border-line-container p-2">
+                          <div className="mt-2 space-y-2 rounded p-2">
                             <Checkbox
                               checked={prefillManual}
                               onChange={setPrefillManual}
@@ -1702,7 +1699,7 @@ export function AiWorkflowTab({
             )}
 
             {approvedReturnCount > 0 && (
-              <div className="rounded-lg border border-line-container p-3">
+              <div className="rounded-lg p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-sm font-medium">
                     <Rocket className="h-4 w-4 text-primary" />
@@ -1729,7 +1726,7 @@ export function AiWorkflowTab({
                     {officialQ.data!.items.map((item) => (
                       <div
                         key={item.returnId}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded border border-line-container px-2.5 py-2 text-size-caption"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded px-2.5 py-2 text-size-caption"
                       >
                         <div>
                           <div className="font-medium">
@@ -1771,7 +1768,7 @@ export function AiWorkflowTab({
                   </div>
                 )}
                 {confirmOfficial && (
-                  <div className="mt-3 rounded-lg border border-warning/40 bg-warning-tint p-3 text-size-caption">
+                  <div className="mt-3 rounded-lg bg-warning-tint p-3 text-size-caption">
                     <p className="font-medium">确认向电子税务局正式报送？</p>
                     <ul className="mt-1.5 space-y-1 pl-5 leading-relaxed text-muted-foreground">
                       {(officialQ.data?.items ?? [])
@@ -1819,7 +1816,7 @@ export function AiWorkflowTab({
             )}
 
             {officialResult && (
-              <div className="rounded-lg border border-line-container bg-muted-soft p-3 text-size-caption">
+              <div className="rounded-lg bg-muted-soft p-3 text-size-caption">
                 <div className="font-medium">正式报送结果</div>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   成功 {officialResult.succeeded} 张 · 失败 {officialResult.failed} 张 · 未执行{' '}
@@ -1865,7 +1862,7 @@ export function AiWorkflowTab({
               (closureQ.data.payment.total > 0 ||
                 closureQ.data.certificate.total > 0 ||
                 closureQ.data.certificate.archivedCount > 0) && (
-                <div ref={closureRef} className="rounded-lg border border-line-container p-3">
+                <div ref={closureRef} className="rounded-lg p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-sm font-medium">
                       <Wallet className="h-4 w-4 text-primary" />
@@ -1881,7 +1878,7 @@ export function AiWorkflowTab({
                     系统不会自动发起缴款；只有核对任务和合计金额并勾选确认后才会缴款。缴款失败会立即停止后续任务，避免重复扣款；完税凭证只做查询、下载和归档。
                   </p>
 
-                  <div className="mt-3 rounded-md border border-line-container bg-background p-2.5">
+                  <div className="mt-3 rounded-md bg-background p-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-size-caption">
                       <span className="font-medium">1. 自动缴款</span>
                       <span className="text-muted-foreground">
@@ -1898,7 +1895,7 @@ export function AiWorkflowTab({
                         {closureQ.data.payment.items.map((item) => (
                           <div
                             key={item.taskId}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded border border-line-container px-2.5 py-2 text-size-caption"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded px-2.5 py-2 text-size-caption"
                           >
                             <div>
                               <div className="font-medium">
@@ -1942,7 +1939,7 @@ export function AiWorkflowTab({
                       </div>
                     )}
                     {confirmPayment && (
-                      <div className="mt-3 rounded-lg border border-warning/40 bg-warning-tint p-3 text-size-caption">
+                      <div className="mt-3 rounded-lg bg-warning-tint p-3 text-size-caption">
                         <p className="font-medium">确认执行自动缴款？</p>
                         <ul className="mt-1.5 space-y-1 pl-5 leading-relaxed text-muted-foreground">
                           {closureQ.data.payment.items
@@ -1996,7 +1993,7 @@ export function AiWorkflowTab({
                     )}
                   </div>
 
-                  <div className="mt-3 rounded-md border border-line-container bg-background p-2.5">
+                  <div className="mt-3 rounded-md bg-background p-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-size-caption">
                       <span className="font-medium">2. 完税凭证归档</span>
                       <span className="text-muted-foreground">
@@ -2015,7 +2012,7 @@ export function AiWorkflowTab({
                         {closureQ.data.certificate.items.map((item) => (
                           <div
                             key={item.taskId}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded border border-line-container px-2.5 py-2 text-size-caption"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded px-2.5 py-2 text-size-caption"
                           >
                             <div>
                               <div className="font-medium">
@@ -2057,7 +2054,7 @@ export function AiWorkflowTab({
               )}
 
             {paymentResult && (
-              <div className="rounded-lg border border-line-container bg-muted-soft p-3 text-size-caption">
+              <div className="rounded-lg bg-muted-soft p-3 text-size-caption">
                 <div className="font-medium">自动缴款结果</div>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   成功 {paymentResult.succeeded} 项 · 失败 {paymentResult.failed} 项 · 未执行{' '}
@@ -2101,7 +2098,7 @@ export function AiWorkflowTab({
             )}
 
             {certificateResult && (
-              <div className="rounded-lg border border-line-container bg-muted-soft p-3 text-size-caption">
+              <div className="rounded-lg bg-muted-soft p-3 text-size-caption">
                 <div className="font-medium">完税凭证归档结果</div>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   成功 {certificateResult.succeeded} 项 · 失败 {certificateResult.failed} 项 ·
@@ -2136,7 +2133,7 @@ export function AiWorkflowTab({
             )}
 
             {confirmReturnApprove && (
-              <div className="rounded-lg border border-warning/40 bg-warning-tint p-3 text-size-caption">
+              <div className="rounded-lg bg-warning-tint p-3 text-size-caption">
                 <p className="font-medium">确认复核通过？</p>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   将把本期已提交复核的 {workflow.metrics.pendingReviewReturnCount ?? 0}{' '}
@@ -2163,7 +2160,7 @@ export function AiWorkflowTab({
               </div>
             )}
 
-            <div className="rounded-lg border border-line-container p-3">
+            <div className="rounded-lg p-3">
               <div className="flex items-center gap-1.5 text-sm font-medium">
                 <Lightbulb className="h-4 w-4 text-warning" />
                 AI 提醒
@@ -2229,7 +2226,7 @@ export function AiWorkflowTab({
             </div>
 
             {captureMessage && (
-              <div className="rounded-md border border-success/30 bg-success-tint p-2 text-sm text-success">
+              <div className="rounded-md bg-success-tint p-2 text-sm text-success">
                 {captureMessage}
               </div>
             )}
@@ -2254,7 +2251,7 @@ export function AiWorkflowTab({
             )}
 
             {draft && (
-              <div className="space-y-3 rounded-lg border border-line-container p-3">
+              <div className="space-y-3 rounded-lg p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium">识别结果，请核对后保存</span>
                   <span className="rounded bg-muted px-1.5 py-0.5 text-size-caption text-muted-foreground">
@@ -2268,7 +2265,7 @@ export function AiWorkflowTab({
                 </div>
 
                 {draft.warnings.length > 0 && (
-                  <div className="rounded-md border border-warning/30 bg-warning-tint p-2">
+                  <div className="rounded-md bg-warning-tint p-2">
                     <div className="flex items-center gap-1 text-size-caption font-medium text-warning">
                       <AlertTriangle className="h-3.5 w-3.5" />
                       需要核对

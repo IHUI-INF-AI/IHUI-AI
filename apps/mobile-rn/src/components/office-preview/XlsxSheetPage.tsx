@@ -1,8 +1,12 @@
 import { memo, useMemo } from 'react'
 import { Text, View } from 'react-native'
-import { OFFICE_PREVIEW_COLORS, rnSpacing } from '@ihui/design-tokens'
+import { OFFICE_PREVIEW_COLORS, STROKE_WIDTH, rnSpacing } from '@ihui/design-tokens'
 import type { XlsxPreviewSheet } from './office-preview-model'
-import { splitTextByHighlights, type TextHighlightRange, type XlsxFindMatch } from './office-preview-find'
+import {
+  splitTextByHighlights,
+  type TextHighlightRange,
+  type XlsxFindMatch,
+} from './office-preview-find'
 
 export interface XlsxSheetPageProps {
   readonly sheet: XlsxPreviewSheet
@@ -43,7 +47,8 @@ export const XlsxSheetPage = memo(function XlsxSheetPage({
     MAX_PREVIEW_COLS,
     rows.reduce((max, row) => Math.max(max, row.length), 0),
   )
-  const truncated = sheet.rows.length > MAX_PREVIEW_ROWS || (rows[0]?.length ?? 0) > MAX_PREVIEW_COLS
+  const truncated =
+    sheet.rows.length > MAX_PREVIEW_ROWS || (rows[0]?.length ?? 0) > MAX_PREVIEW_COLS
   const hiddenRows = useMemo(() => new Set(sheet.hiddenRows ?? []), [sheet.hiddenRows])
   const hiddenCols = useMemo(() => new Set(sheet.hiddenCols ?? []), [sheet.hiddenCols])
   // 命中索引：按 row:col 预分桶，避免每个单元格都全量扫描 matches（200×32 网格时是 O(单元格×命中)）。
@@ -75,7 +80,8 @@ export const XlsxSheetPage = memo(function XlsxSheetPage({
               const cell = row[colIndex] ?? ''
               const style = sheet.styles?.[rowIndex]?.[colIndex] ?? null
               const width = (sheet.colWidths?.[colIndex] ?? BASE_COL_WIDTH) * scale
-              const ranges: readonly TextHighlightRange[] = cellRanges.get(`${rowIndex}:${colIndex}`) ?? []
+              const ranges: readonly TextHighlightRange[] =
+                cellRanges.get(`${rowIndex}:${colIndex}`) ?? []
               const segments = splitTextByHighlights(cell, ranges)
               const fontSize = Math.max(5, 12 * scale)
               return (
@@ -86,9 +92,9 @@ export const XlsxSheetPage = memo(function XlsxSheetPage({
                     height: rowHeight,
                     paddingHorizontal: rnSpacing['2xs'],
                     justifyContent: 'center',
-                    borderRightWidth: 1,
-                    borderBottomWidth: 1,
-                    borderColor: 'rgba(0,0,0,0.12)',
+                    borderRightWidth: STROKE_WIDTH.base,
+                    borderBottomWidth: STROKE_WIDTH.base,
+                    borderColor: OFFICE_PREVIEW_COLORS.gridLine,
                     ...(style?.fill
                       ? // color-literal-exempt: 单元格底纹取自文档单元格样式(文档内容色)
                         { backgroundColor: `#${style.fill}` }
@@ -102,7 +108,10 @@ export const XlsxSheetPage = memo(function XlsxSheetPage({
                       lineHeight: fontSize * 1.3,
                       // color-literal-exempt: 单元格默认墨色(文档内容，不随应用主题)
                       color: style?.color ? `#${style.color}` : OFFICE_PREVIEW_COLORS.ink,
-                      textAlign: style?.align === 'center' || style?.align === 'right' ? style.align : 'left',
+                      textAlign:
+                        style?.align === 'center' || style?.align === 'right'
+                          ? style.align
+                          : 'left',
                       ...(style?.bold ? { fontWeight: '700' as const } : {}),
                       ...(style?.italic ? { fontStyle: 'italic' as const } : {}),
                       ...(style?.underline ? { textDecorationLine: 'underline' as const } : {}),

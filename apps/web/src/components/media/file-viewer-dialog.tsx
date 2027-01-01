@@ -387,9 +387,7 @@ export function FileViewerDialog({
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return
       event.preventDefault()
       const current = officeZoomRef.current
-      setOfficeZoom(
-        clampDocxZoom(current + (event.deltaY < 0 ? DOCX_ZOOM_STEP : -DOCX_ZOOM_STEP)),
-      )
+      setOfficeZoom(clampDocxZoom(current + (event.deltaY < 0 ? DOCX_ZOOM_STEP : -DOCX_ZOOM_STEP)))
     }
     node.addEventListener('wheel', onWheel, { passive: false })
     return () => node.removeEventListener('wheel', onWheel)
@@ -415,31 +413,34 @@ export function FileViewerDialog({
     return () => observer.disconnect()
   }, [])
   /** 工作区与弹窗 DOCX 快捷缩放：整页=完整显示整张纸，适宽=适应预览列宽度，实际大小=按 A4 原始尺寸显示。 */
-  const applyDocxZoomPreset = React.useCallback((preset: DocxZoomPreset) => {
-    if (preset === 'width') {
-      setDocxZoom(1)
-      return
-    }
-    const node = contentRef.current
-    const page = node?.querySelector<HTMLElement>('section.docx')
-    const host = page?.parentElement
-    if (!node || !page || !host) return
-    const naturalWidth = page.scrollWidth
-    const naturalHeight = page.scrollHeight
-    const renderedWidth = Number.parseFloat(host.style.width)
-    if (!(naturalWidth > 0 && naturalHeight > 0 && renderedWidth > 0)) return
-    setDocxZoom((current) =>
-      computeDocxPresetZoom(preset, {
-        naturalWidth,
-        naturalHeight,
-        renderedWidth,
-        currentZoom: current,
-        availableWidth: Math.max(1, node.clientWidth - 24),
-        // 预留顶部 12px、底部 64px 缩放条避让与 16px 呼吸空间，整页完整落在可视区内。
-        availableHeight: Math.max(1, node.clientHeight - 12 - 64 - 16),
-      }),
-    )
-  }, [setDocxZoom])
+  const applyDocxZoomPreset = React.useCallback(
+    (preset: DocxZoomPreset) => {
+      if (preset === 'width') {
+        setDocxZoom(1)
+        return
+      }
+      const node = contentRef.current
+      const page = node?.querySelector<HTMLElement>('section.docx')
+      const host = page?.parentElement
+      if (!node || !page || !host) return
+      const naturalWidth = page.scrollWidth
+      const naturalHeight = page.scrollHeight
+      const renderedWidth = Number.parseFloat(host.style.width)
+      if (!(naturalWidth > 0 && naturalHeight > 0 && renderedWidth > 0)) return
+      setDocxZoom((current) =>
+        computeDocxPresetZoom(preset, {
+          naturalWidth,
+          naturalHeight,
+          renderedWidth,
+          currentZoom: current,
+          availableWidth: Math.max(1, node.clientWidth - 24),
+          // 预留顶部 12px、底部 64px 缩放条避让与 16px 呼吸空间，整页完整落在可视区内。
+          availableHeight: Math.max(1, node.clientHeight - 12 - 64 - 16),
+        }),
+      )
+    },
+    [setDocxZoom],
+  )
   // 工作区全屏阅读时按 Esc 先退出全屏，不直接关闭整个文件查看器；打印弹窗打开时让打印弹窗优先处理 Esc。
   React.useEffect(() => {
     if (!expanded) return
@@ -706,7 +707,7 @@ export function FileViewerDialog({
   const isDocxFile = editableExt === 'docx'
   const isDocxPaper = isDocxFile && !officeSourceView
   const docxPaperPreviewClass = cn(
-    'w-full !overflow-visible [&_[data-testid=docx-body]]:!flex [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!flex-col [&_[data-testid=docx-body]]:!justify-center [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-muted [&_[data-testid=docx-body]]:!px-3 [&_[data-testid=docx-body]]:!pt-3 [&_[data-testid=docx-body]]:!pb-16 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_section.docx]:!bg-white [&_section.docx]:!rounded-md [&_section.docx]:!shadow-elevation-xl [&_section.docx]:!ring-1 [&_section.docx]:!ring-white/20',
+    'w-full !overflow-visible [&_[data-testid=docx-body]]:!flex [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!flex-col [&_[data-testid=docx-body]]:!justify-center [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-muted [&_[data-testid=docx-body]]:!px-3 [&_[data-testid=docx-body]]:!pt-3 [&_[data-testid=docx-body]]:!pb-16 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_section.docx]:!bg-white [&_section.docx]:!rounded-md [&_section.docx]:!shadow-elevation-xl [&_section.docx]:!ring-1 [&_section.docx]:!ring-line-inverse',
     isWorkspace
       ? '[&_[data-testid=docx-body]]:!min-h-[calc(100dvh_-_102px)]'
       : '[&_[data-testid=docx-body]]:!min-h-[60vh]',
@@ -718,7 +719,8 @@ export function FileViewerDialog({
     const index = Math.min(pages.length, Math.max(1, pageNumber))
     const page = pages[index - 1]
     if (!page) return
-    const top = page.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop - 16
+    const top =
+      page.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop - 16
     node.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
     setDocxCurrentPage(index)
   }, [])
@@ -731,9 +733,7 @@ export function FileViewerDialog({
       if (event.altKey) return
       event.preventDefault()
       const current = docxZoomRef.current
-      const next = clampDocxZoom(
-        current + (event.deltaY < 0 ? DOCX_ZOOM_STEP : -DOCX_ZOOM_STEP),
-      )
+      const next = clampDocxZoom(current + (event.deltaY < 0 ? DOCX_ZOOM_STEP : -DOCX_ZOOM_STEP))
       if (next === current) return
       const rect = node.getBoundingClientRect()
       const pointerX = event.clientX - rect.left
@@ -1304,7 +1304,9 @@ export function FileViewerDialog({
                         ) : (
                           <Code className="h-4 w-4" />
                         )}
-                        {officeSourceView ? chatT('previewViewPreview') : chatT('previewViewSource')}
+                        {officeSourceView
+                          ? chatT('previewViewPreview')
+                          : chatT('previewViewSource')}
                       </DropdownMenuItem>
                     ) : null}
                     {target?.fileId ? (
@@ -1616,85 +1618,89 @@ export function FileViewerDialog({
                     'grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]',
                 )}
               >
-              <div
-                data-file-viewer-preview=""
-                className={cn('min-w-0', isWorkspace ? 'min-h-0' : 'min-h-[300px]')}
-                style={isOfficeZoomable ? { zoom: officeZoom } : undefined}
-              >
-                {annotations?.error ? (
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
-                    <span className="min-w-0 break-words">
-                      {t('annotationLoadFailed', { error: annotations.error })}
-                    </span>
-                    {annotations.onRetry ? (
-                      <Button variant="outline" size="sm" onClick={annotations.onRetry}>
+                <div
+                  data-file-viewer-preview=""
+                  className={cn('min-w-0', isWorkspace ? 'min-h-0' : 'min-h-[300px]')}
+                  style={isOfficeZoomable ? { zoom: officeZoom } : undefined}
+                >
+                  {annotations?.error ? (
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
+                      <span className="min-w-0 break-words">
+                        {t('annotationLoadFailed', { error: annotations.error })}
+                      </span>
+                      {annotations.onRetry ? (
+                        <Button variant="outline" size="sm" onClick={annotations.onRetry}>
+                          {t('retry')}
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {loading ? (
+                    <div className="empty-state-center">
+                      <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
+                      {t('loading')}
+                    </div>
+                  ) : failed ? (
+                    <div className="flex flex-col items-center justify-center gap-3 py-8">
+                      <p className="text-center text-body text-muted-foreground">
+                        {t('previewFailed')}
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setReloadKey((v) => v + 1)}
+                      >
                         {t('retry')}
                       </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-                {loading ? (
-                  <div className="empty-state-center">
-                    <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
-                    {t('loading')}
-                  </div>
-                ) : failed ? (
-                  <div className="flex flex-col items-center justify-center gap-3 py-8">
-                    <p className="text-center text-body text-muted-foreground">
-                      {t('previewFailed')}
-                    </p>
-                    <Button variant="outline" size="sm" onClick={() => setReloadKey((v) => v + 1)}>
-                      {t('retry')}
-                    </Button>
-                  </div>
-                ) : url && target ? (
-                  <UniversalFilePreview
-                    src={url}
+                    </div>
+                  ) : url && target ? (
+                    <UniversalFilePreview
+                      src={url}
+                      name={target.name}
+                      className={
+                        isWorkspace
+                          ? isDocxFile
+                            ? docxPaperPreviewClass
+                            : 'mx-auto w-full [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-elevation-sm'
+                          : isDocxFile
+                            ? docxPaperPreviewClass
+                            : expanded
+                              ? 'max-h-[72vh]'
+                              : 'max-h-[60vh]'
+                      }
+                      annotationPins={annotations?.pins}
+                      focusedAnnotationId={annotations?.focusedId}
+                      onAnnotationSelect={annotations?.onSelect}
+                      documentId={annotations?.documentId}
+                      documentName={target.name}
+                      onAnnotationsMutated={annotations?.onMutated}
+                      officeChrome={isOfficeRenderFile ? 'none' : undefined}
+                      officeView={
+                        isOfficeRenderFile ? (officeSourceView ? 'source' : 'preview') : undefined
+                      }
+                      onOfficeViewChange={handleOfficeViewChange}
+                      officeChromeHost={officeChromeHost}
+                      docxZoom={isDocxPaper ? docxZoom : undefined}
+                    />
+                  ) : null}
+                </div>
+                {panel === 'ai' && blob && target ? (
+                  <AiDocumentPanel
+                    file={blob}
                     name={target.name}
-                    className={
-                      isWorkspace
-                        ? isDocxFile
-                          ? docxPaperPreviewClass
-                          : 'mx-auto w-full [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-elevation-sm'
-                        : isDocxFile
-                          ? docxPaperPreviewClass
-                          : expanded
-                            ? 'max-h-[72vh]'
-                            : 'max-h-[60vh]'
-                    }
-                    annotationPins={annotations?.pins}
-                    focusedAnnotationId={annotations?.focusedId}
-                    onAnnotationSelect={annotations?.onSelect}
-                    documentId={annotations?.documentId}
-                    documentName={target.name}
-                    onAnnotationsMutated={annotations?.onMutated}
-                    officeChrome={isOfficeRenderFile ? 'none' : undefined}
-                    officeView={
-                      isOfficeRenderFile ? (officeSourceView ? 'source' : 'preview') : undefined
-                    }
-                    onOfficeViewChange={handleOfficeViewChange}
-                    officeChromeHost={officeChromeHost}
-                    docxZoom={isDocxPaper ? docxZoom : undefined}
+                    onClose={() => setPanel(null)}
+                    className="min-h-[360px]"
+                  />
+                ) : null}
+                {panel === 'minutes' && blob && target ? (
+                  <MeetingMinutesPanel
+                    file={blob}
+                    name={target.name}
+                    onClose={() => setPanel(null)}
+                    className="min-h-[360px]"
                   />
                 ) : null}
               </div>
-              {panel === 'ai' && blob && target ? (
-                <AiDocumentPanel
-                  file={blob}
-                  name={target.name}
-                  onClose={() => setPanel(null)}
-                  className="min-h-[360px]"
-                />
-              ) : null}
-              {panel === 'minutes' && blob && target ? (
-                <MeetingMinutesPanel
-                  file={blob}
-                  name={target.name}
-                  onClose={() => setPanel(null)}
-                  className="min-h-[360px]"
-                />
-              ) : null}
-            </div>
             </>
           )}
           {isDocxPaper &&

@@ -49,7 +49,7 @@ export function MiniappQrCard({ t }: Props) {
                   {...(openInNewTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   data-testid={`settings-miniapp-open-${platform.id}`}
                   aria-label={openLabel}
-                  className="group/tile flex flex-col items-center justify-center gap-2 rounded-lg p-1 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="group/tile flex flex-col items-center justify-center gap-2 rounded-lg p-1 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2"
                 >
                   <QrImage
                     src={platform.qrSrc}

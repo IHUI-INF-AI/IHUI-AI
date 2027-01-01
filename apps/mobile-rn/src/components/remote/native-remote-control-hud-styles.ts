@@ -5,6 +5,7 @@
 import { StyleSheet } from 'react-native'
 import {
   REMOTE_HUD_COLORS,
+  STROKE_WIDTH,
   rnControlHeight,
   rnRadiusFor,
   rnSpacing,
@@ -52,7 +53,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing['xs-loose'],
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: HUD_LINE,
   },
   retryText: {
@@ -86,7 +87,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: HUD_BG,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: HUD_LINE,
     alignItems: 'center',
     justifyContent: 'center',
@@ -103,7 +104,7 @@ export const styles = StyleSheet.create({
     padding: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.panel,
     backgroundColor: HUD_BG,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: HUD_LINE,
   },
   keyboardInput: {
@@ -118,7 +119,7 @@ export const styles = StyleSheet.create({
     height: rnControlHeight.compact,
     paddingHorizontal: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: HUD_LINE,
     alignItems: 'center',
     justifyContent: 'center',
@@ -143,7 +144,7 @@ export const styles = StyleSheet.create({
     bottom: 0,
     width: 360,
     backgroundColor: HUD_BG,
-    borderLeftWidth: 1,
+    borderLeftWidth: STROKE_WIDTH.base,
     borderLeftColor: HUD_LINE,
     paddingHorizontal: rnSpacing.md,
   },
@@ -204,7 +205,7 @@ export const styles = StyleSheet.create({
     width: '32%',
     height: 40,
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: HUD_LINE,
     alignItems: 'center',
     justifyContent: 'center',
@@ -217,7 +218,6 @@ export const styles = StyleSheet.create({
   },
   tileActive: {
     backgroundColor: HUD_TEXT,
-    borderColor: HUD_TEXT,
   },
   tileLabel: {
     color: HUD_TEXT,
@@ -248,7 +248,7 @@ export const styles = StyleSheet.create({
   actionRow: {
     height: 40,
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: HUD_LINE,
     paddingHorizontal: rnSpacing['sm-loose'],
     flexDirection: 'row',
@@ -270,14 +270,13 @@ export const styles = StyleSheet.create({
     height: 22,
     paddingHorizontal: rnSpacing.sm,
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: HUD_LINE,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pillActive: {
     backgroundColor: HUD_TEXT,
-    borderColor: HUD_TEXT,
   },
   pillText: {
     color: HUD_MUTED,
@@ -291,7 +290,7 @@ export const styles = StyleSheet.create({
     width: '32%',
     height: 52,
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: HUD_LINE,
     alignItems: 'center',
     justifyContent: 'center',
@@ -309,7 +308,7 @@ export const styles = StyleSheet.create({
   infoCard: {
     marginTop: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: HUD_LINE,
     paddingHorizontal: rnSpacing['sm-loose'],
   },

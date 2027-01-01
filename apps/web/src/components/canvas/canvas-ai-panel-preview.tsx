@@ -53,7 +53,7 @@ function Tag({ children, strong = false }: { children: ReactNode; strong?: boole
       className={cn(
         'inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-1 py-0.5 text-size-badge leading-none',
         strong
-          ? 'border-muted-foreground/25 bg-muted-soft text-muted-foreground/95'
+          ? 'border-line-divider bg-muted-soft text-muted-foreground/95'
           : 'border-line-divider bg-card text-muted-foreground/95',
       )}
     >
@@ -68,9 +68,9 @@ function CheckSquare({ state = 'idle' }: { state?: CheckState }) {
       className={cn(
         'inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-xs border text-size-badge leading-none',
         state === 'done'
-          ? 'border-muted-foreground/35 bg-muted-soft text-muted-foreground/95'
+          ? 'border-line-divider bg-muted-soft text-muted-foreground/95'
           : state === 'active'
-            ? 'border-muted-foreground/30 bg-card text-muted-foreground/95'
+            ? 'border-line-divider bg-card text-muted-foreground/95'
             : 'border-line-divider bg-card',
       )}
     >
@@ -86,10 +86,7 @@ function CheckSquare({ state = 'idle' }: { state?: CheckState }) {
 function ProgressLine({ value }: { value: number }) {
   return (
     <span className="block h-1 overflow-hidden rounded-xs bg-muted-soft">
-      <span
-        className="block h-full rounded-xs bg-muted"
-        style={{ width: `${value}%` }}
-      />
+      <span className="block h-full rounded-xs bg-muted" style={{ width: `${value}%` }} />
     </span>
   )
 }
@@ -238,14 +235,11 @@ function StepsPreview({ tab }: { tab: string }) {
   return (
     <PreviewShell>
       <PreviewHeader title={content.title} badge={content.badge} />
-      <div className="flex min-h-0 flex-1 flex-col justify-center rounded-lg border border-line-divider bg-card">
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-0.5 rounded-lg border border-line-divider bg-card">
         {content.items.map((item, index) => (
           <div
             key={item.title}
-            className={cn(
-              'flex min-h-0 flex-1 items-center gap-1.5 px-1.5',
-              index < content.items.length - 1 && 'border-b border-line-divider/70',
-            )}
+            className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md px-1.5 even:bg-muted-soft"
           >
             <CheckSquare state={item.state} />
             <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{item.title}</span>
@@ -303,7 +297,11 @@ const SPEC_ITEMS = [
   { no: '03', title: '验收标准', desc: '5 条主流程全部通过' },
 ] as const
 
-const WIKI_ITEMS = ['合并前跑全部门禁', '逐 sha 同步推送 origin/main', '保留真实页面验收截图'] as const
+const WIKI_ITEMS = [
+  '合并前跑全部门禁',
+  '逐 sha 同步推送 origin/main',
+  '保留真实页面验收截图',
+] as const
 
 const HOOK_ROWS = [
   { name: '提交前校验', desc: '运行静态检查与单元测试', enabled: true },
@@ -613,9 +611,7 @@ function TeamPreview({ tab }: { tab: string }) {
               key={agent.name}
               className={cn(
                 'flex min-h-0 min-w-0 flex-col justify-between rounded-md border p-1.5',
-                agent.online
-                  ? 'border-line-divider bg-card'
-                  : 'border-line-divider bg-muted-soft',
+                agent.online ? 'border-line-divider bg-card' : 'border-line-divider bg-muted-soft',
               )}
             >
               <div className={cn('min-w-0', TITLE_CLASS)}>{agent.name}</div>
@@ -727,7 +723,7 @@ function TeamPreview({ tab }: { tab: string }) {
                 className={cn(
                   'flex h-[92px] min-w-0 flex-1 flex-col justify-between rounded-md border p-1.5',
                   step.state === '进行中'
-                    ? 'border-muted-foreground/25 bg-muted-soft'
+                    ? 'border-line-divider bg-muted-soft'
                     : 'border-line-divider bg-card',
                 )}
               >
@@ -883,7 +879,7 @@ function TimelinePreview({ tab }: { tab: string }) {
             <span className="w-7 shrink-0 text-size-badge leading-none text-muted-foreground/95">
               {row.time}
             </span>
-            <span className="h-1.5 w-1.5 shrink-0 rounded-xs ui-tiny border border-muted-foreground/40 bg-card" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-xs ui-tiny border border-line-divider bg-card" />
             <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{row.label}</span>
             <span className="shrink-0 text-size-badge leading-none text-muted-foreground/95">
               {row.meta}
@@ -959,9 +955,7 @@ function StackPreview({ tab }: { tab: string }) {
               key={row.name}
               className={cn(
                 'flex min-h-0 min-w-0 flex-col justify-between rounded-md border p-1.5',
-                row.active
-                  ? 'border-muted-foreground/25 bg-muted-soft'
-                  : 'border-line-divider bg-card',
+                row.active ? 'border-line-divider bg-muted-soft' : 'border-line-divider bg-card',
               )}
             >
               <span className="truncate text-size-badge font-medium leading-tight text-muted-foreground/95">
@@ -988,9 +982,7 @@ function StackPreview({ tab }: { tab: string }) {
               key={row.name}
               className={cn(
                 'flex min-h-0 min-w-0 flex-col justify-between rounded-md border p-1.5',
-                row.best
-                  ? 'border-muted-foreground/25 bg-muted-soft'
-                  : 'border-line-divider bg-card',
+                row.best ? 'border-line-divider bg-muted-soft' : 'border-line-divider bg-card',
               )}
             >
               <div className="flex min-w-0 items-center gap-1">
@@ -1107,10 +1099,7 @@ function BarsPreview() {
         {TOKEN_BARS.map((bar) => (
           <div key={bar.day} className="flex min-h-0 flex-1 flex-col justify-end gap-1">
             <div className="flex min-h-0 flex-1 items-end">
-              <span
-                className="w-full rounded-xs bg-muted"
-                style={{ height: `${bar.value}%` }}
-              />
+              <span className="w-full rounded-xs bg-muted" style={{ height: `${bar.value}%` }} />
             </div>
             <span className="shrink-0 text-center text-size-badge leading-none text-muted-foreground/95">
               {bar.day}

@@ -18,7 +18,14 @@ import {
   type CompanyHrOverviewView,
   type CompanyWorkflowTodoView,
 } from '@ihui/shared/utils/company-ai-workflow'
-import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  STROKE_WIDTH,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, cardSurface, Tappable } from '@ihui/ui-native'
 import { ChevronRight } from 'lucide-react-native'
 import { useAuth } from '../context/AuthContext'
@@ -269,14 +276,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
           accessibilityLabel={`让 AI 按今天先办接手：${priorityText}`}
           style={styles.priorityRow}
         >
-          <Text
-            style={[
-              styles.priorityBadge,
-              { color: tk.text.primary },
-            ]}
-          >
-            今天先办
-          </Text>
+          <Text style={[styles.priorityBadge, { color: tk.text.primary }]}>今天先办</Text>
           <Text style={[styles.priorityText, { color: tk.text.primary }]} numberOfLines={2}>
             {priorityText}
           </Text>
@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xs,
   },
   refresh: {
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tk.line.container,
     borderRadius: rnRadiusFor.chip,
     paddingHorizontal: rnSpacing.sm,
@@ -425,14 +425,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: rnSpacing.xs,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: STROKE_WIDTH.hairline,
     borderTopColor: tk.line.container,
     paddingVertical: rnSpacing.sm,
   },
   priorityBadge: {
     ...badgeBox,
     ...badgeTextStyle,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tk.line.container,
     overflow: 'hidden',
   },
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: STROKE_WIDTH.hairline,
     borderTopColor: tk.line.container,
     paddingVertical: rnSpacing.sm,
   },

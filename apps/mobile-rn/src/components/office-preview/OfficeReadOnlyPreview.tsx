@@ -549,7 +549,7 @@ export function OfficeReadOnlyPreview({
     <View className="flex-row items-center gap-1 px-3 py-1">
       <Input
         plain
-        className="flex-1 rounded-md border border-border px-2 py-1 text-xs text-foreground"
+        className="flex-1 rounded-md border border-line-container px-2 py-1 text-xs text-foreground"
         value={jumpDraft}
         placeholder="输入页码"
         onChangeText={setJumpDraft}

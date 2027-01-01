@@ -114,11 +114,7 @@ function MidiRoll({ midi }: { readonly midi: MidiInspectData }) {
             <span
               className={cn(
                 'h-2 w-2 rounded-sm',
-                index % 3 === 0
-                  ? 'bg-primary'
-                  : index % 3 === 1
-                    ? 'bg-primary'
-                    : 'bg-primary',
+                index % 3 === 0 ? 'bg-primary' : index % 3 === 1 ? 'bg-primary' : 'bg-primary',
               )}
             />
             {midi.trackNames[track] ?? `轨道 ${track + 1}`}
@@ -168,13 +164,7 @@ const NATIVE_AUDIO_MIME: Record<string, string> = {
 }
 
 /** 交给浏览器内核直接播放的容器音频（MKA 等），失败时降级提示。 */
-function NativeInspectAudio({
-  bytes,
-  ext,
-}: {
-  readonly bytes: Uint8Array
-  readonly ext: string
-}) {
+function NativeInspectAudio({ bytes, ext }: { readonly bytes: Uint8Array; readonly ext: string }) {
   const [url, setUrl] = React.useState<string | null>(null)
   const [failed, setFailed] = React.useState(false)
   React.useEffect(() => {
@@ -350,7 +340,7 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
                       {row.slice(0, 20).map((cell, cellIndex) => (
                         <td
                           key={cellIndex}
-                          className="whitespace-pre-wrap border-b border-r border-line-container/60 px-2 py-1.5 align-top text-body"
+                          className="whitespace-pre-wrap border-b border-r border-line-divider px-2 py-1.5 align-top text-body"
                         >
                           {cell}
                         </td>
@@ -392,7 +382,7 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
                   {section.columns.map((column) => (
                     <th
                       key={column}
-                      className="whitespace-nowrap border-b border-line-container px-2 py-1.5 font-medium text-foreground"
+                      className="whitespace-nowrap border-b border-r border-line-container px-2 py-1.5 font-medium text-foreground last:border-r-0"
                     >
                       {column}
                     </th>
@@ -405,7 +395,7 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
                     {row.map((cell, cellIndex) => (
                       <td
                         key={cellIndex}
-                        className="border-b border-line-container/60 px-2 py-1.5 align-top text-body"
+                        className="border-b border-r border-line-divider px-2 py-1.5 align-top text-body last:border-r-0"
                       >
                         {cell}
                       </td>

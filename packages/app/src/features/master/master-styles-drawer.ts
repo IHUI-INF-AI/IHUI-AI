@@ -81,7 +81,7 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
       height: 18,
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.text.secondary,
+      borderColor: tk.line.container,
       alignItems: 'center',
       justifyContent: 'center',
     },

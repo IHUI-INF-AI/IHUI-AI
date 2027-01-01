@@ -177,7 +177,7 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
                     {columns.map((column, index) => (
                       <th
                         key={`${column}:${index}`}
-                        className="whitespace-nowrap border-b border-line-container px-3 py-2 font-medium text-foreground"
+                        className="whitespace-nowrap border-b border-r border-line-container px-3 py-2 font-medium text-foreground last:border-r-0"
                       >
                         {column}
                       </th>
@@ -190,7 +190,7 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
                       {columns.map((_, cellIndex) => (
                         <td
                           key={cellIndex}
-                          className="max-w-[280px] border-b border-line-container/60 px-3 py-1.5 text-body"
+                          className="max-w-[280px] border-b border-r border-line-divider px-3 py-1.5 text-body last:border-r-0"
                         >
                           <TruncatedText
                             value={formatCell(row[cellIndex])}

@@ -15,13 +15,7 @@ import type { PptxTableCellStyle, PptxTextStyleState } from '@/lib/pptx-revision
 
 export type PptxBeautifyThemeId = 'business' | 'fresh' | 'warm' | 'minimal'
 export type PptxBeautifyScope = 'current' | 'all'
-export type PptxSlideTemplateId =
-  | 'cover'
-  | 'agenda'
-  | 'section'
-  | 'points'
-  | 'compare'
-  | 'closing'
+export type PptxSlideTemplateId = 'cover' | 'agenda' | 'section' | 'points' | 'compare' | 'closing'
 
 export interface PptxBeautifyTheme {
   readonly id: PptxBeautifyThemeId
@@ -33,7 +27,7 @@ export interface PptxBeautifyTheme {
   /** 表格隔行底色、浅色块。 */
   readonly surface: string
   /** 表格细边框颜色。 */
-  readonly border: string
+  readonly lineColor: string
   /** 正文字色。 */
   readonly text: string
   readonly fontFamily: string
@@ -46,7 +40,7 @@ export const PPTX_BEAUTIFY_THEMES: readonly PptxBeautifyTheme[] = [
     primary: '#1D4ED8',
     background: '#F8FAFC',
     surface: '#EFF6FF',
-    border: '#BFDBFE',
+    lineColor: '#BFDBFE',
     text: '#1E293B',
     fontFamily: 'HarmonyOS Sans SC',
   },
@@ -56,7 +50,7 @@ export const PPTX_BEAUTIFY_THEMES: readonly PptxBeautifyTheme[] = [
     primary: '#0F766E',
     background: '#F0FDFA',
     surface: '#CCFBF1',
-    border: '#99F6E4',
+    lineColor: '#99F6E4',
     text: '#134E4A',
     fontFamily: 'HarmonyOS Sans SC',
   },
@@ -66,7 +60,7 @@ export const PPTX_BEAUTIFY_THEMES: readonly PptxBeautifyTheme[] = [
     primary: '#B45309',
     background: '#FFFBEB',
     surface: '#FEF3C7',
-    border: '#FDE68A',
+    lineColor: '#FDE68A',
     text: '#78350F',
     fontFamily: 'HarmonyOS Sans SC',
   },
@@ -76,7 +70,7 @@ export const PPTX_BEAUTIFY_THEMES: readonly PptxBeautifyTheme[] = [
     primary: '#111827',
     background: '#FFFFFF',
     surface: '#F3F4F6',
-    border: '#D1D5DB',
+    lineColor: '#D1D5DB',
     text: '#1F2937',
     fontFamily: 'HarmonyOS Sans SC',
   },
@@ -218,7 +212,7 @@ export function beautifyCellStyle(
     bold: header ? true : base.bold,
     fill: header ? theme.primary : row % 2 === 1 ? theme.surface : '#FFFFFF',
     borderWidthPt: 0.75,
-    borderColor: theme.border,
+    borderColor: theme.lineColor,
   }
 }
 

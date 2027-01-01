@@ -31,6 +31,7 @@ import {
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
+  STROKE_WIDTH,
   rnSpacingFor,
   FONT_WEIGHTS,
   getRnHue,
@@ -250,7 +251,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.lg,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.container,
       backgroundColor: 'transparent',
     },
@@ -264,7 +265,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.container,
       backgroundColor: tk.surface.inputBg,
       color: tk.text.primary,
@@ -327,8 +328,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       flexShrink: 1,
       maxWidth: '64%',
     },
-    actionBtn: {
-    },
+    actionBtn: {},
     actionText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -347,8 +347,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       flexShrink: 1,
     },
-    refreshBtn: {
-    },
+    refreshBtn: {},
     refreshText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

@@ -319,7 +319,7 @@ export function BoardEditPanel({
       <div
         role="alert"
         data-testid="board-edit-error"
-        className="m-4 rounded-xl border border-destructive/20 bg-destructive-soft px-3 py-3 text-body text-destructive"
+        className="m-4 rounded-xl bg-destructive-soft px-3 py-3 text-body text-destructive"
       >
         {t('boardEditInvalidFile')}
       </div>

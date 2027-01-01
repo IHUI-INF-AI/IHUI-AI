@@ -7,6 +7,7 @@
 export const OFFICE_PREVIEW_COLORS = {
   ink: '#111827',
   paper: '#FFFFFF',
+  gridLine: 'rgba(0,0,0,0.12)',
 } as const
 
 export type OfficePreviewColors = typeof OFFICE_PREVIEW_COLORS
