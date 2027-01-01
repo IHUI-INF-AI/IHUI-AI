@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MODEL_SELECTOR_COLLAPSED_VENDORS_STORAGE_KEY,
   parseCollapsedVendors,
+  platformVendorCollapseKey,
   serializeCollapsedVendors,
   toggleCollapsedVendor,
 } from '../model-selector-collapse'
@@ -71,6 +72,17 @@ describe('反代平台折叠态·纯逻辑', () => {
     expect(parseCollapsedVendors(serializeCollapsedVendors(set))).toEqual(set)
   })
 
+  it('管理员平台二级分组折叠键带命名空间,不与一级用途分类撞车', () => {
+    const key = platformVendorCollapseKey('WorkBuddy')
+    expect(key).toBe('platform:WorkBuddy')
+    expect(key).not.toBe('WorkBuddy')
+    const collapsed = toggleCollapsedVendor(toggleCollapsedVendor(new Set(), 'chat'), key)
+    expect([...collapsed].sort()).toEqual(['chat', 'platform:WorkBuddy'])
+    const expanded = toggleCollapsedVendor(collapsed, key)
+    expect(expanded.has('chat')).toBe(true)
+    expect(expanded.has(key)).toBe(false)
+  })
+
   it('存储键在 @ihui/shared 单源登记(改名必须同步改这里)', () => {
     expect(MODEL_SELECTOR_COLLAPSED_VENDORS_STORAGE_KEY).toBe(
       'ihui-model-selector-collapsed-vendors',
@@ -119,6 +131,17 @@ describe('反代平台折叠态·接线锁', () => {
     expect(SELECTOR_SRC).toMatch(/\{!collapsed &&\s*\(isAdmin/)
     expect(SELECTOR_SRC).toContain('platformGroup.items.map((opt) => renderModelRow(opt))')
     expect(SELECTOR_SRC).toContain('items.map((opt) => renderModelRow(opt))')
+  })
+
+  it('管理员平台二级分组(WorkBuddy 等)也是可点击折叠项,模型行受 platformCollapsed 门住', () => {
+    expect(SELECTOR_SRC).toContain('data-platform-group={platformGroup.label}')
+    expect(SELECTOR_SRC).toContain('data-platform-collapsed={platformCollapsed ?')
+    expect(SELECTOR_SRC).toContain('aria-expanded={!platformCollapsed}')
+    expect(SELECTOR_SRC).toContain('toggleVendorCollapsed(collapseKey)')
+    expect(SELECTOR_SRC).toContain('platformVendorCollapseKey(platformGroup.label)')
+    expect(SELECTOR_SRC).toContain(
+      '{!platformCollapsed && platformGroup.items.map((opt) => renderModelRow(opt))}',
+    )
   })
 
   it('一级按用途大分类分组,不再给每行挂用途徽章', () => {

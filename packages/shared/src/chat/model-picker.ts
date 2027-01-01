@@ -248,6 +248,14 @@ export interface ModelPickerPlatformGroup<T> {
 }
 
 /**
+ * 管理员平台二级分组的折叠键(Web / RN 共用单一真相源)。
+ * 与一级用途分类的 key 分命名空间,避免平台名与分类 key 撞车。
+ */
+export function platformPickerCollapseKey(label: string): string {
+  return `platform:${label}`
+}
+
+/**
  * 管理员视图：分类内部按接入平台分组（Web `groupByVendor` 与 RN 平台小标题同源）。
  * 同一品牌的多套接入 code 收成一组；组内按用途分类顺序排，组间按 VENDOR_LABEL 顺序排。
  */

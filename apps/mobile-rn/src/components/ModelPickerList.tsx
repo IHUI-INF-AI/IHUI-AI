@@ -12,11 +12,12 @@
  * - 默认只展示可选模型(legacy / 中间件 / 无生成通道媒体档不出现);
  * - 顶部提供与 Web 同口径的「自定义配置模型」入口与「自动」选项(可选)。
  */
-import { useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { MODEL_CATEGORY_META } from '@ihui/shared'
 import {
   groupByCategory,
   groupModelPickerOptionsByPlatform,
+  platformPickerCollapseKey,
   splitByTier,
 } from '@ihui/shared/chat/model-picker'
 import type { ModelPickerPromotion } from '@ihui/shared/chat/model-picker'
@@ -186,13 +187,17 @@ export default function ModelPickerList({
       </View>
     ) : null
 
-  const toggleCategory = (category: ModelUsageCategory): void => {
+  const toggleCollapseKey = useCallback((key: string): void => {
     setCollapsed((prev) => {
       const next = new Set(prev)
-      if (next.has(category)) next.delete(category)
-      else next.add(category)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
       return next
     })
+  }, [])
+
+  const toggleCategory = (category: ModelUsageCategory): void => {
+    toggleCollapseKey(category)
   }
 
   const groups = useMemo<ModelListGroup[]>(() => {
@@ -206,25 +211,31 @@ export default function ModelPickerList({
     return groupByCategory(primary).map(([category, models]) => {
       const isCollapsed = collapsed.has(category)
       const title = t(`chat.${MODEL_CATEGORY_META[category].labelKey}`)
-      // 管理员在用途分类内部再按平台分组，与 Web `renderAdminPlatformGroup` 同结构
+      // 管理员在用途分类内部再按平台分组，与 Web `renderAdminPlatformGroup` 同结构；
+      // 平台小标题同样可点击收起/展开(键带 platform: 前缀,与一级分类折叠态隔离)。
       let listModels: SortableItem[] = models
       if (showPlatformGroups) {
         const platformGroups = groupModelPickerOptionsByPlatform(models)
         if (platformGroups.length > 0) {
-          listModels = platformGroups.flatMap((group) =>
-            group.items.map((item, index) =>
-              index === 0
-                ? {
-                    ...item,
-                    platformHeader: {
-                      vendor: group.vendor,
-                      label: group.label,
-                      count: group.items.length,
-                    },
-                  }
-                : item,
-            ),
-          )
+          listModels = platformGroups.flatMap((group) => {
+            const collapseKey = platformPickerCollapseKey(group.label)
+            const platformCollapsed = collapsed.has(collapseKey)
+            const platformHeader = {
+              vendor: group.vendor,
+              label: group.label,
+              count: group.items.length,
+              collapsed: platformCollapsed,
+              onToggle: () => toggleCollapseKey(collapseKey),
+            }
+            if (platformCollapsed) {
+              const first = group.items[0]
+              return first ? [{ ...first, platformHeader, platformCollapsedOnly: true }] : []
+            }
+            return group.items.map((item, index) => ({
+              ...item,
+              platformHeader: index === 0 ? platformHeader : undefined,
+            }))
+          })
         }
       }
       return {
