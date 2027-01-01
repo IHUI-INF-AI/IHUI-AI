@@ -649,6 +649,24 @@ def _is_groundable_click_target(target: str) -> bool:
     return not _GROUNDABLE_CLICK_EXCLUDE_RE.search(clean)
 
 
+def _groundable_click_target_of(text: str) -> str:
+    """取“点/点击 + 具名目标”的目标文字,用于先查结构化控件、查不到再做视觉定位。"""
+    clean = _normalize_text(text)
+    if not clean or len(clean) > MAX_GOAL_CHARS:
+        return ""
+    if (
+        desktop_watch_command(clean)
+        or desktop_control_command(clean)
+        or desktop_screen_view_command(clean)
+    ):
+        return ""
+    stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
+    if stripped.startswith("点开"):
+        return ""
+    target = _extract_click_target(stripped)
+    return target if _is_groundable_click_target(target) else ""
+
+
 def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     """保守判断一句话是否像在让 AI 操作桌面,避免每句闲聊都去调快判模型。"""
     clean = _normalize_text(text)
@@ -1369,10 +1387,22 @@ async def resolve_screen_context(
 
     visual = ""
     if needs_visual:
-        # 窗口摘要与截图视觉理解互不依赖：并行发起，避免串行多等一次窗口读取。
-        context, visual = await asyncio.gather(
-            _safe_window_context(), _safe_visual_context()
+        named_target = (
+            _groundable_click_target_of(text) if visual_action and not visual_question else ""
         )
+        if named_target:
+            # 具名按钮先读结构化控件:控件列表里已有就直接用,省掉一次截图+视觉模型。
+            window_context = await _safe_window_context()
+            if _target_in_visible_controls(named_target, window_context):
+                context = window_context
+            else:
+                visual = await _safe_visual_context()
+                context = window_context
+        else:
+            # 窗口摘要与截图视觉理解互不依赖：并行发起，避免串行多等一次窗口读取。
+            context, visual = await asyncio.gather(
+                _safe_window_context(), _safe_visual_context()
+            )
     else:
         context = await _safe_window_context()
     if needs_visual:
