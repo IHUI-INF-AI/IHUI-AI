@@ -22,7 +22,7 @@ import { useEffect, useState } from 'react'
 import { BackHandler, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
 import { Shield, Lock, Check } from 'lucide-react-native'
-import { tokens } from '../theme/active-tokens'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { PRIVACY_POLICY_PARAGRAPHS, PRIVACY_POLICY_TITLE } from '../constants/privacyPolicy'
 
 import {
@@ -35,6 +35,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { useI18n, t as tStatic } from '../i18n'
+import { BottomActionDock } from '@ihui/rn-app'
 import { Button } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
@@ -131,14 +132,19 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
           </ScrollView>
 
           {/* 双按钮(对齐 web 端:不同意灰 / 同意并继续黑) */}
-          <View style={styles.buttonRow}>
+          <BottomActionDock colorScheme={currentRnTheme()} style={styles.buttonRow}>
             <Button
               variant="ghost"
               size="lg"
               onPress={handleDisagree}
               // 触控热区外扩 10:真机「同意并继续」连点无反应的排查中,先排除"手指落在
               // 按钮描边外 1-2px"这一类坐标问题;两个按钮同档,不改变视觉。
-              hitSlop={{ top: rnSpacing['sm-loose'], bottom: rnSpacing['sm-loose'], left: rnSpacing['sm-loose'], right: rnSpacing['sm-loose']}}
+              hitSlop={{
+                top: rnSpacing['sm-loose'],
+                bottom: rnSpacing['sm-loose'],
+                left: rnSpacing['sm-loose'],
+                right: rnSpacing['sm-loose'],
+              }}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.disagreeA11y')}
             >
@@ -149,14 +155,19 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
               size="lg"
               style={styles.agreeButton}
               onPress={handleAgree}
-              hitSlop={{ top: rnSpacing['sm-loose'], bottom: rnSpacing['sm-loose'], left: rnSpacing['sm-loose'], right: rnSpacing['sm-loose']}}
+              hitSlop={{
+                top: rnSpacing['sm-loose'],
+                bottom: rnSpacing['sm-loose'],
+                left: rnSpacing['sm-loose'],
+                right: rnSpacing['sm-loose'],
+              }}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.agreeA11y')}
             >
               <Check size={ICON_SIZES.md} color={tokens.surface.light} strokeWidth={2.25} />
               <Text style={styles.agreeText}>{tStatic('auth.agreementNoticeAgree')}</Text>
             </Button>
-          </View>
+          </BottomActionDock>
         </View>
       </View>
     </AppModal>
@@ -256,13 +267,11 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     gap: BUTTON_GAP,
     // 2× 字号下正文滚动区被头部挤到只剩几行，滚动内容会从按钮行透明区透出来
-    // （2026-12-01 首启实拍「不同意」压着正文）。按钮行铺同卡片底色并留出上内边距，
-    // 正文严格止于按钮区上沿，滚动条只在文字区可见。
-    backgroundColor: tokens.surface.card, // region-bg-exempt: 弹窗底部按钮行固铺卡面遮住滚动正文
+    // （2026-12-01 首启实拍「不同意」压着正文）。按钮行由 BottomActionDock 统一铺卡面并
+    // 留出上内边距，正文严格止于按钮区上沿，滚动条只在文字区可见。
     paddingTop: rnSpacing.sm,
   } as ViewStyle,
-  agreeButton: {
-  } as ViewStyle,
+  agreeButton: {} as ViewStyle,
   disagreeText: {
     fontSize: BUTTON_FONT_SIZE,
     fontWeight: FONT_WEIGHTS.medium,

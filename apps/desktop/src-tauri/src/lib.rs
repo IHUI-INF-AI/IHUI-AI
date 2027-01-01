@@ -12194,7 +12194,25 @@ pub fn run() {
                             // 进程启动/主线程，实测把首屏从 ~4s 放大到 20s+。改为 12s 兜底：
                             // 目标页 Finished 后 on_page_load 排的 +500ms 挂载会先覆盖本截止
                             // 时间；只有页面迟迟不 Finished 才由这里兜底，绝不再抢目标页首帧。
-                            match schedule_cold_shell_main_attach_deferred(app.handle(), 12000) {
+                            //
+                            // 2027-01-01(并行接管再压·缓存预览兜底)：外链导航在 open_link 返回前
+                            // 已提交(wry-navigate-after 早于这里)，旧路径要干等网络回包触发的
+                            // PageLoadEvent::Started(实测 400~1500ms)才开始建主界面控制器(同步占
+                            // 主线程 300~1000ms)，两段串行把真实页面接管拖到 2~3s。有整窗缓存预览
+                            // 兜底时，给目标页请求 120ms 起跑时间后即预约挂主界面：控制器创建与
+                            // 目标页网络加载/首帧渲染重叠，预览仍盖到「主界面挂载完成 ∧ 目标页
+                            // Finished」才撤，不会露白；无预览兜底时不抢跑，仍用 12s 等页面就绪。
+                            let cold_attach_delay_ms: u64 =
+                                if crate::cold_preview::show_overlay_active() {
+                                    startup_trace("cold-shell-main-attach-early-schedule");
+                                    120
+                                } else {
+                                    12000
+                                };
+                            match schedule_cold_shell_main_attach_deferred(
+                                app.handle(),
+                                cold_attach_delay_ms,
+                            ) {
                                 Ok(()) => {
                                     cold_shell_attached = true;
                                 }
