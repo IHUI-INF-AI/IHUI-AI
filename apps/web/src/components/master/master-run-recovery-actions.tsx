@@ -20,7 +20,7 @@ export type MasterRunRecoveryKind = 'retry' | 'reassign' | 'takeover'
 
 // 与任务坞里原三枚按钮逐字同款：改样式只改这一处，两处入口不再各写一份。
 const RECOVERY_BUTTON_CLASS =
-  'inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2'
+  'inline-flex items-center gap-0.5 rounded-md border border-line-container text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2'
 
 export function MasterRunRecoveryActions({
   onFollowup,
@@ -34,6 +34,8 @@ export function MasterRunRecoveryActions({
         variant="outline"
         type="button"
         onClick={() => onFollowup('retry')}
+        padX="1.5"
+        padY="0.5"
         className={RECOVERY_BUTTON_CLASS}
       >
         {t('retry')}
@@ -42,6 +44,8 @@ export function MasterRunRecoveryActions({
         variant="outline"
         type="button"
         onClick={() => onFollowup('reassign')}
+        padX="1.5"
+        padY="0.5"
         className={RECOVERY_BUTTON_CLASS}
       >
         {t('reassign')}
@@ -50,6 +54,8 @@ export function MasterRunRecoveryActions({
         variant="outline"
         type="button"
         onClick={() => onFollowup('takeover')}
+        padX="1.5"
+        padY="0.5"
         className={RECOVERY_BUTTON_CLASS}
       >
         {t('takeover')}

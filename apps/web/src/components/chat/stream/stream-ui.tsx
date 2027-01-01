@@ -536,7 +536,7 @@ export function StreamGroup({
           onClick={() => onOpenChange(!open)}
           aria-expanded={open}
           aria-label={ariaLabel ?? (open ? t('collapseSteps') : t('expandSteps'))}
-          className={cn("min-w-0 flex-1", STREAM_HEADER_ROW_CLASS)}
+          className={cn('min-w-0 flex-1', STREAM_HEADER_ROW_CLASS)}
           data-stream-row="true"
           data-stream-group-trigger="true"
         >
@@ -684,7 +684,7 @@ export function StreamTag({
   ariaLabel?: string
 }) {
   const tagClass = cn(
-    'inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md px-1 text-size-badge leading-none tabular-nums',
+    'inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md text-size-badge leading-none tabular-nums',
     strong && 'font-semibold',
     tone === 'danger' && 'bg-danger-tint text-red-600 dark:text-red-400',
     tone === 'success' && 'bg-success-tint text-emerald-600 dark:text-emerald-400',
@@ -697,6 +697,7 @@ export function StreamTag({
         variant="outline"
         size="xs"
         type="button"
+        padX="1"
         className={cn(tagClass)}
         data-testid={testId}
         aria-label={ariaLabel}
@@ -707,7 +708,7 @@ export function StreamTag({
     )
   }
   return (
-    <span className={tagClass} data-testid={testId} aria-label={ariaLabel}>
+    <span className={cn(tagClass, 'px-1')} data-testid={testId} aria-label={ariaLabel}>
       {children}
     </span>
   )

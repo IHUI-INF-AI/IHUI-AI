@@ -64,7 +64,7 @@ const MODES: {
 ]
 
 const SUBJECT_CHIP =
-  'rounded-md border border-line-container px-2.5 py-1 text-xs leading-none transition-colors hover:bg-accent hover:text-foreground'
+  'rounded-md border border-line-container text-xs leading-none transition-colors hover:bg-accent hover:text-foreground'
 
 export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProps) {
   const t = useTranslations('learn.tutor')
@@ -146,6 +146,8 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
                 key={item.value}
                 type="button"
                 onClick={() => setSubject(item.value)}
+                padX="2.5"
+                padY="1"
                 className={
                   item.value === subject
                     ? `${SUBJECT_CHIP} bg-muted-soft border-line-selected text-primary hover:text-primary`

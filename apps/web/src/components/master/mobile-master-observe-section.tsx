@@ -22,7 +22,7 @@ import { useMasterPersona } from '@/hooks/use-master-persona'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 
-const ITEM_CLASS = `flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`
+const ITEM_CLASS = `flex w-full items-center gap-2 rounded-md text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`
 
 /** 偏好弹层自己带取数 hook；只在打开时挂载，避免进手机总管页就多打一发资料请求。 */
 function PersonaDialogHost({ onClose }: { onClose: () => void }) {
@@ -56,6 +56,8 @@ export function MobileMasterObserveSection({ onNavigate }: { onNavigate: () => v
             onNavigate()
             setMemoryOpen(true)
           }}
+          padX="2"
+          padY="1.5"
           className={ITEM_CLASS}
         >
           <Brain className="h-3.5 w-3.5" aria-hidden />
@@ -71,6 +73,8 @@ export function MobileMasterObserveSection({ onNavigate }: { onNavigate: () => v
             onNavigate()
             setPersonaOpen(true)
           }}
+          padX="2"
+          padY="1.5"
           className={ITEM_CLASS}
         >
           <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
@@ -81,7 +85,7 @@ export function MobileMasterObserveSection({ onNavigate }: { onNavigate: () => v
           role="menuitem"
           data-testid="mobile-master-org"
           onClick={onNavigate}
-          className={ITEM_CLASS}
+          className={`${ITEM_CLASS} px-2 py-1.5`}
         >
           <Network className="h-3.5 w-3.5" aria-hidden />
           {t('observeOrg')}

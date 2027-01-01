@@ -48,7 +48,7 @@ import {
 } from './use-news-reader-tools'
 import { useNewsReaderAnnotations } from './use-news-reader-annotations'
 
-const TOOL_COMPACT = 'gap-1 px-2'
+const TOOL_COMPACT = 'gap-1'
 const TOOL_CLASS = `${TOOL_COMPACT} text-muted-foreground hover:text-foreground`
 
 interface NewsReaderBarProps {
@@ -179,6 +179,7 @@ export function NewsReaderBar({
             type="button"
             variant="ghost"
             size="xs"
+            padX="2"
             className={toolbarButtonClass(outlineOpen)}
             onClick={openOutline}
           >
@@ -190,6 +191,7 @@ export function NewsReaderBar({
             variant="ghost"
             size="xs"
             aria-pressed={find.findOpen}
+            padX="2"
             className={toolbarButtonClass(find.findOpen)}
             onClick={() => {
               if (find.findOpen) find.closeFind()
@@ -203,6 +205,7 @@ export function NewsReaderBar({
             type="button"
             variant="ghost"
             size="xs"
+            padX="2"
             className={toolbarButtonClass(speechActive)}
             onClick={speech.toggle}
             disabled={!speech.supported}
@@ -220,6 +223,7 @@ export function NewsReaderBar({
             type="button"
             variant="ghost"
             size="xs"
+            padX="2"
             className={toolbarButtonClass()}
             onClick={() => setSettingsOpen(true)}
           >
@@ -231,6 +235,7 @@ export function NewsReaderBar({
             variant="ghost"
             size="xs"
             aria-pressed={notes.panelOpen}
+            padX="2"
             className={toolbarButtonClass(notes.panelOpen)}
             onClick={() => {
               if (notes.panelOpen) notes.setPanelOpen(false)
@@ -244,6 +249,7 @@ export function NewsReaderBar({
             type="button"
             variant="ghost"
             size="xs"
+            padX="2"
             className={toolbarButtonClass()}
             onClick={() => setPosterOpen(true)}
           >
@@ -254,6 +260,7 @@ export function NewsReaderBar({
             type="button"
             variant={copyState === 'copied' ? 'secondary' : 'ghost'}
             size="xs"
+            padX="2"
             className={copyState === 'copied' ? TOOL_COMPACT : TOOL_CLASS}
             onClick={() => void handleCopy()}
           >
@@ -268,6 +275,7 @@ export function NewsReaderBar({
             asChild
             variant={downloadState === 'done' ? 'secondary' : 'ghost'}
             size="xs"
+            padX="2"
             className={downloadState === 'done' ? TOOL_COMPACT : TOOL_CLASS}
           >
             <a
@@ -295,6 +303,7 @@ export function NewsReaderBar({
             variant="ghost"
             size="xs"
             aria-pressed={focusMode}
+            padX="2"
             className={toolbarButtonClass(focusMode)}
             onClick={() => onFocusModeChange(!focusMode)}
           >

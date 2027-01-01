@@ -176,7 +176,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
               </span>
             </>
           )
-          const tileClass = `group relative flex h-full flex-col rounded-lg bg-master-soft-2 px-2.5 py-1.5 text-left transition hover:bg-master-soft-3 focus-visible:bg-master-soft-3 ${MASTER_FOCUS_RING}`
+          const tileClass = `group relative flex h-full flex-col rounded-lg bg-master-soft-2 text-left transition hover:bg-master-soft-3 focus-visible:bg-master-soft-3 ${MASTER_FOCUS_RING}`
           return (
             <li key={tile.key}>
               {guest ? (
@@ -187,6 +187,8 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
                   data-testid={`master-today-${tile.key}`}
                   onClick={() => openLoginDialogOnce('/master')}
                   aria-label={t('guestTileAria', { label: tile.label })}
+                  padX="2.5"
+                  padY="1.5"
                   className={`${tileClass} w-full`}
                 >
                   {tileBody}
@@ -196,7 +198,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
                   href={tile.href}
                   data-testid={`master-today-${tile.key}`}
                   aria-label={t('tileAria', { label: tile.label, value: valueText })}
-                  className={tileClass}
+                  className={`${tileClass} px-2.5 py-1.5`}
                 >
                   {tileBody}
                 </Link>

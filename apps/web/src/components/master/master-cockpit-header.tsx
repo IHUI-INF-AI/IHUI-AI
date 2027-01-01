@@ -71,7 +71,7 @@ const BAR_BG = 'bg-master-canvas text-master-ink'
  *  2026-12-16：窄容器不再整枚隐藏（那样手机上记忆/偏好/工作台永远点不到），只留图标；
  *  2026-12-19：出文字的阈值从 520 提到 600 —— 520–600 档同时出四枚文字会超过容器被裁。 */
 const ACTION_SHAPE =
-  'inline-flex h-auto shrink-0 gap-1 rounded-md px-2 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink'
+  'inline-flex h-auto shrink-0 gap-1 rounded-md text-size-label text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink'
 
 interface MasterCockpitHeaderProps {
   pane: CockpitPane
@@ -224,6 +224,8 @@ export function MasterCockpitHeader({
           variant="ghost"
           onClick={onOpenOps}
           aria-label={t('actionOps')}
+          padX="2"
+          padY="2"
           className={ACTION_SHAPE}
         >
           <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
@@ -237,6 +239,8 @@ export function MasterCockpitHeader({
             aria-label={t('moreAria')}
             aria-haspopup="menu"
             aria-expanded={moreOpen}
+            padX="2"
+            padY="2"
             className={ACTION_SHAPE}
           >
             <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />

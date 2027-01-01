@@ -578,7 +578,7 @@ function ConfiguredBadge({
 
   if (canConfigure && onConfigure) {
     const baseCls =
-      'inline-flex h-5 items-center gap-0.5 rounded bg-amber-50 px-1.5 text-size-badge font-medium text-amber-700 transition-colors hover:bg-amber-100 dark:bg-warning-tint dark:text-amber-400 dark:hover:bg-amber-950/60'
+      'inline-flex h-5 items-center gap-0.5 rounded bg-amber-50 text-size-badge font-medium text-amber-700 transition-colors hover:bg-amber-100 dark:bg-warning-tint dark:text-amber-400 dark:hover:bg-amber-950/60'
     if (variant === 'absolute') {
       return (
         <Tooltip content={t('market.configureKey')}>
@@ -586,6 +586,7 @@ function ConfiguredBadge({
             variant="ghost"
             size="xs"
             type="button"
+            padX="1.5"
             className={cn(baseCls)}
             onClick={onConfigure}
           >
@@ -597,7 +598,14 @@ function ConfiguredBadge({
     }
     return (
       <Tooltip content={t('market.configureKey')}>
-        <Button variant="ghost" size="xs" type="button" className={baseCls} onClick={onConfigure}>
+        <Button
+          variant="ghost"
+          size="xs"
+          type="button"
+          padX="1.5"
+          className={baseCls}
+          onClick={onConfigure}
+        >
           <TriangleAlert className="h-2.5 w-2.5" />
           {t('quickKey.notConfigured')}
         </Button>
@@ -620,7 +628,7 @@ export function ProviderEmptyState({ onViewAll }: { onViewAll: () => void }) {
         <p className="text-body font-medium text-foreground">{t('market.providerEmptyTitle')}</p>
         <p className="max-w-md text-label text-muted-foreground">{t('market.providerEmptyHint')}</p>
       </div>
-      <Button variant="outline" size="sm"  onClick={onViewAll}>
+      <Button variant="outline" size="sm" onClick={onViewAll}>
         <ArrowRight className="h-3.5 w-3.5" />
         {t('market.viewAllModels')}
       </Button>
@@ -650,7 +658,7 @@ export function TierHiddenEmptyState({
           {t('market.hiddenByLatestOnlyHint', { count })}
         </p>
       </div>
-      <Button variant="outline" size="sm"  onClick={onShowAll}>
+      <Button variant="outline" size="sm" onClick={onShowAll}>
         <History className="h-3.5 w-3.5" />
         {t('market.includeHistory', { count })}
       </Button>
@@ -667,7 +675,7 @@ export function EmptyState({ onReset }: { onReset: () => void }) {
       </div>
       <p className="text-body text-muted-foreground">{t('market.empty')}</p>
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button variant="outline" size="sm"  onClick={onReset}>
+        <Button variant="outline" size="sm" onClick={onReset}>
           <RotateCcw className="h-3.5 w-3.5" />
           {t('market.resetFilters')}
         </Button>

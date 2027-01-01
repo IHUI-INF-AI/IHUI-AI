@@ -43,8 +43,7 @@ const OVERLAY_CLASS =
 const PANEL_CLASS =
   'flex max-h-full min-h-0 w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-line-container bg-background shadow-elevation-xl'
 
-const ROW_CLASS =
-  'flex cursor-pointer flex-col gap-1 rounded-md px-3 py-2.5 text-left transition-colors'
+const ROW_CLASS = 'flex cursor-pointer flex-col gap-1 rounded-md text-left transition-colors'
 
 type ExtFilter = 'all' | 'text' | 'office'
 
@@ -249,6 +248,8 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
                 tabIndex={-1}
                 onMouseEnter={() => setActive(index)}
                 onClick={() => go(item)}
+                padX="3"
+                padY="2.5"
                 className={`${ROW_CLASS} w-full font-normal hover:text-inherit ${
                   index === active ? 'bg-muted hover:bg-muted' : 'hover:bg-muted/60'
                 }`}
