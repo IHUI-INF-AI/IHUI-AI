@@ -1384,6 +1384,44 @@ def test_resolve_screen_context_named_target_visual_when_controls_missing(monkey
     )
 
 
+def test_resolve_screen_context_colored_named_button_reuses_visible_control(monkeypatch) -> None:
+    async def fake_read(_user_id: str) -> str:
+        return (
+            "前台窗口：「同步工具」（应用：浏览器）\n"
+            "可见控件（序号对应 click_index）：1:按钮「立即同步」"
+        )
+
+    async def boom_visual(_text: str, _user_id: str) -> str:
+        raise AssertionError("带颜色和“按钮”口语修饰时也不该重复截图理解")
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_read)
+    monkeypatch.setattr(
+        voice_desktop_actions, "read_screen_action_visual_context", boom_visual
+    )
+    result = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("点蓝色的立即同步按钮", _USER)
+    )
+    assert "按钮「立即同步」" in result
+    assert "当前屏幕画面" not in result
+
+
+def test_target_in_visible_controls_strips_color_and_role_suffix() -> None:
+    context = (
+        "前台窗口：「设置」（应用：设置）\n"
+        "可见控件（序号对应 click_index）：1:按钮「提交订单」；2:按钮「设置」"
+    )
+    assert voice_desktop_actions._target_in_visible_controls("提交订单按钮", context)
+    assert voice_desktop_actions._target_in_visible_controls("设置按钮", context)
+    assert voice_desktop_actions._target_in_visible_controls("蓝色设置按钮", context)
+    assert not voice_desktop_actions._target_in_visible_controls("蓝色取消按钮", context)
+    assert not voice_desktop_actions._target_in_visible_controls("蓝色按钮", context)
+
+
+def test_target_in_visible_controls_ignores_window_title_only_match() -> None:
+    context = "前台窗口：「立即同步」（应用：浏览器）\n可见控件：未读到可点名控件"
+    assert not voice_desktop_actions._target_in_visible_controls("点立即同步按钮", context)
+
+
 def test_resolve_screen_context_plain_action_skips_action_screenshot(monkeypatch) -> None:
     async def fake_read(_user_id: str) -> str:
         return "前台窗口：「记事本」（应用：记事本）"
