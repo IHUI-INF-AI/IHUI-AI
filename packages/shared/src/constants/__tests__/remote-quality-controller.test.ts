@@ -1,7 +1,15 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, expect, it } from 'vitest'
 import {
+  REMOTE_BITRATE_MIN_MBPS,
+  REMOTE_BITRATE_RECOVERY_COOLDOWN_MS,
   REMOTE_QUALITY_COOLDOWN_MS,
+  createRemoteBitrateState,
   createRemoteQualityState,
+  evaluateRemoteBitrate,
   evaluateRemoteQuality,
   lockRemoteQuality,
 } from '../remote-quality-controller'
@@ -127,3 +135,70 @@ describe('remote-quality-controller 自适应画质策略', () => {
     expect(lockRemoteQuality(state, 'hd').current).toBe('hd')
   })
 })
+
+describe('remote-quality-controller 档内自适应码率', () => {
+  it('连续两个低帧窗口才收缩码率，冷却期内不连续收缩', () => {
+    let state = createRemoteBitrateState(8)
+    let out = evaluateRemoteBitrate(state, { fps: 40 }, 1000)
+    expect(out.action).toBe('none')
+    out = evaluateRemoteBitrate(out.state, { fps: 40 }, 2000)
+    expect(out.action).toBe('down')
+    expect(out.capMbps).toBe(5.76)
+    expect(out.state.lastChangeAtMs).toBe(2000)
+    // 冷却期内继续低帧不收缩
+    state = out.state
+    out = evaluateRemoteBitrate(state, { fps: 40 }, 3000)
+    expect(out.action).toBe('none')
+    expect(out.capMbps).toBe(5.76)
+  })
+
+  it('码率不会低于下限，且上限不超过档位起播码率', () => {
+    let state = createRemoteBitrateState(3)
+    let t = 0
+    let lastDown = 0
+    for (let i = 0; i < 40; i++) {
+      t += 1000
+      const out = evaluateRemoteBitrate(state, { fps: 20 }, t)
+      if (out.action === 'down') lastDown = t
+      state = out.state
+      t = Math.max(t, lastDown + REMOTE_QUALITY_COOLDOWN_MS)
+    }
+    expect(state.capMbps).toBe(REMOTE_BITRATE_MIN_MBPS)
+    expect(state.capMbps).toBeLessThanOrEqual(state.maxMbps)
+  })
+
+  it('恢复稳定后要连续四个健康窗口且过冷却期才逐级抬回，不超过原上限', () => {
+    let state = evaluateRemoteBitrate(createRemoteBitrateState(8), { fps: 40 }, 1000).state
+    state = evaluateRemoteBitrate(state, { fps: 40 }, 2000).state
+    expect(state.capMbps).toBe(5.76)
+    // 冷却期内 60 帧不抬
+    for (const t of [3000, 4000, 5000, 6000, 7000, 8000, 9000]) {
+      const out = evaluateRemoteBitrate(state, { fps: 60 }, t)
+      expect(out.action).toBe('none')
+      state = out.state
+    }
+    state = { ...state, lowStreak: 0, highStreak: 0 }
+    let t = 2000 + REMOTE_BITRATE_RECOVERY_COOLDOWN_MS
+    let out = { action: 'none' as string, state, capMbps: state.capMbps }
+    for (let i = 0; i < 4; i++) {
+      out = evaluateRemoteBitrate(state, { fps: 60 }, t)
+      state = out.state
+      if (i < 3) expect(out.action).toBe('none')
+      t += 1000
+    }
+    expect(out.action).toBe('up')
+    expect(state.capMbps).toBe(7.2)
+    expect(state.capMbps).toBeLessThanOrEqual(8)
+  })
+
+  it('非法 fps 不改变状态，中间帧率清空连续计数', () => {
+    const state = createRemoteBitrateState(8)
+    expect(evaluateRemoteBitrate(state, { fps: Number.NaN }, 1000).action).toBe('none')
+    let next = evaluateRemoteBitrate(state, { fps: 30 }, 1000).state
+    expect(next.lowStreak).toBe(1)
+    next = evaluateRemoteBitrate(next, { fps: 55 }, 2000).state
+    expect(next.lowStreak).toBe(0)
+    expect(next.highStreak).toBe(0)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

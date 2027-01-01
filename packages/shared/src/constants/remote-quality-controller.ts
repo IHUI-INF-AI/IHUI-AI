@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE).
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 远程画质自适应控制器（远程体验 P2）。
@@ -111,7 +112,14 @@ export function evaluateRemoteQuality(
         // 降档后把自动上限钉在降下来的这一档：60 帧优先，避免 8 秒冷却一过又升回
         // 撑不住 60 帧的高档位，形成“升档掉到 40 帧 → 降档 → 再升档”的周期掉帧。
         // 用户手动选档仍走 lockRemoteQuality，可随时主动切回高清及以上。
-        state: { ...state, current: key, ceiling: key, lowStreak: 0, highStreak: 0, lastSwitchAtMs: nowMs },
+        state: {
+          ...state,
+          current: key,
+          ceiling: key,
+          lowStreak: 0,
+          highStreak: 0,
+          lastSwitchAtMs: nowMs,
+        },
         action: 'down',
         key,
       }
@@ -137,3 +145,107 @@ export function evaluateRemoteQuality(
 
   return { state: { ...state, lowStreak: 0, highStreak: 0 }, action: 'none', key: state.current }
 }
+
+/**
+ * 同档位内的自适应码率（ABR）：不改分辨率与帧率档位，只在帧率掉到低阈值时收缩码率、
+ * 恢复稳定后再逐级抬回，避免广域网抖动时直接冻结或被迫降清晰度。
+ * 与档位控制器共用同一套低/高帧阈值，Web / RN 禁止另定判据。
+ */
+export const REMOTE_BITRATE_MIN_MBPS = 1.5
+export const REMOTE_BITRATE_DOWN_FACTOR = 0.72
+export const REMOTE_BITRATE_UP_FACTOR = 1.25
+/** 升档要求连续健康窗口数（配合 1 秒评估周期即 4 秒）。 */
+export const REMOTE_BITRATE_UPGRADE_STREAK = 4
+/** 降码率后至少稳定 12 秒才允许抬回，防止刚重建管线就再次升档造成来回抖动。 */
+export const REMOTE_BITRATE_RECOVERY_COOLDOWN_MS = 12000
+
+export interface RemoteBitrateState {
+  /** 当前生效码率上限（Mbps），始终位于 [MIN, maxMbps] 内。 */
+  capMbps: number
+  /** 该档位允许的最高码率（Mbps）。 */
+  maxMbps: number
+  lowStreak: number
+  highStreak: number
+  lastChangeAtMs: number | null
+}
+
+export interface RemoteBitrateEvaluation {
+  state: RemoteBitrateState
+  action: 'none' | 'up' | 'down'
+  capMbps: number
+}
+
+function roundMbps(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+export function createRemoteBitrateState(maxMbps: number): RemoteBitrateState {
+  const safeMax =
+    Number.isFinite(maxMbps) && maxMbps > 0 ? roundMbps(maxMbps) : REMOTE_BITRATE_MIN_MBPS
+  return {
+    capMbps: Math.max(REMOTE_BITRATE_MIN_MBPS, safeMax),
+    maxMbps: Math.max(REMOTE_BITRATE_MIN_MBPS, safeMax),
+    lowStreak: 0,
+    highStreak: 0,
+    lastChangeAtMs: null,
+  }
+}
+
+export function evaluateRemoteBitrate(
+  state: RemoteBitrateState,
+  sample: Pick<RemoteQualitySample, 'fps'>,
+  nowMs: number,
+): RemoteBitrateEvaluation {
+  const noChange: RemoteBitrateEvaluation = { state, action: 'none', capMbps: state.capMbps }
+  const fps = Number(sample.fps)
+  if (!Number.isFinite(fps) || fps < 0) return noChange
+  const cooling =
+    state.lastChangeAtMs !== null && nowMs - state.lastChangeAtMs < REMOTE_QUALITY_COOLDOWN_MS
+
+  if (fps < REMOTE_QUALITY_LOW_FPS) {
+    const lowStreak = state.lowStreak + 1
+    const highStreak = 0
+    if (
+      lowStreak >= REMOTE_QUALITY_DOWNGRADE_STREAK &&
+      state.capMbps > REMOTE_BITRATE_MIN_MBPS &&
+      !cooling
+    ) {
+      const capMbps = Math.max(
+        REMOTE_BITRATE_MIN_MBPS,
+        roundMbps(state.capMbps * REMOTE_BITRATE_DOWN_FACTOR),
+      )
+      return {
+        state: { ...state, capMbps, lowStreak: 0, highStreak: 0, lastChangeAtMs: nowMs },
+        action: 'down',
+        capMbps,
+      }
+    }
+    return { state: { ...state, lowStreak, highStreak }, action: 'none', capMbps: state.capMbps }
+  }
+
+  if (fps >= REMOTE_QUALITY_HIGH_FPS) {
+    const highStreak = state.highStreak + 1
+    const lowStreak = 0
+    if (
+      highStreak >= REMOTE_BITRATE_UPGRADE_STREAK &&
+      state.capMbps < state.maxMbps &&
+      (state.lastChangeAtMs === null ||
+        nowMs - state.lastChangeAtMs >= REMOTE_BITRATE_RECOVERY_COOLDOWN_MS)
+    ) {
+      const capMbps = roundMbps(Math.min(state.maxMbps, state.capMbps * REMOTE_BITRATE_UP_FACTOR))
+      return {
+        state: { ...state, capMbps, lowStreak: 0, highStreak: 0, lastChangeAtMs: nowMs },
+        action: 'up',
+        capMbps,
+      }
+    }
+    return { state: { ...state, lowStreak, highStreak }, action: 'none', capMbps: state.capMbps }
+  }
+
+  return {
+    state: { ...state, lowStreak: 0, highStreak: 0 },
+    action: 'none',
+    capMbps: state.capMbps,
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

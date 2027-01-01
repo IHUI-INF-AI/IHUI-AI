@@ -97,7 +97,7 @@ interface QualityPreset {
 
 export const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPreset> = {
   // 2026-12-29 李总明确要求远程控制必须是 60 帧：所有档位统一 60fps，差异只在
-  // 码率和编码宽度（弱网/手机流量用低码率小画面，局域网/看代码升清晰度）。
+  // 码率和编码宽度（弱网/手机流量用低码率小画面，超清/看代码升清晰度；所有档位公网中继可用）。
   // 被控端 DXGI 抓屏 + NVENC 实测 960×402 每帧约 9.5ms，60fps 有充足余量。
   smooth: {
     label: '流畅',
@@ -123,7 +123,7 @@ export const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPrese
     fps: 60,
     bitrateMbps: 8,
     width: 1920,
-    hint: '局域网 / 看代码',
+    hint: '1080P / 看代码',
     hintKey: 'qualityUhdHint',
   },
   origin: {
@@ -132,7 +132,7 @@ export const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPrese
     fps: 60,
     bitrateMbps: 30,
     width: 0,
-    hint: '局域网 / 大屏',
+    hint: '原始画质 / 大屏',
     hintKey: 'qualityOriginHint',
   },
 }
