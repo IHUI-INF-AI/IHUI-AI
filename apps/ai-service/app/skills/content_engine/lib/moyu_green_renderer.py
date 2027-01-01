@@ -377,7 +377,7 @@ def render_code_block(lang: str, code: str) -> str:
     <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#FF5F56;margin-right:7px;font-size:0;line-height:0;overflow:hidden;">.</span>
     <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#FFBD2E;margin-right:7px;font-size:0;line-height:0;overflow:hidden;">.</span>
     <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#27C93F;font-size:0;line-height:0;overflow:hidden;">.</span>
-    <span style="margin-left:12px;font-size:12px;color:#64748B;font-family:Consolas,Monaco,monospace;letter-spacing:1px;"><span leaf="">{lang}</span></span>
+    <span style="margin-left:12px;font-size:12px;color:#64748B;letter-spacing:1px;"><span leaf="">{lang}</span></span>
   </section>
   <section style="padding:11px 14px;">
     {body}
