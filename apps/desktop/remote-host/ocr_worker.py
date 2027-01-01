@@ -11,7 +11,6 @@ import cv2, numpy as np
 
 HERE = Path(__file__).resolve().parent
 MODELS = HERE / "ocr_models"
-# fallback if models placed alongside script in proto
 if not MODELS.is_dir():
     MODELS = HERE
 NO_SPACE_AFTER = set("：:，,。.．；;！!？?、）（()【】[]《》“”\"—-/|")
@@ -154,6 +153,233 @@ def _effective_ink_h(ink_h, text):
     if text and not any(c in "gjpqy" for c in text):
         return float(ink_h) * 1.30
     return float(ink_h)
+
+# ---- exact visual font calibration (identify the rendered font/size, then
+# ---- predict how many space advances a measured blank gap contains) --------
+_EXACT_FONT_LAT = (
+    ("arial", r"C:\Windows\Fonts\arial.ttf", 0),
+    ("calibri", r"C:\Windows\Fonts\calibri.ttf", 0),
+    ("consola", r"C:\Windows\Fonts\consola.ttf", 0),
+    ("tahoma", r"C:\Windows\Fonts\tahoma.ttf", 0),
+    ("segoeui", r"C:\Windows\Fonts\segoeui.ttf", 0),
+    ("verdana", r"C:\Windows\Fonts\verdana.ttf", 0),
+)
+_EXACT_FONT_CJK = (
+    ("msyh", r"C:\Windows\Fonts\msyh.ttc", 0),
+    ("msyh1", r"C:\Windows\Fonts\msyh.ttc", 1),
+    ("simsun", r"C:\Windows\Fonts\simsun.ttc", 0),
+    ("simhei", r"C:\Windows\Fonts\simhei.ttf", 0),
+)
+_EXACT_PIL = None
+_EXACT_FONT_OBJ = {}
+_EXACT_TPL = {}
+_EXACT_GAPS = {}
+
+def _exact_pil_modules():
+    global _EXACT_PIL
+    if _EXACT_PIL is None:
+        try:
+            from PIL import Image, ImageDraw, ImageFont
+            _EXACT_PIL = (Image, ImageDraw, ImageFont)
+        except Exception:
+            _EXACT_PIL = False
+    return _EXACT_PIL or None
+
+def _exact_font(fontcal):
+    key = (fontcal["path"], fontcal["index"], fontcal["size"])
+    f = _EXACT_FONT_OBJ.get(key)
+    if f is None:
+        mods = _exact_pil_modules()
+        if not mods:
+            return None
+        try:
+            f = mods[2].truetype(fontcal["path"], fontcal["size"], index=fontcal["index"])
+        except Exception:
+            return None
+        _EXACT_FONT_OBJ[key] = f
+    return f
+
+def _exact_template(token, path, idx, size):
+    key = (token, path, idx, size)
+    if key in _EXACT_TPL:
+        return _EXACT_TPL[key]
+    mods = _exact_pil_modules()
+    tpl = None
+    if mods:
+        Image, ImageDraw, ImageFont = mods
+        try:
+            f = _EXACT_FONT_OBJ.get((path, idx, size))
+            if f is None:
+                f = ImageFont.truetype(path, size, index=idx)
+                _EXACT_FONT_OBJ[(path, idx, size)] = f
+            bb = f.getbbox(token)
+            w = max(1, bb[2] - bb[0]); h = max(1, bb[3] - bb[1])
+            im = Image.new("L", (w + 12, h + 12), 255)
+            ImageDraw.Draw(im).text((6 - bb[0], 6 - bb[1]), token, font=f, fill=0)
+            arr = np.array(im)
+            ys, xs = np.where(arr < 230)
+            if len(xs):
+                tpl = arr[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        except Exception:
+            tpl = None
+    _EXACT_TPL[key] = tpl
+    return tpl
+
+def _exact_gap_for(fontcal, a, b, n):
+    key = (fontcal["path"], fontcal["index"], fontcal["size"], a, b, n)
+    if key in _EXACT_GAPS:
+        return _EXACT_GAPS[key]
+    mods = _exact_pil_modules()
+    gap = None
+    if mods:
+        Image, ImageDraw, ImageFont = mods
+        f = _exact_font(fontcal)
+        try:
+            txt = a + " " * n + b
+            bb = f.getbbox(txt)
+            w = max(1, bb[2] - bb[0]); h = max(1, bb[3] - bb[1])
+            im = Image.new("L", (w + 24, h + 20), 255)
+            ImageDraw.Draw(im).text((8 - bb[0], 8 - bb[1]), txt, font=f, fill=0)
+            arr = np.array(im)
+            col = (arr < 219.0).any(axis=0)
+            runs = []
+            st = None
+            for i, v in enumerate(col):
+                if v and st is None:
+                    st = i
+                elif not v and st is not None:
+                    runs.append((st, i - 1)); st = None
+            if st is not None:
+                runs.append((st, len(col) - 1))
+            if len(runs) >= 2:
+                gap = max(runs[i + 1][0] - runs[i][1] - 1 for i in range(len(runs) - 1))
+        except Exception:
+            gap = None
+    _EXACT_GAPS[key] = gap
+    return gap
+
+def _exact_count_spaces(fontcal, px, prev_ch, next_ch):
+    if not fontcal or px is None or not prev_ch or not next_ch:
+        return None
+    try:
+        g8 = _exact_gap_for(fontcal, prev_ch, next_ch, 8)
+        if g8 is None or float(px) > float(g8) + max(2.0, float(fontcal.get("space_adv") or 5.0) * 0.5):
+            return None
+        best_n = None; best_d = None
+        for n in range(1, 9):
+            gp = _exact_gap_for(fontcal, prev_ch, next_ch, n)
+            if gp is None:
+                return None
+            d = abs(float(px) - float(gp))
+            if best_d is None or d < best_d:
+                best_d = d; best_n = n
+        if best_n is not None:
+            return int(best_n)
+    except Exception:
+        return None
+    return None
+
+def _match_font_visual(img, band_bb, token, tok_bb, specs):
+    mods = _exact_pil_modules()
+    if not mods or img is None or not token:
+        return None
+    try:
+        h, w = img.shape[:2]
+        ly0 = max(0, int(round(band_bb[1])) - 3)
+        ly1 = min(h, int(round(band_bb[3])) + 4)
+        if ly1 - ly0 < 3:
+            return None
+        crop = cv2.cvtColor(img[ly0:ly1, :], cv2.COLOR_BGR2GRAY)
+        xc = (tok_bb[0] + tok_bb[2]) * 0.5
+        bw = max(1.0, tok_bb[2] - tok_bb[0])
+        pad = max(10.0, bw * 0.5)
+        rx0 = max(0, int(xc - bw * 0.5 - pad))
+        rx1 = min(w, int(xc + bw * 0.5 + pad))
+        if rx1 - rx0 < 4:
+            return None
+        reg = crop[:, rx0:rx1]
+        ink_h = _ink_height(img, band_bb) or 14.0
+        lo = max(6, int(ink_h * 0.70) - 1)
+        hi = min(48, int(ink_h * 2.25) + 3)
+        best = None
+        for name, path, idx in specs:
+            if not os.path.isfile(path):
+                continue
+            for size in range(lo, hi + 1):
+                f = _exact_font({"path": path, "index": idx, "size": size})
+                if f is None:
+                    continue
+                try:
+                    if abs(float(f.getlength(token)) - bw) > max(6.0, bw * 0.18):
+                        continue
+                except Exception:
+                    pass
+                tpl = _exact_template(token, path, idx, size)
+                if tpl is None:
+                    continue
+                th, tw = tpl.shape[:2]
+                if th > reg.shape[0] or tw > reg.shape[1]:
+                    continue
+                try:
+                    res = cv2.matchTemplate(reg, tpl, cv2.TM_CCOEFF_NORMED)
+                    sc = float(res.max())
+                except Exception:
+                    continue
+                if best is None or sc > best[0]:
+                    best = (sc, path, idx, size, name)
+        if not best or best[0] < 0.992:
+            return None
+        sc, path, idx, size, name = best
+        f = _exact_font({"path": path, "index": idx, "size": size})
+        if f is None:
+            return None
+        sp = float(f.getlength(" "))
+        if sp <= 0.5:
+            return None
+        return {"path": path, "index": idx, "size": size, "name": name,
+                "score": round(sc, 4), "space_adv": max(1.0, round(sp, 2))}
+    except Exception:
+        return None
+
+def _identify_row_font(img, row_items):
+    """Pick the strongest readable token in a visual row and match its rendered font."""
+    specs = None
+    best_tok = None
+    for it in row_items:
+        t = str(it.get("t") or "").strip()
+        chars = it.get("chars") or ()
+        if not t or not chars:
+            continue
+        toks = t.split()
+        # Latin token boxes (one box per token)
+        if len(chars) == len(toks) and toks:
+            for tk, chb in zip(toks, chars):
+                letters = sum(1 for c in tk if c.isascii() and c.isalpha())
+                if letters >= 3 and len(tk) >= 4:
+                    score = letters * 10 + len(tk)
+                    if best_tok is None or score > best_tok[0]:
+                        best_tok = (score, tk, quad_bbox(chb[2]), _EXACT_FONT_LAT)
+        # CJK per-character boxes
+        nonspace = "".join(c for c in t if not c.isspace())
+        if len(chars) == len(nonspace) and nonspace:
+            for m in re.finditer(r"[\u3400-\u9fff]{3,}", nonspace):
+                tok = m.group(0)
+                b0 = quad_bbox(chars[m.start()][2])
+                b1 = quad_bbox(chars[m.end() - 1][2])
+                bb = (min(b0[0], b1[0]), min(b0[1], b1[1]), max(b0[2], b1[2]), max(b0[3], b1[3]))
+                score = len(tok) * 12
+                if best_tok is None or score > best_tok[0]:
+                    best_tok = (score, tok, bb, _EXACT_FONT_CJK)
+    if best_tok is None:
+        return None
+    _, tok, tok_bb, specs = best_tok
+    band = (
+        min(it["bb"][0] for it in row_items),
+        min(it["bb"][1] for it in row_items),
+        max(it["bb"][2] for it in row_items),
+        max(it["bb"][3] for it in row_items),
+    )
+    return _match_font_visual(img, band, tok, tok_bb, specs)
 
 def _sep_gap_px(img, bb, x_left, x_right):
     """Widest ink-free column run between two x positions in the line band.
@@ -356,7 +582,7 @@ def _cjk_space_adv(text, raw_boxes, img, line_bb, em):
             return None
     return float(min(1.0 * max(em, 6.0), adv))
 
-def recon_token_spaces(text, raw_boxes, img, line_bb, space_adv=None, off=None):
+def recon_token_spaces(text, raw_boxes, img, line_bb, space_adv=None, off=None, fontcal=None):
     """Restore multi-space separators for Latin/token-box OCR results."""
     toks = text.split()
     boxes = []
@@ -380,7 +606,12 @@ def recon_token_spaces(text, raw_boxes, img, line_bb, space_adv=None, off=None):
             bx = boxes[idx][1]
             px_in = _sep_gap_px(img, line_bb, bx[0], bx[2])
             if px_in is not None:
-                kin = count_spaces_px(px_in, em, False, "8", mh, ink_h, space_adv=space_adv, off=off)
+                mrg = re.search(r"(\d{2}:\d{2}:\d{2})(?=[A-Za-z])", tk)
+                kin = None
+                if fontcal and mrg and mrg.end() < len(tk):
+                    kin = _exact_count_spaces(fontcal, px_in, tk[mrg.end(1) - 1], tk[mrg.end()])
+                if kin is None:
+                    kin = count_spaces_px(px_in, em, False, "8", mh, ink_h, space_adv=space_adv, off=off)
                 toks[idx] = re.sub(
                     r"(\d{2}:\d{2}:\d{2})(?=[A-Za-z])",
                     lambda m: m.group(1) + " " * max(1, kin),
@@ -400,11 +631,18 @@ def recon_token_spaces(text, raw_boxes, img, line_bb, space_adv=None, off=None):
                 (prev_bb[0] + prev_bb[2]) * 0.5,
                 (bb[0] + bb[2]) * 0.5,
             )
-        k = count_spaces_px(px, em, False, toks[j - 1][-1], mh, ink_h, space_adv=space_adv, off=off) if px is not None else 1
+        k = None
+        if px is not None:
+            if fontcal:
+                k = _exact_count_spaces(fontcal, px, toks[j - 1][-1], toks[j][0])
+            if k is None:
+                k = count_spaces_px(px, em, False, toks[j - 1][-1], mh, ink_h, space_adv=space_adv, off=off)
+        if k is None:
+            k = 1
         out.append(" " * max(1, k) + toks[j])
     return "".join(out).strip()
 
-def recon_text_with_gaps(text, raw_boxes, img=None, line_bb=None, cjk_adv=None):
+def recon_text_with_gaps(text, raw_boxes, img=None, line_bb=None, cjk_adv=None, fontcal=None):
     """Insert spaces detected by character-box gaps, preserving multi-space columns."""
     if not text:
         return ""
@@ -458,7 +696,10 @@ def recon_text_with_gaps(text, raw_boxes, img=None, line_bb=None, cjk_adv=None):
                 ratio = gap / em
                 xmid = (prev_bb[2] + boxes[bi][1][0]) * 0.5
                 px = _blank_gap_px(img, line_bb, xmid, em)
-                if px is not None and px >= max(2.0, em * 0.18):
+                ke = _exact_count_spaces(fontcal, px, prev_ch, boxes[bi][0]) if (fontcal and px is not None) else None
+                if ke is not None:
+                    k = ke
+                elif px is not None and px >= max(2.0, em * 0.18):
                     k = count_spaces_px(px, em, has_cjk or is_cjk(prev_ch) or is_cjk(boxes[bi][0]), prev_ch, ink_h=ink_h, cjk_adv=cjk_adv if has_cjk else None)
                     if k == 1 and ratio >= 0.55 and (ratio >= 0.90 or gap >= med_gap * 2.6):
                         k = max(2, min(8, int(round(gap / (0.33 * em) - 0.36))))
@@ -483,7 +724,11 @@ def recon_text_with_gaps(text, raw_boxes, img=None, line_bb=None, cjk_adv=None):
                 spaced = gap > max(3.5, med_h * 0.30)
             if spaced and prev_ch not in NO_SPACE_AFTER and ch not in NO_SPACE_BEFORE:
                 px = _blank_gap_px(img, line_bb, (prev_bb[2] + bb[0]) * 0.5, em)
-                k = count_spaces_px(px, em, has_cjk or both_cjk, prev_ch, ink_h=ink_h, cjk_adv=cjk_adv if has_cjk else None)
+                ke = _exact_count_spaces(fontcal, px, prev_ch, ch) if (fontcal and px is not None) else None
+                if ke is not None:
+                    k = ke
+                else:
+                    k = count_spaces_px(px, em, has_cjk or both_cjk, prev_ch, ink_h=ink_h, cjk_adv=cjk_adv if has_cjk else None)
                 append_spaces(max(1, k))
         out.append(ch)
         prev_bb = bb
@@ -701,7 +946,8 @@ def recognize(engine, raw):
     boxes = list(out.boxes if out.boxes is not None else ())
     scores = list(out.scores or ())
     word_results = list(out.word_results or ()) if getattr(out, "word_results", None) else []
-    items = []
+    # collect surviving raw detections first (used for font calibration prepass)
+    raw_items = []
     for i, txt in enumerate(txts):
         t = str(txt or "").strip()
         if not t or i >= len(boxes):
@@ -715,6 +961,65 @@ def recognize(engine, raw):
         if len(t) == 1 and t.lower() in ("x", "×", "✕", "╳") and sc < 0.95 and bb[0] > w * 0.85 and bb[1] < h * 0.12:
             continue
         chars = word_results[i] if i < len(word_results) and word_results[i] else ()
+        raw_items.append({"i": i, "t": t, "bb": bb, "chars": chars, "sc": sc})
+    # group raw detections into visual rows (also used to drop overlapping duplicates)
+    raw_rows = []
+    for it in sorted(raw_items, key=lambda x: ((x["bb"][1] + x["bb"][3]) / 2.0, x["bb"][0])):
+        x0, y0, x1, y1 = it["bb"]
+        placed = False
+        for row in raw_rows:
+            ry0, ry1 = row["y0"], row["y1"]
+            overlap = max(0.0, min(y1, ry1) - max(y0, ry0))
+            min_h = max(1.0, min(y1 - y0, ry1 - ry0))
+            if overlap / min_h >= 0.55:
+                row["items"].append(it)
+                row["y0"] = min(ry0, y0); row["y1"] = max(ry1, y1)
+                placed = True
+                break
+        if not placed:
+            raw_rows.append({"y0": y0, "y1": y1, "items": [it]})
+    font_by_idx = {}
+    for row in raw_rows:
+        row_items = sorted(row["items"], key=lambda x: x["bb"][0])
+        # Drop a duplicated glyph when two neighboring detector boxes overlap
+        # (very wide separators can make the next box include the previous glyph).
+        prev_raw = None
+        for it in row_items:
+            if prev_raw is not None and it["bb"][0] < prev_raw["bb"][2] - 1.0:
+                ptxt = prev_raw["t"].strip(); itxt = it["t"].strip()
+                k = 0
+                for kk in range(1, min(len(ptxt), len(itxt), 8) + 1):
+                    if itxt[:kk] == ptxt[-kk:]:
+                        k = kk
+                if k > 0:
+                    rem = itxt[k:].lstrip()
+                    toks_old = itxt.split()
+                    toks_new = rem.split()
+                    old_chars = list(it.get("chars") or ())
+                    if len(old_chars) == len(toks_old):
+                        chars_new = old_chars[len(toks_old) - len(toks_new):] if toks_new else []
+                    elif len(old_chars) == len("".join(c for c in itxt if not c.isspace())):
+                        chars_new = old_chars[k:]
+                    else:
+                        chars_new = old_chars
+                    it["t"] = rem
+                    it["chars"] = tuple(chars_new)
+                    if chars_new:
+                        nb = quad_bbox(chars_new[0][2])
+                        it["bb"] = (nb[0], min(it["bb"][1], nb[1]), max(it["bb"][2], nb[2]), max(it["bb"][3], nb[3]))
+            prev_raw = it
+        cal = _identify_row_font(img, row_items)
+        if cal:
+            for it in row_items:
+                font_by_idx[it["i"]] = cal
+    items = []
+    for rit in raw_items:
+        i = rit["i"]
+        t = rit["t"]
+        sc = rit["sc"]
+        bb = rit["bb"]
+        chars = rit["chars"]
+        item_fontcal = font_by_idx.get(i)
         item_em, item_cjk, item_mh = estimate_em(chars) if chars else (12.0, False, 12.0)
         item_cjk_adv = None
         item_space_adv = None
@@ -740,12 +1045,19 @@ def recognize(engine, raw):
                 if repaired != t and len(repaired.split()) == len(chars):
                     t = repaired
                     toks_n = len(t.split())
-            if item_cjk:
-                item_cjk_adv = _cjk_space_adv(t, chars, img, bb, item_em)
-            if len(chars) != ns_n and len(chars) == toks_n and toks_n > 1:
-                t = recon_token_spaces(t, chars, img, bb, space_adv=item_space_adv, off=item_space_off)
-            else:
-                t = recon_text_with_gaps(t, chars, img, bb, cjk_adv=item_cjk_adv)
+            recon_done = False
+            if not item_cjk and len(chars) > 1:
+                ctoks = [str(c[0]).strip() for c in chars]
+                if all(ctoks) and "".join(ctoks) == "".join(t.split()) and len(ctoks) == len(chars):
+                    t = recon_token_spaces(" ".join(ctoks), chars, img, bb, space_adv=item_space_adv, off=item_space_off, fontcal=item_fontcal)
+                    recon_done = True
+            if not recon_done:
+                if item_cjk:
+                    item_cjk_adv = _cjk_space_adv(t, chars, img, bb, item_em)
+                if len(chars) != ns_n and len(chars) == toks_n and toks_n > 1:
+                    t = recon_token_spaces(t, chars, img, bb, space_adv=item_space_adv, off=item_space_off, fontcal=item_fontcal)
+                else:
+                    t = recon_text_with_gaps(t, chars, img, bb, cjk_adv=item_cjk_adv, fontcal=item_fontcal)
         t = clean_duplicate_punct(t)
         nospace_n = len([c for c in t if not c.isspace()])
         if nospace_n <= 8 and sc < 0.993:
@@ -758,7 +1070,7 @@ def recognize(engine, raw):
                 t, sc = refined
         t = normalize_punct(t)
         t = space_mixed(t)
-        items.append({"text": t, "score": round(sc, 4), "bbox": bb, "em": item_em, "cjk": item_cjk, "mh": item_mh, "cjk_adv": item_cjk_adv, "space_adv": item_space_adv, "space_off": item_space_off, "samples": item_samples})
+        items.append({"text": t, "score": round(sc, 4), "bbox": bb, "em": item_em, "cjk": item_cjk, "mh": item_mh, "cjk_adv": item_cjk_adv, "space_adv": item_space_adv, "space_off": item_space_off, "samples": item_samples, "fontcal": item_fontcal})
     # group into visual lines
     items.sort(key=lambda it: ((it["bbox"][1] + it["bbox"][3]) / 2.0, it["bbox"][0]))
     rows = []
@@ -811,7 +1123,12 @@ def recognize(engine, raw):
                 )
                 x_left = (prev["bbox"][0] + prev["bbox"][2]) * 0.5
                 x_right = (it["bbox"][0] + it["bbox"][2]) * 0.5
-                px = _sep_gap_px(img, row_bb, x_left, x_right)
+                fcal_pair = prev.get("fontcal") or it.get("fontcal")
+                px = None
+                if fcal_pair is not None:
+                    px = _blank_gap_px(img, row_bb, (prev["bbox"][2] + it["bbox"][0]) * 0.5, max(em_pair, mh_pair))
+                if px is None:
+                    px = _sep_gap_px(img, row_bb, x_left, x_right)
                 if px is None and gap > mh * 0.45:
                     px = _blank_gap_px(img, row_bb, (prev["bbox"][2] + it["bbox"][0]) * 0.5, max(em_pair, mh_pair))
                 ink_h = _effective_ink_h(_ink_height(img, row_bb), (prev.get("text") or "") + (it.get("text") or ""))
@@ -819,7 +1136,10 @@ def recognize(engine, raw):
                 strong_gap = gap > mh * 0.45
                 visual_gap = px is not None and px >= max(2.3, 0.17 * scale)
                 if (strong_gap or visual_gap) and pl not in NO_SPACE_AFTER and cf not in NO_SPACE_BEFORE:
-                    if px is not None and px <= max(16.0, mh_pair * 3.0):
+                    ke = _exact_count_spaces(fcal_pair, px, pl, cf) if (fcal_pair is not None and px is not None) else None
+                    if ke is not None:
+                        k = ke
+                    elif px is not None and px <= max(16.0, mh_pair * 3.0):
                         cjk_adv_pair = max(prev.get("cjk_adv") or 0.0, it.get("cjk_adv") or 0.0) or None
                         sadv = row_sadv or prev.get("space_adv") or it.get("space_adv")
                         soff = row_soff if row_sadv else (prev.get("space_off") if prev.get("space_adv") else it.get("space_off"))
