@@ -214,7 +214,12 @@ async function sendFcm(target: PushTarget, message: PushMessage): Promise<PushRe
   if (!projectId) {
     return { provider: 'fcm', success: false, error: 'FCM_PROJECT_ID 未配置' }
   }
-  const accessToken = await getFcmAccessToken()
+  let accessToken: string | null = null
+  try {
+    accessToken = await getFcmAccessToken()
+  } catch (e) {
+    return { provider: 'fcm', success: false, error: `FCM access token 获取失败: ${(e as Error).message}` }
+  }
   if (!accessToken) {
     return { provider: 'fcm', success: false, error: 'FCM access token 获取失败' }
   }
