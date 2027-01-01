@@ -26,9 +26,14 @@ import {
   normalizeRemotePairCode,
 } from '@ihui/shared/constants/remote-pairing'
 import {
+  REMOTE_BITRATE_EVAL_INTERVAL_MS,
+  REMOTE_BITRATE_WARMUP_MS,
+  createRemoteBitrateState,
   createRemoteQualityState,
+  evaluateRemoteBitrate,
   evaluateRemoteQuality,
   lockRemoteQuality,
+  reduceRemoteBitrateNow,
   type RemoteQualityTier,
 } from '@ihui/shared/constants/remote-quality-controller'
 import {
@@ -84,6 +89,11 @@ export default function RemotePage() {
   // 自动画质从超清档起步、上限与下限都为超清档（2026-12-30 李总反馈「差太远」后收口，
   // 修复 RTT 抖动/起播低帧触发自动降档后永久钉在 540p 的问题）；用户手动选档仍锁定为手动。
   const qualityAutoRef = React.useRef(createRemoteQualityState('uhd', 'uhd', false, 'uhd'))
+  // 同档位内 ABR：Web 默认把像素下限锁在 1080p60，弱网时档位控制器不再降分辨率，
+  // 由这套与 RN 共用的码率控制器在超清档内收缩/抬回码率；中继报告发送缓冲拥塞时不等预热立即收一档。
+  const bitrateStateRef = React.useRef(createRemoteBitrateState(QUALITY_PRESETS.uhd.bitrateMbps))
+  const bitrateWarmupAtRef = React.useRef(0)
+  const bitrateEvalAtRef = React.useRef(0)
   // 起播预热与自动评估节拍：前 6 秒统计窗里混有连接前的 0 帧读数，绝不能拿来降档，
   // 否则默认 1080p60 会在刚出画面时被误判成「低帧」永久降到 720p。latency 与 stats
   // 分开到达，评估也只允许每秒一次，避免同一秒内连记两个低帧窗口。
@@ -663,6 +673,12 @@ export default function RemotePage() {
       }
     }
     setLinkState('relay')
+    // 断开会话后下次连接从当前档位的完整码率重新起步，不把上一轮的 ABR 低码率带进新会话。
+    bitrateStateRef.current = createRemoteBitrateState(
+      QUALITY_PRESETS[qualityAutoRef.current.current].bitrateMbps,
+    )
+    bitrateWarmupAtRef.current = 0
+    bitrateEvalAtRef.current = 0
     if (wsRef.current) {
       wsRef.current.onclose = null
       wsRef.current.close()
@@ -734,6 +750,28 @@ export default function RemotePage() {
     setLinkState,
   })
 
+  // 同档内收放码率：只改 start 的 bitrateMbps，fps/分辨率/当前画质档位保持不变；
+  // rebuild=true 让被控端按新码率停旧管线重建，避免被「已在推流」直接忽略。
+  const applyBitrateCap = React.useCallback(
+    (capMbps: number) => {
+      if (Math.abs(qualityRef.current.bitrateMbps - capMbps) < 0.01) return
+      qualityRef.current = { ...qualityRef.current, bitrateMbps: capMbps }
+      bitrateWarmupAtRef.current = 0
+      bitrateEvalAtRef.current = 0
+      sendStart(true, true)
+    },
+    [sendStart],
+  )
+
+  // 服务端 viewer_congested 是公网中继发送缓冲已经超限的明确信号：不等 10 秒预热和 8 秒冷却，
+  // 立即按共享控制器的收缩因子降一档码率，先保住 60 帧流畅。
+  const reduceBitrateNow = React.useCallback(() => {
+    const evaluated = reduceRemoteBitrateNow(bitrateStateRef.current, Date.now())
+    bitrateStateRef.current = evaluated.state
+    if (evaluated.action === 'none') return
+    applyBitrateCap(evaluated.capMbps)
+  }, [applyBitrateCap])
+
   const playAudioChunk = React.useCallback((b64: string) => {
     if (!audioOnRef.current) return
     let ctx = audioCtxRef.current
@@ -778,6 +816,7 @@ export default function RemotePage() {
     playAudioChunk,
     applyHostCursorCapability,
     sendStart,
+    onViewerCongested: reduceBitrateNow,
     setLinkState,
     setupMse,
     startP2P,
@@ -866,6 +905,9 @@ export default function RemotePage() {
         bitrateMbps: preset.bitrateMbps,
         width: preset.width,
       }
+      bitrateStateRef.current = createRemoteBitrateState(preset.bitrateMbps)
+      bitrateWarmupAtRef.current = 0
+      bitrateEvalAtRef.current = 0
       if (markManual) {
         qualityAutoRef.current = lockRemoteQuality(qualityAutoRef.current, key as RemoteQualityTier)
         persistUiPrefs({ quality: key as RemoteQualityTier })
@@ -911,6 +953,26 @@ export default function RemotePage() {
     if (evaluated.action === 'none') return
     applyPreset(evaluated.key, false)
   }, [applyPreset, latency, phase, stats])
+
+  // 同档位内自适应码率（ABR）：不改分辨率/帧率档位，只在统计帧率持续偏低时收缩码率、
+  // 恢复稳定后再逐级抬回；与 RN 共用同一套共享控制器、预热窗口和评估节拍。页面隐藏时不评估。
+  React.useEffect(() => {
+    if (phase !== 'streaming') {
+      bitrateWarmupAtRef.current = 0
+      bitrateEvalAtRef.current = 0
+      return
+    }
+    if (document.hidden) return
+    const now = Date.now()
+    if (!bitrateWarmupAtRef.current) bitrateWarmupAtRef.current = now
+    if (now - bitrateWarmupAtRef.current < REMOTE_BITRATE_WARMUP_MS) return
+    if (now - bitrateEvalAtRef.current < REMOTE_BITRATE_EVAL_INTERVAL_MS) return
+    bitrateEvalAtRef.current = now
+    const evaluated = evaluateRemoteBitrate(bitrateStateRef.current, { fps: stats.fps }, now)
+    bitrateStateRef.current = evaluated.state
+    if (evaluated.action === 'none') return
+    applyBitrateCap(evaluated.capMbps)
+  }, [applyBitrateCap, phase, stats])
 
   const applyMonitor = React.useCallback(
     (index: number) => {
@@ -1043,6 +1105,9 @@ export default function RemotePage() {
             bitrateMbps: preset.bitrateMbps,
             width: preset.width,
           }
+          bitrateStateRef.current = createRemoteBitrateState(preset.bitrateMbps)
+          bitrateWarmupAtRef.current = 0
+          bitrateEvalAtRef.current = 0
           qualityAutoRef.current = lockRemoteQuality(
             createRemoteQualityState(saved.quality, saved.quality),
             saved.quality as RemoteQualityTier,

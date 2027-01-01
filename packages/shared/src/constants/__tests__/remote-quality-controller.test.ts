@@ -4,8 +4,10 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  REMOTE_BITRATE_EVAL_INTERVAL_MS,
   REMOTE_BITRATE_MIN_MBPS,
   REMOTE_BITRATE_RECOVERY_COOLDOWN_MS,
+  REMOTE_BITRATE_WARMUP_MS,
   REMOTE_QUALITY_COOLDOWN_MS,
   createRemoteBitrateState,
   createRemoteQualityState,
@@ -232,6 +234,11 @@ describe('remote-quality-controller 档内自适应码率', () => {
     expect(floor.action).toBe('none')
     expect(floor.capMbps).toBe(REMOTE_BITRATE_MIN_MBPS)
     expect(floor.state.lastChangeAtMs).toBe(state.lastChangeAtMs)
+  })
+
+  it('预热窗口与评估节拍由共享层统一，Web 与 RN 不再各写一份', () => {
+    expect(REMOTE_BITRATE_WARMUP_MS).toBe(10000)
+    expect(REMOTE_BITRATE_EVAL_INTERVAL_MS).toBe(1000)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

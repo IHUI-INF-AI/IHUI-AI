@@ -11,9 +11,30 @@ describe('Web 远程自适应画质接线锁', () => {
     expect(src).toContain('createRemoteQualityState')
     expect(src).toContain('evaluateRemoteQuality')
     expect(src).toContain('lockRemoteQuality')
-    expect(src).toContain("phase !== 'streaming' || document.hidden")
+    expect(src).toContain("if (phase !== 'streaming')")
+    expect(src).toContain('if (document.hidden) return')
     expect(src).toContain('applyPreset(evaluated.key, false)')
     expect(src).toContain('applyPreset(key, true)')
+  })
+
+  it('Web 远程页接入共享同档 ABR，弱网在超清档内收放码率而不降清晰度', () => {
+    const src = read('page.tsx')
+    expect(src).toContain('createRemoteBitrateState')
+    expect(src).toContain('evaluateRemoteBitrate')
+    expect(src).toContain('REMOTE_BITRATE_WARMUP_MS')
+    expect(src).toContain('REMOTE_BITRATE_EVAL_INTERVAL_MS')
+    expect(src).toContain('applyBitrateCap(evaluated.capMbps)')
+    expect(src).toContain("createRemoteQualityState('uhd', 'uhd', false, 'uhd')")
+  })
+
+  it('viewer_congested 进入控制消息分发并触发共享即时降码率', () => {
+    const src = read('page.tsx')
+    const handler = read('use-remote-control-handler.ts')
+    expect(src).toContain('reduceRemoteBitrateNow')
+    expect(src).toContain('onViewerCongested: reduceBitrateNow')
+    expect(handler).toContain('onViewerCongested: () => void')
+    expect(handler).toContain("kind === 'viewer_congested'")
+    expect(handler).toContain('onViewerCongested()')
   })
 
   it('四档画质仍复用既有预设单一真相源', () => {
@@ -36,14 +57,16 @@ describe('Web 远程自适应画质接线锁', () => {
     expect(receiver).toContain('DECODE_QUEUE_RESUME = 60')
     expect(receiver).not.toContain('DECODE_QUEUE_MAX = 30')
     expect(receiver).not.toContain('decoder.decodeQueueSize > 8')
-    expect(read('use-remote-control-handler.ts')).toContain("hardwareAcceleration: 'prefer-hardware'")
+    expect(read('use-remote-control-handler.ts')).toContain(
+      "hardwareAcceleration: 'prefer-hardware'",
+    )
     expect(read('use-remote-mse-decoder.ts')).toContain('desynchronized: true')
   })
 
   it('沉浸式黑色顶栏上的帧率/状态读数必须用浅色字，不能被浅色主题黑字吞掉', () => {
     const header = read('components/remote-header-bar.tsx')
-    expect(header).toContain('bg-black/60 px-3 py-2 text-white')
-    expect(header).toContain("? 'text-white/75 max-md:hidden'")
-    expect(header).toContain("? 'text-white/75 font-[weight:inherit]")
+    expect(header).toContain('bg-[#0b0e14] px-3 py-2 text-white')
+    expect(header).toContain('text-white/75 max-md:text-label max-md:text-white/75')
+    expect(header).toContain('text-label tabular-nums text-white/80 xl:hidden')
   })
 })
