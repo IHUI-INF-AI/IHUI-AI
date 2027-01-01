@@ -35,6 +35,7 @@ import {
 } from './report-views'
 import { escapeHtml } from '../artifact/render'
 import { staticHtmlControlsStyleTag } from '../design/static-html-controls'
+import { staticHtmlButtonsStyleTag } from '../design/static-html-buttons'
 import { ihuiStaticFontsStyleTag } from '../design/static-html-fonts'
 
 /**
@@ -107,6 +108,7 @@ export function buildAgentTraceReport(options: BuildAgentTraceReportOptions): Ag
     '<head>',
     ihuiStaticFontsStyleTag(),
     staticHtmlControlsStyleTag(),
+    staticHtmlButtonsStyleTag(),
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="generator" content="@ihui/shared/reports/agent-trace-report">',

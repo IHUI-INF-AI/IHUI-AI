@@ -116,8 +116,8 @@ export function renderWaterfall(trace: AgentTrace, kpi: AgentTraceKpi, copy: Cop
   const toolbar =
     `<div class="toolbar"><label for="stepFilter">${filterLabel}</label>` +
     '<input id="stepFilter" type="search" autocomplete="off">' +
-    `<button id="stepFilterClear" type="button">${escapeHtml(copy.copy(K.waterfallFilterClear))}</button>` +
-    `<button id="copyReport" type="button" data-done-text="${copyDone}">${escapeHtml(copy.copy(K.waterfallCopy))}</button>` +
+    `<button id="stepFilterClear" type="button" class="ihui-btn ihui-btn-xs">${escapeHtml(copy.copy(K.waterfallFilterClear))}</button>` +
+    `<button id="copyReport" type="button" class="ihui-btn ihui-btn-xs" data-done-text="${copyDone}">${escapeHtml(copy.copy(K.waterfallCopy))}</button>` +
     `<span class="k readout" id="stepHiddenCount" data-template="${hiddenTemplate}"></span></div>`
   return `<section id="waterfall"><h2>${escapeHtml(copy.copy(K.waterfallTitle))}</h2>${toolbar}<ol class="steps" id="stepList">${rows}${emptyRow}</ol></section>`
 }
