@@ -54,3 +54,16 @@ export function staticHtmlButtonsStyleTag(nonce?: string): string {
   const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : ''
   return `<style ${STATIC_HTML_BUTTONS_ATTR}="${STATIC_HTML_BUTTONS_VERSION}"${nonceAttr}>${STATIC_HTML_BUTTONS_CSS}</style>`
 }
+
+/** 判断页面是否已带共享静态按钮样式标签。 */
+export function hasStaticHtmlButtonsStyleTag(html: string): boolean {
+  return html.includes(`${STATIC_HTML_BUTTONS_ATTR}=`)
+}
+
+/** 缺则把共享静态按钮样式标签注入 </head> 前（无 head 则前置），已有则原样返回。 */
+export function ensureStaticHtmlButtonsStyleTag(html: string, nonce?: string): string {
+  if (hasStaticHtmlButtonsStyleTag(html)) return html
+  const tag = staticHtmlButtonsStyleTag(nonce)
+  return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${tag}</head>`) : `${tag}${html}`
+}
+
