@@ -294,6 +294,9 @@ _DESKTOP_VERBS = (
     "最小化",
     "最大化",
     "还原窗口",
+    "居中",
+    "回到桌面",
+    "回桌面",
     "置顶",
     "取消置顶",
     "移到",
@@ -358,6 +361,8 @@ _DESKTOP_VERBS = (
     "截个图",
     "截张图",
     "截个屏",
+    "截一下",
+    "截取",
     "复制",
     "粘贴",
     "保存",
@@ -722,24 +727,33 @@ _CONTROL_TARGET_COLOR_RE = re.compile(
 _CONTROL_TARGET_ROLE_SUFFIX_RE = re.compile(
     r"(?:按钮|按键|链接|选项|标签|菜单|图标|控件|入口|页签|选项卡)+$"
 )
+_CONTROL_TARGET_DEMO_PREFIX_RE = re.compile(r"^(?:这个|那个|这一个|那一个|这一项|那一项)\s*")
+_CONTROL_TARGET_DEMO_SUFFIX_RE = re.compile(r"(?:这个|那个|这一个|那一个|这一项|那一项)$")
 
 
 def _control_target_candidates(target: str) -> list[str]:
-    """把口语里的控件描述收敛成可能的控件名：去掉颜色修饰和“按钮/链接”等角色词。"""
+    """把口语里的控件描述收敛成可能的控件名：去掉指代词、颜色修饰和“按钮/链接”等角色词。"""
     clean = _normalize_text(target)
     if not clean:
         return []
     candidates: list[str] = []
 
     def add(value: str) -> None:
+        value = value.strip()
         if value and value not in candidates:
             candidates.append(value)
 
     add(clean)
-    plain = _CONTROL_TARGET_COLOR_RE.sub("", clean).strip()
+    without_demo = _CONTROL_TARGET_DEMO_PREFIX_RE.sub("", clean).strip()
+    add(without_demo)
+    plain = _CONTROL_TARGET_COLOR_RE.sub("", without_demo).strip()
     add(plain)
     without_role = _CONTROL_TARGET_ROLE_SUFFIX_RE.sub("", plain).strip()
     add(without_role)
+    without_tail_demo = _CONTROL_TARGET_DEMO_SUFFIX_RE.sub("", without_role).strip()
+    add(without_tail_demo)
+    add(_CONTROL_TARGET_COLOR_RE.sub("", without_tail_demo).strip())
+    add(_CONTROL_TARGET_DEMO_SUFFIX_RE.sub("", _CONTROL_TARGET_COLOR_RE.sub("", without_demo).strip()).strip())
     return candidates
 
 

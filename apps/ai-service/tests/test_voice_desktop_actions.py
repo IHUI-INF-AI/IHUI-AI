@@ -122,6 +122,10 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "重做",
         "剪切这段文字",
         "退出全屏",
+        "把窗口居中",
+        "回到桌面",
+        "截一下当前屏幕",
+        "截取屏幕",
     ):
         assert voice_desktop_actions.looks_like_desktop_command(text), text
 
@@ -1629,6 +1633,8 @@ def test_target_in_visible_controls_strips_color_and_role_suffix() -> None:
     assert voice_desktop_actions._target_in_visible_controls("提交订单按钮", context)
     assert voice_desktop_actions._target_in_visible_controls("设置按钮", context)
     assert voice_desktop_actions._target_in_visible_controls("蓝色设置按钮", context)
+    assert voice_desktop_actions._target_in_visible_controls("那个蓝色设置按钮", context)
+    assert voice_desktop_actions._target_in_visible_controls("设置那个按钮", context)
     assert not voice_desktop_actions._target_in_visible_controls("蓝色取消按钮", context)
     assert not voice_desktop_actions._target_in_visible_controls("蓝色按钮", context)
 
