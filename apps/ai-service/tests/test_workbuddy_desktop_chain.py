@@ -223,6 +223,25 @@ async def test_real_chat_without_server_id_raises() -> None:
             await wda.real_chat_with_expert(client, FAKE_TOKEN, FAKE_UID, EXPERT_ID)
 
 
+async def test_real_chat_403_includes_business_code_and_message() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            403,
+            json={
+                "code": 11140,
+                "displayMsg": {"zh": "账号存在异常行为已被限制使用"},
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(wda.DesktopChainError) as exc:
+            await wda.real_chat_with_expert(client, FAKE_TOKEN, FAKE_UID, EXPERT_ID)
+    text = str(exc.value)
+    assert "chat http 403" in text
+    assert "code=11140" in text
+    assert "账号存在异常行为已被限制使用" in text
+
+
 async def test_real_chat_non_json_and_comment_lines_do_not_break() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(

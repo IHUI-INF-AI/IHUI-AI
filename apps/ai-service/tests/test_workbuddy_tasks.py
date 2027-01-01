@@ -1479,18 +1479,6 @@ class TestBlackcatRun:
         assert "不在 blackcat 窗口" in (out["reason"] or "")
         assert rec.calls == []
 
-    async def test_inside_window_without_chat_surface_is_unjudged(
-        self, monkeypatch: pytest.MonkeyPatch
-    ):
-        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_model", "wb-fast-model")
-        rec = Recorder({})
-        async with rec.client() as client:
-            out = await wt.run_blackcat(
-                TOKEN, {}, dry_run=False, chat_completion=None, now=cn_time(23, 30), client=client
-            )
-        assert out["unjudged"] is True  # 补全面没接线 ⇒ 不空转刷次数
-        assert rec.calls == []
-
     async def test_dry_run_reports_plan_without_calls(self, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_model", "wb-fast-model")
         calls: list[str] = []
@@ -1505,25 +1493,292 @@ class TestBlackcatRun:
         assert calls == []
         assert "dry-run" in (out["reason"] or "")
 
-    async def test_live_runs_n_completions(self, monkeypatch: pytest.MonkeyPatch):
+    async def test_bad_window_config_is_unjudged(self, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_window", "nonsense")
+        out = await wt.run_blackcat(TOKEN, {}, dry_run=False, now=cn_time(1, 0))
+        assert out["unjudged"] is True and out["ok"] is False
+
+    async def test_live_without_blackcat_task_skips_zero_calls(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
         monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_model", "wb-fast-model")
-        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_count", 1)
         calls: list[str] = []
 
         async def fake_chat(model: str) -> None:
             calls.append(model)
 
-        out = await wt.run_blackcat(
-            TOKEN, {}, dry_run=False, chat_completion=fake_chat, now=cn_time(1, 0)
+        rec = Recorder(
+            {
+                "/activity/growth/tasks": ok_envelope(
+                    {
+                        "tasks": [
+                            {
+                                "task_code": "first_buddy",
+                                "title": "领取一只 Buddy",
+                                "accept_status": "claimed",
+                                "progress": {"current": 1, "target": 1},
+                            }
+                        ]
+                    }
+                )
+            }
         )
+        async with rec.client() as client:
+            out = await wt.run_blackcat(
+                TOKEN,
+                {},
+                dry_run=False,
+                chat_completion=fake_chat,
+                now=cn_time(1, 0),
+                client=client,
+            )
+        assert out["ok"] is True and out["unjudged"] is False
+        assert calls == []
+        assert "无未完成" in (out["reason"] or "")
+        assert any("growth/tasks" in p for p in rec.paths())
+
+    async def test_live_task_list_failure_is_unjudged_and_zero_chat(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_model", "wb-fast-model")
+        calls: list[str] = []
+
+        async def fake_chat(model: str) -> None:
+            calls.append(model)
+
+        rec = Recorder(
+            {
+                "/activity/growth/tasks": httpx.Response(
+                    500, json={"code": 500, "msg": "server error"}
+                )
+            }
+        )
+        async with rec.client() as client:
+            out = await wt.run_blackcat(
+                TOKEN,
+                {},
+                dry_run=False,
+                chat_completion=fake_chat,
+                now=cn_time(1, 0),
+                client=client,
+            )
+        assert out["ok"] is False and out["unjudged"] is True
+        assert calls == []
+
+    async def test_live_with_pending_task_reads_back_claims_and_measures_credit(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_model", "wb-fast-model")
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_count", 1)
+        state = {"list_calls": 0}
+
+        def tasks_handler(request: httpx.Request) -> httpx.Response:
+            state["list_calls"] += 1
+            row = {
+                "task_code": "black_cat",
+                "title": "夜猫子闲聊",
+                "accept_status": "accepted" if state["list_calls"] == 1 else "completed",
+                "progress": {
+                    "current": 0 if state["list_calls"] == 1 else 1,
+                    "target": 1,
+                },
+            }
+            return httpx.Response(200, json=ok_envelope({"tasks": [row]}))
+
+        balances = iter(
+            [
+                ok_envelope({"TotalCredits": "100"}),
+                ok_envelope({"TotalCredits": "130"}),
+            ]
+        )
+        rec = Recorder(
+            {
+                "tasks/black_cat/claim": ok_envelope({}),
+                PATH_CREDIT_SUMMARY: lambda _r: httpx.Response(200, json=next(balances)),
+                "/activity/growth/tasks": tasks_handler,
+            }
+        )
+        calls: list[str] = []
+
+        async def fake_chat(model: str) -> None:
+            calls.append(model)
+
+        async with rec.client() as client:
+            out = await wt.run_blackcat(
+                TOKEN,
+                {},
+                dry_run=False,
+                chat_completion=fake_chat,
+                now=cn_time(1, 0),
+                client=client,
+            )
         assert calls == ["wb-fast-model"]
         assert out["ok"] is True and out["unjudged"] is False
-        assert "1/1" in (out["reason"] or "")
+        assert out["claimed"] == ["black_cat"]
+        assert out["credit_delta"] == 30
+        assert any("black_cat/claim" in p for p in rec.paths())
 
-    async def test_bad_window_config_is_unjudged(self, monkeypatch: pytest.MonkeyPatch):
-        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_window", "nonsense")
-        out = await wt.run_blackcat(TOKEN, {}, dry_run=False, now=cn_time(1, 0))
-        assert out["unjudged"] is True and out["ok"] is False
+    async def test_live_chat_done_but_task_no_progress_is_judged_failure(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_model", "wb-fast-model")
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_count", 1)
+        pending_row = {
+            "task_code": "black_cat",
+            "title": "夜猫子闲聊",
+            "accept_status": "accepted",
+            "progress": {"current": 0, "target": 1},
+        }
+        calls: list[str] = []
+
+        async def fake_chat(model: str) -> None:
+            calls.append(model)
+
+        rec = Recorder(
+            {
+                "tasks/black_cat/claim": ok_envelope({}),
+                "/billing/meter/checkin-status": ok_envelope({"total_credits": 100}),
+                "/activity/growth/tasks": ok_envelope({"tasks": [pending_row]}),
+            }
+        )
+        async with rec.client() as client:
+            out = await wt.run_blackcat(
+                TOKEN,
+                {},
+                dry_run=False,
+                chat_completion=fake_chat,
+                now=cn_time(1, 0),
+                client=client,
+            )
+        assert calls == ["wb-fast-model"]
+        assert out["ok"] is False and out["unjudged"] is False
+        assert "未前进" in (out["reason"] or "")
+        assert not any("claim" in p for p in rec.paths())
+
+    async def test_live_chat_error_stops_early_and_reports_detail(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_model", "wb-fast-model")
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_count", 3)
+        pending_row = {
+            "task_code": "black_cat",
+            "title": "夜猫子闲聊",
+            "accept_status": "accepted",
+            "progress": {"current": 0, "target": 1},
+        }
+        calls: list[str] = []
+
+        async def fake_chat(model: str) -> None:
+            calls.append(model)
+            raise RuntimeError("chat http 403 (code=11140 账号存在异常行为已被限制使用)")
+
+        rec = Recorder(
+            {
+                "/billing/meter/checkin-status": ok_envelope({"total_credits": 100}),
+                "/activity/growth/tasks": ok_envelope({"tasks": [pending_row]}),
+            }
+        )
+        async with rec.client() as client:
+            out = await wt.run_blackcat(
+                TOKEN,
+                {},
+                dry_run=False,
+                chat_completion=fake_chat,
+                now=cn_time(1, 0),
+                client=client,
+            )
+        assert len(calls) == 1  # 失败立即停，不再对受限账号连续刷 3 次
+        assert out["ok"] is False and out["unjudged"] is False
+        assert "0/3" in (out["reason"] or "")
+        assert "11140" in (out["reason"] or "")
+
+    async def test_live_without_injected_callback_uses_builtin_real_chat(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        from app.services import workbuddy_direct_api as wda
+
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_model", "wb-fast-model")
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_count", 1)
+        state = {"list_calls": 0, "seen": []}
+
+        async def fake_real_chat(client, token, uid, expert_id, *, model, timeout):
+            state["seen"].append((token, uid, expert_id, model, timeout))
+            return "conv", "rid"
+
+        monkeypatch.setattr(wda, "real_chat_with_expert", fake_real_chat)
+
+        def tasks_handler(request: httpx.Request) -> httpx.Response:
+            state["list_calls"] += 1
+            row = {
+                "task_code": "black_cat",
+                "title": "夜猫子闲聊",
+                "accept_status": "accepted" if state["list_calls"] == 1 else "claimed",
+                "progress": {"current": 0 if state["list_calls"] == 1 else 1, "target": 1},
+            }
+            return httpx.Response(200, json=ok_envelope({"tasks": [row]}))
+
+        rec = Recorder(
+            {
+                "tasks/black_cat/claim": ok_envelope({}),
+                "/billing/meter/checkin-status": ok_envelope({"total_credits": 100}),
+                "/activity/growth/tasks": tasks_handler,
+            }
+        )
+        async with rec.client() as client:
+            out = await wt.run_blackcat(
+                TOKEN,
+                {"uid": UID},
+                dry_run=False,
+                chat_completion=None,
+                now=cn_time(1, 0),
+                client=client,
+            )
+        assert out["ok"] is True and out["unjudged"] is False
+        assert len(state["seen"]) == 1
+        token, uid, expert_id, model, timeout = state["seen"][0]
+        assert token == TOKEN and uid == UID and expert_id == "" and model == "wb-fast-model"
+        assert timeout >= 60.0
+        assert out["claimed"] == []
+
+    async def test_live_readback_failure_is_unjudged_after_chat(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_model", "wb-fast-model")
+        monkeypatch.setattr(settings, "workbuddy_tasks_blackcat_count", 1)
+        state = {"list_calls": 0}
+        pending_row = {
+            "task_code": "black_cat",
+            "title": "夜猫子闲聊",
+            "accept_status": "accepted",
+            "progress": {"current": 0, "target": 1},
+        }
+
+        def tasks_handler(request: httpx.Request) -> httpx.Response:
+            state["list_calls"] += 1
+            if state["list_calls"] == 1:
+                return httpx.Response(200, json=ok_envelope({"tasks": [pending_row]}))
+            return httpx.Response(500, json={"code": 500})
+
+        async def fake_chat(model: str) -> None:
+            return None
+
+        rec = Recorder(
+            {
+                "/billing/meter/checkin-status": ok_envelope({"total_credits": 100}),
+                "/activity/growth/tasks": tasks_handler,
+            }
+        )
+        async with rec.client() as client:
+            out = await wt.run_blackcat(
+                TOKEN,
+                {},
+                dry_run=False,
+                chat_completion=fake_chat,
+                now=cn_time(1, 0),
+                client=client,
+            )
+        assert out["ok"] is False and out["unjudged"] is True
+        assert "回读任务失败" in (out["reason"] or "")
 
 
 # ---------------------------------------------------------------------------
@@ -1936,6 +2191,12 @@ def _sweep_routes() -> dict[str, Any]:
                 "tasks": [
                     task_row(status="completed"),
                     task_row(task_id=2, code="daily_share", status="available"),
+                    {
+                        "task_code": "black_cat",
+                        "title": "夜猫子闲聊",
+                        "accept_status": "accepted",
+                        "progress": {"current": 0, "target": 1},
+                    },
                 ]
             }
         ),
@@ -1999,12 +2260,15 @@ class TestMakeupCardNeverAutoConsumed:
         """正向对照(与"没打补签卡"成对):族必须真干活,否则空转也算过。"""
         paths = " ".join(rec.paths())
         if kind == "blackcat":
-            # 取证结论:该族无专属上游端点(纯本地节律)⇒ 出网必须恒为 0;
-            # 它的正向对照 = 补全回调真被调用(实跑档)。
-            assert rec.calls == [], f"blackcat 不该出网,实际发了:{rec.paths()}"
+            # 负向对照:任何档位都不得出网打补签卡写侧(上方断言);正向对照:
+            # dry-run 零调用;实跑档必须先读任务表、并在有夜猫子待办时真调用补全。
             if dry_run:
+                assert rec.calls == [], f"blackcat dry-run 不该出网,实际发了:{rec.paths()}"
                 assert "dry-run" in (out["reason"] or "")
             else:
+                assert any("growth/tasks" in p for p in rec.paths()), (
+                    f"blackcat 实跑档未先读成长任务表,实际发了:{rec.paths()}"
+                )
                 assert completions, "blackcat 实跑档没跑过任何补全 ⇒ 整族空转,断言失去意义"
             return
         if kind == "activity" and dry_run:
