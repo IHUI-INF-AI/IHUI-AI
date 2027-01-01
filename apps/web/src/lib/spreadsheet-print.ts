@@ -299,7 +299,7 @@ export function buildSpreadsheetPrintHtml(
     `<title>${escapeHtml(input.title)}</title><style>` +
     `@page{size:${pageSize};margin:${margin}mm;}` +
     `*{box-sizing:border-box;}` +
-    `html,body{margin:0;padding:0;color:#111827;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;font-size:10.5pt;}` +
+    `html,body{margin:0;padding:0;color:#111827;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',Arial,sans-serif;font-size:10.5pt;}` +
     `body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}` +
     `section.sheet{width:100%;}` +
     `.print-header{font-size:9pt;color:#4b5563;border-bottom:1px solid currentColor;padding-bottom:4px;margin-bottom:8px;}` +

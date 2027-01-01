@@ -26,6 +26,9 @@ import type { Certificate, CertsData } from './types'
 
 const PAGE_SIZE = 20
 
+const CERTIFICATE_PRINT_FONT_STACK =
+  "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+
 export default function CertificateDownloadPage() {
   const t = useTranslations('certificate')
   // 2026-10-15 登录态门(与 /chat/favorites、签到助手同型):未就绪/未登录不发注定 401 的查询
@@ -122,22 +125,33 @@ export default function CertificateDownloadPage() {
           </div>
         </div>`
 
+      const fontOrigin = window.location.origin
+      const printFontFaces = `
+          @font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('${fontOrigin}/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+          @font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('${fontOrigin}/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+          @font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('${fontOrigin}/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'); font-weight: 600 700; font-style: normal; font-display: swap; }
+      `
       printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8" />
         <title>${escapeHtml(cert.name)}</title>
         <style>
+          ${printFontFaces}
           * { margin:0; padding:0; box-sizing:border-box; }
-          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color:#1f2937; }
+          body { font-family: ${CERTIFICATE_PRINT_FONT_STACK}; color:#1f2937; }
           @page { margin: 16mm; }
         </style></head><body>${bodyContent}</body></html>`)
       printWindow.document.close()
       printWindow.focus()
 
-      printWindow.onload = () => {
+      const triggerCertificatePrint = () => {
+        printWindow.focus()
         printWindow.print()
       }
-      // 部分浏览器需要立即触发
+      printWindow.onload = () => {
+        printWindow.document.fonts.ready.then(triggerCertificatePrint).catch(triggerCertificatePrint)
+      }
+      // 部分浏览器需要立即触发；字体仍在加载时交给 fonts.ready 统一触发，避免先打出系统字体
       setTimeout(() => {
-        printWindow.print()
+        if (printWindow.document.fonts?.status !== 'loading') triggerCertificatePrint()
       }, 300)
     } catch (err) {
       toast.error(toFriendlyOr(err, t('download.printError')))

@@ -162,6 +162,8 @@ export async function openBrowserPipEmpty(
   if (!pip) return null
   pipWindow = pip
   pip.document.title = labels.title
+  injectPipFonts(pip.document)
+  pip.document.body.style.fontFamily = FONT_STACK
   pip.document.body.textContent = labels.emptyState
 
   const onHide = () => {
@@ -192,7 +194,19 @@ export async function openBrowserPipEmpty(
   return handle
 }
 
-const FONT_STACK = 'system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif'
+const FONT_STACK =
+  "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+
+function injectPipFonts(doc: Document): void {
+  const origin = window.location.origin
+  const style = doc.createElement('style')
+  style.textContent = `
+    @font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('${origin}/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('${origin}/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('${origin}/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'); font-weight: 600 700; font-style: normal; font-display: swap; }
+  `
+  doc.head.appendChild(style)
+}
 
 const KIND_COLOR: Record<BrowserPipStatusKind, string> = {
   connecting: '#9aa3af',
@@ -242,6 +256,7 @@ export async function openBrowserPipMonitor(
   pipWindow = pip
   pip.document.title = labels.title
   const doc = pip.document
+  injectPipFonts(doc)
   doc.body.style.cssText = `margin:0;overflow:hidden;background:#0f1115;color:#e5e7eb;font-family:${FONT_STACK};user-select:none`
 
   const root = makeEl(doc, 'div', 'display:flex;flex-direction:column;height:100vh;width:100vw')

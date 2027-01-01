@@ -124,6 +124,9 @@ function buildJson(title: string, messages: ExportMessage[]): string {
   return buildConversationMessagesJson(title, toExportMessages(messages), new Date().toISOString())
 }
 
+const EXPORT_FONT_STACK =
+  "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+
 /** 快照画布几何参数(浅色固定配色,不读 CSS 变量 — 离屏 canvas 无主题上下文) */
 const SNAPSHOT = {
   width: 720,
@@ -148,7 +151,7 @@ function renderSnapshotBlob(
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
 
-  ctx.font = `${SNAPSHOT.fontSize}px system-ui, sans-serif`
+  ctx.font = `${SNAPSHOT.fontSize}px ${EXPORT_FONT_STACK}`
   const textMaxWidth = SNAPSHOT.width - SNAPSHOT.padding * 2 - SNAPSHOT.roleBadgeWidth
   const titleLines = wrapText(ctx, sanitizeText(title) || 'AI Chat', textMaxWidth)
 
@@ -184,19 +187,19 @@ function renderSnapshotBlob(
 
   // 头部:标题 + 时间戳
   ctx.fillStyle = '#111111'
-  ctx.font = 'bold 18px system-ui, sans-serif'
+  ctx.font = `bold 18px ${EXPORT_FONT_STACK}`
   let y = SNAPSHOT.padding
   for (const line of titleLines) {
     ctx.fillText(line, SNAPSHOT.padding, y + 18)
     y += 28
   }
-  ctx.font = '12px system-ui, sans-serif'
+  ctx.font = `12px ${EXPORT_FONT_STACK}`
   ctx.fillStyle = '#8a8a8a'
   ctx.fillText(new Date().toLocaleString() + ' · IHUI AI', SNAPSHOT.padding, y + 14)
   y = SNAPSHOT.headerHeight + titleLines.length * 28 + 16
 
   // 消息块:角色徽章色条 + 正文
-  ctx.font = `${SNAPSHOT.fontSize}px system-ui, sans-serif`
+  ctx.font = `${SNAPSHOT.fontSize}px ${EXPORT_FONT_STACK}`
   for (const b of blocks) {
     if (y + 28 > height) break
     const isUser = b.role === 'user'
@@ -204,9 +207,9 @@ function renderSnapshotBlob(
     ctx.fillStyle = isUser ? '#2563eb' : '#10b981'
     ctx.fillRect(SNAPSHOT.padding, y, SNAPSHOT.roleBadgeWidth, 18)
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 11px system-ui, sans-serif'
+    ctx.font = `bold 11px ${EXPORT_FONT_STACK}`
     ctx.fillText(roleLabel[b.role], SNAPSHOT.padding + 6, y + 13)
-    ctx.font = `${SNAPSHOT.fontSize}px system-ui, sans-serif`
+    ctx.font = `${SNAPSHOT.fontSize}px ${EXPORT_FONT_STACK}`
     y += 28
     ctx.fillStyle = isUser ? '#1e3a8a' : '#1f2937'
     for (const line of b.lines) {
@@ -218,7 +221,7 @@ function renderSnapshotBlob(
   }
   if (truncated) {
     ctx.fillStyle = '#8a8a8a'
-    ctx.font = '12px system-ui, sans-serif'
+    ctx.font = `12px ${EXPORT_FONT_STACK}`
     ctx.fillText('…', SNAPSHOT.padding, height - SNAPSHOT.padding)
   }
 
@@ -359,9 +362,10 @@ export async function printConversationPdf(
         )}</h2><pre>${escapeHtml(m.content.trimEnd())}</pre></section>`,
     )
     .join('\n')
+  const fontOrigin = window.location.origin
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(
     title,
-  )}</title><style>body{font-family:system-ui,sans-serif;margin:32px;color:#111}h1{font-size:20px}.msg{margin:0 0 24px}.msg h2{font-size:12px;color:#666;margin:0 0 6px}pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:0;font-size:13px;line-height:1.6}@media print{body{margin:12mm}}</style></head><body><h1>${escapeHtml(
+  )}</title><style>@font-face{font-family:'HarmonyOS Sans SC UI';src:url('${fontOrigin}/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC UI';src:url('${fontOrigin}/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC UI';src:url('${fontOrigin}/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}body{font-family:${EXPORT_FONT_STACK};margin:32px;color:#111}h1{font-size:20px}.msg{margin:0 0 24px}.msg h2{font-size:12px;color:#666;margin:0 0 6px}pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:0;font-size:13px;line-height:1.6}@media print{body{margin:12mm}}</style></head><body><h1>${escapeHtml(
     title,
   )}</h1>${body}</body></html>`
 
@@ -381,6 +385,7 @@ export async function printConversationPdf(
   win.document.open()
   win.document.write(html)
   win.document.close()
+  await win.document.fonts.ready
   await new Promise((r) => setTimeout(r, 50))
   win.focus()
   win.print()
