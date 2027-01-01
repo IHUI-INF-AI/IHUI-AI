@@ -23,6 +23,8 @@ export interface UseOfficeCollabDocumentOptions {
   scope: OfficeCollabScope
   fields: Record<string, unknown>
   onRemoteFields: (fields: Record<string, unknown>) => void
+  /** 远端补丁命中本地已改但尚未上报的字段时触发；对应字段保留本地值，不让远端静默覆盖。 */
+  onConflict?: (keys: string[]) => void
   getLocation?: () => { sheetName: string; ref: string } | null
 }
 
@@ -41,11 +43,13 @@ function serializeField(value: unknown): string {
 export function useOfficeCollabDocument(
   options: UseOfficeCollabDocumentOptions,
 ): UseOfficeCollabDocumentResult {
-  const { fileId, scope, fields, onRemoteFields, getLocation } = options
+  const { fileId, scope, fields, onRemoteFields, onConflict, getLocation } = options
   const fieldsRef = React.useRef(fields)
   fieldsRef.current = fields
   const onRemoteFieldsRef = React.useRef(onRemoteFields)
   onRemoteFieldsRef.current = onRemoteFields
+  const onConflictRef = React.useRef(onConflict)
+  onConflictRef.current = onConflict
   const getLocationRef = React.useRef(getLocation)
   getLocationRef.current = getLocation
 
@@ -59,6 +63,7 @@ export function useOfficeCollabDocument(
       const baseline = baselineRef.current
       const localFields = fieldsRef.current
       const accepted: Record<string, unknown> = {}
+      const conflicted: string[] = []
       for (const key of keys) {
         // 本地字段已相对基线变化但还没来得及上报(首次同步前或渲染后副作用尚未执行),
         // 保留本地输入,不让远端旧快照盖回;同步建立后由差异上报把本地值补发出去。
@@ -66,10 +71,14 @@ export function useOfficeCollabDocument(
           baseline !== null &&
           baseline.has(key) &&
           baseline.get(key) !== serializeField(localFields[key])
-        if (localDirty) continue
+        if (localDirty) {
+          conflicted.push(key)
+          continue
+        }
         if (baseline) baseline.set(key, serializeField(patch[key]))
         accepted[key] = patch[key]
       }
+      if (conflicted.length > 0) onConflictRef.current?.(conflicted)
       if (Object.keys(accepted).length > 0) onRemoteFieldsRef.current(accepted)
     },
     [scope],
