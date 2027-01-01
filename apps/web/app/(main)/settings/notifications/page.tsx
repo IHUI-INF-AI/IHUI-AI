@@ -10,7 +10,6 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { Mail, MessageSquare, Bell, Volume2, Check, Play, Moon } from 'lucide-react'
 
-import { iconButtonClasses } from '@ihui/design-tokens'
 import {
   Input,
   Loading,
@@ -686,43 +685,39 @@ export default function NotificationsPage() {
                     const checked = ringtoneId === ring.id
                     // 角色档:铃声选项是 control,圆角取 md(半径角色门 150)。
                     return (
-                      <TapTarget
+                      <div
                         key={ring.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={checked}
-                        onClick={() => void handleSelectRingtone(ring.id)}
-                        className={`flex w-full items-center gap-3 rounded-md border border-line-container px-3 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus ${
+                        className={`flex w-full items-center gap-3 rounded-md border border-line-container px-3 py-2 text-left transition-colors hover:bg-muted/40 ${
                           checked
                             ? 'border-line-container-strong bg-muted-soft'
                             : 'border-line-container'
                         }`}
                       >
-                        <span className="min-w-0 flex-1 text-body">
-                          {t(RINGTONE_NAME_KEYS[ring.id])}
-                        </span>
+                        <TapTarget
+                          type="button"
+                          role="radio"
+                          aria-checked={checked}
+                          onClick={() => void handleSelectRingtone(ring.id)}
+                          className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
+                        >
+                          <span className="min-w-0 flex-1 text-body">
+                            {t(RINGTONE_NAME_KEYS[ring.id])}
+                          </span>
+                          {checked && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                        </TapTarget>
                         <Tooltip content={t('ringtonePreview')}>
-                          <span
-                            role="button"
-                            tabIndex={0}
+                          <Button
+                            variant="icon-muted"
+                            size="icon"
+                            type="button"
                             aria-label={t('ringtonePreview')}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              preview(ring.id)
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.stopPropagation()
-                                preview(ring.id)
-                              }
-                            }}
-                            className={iconButtonClasses('sm')}
+                            className="shrink-0"
+                            onClick={() => preview(ring.id)}
                           >
                             <Play className="h-4 w-4" />
-                          </span>
+                          </Button>
                         </Tooltip>
-                        {checked && <Check className="h-4 w-4 shrink-0 text-primary" />}
-                      </TapTarget>
+                      </div>
                     )
                   })}
                 </div>

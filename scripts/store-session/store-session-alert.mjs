@@ -166,6 +166,27 @@ async function main() {
     const label = row?.label || code
     const down = row?.healthStatus === 'down'
     const prev = state.providers[code] || {}
+    if (!down && prev.recoveryPending) {
+      // 2027-01-01:上轮恢复通知没送出去(通知通道瞬时不可用,实测遇到过)⇒ 本轮补发,送达才清 pending,
+      // 不再像旧版那样一次失败就永久丢掉「已恢复」这条消息。
+      try {
+        sendAdminAlert(`✅ 商店会话已恢复\n${label} 已重新在线，云端继续自动续期。`)
+        state.providers[code] = { ...prev, down: false, recoveredAtMs: now }
+        delete state.providers[code].recoveryPending
+        delete state.providers[code].recoveryNotifyFailedAtMs
+        out.recovered.push(code)
+      } catch (e) {
+        out.ok = false
+        state.providers[code] = {
+          ...prev,
+          down: false,
+          recoveryPending: true,
+          recoveryNotifyFailedAtMs: now,
+        }
+        out.skipped.push(`${code}(恢复通知补发失败:${String(e).slice(0, 80)})`)
+      }
+      continue
+    }
     if (down) {
       const due = !prev.alertedAtMs || now - prev.alertedAtMs > RENOTIFY_MS
       if (!due) {
@@ -177,14 +198,18 @@ async function main() {
       try {
         sendAdminAlert(`✅ 商店会话已恢复\n${label} 已重新在线，云端继续自动续期。`)
         state.providers[code] = { ...prev, down: false, recoveredAtMs: now }
+        delete state.providers[code].recoveryPending
+        delete state.providers[code].recoveryNotifyFailedAtMs
         out.recovered.push(code)
       } catch (e) {
         out.ok = false
-        // 恢复通知发送失败也把 down 标记收敛，避免每个同步节拍反复触发同一批通知。
+        // 2027-01-01:恢复通知发送失败不再把「已恢复」永久丢掉:down 收敛为 false(不重复判掉线),
+        // 同时挂 recoveryPending,下一轮继续补发直到送达(实测 22:01 通知通道瞬时不在线时丢过一条)。
         state.providers[code] = {
           ...prev,
           down: false,
           recoveredAtMs: now,
+          recoveryPending: true,
           recoveryNotifyFailedAtMs: now,
         }
         out.skipped.push(`${code}(恢复通知失败:${String(e).slice(0, 80)})`)
