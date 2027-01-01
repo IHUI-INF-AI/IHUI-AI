@@ -14,12 +14,50 @@
  * 调 waitForRemoteSessionsIdle / isRemoteSessionActive 让路，等会话结束再继续。只读在场状态，
  * 不死等陈旧标记：边缘进程崩溃后最多 TTL 毫秒即自动视为空闲。
  */
-import { mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const DEFAULT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'run', 'remote-sessions')
 const DEFAULT_TTL_MS = 6000
+let lastStalePruneAt = 0
+
+/**
+ * 清掉「过期 10 分钟以上的在场文件」与「超过 10 分钟没动的残写 tmp 文件」(2027-01-01 立)。
+ * 判据刻意留 10 分钟余量:正常边缘实例每秒刷新一次,expiresAt 只有 6s 有效;过期 10 分钟还没被
+ * 覆盖 = 那个实例早就不在了。读不出/正被写的文件一律跳过。返回删掉的条数。
+ */
+export function pruneStaleRemoteSessionFiles(now = Date.now()) {
+  let removed = 0
+  const staleBefore = now - 10 * 60 * 1000
+  try {
+    const dir = remoteSessionDir()
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name)
+      try {
+        if (name.includes('.tmp-')) {
+          if (now - statSync(full).mtimeMs > 10 * 60 * 1000) {
+            unlinkSync(full)
+            removed += 1
+          }
+          continue
+        }
+        if (!name.endsWith('.json')) continue
+        const rec = JSON.parse(readFileSync(full, 'utf8'))
+        const expiresAt = Number(rec && rec.expiresAt)
+        if (Number.isFinite(expiresAt) && expiresAt < staleBefore) {
+          unlinkSync(full)
+          removed += 1
+        }
+      } catch {
+        /* 并发被清 / 读坏 / 正被写:跳过 */
+      }
+    }
+  } catch {
+    /* 目录不存在 / 不可读:不影响写入主链路 */
+  }
+  return removed
+}
 
 export function remoteSessionDir() {
   return process.env.IHUI_REMOTE_SESSION_DIR || DEFAULT_DIR
@@ -50,6 +88,13 @@ export function writeRemoteSessionPresence(key, count, now = Date.now()) {
     }
     writeFileSync(tmp, JSON.stringify(record), 'utf8')
     renameSync(tmp, file)
+    // 2027-01-01:过期的在场文件与残写 tmp 此前没人清(实测目录里 42 份:28 枚 .tmp-、12 份过期数小时的、
+    // 仅 2 份仍在有效期)。边缘进程被强杀后 expiresAt 过期只让读侧当它不存在,文件本身留在盘上。
+    // 每 60s 顺带清一遍「过期 10 分钟以上 / tmp 超过 10 分钟没动」的残留,失败绝不影响写入。
+    if (now - lastStalePruneAt >= 60_000) {
+      lastStalePruneAt = now
+      pruneStaleRemoteSessionFiles(now)
+    }
     return true
   } catch {
     return false
