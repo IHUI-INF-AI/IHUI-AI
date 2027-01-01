@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { Lightbulb, ShieldCheck, Terminal } from 'lucide-react'
 import { ManualNav, chapters } from '../_manual-nav'
 import { ClientConfigGenerator } from './client-config-generator'
+import { buttonVariants } from '@ihui/ui-react'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -108,7 +109,7 @@ export default function ManualDeveloperAccessPage() {
           <div className="flex flex-wrap gap-2">
             <a
               href="#other-clients"
-              className="rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground hover:opacity-90"
+              className={buttonVariants({ variant: 'default', size: 'sm' })}
             >
               看各客户端怎么填
             </a>

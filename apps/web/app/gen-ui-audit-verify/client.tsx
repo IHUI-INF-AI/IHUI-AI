@@ -6,7 +6,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useRef, useState, type ChangeEvent } from 'react'
-import { Input, Button } from '@ihui/ui-react'
+import { buttonVariants, Input, Button } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 
@@ -145,7 +145,7 @@ export function VerifyClient() {
 
           <div className="font-[weight:inherit] mt-4 flex flex-wrap items-center gap-3 text-label">
             <a
-              className="rounded-md border border-line-container px-3 py-1.5 text-foreground"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
               href="/api/gen-ui/spec-events/public-key"
               target="_blank"
               rel="noreferrer"

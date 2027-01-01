@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Input, Button } from '@ihui/ui-react'
+import { buttonVariants, Input, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import type { SpecEventAudit } from '@/gen-ui/spec/events'
@@ -130,7 +130,7 @@ export function SpecAuditPanel({
             href="/gen-ui-audit-verify"
             target="_blank"
             rel="noreferrer"
-            className="rounded border border-line-container px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
+            className={buttonVariants({ variant: 'outline', size: 'xs' })}
           >
             {t('publicVerify')}
           </a>

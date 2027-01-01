@@ -5,7 +5,7 @@
 
 import * as React from 'react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
-import { Button, Loading, NativeSelect } from '@ihui/ui-react'
+import { buttonVariants, Button, Loading, NativeSelect } from '@ihui/ui-react'
 import { ArchivePreview } from './archive-preview'
 import { fetchPreviewBytes } from '@/lib/preview-source'
 import { openXps, type XpsDocument } from '@/lib/xps-reader'
@@ -142,7 +142,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
             {error ?? '文件中没有可渲染的固定页'}
           </p>
           <a
-            className="mt-1 rounded border border-line-container px-3 py-1.5 text-label text-primary hover:bg-muted"
+            className={`mt-1 ${buttonVariants({ variant: 'outline', size: 'sm' })}`}
             href={src}
             download={name}
           >

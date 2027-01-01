@@ -5,7 +5,7 @@
 
 import * as React from 'react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
-import { Button, Loading } from '@ihui/ui-react'
+import { buttonVariants, Button, Loading } from '@ihui/ui-react'
 import { ArchivePreview } from './archive-preview'
 import { FilePreview } from './FilePreview'
 import { fetchPreviewBytes } from '@/lib/preview-source'
@@ -202,7 +202,7 @@ export function IworkPreview({ src, name, ext, className }: IworkPreviewProps) {
           <p className="text-body font-medium">iWork 文档解析失败</p>
           <p className="max-w-md text-label text-muted-foreground">{error}</p>
           <a
-            className="mt-1 rounded border border-line-container px-3 py-1.5 text-label text-primary hover:bg-muted"
+            className={`mt-1 ${buttonVariants({ variant: 'outline', size: 'sm' })}`}
             href={src}
             download={name}
           >
@@ -251,7 +251,7 @@ export function IworkPreview({ src, name, ext, className }: IworkPreviewProps) {
                   查看归档目录
                 </Button>
                 <a
-                  className="rounded border border-line-container px-3 py-1.5 text-label text-primary hover:bg-muted"
+                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
                   href={src}
                   download={name}
                 >
@@ -269,7 +269,7 @@ export function IworkPreview({ src, name, ext, className }: IworkPreviewProps) {
                   查看归档目录
                 </Button>
                 <a
-                  className="rounded border border-line-container px-3 py-1.5 text-label text-primary hover:bg-muted"
+                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
                   href={src}
                   download={name}
                 >

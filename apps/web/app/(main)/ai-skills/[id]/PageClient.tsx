@@ -6,7 +6,7 @@
 
 import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { Loading, Button, Textarea, Input } from '@ihui/ui-react'
+import { buttonVariants, Loading, Button, Textarea, Input } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -242,7 +242,7 @@ export default function AiSkillDetailPage() {
             href={skill.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2.5 py-1 text-label text-foreground transition-colors hover:bg-accent"
+            className={buttonVariants({ variant: 'outline', size: 'xs' })}
           >
             <Code className="h-3.5 w-3.5" />
             {t('openGitHub')}

@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Activity, Wallet, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Server } from 'lucide-react'
 
 import { fetchProvidersAvailability } from '@ihui/api-client'
-import { Card, CardContent, CardHeader, CardTitle, Button, Loading } from '@ihui/ui-react'
+import { buttonVariants, Card, CardContent, CardHeader, CardTitle, Button, Loading } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -134,7 +134,7 @@ export default function ProvidersHealthPage() {
             href={p.recharge_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-8 items-center gap-1 rounded-md bg-cta px-2.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+            className={buttonVariants({ variant: 'default', size: 'sm' })}
           >
             <Wallet className="h-3.5 w-3.5" />
             {t('recharge')}
@@ -145,7 +145,7 @@ export default function ProvidersHealthPage() {
             href={p.recharge_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container px-2.5 text-label font-medium transition-colors hover:bg-accent"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             <ExternalLink className="h-3.5 w-3.5" />
             {t('console')}

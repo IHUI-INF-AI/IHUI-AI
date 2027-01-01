@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
 import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
+import { buttonVariants } from '@ihui/ui-react'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -256,14 +257,14 @@ export default function QuickstartPage() {
         <div className="font-[weight:inherit] flex flex-wrap items-center justify-center gap-3 pt-2 text-body">
           <a
             href="#step-1"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line-container bg-card px-4 py-2 hover:bg-accent"
+            className={buttonVariants({ variant: 'outline', size: 'default' })}
           >
             <Rocket className="h-4 w-4" />
             在线版 5 步开始
           </a>
           <a
             href="#self-host"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line-container bg-card px-4 py-2 hover:bg-accent"
+            className={buttonVariants({ variant: 'outline', size: 'default' })}
           >
             <Container className="h-4 w-4" />
             自托管 5 分钟部署
