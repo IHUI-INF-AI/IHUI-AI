@@ -12,14 +12,14 @@
  * 规则(宁可不删,绝不误删):
  *   1. 只处理 `ihui-<x.y.z>-windows-x86_64.zip` 与同名 `.sig`;
  *   2. 必须先从线上 feed 读到当前版本,且该版本文件确实在目录里,否则判「未判定」一个不删;
- *   3. 当前版本永久保留;上传不足 graceMs(默认 6 小时)的新文件保留,避免删掉正在灰度/切换中的下一版;
+ *   3. 当前版本永久保留;上传不足 graceMs(默认 30 分钟)的新文件保留,避免删掉正在灰度/切换中的下一版;
  *   4. 其余旧版本 zip 与 sig 成对删除。
  */
 import fs from 'node:fs'
 import path from 'node:path'
 
 export const DESKTOP_UPDATE_FILE_RE = /^ihui-(\d+\.\d+\.\d+)-windows-x86_64\.zip(\.sig)?$/
-export const DEFAULT_GRACE_MS = 6 * 60 * 60 * 1000
+export const DEFAULT_GRACE_MS = 30 * 60 * 1000
 // 生产机实测(2027-01-01):裸域 aizhs.top 对 Node fetch 会 308/fetch failed,带 www 的正常 200;
 // 另保留本机 Next 双槽端口兜底,全失败则判未判定一个不删。
 export const DEFAULT_FEED_URLS = [
@@ -108,7 +108,7 @@ export async function sweepDesktopUpdateAssets({
     }
     out(
       `[apk-relay] ✓ 顺手回收历史桌面更新包:删 ${plan.removed.length} 个 / 回收 ${(freed / 1048576).toFixed(1)} MB,` +
-        `现留当前版 ${keepVersion} 与 ${graceMs / 3600000} 小时内新上传文件`,
+        `现留当前版 ${keepVersion} 与 ${Math.round(graceMs / 60000)} 分钟内新上传文件`,
     )
     return { ok: true, keep: plan.keep, removed: plan.removed, freedBytes: freed }
   } catch (e) {
