@@ -235,6 +235,16 @@ export function checkRange({ base, head, maxHistory = 40 }) {
         }
       }
       if (prev.missing) continue
+      // ①d 合并提交整份取自第二父：该文件在合并提交上的差异就是第二父分支自己的改动，
+      //    由第二父分支的提交负责判（那边已按声明/台账放行或拦下），合并提交不重复判。
+      //    2027-01-02 立：b5a6dac8f0 并入 e7e6990b61（该枚已在正文写 i18n-key-removal-ok）时，
+      //    合并提交按第一父比又把这 5 条删键判红一遍 ⇒ 部署环推送门预检死锁「等待主线修复」。
+      //    只在「合并结果==第二父 且 != 第一父（纯取分支版）」时跳 ②③；①重复键检查照旧。
+      if (parents.length > 1) {
+        const blobOf = (r) => (gitText(['rev-parse', `${r}:${file}`]) || '').trim()
+        const bm = blobOf(sha)
+        if (bm && bm === blobOf(parents[1]) && bm !== blobOf(parent)) continue
+      }
       // ② 键被删除(未被删键台账/提交声明覆盖的视为静默丢键)
       const removedKeys = [...prev.map.keys()].filter((k) => !cur.map.has(k))
       if (removedKeys.length) {
