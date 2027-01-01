@@ -147,18 +147,30 @@ foreach ($tt in $tempTargets) {
     $tpSeen[$tpFull.ToLowerInvariant()] = $true
     $cut = $now.AddDays(-$tt.Days)
     $fastCut = $now.AddDays(-1)
+    $activeCutoff = $now.AddHours(-12)
+    $activeSkipped = 0
     $cand = New-Object 'System.Collections.Generic.List[string]'
     foreach ($it in @(Get-ChildItem -LiteralPath $tpFull -Force -ErrorAction SilentlyContinue)) {
         if ($it.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { continue }
         $expired = $false
         if ($it.PSIsContainer) {
-            if ($it.LastWriteTime -lt $cut) { $expired = $true }
+            if ($it.LastWriteTime -lt $cut) {
+                # 目录顶层时间可能长期不变、但内部文件仍在被进程写入（如 metro-cache、打包临时区）；
+                # 只要内部有 12 小时内写过的文件就视为活跃目录，整目录跳过，避免误删正在用的缓存。
+                $activeFile = Get-ChildItem -LiteralPath $it.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
+                    Where-Object { $_.LastWriteTime -gt $activeCutoff } | Select-Object -First 1
+                if ($activeFile) { $activeSkipped++; continue }
+                $expired = $true
+            }
         } elseif ($it.Name -match '\.(apk|aab|ipa)$' -and $it.LastWriteTime -lt $fastCut) {
             $expired = $true
         } elseif ($it.LastWriteTime -lt $cut) {
             $expired = $true
         }
         if ($expired) { $cand.Add($it.FullName) }
+    }
+    if ($activeSkipped -gt 0) {
+        Write-Log ("{0}（{1}）：跳过 {2} 个仍在写入的活跃目录" -f $tt.Label, $tpFull, $activeSkipped)
     }
     if ($cand.Count -eq 0) {
         Write-Log ("{0}（{1}）：无超过 {2} 天的旧条目" -f $tt.Label, $tpFull, $tt.Days)
@@ -176,7 +188,7 @@ foreach ($tt in $tempTargets) {
         $cleanRun = Join-Path $PSScriptRoot 'clean-run.ps1'
         $pwsh7 = 'C:\Program Files\PowerShell\7\pwsh.exe'
         $psExe = if (Test-Path -LiteralPath $pwsh7) { $pwsh7 } else { (Get-Process -Id $PID).Path }
-        & $psExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $cleanRun -DeleteManifest $manifest -TimeoutSeconds 1800 | Out-Null
+        & $psExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $cleanRun -DeleteManifest $manifest -TimeoutSeconds 6600 | Out-Null
         $rc = $LASTEXITCODE
         $still = @($cand | Where-Object { Test-Path -LiteralPath $_ }).Count
         $removed = $cand.Count - $still

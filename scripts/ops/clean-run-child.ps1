@@ -26,6 +26,34 @@ try {
   $job = [System.IO.File]::ReadAllText($JobFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
 
   if ($job.mode -eq 'delete') {
+    # 高速递归删除：逐层清掉只读/隐藏属性后用 .NET 原生 API 删除；遇到嵌套符号链接只删链接本身。
+    # 实测 PowerShell Remove-Item 对含数千只读文件的目录要几十秒，原生递归可把整批 TEMP 清理压到分钟级。
+    if (-not ('IhuiFastDelete' -as [type])) {
+      Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+public static class IhuiFastDelete {
+  public static void Delete(string path) {
+    var attrs = File.GetAttributes(path);
+    bool isDir = (attrs & FileAttributes.Directory) != 0;
+    bool isLink = (attrs & FileAttributes.ReparsePoint) != 0;
+    if (isDir) {
+      if (!isLink) {
+        var entries = Directory.GetFileSystemEntries(path);
+        foreach (var entry in entries) { Delete(entry); }
+      }
+      File.SetAttributes(path, FileAttributes.Normal);
+      Directory.Delete(path, false);
+    } else {
+      if ((attrs & FileAttributes.ReadOnly) != 0) {
+        File.SetAttributes(path, attrs & ~FileAttributes.ReadOnly);
+      }
+      File.Delete(path);
+    }
+  }
+}
+'@
+    }
     $errs = New-Object System.Collections.ArrayList
     foreach ($raw in @($job.deletePaths)) {
       if ([string]::IsNullOrWhiteSpace($raw)) { continue }
@@ -64,7 +92,7 @@ try {
             } else {
               $lp = $p
               if ($lp.Length -ge 240 -and -not $lp.StartsWith('\\?\')) { $lp = '\\?\' + $lp }
-              Remove-Item -LiteralPath $lp -Recurse -Force -ErrorAction Stop
+              [IhuiFastDelete]::Delete($lp)
               $ok = $true
             }
           }
