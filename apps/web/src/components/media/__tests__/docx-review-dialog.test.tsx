@@ -97,6 +97,36 @@ describe('DocxReviewDialog', () => {
     expect(xml).not.toContain('<w:ins')
   })
 
+  it('逐条接受修订后可保存为当前文档版本', async () => {
+    const tracked = await makeDocx(
+      `<w:p><w:r><w:t>前文</w:t></w:r><w:ins w:id="1" w:author="李总" w:date="2026-12-25T00:00:00Z"><w:r><w:t>甲</w:t></w:r></w:ins><w:del w:id="2" w:author="李总"><w:r><w:delText>乙</w:delText></w:r></w:del></w:p>`,
+    )
+    const file = new File([tracked], '合同.docx')
+    const onSaveProcessed = vi.fn()
+    render(
+      <DocxReviewDialog
+        open
+        file={file}
+        name="合同.docx"
+        onClose={() => undefined}
+        onSaveProcessed={onSaveProcessed}
+      />,
+    )
+    await screen.findByTestId('docx-review-list')
+    expect(await screen.findByText('甲')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('docx-review-accept-ins-0'))
+    await waitFor(() => expect(screen.queryByText('甲')).toBeNull())
+    fireEvent.click(screen.getByTestId('docx-review-save-processed'))
+    await waitFor(() => expect(onSaveProcessed).toHaveBeenCalledTimes(1))
+    expect(onSaveProcessed.mock.calls[0][1]).toBe('合同.docx')
+    const xml = await docXml(onSaveProcessed.mock.calls[0][0] as Blob)
+    expect(xml).toContain('甲')
+    expect(xml).toContain('乙')
+    expect(xml).not.toContain('<w:ins')
+    // 下载当前稿仍保持副本导出能力
+    expect(screen.getByTestId('docx-review-download-processed')).toBeTruthy()
+  })
+
   it('逐条接受第一条修订后可下载当前处理稿', async () => {
     const tracked = await makeDocx(
       `<w:p><w:r><w:t>前文</w:t></w:r><w:ins w:id="1" w:author="李总" w:date="2026-12-25T00:00:00Z"><w:r><w:t>甲</w:t></w:r></w:ins><w:del w:id="2" w:author="李总"><w:r><w:delText>乙</w:delText></w:r></w:del></w:p>`,

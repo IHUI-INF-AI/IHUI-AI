@@ -49836,6 +49836,8 @@
     "acceptRevision": "Accept this",
     "rejectRevision": "Reject this",
     "downloadProcessed": "Download current copy",
+    "saveProcessed": "Save as current document",
+    "saveProcessedSuccess": "Saved as a new version of the current document",
     "processedSuffix": "processed",
     "downloadSuccess": "Created \"{name}\"",
     "applyFailed": "Could not process revisions. Make sure the file format is valid.",

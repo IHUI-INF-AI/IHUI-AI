@@ -49851,6 +49851,8 @@
     "acceptRevision": "接受此條",
     "rejectRevision": "拒絕此條",
     "downloadProcessed": "下載目前稿",
+    "saveProcessed": "儲存為目前文件",
+    "saveProcessedSuccess": "已儲存為目前文件的新版本",
     "processedSuffix": "已處理",
     "downloadSuccess": "已產生「{name}」",
     "applyFailed": "處理修訂失敗，請確認檔案格式正確。",
