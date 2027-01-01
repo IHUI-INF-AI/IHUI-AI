@@ -18,7 +18,8 @@ import { useTranslations } from 'next-intl'
 import { ArrowRight, Wrench, Zap } from 'lucide-react'
 
 import { ListPager, PageShell } from '@/components/common'
-import { Button, Card } from '@ihui/ui-react'
+import {
+  TapTarget, Button, Card } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 
 type ToolCategory = 'ai' | 'efficiency'
@@ -163,7 +164,7 @@ export default function ToolsPage() {
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {items.map((tool) => (
-                      <Card
+                      <TapTarget asChild><Card
                         key={tool.id}
                         role="button"
                         tabIndex={0}
@@ -191,7 +192,7 @@ export default function ToolsPage() {
                           className="h-4 w-4 shrink-0 text-muted-foreground"
                           aria-hidden="true"
                         />
-                      </Card>
+                      </Card></TapTarget>
                     ))}
                   </div>
                 )}

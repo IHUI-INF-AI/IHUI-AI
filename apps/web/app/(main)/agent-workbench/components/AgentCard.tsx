@@ -8,7 +8,8 @@ import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Play, Square, Pause, Copy } from 'lucide-react'
-import { Card, CardContent, cn, Button, StatusPill } from '@ihui/ui-react'
+import {
+  TapTarget, Card, CardContent, cn, Button, StatusPill } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 type AgentStatus = 'running' | 'paused' | 'stopped' | 'error'
@@ -108,7 +109,7 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
   }
 
   return (
-    <Card
+    <TapTarget asChild><Card
       role="button"
       tabIndex={0}
       onClick={onSelect}
@@ -171,7 +172,7 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
           </div>
         </div>
       </CardContent>
-    </Card>
+    </Card></TapTarget>
   )
 }
 

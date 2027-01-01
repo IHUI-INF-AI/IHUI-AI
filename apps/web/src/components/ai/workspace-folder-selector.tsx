@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Button } from '@ihui/ui-react'
+import {
+  TapTarget, Button } from '@ihui/ui-react'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Folder, FolderOpen, ChevronRight } from 'lucide-react'
@@ -48,7 +49,7 @@ function FolderTreeItem({
 
   return (
     <li>
-      <div
+      <TapTarget asChild><div
         role="button"
         tabIndex={0}
         onClick={() => onSelect(node.id)}
@@ -89,7 +90,7 @@ function FolderTreeItem({
           <Folder className="h-4 w-4 shrink-0 text-amber-500" />
         )}
         <span className="break-words">{node.name}</span>
-      </div>
+      </div></TapTarget>
       {hasChildren && expanded && (
         <ul>
           {children.map((child) => (

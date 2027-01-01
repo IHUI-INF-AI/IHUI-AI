@@ -11,7 +11,8 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { X, XCircle, Search, Pin, PinOff, RotateCcw } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import {
+  TapTarget, Button } from '@ihui/ui-react'
 import { ICON_BUTTON_SIZES } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'
 import { makeDragEndHandler } from '@/lib/ui-handlers'
@@ -1104,7 +1105,7 @@ export function TagsView() {
                       className="ml-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 motion-reduce:animate-none"
                     />
                   )}
-                  <span
+                  <TapTarget asChild><span
                     role="button"
                     tabIndex={0}
                     onClick={(e) => handleClose(e, tag.path)}
@@ -1124,13 +1125,13 @@ export function TagsView() {
                     aria-label={tCommon('close')}
                   >
                     <X className={TAG_CLOSE_BUTTON_SIZE.icon} />
-                  </span>
+                  </span></TapTarget>
                 </Link>
               )
             })}
             {hasBrowserTab && (
               <Tooltip content={dockBrowserTab?.title || nativeDock?.title || tTagsView('browser')}>
-                <div
+                <TapTarget asChild><div
                   role="button"
                   tabIndex={0}
                   data-testid="tagsview-browser-tag"
@@ -1160,7 +1161,7 @@ export function TagsView() {
                   )}
                 >
                   <span className="mx-1.5 truncate">{tTagsView('browser')}</span>
-                  <span
+                  <TapTarget asChild><span
                     role="button"
                     tabIndex={0}
                     onClick={handleCloseBrowserTag}
@@ -1180,8 +1181,8 @@ export function TagsView() {
                     aria-label={tCommon('close')}
                   >
                     <X className={TAG_CLOSE_BUTTON_SIZE.icon} />
-                  </span>
-                </div>
+                  </span></TapTarget>
+                </div></TapTarget>
               </Tooltip>
             )}
           </>

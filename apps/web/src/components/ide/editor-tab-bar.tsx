@@ -156,7 +156,7 @@ export function EditorTabBar() {
         const isActive = activeTabId === tab.id
         const isPinned = pinnedIds.has(tab.id)
         return (
-          <div
+          <TapTarget asChild><div
             key={tab.id}
             role="button"
             tabIndex={0}
@@ -215,7 +215,7 @@ export function EditorTabBar() {
             )}
             {/* active 指示线(2026-07-31 对齐 VSCode):h-0.5=2px,符合 IDE 标签页指示线规范 */}
             {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />}
-          </div>
+          </div></TapTarget>
         )
       })}
       {menu && menuTab && (

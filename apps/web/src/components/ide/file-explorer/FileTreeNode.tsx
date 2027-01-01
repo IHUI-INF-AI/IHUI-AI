@@ -16,7 +16,8 @@ import { getFileIcon, getFileColor } from '../file-icons'
 import { ChevronRight, Folder, FolderOpen, FileText, Pencil, Trash2, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { Button, Input } from '@ihui/ui-react'
+import {
+  TapTarget, Button, Input } from '@ihui/ui-react'
 import { getRenamedPath, validateFileName, isPathInWorkspace } from './model'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TapTarget } from '@ihui/ui-react'
@@ -207,7 +208,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
         }
       }}
     >
-      <div
+      <TapTarget asChild><div
         role="button"
         tabIndex={0}
         onClick={handleClick}
@@ -291,7 +292,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
         ) : (
           renderName()
         )}
-      </div>
+      </div></TapTarget>
 
       {node.type === 'folder' && (
         <div

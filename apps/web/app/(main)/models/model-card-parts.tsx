@@ -126,7 +126,7 @@ function ModelCardGrid({
   }
 
   return (
-    <Card
+    <TapTarget asChild><Card
       role="button"
       tabIndex={0}
       onClick={() => onCardClick(model)}
@@ -320,7 +320,7 @@ function ModelCardGrid({
           </TapTarget>
         </div>
       </div>
-    </Card>
+    </Card></TapTarget>
   )
 }
 
@@ -356,7 +356,7 @@ function ModelCardList({
   }
 
   return (
-    <Card
+    <TapTarget asChild><Card
       role="button"
       tabIndex={0}
       onClick={() => onCardClick(model)}
@@ -508,7 +508,7 @@ function ModelCardList({
           <span>{t('market.tryNow')}</span>
         </TapTarget>
       </div>
-    </Card>
+    </Card></TapTarget>
   )
 }
 

@@ -9,7 +9,8 @@ import { UserPlus, UserCheck } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data'
-import { Loading, Button } from '@ihui/ui-react'
+import {
+  TapTarget, Loading, Button } from '@ihui/ui-react'
 
 interface UserCardProps {
   avatar?: string
@@ -44,7 +45,7 @@ function UserCardImpl({
   }
 
   return (
-    <div
+    <TapTarget asChild><div
       role="button"
       tabIndex={0}
       onClick={onClick}
@@ -93,7 +94,7 @@ function UserCardImpl({
           {followed ? t('followed') : t('follow')}
         </Button>
       )}
-    </div>
+    </div></TapTarget>
   )
 }
 

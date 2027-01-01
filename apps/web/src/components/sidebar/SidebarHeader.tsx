@@ -14,7 +14,8 @@ import {
   SIDEBAR_ARROW_NUDGE_RIGHT,
   SIDEBAR_TOGGLE_BTN_CLASS,
 } from '@/lib/nav-styles'
-import { Button, ThemeLogo } from '@ihui/ui-react'
+import {
+  TapTarget, Button, ThemeLogo } from '@ihui/ui-react'
 import { useDesktop } from '@/hooks/use-desktop'
 import { makeWindowDragHandler } from '@/lib/window-drag'
 import { Tooltip } from '@/components/feedback'
@@ -227,7 +228,7 @@ export function SidebarHeader({
             2026-09-22 与展开态统一:改用 span[role=button] 而非 <button> —— 共享拖拽路径
             makeWindowDragHandler 按 INTERACTIVE_SELECTOR 排除 button,但 data-window-drag
             显式 opt-in 可由本层接管;img 置 pointer-events-none,拖窗与点击都落在本层。 */}
-        <span
+        <TapTarget asChild><span
           role="button"
           tabIndex={0}
           aria-label="IHUI AI"
@@ -239,7 +240,7 @@ export function SidebarHeader({
               navigate('/')
             }
           }}
-          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus [&_img]:pointer-events-none"
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center transition-opacity hover:opacity-80 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus [&_img]:pointer-events-none"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- 与 EmptyState/ThemeLogo 同源,img 保证 SSR 一致 */}
           <img
@@ -250,7 +251,7 @@ export function SidebarHeader({
             draggable={false}
             className="h-9 w-9 select-none object-contain"
           />
-        </span>
+        </span></TapTarget>
         {/* 2026-09-21 修复(用户反馈"拉出按钮跟+号重合 + 按钮变长方形"):
             TOPBAR_BTN_BASE 内置 h-full,折叠态 header 是 flex-col 自动高度,循环百分比解析
             被 Chrome 一次性解析成 60px 高 → 按钮变 36×60 长方形并压住下方 + 新建任务按钮。
@@ -310,7 +311,7 @@ export function SidebarHeader({
     >
       {/* data-sidebar-logo:标识侧边栏长 logo(旧版 CSS 在 640-1023px 隐藏;
           2026-09-07 起该区间走折叠态分支渲染方形 logo,此 span 仅展开态存在) */}
-      <span
+      <TapTarget asChild><span
         data-sidebar-logo
         data-sidebar-expanded-only
         // 2026-12-30:已移除 data-tauri-drag-region(其原生模态拖拽循环会堵住主线程
@@ -341,7 +342,7 @@ export function SidebarHeader({
           // 观感(尤其深色模式白图),80% 保留可感知的可点提示,又不把品牌图压灰。
           className="h-[26px] w-auto max-w-[80px] flex-shrink-0 transition-opacity hover:opacity-80"
         />
-      </span>
+      </span></TapTarget>
       {/* 2026-12-27 折叠兜底:展开态专属的收起按钮整块打 data-sidebar-expanded-only,
           水合前(窄视口或桌面预水合折叠态)整块隐藏,不再悬在 60px 条外压住 AI 面板标题。
           className="contents" 保持父级 flex 布局与改前一致(不新增盒模型)。 */}

@@ -128,7 +128,7 @@ function CourseCardImpl({
   }
 
   return (
-    <div
+    <TapTarget asChild><div
       role="button"
       tabIndex={0}
       onClick={onClick}
@@ -141,7 +141,7 @@ function CourseCardImpl({
       className={baseClass}
     >
       {inner}
-    </div>
+    </div></TapTarget>
   )
 }
 

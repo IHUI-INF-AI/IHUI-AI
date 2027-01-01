@@ -16,7 +16,8 @@ import {
   Upload,
 } from 'lucide-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
-import { Loading, Button, Input } from '@ihui/ui-react'
+import {
+  TapTarget, Loading, Button, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { resolveFileUrl, uploadFileMultipart } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
@@ -249,7 +250,7 @@ export function CanvasFileNodeBody({ node }: { node: CanvasNode }) {
 
       {!info.url ? (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <div
+          <TapTarget asChild><div
             role="button"
             tabIndex={0}
             aria-label="上传或拖入文件"
@@ -286,7 +287,7 @@ export function CanvasFileNodeBody({ node }: { node: CanvasNode }) {
               支持文档 / PDF / Office / 图片音视频 / 压缩包 / 3D / 字体等，单文件 ≤
               100MB；其他格式可粘贴地址打开或下载
             </span>
-          </div>
+          </div></TapTarget>
           <div className="flex shrink-0 items-center gap-1.5">
             <Input
               value={urlDraft}

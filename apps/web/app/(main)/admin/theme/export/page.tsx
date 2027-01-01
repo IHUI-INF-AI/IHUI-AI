@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Download, Upload } from 'lucide-react'
 
 import {
+  TapTarget,
   Input,
   Loading,
   Button,
@@ -195,7 +196,7 @@ export default function ExportPage() {
             <CardTitle className="text-base">{t('import')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div
+            <TapTarget asChild><div
               className="flex flex-col items-center justify-center gap-2 rounded-lg border border-line-container border-dashed p-3 text-body text-muted-foreground"
               role="button"
               tabIndex={0}
@@ -220,7 +221,7 @@ export default function ExportPage() {
                   e.target.value = ''
                 }}
               />
-            </div>
+            </div></TapTarget>
             {importPreview && (
               <>
                 <pre className="max-h-48 overflow-auto rounded-md bg-muted p-3 text-label">

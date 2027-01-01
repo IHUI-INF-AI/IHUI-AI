@@ -68,7 +68,7 @@ function OrderItemImpl({
   const tOrder = useTranslations('orders')
   const statusInfo = statusVariantMap[status]
   return (
-    <div
+    <TapTarget asChild><div
       role="button"
       tabIndex={0}
       onClick={onClick}
@@ -120,7 +120,7 @@ function OrderItemImpl({
         </div>
       </div>
       {actions && <div className="flex justify-end gap-2 mt-2 pt-2">{actions}</div>}
-    </div>
+    </div></TapTarget>
   )
 }
 

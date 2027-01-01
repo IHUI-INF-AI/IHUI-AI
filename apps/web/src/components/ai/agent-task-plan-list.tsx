@@ -5,7 +5,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Ban } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import {
+  TapTarget, Loading } from '@ihui/ui-react'
 import { formatTokenCount } from '@ihui/shared/utils'
 import type { AgentTaskStatus } from '@ihui/types'
 import { cn } from '@/lib/utils'
@@ -229,7 +230,7 @@ const PlanStepItem = React.memo(function PlanStepItem({
 
   return (
     <>
-      <div
+      <TapTarget asChild><div
         ref={anchorRef}
         role="button"
         tabIndex={0}
@@ -299,7 +300,7 @@ const PlanStepItem = React.memo(function PlanStepItem({
             </div>
           )}
         </div>
-      </div>
+      </div></TapTarget>
       {visible && content !== null && (
         <HoverPreviewCard
           visible={visible}
