@@ -19,7 +19,9 @@ import {
   REMOTE_BITRATE_WARMUP_MS,
   REMOTE_QUALITY_ORDER,
   REMOTE_QUALITY_PRESETS,
+  REMOTE_RELAY_SAFE_BITRATE_MBPS,
   reduceRemoteBitrateNow,
+  remoteEffectiveBitrateMbps,
   type RemoteBitrateState,
   type RemoteQualityPresetSpec,
   type RemoteQualityTier,
@@ -45,13 +47,13 @@ export const NATIVE_QUALITY_ORDER: NativeQualityKey[] = REMOTE_QUALITY_ORDER
 
 /**
  * 原生远控目前固定走公网中继（direct=false），被控端中继安全带宽为 8Mbps：
- * 所有档位先按 min(档位码率, 8Mbps) 起播，再由帧率驱动的 ABR 在档内收放码率，
- * 既保留分辨率/帧率档位，也不会在广域网抖动时卡死。上限提升后只需改这一处。
+ * 所有档位先按共享口径 min(档位码率, 8Mbps) 起播，再由帧率驱动的 ABR 在档内收放码率，
+ * 既保留分辨率/帧率档位，也不会在广域网抖动时卡死。安全上限与 Web 共用共享层单一来源。
  */
-export const NATIVE_RELAY_SAFE_BITRATE_MBPS = 8
+export const NATIVE_RELAY_SAFE_BITRATE_MBPS = REMOTE_RELAY_SAFE_BITRATE_MBPS
 
 export function nativeStartBitrateMbps(preset: NativeQualityPreset): number {
-  return Math.min(preset.bitrateMbps, NATIVE_RELAY_SAFE_BITRATE_MBPS)
+  return remoteEffectiveBitrateMbps(preset.bitrateMbps, false)
 }
 
 export type NativeTouchMode = 'direct' | 'trackpad' | 'vpointer'
