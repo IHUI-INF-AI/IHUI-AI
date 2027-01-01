@@ -45,7 +45,7 @@ test('withRemoteHost 清理普通开机权限但保留 tools:node=remove 占位'
   )
 })
 
-test('expo-notifications 接收器被整体替换，只保留非开机 action 且幂等', () => {
+test('expo-notifications 接收器被整体替换，只保留自定义通知事件且幂等', () => {
   const manifest = {
     application: [
       {
@@ -74,7 +74,12 @@ test('expo-notifications 接收器被整体替换，只保留非开机 action �
   assert.equal(expo.length, 1)
   assert.equal(expo[0].$['tools:node'], 'replace')
   const actions = expo[0]['intent-filter'][0].action.map((a) => a.$['android:name'])
+  assert.deepEqual(actions, ['expo.modules.notifications.NOTIFICATION_EVENT'])
   assert.deepEqual(actions, [...pruning.EXPO_RECEIVER_SAFE_ACTIONS])
   assert.ok(receivers.some((r) => r.$['android:name'] === 'com.other.KeepAliveReceiver'))
   assert.ok(!actions.some((a) => /BOOT_COMPLETED|QUICKBOOT_POWERON|\.REBOOT$/.test(a)))
+  assert.ok(
+    !actions.includes('android.intent.action.MY_PACKAGE_REPLACED'),
+    '小米 1.47.3 隐私检测因 MY_PACKAGE_REPLACED 判应用自启动，必须摘除',
+  )
 })
