@@ -50840,6 +50840,7 @@
     "opBetween": "Between",
     "opNotBetween": "Not between",
     "opEqual": "Equal",
+    "opNotEqual": "Not equal",
     "opGreaterThan": "Greater than",
     "opLessThan": "Less than",
     "opGte": "Greater than or equal",

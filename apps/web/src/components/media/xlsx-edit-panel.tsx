@@ -5021,6 +5021,7 @@ export function XlsxEditPanel({
                   <option value="between">{t('opBetween')}</option>
                   <option value="notBetween">{t('opNotBetween')}</option>
                   <option value="equal">{t('opEqual')}</option>
+                  <option value="notEqual">{t('opNotEqual')}</option>
                   <option value="greaterThan">{t('opGreaterThan')}</option>
                   <option value="lessThan">{t('opLessThan')}</option>
                   <option value="greaterThanOrEqual">{t('opGte')}</option>

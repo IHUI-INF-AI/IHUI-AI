@@ -50849,6 +50849,7 @@
     "opBetween": "介於",
     "opNotBetween": "不介於",
     "opEqual": "等於",
+    "opNotEqual": "不等於",
     "opGreaterThan": "大於",
     "opLessThan": "小於",
     "opGte": "大於等於",

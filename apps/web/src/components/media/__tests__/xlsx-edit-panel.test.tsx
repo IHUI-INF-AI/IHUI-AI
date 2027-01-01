@@ -400,5 +400,34 @@ describe('XlsxEditPanel 图表插入', () => {
     expect(toastMock.error).not.toHaveBeenCalled()
     expect(cellInput('C2').value).toBe('abc')
   })
+
+  it('数据验证：运算符可选「不等于」，等于阈值的录入被拦截、其它值可写入', async () => {
+    const bytes = await makeValidationWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={file} name="销售.xlsx" onClose={() => undefined} />)
+    await screen.findByTestId('xlsx-edit-pivot-toggle')
+    const cellInput = (ref: string): HTMLInputElement =>
+      document.querySelector(`[data-cell-ref$="!${ref}"] input`) as HTMLInputElement
+    fireEvent.mouseDown(document.querySelector('[data-cell-ref$="!C2"]')!)
+    fireEvent.click(screen.getByTestId('xlsx-edit-data-validation'))
+    fireEvent.change(screen.getByLabelText('验证类型'), { target: { value: 'whole' } })
+    const operatorSelect = screen.getByLabelText('比较方式') as HTMLSelectElement
+    expect(Array.from(operatorSelect.options).map((item) => item.textContent)).toContain('不等于')
+    fireEvent.change(operatorSelect, { target: { value: 'notEqual' } })
+    const panelInputs = Array.from(
+      screen.getByTestId('xlsx-edit-validation-panel').querySelectorAll('input'),
+    )
+    fireEvent.change(panelInputs[0]!, { target: { value: '5' } })
+    fireEvent.click(screen.getByTestId('xlsx-edit-validation-apply'))
+    fireEvent.mouseDown(document.querySelector('[data-cell-ref$="!C2"]')!)
+    await waitFor(() => expect(cellInput('C2')).toBeTruthy())
+    fireEvent.change(cellInput('C2'), { target: { value: '5' } })
+    expect(toastMock.error).toHaveBeenCalled()
+    expect(cellInput('C2').value).toBe('30')
+    fireEvent.change(cellInput('C2'), { target: { value: '6' } })
+    expect(cellInput('C2').value).toBe('6')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

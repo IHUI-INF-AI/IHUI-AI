@@ -50839,6 +50839,7 @@
     "opBetween": "사이",
     "opNotBetween": "사이가 아님",
     "opEqual": "같음",
+    "opNotEqual": "같지 않음",
     "opGreaterThan": "보다 큼",
     "opLessThan": "보다 작음",
     "opGte": "이상",

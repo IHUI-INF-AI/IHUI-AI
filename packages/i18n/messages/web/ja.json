@@ -50839,6 +50839,7 @@
     "opBetween": "範囲内",
     "opNotBetween": "範囲外",
     "opEqual": "等しい",
+    "opNotEqual": "等しくない",
     "opGreaterThan": "より大きい",
     "opLessThan": "より小さい",
     "opGte": "以上",
