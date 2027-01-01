@@ -8,8 +8,13 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 import Taro, { useShareAppMessage } from '@tarojs/taro'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { voiceChat, type ChatMessage } from '@/api'
+import { chatStream, fetchModels, type ChatMessage } from '@/api'
+import { createConversation, groupChatModelsByScope } from '@ihui/api-client'
+import { voiceSttFromTaro } from '@ihui/api-client/endpoints/voice-stt.taro'
 import { useTtsPlayback } from '@/utils/tts-playback'
+import { categoryOf, splitModelCatalog } from '@/utils/model-catalog'
+import { getToken } from '@/utils/auth'
+import { AI_SERVICE_BASE_URL } from '@/utils/api-config'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { Button } from '@ihui/ui-native'
@@ -17,6 +22,14 @@ import { Button } from '@ihui/ui-native'
 type RecorderManager = ReturnType<typeof Taro.getRecorderManager>
 type Speed = 'normal' | 'fast' | 'slow'
 type Timbre = 'female' | 'male'
+type VoiceModelPick = { id: string; channel: 'platform' | 'pool' }
+
+function voiceSttLanguage(locale: string): string {
+  if (locale === 'zh-CN' || locale === 'zh-TW') return 'zh'
+  if (locale === 'ja') return 'ja'
+  if (locale === 'ko') return 'ko'
+  return 'en'
+}
 
 interface VoiceMessage extends ChatMessage {
   audio?: string
@@ -52,7 +65,7 @@ const WAVE_DELAYS = [0, 0.1, 0.2, 0.3, 0.4]
 const RELATIVE_JUMP_PX = 100000
 
 export default function VoicePage() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const tt = useCallback((k: string, fb: string) => (t(k) === k ? fb : t(k)), [t])
 
   const [messages, setMessages] = useState<VoiceMessage[]>([
@@ -78,6 +91,116 @@ export default function VoicePage() {
   stopSpeakRef.current = tts.stop
   const voiceSettingsRef = useRef({ speed, timbre })
   voiceSettingsRef.current = { speed, timbre }
+  const messagesRef = useRef<VoiceMessage[]>(messages)
+  messagesRef.current = messages
+  const localeRef = useRef(locale)
+  localeRef.current = locale
+  const sessionIdRef = useRef('')
+  const modelRef = useRef<VoiceModelPick | null>(null)
+  const modelPromiseRef = useRef<Promise<VoiceModelPick | null> | null>(null)
+  const sendTextRef = useRef<
+    (text: string, voice?: { audio?: string; duration?: number }) => Promise<void>
+  >(async () => {})
+
+  const resolveVoiceModel = useCallback((): Promise<VoiceModelPick | null> => {
+    if (modelRef.current) return Promise.resolve(modelRef.current)
+    if (modelPromiseRef.current) return modelPromiseRef.current
+    modelPromiseRef.current = fetchModels()
+      .then((res) => {
+        const healthy = (res?.models || []).filter(
+          (m) => (m.health_status || 'healthy') === 'healthy',
+        )
+        const primary = splitModelCatalog(healthy).primary
+        const rows = groupChatModelsByScope(primary, 'ops')
+        const row = rows.find((m) => {
+          const cat = categoryOf(m)
+          return cat === 'chat' || cat === 'vision'
+        })
+        if (!row) return null
+        const picked: VoiceModelPick = {
+          id: row.id,
+          channel: row.channel === 'pool' ? 'pool' : 'platform',
+        }
+        modelRef.current = picked
+        return picked
+      })
+      .catch((e) => {
+        logger.error('ai/voice', '加载对话模型目录', e)
+        return null
+      })
+      .finally(() => {
+        modelPromiseRef.current = null
+      })
+    return modelPromiseRef.current
+  }, [])
+
+  const sendText = useCallback(
+    async (text: string, voice?: { audio?: string; duration?: number }) => {
+      const content = text.trim()
+      if (!content) return
+      stopSpeakRef.current()
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'user',
+          content,
+          ...(voice?.audio ? { audio: voice.audio, isVoice: true, duration: voice.duration } : {}),
+        },
+      ])
+      setLoading(true)
+      try {
+        const picked = await resolveVoiceModel()
+        if (!picked) {
+          onToast(tt('ai.voice.noModel', '暂无可用对话模型，请稍后再试'), { kind: 'error' })
+          return
+        }
+        let sessionId = sessionIdRef.current
+        if (!sessionId) {
+          try {
+            const created = await createConversation({ model: picked.id })
+            if (created.success && created.data?.conversation?.id) {
+              sessionId = created.data.conversation.id
+              sessionIdRef.current = sessionId
+            }
+          } catch (e) {
+            logger.warn('ai/voice', '创建语音会话失败', String((e as Error)?.message ?? e))
+          }
+        }
+        const history: ChatMessage[] = messagesRef.current
+          .slice(1)
+          .filter((m) => m.content && m.content.trim())
+          .map((m) => ({ role: m.role, content: m.content }))
+        history.push({ role: 'user', content })
+        let reply = ''
+        await chatStream(
+          history,
+          sessionId,
+          {
+            model: picked.id,
+            channel: picked.channel,
+            agentTools: [],
+          },
+          (delta) => {
+            reply += delta
+          },
+        )
+        const finalReply = reply.trim()
+        if (!finalReply) throw new Error('voice chat returned empty reply')
+        setMessages((prev) => [...prev, { role: 'assistant', content: finalReply }])
+        const current = voiceSettingsRef.current
+        const ttsVoice = current.timbre === 'male' ? 'zh-CN-YunxiNeural' : 'zh-CN-XiaoxiaoNeural'
+        const rate = current.speed === 'fast' ? '+30%' : current.speed === 'slow' ? '-20%' : '+0%'
+        void speakRef.current(`assistant-${Date.now()}`, finalReply, { voice: ttsVoice, rate })
+      } catch (e) {
+        logger.error('ai/voice', '发送语音消息', e)
+        onToast(tt('ai.voice.chatFailed', '对话失败,请重试'), { kind: 'error' })
+      } finally {
+        setLoading(false)
+      }
+    },
+    [resolveVoiceModel, tt],
+  )
+  sendTextRef.current = sendText
 
   const stopTimer = useCallback(() => {
     if (timerRef.current) {
@@ -108,52 +231,31 @@ export default function VoicePage() {
 
     const onStop = (res: { tempFilePath: string }) => {
       const dur = durationRef.current
+      const tempFilePath = res.tempFilePath
       setLoading(true)
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'user',
-          content: ttRef.current('ai.voice.voiceMessage', '[语音消息]'),
-          audio: res.tempFilePath,
-          isVoice: true,
-          duration: dur,
-        },
-      ])
-      Taro.getFileSystemManager().readFile({
-        filePath: res.tempFilePath,
-        encoding: 'base64',
-        success: (fileRes) => {
-          voiceChat({ audio: fileRes.data as string })
-            .then((apiRes) => {
-              const reply = apiRes.reply || ''
-              setMessages((prev) => [
-                ...prev,
-                {
-                  role: 'assistant',
-                  content: reply,
-                  audio: apiRes.audio,
-                  isVoice: !!apiRes.audio,
-                },
-              ])
-              if (reply.trim()) {
-                const current = voiceSettingsRef.current
-                const voice = current.timbre === 'male' ? 'zh-CN-YunxiNeural' : 'zh-CN-XiaoxiaoNeural'
-                const rate =
-                  current.speed === 'fast' ? '+30%' : current.speed === 'slow' ? '-20%' : '+0%'
-                void speakRef.current(`assistant-${Date.now()}`, reply, { voice, rate })
-              }
-            })
-            .catch((e) => {
-              logger.error('ai/voice', t('aiVoice.q6'), e)
-              onToast(ttRef.current('ai.voice.chatFailed', '对话失败,请重试'), { kind: 'error' })
-            })
-            .finally(() => setLoading(false))
-        },
-        fail: () => {
-          onToast(ttRef.current('ai.voice.recordFailed', '录音失败,请重试'), { kind: 'error' })
-          setLoading(false)
-        },
+      // 零成本语音链路：本地 ai-service 免费 STT 转写 → 健康目录里的对话模型流式回复 → 客户端免费 edge-tts 朗读。
+      // 不再调用需要 DashScope 付费授权与媒体点数的 /api/ai/audio/chat。
+      voiceSttFromTaro(tempFilePath, {
+        language: voiceSttLanguage(localeRef.current),
+        aiServiceUrl: AI_SERVICE_BASE_URL,
+        token: getToken() || undefined,
       })
+        .then((text) => {
+          const recognized = String(text || '').trim()
+          if (!recognized) {
+            onToast(ttRef.current('ai.voice.emptyTranscript', '没有识别到语音内容，请重试'), {
+              kind: 'info',
+            })
+            setLoading(false)
+            return
+          }
+          return sendTextRef.current(recognized, { audio: tempFilePath, duration: dur })
+        })
+        .catch((e) => {
+          logger.error('ai/voice', '语音识别', e)
+          onToast(ttRef.current('ai.voice.sttFailed', '语音识别失败，请重试'), { kind: 'error' })
+          setLoading(false)
+        })
     }
 
     const onError = () => {
@@ -258,6 +360,7 @@ export default function VoicePage() {
       success: (res) => {
         if (!res.confirm) return
         stopSpeakRef.current()
+        sessionIdRef.current = ''
         setMessages([{ role: 'assistant', content: t('ai.voice.welcome') }])
         onToast(tt('ai.voice.cleared', '对话已清空'), { kind: 'info' })
       },
