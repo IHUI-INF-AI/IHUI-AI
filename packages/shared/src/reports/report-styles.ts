@@ -158,13 +158,10 @@ section{
   border-radius:${CONTROL_RADIUS};
 }
 button{
-  padding:6px 10px;
-  font:inherit;
   color:var(--rp-ink);
   background:var(--rp-card);
   border:1px solid var(--rp-line-hard);
   border-radius:${CONTROL_RADIUS};
-  cursor:pointer;
 }
 button:hover{background:var(--rp-card-hover)}
 ul.plain{list-style:none;margin:0;padding:0}

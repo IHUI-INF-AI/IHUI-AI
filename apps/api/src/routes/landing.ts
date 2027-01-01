@@ -4,6 +4,7 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { staticHtmlButtonsStyleTag } from '@ihui/shared/design/static-html-buttons'
 import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import {
   DOC_BG,
@@ -50,6 +51,7 @@ const LANDING_HTML = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 ${staticHtmlControlsStyleTag()}
+${staticHtmlButtonsStyleTag()}
 ${ihuiStaticFontsStyleTag()}
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -205,11 +207,7 @@ ${ihuiStaticFontsStyleTag()}
   .modal .actions { display: flex; gap: 12px; margin-top: 24px; }
   .modal .btn {
     flex: 1;
-    padding: 10px 16px;
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    font-size: 14px;
-    cursor: pointer;
     background: var(--bg-card);
     color: var(--text);
   }
@@ -392,8 +390,8 @@ ${ihuiStaticFontsStyleTag()}
       </div>
       <div class="error" id="loginError"></div>
       <div class="actions">
-        <button class="btn" onclick="closeModal()">取消</button>
-        <button class="btn btn-primary" id="loginBtn" onclick="doLogin()">登录</button>
+        <button class="ihui-btn btn" onclick="closeModal()">取消</button>
+        <button class="ihui-btn btn btn-primary" id="loginBtn" onclick="doLogin()">登录</button>
       </div>
     </div>
   </div>
