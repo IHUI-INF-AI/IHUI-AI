@@ -84,7 +84,7 @@ export default function BottomFadeMask({
           position: 'absolute',
           left: rnSpacing.none,
           right: rnSpacing.none,
-          bottom: 0,
+          bottom: rnSpacing.none,
           height: fillHeight,
           backgroundColor: bg,
           zIndex,

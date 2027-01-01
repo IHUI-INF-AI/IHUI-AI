@@ -148,7 +148,7 @@ const ARTIFACT_SHELL_CHROME_BUTTON_IDS = [
 
 /** 给查看器 .row 动作行与工具/抽屉文本按钮补共享静态按钮档；样式放进产物尾部，保持原巨型模板行不动。 */
 function upgradeArtifactShellRowButtons(html: string, nonce: string): string {
-  const rowButtonStyle = `<style nonce="${nonce}" data-magpie-artifact-shell-buttons>.row button.ihui-btn{font-size:12px;line-height:1;padding:0 12px}#bar button.ihui-btn,#callBar button.ihui-btn,#drawerTop button.ihui-btn{font-size:12px;line-height:1;padding:0 12px}</style>`
+  const rowButtonStyle = `<style nonce="${nonce}" data-magpie-artifact-shell-buttons>.row button.ihui-btn{font-size:12px;line-height:1;padding:0 12px}#bar button.ihui-btn,#callBar button.ihui-btn,#drawerTop button.ihui-btn,#vmenu button.ihui-btn,#moreMenu button.ihui-btn,#inviteMenu button.ihui-btn,#followBar button.ihui-btn,.trow button.ihui-btn,.permRow button.ihui-btn{font-size:12px;line-height:1;padding:0 12px}</style>`
   let out = html.replace(
     '</head>',
     `${staticHtmlButtonsStyleTag(nonce)}${rowButtonStyle}</head>`,
@@ -669,7 +669,7 @@ function api(op,payload){
 }
 function fmtTime(t){try{return new Date(t).toLocaleString()}catch(e){return String(t||"")}}
 function fmtRel(t){var ts=Date.parse(t);if(!ts&&ts!==0)return fmtTime(t);var d=Date.now()-ts;if(isNaN(d))return fmtTime(t);if(d<0)d=0;if(d<45000)return "just now";if(d<3600000)return Math.round(d/60000)+"m ago";if(d<86400000)return Math.round(d/3600000)+"h ago";if(d<7*86400000)return Math.round(d/86400000)+"d ago";try{return new Date(ts).toLocaleDateString()}catch(e){return fmtTime(t)}}
-function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
+function el(tag,cls,text){var n=document.createElement(tag);if(tag==="button"&&(cls===""||cls==="primary")&&text!=="×"){cls="ihui-btn ihui-btn-xs"+(cls?" "+cls:"")}if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
 function svgIcon(name){var ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg");s.setAttribute("viewBox","0 0 16 16");s.setAttribute("width","14");s.setAttribute("height","14");s.setAttribute("aria-hidden","true");var p=document.createElementNS(ns,"path");p.setAttribute("fill","none");p.setAttribute("stroke","currentColor");p.setAttribute("stroke-width","1.8");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");p.setAttribute("d",name==="diff"?"M3 5h10M3 11h10M6 3v4M10 9v4":"M3 8.5l3 3 7-8");s.appendChild(p);return s}
 function toPage(m){if(!frame.contentWindow)return;m.magpie="artifact-shell";try{frame.contentWindow.postMessage(m,"*")}catch(e){}}
 function hotReload(newVer,hard,prevVer){

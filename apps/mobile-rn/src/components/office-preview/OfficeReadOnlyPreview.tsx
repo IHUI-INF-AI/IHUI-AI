@@ -17,6 +17,12 @@ import { PptxSlidePage } from './PptxSlidePage'
 import { XlsxSheetPage } from './XlsxSheetPage'
 import { useOfficePreviewZoom } from './useOfficePreviewZoom'
 import {
+  OFFICE_PREVIEW_EMPTY_VIEWPORT,
+  OFFICE_PREVIEW_FALLBACK_DOCX_SIZE,
+  OFFICE_PREVIEW_FALLBACK_PPTX_SIZE,
+  OFFICE_PREVIEW_FALLBACK_XLSX_SIZE,
+} from './office-preview-geometry'
+import {
   buildOfficePreviewModel,
   type OfficePreviewModel,
   type OfficeReadOnlyKind,
@@ -80,7 +86,7 @@ export function OfficeReadOnlyPreview({
   const { resolvedTheme } = useTheme()
   const [modelState, setModelState] = useState<PreviewModelState>({ status: 'loading' })
   const [pageIndex, setPageIndex] = useState(0)
-  const [viewport, setViewport] = useState({ width: 0, height: 0 })
+  const [viewport, setViewport] = useState(OFFICE_PREVIEW_EMPTY_VIEWPORT)
   const [fullscreen, setFullscreen] = useState(false)
   const [findOpen, setFindOpen] = useState(false)
   const [findQuery, setFindQuery] = useState('')
@@ -123,19 +129,19 @@ export function OfficeReadOnlyPreview({
     [docxModel],
   )
 
-  const pageCount = docxModel && pagination
-    ? pagination.pages.length
-    : pptxModel
-      ? pptxModel.slides.length
-      : xlsxModel
-        ? xlsxModel.sheets.length
-        : 0
+  const pageCount =
+    docxModel && pagination
+      ? pagination.pages.length
+      : pptxModel
+        ? pptxModel.slides.length
+        : xlsxModel
+          ? xlsxModel.sheets.length
+          : 0
   const safePage = Math.min(pageIndex, Math.max(0, pageCount - 1))
   const currentPage = safePage + 1
 
-  const docxPage: readonly DocxPageItem[] = docxModel && pagination
-    ? (pagination.pages[safePage] ?? [])
-    : []
+  const docxPage: readonly DocxPageItem[] =
+    docxModel && pagination ? (pagination.pages[safePage] ?? []) : []
   const docxMetrics: DocxPageMetrics | null = pagination ? pagination.metrics : null
   const pptxSlide = pptxModel ? (pptxModel.slides[safePage] ?? null) : null
   const xlsxSheet = xlsxModel ? (xlsxModel.sheets[safePage] ?? null) : null
@@ -147,7 +153,7 @@ export function OfficeReadOnlyPreview({
     if (pptxModel) {
       const slide = pptxModel.slides[safePage] ?? pptxModel.slides[0]
       if (slide) return { width: slide.cx / 12700, height: slide.cy / 12700 }
-      return { width: 960, height: 540 }
+      return OFFICE_PREVIEW_FALLBACK_PPTX_SIZE
     }
     if (xlsxModel) {
       const sheet = xlsxModel.sheets[safePage] ?? xlsxModel.sheets[0]
@@ -162,9 +168,9 @@ export function OfficeReadOnlyPreview({
         for (let col = 0; col < cols; col += 1) width += sheet.colWidths?.[col] ?? XLSX_BASE_COL
         return { width: Math.max(1, width), height: Math.max(1, height) }
       }
-      return { width: 320, height: 200 }
+      return OFFICE_PREVIEW_FALLBACK_XLSX_SIZE
     }
-    return { width: 595.28, height: 841.89 }
+    return OFFICE_PREVIEW_FALLBACK_DOCX_SIZE
   }, [docxModel, pagination, pptxModel, xlsxModel, safePage])
 
   const availableWidth = Math.max(120, (viewport.width || 360) - CANVAS_GUTTER * 2)
@@ -189,7 +195,14 @@ export function OfficeReadOnlyPreview({
         }),
       )
     },
-    [availableHeight, availableWidth, naturalSize.height, naturalSize.width, renderedWidth, setZoom],
+    [
+      availableHeight,
+      availableWidth,
+      naturalSize.height,
+      naturalSize.width,
+      renderedWidth,
+      setZoom,
+    ],
   )
 
   // ── 预览内查找：按类型收集匹配，命中后自动跳到所在页 ────────────────────────────
@@ -291,14 +304,17 @@ export function OfficeReadOnlyPreview({
     [setZoom],
   )
 
-  const handleCanvasLayout = useCallback((event: { nativeEvent: { layout: { width: number; height: number } } }) => {
-    const { width, height } = event.nativeEvent.layout
-    setViewport((current) =>
-      Math.abs(current.width - width) < 0.5 && Math.abs(current.height - height) < 0.5
-        ? current
-        : { width, height },
-    )
-  }, [])
+  const handleCanvasLayout = useCallback(
+    (event: { nativeEvent: { layout: { width: number; height: number } } }) => {
+      const { width, height } = event.nativeEvent.layout
+      setViewport((current) =>
+        Math.abs(current.width - width) < 0.5 && Math.abs(current.height - height) < 0.5
+          ? current
+          : { width, height },
+      )
+    },
+    [],
+  )
 
   const sheetTabs = useMemo(() => {
     if (!xlsxModel || xlsxModel.sheets.length <= 1) return null
@@ -342,7 +358,11 @@ export function OfficeReadOnlyPreview({
       return (
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ alignItems: 'center', paddingTop: rnSpacing.sm, paddingBottom: bottomPad }}
+          contentContainerStyle={{
+            alignItems: 'center',
+            paddingTop: rnSpacing.sm,
+            paddingBottom: bottomPad,
+          }}
         >
           {renderedWidth > availableWidth + 0.5 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -378,7 +398,11 @@ export function OfficeReadOnlyPreview({
       return (
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ alignItems: 'center', paddingTop: rnSpacing.sm, paddingBottom: bottomPad }}
+          contentContainerStyle={{
+            alignItems: 'center',
+            paddingTop: rnSpacing.sm,
+            paddingBottom: bottomPad,
+          }}
         >
           {renderedWidth > availableWidth + 0.5 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -434,7 +458,9 @@ export function OfficeReadOnlyPreview({
   const renderToolbar = (isFullscreen: boolean) => (
     <View
       className="flex-row items-center justify-between gap-2 px-3"
-      style={{ paddingTop: isFullscreen ? Math.max(insets.top, rnSpacing.sm) : rnSpacing['xs-loose'] }}
+      style={{
+        paddingTop: isFullscreen ? Math.max(insets.top, rnSpacing.sm) : rnSpacing['xs-loose'],
+      }}
     >
       <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
         {`${fileName} · 只读预览`}
@@ -489,7 +515,10 @@ export function OfficeReadOnlyPreview({
         voiceEnabled={false}
         containerStyle={{ flex: 1 }}
       />
-      <Text testID="office-preview-find-count" className="min-w-10 text-center text-xs tabular-nums text-muted-foreground">
+      <Text
+        testID="office-preview-find-count"
+        className="min-w-10 text-center text-xs tabular-nums text-muted-foreground"
+      >
         {findEnabled ? `${totalMatches > 0 ? safeFindIndex + 1 : 0}/${totalMatches}` : ''}
       </Text>
       <Button

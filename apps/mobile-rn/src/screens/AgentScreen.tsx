@@ -36,10 +36,7 @@ import {
 } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
-import {
-  AgentScreen as SharedAgentScreen,
-  type AgentScreenItem,
-} from '@ihui/rn-app'
+import { AgentScreen as SharedAgentScreen, type AgentScreenItem } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 // 智能体头像按素材来源归一为可渲染绝对地址(见 lib/api-asset-url.ts);站内相对资源拼到 Web 底座(见 lib/web-asset-url.ts)。
 import { resolveAgentAvatarUrl } from '../lib/api-asset-url'
@@ -68,14 +65,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n, t as tStatic } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { FREE_RESOURCE_URL } from '../constants/links'
-import {
-  type LucideIcon,
-  Bot,
-  Film,
-  LayoutGrid,
-  Palette,
-  Search,
-} from 'lucide-react-native'
+import { type LucideIcon, Bot, Film, LayoutGrid, Palette, Search } from 'lucide-react-native'
 
 import {
   FONT_WEIGHTS,
@@ -434,10 +424,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新;首次挂载由上面的 useEffect 负责)
   useRefreshOnFocus(reloadAll)
 
-  const localModelItems = useMemo<ModelListItem[]>(
-    () => aiModels.map(toModelListItem),
-    [aiModels],
-  )
+  const localModelItems = useMemo<ModelListItem[]>(() => aiModels.map(toModelListItem), [aiModels])
 
   /** 已选模型名(消费 selectedModelIds,供"开始对话"入口展示;未命中回退 id) */
   const selectedModelName = useMemo<string>(() => {
@@ -669,7 +656,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   return (
     <View style={styles.shell}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-      <View style={[{ flex: 1, minHeight: 0 }, StyleSheet.absoluteFill]}>
+      <View style={[{ flex: 1, minHeight: rnSpacing.none }, StyleSheet.absoluteFill]}>
         <ScrollView
           ref={contentScrollRef}
           style={styles.contentScroll}
@@ -903,13 +890,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         onClose={() => setSearchOverlayVisible(false)}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab);小程序承载时传 showTabBar=false,避免与端内原生 tabBar 重影 */}
-      {showTabBar ? (
-        <TabBar
-          activeTab="aiShop"
-          onChange={handleTabChange}
-          docked
-        />
-      ) : null}
+      {showTabBar ? <TabBar activeTab="aiShop" onChange={handleTabChange} docked /> : null}
     </View>
   )
 }

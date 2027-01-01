@@ -15,49 +15,30 @@ import { remoteReconnectDelay } from '@ihui/shared/constants/remote-connection'
 import {
   createRemoteBitrateState,
   evaluateRemoteBitrate,
+  REMOTE_QUALITY_ORDER,
+  REMOTE_QUALITY_PRESETS,
   type RemoteBitrateState,
+  type RemoteQualityPresetSpec,
+  type RemoteQualityTier,
 } from '@ihui/shared/constants/remote-quality-controller'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BackHandler } from 'react-native'
+import { INITIAL_NATIVE_REMOTE_STATS, type NativeRemoteControlStats } from './native-remote-stats'
 
-export type NativeQualityKey = 'smooth' | 'hd' | 'uhd' | 'origin'
+export type { NativeRemoteControlStats } from './native-remote-stats'
 
-export interface NativeQualityPreset {
-  key: NativeQualityKey
-  label: string
-  hint: string
-  fps: number
-  bitrateMbps: number
-  /** 0 = 原画不缩放 */
-  width: number
-}
+export type NativeQualityKey = RemoteQualityTier
+
+export type NativeQualityPreset = RemoteQualityPresetSpec
 
 /**
- * 手机原生远控的画质档位（对齐 Web apps/web/app/(main)/remote/remote-shared.ts 的 QUALITY_PRESETS）。
- * 所有档位统一 60 帧，差异只在编码宽度与码率；Web 与原生共用同一套数值口径。
+ * 手机原生远控画质档位：与 Web 控制台共用 @ihui/shared/constants/remote-quality-controller
+ * 的同一份档位数据，不再在端内抄第二份数值（2027-01-01 统一）。
  */
-export const NATIVE_QUALITY_PRESETS: Record<NativeQualityKey, NativeQualityPreset> = {
-  smooth: {
-    key: 'smooth',
-    label: '流畅',
-    hint: '弱网 / 手机流量',
-    fps: 60,
-    bitrateMbps: 1.5,
-    width: 960,
-  },
-  hd: { key: 'hd', label: '高清', hint: '日常办公', fps: 60, bitrateMbps: 3, width: 1280 },
-  uhd: { key: 'uhd', label: '超清', hint: '1080P / 看代码', fps: 60, bitrateMbps: 8, width: 1920 },
-  origin: {
-    key: 'origin',
-    label: '原画',
-    hint: '原始画质 / 大屏',
-    fps: 60,
-    bitrateMbps: 30,
-    width: 0,
-  },
-}
+export const NATIVE_QUALITY_PRESETS: Record<NativeQualityKey, NativeQualityPreset> =
+  REMOTE_QUALITY_PRESETS
 
-export const NATIVE_QUALITY_ORDER: NativeQualityKey[] = ['smooth', 'hd', 'uhd', 'origin']
+export const NATIVE_QUALITY_ORDER: NativeQualityKey[] = REMOTE_QUALITY_ORDER
 
 /**
  * 原生远控目前固定走公网中继（direct=false），被控端中继安全带宽为 8Mbps：
@@ -71,14 +52,6 @@ export function nativeStartBitrateMbps(preset: NativeQualityPreset): number {
 }
 
 export type NativeTouchMode = 'direct' | 'trackpad' | 'vpointer'
-
-export interface NativeRemoteControlStats {
-  state: 'idle' | 'connecting' | 'waiting' | 'streaming' | 'error'
-  fps: number
-  width: number
-  height: number
-  latencyMs?: number
-}
 
 export interface NativeRemoteControlViewRenderProps {
   previewUrl: string
@@ -146,13 +119,9 @@ export function NativeRemoteControlScreen({
   )
   const [touchMode, setTouchMode] = useState<NativeTouchMode>('direct')
   const [previewUrl, setPreviewUrl] = useState('')
-  const [stats, setStats] = useState<NativeRemoteControlStats>({
-    state: 'connecting',
-    fps: 0,
-    width: 0,
-    height: 0,
-    latencyMs: -1,
-  })
+  const [stats, setStats] = useState<NativeRemoteControlStats>(() => ({
+    ...INITIAL_NATIVE_REMOTE_STATS,
+  }))
   const [panelOpen, setPanelOpen] = useState(false)
   const [keyboardOpen, setKeyboardOpen] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)

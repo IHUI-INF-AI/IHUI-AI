@@ -10,11 +10,13 @@ const repoRoot = path.resolve(__dirname, '../../../..')
 const read = (rel: string) => fs.readFileSync(path.join(repoRoot, rel), 'utf8')
 
 describe('远程控制 60 帧 + 单光标接线锁（2026-12-29 李总实报）', () => {
-  it('四档画质全部是 60fps，不再有 30fps 档位', () => {
+  it('四档画质全部是 60fps，数值唯一真相源在共享画质控制器', () => {
     const src = read('apps/web/app/(main)/remote/remote-shared.ts')
-    expect(src).toContain('QUALITY_PRESETS')
-    expect(src.match(/\bfps:\s*60\b/g)?.length ?? 0).toBeGreaterThanOrEqual(4)
+    const shared = read('packages/shared/src/constants/remote-quality-controller.ts')
+    expect(src).toContain('REMOTE_QUALITY_PRESETS')
     expect(src).not.toMatch(/\bfps:\s*30\b/)
+    expect(shared.match(/\bfps:\s*60\b/g)?.length ?? 0).toBeGreaterThanOrEqual(4)
+    expect(shared).not.toMatch(/\bfps:\s*30\b/)
   })
 
   it('光标模式按被控端有无系统鼠标决定，不再按控制端是否触屏切光标', () => {
@@ -54,7 +56,7 @@ describe('远程控制 60 帧 + 单光标接线锁（2026-12-29 李总实报）'
     // P2P 直连打开后网页端要求按当前档位重建高码率管线；回落/直连假死时也要求重建安全档。
     const signaling = read('apps/web/app/(main)/remote/use-remote-p2p-signaling.ts')
     expect(signaling).toContain('video.onopen = () =>')
-    expect(signaling).toContain('direct: linkRef.current === \'p2p\'')
+    expect(signaling).toContain("direct: linkRef.current === 'p2p'")
     const page = read('apps/web/app/(main)/remote/page.tsx')
     expect(page).toContain('sendStartRef.current(true, true)')
   })

@@ -613,7 +613,7 @@ export function ProfileScreen() {
   return (
     <View style={styles.profileRoot}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-      <View style={[{ flex: 1, minHeight: 0 }, StyleSheet.absoluteFill]}>
+      <View style={[{ flex: 1, minHeight: rnSpacing.none }, StyleSheet.absoluteFill]}>
         <ScrollView
           ref={profileScrollRef}
           style={styles.screenScroll}
@@ -1005,11 +1005,7 @@ export function ProfileScreen() {
         onConfirm={handleConfirmUnsubscribe}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar
-        activeTab="mine"
-        onChange={handleTabChange}
-        docked
-      />
+      <TabBar activeTab="mine" onChange={handleTabChange} docked />
     </View>
   )
 }

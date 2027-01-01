@@ -44,10 +44,7 @@ interface MasterTierPickerProps {
   /** 各档位单独指定的模型；null/缺省跟随部署默认。 */
   tierModels?: MasterTierModelMap | null
   modelChoices?: ReadonlyArray<MasterTierModelChoice>
-  onSelectTierModel?: (
-    tier: MasterModelTier,
-    model: string | null,
-  ) => void | Promise<unknown>
+  onSelectTierModel?: (tier: MasterModelTier, model: string | null) => void | Promise<unknown>
   onRequestModels?: () => void
 }
 
@@ -249,7 +246,9 @@ export function MasterTierPicker({
                     style={[
                       styles.option,
                       {
-                        backgroundColor: !pickedModel ? palette.masterGoldSoft : palette.masterSurface,
+                        backgroundColor: !pickedModel
+                          ? palette.masterGoldSoft
+                          : palette.masterSurface,
                         borderWidth: SPEC.option.borderWidth,
                         borderColor: !pickedModel ? tk.line.selected : tk.line.divider,
                       },
@@ -278,7 +277,9 @@ export function MasterTierPicker({
                         style={[
                           styles.option,
                           {
-                            backgroundColor: active ? palette.masterGoldSoft : palette.masterSurface,
+                            backgroundColor: active
+                              ? palette.masterGoldSoft
+                              : palette.masterSurface,
                             borderWidth: SPEC.option.borderWidth,
                             borderColor: active ? tk.line.selected : tk.line.divider,
                           },
@@ -371,7 +372,10 @@ export function MasterTierPicker({
                           >
                             模型：{modelLabelOf(option.value)}
                           </Text>
-                          <ChevronRight size={SPEC.trigger.chevron} color={palette.masterInkFaint} />
+                          <ChevronRight
+                            size={SPEC.trigger.chevron}
+                            color={palette.masterInkFaint}
+                          />
                         </Tappable>
                       ) : null}
                     </View>
@@ -445,7 +449,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['2xs'],
   },
   modelList: {
-    maxHeight: 280,
+    maxHeight: SPEC.modelList.maxHeight,
   },
   optionTitleRow: {
     flexDirection: 'row',

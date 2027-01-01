@@ -1,0 +1,83 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+name: release-junk-prune
+
+# 每天定时清理 GitHub Releases 上的历史安装包垃圾(2027-01-01 立,李总:「要自动化,不能再留垃圾了」)
+# 规则:
+#   1) android-nightly / ios-nightly 通道 release、models-* 模型资产 永久保留;
+#   2) 草稿 release(从未发布的构建残留)超过 DRAFT_GRACE_DAYS 天即删;
+#   3) 其它已发布且带安装包资产的 release(.apk/.ipa/.exe/.dmg/.zip/.tar.gz/.deb/.rpm/.AppImage 等)
+#      超过 PUB_GRACE_DAYS 天即删(连 git tag 一起回收);
+#   4) 手工触发可传 dry_run=true 只打印不删。
+on:
+  schedule:
+    - cron: '23 19 * * *' # 北京时间每天 03:23
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '只打印将要删除的 release,不实际删除'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-junk-prune
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 清理历史 release 垃圾
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          DRAFT_GRACE_DAYS: '3'
+          PUB_GRACE_DAYS: '7'
+        run: |
+          set -euo pipefail
+          now=$(date -u +%s)
+          page=1
+          while :; do
+            body=$(gh api "repos/$GH_REPO/releases?per_page=100&page=$page")
+            n=$(jq 'length' <<<"$body")
+            [ "$n" -eq 0 ] && break
+            while IFS= read -r row; do
+              id=$(jq -r '.id' <<<"$row")
+              tag=$(jq -r '.tag_name' <<<"$row")
+              draft=$(jq -r '.draft' <<<"$row")
+              created=$(jq -r '.created_at' <<<"$row")
+              created_epoch=$(date -u -d "$created" +%s)
+              age_days=$(( (now - created_epoch) / 86400 ))
+              case "$tag" in
+                android-nightly|ios-nightly) continue ;;
+                models-*) continue ;;
+              esac
+              reason=""
+              if [ "$draft" = "true" ]; then
+                [ "$age_days" -ge "$DRAFT_GRACE_DAYS" ] && reason="草稿残留"
+              else
+                if jq -e '.assets[].name | test("\\.(apk|ipa|exe|msi|dmg|zip|tar\\.gz|tgz|AppImage|deb|rpm|pkg)$")' <<<"$row" >/dev/null; then
+                  [ "$age_days" -ge "$PUB_GRACE_DAYS" ] && reason="历史安装包"
+                fi
+              fi
+              [ -n "$reason" ] || continue
+              if [ "$DRY_RUN" = "true" ]; then
+                echo "[dry-run] 将删除 release: $tag ($reason, ${age_days}天)"
+                continue
+              fi
+              gh api -X DELETE "repos/$GH_REPO/releases/$id" >/dev/null
+              if [ "$draft" != "true" ]; then
+                gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$tag" >/dev/null 2>&1 || true
+              fi
+              echo "已删除 release: $tag ($reason, ${age_days}天)"
+            done < <(jq -c '.[]' <<<"$body")
+            page=$((page + 1))
+          done
+          echo "release 垃圾清理巡检完成"
