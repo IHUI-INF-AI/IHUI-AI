@@ -76,7 +76,8 @@ pwsh -File deploy\win\install-image-cdn-service.ps1 -ProveRestart
   响应体 **≥512B**、且 `Content-Type` 以 `image/` 开头；10 分钟单飞窗口（原子票据
   `ops-watch-dedup.json.cdn-window-<bucket>.claim`），三色实例共享去重。
 - `deploy/win/ihui-monitor.ps1`：独立探测 `cdn(80)` 端口，以及公网
-  `/remote-images/model.png` 与 `/remote-locales/en.b64.txt`。
+  `/remote-images/model.png` 与 `/remote-locales/en.b64.txt`；资源探针必须通过内容校验
+  （图片 `image/*` 且 ≥512B、语言包 `text/plain` 且 ≥1024B，200 HTML 错误页/空图不算健康）。
 - `scripts/data/service-auto-restart.json` 中 CDN 自愈判据：连续失败才重启告警，
   正常应答时 `lastVerdict=answering / strikes=0`。
 

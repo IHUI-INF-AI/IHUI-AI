@@ -275,13 +275,15 @@ function serveStatic(req, res, root) {
   if (url === '/apk/ihui-ai-latest.apk') {
     url = DOWNLOAD_URL_PREFIX + '/ihui-ai-latest.apk'
   }
-  // 安全:禁止路径穿越
+  // 安全:禁止路径穿越。2027-01-01 深挖:改用 path.relative 判"是否仍在 root 之内"
+  // (旧 filePath.indexOf(root)===0 对同前缀兄弟目录 /root2 天然放行;%5c 反斜杠变体也要挡住)。
   if (url.includes('..')) {
     res.writeHead(403)
     return res.end('Forbidden')
   }
   const filePath = path.join(root, url)
-  if (filePath.indexOf(root) !== 0) {
+  const relToRoot = path.relative(root, filePath)
+  if (relToRoot.startsWith('..') || path.isAbsolute(relToRoot)) {
     res.writeHead(403)
     return res.end('Forbidden')
   }
@@ -574,10 +576,16 @@ if (cfg.httpPort) {
   const httpSrv = http.createServer((req, res) => {
     // HTTP 重定向到 HTTPS
     if (cfg.httpsPort) {
-      res.writeHead(301, { Location: `https://${req.headers.host.replace(/:\d+$/, '')}${req.url}` })
+      const host = String(req.headers.host || 'localhost').replace(/:\d+$/, '')
+      res.writeHead(301, { Location: `https://${host}${req.url || '/'}` })
       return res.end()
     }
     handlers.serve(req, res)
+  })
+  // 监听失败(EADDRINUSE 等)必须记一行日志后明确退出,交给 nssm/SCM 拉起;不得留下半死进程或抛未捕获异常。
+  httpSrv.on('error', (err) => {
+    console.error(`[HTTP] 服务错误: ${err && err.message ? err.message : err}`)
+    process.exit(1)
   })
   httpSrv.listen(cfg.httpPort, cfg.host, () => {
     console.log(`[HTTP] 监听 ${cfg.host}:${cfg.httpPort}`)
@@ -588,6 +596,10 @@ if (cfg.httpPort) {
 if (cfg.httpsPort && cfg.cert && cfg.key) {
   const options = { key: fs.readFileSync(cfg.key), cert: fs.readFileSync(cfg.cert) }
   const httpsSrv = https.createServer(options, handlers.serve)
+  httpsSrv.on('error', (err) => {
+    console.error(`[HTTPS] 服务错误: ${err && err.message ? err.message : err}`)
+    process.exit(1)
+  })
   httpsSrv.listen(cfg.httpsPort, cfg.host, () => {
     console.log(`[HTTPS] 监听 ${cfg.host}:${cfg.httpsPort}`)
     console.log(`[HTTPS] 证书: ${cfg.cert}, 私钥: ${cfg.key}`)

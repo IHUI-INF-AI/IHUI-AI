@@ -149,6 +149,8 @@ test('CDN 健壮性:畸形百分号编码与 %00 路径回 400,进程绝不能�
     })
   assert.equal(await rawStatus('/%E0%A4%A'), 400, '非法 UTF-8 百分号编码必须回 400')
   assert.equal(await rawStatus('/%00'), 400, '含 NUL 的路径必须回 400')
+  assert.equal(await rawStatus('/..%5c..%5cWindows%5cwin.ini'), 403, '反斜杠编码的路径穿越必须回 403')
+  assert.equal(await rawStatus('/%2e%2e%5c%2e%2e%5cWindows%5cwin.ini'), 403, '编码点号+反斜杠穿越必须回 403')
   const alive = await fetch(cdn.base)
   assert.equal(alive.status, 200, '畸形请求后服务必须仍存活可用')
   assert.equal((await alive.arrayBuffer()).byteLength, BODY.length)
