@@ -29,6 +29,7 @@ import {
 } from '@/components/chat/share-card-svg'
 import { escapeHtmlLite as escapeHtml } from '@ihui/shared/utils/escape-html'
 import {
+  IHUI_OFFLINE_FONT_BASE_URL,
   IHUI_STATIC_FONT_STACK,
   ihuiStaticFontsStyleTag,
 } from '@ihui/shared/design/static-html-fonts'
@@ -421,7 +422,7 @@ export async function printConversationPdf(
         )}</h2><pre>${escapeHtml(m.content.trimEnd())}</pre></section>`,
     )
     .join('\n')
-  const fontOrigin = window.location.origin
+  const fontOrigin = IHUI_OFFLINE_FONT_BASE_URL
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(
     title,
   )}</title>${ihuiStaticFontsStyleTag(undefined, fontOrigin)}<style>body{font-family:${IHUI_STATIC_FONT_STACK};margin:32px;color:#111}h1{font-size:20px}.msg{margin:0 0 24px}.msg h2{font-size:12px;color:#666;margin:0 0 6px}pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:0;font-size:13px;line-height:1.6}@media print{body{margin:12mm}}</style></head><body><h1>${escapeHtml(

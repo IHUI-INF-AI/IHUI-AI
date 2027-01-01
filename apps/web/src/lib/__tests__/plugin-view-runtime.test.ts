@@ -83,7 +83,8 @@ describe('沙箱桥', () => {
     expect(props.sandbox).toBe(PLUGIN_VIEW_SANDBOX)
     expect(props.sandbox).toBe('allow-scripts')
     expect(props.sandbox).not.toContain('allow-same-origin')
-    expect(props.srcDoc).toBe('<p>1</p>')
+    expect(props.srcDoc).toContain('data-ihui-fonts="v1"')
+    expect(props.srcDoc).toContain('<p>1</p>')
   })
 
   it('https 视图走 src 而非 srcDoc', () => {

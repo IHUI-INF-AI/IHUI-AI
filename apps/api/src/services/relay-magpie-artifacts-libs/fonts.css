@@ -1,4 +1,6 @@
 /* 统一项目字体：HarmonyOS Sans SC（离线自托管，/a/_libs/fonts.css） */
+html,body{font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
+svg text{font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif !important}
 @font-face{font-family:'HarmonyOS Sans SC UI';src:url('/a/_libs/harmonyos-sans-sc-regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'HarmonyOS Sans SC UI';src:url('/a/_libs/harmonyos-sans-sc-medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
 @font-face{font-family:'HarmonyOS Sans SC UI';src:url('/a/_libs/harmonyos-sans-sc-bold.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}

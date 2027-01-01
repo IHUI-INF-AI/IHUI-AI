@@ -12,15 +12,31 @@ interface SpreadsheetPrintDialogProps {
   readonly open: boolean
   readonly onClose: () => void
   readonly input: SpreadsheetPrintInput
+  readonly initialSheetOptions?: Partial<SpreadsheetPrintOptions>
+  readonly onSheetOptionsChange?: (options: SpreadsheetPrintOptions) => void
 }
 
 /** 兼容既有调用：表格打印直接复用统一办公打印弹窗。 */
-export function SpreadsheetPrintDialog({ open, onClose, input }: SpreadsheetPrintDialogProps) {
+export function SpreadsheetPrintDialog({
+  open,
+  onClose,
+  input,
+  initialSheetOptions,
+  onSheetOptionsChange,
+}: SpreadsheetPrintDialogProps) {
   const source = React.useMemo(
     () => ({ kind: 'spreadsheet' as const, fileName: input.title, input }),
     [input],
   )
-  return <OfficePrintDialog open={open} onClose={onClose} source={open ? source : null} />
+  return (
+    <OfficePrintDialog
+      open={open}
+      onClose={onClose}
+      source={open ? source : null}
+      initialSheetOptions={initialSheetOptions}
+      onSheetOptionsChange={onSheetOptionsChange}
+    />
+  )
 }
 
 export type { SpreadsheetPrintOptions }

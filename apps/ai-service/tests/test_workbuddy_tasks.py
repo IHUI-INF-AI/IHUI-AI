@@ -874,6 +874,26 @@ class TestBehaviorDriver:
             )
             is False
         )
+        # 状态带空白/大写、以及 rewarded 终态也按已完成识别
+        assert (
+            wt._growth_progress_advanced(
+                {"progress": 0, "status": "accepted"},
+                {"progress": 0, "status": "  REWARDED "},
+            )
+            is True
+        )
+
+    def test_classify_growth_tasks_status_normalization(self):
+        """上游状态大小写/首尾空白漂移不影响 accept/claim 分类。"""
+        to_accept, to_claim = wt.classify_growth_tasks(
+            [
+                {"task_code": "A", "status": " Available "},
+                {"task_code": "B", "status": "COMPLETED"},
+                {"task_code": "C", "status": "claimed"},
+            ]
+        )
+        assert to_accept == ["A"]
+        assert to_claim == ["B"]
 
     async def test_growth_auto_completes_behavior_task_when_web_session_present(
         self, monkeypatch: pytest.MonkeyPatch

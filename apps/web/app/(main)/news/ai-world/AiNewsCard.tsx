@@ -168,7 +168,7 @@ export function AiNewsCard({
                 articleId={item.id}
                 favorited={favorited}
                 onToggle={onToggleFavorite}
-                className="ml-auto -my-1 h-7 w-7 p-0"
+                className="ml-auto -my-1"
               />
             )}
           </div>

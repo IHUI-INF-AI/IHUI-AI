@@ -7,7 +7,7 @@ mod util;
 
 use std::{
   borrow::Cow, cell::RefCell, collections::HashSet, fmt::Write, fs, path::PathBuf, rc::Rc,
-  sync::mpsc,
+  sync::{mpsc, Arc},
 };
 
 use dpi::{PhysicalPosition, PhysicalSize};
@@ -36,6 +36,49 @@ use crate::{
 
 type EventRegistrationToken = i64;
 
+/// 冷启动首条外链的首屏关键子资源（脚本/样式/字体/首屏图片）：与 HTML 一起在进程启动
+/// 极早期并行取回，WebView2 首航请求这些精确 URL 时直接从内存回给引擎，省掉渲染阻塞
+/// 资源的网络往返；只匹配精确 URL 且仅在挂载后的短暂窗口内生效，超时/刷新自动回落网络。
+#[derive(Clone)]
+pub struct PrefetchedResource {
+  pub url: String,
+  pub status: u16,
+  pub reason: String,
+  pub headers: Vec<(String, String)>,
+  pub body: Vec<u8>,
+}
+
+/// 首航关键子资源的并发就绪池：桌面壳在 HTML 取回后继续后台并行取子资源并逐条写入，
+/// wry 的请求处理器在每条资源被 WebView2 请求的当下查池——已就绪就内存回包，尚未就绪
+/// 就回落正常网络，绝不让「等子资源」阻塞 HTML 首文档的预取交接。
+pub struct PrefetchResourceCache {
+  items: std::sync::Mutex<std::collections::HashMap<String, Arc<PrefetchedResource>>>,
+}
+
+impl Default for PrefetchResourceCache {
+  fn default() -> Self {
+    Self {
+      items: std::sync::Mutex::new(std::collections::HashMap::new()),
+    }
+  }
+}
+
+impl PrefetchResourceCache {
+  pub fn new() -> Self {
+    Self::default()
+  }
+
+  pub fn insert(&self, res: PrefetchedResource) {
+    if let Ok(mut g) = self.items.lock() {
+      g.insert(res.url.clone(), Arc::new(res));
+    }
+  }
+
+  pub fn get(&self, url: &str) -> Option<Arc<PrefetchedResource>> {
+    self.items.lock().ok()?.get(url).cloned()
+  }
+}
+
 /// 冷启动首条外链的预取文档：桌面壳提前用 reqwest 取回最终 HTML，在 WebView2 首航前
 /// 通过 WebResourceRequested 从内存回给引擎，把首包/下载网络等待与建控制器时间重叠。
 pub struct PrefetchedDocument {
@@ -44,6 +87,10 @@ pub struct PrefetchedDocument {
   pub reason: String,
   pub headers: Vec<(String, String)>,
   pub body: Vec<u8>,
+  /// HTML 里解析出的首屏关键子资源精确 URL（只用来挂 WebResourceRequested 过滤器）。
+  pub resource_urls: Vec<String>,
+  /// 关键子资源正文就绪池（后台线程持续写入，处理器按需读取）。
+  pub resource_cache: Arc<PrefetchResourceCache>,
 }
 
 pub type PrefetchWait = Box<dyn FnOnce() -> Option<PrefetchedDocument> + Send>;
@@ -698,8 +745,7 @@ impl InnerWebView {
     let served = Arc::new(AtomicBool::new(false));
     let mut token = EventRegistrationToken::default();
     let want_h = HSTRING::from(want_uri.as_str());
-    // 只挂首文档精确过滤：不拦截子资源、不复制 Tauri 既有的全量 WebResourceRequested 处理器，
-    // 页面其余请求零额外开销。
+    // 首文档精确过滤：只拦截首文档本身，不复制 Tauri 既有的全量 WebResourceRequested 处理器。
     let exact_register_failed = match webview.cast::<ICoreWebView2_22>() {
       Ok(webview_22) => webview_22
         .AddWebResourceRequestedFilterWithRequestSourceKinds(
@@ -716,12 +762,32 @@ impl InnerWebView {
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT,
       )?;
     }
+    // 首屏关键子资源同样按精确 URL 过滤：只覆盖预取命中的那几条脚本/样式/字体/首屏图，
+    // 其它请求（XHR/接口/后续导航）不匹配任何过滤器，零额外开销。
+    let resource_cache = doc.resource_cache.clone();
+    for res_url in &doc.resource_urls {
+      let filter = HSTRING::from(res_url.as_str());
+      let registered = match webview.cast::<ICoreWebView2_22>() {
+        Ok(webview_22) => webview_22
+          .AddWebResourceRequestedFilterWithRequestSourceKinds(
+            &filter,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+            COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
+          )
+          .is_ok(),
+        Err(_) => false,
+      };
+      if !registered {
+        let _ = webview.AddWebResourceRequestedFilter(
+          &filter,
+          COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+        );
+      }
+    }
+    let attached_at = std::time::Instant::now();
     webview.add_WebResourceRequested(
       &WebResourceRequestedEventHandler::create(Box::new(move |_sender, args| {
         let Some(args) = args else { return Ok(()) };
-        if served.load(Ordering::Acquire) {
-          return Ok(());
-        }
         let req = match args.Request() {
           Ok(r) => r,
           Err(e) => {
@@ -745,6 +811,35 @@ impl InnerWebView {
             env.CreateWebResourceResponse(stream.as_ref(), status, &reason, &headers)?;
           args.SetResponse(&response)?;
           wry_trace("prefetch-served-in-memory");
+          return Ok(());
+        }
+        // 子资源只在首航后的 10 秒窗口内回内存副本：预加载与真实引用可能各发一次请求，
+        // 都命中同一份；超过窗口（用户刷新/跳转回来）一律回落网络拿最新内容，绝不发旧包。
+        // 这里查的是后台子资源线程实时写入的共享池：请求到达时若还没取回就直接放行网络。
+        if attached_at.elapsed() < std::time::Duration::from_secs(10) {
+          if let Some(res) = resource_cache.get(&uri) {
+            let mut stream = None;
+            if !res.body.is_empty() {
+              stream = SHCreateMemStream(Some(&res.body));
+            }
+            let res_reason = HSTRING::from(if res.reason.is_empty() {
+              "OK"
+            } else {
+              res.reason.as_str()
+            });
+            let mut res_headers = String::new();
+            for (k, v) in &res.headers {
+              let _ = writeln!(res_headers, "{k}: {v}");
+            }
+            let response = env.CreateWebResourceResponse(
+              stream.as_ref(),
+              res.status.clamp(100, 599) as i32,
+              &res_reason,
+              &HSTRING::from(res_headers),
+            )?;
+            args.SetResponse(&response)?;
+            wry_trace("prefetch-resource-served");
+          }
         }
         Ok(())
       })),

@@ -58,6 +58,8 @@ export function ModelDrawer({
   models,
   selectedId,
   loading,
+  refreshing = false,
+  onRefresh,
   poolScope = 'ops',
   onPoolScopeChange,
   onSelect,
@@ -68,6 +70,10 @@ export function ModelDrawer({
   models: ModelItem[]
   selectedId: string
   loading: boolean
+  /** 空态/头部“刷新重测”是否进行中 */
+  refreshing?: boolean
+  /** 强制重拉统一目录并重测模型健康 */
+  onRefresh?: () => void
   /** 当前来源档:personal=我的号池,ops=平台+运营池。 */
   poolScope?: ChatModelPoolScope
   onPoolScopeChange?: (scope: ChatModelPoolScope) => void
@@ -87,6 +93,17 @@ export function ModelDrawer({
     <DrawerComponent visible={visible} onClose={onClose} height="60vh">
       <View className="drawer-header">
         <Text className="drawer-title">{t('ai.chatDrawers.selectModel')}</Text>
+        {onRefresh ? (
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={refreshing}
+            hoverClass="opacity-60"
+            onClick={onRefresh}
+          >
+            {t('chat.refreshModels')}
+          </Button>
+        ) : null}
       </View>
       <View
         className="model-scope-switch"
@@ -121,6 +138,9 @@ export function ModelDrawer({
         selectedId={selectedId}
         onSelect={onSelect}
         loading={loading}
+        emptyTitle={t('chat.modelCatalogEmpty')}
+        retryLabel={t('chat.refreshModels')}
+        onRetry={onRefresh}
       />
     </DrawerComponent>
   )

@@ -175,6 +175,28 @@ export async function createAiModel(input: Partial<AiModel>): Promise<ApiResult<
 
 // ===================== aiChat =====================
 
+/** 用户自定义模型(BYOK)配置条目(服务端不回传明文密钥,仅 mask 后字段) */
+export interface AiUserModelConfig {
+  id: string
+  name: string
+  vendor: string
+  modelId: string
+  enabled: boolean
+  baseUrl?: string | null
+  temperature?: number | null
+  maxTokens?: number | null
+  createdAt?: string
+  updatedAt?: string
+  [key: string]: unknown
+}
+
+/** 获取当前用户的 BYOK 模型配置列表(GET /api/ai/configs) */
+export async function listAiUserModelConfigs(
+  query: PageQuery = {},
+): Promise<ApiResult<PageData<AiUserModelConfig>>> {
+  return fetchApi<PageData<AiUserModelConfig>>(`/api/ai/configs${buildQs(query)}`)
+}
+
 /** 发AI 聊天消息 */
 export async function sendAiChat(input: {
   message: string

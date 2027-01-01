@@ -26,13 +26,13 @@ import {
   getAgentCategories,
   getAgentDetail,
   getAgentUseHistory,
+  fetchChatModels,
   getAgents,
-  getAiModels,
   getTokenBalance,
   listConversations,
   type Agent,
   type AgentCategoryItem,
-  type AiModel,
+  type LlmModel,
 } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
@@ -122,34 +122,40 @@ function mapToItem(a: Agent): AgentScreenItem {
   }
 }
 
-function readModelType(v: unknown): 'image' | 'av' | 'text' {
-  return v === 'image' || v === 'av' ? v : 'text'
-}
-
 function modelIcon(type: 'image' | 'av' | 'text' | string | undefined): LucideIcon {
   if (type === 'image') return Palette
   if (type === 'av') return Film
   return Bot
 }
 
-function toModelListItem(m: AiModel): ModelListItem {
-  const inputPrice = readNumber(m.inputPrice) ?? 0
-  const outputPrice = readNumber(m.outputPrice) ?? 0
-  const rawType = String(m.type ?? '')
-  const category: ModelListItem['category'] =
-    rawType === '2' || rawType === 'image'
+function toModelListItem(m: LlmModel): ModelListItem {
+  const raw = m as unknown as Record<string, unknown>
+  const inputPrice = readNumber(raw.input_price) ?? 0
+  const outputPrice = readNumber(raw.output_price ?? raw.outputPrice) ?? 0
+  const category = (m.category ?? 'chat') as ModelListItem['category']
+  const rawCategory = String(category)
+  const iconType =
+    rawCategory === 'image'
       ? 'image'
-      : rawType === '3' || rawType === 'video'
-        ? 'video'
-        : 'chat'
+      : rawCategory === 'video' || rawCategory === 'tts' || rawCategory === 'asr'
+        ? 'av'
+        : 'text'
+  const pointsMultiplier =
+    typeof raw.points_multiplier === 'number' ? raw.points_multiplier : undefined
   return {
     id: m.id,
-    name: publicModelLabel(m.name),
-    description: m.description ?? '',
-    icon: modelIcon(readModelType(m.type)),
+    name: publicModelLabel(m.name || m.id),
+    description: typeof raw.bare_model === 'string' ? raw.bare_model : '',
+    icon: modelIcon(iconType),
     vendor: resolveModelVendorAsset({ id: m.id, name: m.name, provider: m.provider }),
     isFree: inputPrice === 0 && outputPrice === 0,
     category,
+    modelTier: m.model_tier as ModelListItem['modelTier'],
+    ...(pointsMultiplier !== undefined ? { pointsMultiplier } : {}),
+    ...(m.channel ? { channel: m.channel } : {}),
+    ...(raw.pool_scope === 'personal' || raw.pool_scope === 'ops'
+      ? { poolScope: raw.pool_scope }
+      : {}),
   }
 }
 
@@ -173,7 +179,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   const [visibleCount, setVisibleCount] = useState(AGENT_PAGE_STEP)
   // 完整智能体列表(与 items 同源,保留 model 等映射时丢失的字段,供点击跳转带模型参数)
   const [agents, setAgents] = useState<Agent[]>([])
-  const [aiModels, setAiModels] = useState<AiModel[]>([])
+  const [aiModels, setAiModels] = useState<LlmModel[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -330,14 +336,10 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
 
   const loadModels = useCallback(async () => {
     try {
-      const res = await getAiModels({ pageSize: 100 })
-      if (res.success) {
-        setAiModels(res.data.list ?? [])
-      } else {
-        // 模型列表加载失败不阻塞页面,toast 提示(模型选择视图降级为空)
-        showToast(res.error || t('agentScreen.loadFailed'), 'warning')
-      }
+      const res = await fetchChatModels()
+      setAiModels(res?.models ?? [])
     } catch {
+      // 模型列表加载失败不阻塞页面,toast 提示(模型选择视图降级为空)
       showToast(t('agentScreen.loadFailed'), 'warning')
     }
   }, [showToast, t])
@@ -434,11 +436,11 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
     return found ? found.name : id
   }, [selectedModelIds, localModelItems])
 
-  /** 开始对话(选中模型后进入通用聊天页,仅带模型名) */
+  /** 开始对话(选中模型后进入通用聊天页，同时带 modelId 让 ChatScreen 真正应用所选模型) */
   const handleStartModelChat = useCallback((): void => {
     if (selectedModelIds.length === 0) return
-    onNavigate('Chat', { modelName: selectedModelName })
-  }, [onNavigate, selectedModelIds.length, selectedModelName])
+    onNavigate('Chat', { modelId: selectedModelIds[0], modelName: selectedModelName })
+  }, [onNavigate, selectedModelIds, selectedModelName])
 
   const handleToastHide = useCallback((): void => {
     setToast((prev) => ({ ...prev, visible: false }))

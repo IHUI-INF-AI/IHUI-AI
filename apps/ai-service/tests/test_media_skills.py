@@ -40,6 +40,38 @@ def test_batch_images_real_files_and_originals_preserved(tmp_path: Path) -> None
     assert sorted(p.name for p in input_dir.glob("*.png")) == ["1.png", "2.png", "3.png"]
 
 
+def test_add_subtitles_stages_harmony_fonts_for_libass(tmp_path: Path, monkeypatch) -> None:
+    from app.services import media_skills
+
+    video = tmp_path / "in.mp4"
+    subtitle = tmp_path / "sub.srt"
+    output = tmp_path / "out.mp4"
+    video.write_bytes(b"fake-video")
+    subtitle.write_text("1\n00:00:00,000 --> 00:00:01,000\n你好\n", encoding="utf-8")
+
+    seen: dict[str, object] = {}
+
+    def fake_run_ffmpeg(args, cwd):
+        seen["args"] = args
+        seen["font_regular"] = (Path(cwd) / "fonts" / "HarmonyOS_Sans_SC.ttf").is_file()
+        seen["font_bold"] = (Path(cwd) / "fonts" / "HarmonyOS_Sans_SC_Bold.ttf").is_file()
+        return {"returncode": 1, "stderr_tail": "stop-after-filter-check"}
+
+    monkeypatch.setattr(media_skills, "_ffmpeg_bin", lambda: "ffmpeg")
+    monkeypatch.setattr(media_skills, "_run_ffmpeg", fake_run_ffmpeg)
+
+    result = media_skills.add_subtitles(video, subtitle, output)
+
+    assert result["ok"] is False
+    args = seen["args"]
+    assert isinstance(args, list)
+    vf = args[args.index("-vf") + 1]
+    assert "fontsdir=fonts" in vf
+    assert "FontName=HarmonyOS Sans SC" in vf
+    assert seen["font_regular"] is True
+    assert seen["font_bold"] is True
+
+
 def test_media_tools_registered_with_handlers() -> None:
     from app.services import mcp_server as mcp
 

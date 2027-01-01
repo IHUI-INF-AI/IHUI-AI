@@ -5,23 +5,33 @@
 /**
  * ModelsPage — AI 模型广场(2026-07-25 立)。
  *
- * 数据源:getAiModels() → GET /api/ai/models(分页 PageData<AiModel>)。
- * 列表项:模型名 + 厂商 + 描述 + 类型标签,点击 chrome.tabs.create 跳 web 详情。
+ * 数据源:listLlmModels() → GET /api/llm/models(统一模型目录，与 Web/RN 模型广场同源)。
+ * 列表项:模型名 + 厂商 + 描述 + 用途分类标签,点击 chrome.tabs.create 跳 web 详情。
  */
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
-import { getAiModels, type AiModel } from '@ihui/api-client'
+import { listLlmModels, type LlmModel } from '@ihui/api-client'
+import { normalizeCategory } from '@ihui/shared/constants/model-catalog'
+import { categoryLabel } from '../../../src/lib/model-catalog'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
 import { ModelBrandIcon, publicModelLabel } from '../../../src/lib/model-brand'
 import { useAuthStore } from '../../../src/stores/auth-store'
 
+interface CatalogCard {
+  id: string
+  name: string
+  provider: string
+  description: string
+  typeLabel: string
+}
+
 export default function ModelsPage() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   // 平台名只给管理员看；普通用户只看统一模型名 + 厂商纯图标。
   const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
-  const [items, setItems] = useState<AiModel[]>([])
+  const [items, setItems] = useState<CatalogCard[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -29,9 +39,24 @@ export default function ModelsPage() {
     setLoading(true)
     setError('')
     try {
-      const res = await getAiModels({ page: 1, pageSize: 30 })
-      if (res.success) setItems(res.data.list)
-      else setError(res.error || t('common.failed'))
+      const res = await listLlmModels<{ models: LlmModel[] }>()
+      if (!res.success) {
+        setItems([])
+        setError(res.error || t('common.failed'))
+        return
+      }
+      setItems(
+        (res.data?.models ?? []).map((m) => {
+          const raw = m as unknown as Record<string, unknown>
+          return {
+            id: m.id,
+            name: m.name,
+            provider: m.provider,
+            description: typeof raw.bare_model === 'string' ? raw.bare_model : '',
+            typeLabel: categoryLabel(normalizeCategory(m.category), locale),
+          }
+        }),
+      )
     } catch (e) {
       setError(toFriendlyOr(e, t('common.failed')))
     } finally {
@@ -98,9 +123,9 @@ export default function ModelsPage() {
                   ) : (
                     <span />
                   )}
-                  {m.type ? (
+                  {m.typeLabel ? (
                     <span className="text-size-badge text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md shrink-0">
-                      {m.type}
+                      {m.typeLabel}
                     </span>
                   ) : null}
                 </div>

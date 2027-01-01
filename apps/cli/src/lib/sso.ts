@@ -30,9 +30,13 @@
  *   - sso_code 一次性,30 秒过期,getdel 原子取出(防重放)
  *   - 本地服务器一次性使用,拿到 code 立即关闭(防端口占用)
  */
-import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
+import {
+  IHUI_OFFLINE_FONT_BASE_URL,
+  IHUI_STATIC_FONT_STACK,
+  ihuiStaticFontsStyleTag,
+} from '@ihui/shared/design/static-html-fonts'
 
-const CLI_SSO_FONT_STYLE = ihuiStaticFontsStyleTag(undefined, 'https://aizhs.top/fonts')
+const CLI_SSO_FONT_STYLE = ihuiStaticFontsStyleTag(undefined, IHUI_OFFLINE_FONT_BASE_URL)
 import * as http from 'node:http'
 import * as url from 'node:url'
 import { getSettingsPath, loadSettings } from '../commands/settings.js'

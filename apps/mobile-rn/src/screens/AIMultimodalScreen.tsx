@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { getAiModels, sendAiChat } from '@ihui/api-client'
+import { listAiUserModelConfigs, sendAiChat, type AiUserModelConfig } from '@ihui/api-client'
 import {
   AIMultimodalScreen as SharedAIMultimodalScreen,
   type AiMultimodalMessage,
@@ -30,8 +30,10 @@ export function AIMultimodalScreen() {
   const { user } = useAuth()
   const navigation = useNavigation<NavigationProp>()
   const [mode, setMode] = useState<AiMultimodalMode>('text')
+  const [configs, setConfigs] = useState<AiUserModelConfig[]>([])
   const [models, setModels] = useState<string[]>([])
   const [model, setModel] = useState('')
+  const [configId, setConfigId] = useState('')
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState<LocalMessage[]>([])
   const [loading, setLoading] = useState(false)
@@ -40,14 +42,27 @@ export function AIMultimodalScreen() {
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      const res = await getAiModels({ page: 1, pageSize: 100 })
-      if (cancelled) return
-      if (res.success) {
-        const names = res.data.list
-          .map((m) => m.name)
-          .filter((n): n is string => typeof n === 'string' && n.length > 0)
-        setModels(names)
-        setModel((prev) => prev || names[0] || '')
+      // 该屏是用户自有模型(BYOK)对话：模型列表取用户已启用的自定义配置，
+      // /api/ai/chat 要求 configId，不能再拿旧的平台 AI 模型表来充数。
+      try {
+        const res = await listAiUserModelConfigs({ page: 1, pageSize: 100 })
+        if (cancelled) return
+        if (!res.success) return
+        const enabled = (res.data.list ?? []).filter((c) => c && c.enabled)
+        const labelOf = (c: AiUserModelConfig) => c.name?.trim() || c.modelId
+        setConfigs(enabled)
+        setModels(enabled.map(labelOf))
+        const first = enabled[0]
+        if (first) {
+          setModel((prev) =>
+            prev && enabled.some((c) => labelOf(c) === prev) ? prev : labelOf(first),
+          )
+          setConfigId((prev) =>
+            prev && enabled.some((c) => c.id === prev) ? prev : first.id,
+          )
+        }
+      } catch {
+        // 拉取失败保持空态，由共享屏展示「暂无可用模型」；不阻断屏幕渲染
       }
     })()
     return () => {
@@ -58,6 +73,10 @@ export function AIMultimodalScreen() {
   const handleSend = async () => {
     const text = input.trim()
     if (!text || loading) return
+    if (!configId) {
+      setError(t('aiMultimodal.noModels'))
+      return
+    }
     const userMsg: LocalMessage = {
       id: `${Date.now()}-u`,
       role: 'user',
@@ -67,7 +86,7 @@ export function AIMultimodalScreen() {
     setInput('')
     setLoading(true)
     setError(null)
-    const res = await sendAiChat({ message: text, model })
+    const res = await sendAiChat({ message: text, model, configId })
     setLoading(false)
     if (res.success) {
       const data = res.data as { content?: string; message?: string; reply?: string }
@@ -85,7 +104,7 @@ export function AIMultimodalScreen() {
       t={t}
       userName={user?.nickname || user?.username || ''}
       mode={mode}
-      // 后端 chatSchema 仅认 {message, model?}(ai-user-model-chat.ts:79-89),image/audio 无上传通道,先置灰不提供假入口
+      // 后端 /api/ai/chat 需要 configId(用户自有 BYOK 配置),image/audio 无上传通道,先置灰不提供假入口
       disabledModes={['image', 'audio']}
       models={models}
       model={model}
@@ -94,7 +113,12 @@ export function AIMultimodalScreen() {
       loading={loading}
       error={error}
       onModeChange={setMode}
-      onModelChange={setModel}
+      onModelChange={(next) => {
+        setModel(next)
+        const labelOf = (c: AiUserModelConfig) => c.name?.trim() || c.modelId
+        const hit = configs.find((c) => labelOf(c) === next)
+        if (hit) setConfigId(hit.id)
+      }}
       onInputChange={setInput}
       onSend={() => void handleSend()}
       onClear={() => {

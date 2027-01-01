@@ -80,9 +80,17 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "把记事本最小化",
         "点击确定",
         "能帮我打开记事本吗",
+        "打开记事本",
+        "打开此电脑",
+        "启动画图",
         "在输入框里输入 hello",
         "请把窗口最大化",
         "切到浏览器",
+        "切到记事本窗口",
+        "切回浏览器",
+        "输入你好",
+        "帮我输入 hello world",
+        "type hello",
         "显示桌面",
         "双击那个文件",
         "双击它",
@@ -495,12 +503,12 @@ def test_run_desktop_goal_binds_principal_and_passes_observation(monkeypatch) ->
     monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
     reply = asyncio.run(
         voice_desktop_actions.run_desktop_goal(
-            "打开记事本", user_id=_USER2, observation="前台窗口：「桌面」"
+            "打开设置", user_id=_USER2, observation="前台窗口：「桌面」"
         )
     )
     assert reply == "好了，打开了「记事本」。"
     assert captured["arguments"] == {
-        "goal": "打开记事本",
+        "goal": "打开设置",
         "observation": "前台窗口：「桌面」",
     }
     assert captured["principal"] == _USER2
@@ -530,7 +538,7 @@ def test_run_desktop_goal_failure_is_conversational(monkeypatch) -> None:
     monkeypatch.setattr(
         voice_desktop_actions, "_probe_desktop_connection", _online_desktop_probe
     )
-    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id="u1"))
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开设置", user_id="u1"))
     assert reply == voice_desktop_actions._FAILURE_REPLIES["USER_TAKEOVER"]
     assert "USER_TAKEOVER" not in (reply or "")
 
@@ -546,7 +554,7 @@ def test_run_desktop_goal_propagates_cancelled_error(monkeypatch) -> None:
         voice_desktop_actions, "_probe_desktop_connection", _online_desktop_probe
     )
     with pytest.raises(asyncio.CancelledError):
-        asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id="u1"))
+        asyncio.run(voice_desktop_actions.run_desktop_goal("打开设置", user_id="u1"))
 
 
 def test_run_desktop_goal_offline_probe_skips_planner(monkeypatch) -> None:
@@ -560,7 +568,7 @@ def test_run_desktop_goal_offline_probe_skips_planner(monkeypatch) -> None:
 
     monkeypatch.setattr(voice_desktop_actions, "_probe_desktop_connection", offline_probe)
     monkeypatch.setattr(mcp_server, "_tool_desktop_act", boom_desktop_act)
-    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id="u1"))
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开设置", user_id="u1"))
     assert reply == voice_desktop_actions._FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
 
 
@@ -581,7 +589,7 @@ def test_run_desktop_goal_online_probe_supplies_missing_observation(monkeypatch)
 
     monkeypatch.setattr(voice_desktop_actions, "_probe_desktop_connection", online_probe)
     monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
-    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id=_USER2))
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开设置", user_id=_USER2))
     assert reply == "好了，打开了「记事本」。"
     assert captured["observation"] == "前台窗口：「桌面」（应用：资源管理器）"
 
@@ -603,9 +611,9 @@ def test_run_desktop_goal_unknown_probe_continues_to_planner(monkeypatch) -> Non
 
     monkeypatch.setattr(voice_desktop_actions, "_probe_desktop_connection", unknown_probe)
     monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
-    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id=_USER))
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开设置", user_id=_USER))
     assert reply == "好了，打开了「记事本」。"
-    assert calls == [{"goal": "打开记事本"}]
+    assert calls == [{"goal": "打开设置"}]
 
 
 def test_mouse_position_anchor_parses_common_phrases() -> None:
@@ -1684,6 +1692,195 @@ def test_run_desktop_goal_window_actions_reuse_window_ops(monkeypatch) -> None:
     )
     assert reply == "好了，关掉当前窗口了。"
     assert actions[-1] == {"action": "close_window"}
+
+
+def test_app_focus_goal_parses_safe_launch_and_window_switch() -> None:
+    parse = voice_desktop_actions._app_focus_goal
+    assert parse("打开记事本") == (
+        {"action": "launch_app", "name": "记事本"},
+        "好了，打开记事本了。",
+    )
+    assert parse("小方帮我打开记事本吧") == (
+        {"action": "launch_app", "name": "记事本"},
+        "好了，打开记事本了。",
+    )
+    assert parse("你能打开记事本吗") == (
+        {"action": "launch_app", "name": "记事本"},
+        "好了，打开记事本了。",
+    )
+    assert parse("启动计算器应用") == (
+        {"action": "launch_app", "name": "计算器"},
+        "好了，打开计算器了。",
+    )
+    assert parse("运行 notepad") == (
+        {"action": "launch_app", "name": "记事本"},
+        "好了，打开记事本了。",
+    )
+    assert parse("open calculator") == (
+        {"action": "launch_app", "name": "计算器"},
+        "好了，打开计算器了。",
+    )
+    assert parse("打开此电脑") == (
+        {"action": "launch_app", "name": "资源管理器"},
+        "好了，打开资源管理器了。",
+    )
+    assert parse("启动画图") == (
+        {"action": "launch_app", "name": "画图"},
+        "好了，打开画图了。",
+    )
+    assert parse("打开浏览器") == (
+        {"action": "launch_app", "name": "浏览器"},
+        "好了，打开浏览器了。",
+    )
+    assert parse("切到浏览器") == (
+        {"action": "activate_window", "window": "浏览器"},
+        "好了，切到浏览器了。",
+    )
+    assert parse("切换到记事本窗口") == (
+        {"action": "activate_window", "window": "记事本"},
+        "好了，切到记事本了。",
+    )
+    assert parse("切回文件资源管理器") == (
+        {"action": "activate_window", "window": "文件资源管理器"},
+        "好了，切到文件资源管理器了。",
+    )
+    assert parse("激活微信") == (
+        {"action": "activate_window", "window": "微信"},
+        "好了，切到微信了。",
+    )
+    assert parse("switch to notepad") == (
+        {"action": "activate_window", "window": "notepad"},
+        "好了，切到notepad了。",
+    )
+    # 复合步骤、疑问句、非白名单应用、危险窗口名和相对切换词都不得被确定性命中。
+    for text in (
+        "帮我打开记事本并输入你好",
+        "打开记事本然后保存",
+        "怎么打开记事本",
+        "打开设置",
+        "打开 C:\\Windows\\System32",
+        "启动 powershell 删除文件",
+        "切到下一个窗口",
+        "切到屏幕上那个窗口",
+        "切到第3个标签页",
+        "切换到桌面",
+        "切到删除窗口",
+        "切到浏览器是什么意思",
+    ):
+        assert parse(text) is None, text
+
+
+def test_run_desktop_goal_app_focus_reuses_launch_and_activate_ops(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("应用启动/窗口切换口令不应截屏或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("打开记事本", user_id=_USER)
+    )
+    assert reply == "好了，打开记事本了。"
+    assert actions[-1] == {"action": "launch_app", "name": "记事本"}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("切到浏览器", user_id=_USER)
+    )
+    assert reply == "好了，切到浏览器了。"
+    assert actions[-1] == {"action": "activate_window", "window": "浏览器"}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("关闭当前窗口", user_id=_USER)
+    )
+    assert reply == "好了，关掉当前窗口了。"
+    assert actions[-1] == {"action": "close_window"}
+
+
+def test_typing_goal_parses_focused_input_text_reusing_keyboard_type() -> None:
+    parse = voice_desktop_actions._typing_goal
+    assert parse("输入你好") == (
+        {"action": "keyboard_type", "text": "你好"},
+        "好了，输入好了。",
+    )
+    assert parse("帮我输入 hello world") == (
+        {"action": "keyboard_type", "text": "hello world"},
+        "好了，输入好了。",
+    )
+    assert parse("小方，输入一下“你好，世界”吧") == (
+        {"action": "keyboard_type", "text": "你好，世界"},
+        "好了，输入好了。",
+    )
+    assert parse("输入 hello。") == (
+        {"action": "keyboard_type", "text": "hello"},
+        "好了，输入好了。",
+    )
+    assert parse("输入 2027年1月1日") == (
+        {"action": "keyboard_type", "text": "2027年1月1日"},
+        "好了，输入好了。",
+    )
+    assert parse("键入abc123") == (
+        {"action": "keyboard_type", "text": "abc123"},
+        "好了，输入好了。",
+    )
+    assert parse("type hello world") == (
+        {"action": "keyboard_type", "text": "hello world"},
+        "好了，输入好了。",
+    )
+    # 带界面目标、复合步骤、疑问句和危险/不确定句式都不能误判为直接键入。
+    for text in (
+        "在输入框里输入 hello",
+        "在搜索框输入春天",
+        "输入到记事本",
+        "输入框里输入你好",
+        "输入法切换",
+        "输入什么",
+        "输入你好吗",
+        "输入你好然后按回车",
+        "帮我打开记事本并输入你好",
+        "输入你好，接着保存",
+        "怎么输入你好",
+        "type hello 是什么意思",
+        "帮我输入并打开文件",
+    ):
+        assert parse(text) is None, text
+
+
+def test_run_desktop_goal_typing_reuses_keyboard_type_without_observation(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("直接键入口令不应截屏、OCR 或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("帮我输入 hello world", user_id=_USER)
+    )
+    assert reply == "好了，输入好了。"
+    assert actions[-1] == {"action": "keyboard_type", "text": "hello world"}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("输入你好", user_id=_USER)
+    )
+    assert reply == "好了，输入好了。"
+    assert actions[-1] == {"action": "keyboard_type", "text": "你好"}
 
 
 def test_run_desktop_goal_keyboard_shortcut_reuses_keyboard_actions(monkeypatch) -> None:
@@ -2982,6 +3179,17 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "点开任务管理器",
         "双击打开",
         "删除聊天记录",
+        # 应用启动与窗口切换走确定性通道,不截屏 OCR。
+        "打开记事本",
+        "打开此电脑",
+        "启动画图",
+        "切到浏览器",
+        "切到记事本窗口",
+        "切回浏览器",
+        # 对当前焦点直接键入文字复用 keyboard_type,不截屏 OCR。
+        "输入你好",
+        "帮我输入 hello world",
+        "type hello",
         # 相对位置/相对位移鼠标移动已走确定性通道(读布局或直接相对位移,不截屏 OCR)。
         "把鼠标移到右上角",
         "把鼠标放到屏幕中间",
@@ -6725,7 +6933,7 @@ def test_run_desktop_goal_incremental_payload_contains_flag_and_observer(monkeyp
     monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
     reply = asyncio.run(
         voice_desktop_actions.run_desktop_goal(
-            "打开记事本",
+            "打开设置",
             user_id=_USER,
             observation="初始桌面",
             incremental=True,
@@ -6735,7 +6943,7 @@ def test_run_desktop_goal_incremental_payload_contains_flag_and_observer(monkeyp
     assert reply == "好了，打开了「记事本」。"
     assert captured["incremental"] is True
     assert captured["_step_observer"] is observer
-    assert captured["goal"] == "打开记事本"
+    assert captured["goal"] == "打开设置"
 
 
 def test_voice_turn_watching_uses_incremental_goal_with_fresh_screen_observer(monkeypatch) -> None:

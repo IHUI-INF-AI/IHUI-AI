@@ -7398,8 +7398,25 @@ if ($webBg) {
     $swapTargetDir = "$WebDir\$webTargetDist"
     if (Test-Path -LiteralPath $swapTargetDir) {
         $swapStale = "$swapTargetDir.stale-" + (Get-Date -Format 'yyyyMMddHHmmss')
+        # 2027-01-01:与下面「staging 换位」同一型竞争 —— 目标色目录可能被待命热备/Defender/索引器/并发读句柄
+        # 短暂占着 ⇒ Move 抛 "Access to the path ... is denied"(实测 22:12 .next-blue、22:59 .next-green 各一次,
+        # 单次改名不成整轮就 FAIL 退避 10 分钟)。补同款退避重试(8 次, 300ms×i);8 次仍不成才 Fail。
+        $swapAway = $false
+        $swapAwayErr = ''
+        for ($swapAwayTry = 1; $swapAwayTry -le 8; $swapAwayTry++) {
+            try {
+                [IO.Directory]::Move($swapTargetDir, $swapStale)
+                $swapAway = $true
+                break
+            } catch {
+                $swapAwayErr = $_.Exception.Message
+                Start-Sleep -Milliseconds (300 * $swapAwayTry)
+            }
+        }
+        if (-not $swapAway) {
+            Fail "目标色目录无法改名让开($webTargetDist):$swapAwayErr ⇒ 不交换,保持当前在线版本" -Reason 'swap-rename-failed'
+        }
         try {
-            [IO.Directory]::Move($swapTargetDir, $swapStale)
             Log "  [SWAP-RENAME] 旧目标目录改名让开 → $(Split-Path -Leaf $swapStale)"
             # 2026-12-19 收尾:旧色目录被改名让开后此前从不回收(每轮遗留 ~1GB,实测 4 个 / 3.81GB)。
             # 它已无任何读方(回滚点走 .rollback 硬链接克隆),立刻交给 WMI 创建进程删掉:
@@ -7410,7 +7427,7 @@ if ($webBg) {
                 if ($staleSpawn -and $staleSpawn.ReturnValue -eq 0) { Log "  [SWAP-RENAME] 旧色目录已交后台删除(脱离服务进程树):$(Split-Path -Leaf $swapStale)" }
             } catch { Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c rmdir /s /q "' + $swapStale + '"') -WindowStyle Hidden | Out-Null }
         } catch {
-            Fail "目标色目录无法改名让开($webTargetDist):$($_.Exception.Message) ⇒ 不交换,保持当前在线版本" -Reason 'swap-rename-failed'
+            Log "WARN  [SWAP-RENAME] 旧目标目录改名后收尾异常(不阻断切流):$($_.Exception.Message)"
         }
     }
     try {

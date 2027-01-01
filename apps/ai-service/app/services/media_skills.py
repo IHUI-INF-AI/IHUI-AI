@@ -23,6 +23,11 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 _IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 _VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi", ".webm"}
 _APP_FONTS_DIR = Path(__file__).resolve().parents[3] / "web" / "public" / "fonts"
+_SUBTITLE_FONT_FILES = (
+    "HarmonyOS_Sans_SC.ttf",
+    "HarmonyOS_Sans_SC_Medium.ttf",
+    "HarmonyOS_Sans_SC_Bold.ttf",
+)
 _FONT_CANDIDATES = (
     str(_APP_FONTS_DIR / "HarmonyOS_Sans_SC.ttf"),
     str(_APP_FONTS_DIR / "HarmonyOS_Sans_SC_Bold.ttf"),
@@ -45,6 +50,21 @@ def _ffmpeg_bin() -> str:
         if found:
             return found
         raise RuntimeError("本机没有可用的 ffmpeg(可安装 imageio-ffmpeg 后重试)")
+
+
+def _stage_subtitle_fonts(tmp: Path) -> Path:
+    """把项目 HarmonyOS Sans SC 字体复制到字幕临时目录，供 ffmpeg/libass 的 fontsdir 直接加载。
+
+    生产 Linux 被控/媒体机通常没有系统安装 Harmony 字体；只写 force_style=FontName 时
+    libass 找不到字体就会回退成系统默认字体，烧录结果与项目字体不一致。
+    """
+    fonts_dir = tmp / "fonts"
+    fonts_dir.mkdir(parents=True, exist_ok=True)
+    for name in _SUBTITLE_FONT_FILES:
+        src = _APP_FONTS_DIR / name
+        if src.is_file():
+            shutil.copy2(src, fonts_dir / name)
+    return fonts_dir
 
 
 def _font(size: int) -> ImageFont.ImageFont:
@@ -362,9 +382,11 @@ def add_subtitles(
         f"MarginV={margin_v}"
     )
     with tempfile.TemporaryDirectory(prefix="ihui-sub-") as tmp:
-        local_sub = Path(tmp) / f"sub{subtitle_path.suffix.lower()}"
+        tmp_dir = Path(tmp)
+        local_sub = tmp_dir / f"sub{subtitle_path.suffix.lower()}"
         shutil.copy2(subtitle_path, local_sub)
-        filt = f"subtitles=sub{subtitle_path.suffix.lower()}:force_style='{style}'"
+        _stage_subtitle_fonts(tmp_dir)
+        filt = f"subtitles=sub{subtitle_path.suffix.lower()}:fontsdir=fonts:force_style='{style}'"
         args = [
             ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
             "-i", str(input_video), "-vf", filt,

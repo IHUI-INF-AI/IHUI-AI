@@ -5126,4 +5126,164 @@ export async function createXlsxPivotTable(
   return { bytes, targetSheet, pivotName, groups: groups.size }
 }
 
+
+/** 工作表打印设置：打印区域（如 A1:C4，空串表示未限定）与跨页重复标题行数（0 表示不重复）。 */
+export interface XlsxSheetPrintSetting {
+  readonly printArea: string
+  readonly repeatTitleRows: number
+}
+
+/** 规范化打印区域引用：去空白、去 $、转大写；非法返回空串。 */
+function normalizeXlsxPrintArea(raw: string): string {
+  const cleaned = (raw ?? '').trim().replace(/\$/g, '').toUpperCase()
+  if (!cleaned) return ''
+  const match = /^([A-Z]+[1-9]\d*)(?::([A-Z]+[1-9]\d*))?$/.exec(cleaned)
+  if (!match) return ''
+  return match[2] ? `${match[1]}:${match[2]}` : match[1]!
+}
+
+function absoluteXlsxPrintArea(area: string): string {
+  const absolute = (ref: string): string =>
+    ref.replace(/^([A-Z]+)(\d+)$/, (_, col: string, row: string) => `$${col}$${row}`)
+  const [start, end] = area.split(':')
+  return end ? `${absolute(start!)}:${absolute(end)}` : absolute(start!)
+}
+
+function xlsxWorkbookSheetNames(workbookXml: string): string[] {
+  return Array.from(workbookXml.matchAll(/<sheet\b[^>]*>/g)).map((match) => {
+    const rawName = /\bname="([^"]*)"/.exec(match[0])?.[1] ?? ''
+    return decodeXmlEntities(rawName)
+  })
+}
+
+/** 读取 workbook.xml 中每张工作表已保存的打印区域与重复标题行（按工作表名称返回）。 */
+export async function readXlsxPrintSettings(
+  data: Uint8Array,
+): Promise<Record<string, XlsxSheetPrintSetting>> {
+  const { default: JSZipImpl } = await import('jszip')
+  let loaded: JSZip
+  try {
+    loaded = await JSZipImpl.loadAsync(data)
+  } catch {
+    return {}
+  }
+  const workbookEntry = loaded.file('xl/workbook.xml')
+  const result: Record<string, XlsxSheetPrintSetting> = {}
+  if (!workbookEntry) return result
+  const xml = await workbookEntry.async('string')
+  const names = xlsxWorkbookSheetNames(xml)
+  names.forEach((name) => {
+    result[name] = { printArea: '', repeatTitleRows: 0 }
+  })
+  const block = /<definedNames\b[^>]*>([\s\S]*?)<\/definedNames>/.exec(xml)?.[1] ?? ''
+  for (const match of block.matchAll(/<definedName\b([^>]*)>([\s\S]*?)<\/definedName>/g)) {
+    const attrs = match[1] ?? ''
+    const rawName = decodeXmlEntities(/\bname="([^"]*)"/.exec(attrs)?.[1] ?? '')
+    const localSheetId = Number(/\blocalSheetId="(\d+)"/.exec(attrs)?.[1] ?? '')
+    const sheetName = Number.isInteger(localSheetId) ? names[localSheetId] : undefined
+    if (!sheetName) continue
+    const value = decodeXmlEntities(match[2] ?? '').trim()
+    const bang = value.lastIndexOf('!')
+    const reference = bang >= 0 ? value.slice(bang + 1).trim() : value
+    if (rawName === '_xlnm.Print_Area') {
+      const area = normalizeXlsxPrintArea(reference)
+      if (area) result[sheetName] = { ...result[sheetName]!, printArea: area }
+    } else if (rawName === '_xlnm.Print_Titles') {
+      const rows = /^\$?(\d+):\$?(\d+)$/.exec(reference)
+      if (rows) {
+        const count = Math.min(3, Math.max(0, Number(rows[2])))
+        result[sheetName] = { ...result[sheetName]!, repeatTitleRows: count }
+      }
+    }
+  }
+  return result
+}
+
+export interface XlsxSheetPrintSettingEdit extends XlsxSheetPrintSetting {
+  readonly sheetName: string
+}
+
+/** 把打印区域与重复标题行写回 workbook.xml 的 definedNames；空区域 / 0 行表示移除对应定义。 */
+export async function patchXlsxPrintSettings(
+  data: Uint8Array,
+  edits: readonly XlsxSheetPrintSettingEdit[],
+): Promise<XlsxPatchResult> {
+  let loaded: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    loaded = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  const workbookEntry = loaded.file('xl/workbook.xml')
+  if (!workbookEntry) return { bytes: null, reason: 'no-workbook' }
+  const xml = await workbookEntry.async('string')
+  const names = xlsxWorkbookSheetNames(xml)
+  const indexByName = new Map(names.map((name, index) => [name, index]))
+  const existingBlock = /<definedNames\b[^>]*>([\s\S]*?)<\/definedNames>/.exec(xml)
+  const inner = existingBlock?.[1] ?? ''
+  const entries = Array.from(
+    inner.matchAll(/<definedName\b([^>]*)>[\s\S]*?<\/definedName>/g),
+  ).map((match) => ({
+    attrs: match[1] ?? '',
+    text: match[0],
+  }))
+  const replaced = new Set<string>()
+  const additions: string[] = []
+  for (const edit of edits) {
+    const sheetIndex = indexByName.get(edit.sheetName)
+    if (sheetIndex === undefined) return { bytes: null, reason: 'no-sheet' }
+    const quoted = `'${edit.sheetName.replace(/'/g, "''")}'`
+    replaced.add(`_xlnm.Print_Area|${sheetIndex}`)
+    replaced.add(`_xlnm.Print_Titles|${sheetIndex}`)
+    const area = normalizeXlsxPrintArea(edit.printArea)
+    if (area) {
+      const value = `${quoted}!${absoluteXlsxPrintArea(area)}`
+      additions.push(
+        `<definedName name="_xlnm.Print_Area" localSheetId="${sheetIndex}">${escapeXmlText(value)}</definedName>`,
+      )
+    }
+    const rows = Math.max(0, Math.min(3, Math.trunc(edit.repeatTitleRows) || 0))
+    if (rows > 0) {
+      const value = `${quoted}!$1:$${rows}`
+      additions.push(
+        `<definedName name="_xlnm.Print_Titles" localSheetId="${sheetIndex}">${escapeXmlText(value)}</definedName>`,
+      )
+    }
+  }
+  const kept = entries
+    .filter((entry) => {
+      const rawName = decodeXmlEntities(/\bname="([^"]*)"/.exec(entry.attrs)?.[1] ?? '')
+      const localSheetId = /\blocalSheetId="(\d+)"/.exec(entry.attrs)?.[1] ?? ''
+      return !replaced.has(`${rawName}|${localSheetId}`)
+    })
+    .map((entry) => entry.text)
+  const all = [...kept, ...additions]
+  let next = xml.replace(/<definedNames\b[^>]*>[\s\S]*?<\/definedNames>\s*/, '')
+  if (all.length > 0) {
+    const block = `<definedNames>${all.join('')}</definedNames>`
+    const tailMatch =
+      /<(calcPr|oleSize|customWorkbookViews|pivotCaches|smartTagPr|smartTagTypes|webPublishing|fileRecoveryPr|webPublishObjects|extLst)\b/.exec(
+        next,
+      )
+    if (tailMatch && tailMatch.index !== undefined) {
+      next = next.slice(0, tailMatch.index) + block + next.slice(tailMatch.index)
+    } else {
+      next = next.replace(/<\/workbook>/, `${block}</workbook>`)
+    }
+  }
+  if (next === xml) return { bytes: data, changedCells: 0 }
+  loaded.file('xl/workbook.xml', next)
+  try {
+    const bytes = await loaded.generateAsync({
+      type: 'uint8array',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+    })
+    return { bytes, changedCells: 0 }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -31,7 +31,11 @@
 
 import { sleep } from '@ihui/shared/utils/async'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
+import {
+  IHUI_OFFLINE_FONT_BASE_URL,
+  IHUI_STATIC_FONT_STACK,
+  ihuiStaticFontsStyleTag,
+} from '@ihui/shared/design/static-html-fonts'
 import { createServer, type Server, type IncomingMessage, type ServerResponse } from 'node:http';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
@@ -67,7 +71,7 @@ function renderOauthPage(message: string): string {
   return [
     '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
-    ihuiStaticFontsStyleTag(undefined, 'https://www.aizhs.top/fonts'),
+    ihuiStaticFontsStyleTag(undefined, IHUI_OFFLINE_FONT_BASE_URL),
     `</head><body style="margin:0;padding:24px;font-family:${IHUI_STATIC_FONT_STACK}">`,
     message,
     '</body></html>',

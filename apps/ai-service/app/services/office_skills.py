@@ -14622,9 +14622,15 @@ def _chart_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         from cycler import cycler
         from matplotlib import font_manager
 
-        harmony_font = Path(__file__).resolve().parents[3] / "web" / "public" / "fonts" / "HarmonyOS_Sans_SC.ttf"
-        if harmony_font.is_file():
-            font_manager.fontManager.addfont(str(harmony_font))
+        harmony_fonts_dir = Path(__file__).resolve().parents[3] / "web" / "public" / "fonts"
+        for harmony_name in (
+            "HarmonyOS_Sans_SC.ttf",
+            "HarmonyOS_Sans_SC_Medium.ttf",
+            "HarmonyOS_Sans_SC_Bold.ttf",
+        ):
+            harmony_font = harmony_fonts_dir / harmony_name
+            if harmony_font.is_file():
+                font_manager.fontManager.addfont(str(harmony_font))
         plt.rcParams["font.sans-serif"] = ["HarmonyOS Sans SC", "Microsoft YaHei", "SimHei", "Arial Unicode MS", "DejaVu Sans"]
         plt.rcParams["axes.unicode_minus"] = False
         palette = ["#0F172A", "#38BDF8", "#22C55E", "#F59E0B", "#EF4444", "#8B5CF6"]

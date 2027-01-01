@@ -28,7 +28,7 @@ def test_font_style_tag_prefers_same_origin_and_falls_back_to_public_origin() ->
         "HarmonyOS_SansSC_Bold.gb2312-l1.woff2",
     ):
         assert f"/fonts/{filename}" in tag
-        assert f"https://www.aizhs.top/fonts/{filename}" in tag
+        assert f"https://api.aizhs.top/fonts/{filename}" in tag
 
 
 def test_embedded_font_style_tag_is_self_contained_woff2() -> None:
@@ -53,7 +53,7 @@ def test_mcp_app_shell_embeds_project_font_without_external_dependency() -> None
 def test_python_report_and_chart_html_include_font_face_and_project_stack() -> None:
     report = report_tools._render_html("测试报表", "2027-01", "摘要", [{"heading": "节", "items": ["条目"]}])
     assert 'data-ihui-fonts="v1"' in report
-    assert "https://www.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2" in report
+    assert "https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2" in report
     assert f"font-family:{FONT_STACK}" in report
 
     chart = chart_tools._render_html("测试图表", {"xAxis": {"type": "category", "data": ["A"]}, "series": [{"type": "bar", "data": [1]}]})
@@ -75,4 +75,4 @@ def test_artifact_html_report_gets_project_fonts_injected() -> None:
     assert err is None
     assert stored is not None
     assert 'data-ihui-fonts="v1"' in stored
-    assert "https://www.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2" in stored
+    assert "https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2" in stored

@@ -30,6 +30,8 @@ const reqFile = path.join(srcDir, 'requirements-bundle.txt')
 const checkOnly = process.argv.includes('--check')
 const isWindows = process.platform === 'win32'
 const ENTRY_FILES = ['host.py', 'power.py', 'cred_store.py', 'heartbeat_bus.py', 'ocr_worker.py']
+const FONT_FILES = ['HarmonyOS_Sans_SC.ttf']
+const fontSourceDir = path.join(root, 'apps', 'web', 'public', 'fonts')
 const OCR_MODELS = [
   {
     name: 'PP-OCRv6_det_small.onnx',
@@ -102,8 +104,12 @@ function sourceDigest() {
     h.update(name)
     h.update(fs.readFileSync(path.join(srcDir, name)))
   }
+  for (const name of FONT_FILES) {
+    h.update(name)
+    h.update(fs.readFileSync(path.join(fontSourceDir, name)))
+  }
   h.update(JSON.stringify(OCR_MODELS))
-  h.update('bundle-format-v3')
+  h.update('bundle-format-v4')
   return h.digest('hex')
 }
 
@@ -112,6 +118,11 @@ function assertBundle() {
   for (const name of ['python.exe', ...ENTRY_FILES]) {
     if (!fs.existsSync(path.join(dstDir, name))) {
       fail(`内置被控端产物不完整，缺 ${name}：${dstDir}`)
+    }
+  }
+  for (const name of FONT_FILES) {
+    if (!fs.existsSync(path.join(dstDir, 'fonts', name))) {
+      fail(`内置被控端隐私屏字体不完整，缺 fonts/${name}：${dstDir}`)
     }
   }
   for (const spec of OCR_MODELS) {
@@ -264,6 +275,7 @@ function smokeTest() {
     'import numpy, cv2, av, aiortc, websockets, mss, psutil',
     'import cred_store, power, heartbeat_bus, onnxruntime',
     'import rapidocr',
+    'from pathlib import Path; from PIL import ImageFont; ImageFont.truetype(str(Path("fonts")/"HarmonyOS_Sans_SC.ttf"), 38)',
     'print("bundle-python-ok", sys.version.split()[0], cv2.__version__, onnxruntime.__version__, rapidocr.__file__)',
   ].join('; ')
   const res = spawnSync(py, ['-c', code], {
@@ -331,6 +343,10 @@ copyRuntime(pyInfo)
 installDeps(pyInfo)
 for (const name of ENTRY_FILES) {
   fs.copyFileSync(path.join(srcDir, name), path.join(dstDir, name))
+}
+ensureDir(path.join(dstDir, 'fonts'))
+for (const name of FONT_FILES) {
+  fs.copyFileSync(path.join(fontSourceDir, name), path.join(dstDir, 'fonts', name))
 }
 await ensureOcrModels()
 smokeTest()
