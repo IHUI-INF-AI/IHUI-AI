@@ -871,6 +871,10 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     if any(hint in clean for hint in _QUESTION_HINTS):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
+    # 相对方位/相对位移鼠标口令由确定性通道执行,即使句子里没有“移到/移动”等固定动词
+    # (如“把鼠标向左移50像素”),也必须进入桌面指令分支而不是回落普通聊天。
+    if _mouse_relative_move(clean) is not None or _mouse_position_anchor(clean):
+        return True
     if "剪贴板" in clean:
         return True
     if "标注" in clean and any(
@@ -983,9 +987,9 @@ def _needs_visual_action_observation(text: str) -> bool:
         or desktop_screen_view_command(clean)
     ):
         return False
-    # 相对位置鼠标移动只需要显示器尺寸/工作区,由确定性通道直接换算坐标,
+    # 相对位置/相对位移鼠标口令只需要布局或相对位移本身,由确定性通道直接执行,
     # 不要再为了“屏幕中间”截整屏做视觉识别(一次 OCR 要白等十几秒)。
-    if _mouse_position_anchor(clean):
+    if _mouse_relative_move(clean) is not None or _mouse_position_anchor(clean):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
     target = _extract_click_target(stripped)
@@ -3487,18 +3491,152 @@ def _compact_goal_text(goal: str) -> str:
     return _MOUSE_GOAL_PUNCT_RE.sub("", _normalize_text(goal))
 
 
+_RELATIVE_MOUSE_DEFAULT_PX = 80
+_RELATIVE_MOUSE_MAX_PX = 10_000
+_RELATIVE_MOUSE_TRAILING_PARTICLE_RE = re.compile(r"(?:吧|呀|啊|嘛|呗|呢|哈)+$")
+_RELATIVE_MOUSE_SUBJECT_RE = re.compile(r"^(?:鼠标|光标|指针)(?:光标|指针|箭头)?")
+_RELATIVE_MOUSE_MOVE_RE = re.compile(
+    r"^(?:再|先|稍微|稍微地)?(?:"
+    r"(?:往|向|朝)(?P<pre>右上|右下|左上|左下|右|左|上|下)(?:方向|方|边|面|侧)?"
+    r"|(?P<post>右|左|上|下)(?=移动|移|挪动|挪)"
+    r")(?P<tail>.*)$"
+)
+_RELATIVE_MOUSE_TAIL_RE = re.compile(
+    r"^(?:(?P<verb>移动|移|挪动|挪|动|走)(?:了)?(?:一下|一点点?|一些|一点儿?|点儿?)?)?"
+    r"(?:(?P<amount>[0-9]+|[零〇一二两三四五六七八九十百千]+)(?:个)?(?:像素|px)?)?"
+    r"(?P<fuzzy>一点点|一点|一些|一点儿?|点儿?|一下)?$",
+    re.IGNORECASE,
+)
+_RELATIVE_MOUSE_SIGNS = {
+    "右": (1, 0),
+    "左": (-1, 0),
+    "上": (0, -1),
+    "下": (0, 1),
+    "右上": (1, -1),
+    "右下": (1, 1),
+    "左上": (-1, -1),
+    "左下": (-1, 1),
+}
+_RELATIVE_MOUSE_CN_DIGITS = {
+    "零": 0,
+    "〇": 0,
+    "一": 1,
+    "二": 2,
+    "两": 2,
+    "三": 3,
+    "四": 4,
+    "五": 5,
+    "六": 6,
+    "七": 7,
+    "八": 8,
+    "九": 9,
+}
+_RELATIVE_MOUSE_CN_UNITS = {"十": 10, "百": 100, "千": 1000}
+
+
+def _parse_relative_mouse_number(raw: str) -> int | None:
+    """把阿拉伯数字或“五十/一百二十/两千”这类口语数字换算成整数。"""
+    text = (raw or "").strip()
+    if not text:
+        return None
+    if text.isdigit():
+        return int(text)
+    total = 0
+    current = 0
+    for char in text:
+        if char in _RELATIVE_MOUSE_CN_DIGITS:
+            current = _RELATIVE_MOUSE_CN_DIGITS[char]
+        elif char in _RELATIVE_MOUSE_CN_UNITS:
+            unit = _RELATIVE_MOUSE_CN_UNITS[char]
+            total += (current or 1) * unit
+            current = 0
+        else:
+            return None
+    return total + current
+
+
+def _mouse_relative_move(goal: str) -> tuple[int, int, str, bool] | None:
+    """识别“鼠标向右移动50像素/往左挪一点”这类相对光标位移,返回 (dx, dy, 方位词, 是否明确像素数)。
+
+    不传绝对坐标、不依赖屏幕分辨率或截图 OCR:直接复用既有 mouse_move 的
+    absolute=false 相对位移模式。带“到/屏幕/角落/点击/拖拽”等绝对目标或复合动作的
+    口令不在这里抢,仍交回原桌面快判链路。
+    """
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
+    if not compact or len(compact) > 60:
+        return None
+    if _MOUSE_GOAL_NOISE_RE.search(compact) or _MOUSE_GOAL_OTHER_TARGET_RE.search(compact):
+        return None
+    if any(word in compact for word in ("屏幕", "显示器", "桌面", "窗口", "边缘", "角", "中间", "中心", "到")):
+        return None
+    if re.search(
+        r"点击|点一下|双击|右击|右键|单击|拖|滚|按|输入|粘贴|复制|删除|打开|关闭|"
+        r"最小化|最大化|截图|截屏|标注|然后|接着",
+        compact,
+    ):
+        return None
+    stripped = _strip_polite_prefixes(compact)
+    changed = True
+    while changed and stripped:
+        changed = False
+        for prefix in ("把", "将", "我的", "我"):
+            if stripped.startswith(prefix) and len(stripped) > len(prefix):
+                stripped = stripped[len(prefix) :]
+                changed = True
+    subject = _RELATIVE_MOUSE_SUBJECT_RE.match(stripped)
+    if not subject:
+        return None
+    rest = stripped[subject.end() :]
+    if not rest:
+        return None
+    direction_match = _RELATIVE_MOUSE_MOVE_RE.match(rest)
+    if not direction_match:
+        return None
+    direction = str(direction_match.group("pre") or direction_match.group("post") or "")
+    if direction not in _RELATIVE_MOUSE_SIGNS:
+        return None
+    tail = str(direction_match.group("tail") or "")
+    if not tail:
+        return None
+    tail_match = _RELATIVE_MOUSE_TAIL_RE.match(tail)
+    if not tail_match or not any(
+        tail_match.group(name) for name in ("verb", "amount", "fuzzy")
+    ):
+        return None
+    raw_amount = tail_match.group("amount")
+    if raw_amount:
+        magnitude = _parse_relative_mouse_number(raw_amount)
+        if magnitude is None or not (1 <= magnitude <= _RELATIVE_MOUSE_MAX_PX):
+            return None
+        explicit = True
+    else:
+        magnitude = _RELATIVE_MOUSE_DEFAULT_PX
+        explicit = False
+    sign_x, sign_y = _RELATIVE_MOUSE_SIGNS[direction]
+    dx = sign_x * magnitude
+    dy = sign_y * magnitude
+    if dx == 0 and dy == 0:
+        return None
+    return dx, dy, direction, explicit
+
+
 def _mouse_position_anchor(goal: str) -> str | None:
     """识别“把鼠标移到屏幕中间/某角/某边”这类相对位置口令,返回锚点名或 None。
 
     这类口令不依赖模型猜像素坐标:先读桌面端返回的显示器布局,再按真实
     工作区算绝对坐标交给既有 mouse_move 动作。
     """
+    if _mouse_relative_move(goal) is not None:
+        return None
     compact = _compact_goal_text(goal)
     if not compact or len(compact) > 60:
         return None
     if not _MOUSE_GOAL_SUBJECT_RE.search(compact):
         return None
-    if not _MOUSE_GOAL_MOVE_RE.search(compact):
+    has_relative_move = bool(
+        re.search(r"(?:往|向|朝).{0,8}(?:移动|移|挪动|挪)", compact)
+    )
+    if not (_MOUSE_GOAL_MOVE_RE.search(compact) or has_relative_move):
         return None
     if _MOUSE_GOAL_OTHER_TARGET_RE.search(compact):
         return None
@@ -3508,8 +3646,11 @@ def _mouse_position_anchor(goal: str) -> str | None:
         # “鼠标移到中间/左上角”按整块屏处理;“鼠标移到窗口中间”这类另有宾语的不抢。
         if "窗口" in compact:
             return None
-        if not re.fullmatch(r"(?:请|帮我|麻烦)?(?:把|将)?(?:鼠标|光标|指针)(?:光标|箭头)?"
-                            r"(?:移到|移动到|挪到|放到|移至|移回|放回).+", compact):
+        if not has_relative_move and not re.fullmatch(
+            r"(?:请|帮我|麻烦)?(?:把|将)?(?:鼠标|光标|指针)(?:光标|箭头)?"
+            r"(?:移到|移动到|挪到|放到|移至|移回|放回).+",
+            compact,
+        ):
             return None
     for anchor, words in _MOUSE_POSITION_ANCHORS:
         if any(word in compact for word in words):
@@ -3604,52 +3745,75 @@ def _mouse_position_point(anchor: str, rect: tuple[float, float, float, float]) 
     return x, y
 
 
-async def _run_mouse_position_goal(
-    goal: str, anchor: str, *, user_id: str, activity: Any
+async def _run_mouse_move_goal(
+    goal: str,
+    *,
+    anchor: str | None,
+    relative: tuple[int, int, str, bool] | None,
+    user_id: str,
+    activity: Any,
 ) -> str:
-    """执行一次相对位置鼠标移动:复用桌面观察读布局 + 既有 mouse_move 动作。
+    """执行一次鼠标移动口令:相对屏幕方位读布局算绝对坐标,相对位移直接复用 mouse_move。
 
-    接管/急停后收到这句新口令:沿用既有 session_resume 本机确认,确认后只重试一次;
-    恢复前连只读观察也会被端侧以 USER_TAKEOVER 拦下,因此恢复入口同时覆盖观察与动作两段。
+    两种口令都不依赖截图 OCR 或快判模型;接管/急停后收到这类新口令,沿用既有
+    session_resume 本机确认并只重试一次。相对方位口令恢复前连只读布局观察也会被
+    端侧以 USER_TAKEOVER 拦下,所以观察段和动作段都要接恢复入口。
     """
     from . import mcp_server
     from .agent_security_prefs import security_principal_scope
 
-    label = _MOUSE_POSITION_LABELS.get(anchor, "屏幕中间")
-    success_reply = f"好了，把鼠标移到{label}了。"
+    if anchor is not None:
+        label = _MOUSE_POSITION_LABELS.get(anchor, "屏幕中间")
+        success_reply = f"好了，把鼠标移到{label}了。"
+    elif relative is not None:
+        dx, dy, direction, explicit = relative
+        magnitude = max(abs(dx), abs(dy))
+        success_reply = (
+            f"好了，把鼠标往{direction}移了{magnitude}像素。"
+            if explicit
+            else f"好了，把鼠标往{direction}挪了一点。"
+        )
+    else:
+        return desktop_failure_reply({})
     with security_principal_scope(user_id):
         for attempt in range(2):
             if activity is not None and activity.stop_requested:
                 return "好，停手了。"
-            try:
-                shot = await mcp_server._tool_desktop_observe(
-                    {"includeWindow": False, "timeout": 8000}
-                )
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:  # noqa: BLE001 - 读布局失败要落成人话,不能炸掉语音回合
-                logger.warning("[voice-desktop] 读取屏幕布局失败: %s", exc)
-                return _FAILURE_REPLIES.get("TIMEOUT", "读取屏幕尺寸超时了，鼠标先没动。")
-            if not isinstance(shot, dict) or not shot.get("ok"):
-                if (
-                    attempt == 0
-                    and isinstance(shot, dict)
-                    and str(shot.get("errorCode") or "").strip() == "USER_TAKEOVER"
-                ):
-                    should_retry, failure = await _resume_desktop_session_for_new_goal(user_id)
-                    if should_retry:
-                        continue
-                    if failure:
-                        return failure
-                return desktop_failure_reply(shot if isinstance(shot, dict) else {})
-            data = _session_payload(shot)
-            rect = _pick_mouse_target_display(goal, data)
-            if rect is None:
-                return "没读到你屏幕的尺寸，鼠标先没动。"
-            x, y = _mouse_position_point(anchor, rect)
+            if anchor is not None:
+                try:
+                    shot = await mcp_server._tool_desktop_observe(
+                        {"includeWindow": False, "timeout": 8000}
+                    )
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - 读布局失败要落成人话,不能炸掉语音回合
+                    logger.warning("[voice-desktop] 读取屏幕布局失败: %s", exc)
+                    return _FAILURE_REPLIES.get("TIMEOUT", "读取屏幕尺寸超时了，鼠标先没动。")
+                if not isinstance(shot, dict) or not shot.get("ok"):
+                    if (
+                        attempt == 0
+                        and isinstance(shot, dict)
+                        and str(shot.get("errorCode") or "").strip() == "USER_TAKEOVER"
+                    ):
+                        should_retry, failure = await _resume_desktop_session_for_new_goal(user_id)
+                        if should_retry:
+                            continue
+                        if failure:
+                            return failure
+                    return desktop_failure_reply(shot if isinstance(shot, dict) else {})
+                data = _session_payload(shot)
+                rect = _pick_mouse_target_display(goal, data)
+                if rect is None:
+                    return "没读到你屏幕的尺寸，鼠标先没动。"
+                x, y = _mouse_position_point(anchor, rect)
+                action_payload = {"action": "mouse_move", "x": x, "y": y, "absolute": True}
+            else:
+                if relative is None:
+                    return desktop_failure_reply({})
+                dx, dy, _direction, _explicit = relative
+                action_payload = {"action": "mouse_move", "x": dx, "y": dy, "absolute": False}
             if activity is not None and activity.stop_requested:
                 return "好，停手了。"
-            action_payload = {"action": "mouse_move", "x": x, "y": y, "absolute": True}
             if activity is not None:
                 activity.started += 1
                 activity.in_flight += 1
@@ -3699,8 +3863,9 @@ async def run_desktop_goal(
     from .agent_security_prefs import security_principal_scope
 
     payload: dict[str, Any] = {"goal": goal}
-    mouse_anchor = _mouse_position_anchor(goal)
-    if not mouse_anchor and not observation and not incremental and looks_like_desktop_command(goal):
+    mouse_relative = _mouse_relative_move(goal)
+    mouse_anchor = None if mouse_relative is not None else _mouse_position_anchor(goal)
+    if not mouse_relative and not mouse_anchor and not observation and not incremental and looks_like_desktop_command(goal):
         online, probed_observation = await _probe_desktop_connection(user_id)
         if online is False:
             return _FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
@@ -3716,10 +3881,14 @@ async def run_desktop_goal(
     token = mcp_server._DESKTOP_GOAL_ACTIVITY.set(activity)
     try:
         try:
-            if mouse_anchor:
+            if mouse_anchor or mouse_relative:
                 work = asyncio.create_task(
-                    _run_mouse_position_goal(
-                        goal, mouse_anchor, user_id=user_id, activity=activity
+                    _run_mouse_move_goal(
+                        goal,
+                        anchor=mouse_anchor,
+                        relative=mouse_relative,
+                        user_id=user_id,
+                        activity=activity,
                     )
                 )
                 try:

@@ -2045,12 +2045,15 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 move_pointer(x, y)?;
                 crate::desktop_cursor_overlay::pulse("move", x, y);
             } else {
-                let x = number(params, "x")?;
-                let y = number(params, "y")?;
-                move_pointer_relative(x.round() as i32, y.round() as i32)?;
-                if let Some((cx, cy)) = crate::desktop_cursor_overlay::cursor_position() {
-                    crate::desktop_cursor_overlay::pulse("move", cx, cy);
-                }
+                let dx = number(params, "x")?;
+                let dy = number(params, "y")?;
+                // 用当前指针位置加位移后再绝对定位,避免 Windows 指针加速把相对位移放大。
+                let cursor = crate::desktop_cursor_overlay::cursor_position().ok_or_else(|| {
+                    ComputerError::new("NO_CURSOR_POSITION", "读取当前鼠标位置失败")
+                })?;
+                let (target_x, target_y) = relative_move_target(cursor, dx, dy, virtual_screen());
+                move_pointer(target_x, target_y)?;
+                crate::desktop_cursor_overlay::pulse("move", target_x, target_y);
             }
         }
         "mouse_click" => {
@@ -3668,6 +3671,18 @@ fn resolve_point(
     resolve_named_point(params, monitors, "x", "y")
 }
 
+/// 相对移动鼠标的终点:在物理像素坐标上精确加上 (dx, dy),并夹紧在当前虚拟桌面范围内。
+fn relative_move_target(from: (f64, f64), dx: f64, dy: f64, vs: VirtualScreen) -> (f64, f64) {
+    let min_x = vs.x as f64;
+    let min_y = vs.y as f64;
+    let max_x = (min_x + (vs.w.max(1) - 1) as f64).max(min_x);
+    let max_y = (min_y + (vs.h.max(1) - 1) as f64).max(min_y);
+    (
+        (from.0 + dx).round().clamp(min_x, max_x),
+        (from.1 + dy).round().clamp(min_y, max_y),
+    )
+}
+
 /// 相对拖拽的终点:从当前鼠标位置加上 (dx, dy),并沿用与绝对坐标相同的屏幕边界校验。
 fn relative_drag_target(
     from: (f64, f64),
@@ -3820,10 +3835,6 @@ fn move_pointer(x: f64, y: f64) -> Result<(), ComputerError> {
     let (nx, ny) = normalized_abs(x, y);
     let flags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
     send_batch(&[mouse_input(flags, nx, ny, 0)])
-}
-
-fn move_pointer_relative(dx: i32, dy: i32) -> Result<(), ComputerError> {
-    send_batch(&[mouse_input(MOUSEEVENTF_MOVE, dx, dy, 0)])
 }
 
 fn mouse_button_flags(button: &str) -> Result<(MOUSE_EVENT_FLAGS, MOUSE_EVENT_FLAGS), ComputerError> {
@@ -6556,6 +6567,23 @@ mod tests {
         assert_eq!(
             describe_action("move_window", &json!({"dx": -30, "dy": 50})),
             "把当前窗口向左移 30 像素，向下移 50 像素"
+        );
+    }
+
+    #[test]
+    fn 相对鼠标移动按物理像素精确累加并夹紧边界() {
+        let vs = VirtualScreen { x: -1920, y: 0, w: 4480, h: 1440 };
+        assert_eq!(
+            relative_move_target((200.0, 300.0), 50.0, -25.0, vs),
+            (250.0, 275.0)
+        );
+        assert_eq!(
+            relative_move_target((-1890.0, 1430.0), -100.0, 100.0, vs),
+            (-1920.0, 1439.0)
+        );
+        assert_eq!(
+            relative_move_target((2559.0, 100.0), 100.0, 0.0, vs),
+            (2559.0, 100.0)
         );
     }
 

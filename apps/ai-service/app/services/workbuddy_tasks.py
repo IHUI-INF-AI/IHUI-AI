@@ -150,6 +150,7 @@ from app.services.checkin_outbound import OutboundPaused, checkin_outbound_gate
 from app.services.checkin_workbuddy import (
     GLOBAL_BASE,
     PATH_CHECKIN_STATUS,
+    PATH_CREDIT_SUMMARY,
     PATH_WEB_CHECKIN_STATUS,
     WB_BASE,
     WB_WEB_BASE,
@@ -725,7 +726,7 @@ async def _measure_balance(
     client: httpx.AsyncClient | None,
     timeout: float,
 ) -> int | None:
-    """余额探针(checkin-status 只读)。取不到返回 None(不冒充 0)。"""
+    """余额探针(余额汇总 TotalCredits)。取不到返回 None(不冒充 0)。"""
     try:
         probe = await workbuddy_query_credits(jwt, device_map, timeout=timeout, client=client)
     except Exception as e:  # noqa: BLE001 — 探针异常同样算取不到
@@ -2259,14 +2260,15 @@ async def run_all_families(
             await eff_client.aclose()
 
 
-# 说明:travel/status 与 growth 列表均为 POST 读;checkin-status 双路径
-# (PATH_CHECKIN_STATUS / PATH_WEB_CHECKIN_STATUS)由 workbuddy_query_credits 内部使用,
+# 说明:travel/status 与 growth 列表均为 POST 读;checkin-status 双路径与
+# 余额汇总 PATH_CREDIT_SUMMARY 均由 workbuddy_query_credits 内部使用,
 # 此处仅 re-export 常量供测试断言"只打了读面"。
 READ_ONLY_PATHS: Final = (
     PATH_GROWTH_TASKS,
     PATH_GROWTH_STREAK,
     PATH_TRAVEL_STATUS,
     PATH_GROWTH_LOTTERY_SUMMARY,
+    PATH_CREDIT_SUMMARY,
     PATH_CHECKIN_STATUS,
     PATH_WEB_CHECKIN_STATUS,
     _webify(PATH_GROWTH_TASKS),

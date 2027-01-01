@@ -1223,18 +1223,41 @@ fn new_sentinel_token() -> String {
     format!("{:016x}{:016x}", a.finish(), b.finish())
 }
 
+/// 注入第三方网页的工具条/AI 光标宿在外部文档里，拿不到站内 @font-face；这里用
+/// 仓库自带的 HarmonyOS Sans SC 子集（覆盖 BAR_JS 固定 UI 文案）以 FontFace 二进制源
+/// 注入文档，不新建 <style>、不走 URL 请求，第三方站点的 style-src / font-src CSP 都不会拦。
+/// 子集之外的字符仍按原字体栈逐字回退。
+const BAR_OVERLAY_FONT_TTF: &[u8] =
+    include_bytes!("../shell/fonts/HarmonyOS_SansSC_UIOverlay.subset.ttf");
+
+fn bar_overlay_font_js() -> String {
+    use base64::Engine as _;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(BAR_OVERLAY_FONT_TTF);
+    let mut js = String::with_capacity(b64.len() + 512);
+    js.push_str(
+        "(function(){try{if(window.__ihuiBarFontInstalled)return;window.__ihuiBarFontInstalled=true;if(typeof FontFace==='undefined'||!document.fonts||typeof atob!=='function')return;var b=atob('",
+    );
+    js.push_str(&b64);
+    js.push_str(
+        "');var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var f=new FontFace('HarmonyOS Sans SC UI',a.buffer,{style:'normal',display:'swap'});document.fonts.add(f);try{f.load().catch(function(){});}catch(_){}}catch(_){}})();\n",
+    );
+    js
+}
+
 /// 把 per-webview 令牌写进工具条注入脚本(替换占位符)。
 fn bar_js_with_token(token: &str) -> String {
-    BAR_JS
-        .replace(SENTINEL_TOKEN_PLACEHOLDER, token)
+    let mut js = bar_overlay_font_js();
+    js.push_str(BAR_JS);
+    js.replace(SENTINEL_TOKEN_PLACEHOLDER, token)
         .replace("__IHUI_AGENT_ONLY__", "0")
 }
 
 /// 停靠形态注入:同一份 BAR_JS,只挂交收权三块 UI,不画页面工具条
 /// (标签栏/地址栏由主窗 React 负责,页面里再画一条就是双工具条)。
 pub(crate) fn bar_js_agent_only(token: &str) -> String {
-    BAR_JS
-        .replace(SENTINEL_TOKEN_PLACEHOLDER, token)
+    let mut js = bar_overlay_font_js();
+    js.push_str(BAR_JS);
+    js.replace(SENTINEL_TOKEN_PLACEHOLDER, token)
         .replace("__IHUI_AGENT_ONLY__", "1")
 }
 
@@ -3071,6 +3094,18 @@ mod tests {
         assert!(PICK_JS.contains("__ihuiPick"));
         assert!(PICK_JS.contains("picked"));
         assert!(PICK_JS.contains("crosshair"));
+    }
+
+    #[test]
+    fn bar_js_injects_overlay_harmony_font_face() {
+        for js in [bar_js_with_token("a"), bar_js_agent_only("a")] {
+            assert!(js.contains("new FontFace('HarmonyOS Sans SC UI',a.buffer"));
+            assert!(js.contains("document.fonts.add(f)"));
+            assert!(js.contains("window.__ihuiBarFontInstalled"));
+            // 仍不新建 style 标签、不写 style 属性,避免被第三方站点 CSP 拦截。
+            assert!(!js.contains("createElement('style')"));
+            assert!(!js.contains("style=\""));
+        }
     }
 
     #[test]
