@@ -5,16 +5,16 @@
 /**
  * Provider 模型列表拉取服务(2026-07-24 立)。
  *
- * 支持 7 个 provider(stepfun/agnes/groq/gemini/openrouter/openai/anthropic)
+ * 支持 7 个 provider(agnes/groq/xai/gemini/openrouter/openai/anthropic)
  * 调用各自 /v1/models 接口拉取上游模型列表,Redis 缓存 24h TTL,
- * 失败降级到 FALLBACK_MODELS,保证调用方始终拿到可用模型。
+ * 失败返回空清单，不再用静态模型表编造可用模型。
  *
  * 设计:
  *  1. 不引入新依赖,仅用全局 fetch + ioredis(已存在)。
  *  2. API key 优先用户传入,否则读环境变量。
  *  3. gemini 用 key=API_KEY query 参数;anthropic 用 x-api-key + anthropic-version;
  *     其余 OpenAI 兼容端点用 Authorization: Bearer。
- *  4. 超时 10s(AbortController),失败不抛错,降级 FALLBACK_MODELS。
+ *  4. 超时 10s(AbortController),失败不抛错,返回空清单（models: []）。
  *  5. Redis 缓存 key=`provider:models:<provider>:<身份档>:k:<凭据指纹>`(见 getCacheKey),TTL 86400s;
  *     Redis 不可用时跳过缓存。缓存内容随调用所用 API key 而不同(用户自有 key 会拉到
  *     该账号可见的私有模型清单),故 key 必须带身份维度 —— 2026-09-26 修复跨用户数据暴露。
@@ -25,10 +25,6 @@ import type { ProviderModelInfo, ProviderModelListResponse } from '@ihui/types'
 
 /** 各 provider 的 API base 与 API key 环境变量名映射 */
 const PROVIDER_CONFIG: Record<string, { apiBase: string; apiKeyEnv: string }> = {
-  stepfun: {
-    apiBase: process.env.STEPFUN_API_BASE || 'https://api.stepfun.com/step_plan/v1',
-    apiKeyEnv: 'STEPFUN_API_KEY',
-  },
   agnes: {
     apiBase: process.env.AGNES_API_BASE || 'https://api.agnes-ai.cn/v1',
     apiKeyEnv: 'AGNES_API_KEY',
@@ -49,246 +45,6 @@ const CACHE_TTL_SEC = 86400
 
 /** 请求超时 10s */
 const FETCH_TIMEOUT_MS = 10000
-
-/** FALLBACK_MODELS:provider 失败时的兜底模型列表(每个 provider 几个常用模型) */
-const FALLBACK_MODELS: Record<string, ProviderModelInfo[]> = {
-  stepfun: [
-    {
-      id: 'step-3.7-flash',
-      name: 'Step 3.7 Flash',
-      contextWindow: 32768,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: false,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'step-3.5-flash',
-      name: 'Step 3.5 Flash',
-      contextWindow: 32768,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: false,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'step-router-v1',
-      name: 'Step Router v1',
-      contextWindow: 32768,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: false,
-      inputPrice: null,
-      outputPrice: null,
-    },
-  ],
-  agnes: [
-    {
-      id: 'gpt-4o',
-      name: 'GPT-4o',
-      contextWindow: 128000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'claude-3-5-sonnet',
-      name: 'Claude 3.5 Sonnet',
-      contextWindow: 200000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-  ],
-  groq: [
-    {
-      id: 'llama-3.3-70b-versatile',
-      name: 'Llama 3.3 70B Versatile',
-      contextWindow: 131072,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: false,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'llama-3.1-8b-instant',
-      name: 'Llama 3.1 8B Instant',
-      contextWindow: 131072,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: false,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'mixtral-8x7b-32768',
-      name: 'Mixtral 8x7B',
-      contextWindow: 32768,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: false,
-      inputPrice: null,
-      outputPrice: null,
-    },
-  ],
-  xai: [
-    {
-      id: 'grok-4.7',
-      name: 'Grok 4.7',
-      contextWindow: 500000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: false,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'grok-4.3',
-      name: 'Grok 4.3',
-      contextWindow: 1000000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: false,
-      inputPrice: null,
-      outputPrice: null,
-    },
-  ],
-  gemini: [
-    {
-      id: 'gemini-1.5-pro',
-      name: 'Gemini 1.5 Pro',
-      contextWindow: 2000000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'gemini-1.5-flash',
-      name: 'Gemini 1.5 Flash',
-      contextWindow: 1000000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'gemini-2.0-flash',
-      name: 'Gemini 2.0 Flash',
-      contextWindow: 1000000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-  ],
-  openrouter: [
-    {
-      id: 'anthropic/claude-3.5-sonnet',
-      name: 'Claude 3.5 Sonnet (OpenRouter)',
-      contextWindow: 200000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'openai/gpt-4o',
-      name: 'GPT-4o (OpenRouter)',
-      contextWindow: 128000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'google/gemini-2.0-flash-exp',
-      name: 'Gemini 2.0 Flash (OpenRouter)',
-      contextWindow: 1000000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-  ],
-  openai: [
-    {
-      id: 'gpt-4o',
-      name: 'GPT-4o',
-      contextWindow: 128000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'gpt-4o-mini',
-      name: 'GPT-4o mini',
-      contextWindow: 128000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'gpt-4-turbo',
-      name: 'GPT-4 Turbo',
-      contextWindow: 128000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-  ],
-  anthropic: [
-    {
-      id: 'claude-3-5-sonnet-20241022',
-      name: 'Claude 3.5 Sonnet',
-      contextWindow: 200000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'claude-3-5-haiku-20241022',
-      name: 'Claude 3.5 Haiku',
-      contextWindow: 200000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: false,
-      inputPrice: null,
-      outputPrice: null,
-    },
-    {
-      id: 'claude-3-opus-20240229',
-      name: 'Claude 3 Opus',
-      contextWindow: 200000,
-      supportsStreaming: true,
-      supportsToolCalls: true,
-      supportsVision: true,
-      inputPrice: null,
-      outputPrice: null,
-    },
-  ],
-}
 
 /** 支持的 provider 列表(供调用方校验) */
 export const SUPPORTED_PROVIDERS: string[] = Object.keys(PROVIDER_CONFIG)
@@ -331,13 +87,13 @@ interface CachePayload {
 }
 
 /**
- * 拉取 provider 模型列表(带 Redis 缓存 24h,失败降级 FALLBACK_MODELS)。
+ * 拉取 provider 模型列表(带 Redis 缓存 24h,失败返回空清单，不编造模型)。
  *
  * 流程:
  *  1. 查 Redis 缓存(键按身份隔离,见 getCacheKey)→ 命中返回 { source: 'cache', cached: true }
  *  2. 未命中 → 调 GET <apiBase>/models(Authorization: Bearer / x-api-key / key=?)
  *  3. 成功 → 缓存 24h(只写进本身份的键),返回 { source: 'live', cached: false }
- *  4. 失败 → 降级 FALLBACK_MODELS,返回 { source: 'fallback', cached: false }
+ *  4. 失败 → 返回 { models: [], source: 'fallback', cached: false }（source 枚举暂保留以兼容类型）
  *
  * @param userId 已认证身份(路由层 request.userId);缺失/空 → 落 :public 命名空间
  */
@@ -347,17 +103,17 @@ export async function fetchProviderModels(
   redis?: Redis | null,
   userId?: string | null,
 ): Promise<ProviderModelListResponse> {
-  const fallbackModels = FALLBACK_MODELS[provider] ?? []
-  const fallback: ProviderModelListResponse = {
+  const emptyResult: ProviderModelListResponse = {
     provider,
-    models: fallbackModels,
+    models: [],
     cached: false,
     cacheExpiresAt: null,
+    // source 联合类型暂保留 'fallback' 兼容既有调用方；这里不再携带任何静态模型。
     source: 'fallback',
   }
 
   const cfg = PROVIDER_CONFIG[provider]
-  if (!cfg) return fallback
+  if (!cfg) return emptyResult
 
   // 先解析实际使用的 API key(优先用户传入,否则环境变量),缓存键需带其指纹
   const apiKey = userApiKey || process.env[cfg.apiKeyEnv] || ''
@@ -386,7 +142,7 @@ export async function fetchProviderModels(
 
   // 2. 调上游 /models
   const models = await fetchUpstreamModels(provider, cfg.apiBase, apiKey)
-  if (models.length === 0) return fallback
+  if (models.length === 0) return emptyResult
 
   // 3. 写 Redis 缓存 24h
   const expiresAt = new Date(Date.now() + CACHE_TTL_SEC * 1000).toISOString()
