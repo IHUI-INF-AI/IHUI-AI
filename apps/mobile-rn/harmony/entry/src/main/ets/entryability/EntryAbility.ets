@@ -152,7 +152,8 @@ export default class EntryAbility extends UIAbility {
     const uri = want.uri ?? '';
     if (!uri.startsWith('ihui://push')) return;
     const params = want.parameters as Record<string, string> | undefined;
-    const clickUrl = params?.clickUrl ?? '';
+    const rawClickUrl = params?.clickUrl;
+    const clickUrl = typeof rawClickUrl === 'string' ? rawClickUrl : '';
     if (isAllowedPushUrl(clickUrl)) {
       AppStorage.setOrCreate('ihui_pending_push_url', clickUrl);
       hilog.info(DOMAIN, TAG, 'pending push url captured');
