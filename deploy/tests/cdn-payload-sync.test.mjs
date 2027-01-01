@@ -101,3 +101,14 @@ test('S4 现场载荷:此前缺失的关键图与语言包已恢复为真文件(
     assert.equal(statSync(dst).size, statSync(src).size, `CDN 与本地真图尺寸不一致: ${rel}`)
   }
 })
+
+test('S5 社群宣传卡 /carte 不得再引用已失效的 bspapp CDN,改用 web/public 本地真图', () => {
+  const carte = read('apps/web/app/(main)/carte/page.tsx')
+  assert.doesNotMatch(carte, /cdn\.bspapp\.com/, 'carte 页仍引用已失效的 bspapp CDN(外网图片必裂)')
+  assert.match(carte, /\/recruitment\/xuancai@2x\.png/, 'carte 未指向本地创始人真图')
+  assert.match(carte, /\/recruitment\/ewm@2x\.png/, 'carte 未指向本地二维码真图')
+  for (const rel of ['recruitment/xuancai@2x.png', 'recruitment/ewm@2x.png']) {
+    const p = join(ROOT, 'apps', 'web', 'public', rel)
+    assert.ok(existsSync(p) && statSync(p).size > 512, `web/public 缺真图: ${rel}`)
+  }
+})
