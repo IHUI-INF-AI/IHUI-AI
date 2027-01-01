@@ -18,8 +18,29 @@ import { poolKeyPrefix } from './relay-account-shared-state.js'
 
 /** 与号池其他共享态共用 relay:pool: 前缀,独立评测/多环境可通过既有环境变量隔离。 */
 export const POOL_MODEL_HEALTH_REDIS_KEY = `${poolKeyPrefix()}model-health:states`
+/** 每个字段最近一次写入/清除的事件时间(毫秒),供 Lua 原子比较新旧,防止旧写入晚到复活 down。 */
+export const POOL_MODEL_HEALTH_REDIS_UPDATED_AT_KEY = `${POOL_MODEL_HEALTH_REDIS_KEY}:updated-at`
 const REDIS_READY_WAIT_MS = 1200
 const REDIS_WARN_INTERVAL_MS = 60_000
+
+/**
+ * 原子比较并生效:ARGV[1]=field, ARGV[2]=raw(空串表示清除), ARGV[3]=事件时间。
+ * KEYS[1]=状态 Hash, KEYS[2]=事件时间 Hash。旧事件(时间 <= 已记录时间)直接忽略。
+ */
+const APPLY_IF_NEWER_LUA = `
+-- IHUI_POOL_MODEL_HEALTH_APPLY_IF_NEWER
+local current = redis.call('HGET', KEYS[2], ARGV[1])
+if current and tonumber(current) >= tonumber(ARGV[3]) then
+  return 0
+end
+if ARGV[2] == '' then
+  redis.call('HDEL', KEYS[1], ARGV[1])
+else
+  redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+end
+redis.call('HSET', KEYS[2], ARGV[1], ARGV[3])
+return 1
+`
 
 let redisClient: Redis | null = null
 let lastWarnAt = 0
@@ -79,6 +100,7 @@ export interface PoolModelHealthRedisStore {
   loadAll(): Promise<Record<string, string> | null | undefined>
   save(field: string, raw: string): Promise<void>
   delete(field: string): Promise<void>
+  applyIfNewer(field: string, raw: string | null, updatedAt: number): Promise<void>
 }
 
 export function createRedisPoolModelHealthPersistence(): PoolModelHealthRedisStore {
@@ -106,6 +128,21 @@ export function createRedisPoolModelHealthPersistence(): PoolModelHealthRedisSto
       if (!client) throw new Error('redis client unavailable')
       if (!(await clientReady(client))) throw new Error('redis not ready')
       await client.hdel(POOL_MODEL_HEALTH_REDIS_KEY, field)
+    },
+    async applyIfNewer(field: string, raw: string | null, updatedAt: number): Promise<void> {
+      const client = getClient()
+      if (!client) throw new Error('redis client unavailable')
+      if (!(await clientReady(client))) throw new Error('redis not ready')
+      const at = Number.isFinite(updatedAt) ? Math.floor(updatedAt) : Date.now()
+      await client.eval(
+        APPLY_IF_NEWER_LUA,
+        2,
+        POOL_MODEL_HEALTH_REDIS_KEY,
+        POOL_MODEL_HEALTH_REDIS_UPDATED_AT_KEY,
+        field,
+        raw ?? '',
+        String(at),
+      )
     },
   }
 }

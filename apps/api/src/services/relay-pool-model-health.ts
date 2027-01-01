@@ -79,6 +79,13 @@ export interface PoolModelHealthPersistence {
   loadAll(): Promise<Record<string, string> | null | undefined>
   save(field: string, raw: string): Promise<void>
   delete(field: string): Promise<void>
+  /**
+   * 可选原子比较写入:仅当本次事件时间(updatedAt)晚于共享存储里该字段已记录的
+   * 事件时间时才生效;raw=null 表示删除(成功清除)。Redis 实现用 Lua 单命令完成
+   * 「比较 + 写入/删除」,避免多实例并发时旧请求晚到复活已清除的 down 结论。
+   * 未实现该方法的旧替身退回 save/delete(兼容测试替身)。
+   */
+  applyIfNewer?(field: string, raw: string | null, updatedAt: number): Promise<void>
 }
 
 const PERSISTED_STATE_VERSION = 1
@@ -87,11 +94,21 @@ const persistenceFieldOf = (key: string): string => Buffer.from(key, 'utf8').toS
 
 let injectedPersistence: PoolModelHealthPersistence | null = null
 let defaultPersistence: PoolModelHealthPersistence | null = null
-type PersistOperation = { kind: 'save'; key: string; raw: string } | { kind: 'delete'; key: string }
+type PersistOperation =
+  | { kind: 'save'; key: string; raw: string; updatedAt: number }
+  | { kind: 'delete'; key: string; updatedAt: number }
 const pendingPersistOps = new Map<string, { op: PersistOperation; token: number }>()
 let persistSeq = 0
+let lastMutationAt = 0
 let defaultPersistenceResolved = false
 let persistChain: Promise<void> = Promise.resolve()
+
+/** 事件时间单调递增:同一进程同一毫秒连续两次结论也有先后,跨实例按服务器时钟比较。 */
+function nextMutationTimestamp(): number {
+  const now = Date.now()
+  lastMutationAt = Math.max(now, lastMutationAt + 1)
+  return lastMutationAt
+}
 
 function errorText(err: unknown): string {
   return String((err as Error)?.message ?? err)
@@ -115,10 +132,11 @@ async function resolvePersistence(): Promise<PoolModelHealthPersistence | null> 
   return defaultPersistence
 }
 
-function serializeState(key: string, state: PoolModelState): string {
+function serializeState(key: string, state: PoolModelState, updatedAt?: number): string {
   return JSON.stringify({
     v: PERSISTED_STATE_VERSION,
     key,
+    ...(updatedAt !== undefined ? { updatedAt } : {}),
     state: {
       consecutiveNotFound: state.consecutiveNotFound,
       down: state.down,
@@ -197,7 +215,13 @@ function enqueuePersist(operation: PersistOperation): void {
         return
       }
       try {
-        if (operation.kind === 'save') {
+        if (typeof store.applyIfNewer === 'function') {
+          await store.applyIfNewer(
+            persistenceFieldOf(operation.key),
+            operation.kind === 'save' ? operation.raw : null,
+            operation.updatedAt,
+          )
+        } else if (operation.kind === 'save') {
           await store.save(persistenceFieldOf(operation.key), operation.raw)
         } else {
           await store.delete(persistenceFieldOf(operation.key))
@@ -321,16 +345,20 @@ function stateKey(providerCode: string, modelId: string): string {
 export function recordModelNotFound(providerCode: string, upstreamModelId: string): void {
   const key = stateKey(providerCode, upstreamModelId)
   const prev = states.get(key)
+  const checkedAt = Date.now()
   const consecutiveNotFound = (prev?.consecutiveNotFound ?? 0) + 1
   states.set(key, {
     consecutiveNotFound,
     down: consecutiveNotFound >= MAX_CONSECUTIVE_NOT_FOUND,
-    checkedAt: Date.now(),
+    checkedAt,
     probeModel: (upstreamModelId ?? '').trim(),
     providerCode,
   })
   const next = states.get(key)
-  if (next) enqueuePersist({ kind: 'save', key, raw: serializeState(key, next) })
+  if (next) {
+    const updatedAt = nextMutationTimestamp()
+    enqueuePersist({ kind: 'save', key, raw: serializeState(key, next, updatedAt), updatedAt })
+  }
 }
 
 /** 调用成功:模型明确可用,整键清除(连击计数与 down 结论一并作废) */
@@ -340,7 +368,7 @@ export function recordModelSuccess(providerCode: string, upstreamModelId: string
   // 无论本地是否存有状态都主动删除共享键:另一实例可能刚刚写入 down(本进程尚未同步到),
   // 这次真实成功就是最硬的可用证据,不能因本地没有记录而跳过删除,否则共享 down 会把
   // 已被成功请求打通的模型继续藏起来。HDEL 在本地 Redis 上开销极低,且异步排队不阻塞请求。
-  enqueuePersist({ kind: 'delete', key })
+  enqueuePersist({ kind: 'delete', key, updatedAt: nextMutationTimestamp() })
 }
 
 /**
@@ -391,7 +419,8 @@ export function markDownModelRecheckAttempt(
   if (!state || !state.down) return
   state.checkedAt = now
   state.nextRecheckAt = now + Math.max(0, retryDelayMs)
-  enqueuePersist({ kind: 'save', key, raw: serializeState(key, state) })
+  const updatedAt = nextMutationTimestamp()
+  enqueuePersist({ kind: 'save', key, raw: serializeState(key, state, updatedAt), updatedAt })
 }
 
 /** 测试专用:清空全部状态与注入的持久化替身(vitest 用例间必须互不带结论) */
@@ -400,6 +429,7 @@ export function resetPoolModelHealthForTest(): void {
   persistChain = Promise.resolve()
   pendingPersistOps.clear()
   persistSeq = 0
+  lastMutationAt = 0
   injectedPersistence = null
 }
 
@@ -409,6 +439,7 @@ export function resetPoolModelHealthMemoryForTest(): void {
   persistChain = Promise.resolve()
   pendingPersistOps.clear()
   persistSeq = 0
+  lastMutationAt = 0
 }
 
 /** 测试专用:注入共享存储替身(null 取消注入) */
