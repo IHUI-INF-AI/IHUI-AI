@@ -141,3 +141,50 @@ test('S7 模型厂商品牌图标:vendor-brand 映射的 /brands/models/* 必须
     assert.ok(statSync(f).size > 50, `品牌图标为空: ${p}`)
   }
 })
+
+test('S8 全仓根相对图片引用守门:源码写到的 /...png|jpg|svg 必须能在 public 或 CDN server-root 找到', () => {
+  const scanRoots = [
+    'apps/web/app',
+    'apps/web/src',
+    'apps/mobile-rn/src',
+    'apps/miniapp-taro/src',
+    'packages/app/src',
+    'packages/shared/src',
+    'apps/api/src',
+  ]
+  const skip = /^(node_modules|\.next.*|dist.*|build|coverage|\.git|__tests__|tests?)$/
+  const seen = new Set()
+  const missing = []
+  const isKnownDynamic = (p) =>
+    p.startsWith('//') ||
+    p.startsWith('/uploads/') ||
+    p.startsWith('/wechat-hub/') ||
+    p === '/agents/agent/x.webp' ||
+    p === '/uploads/x.webp'
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.name.startsWith('.') || skip.test(e.name)) continue
+      const p = join(dir, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (/\.(ts|tsx|js|jsx|vue|json)$/.test(e.name) && !/\.(test|spec)\.|\.stories\./.test(e.name)) {
+        const s = readFileSync(p, 'utf8')
+        for (const m of s.matchAll(/['"`](\/[A-Za-z0-9_@%./ -]+\.(?:png|jpe?g|gif|webp|svg|ico|avif))(?:\?[^'"`]*)?['"`]/g)) {
+          const rp = m[1]
+          if (isKnownDynamic(rp)) continue
+          seen.add(rp)
+          const rel = rp.replace(/^\/+/, '')
+          const ok =
+            existsSync(join(ROOT, 'apps', 'web', 'public', rel)) ||
+            existsSync(join(ROOT, 'deploy', 'server-root', rel)) ||
+            existsSync(join(ROOT, 'apps', 'miniapp-taro', 'src', 'assets', 'remote', rel)) ||
+            existsSync(join(ROOT, 'apps', 'miniapp-taro', 'src', rel)) ||
+            existsSync(join(ROOT, 'apps', 'mobile-rn', rel))
+          if (!ok) missing.push(rp)
+        }
+      }
+    }
+  }
+  for (const r of scanRoots) walk(join(ROOT, r))
+  assert.ok(seen.size >= 300, `根相对图片引用数异常偏少: ${seen.size}`)
+  assert.deepEqual(missing, [], `源码引用了不存在的站内图片: ${missing.slice(0, 10).join(', ')}`)
+})
