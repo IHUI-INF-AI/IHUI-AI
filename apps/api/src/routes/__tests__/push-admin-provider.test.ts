@@ -155,6 +155,27 @@ describe('POST /admin/push/send 携带注册厂商路由', () => {
     expect(res.json().data.total).toBe(3)
   })
 
+  it('tokens 分支显式传 category 时原样进入 PushMessage，非法值直接 400', async () => {
+    state.selectRows.push([{ token: 'hw-token', pushProvider: 'huawei' }])
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/admin/push/send',
+      headers: AUTH_HEADERS,
+      body: { title: '任务待处理', body: '请审批调课申请', tokens: ['hw-token'], category: 'WORK' },
+    })
+    expect(res.statusCode).toBe(200)
+    const [, message] = sendPushBatchMock.mock.calls[0] as Array<Record<string, unknown>>
+    expect(message?.category).toBe('WORK')
+
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/api/admin/push/send',
+      headers: AUTH_HEADERS,
+      body: { title: 't', body: 'b', tokens: ['hw-token'], category: 'VOIP' },
+    })
+    expect(bad.statusCode).toBe(400)
+  })
+
   it('tokens 分支查库失败：只告警并回落旧自动分流，不阻断发送', async () => {
     state.selectReject = true
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})

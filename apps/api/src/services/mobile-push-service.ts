@@ -24,6 +24,7 @@ import {
   isHuaweiPushConfigured,
   isHuaweiHarmonyPushConfigured,
   sendPushBatch,
+  type HuaweiPushCategory,
   type PushMessage,
   type PushResult,
 } from './push-provider.js'
@@ -304,6 +305,42 @@ export function isSensitiveNotification(
 export const SENSITIVE_PUSH_BODY = '你有一条新通知，解锁后查看'
 
 /**
+ * 已通过华为 AGC 自分类权益审批的业务类型（Android 与 Harmony 应用均已激活）：
+ * - WORK：用户主动发起的 AI/委派任务、审批待办与进度、自动化任务结果；
+ * - IM：点对点/群聊天消息（预留，当前后端尚无聊天离线推送调用点）。
+ * 未列出的类型（营销、账单、学费、社保、社交关注等）一律不传 category，
+ * 由华为归入资讯营销类，避免把非工作消息错标成高优先级触发违规处罚。
+ */
+const HUAWEI_WORK_NOTIFICATION_KEYS = new Set([
+  'ai_task',
+  'ai_question',
+  'ai_error',
+  'task_dispatch',
+  'task_approval',
+  'subagent_task',
+  'automation',
+  'hr_leave_approval',
+])
+const HUAWEI_IM_NOTIFICATION_KEYS = new Set(['chat_message', 'im_message'])
+
+/** 按通知真实业务类型解析华为自分类 category；不匹配时返回 undefined（默认资讯营销）。 */
+export function resolveHuaweiPushCategory(
+  type: string | null | undefined,
+  data?: Record<string, unknown> | null,
+): HuaweiPushCategory | undefined {
+  const kind = typeof data?.kind === 'string' ? data.kind.toLowerCase() : ''
+  const normalizedType = (type ?? '').toLowerCase()
+  const key = kind || normalizedType
+  if (HUAWEI_WORK_NOTIFICATION_KEYS.has(key) || HUAWEI_WORK_NOTIFICATION_KEYS.has(normalizedType)) {
+    return 'WORK'
+  }
+  if (HUAWEI_IM_NOTIFICATION_KEYS.has(key) || HUAWEI_IM_NOTIFICATION_KEYS.has(normalizedType)) {
+    return 'IM'
+  }
+  return undefined
+}
+
+/**
  * 给一个用户的所有激活设备发系统推送。
  * 绝不抛错：返回结构化结果，调用方按业务需要决定是否重试。
  */
@@ -312,9 +349,11 @@ export function buildMobilePushMessage(
   input: MobilePushInput,
   android: AndroidNotificationTarget,
 ): PushMessage {
+  const category = resolveHuaweiPushCategory(input.type, input.data)
   return {
     title: input.sensitive ? '新通知' : input.title,
     body: input.sensitive ? SENSITIVE_PUSH_BODY : input.body,
+    ...(category ? { category } : {}),
     ...(input.clickUrl ? { clickUrl: input.clickUrl } : {}),
     ...(input.data
       ? {

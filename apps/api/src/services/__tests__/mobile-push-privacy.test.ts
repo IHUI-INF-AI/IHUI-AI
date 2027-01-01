@@ -11,6 +11,7 @@ import {
   buildMobilePushMessage,
   isSensitiveNotification,
   notificationToMobilePush,
+  resolveHuaweiPushCategory,
   SENSITIVE_PUSH_BODY,
 } from '../mobile-push-service'
 
@@ -50,6 +51,39 @@ describe('移动推送锁屏隐私', () => {
     expect(message.body).not.toContain('尾号')
     expect(message.data?.sensitive).toBe(true)
     expect(message.visibility).toBe('private')
+  })
+})
+
+describe('华为通知自分类', () => {
+  it('只给已获批的工作事项与即时聊天业务贴 WORK/IM，其余不标记', () => {
+    expect(resolveHuaweiPushCategory('system', { kind: 'task_dispatch' })).toBe('WORK')
+    expect(resolveHuaweiPushCategory('system', { kind: 'ai_task' })).toBe('WORK')
+    expect(resolveHuaweiPushCategory('system', { kind: 'ai_question' })).toBe('WORK')
+    expect(resolveHuaweiPushCategory('system', { kind: 'subagent_task' })).toBe('WORK')
+    expect(resolveHuaweiPushCategory('automation', { automationId: 'a1' })).toBe('WORK')
+    expect(resolveHuaweiPushCategory('hr_leave_approval', { kind: 'hr_leave_approval' })).toBe(
+      'WORK',
+    )
+    expect(resolveHuaweiPushCategory('system', { kind: 'chat_message' })).toBe('IM')
+    expect(resolveHuaweiPushCategory('system', { kind: 'system' })).toBeUndefined()
+    expect(resolveHuaweiPushCategory('follow', {})).toBeUndefined()
+    expect(resolveHuaweiPushCategory('hr.expense', { action: 'paid' })).toBeUndefined()
+    expect(resolveHuaweiPushCategory('edu_fee_reminder', { kind: 'edu_fee_reminder' })).toBeUndefined()
+    expect(resolveHuaweiPushCategory(undefined)).toBeUndefined()
+  })
+
+  it('任务待审批走到 buildMobilePushMessage 时自动携带 category=WORK', () => {
+    const input = notificationToMobilePush({
+      id: '00000000-0000-4000-8000-000000000003',
+      userId: '00000000-0000-4000-8000-000000000002',
+      type: 'system',
+      title: '任务等待你审批',
+      content: '张老师提交的调课申请等待你确认。',
+      data: { kind: 'task_dispatch', event: 'approval', taskId: 't1' },
+      createdAt: new Date('2027-01-01T02:00:00Z'),
+    } as never)
+    const message = buildMobilePushMessage(input, { channelId: 'msg-default' })
+    expect(message.category).toBe('WORK')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

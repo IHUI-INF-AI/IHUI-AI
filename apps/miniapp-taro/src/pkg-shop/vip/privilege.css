@@ -164,18 +164,6 @@
   background: var(--color-card);
   z-index: 10;
 }
-.upgrade-btn {
-  width: 100%;
-  height: calc(var(--spacing-2xs) * 22);
-  line-height: 88rpx;
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-  font-size: var(--text-title);
-  font-weight: var(--font-weight-semibold);
-  border-radius: var(--radius-md);
-  border: none;
-  text-align: center;
-}
 
 /* ============ 弹窗通用(RN overlay.modal:亮 rgba(0,0,0,.4) / 暗 .6) ============ */
 .popup-mask {
@@ -230,18 +218,6 @@
 .popup-footer {
   padding: var(--spacing-sm-loose) var(--spacing-lg) var(--spacing-lg);
   flex-shrink: 0;
-}
-.popup-action-btn {
-  width: 100%;
-  height: calc(var(--spacing-2xs) * 21);
-  line-height: 84rpx;
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-  font-size: var(--text-strong);
-  font-weight: var(--font-weight-semibold);
-  border-radius: var(--radius-md);
-  border: none;
-  text-align: center;
 }
 
 /* ============ 等级对比矩阵 ============ */

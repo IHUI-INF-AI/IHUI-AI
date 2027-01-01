@@ -260,20 +260,9 @@
 
 /* 发布按钮对齐 RN emptyBtn:mt 12dp→24rpx / px 24dp→48rpx / py 10dp→20rpx / bg brand.DEFAULT;
    圆角按角色档 control→sm */
-.pza-empty-btn {
-  margin-top: var(--spacing-md);
-  padding: var(--spacing-sm-loose) var(--spacing-2xl);
-  border-radius: var(--radius-md);
-  background: var(--color-brand);
-}
 
 /* 按钮文字对齐 RN emptyBtnText:字 16dp→32rpx / 600;RN 原值 text.primary 在黑底上
    对比度不可读,按 RN chipTextActive 同规则(brand 底上用 surface.light→primary-foreground) */
-.pza-empty-btn-text {
-  font-size: var(--text-title);
-  color: var(--color-primary-foreground);
-  font-weight: var(--font-weight-semibold);
-}
 
 /* 加载更多对齐 RN loadingMoreText:center / py 16dp→32rpx / 字 14dp→28rpx / text.secondary */
 .pza-load-more {
@@ -449,15 +438,6 @@
 
 .pza-center-footer {
   padding: 0 var(--spacing-md-loose) var(--spacing-md-loose);
-}
-
-.pza-center-detail-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--spacing-4xl);
-  border-radius: var(--radius-md);
-  background: var(--color-brand);
 }
 
 .pza-center-detail-text {
