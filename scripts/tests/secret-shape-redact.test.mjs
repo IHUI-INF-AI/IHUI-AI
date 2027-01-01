@@ -53,8 +53,8 @@ describe('T1 三档语义各自成对', () => {
 
   it('正文档只抹值形状:散文与 40 位 sha 逐字通过', () => {
     assert.equal(
-      redactAlertDetail('gitee apikey.txt 取不到形状合法的 token(注意同目录副本不可用)'),
-      'gitee apikey.txt 取不到形状合法的 token(注意同目录副本不可用)',
+      redactAlertDetail('legacy apikey.txt 取不到形状合法的 token(注意同目录副本不可用)'),
+      'legacy apikey.txt 取不到形状合法的 token(注意同目录副本不可用)',
       '提到 token 这个词 ≠ 泄露,不得整行打码',
     )
     const shaLine = '线上构建 3fab392c704d1416c532c840c6fa75913f240874 vs origin/main'
@@ -165,7 +165,7 @@ const FROZEN_PRE_MERGE = [
   ["CRLF 行尾", "RESEND_API_KEY=re-secret\r\nplain line\r\n", "RESEND_API_KEY=*** / plain line", "RESEND_API…(截断)"],
   ["行尾空白 trimEnd 后再判", "RESEND_API_KEY=re-secret-value-123   ", "RESEND_API_KEY=***", "RESEND_API…(截断)"],
   ["40 位 git sha 不是凭据,逐字留", "线上构建 3fab392c704d1416c532c840c6fa75913f240874 vs origin/main", "线上构建 3fab392c704d1416c532c840c6fa75913f240874 vs origin/main", "线上构建 3fab3…(截断)"],
-  ["散文里提到 token/apikey 这两个词", "gitee apikey.txt 取不到形状合法的 token(注意同目录副本不可用)", "[已脱敏]", "[已脱敏]"],
+  ["散文里提到 token/apikey 这两个词", "legacy apikey.txt 取不到形状合法的 token(注意同目录副本不可用)", "[已脱敏]", "[已脱敏]"],
   ["空行夹在中间被 filter 掉", "a\n\nRESEND_API_KEY=re-1\n\nb", "a / RESEND_API_KEY=*** / b", "a / RESEND…(截断)"],
   ["多个命中行各打码一次", "API_KEY=k-1\nsecret=s-2\nplain", "API_KEY=*** / secret=*** / plain", "API_KEY=**…(截断)"],
   ["只有换行", "\n\n\n", "(无输出)", "(无输出)"],

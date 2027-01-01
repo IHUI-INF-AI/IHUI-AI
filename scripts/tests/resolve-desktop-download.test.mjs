@@ -6,7 +6,7 @@
 //
 // 为什么必须存在:该护栏是 2026-09-27(e52f0ae3a)加的,加的当轮**一次也没端到端触发过**
 // —— 降级条件当时没再现,它只经过代码审阅。而线上 https://aizhs.top/desktop-feed.json 此刻
-// 真的只剩 windows-x86_64 一键(Gitee 的 desktop-v0.1.49 只有 Windows 安装包,GitHub 源一旦
+// 真的只剩 windows-x86_64 一键(旧平台的 desktop-v0.1.49 只有 Windows 安装包,GitHub 源一旦
 // 取不到,解析器就产出单键快照并写盘)。判据失效的表现永远是安静:这里把它变成"喂进少一键
 // 的构造面当场必红"。测试不碰网络 —— 线上数据经 runCli 的 deps.resolveOnlineImpl 注入。
 

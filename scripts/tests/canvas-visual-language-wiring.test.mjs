@@ -130,9 +130,9 @@ test('画布视觉红线已接入推送中继和全部旁路入库通道,绕开 
   }
 })
 
-test('推送中继安装脚本覆盖当前 origin(ssh GitHub) 与 gitee 远端,中继能真正装到两台远端', () => {
+test('推送中继安装脚本覆盖当前 origin(ssh GitHub) 与 github 远端,中继能真正装到两台远端', () => {
   const setup = read('scripts/setup-push-gate.mjs')
-  assert.match(setup, /\['origin', 'gitee', 'github'\]/)
+  assert.match(setup, /\['origin', 'github'\]/)
   assert.match(setup, /ssh:\/\//)
   assert.match(setup, /path\.join\(GATE_ROOT, `\$\{remoteName\}\.git`\)/)
 })

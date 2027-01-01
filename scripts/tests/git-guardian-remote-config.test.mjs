@@ -116,7 +116,7 @@ test('② 反向:正常远端与无远端一律不动', () => {
   // 非本仓标准地址也照样不动 —— 判据只认"自指/镜档"两型故障,不认地址白名单
   assert.equal(
     G.remoteConfigPlan({
-      originUrl: 'https://gitee.com/foo/bar.git',
+      originUrl: 'https://example.com/foo/bar.git',
       originFetch: CANONICAL_FETCH,
       gitdir,
     }).healthy,

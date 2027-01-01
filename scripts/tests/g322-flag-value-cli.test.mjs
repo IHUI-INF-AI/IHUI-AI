@@ -632,7 +632,7 @@ test('G-322 第十八批:烘焙/归档两站的落点与节流旗标漏值各自
   // --latest-json 是**输入面**:旧写法漏值报"缺 --latest-json"(读起来像用户没打),
   // 而 `--latest-json --out` 把旗标当路径 ⇒ 下一句"latest.json 不存在:--out"仍是被吞的 token 冒充路径。
   assertBadFlag(S('bake-desktop-latest.mjs'), '--latest-json', '文件路径', { eat: '--out' })
-  // 其余落点旗标(--out/--tag/--gitee-url/…)读在"输入面已验过"之后 ⇒ 必须给一份**真能解析**的
+  // 其余落点旗标(--out/--tag/--legacy-url/…)读在"输入面已验过"之后 ⇒ 必须给一份**真能解析**的
   // latest.json 才走得到它们。夹具落 mkScratch(§15b,仓库外 + 进程退出回收),不碰真产物。
   const dir = mkScratch('g322-bake-')
   try {
@@ -641,9 +641,9 @@ test('G-322 第十八批:烘焙/归档两站的落点与节流旗标漏值各自
       fixture,
       JSON.stringify({ version: '1.2.3', platforms: { 'windows-x86_64': { url: 'https://example.invalid/a.zip' } } }),
     )
-    // 旧写法 `--out --gitee-url` 会把旗标当输出路径(resolve('--gitee-url') 是合法路径名)
+    // 旧写法 `--out --legacy-url` 会把旗标当输出路径(resolve('--legacy-url') 是合法路径名)
     // ⇒ 认证产物被写进一个由吞值造出来的目录,末行照打"✅ 已烘焙"。
-    assertBadFlag(S('bake-desktop-latest.mjs'), '--out', '文件路径', { pre: ['--latest-json', fixture], eat: '--gitee-url' })
+    assertBadFlag(S('bake-desktop-latest.mjs'), '--out', '文件路径', { pre: ['--latest-json', fixture], eat: '--legacy-url' })
   } finally {
     rmScratch(dir)
   }

@@ -215,7 +215,7 @@ describe('G 不得再有 bot 裸 push 到 main', () => {
 })
 
 describe('H 桌面安装包不得回到 offlineInstaller', () => {
-  it('offlineInstaller 要被抓(它让 exe 超 Gitee 100MB 硬上限,国内下载不到)', () => {
+  it('offlineInstaller 要被抓(它让 exe 超旧平台 100MB 硬上限,国内下载不到)', () => {
     const v = findVersionDrift(
       baseline({
         tauriConf: {
@@ -427,7 +427,7 @@ describe('G 的行注释维(2026-11-04 补,治 YAML 叙述行假红)', () => {
     const ok = baseline({
       workflows: {
         'release-desktop.yml':
-          '#      sync-gitee.py 已改为「先 git push refs/tags/<tag>(指向 Gitee 快照 main 提交)」\n',
+          '#      sync-legacy.py 已改为「先 git push refs/tags/<tag>(指向旧平台快照 main 提交)」\n',
       },
     })
     assert.deepEqual(findVersionDrift(ok), [])
