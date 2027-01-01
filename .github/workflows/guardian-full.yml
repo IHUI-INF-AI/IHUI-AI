@@ -129,7 +129,7 @@ jobs:
           name: guardian-full-log-${{ github.run_id }}
           path: .ihui-agent/tmp/guardian-full.log
           if-no-files-found: warn
-          retention-days: 28
+          retention-days: 1
 
       - name: 失败时给出下一步
         if: failure()

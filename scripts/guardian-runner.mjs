@@ -7497,7 +7497,7 @@ const checks = [
       '',
       '  💡 红 = Web 端又手搓了一套空态(图标 + 文案各写各的)。',
       '     整屏空态:Empty icon+title+description+action;表格/列表行内:variant=bare;卡片内紧凑档:variant=dense。',
-      '     特化布局(营销块 / 带自定义交互)行内写 empty-exempt: <原因>。',
+      '     特化布局也必须复用共享 Empty 组件(variant 档位表达),不设行内豁免。',
       '     单独复验:node scripts/check-web-empty-state-single-source.mjs --worktree',
       '     紧急跳过(不推荐):HUSKY_SKIP_WEB_EMPTY_STATE=1 git commit ...',
       '',

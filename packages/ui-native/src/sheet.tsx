@@ -4,15 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import {
-  Animated,
-  PanResponder,
-  Pressable,
-  ScrollView,
-  Text,
-  useWindowDimensions,
-  View,
-} from './rn'
+import { Animated, PanResponder, ScrollView, Text, useWindowDimensions, View } from './rn'
 // StyleSheet 未进 ./rn 的转发白名单(与 share-button.tsx 同写法):真身 RN 与移动端测试替身都导出它
 import { StyleSheet } from 'react-native'
 import { AppModal } from './app-modal'
@@ -457,12 +449,12 @@ export function Sheet({
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
         >
           {/*
-            遮罩与面板做兄弟,而不是把面板包在遮罩里:react-native-web 上 Pressable 的 onClick
+            遮罩与面板做兄弟,而不是把面板包在遮罩里:react-native-web 上 Tappable 底层 Pressable 的 onClick
             会吃住子元素的点击冒泡,面板里点一下输入框/按钮就会把面板立刻关掉(2026-12-18 实测)。
             兄弟结构下点面板外仍是关闭,点面板内不再误关。
           */}
-          {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
-          <Pressable
+          <Tappable
+            feedback={false}
             // 铺满用绝对定位而不是 flex-1:AppModal 内层包装是 auto 高,flex-1 子项会塌成 0 高、
             // 整块区域点不到(2026-12-18 实测 elementFromPoint 落在空包装上)。绝对定位贴相对定位的整屏父级。
             style={{

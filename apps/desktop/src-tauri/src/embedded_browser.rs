@@ -1224,15 +1224,16 @@ fn new_sentinel_token() -> String {
 }
 
 /// 注入第三方网页的工具条/AI 光标宿在外部文档里，拿不到站内 @font-face；这里用
-/// 仓库自带的 HarmonyOS Sans SC 子集（覆盖 BAR_JS 固定 UI 文案）以 FontFace 二进制源
-/// 注入文档，不新建 <style>、不走 URL 请求，第三方站点的 style-src / font-src CSP 都不会拦。
-/// 子集之外的字符仍按原字体栈逐字回退。
-const BAR_OVERLAY_FONT_TTF: &[u8] =
-    include_bytes!("../shell/fonts/HarmonyOS_SansSC_UIOverlay.subset.ttf");
+/// 仓库自带的完整 GB2312 HarmonyOS Sans SC 常规字库（与桌面壳 desktop-fonts.css 同一份
+/// woff2）以 FontFace 二进制源注入文档，不新建 <style>、不走 URL 请求，第三方站点的
+/// style-src / font-src CSP 都不会拦。工具条会显示标签页标题等动态中文文案，不能只带
+/// 覆盖固定文案的小子集，否则动态标题会逐字回退到系统字体。
+const BAR_OVERLAY_FONT_WOFF2: &[u8] =
+    include_bytes!("../shell/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2");
 
 fn bar_overlay_font_js() -> String {
     use base64::Engine as _;
-    let b64 = base64::engine::general_purpose::STANDARD.encode(BAR_OVERLAY_FONT_TTF);
+    let b64 = base64::engine::general_purpose::STANDARD.encode(BAR_OVERLAY_FONT_WOFF2);
     let mut js = String::with_capacity(b64.len() + 512);
     js.push_str(
         "(function(){try{if(window.__ihuiBarFontInstalled)return;window.__ihuiBarFontInstalled=true;if(typeof FontFace==='undefined'||!document.fonts||typeof atob!=='function')return;var b=atob('",
@@ -3098,6 +3099,11 @@ mod tests {
 
     #[test]
     fn bar_js_injects_overlay_harmony_font_face() {
+        assert!(BAR_OVERLAY_FONT_WOFF2.starts_with(b"wOF2"));
+        assert!(
+            BAR_OVERLAY_FONT_WOFF2.len() > 900_000,
+            "工具条注入字体须为完整 GB2312 字库，动态标签页标题不能回退系统字体"
+        );
         for js in [bar_js_with_token("a"), bar_js_agent_only("a")] {
             assert!(js.contains("new FontFace('HarmonyOS Sans SC UI',a.buffer"));
             assert!(js.contains("document.fonts.add(f)"));

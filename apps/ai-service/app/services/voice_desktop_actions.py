@@ -1803,7 +1803,10 @@ async def _ocr_control_action_goal(
     kind = request.get("kind")
     if kind == "click_label":
         target = str(request.get("target") or "").strip()
-        if not _is_groundable_click_target(target):
+        if not _is_groundable_click_target(target) and not any(
+            len(candidate) >= 2 and candidate in _COMMON_BUTTON_LABELS
+            for candidate in _control_target_candidates(target)
+        ):
             return None
         located = await _locate_click_target_with_ocr(request, user_id)
         if located is None:
@@ -7101,8 +7104,7 @@ async def run_desktop_goal(
     )
     ocr_control_action = None
     if (
-        observation
-        and not control_action
+        not control_action
         and not (
             mouse_relative
             or mouse_anchor
@@ -7121,7 +7123,8 @@ async def run_desktop_goal(
     ):
         control_request = _control_action_request(goal)
         if control_request and (
-            _uia_observation_needs_ocr(observation)
+            not observation
+            or _uia_observation_needs_ocr(observation)
             or control_request.get("kind") in ("click_label", "hover_label", "drag_label")
         ):
             try:

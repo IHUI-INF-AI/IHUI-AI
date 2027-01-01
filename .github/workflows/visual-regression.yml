@@ -82,7 +82,7 @@ jobs:
           name: visual-smoke-report
           path: apps/web/playwright-report/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 1
 
       - name: Upload smoke results
         if: always()
@@ -91,7 +91,7 @@ jobs:
           name: visual-smoke-results
           path: apps/web/test-results/
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 1
 
   visual:
     name: Playwright 视觉回归（全量）
@@ -134,7 +134,7 @@ jobs:
           name: visual-regression-report
           path: apps/web/playwright-report/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 1
 
       - name: Upload test results
         if: always()
@@ -143,5 +143,5 @@ jobs:
           name: visual-regression-results
           path: apps/web/test-results/
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 1
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

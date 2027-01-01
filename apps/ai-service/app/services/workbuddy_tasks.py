@@ -112,8 +112,11 @@ SessionDead ⇒ 会把"档位未解锁"误报成"令牌失效"。现改为:403 �
 ⇒ 交由信封 `code` 判定(业务拒绝,不判会话失效);仅 msg 缺失或含鉴权词时才判 SessionDead。
 
 blackcat 族无专属端点(取证结论):它是本地节律规则 —— 23:00–08:00(Asia/Shanghai,
-跨零点)窗口内对指定模型跑 N 次聊天补全以满足任务,窗口外跳过并报原因。补全面由
-调用方注入(`chat_completion` 回调),本服务默认未接线 ⇒ 窗口内无回调 = 未判定。
+跨零点)窗口内,若成长任务表里存在未完成的夜猫子/GLM-5.2 闲聊任务,就复用
+``workbuddy_direct_api.real_chat_with_expert`` 真实会话上游跑 N 次补全,随后**回读任务
+进度**确认真前进并自动领奖;窗口外跳过;任务列表里本来就没有该任务时判定为不适用并
+零调用跳过(不把不存在的活动报成 nightly「未判定」,也不空耗额度)。
+``chat_completion`` 仍保留注入口供测试替换;未注入时自动使用内置真实会话实现。
 
 鉴权/基址/错误分类全部复用 checkin_workbuddy 的既证实表面(WB_BASE token 模式 /
 WB_WEB_BASE web Cookie 模式 /v2 前缀 / 401-403 回退 / workbuddy_classify_error /
@@ -1763,6 +1766,41 @@ def blackcat_window_active(spec: str, now: datetime | None = None) -> bool | Non
     return minutes >= start or minutes < end
 
 
+_BLACKCAT_TASK_CODES: Final[frozenset[str]] = frozenset({"black_cat", "Model_chat_GLM5.2"})
+_BLACKCAT_TITLE_HINT: Final[str] = "夜猫子"
+_BLACKCAT_DONE_STATUSES: Final[frozenset[str]] = frozenset(
+    {"claimed", "completed", "done", "finished", "rewarded"}
+)
+
+
+def _is_blackcat_task_row(row: dict[str, Any]) -> bool:
+    """当前任务行是否属于夜猫子/GLM-5.2 闲聊活动。"""
+    code = str(row.get("task_code") or "").strip()
+    title = str(row.get("title") or "").strip()
+    return code in _BLACKCAT_TASK_CODES or _BLACKCAT_TITLE_HINT in title
+
+
+def _blackcat_status(row: dict[str, Any]) -> str:
+    return _norm_status(row.get("accept_status") or row.get("status"))
+
+
+def _blackcat_task_advanced(before: dict[str, Any], after: dict[str, Any]) -> bool:
+    """补全后回读判据:服务端已进终态,或进度/达标状态确已前进。"""
+    if _blackcat_status(after) in _BLACKCAT_DONE_STATUSES:
+        return True
+    before_cur = _as_int(before.get("progress"))
+    after_cur = _as_int(after.get("progress"))
+    after_target = _as_int(after.get("target"))
+    if before_cur is not None and after_cur is not None and after_cur > before_cur:
+        return True
+    return (
+        after_cur is not None
+        and after_target is not None
+        and after_target > 0
+        and after_cur >= after_target
+    )
+
+
 async def run_blackcat(
     jwt: str,
     device_map: dict[str, Any],
@@ -1773,8 +1811,13 @@ async def run_blackcat(
     client: httpx.AsyncClient | None = None,
     timeout: float = DEFAULT_TIMEOUT,
 ) -> dict[str, Any]:
-    """blackcat 族:窗口内对指定模型跑 N 次聊天补全;窗口外跳过并报原因(取证结论:
-    该族无专属上游端点,是纯节律规则)。补全面由调用方注入;未注入 ⇒ 未判定。"""
+    """blackcat 族:先读成长任务确认确有未完成的夜猫子任务,窗口内再跑真人会话补全。
+
+    - 窗口外/任务表无夜猫子任务 ⇒ ok=True 跳过,零调用(不把无活动报成夜间「未判定」);
+    - 窗口内且有任务:默认复用 ``workbuddy_direct_api.real_chat_with_expert`` 发真实会话
+      (无需外层调用方注入;``chat_completion`` 仅供测试替换),完成后回读任务进度,
+      真前进才 ok=True,可领则自动 claim 并回读余额差量。
+    """
     spec = settings.workbuddy_tasks_blackcat_window
     active = blackcat_window_active(spec, now)
     if active is None:
@@ -1804,33 +1847,160 @@ async def run_blackcat(
             reason=f"dry-run:窗口内,应跑 {count} 次补全(模型 {model}),零调用",
             unjudged=False,
         )
-    if chat_completion is None:
+    if count <= 0:
+        return _run_result(
+            "blackcat", ok=True, reason="窗口内但补全次数 N=0,零调用", unjudged=False
+        )
+    eff_client, owned = (client, False) if client is not None else client_for(device_map)
+    try:
+        listed = await list_growth_tasks(
+            jwt, device_map, client=eff_client, timeout=timeout, web=True
+        )
+        if not listed.get("ok"):
+            return _run_result(
+                "blackcat",
+                ok=False,
+                reason=f"窗口内但成长任务列表读取失败:{listed.get('reason')}",
+                unjudged=True,
+            )
+        before_rows = {
+            str(t.get("task_code") or ""): t for t in (listed.get("tasks") or [])
+        }
+        pending_codes = [
+            code
+            for code, row in before_rows.items()
+            if code
+            and _is_blackcat_task_row(row)
+            and _blackcat_status(row) not in _BLACKCAT_DONE_STATUSES
+        ]
+        if not pending_codes:
+            return _run_result(
+                "blackcat",
+                ok=True,
+                reason=(
+                    f"窗口内,当前成长任务无未完成的夜猫子闲聊任务"
+                    f"(共 {len(before_rows)} 项),零调用"
+                ),
+                unjudged=False,
+            )
+        if chat_completion is None:
+            from app.services import workbuddy_direct_api as wda
+
+            ctx = wda.build_context(jwt, device_map, "black_cat")
+            token = (jwt or "").strip()
+            uid = str(ctx.get("uid") or "").strip()
+            if not token or not uid:
+                return _run_result(
+                    "blackcat",
+                    ok=False,
+                    reason=(
+                        f"窗口内发现待完成夜猫子任务 {','.join(pending_codes)},"
+                        "但账号 jwt/uid 缺失 ⇒ 未判定"
+                    ),
+                    unjudged=True,
+                )
+
+            async def _default_chat(model_name: str) -> None:
+                await wda.real_chat_with_expert(
+                    eff_client,
+                    token,
+                    uid,
+                    "",
+                    model=model_name,
+                    timeout=max(timeout, 60.0),
+                )
+
+            chat_completion = _default_chat
+        before_credits = await _measure_balance(jwt, device_map, eff_client, timeout)
+        done = 0
+        failed = False
+        failure = ""
+        for idx in range(count):
+            try:
+                await chat_completion(model)
+                done += 1
+            except Exception as e:  # noqa: BLE001 — 失败即停,不再连续打受限账号
+                failure = f"{type(e).__name__}: {e}"[:160]
+                logger.warning("[workbuddy_tasks] blackcat 补全失败: %s", failure)
+                failed = True
+                break
+            if idx + 1 < count:
+                await asyncio.sleep(random.uniform(1.0, 4.0))
+        reasons = [f"blackcat 补全 {done}/{count}(待办:{','.join(pending_codes)})"]
+        if failed:
+            reasons.append(f"补全失败:{failure}")
+        if done == 0:
+            return _run_result("blackcat", ok=False, reason=";".join(reasons), unjudged=False)
+        after_listed = await list_growth_tasks(
+            jwt, device_map, client=eff_client, timeout=timeout, web=True
+        )
+        if not after_listed.get("ok"):
+            reasons.append(f"补全后回读任务失败:{after_listed.get('reason')}")
+            return _run_result("blackcat", ok=False, reason=";".join(reasons), unjudged=True)
+        after_rows = {
+            str(t.get("task_code") or ""): t for t in (after_listed.get("tasks") or [])
+        }
+        advanced = [
+            code
+            for code in pending_codes
+            if code in after_rows
+            and _blackcat_task_advanced(before_rows[code], after_rows[code])
+        ]
+        if not advanced:
+            reasons.append("回读任务状态/进度未前进(不把会话受理当计分)")
+            return _run_result("blackcat", ok=False, reason=";".join(reasons), unjudged=False)
+        claimed: list[str] = []
+        judged_failure = False
+        unjudged = False
+        claimable_statuses = _status_set(settings.workbuddy_tasks_claimable_statuses) | (
+            _BLACKCAT_DONE_STATUSES
+        )
+        for code in advanced:
+            row = after_rows[code]
+            status = _blackcat_status(row)
+            cur, target = _as_int(row.get("progress")), _as_int(row.get("target"))
+            claimable = status in claimable_statuses or (
+                cur is not None and target is not None and target > 0 and cur >= target
+            )
+            if status == "claimed" or not claimable:
+                continue
+            ok_claim, why, is_net = await _claim_one_web(
+                jwt, device_map, code, eff_client, timeout
+            )
+            if ok_claim:
+                claimed.append(code)
+            else:
+                reasons.append(f"claim {code} 失败({why})")
+                judged_failure = True
+                unjudged = unjudged or is_net
+        credit_delta = None
+        if claimed:
+            after_credits = await _measure_balance(
+                jwt, device_map, eff_client, timeout
+            )
+            if before_credits is not None and after_credits is not None:
+                credit_delta = after_credits - before_credits
+            reasons.append(f"claim 成功:{','.join(claimed)}")
+        if judged_failure:
+            return _run_result(
+                "blackcat",
+                ok=False,
+                claimed=claimed,
+                credit_delta=credit_delta,
+                reason=";".join(reasons),
+                unjudged=unjudged,
+            )
         return _run_result(
             "blackcat",
-            ok=False,
-            reason=(
-                f"窗口内、模型={model}、N={count},但聊天补全面未接线 ⇒ 未判定"
-                "(黑猫族需真实会话上游,拒绝空转刷次数)"
-            ),
-            unjudged=True,
+            ok=True,
+            claimed=claimed,
+            credit_delta=credit_delta,
+            reason=";".join(reasons),
+            unjudged=False,
         )
-    done = 0
-    failed = 0
-    for _ in range(count):
-        try:
-            await chat_completion(model)
-            done += 1
-        except Exception as e:  # noqa: BLE001 — 单次补全失败记录后继续
-            logger.warning("[workbuddy_tasks] blackcat 补全失败: %s", e)
-            failed += 1
-        if count > 1:
-            await asyncio.sleep(random.uniform(1.0, 4.0))
-    reasons = [f"blackcat 补全 {done}/{count}"]
-    if failed:
-        reasons.append(f"失败 {failed} 次")
-    return _run_result(
-        "blackcat", ok=done > 0, reason=";".join(reasons), unjudged=False
-    )
+    finally:
+        if owned:
+            await eff_client.aclose()
 
 
 # ---------------------------------------------------------------------------

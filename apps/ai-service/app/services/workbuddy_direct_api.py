@@ -674,9 +674,7 @@ def _progress_advanced(
     if isinstance(bp, (int, float)) and isinstance(ap, (int, float)) and ap > bp:
         return True
     bs, as_ = _status_of(b), _status_of(a)
-    if as_ in _DONE_STATUSES and as_ != bs:
-        return True
-    return False
+    return as_ in _DONE_STATUSES and as_ != bs
 
 
 # ---------------------------------------------------------------------------
@@ -1716,7 +1714,22 @@ async def real_chat_with_expert(
         timeout=timeout,
     ) as response:
         if response.status_code != 200:
-            raise DesktopChainError(f"chat http {response.status_code}")
+            raw = await response.aread()
+            detail = ""
+            try:
+                err_body = json.loads(raw.decode("utf-8", "replace"))
+            except Exception:  # noqa: BLE001 — 非 JSON 错误页仅保留截断文本
+                err_body = None
+            if isinstance(err_body, dict):
+                err_code = err_body.get("code")
+                display = err_body.get("displayMsg")
+                display_zh = display.get("zh") if isinstance(display, dict) else ""
+                msg = display_zh or err_body.get("msg") or err_body.get("message") or ""
+                detail = " ".join(f"code={err_code} {msg}".split())[:120]
+            if not detail and raw:
+                detail = " ".join(raw[:120].decode("utf-8", "replace").split())
+            suffix = f" ({detail})" if detail else ""
+            raise DesktopChainError(f"chat http {response.status_code}{suffix}")
         buffer = ""
         async for chunk in response.aiter_text():
             buffer += chunk

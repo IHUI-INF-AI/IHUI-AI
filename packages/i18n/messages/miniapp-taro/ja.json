@@ -659,7 +659,8 @@
         "水彩",
         "3D",
         "ピクセル"
-      ]
+      ],
+      "loadModelsFailed": "画像モデルの読み込みに失敗しました。タップして再試行"
     },
     "inputArea": {
       "holdToSpeak": "長押しで話す",
@@ -785,7 +786,8 @@
         "doubaoDesc": "Doubao モデルで動画を生成",
         "dashscope": "DashScope",
         "dashscopeDesc": "Alibaba Cloud DashScope で動画を生成"
-      }
+      },
+      "loadModelsFailed": "動画モデルの読み込みに失敗しました。タップして再試行"
     },
     "voice": {
       "chatFailed": "会話失敗、再試行してください",

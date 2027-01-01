@@ -659,7 +659,8 @@
         "Watercolor",
         "3D",
         "Pixel"
-      ]
+      ],
+      "loadModelsFailed": "Failed to load image models. Tap to retry"
     },
     "inputArea": {
       "holdToSpeak": "Hold to speak",
@@ -785,7 +786,8 @@
         "doubaoDesc": "Generate videos with the Doubao model",
         "dashscope": "DashScope",
         "dashscopeDesc": "Generate videos with Alibaba Cloud DashScope"
-      }
+      },
+      "loadModelsFailed": "Failed to load video models. Tap to retry"
     },
     "voice": {
       "chatFailed": "Chat failed, please retry",

@@ -229,7 +229,11 @@ async function sendFcm(target: PushTarget, message: PushMessage): Promise<PushRe
   try {
     accessToken = await getFcmAccessToken()
   } catch (e) {
-    return { provider: 'fcm', success: false, error: `FCM access token 获取失败: ${(e as Error).message}` }
+    return {
+      provider: 'fcm',
+      success: false,
+      error: `FCM access token 获取失败: ${(e as Error).message}`,
+    }
   }
   if (!accessToken) {
     return { provider: 'fcm', success: false, error: 'FCM access token 获取失败' }
@@ -542,93 +546,101 @@ async function sendHuawei(target: PushTarget, message: PushMessage): Promise<Pus
   if (!appId || !env.HUAWEI_PUSH_APP_SECRET) {
     return { provider: 'huawei', success: false, error: 'HUAWEI_PUSH_APP_ID/SECRET 未配置' }
   }
-  const accessToken = await getHuaweiAccessToken()
-  if (!accessToken) {
-    return { provider: 'huawei', success: false, error: 'HUAWEI Push access token 获取失败' }
-  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const accessToken = await getHuaweiAccessToken()
+    if (!accessToken) {
+      return { provider: 'huawei', success: false, error: 'HUAWEI Push access token 获取失败' }
+    }
 
-  // Huawei Push V2 的 android.notification.click_action 是必填对象；没有深链时
-  // 用 type=3（打开应用首页），有深链时用 type=2（打开 URL）。
-  const clickAction = message.clickUrl ? { type: 2, url: message.clickUrl } : { type: 3 }
+    // Huawei Push V2 的 android.notification.click_action 是必填对象；没有深链时
+    // 用 type=3（打开应用首页），有深链时用 type=2（打开 URL）。
+    const clickAction = message.clickUrl ? { type: 2, url: message.clickUrl } : { type: 3 }
 
-  const payload: Record<string, unknown> = {
-    validate_only: false,
-    message: {
-      token: [target.token],
-      notification: { title: message.title, body: message.body },
-      ...(message.data
-        ? {
-            data: JSON.stringify({
-              ...message.data,
-              ...(message.clickUrl ? { clickUrl: message.clickUrl } : {}),
-            }),
-          }
-        : {}),
-      android: {
-        collapse_key: 0,
-        // AndroidConfig.category（不是 AndroidNotification 内）：自分类权益生效后，
-        // 只有带已获批 category 的消息才走服务与通讯高优先级渠道（锁屏+响铃+振动）。
-        ...(message.category ? { category: message.category } : {}),
-        notification: {
-          title: message.title,
-          body: message.body,
-          ...(message.channelId ? { channel_id: message.channelId } : {}),
-          // 数据处理位置为中国区的应用不支持自定义渠道，且华为规定 NORMAL 才按
-          // 服务与通讯强提醒（锁屏+铃声+振动）；只给已获批的 IM/WORK 显式设置，
-          // 营销/未分类消息不传，避免误把营销内容标成强提醒触发违规处罚。
-          ...(message.category === 'IM' || message.category === 'WORK'
-            ? { importance: 'NORMAL' }
-            : {}),
-          click_action: clickAction,
+    const payload: Record<string, unknown> = {
+      validate_only: false,
+      message: {
+        token: [target.token],
+        notification: { title: message.title, body: message.body },
+        ...(message.data
+          ? {
+              data: JSON.stringify({
+                ...message.data,
+                ...(message.clickUrl ? { clickUrl: message.clickUrl } : {}),
+              }),
+            }
+          : {}),
+        android: {
+          collapse_key: 0,
+          // AndroidConfig.category（不是 AndroidNotification 内）：自分类权益生效后，
+          // 只有带已获批 category 的消息才走服务与通讯高优先级渠道（锁屏+响铃+振动）。
+          ...(message.category ? { category: message.category } : {}),
+          notification: {
+            title: message.title,
+            body: message.body,
+            ...(message.channelId ? { channel_id: message.channelId } : {}),
+            // 数据处理位置为中国区的应用不支持自定义渠道，且华为规定 NORMAL 才按
+            // 服务与通讯强提醒（锁屏+铃声+振动）；只给已获批的 IM/WORK 显式设置，
+            // 营销/未分类消息不传，避免误把营销内容标成强提醒触发违规处罚。
+            ...(message.category === 'IM' || message.category === 'WORK'
+              ? { importance: 'NORMAL' }
+              : {}),
+            click_action: clickAction,
+          },
         },
       },
-    },
-  }
+    }
 
-  try {
-    const resp = await fetchWithTimeout(
-      `${HUAWEI_PUSH_BASE}/${appId}/messages:send`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      },
-      20_000,
-    )
-    const text = await resp.text()
-    let data: { code?: string | number; msg?: string; requestId?: string } = {}
-    let hasJson = true
     try {
-      data = JSON.parse(text) as typeof data
-    } catch {
-      hasJson = false
-    }
-    const code = String(data.code ?? '')
-    if (!resp.ok) {
-      const detail = hasJson && code ? ` code=${code}: ${data.msg ?? ''}` : ''
-      return {
-        provider: 'huawei',
-        success: false,
-        error: `Huawei${detail || ` ${resp.status}: ${text.slice(0, 300)}`}`,
+      const resp = await fetchWithTimeout(
+        `${HUAWEI_PUSH_BASE}/${appId}/messages:send`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        },
+        20_000,
+      )
+      const text = await resp.text()
+      let data: { code?: string | number; msg?: string; requestId?: string } = {}
+      let hasJson = true
+      try {
+        data = JSON.parse(text) as typeof data
+      } catch {
+        hasJson = false
       }
-    }
-    if (!hasJson) {
-      return { provider: 'huawei', success: false, error: 'Huawei 响应不是 JSON' }
-    }
-    if (code !== '0' && code !== '80000000') {
-      return {
-        provider: 'huawei',
-        success: false,
-        error: `Huawei code=${code || 'unknown'}: ${data.msg ?? text.slice(0, 200)}`,
+      const code = String(data.code ?? '')
+      if (HUAWEI_AUTH_EXPIRED_CODES.has(code) && attempt === 0) {
+        cachedHuaweiAccessToken = null
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+        continue
       }
+      if (!resp.ok) {
+        const detail = hasJson && code ? ` code=${code}: ${data.msg ?? ''}` : ''
+        return {
+          provider: 'huawei',
+          success: false,
+          error: `Huawei${detail || ` ${resp.status}: ${text.slice(0, 300)}`}`,
+        }
+      }
+      if (!hasJson) {
+        return { provider: 'huawei', success: false, error: 'Huawei 响应不是 JSON' }
+      }
+      if (code !== '0' && code !== '80000000') {
+        return {
+          provider: 'huawei',
+          success: false,
+          error: `Huawei code=${code || 'unknown'}: ${data.msg ?? text.slice(0, 200)}`,
+        }
+      }
+      return { provider: 'huawei', success: true, messageId: data.requestId }
+    } catch (e) {
+      return { provider: 'huawei', success: false, error: (e as Error).message }
     }
-    return { provider: 'huawei', success: true, messageId: data.requestId }
-  } catch (e) {
-    return { provider: 'huawei', success: false, error: (e as Error).message }
   }
+  return { provider: 'huawei', success: false, error: 'Huawei retry exhausted' }
 }
 
 // =============================================================================
@@ -643,8 +655,8 @@ async function sendHuawei(target: PushTarget, message: PushMessage): Promise<Pus
  */
 const HUAWEI_HARMONY_PUSH_BASE = 'https://push-api.cloud.huawei.com/v3'
 const HUAWEI_HARMONY_TOKEN_REFRESH_AHEAD_MS = 60_000
-/** JWT 已过期（旧文档 80200003 / 当前响应码 80200005）时才清缓存并重签一次。 */
-const HUAWEI_HARMONY_AUTH_EXPIRED_CODES = new Set(['80200003', '80200005'])
+/** 访问令牌已过期（旧文档 80200003 / 当前响应码 80200005）时清缓存重换/重签一次。 */
+const HUAWEI_AUTH_EXPIRED_CODES = new Set(['80200003', '80200005'])
 
 interface HuaweiServiceAccount {
   project_id?: string
@@ -834,7 +846,7 @@ async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Prom
       if (!resp.ok) {
         if (
           parsed.hasJson &&
-          HUAWEI_HARMONY_AUTH_EXPIRED_CODES.has(parsed.code) &&
+          HUAWEI_AUTH_EXPIRED_CODES.has(parsed.code) &&
           canRefreshJwt &&
           attempt === 0
         ) {
@@ -845,9 +857,10 @@ async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Prom
         return {
           provider: 'huawei-harmony',
           success: false,
-          error: parsed.hasJson && parsed.code
-            ? `Huawei Harmony code=${parsed.code}: ${parsed.msg || text.slice(0, 300)}`
-            : `Huawei Harmony ${resp.status}: ${text.slice(0, 300)}`,
+          error:
+            parsed.hasJson && parsed.code
+              ? `Huawei Harmony code=${parsed.code}: ${parsed.msg || text.slice(0, 300)}`
+              : `Huawei Harmony ${resp.status}: ${text.slice(0, 300)}`,
         }
       }
 
@@ -863,7 +876,7 @@ async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Prom
         return { provider: 'huawei-harmony', success: true, messageId: parsed.requestId }
       }
 
-      if (HUAWEI_HARMONY_AUTH_EXPIRED_CODES.has(parsed.code) && canRefreshJwt && attempt === 0) {
+      if (HUAWEI_AUTH_EXPIRED_CODES.has(parsed.code) && canRefreshJwt && attempt === 0) {
         cachedHuaweiHarmonyJwt = null
         await new Promise((resolve) => setTimeout(resolve, 1_000))
         continue

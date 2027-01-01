@@ -85,15 +85,13 @@ export default function ImagePage() {
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
   const [imageModels, setImageModels] = useState<Array<{ id: string; name: string }>>([])
   const [modelsLoading, setModelsLoading] = useState(true)
+  const [modelsError, setModelsError] = useState(false)
   const [modelId, setModelId] = useState('')
 
-  useDidShow(() => {
-    setHistory(loadHistory())
-    setFavorites(loadFavorites())
-    const incoming = router.params.prompt
-    if (incoming) setPrompt(safeDecodeURIComponent(incoming))
+  const loadModels = useCallback(() => {
     setModelsLoading(true)
-    void fetchModels()
+    setModelsError(false)
+    return fetchModels()
       .then((res) => {
         const healthy = (res?.models || []).filter((m) => (m.health_status || 'healthy') === 'healthy')
         const primary = splitModelCatalog(healthy).primary
@@ -105,8 +103,19 @@ export default function ImagePage() {
           options.some((o) => o.id === prev) ? prev : options[0]?.id || '',
         )
       })
-      .catch((e) => logger.error('ai/image', '加载图像模型目录', e))
+      .catch((e) => {
+        logger.error('ai/image', '加载图像模型目录', e)
+        setModelsError(true)
+      })
       .finally(() => setModelsLoading(false))
+  }, [])
+
+  useDidShow(() => {
+    setHistory(loadHistory())
+    setFavorites(loadFavorites())
+    const incoming = router.params.prompt
+    if (incoming) setPrompt(safeDecodeURIComponent(incoming))
+    void loadModels()
   })
 
   useShareAppMessage(() => ({
@@ -191,6 +200,14 @@ export default function ImagePage() {
           <Text className="text-body-sm leading-[normal] text-muted-foreground">
             {t('ai.image.loadingModels')}
           </Text>
+        </View>
+      ) : modelsError && !imageModels.length ? (
+        <View className="flex-1 flex items-center justify-center p-[32rpx]">
+          <EmptyState
+            title={t('ai.image.loadModelsFailed')}
+            actionLabel={t('common.retry')}
+            onAction={() => void loadModels()}
+          />
         </View>
       ) : !imageModels.length ? (
         <View className="flex-1 flex items-center justify-center p-[32rpx]">

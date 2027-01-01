@@ -35,8 +35,10 @@ _EMBEDDED_FACES: tuple[tuple[str, str], ...] = (
 )
 
 
+# kbd 快捷键徽标属于界面文字（浏览器/Tailwind 默认等宽），不列入排除，随正文统一项目字体；
+# 代码块与图标字体保留原样。
 _FONT_TEXT_SELECTOR = (
-    'body :not(pre, pre *, code, code *, kbd, kbd *, samp, samp *, tt, tt *, '
+    'body :not(pre, pre *, code, code *, samp, samp *, tt, tt *, '
     'i[class], [class*="icon"], [class*="Icon"], .fa, .fas, .far, .fab, '
     '.material-icons, .material-symbols-outlined, script, style)'
 )

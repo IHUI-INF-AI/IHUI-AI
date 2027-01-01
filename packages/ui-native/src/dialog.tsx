@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ComponentProps, ReactNode } from 'react'
-import { Pressable, ScrollView, Text, View } from './rn'
+import { ScrollView, Text, View } from './rn'
+import { Tappable } from './tappable'
 import { AppModal } from './app-modal'
 import { ModalPanel } from './modal-panel'
 import { useAppColorScheme } from './color-scheme'
@@ -56,8 +57,8 @@ export function Dialog({
   const tk = dark ? rnDarkTokens : rnLightTokens
   return (
     <AppModal sameWindow visible={visible} variant="fade" onRequestClose={() => onClose?.()}>
-      {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
-      <Pressable
+      <Tappable
+        feedback={false}
         className="flex-1 items-center justify-center"
         style={{ backgroundColor: tk.overlay.modal }}
         onPress={onClose}
@@ -99,7 +100,7 @@ export function Dialog({
           )}
           {footer ? <View className="mt-4">{footer}</View> : null}
         </ModalPanel>
-      </Pressable>
+      </Tappable>
     </AppModal>
   )
 }

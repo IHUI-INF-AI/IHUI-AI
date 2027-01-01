@@ -26,7 +26,7 @@
  *   - 当前某文件计数 > 基线 ⇒ 红;只拦新增,存量一律只报数
  *   - 存量下降不自动改基线,只在提示里点名可下移
  *
- * 豁免:文件内出现 `empty-exempt: <原因>` 即整文件免(与 RN 门 344 R31 同口径)。
+ * 空态唯一出口是共享 Empty 组件,不设文件级/行内豁免。
  *
  * 取材纪律(§0 规则 4):全量判 HEAD blob、--staged 判索引 blob、--worktree 仅人工;
  * 取不到一律 exit 2 显式未判定,不冒绿。
@@ -41,13 +41,11 @@
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
 import { hideComments } from './lib/face-reader.mjs'
 import { judge, loadFaceTexts, readBaseline, repoRoot } from './lib/web-single-source-face.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
 const BASELINE_PATH = 'scripts/data/web-empty-state-baseline.json'
 
 /** 空态文案词族:命中其一才认为这块是空态,避免把「暂无权限」之类错误文案算进来。 */
@@ -77,8 +75,6 @@ const SELF_FILES = new Set([
   'apps/web/src/components/common/ErrorState.tsx',
 ])
 
-const EXEMPT_RE = /empty-exempt:\s*\S+/
-
 /** 空态文案是否出现在「够近」的范围里(避免拿整文件里任意一句「暂无权限」误判)。 */
 function hasNearbyEmptyCopy(text, index, window = 600) {
   const from = Math.max(0, index - window)
@@ -93,9 +89,6 @@ function hasNearbyEmptyCopy(text, index, window = 600) {
 function countWebEmpty(text, file = '') {
   const out = { W1: 0, W2: 0, W3: 0 }
   if (SELF_FILES.has(file)) return out
-  /* 豁免判原文:empty-exempt 本身就写在注释里,hideComments 之后会被一并抹掉 ——
-     拿去注释文本判豁免,等于留痕通道永远失效(自检第 6 例就是钉这个)。 */
-  if (EXEMPT_RE.test(text)) return out
   const body = hideComments(text)
 
   // W1: 64 图标砖(h-16 w-16 + bg-muted),且同一处附近有空态文案
@@ -195,11 +188,11 @@ function selfTest() {
       id: 'W3',
       want: 1,
     },
-    // 反例:豁免留痕一出现即整文件免
+    // 反例:普通注释不再豁免手搓空态
     {
-      text: '// empty-exempt: 营销式空态带自定义按钮\n<span className="inline-flex flex-col items-center"><Key className="h-6 w-6 opacity-40" />暂无数据</span>',
+      text: '// 普通注释\n<span className="inline-flex flex-col items-center"><Key className="h-6 w-6 opacity-40" />暂无数据</span>',
       id: 'W2',
-      want: 0,
+      want: 1,
     },
     // 反例:注释里的示例不算
     {
@@ -287,7 +280,6 @@ function main() {
       console.error(`  ${a.rule.id} ${a.file}:基线 ${a.before} → 现在 ${a.now}`)
       console.error(`    改法:${a.rule.fix}`)
     }
-    console.error('\n豁免:确属特化布局,行内写 `empty-exempt: <原因>`。')
     process.exit(1)
   }
 

@@ -48,7 +48,7 @@
  *   R46 手写页内错误提示条      → 错误呈现三分类:ErrorToast(顶部滑下)/ ScreenStates.ErrorState(整块+重试)/ 表单字段旁;禁自绘 errorBar + 重试按钮
  *   R47 弹层底栏/表单取消键描边 → 固定底栏 footer 禁用 outline;取消/次操作走 tertiary(灰底无框)或 ghost,主操作走 default/destructive;禁再给取消键加描边
  *   R48 PressScale 双层样式回潮 → PressScale 只允许单节点单 style(AnimatedPressable 同节点);禁 containerStyle、禁外层 Animated.View 再包 Pressable;宫格图标和文字必须同节点 alignItems:center + gap
- *   R49 TextField 输入壳重复样式/聚焦样式回潮 → 输入框边框/圆角/底色/内边距/单行高度全部归共享 TextField;调用方只允许字档与多行最小高,禁 focusedStyle;组合壳内部布局用 input-exempt: 原因 留痕
+ *   R49 TextField 输入壳重复样式/聚焦样式回潮 → 输入框边框/圆角/底色/内边距/单行高度全部归共享 TextField;调用方只允许字档与多行最小高,禁 focusedStyle;仅三个共享输入组件本体可直接渲染 TextInput
  *   R50 复合输入壳未接 InputShellProvider → 外层容器画输入壳(描边+底色+圆角+行/高特征)时,必须用 InputShellProvider 包住内部输入组件,由外层壳独占描边与聚焦;禁双层壳回潮
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
@@ -130,8 +130,7 @@ const RULES = [
     // 2026-12-10 定档:本机关"空态文案"这一维实测判不了 —— 端内空态文案多数已进 i18n 词表
     // (`'favorite.empty': '暂无收藏'`),`>暂无` 形态全仓 0 命中,留着就是一条永不触发的死规则。
     // 换成同族里能真判的一条:输入框已有共享 TextField(49 处使用),裸 TextInput 就是第二条出口。
-    // 2026-12-11:裸 TextInput 里有一批**不能**换(换了会坏),给它们一条正式的留痕通道,
-    // 而不是让注释成为空转说明 —— 标签上方 8 行内写 `{/* input-exempt: 原因 */}` 即放行。
+    // 裸 TextInput 只允许三个共享输入组件本体直接渲染,其余文件一律走共享输入框组件,不留注释逃生舱。
     count: countBareTextInput,
     fix: '输入框用共享 TextField(带清除/密码/聚焦态);行内极简输入用 @ihui/ui-native 的 Input',
   },
@@ -142,9 +141,7 @@ const RULES = [
     // StyleSheet 里定义 empty/emptyText 再手拼 <View><Text>,与 shared EmptyState 并存
     // ⇒ 同一句"没数据"在多个屏长多个样。
     // 只认「样式表里定义 empty 族键」这一形态:调用方传外部 style 不算,文案来源不限。
-    // 2026-12-11:经逐处核验,有一批**不能**并进共享档(字号/留白唯一源在跨端 spec、
-    // 卡片内嵌表单、56 圆底图标形态),给它们一条正式留痕通道而不是逼人改坏形态 ——
-    // 键上方 8 行内写 `/* empty-exempt: 原因 *\/` 即放行(样式表里只能用块注释)。
+    // 空态样式键一律归共享 EmptyState,不再接受行内豁免留痕。
     count: countOwnEmptyStyles,
     fix: '空态用共享 EmptyState(整屏)或 EmptyState bare(列表内 dense);不要在屏内自建 empty 样式块',
   },
@@ -684,25 +681,24 @@ const RULES = [
   // 仍在各处手写 border/backgroundColor/padding/minHeight/focusedStyle,导致同一输入框在不同页面
   // 底色、圆角、高度、聚焦反馈互相冲突。唯一规范:外壳全部归 TextField,调用方只保留字档
   // (fontSize/lineHeight/color/fontFamily/letterSpacing/textAlign 等)与多行 minHeight/maxHeight;
-  // 组合输入壳(外层壳独占边框与聚焦)内部布局确需内边距时,在样式块或调用点上方写
-  // input-exempt: <非空理由> 留痕放行。
+  // 共享输入壳统一由 InputShellProvider 协调外层与内层,不再接受行内豁免留痕。
   {
     id: 'R49',
     label: 'TextField 重复输入壳样式/focusedStyle 回潮(外壳必须归共享 TextField)',
     count: countTextFieldChromeOverride,
-    fix: '删掉 TextField/LabeledField/PasswordField 调用方的边框/圆角/底色/内边距/单行高度与 focusedStyle,只保留字号/行高/字色/字距/对齐与多行 minHeight/maxHeight;组合输入壳内部布局用 input-exempt: 原因 留痕',
+    fix: '删掉 TextField/LabeledField/PasswordField 调用方的边框/圆角/底色/内边距/单行高度与 focusedStyle,只保留字号/行高/字色/字距/对齐与多行 minHeight/maxHeight;组合输入壳走 InputShellProvider 协调内外壳',
   },
   // R50:复合输入壳缺 InputShellProvider 回潮(2026-12-23 李总「彻底根治,杜绝再发生」)。
   // 病根:共享 TextField 默认自画 1px line.container 描边 + inputBg 底色 + 圆角;若外层
   // View/PasswordField/LabeledField 容器也画一层描边/底色/圆角(如手机号区号行、¥ 价格行、
   // 聊天输入卡),两层壳会同时可见成双圈/双底色。唯一规范:外层壳独占描边与聚焦时,必须用
   // InputShellProvider 包住内部输入组件,让共享 TextField 经 provider 清零内层边框与底色;
-  // 非输入壳卡片(无行/高特征或底色/描边透明)不要套 provider。确属特例写 input-exempt: 原因。
+  // 非输入壳卡片(无行/高特征或底色/描边透明)不要套 provider;不存在行内豁免通道。
   {
     id: 'R50',
     label: '复合输入壳未接 InputShellProvider(外层壳与 TextField 默认壳叠成双圈回潮)',
     count: countCompositeInputShellWithoutProvider,
-    fix: '外层容器画输入壳(描边+底色+圆角+flexDirection row / alignItems center / height / minHeight 特征)时,用 <InputShellProvider> 包住内部 TextField/LabeledField/PasswordField,由外层壳独占描边与聚焦、内层清零边框底色;或删掉外层壳改由共享输入框自画;非输入壳卡片勿套 provider;特例写 input-exempt: 原因 留痕',
+    fix: '外层容器画输入壳(描边+底色+圆角+flexDirection row / alignItems center / height / minHeight 特征)时,用 <InputShellProvider> 包住内部 TextField/LabeledField/PasswordField,由外层壳独占描边与聚焦、内层清零边框底色;或删掉外层壳改由共享输入框自画;非输入壳卡片勿套 provider',
   },
   // R51:对话输入框底栏 / 画布工具栏跨端漂移回潮(2026-12-24 李总「底部的按钮跟 Web 一致吗/彻底根治」)。
   // 病根:Web 早已把语音笔记收进「+ → 更多工具」、底栏右簇固定为实时语音(AudioLines 32)→模型
@@ -1006,15 +1002,13 @@ function countButtonLabelWithoutTone(text, rel) {
  *
  * 计数口径:命中任一键即该文件记 1 处(空态一组样式是成套的,不按行累加);
  * 已消费共享 `EmptyState` 的文件不计(历史 props 适配壳已删除)。
- * 行内豁免:样式键所在行或上方 6 行写 `empty-exempt: 原因` 即整文件放行(用于确实不是空态的
- * 同名键,如"空草稿"占位)。
+ * 空态样式键一律归共享 EmptyState,不再接受行内豁免留痕。
  */
 const R31_EMPTY_KEYS =
   /\b(?:emptyText|emptyWrap|emptyItem|emptyBox|emptyTip|emptyContainer|emptyStateText|emptyStateWrap)\s*:\s*\{/
 // 2026-12-24 扩面:空态标题/描述/块/卡也是自绘空态指纹,即便同文件已引 EmptyState 仍要拦
 const R31_EMPTY_LAYOUT_KEYS = /\b(?:emptyTitle|emptyDesc|emptyBlock|emptyCard)\s*:\s*\{/
-const R31_EXEMPT = /empty-exempt:\s*\S/
-function countHandRolledEmpty(text, rel, raw) {
+function countHandRolledEmpty(text, rel) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
   const legacyHit = R31_EMPTY_KEYS.test(mask)
@@ -1029,10 +1023,6 @@ function countHandRolledEmpty(text, rel, raw) {
     )
   // 旧键族可吃 sharedEmpty 豁免;新空态版式键(标题/描述/块/卡)必须真正改用 EmptyState 组件
   if (sharedEmpty && !layoutHit) return 0
-  const rawLines = (raw ?? text).split('\n')
-  for (let i = 0; i < rawLines.length; i++) {
-    if (R31_EXEMPT.test(rawLines[i])) return 0
-  }
   return 1
 }
 
@@ -1929,22 +1919,6 @@ function countBareConsole(text, rel, raw) {
  */
 function countBarePressable(text) {
   const src = stripComments(text)
-  const lines = src.split('\n')
-  // 行起始偏移表(留痕按"标签所在行往上 8 行"找,行号要从字符偏移反推)
-  const lineStarts = [0]
-  for (let k = 0; k < src.length; k++) if (src[k] === '\n') lineStarts.push(k + 1)
-  /** 标签上方 8 行内写 `{/* pressable-exempt: 原因 *\/}` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/pressable-exempt:/.test(lines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
-  const used = new Set()
   let n = 0
   const re = /<(Pressable|TouchableOpacity)\b/g
   let m
@@ -1978,29 +1952,33 @@ function countBarePressable(text) {
     // 豁免⑥:className 已自带按压反馈(nativewind active:opacity-*),再套 Tappable 是双档
     if (/active:opacity/.test(attrs)) continue
     if (selfClosing) {
-      if (!exempted(m.index)) n += 1
+      n += 1
       re.lastIndex = i + 1
       continue
     }
     // 豁免②:函数 children(TouchableOpacity 不吃函数 children,无需豁免)
     const tail = src.slice(i + 1, i + 64)
     if (tag === 'Pressable' && /^\s*\{\s*\(\s*\{/.test(tail)) continue
-    if (!exempted(m.index)) n += 1
+    n += 1
     re.lastIndex = i + 1
   }
   return n
 }
 
 /**
- * R4 专用计数:裸 <TextInput> 里有一批**不能**换共享 TextField 的形态 ——
- * nativewind className 型(样式走 Tailwind 类,会被 TextField 的内联 style 压掉)、
- * 数值面板日期格、多行聊天输入、容器级描边由 useWrapFocus 承担的输入。
- * 这些在标签上方 8 行内写 `{/* input-exempt: 原因 *\/}` 留痕后放行;没留痕的照拦。
- * 留痕必须是 JSX 注释:stripComments 会剥掉 // 行,普通行注释活不到这里。
+ * R4 专用计数:裸 <TextInput>。仅共享输入组件本体可直接渲染原生 TextInput;
+ * 其它文件一律走共享输入框组件。
  */
-function countBareTextInput(text) {
+function countBareTextInput(text, rel) {
+  rel = rel || ''
+  if (
+    rel === 'packages/ui-native/src/input.tsx' ||
+    rel === 'packages/app/src/components/TextField.tsx' ||
+    rel === 'packages/app/src/components/SearchInput.tsx'
+  ) {
+    return 0
+  }
   const lines = text.split('\n')
-  const used = new Set()
   let inBlock = false
   let n = 0
   for (let i = 0; i < lines.length; i++) {
@@ -2017,18 +1995,6 @@ function countBareTextInput(text) {
     // 这类是类型实参,不是渲染出一个输入框 —— 数进来会让这条门永远归不到零。
     const at = line.indexOf('<TextInput') + '<TextInput'.length
     if (/^(\s*[|>,;)])/.test(line.slice(at, at + 2))) continue
-    // 一条留痕只认领紧跟它的第一个标签:否则相邻两处会被同一行豁免一起放掉。
-    let mark = -1
-    for (let j = i; j >= Math.max(0, i - 8); j--) {
-      if (/input-exempt:/.test(lines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
     n += 1
   }
   return n
@@ -2181,13 +2147,11 @@ function countBareRefresh(text, rel) {
 }
 
 /**
- * (字号/留白唯一源在跨端 spec、卡片内嵌表单、56 圆底图标形态),
- * 键上方 8 行内写 `/* empty-exempt: 原因 *\/` 块注释即放行;没留痕的照拦。
- * 同时排除块注释区间里的示例键(JSDoc 里举例不算违规)。
+ * R5 专用计数:Screen 自建 empty 族样式键。空态样式统一归共享 EmptyState,
+ * 不设行内豁免;块注释区间里的示例键不算违规。
  */
 function countOwnEmptyStyles(text) {
   const lines = text.split('\n')
-  const used = new Set()
   const KEY = /^\s{2}empty[A-Za-z]*:\s*\{/
   let inBlock = false
   let n = 0
@@ -2200,17 +2164,6 @@ function countOwnEmptyStyles(text) {
     else if (close >= 0 && wasInBlock) inBlock = false
     if (!KEY.test(line)) continue
     if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
-    let mark = -1
-    for (let j = i; j >= Math.max(0, i - 8); j--) {
-      if (/empty-exempt:/.test(lines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
     n += 1
   }
   return n
@@ -3336,13 +3289,12 @@ function r49KeyBanned(name, multiline) {
   return false
 }
 
-/** R49:样式键对应块里是否手写了输入壳属性(支持 input-exempt 留痕)。 */
-function r49BlockHasBanned(mask, raw, key, multiline) {
+/** R49:样式键对应块里是否手写了输入壳属性。 */
+function r49BlockHasBanned(mask, key, multiline) {
   const re = new RegExp(`(?:^|\\n)[ \\t]*${escRe(key)}\\s*:\\s*\\{`, 'g')
   let m
   while ((m = re.exec(mask))) {
     const blockStart = m.index
-    if (/input-exempt:\s*\S/.test(raw.slice(Math.max(0, blockStart - 240), blockStart))) continue
     const open = mask.indexOf('{', blockStart)
     if (open < 0) continue
     let depth = 0
@@ -3374,7 +3326,7 @@ function r49BlockHasBanned(mask, raw, key, multiline) {
 
 /**
  * R49 专用计数:TextField/LabeledField/PasswordField 调用方给输入框叠重复外壳样式或 focusedStyle。
- * 判据与唯一规范见 RULES.R49 注释;input-exempt: 原因 为可审计逃生舱。
+ * 判据与唯一规范见 RULES.R49 注释;统一走共享输入框与 InputShellProvider。
  */
 function countTextFieldChromeOverride(text, rel, raw, allTexts) {
   rel = rel || ''
@@ -3421,7 +3373,7 @@ function countTextFieldChromeOverride(text, rel, raw, allTexts) {
   collectInits(sf)
 
   const styleKeyBanned = (objName, key, multiline) => {
-    if (styleBlockExistsIn(mask, key)) return r49BlockHasBanned(mask, source, key, multiline)
+    if (styleBlockExistsIn(mask, key)) return r49BlockHasBanned(mask, key, multiline)
     const modBase = bindings[objName]
     if (!modBase) return false
     let mod = moduleCache.get(modBase)
@@ -3432,7 +3384,7 @@ function countTextFieldChromeOverride(text, rel, raw, allTexts) {
       moduleCache.set(modBase, mod)
     }
     if (!styleBlockExistsIn(mod.mask, key)) return false
-    return r49BlockHasBanned(mod.mask, mod.raw, key, multiline)
+    return r49BlockHasBanned(mod.mask, key, multiline)
   }
 
   const exprBanned = (expr, multiline, depth = 0) => {
@@ -3480,13 +3432,6 @@ function countTextFieldChromeOverride(text, rel, raw, allTexts) {
               ts.isNumericLiteral(p.name)) &&
             p.name.text === key
           ) {
-            if (
-              /input-exempt:\s*\S/.test(
-                source.slice(Math.max(0, p.getFullStart() - 240), p.getFullStart()),
-              )
-            ) {
-              continue
-            }
             let val = p.initializer
             while (
               val &&
@@ -3535,8 +3480,6 @@ function countTextFieldChromeOverride(text, rel, raw, allTexts) {
   const checkTag = (node) => {
     const tagName = node.tagName
     if (!tagName || !ts.isIdentifier(tagName) || !R49_INPUT_TAGS.has(tagName.text)) return
-    const start = node.getStart(sf)
-    if (/input-exempt:\s*\S/.test(source.slice(Math.max(0, start - 240), start))) return
     const attrs = node.attributes.properties
     const getAttr = (name) =>
       attrs.find((a) => ts.isJsxAttribute(a) && ts.isIdentifier(a.name) && a.name.text === name)
@@ -3934,14 +3877,9 @@ function countCompositeInputShellWithoutProvider(text, rel, raw, allTexts) {
   const idx = r50BuildModuleIndex(rel, source)
   if (!idx) return 0
   const ctx = { idx, moduleCache: new Map(), allTexts }
-  const exemptNear = (node) => {
-    const start = node.getStart(sf)
-    return /input-exempt:\s*\S/.test(source.slice(Math.max(0, start - 240), start))
-  }
   let n = 0
   const checkInput = (opening, ancestors, insideProvider) => {
     if (insideProvider) return
-    if (exemptNear(opening)) return
     const tag = opening.tagName && opening.tagName.getText(sf)
     let offending = null
     if (
@@ -3955,14 +3893,13 @@ function countCompositeInputShellWithoutProvider(text, rel, raw, allTexts) {
         const anc = ancestors[i]
         const ancTag = anc.tagName && anc.tagName.getText(sf)
         if (ancTag === 'InputShellProvider') break
-        if (exemptNear(anc)) return
         if (r50OpeningHasShell(anc, 'style', ctx) || r50OpeningHasShell(anc, 'className', ctx)) {
           offending = anc
           break
         }
       }
     }
-    if (offending && !exemptNear(offending)) n += 1
+    if (offending) n += 1
   }
   const visit = (node, ancestors, insideProvider) => {
     if (ts.isJsxElement(node)) {
@@ -4211,17 +4148,31 @@ function selfTest() {
     { text: '<Pressable activeOpacity={0.7} />', id: 'R3', want: 1 },
     { text: '<TextInput value={v} />', id: 'R4', want: 1 },
     { text: "<TextField value={v} label={t('x')} />", id: 'R4', want: 0 },
-    // R4 留痕通道三例:带豁免放行 / 超 8 行的旧豁免不管用 / 一处豁免不牵连同文件另一处
-    { text: '{/* input-exempt: 多行聊天输入 */}\n<TextInput multiline />', id: 'R4', want: 0 },
+    // R4 只允许三个共享输入组件本体直接渲染原生 TextInput;注释不再豁免任何裸输入框
+    { text: '{/* 普通注释 */}\n<TextInput multiline />', id: 'R4', want: 1 },
     {
-      text: '{/* input-exempt: 太远 */}\n' + '\n'.repeat(9) + '<TextInput multiline />',
+      text: '<TextInput multiline />',
       id: 'R4',
-      want: 1,
+      want: 0,
+      rel: 'packages/app/src/components/TextField.tsx',
     },
     {
-      text: '{/* input-exempt: 只这一处 */}\n<TextInput a />\n\n<TextInput b />',
+      text: '<TextInput multiline />',
+      id: 'R4',
+      want: 0,
+      rel: 'packages/app/src/components/SearchInput.tsx',
+    },
+    {
+      text: '<TextInput multiline />',
+      id: 'R4',
+      want: 0,
+      rel: 'packages/ui-native/src/input.tsx',
+    },
+    {
+      text: '<TextInput multiline />',
       id: 'R4',
       want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
     },
     // R4 不许把类型位与注释算成违规:这四例曾让 R4 永远停在 5(纯误报)
     { text: 'const ref = useRef<TextInput | null>(null)', id: 'R4', want: 0 },
@@ -4261,20 +4212,6 @@ function selfTest() {
     { text: '<Pressable style={styles.pickerMask} onPress={go} />', id: 'R6', want: 0 },
     { text: '<Pressable className="flex-1 bg-black/50" onPress={onClose} />', id: 'R6', want: 0 },
     { text: '<Pressable style={styles.row} onPress={go}>x</Pressable>', id: 'R6', want: 1 },
-    // R6 留痕通道两例:带留痕放行 / 超 8 行不管用
-    {
-      text: '{/* pressable-exempt: 全屏遮罩关闭层 */}\n<Pressable style={styles.body} onPress={onClose} />',
-      id: 'R6',
-      want: 0,
-    },
-    {
-      text:
-        '{/* pressable-exempt: 太远 */}\n' +
-        '\n'.repeat(9) +
-        '<Pressable style={styles.body} onPress={onClose} />',
-      id: 'R6',
-      want: 1,
-    },
     // R5 四例:自建 empty 键该拦 / 块注释留痕放行 / 注释里的示例不算 / 一处留痕不牵连同文件第二处
     {
       text: "StyleSheet.create({\n  empty: {\n    alignItems: 'center',\n  },\n})",
@@ -4282,9 +4219,9 @@ function selfTest() {
       want: 1,
     },
     {
-      text: "StyleSheet.create({\n  /* empty-exempt: 字号唯一源在跨端 spec */\n  empty: {\n    alignItems: 'center',\n  },\n})",
+      text: "StyleSheet.create({\n  /* 普通注释 */\n  empty: {\n    alignItems: 'center',\n  },\n})",
       id: 'R5',
-      want: 0,
+      want: 1,
     },
     {
       text: 'StyleSheet.create({\n  /*\n   * empty: { 示例 }\n   */\n  foo: {},\n})',
@@ -4292,9 +4229,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: 'StyleSheet.create({\n  /* empty-exempt: 只这一处 */\n  empty: { a: 1 },\n  emptyText: { b: 2 },\n})',
+      text: 'StyleSheet.create({\n  /* 普通注释 */\n  empty: { a: 1 },\n  emptyText: { b: 2 },\n})',
       id: 'R5',
-      want: 1,
+      want: 2,
     },
     // R7 语义色字面量:中性叠加与插值不算,语义色算;留痕同一条只认领一处
     { text: "const s = { backgroundColor: '#262626' }", id: 'R7', want: 1 },
@@ -4903,9 +4840,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text: '// empty-exempt: 这是空草稿占位不是空态\nconst s = { emptyText: {} }',
+      text: '// 普通注释\nconst s = { emptyText: {} }',
       id: 'R31',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
     },
     // 豁免通道统一:行注释与块注释都认(2026-12-15 修 —— rawLines 曾取剥过注释的 clean 文本,
@@ -4950,9 +4887,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
     },
     {
-      text: "import { EmptyState } from '../../components/ScreenStates'\n// empty-exempt: 卡片内嵌表单空态不是整屏空态\nconst s = StyleSheet.create({ emptyTitle: { fontSize: 16 } })",
+      text: "import { EmptyState } from '../../components/ScreenStates'\n// 普通注释\nconst s = StyleSheet.create({ emptyTitle: { fontSize: 16 } })",
       id: 'R31',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
     },
     // R33:本地同名组件声明拦下;共享 import 与唯一实现自身放行
@@ -5979,9 +5916,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/screens/X.tsx',
     },
     {
-      text: "/* input-exempt: 组合输入壳内部布局 */\n<TextField colorScheme='light' style={{ paddingLeft: 0 }} />",
+      text: "/* 普通注释 */\n<TextField colorScheme='light' style={{ paddingLeft: 0 }} />",
       id: 'R49',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/screens/X.tsx',
     },
     {
@@ -6035,9 +5972,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/screens/X.tsx',
     },
     {
-      text: "/* input-exempt: 原生搜索卡片外壳 */\nconst styles = { shell: { flexDirection: 'row', alignItems: 'center', height: 44, borderWidth: 1, borderColor: '#ddd', borderRadius: 12, backgroundColor: '#fff' } };\n<View style={styles.shell}><TextField colorScheme='light' /></View>",
+      text: "/* 普通注释 */\nconst styles = { shell: { flexDirection: 'row', alignItems: 'center', height: 44, borderWidth: 1, borderColor: '#ddd', borderRadius: 12, backgroundColor: '#fff' } };\n<View style={styles.shell}><TextField colorScheme='light' /></View>",
       id: 'R50',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/screens/X.tsx',
     },
     {
