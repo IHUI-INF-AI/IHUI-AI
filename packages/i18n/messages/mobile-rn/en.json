@@ -616,7 +616,8 @@
     "title": "Orders",
     "searchPlaceholder": "Search my orders",
     "tab": {
-      "refunded": "Refunded"
+      "refunded": "Refunded",
+      "shipped": "Awaiting delivery"
     },
     "noMore": "No more",
     "status": {
@@ -2338,7 +2339,10 @@
     "following": "Following",
     "fans": "Followers",
     "empty": "No data",
-    "unfollow": "Unfollow"
+    "unfollow": "Unfollow",
+    "loadFailed": "Failed to load",
+    "unfollowTitle": "Unfollow",
+    "unfollowFailed": "Failed to unfollow"
   },
   "identityVerify": {
     "title": "Identity Verification",

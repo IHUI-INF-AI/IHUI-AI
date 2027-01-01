@@ -20,15 +20,8 @@
  *     小程序 → EmptyState / AiAskScope / aiPrompt / AiAssistButton
  *   ⇒ 记一条未覆盖。
  *
- * 显式关闭(askAiLabel={false} / aiPrompt={false})不是"有入口":
- *   必须同文件写 `ai-entry-exempt: <≥8 字原因>`;否则按未覆盖判红,防"加个 false 就静默关掉"。
+ * 显式关闭(askAiLabel={false} / aiPrompt={false})不是"有入口":一律按未覆盖判红,不留豁免通道。
  *
- *
- * 白名单(scripts/data/ai-empty-state-allowlist.json,逐条带原因):
- *   ① admin 后台纯表格空态(空表本身即答案,硬塞按钮是噪音 — 2026-12-06 产品决策);
- *   ② 瞬时 toast 类错误(非页面态,产品决策不接);
- *   ③ 测试夹具目录。
- *   白名单按**路径前缀**匹配;条目消失(路径不再命中)同样报红,防清单腐烂(门 108 同哲学)。
  *
  * 档位(退出码):
  *   --staged      索引面(git show :path)只判本次新增/修改的 .tsx;命中未覆盖 ⇒ exit 1。
@@ -42,7 +35,7 @@
  */
 import { stripJsCommentsKeepUrl } from './lib/scan-utils.mjs'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 门 312 R1(直跑面判面层覆盖):注册门必须经 import 闭包接入判面层,否则直跑时
@@ -56,7 +49,6 @@ import { resolveGitBin } from './lib/gitdir.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = dirname(HERE)
-const ALLOWLIST_PATH = join(ROOT, 'scripts', 'data', 'ai-empty-state-allowlist.json')
 
 const EMPTY_PATTERNS = ['暂无', '还没有', '空空如也', '没有找到']
 const WEB_AI_MARKERS = ['AiAssistButton', 'AiDiagnosisCard', 'AiAlert']
@@ -79,7 +71,6 @@ const MINIAPP_AI_MARKERS = [
 ]
 const AI_MARKERS = WEB_AI_MARKERS
 const EXPLICIT_OFF_RE = /(?:askAiLabel|aiPrompt)\s*=\s*\{\s*false\s*\}/
-const EXEMPT_RE = /ai-entry-exempt:\s*(\S.{7,})/
 
 /** 三端扫描面:同一份判据按路径选标记集,避免 RN/小程序各写一份门。 */
 const AI_EMPTY_FACES = [
@@ -123,41 +114,22 @@ const stripComments = stripJsCommentsKeepUrl
 
 /** 纯判据:一段源码是否"有空态文案却零 AI 出口"。导出供测试 import,禁复制(§22c)。 */
 function classifySource(content, markers = AI_MARKERS) {
-  const raw = String(content ?? '')
-  const exempt = raw.match(EXEMPT_RE)
-  const code = stripComments(raw)
+  const code = stripComments(String(content ?? ''))
   const hasEmptyText = EMPTY_PATTERNS.some((p) => code.includes(p))
   if (!hasEmptyText) return { verdict: 'not-empty-state' }
-  if (exempt) return { verdict: 'exempt', reason: exempt[1].trim() }
   if (EXPLICIT_OFF_RE.test(code)) return { verdict: 'uncovered', reason: 'explicit-off-no-exempt' }
   const hasAi = markers.some((m) => code.includes(m))
   if (hasAi) return { verdict: 'covered' }
   return { verdict: 'uncovered' }
 }
 
-function loadAllowlist() {
-  if (!existsSync(ALLOWLIST_PATH)) return { entries: [], missing: true }
-  try {
-    const parsed = JSON.parse(readFileSync(ALLOWLIST_PATH, 'utf8'))
-    const entries = Array.isArray(parsed) ? parsed : (parsed.entries ?? [])
-    return { entries, missing: false }
-  } catch {
-    return { entries: [], missing: true }
-  }
-}
-
-function matchAllowlist(path, entries) {
-  return entries.find((e) => typeof e?.path === 'string' && path.startsWith(e.path)) ?? null
-}
-
 /** 汇总判定:files = [{path, content}]。返回覆盖报告。 */
-function auditFiles(files, entries) {
+function auditFiles(files) {
   const uncovered = []
   const covered = []
-  const allowlisted = []
   const skipped = []
   for (const { path, content } of files) {
-    const { verdict, reason } = classifySource(content, markersOf(path))
+    const { verdict } = classifySource(content, markersOf(path))
     if (verdict === 'not-empty-state') {
       skipped.push(path)
       continue
@@ -166,15 +138,9 @@ function auditFiles(files, entries) {
       covered.push(path)
       continue
     }
-    if (verdict === 'exempt') {
-      allowlisted.push({ path, reason })
-      continue
-    }
-    const hit = matchAllowlist(path, entries)
-    if (hit) allowlisted.push({ path, reason: hit.reason ?? '' })
-    else uncovered.push(path)
+    uncovered.push(path)
   }
-  return { uncovered, covered, allowlisted, skipped }
+  return { uncovered, covered, skipped }
 }
 
 function isScannedTsx(path) {
@@ -276,13 +242,6 @@ function selfTest() {
       want: 'not-empty-state',
     },
     {
-      name: '白名单前缀命中',
-      content: '暂无数据',
-      want: 'allowlisted',
-      allow: [{ path: 'apps/web/app/(main)/admin/', reason: '后台表格空态即答案' }],
-      filePath: 'apps/web/app/(main)/admin/users/page.tsx',
-    },
-    {
       name: 'RN 空态 + EmptyState ⇒ covered',
       content: '<EmptyState title="暂无订单" />',
       want: 'covered',
@@ -301,15 +260,9 @@ function selfTest() {
       filePath: 'apps/mobile-rn/src/screens/AdminTableScreen.tsx',
     },
     {
-      name: '显式关闭 + ai-entry-exempt 理由 ⇒ exempt',
+      name: '显式关闭 + 注释理由也不能豁免 ⇒ uncovered',
       content:
-        '<EmptyState title="暂无数据" askAiLabel={false} />\n// ai-entry-exempt: 纯后台表格空态即答案，接 AI 只会制造噪音',
-      want: 'allowlisted',
-      filePath: 'apps/mobile-rn/src/screens/AdminTableScreen.tsx',
-    },
-    {
-      name: '裸 ai-entry-exempt 不足 8 字 ⇒ uncovered',
-      content: '<EmptyState title="暂无数据" askAiLabel={false} />\n// ai-entry-exempt: 噪音',
+        '<EmptyState title="暂无数据" askAiLabel={false} />\n// 纯后台表格空态即答案，接 AI 只会制造噪音',
       want: 'uncovered',
       filePath: 'apps/mobile-rn/src/screens/AdminTableScreen.tsx',
     },
@@ -317,24 +270,17 @@ function selfTest() {
   let failed = 0
   for (const c of cases) {
     const filePath = c.filePath ?? 'apps/web/app/(main)/probe/page.tsx'
-    const report = auditFiles([{ path: filePath, content: c.content }], c.allow ?? [])
+    const report = auditFiles([{ path: filePath, content: c.content }])
     const got =
       report.uncovered.length > 0
         ? 'uncovered'
-        : report.allowlisted.length > 0
-          ? 'allowlisted'
-          : report.covered.length > 0
-            ? 'covered'
-            : 'not-empty-state'
+        : report.covered.length > 0
+          ? 'covered'
+          : 'not-empty-state'
     const ok = got === c.want
     if (!ok) failed++
     console.log(`${ok ? '✓' : '✗'} ${c.name} → ${got}${ok ? '' : `(期望 ${c.want})`}`)
   }
-  // 白名单腐烂臂:条目在、路径不再命中 ⇒ 由主流程报告,自检只证前缀匹配函数存在
-  const m = matchAllowlist('a/b/c.tsx', [{ path: 'x/', reason: 'r' }])
-  const ok2 = m === null
-  if (!ok2) failed++
-  console.log(`${ok2 ? '✓' : '✗'} 白名单不命中返回 null`)
   console.log(
     failed === 0 ? 'AI-EMPTY-STATE-SELFTEST ok' : `AI-EMPTY-STATE-SELFTEST failed=${failed}`,
   )
@@ -344,16 +290,10 @@ function selfTest() {
 function main() {
   if (isSelfTest) return selfTest()
 
-  const { entries, missing } = loadAllowlist()
-
   const files = []
   let face = ''
   if (isStaged) {
     face = 'staged(索引 blob)'
-    if (missing) {
-      console.error('❌ 未判定:白名单文件读不到,无法裁决(不记为通过)')
-      process.exit(2)
-    }
     let paths = []
     try {
       paths = listStagedFiles()
@@ -373,10 +313,6 @@ function main() {
     }
   } else if (isWorktree) {
     face = 'worktree(人工逃生舱)'
-    if (missing) {
-      console.error('❌ 未判定:白名单文件读不到,无法裁决(不记为通过)')
-      process.exit(2)
-    }
     let paths = []
     try {
       paths = grepCandidatePaths(null, ['--untracked'])
@@ -396,10 +332,6 @@ function main() {
     }
   } else {
     face = 'full(HEAD blob)'
-    if (missing) {
-      console.error('❌ 未判定:白名单文件读不到,无法裁决(不记为通过)')
-      process.exit(2)
-    }
     let paths = []
     try {
       paths = listHeadFiles()
@@ -417,35 +349,18 @@ function main() {
     for (const path of paths) files.push({ path, content: contents.get(path) })
   }
 
-  const report = auditFiles(files, entries)
-
-  // 白名单腐烂臂:声明了前缀但本次被审面里没有任何命中 ⇒ 点名(不判红,归清单维护)
-  const decayed = []
-  if (files.length > 0) {
-    for (const e of entries) {
-      const hit = files.some(
-        (f) =>
-          classifySource(f.content, markersOf(f.path)).verdict === 'uncovered' &&
-          f.path.startsWith(e.path),
-      )
-      if (!hit) decayed.push(e.path)
-    }
-  }
+  const report = auditFiles(files)
 
   if (isJson) {
-    console.log(JSON.stringify({ face, ...report, decayed }, null, 2))
+    console.log(JSON.stringify({ face, ...report }, null, 2))
   } else {
     console.log(`AI-EMPTY-STATE-COVERAGE face=${face} 候选 ${files.length} 文件`)
     console.log(
-      `  已接 AI=${report.covered.length} 白名单=${report.allowlisted.length} 非空态=${report.skipped.length} 未覆盖=${report.uncovered.length}`,
+      `  已接 AI=${report.covered.length} 非空态=${report.skipped.length} 未覆盖=${report.uncovered.length}`,
     )
     if (report.uncovered.length > 0) {
       console.log('  未覆盖(空态文案存在但无 AI 出口):')
       for (const p of report.uncovered) console.log(`    ✗ ${p}`)
-    }
-    if (decayed.length > 0) {
-      console.log('  白名单条目本轮零命中(清单可能腐烂,请核对后删除):')
-      for (const p of decayed) console.log(`    ? ${p}`)
     }
   }
 
@@ -456,9 +371,8 @@ function main() {
         '❌ 本次提交带入了「空态文案 + 零 AI 出口」的文件(AGENTS §0b:每个空态都要有 AI 接手路径)',
       )
       console.error(
-        '   处置:接 <AiAssistButton ctx={{ channel: ... }} />;若确属噪音场景(表格/toast),',
+        '   处置:接 <AiAssistButton ctx={{ channel: ... }} /> 或共享 EmptyState 的 AI 出口后重跑。',
       )
-      console.error('   在 scripts/data/ai-empty-state-allowlist.json 登记路径前缀 + 原因后重跑。')
       console.error('   应急:HUSKY_SKIP_AI_EMPTY_STATE_GUARD=1(须附定向说明)')
       process.exit(1)
     }

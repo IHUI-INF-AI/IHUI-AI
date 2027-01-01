@@ -13,11 +13,11 @@
 
 ## 三端接法（判据认的标记，照抄即可）
 
-- 小程序：`apps/miniapp-taro/src/components/EmptyState.tsx`，传 `aiPrompt="<具体上下文>"`。不传也会按空态文案自动生成一句；传 `false` 关闭按钮必须在同文件写 `ai-entry-exempt: <≥8 字原因>`，否则判红。
-- RN / 共享屏：`packages/app/src/components/ScreenStates.tsx` 的 `EmptyState`，传 `askAiLabel="问 AI"` + `onAskAi`；或外层包 `AiAskScope` 让屏内不传也继承。显式关闭同小程序规则。
+- 小程序：`apps/miniapp-taro/src/components/EmptyState.tsx`，传 `aiPrompt="<具体上下文>"`。不传也会按空态文案自动生成一句；共享 `EmptyState` 默认带 AI 出口，不再提供关闭 AI 出口的开关；显式关闭一律按未覆盖判红，不设行内豁免或白名单。
+- RN / 共享屏：`packages/app/src/components/ScreenStates.tsx` 的 `EmptyState`，传 `askAiLabel="问 AI"` + `onAskAi`；或外层包 `AiAskScope` 让屏内不传也继承。共享 `EmptyState` 默认带 AI 出口，显式关闭一律按未覆盖判红。
 - web：`AiAssistButton` / `AiDiagnosisCard` / `AiAlert` 三选一。
 
-派单原则：空态有真实用户困惑的才接，且提示词要带页面上下文；纯瞬时提示硬塞按钮是噪音，走豁免但必须逐条写理由（白名单按路径前缀匹配，条目零命中同样判红）。
+派单原则：空态有真实用户困惑的才接，且提示词要带页面上下文；不设行内豁免或白名单；非空态文案须改写为事实陈述，空态须提供真实 AI 出口。
 
 ## 小程序组件层（7 条）
 

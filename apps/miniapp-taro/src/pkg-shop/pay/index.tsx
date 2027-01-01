@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// ai-entry-exempt: 优惠券为空是选择器内联占位,不是整页空态,不需要独立 AI 入口 until 2027-03-08
 import { useTt, useI18n } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
@@ -244,7 +243,7 @@ export default function PayIndex() {
     // 只列本单可用的券：门槛不足/不适用的券选下去必然报错，列出来只会误导
     const usable = coupons.filter((c) => c.usable !== false)
     if (usable.length === 0) {
-      onToast(tt('pay.noCoupon', '暂无可用优惠券'), { kind: 'info' })
+      onToast(t('pay.noCoupon'), { kind: 'info' })
       return
     }
     const items = [
@@ -479,11 +478,7 @@ export default function PayIndex() {
           </View>
         </View>
 
-        <View
-          className="py-coupon-card"
-          hoverClass="opacity-60"
-          onClick={onSelectCoupon}
-        >
+        <View className="py-coupon-card" hoverClass="opacity-60" onClick={onSelectCoupon}>
           <Text className="py-coupon-label">{tt('pay.coupon', '优惠券')}</Text>
           <View className="py-coupon-right">
             {selectedCoupon ? (
@@ -492,7 +487,7 @@ export default function PayIndex() {
               <Text className="py-coupon-placeholder">
                 {coupons.length > 0
                   ? t('pay.couponAvailable', { n: coupons.length })
-                  : tt('pay.noCoupon', '暂无可用优惠券')}
+                  : t('pay.noCoupon')}
               </Text>
             )}
             <LineIcon

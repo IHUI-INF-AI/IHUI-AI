@@ -311,7 +311,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
           这三种旧二进制格式本仓没有本地渲染器,一律只给下载出口 —— 2026-11-03
           整改起不再把文件地址交给
           第三方在线查看器渲染(那条路要求地址公网匿名可达,等于把内容外发);.odt / .rtf / .epub / .zip
-          仅在类型白名单中登记、暂无渲染器。
+          仅在类型白名单中登记、未配置渲染器。
         </div>
       </section>
 

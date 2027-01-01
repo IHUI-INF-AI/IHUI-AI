@@ -4,7 +4,6 @@
 
 // 薄壳:渲染交给共享屏 packages/app/src/features/live-host/LiveHostScreen.tsx
 // 本页只保留 SRS 调用/计时/剪贴板/导航与文案兜底,无任何 UI 段。
-// ai-entry-exempt: 该键只是 i18n 字典条目,页面无对应空态渲染点 until 2027-03-08
 import { formatFileSize } from '@ihui/shared/utils/format'
 import Taro from '@tarojs/taro'
 import { useState, useEffect, useCallback } from 'react'
@@ -53,7 +52,6 @@ const LIVE_HOST_TEXT: Record<string, string> = {
   'liveHost.statSendBytes': '上行流量',
   'liveHost.productManage': '商品管理',
   'liveHost.productAddBtn': '添加商品',
-  'liveHost.productEmpty': '暂无商品',
   'liveHost.addProductToast': '商品添加功能待接入',
   'liveHost.titleRequired': '请输入直播标题',
   'liveHost.startFailed': '开启直播失败',

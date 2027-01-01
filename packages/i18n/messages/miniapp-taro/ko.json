@@ -269,6 +269,7 @@
     "statSendBytes": "송신 바이트",
     "statViewers": "시청자 수",
     "stats": "통계",
+    "productEmpty": "등록된 상품이 없습니다",
     "title": "라이브 호스트"
   },
   "order": {

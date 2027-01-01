@@ -2,18 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// ai-entry-exempt: 非空态：热度数值与图表 tooltip 的缺失占位文案，不是页面空态
 'use client'
 
-import {
-  Activity,
-  Clock3,
-  Radio,
-  Sparkles,
-  TrendingDown,
-  TrendingUp,
-  Users,
-} from 'lucide-react'
+import { Activity, Clock3, Radio, Sparkles, TrendingDown, TrendingUp, Users } from 'lucide-react'
 import { Flame } from '@/components/icons/lucide-safe'
 import {
   formatNewsHeat,
@@ -26,7 +17,7 @@ import { formatNewsDateTime as formatDateTime } from './helpers'
 import { StatusPill } from '@ihui/ui-react'
 
 function reasonText(value: number | null, unit: string): string {
-  return value === null ? '暂无' : `${value} ${unit}`
+  return value === null ? '—' : `${value} ${unit}`
 }
 
 /** 事件页热度面板：当前热力、24h 走势柱状图与 whyHot 归因。 */
@@ -51,7 +42,9 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
           <div className="flex flex-wrap items-center gap-2 text-caption">
             <StatusPill toneClassName="bg-warning-tint font-semibold text-orange-600 dark:text-orange-400 whitespace-normal">
               <Flame className="h-3.5 w-3.5" aria-hidden />
-              {topic.heat != null ? `热度 ${formatNewsHeat(topic.heat)}` : '热度暂无数据'}
+              {topic.heat !== null && topic.heat !== undefined
+                ? `热度 ${formatNewsHeat(topic.heat)}`
+                : '热度 —'}
             </StatusPill>
             {trend && (
               <StatusPill
@@ -92,7 +85,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
                 <div
                   key={point.hour ?? index}
                   className="flex h-full flex-1 items-end"
-                  data-tooltip={`${point.hour ? formatDateTime(point.hour) : ''}${heat === null ? ' · 暂无数据' : ` · 热度 ${formatNewsHeat(heat)}${point.participants ? ` · ${point.participants} 参与` : ''}`}`}
+                  data-tooltip={`${point.hour ? formatDateTime(point.hour) : ''}${heat === null ? ' · 未统计' : ` · 热度 ${formatNewsHeat(heat)}${point.participants ? ` · ${point.participants} 参与` : ''}`}`}
                 >
                   <span
                     className={cn(
@@ -132,7 +125,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
         </div>
       ) : (
         <p className="text-body-sm text-muted-foreground">
-          暂无逐小时热度曲线，以下为 48 小时聚合归因。
+          逐小时热度曲线尚未生成，以下为 48 小时聚合归因。
         </p>
       )}
 

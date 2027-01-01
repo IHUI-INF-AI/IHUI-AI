@@ -137,7 +137,6 @@ export function AdminCrewDetail({ colorScheme, params, query }: AdminPageProps) 
               <EmptyState
                 colorScheme={colorScheme}
                 dense
-                askAiLabel={false}
                 title="暂无子任务"
                 desc="刷新或稍后再看"
               />
@@ -165,7 +164,6 @@ export function AdminCrewDetail({ colorScheme, params, query }: AdminPageProps) 
               <EmptyState
                 colorScheme={colorScheme}
                 dense
-                askAiLabel={false}
                 title="暂无消息"
                 desc="智能体产出消息后会出现在这里"
               />
@@ -186,7 +184,6 @@ export function AdminCrewDetail({ colorScheme, params, query }: AdminPageProps) 
               <EmptyState
                 colorScheme={colorScheme}
                 dense
-                askAiLabel={false}
                 title="暂无产物"
                 desc="任务完成后会列出产物"
               />
@@ -398,7 +395,6 @@ export function AdminImChannels({ colorScheme }: AdminPageProps) {
           <EmptyState
             colorScheme={colorScheme}
             dense
-            askAiLabel={false}
             title="暂无状态"
             desc="配置适配器后可查看连接状态"
           />
@@ -419,7 +415,6 @@ export function AdminImChannels({ colorScheme }: AdminPageProps) {
           <EmptyState
             colorScheme={colorScheme}
             dense
-            askAiLabel={false}
             title="暂无消息"
             desc="收发消息后会显示在这里"
           />
@@ -703,7 +698,6 @@ export function AdminRoleUsers({ colorScheme, params, query, rawRoute, pageKey }
         <EmptyState
           colorScheme={colorScheme}
           dense
-          askAiLabel={false}
           title={isSelect ? '没有可分配用户' : '该角色暂无用户'}
           desc="可切换角色或修改搜索条件"
         />
@@ -999,13 +993,7 @@ export function AdminLoginLogs({ colorScheme }: AdminPageProps) {
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState
-          colorScheme={colorScheme}
-          dense
-          askAiLabel={false}
-          title="暂无登录日志"
-          desc="调整筛选条件再试"
-        />
+        <EmptyState colorScheme={colorScheme} dense title="暂无登录日志" desc="调整筛选条件再试" />
       ) : (
         rows.map((row) => {
           const id = String(row.id ?? '')
@@ -1175,7 +1163,6 @@ export function AdminTaxSession({ colorScheme }: AdminPageProps) {
           <EmptyState
             colorScheme={colorScheme}
             dense
-            askAiLabel={false}
             title="暂无税务会话"
             desc="使用下方表单重新接入并保存凭据"
           />
@@ -1328,13 +1315,7 @@ export function AdminSiteMap({ colorScheme, onOpenPage }: AdminPageProps) {
         accessibilityLabel="搜索页面名称或路由"
       />
       {entries.length === 0 ? (
-        <EmptyState
-          colorScheme={colorScheme}
-          dense
-          askAiLabel={false}
-          title="没有匹配的页面"
-          desc="换个关键词试试"
-        />
+        <EmptyState colorScheme={colorScheme} dense title="没有匹配的页面" desc="换个关键词试试" />
       ) : (
         entries.map(([key, def]) => (
           <Tappable

@@ -16,6 +16,7 @@
 import { Eye, ExternalLink } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -455,9 +456,12 @@ export default function GenUiConsolePage() {
               读取中
             </div>
           ) : ids.length === 0 ? (
-            <div className="font-[weight:inherit] px-3 py-6 text-label text-muted-foreground">
-              还没有任何页面 spec。可先用脚本或接口写入{' '}
-              <code className="font-mono">admin_page_spec.*</code>。
+            <div className="flex flex-col items-center gap-2 px-3 py-6 text-center text-label text-muted-foreground">
+              <span>
+                尚未创建任何页面 spec。可先用脚本或接口写入{' '}
+                <code className="font-mono">admin_page_spec.*</code>。
+              </span>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'genUi.pageSpecEmpty' }} />
             </div>
           ) : (
             <ul className="space-y-2">

@@ -6,8 +6,7 @@
 // 镜像 packages/app/src/features/exam-intro/ExamIntroScreen.tsx
 // features/exam-intro/ExamIntroScreen;RN 无「试卷介绍」屏(RootNavigator.tsx:1241 的 ExamDetail
 // 复用 ExamResultScreen),因此本页不算 RN parity。取数/门控/导航/toast 仍留在端内。
-// ai-entry-exempt: 空态由 ExamIntroScreen 的共享 EmptyState 渲染,AI 出口在该组件 until 2027-03-08
-import { useTt } from '@/i18n'
+import { useI18n, useTt } from '@/i18n'
 import { logger } from '@/utils/logger'
 import Taro, { useRouter, useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useEffect } from 'react'
@@ -45,6 +44,7 @@ const formatTime = (v: string): string => {
 
 export default function ExamDetail() {
   const tt = useTt()
+  const { t } = useI18n()
   const router = useRouter()
   const { resolvedTheme } = useTheme()
   const [exam, setExam] = useState<ExamDetail>({} as ExamDetail)
@@ -166,7 +166,7 @@ export default function ExamDetail() {
         rules={{ title: tt('exam.detail.rulesTitle', '考试规则'), items: rules }}
         history={{
           title: tt('exam.detail.historyTitle', '历史成绩'),
-          emptyText: tt('exam.detail.historyEmpty', '暂无历史成绩'),
+          emptyText: t('exam.detail.historyEmpty'),
           items: history.map((h, i) => ({
             key: h.id || String(i),
             statusText: h.isPassed
