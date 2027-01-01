@@ -15,6 +15,7 @@ import test from 'node:test'
 import {
   classifyTask,
   judgeSchedulerHealth,
+  mergeTaskRows,
   remediationForScheduler,
   parseDurationDays,
   judgeRepetition,
@@ -614,6 +615,45 @@ test('repetitionIntervalMin 只认 <Repetition> 里的 <Interval>，不把 Resta
 
   assert.equal(repetitionIntervalMin(''), null)
   assert.equal(repetitionIntervalMin('not xml'), null)
+})
+
+test('多触发器任务在 schtasks CSV 里按触发器多行:mergeTaskRows 合并为一条且保留周期字段', () => {
+  // 实测形态(2027-01-01 修):IHUI-ImageCDN 同时挂 BootTrigger 与每分钟 TimeTrigger,
+  // schtasks /fo CSV /v 输出两行同名 —— 旧采集面 total 多算 1、breaches 里名字出现两次。
+  const rows = mergeTaskRows([
+    {
+      name: 'IHUI-ImageCDN',
+      lastResult: -2147020576,
+      lastRun: '2027/1/1 12:42:56',
+      status: 'Running',
+      taskToRun: 'node cdn-server.js',
+      nextRun: 'N/A',
+      repeatEvery: 'N/A',
+      repeatDuration: 'N/A',
+    },
+    {
+      name: 'IHUI-ImageCDN',
+      lastResult: -2147020576,
+      lastRun: '2027/1/1 12:43:56',
+      status: 'Running',
+      taskToRun: 'node cdn-server.js',
+      nextRun: '2027/1/1 12:44:56',
+      repeatEvery: '0 Hour(s), 1 Minute(s)',
+      repeatDuration: '87600 Hour(s), 0 Minute(s)',
+    },
+  ])
+  assert.equal(rows.length, 1, '同名多行必须并成一条')
+  assert.equal(rows[0].lastRun, '2027/1/1 12:43:56', '运行结果取最近一次运行那一行')
+  assert.equal(rows[0].repeatEvery, '0 Hour(s), 1 Minute(s)', '周期列取非 N/A 的那一行')
+  assert.equal(rows[0].nextRun, '2027/1/1 12:44:56')
+  // 顺序反过来的也要保住周期列(不能只看第一行)
+  const reversed = mergeTaskRows([
+    { name: 'T', lastResult: 0, lastRun: '2027/1/1 12:43:56', status: 'Ready', nextRun: '2027/1/1 12:44:56', repeatEvery: '0 Hour(s), 1 Minute(s)' },
+    { name: 'T', lastResult: 0, lastRun: '2027/1/1 12:42:56', status: 'Ready', nextRun: 'N/A', repeatEvery: 'N/A' },
+  ])
+  assert.equal(reversed.length, 1)
+  assert.equal(reversed[0].repeatEvery, '0 Hour(s), 1 Minute(s)')
+  assert.equal(reversed[0].lastRun, '2027/1/1 12:43:56')
 })
 
 test('开机型的常驻任务(无 Repetition、从 XML 取不到间隔)不再被误判「过期未跑」', () => {

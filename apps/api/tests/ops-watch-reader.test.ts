@@ -22,8 +22,10 @@ import {
 
 let dir: string
 beforeEach(() => {
-  _resetDedupForTests()
   dir = mkdtempSync(join(tmpdir(), 'ops-watch-'))
+  // 去重文件指到临时目录:旧默认落 <DevEnv>/state,测试的 clear() 会把生产去重态洗掉
+  process.env.OPS_WATCH_DEDUP_FILE = join(dir, 'ops-watch-dedup.json')
+  _resetDedupForTests()
   // 读方扫的是 <repoRoot>/.ihui-agent/state
   mkdirSync(join(dir, '.ihui-agent', 'state'), { recursive: true })
 })
@@ -259,7 +261,19 @@ describe('runOpsWatchTick — 去重/冷却(机主明令:重复告警是缺陷)'
 // 根因修复(2026-10-15):「图片 CDN 无应答」历史噪声 —— 单次瞬断 / API 被部署环重启即发一封
 // critical,且原去重是模块级 Map(随进程死亡清零 ⇒ 同一次瞬断又被当成"新故障"重报)。
 // 本组钉死三件事:①未达阈值不发信;②一次宕机 episode 只发一封;③状态跨重启存活。
+// 2027-01-01 加钉:CDN 探测按 10 分钟窗口单飞 —— 蓝绿两个 API 实例共享去重文件时,
+// 同一窗口只许一个实例探测并计数,否则「连续 3 次=30 分钟」会被双色各 +1 压成 10~20 分钟。
 describe('runOpsWatchTick — CDN 连续失败门控 + 持久化(根因修复)', () => {
+  const WINDOW = 10 * 60 * 1000
+  const makeClock = (start = 5_000_000) => {
+    let t = start
+    return {
+      now: () => t,
+      next: () => {
+        t += WINDOW
+      },
+    }
+  }
   const base = (store: OpsWatchDedupStore, probe: () => Promise<boolean>, pushed: WatchFinding[]) =>
     ({
       repoRoot: dir,
@@ -282,16 +296,21 @@ describe('runOpsWatchTick — CDN 连续失败门控 + 持久化(根因修复)',
     expect(pushed).toHaveLength(0) // 但未达阈值 ⇒ 绝不发信
   })
 
-  it('连续 3 次失败 ⇒ 恰好发一封;之后持续失败不再重复(闩锁)', async () => {
+  it('连续 3 个窗口失败 ⇒ 恰好发一封;之后持续失败不再重复(闩锁)', async () => {
     const store = new OpsWatchDedupStore(join(dir, 'dedup2.json'))
     const pushed: WatchFinding[] = []
-    const deps = base(store, async () => false, pushed)
+    const clock = makeClock()
+    const deps = { ...base(store, async () => false, pushed), now: clock.now }
     await runOpsWatchTick(deps)
+    clock.next()
     await runOpsWatchTick(deps)
     expect(pushed).toHaveLength(0)
-    await runOpsWatchTick(deps) // 第 3 次 ⇒ 达阈值
+    clock.next()
+    await runOpsWatchTick(deps) // 第 3 个窗口 ⇒ 达阈值
     expect(pushed).toHaveLength(1)
-    await runOpsWatchTick(deps) // 第 4、5 次 ⇒ 宕机期间静默
+    clock.next()
+    await runOpsWatchTick(deps) // 第 4、5 个窗口 ⇒ 宕机期间静默
+    clock.next()
     await runOpsWatchTick(deps)
     expect(pushed).toHaveLength(1)
   })
@@ -300,13 +319,21 @@ describe('runOpsWatchTick — CDN 连续失败门控 + 持久化(根因修复)',
     const store = new OpsWatchDedupStore(join(dir, 'dedup3.json'))
     const pushed: WatchFinding[] = []
     let up = false
-    const deps = { ...base(store, async () => up, pushed) }
-    for (let i = 0; i < 3; i++) await runOpsWatchTick(deps)
+    const clock = makeClock()
+    const deps = { ...base(store, async () => up, pushed), now: clock.now }
+    for (let i = 0; i < 3; i++) {
+      await runOpsWatchTick(deps)
+      clock.next()
+    }
     expect(pushed).toHaveLength(1)
     up = true
     await runOpsWatchTick(deps) // 恢复 ⇒ 计数清零 + 闩锁重置
+    clock.next()
     up = false
-    for (let i = 0; i < 3; i++) await runOpsWatchTick(deps) // 新 episode 重新计次
+    for (let i = 0; i < 3; i++) {
+      await runOpsWatchTick(deps) // 新 episode 重新计次
+      clock.next()
+    }
     expect(pushed).toHaveLength(2)
   })
 
@@ -314,12 +341,35 @@ describe('runOpsWatchTick — CDN 连续失败门控 + 持久化(根因修复)',
     const file = join(dir, 'dedup4.json')
     const pushed: WatchFinding[] = []
     const down = async () => false
-    await runOpsWatchTick(base(new OpsWatchDedupStore(file), down, pushed))
-    await runOpsWatchTick(base(new OpsWatchDedupStore(file), down, pushed))
+    const clock = makeClock()
+    const tick = (store: OpsWatchDedupStore) =>
+      runOpsWatchTick({ ...base(store, down, pushed), now: clock.now })
+    await tick(new OpsWatchDedupStore(file))
+    clock.next()
+    await tick(new OpsWatchDedupStore(file))
     expect(pushed).toHaveLength(0)
 
     // 模拟 API 进程重启:丢掉内存态,仅靠落盘文件重建 —— 计数必须是 3(而非回到 1)
-    await runOpsWatchTick(base(new OpsWatchDedupStore(file), down, pushed))
+    clock.next()
+    await tick(new OpsWatchDedupStore(file))
+    expect(pushed).toHaveLength(1)
+  })
+
+  it('同一窗口里蓝绿两个实例只计一次失败(共享去重文件不再被 +2 提前触发告警)', async () => {
+    const file = join(dir, 'dedup-shared.json')
+    const pushed: WatchFinding[] = []
+    const clock = makeClock()
+    const tick = (store: OpsWatchDedupStore) =>
+      runOpsWatchTick({ ...base(store, async () => false, pushed), now: clock.now })
+    await tick(new OpsWatchDedupStore(file)) // 实例 A 抢到窗口票据
+    await tick(new OpsWatchDedupStore(file)) // 实例 B 同窗口:跳过 CDN 维
+    expect(new OpsWatchDedupStore(file).get('cdn:http://cdn-test/')?.failures).toBe(1)
+    expect(pushed).toHaveLength(0)
+
+    clock.next()
+    await tick(new OpsWatchDedupStore(file))
+    clock.next()
+    await tick(new OpsWatchDedupStore(file))
     expect(pushed).toHaveLength(1)
   })
 })

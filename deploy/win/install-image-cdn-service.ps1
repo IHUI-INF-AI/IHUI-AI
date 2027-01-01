@@ -54,7 +54,7 @@ $here = Split-Path $MyInvocation.MyCommand.Path -Parent
 $deployDir = Split-Path $here -Parent
 $serverJs = Join-Path $deployDir 'cdn-server.js'
 $root = Join-Path $deployDir 'server-root'
-$logDir = 'D:\DevEnv\logs'
+$logDir = Join-Path (Split-Path $deployDir -Parent) 'logs'
 
 # nssm 输出实测含 NUL 字节,不剥掉则 -match 恒假(照 deploy\win\install-deploy-loop-service.ps1 的教训)
 function Clean-Nssm([object]$o) { (($o | Out-String) -replace "`0", '').Trim() }
@@ -87,7 +87,9 @@ Write-Host "[ok] nssm = $nssm"
 
 if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
 
-$appArgs = '"{0}" --root "{1}" --http-port {2}' -f $serverJs, $root, $HttpPort
+# 只监听环回:公网/边缘经本机 cloudflared/local-edge 回源,不直接暴露 0.0.0.0:80。
+# (旧版漏了 --host,新装出来是 0.0.0.0,与 service-definitions 基准/现网 127.0.0.1 不一致)
+$appArgs = '"{0}" --root "{1}" --http-port {2} --host 127.0.0.1' -f $serverJs, $root, $HttpPort
 
 # --- 1. 现况记录(便于事后归因:哪一步让 :80 换了人) -----------------------------
 function Get-ManagedHostPid {
@@ -102,11 +104,24 @@ function Get-CdnProcs {
     Where-Object { $_.CommandLine -and $_.CommandLine -match 'cdn-server\.js' }
 }
 function Invoke-HttpCheck {
-  # 探针只取**图片**扩展名:第一版按"任意 >2 KB 文件"选,结果选中了 MANIFEST.txt ——
-  # 文本能 200 并不证明出图正常,而这一行的措辞声称的是"真图"。
+  # 探针优先取 >2 KB 的图片(有则直接验证出图;第一版按"任意 >2 KB 文件"选结果选中文本
+  # MANIFEST.txt,文本能 200 不证明出图正常,所以图片存在时仍优先图片)。
+  # 2027-01-01 现读:生产 server-root 现在只托管 downloads(安装包/更新清单),远程图片已迁到
+  # apps/web/public 由 Web 承载 —— 本机实测 server-root 里图片数为 0,旧逻辑直接抛错让装机
+  # 收不了口。故无图片时退取 downloads/update-files.json(或任一 2KB~5MB 真文件)做存活探针:
+  # 仍要求 HTTP 200 + 响应字节数与磁盘文件一致 + 不带 X-Placeholder,证明"真文件真能取到"。
   $probe = Get-ChildItem $root -Recurse -File -Include *.png, *.jpg, *.jpeg, *.gif, *.webp |
     Where-Object { $_.Length -gt 2048 } | Select-Object -First 1
-  if (-not $probe) { throw "server-root 里没有 >2 KB 的真图片可作探针: $root" }
+  if (-not $probe) {
+    $preferred = Join-Path $root 'downloads\update-files.json'
+    if (Test-Path -LiteralPath $preferred) {
+      $probe = Get-Item -LiteralPath $preferred
+    } else {
+      $probe = Get-ChildItem $root -Recurse -File |
+        Where-Object { $_.Length -gt 2048 -and $_.Length -lt 5MB } | Select-Object -First 1
+    }
+  }
+  if (-not $probe) { throw "server-root 里没有 >2 KB 的真文件可作探针: $root" }
   $rel = $probe.FullName.Substring($root.Length).TrimStart('\', '/').Replace('\', '/')
   # 先算出编码后的路径再拼 URL:`'…{1}' -f $HttpPort, (…) -join '/'` 会被解析成
   # `('…' -f …) -join '/'` —— -f 结合得更紧,占位符收到的是整个数组,
@@ -116,12 +131,13 @@ function Invoke-HttpCheck {
   try {
     $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 10
   } catch {
-    throw "取图失败 $url : $($_.Exception.Message)"
+    throw "取文件失败 $url : $($_.Exception.Message)"
   }
   $ph = $r.Headers['X-Placeholder']
-  if ($ph) { throw "$url 回的是占位图(X-Placeholder=$ph) ⇒ 服务在跑但没在出真图" }
-  if ($r.RawContentLength -le 2048) { throw "$url 只有 $($r.RawContentLength) B,与探针文件 $($probe.Length) B 不同形" }
-  Write-Host ("[ok] 取图自检: {0} => HTTP {1}, {2} B(真图)" -f $url, $r.StatusCode, $r.RawContentLength)
+  if ($ph) { throw "$url 回的是占位图(X-Placeholder=$ph) ⇒ 服务在跑但没在出真内容" }
+  if ($r.RawContentLength -ne $probe.Length) { throw "$url 返回 $($r.RawContentLength) B,与磁盘探针文件 $($probe.Length) B 不一致" }
+  if ($r.StatusCode -ne 200) { throw "$url 返回 HTTP $($r.StatusCode)(应为 200)" }
+  Write-Host ("[ok] 取文件自检: {0} => HTTP {1}, {2} B(真内容,与磁盘一致)" -f $url, $r.StatusCode, $r.RawContentLength)
 }
 
 $before = Get-CdnProcs
@@ -167,15 +183,23 @@ $settings = @(
   @('AppRotateOnline', '1'),
   @('AppRotateBytes', '10485760'),
   @('AppRestartDelay', '5000'),
+  # 2027-01-01 根治「图片 CDN 无应答」天天报警:旧的开机计划任务以 Priority=7(BelowNormal)
+  # 跑 cdn-server,部署构建把构建进程抬到 AboveNormal 时源站被饿死数秒,API 的 ops-watch
+  # 探测(3s 超时)成片超时 → 误报「图片 CDN 无应答」。nssm 服务 AppPriority=128(High)才是
+  # 与 API/WEB 同档的线上服务优先级,构建进程(AboveNormal)永远压不过它。
+  @('AppPriority', 'HIGH_PRIORITY_CLASS'),
   @('Start', 'SERVICE_AUTO_START'),
   @('ObjectName', 'LocalSystem'),
   @('DisplayName', 'IHUI Image CDN'),
-  @('Description', "Serves deploy/server-root on 0.0.0.0:$HttpPort for aizhs.top images. Replaces the boot task $BootTaskName, which is disabled by this script so that :80 keeps a single owner.")
+  @('Description', "Serves deploy/server-root (downloads/static) on 127.0.0.1:$HttpPort for aizhs.top. Replaces the boot task $BootTaskName, which is disabled by this script so that :80 keeps a single owner.")
 )
 foreach ($s in $settings) {
   & $nssm set $ServiceName $s[0] $s[1] | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "nssm set $($s[0]) 失败(exit $LASTEXITCODE)" }
 }
+# 进程退出策略:无论退出码一律自动拉起(AppExit Default Restart) —— 服务化常驻的核心。
+& $nssm set $ServiceName AppExit Default Restart | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "nssm set AppExit Default 失败(exit $LASTEXITCODE)" }
 
 # --- 4. 让位:只停"非受管"的旧实例,再启动服务 --------------------------------
 $hostPid = Get-ManagedHostPid
@@ -222,11 +246,11 @@ $managed = @(Get-CdnProcs | Where-Object { $_.ProcessId })
 if ($managed.Count -ne 1) { throw "受管实例应为 1 个,现读 $($managed.Count):$(($managed | ForEach-Object { $_.ProcessId }) -join ',')" }
 Write-Host "[ok] 受管实例 pid=$($managed[0].ProcessId),命令行 $($managed[0].CommandLine)"
 
-$listener = @(netstat -ano | Select-String -Pattern "^\s*TCP\s+0\.0\.0\.0:$HttpPort\s")
-if (-not $listener.Count) { throw "端口 $HttpPort 没有在 LISTENING" }
+$listener = @(netstat -ano | Select-String -Pattern "^\s*TCP\s+127\.0\.0\.1:$HttpPort\s")
+if (-not $listener.Count) { throw "端口 127.0.0.1:$HttpPort 没有在 LISTENING" }
 $ownerPid = (($listener[0].ToString() -split '\s+')[-1])
 if ($ownerPid -ne "$($managed[0].ProcessId)") { throw "端口 $HttpPort 的持有者 pid=$ownerPid,不是受管实例 $($managed[0].ProcessId)" }
-Write-Host "[ok] 0.0.0.0:$HttpPort 的持有者就是受管实例($ownerPid)"
+Write-Host "[ok] 127.0.0.1:$HttpPort 的持有者就是受管实例($ownerPid)"
 
 Invoke-HttpCheck
 $zero = @(Get-ChildItem $root -Recurse -File | Where-Object { $_.Length -eq 0 }).Count

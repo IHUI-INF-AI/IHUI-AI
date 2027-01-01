@@ -202,6 +202,10 @@
     "IHUI-RemoteHost-Watchdog": {
       "interactiveByDesign": true,
       "note": "2027-01-01 确认:远程主机守护(daemon.py/host.py 截屏与输入注入)必须跑在用户交互桌面会话;改 SYSTEM/S4U 看不到用户桌面会直接把功能改坏,登记按设计依赖交互会话(锁屏时那一轮起不来自属设计)"
+    },
+    "IHUI-ImageCDN": {
+      "disabledIntent": true,
+      "note": "2027-01-01 确认:图片 CDN(:80)由 nssm 服务 IHUI-IMAGE-CDN(Auto 启动、High 优先级)独占承载;此任务只是禁用状态的手工回退开机壳(单触发 BootTrigger → deploy\\win\\run-cdn.bat),禁止再挂每分钟重复触发器或直接跑 cdn-server —— 旧 12-16 形态(双触发器每分钟重复)会让调度哨兵把同一任务当两条、并在重建/空闲时误报过期。登记有意停用。"
     }
   },
   "expectedCadence": {

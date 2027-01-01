@@ -36,6 +36,7 @@ import { fileURLToPath } from 'node:url'
 
 import {
   judgeSchedulerHealth,
+  mergeTaskRows,
   remediationForScheduler,
   repetitionIntervalMin,
   SCHEDULER_STATE,
@@ -154,7 +155,9 @@ function enumerateTasks() {
       repeatDuration: String(f[26] || '').trim(),
     })
   }
-  return out
+  /* 多触发器任务在 CSV 里按触发器各出一行(同名多行)—— 先合并成一条再进判据,
+     否则 total 虚增、breaches 里任务名重复;合并口径见 mergeTaskRows。 */
+  return mergeTaskRows(out)
 }
 
 /** 带真实重复间隔的才算重复型任务(其余 Next Run Time 是「一次性」,不归本维判)。 */

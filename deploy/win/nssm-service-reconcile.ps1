@@ -159,8 +159,10 @@ $catalog = [ordered]@{}
   }
   $svc = 'IHUI-IMAGE-CDN'
   $catalog[$svc] = @{
-    start = 'Manual'; application = '${DEVENV_ROOT}\runtimes\node\node.exe'; appParameters = '"${REPO_ROOT}\deploy\cdn-server.js" --root "${REPO_ROOT}\deploy\server-root" --http-port 80 --host 127.0.0.1'; appDirectory = '${REPO_ROOT}'
+    start = 'Auto'; application = '${DEVENV_ROOT}\runtimes\node\node.exe'; appParameters = '"${REPO_ROOT}\deploy\cdn-server.js" --root "${REPO_ROOT}\deploy\server-root" --http-port 80 --host 127.0.0.1'; appDirectory = '${REPO_ROOT}'
+    appStdout = '${REPO_ROOT}\logs\svc-imagecdn-nssm.log'; appStderr = '${REPO_ROOT}\logs\svc-imagecdn-nssm-err.log'
     appExit = 'Restart'
+    restartDelay = 5000; priority = 128; rotateFiles = 1; rotateOnline = 1; rotateBytes = 10485760
   }
   $svc = 'IHUI-ISOBUILD2'
   $catalog[$svc] = @{

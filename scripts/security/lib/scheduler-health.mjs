@@ -134,6 +134,51 @@ export function repetitionIntervalMin(xml) {
   return total > 0 ? total : null
 }
 
+/**
+ * 合并 `schtasks /query /fo CSV /v` 里同一任务的重复行(2027-01-01 立)。
+ *
+ * 实测:一个任务有多个触发器时(BootTrigger + 每分钟 TimeTrigger),CSV 会**按触发器**
+ * 各输出一行 —— IHUI-ImageCDN 两行同名、total 被多算 1、判 breach 时任务名还会在
+ * breaches 里出现两次。采集面必须先按任务名收敛成一条:
+ *   · 运行结果(lastResult/lastRun/status/taskToRun)取「最近一次运行」那一行的;
+ *   · 重复窗口/下一次运行(nextRun/repeatEvery/repeatDuration)取非 N/A 的那一行的
+ *     (BootTrigger 那行这些列常是 N/A,真正的周期信息在 TimeTrigger 行)。
+ * 纯函数、零 IO。
+ *
+ * @param {Array<object>} rows enumerateTasks 解析出的原始行
+ * @returns {Array<object>} 每个任务名一条,顺序按首次出现
+ */
+const EMPTY_OR_NA = /^(n\/a|none|disabled|unknown)?$/i
+function hasRealValue(v) {
+  return !EMPTY_OR_NA.test(String(v ?? '').trim())
+}
+
+export function mergeTaskRows(rows) {
+  const out = []
+  const indexByName = new Map()
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const name = String(row?.name ?? '')
+    if (!indexByName.has(name)) {
+      indexByName.set(name, out.length)
+      out.push({ ...row })
+      continue
+    }
+    const cur = out[indexByName.get(name)]
+    const curT = parseTaskTime(cur.lastRun)
+    const newT = parseTaskTime(row.lastRun)
+    if (Number.isFinite(newT) && (!Number.isFinite(curT) || newT > curT)) {
+      cur.lastRun = row.lastRun
+      cur.lastResult = row.lastResult
+      cur.status = row.status
+      if (hasRealValue(row.taskToRun)) cur.taskToRun = row.taskToRun
+    }
+    for (const k of ['nextRun', 'repeatEvery', 'repeatDuration', 'taskToRun']) {
+      if (!hasRealValue(cur[k]) && hasRealValue(row[k])) cur[k] = row[k]
+    }
+  }
+  return out
+}
+
 export function judgeRepetition(entry) {
   const every = String(entry?.repeatEvery ?? '').trim()
   if (!every || /^(n\/a|none|disabled)$/i.test(every)) return null
