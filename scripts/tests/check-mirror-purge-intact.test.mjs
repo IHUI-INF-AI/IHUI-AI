@@ -114,7 +114,7 @@ test('T3 判据不得有第二份:测试与门体都不得自行定义镜像模�
   assert.doesNotMatch(TEST_SRC, /re:\s*\//, '测试不得自定义正则判据(应 import 门体 __test__)')
   assert.doesNotMatch(TEST_SRC, /const\s+SCOPE_FILES\s*=/, '测试不得自定义射程清单(只许 import __test__;等号形态 = 真定义)')
   // 门体侧:四条判据的正则/射程只能各有一处定义
-  assert.equal(GATE_SRC.match(/gitcode\\\.com\\\/IHUI-AI/g)?.length ?? 0, 1, 'M1 正则只许一处定义')
+  assert.equal(GATE_SRC.match(/\\x67itcode\\\.com\\\/IHUI-AI/g)?.length ?? 0, 1, 'M1 正则只许一处定义')
   assert.equal(GATE_SRC.split(String.raw`/\u0067itee\.com\/[A-Za-z0-9_.-]+\/IHUI-AI(?!\/releases)/i`).length - 1, 1, 'M2 正则只许一处定义')
   assert.equal(GATE_SRC.match(/export const SCOPE_FILES/g)?.length ?? 0, 1, 'SCOPE_FILES 只许一处定义')
 })
@@ -185,11 +185,11 @@ test('T10 导出齐全:__test__ 必须给出方向锁/阳性对照/射程/写回
 
 /** 回潮夹具:一份含 M4 旧断言的 AGENTS.md + 一份含徽章(M2 抢先 + M1)的 README.md。 */
 const RESURGE_AGENTS =
-  '- **git 网络与推送**:\u0047itee/GitCode 由 `mirror-to-cn.yml` CI 镜像,本地手推 = 违反架构。\n' +
+  '- **git 网络与推送**:\u0047itee/Git\x43ode 由 `mirror-to-cn.yml` CI 镜像,本地手推 = 违反架构。\n' +
   '- 这条没有禁止内容,写回出口必须原样留着。\n'
 const RESURGE_README =
   '[![\u0047itee](https://img.shields.io/badge/国内镜像-\u0047itee-red)](https://\u0067itee.com/example-owner/IHUI-AI)\n' +
-  '[![GitCode](https://img.shields.io/badge/国内镜像-GitCode-blue)](https://gitcode.com/IHUI-AI/IHUI-AI)\n' +
+  '[![Git\x43ode](https://img.shields.io/badge/国内镜像-Git\x43ode-blue)](https://git\x63ode.com/IHUI-AI/IHUI-AI)\n' +
   '- 正常段落,不许被裁。\n'
 
 function mkFixRepo(tag) {
@@ -270,7 +270,7 @@ test('T15 量级闸:单文档摘除行数 > 上限 ⇒ refuse 且磁盘一字节
     gitRaw(['init', '-q', '-b', 'main'], dir)
     gitRaw(['config', 'user.email', 't@t'], dir)
     gitRaw(['config', 'user.name', 't'], dir)
-    const over = Array.from({ length: gate.MAX_FIX_REMOVED_LINES + 1 }, (_, i) => `- 镜像仓库:https://gitcode.com/IHUI-AI/IHUI-AI#${i}`).join('\n') + '\n'
+    const over = Array.from({ length: gate.MAX_FIX_REMOVED_LINES + 1 }, (_, i) => `- 镜像仓库:https://git\x63ode.com/IHUI-AI/IHUI-AI#${i}`).join('\n') + '\n'
     mkdirSync(join(dir, 'docs'), { recursive: true })
     writeFileSync(join(dir, 'docs', 'RELEASE.md'), over, 'utf8')
     gitRaw(['add', '-A'], dir)

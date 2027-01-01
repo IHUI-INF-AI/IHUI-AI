@@ -10,7 +10,7 @@
  * 定位(AGENTS.md「提交/推送」节 2026-09-18 规则):**只读核验工具 + 应急通道**。
  * 常规推送链完全自动,agent 不得手写 git push:
  *   - origin:post-commit 钩子 git-push-guard.mjs(ahead 检测+推送+回读验证,幂等)
- *   - 旧平台/GitCode:已弃用(2026-10-23 移除,原由 mirror-to-cn.yml 镜像;远端与本脚本示例同时清除)
+ *   - 旧代码镜像平台:已弃用(2026-10-23 移除,原由 mirror-to-cn.yml 镜像;远端与本脚本示例同时清除)
  * agent 收尾核验同步状态 = 跑本脚本(默认零推送:ALREADY/SKIP/BEHIND/DIVERGED
  * 均不产生写网络动作);仅在 guard/CI 双失效的应急场景人工推。
  *

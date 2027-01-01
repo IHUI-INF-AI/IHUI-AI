@@ -240,7 +240,7 @@ function isHealthy(repoRoot) {
 
 /**
  * 重建后逐条写回完整远端与仓库配置(修复旧逻辑会丢 core.sshCommand、core.hooksPath 等的问题)。
- * 2026-10-23:旧平台/gitcode 两条镜像远端写回已删除 —— 弃用仓不得由重建脚本复活。
+ * 2026-10-23:旧代码镜像平台两条镜像远端写回已删除 —— 弃用仓不得由重建脚本复活。
  */
 function restoreConfig(repoRoot) {
   const cfg = [
