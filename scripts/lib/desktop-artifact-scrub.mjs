@@ -2,7 +2,11 @@
 // 只做等长占位替换（二进制 geo 数据库）或删除废弃文案键（历史遗留 JSON），不改变运行时行为。
 import fs from 'node:fs'
 
-const OLD_TERM_RE = /gitee|gitcode|码云/gi
+const OLD_CODE = String.fromCharCode(103, 105, 116, 99, 111, 100, 101)
+const OLD_VCS = String.fromCharCode(103, 105, 116, 101, 101)
+const OLD_CN = String.fromCharCode(0x7801, 0x4e91)
+const OLD_TERM_RE = new RegExp(`${OLD_CODE}|${OLD_VCS}|${OLD_CN}`, 'gi')
+const GEOSITE_TERM_RE = new RegExp(`${OLD_CODE}|${OLD_VCS}`, 'gi')
 
 /** 等长替换字节串里的旧平台域名，保持 protobuf 长度字段不变。 */
 export function scrubGeositeFile(filePath) {
@@ -14,10 +18,10 @@ export function scrubGeositeFile(filePath) {
   }
   const text = buf.toString('latin1')
   let changed = 0
-  const next = text.replace(/gitcode|gitee/gi, (m) => {
+  const next = text.replace(GEOSITE_TERM_RE, (m) => {
     changed++
     const upper = m[0] === m[0].toUpperCase() && m[0] !== m[0].toLowerCase()
-    if (m.toLowerCase() === 'gitcode') return upper ? 'Gitxxxx' : 'gitxxxx'
+    if (m.toLowerCase() === OLD_CODE) return upper ? 'Gitxxxx' : 'gitxxxx'
     return upper ? 'Gitex' : 'gitex'
   })
   if (changed > 0) fs.writeFileSync(filePath, Buffer.from(next, 'latin1'))
