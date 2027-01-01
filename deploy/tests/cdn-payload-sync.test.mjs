@@ -56,6 +56,16 @@ test('S3 监控探针:公网图片探针改为现存真实路径 /remote-images/
   assert.match(src, /https:\/\/aizhs\.top\/remote-images\/model\.png/, '探针未切到现存真图路径')
   assert.match(src, /https:\/\/aizhs\.top\/remote-locales\/en\.b64\.txt/, '公网探针未覆盖 remote-locales 语言包')
   assert.doesNotMatch(src, /\$u in @\([^)]*setting_icon\.png/, 'foreach URL 列表仍探测已退场的 setting_icon.png')
+  // 2027-01-01 深挖:CDN 资源探针必须校验 Content-Type + 响应体大小,不能只看 HTTP<400
+  assert.match(src, /function Get-CdnAssetProbeCode/, '缺 CDN 资源内容校验探针')
+  assert.match(src, /function Get-MonitorUrlProbeCode/, '缺按资源类型分发的监控探针')
+  assert.match(src, /\$code1 = Get-MonitorUrlProbeCode/, '首轮探针未接内容校验')
+  assert.match(src, /\$code2 = Get-MonitorUrlProbeCode/, '二次确认探针未接内容校验')
+  assert.match(src, /\$code3 = Get-MonitorUrlProbeCode/, '三次确认探针未接内容校验')
+  assert.match(src, /image\/\*/, '图片资源探针缺 image/* 内容类型校验')
+  assert.match(src, /\$size -lt 512/, '图片资源探针缺 ≥512B 响应体校验')
+  assert.match(src, /\$size -lt 1024/, '语言包探针缺 ≥1024B 响应体校验')
+  assert.match(src, /--ssl-no-revoke/, 'Windows curl 未跳过吊销检查,证书吊销服务抖动会误报公网不可达')
 })
 
 test('S4 现场载荷:此前缺失的关键图与语言包已恢复为真文件(>512B)', () => {

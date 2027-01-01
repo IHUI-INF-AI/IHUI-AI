@@ -328,9 +328,9 @@ function Get-UrlProbeCode {
   $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
   $curl = (Get-Command curl.exe -ErrorAction SilentlyContinue).Source
   if ($curl) {
-    $head = & $curl -A $ua -I -L --noproxy '*' -s -o NUL -w '%{http_code}' --max-time $TimeoutSec $Url 2>$null
+    $head = & $curl -A $ua --ssl-no-revoke -I -L --noproxy '*' -s -o NUL -w '%{http_code}' --max-time $TimeoutSec $Url 2>$null
     if ($LASTEXITCODE -eq 0 -and "$head" -match '^\d{3}$' -and [int]$head -lt 400) { return [int]$head }
-    $get = & $curl -A $ua -L --noproxy '*' -s -o NUL -w '%{http_code}' --max-time ([Math]::Max($TimeoutSec, 40)) $Url 2>$null
+    $get = & $curl -A $ua --ssl-no-revoke -L --noproxy '*' -s -o NUL -w '%{http_code}' --max-time ([Math]::Max($TimeoutSec, 40)) $Url 2>$null
     if ($LASTEXITCODE -eq 0 -and "$get" -match '^\d{3}$') { return [int]$get }
     return 'ERR'
   }
@@ -341,6 +341,43 @@ function Get-UrlProbeCode {
     if ($_.Exception.Response) { return [int]$_.Exception.Response.StatusCode }
     return 'ERR'
   }
+}
+
+function Get-CdnAssetProbeCode {
+  # 2027-01-01 深挖:公网 CDN 资源探针不能只看 HTTP 状态码 <400 —— 边缘/反代若回 200 HTML 错误页
+  # 或空/占位图,只看状态码会误判健康(与 API ops-watch 同一口径)。这里按资源类型校验最终响应:
+  # /remote-images/* 必须 2xx + Content-Type image/* + 响应体 ≥512B;
+  # /remote-locales/* 必须 2xx + text/plain + 响应体 ≥1024B。校验不过统一按 ERR 走三次确认。
+  param([string]$Url, [int]$TimeoutSec = 15)
+  $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+  $curl = (Get-Command curl.exe -ErrorAction SilentlyContinue).Source
+  if (-not $curl) { return (Get-UrlProbeCode -Url $Url -TimeoutSec $TimeoutSec) }
+  $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('ihui-cdn-probe-' + [guid]::NewGuid().ToString('N') + '.tmp')
+  try {
+    $meta = & $curl -A $ua --ssl-no-revoke -L --noproxy '*' -s -o $tmp -w '%{http_code}|%{content_type}|%{size_download}' --max-time ([Math]::Max($TimeoutSec, 20)) $Url 2>$null
+    if ($LASTEXITCODE -ne 0 -or "$meta" -notmatch '^(\d{3})\|([^|]*)\|(\d+)$') { return 'ERR' }
+    $code = [int]$Matches[1]
+    $ct = ([string]$Matches[2]).ToLowerInvariant()
+    $size = [int64]$Matches[3]
+    if ($code -lt 200 -or $code -ge 300) { return $code }
+    if ($Url -match '/remote-images/') {
+      if ($ct -notlike 'image/*' -or $size -lt 512) { return 'ERR' }
+    } else {
+      if ($ct -notmatch '^text/plain' -or $size -lt 1024) { return 'ERR' }
+    }
+    return $code
+  } catch {
+    return 'ERR'
+  } finally {
+    Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+  }
+}
+
+function Get-MonitorUrlProbeCode {
+  # CDN 资源走内容校验探针,其余 URL 沿用轻量状态码探针。
+  param([string]$Url, [int]$TimeoutSec = 15)
+  if ($Url -match '/remote-(images|locales)/') { return (Get-CdnAssetProbeCode -Url $Url -TimeoutSec $TimeoutSec) }
+  return (Get-UrlProbeCode -Url $Url -TimeoutSec $TimeoutSec)
 }
 
 function Get-UrlAlertSig {
@@ -1025,9 +1062,10 @@ while ($true) {
   #    换成 `/remote-images/model.png` 后(2027-01-01 现读:原 setting_icon.png 已从登记表退场,
 #    新探针取仓内真图副本同步到 server-root 的活路径,实测 4232 B 真图可取),链路是
   #    Cloudflare → web → 反代 → :80 源站,源站挂了会拿到 5xx(实测真图 3376 B 可取)。
-  #    如实登记它判不出的那一格:cdn-server 对**不存在**的路径也回 200 + 占位图
-  #    (实测 `/nope/nope/nope.jpg` => 200),所以这一条只验"链路通不通",
-  #    "源站在不在"由上面 cdn(80) 那条端口判据负责,两格各判一件事,不互相顶。
+  #    2027-01-01 深度加固:这两条资源探针改走 Get-MonitorUrlProbeCode/Get-CdnAssetProbeCode,
+  #    不仅看状态码,还校验最终响应的 Content-Type 与字节数(图片 image/* 且 ≥512B,语言包 text/plain 且 ≥1024B);
+  #    缺失资源现在默认回 404/410 JSON(仅显式 ?placeholder=1 才回调试占位图),200 HTML 错误页/空图都会被判失败。
+  #    如实登记它判不出的那一格:这两条只验"公网链路+资源内容","进程在不在"仍由上面 cdn(80) 端口判据负责。
   # 2026-12-09 已登记不可用腿:登记表 scripts/data/public-path-legs.json 里 status != 'live'
   #   且写了 unavailableReason 的腿 = 已知因**外部绑定**不可达、本机做不到修复的腿。
   #   这类腿每轮只落一行日志点名原因与 ownerAction,**不进邮件通道** —— 它已经不是"新故障",
@@ -1053,7 +1091,7 @@ while ($true) {
       Log "已登记不可用腿(不喊人):$u 状态=$($leg.status) 自 $($leg.statusSince) 原因=$($leg.unavailableReason) 待办=$($leg.ownerAction)"
       continue
     }
-    $code1 = Get-UrlProbeCode -Url $u -TimeoutSec 15
+    $code1 = Get-MonitorUrlProbeCode -Url $u -TimeoutSec 15
     if ($code1 -ne 'ERR' -and [int]$code1 -lt 400) { continue }   # 第一轮正常
 
     # 第一轮异常 → 间隔 10 秒复测;仍异常 → 再间隔 20 秒第三次确认。
@@ -1063,14 +1101,14 @@ while ($true) {
     # 2026-10-26 保留:首次 15s、确认拍 40s —— 公网是 Cloudflare 隧道回源,
     # 首页首帧回源要 10~45s,用 15s 判"公网挂了"会把已知的回源慢判成故障。
     Start-Sleep -Seconds 10
-    $code2 = Get-UrlProbeCode -Url $u -TimeoutSec 40
+    $code2 = Get-MonitorUrlProbeCode -Url $u -TimeoutSec 40
     if ($code2 -ne 'ERR' -and [int]$code2 -lt 400) { $code2 = $null }
     if ($null -eq $code2) {
       Write-Host "$(Get-Date -Format 'HH:mm:ss') 瞬时抖动已恢复(仅记录): $u 首次$code1 → 二次正常" -ForegroundColor DarkYellow
       Add-Content $alertLog "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [INFO] 瞬时抖动已恢复(不推送): $u 首次$code1 → 二次正常" -Encoding utf8
     } else {
       Start-Sleep -Seconds 20
-      $code3 = Get-UrlProbeCode -Url $u -TimeoutSec 40
+      $code3 = Get-MonitorUrlProbeCode -Url $u -TimeoutSec 40
       if ($code3 -ne 'ERR' -and [int]$code3 -lt 400) { $code3 = $null }
       if ($null -eq $code3) {
         Write-Host "$(Get-Date -Format 'HH:mm:ss') 抖动跨过两次复测后恢复(仅记录): $u 首次$code1/二次$code2 → 三次正常" -ForegroundColor DarkYellow
