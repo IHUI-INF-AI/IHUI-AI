@@ -456,6 +456,8 @@ export function scanNearOpaqueAlphaTokenSurfaces(repoRoot, entries) {
   const violations = []
   const isOverlay = (line) => /\boverlayClassName\s*=/.test(line) || (/(?:\bfixed\b|\babsolute\b)/.test(line) && /\binset-(?:0|x-0|y-0)\b/.test(line))
   for (const { rel, source, raw } of list) {
+    // 离线兜底页是构建生成快照(offline/source/shell.css),非产品源码 —— 与其余扫描面同口径豁免。
+    if (isOfflineArtifact(rel)) continue
     let match
     NEAR_OPAQUE_ALPHA_TOKEN_CLASS_RE.lastIndex = 0
     while ((match = NEAR_OPAQUE_ALPHA_TOKEN_CLASS_RE.exec(raw))) {
@@ -1070,6 +1072,10 @@ export function scanCssAlphaBackgrounds(repoRoot, entries) {
   }
   for (const { rel, source } of list) {
     if (isTestFile(rel) || rel.includes('/app-tests/')) continue
+    // 2027-01-01 round32 补口时漏了这一格:离线兜底页是构建生成的快照(offline/source/shell.css、offline/index.html),
+    // 其余扫描面(near-opaque/className/fillStyle/sticky/大模糊)都按 isOfflineArtifact 豁免,这一条没豁免 ⇒
+    // 21:41 起 next build 被快照里的量化光效渐变整轮拦住(build-fail ×N,全站发不出去)。快照不是产品源码,同口径跳过。
+    if (isOfflineArtifact(rel)) continue
     if (CSS_ALPHA_BG_EXT_RE.test(rel)) {
       scanRules(rel, source, source, 0)
       continue
