@@ -12,6 +12,12 @@
   <title>智汇AI 截屏</title>
   <link rel="stylesheet" href="shell-controls.css" />
   <link rel="stylesheet" href="desktop-fonts.css" />
+  <style data-ihui-static-buttons="v3">
+.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-lg{height:40px;padding:0 32px;gap:8px;font-size:14px}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+.ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+</style>
   <style>
     :root {
       --shot-accent: #fa5151;
@@ -318,16 +324,9 @@
     }
     .ocr-btn {
       flex: none;
-      appearance: none;
-      padding: 4px 10px;
-      border-radius: 6px;
       border: 1px solid var(--shot-bar-border);
       background: var(--shot-bar-hover);
       color: var(--shot-bar-text);
-      font-family: inherit;
-      font-size: 12px;
-      line-height: 1.4;
-      cursor: pointer;
     }
     .ocr-btn:hover { background: var(--shot-bar-active); }
     .ocr-btn.primary { background: var(--shot-accent); border-color: var(--shot-accent); color: #ffffff; }
@@ -444,8 +443,8 @@
     <div class="ocr-head">
       <span class="ocr-title">识别文字</span>
       <span class="ocr-meta" id="ocrMeta"></span>
-      <button type="button" class="ocr-btn primary" id="ocrCopyBtn">复制文字</button>
-      <button type="button" class="ocr-btn" id="ocrCloseBtn" aria-label="关闭文字结果">关闭</button>
+      <button type="button" class="ihui-btn ihui-btn-xs ocr-btn primary" id="ocrCopyBtn">复制文字</button>
+      <button type="button" class="ihui-btn ihui-btn-xs ocr-btn" id="ocrCloseBtn" aria-label="关闭文字结果">关闭</button>
     </div>
     <textarea id="ocrText" class="ocr-text" readonly spellcheck="false"></textarea>
   </div>
