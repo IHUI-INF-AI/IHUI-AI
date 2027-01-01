@@ -16,7 +16,7 @@ name: release-junk-prune
 on:
   schedule:
     - cron: '23 19 * * *' # 北京时间每天 03:23:Release 清理
-    - cron: '47 */6 * * *' # 每 6 小时:清理 Actions 构建产物积压
+    - cron: '47 * * * *' # 每小时:清理 Actions 构建产物积压(每次受 GITHUB_TOKEN 配额限制,批量删净为止)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -97,7 +97,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
           ARTIFACT_GRACE_DAYS: '2'
-          ARTIFACT_DELETE_BUDGET: '700'
+          ARTIFACT_DELETE_BUDGET: '780'
         run: |
           set -euo pipefail
           now=$(date -u +%s)

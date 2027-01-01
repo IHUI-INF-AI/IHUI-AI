@@ -38,6 +38,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { applyEgressProxyEnv, githubToken } from './publish-mobile-ipa.mjs'
 import { resolveKeyDir } from './lib/key-dir.mjs'
+import { sweepDesktopUpdateAssets } from './prune-desktop-update-assets.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..')
@@ -280,6 +281,14 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
     dryRun: args.dryRun,
     out,
     prune: deps.pruneMobileDownloads ?? null,
+  })
+
+  // 同一节拍顺手回收生产机 apps/web/updates 的历史桌面更新包(只留线上 feed 指向的当前版)
+  await (deps.sweepDesktopUpdateAssets ?? sweepDesktopUpdateAssets)({
+    repoRoot: deps.repoRoot ?? REPO,
+    dryRun: args.dryRun,
+    out,
+    fetchImpl,
   })
 
   const egress = deps.egressSource !== undefined
