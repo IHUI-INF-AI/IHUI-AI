@@ -9,6 +9,12 @@ button:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allo
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <!-- ihui-static-controls:end -->
+<style data-ihui-static-buttons="v3">
+.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-lg{height:40px;padding:0 32px;gap:8px;font-size:14px}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+.ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{TITLE}}</title>
@@ -24,7 +30,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.
 header{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg)}
 header strong{font-size:14px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat{font-size:12px;color:var(--mute);margin-right:8px}
-button{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:var(--radius-lg,8px);border:1px solid var(--line);background:var(--surf);color:var(--fg);cursor:pointer}
+button{border:1px solid var(--line);background:var(--surf);color:var(--fg)}
 button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 aside{border-right:1px solid var(--line);padding:16px 12px;overflow:auto}
 aside h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
@@ -36,7 +42,6 @@ aside h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.
 .workspace.mode-edit{grid-template-columns:1fr}.workspace.mode-edit .preview-col{display:none}
 .editor-col{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
 .quick{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}
-.quick button{padding:3px 8px;font-size:11.5px}
 textarea{flex:1;width:100%;border:0;resize:none;padding:20px;background:transparent;color:var(--fg);font:13.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}
 .preview-col{overflow:auto;padding:36px 40px 96px}
 .doc{max-width:740px;margin:0 auto}
@@ -55,11 +60,11 @@ textarea{flex:1;width:100%;border:0;resize:none;padding:20px;background:transpar
   <header>
     <strong id="docTitle">{{TITLE}}</strong>
     <span class="stat" id="stats"></span>
-    <button data-mode="read" class="on" type="button">Read</button>
-    <button data-mode="split" type="button">Split</button>
-    <button data-mode="edit" type="button">Edit</button>
-    <button id="exportMd" type="button">Export .md</button>
-    <button id="printBtn" type="button">Print</button>
+    <button data-mode="read" class="ihui-btn ihui-btn-xs on" type="button">Read</button>
+    <button class="ihui-btn ihui-btn-xs" data-mode="split" type="button">Split</button>
+    <button class="ihui-btn ihui-btn-xs" data-mode="edit" type="button">Edit</button>
+    <button class="ihui-btn ihui-btn-xs" id="exportMd" type="button">Export .md</button>
+    <button class="ihui-btn ihui-btn-xs" id="printBtn" type="button">Print</button>
   </header>
   <aside>
     <h4>Outline</h4>
@@ -68,11 +73,11 @@ textarea{flex:1;width:100%;border:0;resize:none;padding:20px;background:transpar
   <div class="workspace mode-read" id="ws">
     <div class="editor-col">
       <div class="quick">
-        <button data-ins="\n## New Section\n\n" type="button">+ Heading</button>
-        <button data-ins="\n> **Note:** Key insight here.\n" type="button">+ Callout</button>
-        <button data-ins="\n- [ ] Action item\n" type="button">+ Task</button>
-        <button data-ins="\n| Column A | Column B |\n| --- | --- |\n| Value 1 | Value 2 |\n" type="button">+ Table</button>
-        <button data-ins="\n```js\nconsole.log('hello');\n```\n" type="button">+ Code</button>
+        <button class="ihui-btn ihui-btn-xs" data-ins="\n## New Section\n\n" type="button">+ Heading</button>
+        <button class="ihui-btn ihui-btn-xs" data-ins="\n> **Note:** Key insight here.\n" type="button">+ Callout</button>
+        <button class="ihui-btn ihui-btn-xs" data-ins="\n- [ ] Action item\n" type="button">+ Task</button>
+        <button class="ihui-btn ihui-btn-xs" data-ins="\n| Column A | Column B |\n| --- | --- |\n| Value 1 | Value 2 |\n" type="button">+ Table</button>
+        <button class="ihui-btn ihui-btn-xs" data-ins="\n```js\nconsole.log('hello');\n```\n" type="button">+ Code</button>
       </div>
       <textarea id="md" spellcheck="true"></textarea>
     </div>

@@ -9,6 +9,12 @@ button:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allo
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <!-- ihui-static-controls:end -->
+<style data-ihui-static-buttons="v3">
+.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-lg{height:40px;padding:0 32px;gap:8px;font-size:14px}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+.ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{TITLE}}</title>
@@ -31,8 +37,8 @@ aside{border-left:1px solid var(--line);background:var(--panel);padding:12px;ove
 .swatch{width:10px;height:10px;border-radius:var(--radius-xs,2px);flex:none}
 .field{display:grid;grid-template-columns:68px 1fr;align-items:center;gap:6px}
 .field label{font-size:11px;color:var(--muted)}
-input,select,button{font:inherit;color:var(--fg);background:#0f131d;border:1px solid var(--line);border-radius:var(--radius-lg,8px);padding:5px 8px}
-button{cursor:pointer;background:#232730}
+input,select{font:inherit;color:var(--fg);background:#0f131d;border:1px solid var(--line);border-radius:var(--radius-lg,8px);padding:5px 8px}
+button{color:var(--fg);background:#232730;border:1px solid var(--line)}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 button.on{background:#173a48;border-color:var(--accent2);color:#cffafe}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -52,9 +58,9 @@ button.on{background:#173a48;border-color:var(--accent2);color:#cffafe}
 <div class="app">
   <header>
     <h1>{{TITLE}}</h1>
-    <button id="addLayer" type="button">+ Layer</button>
-    <button id="exportPng" type="button">Export PNG</button>
-    <button id="exportWebm" type="button" class="primary">Export WebM</button>
+    <button class="ihui-btn ihui-btn-xs" id="addLayer" type="button">+ Layer</button>
+    <button class="ihui-btn ihui-btn-xs" id="exportPng" type="button">Export PNG</button>
+    <button id="exportWebm" type="button" class="ihui-btn ihui-btn-xs primary">Export WebM</button>
   </header>
   <div class="main">
     <div class="stage-wrap">
@@ -69,9 +75,9 @@ button.on{background:#173a48;border-color:var(--accent2);color:#cffafe}
   </div>
   <div class="timeline">
     <div class="controls">
-      <button id="playBtn" type="button" class="primary">Pause</button>
-      <button id="resetBtn" type="button">Reset</button>
-      <button id="loopBtn" type="button" class="on">Loop</button>
+      <button id="playBtn" type="button" class="ihui-btn ihui-btn-xs primary">Pause</button>
+      <button class="ihui-btn ihui-btn-xs" id="resetBtn" type="button">Reset</button>
+      <button id="loopBtn" type="button" class="ihui-btn ihui-btn-xs on">Loop</button>
       <span id="timecode" class="timecode">0.00s / 4.00s</span>
       <input id="scrub" class="scrub" type="range" min="0" max="4" step="0.01" value="0">
       <select id="easeSel" aria-label="Easing">

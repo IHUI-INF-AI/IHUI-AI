@@ -9,6 +9,12 @@ button:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allo
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <!-- ihui-static-controls:end -->
+<style data-ihui-static-buttons="v3">
+.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-lg{height:40px;padding:0 32px;gap:8px;font-size:14px}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+.ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{TITLE}}</title>
@@ -19,7 +25,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:radial-gradient(var(--dot) 1px,var(--bg) 1px) 0 0/22px 22px,var(--bg);color:var(--fg);font:13px/1.4 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;overflow:hidden}
 .bar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--radius-xl,12px);background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.14);flex-wrap:wrap}
-button{font:inherit;padding:5px 9px;border-radius:var(--radius-lg,8px);border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+button{border:1px solid var(--line);background:transparent;color:var(--fg)}
 button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 input[type=color]{width:26px;height:26px;border:0;background:none;cursor:pointer}
 canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -31,22 +37,22 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div class="bar">
-  <button data-tool="pen" class="on" type="button">Pen</button>
-  <button data-tool="rect" type="button">Rect</button>
-  <button data-tool="arrow" type="button">Arrow</button>
-  <button data-tool="note" type="button">Sticky</button>
+  <button data-tool="pen" class="ihui-btn ihui-btn-xs on" type="button">Pen</button>
+  <button class="ihui-btn ihui-btn-xs" data-tool="rect" type="button">Rect</button>
+  <button class="ihui-btn ihui-btn-xs" data-tool="arrow" type="button">Arrow</button>
+  <button class="ihui-btn ihui-btn-xs" data-tool="note" type="button">Sticky</button>
   <input id="col" type="color" value="#0a84ff" aria-label="Stroke color">
-  <button id="undo" type="button">Undo</button>
-  <button id="redo" type="button">Redo</button>
-  <button id="mmdBtn" type="button">Mermaid</button>
-  <button id="clr" type="button">Clear</button>
-  <button id="pngBtn" type="button">Save PNG</button>
+  <button class="ihui-btn ihui-btn-xs" id="undo" type="button">Undo</button>
+  <button class="ihui-btn ihui-btn-xs" id="redo" type="button">Redo</button>
+  <button class="ihui-btn ihui-btn-xs" id="mmdBtn" type="button">Mermaid</button>
+  <button class="ihui-btn ihui-btn-xs" id="clr" type="button">Clear</button>
+  <button class="ihui-btn ihui-btn-xs" id="pngBtn" type="button">Save PNG</button>
 </div>
 <canvas id="cv"></canvas>
 <div class="mermaid-box" id="mmdBox" hidden>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
     <strong>Mermaid Diagram</strong>
-    <button id="mmdRun" type="button">Render</button>
+    <button class="ihui-btn ihui-btn-xs" id="mmdRun" type="button">Render</button>
   </div>
   <textarea id="mmdIn">flowchart LR
   Idea --> Prototype --> Ship</textarea>
