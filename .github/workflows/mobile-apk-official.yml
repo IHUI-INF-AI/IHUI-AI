@@ -287,3 +287,4 @@ jobs:
             ihui-ai-latest.apk
             android-version.json
           if-no-files-found: error
+          retention-days: 1
