@@ -22,11 +22,16 @@ from typing import Any
 import httpx
 
 from app.services.checkin_loomy import (
+    ONBOARDING_TASKS,
+    PATH_FIRST_LOGIN,
+    PATH_ONBOARDING_COMPLETE,
+    PATH_ONBOARDING_TASKS,
     PATH_RECORDS,
     loomy_checkin_account,
     loomy_probe_status,
     loomy_query_credits,
     loomy_session_token,
+    parse_first_login,
     parse_points_records,
 )
 
@@ -100,64 +105,144 @@ def test_session_token_accepts_json_and_raw() -> None:
     assert loomy_session_token("") == ""
 
 
-def _transport(sink: list[httpx.Request], body: dict[str, Any], status: int = 200) -> httpx.AsyncClient:
+def _transport(
+    sink: list[httpx.Request],
+    *,
+    first_login_body: dict[str, Any] | None = None,
+    records_body: dict[str, Any] | None = None,
+    tasks_body: dict[str, Any] | None = None,
+    first_status: int = 200,
+) -> httpx.AsyncClient:
     async def handler(request: httpx.Request) -> httpx.Response:
         sink.append(request)
-        assert request.method == "GET"
-        assert request.url.path.endswith(PATH_RECORDS)
-        return httpx.Response(status, json=body)
+        path = request.url.path
+        if request.method == "POST" and path.endswith(PATH_FIRST_LOGIN):
+            return httpx.Response(first_status, json=first_login_body or _first_login_body())
+        if path.endswith(PATH_RECORDS):
+            assert request.method == "GET"
+            return httpx.Response(200, json=records_body or _body())
+        if request.method == "GET" and path.endswith(PATH_ONBOARDING_TASKS):
+            return httpx.Response(200, json=tasks_body or _tasks_body())
+        if request.method == "POST" and path.endswith(PATH_ONBOARDING_COMPLETE):
+            return httpx.Response(200, json={"code": "000000", "data": {}})
+        raise AssertionError(f"unexpected {request.method} {path}")
 
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
 
-async def test_checkin_records_granted_daily_and_no_write() -> None:
+def _first_login_body(
+    *,
+    already: bool = True,
+    quota: int | None = 2000,
+    consumed: int = 2000,
+    daily: int = 0,
+    permanent: int = 0,
+    cycle: str | None = None,
+    code: str = "000000",
+    desc: str = "成功",
+) -> dict[str, Any]:
+    today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d")
+    return {
+        "code": code,
+        "desc": desc,
+        "data": {
+            "alreadyProcessed": already,
+            "dailyQuota": quota,
+            "dailyConsumed": consumed,
+            "dailyBalance": daily,
+            "dailyCycleDate": today if cycle is None else cycle,
+            "currentBalance": permanent,
+            "permanentBalance": permanent,
+        },
+    }
+
+
+def _tasks_body(done: dict[str, bool] | None = None) -> dict[str, Any]:
+    tasks = {key: True for key, _ in ONBOARDING_TASKS}
+    if done is not None:
+        tasks.update(done)
+    return {"code": "000000", "data": {"tasks": tasks}}
+
+
+def test_parse_first_login_consumed_all_still_granted() -> None:
+    today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d")
+    p = parse_first_login(_first_login_body(already=True, quota=2000, consumed=2000, daily=0, cycle=today), today=today)
+    assert p["daily_granted"] is True and p["granted_amount"] == 2000
+    assert p["daily_quota"] == 2000 and p["daily_consumed"] == 2000 and p["daily_balance"] == 0
+
+
+def test_parse_first_login_first_time_grant() -> None:
+    today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d")
+    p = parse_first_login(
+        _first_login_body(already=False, quota=2000, consumed=0, daily=2000, cycle=today), today=today
+    )
+    assert p["daily_granted"] is True and p["granted_amount"] == 2000 and p["already_processed"] is False
+
+
+def test_parse_first_login_wrong_cycle_not_granted_today() -> None:
+    p = parse_first_login(_first_login_body(already=True, quota=2000, consumed=2000, cycle="2026-12-31"), today="2027-01-01")
+    assert p["daily_granted"] is False
+
+
+async def test_checkin_calls_first_login_and_is_settled_when_daily_consumed() -> None:
     sink: list[httpx.Request] = []
-    async with _transport(sink, _body(daily=2000)) as client:
+    async with _transport(sink, first_login_body=_first_login_body(daily=0, consumed=2000)) as client:
         r = await loomy_checkin_account("n1", '{"session":"sess-1"}', {"pool_uid": "u1"}, client=client)
     assert r["ok"] is True and r["action"] == "claim_ok" and r["status"] == "ok"
     assert r["credits"] == 2000 and r["credits_delta"] == 2000
+    assert sink[0].method == "POST" and sink[0].url.path.endswith(PATH_FIRST_LOGIN)
     assert sink[0].headers["token"] == "sess-1"
-    assert all(q.method == "GET" for q in sink)
+    assert sink[0].headers["authorization"] == "Bearer sess-1"
+    assert sink[0].headers["content-type"].startswith("application/json")
 
 
-async def test_checkin_partial_consumed_counts_full_grant() -> None:
-    today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d")
-    items = [
-        {"direction": "debit", "pointsActual": 500, "consumeSource": "daily", "dailyCycleDate": today},
-    ]
+async def test_checkin_first_time_grant_with_task_bonus() -> None:
     sink: list[httpx.Request] = []
-    async with _transport(sink, _body(daily=1500, items=items)) as client:
+    async with _transport(
+        sink,
+        first_login_body=_first_login_body(already=False, quota=2000, consumed=0, daily=2000),
+        tasks_body=_tasks_body({"first_message": False}),
+    ) as client:
         r = await loomy_checkin_account("n1", "sess-1", {}, client=client, timeout=1)
-    assert r["ok"] is True and r["credits"] == 2000 and r["credits_delta"] == 2000
+    assert r["ok"] is True and r["credits"] == 2500 and r["credits_delta"] == 2500
+    methods = [(q.method, q.url.path.rsplit("/api/v1", 1)[-1]) for q in sink]
+    assert methods == [
+        ("POST", "/points/first-login"),
+        ("GET", "/onboarding/tasks"),
+        ("POST", "/onboarding/tasks/complete"),
+    ]
 
 
 async def test_checkin_not_granted_is_fail_no_cooldown() -> None:
     sink: list[httpx.Request] = []
-    async with _transport(sink, _body(daily=0)) as client:
+    async with _transport(
+        sink, first_login_body=_first_login_body(already=False, quota=0, consumed=0, daily=0)
+    ) as client:
         r = await loomy_checkin_account("n1", "sess-1", {}, client=client, timeout=1)
     assert r["ok"] is False and r["status"] == "fail" and r["credits"] is None
     assert r["classified_error"] is None
-    assert "尚未到账" in r["message"]
+    assert "仍未到账" in r["message"]
 
 
 async def test_checkin_100002_session_dead() -> None:
     sink: list[httpx.Request] = []
-    async with _transport(sink, {"code": "100002", "desc": "登录已失效", "data": {}}) as client:
+    async with _transport(sink, first_login_body={"code": "100002", "desc": "登录已失效", "data": {}}) as client:
         r = await loomy_checkin_account("n1", "sess-1", {}, client=client, timeout=1)
     assert r["ok"] is False
     assert r["classified_error"] == {"type": "SessionDead", "cooldown_seconds": -1}
     assert "登录已失效" in r["message"]
 
 
-async def test_probe_and_query_credits() -> None:
+async def test_probe_uses_first_login_and_query_credits_reads_records() -> None:
     sink: list[httpx.Request] = []
-    async with _transport(sink, _body(balance=100, daily=2000)) as client:
+    async with _transport(sink, first_login_body=_first_login_body(daily=2000, consumed=0), records_body=_body(balance=100, daily=2000)) as client:
         ok, checked, credits, _msg = await loomy_probe_status("n1", "sess-1", {}, client=client, timeout=1)
         q = await loomy_query_credits("sess-1", {}, client=client, timeout=1)
     assert ok is True and checked is True and credits == 2000
     assert q == {"error": None, "remaining": 2100}
+    assert sink[0].method == "POST" and sink[0].url.path.endswith(PATH_FIRST_LOGIN)
 
-    async with _transport([], _body(balance=50, daily=0)) as client:
+    async with _transport(sink := [], first_login_body=_first_login_body(already=False, quota=0, consumed=0, daily=0)) as client:
         ok, checked, credits, _msg = await loomy_probe_status("n1", "sess-1", {}, client=client, timeout=1)
     assert ok is True and checked is False and credits is None
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
