@@ -275,6 +275,9 @@ export function BitableEditPanel({
           className="min-h-0 flex-1 overflow-auto"
         />
       )}
+      <p className="text-label text-muted-foreground" data-testid="bitable-shortcut-hint">
+        {t('bitableShortcutHint')}
+      </p>
     </div>
   )
 }

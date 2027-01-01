@@ -25270,6 +25270,7 @@
       "bitableMoveFieldDown": "Move field down",
       "bitableResizeColumn": "Resize column",
       "bitableResizeColumnHint": "Drag to resize the column; double-click to reset",
+      "bitableShortcutHint": "After editing cells, press Ctrl+S to save, Ctrl+Z to undo, and Ctrl+Y or Ctrl+Shift+Z to redo.",
       "bitableGridGroupBy": "Group by field",
       "bitableDuplicateRecords": "Duplicate selected records",
       "bitableDuplicateRecord": "Duplicate record",
