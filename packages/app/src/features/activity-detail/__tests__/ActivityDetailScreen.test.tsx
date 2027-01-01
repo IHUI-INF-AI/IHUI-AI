@@ -82,6 +82,7 @@ describe('ActivityDetailScreen 返回入口(BUG-NEW-01)', () => {
         error="加载失败"
         onBack={onBack}
         {...({ onRetry } as { onRetry: () => void })}
+        colorScheme={testColorScheme}
       />,
     )
 

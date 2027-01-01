@@ -11,10 +11,12 @@ afterEach(cleanup)
 
 const t: AgentTeamsScreenProps['t'] = ((key: string) => key) as AgentTeamsScreenProps['t']
 
+const TEST_COLOR_SCHEME: 'light' | 'dark' = 'light'
+
 function makeProps(overrides: Partial<AgentTeamsScreenProps> = {}): AgentTeamsScreenProps {
   return {
     t,
-    colorScheme: 'light',
+    colorScheme: TEST_COLOR_SCHEME,
     teams: [
       {
         id: 'team-1',
@@ -67,7 +69,7 @@ function makeProps(overrides: Partial<AgentTeamsScreenProps> = {}): AgentTeamsSc
 describe('AgentTeamsScreen 全队研讨入口', () => {
   it('队内至少两个智能体时显示全队研讨按钮，点击把输入任务交给全队', () => {
     const onDiscuss = vi.fn()
-    render(<AgentTeamsScreen {...makeProps({ onDiscuss })} />)
+    render(<AgentTeamsScreen {...makeProps({ onDiscuss })} colorScheme={TEST_COLOR_SCHEME} />)
 
     const input = screen.getByPlaceholderText('agentTeamBoard.dispatchPlaceholder')
     fireEvent.change(input, { target: { value: '把本周增长方案一起讨论清楚' } })
@@ -85,6 +87,7 @@ describe('AgentTeamsScreen 全队研讨入口', () => {
             { memberId: 'agent-a', memberKind: 'agent', label: '策划助手', roleLabel: '' },
           ],
         })}
+        colorScheme={TEST_COLOR_SCHEME}
       />,
     )
     expect(screen.queryByText('agentTeamBoard.discussAction')).toBeNull()
@@ -124,6 +127,7 @@ describe('AgentTeamsScreen 协作总览', () => {
           ],
           onCoordinateMaster,
         })}
+        colorScheme={TEST_COLOR_SCHEME}
       />,
     )
 
