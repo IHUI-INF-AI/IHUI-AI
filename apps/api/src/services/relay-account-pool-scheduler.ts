@@ -135,17 +135,19 @@ const DAY_MS = 24 * 60 * 60 * 1000
  * scripts/sync-trae-client-session.mjs 每 10 分钟把客户端新票回灌进池;池内票一旦真的
  * 过期,说明客户端已不在续期,此时兜底刷新不会再顶掉谁。
  * RELAY_TRAE_CLIENT_FIRST_REFRESH=0/false/off 可整体退回 server 策略。
- * qoder 同一型(2026-10-28):deviceToken/refresh 轮换 refresh_token,回灌腿 =
- * worker 的 qoder-session-sync;退回开关 RELAY_QODER_CLIENT_FIRST_REFRESH。
+ * qoder 曾同一型(2026-10-28 纳入 client-first),2027-01-01 移出:本机 Qoder 客户端已不在位,
+ * 继续客户端优先让位会让池只在票过期后兜底刷、失败 3 次即摘除 ⇒ 改由号池刷新器自己续期
+ * (refreshExpiring / keepalive / recoverDown),本机客户端降级为可选回灌源。
  */
 export type RelayRenewalPolicy = 'server' | 'client-first'
 
 /**
  * 客户端在续期的平台及其退回 server 的开关名(单一真相源)。
  *
- * qoder(2026-10-28 纳入):refresh 响应**轮换 refresh_token**(见 qoder-adapter 的
- * 真机实测形状),池主动续期会当场把本机客户端的票顶废 —— 与 trae 同一型。
- * 回灌腿 = worker 的 `qoder-session-sync`(每 10 分钟读本机 auth.v1.dat 写回池)。
+ * qoder 不在本表(2027-01-01 移出):本机 Qoder 客户端已不在位,续期权改由号池刷新器
+ * 自己承担 —— `renewalPolicyOf('qoder')` 回 'server',`shouldDeferRefresh` 不再让位,
+ * refreshExpiring / recoverDown / keepalive 都由池给 qoder 号续期;本机客户端回到时
+ * 仍可经 qoder-session-sync 回灌新票(可选回灌源,不再是续期主责)。
  *
  * minimax(2026-11-06 纳入):适配器已按 mcode 3.1.10 字符串取证实现 refreshToken,而
  * `oauth-core` 的请求面证明上游 rt 是**轮换型**(客户端每次刷都换 rt),且客户端只在
@@ -155,7 +157,7 @@ export type RelayRenewalPolicy = 'server' | 'client-first'
  */
 const CLIENT_FIRST_FLAGS: Record<string, string> = {
   trae: 'RELAY_TRAE_CLIENT_FIRST_REFRESH',
-  qoder: 'RELAY_QODER_CLIENT_FIRST_REFRESH',
+  // qoder 2027-01-01 移出:号池刷新器自己续期(见上方立因),不再读 RELAY_QODER_CLIENT_FIRST_REFRESH
   minimax: 'RELAY_MINIMAX_CLIENT_FIRST_REFRESH',
   // 千问办公:auth-v2.dat 与本机客户端共用同一枚轮换 refresh_token,池抢刷会顶掉客户端
   qwenwork: 'RELAY_QWENWORK_CLIENT_FIRST_REFRESH',
@@ -757,7 +759,11 @@ export function keepAliveForeverVerdictOf(
   return verdict
 }
 
-/** client-first 且票尚未过期 ⇒ 本轮不许刷(刷了就是和客户端抢轮换);票已过期 ⇒ 兜底放行。 */
+/**
+ * client-first 且票尚未过期 ⇒ 本轮不许刷(刷了就是和客户端抢轮换);票已过期 ⇒ 兜底放行。
+ * qoder(2027-01-01 起)不在 client-first 表内(renewalPolicyOf='server'),本函数直接放行:
+ * 号池刷新器 refreshExpiring / recoverDown / keepalive 自己给 qoder 号续期,不再让位客户端。
+ */
 export function shouldDeferRefresh(
   row: {
     providerCode: string
@@ -1434,6 +1440,88 @@ export interface AccountPoolSweepResult {
    * 逐枚原因进调度日志(两分支同键集 + 全标量契约由 relay-account-pool-sweep-result.test.ts 钉)。
    */
   foreverDeferred: number
+  /**
+   * 号池 qoder 刷新腿本轮读数(2027-01-01 立):qoder 移出 client-first 后由号池刷新器
+   * 自己续期;worker 把它们写进 `.ihui-agent/state/relay-account-pool-qoder-refresh.json`
+   * 供 `check-qoder-session-sync-task.mjs` 的 `leg_state` 判「最近一次成功时间/结果」。
+   * 与 refreshed/refreshFailed 同源口径(同一 refreshOneOutcome 返回值),只按平台分账。
+   */
+  qoderRefreshed: number
+  qoderRefreshFailed: number
+}
+
+/**
+ * 号池 qoder 刷新腿状态件(2027-01-01 立,qoder 移出 client-first 的配套)。
+ * worker 每轮 sweep 后把它写到 `.ihui-agent/state/relay-account-pool-qoder-refresh.json`,
+ * `scripts/check-qoder-session-sync-task.mjs` 的 `leg_state` 据它判「最近一次成功时间/结果」。
+ *
+ * 纯推演规则(本函数是唯一一份,worker 只负责读写文件):
+ *  - `at` 每轮 sweep 都刷新(含无候选的 idle 轮与锁被占的跳过轮)⇒ 判腿是否停摆;
+ *  - `refreshed`/`failed` 只记本轮 qoder 号的刷新成功/失败枚数(来自 sweep 产出面分平台计数);
+ *  - `lastResult`/`lastSuccessAt`/`lastFailureAt`/`consecutiveFailedSweeps` 只在本轮确有
+ *    qoder 刷新尝试(refreshed+failed>0)时推进:idle 轮不覆盖上次结果、也不清零连续失败
+ *    (失败轮之后的 idle 不能把故障洗成「无结论」);
+ *  - `failed>0` 记一次连续失败;连续两轮失败由哨兵判 breach,单轮失败判 unjudged(防瞬时误报)。
+ */
+export type QoderRefreshLegState = {
+  version: 1
+  providerCode: 'qoder'
+  at: string
+  refreshed: number
+  failed: number
+  lastResult: 'ok' | 'failed' | null
+  lastSuccessAt: string | null
+  lastFailureAt: string | null
+  consecutiveFailedSweeps: number
+}
+const isoTimeOrNull = (v: unknown): string | null =>
+  typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : null
+
+export function nextQoderRefreshLegState(
+  prev: unknown,
+  result: { qoderRefreshed?: unknown; qoderRefreshFailed?: unknown },
+  nowMs: number,
+): QoderRefreshLegState {
+  const at = new Date(nowMs).toISOString()
+  const p =
+    prev && typeof prev === 'object' && !Array.isArray(prev)
+      ? (prev as Record<string, unknown>)
+      : {}
+  const rRaw = Number(result?.qoderRefreshed)
+  const fRaw = Number(result?.qoderRefreshFailed)
+  const refreshed = Number.isFinite(rRaw) && rRaw > 0 ? Math.floor(rRaw) : 0
+  const failed = Number.isFinite(fRaw) && fRaw > 0 ? Math.floor(fRaw) : 0
+  let lastResult: QoderRefreshLegState['lastResult'] =
+    p.lastResult === 'ok' || p.lastResult === 'failed' ? p.lastResult : null
+  let lastSuccessAt = isoTimeOrNull(p.lastSuccessAt)
+  let lastFailureAt = isoTimeOrNull(p.lastFailureAt)
+  let consecutiveFailedSweeps =
+    Number.isFinite(Number(p.consecutiveFailedSweeps)) && Number(p.consecutiveFailedSweeps) > 0
+      ? Math.floor(Number(p.consecutiveFailedSweeps))
+      : 0
+  if (refreshed > 0 || failed > 0) {
+    if (failed > 0) {
+      lastResult = 'failed'
+      lastFailureAt = at
+      if (refreshed > 0) lastSuccessAt = at
+      consecutiveFailedSweeps += 1
+    } else {
+      lastResult = 'ok'
+      lastSuccessAt = at
+      consecutiveFailedSweeps = 0
+    }
+  }
+  return {
+    version: 1,
+    providerCode: 'qoder',
+    at,
+    refreshed,
+    failed,
+    lastResult,
+    lastSuccessAt,
+    lastFailureAt,
+    consecutiveFailedSweeps,
+  }
 }
 
 function ctxOf(row: AiRelayAccountPool, credentials: AccountCredentials): AdapterAccountContext {
@@ -2629,6 +2717,8 @@ export async function sweepAccountPool(
       refreshExpiresAt: null,
       refreshExpiryWarn: null,
       foreverDeferred: 0,
+      qoderRefreshed: 0,
+      qoderRefreshFailed: 0,
     }
   }
   // 换票恢复腿放在锁外(2026-12-08):补写是 CAS 保护下的幂等动作,不需要「谁是巡检主控」;
@@ -2658,6 +2748,8 @@ export async function sweepAccountPool(
       refreshExpiresAt: null,
       refreshExpiryWarn: null,
       foreverDeferred: 0,
+      qoderRefreshed: 0,
+      qoderRefreshFailed: 0,
     }
   }
   try {
@@ -2686,6 +2778,15 @@ async function runSweepOnce(
     refreshExpiresAt: null,
     refreshExpiryWarn: null,
     foreverDeferred: 0,
+    qoderRefreshed: 0,
+    qoderRefreshFailed: 0,
+  }
+  // 号池 qoder 刷新腿分账(仅观测:进 worker 写出的 leg 状态文件,不改任何候选/让位判据)。
+  const qoderTally = { refreshed: 0, failed: 0 }
+  const noteQoderOutcome = (providerCode: string, outcome: RefreshOneOutcome): void => {
+    if (providerCode !== 'qoder') return
+    if (outcome === 'refreshed') qoderTally.refreshed += 1
+    else if (outcome === 'failed') qoderTally.failed += 1
   }
   const now = new Date()
   const deadline = new Date(now.getTime() + refreshAheadMs())
@@ -2817,6 +2918,7 @@ async function runSweepOnce(
       return
     }
     const outcome = await refreshOneOutcome(row, egress)
+    noteQoderOutcome(row.providerCode, outcome)
     if (outcome === 'refreshed') out.refreshed++
     else if (outcome === 'skipped') out.refreshSkipped++
     else out.refreshFailed++
@@ -2941,6 +3043,7 @@ async function runSweepOnce(
         return
       }
       const outcome = await refreshOneOutcome(row, egress)
+      noteQoderOutcome(row.providerCode, outcome)
       if (outcome === 'refreshed') out.refreshed++
       else if (outcome === 'skipped') out.refreshSkipped++
       else out.refreshFailed++
@@ -3077,7 +3180,10 @@ async function runSweepOnce(
       continue
     }
     if (!isRefreshableProviderCode(row.providerCode)) continue
-    if (await refreshOne(row, egress)) out.healthRecovered++
+    // 走三态版取 outcome(布尔版只是它的兼容壳):qoder 刷新腿分账需要区分 skipped/failed。
+    const outcome = await refreshOneOutcome(row, egress)
+    noteQoderOutcome(row.providerCode, outcome)
+    if (outcome === 'refreshed') out.healthRecovered++
   }
 
   // 3.5 终端死号自动停用/清理(只整池轮跑,点名轮不碰全池)
@@ -3152,6 +3258,8 @@ async function runSweepOnce(
     })
   }
 
+  out.qoderRefreshed = qoderTally.refreshed
+  out.qoderRefreshFailed = qoderTally.failed
   return out
 }
 

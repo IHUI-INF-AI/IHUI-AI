@@ -32,7 +32,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   accountPoolRefreshEnabled,
   listKeepAliveRtDeadAccounts,
+  nextQoderRefreshLegState,
   sweepAccountPool,
+  type QoderRefreshLegState,
 } from '../services/relay-account-pool-scheduler.js'
 import { syncRelayPoolModelDiscovery } from '../services/relay-pool-model-discovery-sync.js'
 import { describeQueueIsolation, relayAccountPoolQueueName } from '../services/relay-queue-name.js'
@@ -462,6 +464,46 @@ const KEEPALIVE_RT_DEAD_MSG = resolvePath(
   'tmp',
   'relay-keepalive-rt-dead-alert.md',
 )
+
+/**
+ * 号池 qoder 刷新腿状态件(2027-01-01 立,qoder 移出 client-first 的配套)。
+ *
+ * 立因:qoder 续期权改由号池刷新器自己承担(见 scheduler 的 renewalPolicyOf 注释),
+ * 本机 Qoder 客户端降级为可选回灌源 —— `check-qoder-session-sync-task.mjs` 的 `leg_state`
+ * 不能再判「本机客户端回灌腿」,改判「号池 qoder 刷新腿最近一次成功时间/结果」。
+ * 本文件就是那条腿的机器读数:每轮 sweep 后由 worker 写出,只记标量(零凭据)。
+ *
+ * 判读口径:
+ *  - at:最近一轮 sweep 写出时刻(判腿是否停摆);
+ *  - refreshed/failed:本轮 qoder 号刷新成功/失败枚数(来自 sweep 产出面的分平台计数,
+ *    与全局 refreshed/refreshFailed 同源 = refreshOneOutcome 三态,不另写第二份判据);
+ *  - lastResult/lastSuccessAt/lastFailureAt/consecutiveFailedSweeps:只在本轮确有 qoder
+ *    刷新尝试时推进(无候选的 idle 轮不覆盖上次结果,也不清零连续失败 —— 失败轮之后
+ *    的 idle 不能把故障洗成「无结论」)。状态推演纯函数 nextQoderRefreshLegState 住 scheduler。
+ * 文件读坏了按无历史重算(失效方向:本轮结果照记,历史基线丢失只影响「连续失败」计数)。
+ */
+export const QODER_REFRESH_LEG_STATE = resolvePath(
+  REPO_ROOT,
+  '.ihui-agent',
+  'state',
+  'relay-account-pool-qoder-refresh.json',
+)
+
+function writeQoderRefreshLegState(
+  result: { qoderRefreshed?: unknown; qoderRefreshFailed?: unknown },
+  nowMs: number = Date.now(),
+): QoderRefreshLegState {
+  let prev: unknown = null
+  try {
+    prev = JSON.parse(readFileSync(QODER_REFRESH_LEG_STATE, 'utf8'))
+  } catch {
+    /* 首轮或文件损坏:按无历史重算 */
+  }
+  const next = nextQoderRefreshLegState(prev, result, nowMs)
+  mkdirSync(dirname(QODER_REFRESH_LEG_STATE), { recursive: true })
+  writeFileSync(QODER_REFRESH_LEG_STATE, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
+  return next
+}
 
 /** tsx CLI 定位(与 scripts/lib/tsx-cli.mjs 同候选序;apps/api→仓根 禁止 import repo-tooling) */
 function resolveTsxCliForAlert(): string | null {
@@ -913,6 +955,13 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
         },
         'relay-account-pool sweep done',
       )
+      // 号池 qoder 刷新腿状态件(2027-01-01):check-qoder-session-sync-task.mjs 的 leg_state
+      // 改判这条腿的最近成功时间/结果;写失败只留痕,绝不把巡检本身拖成 failed。
+      try {
+        writeQoderRefreshLegState(result)
+      } catch (err) {
+        server.log.warn({ err }, '[relay-account-pool] 写 qoder 刷新腿状态件失败(不阻断巡检)')
+      }
       // 永久保活号「续期被判死」首次喊人(2026-12-23):只读台账 + 既有邮件唯一出口,
       // 异常折进 warn 不阻断巡检(告警失败绝不能把巡检本身拖成 failed)。
       try {

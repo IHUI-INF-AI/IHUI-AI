@@ -123,4 +123,20 @@ test('⑩ 客户端进程探测三态:关掉进程控制落 false,不得伪装�
   // 镜像名清单事实(2026-11-05 本机现读 = Qoder CN.exe;国际版一并探测,免得换版后心跳静默断供)
   assert.deepEqual([...S.QODER_PRODUCTS], ['Qoder CN', 'Qoder'])
 })
+
+test('⑪ 本机无 Qoder 客户端 ⇒ 判「可选回灌源不在位」(跳过 exit 0),其他失败不吞', () => {
+  // 2027-01-01:客户端降为可选回灌源 —— 这三类「没有客户端/没有可用登录态」文案必须识别成跳过
+  assert.equal(
+    S.clientAbsentReasonOf(
+      'Write-Error: ... 49 | … Write-Error "未找到 Qoder 数据目录(C:\\Users\\x\\AppData\\Roaming 下 com.qoder[cn].app.*)"',
+    ),
+    '本机无 Qoder 客户端数据目录(未安装或未登录)',
+  )
+  assert.ok(S.clientAbsentReasonOf('未解出任何 Qoder 会话(登录态缺失或全部解密失败)'))
+  assert.ok(S.clientAbsentReasonOf('APPDATA 未设置(非 Windows 交互会话?)'))
+  // 真故障(pwsh 缺失/语法错误/空文本)必须返回 null,继续走未判定 exit 2
+  assert.equal(S.clientAbsentReasonOf('spawnSync pwsh ENOENT'), null)
+  assert.equal(S.clientAbsentReasonOf(''), null)
+  assert.equal(S.clientAbsentReasonOf(undefined), null)
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

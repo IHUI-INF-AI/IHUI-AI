@@ -43,7 +43,7 @@ describe('refreshAheadMs', () => {
 
 describe('renewalPolicyOf / hasLocalRenewingClient', () => {
   it('不在开关表的平台一律 server', () => {
-    expect(renewalPolicyOf('workbuddy', {} as NodeJS.ProcessEnv)).toBe('server')
+    expect(renewalPolicyOf('codearts', {} as NodeJS.ProcessEnv)).toBe('server')
   })
 
   it('开关表内平台默认 client-first', () => {
@@ -58,11 +58,12 @@ describe('renewalPolicyOf / hasLocalRenewingClient', () => {
     }
   })
 
-  it('握票判定只看开关表键集,与开关值无关', () => {
+  it('握票判定只看开关表键集,与开关值无关(qoder 2027-01-01 移出该表 ⇒ 不再算客户端握票)', () => {
     expect(hasLocalRenewingClient('trae')).toBe(true)
-    expect(hasLocalRenewingClient('qoder')).toBe(true)
+    expect(hasLocalRenewingClient('qoder')).toBe(false)
     expect(hasLocalRenewingClient('minimax')).toBe(true)
-    expect(hasLocalRenewingClient('workbuddy')).toBe(false)
+    // 2026-12-30 workbuddy 恢复 client-first(在 CLIENT_FIRST_FLAGS 表内)⇒ 算握票平台
+    expect(hasLocalRenewingClient('workbuddy')).toBe(true)
   })
 })
 
@@ -78,7 +79,9 @@ describe('allowRequestPathRefreshOf', () => {
   })
 
   it('非 client-first 平台不受影响', () => {
-    expect(allowRequestPathRefreshOf('workbuddy', {} as NodeJS.ProcessEnv)).toBe(true)
+    expect(allowRequestPathRefreshOf('codearts', {} as NodeJS.ProcessEnv)).toBe(true)
+    // qoder 2027-01-01 起=server ⇒ 请求链路允许换票(号池刷新器自己续期口径)
+    expect(allowRequestPathRefreshOf('qoder', {} as NodeJS.ProcessEnv)).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

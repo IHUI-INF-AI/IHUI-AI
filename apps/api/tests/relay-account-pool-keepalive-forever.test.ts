@@ -201,16 +201,18 @@ describe('让位/接管 shouldDeferRefresh(C 档 2026-11-10:接管前当场再�
   it('⑨b server 续期档永久保活号:探测缺席不得冻结续期(否则 = 永不续期)', () => {
     // 现读反例(2026-11-10):workbuddy 三枚 forever 号 lastRefreshAt 停在 11-03/11-04,
     // 而探针表只有 trae/qoder/minimax ⇒ 恒 null ⇒ 恒让位 ⇒ token 12-03~12-09 到期后静默死亡。
+    // 2026-12-30 workbuddy 已恢复 client-first(见 CLIENT_FIRST_FLAGS),这里改用不在开关表的
+    // 真 server 档平台 codearts 做「非轮换型平台」对照,口径仍由 renewalPolicyOf/hasLocalRenewingClient 现读。
     const wb = foreverRow(null)
-    const serverRow = { ...wb, providerCode: 'workbuddy' }
+    const serverRow = { ...wb, providerCode: 'codearts' }
     expect(S.keepAliveForeverVerdictOf(serverRow, NOW, null)).toEqual({
       defer: false,
       reason: 'client-stopped-and-heartbeat-stale',
     })
     expect(S.shouldDeferRefresh(serverRow, NOW, process.env, undefined)).toBe(false)
-    // ⑨b 与 2026-11-14 根治对齐:非轮换型平台(workbuddy)客户端在跑也**不再让位** ——
-    // 「顶号」损伤只存在于客户端同样握着轮换型 rt 的平台;workbuddy 的客户端刷新不废池票,
-    // 让位只会让续期全押在「客户端每 10 分钟回灌」这条脆弱腿上(11-13 实测两枚 401)。
+    // ⑨b 与 2026-11-14 根治对齐:非轮换型平台(codearts)客户端在跑也**不再让位** ——
+    // 「顶号」损伤只存在于客户端同样握着轮换型 rt 的平台;让位只会让续期全押在「客户端每
+    // 10 分钟回灌」这条脆弱腿上(11-13 实测两枚 401)。
     expect(S.shouldDeferRefresh(serverRow, NOW, process.env, true)).toBe(false)
     // client-first 档不受这条放宽影响:未判定照样让位
     const miniRow = { ...wb, providerCode: 'minimax' }

@@ -216,7 +216,7 @@ test('D2 ok / unjudged / 结论不可解析 ⇒ 都不喊人', () => {
   assert.equal(runDispatch('not-json').calls.length, 0)
 })
 
-test('S6 自有守护口径:心跳/会话新鲜/qoder ok,workbuddy 未判定不冒红', () => {
+test('S6 自有守护口径:心跳/会话新鲜/qoder 看号池刷新腿,workbuddy 未判定不冒红', () => {
   const now = Date.parse('2026-12-29T03:00:00Z')
   const sessionAt = new Date(now - 60_000).toISOString()
   const state = {
@@ -226,14 +226,34 @@ test('S6 自有守护口径:心跳/会话新鲜/qoder ok,workbuddy 未判定不�
         at: sessionAt,
         status: 'ok',
         legs: [
-          { leg: 'qoder', status: 'ok', detail: 'same-token' },
+          // 2027-01-01:客户端不在位不再算未判定(可选回灌源);qoder 的 leg_state 不看这条腿了
+          { leg: 'qoder', status: 'unjudged', detail: '跳过(可选回灌源不在位)' },
           { leg: 'workbuddy', status: 'unjudged', detail: '未发现运行中的 WorkBuddy 主进程' },
         ],
       },
     },
   }
   const snapshot = { alive: true, pid: 123, heartbeatAgeMs: 10_000, state }
-  assert.equal(S.judgeOverall(S.judgeDaemonDims({ snapshot, kind: 'qoder', now })), 'ok')
+  const rawQoderLeg = {
+    version: 1,
+    providerCode: 'qoder',
+    at: new Date(now - 60_000).toISOString(),
+    refreshed: 1,
+    failed: 0,
+    lastResult: 'ok',
+    lastSuccessAt: new Date(now - 60_000).toISOString(),
+    lastFailureAt: null,
+    consecutiveFailedSweeps: 0,
+  }
+  const qoderLeg = S.judgeQoderRefreshLegState(rawQoderLeg, now)
+  assert.equal(qoderLeg.verdict, 'ok')
+  // 客户端回灌腿未判定 + 号池刷新腿 ok ⇒ overall ok(不再留下「客户端不在就 unjudged」的路径)
+  assert.equal(
+    S.judgeOverall(
+      S.judgeDaemonDims({ snapshot, kind: 'qoder', now, qoderRefreshLeg: rawQoderLeg }),
+    ),
+    'ok',
+  )
   assert.equal(S.judgeOverall(S.judgeDaemonDims({ snapshot, kind: 'workbuddy', now })), 'unjudged')
 
   const dead = { alive: false, pid: null, heartbeatAgeMs: null, state }
@@ -250,6 +270,57 @@ test('S6 自有守护口径:心跳/会话新鲜/qoder ok,workbuddy 未判定不�
   }
   const stale = { alive: true, pid: 123, heartbeatAgeMs: 10_000, state: staleState }
   assert.equal(S.judgeOverall(S.judgeDaemonDims({ snapshot: stale, kind: 'qoder', now })), 'breach')
+})
+
+test('S7 号池 qoder 刷新腿 leg_state:最近成功时间/结果三态 + 停摆 + 连续失败', () => {
+  const now = Date.parse('2027-01-01T10:00:00Z')
+  const mk = (over = {}) => ({
+    version: 1,
+    providerCode: 'qoder',
+    at: new Date(now - 60_000).toISOString(),
+    refreshed: 0,
+    failed: 0,
+    lastResult: 'ok',
+    lastSuccessAt: new Date(now - 2 * 60 * 60_000).toISOString(),
+    lastFailureAt: null,
+    consecutiveFailedSweeps: 0,
+    ...over,
+  })
+  assert.equal(S.judgeQoderRefreshLegState(mk(), now).verdict, 'ok')
+  // 取不到输入 ⇒ unjudged
+  assert.equal(S.judgeQoderRefreshLegState(null, now).verdict, 'unjudged')
+  assert.equal(S.judgeQoderRefreshLegState(mk({ at: 'bad' }), now).verdict, 'unjudged')
+  assert.equal(
+    S.judgeQoderRefreshLegState(mk({ lastResult: null, lastSuccessAt: null }), now).verdict,
+    'unjudged',
+  )
+  // 超过 30 分钟没写状态件 ⇒ 停摆 breach
+  const stale = S.judgeQoderRefreshLegState(mk({ at: new Date(now - 31 * 60_000).toISOString() }), now)
+  assert.equal(stale.verdict, 'breach')
+  assert.match(stale.reason, /停摆/)
+  // 单轮失败 ⇒ unjudged(待下一轮确认);连续两轮失败 ⇒ breach
+  const failOnce = S.judgeQoderRefreshLegState(
+    mk({ lastResult: 'failed', failed: 1, lastFailureAt: new Date(now - 60_000).toISOString(), consecutiveFailedSweeps: 1 }),
+    now,
+  )
+  assert.equal(failOnce.verdict, 'unjudged')
+  const failTwice = S.judgeQoderRefreshLegState(
+    mk({ lastResult: 'failed', failed: 1, lastFailureAt: new Date(now - 60_000).toISOString(), consecutiveFailedSweeps: 2 }),
+    now,
+  )
+  assert.equal(failTwice.verdict, 'breach')
+  assert.match(failTwice.reason, /连续两轮失败/)
+  // 最近一次成功超过 26 小时 ⇒ breach
+  const oldSuccess = S.judgeQoderRefreshLegState(
+    mk({ lastSuccessAt: new Date(now - 27 * 60 * 60_000).toISOString() }),
+    now,
+  )
+  assert.equal(oldSuccess.verdict, 'breach')
+  assert.match(oldSuccess.reason, /没有成功续期/)
+  // ok 读数带最近成功时间与结果
+  const ok = S.judgeQoderRefreshLegState(mk(), now)
+  assert.match(ok.reading, /lastSuccessAt=/)
+  assert.match(ok.reading, /result=ok/)
 })
 
 test('W1 装车锁:两条腿都在 !CHECK_ONLY 真调用 + __test__ 可 import + 节流可配', () => {

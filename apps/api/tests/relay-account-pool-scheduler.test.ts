@@ -89,6 +89,7 @@ import {
   refreshExpiryWarningOf,
   renewalPolicyOf,
   shouldDeferRefresh,
+  nextQoderRefreshLegState,
   sweepAccountPool,
 } from '../src/services/relay-account-pool-scheduler.js'
 import {
@@ -235,20 +236,18 @@ describe('client-first 续期策略(trae 池不与客户端抢轮换)', () => {
     }
   }
 
-  it('纯函数:trae/qoder/workbuddy=client-first;其他平台=server;开关 0/false/off 退回 server', () => {
+  it('纯函数:trae/workbuddy=client-first;qoder 2027-01-01 起=server;其他平台=server;开关 0/false/off 退回 server', () => {
     expect(renewalPolicyOf('trae')).toBe('client-first')
     expect(renewalPolicyOf('workbuddy')).toBe('client-first')
     expect(renewalPolicyOf('workbuddy', { RELAY_WORKBUDDY_CLIENT_FIRST_REFRESH: '0' })).toBe('server')
     expect(renewalPolicyOf('workbuddy', { RELAY_WORKBUDDY_CLIENT_FIRST_REFRESH: 'off' })).toBe('server')
-    expect(renewalPolicyOf('qoder')).toBe('client-first')
+    // 2027-01-01:qoder 移出 client-first(本机客户端不在位 ⇒ 号池刷新器自己续期),旧开关不再生效
+    expect(renewalPolicyOf('qoder')).toBe('server')
+    expect(renewalPolicyOf('qoder', { RELAY_QODER_CLIENT_FIRST_REFRESH: '1' })).toBe('server')
     expect(renewalPolicyOf('trae', { RELAY_TRAE_CLIENT_FIRST_REFRESH: '0' })).toBe('server')
     expect(renewalPolicyOf('trae', { RELAY_TRAE_CLIENT_FIRST_REFRESH: 'false' })).toBe('server')
     expect(renewalPolicyOf('trae', { RELAY_TRAE_CLIENT_FIRST_REFRESH: 'off' })).toBe('server')
     expect(renewalPolicyOf('trae', { RELAY_TRAE_CLIENT_FIRST_REFRESH: '1' })).toBe('client-first')
-    // Qoder 独立开关(2026-10-28 纳入 client-first;回灌腿 = sync-qoder-client-session.mjs)
-    expect(renewalPolicyOf('qoder', { RELAY_QODER_CLIENT_FIRST_REFRESH: '0' })).toBe('server')
-    expect(renewalPolicyOf('qoder', { RELAY_QODER_CLIENT_FIRST_REFRESH: 'off' })).toBe('server')
-    expect(renewalPolicyOf('qoder', { RELAY_QODER_CLIENT_FIRST_REFRESH: '1' })).toBe('client-first')
   })
 
   it('纯函数:trae 票未过期 ⇒ 延迟;已过期 ⇒ 放行;无到期时刻 ⇒ 放行(无法证明客户端在养票,兜底)', () => {
@@ -278,6 +277,80 @@ describe('client-first 续期策略(trae 池不与客户端抢轮换)', () => {
         now,
       ),
     ).toBe(false)
+    // qoder(2027-01-01 起 server):票未过期也不让位 ⇒ 号池刷新器 refreshExpiring/keepalive/down 自己刷
+    expect(
+      shouldDeferRefresh(
+        { providerCode: 'qoder', tokenExpiresAt: new Date(now.getTime() + 60_000) },
+        now,
+      ),
+    ).toBe(false)
+    expect(
+      shouldDeferRefresh(
+        { providerCode: 'qoder', tokenExpiresAt: new Date(now.getTime() - 60_000) },
+        now,
+      ),
+    ).toBe(false)
+  })
+
+  it('qoder 票未过期(临期窗口内)⇒ 不再让位,号池自己刷新并记入分平台计数', async () => {
+    const refreshToken = vi.fn(async () => ({
+      token: 'qoder-new-token',
+      refreshToken: 'qoder-new-rt',
+      expiresAt: new Date(Date.now() + 86_400_000),
+    }))
+    registerRelayAdapter({
+      providerCode: 'qoder',
+      buildChatRequest: () => ({ url: 'https://x.test', method: 'POST', headers: {}, body: {} }),
+      translateStreamChunk: () => null,
+      translateNonStream: (_c: AdapterAccountContext, body: unknown) =>
+        (body ?? {}) as Record<string, unknown>,
+      checkHealth: vi.fn(async () => ({ ok: true })),
+      refreshToken,
+      isAuthFailure: (status: number) => status === 401,
+    } as never)
+    accountRows = [
+      sweepRow({
+        providerCode: 'qoder',
+        tokenExpiresAt: new Date(Date.now() + 5 * 60_000),
+        extraMetadata: {},
+      }),
+    ]
+    const out = await sweepAccountPool()
+    expect(refreshToken).toHaveBeenCalled()
+    expect(out.qoderRefreshed).toBeGreaterThan(0)
+    expect(out.qoderRefreshFailed).toBe(0)
+  })
+
+  it('qoder 刷新腿状态推演:成功记 lastSuccessAt、失败连续计数、idle 轮不洗掉上次结果', () => {
+    const T0 = Date.parse('2027-01-01T10:00:00.000Z')
+    const ok1 = nextQoderRefreshLegState(null, { qoderRefreshed: 2, qoderRefreshFailed: 0 }, T0)
+    expect(ok1.lastResult).toBe('ok')
+    expect(ok1.lastSuccessAt).toBe('2027-01-01T10:00:00.000Z')
+    expect(ok1.consecutiveFailedSweeps).toBe(0)
+    // idle(无 qoder 尝试):只刷 at,不覆盖结果也不清连续失败
+    const idle = nextQoderRefreshLegState(ok1, { qoderRefreshed: 0, qoderRefreshFailed: 0 }, T0 + 300_000)
+    expect(idle.at).toBe('2027-01-01T10:05:00.000Z')
+    expect(idle.lastResult).toBe('ok')
+    expect(idle.lastSuccessAt).toBe('2027-01-01T10:00:00.000Z')
+    // 失败一轮 ⇒ 连续失败=1,lastSuccessAt 保留
+    const fail1 = nextQoderRefreshLegState(idle, { qoderRefreshed: 0, qoderRefreshFailed: 1 }, T0 + 600_000)
+    expect(fail1.lastResult).toBe('failed')
+    expect(fail1.consecutiveFailedSweeps).toBe(1)
+    expect(fail1.lastSuccessAt).toBe('2027-01-01T10:00:00.000Z')
+    expect(fail1.lastFailureAt).toBe('2027-01-01T10:10:00.000Z')
+    // 再失败一轮 ⇒ 连续失败=2
+    const fail2 = nextQoderRefreshLegState(fail1, { qoderRefreshed: 0, qoderRefreshFailed: 1 }, T0 + 900_000)
+    expect(fail2.consecutiveFailedSweeps).toBe(2)
+    // 成功一轮 ⇒ 归零并刷新 lastSuccessAt
+    const ok2 = nextQoderRefreshLegState(fail2, { qoderRefreshed: 1, qoderRefreshFailed: 0 }, T0 + 1_200_000)
+    expect(ok2.lastResult).toBe('ok')
+    expect(ok2.consecutiveFailedSweeps).toBe(0)
+    expect(ok2.lastSuccessAt).toBe('2027-01-01T10:20:00.000Z')
+    // 坏 prev / 非数计数 ⇒ 不炸,默认 0
+    const bad = nextQoderRefreshLegState('nope', { qoderRefreshed: 'x', qoderRefreshFailed: null }, T0)
+    expect(bad.refreshed).toBe(0)
+    expect(bad.failed).toBe(0)
+    expect(bad.lastResult).toBeNull()
   })
 
   it('trae 票未过期(临期窗口内)⇒ refreshToken 不被调用,refreshSkipped+1', async () => {

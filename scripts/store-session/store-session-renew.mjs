@@ -21,6 +21,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -249,11 +250,21 @@ function writeSeed(seedPath, rootObj) {
 }
 
 function resolvePython() {
-  const cands = [
-    process.env.IHUI_PYTHON,
-    'C:/IHUI-AI/apps/ai-service/.venv/Scripts/python.exe',
-    'python',
-  ].filter(Boolean)
+  // 2027-01-01:原候选把 venv 写死在 C:/IHUI-AI(旧布局,本机不存在)⇒ 只剩 PATH 上的
+  // `python`。pool-local-agent 的 PATH 里那是 WindowsApps 应用执行别名(本机无商店 Python,
+  // 一跑就失败)或别的解释器,采集腿 08:55/09:11 两次挂在 exit=3221225477(0xC0000005)。
+  // 现按仓库相对位置找真 venv(与 pool-local-agent.runPythonScript 同口径),不再依赖 PATH。
+  const repoVenv = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '..',
+    '..',
+    'apps',
+    'ai-service',
+    '.venv',
+    'Scripts',
+    'python.exe',
+  )
+  const cands = [process.env.IHUI_PYTHON, repoVenv, 'python'].filter(Boolean)
   for (const c of cands) {
     try {
       if (c === 'python' || fs.existsSync(c)) return c

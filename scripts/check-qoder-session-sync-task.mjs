@@ -14,11 +14,36 @@
  * 本尺子改读该守护的锁/心跳/最近一轮 session-sync 明细,仍按三态 ok / breach / unjudged
  * 输出(应用未运行/无登录态属未判定,不冒红)。旧计划任务 XML 纯函数仅保留给历史镜像测试。
  *
+ * 2027-01-01 qoder 口径变更:qoder 移出 client-first、改由号池刷新器自己续期,本机
+ * Qoder 客户端降级为可选回灌源(不在位不再算未判定)。`leg_state` 对 qoder 不再看
+ * session-sync 的 qoder 腿,改判「号池 qoder 刷新腿最近一次成功时间/结果」= worker 每轮
+ * sweep 写出的 `.ihui-agent/state/relay-account-pool-qoder-refresh.json`(见
+ * apps/api/src/workers/relay-account-pool-worker.ts 的 nextQoderRefreshLegState)。
+ * workbuddy 仍是客户端回灌腿,判据不变。
+ *
  * 用法:`node scripts/check-qoder-session-sync-task.mjs [--json] [--task <legacy-name>]`
  * 退出码:0 ok / 1 breach / 2 unjudged。
  */
-import { pathToFileURL } from 'node:url'
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readLocalAgentSnapshot } from './pool-local-agent.mjs'
+
+/** 号池 qoder 刷新腿状态件(worker 每轮 sweep 后原子替换写出,只记标量、零凭据) */
+const QODER_REFRESH_LEG_STATE_FILE = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '.ihui-agent',
+  'state',
+  'relay-account-pool-qoder-refresh.json',
+)
+/** 刷新腿停摆阈值:sweep 每 5 分钟一轮,6 轮 = 30 分钟未写记录即判停摆 */
+export const QODER_REFRESH_LEG_STALE_MS = 30 * 60 * 1000
+/**
+ * 最近一次成功续期最大允许年龄:qoder 号全登记永久保活(24h 刷新窗口),给 2 小时余量。
+ * 超过 = 刷新腿虽然还在跑,但已超过一个保活周期没换出过新票(真故障)。
+ */
+export const QODER_REFRESH_SUCCESS_MAX_AGE_MS = 26 * 60 * 60 * 1000
 
 /** 旧任务名(仅用于从 --task 识别 qoder / workbuddy;不再查询 Windows 计划任务) */
 const DEFAULT_TASK_NAME = 'IHUI-Qoder-Session-Sync'
@@ -239,7 +264,84 @@ function judgeOverall(dims) {
  * 检查本地 pool-local-agent 是否存活、心跳是否新鲜、最近一轮会话回灌是否跑过、
  * 以及 qoder / workbuddy 这条腿的最近结果。未判定(应用未运行/没有登录态)不冒红。
  */
-function judgeDaemonDims({ snapshot, kind = 'qoder', now = Date.now() } = {}) {
+/**
+ * 读号池 qoder 刷新腿状态件(worker 写出)。读不到/坏 JSON ⇒ null(交给判据落未判定,不冒绿)。
+ */
+function readQoderRefreshLegState(file = QODER_REFRESH_LEG_STATE_FILE) {
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8'))
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * qoder `leg_state` 判据(2027-01-01 立):看「号池 qoder 刷新腿最近一次成功时间/结果」。
+ * 入参是 worker 写出的状态件(见 relay-account-pool-worker.ts 的 nextQoderRefreshLegState),
+ * 纯函数,测试直接调。
+ *
+ * 三态口径与 judgeDims 的既有格一致:
+ *  - 记录缺失/不可解析/尚无成功记录 ⇒ unjudged(取不到输入,不冒红也不记绿);
+ *  - 状态件超过 30 分钟未更新 ⇒ breach(腿停摆);
+ *  - 最近一轮有失败:连续两轮 ⇒ breach;只一轮 ⇒ unjudged(待下一轮确认,防单轮瞬时误报);
+ *  - 最近一次成功超过 26 小时(一个 24h 保活周期 + 2h 余量)⇒ breach;
+ *  - 其余 ⇒ ok,reading 给出最近成功时间与结果。
+ */
+function judgeQoderRefreshLegState(leg, now = Date.now()) {
+  if (!leg || typeof leg !== 'object' || Array.isArray(leg)) {
+    return { verdict: 'unjudged', reason: '尚无号池 qoder 刷新腿记录(API 巡检未写过状态件)' }
+  }
+  const atMs = Date.parse(String(leg.at ?? ''))
+  if (!Number.isFinite(atMs)) {
+    return { verdict: 'unjudged', reason: '号池 qoder 刷新腿记录时间不可解析' }
+  }
+  const ageMs = now - atMs
+  if (ageMs > QODER_REFRESH_LEG_STALE_MS) {
+    return {
+      verdict: 'breach',
+      reason: '号池 qoder 刷新腿停摆(最近一轮巡检超过 30 分钟未写记录)',
+      reading: `at=${leg.at};age=${Math.round(ageMs / 60000)}m`,
+    }
+  }
+  if (leg.lastResult === 'failed') {
+    const consec = Number(leg.consecutiveFailedSweeps) || 0
+    const reading = `at=${leg.at};失败=${leg.failed ?? '?'}枚`
+    if (consec >= 2) {
+      return {
+        verdict: 'breach',
+        reason: '号池 qoder 刷新连续两轮失败(非瞬时,真故障)',
+        reading,
+      }
+    }
+    return {
+      verdict: 'unjudged',
+      reason: '最近一轮号池 qoder 刷新失败,待下一轮确认(下一轮仍失败才视为真故障)',
+      reading,
+    }
+  }
+  const succMs = Date.parse(String(leg.lastSuccessAt ?? ''))
+  if (!Number.isFinite(succMs)) {
+    return {
+      verdict: 'unjudged',
+      reason: '尚无成功的号池 qoder 刷新记录(API 巡检尚未换出过新票)',
+    }
+  }
+  const succAgeMs = now - succMs
+  if (succAgeMs > QODER_REFRESH_SUCCESS_MAX_AGE_MS) {
+    return {
+      verdict: 'breach',
+      reason: `号池 qoder 刷新腿超过 ${Math.round(QODER_REFRESH_SUCCESS_MAX_AGE_MS / 3600000)} 小时没有成功续期`,
+      reading: `lastSuccessAt=${leg.lastSuccessAt};age=${Math.round(succAgeMs / 3600000)}h`,
+    }
+  }
+  return {
+    verdict: 'ok',
+    reading: `lastSuccessAt=${leg.lastSuccessAt};result=${leg.lastResult ?? 'ok'}`,
+  }
+}
+
+function judgeDaemonDims({ snapshot, kind = 'qoder', now = Date.now(), qoderRefreshLeg = null } = {}) {
   const dims = {}
   const hbAge = snapshot?.heartbeatAgeMs
   if (!snapshot?.alive) {
@@ -289,6 +391,12 @@ function judgeDaemonDims({ snapshot, kind = 'qoder', now = Date.now() } = {}) {
     }
   }
 
+  if (kind === 'qoder') {
+    // 2027-01-01:qoder 续期已归号池刷新器,本机客户端是可选回灌源 —— 不再看 session-sync 的
+    // qoder 腿(客户端不在时那条腿不再是「未判定」),改判号池 qoder 刷新腿最近一次成功时间/结果。
+    dims.leg_state = judgeQoderRefreshLegState(qoderRefreshLeg, now)
+    return dims
+  }
   const results = Array.isArray(session?.legs)
     ? session.legs
     : Array.isArray(session?.summary?.results)
@@ -330,7 +438,9 @@ async function main(argv) {
   const kind = /workbuddy/i.test(taskName) ? 'workbuddy' : 'qoder'
   const now = Date.now()
   const snapshot = readLocalAgentSnapshot({ nowMs: now })
-  const dims = judgeDaemonDims({ snapshot, kind, now })
+  const qoderRefreshLeg =
+    kind === 'qoder' ? readQoderRefreshLegState(QODER_REFRESH_LEG_STATE_FILE) : null
+  const dims = judgeDaemonDims({ snapshot, kind, now, qoderRefreshLeg })
   const overall = judgeOverall(dims)
   const out = {
     ok: overall === 'ok',
@@ -376,5 +486,8 @@ export const __test__ = {
   judgeDims,
   judgeOverall,
   judgeDaemonDims,
+  judgeQoderRefreshLegState,
+  readQoderRefreshLegState,
+  QODER_REFRESH_LEG_STATE_FILE,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

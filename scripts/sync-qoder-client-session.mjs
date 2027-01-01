@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Qoder 客户端会话定期回灌(2026-10-28 立)—— 客户端为主策略的取数端。
+ * Qoder 客户端会话定期回灌(2026-10-28 立;2027-01-01 改为可选回灌源)。
  *
  * 链路:本机 Qoder 登录态(apps/api/scripts/qoder-capture.ps1 解密 auth.v1.dat)→
  * stdin JSON → apps/api/scripts/relay-qoder-session-sync.ts(tsx,判据 + 只写凭证列)。
@@ -16,9 +16,14 @@
  * rt —— 客户端轮换后池内旧票就永久失效(刷新失败 3 次即被摘除)。回灌把客户端新票
  * 同步进池,与 Trae 自 2026-10-24 起的形态一致。
  *
+ * 2027-01-01 起续期权归号池刷新器(见 relay-account-pool-scheduler.ts 的 renewalPolicyOf
+ * 注释):本机 Qoder 客户端**降级为可选回灌源** —— 客户端不在位(无数据目录/无登录态)时
+ * 直接跳过并 exit 0,不再按「未判定」报错(那会让存活哨兵把「客户端不在」误报成故障)。
+ * 客户端在时照旧回灌新票并写心跳。
+ *
  * 判据(同票不写 / 池内更新不写 / 客户端更新才写)在 ts 脚本内,本文件只做提取与编排,
- * 不复制第二份规则(§0.6)。退出码:0 全部处理完(含 skip)/ 1 落库失败 / 2 未判定
- * (本机没有 Qoder 客户端 / 解密失败 / tsx 缺失)。
+ * 不复制第二份规则(§0.6)。退出码:0 全部处理完(含跳过)/ 1 落库失败 / 2 未判定
+ * (pwsh/tsx 缺失、捕获脚本异常等非「客户端不在位」的失败)。
  *
  * 安全:令牌只在两个进程的管道里流动,任何输出都不含凭据明文。
  */
@@ -121,6 +126,20 @@ export function buildPayload(sessions, meta, heartbeatAt = null) {
   }
 }
 
+/**
+ * 「本机 Qoder 客户端不在位」判据(纯函数,测试直接 import)。
+ * 只认 qoder-capture.ps1 明确吐出的「没有客户端/没有可用登录态」三类文案;
+ * 其它失败(pwsh 缺失、脚本语法/运行时错误、超时)仍走「未判定」,不拿这个兜底吞掉真故障。
+ */
+export function clientAbsentReasonOf(text) {
+  const t = String(text ?? '')
+  // PowerShell 的 $ErrorActionPreference='Stop' 会把 Write-Error 变成终止错误 ⇒ exit code 常是 1 而不是脚本里的 2
+  if (/未找到 Qoder 数据目录/.test(t)) return '本机无 Qoder 客户端数据目录(未安装或未登录)'
+  if (/未解出任何 Qoder 会话/.test(t)) return '本机 Qoder 无可回灌会话(登录态缺失或解密失败)'
+  if (/APPDATA 未设置/.test(t)) return '当前会话缺少 APPDATA(非交互会话,读不到 Qoder 数据目录)'
+  return null
+}
+
 /** 跑 qoder-capture.ps1(pwsh 7+),stdout 即 { sessions:[…] } */
 function captureSessions() {
   const r = spawnSync(
@@ -140,9 +159,8 @@ function captureSessions() {
     // 原形态 `r.error.message` 只剩一句 `spawnSync pwsh ETIMEDOUT`,不带窗口值,读的人无法判断
     // 是该调窗口还是该修 pwsh 环境(两件事的修法完全不同)。
     const timedOut = r.error?.code === 'ETIMEDOUT' || r.error?.killed === true
-    const tail = String(r.stderr ?? '')
-      .trim()
-      .slice(0, 200)
+    const rawStderr = String(r.stderr ?? '')
+    const tail = rawStderr.trim().slice(0, 200)
     const why = timedOut
       ? stageFailureText({
           timedOut,
@@ -152,7 +170,11 @@ function captureSessions() {
           limitMs: CAPTURE_TIMEOUT_MS,
         })
       : `${r.error?.message ?? `exit ${r.status}`}${tail ? `: ${tail}` : ''}`
-    return { sessions: null, error: `本机捕获失败(未判定): ${why}` }
+    // 2027-01-01:本机客户端只是可选回灌源 —— 「客户端不在位」是跳过,不是未判定。
+    const absent = timedOut
+      ? null
+      : clientAbsentReasonOf(`${rawStderr}\n${String(r.stdout ?? '')}`)
+    return { sessions: null, error: `本机捕获失败(未判定): ${why}`, absent }
   }
   try {
     const parsed = JSON.parse(String(r.stdout ?? '').trim())
@@ -176,13 +198,22 @@ async function main(argv) {
   if (parsed.help) {
     process.stdout.write(
       '用法: node scripts/sync-qoder-client-session.mjs [--dry-run] [--json]\n' +
-        '读取本机 Qoder 登录态并回灌号池(客户端为主策略的取数端;判据在 apps/api/scripts/relay-qoder-session-sync.ts)。\n',
+        '读取本机 Qoder 登录态并回灌号池(可选回灌源;本机无客户端时跳过 exit 0;判据在 apps/api/scripts/relay-qoder-session-sync.ts)。\n',
     )
     return 0
   }
 
   const captured = captureSessions()
   if (captured.error) {
+    if (captured.absent) {
+      // 2027-01-01:本机 Qoder 客户端降为可选回灌源 —— 不在位 = 跳过(exit 0),不是未判定;
+      // qoder 号的续期已由号池刷新器自己承担,不缺这一路回灌。
+      process.stderr.write(`⏭ 跳过回灌(可选回灌源不在位): ${captured.absent}\n`)
+      if (parsed.json) {
+        process.stdout.write(`${JSON.stringify({ ok: true, skipped: true, reason: captured.absent })}\n`)
+      }
+      return 0
+    }
     process.stderr.write(`❌ 提取失败(未判定): ${captured.error}\n`)
     return 2
   }
@@ -202,8 +233,13 @@ async function main(argv) {
       `客户端心跳=${heartbeatAt ?? '未写(客户端未在跑)'}\n`,
   )
   if (payload.accounts.length === 0) {
-    process.stderr.write('❌ 没有可回灌的会话(缺 uid/token)⇒ 未判定\n')
-    return 2
+    // 捕获到了会话对象但缺 uid/token ⇒ 没有可回灌的票,同属「可选源无可用会话」⇒ 跳过,不报未判定
+    const reason = '本机 Qoder 会话缺 uid/token,无可回灌账号'
+    process.stderr.write(`⏭ 跳过回灌(可选回灌源无可用会话): ${reason}\n`)
+    if (parsed.json) {
+      process.stdout.write(`${JSON.stringify({ ok: true, skipped: true, reason })}\n`)
+    }
+    return 0
   }
 
   const result = await runSyncTs(
@@ -253,6 +289,7 @@ export const __test__ = {
   parseArgs,
   buildPayload,
   probeQoderClientActive,
+  clientAbsentReasonOf,
   QODER_PRODUCTS,
   // 心跳折算与 Trae 腿必须是**同一个函数引用**(§0.6):测试拿引用相等钉它,
   // 谁在这儿另写一份三态折算就会被判红
