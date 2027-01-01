@@ -54,7 +54,9 @@ export function MasterAssistantMoreMenu({
         aria-expanded={open}
         aria-controls="master-more-menu"
         onClick={onToggle}
-        className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink ${MASTER_FOCUS_RING}`}
+        padX="2"
+        padY="1"
+        className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink ${MASTER_FOCUS_RING}`}
       >
         {moreLabel}
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />

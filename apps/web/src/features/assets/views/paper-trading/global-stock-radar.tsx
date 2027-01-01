@@ -313,7 +313,9 @@ export function GlobalStockRadar() {
                     setQuery('')
                     setActiveMarket(item.key)
                   }}
-                  className={`flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-size-caption transition-colors ${
+                  padX="2"
+                  padY="1"
+                  className={`flex shrink-0 items-center gap-1 rounded-md text-size-caption transition-colors ${
                     active
                       ? 'quant-stock-tab-active bg-info-tint font-semibold text-cyan-100 hover:bg-cyan-400/20 hover:text-cyan-100'
                       : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200'

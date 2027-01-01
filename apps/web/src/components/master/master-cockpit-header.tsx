@@ -192,7 +192,8 @@ export function MasterCockpitHeader({
           const label = t(item.labelKey)
           const active = pane === item.key
           return (
-            <Button size="xs"
+            <Button
+              size="xs"
               variant={active ? 'secondary' : 'ghost'}
               key={item.key}
               type="button"
@@ -260,7 +261,9 @@ export function MasterCockpitHeader({
               role="menuitem"
               onClick={runMoreAction(onOpenProject)}
               onKeyDown={onMenuItemKeyDown}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+              padX="2"
+              padY="1.5"
+              className={`flex w-full items-center gap-2 rounded-md text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <FolderGit2 className="h-3.5 w-3.5" aria-hidden />
               {t('actionProject')}
@@ -272,7 +275,9 @@ export function MasterCockpitHeader({
               role="menuitem"
               onClick={runMoreAction(onOpenMemory)}
               onKeyDown={onMenuItemKeyDown}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+              padX="2"
+              padY="1.5"
+              className={`flex w-full items-center gap-2 rounded-md text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <Brain className="h-3.5 w-3.5" aria-hidden />
               {t('actionMemory')}
@@ -284,7 +289,9 @@ export function MasterCockpitHeader({
               role="menuitem"
               onClick={runMoreAction(onOpenPersona)}
               onKeyDown={onMenuItemKeyDown}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+              padX="2"
+              padY="1.5"
+              className={`flex w-full items-center gap-2 rounded-md text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
               {t('actionPersona')}
@@ -296,7 +303,9 @@ export function MasterCockpitHeader({
               role="menuitem"
               onClick={runMoreAction(onOpenWorkspace)}
               onKeyDown={onMenuItemKeyDown}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+              padX="2"
+              padY="1.5"
+              className={`flex w-full items-center gap-2 rounded-md text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
               {t('actionWorkspace')}
@@ -308,7 +317,9 @@ export function MasterCockpitHeader({
               role="menuitem"
               onClick={runMoreAction(onOpenAudit)}
               onKeyDown={onMenuItemKeyDown}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+              padX="2"
+              padY="1.5"
+              className={`flex w-full items-center gap-2 rounded-md text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <ScrollText className="h-3.5 w-3.5" aria-hidden />
               {t('actionAudit')}

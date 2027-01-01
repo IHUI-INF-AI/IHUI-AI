@@ -189,7 +189,8 @@ export default function MobileMasterPage() {
                 aria-expanded={moreOpen}
                 aria-controls="mobile-master-more-menu"
                 onClick={() => setMoreOpen((value) => !value)}
-                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-label text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink ${MASTER_FOCUS_RING}`}
+                padX="2"
+                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md text-label text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink ${MASTER_FOCUS_RING}`}
               >
                 {t('more')}
                 <ChevronDown
@@ -247,7 +248,9 @@ export default function MobileMasterPage() {
                       setMoreOpen(false)
                       setAuditOpen(true)
                     }}
-                    className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+                    padX="2"
+                    padY="1.5"
+                    className={`flex w-full items-center gap-2 rounded-md text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
                   >
                     <ScrollText className="h-3.5 w-3.5" aria-hidden />
                     {t('audit')}
