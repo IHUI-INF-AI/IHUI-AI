@@ -51539,7 +51539,8 @@
     "saveToLocalFailed": "원본 파일 저장에 실패했습니다. 오른쪽 위 다운로드 버튼으로 편집본을 보관하세요",
     "saveToLocalConflict": "원본 파일이 외부에서 변경되어 덮어쓰지 않았습니다. 최신 내용을 확인한 후 다시 편집하세요",
     "savedToWorkspaceLog": "온라인 편집 저장",
-    "saveToWorkspaceFailed": "워크스페이스에 저장하지 못했습니다. 로컬 편집본은 유지됩니다"
+    "saveToWorkspaceFailed": "워크스페이스에 저장하지 못했습니다. 로컬 편집본은 유지됩니다",
+    "saveToWorkspaceConflict": "다른 사람이 새 버전을 저장했습니다. 동기화한 뒤 다시 저장하세요. 현재 편집본은 유지됩니다."
   },
   "officeCreate": {
     "button": "새로 만들기",

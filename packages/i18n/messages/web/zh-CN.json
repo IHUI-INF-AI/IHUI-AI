@@ -51549,7 +51549,8 @@
     "saveToLocalFailed": "保存到原文件失败，请点击右上角下载按钮保留编辑稿",
     "saveToLocalConflict": "原文件已被外部修改，未覆盖保存；请重新打开文件确认最新内容后再编辑",
     "savedToWorkspaceLog": "在线编辑保存",
-    "saveToWorkspaceFailed": "保存到工作区失败，已保留本地编辑稿"
+    "saveToWorkspaceFailed": "保存到工作区失败，已保留本地编辑稿",
+    "saveToWorkspaceConflict": "他人已保存新版本，请先同步后再保存；当前编辑稿已保留。"
   },
   "officeCreate": {
     "button": "新建",
