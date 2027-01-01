@@ -8160,6 +8160,9 @@ fn attach_cold_shell_main_webview(
         window_chrome::enable_native_caption_buttons(&w);
         startup_trace("cold-shell-caption-done");
     }
+    // 停靠宿位已抬回最上层后，等一帧合成再撤掉缓存首屏预览，让真实外链页无缝接手；
+    // 预览若更早收起会在主界面挂载期间露出空白主界面。
+    crate::cold_preview::schedule_hide(40);
     log::info!(
         "[cold-boot] 两段式主窗第二段就绪:子 webview main 已挂载并直接加载线上首页,客户区 {}x{}",
         size.width,

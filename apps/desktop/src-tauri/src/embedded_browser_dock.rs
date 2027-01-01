@@ -21422,8 +21422,20 @@ fn create_tab_locked(
                 && cold_direct_nav
             {
                 crate::mark_cold_external_first_page_finished();
-                // 真实页首帧落定后再收起预览（给/WebView2 合成留出时间，避免交接黑闪）。
-                crate::cold_preview::schedule_hide(420);
+                // 预览交接时序：正常两段式主窗在 Finished 后约 500ms 挂主界面子 webview
+                //（挂载本身还要阻塞主线程数百毫秒），期间新 main 子 webview 会暂时压住停靠宿位。
+                // 若仍按 420ms 收预览，预览会在主界面抬升宿位前消失，露出约半秒空白主界面。
+                // 因此该路径改为由 attach_cold_shell_main_webview 抬升宿位完成后主动收预览，
+                // 这里只留 2.5s 兜底（挂载失败时仍会收起）；其它路径（已挂主界面/隐藏 broker）维持 420ms。
+                let pending_cold_main_attach = crate::cold_shell_plain_main_active()
+                    && !crate::cold_shell_main_webview_attached()
+                    && !crate::hidden_broker_boot_active();
+                if pending_cold_main_attach {
+                    crate::cold_preview::schedule_hide(2500);
+                } else {
+                    // 真实页首帧落定后再收起预览（给/WebView2 合成留出时间，避免交接黑闪）。
+                    crate::cold_preview::schedule_hide(420);
+                }
                 if let Ok(preview_url) = url.parse::<Url>() {
                     if crate::cold_preview::preview_key(&preview_url).is_some() {
                         let app_shot = app.clone();
