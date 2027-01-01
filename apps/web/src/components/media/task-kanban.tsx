@@ -23,7 +23,7 @@ import {
   MediaTaskStatusBadge,
   type MediaTask,
 } from './task-parts'
-import { Loading, Button } from '@ihui/ui-react'
+import { buttonVariants, Loading, Button } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /**
@@ -234,7 +234,7 @@ function TaskKanbanCard({
         {canJump && (
           <Link
             href={`/chat?conversationId=${encodeURIComponent(task.chat_id!)}`}
-            className="inline-flex items-center gap-1 rounded-md border border-line-divider px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+            className={buttonVariants({ variant: 'outline', size: 'xs' })}
             data-testid={`kanban-jump-${task.task_id || task.id}`}
           >
             <ExternalLink className="h-2.5 w-2.5" />

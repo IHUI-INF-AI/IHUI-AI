@@ -316,13 +316,13 @@ kubectl get ingress -n ihui`}
           </Link>
           <Link
             href="/docs/team"
-            className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className={buttonVariants({ variant: 'outline', size: 'default' })}
           >
             团队协作
           </Link>
           <Link
             href="/docs/quickstart"
-            className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className={buttonVariants({ variant: 'outline', size: 'default' })}
           >
             返回快速开始
           </Link>

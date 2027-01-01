@@ -32,7 +32,7 @@ import { ArrowUpRight, ChevronDown } from '@/components/icons/lucide-safe'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminTable } from '@/components/common/AdminTable'
 import { cn } from '@/lib/utils'
-import { Button, StatusPill } from '@ihui/ui-react'
+import { buttonVariants, Button, StatusPill } from '@ihui/ui-react'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
 
@@ -777,7 +777,7 @@ export function InsightsPanel({
                     {item.link ? (
                       <Link
                         href={item.link}
-                        className="inline-flex items-center gap-0.5 rounded border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
+                        className={buttonVariants({ variant: 'outline', size: 'xs' })}
                       >
                         {t('goHandle')} <ArrowUpRight className="h-3 w-3" />
                       </Link>
@@ -1007,13 +1007,13 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
           </Button>
           <Link
             href="/admin/relay/models"
-            className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className={buttonVariants({ variant: 'outline', size: 'xs' })}
           >
             {t('multManage')} <ArrowUpRight className="h-3 w-3" />
           </Link>
           <Link
             href="/admin/relay/peak-pricing"
-            className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className={buttonVariants({ variant: 'outline', size: 'xs' })}
           >
             {t('peakPricing')} <ArrowUpRight className="h-3 w-3" />
           </Link>
@@ -1940,13 +1940,13 @@ export function ConnectivityAnalysisPanel({
           </Button>
           <Link
             href="/admin/relay/logs"
-            className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className={buttonVariants({ variant: 'outline', size: 'xs' })}
           >
             {t('callLogs')} <ArrowUpRight className="h-3 w-3" />
           </Link>
           <Link
             href="/admin/ai-models"
-            className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className={buttonVariants({ variant: 'outline', size: 'xs' })}
           >
             {t('modelProbe')} <ArrowUpRight className="h-3 w-3" />
           </Link>

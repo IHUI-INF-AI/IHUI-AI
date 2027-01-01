@@ -338,7 +338,7 @@ export default function ManualFaqPage() {
           </Link>
           <Link
             href="/docs"
-            className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className={buttonVariants({ variant: 'outline', size: 'default' })}
           >
             浏览开发者文档
           </Link>
