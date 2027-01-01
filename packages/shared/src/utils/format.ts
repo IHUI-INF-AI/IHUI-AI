@@ -24,7 +24,9 @@ export function formatFileSize(bytes: number, options?: FormatFileSizeOptions): 
   }
   if (bytes < 1024) return `${bytes} ${labelOf('B')}`
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1)
-  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${labelOf(sizes[i])}`
+  // noUncheckedIndexedAccess 下 sizes[i] 推断为 FileSizeUnit | undefined；i 已由 min 夹在 [0, length-1] 内，兜底 'B' 只为消类型
+  const unit: FileSizeUnit = sizes[i] ?? 'B'
+  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${labelOf(unit)}`
 }
 
 /**
