@@ -1132,3 +1132,50 @@ test('i18n 词条值回退：合并提交本身把新文案合回旧值（TREESA
     await cleanup(repo.dir)
   }
 })
+
+test('i18n 词条删除：未声明删键 → 接收端拦截；带 i18n-key-removal-ok 或已登记删键台账 → 放行', async () => {
+  const repo = makeRepo()
+  try {
+    const file = 'packages/i18n/messages/web/zh-CN.json'
+    const pack = (obj) => JSON.stringify(obj, null, 2) + '\n'
+    const base = commitFiles(repo, { [file]: pack({ app: { label: '文案', hint: '提示', extra: '多余' } }) }, 'base: 三个词条')
+    const bad = commitFiles(repo, { [file]: pack({ app: { label: '文案', hint: '提示' } }) }, 'bad: 未声明删除 app.extra')
+    const rBad = await checkPush({ cwd: repo.dir, oldrev: base, newrev: bad, ref: 'refs/heads/main' })
+    assert.equal(rBad.ok, false)
+    assert.equal(rBad.stats.i18nValue, 'violation')
+    assert.match(rBad.errors.join('\n'), /未声明词条/)
+    assert.match(rBad.errors.join('\n'), /app\.extra/)
+    const byMarker = commitFiles(
+      repo,
+      { [file]: pack({ app: { label: '文案' } }) },
+      'chore(i18n): 清理死词条 app.hint\n\ni18n-key-removal-ok: 确认 app.hint 零引用清理',
+    )
+    const rMarker = await checkPush({ cwd: repo.dir, oldrev: bad, newrev: byMarker, ref: 'refs/heads/main' })
+    assert.equal(rMarker.ok, true, rMarker.errors.join('\n'))
+    assert.equal(rMarker.stats.i18nValue, 'ok')
+    const ledger = JSON.stringify(
+      {
+        removals: [
+          {
+            file,
+            keys: ['app.label'],
+            reason: '测试登记删除最新一枚词条',
+            until: '2027-06-01',
+          },
+        ],
+      },
+      null,
+      2,
+    )
+    const byLedger = commitFiles(
+      repo,
+      { [file]: pack({ app: {} }), 'scripts/data/i18n-key-removals.json': ledger },
+      'chore(i18n): 登记并清理 app.label',
+    )
+    const rLedger = await checkPush({ cwd: repo.dir, oldrev: byMarker, newrev: byLedger, ref: 'refs/heads/main' })
+    assert.equal(rLedger.ok, true, rLedger.errors.join('\n'))
+    assert.equal(rLedger.stats.i18nValue, 'ok')
+  } finally {
+    await cleanup(repo.dir)
+  }
+})

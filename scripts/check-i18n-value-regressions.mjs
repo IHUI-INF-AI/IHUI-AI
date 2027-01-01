@@ -14,6 +14,10 @@
  *      15 处新文案改回旧值，其中 {{rate}} 双花括号会让汇率行占位符无法替换。
  *   这些提交都只改了 JSON 文本，既有整文件 blob 回滚审计看不见，duplicate-keys 门只查重复键不查值，
  *   于是"值被改回上一版旧值"一路静默进入 main。
+ *   同型补充(2027-01-01):38e2189eff 删掉的 paymentMethodsToday 等词条也是靠人工善后才补回;
+ *   推送接收端的键引用门只查被代码引用的键,零引用词条被整段删除会静默丢失,因此本门同时拦
+ *   "删除既有词条/整份语言包"——合法清理必须预先写入 scripts/data/i18n-key-removals.json 台账
+ *   (按 文件::键路径 精确匹配),或在提交信息正文写 `i18n-key-removal-ok: <至少4字说明>`。
  *
  * 判据(只看一件事):某个多语词条 JSON 文件的某个已有键，从父提交的值 A 改成新值 B，
  *   而 B 恰好等于沿第一父链回溯时"上一个不同值"(即 A 刚被改掉之前的那个旧值) ⇒ 视为回退。
@@ -45,7 +49,7 @@ function runGit(args, { allowFail = false } = {}) {
   return r
 }
 function gitText(args, opts) {
-  const r = runGit(args, opts)
+  const r = runGit(args, { allowFail: true, ...(opts || {}) })
   return r.status === 0 ? String(r.stdout || '') : null
 }
 function flatten(obj, prefix = '', out = new Map()) {
@@ -108,11 +112,44 @@ export function checkRange({ base, head, maxHistory = 40 }) {
       const m = commitMsg().match(/i18n-value-revert-ok:\s*([^\n\r]*)/)
       return Boolean(m && m[1].trim().length >= 4)
     }
+    const isKeyRemovalWaived = () => {
+      const m = commitMsg().match(/i18n-key-removal-ok:\s*([^\n\r]*)/)
+      return Boolean(m && m[1].trim().length >= 4)
+    }
+    let ledgerCache = null
+    const removedByLedger = () => {
+      if (ledgerCache !== null) return ledgerCache
+      ledgerCache = new Set()
+      const txt = gitText(['show', `${sha}:scripts/data/i18n-key-removals.json`])
+      if (txt) {
+        let parsed
+        try {
+          parsed = JSON.parse(txt)
+        } catch (e) {
+          throw new Error(`${sha.slice(0, 10)} i18n-key-removals.json 解析失败: ${String(e.message || e).slice(0, 160)}`)
+        }
+        for (const entry of Array.isArray(parsed.removals) ? parsed.removals : []) {
+          if (!entry || typeof entry.file !== 'string') continue
+          const keys = Array.isArray(entry.keys) ? entry.keys : entry.key ? [entry.key] : []
+          for (const k of keys) if (typeof k === 'string' && k) ledgerCache.add(`${entry.file}::${k}`)
+        }
+      }
+      return ledgerCache
+    }
     for (const file of files) {
       scannedFiles++
       const cur = loadTree(sha, file)
       const prev = loadTree(parent, file)
-      if (cur.missing) continue // 文件被删：不属值回退范围
+      if (cur.missing) {
+        if (!prev.missing) {
+          const keyCount = prev.map.size
+          const item = { sha, file, kind: 'file-removed', detail: `整份 i18n 语言包被删除（原含 ${keyCount} 个词条）` }
+          const allInLedger = keyCount > 0 && [...prev.map.keys()].every((k) => removedByLedger().has(`${file}::${k}`))
+          if (isKeyRemovalWaived() || allInLedger) waived.push(item)
+          else violations.push(item)
+        }
+        continue
+      }
       // ① 同层重复键(值回退的温床)
       const dups = findDuplicateKeys(cur.text)
       if (dups.length) {
@@ -120,7 +157,27 @@ export function checkRange({ base, head, maxHistory = 40 }) {
         else violations.push({ sha, file, kind: 'duplicate-keys', detail: `重复键 ${dups.length} 处: ${dups.slice(0, 6).map((d) => `${d.key}@L${d.line}`).join(', ')}` })
       }
       if (prev.missing) continue
-      // ② 已有键的值被改回"上一个不同值"
+      // ② 键被删除(未被删键台账/提交声明覆盖的视为静默丢键)
+      const removedKeys = [...prev.map.keys()].filter((k) => !cur.map.has(k))
+      if (removedKeys.length) {
+        if (isKeyRemovalWaived()) waived.push({ sha, file, kind: 'key-removal', count: removedKeys.length })
+        else {
+          const ledger = removedByLedger()
+          const unaccounted = removedKeys.filter((k) => !ledger.has(`${file}::${k}`))
+          if (unaccounted.length) {
+            violations.push({
+              sha,
+              file,
+              kind: 'key-removal',
+              keys: unaccounted.slice(0, 8),
+              detail: `删除 ${unaccounted.length} 个未声明词条: ${unaccounted.slice(0, 8).join(', ')}${unaccounted.length > 8 ? ' …' : ''}`,
+            })
+          } else {
+            waived.push({ sha, file, kind: 'key-removal-ledger', count: removedKeys.length })
+          }
+        }
+      }
+      // ③ 已有键的值被改回"上一个不同值"
       const changed = []
       for (const [k, v] of cur.map) {
         if (!prev.map.has(k)) continue
@@ -212,20 +269,23 @@ function main() {
     process.exit(2)
   }
   for (const w of r.waived) {
-    console.log(`ℹ️ 已按提交声明放行 (i18n-value-revert-ok): ${w.sha.slice(0, 10)} ${w.file} ${w.kind}${w.key ? ` ${w.key}` : ''}`)
+    console.log(`ℹ️ 已按提交声明/删键台账放行 (${w.kind}): ${w.sha.slice(0, 10)} ${w.file}${w.key ? ` ${w.key}` : ''}`)
   }
   if (r.violations.length) {
-    console.error(`❌ i18n 词条值回退守门判红：${r.violations.length} 处改动把已上线文案改回了上一版旧值/引入同层重复键`)
+    console.error(`❌ i18n 词条守门判红：${r.violations.length} 处改动把已上线文案改回上一版旧值/引入同层重复键/删除未声明词条`)
     for (const v of r.violations.slice(0, 30)) {
-      if (v.kind === 'duplicate-keys') console.error(`   - ${v.sha.slice(0, 10)} ${v.file}: ${v.detail}`)
-      else console.error(`   - ${v.sha.slice(0, 10)} ${v.file} :: ${v.key}: ${String(v.from).slice(0, 60)} → ${String(v.to).slice(0, 60)} (上一不同值见 ${String(v.prevDistinctAt).slice(0, 10)})`)
+      if (v.kind === 'duplicate-keys' || v.kind === 'key-removal' || v.kind === 'file-removed') {
+        console.error(`   - ${v.sha.slice(0, 10)} ${v.file}: ${v.detail}`)
+      } else {
+        console.error(`   - ${v.sha.slice(0, 10)} ${v.file} :: ${v.key}: ${String(v.from).slice(0, 60)} → ${String(v.to).slice(0, 60)} (上一不同值见 ${String(v.prevDistinctAt).slice(0, 10)})`)
+      }
     }
     if (r.violations.length > 30) console.error(`   … 另有 ${r.violations.length - 30} 处`)
-    console.error('修法:① 以父提交为基准重新施加本次改动，不要整文件抄旧版本;② 确属有意还原旧文案，在提交信息正文写一行 `i18n-value-revert-ok: <定向说明，至少4字>` 后重新推送。')
+    console.error('修法:① 以父提交为基准重新施加本次改动，不要整文件抄旧版本;② 确属有意还原旧文案，在提交信息正文写一行 `i18n-value-revert-ok: <定向说明，至少4字>`;③ 确属有意删键/删除语言包，先登记 scripts/data/i18n-key-removals.json 或在提交信息正文写 `i18n-key-removal-ok: <定向说明，至少4字>` 后重新推送。')
     console.error(`[i18n-value-regress] scanned commits=${r.scannedCommits} files=${r.scannedFiles} violations=${r.violations.length}`)
     process.exit(1)
   }
-  console.log(`✅ i18n 词条值回退守门通过（scanned commits=${r.scannedCommits}, files=${r.scannedFiles}, waived=${r.waived.length}）`)
+  console.log(`✅ i18n 词条守门通过（scanned commits=${r.scannedCommits}, files=${r.scannedFiles}, waived=${r.waived.length}）`)
   process.exit(0)
 }
 

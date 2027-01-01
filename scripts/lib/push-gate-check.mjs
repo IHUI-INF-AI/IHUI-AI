@@ -1138,7 +1138,7 @@ function checkI18nValueRegressionsAt({ cwd, env, base, newrev, changed, stats })
     .filter((l) => l.trim().length > 0)
     .slice(0, 24)
   return [
-    `i18n 词条值回退门:本次推送里有提交把已上线词条改回上一版旧值(或引入同层重复键),推送接收端已拦下。` +
+    `i18n 词条值回退门:本次推送里有提交把已上线词条改回上一版旧值/引入同层重复键/删除未声明词条,推送接收端已拦下。` +
       `本地自检:node scripts/check-i18n-value-regressions.mjs --base=${String(base).slice(0, 10)} --head=${String(newrev).slice(0, 10)}`,
     ...lines.map((l) => `  ${l}`),
   ]
