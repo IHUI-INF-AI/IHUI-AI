@@ -13,10 +13,12 @@ import { join } from 'node:path'
 import test from 'node:test'
 import {
   decryptBuffer,
+  decideReceiverAction,
   encryptBuffer,
   expectedEncryptedLength,
   isCompletedWalName,
   isGuardStateFresh,
+  parseReceiverPids,
   pollHealthySlot,
 } from '../pg-wal-guard.mjs'
 
@@ -79,6 +81,17 @@ test('复制槽健康轮询：接收进程刚拉起尚未激活时等它转 acti
     /不健康/,
     '超时仍不健康必须抛错，不得吞掉',
   )
+})
+
+test('接收进程探针解析与去重判据：查不到进程表不猜着拉、多实例清到只剩 1 个', () => {
+  const csv = '\r\n"pg_receivewal.exe","16864","Services","0","3,104 K"\r\n"pg_receivewal.exe","28508","Services","0","3,096 K"\r\n'
+  assert.deepEqual(parseReceiverPids(csv), [16864, 28508])
+  assert.deepEqual(parseReceiverPids('INFO: No tasks are running which match the specified criteria.\r\n'), [])
+  assert.equal(decideReceiverAction({ ok: true, pids: [] }), 'spawn')
+  assert.equal(decideReceiverAction({ ok: true, pids: [1] }), 'none')
+  assert.equal(decideReceiverAction({ ok: true, pids: [1, 2] }), 'dedupe')
+  assert.equal(decideReceiverAction({ ok: false, pids: [] }), 'unknown', 'tasklist 超时/失败不得当成 0 个去再拉一个')
+  assert.equal(decideReceiverAction(null), 'unknown')
 })
 
 test('Node 加密的 WAL 密文可被 PowerShell 生产解密算法原样解开(跨运行时互通)', { skip: process.platform !== 'win32' }, () => {
