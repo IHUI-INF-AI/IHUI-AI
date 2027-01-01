@@ -64,7 +64,7 @@ export function DiffPreview({
           )}
         </div>
       )}
-      <div className="overflow-x-auto font-mono text-label">
+      <div className="overflow-x-auto ihui-code-mono text-label">
         <SplitDiffBody
           entries={entries}
           columnLabels={{ left: t('diffViewer.oldVersion'), right: t('diffViewer.newVersion') }}

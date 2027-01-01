@@ -29,7 +29,7 @@ export function DebugConsoleSection() {
         <span>{t('debug.debugConsole')}</span>
       </TapTarget>
       {showConsole && (
-        <div className="max-h-32 overflow-auto bg-background p-1.5 font-mono text-size-caption">
+        <div className="max-h-32 overflow-auto bg-background p-1.5 ihui-code-mono text-size-caption">
           {consoleLogs.length === 0 ? (
             <div className="px-1 py-0.5 text-muted-foreground">—</div>
           ) : (
