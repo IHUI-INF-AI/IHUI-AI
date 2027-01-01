@@ -628,6 +628,8 @@ interface PptxEditorSnapshot {
   readonly transitionDrafts: Record<string, PptxSlideTransition | null>
   readonly hiddenDrafts: Record<string, boolean>
   readonly slideSizeDraft: PptxSlideSize | null
+  readonly layoutDrafts: Record<string, string>
+  readonly groupOpsDrafts: Record<string, PptxShapeGroupOp[]>
 }
 
 const PPTX_HISTORY_LIMIT = 50
@@ -987,6 +989,8 @@ export function PptxEditPanel({
       transitionDrafts,
       hiddenDrafts,
       slideSizeDraft,
+      layoutDrafts,
+      groupOpsDrafts,
     }),
     [
       slides,
@@ -1007,6 +1011,8 @@ export function PptxEditPanel({
       transitionDrafts,
       hiddenDrafts,
       slideSizeDraft,
+      layoutDrafts,
+      groupOpsDrafts,
     ],
   )
 
@@ -1029,6 +1035,8 @@ export function PptxEditPanel({
     setTransitionDrafts(snapshot.transitionDrafts)
     setHiddenDrafts(snapshot.hiddenDrafts)
     setSlideSizeDraft(snapshot.slideSizeDraft)
+    setLayoutDrafts(snapshot.layoutDrafts)
+    setGroupOpsDrafts(snapshot.groupOpsDrafts)
     setTableSelections({})
     setActiveSlideKey((currentKey) =>
       snapshot.slides.some((slide) => slide.key === currentKey)

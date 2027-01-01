@@ -2161,5 +2161,41 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(screen.getByText('母版主题效果：外阴影、发光')).toBeTruthy()
   })
 
+
+  it('切换幻灯片版式后可撤销与重做，版式下拉随历史恢复', async () => {
+    const bytes = await makeLayoutPptx()
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="版式撤销验证.pptx"
+        onClose={() => {}}
+      />,
+    )
+    await screen.findByTestId('pptx-edit-slide-layout-card')
+    const select = screen.getByLabelText('幻灯片版式') as HTMLSelectElement
+    await waitFor(() => expect(select.disabled).toBe(false))
+    const target = Array.from(select.options)
+      .map((item) => item.value)
+      .find((value) => value.endsWith('slideLayout2.xml'))!
+    fireEvent.change(select, { target: { value: target } })
+    await waitFor(() =>
+      expect((screen.getByLabelText('幻灯片版式') as HTMLSelectElement).value).toBe(target),
+    )
+    fireEvent.click(screen.getByTestId('pptx-edit-undo'))
+    await waitFor(() =>
+      expect((screen.getByLabelText('幻灯片版式') as HTMLSelectElement).value).toBe(
+        'ppt/slideLayouts/slideLayout1.xml',
+      ),
+    )
+    fireEvent.click(screen.getByTestId('pptx-edit-redo'))
+    await waitFor(() =>
+      expect((screen.getByLabelText('幻灯片版式') as HTMLSelectElement).value).toBe(target),
+    )
+  })
+
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
