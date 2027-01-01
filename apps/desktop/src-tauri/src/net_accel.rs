@@ -1845,7 +1845,7 @@ async fn start_cinema_server(page: Arc<Mutex<String>>, gen: u64) -> Result<u16, 
                 );
                 let _ = sock.write_all(head.as_bytes()).await;
                 if !body.is_empty() {
-                    let _ = sock.write_all(body.as_bytes()).await;
+                    let _ = sock.write_all(&body).await;
                 }
                 let _ = sock.shutdown().await;
             });
