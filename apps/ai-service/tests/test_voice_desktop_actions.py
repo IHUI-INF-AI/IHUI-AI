@@ -195,6 +195,53 @@ def test_speak_desktop_success_is_conversational_and_never_reads_typed_text() ->
     assert "123456" not in speech and "银行卡" not in speech
 
 
+def test_speak_desktop_click_matches_double_click_and_right_click_goal() -> None:
+    click_result = {
+        "ok": True,
+        "steps": [
+            {"index": 1, "action": "click_label", "ok": True, "result": {"data": {"clicked": "季度报告.xlsx"}}},
+        ],
+    }
+    assert (
+        voice_desktop_actions.speak_desktop_result(click_result, goal="双击那个文件")
+        == "好了，双击了「季度报告.xlsx」。"
+    )
+    assert (
+        voice_desktop_actions.speak_desktop_result(click_result, goal="右键点击桌面空白处")
+        == "好了，右键点了「季度报告.xlsx」。"
+    )
+    assert (
+        voice_desktop_actions.speak_desktop_result(click_result, goal="点提交订单")
+        == "好了，点了「季度报告.xlsx」。"
+    )
+    mouse_result = {
+        "ok": True,
+        "steps": [{"index": 1, "action": "mouse_click", "ok": True, "result": {}}],
+    }
+    assert (
+        voice_desktop_actions.speak_desktop_result(mouse_result, goal="双击它")
+        == "好了，双击了鼠标。"
+    )
+    assert (
+        voice_desktop_actions.speak_desktop_result(mouse_result, goal="右击一下")
+        == "好了，右键点了一下鼠标。"
+    )
+
+
+def test_speak_desktop_result_goal_aligns_only_first_click_in_multi_step_plan() -> None:
+    result = {
+        "ok": True,
+        "steps": [
+            {"index": 1, "action": "click_label", "ok": True, "result": {"clicked": "季度报告.xlsx"}},
+            {"index": 2, "action": "click_label", "ok": True, "result": {"clicked": "确定"}},
+        ],
+    }
+    speech = voice_desktop_actions.speak_desktop_result(
+        result, goal="双击那个文件，然后点确定"
+    )
+    assert speech == "好了，双击了「季度报告.xlsx」，点了「确定」。"
+
+
 def test_speak_desktop_success_caps_long_plan() -> None:
     result = {
         "ok": True,
