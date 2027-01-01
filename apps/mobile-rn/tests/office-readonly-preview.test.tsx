@@ -91,6 +91,25 @@ vi.mock('@ihui/ui-native', () => ({
     props.visible ? createElement('div', { 'data-testid': props.testID }, props.children) : null,
 }))
 
+vi.mock('@ihui/rn-app', () => ({
+  SearchInput: (props: {
+    value?: string
+    onChangeText?: (value: string) => void
+    placeholder?: string
+    testID?: string
+  }) =>
+    createElement('input', {
+      value: props.value ?? '',
+      placeholder: props.placeholder,
+      'data-testid': props.testID,
+      onChange: (event: { target: { value: string } }) => props.onChangeText?.(event.target.value),
+    }),
+}))
+
+vi.mock('../src/context/ThemeContext', () => ({
+  useTheme: () => ({ resolvedTheme: 'light' }),
+}))
+
 afterEach(() => {
   cleanup()
 })
