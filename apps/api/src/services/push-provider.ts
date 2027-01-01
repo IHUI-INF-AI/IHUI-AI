@@ -49,6 +49,15 @@ import { createHash, randomUUID, sign, constants } from 'node:crypto'
 
 type PushProvider = 'fcm' | 'getui' | 'expo' | 'huawei' | 'huawei-harmony' | 'stub'
 
+/**
+ * 华为通知消息自分类 category。仅允许使用已在 AGC「自分类权益」审批通过的类型：
+ * - IM：用户间点对点/群聊天消息（桌面与 Harmony 端均已获批）；
+ * - WORK：工作事项提醒（待办、审批、任务进度等，桌面与 Harmony 端均已获批）；
+ * - MARKETING：资讯营销兜底（无需申请，静默展示）。
+ * 未通过权益的类别传了也会被华为强制归回资讯营销，不能拿来“提权”。
+ */
+export type HuaweiPushCategory = 'IM' | 'WORK' | 'MARKETING'
+
 export interface PushMessage {
   /** 推送标题 */
   title: string
@@ -58,6 +67,12 @@ export interface PushMessage {
   clickUrl?: string
   /** 业务自定义数据（可选） */
   data?: Record<string, unknown>
+  /**
+   * 华为消息自分类 category（可选）。Android 写入 message.android.category；
+   * HarmonyOS v3 写入 payload.notification.category（必填，未传时回落 MARKETING）。
+   * 其他厂商通道不读取。
+   */
+  category?: HuaweiPushCategory
   /**
    * Android 通知渠道 id（可选）。仅对 FCM/Android 生效：App 不在前台时由系统按渠道
    * 响铃/静音；iOS 与 web 推送不读取该字段，行为不受影响。取值由
@@ -524,6 +539,9 @@ async function sendHuawei(target: PushTarget, message: PushMessage): Promise<Pus
         : {}),
       android: {
         collapse_key: 0,
+        // AndroidConfig.category（不是 AndroidNotification 内）：自分类权益生效后，
+        // 只有带已获批 category 的消息才走服务与通讯高优先级渠道（锁屏+响铃+振动）。
+        ...(message.category ? { category: message.category } : {}),
         notification: {
           title: message.title,
           body: message.body,
@@ -699,8 +717,9 @@ async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Prom
   const payload: Record<string, unknown> = {
     payload: {
       notification: {
-        // Harmony v3 强制 category；IM = 服务与通讯类，课程/审批/系统提醒都走这里。
-        category: env.HUAWEI_HARMONY_PUSH_CATEGORY || 'IM',
+        // Harmony v3 强制 category：按每条消息的真实分类传 IM/WORK，其余用
+        // MARKETING 兜底，不能全局写死 IM（会把非聊天消息错标为即时聊天）。
+        category: message.category ?? 'MARKETING',
         title: message.title,
         body: message.body,
         clickAction,

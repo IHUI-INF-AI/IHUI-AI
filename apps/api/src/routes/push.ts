@@ -50,6 +50,11 @@ const sendPushBodySchema = z.object({
   body: z.string().min(1).max(500),
   clickUrl: z.url().optional(),
   data: z.record(z.string(), z.unknown()).optional(),
+  /**
+   * 华为自分类 category（可选，仅管理端显式指定时下发）。
+   * 只能按消息真实内容填写已获批的类型：WORK=工作事项提醒，IM=即时聊天；其余不传。
+   */
+  category: z.enum(['IM', 'WORK', 'MARKETING']).optional(),
   /** 指定设备 token 列表；若不提供则按 memberId 推送 */
   tokens: z.array(z.string().min(1).max(500)).max(100).optional(),
   /** 按 memberId 推送（需配合 admin 鉴权） */
@@ -346,9 +351,15 @@ export const adminPushRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const { title, body: msgBody, clickUrl, data, tokens, memberIds } = parsed.data
+    const { title, body: msgBody, clickUrl, data, category, tokens, memberIds } = parsed.data
 
-    const message: PushMessage = { title, body: msgBody, clickUrl, data }
+    const message: PushMessage = {
+      title,
+      body: msgBody,
+      clickUrl,
+      data,
+      ...(category ? { category } : {}),
+    }
     // SDB-47:未配置通道时每条结果都是 success:false(failed=total),但管理端仅看 failed
     // 无法区分「全部投递失败」与「根本没配通道」,故在响应顶层带出 provider(=stub 即桩)。
     const provider = detectPushProvider()

@@ -34,7 +34,7 @@ afterEach(() => {
   }
 })
 
-async function sendOnce(responseCode: string) {
+async function sendOnce(responseCode: string, category?: 'IM' | 'WORK' | 'MARKETING') {
   env.HUAWEI_PUSH_APP_ID = '115751745'
   env.HUAWEI_PUSH_APP_SECRET = 'app-level-secret'
   const requests: Array<{ url: string; body?: string }> = []
@@ -68,6 +68,7 @@ async function sendOnce(responseCode: string) {
       channelId: 'msg-marimba',
       clickUrl: 'https://www.aizhs.top/notifications',
       data: { kind: 'course', id: 1 },
+      ...(category ? { category } : {}),
     },
   )
   return { result, requests }
@@ -90,9 +91,26 @@ describe('Huawei Push V3', () => {
     expect(sendRequest?.body).toContain('"channel_id":"msg-marimba"')
     expect(sendRequest?.body).toContain('"type":2')
     const parsed = JSON.parse(sendRequest?.body ?? '{}') as {
-      message?: { data?: string }
+      message?: {
+        data?: string
+        android?: { category?: string; notification?: { category?: string } }
+      }
     }
+    expect(parsed.message?.android?.category).toBeUndefined()
+    expect(parsed.message?.android?.notification?.category).toBeUndefined()
     expect(JSON.parse(parsed.message?.data ?? '{}')).toMatchObject({ kind: 'course', id: 1 })
+  })
+
+  it('category 写入 AndroidConfig.category 下方，而不是 AndroidNotification 内部', async () => {
+    const { result, requests } = await sendOnce('80000000', 'WORK')
+    expect(result.success).toBe(true)
+    const parsed = JSON.parse(requests[1]?.body ?? '{}') as {
+      message?: {
+        android?: { category?: string; notification?: { category?: string } }
+      }
+    }
+    expect(parsed.message?.android?.category).toBe('WORK')
+    expect(parsed.message?.android?.notification?.category).toBeUndefined()
   })
 
   it('非成功码按失败返回，不伪造 sent', async () => {
@@ -136,6 +154,7 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
         body: '今晚 19:00 开课',
         clickUrl: 'https://www.aizhs.top/notifications',
         data: { kind: 'course', id: 1 },
+        category: 'WORK',
       },
     )
     expect(result.success).toBe(true)
@@ -154,8 +173,36 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
       action: 'ihui.push.open',
       uri: 'ihui://push',
     })
-    expect((body.payload?.notification as { category?: string } | undefined)?.category).toBe('IM')
+    expect((body.payload?.notification as { category?: string } | undefined)?.category).toBe('WORK')
     expect(JSON.parse(body.payload?.extraData ?? '{}')).toMatchObject({ kind: 'course', id: 1 })
+  })
+
+  it('未传 category 的 Harmony 消息回落 MARKETING，不再全局写死 IM', async () => {
+    env.HUAWEI_HARMONY_PUSH_PROJECT_ID = '461323198430636223'
+    env.HUAWEI_HARMONY_PUSH_TOKEN = 'harmony-jwt'
+    delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
+    const requests: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: unknown, init?: RequestInit) => {
+        requests.push(String(init?.body ?? ''))
+        return new Response(
+          JSON.stringify({ code: '80000000', msg: 'Success', requestId: 'hr3' }),
+          { status: 200 },
+        )
+      }),
+    )
+    vi.resetModules()
+    const { sendPush } = await import('../push-provider.js')
+    const result = await sendPush(
+      { token: 'harmony-token-3', provider: 'huawei-harmony' },
+      { title: '运营活动', body: '新功能上线' },
+    )
+    expect(result.success).toBe(true)
+    const body = JSON.parse(requests[0] ?? '{}') as {
+      payload?: { notification?: { category?: string } }
+    }
+    expect(body.payload?.notification?.category).toBe('MARKETING')
   })
 
   it('HarmonyOS 用独立服务账号 JWT 换 token，不复用 Android、不回落 OAuth', async () => {
