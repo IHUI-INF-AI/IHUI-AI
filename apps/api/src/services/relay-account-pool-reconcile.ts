@@ -558,6 +558,7 @@ export async function reconcileCheckinSync(opts?: {
               deviceKeyPem: pemFromSecrets(creds.secrets, 'deviceKeyPem'),
               devicePubPem: pemFromSecrets(creds.secrets, 'devicePubPem'),
               planToken: zcodePlanJwtFromSecrets(creds.secrets),
+              secrets: creds.secrets,
               tokenExpiresAt: full.tokenExpiresAt,
             }),
           )

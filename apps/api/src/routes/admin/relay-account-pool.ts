@@ -1316,6 +1316,7 @@ const relayAccountPoolRoutes: FastifyPluginAsync = async (server) => {
         deviceKeyPem: pemFromSecrets(credentials.secrets, 'deviceKeyPem'),
         devicePubPem: pemFromSecrets(credentials.secrets, 'devicePubPem'),
         planToken: zcodePlanJwtFromSecrets(credentials.secrets),
+        secrets: credentials.secrets,
         tokenExpiresAt: row.tokenExpiresAt,
       })
       const push = await pushPoolSync(platform, [acc])

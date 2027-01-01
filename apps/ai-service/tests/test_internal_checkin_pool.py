@@ -358,16 +358,63 @@ async def test_pool_sync_without_device_keys_writes_no_keys(client, fake_store):
 
 
 async def test_pool_sync_skips_unsupported_platform(client, fake_store):
-    """codearts 等无签到引擎:逐条 skipped,不假装同步成功。"""
+    """cursor 等无签到引擎平台:逐条 skipped,不假装同步成功。"""
     resp = await client.post(
         "/internal/checkin/pool-sync",
-        json={"platform": "codearts", "accounts": [_account_payload()]},
+        json={"platform": "cursor", "accounts": [_account_payload()]},
         headers={"X-Internal-Secret": INTERNAL_SECRET},
     )
     assert resp.status_code == 200
     results = resp.json()["results"]
     assert results[0]["status"] == "skipped"
     assert "无签到引擎" in results[0]["reason"]
+    assert fake_store.accounts == {}
+
+
+async def test_pool_sync_codearts_accepts_empty_token_and_bridges_ak_sk(client, fake_store):
+    """华为云码道永久 AK/SK 形态:空 token 合法,AK/SK/domainId 必须落进 device_map。"""
+    resp = await client.post(
+        "/internal/checkin/pool-sync",
+        json={
+            "platform": "codearts",
+            "accounts": [
+                _account_payload(
+                    name="19390097993",
+                    token="",
+                    refreshToken=None,
+                    codeartsSecrets={
+                        "accessKeyId": "AK-CODEARTS",
+                        "secretAccessKey": "SK-CODEARTS",
+                        "domainId": "dom-1",
+                    },
+                )
+            ],
+        },
+        headers={"X-Internal-Secret": INTERNAL_SECRET},
+    )
+    assert resp.status_code == 200
+    results = resp.json()["results"]
+    assert results[0]["status"] == "synced"
+    acc = next(iter(fake_store.accounts.values()))
+    assert acc["platform"] == "codearts"
+    assert acc["jwt"] == ""
+    dm = acc["device_map"]
+    assert dm["codearts_access_key_id"] == "AK-CODEARTS"
+    assert dm["codearts_secret_access_key"] == "SK-CODEARTS"
+    assert dm["codearts_domain_id"] == "dom-1"
+
+
+async def test_pool_sync_rejects_empty_token_for_non_codearts(client, fake_store):
+    """空 token 只对 codearts 永久 AK/SK 形态放行,其它平台照旧拒收。"""
+    resp = await client.post(
+        "/internal/checkin/pool-sync",
+        json={"platform": "qoder", "accounts": [_account_payload(token="")]},
+        headers={"X-Internal-Secret": INTERNAL_SECRET},
+    )
+    assert resp.status_code == 200
+    results = resp.json()["results"]
+    assert results[0]["status"] == "skipped"
+    assert "token 为空" in results[0]["reason"]
     assert fake_store.accounts == {}
 
 

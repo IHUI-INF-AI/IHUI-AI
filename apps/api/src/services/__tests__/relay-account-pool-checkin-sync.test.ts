@@ -179,8 +179,8 @@ describe('checkinPlatformFor(平台映射单一真相源)', () => {
     expect(checkinPlatformFor('qoder')).toBe('qoder')
   })
 
-  it('codearts → null(无签到引擎,映射即拦截)', () => {
-    expect(checkinPlatformFor('codearts')).toBeNull()
+  it('codearts → codearts(华为云码道每日签到引擎 checkin_codearts.py,2027-01-01 接入)', () => {
+    expect(checkinPlatformFor('codearts')).toBe('codearts')
   })
 
   // 2026-10-27 八平台扩容后 minimax 已是真签到引擎(ai-service checkin_minimax.py,
@@ -228,7 +228,8 @@ describe('签到资格判据(凭证形态)', () => {
     expect(isCheckinEligiblePoolRow('minimax', {})).toBe(true)
     expect(isCheckinEligiblePoolRow('minimax', null)).toBe(true)
     expect(isCheckinEligiblePoolRow('trae', { checkinUnsupported: true })).toBe(false)
-    expect(isCheckinEligiblePoolRow('codearts', {})).toBe(false)
+    expect(isCheckinEligiblePoolRow('codearts', {})).toBe(true)
+    expect(isCheckinEligiblePoolRow('cursor', {})).toBe(false)
   })
 })
 
@@ -310,6 +311,47 @@ describe('buildPoolSyncAccount', () => {
     const without = buildPoolSyncAccount(base)
     expect(without.token).toBe('oauth-access')
     expect('planToken' in without).toBe(false)
+  })
+
+  it('codearts 永久 AK/SK 经 secrets 投影过桥;非 codearts 或半套密钥不带该键', () => {
+    const base = {
+      id: 'p1',
+      ownerUserId: null,
+      uid: 'u1',
+      name: '19390097993',
+      token: '',
+      refreshToken: null,
+      credVersion: 2,
+      enabled: true,
+      proxyUrl: null,
+      deviceId: null,
+      machineId: null,
+      cosy: null,
+      tokenExpiresAt: null,
+    }
+    const acc = buildPoolSyncAccount({
+      ...base,
+      providerCode: 'codearts',
+      secrets: { accessKeyId: ' AK1 ', secretAccessKey: ' SK1 ', domainId: 'dom-1' },
+    })
+    expect(acc.token).toBe('')
+    expect(acc.codeartsSecrets).toEqual({
+      accessKeyId: 'AK1',
+      secretAccessKey: 'SK1',
+      domainId: 'dom-1',
+    })
+    const half = buildPoolSyncAccount({
+      ...base,
+      providerCode: 'codearts',
+      secrets: { accessKeyId: 'AK1' },
+    })
+    expect('codeartsSecrets' in half).toBe(false)
+    const other = buildPoolSyncAccount({
+      ...base,
+      providerCode: 'trae',
+      secrets: { accessKeyId: 'AK1', secretAccessKey: 'SK1' },
+    })
+    expect('codeartsSecrets' in other).toBe(false)
   })
 })
 
@@ -967,8 +1009,8 @@ describe('retryPendingCheckinSyncs', () => {
     })
   })
 
-  it('无签到引擎平台(codearts)→ 不发请求,直接清并计 droppedNoEngine', async () => {
-    hoisted.pendingRows.push(pendingCredRow({ providerCode: 'codearts' }))
+  it('无签到引擎平台(cursor)→ 不发请求,直接清并计 droppedNoEngine', async () => {
+    hoisted.pendingRows.push(pendingCredRow({ providerCode: 'cursor' }))
     const fetchMock = vi.fn()
     const r = await retryPendingCheckinSyncs(10, fetchMock)
     expect(r).toEqual({ retried: 0, cleared: 0, stillPending: 0, droppedNoEngine: 1 })
@@ -990,7 +1032,7 @@ describe('retryPendingCheckinSyncs', () => {
   it('混合批次:各象限独立计数,互不拖垮', async () => {
     hoisted.pendingRows.push(
       pendingCredRow({ id: 'a1' }),
-      pendingCredRow({ id: 'a2', providerCode: 'codearts' }),
+      pendingCredRow({ id: 'a2', providerCode: 'cursor' }),
       pendingCredRow({
         id: 'a3',
         extraMetadata: {

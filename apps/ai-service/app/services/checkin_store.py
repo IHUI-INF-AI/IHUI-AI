@@ -94,6 +94,7 @@ _PLATFORM_LABELS: Final[dict[str, str]] = {
     "zcode": "ZCode",
     "loomy": "Loomy",
     "qwenwork": "千问办公",
+    "codearts": "华为云码道",
 }
 
 # O64 号池↔签到同步:同步账号的固定系统 owner。调度器 list_enabled_accounts

@@ -287,15 +287,16 @@ describe('planReconciliation', () => {
     ])
   })
 
-  it('codearts(无签到引擎)整行忽略,计 outOfScope 并按 provider 归因;doubao 已有引擎 ⇒ 正常补链', () => {
+  it('cursor(无签到引擎)整行忽略,计 outOfScope 并按 provider 归因;doubao 已有引擎 ⇒ 正常补链', () => {
     // 2026-11-11 接入豆包签到(ai-service checkin_doubao.py + PROVIDER_TO_CHECKIN.doubao)
-    // ⇒ doubao 不再是映射域外:签到侧无此行 ⇒ push(missing)。
+    // ⇒ doubao 不再是映射域外:签到侧无此行 ⇒ push(missing)。codearts 已于 2027-01-01
+    // 接入每日签到引擎,改用仍无引擎的 cursor 钉 outOfScope 语义。
     const doubaoRow = poolRow({ id: 'pool-2', uid: 'uid-2', providerCode: 'doubao' })
-    const plan = planReconciliation([poolRow({ providerCode: 'codearts' }), doubaoRow], [])
+    const plan = planReconciliation([poolRow({ providerCode: 'cursor' }), doubaoRow], [])
     expect(plan.actions).toEqual([{ kind: 'push', pool: doubaoRow, reason: 'missing' }])
     expect(plan.outOfScope).toBe(1)
     // 归因必须是可机读的 {provider: count},不能只留一个总数(否则看不出谁被跳过)
-    expect(plan.outOfScopeByProvider).toEqual({ codearts: 1 })
+    expect(plan.outOfScopeByProvider).toEqual({ cursor: 1 })
   })
 
   it('签到侧无 pool_account_id 的脏数据:不动,计 orphanNoPoolId', () => {
