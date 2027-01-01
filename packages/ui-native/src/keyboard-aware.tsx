@@ -30,13 +30,15 @@ type CompatKAVProps = {
 
 export type KeyboardAwareProps = ComponentProps<typeof KeyboardAvoidingView> & CompatKAVProps
 
-const KAV = KeyboardAvoidingView as unknown as ComponentType<CompatKAVProps & Record<string, unknown>>
+const KAV = KeyboardAvoidingView as unknown as ComponentType<
+  CompatKAVProps & Record<string, unknown>
+>
 
 /** iOS 用 padding 顶起内容;安卓交给 windowSoftInputMode=adjustResize,不叠加避让 */
-const DEFAULT_BEHAVIOR: KeyboardAwareProps['behavior'] = Platform.OS === 'ios' ? 'padding' : undefined
+const DEFAULT_BEHAVIOR: KeyboardAwareProps['behavior'] =
+  Platform.OS === 'ios' ? 'padding' : undefined
 
 export function KeyboardAware({ behavior, ...rest }: KeyboardAwareProps) {
-  /* keyboard-exempt: R10 唯一出口本体,behavior 由这里统一决定(调用方不得再各写一套) */
   return <KAV behavior={behavior ?? DEFAULT_BEHAVIOR} {...rest} />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
