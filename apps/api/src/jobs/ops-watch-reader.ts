@@ -348,20 +348,30 @@ export function scanUndeliveredDir(dir: string, stat: typeof statSync = statSync
 }
 
 /**
- * CDN 活性探测:任何 HTTP 应答(含 404 —— cdn-server 对不存在路径回占位 PNG)都算活着;
- * 只有连接失败/超时算死。默认做 2 次尝试(间隔 800ms)吸收单次抖动,整轮预算仍受 timeoutMs 约束。
+ * CDN 活性+内容探测(2027-01-01 升级):必须拿到 2xx 且响应体 ≥ minBytes(默认 512B 真图)才算活着。
+ * 旧口径"任何 HTTP 应答(含 404)都算活着"会把源站静态载荷全丢(remote-images 全 404)误判成健康;
+ * 空图/占位图(96B)/错误 JSON 也不该算活着。连接失败/超时/非 2xx/响应过小都算失败,默认 2 次尝试
+ * (间隔 800ms)吸收单次抖动,整轮预算仍受 timeoutMs 约束。
  */
+export const CDN_PROBE_MIN_BYTES = 512
 export async function probeCdnLiveness(
   url: string,
   timeoutMs = 5_000,
   fetchImpl: typeof fetch = fetch,
-  opts: { retries?: number; retryGapMs?: number } = {},
+  opts: { retries?: number; retryGapMs?: number; minBytes?: number } = {},
 ): Promise<boolean> {
   const retries = opts.retries ?? 2
   const retryGapMs = opts.retryGapMs ?? 800
+  const minBytes = opts.minBytes ?? CDN_PROBE_MIN_BYTES
   for (let attempt = 0; attempt < retries; attempt++) {
     try {
-      await fetchImpl(url, { method: 'GET', signal: AbortSignal.timeout(timeoutMs) })
+      const res = await fetchImpl(url, { method: 'GET', signal: AbortSignal.timeout(timeoutMs) })
+      if (!res.ok) {
+        try { await res.body?.cancel() } catch { /* 忽略清理失败 */ }
+        throw new Error(`HTTP ${res.status}`)
+      }
+      const buf = await res.arrayBuffer()
+      if (buf.byteLength < minBytes) throw new Error(`响应体过小 ${buf.byteLength}B`)
       return true
     } catch {
       if (attempt < retries - 1) await new Promise((r) => setTimeout(r, retryGapMs))
@@ -429,7 +439,7 @@ function defaultStateDirs(): string[] {
 export async function runOpsWatchTick(deps: OpsWatchDeps = {}): Promise<WatchFinding[]> {
   const repoRoot = deps.repoRoot ?? REPO_ROOT
   const stateDirs = deps.stateDirs ?? defaultStateDirs()
-  const cdnUrl = deps.cdnUrl ?? process.env.OPS_CDN_PROBE_URL ?? 'http://127.0.0.1/'
+  const cdnUrl = deps.cdnUrl ?? process.env.OPS_CDN_PROBE_URL ?? 'http://127.0.0.1/remote-images/model.png'
   const now = deps.now ?? Date.now
   const push = deps.push ?? defaultPush
   const probe = deps.probe ?? ((u: string) => probeCdnLiveness(u))

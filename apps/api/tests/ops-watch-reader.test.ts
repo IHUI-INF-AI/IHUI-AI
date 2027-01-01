@@ -374,25 +374,33 @@ describe('runOpsWatchTick — CDN 连续失败门控 + 持久化(根因修复)',
   })
 })
 
-describe('probeCdnLiveness — 任何 HTTP 应答都算活着(404 占位 PNG 也是活着)', () => {
-  it('200 ⇒ true', async () => {
+describe('probeCdnLiveness — 必须拿到 2xx 且响应体 ≥512B 真图才算活着(2027-01-01 升级)', () => {
+  it('200 且响应体 >512B ⇒ true', async () => {
     const ok = await probeCdnLiveness(
-      'http://127.0.0.1/',
+      'http://127.0.0.1/remote-images/model.png',
       100,
-      (async () => new Response('ok', { status: 200 })) as unknown as typeof fetch,
+      (async () => new Response('x'.repeat(1024), { status: 200 })) as unknown as typeof fetch,
     )
     expect(ok).toBe(true)
   })
-  it('404 ⇒ true(服务在应答,只是路径不存在)', async () => {
+  it('404 ⇒ false(源站静态载荷缺失不再被误判健康)', async () => {
     const ok = await probeCdnLiveness(
-      'http://127.0.0.1/',
+      'http://127.0.0.1/remote-images/model.png',
       100,
-      (async () => new Response('png', { status: 404 })) as unknown as typeof fetch,
+      (async () => new Response('{"missing":"model.png"}', { status: 404 })) as unknown as typeof fetch,
     )
-    expect(ok).toBe(true)
+    expect(ok).toBe(false)
+  })
+  it('200 但响应体过小(空图/占位图)⇒ false', async () => {
+    const ok = await probeCdnLiveness(
+      'http://127.0.0.1/remote-images/model.png',
+      100,
+      (async () => new Response('tiny', { status: 200 })) as unknown as typeof fetch,
+    )
+    expect(ok).toBe(false)
   })
   it('fetch 抛(连接拒绝/超时)⇒ false', async () => {
-    const ok = await probeCdnLiveness('http://127.0.0.1/', 100, (async () => {
+    const ok = await probeCdnLiveness('http://127.0.0.1/remote-images/model.png', 100, (async () => {
       throw new Error('ECONNREFUSED')
     }) as unknown as typeof fetch)
     expect(ok).toBe(false)
