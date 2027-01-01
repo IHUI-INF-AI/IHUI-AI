@@ -37,8 +37,18 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import cron, { type ScheduledTask } from 'node-cron'
-import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import {
+  closeSync,
+  existsSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { logger } from '../utils/logger.js'
 import { pushAlert } from '../services/alert-notification-service.js'
@@ -53,6 +63,16 @@ export const ALERT_COOLDOWN_MS = 60 * 60 * 1000
 
 /** CDN 连续探测失败达到该次数才发一封 critical(默认 3 = 30 分钟持续宕机)。 */
 const DEFAULT_CDN_FAIL_THRESHOLD = 3
+
+/**
+ * CDN 探测窗口(2027-01-01):与 cron 的 10 分钟周期对齐。蓝绿两个 API 实例共享同一份去重
+ * 文件时,同一窗口只许一个实例做 CDN 探测并计数 —— 否则两色各 +1,「连续 3 次=30 分钟」
+ * 被压成 10~20 分钟就发信,且内存镜像整份回写还会互相覆盖计数。
+ */
+export const CDN_PROBE_WINDOW_MS = 10 * 60 * 1000
+
+/** 票据保留窗口数:288 个 10 分钟窗口 = 48 小时,更早的 `.claim` 票据顺手清掉。 */
+const CDN_WINDOW_CLAIM_KEEP = 288
 
 /** 标记文件名形态:与 check-ops-patrol P8 同一条正则(两族生产者都盖住)。 */
 const UNDELIVERED_RE = /UNDELIVERED.*\.json$/i
@@ -181,6 +201,51 @@ export class OpsWatchDedupStore {
     this.mem.clear()
     this.persist()
   }
+
+  /**
+   * 重新从落盘文件读一份(2027-01-01)。蓝绿两个 API 实例共享同一个去重文件,而各自内存镜像
+   * 只在首次加载时读盘 —— 每次 tick 开头 reload,避免整份回写把另一色刚写入的计数覆盖掉。
+   */
+  reload(): void {
+    this.loaded = false
+    this.mem.clear()
+    this.ensureLoaded()
+  }
+
+  /**
+   * 抢占某个 CDN 探测窗口的票据(2027-01-01)。用 `open(..., 'wx')` 原子创建票据文件实现
+   * 跨进程互斥:true = 本实例是这 10 分钟窗口的唯一探测者;false = 另一实例已抢到,本实例
+   * 本轮跳过 CDN 维(不探测、不计数、不推送,也不清理 cdn: 去重键)。
+   */
+  claimProbeWindow(bucket: number): boolean {
+    this.ensureLoaded()
+    const claim = `${this.file}.cdn-window-${bucket}.claim`
+    try {
+      const fd = openSync(claim, 'wx')
+      closeSync(fd)
+    } catch (e) {
+      const code = nodeErrorCode(e)
+      if (code === 'EEXIST') return false
+      // 状态目录不存在/权限不足 ⇒ 退回单实例语义(照旧探测),不因票据设施让值守失明
+      return true
+    }
+    // 尽力清理过期票据(失败不影响本轮)
+    try {
+      const dir = dirname(this.file)
+      const prefix = `${basename(this.file)}.cdn-window-`
+      const suffix = '.claim'
+      for (const name of readdirSync(dir)) {
+        if (!name.startsWith(prefix) || !name.endsWith(suffix)) continue
+        const b = Number(name.slice(prefix.length, -suffix.length))
+        if (Number.isFinite(b) && bucket - b > CDN_WINDOW_CLAIM_KEEP) {
+          unlinkSync(join(dir, name))
+        }
+      }
+    } catch {
+      /* 清理是尽力而为 */
+    }
+    return true
+  }
 }
 
 let _store: OpsWatchDedupStore | null = null
@@ -288,7 +353,7 @@ export function scanUndeliveredDir(dir: string, stat: typeof statSync = statSync
  */
 export async function probeCdnLiveness(
   url: string,
-  timeoutMs = 3_000,
+  timeoutMs = 5_000,
   fetchImpl: typeof fetch = fetch,
   opts: { retries?: number; retryGapMs?: number } = {},
 ): Promise<boolean> {
@@ -324,9 +389,10 @@ export interface OpsWatchDeps {
   cdnFailThreshold?: number
 }
 
-/** 仅供测试:清去重状态(含落盘文件)。生产代码禁调。 */
+/** 仅供测试:清去重状态(含落盘文件),并丢弃单例让下一轮按当前环境变量重新定位文件。生产代码禁调。 */
 export function _resetDedupForTests(): void {
   getDedupStore().clear()
+  _store = null
 }
 
 /** 内容指纹:同一 key 下**身份**变了 = 新故障,立即重报(不等冷却)。身份缺省时退到正文,但那是
@@ -369,6 +435,10 @@ export async function runOpsWatchTick(deps: OpsWatchDeps = {}): Promise<WatchFin
   const probe = deps.probe ?? ((u: string) => probeCdnLiveness(u))
   const store = deps.dedupStore ?? getDedupStore()
   const failThreshold = deps.cdnFailThreshold ?? readCdnFailThreshold()
+  // 蓝绿共享同一去重文件:先重读最新落盘态,再抢本 10 分钟窗口的 CDN 探测票据(2027-01-01)
+  store.reload()
+  const cdnWindowBucket = Math.floor(now() / CDN_PROBE_WINDOW_MS)
+  const cdnOwned = store.claimProbeWindow(cdnWindowBucket)
 
   const findings: WatchFinding[] = [
     ...scanUndeliveredDir(join(repoRoot, '.ihui-agent', 'state')),
@@ -377,32 +447,34 @@ export async function runOpsWatchTick(deps: OpsWatchDeps = {}): Promise<WatchFin
 
   // ── CDN 活性:连续失败计数 + 闩锁(根因修复点)──
   const cdnKey = `cdn:${cdnUrl}`
-  const cdnUp = await probe(cdnUrl)
-  if (cdnUp) {
-    const rec = store.get(cdnKey)
-    if (rec && (rec.failures > 0 || rec.alerted)) {
-      // 恢复 ⇒ 重置计数与闩锁,下一次真实宕机重新计次(不会因历史 episode 而永久静默)
-      store.set(cdnKey, { at: rec.at, fp: rec.fp, failures: 0, alerted: false })
-      logger.info('[ops-watch] CDN 探测恢复:连续失败计数清零,告警闩已重置')
-    }
-  } else {
-    const rec = store.get(cdnKey) ?? { at: 0, fp: '', failures: 0, alerted: false }
-    rec.failures += 1
-    if (rec.failures < failThreshold) {
-      store.set(cdnKey, rec)
-      logger.warn(
-        `[ops-watch] CDN 探测失败(连续第 ${rec.failures}/${failThreshold} 次);未达阈值,静默不告警(可能是 CDN/API 重启或瞬断)`,
-      )
+  if (cdnOwned) {
+    const cdnUp = await probe(cdnUrl)
+    if (cdnUp) {
+      const rec = store.get(cdnKey)
+      if (rec && (rec.failures > 0 || rec.alerted)) {
+        // 恢复 ⇒ 重置计数与闩锁,下一次真实宕机重新计次(不会因历史 episode 而永久静默)
+        store.set(cdnKey, { at: rec.at, fp: rec.fp, failures: 0, alerted: false })
+        logger.info('[ops-watch] CDN 探测恢复:连续失败计数清零,告警闩已重置')
+      }
     } else {
-      store.set(cdnKey, rec) // 达阈值,是否推送交由下方循环按 alerted 闩判定
+      const rec = store.get(cdnKey) ?? { at: 0, fp: '', failures: 0, alerted: false }
+      rec.failures += 1
+      if (rec.failures < failThreshold) {
+        store.set(cdnKey, rec)
+        logger.warn(
+          `[ops-watch] CDN 探测失败(连续第 ${rec.failures}/${failThreshold} 次);未达阈值,静默不告警(可能是 CDN/API 重启或瞬断)`,
+        )
+      } else {
+        store.set(cdnKey, rec) // 达阈值,是否推送交由下方循环按 alerted 闩判定
+      }
+      findings.push({
+        key: cdnKey,
+        title: '图片 CDN 无应答',
+        identity: 'cdn-probe-fail',
+        detail: `${cdnUrl} 连续 ${rec.failures} 次探测失败/超时(:80 不在传统值守端口清单内,由本读方兜住;进程载体=nssm 服务 IHUI-IMAGE-CDN)`,
+        severity: 'critical',
+      })
     }
-    findings.push({
-      key: cdnKey,
-      title: '图片 CDN 无应答',
-      identity: 'cdn-probe-fail',
-      detail: `${cdnUrl} 连续 ${rec.failures} 次探测失败/超时(:80 不在传统值守端口清单内,由本读方兜住;进程载体=nssm 服务 IHUI-IMAGE-CDN)`,
-      severity: 'critical',
-    })
   }
 
   // ── 推送判定 ──
@@ -455,7 +527,11 @@ export async function runOpsWatchTick(deps: OpsWatchDeps = {}): Promise<WatchFin
 
   // 已消失的 finding 清键:标记被成功投递清除后再次出现 = 新故障,必须立即重报。
   const live = new Set(findings.map((f) => f.key))
-  for (const k of store.keys()) if (!live.has(k)) store.delete(k)
+  for (const k of store.keys()) {
+    // 本窗口票据在另一实例手里:那是它正在维护的 CDN 计数,绝不能当"已消失"清掉
+    if (!cdnOwned && k === cdnKey) continue
+    if (!live.has(k)) store.delete(k)
+  }
 
   if (findings.length === 0) logger.debug('[ops-watch] 本轮无发现(标记 0 枚 + CDN 应答)')
   return findings
