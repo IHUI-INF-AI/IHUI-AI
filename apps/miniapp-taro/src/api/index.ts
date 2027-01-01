@@ -1422,16 +1422,20 @@ const AGNES_IMAGE_DIAL: Record<string, { size: string; ratio: string }> = {
   '1024x1792': { size: '2K', ratio: '9:16' },
 }
 const AGNES_IMAGE_DEFAULT = AGNES_IMAGE_DIAL['1024x1024']!
-export const generateImage = async (data: { prompt: string; size?: string }) => {
-  // 后端无通用 /ai/image:同栈里只有 Agnes 是同步出图,其余厂商返回异步 taskId(本页只处理单次结果)
+export const generateImage = async (data: { prompt: string; size?: string; model?: string }) => {
+  // 按目录选中的图像模型分流:gpt-image 家族走 SwiftAPI,其余走 Agnes;两者都返回同步结果 raw.data。
   const dial = AGNES_IMAGE_DIAL[data.size ?? ''] ?? AGNES_IMAGE_DEFAULT
+  const bareModel = (data.model ?? '').trim().split('/').pop() ?? ''
+  const isSwiftApiImage = bareModel.toLowerCase().startsWith('gpt-image-')
+  const endpoint = isSwiftApiImage ? '/ai/swiftapi/image' : '/ai/agnes/image'
+  const model = isSwiftApiImage ? bareModel : bareModel || 'agnes-image-2.5-flash'
   const res = await post<{
     taskId?: string
     status?: string
     raw?: { data?: Array<{ url?: string; b64_json?: string }> }
-  }>('/ai/agnes/image', {
+  }>(endpoint, {
     prompt: data.prompt,
-    model: 'agnes-image-2.5-flash',
+    model,
     size: dial.size,
     ratio: dial.ratio,
   })

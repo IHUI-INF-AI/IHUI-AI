@@ -10,7 +10,9 @@ import { FocusTextarea, OpenTypeButton } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import Taro, { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
-import { generateImage } from '@/api'
+import { fetchModels, generateImage } from '@/api'
+import { categoryOf, splitModelCatalog } from '@/utils/model-catalog'
+import { isExecutableMediaModel } from '@ihui/shared/constants/model-catalog'
 import { EmptyState } from '@/components/ScreenStates.taro'
 import { formatAiMessageTime as fmtTime } from './format-time'
 import { safeDecodeURIComponent } from '@ihui/shared'
@@ -81,12 +83,27 @@ export default function ImagePage() {
   const [loading, setLoading] = useState(false)
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
+  const [imageModels, setImageModels] = useState<Array<{ id: string; name: string }>>([])
+  const [modelId, setModelId] = useState('')
 
   useDidShow(() => {
     setHistory(loadHistory())
     setFavorites(loadFavorites())
     const incoming = router.params.prompt
     if (incoming) setPrompt(safeDecodeURIComponent(incoming))
+    void fetchModels()
+      .then((res) => {
+        const healthy = (res?.models || []).filter((m) => (m.health_status || 'healthy') === 'healthy')
+        const primary = splitModelCatalog(healthy).primary
+        const options = primary
+          .filter((m) => categoryOf(m) === 'image' && isExecutableMediaModel(m.id, 'image'))
+          .map((m) => ({ id: m.id, name: m.name || m.id }))
+        setImageModels(options)
+        setModelId((prev) =>
+          options.some((o) => o.id === prev) ? prev : options[0]?.id || '',
+        )
+      })
+      .catch((e) => logger.error('ai/image', '加载图像模型目录', e))
   })
 
   useShareAppMessage(() => ({
@@ -98,7 +115,7 @@ export default function ImagePage() {
     if (!prompt || loading) return
     setLoading(true)
     try {
-      const res = await generateImage({ prompt, size })
+      const res = await generateImage({ prompt, size, model: modelId || undefined })
       setResult(res.url)
       const item: HistoryItem = {
         id: `${Date.now()}`,
@@ -117,7 +134,7 @@ export default function ImagePage() {
     } finally {
       setLoading(false)
     }
-  }, [prompt, size, style, loading, t])
+  }, [prompt, size, style, loading, t, modelId])
 
   const onDownload = useCallback(async () => {
     if (!result) return
@@ -216,6 +233,22 @@ export default function ImagePage() {
           maxlength={500}
           onInput={(e) => setPrompt(e.detail.value)}
         />
+        {imageModels.length > 0 ? (
+          <View className="flex gap-[12rpx] mt-[16rpx] flex-wrap">
+            {imageModels.map((m) => (
+              <SharedButton
+                size="xs"
+                variant={modelId === m.id ? 'default' : 'tertiary'}
+                key={m.id}
+                className={modelId === m.id ? undefined : 'text-muted-foreground'}
+                onClick={() => setModelId(m.id)}
+                hoverClass="opacity-60"
+              >
+                {m.name}
+              </SharedButton>
+            ))}
+          </View>
+        ) : null}
         <View className="flex items-center mt-[24rpx] gap-[16rpx]">
           <View className="flex gap-[16rpx] flex-1">
             {sizes.map((s) => (
