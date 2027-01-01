@@ -870,7 +870,7 @@ def _write_bookkeeping_report(
 <meta charset="utf-8">
 <title>AI 一键代账 · {html.escape(period)} 账务汇总</title>
 <style>
-body {{ margin:0; padding:24px; font-family:system-ui,'PingFang SC','Microsoft YaHei',sans-serif; color:#1f2328; background:#fff; }}
+body {{ margin:0; padding:24px; font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif; color:#1f2328; background:#fff; }}
 main {{ max-width:860px; margin:0 auto; }}
 h1 {{ font-size:22px; margin:0 0 4px; }}
 h2 {{ font-size:17px; margin:28px 0 8px; }}
@@ -1843,7 +1843,7 @@ def _write_tax_draft(
 <meta charset="utf-8">
 <title>AI 一键报税 · {html.escape(period)} 申报表草案</title>
 <style>
-body {{ margin:0; padding:24px; font-family:system-ui,'PingFang SC','Microsoft YaHei',sans-serif; color:#1f2328; background:#fff; }}
+body {{ margin:0; padding:24px; font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif; color:#1f2328; background:#fff; }}
 main {{ max-width:860px; margin:0 auto; }}
 h1 {{ font-size:22px; margin:0 0 4px; }}
 h2 {{ font-size:16px; margin:24px 0 6px; }}

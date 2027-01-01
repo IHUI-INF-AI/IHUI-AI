@@ -41,8 +41,7 @@ _SHELL = """<!doctype html>
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 12px; font: 13px/1.5 -apple-system, BlinkMacSystemFont,
-    "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    margin: 0; padding: 12px; font: 13px/1.5 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     color: #1f2328; background: #fff;
   }
   @media (prefers-color-scheme: dark) {

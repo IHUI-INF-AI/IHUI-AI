@@ -28,6 +28,7 @@
  * 挑战页无法通过 → 前端 20s 超时/错误页 postMessage 自动降级 CDP 截图流。
  */
 
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { Readable } from 'node:stream'
 import * as dns from 'node:dns'
@@ -298,8 +299,8 @@ function rewriteHtml(html: string, baseUrl: string): string {
 function errorPage(message: string): string {
   const safe = message.replace(/[<>&"]/g, '').slice(0, 200)
   return [
-    '<!doctype html><html><head><meta charset="utf-8"></head>',
-    `<body style="font:13px sans-serif;color:${DOC_TEXT_MUTED};display:flex;align-items:center;justify-content:center;height:100vh;margin:0">`,
+    `<!doctype html><html><head><meta charset="utf-8">${ihuiStaticFontsStyleTag()}</head>`,
+    `<body style="font:13px ${IHUI_STATIC_FONT_STACK};color:${DOC_TEXT_MUTED};display:flex;align-items:center;justify-content:center;height:100vh;margin:0">`,
     `<p>${safe}</p>`,
     `<script>try{parent.postMessage({type:'ihui-embed-proxy-error',message:${JSON.stringify(safe)}},'*')}catch(e){}</script>`,
     '</body></html>',
