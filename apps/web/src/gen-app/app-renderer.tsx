@@ -35,6 +35,7 @@ import {
   VideoBlock,
 } from './blocks'
 import { findPage, normalizePath, parseAppSpec, themeStyle } from './spec'
+import { buttonVariants, cn } from '@ihui/ui-react'
 
 function renderBlock(block: GenAppBlock, index: number): React.ReactNode {
   if (block.hidden) return null
@@ -130,7 +131,7 @@ export function AppRenderer({
             <a
               key={item.id}
               href={item.path ? `${base}/${normalizePath(item.path)}` : base}
-              className="font-[weight:inherit] rounded-md border border-line-container bg-white px-3 py-1.5 text-body text-slate-600 hover:bg-[var(--gen-primary-soft)]"
+              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'bg-white text-slate-600 hover:bg-[var(--gen-primary-soft)]')}
             >
               {item.title}
             </a>
@@ -202,7 +203,7 @@ export function AppNotFound({ message = '应用不存在或还没有发布' }: {
       </div>
       <Link
         href="/app-square"
-        className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-body font-medium text-white"
+        className={cn(buttonVariants({ variant: 'default', size: 'default' }), 'bg-slate-900 text-white shadow-none hover:bg-slate-800')}
       >
         <ArrowLeft className="h-4 w-4" />
         去生成应用广场

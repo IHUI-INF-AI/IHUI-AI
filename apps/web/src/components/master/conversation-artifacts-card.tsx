@@ -7,7 +7,7 @@
 
 import { Download, FileText, PackageOpen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { MasterButton } from './master-button'
+import { MASTER_BUTTON_PADDING_CLASSES, MasterButton, masterButtonVariants } from './master-button'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import {
@@ -80,7 +80,7 @@ export function ArtifactCard({
         {previewable && <MasterButton onClick={onPreview}>{t('preview')}</MasterButton>}
         <a
           href={`/api/artifacts/${item.id}/download`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+          className={`${masterButtonVariants({ tone: 'neutral', size: 'caption' })} ${MASTER_BUTTON_PADDING_CLASSES.caption}`}
         >
           <Download className="h-3.5 w-3.5" />
           {t('download')}

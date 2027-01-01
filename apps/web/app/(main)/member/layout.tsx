@@ -11,6 +11,7 @@ import { User } from 'lucide-react'
 
 import { useAuthStore } from '@/stores/auth'
 import { Avatar } from '@/components/data/Avatar'
+import { buttonVariants, cn } from '@ihui/ui-react'
 
 export default function MemberLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations('memberLayout')
@@ -28,7 +29,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
         </div>
         <Link
           href="/vip"
-          className="inline-flex items-center gap-1 rounded-md bg-warning-tint px-3 py-1.5 text-label font-medium text-amber-600 transition-colors hover:bg-amber-500/20 dark:text-amber-400"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'bg-warning-tint text-amber-600 hover:bg-amber-500/20 dark:text-amber-400')}
         >
           <User className="h-3.5 w-3.5" />
           <span className="whitespace-nowrap">{t('upgradeVip')}</span>

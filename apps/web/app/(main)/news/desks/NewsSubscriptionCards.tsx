@@ -13,7 +13,7 @@ import {
   type NewsFeedFormat,
   type NewsFeedsDirectory,
 } from '@ihui/shared/news'
-import { Button, StatusPill } from '@ihui/ui-react'
+import { buttonVariants, cn, Button, StatusPill } from '@ihui/ui-react'
 
 interface CopyProps {
   copiedKey: string
@@ -86,7 +86,7 @@ export function NewsFeedsOpmlHero({
           <a
             href={opmlPath}
             download="ihui-ai-news-feeds.opml"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3 text-caption font-medium text-background transition-opacity hover:opacity-90"
+            className={cn(buttonVariants({ variant: 'default', size: 'default' }), 'bg-foreground text-background shadow-none hover:opacity-90')}
           >
             <Download className="h-3.5 w-3.5" aria-hidden />
             {t('opmlHero.download')}

@@ -13,6 +13,7 @@ import { encodePrefill, getVendorPlatform } from '../ai-news/components/vendor-p
 import { NewsModelAuthority } from './NewsModelAuthority'
 import { NewsModelHero } from './NewsModelHero'
 import { ModelOfficialSection, ModelParamsSection, ModelPeersSection } from './NewsModelSections'
+import { buttonVariants, cn } from '@ihui/ui-react'
 
 const CATEGORY_LABEL_KEYS: Record<LeaderboardCategory, string> = {
   overall: 'categoryOverall',
@@ -81,7 +82,7 @@ export function NewsModelDeskView({
           <p className="mt-2 text-body-sm leading-relaxed text-slate-300">{t('notFoundDesc')}</p>
           <Link
             href="/news/leaderboard"
-            className="mt-6 inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-body-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-50"
+            className={cn(buttonVariants({ variant: 'default', size: 'default' }), 'mt-6 bg-white font-semibold text-slate-950 shadow-none hover:bg-cyan-50')}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             {t('back')}
