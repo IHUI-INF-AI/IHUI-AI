@@ -60,8 +60,9 @@ public static class IhuiFastDelete {
       $p = [string]$raw
       try { $p = [System.IO.Path]::GetFullPath($p) } catch { }
       $low = $p.ToLowerInvariant()
+      $isWinTempChild = $low.StartsWith('c:\windows\temp\')
       $blocked = ($p -match '^[A-Za-z]:\\?$') -or
-        ($low -eq 'c:\windows') -or $low.StartsWith('c:\windows\') -or
+        (($low -eq 'c:\windows' -or $low.StartsWith('c:\windows\')) -and -not $isWinTempChild) -or
         ($low -eq 'c:\program files') -or $low.StartsWith('c:\program files\') -or
         ($low -eq 'c:\program files (x86)') -or $low.StartsWith('c:\program files (x86)\') -or
         ($low -eq 'c:\users') -or ($low -eq 'c:\programdata') -or ($low -eq 'c:\')

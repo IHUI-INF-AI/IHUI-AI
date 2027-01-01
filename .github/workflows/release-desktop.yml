@@ -42,8 +42,8 @@ on:
 
 # 并发锁(2026-10-17 加,实测立因):同一个 tag 的发布**绝不允许并行跑两遍**。
 #   实测事故:desktop-v0.1.75 期间先后触发了两轮,两个 job 同时执行
-#   "查 旧平台 缺哪些资产 → 上传",彼此看不到对方**正在上传**的中间态
-#   ⇒ 同一文件被传了两份(旧平台 允许同名附件共存):实测 deb 出现
+#   "查 Gitee 缺哪些资产 → 上传",彼此看不到对方**正在上传**的中间态
+#   ⇒ 同一文件被传了两份(Gitee 允许同名附件共存):实测 deb 出现
 #   id 3413135(7,749,880B) 与 3413217(7,749,884B)、dmg 出现
 #   id 3413214(13,187,848B) 与 3413251(13,187,859B) —— 字节数只差几十,
 #   正是两次上传的分块差异。后果是每轮都白传 20MB、job 拖到一两个小时。
@@ -108,7 +108,7 @@ jobs:
       matrix:
         # 2026-12-24:默认只发 Windows。macOS/Linux 源文件大量直接引用 Windows 专属模块
         # 且未做 cfg 隔离,当前版本无法编译;继续放在默认矩阵里会让整个 build 失败并连带跳过
-        # latest.json/下载页/旧平台 同步已彻底弃用。需要恢复三平台时用
+        # latest.json/下载页/Gitee 同步已彻底弃用。需要恢复三平台时用
         # workflow_dispatch 勾选 all_platforms=true;编译修好后再把默认矩阵改回三平台。
         include: ${{ fromJSON(inputs.all_platforms == true && '[{"label":"windows-x64","runner":"windows-latest"},{"label":"macos-universal","runner":"macos-latest"},{"label":"linux-x64","runner":"ubuntu-latest"}]' || '[{"label":"windows-x64","runner":"windows-latest"}]') }}
     steps:
@@ -292,7 +292,7 @@ jobs:
       # 2026-09-27 改钉版本:原先写 `@tauri-apps/cli@^2` ⇒ 每次 CI 都取最新 2.x,而 tauri-cli
       # 内置的 NSIS 模板(生成 `utils.nsh` 里 `CheckIfAppIsRunning` 宏的那份)随版本变;模板与
       # runner 上的 NSIS 插件不匹配时 makensis 直接 abort → Windows 包产出 0 个,连带
-      # `Publish Updater JSON` / `Sync release to 旧平台` / `Sync Downloads` 三步全 skipped。
+      # `Publish Updater JSON` / `Sync release to Gitee` / `Sync Downloads` 三步全 skipped。
       # 实测形态:本机同源码同 .nsi 打包成功(2.11.4),CI 失败 —— 仓库没变,是 CLI 漂了。
       # 所以这里必须取**锁文件里的精确版本**,不得回到范围写法。
       - name: Install Tauri CLI
@@ -823,7 +823,7 @@ jobs:
             apps/desktop/src-tauri/target/release/bundle/nsis/*.exe.sig
             apps/desktop/src-tauri/target/release/bundle/nsis/signature-manifest.json
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
 
       # ---------- macOS:Developer ID 签名 + notarytool 公证 + staple ----------
       # tauri build 在 APPLE_* 齐备时会用 Developer ID Application 证书对 .app 签名,
@@ -978,7 +978,7 @@ jobs:
             apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz.sig
             apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/signature-manifest.json
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
 
       # .p8 必须在构建结束(含失败路径)后删除:runner 上的密钥文件不应存活到 job 收尾。
       # always() 是必须的 —— 构建/公证失败时普通步骤会被跳过,密钥就留在了 runner 上。
@@ -1167,7 +1167,7 @@ jobs:
             apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
             apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 1
 
       - name: Summary
         run: |
@@ -1554,6 +1554,7 @@ jobs:
         if: steps.changes.outputs.changed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          retention-days: 1
           name: desktop-feed-snapshot-${{ inputs.tag || github.ref_name }}
           path: apps/web/src/config/desktop-feed.generated.ts
 

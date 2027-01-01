@@ -112,7 +112,7 @@ jobs:
         with:
           name: gates-full-${{ github.run_id }}
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 1
           path: |
             .ihui-agent/tmp/guardian-timing.json
             .ihui-agent/tmp/gates-full.log

@@ -372,7 +372,7 @@ jobs:
           path: |
             apps/${{ matrix.app }}/.next
             apps/${{ matrix.app }}/dist
-          retention-days: 7
+          retention-days: 1
       # 失败分诊(公开 annotations):唯一实现 = scripts/ci-failure-triage.sh,本步骤只注入参数。
       # build 是矩阵 job(web/api/miniapp-taro)⇒ 注解里必须带是哪个 app 红的,否则三条红长得一样。
       - name: Failure triage (public annotations)

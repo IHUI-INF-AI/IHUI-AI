@@ -185,7 +185,7 @@ jobs:
         with:
           name: weekly-security-audit-${{ github.run_id }}
           path: reports/
-          retention-days: 30
+          retention-days: 1
 
       # 7. 发现高危漏洞或密钥泄露时创建 Issue
       - name: 高危漏洞创建 Issue
