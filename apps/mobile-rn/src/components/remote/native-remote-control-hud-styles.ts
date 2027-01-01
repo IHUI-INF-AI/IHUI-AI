@@ -3,7 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { StyleSheet } from 'react-native'
-import { REMOTE_HUD_COLORS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  REMOTE_HUD_COLORS,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../../theme/active-tokens'
 
 // 远控全屏 HUD 固定深色浮层配色：唯一真相源在 @ihui/design-tokens 的 REMOTE_HUD_COLORS
@@ -66,7 +72,8 @@ export const styles = StyleSheet.create({
   keyboardBtn: {
     position: 'absolute',
     top: '50%',
-    marginTop: -18, // spacing-role-exempt: 右侧键盘按钮以 50% 垂直居中回退 36dp 图标按钮半边高度，属定位补偿非间距档位
+    // 以图标按钮自身高度(tapBox=36)的半档上移实现 50% 垂直居中，定位补偿走 transform，不写裸间距
+    transform: [{ translateY: -(rnControlHeight.regular / 2) }],
   },
   pressed: {
     opacity: 0.72,
