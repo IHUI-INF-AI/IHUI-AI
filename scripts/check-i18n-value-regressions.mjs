@@ -74,7 +74,7 @@ export function checkRange({ base, head, maxHistory = 40 }) {
   const headFull = gitText(['rev-parse', '--verify', `${head}^{commit}`])
   const baseFull = gitText(['rev-parse', '--verify', `${base}^{commit}`])
   if (!headFull || !baseFull) return { undetermined: `取不到提交对象(base=${String(base).slice(0, 12)}, head=${String(head).slice(0, 12)})` }
-  const commitsOut = gitText(['rev-list', '--reverse', '--topo-order', `${base}..${head}`, '--', 'packages/i18n/messages'])
+  const commitsOut = gitText(['rev-list', '--full-history', '--reverse', '--topo-order', `${base}..${head}`, '--', 'packages/i18n/messages'])
   if (commitsOut === null) return { undetermined: 'git rev-list 取不到改动提交清单' }
   const commits = commitsOut.split('\n').map((s) => s.trim()).filter(Boolean)
   let scannedFiles = 0
@@ -129,7 +129,7 @@ export function checkRange({ base, head, maxHistory = 40 }) {
       }
       if (!changed.length) continue
       // 沿第一父链回溯该文件的历史版本，找每个键在 from 之前的"上一个不同值"
-      const histOut = gitText(['rev-list', '--first-parent', '-n', String(maxHistory), parent, '--', file])
+      const histOut = gitText(['rev-list', '--first-parent', '--full-history', '-n', String(maxHistory), parent, '--', file])
       if (histOut === null) throw new Error(`git rev-list --first-parent ${parent.slice(0, 10)} -- ${file} 失败`)
       const hist = histOut.split('\n').map((s) => s.trim()).filter(Boolean)
       const pending = new Map(changed.map((c) => [c.key, c]))

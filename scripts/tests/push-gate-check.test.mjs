@@ -1106,3 +1106,29 @@ test('i18n 词条值回退：新文案被改回上一版旧值 → 推送接收�
     await cleanup(repo.dir)
   }
 })
+
+test('i18n 词条值回退：合并提交本身把新文案合回旧值（TREESAME 于第二父）→ --full-history 仍需拦截', async () => {
+  const repo = makeRepo()
+  try {
+    const file = 'packages/i18n/messages/web/zh-CN.json'
+    const pack = (label) => JSON.stringify({ app: { label } }, null, 2) + '\n'
+    const branch = repo.git(['symbolic-ref', '--short', 'HEAD'])
+    const c1 = commitFiles(repo, { [file]: pack('旧文案') }, 'c1: 旧文案')
+    const c2 = commitFiles(repo, { [file]: pack('新文案') }, 'c2: 新文案上线')
+    repo.git(['checkout', '-q', '-b', 'side', c1])
+    commitFiles(repo, { 'docs/side.md': 'side\n' }, 'side: 无关改动')
+    repo.git(['checkout', '-q', branch])
+    repo.git(['merge', '--no-ff', '--no-commit', 'side'])
+    write(repo.dir, file, pack('旧文案'))
+    repo.git(['add', '-A'])
+    repo.git(['commit', '-q', '-m', 'merge: 解决冲突时误抄旧词条'])
+    const mergeSha = repo.git(['rev-parse', 'HEAD'])
+    const r = await checkPush({ cwd: repo.dir, oldrev: c2, newrev: mergeSha, ref: 'refs/heads/main' })
+    assert.equal(r.ok, false)
+    assert.equal(r.stats.i18nValue, 'violation')
+    assert.match(r.errors.join('\n'), /i18n 词条值回退门/)
+    assert.match(r.errors.join('\n'), /app\.label/)
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
