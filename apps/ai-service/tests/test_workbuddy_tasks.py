@@ -559,6 +559,63 @@ class TestRunGrowth:
         assert out["claimed"] == ["first_chat"]
         assert "workbuddy.cn" not in captured["url"], "令牌模式不应强制打 Web 域"
 
+    async def test_claim_web_cookie_401_falls_back_to_bearer_token(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """Bearer 票 + 残留旧 web_cookie:Web 域 401 不能直接判死,须回落令牌域。"""
+        monkeypatch.setattr(
+            settings, "workbuddy_tasks_claim_path", "/activity/growth/tasks/{code}/claim"
+        )
+        hosts: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            hosts.append(request.url.host)
+            if request.url.host == "www.workbuddy.cn":
+                return httpx.Response(401, json={"code": 401, "msg": "web session expired"})
+            if request.url.host == "copilot.tencent.com":
+                return httpx.Response(200, json=ok_envelope({"credit": 20}))
+            return httpx.Response(500, json={"code": 500})
+
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler), trust_env=False
+        ) as client:
+            ok, why, is_net = await wt._claim_one_web(
+                TOKEN, {"web_cookie": "session=stale"}, "first_chat", client, 5
+            )
+        assert ok is True and why == "" and is_net is False
+        assert hosts == ["www.workbuddy.cn", "copilot.tencent.com"]
+
+    async def test_growth_partial_claim_failure_does_not_report_ok(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """两项可领,一项成功一项业务失败 ⇒ 整族 ok=False,不得被成功项掩盖。"""
+        monkeypatch.setattr(
+            settings, "workbuddy_tasks_claim_path", "/activity/growth/tasks/{code}/claim"
+        )
+        monkeypatch.setattr(settings, "workbuddy_tasks_behavior_driver_enabled", False)
+        rec = Recorder(
+            {
+                "www.workbuddy.cn/v2/activity/growth/tasks": ok_envelope({"tasks": []}),
+                "tasks/first_chat/claim": ok_envelope({"credit": 10}),
+                "tasks/template_5/claim": {"code": 500, "msg": "busy"},
+                "/billing/meter/checkin-status": ok_envelope({"TotalCredits": "100"}),
+                PATH_GROWTH_STREAK: ok_envelope({}),
+                PATH_GROWTH_TASKS: ok_envelope(
+                    {
+                        "tasks": [
+                            task_row(code="first_chat", status="completed", progress=1, limit_num=1),
+                            task_row(code="template_5", status="completed", progress=1, limit_num=1),
+                        ]
+                    }
+                ),
+            }
+        )
+        async with rec.client() as client:
+            out = await wt.run_growth(TOKEN, {}, dry_run=False, client=client)
+        assert out["claimed"] == ["first_chat"]
+        assert out["ok"] is False
+        assert "claim template_5 失败" in (out["reason"] or "")
+
     async def test_unparseable_balance_never_reports_zero(self):
         rec = Recorder(
             {

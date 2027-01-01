@@ -1243,4 +1243,37 @@ WEB 域成长任务只剩 3 项:`first_buddy`、`wb_finder_follow`、`Buddy_APP_
    runner 回读完成态领奖、claimed 大小写/空白免疫、任务状态归一化与 `rewarded`、
    `finder_task` 诊断等用例;WorkBuddy 全部 11 个测试文件 259 passed。
 
+### 14.12 2027-01-01 第三轮深度巡检(防假成功 + 不被重启饿死)
+
+继续追到调度器/HTTP 回执/凭据生命周期层，补齐 7 处真实可靠性缺口:
+
+1. **领奖只认业务成功码**:`workbuddy_autopilot.claim_task` 之前只看 HTTP 200，网关
+   200 但 `{"code":非0}` 会被记成 claimed。现改为同时校验 HTTP 200 且信封 `code=0`
+   (仅兼容显式 `already_claimed=true` 的幂等裸回执)，非 JSON 200 直接失败；两处领奖
+   调用点改用 `receipt["ok"]`，失败落 `claim-failed` 且整轮 `ok=False`。
+2. **读任务/订阅刷新同样防业务错误信封**:`_fetch_task_payload` 与
+   `read_subscribe_task_status` 对 HTTP 200 `code!=0` 判失败(读表 `read_failed=True`、
+   订阅刷新 `None`),不再把空任务列表伪装成「零任务 ok」或「刷新成功」。
+3. **WorkBuddy 任务巡检先换号池新票并解旧冷却**:`_workbuddy_task_sweep` 每轮先对每个
+   WorkBuddy 账号 `_overlay_pool_cred`(本地票过旧/过期才换)，余额排序、六族与 autopilot
+   全部用同一份最新 jwt/device_map；账号仍在冷却但池票明确更新时清 DB 冷却并放开本轮。
+   `_overlay_pool_cred` 对 WorkBuddy 同时按 JWT `exp` 与 `device_map.expires_at` 取较早者，
+   不再因 `expires_at` 缺失拿较旧池票覆盖仍有效的本地新票。
+4. **启动 90 秒补跑 + 防重入**:`start()` 在 `workbuddy_tasks_enabled` 时额外创建 90s 延迟
+   启动补跑任务 `_wb_tasks_boot_task`，避免 IntervalTrigger 默认等满 180 分钟、部署重启
+   频繁时任务与领奖被饿死；`_workbuddy_task_sweep` 增加进程内防重入标志，启动补跑与
+   周期轮不叠打；`stop()` 统一取消所有平台启动补跑任务。
+5. **已判定业务失败单独记账**:`_workbuddy_task_sweep` 新增 `failed` 统计，族返回
+   `ok=False` 且非 `unjudged` 时 +1；`errors` 仍只表示异常，`last_sweep` 不再看起来
+   `errors=0` 像全绿。
+6. **growth 部分失败不报 ok**:`_run_growth_inner` 增加 `judged_failure`，部分/全部
+   accept 或 claim 被拒(含字段未配置/上游 code 非 0)时整族 `ok=False`，不再被
+   同轮另一项成功掩盖。
+7. **旧 Web Cookie 401 回落 Bearer**:`_claim_one_web` 遇到「Bearer 票 + 残留旧
+   web_cookie」且 Web 域回 401/403 时，不再直接判会话失效，继续用令牌域领奖；
+   同时 `workbuddy_query_credits` 的过期预检纳入 JWT `exp` 与 `device_map` 较早者。
+8. **回归测试**:新增领奖 200 业务错误/非 JSON/直接回执契约、读表 200 业务错误、
+   Web Cookie 401 回落、growth 部分 claim 失败、failed 计数、池票换票+清冷却、
+   本地新 JWT 不被旧池票覆盖、启动补跑与 stop 取消、过期 JWT 预检等用例。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

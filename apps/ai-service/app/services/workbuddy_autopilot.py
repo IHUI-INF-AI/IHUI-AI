@@ -196,10 +196,16 @@ async def read_subscribe_task_status(
         try:
             body = r.json()
         except ValueError:
-            body = {}
+            return None
     except Exception:  # noqa: BLE001 — 刷新失败只是少一次重算,不能把全表判成读失败
         return None
-    data = body.get("data") if isinstance(body, dict) else None
+    # HTTP 200 也可能带业务错误信封(code!=0):不能把业务失败当「已刷新」。
+    if not isinstance(body, dict):
+        return None
+    bcode = body.get("code")
+    if bcode is not None and str(bcode).strip() != "0":
+        return None
+    data = body.get("data")
     task = data.get("subscribe_task") if isinstance(data, dict) else None
     reading: dict[str, Any] = {"http_ok": True}
     if isinstance(task, dict):
@@ -238,9 +244,16 @@ async def _fetch_task_payload(
     except Exception:  # noqa: BLE001 — 读失败 ⇒ None,由调用方收敛为未判定
         return None
     try:
-        return r.json()
+        body = r.json()
     except ValueError:
         return None
+    # HTTP 200 业务错误信封(code!=0)必须按读失败处理:否则空行会被误当「零任务」
+    # 报 ok=True,把 token 过期/网关业务错误伪装成巡检成功。
+    if isinstance(body, dict):
+        bcode = body.get("code")
+        if bcode is not None and str(bcode).strip() != "0":
+            return None
+    return body
 
 
 def _snapshot_of(payload: Any) -> dict[str, dict[str, Any]] | None:
@@ -308,20 +321,59 @@ def _target_reached(row: dict[str, Any]) -> bool:
 async def claim_task(
     client: httpx.AsyncClient, token: str, uid: str, task_code: str
 ) -> dict[str, Any]:
-    """领奖(WEB 域端点);返回 {status, credit} 结构化回执,不抛异常。"""
+    """领奖(WEB 域端点);返回 {status, ok, code, credit, error} 结构化回执,不抛异常。
+
+    成功必须同时满足 HTTP 200 与业务信封 code=0;HTTP 200 但 code!=0 / 非 JSON
+    一律判失败(不拿网关受理冒充领奖成功)。唯一兼容:code 缺失但回执显式带
+    ``already_claimed=true`` 的幂等已领裸回执,算成功且 credit=0。
+    """
     try:
         r = await client.post(
             f"{WEB_BASE}/activity/growth/tasks/{task_code}/claim", headers=_web_claim_headers(token, uid)
         )
     except Exception as exc:  # noqa: BLE001 — 单条领奖异常不中断整轮
-        return {"status": None, "credit": None, "error": str(exc)[:120]}
+        return {"status": None, "ok": False, "code": None, "credit": None, "error": str(exc)[:120]}
     try:
         body = r.json()
     except ValueError:
-        return {"status": r.status_code, "credit": None}
-    data = body.get("data") if isinstance(body, dict) else None
+        return {
+            "status": r.status_code,
+            "ok": False,
+            "code": None,
+            "credit": None,
+            "error": "响应非 JSON",
+        }
+    if not isinstance(body, dict):
+        return {
+            "status": r.status_code,
+            "ok": False,
+            "code": None,
+            "credit": None,
+            "error": "响应不是 JSON 对象",
+        }
+    code = body.get("code")
+    data = body.get("data") if isinstance(body.get("data"), dict) else None
     credit = data.get("credit") if isinstance(data, dict) else None
-    return {"status": r.status_code, "credit": credit if isinstance(credit, (int, float)) else None}
+    already_claimed = (
+        body.get("already_claimed") is True
+        or (isinstance(data, dict) and data.get("already_claimed") is True)
+    )
+    code_ok = code is not None and str(code).strip() == "0"
+    ok = r.status_code == 200 and (code_ok or (code is None and already_claimed))
+    out: dict[str, Any] = {
+        "status": r.status_code,
+        "ok": ok,
+        "code": code,
+        "credit": credit if isinstance(credit, (int, float)) and not isinstance(credit, bool) else None,
+    }
+    msg = body.get("msg") or body.get("message")
+    if msg:
+        out["msg"] = str(msg)[:120]
+    if not ok:
+        out["error"] = out.get("msg") or (
+            f"业务信封非成功码 code={code}" if code is not None else "响应缺少成功码"
+        )
+    return out
 
 
 async def resolve_expert(
@@ -481,13 +533,19 @@ async def run_autopilot(
             if route == "claim-only":
                 if claim:
                     receipt = await claim_task(client, jwt, uid, code)
-                    ok_claim = receipt.get("status") == 200
+                    ok_claim = bool(receipt.get("ok"))
                     if ok_claim:
                         summary["claimed"].append(code)
                         summary["credits"] += int(receipt.get("credit") or 0)
                     else:
                         summary["undone"].append(
-                            {"code": code, "reason": "claim-failed", "status": receipt.get("status")}
+                            {
+                                "code": code,
+                                "reason": "claim-failed",
+                                "status": receipt.get("status"),
+                                "biz_code": receipt.get("code"),
+                                "error": receipt.get("error"),
+                            }
                         )
                     summary["executed"].append({"code": code, "route": "claim-only", "ok": ok_claim})
                 continue
@@ -565,12 +623,18 @@ async def run_autopilot(
                     progress_reached or after_status in _CLAIMABLE_STATUSES
                 ):
                     receipt = await claim_task(client, jwt, uid, code)
-                    if receipt.get("status") == 200:
+                    if receipt.get("ok"):
                         summary["claimed"].append(code)
                         summary["credits"] += int(receipt.get("credit") or 0)
                     else:
                         summary["undone"].append(
-                            {"code": code, "reason": "claim-failed", "status": receipt.get("status")}
+                            {
+                                "code": code,
+                                "reason": "claim-failed",
+                                "status": receipt.get("status"),
+                                "biz_code": receipt.get("code"),
+                                "error": receipt.get("error"),
+                            }
                         )
         # 2027-01-01 巡检修正:真前进(executed ok)但领奖失败也必须 ok=False,
         # 且未登记任务码(=引擎没有 verified 链)不能算「全部处理完成」。

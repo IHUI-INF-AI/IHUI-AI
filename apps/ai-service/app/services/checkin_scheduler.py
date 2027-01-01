@@ -1103,6 +1103,13 @@ class CheckinScheduler:
         self._qwenwork_reconcile_running: bool = False
         # 小浣熊每日积分补领轮防重入(2027-01-01):与千问办公补跑同型。
         self._raccoon_reconcile_running: bool = False
+        # WorkBuddy 任务巡检防重入(启动补跑与 180 分钟间隔可能重叠)。
+        self._wb_task_sweep_running: bool = False
+        # 启动补跑后台任务句柄(由 stop() 统一取消,避免停服后遗留睡眠任务)。
+        self._qwenwork_reconcile_boot_task: asyncio.Task[None] | None = None
+        self._raccoon_reconcile_boot_task: asyncio.Task[None] | None = None
+        self._doubao_beat_boot_task: asyncio.Task[None] | None = None
+        self._wb_tasks_boot_task: asyncio.Task[None] | None = None
         # 启动补偿(2026-11-04):上一轮是否已跑过的**进程内**只读快照,供 status()
         # 暴露「补了哪个节拍、为什么、几个账号、结果如何」。进程内语义(重启即清空);
         # 幂等性不靠它,靠 checkin_records 的今日 ok 记录(见 run_startup_compensation)。
@@ -1327,6 +1334,11 @@ class CheckinScheduler:
                 IntervalTrigger(minutes=_wb_tasks_sweep_minutes()),
                 _JOB_ID_WB_TASKS,
             )
+            # 与豆包心跳/千问办公同款:启动 90s 先补一轮。IntervalTrigger 默认首轮
+            # 要等满整个周期(默认 180 分钟),部署/重启频繁时任务与领奖会被饿死。
+            self._wb_tasks_boot_task = asyncio.create_task(
+                self._workbuddy_task_sweep_after_delay(90)
+            )
         # 豆包任务赚积分巡检(2026-11-16):签到窗口(00:05/08:05)之后各跑一轮,
         # 覆盖「零点后任务刷新」与「白天做完任务晚间补领」;写侧另由
         # DOUBAO_TASKS_LIVE_RUN 把关,false ⇒ 只读预检(零写侧调用)。
@@ -1378,12 +1390,22 @@ class CheckinScheduler:
     async def stop(self) -> None:
         if not self._started:
             return
-        # 先取消启动补偿后台任务(还在延迟睡眠就立刻结束;正在跑批则在下一个
-        # await 点中断,_run_batch 的 finally 会释放批互斥)
-        task = self._startup_compensation_task
-        self._startup_compensation_task = None
-        if task is not None and not task.done():
-            task.cancel()
+        # 先取消启动补偿与各平台启动补跑后台任务(还在延迟睡眠就立刻结束;正在跑批
+        # 则在下一个 await 点中断,_run_batch 的 finally 会释放批互斥)
+        tasks: list[asyncio.Task[None]] = []
+        for attr in (
+            "_startup_compensation_task",
+            "_qwenwork_reconcile_boot_task",
+            "_raccoon_reconcile_boot_task",
+            "_doubao_beat_boot_task",
+            "_wb_tasks_boot_task",
+        ):
+            task = getattr(self, attr, None)
+            setattr(self, attr, None)
+            if task is not None and not task.done():
+                task.cancel()
+                tasks.append(task)
+        for task in tasks:
             try:
                 await task
             except asyncio.CancelledError:
@@ -3019,7 +3041,28 @@ class CheckinScheduler:
             "; ".join(summary) if summary else "无可用账号",
         )
 
+    async def _workbuddy_task_sweep_after_delay(self, delay: float) -> None:
+        """启动后延迟补跑一轮 WorkBuddy 任务巡检(不阻塞启动,异常只记日志)。"""
+        try:
+            await asyncio.sleep(delay)
+            await self._workbuddy_task_sweep()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 — 启动补跑永不拖垮主服务
+            logger.warning("[checkin_scheduler] WorkBuddy 任务启动补跑异常: %s", e)
+
     async def _workbuddy_task_sweep(self) -> None:
+        """WorkBuddy 任务巡检唯一入口:进程内防重入,启动补跑与周期轮不叠打。"""
+        if self._wb_task_sweep_running:
+            logger.info("[checkin_scheduler] WorkBuddy 任务巡检上一轮仍在运行,本轮跳过")
+            return
+        self._wb_task_sweep_running = True
+        try:
+            await self._workbuddy_task_sweep_inner()
+        finally:
+            self._wb_task_sweep_running = False
+
+    async def _workbuddy_task_sweep_inner(self) -> None:
         """O68 WorkBuddy 任务赚积分巡检轮(六族,顺序取 workbuddy_tasks.SWEEP_ORDER)。
 
         双门控已由 start() 把关(WORKBUDDY_TASKS_ENABLED);写侧再隔一层
@@ -3038,6 +3081,7 @@ class CheckinScheduler:
             "claimed": 0,
             "unjudged": 0,
             "errors": 0,
+            "failed": 0,
             "skipped_cooldown": 0,
         }
         if checkin_outbound_gate.paused_remaining() > 0:
@@ -3054,6 +3098,19 @@ class CheckinScheduler:
             self._record_wb_sweep(started_at, dry_run, stats, "无 WorkBuddy 账号")
             return
         stats["accounts"] = len(targets)
+        # 号池是最新凭据权威:先对每个 WorkBuddy 账号做一次池票覆盖(只在池票明确更新时),
+        # 后续余额排序、六族巡检与 autopilot 全部用同一份最新 jwt/device_map;否则本地旧票
+        # 会让整轮任务巡检 401/403 全失败,池里明明有刚续的新票也用不上。
+        pool_refreshed: set[int] = set()
+        for acc in targets:
+            try:
+                if await self._overlay_pool_cred(acc):
+                    pool_refreshed.add(acc["id"])
+            except Exception as e:  # noqa: BLE001 — 单账号换票失败不中断整轮
+                logger.warning(
+                    "[checkin_scheduler] WB 任务巡检号池换票失败 account=%s: %s",
+                    acc["id"], e,
+                )
         # 按积分紧迫度轮换(可选,默认 none = 沿用既有顺序,零行为变化)。开启后先在跑四族前
         # 按账号积分余额重排(lowest_balance=先补快枯竭的号 / highest_balance=先消耗高产号);
         # 取不到余额的号排最后(§0.3 不冒充 0),单账号探测失败不中断整轮。
@@ -3088,8 +3145,24 @@ class CheckinScheduler:
         for acc in targets:
             cd_end = cooldowns.get(acc["id"])
             if cd_end is not None and cd_end > now:
-                stats["skipped_cooldown"] += 1
-                continue
+                if acc["id"] not in pool_refreshed:
+                    stats["skipped_cooldown"] += 1
+                    continue
+                # 池票明确更新过 ⇒ 旧冷却多半是旧票 401/403 留下的,不能拿旧结论
+                # 把新票继续挡在任务巡检之外;清 DB 冷却并放开本轮。
+                try:
+                    cleared = await checkin_store.clear_open_cooldowns(acc["id"])
+                except Exception as e:  # noqa: BLE001 — 清冷却失败不阻断新票执行
+                    logger.warning(
+                        "[checkin_scheduler] WB 任务巡检清旧冷却失败 account=%s: %s",
+                        acc["id"], e,
+                    )
+                    cleared = -1
+                cooldowns.pop(acc["id"], None)
+                logger.info(
+                    "[checkin_scheduler] WB 任务巡检池票已更新,解除旧冷却 account=%s cleared=%s",
+                    acc["id"], cleared,
+                )
             device_map = dict(acc.get("device_map") or {})
             # 族顺序取 workbuddy_tasks.SWEEP_ORDER 单一真源:activity 在 growth 之前,
             # 上报计分先落地,growth 同轮列表即可看到「刚达标」的任务并在本轮 claim;
@@ -3118,6 +3191,10 @@ class CheckinScheduler:
                 stats["claimed"] += len(result.get("claimed") or [])
                 if result.get("unjudged"):
                     stats["unjudged"] += 1
+                elif result.get("ok") is False:
+                    # 已判定的业务失败(未被 unjudged 覆盖)单独计数,不再只写 summary 字符串
+                    # 让 last_sweep 看起来 errors=0 像全绿。
+                    stats["failed"] += 1
                 summary.append(
                     f"{acc['id']}/{kind}:ok={result.get('ok')} "
                     f"accepted={len(result.get('accepted') or [])} "
@@ -3773,6 +3850,16 @@ class CheckinScheduler:
                 if exp_dt is not None:
                     local_exp = exp_dt.timestamp()
             except Exception:  # noqa: BLE001 - 本地票解不开就按 dm.expires_at
+                pass
+        elif platform == "workbuddy":
+            # WorkBuddy 的 Bearer 是 JWT:device_map 常缺 expires_at;只按 dm 会把
+            # local_exp=None 当成「一定更旧」,拿较旧池票覆盖仍有效的本地新票。
+            try:
+                exp_dt, _remaining = get_jwt_exp(str(account.get("jwt") or ""))
+                if exp_dt is not None:
+                    jwt_exp = exp_dt.timestamp()
+                    local_exp = jwt_exp if local_exp is None else min(local_exp, jwt_exp)
+            except Exception:  # noqa: BLE001 - 解不开就按 dm.expires_at
                 pass
         now = datetime.now(UTC).timestamp()
         clearly_fresher = pool_exp is not None and (

@@ -833,7 +833,14 @@ async def workbuddy_query_credits(
             "error": "未配置网页登录 Cookie,请重新网页登录" if web_mode else "未配置 token",
         }
     if not web_mode:
-        exp_dt, remaining = workbuddy_session_expiry(device_map)
+        exp_dt, remaining = None, None
+        # 与 _expired_warning 同口径:JWT exp 与 device_map.expires_at 取较早者;
+        # 只看 device_map 会把「dm 无到期时间但 JWT 已过期」的票放过预检。
+        for c_dt, c_rem in (workbuddy_jwt_exp(token), workbuddy_session_expiry(device_map)):
+            if c_rem is None:
+                continue
+            if remaining is None or c_rem < remaining:
+                exp_dt, remaining = c_dt, c_rem
         if remaining is not None and remaining < 0:
             return {"remaining": None, "error": f"会话已过期({exp_dt:%Y-%m-%d %H:%M})"}
     status, data = await _post_credit_summary(

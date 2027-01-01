@@ -406,6 +406,20 @@ class TestQueryCredits:
         assert result == {"remaining": 3409, "error": None}
 
     @pytest.mark.asyncio
+    async def test_summary_expired_jwt_precheck_without_device_map_expiry(self):
+        """device_map 没有 expires_at 时也必须按 JWT exp 拦截过期票(不再发无效请求)。"""
+        expired = make_wb_jwt(exp_offset=-3600)
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            raise AssertionError(f"过期 JWT 不应再发余额请求:{request.url}")
+
+        result = await workbuddy_query_credits(
+            expired, {"uid": UID}, client=make_client(handler)
+        )
+        assert result["remaining"] is None
+        assert "会话已过期" in (result["error"] or "")
+
+    @pytest.mark.asyncio
     async def test_summary_global_routes_to_ai_domain(self):
         payload = {"sub": UID, "iss": "https://www.workbuddy.ai/", "exp": int(time.time()) + 3600}
         token = f"{_b64({'alg': 'RS256'})}.{_b64(payload)}.sig"
