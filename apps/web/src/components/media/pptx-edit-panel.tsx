@@ -59,6 +59,7 @@ import {
 } from './pptx-beautify'
 import { collectSpeakerNotesPayload, type PptxSpeakerNotesPayload } from './pptx-speaker-notes'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
+import { patchPptxSlideLayouts } from '@ihui/shared/utils/pptx-text-model'
 import {
   defaultPptxImageBox,
   extractPptxEditorSeed,
@@ -885,6 +886,7 @@ export function PptxEditPanel({
 }: PptxEditPanelProps) {
   const t = useTranslations('pptxEdit')
   const [seed, setSeed] = React.useState<PptxEditorSeed | null>(null)
+  const [layoutDrafts, setLayoutDrafts] = React.useState<Record<string, string>>({})
   const [originalBytes, setOriginalBytes] = React.useState<ArrayBuffer | null>(null)
   const [slides, setSlides] = React.useState<UiSlide[]>([])
   const [drafts, setDrafts] = React.useState<Record<string, string>>({})
@@ -1130,6 +1132,7 @@ export function PptxEditPanel({
     setChartDrafts({})
     setNotesDrafts({})
     setBackgroundDrafts({})
+    setLayoutDrafts({})
     setTransitionDrafts({})
     setHiddenDrafts({})
     setSlideSizeDraft(null)
@@ -1306,6 +1309,19 @@ export function PptxEditPanel({
     }
     return count
   }, [backgroundDrafts, slides])
+
+  const layoutPathChanges = React.useMemo(() => {
+    if (!seed) return 0
+    let count = 0
+    for (const slide of slides) {
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      const draft = layoutDrafts[slide.key]
+      if (!draft) continue
+      const base = seed.slides.find((item) => item.index === slide.originIndex)?.layoutPath
+      if (draft !== base) count += 1
+    }
+    return count
+  }, [layoutDrafts, seed, slides])
 
   const contentChangedCount = React.useMemo(() => {
     let count = 0
@@ -3802,20 +3818,39 @@ export function PptxEditPanel({
       layoutChanges === 0 &&
       imageChanges === 0 &&
       notesChanges === 0 &&
-      slideSizeChanges === 0
+      slideSizeChanges === 0 &&
+      layoutPathChanges === 0
     ) {
       toast.error(t('noChanges'))
       return false
     }
     setSaving(true)
     try {
+      const layoutPathEdits: { slideIndex: number; layoutPath: string }[] = []
+      for (const slide of slides) {
+        if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+        const draft = layoutDrafts[slide.key]
+        if (!draft) continue
+        const base = seed.slides.find((item) => item.index === slide.originIndex)?.layoutPath
+        if (draft !== base) layoutPathEdits.push({ slideIndex: slide.originIndex, layoutPath: draft })
+      }
+      totalEdits += layoutPathEdits.length
       const result = await patchPptxEdits(originalBytes, editsPayload)
       if (!result.bytes) {
         toast.error(patchReasonText(result.reason, t))
         return false
       }
-      const copy = new Uint8Array(result.bytes.byteLength)
-      copy.set(result.bytes)
+      let nextBytes: Uint8Array = result.bytes
+      if (layoutPathEdits.length > 0) {
+        const layoutResult = await patchPptxSlideLayouts(nextBytes, layoutPathEdits)
+        if (!layoutResult.bytes) {
+          toast.error(t('saveFailed'))
+          return false
+        }
+        nextBytes = layoutResult.bytes
+      }
+      const copy = new Uint8Array(nextBytes.byteLength)
+      copy.set(nextBytes)
       const output = new Blob([copy], { type: PPTX_MIME })
       const outputName = editedFileName(name, t('editedSuffix'))
       const adjusted = structuralChanges + shapeChanges + basicShapeChanges + slideSizeChanges
@@ -4392,6 +4427,48 @@ export function PptxEditPanel({
                       </Button>
                     </div>
                   </div>
+
+                  <details
+                    className="group rounded-md bg-muted-soft px-3 py-2"
+                    data-testid="pptx-edit-slide-layout-card"
+                  >
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
+                      <ChevronRight
+                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                        aria-hidden
+                      />
+                      <span className="font-medium text-foreground">{t('slideLayoutLabel')}</span>
+                    </summary>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <NativeSelect
+                        aria-label={t('slideLayoutLabel')}
+                        value={
+                          layoutDrafts[active.key] ??
+                          (active.originIndex !== undefined
+                            ? seed?.slides.find((item) => item.index === active.originIndex)
+                                ?.layoutPath
+                            : undefined) ??
+                          ''
+                        }
+                        onChange={(event) =>
+                          setLayoutDrafts((prev) => ({ ...prev, [active.key]: event.target.value }))
+                        }
+                        disabled={
+                          (seed?.layouts?.length ?? 0) === 0 ||
+                          active.blank ||
+                          active.copyOfIndex !== undefined
+                        }
+                        className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
+                      >
+                        <option value="">{t('slideLayoutKeep')}</option>
+                        {(seed?.layouts ?? []).map((layout) => (
+                          <option key={layout.layoutPath} value={layout.layoutPath}>
+                            {layout.name || layout.layoutPath}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </div>
+                  </details>
 
                   <details
                     className="group rounded-md bg-muted-soft px-3 py-2"
