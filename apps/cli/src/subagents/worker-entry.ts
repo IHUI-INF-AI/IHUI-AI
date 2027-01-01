@@ -39,10 +39,8 @@ interface StartMessage {
   /** W4-09:父侧解析后的子代理预算 */
   budget?: SubagentSpawnBudget;
   /** W4-09:权限档；inherit/缺席 = 不在子进程里另立权限面 */
-  // subagent-permission-exempt: IPC start 消息字段声明;第 237 行 runAgent 调用已同批喂入本字段
   permissionMode?: PermissionMode | 'inherit';
   /** 父会话显式允许/拒绝/询问规则,与档位同批下传 */
-  // subagent-permission-exempt: IPC start 消息字段声明;第 238 行 runAgent 调用已同批喂入本字段
   permissions?: PermissionRules;
   /** 网络出站策略(P1-5,调 installEgressGuard 注入 fetch 拦截) */
   networkEgressPolicy?: NetworkEgressPolicy;
@@ -283,8 +281,8 @@ process.on('message', async (msg: StartMessage | FollowupMessage) => {
         signal: budgetAbort.signal,
         ...(permissionMode === undefined || permissionMode === 'inherit'
           ? {}
-          : { permissionMode }),
-        ...(permissions !== undefined ? { permissions } : {}),
+          : { permissionMode: permissionMode }),
+        ...(permissions !== undefined ? { permissions: permissions } : {}),
         onToolCall: (name: string) => {
           toolCalls += 1;
           try {
