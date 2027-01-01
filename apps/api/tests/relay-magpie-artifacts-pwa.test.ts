@@ -200,6 +200,7 @@ describe('artifact PWA app assets', () => {
     expect(ARTIFACT_SHELL_JS).toContain('app-sw.js')
     expect(ARTIFACT_SHELL_JS).toContain('Add to Dock')
     const csp = artifactShellCsp('nonce')
+    expect(csp).toContain("font-src 'self'")
     expect(csp).toContain("manifest-src 'self'")
     expect(csp).toContain("worker-src 'self'")
 
@@ -215,8 +216,10 @@ describe('artifact PWA app assets', () => {
       headers: { 'sec-fetch-dest': 'document' },
     })
     expect(shell.statusCode).toBe(200)
+    expect(shell.headers['content-security-policy']).toContain("font-src 'self'")
     expect(shell.headers['content-security-policy']).toContain("manifest-src 'self'")
     expect(shell.headers['content-security-policy']).toContain("worker-src 'self'")
+    expect(shell.body).toContain('data-ihui-fonts="v1"')
     expect(shell.body).toContain(
       `<link rel="manifest" href="/a/${p.meta.id}/_api/app.webmanifest">`,
     )

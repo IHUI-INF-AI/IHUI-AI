@@ -81,6 +81,8 @@ describe('shared artifact owner link (batch 407)', () => {
       })
       expect(guestPage.statusCode).toBe(403)
       expect(guestPage.body).toContain('data-magpie-owner-exchange')
+      expect(guestPage.body).toContain('data-ihui-fonts="v1"')
+      expect(String(guestPage.headers['content-security-policy'])).toContain("font-src 'self'")
 
       const exchangePage = await server.inject({
         method: 'GET',
@@ -89,7 +91,12 @@ describe('shared artifact owner link (batch 407)', () => {
       })
       expect(exchangePage.statusCode).toBe(200)
       expect(exchangePage.body).toContain('data-magpie-owner-exchange')
+      expect(exchangePage.body).toContain('data-ihui-fonts="v1"')
       expect(String(exchangePage.headers['content-security-policy'])).toContain('nonce-')
+      expect(String(exchangePage.headers['content-security-policy'])).toContain(
+        "style-src 'unsafe-inline'",
+      )
+      expect(String(exchangePage.headers['content-security-policy'])).toContain("font-src 'self'")
 
       const exchanged = await server.inject({
         method: 'POST',
