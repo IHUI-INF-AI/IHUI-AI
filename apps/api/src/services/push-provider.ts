@@ -546,6 +546,12 @@ async function sendHuawei(target: PushTarget, message: PushMessage): Promise<Pus
           title: message.title,
           body: message.body,
           ...(message.channelId ? { channel_id: message.channelId } : {}),
+          // 数据处理位置为中国区的应用不支持自定义渠道，且华为规定 NORMAL 才按
+          // 服务与通讯强提醒（锁屏+铃声+振动）；只给已获批的 IM/WORK 显式设置，
+          // 营销/未分类消息不传，避免误把营销内容标成强提醒触发违规处罚。
+          ...(message.category === 'IM' || message.category === 'WORK'
+            ? { importance: 'NORMAL' }
+            : {}),
           click_action: clickAction,
         },
       },

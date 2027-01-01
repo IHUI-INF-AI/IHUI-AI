@@ -6087,7 +6087,7 @@ $behind = [int]$behindRaw
 # 300s,IHUI_GITHUB_PROBE_SEC 可调,0=停用)直探真 GitHub;探到 HEAD 尚未包含的新 tip
 # ⇒ 定向 fetch 对象后把本轮 $remoteTip/$behind 按它重算,继续走正常 ff/收敛流程。
 # 探针失败(网络/超时/对象取不到)只记日志,绝不把原本会成功的 "无需部署" 打成失败。
-if ($behind -eq 0 -and -not $deployLatest -and -not (Get-BuildStale) -and $fetchSource -ne 'github-lsremote') {
+if ($behind -eq 0 -and -not $deployLatest -and $fetchSource -ne 'github-lsremote') {
     $ghProbeLast = Join-Path $Root 'deploy\run\.github-probe-last'
     $ghProbeWait = 300
     if ($env:IHUI_GITHUB_PROBE_SEC) { $ghProbeNum = 0; if ([int]::TryParse([string]$env:IHUI_GITHUB_PROBE_SEC, [ref]$ghProbeNum)) { $ghProbeWait = $ghProbeNum } }

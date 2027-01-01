@@ -93,24 +93,39 @@ describe('Huawei Push V3', () => {
     const parsed = JSON.parse(sendRequest?.body ?? '{}') as {
       message?: {
         data?: string
-        android?: { category?: string; notification?: { category?: string } }
+        android?: { category?: string; notification?: { category?: string; importance?: string } }
       }
     }
     expect(parsed.message?.android?.category).toBeUndefined()
     expect(parsed.message?.android?.notification?.category).toBeUndefined()
+    expect(parsed.message?.android?.notification?.importance).toBeUndefined()
     expect(JSON.parse(parsed.message?.data ?? '{}')).toMatchObject({ kind: 'course', id: 1 })
   })
 
-  it('category 写入 AndroidConfig.category 下方，而不是 AndroidNotification 内部', async () => {
+  it('category 写入 AndroidConfig.category 下方，并为 IM/WORK 同步声明强提醒 importance=NORMAL', async () => {
     const { result, requests } = await sendOnce('80000000', 'WORK')
     expect(result.success).toBe(true)
     const parsed = JSON.parse(requests[1]?.body ?? '{}') as {
       message?: {
-        android?: { category?: string; notification?: { category?: string } }
+        android?: {
+          category?: string
+          notification?: { category?: string; importance?: string }
+        }
       }
     }
     expect(parsed.message?.android?.category).toBe('WORK')
     expect(parsed.message?.android?.notification?.category).toBeUndefined()
+    expect(parsed.message?.android?.notification?.importance).toBe('NORMAL')
+  })
+
+  it('MARKETING 不透传强提醒 importance，保持营销消息静默', async () => {
+    const { result, requests } = await sendOnce('80000000', 'MARKETING')
+    expect(result.success).toBe(true)
+    const parsed = JSON.parse(requests[1]?.body ?? '{}') as {
+      message?: { android?: { category?: string; notification?: { importance?: string } } }
+    }
+    expect(parsed.message?.android?.category).toBe('MARKETING')
+    expect(parsed.message?.android?.notification?.importance).toBeUndefined()
   })
 
   it('非成功码按失败返回，不伪造 sent', async () => {
