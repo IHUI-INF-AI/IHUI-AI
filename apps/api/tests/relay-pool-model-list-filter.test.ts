@@ -78,10 +78,13 @@ vi.mock('undici', () => ({
 }))
 
 import {
+  flushPoolProviderCatalogCachePersistence,
   listUserPoolModels,
   poolModelHiddenReason,
   prioritizeNonCoolingModelProbeAccounts,
   resetPoolModelCatalogCachesForTest,
+  resetPoolProviderCatalogMemoryForTest,
+  setPoolProviderCatalogPersistenceForTest,
   startRelayPoolProviderCatalogWarmScheduler,
   stopRelayPoolProviderCatalogWarmScheduler,
   warmRelayPoolProviderCatalogCache,
@@ -399,6 +402,68 @@ describe('listUserPoolModels 连通过滤', () => {
       stopRelayPoolProviderCatalogWarmScheduler()
       vi.useRealTimers()
     }
+  })
+})
+
+describe('共享上游目录快照跨实例复用(2027-01-01:蓝绿切流/重启不出现少模型空窗)', () => {
+  function makeSharedStore() {
+    const entries = new Map<string, string>()
+    return {
+      entries,
+      loadAll: async () => Object.fromEntries(entries),
+      save: async (field: string, raw: string) => {
+        entries.set(field, raw)
+      },
+    }
+  }
+
+  it('活跃色写入的成功快照落共享存储,全新实例 fast 首屏直接吸收不再隐藏模型', async () => {
+    const store = makeSharedStore()
+    setPoolProviderCatalogPersistenceForTest(store)
+    accountRows = [poolAccount('acct-active')]
+    presetRows = [{ providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' }]
+    detailedResult = {
+      ok: true,
+      models: [{ id: 'Doubao-A', name: 'Doubao-A' }, { id: 'New-Model', name: 'New-Model' }],
+    }
+    const activeRows = await listUserPoolModels('u-active', { refresh: true })
+    expect(activeRows.map((m) => m.id)).toEqual(['Doubao-A', 'trae/New-Model'])
+    await flushPoolProviderCatalogCachePersistence()
+    expect(store.entries.has('trae')).toBe(true)
+    const callsAfterActive = detailedCalls
+
+    // 模拟蓝绿切换到一个进程内缓存为空的全新实例:本进程一次上游都没探过
+    resetPoolProviderCatalogMemoryForTest()
+    detailedResult = { ok: false }
+    const freshRows = await listUserPoolModels('u-fresh-instance', { fast: true })
+    expect(freshRows.map((m) => m.id)).toEqual(['Doubao-A', 'trae/New-Model'])
+    expect(detailedCalls).toBe(callsAfterActive)
+  })
+
+  it('待命实例预热先读共享快照:新鲜清单不重复打上游', async () => {
+    const store = makeSharedStore()
+    setPoolProviderCatalogPersistenceForTest(store)
+    accountRows = [poolAccount('acct-standby')]
+    presetRows = [{ providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' }]
+    detailedResult = { ok: true, models: [{ id: 'Doubao-A', name: 'Doubao-A' }] }
+    await listUserPoolModels('u-source', { refresh: true })
+    await flushPoolProviderCatalogCachePersistence()
+    const callsBeforeStandby = detailedCalls
+
+    resetPoolProviderCatalogMemoryForTest()
+    await warmRelayPoolProviderCatalogCache({ refreshBeforeExpiryMs: 10 * 60 * 1000 })
+    expect(detailedCalls).toBe(callsBeforeStandby)
+    const rows = await listUserPoolModels('u-standby-view', { fast: true })
+    expect(rows.map((m) => m.id)).toEqual(['Doubao-A'])
+  })
+
+  it('共享存储里的损坏条目被忽略:不冒充已验证证据,fast 仍 fail-closed', async () => {
+    const store = makeSharedStore()
+    store.entries.set('trae', 'not-json')
+    setPoolProviderCatalogPersistenceForTest(store)
+    presetRows = [{ providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' }]
+    const rows = await listUserPoolModels('u-corrupt', { fast: true })
+    expect(rows).toEqual([])
   })
 })
 
