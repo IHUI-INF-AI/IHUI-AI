@@ -2488,9 +2488,12 @@ html.ihui-wallpaper-boot[data-wallpaper='1'] [data-testid='ai-panel-root'] {
  *   - 徽章(+20)             ⇒ C ≥ 486,阈值 ≤485 隐藏
  *   默认 480 面板(C 432):左簇 72 + 右簇(32+40+28+142+28+36=306)+ 44 = 422 ≤ 432 ✓
  *   最小 400 面板(C 352):全 icon-only 336 ≤ 352 ✓
- * 模型名过长时由 trigger 名字的 max-w-40(160px,2026-11-18 现值) + truncate 收敛,flex min-w-0 兜底。
- * (2026-11-11 曾摘掉旧 max-w-[6rem],但下面的"不压缩、只换行"护栏意味着摘掉上限 = 摘掉全部
- *  收敛机制,超长模型 ID 直接溢出盖住右簇图标;11-18 按现实现恢复本行口径并放宽到 160px。)
+ * 模型名过长时由 trigger 名字的 max-w-40(160px,2026-11-18 现值) + truncate 收敛;
+ * 容器再窄时模型触发钮是底栏唯一可压缩项(flex-shrink:1,2027-01-01 起)——底栏内部
+ * 一律 nowrap 不换行,压窄只多出省略号,不会把控件挤到第二行错位。
+ * (2026-11-11 曾摘掉旧 max-w-[6rem],但当时"不压缩、只换行"的护栏意味着摘掉上限 = 摘掉
+ *  全部收敛机制,超长模型 ID 直接溢出盖住右簇图标;11-18 恢复上限并放宽到 160px;
+ *  2027-01-01 起改为"不换行 + 只有模型钮可缩",160px 仍是显示上限。)
  *
  * 用原生 CSS 而非 Tailwind v4 container variant:
  * 实测 Tailwind v4 仅编译 .@container 类(container-type: inline-size),
@@ -2503,20 +2506,32 @@ html.ihui-wallpaper-boot[data-wallpaper='1'] [data-testid='ai-panel-root'] {
  * 旧版右簇 min-w-0 + 子项默认可收缩 ⇒ 容器一窄,子 wrapper 先被压窄,而内部按钮
  * 宽度固定(部分还带 shrink-0)⇒ 按钮溢出 wrapper 与邻居重叠。
  * 实测默认 480 面板(C=430)时权限模式压到构建按钮上 21.7px(中文)/23.6px(英文)。
- * 现在只允许"换行",不允许"压缩"——压缩在这个方向必然以重叠收场。
+ * 所以固定尺寸的锚点按钮一律 flex-shrink:0 不许被压;唯一例外 = 模型触发钮
+ * (见下方 :has(.model-selector-text) 规则:它是底栏唯一带 truncate 文本、压窄只出
+ * 省略号不会溢出压邻居的控件)。
  * 发/停组不在本规则内(flex-shrink:0 由结构类独占),见 .ai-input-toolbar-send。 */
 .ai-input-toolbar-left > *,
 .ai-input-toolbar-actions > *,
 .ai-input-toolbar-send > * {
   flex-shrink: 0;
 }
-/* 次要控件组内部换行:发送键在组外(.ai-input-toolbar-send),换行不会把主操作挤走。
- * max-width 预留主操作一列(移动端 40 + gap 4 = 44;桌面端发送 24,44 也够),
- * 否则 actions 会吃满整行、把发送挤到下一行 —— 手机 390 实测会多出 40px 高。 */
+/* 2027-01-01 李总报「模型选择栏那行都篡位」(AI 面板 docked/浮窗 --force-text,C≈350):
+ * 模型名长达 160px 时 actions 自然宽 32+4+218=254 > max-width 234,旧规则又允许
+ * flex-wrap ⇒ 「实时对话」被挤上第一行、模型钮掉到第二行,左簇/发送各按自己的
+ * 中线居中 ⇒ 底栏变成三条不同基线的错位层。根治:底栏内部一律不换行,唯一可
+ * 压缩项 = 模型触发钮(文本 min-w-0 + truncate 出省略号,全文仍在下拉列表里看),
+ * 对齐 RN InputArea 的「工具条只有一行,模型组先缩,固定件不参与压缩」。
+ * max-width 仍预留主操作一列(移动端 40 + gap 4 = 44;桌面端发送 24,44 也够)。
+ * 面板最小宽 AI_PANEL_MIN_WIDTH=400 ⇒ C≥350,模型名至少 140px 仍可读。 */
+.ai-input-toolbar-right {
+  flex-wrap: nowrap;
+}
 .ai-input-toolbar-actions {
-  flex-wrap: wrap;
-  row-gap: 2px;
+  flex-wrap: nowrap;
   max-width: calc(100% - 44px);
+}
+.ai-input-toolbar-actions > *:has(.model-selector-text) {
+  flex-shrink: 1;
 }
 /* 添加按钮文字(2026-11-03):自然宽 64px。「图标+文字」在 C=430 时左簇 100px,
  * 加上右簇 346px 仍需换行;收起文字后左簇 68px ⇒ 418px,默认 480 面板保持单行。
@@ -2540,7 +2555,7 @@ html.ihui-wallpaper-boot[data-wallpaper='1'] [data-testid='ai-panel-root'] {
 }
 /* 默认 480 面板(C=430)实测:全部文字项的自然宽合计 538px,装不进 430。
  * 三档文字按优先级收起(语音笔记/Agent 551 → 模型/模式 465 → 添加 439),
- * C≥388 保持单行;再窄由 .ai-input-toolbar-actions 内部换行,不压缩、不重叠。
+ * C≥388 保持单行;再窄的 --force-text 面板改由模型触发钮压缩收敛(不换行)。
  * 模型阈值由 421 上调到 465:原先 430 档靠"压缩到 30.7px"挤进单行,沉默地把
  * 模型名截没了;现在改成显式 icon-only,同一观感但不再产生重叠。 */
 @container (max-width: 465px) {
@@ -2553,11 +2568,22 @@ html.ihui-wallpaper-boot[data-wallpaper='1'] [data-testid='ai-panel-root'] {
 /* 浮窗档误伤修复(2026-11-11 用户报"不显示模型名"):上面 465 降级是为「多文字项挤单行」
  * 的老工具栏设计的;2026-11-04 重构后空闲态只剩 添加/模型/发送 三锚点(360 容器实测合计
  * ≈170px),模型名被一并隐藏属误伤。AI 面板宿主(docked 与浮窗态)一律给工具栏加
- * --force-text,同特异度后置覆盖回显示;工具栏本身 flex-wrap,极窄时换行不重叠。 */
+ * --force-text,同特异度后置覆盖回显示;底栏内部不换行(2027-01-01 起),
+ * 空间不够由模型钮压缩出省略号,不靠换行。 */
 .ai-input-toolbar--force-text .model-selector-text,
 .ai-input-toolbar--force-text .mode-switcher-text,
 .ai-input-toolbar--force-text .model-selector-loading {
   display: inline;
+}
+/* 极窄兜底(2027-01-01):C<280 时模型名已不足 40px,与其留半个字不如按原降级阶梯收回
+ * icon-only(模型钮缩到 56px);AI 面板最小宽 400(C=350)永到不了这一档,只防其它宿主
+ * 把 --force-text 套到窄容器时把图标挤变形。 */
+@container (max-width: 279px) {
+  .ai-input-toolbar--force-text .model-selector-text,
+  .ai-input-toolbar--force-text .mode-switcher-text,
+  .ai-input-toolbar--force-text .model-selector-loading {
+    display: none;
+  }
 }
 /* 移动端触屏(<640 且主指针为 coarse)点击区不小于 40px(用户规则;桌面端含窄面板:
  * 发送/停止主操作走 24px 紧凑档(对齐 VS Code / Trae / Qoder 等 IDE 的图标动作),

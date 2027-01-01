@@ -165,5 +165,22 @@ describe('AI 对话框主操作按钮几何回归锁', () => {
     )
     expect(GLOBALS_CSS).not.toMatch(/@media \(max-width: 639px\) \{\s*\.ai-input-toolbar/)
   })
+
+  it('底栏内部不换行:模型名过长时只有模型触发钮可压缩(2027-01-01 篡位修复)', () => {
+    // 2027-01-01 李总报「模型选择栏那行都篡位」:AI 面板 --force-text 下模型名 160px 时
+    // actions 自然宽 254 > max-width 234,旧 flex-wrap:wrap 把「实时对话」和模型钮挤成
+    // 两行、左簇/发送各按自身中线居中 ⇒ 底栏三条垂直基线错位。
+    // 判据:actions 组必须 nowrap;模型触发钮是唯一允许收缩(flex-shrink:1)的锚点,
+    // 其余固定尺寸锚点仍 flex-shrink:0 不许被压(2026-11-03 重叠护栏不放宽)。
+    const actionsBlock = GLOBALS_CSS.match(/\.ai-input-toolbar-actions\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(actionsBlock).toContain('flex-wrap: nowrap')
+    expect(actionsBlock).not.toContain('flex-wrap: wrap')
+    expect(GLOBALS_CSS).toMatch(
+      /\.ai-input-toolbar-actions > \*:has\(\.model-selector-text\) \{\s*flex-shrink: 1;\s*\}/,
+    )
+    expect(GLOBALS_CSS).toMatch(
+      /\.ai-input-toolbar-left > \*,\s*\.ai-input-toolbar-actions > \*,\s*\.ai-input-toolbar-send > \* \{\s*flex-shrink: 0;\s*\}/,
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
