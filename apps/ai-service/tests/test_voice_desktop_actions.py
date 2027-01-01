@@ -84,6 +84,9 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "请把窗口最大化",
         "切到浏览器",
         "显示桌面",
+        "双击那个文件",
+        "双击它",
+        "右键点击桌面空白处",
     ):
         assert voice_desktop_actions.looks_like_desktop_command(text), text
 
@@ -101,6 +104,14 @@ def test_looks_like_desktop_command_negative_cases() -> None:
         "啊" * (voice_desktop_actions.MAX_GOAL_CHARS + 1),
     ):
         assert not voice_desktop_actions.looks_like_desktop_command(text), text
+
+
+def test_extract_click_target_supports_double_and_right_click() -> None:
+    extract = voice_desktop_actions._extract_click_target
+    assert extract("双击那个文件") == "那个文件"
+    assert extract("右键点击桌面空白处") == "桌面空白处"
+    assert extract("右键单击立即同步") == "立即同步"
+    assert voice_desktop_actions._groundable_click_target_of("右键点击桌面空白处") == "桌面空白处"
 
 
 def test_needs_screen_context_positive_and_negative() -> None:
@@ -725,6 +736,41 @@ def test_ws_named_screen_target_uses_visual_action_observation(monkeypatch) -> N
     assert "当前屏幕画面：页面右下角有蓝色“立即同步”按钮" in goal_calls[0]["observation"]
 
 
+def test_ws_double_click_target_uses_visual_action_observation(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    goal_calls: list[dict] = []
+
+    async def _fake_direct(*_args, **_kwargs):
+        yield "双击不该走普通聊天。"
+
+    async def _fake_screen(user_id: str) -> str:
+        assert user_id == _USER
+        return "前台窗口：「桌面」（应用：explorer）\n可见控件：未读到可点名控件"
+
+    async def _fake_action_visual(text: str, user_id: str) -> str:
+        assert text == "双击那个文件"
+        assert user_id == _USER
+        return "桌面左侧有“季度报告.xlsx”文件图标"
+
+    async def _fake_goal(goal: str, *, user_id: str, observation: str = "") -> str:
+        goal_calls.append({"goal": goal, "user_id": user_id, "observation": observation})
+        return "好了，双击了「季度报告.xlsx」。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(
+        voice_desktop_actions, "read_screen_action_visual_context", _fake_action_visual
+    )
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "双击那个文件")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["好了，双击了「季度报告.xlsx」。"]
+    assert len(goal_calls) == 1
+    assert goal_calls[0]["goal"] == "双击那个文件"
+    assert "当前屏幕画面：桌面左侧有“季度报告.xlsx”文件图标" in goal_calls[0]["observation"]
+
+
 def test_ws_plain_chat_keeps_four_arg_direct_call_and_skips_screen(monkeypatch) -> None:
     client = _make_ws_client(monkeypatch)
     direct_calls: list[str] = []
@@ -1197,6 +1243,9 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "点提交订单",
         "点击立即同步",
         "点蓝色的立即同步按钮",
+        "双击那个文件",
+        "双击它",
+        "右键点击桌面空白处",
     ):
         assert voice_desktop_actions.needs_screen_context(text), text
         assert voice_desktop_actions._needs_visual_action_observation(text), text
@@ -1211,6 +1260,7 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "点一份外卖",
         "点两杯奶茶",
         "点开任务管理器",
+        "双击打开",
     ):
         assert not voice_desktop_actions._needs_visual_action_observation(text), text
 
