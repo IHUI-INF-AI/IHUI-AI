@@ -10,8 +10,8 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../theme/toke
  * BottomActionDock —— 共享屏底部操作栏唯一出口(2026-12-31 统一收口)。
  *
  * 封面确认、购物车结算、讲师详情联系、学习计划执行、VIP 权益升级、VIP 购买六个共享屏
- * 原先各自维护一份「贴底整宽、铺卡面」的 footer/footerBar/bottomBar/buyBar 样式并各挂
- * 一条 region-bg-exempt。底部操作栏是同一类页面 chrome:底色由本组件按当前 colorScheme
+ * 原先各自维护一份「贴底整宽、铺卡面」的 footer/footerBar/bottomBar/buyBar 样式。
+ * 底部操作栏是同一类页面 chrome:底色由本组件按当前 colorScheme
  * 取 tk.surface.card,调用方只传布局(内边距/排列/间距),不再各自写 backgroundColor。
  * RN/小程序共享屏统一从这里取底部操作栏,避免新屏再复制一份区域背景。
  */

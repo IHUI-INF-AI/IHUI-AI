@@ -409,11 +409,13 @@ export default function Carousel({
           本文件只留配色与圆角两个端内落点(圆角归守门 77、配色归 tokens 派生链)。 */}
       <View style={carouselIndicatorWrapStyle(toUnit)}>
         {slides.map((_, index) => (
-          // palette-bg-exempt: 轮播指示点是压在图片上的白点浮层,不是页面容器底
           <View
             key={index}
-            style={carouselDotStyle(toUnit, index === activeIndex)}
-            className={index === activeIndex ? 'bg-white rounded-md' : 'bg-neutral-600 rounded-md'}
+            style={[
+              carouselDotStyle(toUnit, index === activeIndex),
+              { backgroundColor: index === activeIndex ? tokens.surface.light : tokens.gray[600] },
+            ]}
+            className="rounded-md"
           />
         ))}
       </View>

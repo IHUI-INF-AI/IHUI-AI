@@ -148,6 +148,10 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "屏幕中间三击",
         "右键三击屏幕中间",
         "用左键点击屏幕中间一次",
+        "屏幕中间点左键两下",
+        "右击屏幕中间两次",
+        "点击屏幕中间鼠标左键两次",
+        "屏幕中间鼠标中键点两下",
         "往下滚一点",
         "滚下去",
         "点击屏幕中间",
@@ -836,6 +840,12 @@ def test_screen_anchor_click_parses_common_phrases() -> None:
     assert parse("屏幕中间三击") == ("中间", ("left", 3))
     assert parse("右键三击屏幕中间") == ("中间", ("right", 3))
     assert parse("用左键点击屏幕中间一次") == ("中间", ("left", 1))
+    assert parse("屏幕中间点左键两下") == ("中间", ("left", 2))
+    assert parse("右击屏幕中间两次") == ("中间", ("right", 2))
+    assert parse("右击屏幕中间") == ("中间", ("right", 1))
+    assert parse("屏幕中间右击两次") == ("中间", ("right", 2))
+    assert parse("点击屏幕中间鼠标左键两次") == ("中间", ("left", 2))
+    assert parse("屏幕中间鼠标中键点两下") == ("中间", ("middle", 2))
     assert parse("双击屏幕中间两次") == (None, None)
     assert parse("点击屏幕中间确定") == (None, None)
     assert parse("点击窗口中间") == (None, None)
@@ -2526,6 +2536,10 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "屏幕中间三击",
         "右键三击屏幕中间",
         "用左键点击屏幕中间一次",
+        "屏幕中间点左键两下",
+        "右击屏幕中间两次",
+        "点击屏幕中间鼠标左键两次",
+        "屏幕中间鼠标中键点两下",
     ):
         assert not voice_desktop_actions._needs_visual_action_observation(text), text
 

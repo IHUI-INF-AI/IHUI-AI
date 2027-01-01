@@ -416,7 +416,6 @@ function VideoForm({
         label={t('studyPublish.agentLabel')}
         value={agent}
         onChangeText={onAgentChange}
-        // search-exempt: 发布表单的带 label 字段(LabeledField 统一承载),不是搜索井——换 SearchInput 会拆掉 label 布局
         placeholder={t('studyPublish.agentPlaceholder')}
         colorScheme={colorScheme}
       />

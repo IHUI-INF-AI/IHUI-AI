@@ -149,7 +149,6 @@ export function HeaderSurface({
         testID="header-surface-thickness-base"
         style={floatingBarThicknessBase(tk, shellRadius)}
       />
-      {/* nested-surface-exempt: Android elevation 投影外框需自身铺卡面,内容面只负责圆角裁剪 */}
       <View style={[styles.surface, floatingBarFace(tk, shellRadius), style]}>{children}</View>
       {/* 外轮廓描边罩住卡面 + 厚度并集,下圆角描边与厚度共用同一条圆弧。 */}
       <View

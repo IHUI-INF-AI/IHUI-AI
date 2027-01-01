@@ -86,7 +86,7 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     agentSelectBoxOn: {
-      borderColor: tk.text.primary,
+      borderColor: tk.line.selected,
     },
     sheetList: { flex: 1 },
     sheetListContent: {

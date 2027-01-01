@@ -164,6 +164,7 @@ export function DeepResearchScreen() {
   const stages: ResearchStage[] = report?.stages ?? []
   const subquestions = report?.subquestions ?? []
   const evidence = report?.evidence ?? []
+  const queryPlaceholderText = t('deepResearch.queryPlaceholder')
 
   return (
     <View className="flex-1 bg-background">
@@ -182,14 +183,13 @@ export function DeepResearchScreen() {
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <View className="mb-3 p-3" style={cardSurface(tokens)}>
-          {/* search-exempt: 研究命题输入区(multiline 3 行),不是搜索框——40 高单行搜索井会把多行输入压成一行 */}
           <TextField
             colorScheme={resolvedTheme}
             value={query}
             onChangeText={setQuery}
             multiline
             numberOfLines={3}
-            placeholder={t('deepResearch.queryPlaceholder')}
+            placeholder={queryPlaceholderText}
             placeholderTextColor={tokens.text.secondary}
           />
           <View className="mt-3 flex-row items-center">

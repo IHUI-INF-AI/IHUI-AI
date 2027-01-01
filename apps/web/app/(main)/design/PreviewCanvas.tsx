@@ -37,7 +37,6 @@ export function PreviewCanvas({
         padding: 8,
       }}
     >
-      {/* image-border-exempt: 网页设计预览设备外框用于模拟设备边界，属于界面框架而非媒体描边 */}
       <div
         style={{
           width: '100%',
@@ -46,13 +45,14 @@ export function PreviewCanvas({
           margin: '0 auto',
           flex: hasFixedHeight ? '0 0 auto' : '1 1 auto',
           minHeight: 0,
-          border: '1px solid var(--border)',
           borderRadius: showFrame ? deviceRadius : 8,
           overflow: 'hidden',
           background: 'var(--card)',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: showFrame ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+          boxShadow: showFrame
+            ? '0 2px 8px rgba(0,0,0,0.06), inset 0 0 0 1px var(--border)'
+            : 'inset 0 0 0 1px var(--border)',
           transition: 'max-width 0.2s ease, height 0.2s ease, border-radius 0.2s ease',
         }}
       >
