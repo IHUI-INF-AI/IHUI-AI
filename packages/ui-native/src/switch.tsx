@@ -8,6 +8,7 @@ import { Tappable } from './tappable'
 import { useAppColorScheme } from './color-scheme'
 import { useReduceMotionEnabled } from './use-reduce-motion'
 import {
+  STROKE_WIDTH,
   cn,
   rnMotion,
   rnDarkTokens,
@@ -18,7 +19,6 @@ import {
   SWITCH_DEFAULT_SIZE,
   SWITCH_THUMB_SIZE_PX,
   SWITCH_THUMB_TRANSLATE_X_PX,
-  SWITCH_TRACK_BORDER_W_PX,
   SWITCH_TRACK_H_PX,
   SWITCH_TRACK_PADDING_PX,
   SWITCH_TRACK_W_PX,
@@ -102,7 +102,7 @@ export function Switch({
         width: w,
         height: h,
         padding: SWITCH_TRACK_PADDING_PX,
-        borderWidth: SWITCH_TRACK_BORDER_W_PX,
+        borderWidth: STROKE_WIDTH.base,
         borderColor: tk.line.containerStrong,
         borderRadius: rnRadiusFor.control,
         boxSizing: 'border-box',

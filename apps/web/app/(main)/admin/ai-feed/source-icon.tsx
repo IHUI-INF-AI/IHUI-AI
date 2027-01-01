@@ -117,7 +117,7 @@ export function AiFeedSourceIcon({ sourceCode, icon, name, color }: AiFeedSource
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-body font-semibold text-white ring-1 ring-black/10"
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-body font-semibold text-white ring-1 ring-line-divider"
       style={color ? { backgroundColor: color } : undefined}
     >
       {initial}

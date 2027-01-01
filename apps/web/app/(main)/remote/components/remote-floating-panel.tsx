@@ -131,7 +131,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
           role="dialog"
           aria-label={t('controlCenter')}
           data-testid="remote-mobile-panel"
-          className="pointer-events-auto absolute bottom-1.5 right-2 top-1.5 z-[81] flex w-[min(17rem,calc(100vw-3.5rem))] flex-col overflow-hidden rounded-2xl bg-[#0b0e14] text-white shadow-elevation-xl ring-1 ring-neutral-800"
+          className="pointer-events-auto absolute bottom-1.5 right-2 top-1.5 z-[81] flex w-[min(17rem,calc(100vw-3.5rem))] flex-col overflow-hidden rounded-2xl bg-[#0b0e14] text-white shadow-elevation-xl ring-1 ring-line-container-strong"
         >
           <div className="flex h-10 shrink-0 items-center gap-2 pl-3.5 pr-2">
             <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
@@ -161,7 +161,8 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
             {TAB_ITEMS.map(({ id, labelKey, icon }) => {
               const active = tab === id
               return (
-                <Button padX="1"
+                <Button
+                  padX="1"
                   key={id}
                   variant="immersive"
                   size="sm"

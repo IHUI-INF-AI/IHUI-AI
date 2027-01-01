@@ -547,78 +547,84 @@ export function RealtimeVoiceDialog({
           <>
             {/* 显式后台看屏：默认关闭，必须用户主动点击；开启后按当前账号记住以跨重载/重启恢复，桌面 HUD 常驻显示，隐私界面自动暂停。 */}
             <div className="flex w-full items-center">
-          <Tooltip content={t('realtimeVoiceBackgroundWatchHint')}>
-            <Button
-              size="xs"
-              variant="ghost"
-              aria-pressed={voice.backgroundWatchEnabled === true}
-              data-testid="realtime-voice-background-watch"
-              className={cn("text-size-caption", voice.backgroundWatchEnabled ? 'text-emerald-400' : 'text-background/65')}
-              onClick={() => voice.toggleBackgroundWatch?.()}
-            >
-              {voice.backgroundWatchEnabled ? (
-                <Eye className="h-3.5 w-3.5" aria-hidden />
-              ) : (
-                <EyeOff className="h-3.5 w-3.5" aria-hidden />
-              )}
-              <span>
-                {voice.backgroundWatchEnabled
-                  ? voice.backgroundWatchWatching
-                    ? t('realtimeVoiceBackgroundWatchOn')
-                    : t('realtimeVoiceBackgroundWatchConnecting')
-                  : t('realtimeVoiceBackgroundWatchOff')}
-              </span>
-            </Button>
-          </Tooltip>
-        </div>
-
-        {voice.backgroundWatchEnabled ? (
-          <div
-            className="mt-1.5 flex w-full flex-col gap-1 rounded-xl border border-line-inverse/30 bg-neutral-800 dark:bg-neutral-200 px-2 py-1.5"
-            data-testid="realtime-voice-background-action"
-          >
-            <div className="flex w-full items-center gap-1.5">
-              <Tooltip content={t('realtimeVoiceBackgroundActionHint')}>
-                <span className="inline-flex">
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    type="button"
-                    aria-pressed={voice.backgroundActionEnabled === true}
-                    data-testid="realtime-voice-background-action-toggle"
-                    disabled={!voice.backgroundActionGoal?.trim()}
-                    className={cn("shrink-0 gap-1 text-size-caption", voice.backgroundActionEnabled ? 'text-amber-300' : 'text-background/65')}
-                    onClick={() => voice.toggleBackgroundAction?.()}
-                  >
-                    <span>
-                      {voice.backgroundActionEnabled
-                        ? t('realtimeVoiceBackgroundActionOn')
-                        : t('realtimeVoiceBackgroundActionOff')}
-                    </span>
-                  </Button>
-                </span>
+              <Tooltip content={t('realtimeVoiceBackgroundWatchHint')}>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  aria-pressed={voice.backgroundWatchEnabled === true}
+                  data-testid="realtime-voice-background-watch"
+                  className={cn(
+                    'text-size-caption',
+                    voice.backgroundWatchEnabled ? 'text-emerald-400' : 'text-background/65',
+                  )}
+                  onClick={() => voice.toggleBackgroundWatch?.()}
+                >
+                  {voice.backgroundWatchEnabled ? (
+                    <Eye className="h-3.5 w-3.5" aria-hidden />
+                  ) : (
+                    <EyeOff className="h-3.5 w-3.5" aria-hidden />
+                  )}
+                  <span>
+                    {voice.backgroundWatchEnabled
+                      ? voice.backgroundWatchWatching
+                        ? t('realtimeVoiceBackgroundWatchOn')
+                        : t('realtimeVoiceBackgroundWatchConnecting')
+                      : t('realtimeVoiceBackgroundWatchOff')}
+                  </span>
+                </Button>
               </Tooltip>
-              <Input
-                type="text"
-                value={voice.backgroundActionGoal ?? ''}
-                maxLength={200}
-                onChange={(e) => voice.setBackgroundActionGoal?.(e.target.value)}
-                placeholder={t('realtimeVoiceBackgroundActionPlaceholder')}
-                aria-label={t('realtimeVoiceBackgroundActionPlaceholder')}
-                data-testid="realtime-voice-background-action-goal"
-                className="h-7 min-w-0 flex-1 border-0 bg-transparent px-1 text-size-caption text-background shadow-none outline-none placeholder:text-background/45"
-              />
             </div>
-            {voice.backgroundActionNotice ? (
-              <span
-                className="truncate text-size-caption text-background/60"
-                data-testid="realtime-voice-background-action-notice"
+
+            {voice.backgroundWatchEnabled ? (
+              <div
+                className="mt-1.5 flex w-full flex-col gap-1 rounded-xl bg-neutral-800 px-2 py-1.5 dark:bg-neutral-200"
+                data-testid="realtime-voice-background-action"
               >
-                {voice.backgroundActionNotice}
-              </span>
+                <div className="flex w-full items-center gap-1.5">
+                  <Tooltip content={t('realtimeVoiceBackgroundActionHint')}>
+                    <span className="inline-flex">
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        type="button"
+                        aria-pressed={voice.backgroundActionEnabled === true}
+                        data-testid="realtime-voice-background-action-toggle"
+                        disabled={!voice.backgroundActionGoal?.trim()}
+                        className={cn(
+                          'shrink-0 gap-1 text-size-caption',
+                          voice.backgroundActionEnabled ? 'text-amber-300' : 'text-background/65',
+                        )}
+                        onClick={() => voice.toggleBackgroundAction?.()}
+                      >
+                        <span>
+                          {voice.backgroundActionEnabled
+                            ? t('realtimeVoiceBackgroundActionOn')
+                            : t('realtimeVoiceBackgroundActionOff')}
+                        </span>
+                      </Button>
+                    </span>
+                  </Tooltip>
+                  <Input
+                    type="text"
+                    value={voice.backgroundActionGoal ?? ''}
+                    maxLength={200}
+                    onChange={(e) => voice.setBackgroundActionGoal?.(e.target.value)}
+                    placeholder={t('realtimeVoiceBackgroundActionPlaceholder')}
+                    aria-label={t('realtimeVoiceBackgroundActionPlaceholder')}
+                    data-testid="realtime-voice-background-action-goal"
+                    className="h-7 min-w-0 flex-1 border-0 bg-transparent px-1 text-size-caption text-background shadow-none outline-none placeholder:text-background/45"
+                  />
+                </div>
+                {voice.backgroundActionNotice ? (
+                  <span
+                    className="truncate text-size-caption text-background/60"
+                    data-testid="realtime-voice-background-action-notice"
+                  >
+                    {voice.backgroundActionNotice}
+                  </span>
+                ) : null}
+              </div>
             ) : null}
-          </div>
-        ) : null}
           </>
         ) : null}
 

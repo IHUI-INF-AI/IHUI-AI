@@ -78,7 +78,7 @@ export function MasterEvalSummaryCard({ tk }: { tk: AppThemeTokens }) {
         {
           backgroundColor: tk.surface.muted,
           borderColor: tk.line.container,
-          borderWidth: StyleSheet.hairlineWidth,
+          borderWidth: STROKE_WIDTH.hairline,
         },
       ]}
     >

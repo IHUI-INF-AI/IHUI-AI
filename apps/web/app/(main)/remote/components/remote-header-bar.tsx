@@ -116,7 +116,7 @@ export function RemoteHeaderBar({
           ? isPhoneUi
             ? 'hidden'
             : // 不用 backdrop-blur：Chromium 会给 backdrop-filter 元素建立独立裁剪/合成层，导致顶栏里 top-full 的「更多」面板被截掉看不见；底色与底栏统一用实色。
-              'absolute inset-x-0 top-0 z-20 flex-nowrap gap-1.5 border-b border-white/10 bg-[#0b0e14] px-3 py-2 text-white shadow-elevation-lg'
+              'absolute inset-x-0 top-0 z-20 flex-nowrap gap-1.5 border-b border-line-inverse bg-[#0b0e14] px-3 py-2 text-white shadow-elevation-lg'
           : 'relative flex-wrap')
       }
     >
@@ -142,7 +142,8 @@ export function RemoteHeaderBar({
         </Button>
       ) : (
         <Tooltip content={t('disconnect')}>
-          <Button padX={immersive ? 'responsive-2' : undefined}
+          <Button
+            padX={immersive ? 'responsive-2' : undefined}
             variant="immersive"
             type="button"
             onClick={onDisconnect}
@@ -162,7 +163,8 @@ export function RemoteHeaderBar({
         </Tooltip>
       )}
       {immersive && (
-        <Button padX="responsive-2"
+        <Button
+          padX="responsive-2"
           variant="immersive"
           type="button"
           onClick={onToggleFullscreen}
@@ -178,7 +180,8 @@ export function RemoteHeaderBar({
       {/* 手机没有 Win 键，这两个是远程办公最常用的窗口动作，直接给按钮 */}
       {immersive && phase === 'streaming' && (
         <>
-          <Button padX="responsive-2"
+          <Button
+            padX="responsive-2"
             variant="immersive"
             type="button"
             onClick={() => onSendCombo('KeyD')}
@@ -188,7 +191,8 @@ export function RemoteHeaderBar({
             <AppWindow className="h-4 w-4" />
             <span className="max-md:hidden">{t('desktop')}</span>
           </Button>
-          <Button padX="responsive-2"
+          <Button
+            padX="responsive-2"
             variant="immersive"
             type="button"
             onClick={() => onSendCombo('Tab')}
@@ -259,7 +263,8 @@ export function RemoteHeaderBar({
           className={(isPhoneUi ? 'hidden' : 'flex') + ' shrink-0 items-center gap-0.5 2xl:gap-1'}
         >
           <Tooltip content={t('quality')}>
-            <Button padX="2"
+            <Button
+              padX="2"
               variant="immersive"
               type="button"
               onClick={() => onToggleSessionMenu('quality')}
@@ -272,7 +277,8 @@ export function RemoteHeaderBar({
             </Button>
           </Tooltip>
           <Tooltip content={t('fileTransfer')}>
-            <Button padX="2"
+            <Button
+              padX="2"
               variant="immersive"
               type="button"
               onClick={() => onToggleSessionMenu('files')}
@@ -285,7 +291,8 @@ export function RemoteHeaderBar({
             </Button>
           </Tooltip>
           <Tooltip content={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}>
-            <Button padX="2"
+            <Button
+              padX="2"
               variant="immersive"
               type="button"
               onClick={onToggleClipboard}
@@ -303,7 +310,8 @@ export function RemoteHeaderBar({
             </Button>
           </Tooltip>
           <Tooltip content={audioOn ? t('closeSound') : t('openSound')}>
-            <Button padX="2"
+            <Button
+              padX="2"
               variant="immersive"
               type="button"
               onClick={onToggleAudio}
@@ -321,7 +329,8 @@ export function RemoteHeaderBar({
             </Button>
           </Tooltip>
           <Tooltip content={t('more')}>
-            <Button padX="2"
+            <Button
+              padX="2"
               variant="immersive"
               type="button"
               onClick={() => onToggleSessionMenu('more')}

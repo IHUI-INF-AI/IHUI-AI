@@ -56,7 +56,13 @@
             if (!el || el === tip)
                 return;
             const tag = (el.tagName || '').toLowerCase();
-            if (tag === 'html' || tag === 'head' || tag === 'title' || tag === 'script' || tag === 'style' || tag === 'meta' || tag === 'link')
+            if (tag === 'html' ||
+                tag === 'head' ||
+                tag === 'title' ||
+                tag === 'script' ||
+                tag === 'style' ||
+                tag === 'meta' ||
+                tag === 'link')
                 return;
             const title = el.getAttribute('title');
             if (title === null)
@@ -76,7 +82,9 @@
                 return;
             if (root.nodeType === 1) {
                 const el = root;
-                if ((el.tagName || '').toLowerCase() === 'title' && el.parentElement && (el.parentElement.tagName || '').toLowerCase() === 'svg') {
+                if ((el.tagName || '').toLowerCase() === 'title' &&
+                    el.parentElement &&
+                    (el.parentElement.tagName || '').toLowerCase() === 'svg') {
                     const svg = el.parentElement;
                     const txt = (el.textContent || '').trim();
                     if (txt && !svg.getAttribute(C.attr))
@@ -129,7 +137,10 @@
                             const m = mutations[i];
                             if (!m)
                                 continue;
-                            if (m.type === 'attributes' && m.attributeName === 'title' && m.target && m.target.nodeType === 1) {
+                            if (m.type === 'attributes' &&
+                                m.attributeName === 'title' &&
+                                m.target &&
+                                m.target.nodeType === 1) {
                                 convertOne(m.target);
                             }
                             else if (m.addedNodes && m.addedNodes.length) {
@@ -163,7 +174,8 @@
             open = false;
             tip.setAttribute('aria-hidden', 'true');
             tip.style.opacity = '0';
-            tip.style.transform = 'translateY(' + (side === 'top' ? C.travel : -C.travel) + 'px) scale(.95)';
+            tip.style.transform =
+                'translateY(' + (side === 'top' ? C.travel : -C.travel) + 'px) scale(.95)';
             if (hideTimer)
                 clearTimeout(hideTimer);
             hideTimer = setTimeout(function () {
@@ -286,7 +298,8 @@
                 schedule(el);
         }, true);
         doc.addEventListener('focusout', function (e) {
-            if (active && (active === e.target || (active.contains && active.contains(e.target)))) {
+            if (active &&
+                (active === e.target || (active.contains && active.contains(e.target)))) {
                 cancelShow();
                 hide();
             }
@@ -313,4 +326,4 @@
         boot();
     else
         doc.addEventListener('DOMContentLoaded', boot, { once: true });
-})(document,{"neutralize":false,"cls":"ihui-static-tooltip","attr":"data-tooltip","delay":300,"gap":8,"pad":8,"duration":200,"travel":4,"hideDelay":240,"style":"position:fixed;z-index:2147483647;box-sizing:border-box;pointer-events:none;max-width:min(24rem,calc(100vw - 16px));padding:6px 12px;border:1px solid var(--ihui-static-tip-border,rgba(0,0,0,.18));border-radius:6px;background:var(--ihui-static-tip-bg,#ffffff);color:var(--ihui-static-tip-fg,#111111);font-family:inherit;font-size:12px;line-height:16px;font-weight:400;text-align:left;overflow-wrap:break-word;box-shadow:none;opacity:0;transform:translateY(4px) scale(.95);transition:opacity 200ms cubic-bezier(0.65, 0, 0.35, 1),transform 200ms cubic-bezier(0.65, 0, 0.35, 1);will-change:opacity,transform"});
+})(document,{"neutralize":false,"cls":"ihui-static-tooltip","attr":"data-tooltip","delay":300,"gap":8,"pad":8,"duration":200,"travel":4,"hideDelay":240,"style":"position:fixed;z-index:2147483647;box-sizing:border-box;pointer-events:none;max-width:min(24rem,calc(100vw - 16px));padding:6px 12px;border:1px solid var(--color-line-container,rgba(0,0,0,.18));border-radius:6px;background:var(--ihui-static-tip-bg,#ffffff);color:var(--ihui-static-tip-fg,#111111);font-family:inherit;font-size:12px;line-height:16px;font-weight:400;text-align:left;overflow-wrap:break-word;box-shadow:none;opacity:0;transform:translateY(4px) scale(.95);transition:opacity 200ms cubic-bezier(0.65, 0, 0.35, 1),transform 200ms cubic-bezier(0.65, 0, 0.35, 1);will-change:opacity,transform"});

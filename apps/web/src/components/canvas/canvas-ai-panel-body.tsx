@@ -187,7 +187,7 @@ export const CanvasAiPanelNodeBody = React.memo(
       const runSummaryNode = runSummary ? (
         <p
           data-testid={`canvas-panel-run-summary-${node.id}`}
-          className="line-clamp-1 shrink-0 border-t border-line-divider/70 px-3 py-1.5 text-size-badge text-muted-foreground"
+          className="line-clamp-1 shrink-0 bg-muted-soft px-3 py-1.5 text-size-badge text-muted-foreground"
         >
           {runSummary}
         </p>

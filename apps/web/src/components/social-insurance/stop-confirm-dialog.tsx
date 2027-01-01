@@ -72,18 +72,12 @@ export function StopConfirmDialog({
               <span className="text-right font-medium">{row.value}</span>
             </div>
           ))}
-          <div className="rounded-md border border-warning/40 bg-warning-tint p-2 text-label text-muted-foreground">
+          <div className="rounded-md bg-warning-tint p-2 text-label text-muted-foreground">
             {warning}
           </div>
           <label className="flex items-start gap-2 pt-1 text-label">
-            <Checkbox
-              className="mt-0.5"
-              checked={acknowledged}
-              onChange={setAcknowledged}
-            />
-            <span>
-              {acknowledgement}
-            </span>
+            <Checkbox className="mt-0.5" checked={acknowledged} onChange={setAcknowledged} />
+            <span>{acknowledgement}</span>
           </label>
         </div>
         <DialogFooter>

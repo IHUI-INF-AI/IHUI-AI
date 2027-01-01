@@ -9,9 +9,9 @@ import { Ellipsis, Keyboard } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
 const MOBILE_TRIGGER_BASE =
-  'pointer-events-auto absolute z-[82] flex items-center justify-center rounded-lg shadow-elevation-xl ring-1 ring-white/15 transition-[background-color,color,transform] duration-150 active:scale-90 '
+  'pointer-events-auto absolute z-[82] flex items-center justify-center rounded-lg shadow-elevation-xl ring-1 ring-line-inverse transition-[background-color,color,transform] duration-150 active:scale-90 '
 const MOBILE_TRIGGER_IDLE = 'bg-[#0b0e14] text-white/90 hover:bg-[#171b24] hover:text-white'
-const MOBILE_TRIGGER_ACTIVE = 'bg-white text-black ring-white/40 hover:bg-white/90'
+const MOBILE_TRIGGER_ACTIVE = 'bg-white text-black ring-line-inverse hover:bg-white/90'
 
 interface MobileDockTriggerProps {
   onOpen: () => void

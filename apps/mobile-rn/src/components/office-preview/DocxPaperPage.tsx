@@ -240,7 +240,10 @@ export const DocxPaperPage = memo(function DocxPaperPage({
         const rowIndexes: number[] = []
         for (let row = item.rowStart; row < item.rowEnd; row += 1) rowIndexes.push(row)
         return (
-          <View key={`t-${item.tableIndex}-${item.rowStart}`} className="mb-2 border border-border">
+          <View
+            key={`t-${item.tableIndex}-${item.rowStart}`}
+            className="mb-2 border border-line-container"
+          >
             {rowIndexes.map((row) => {
               const cells = table.rows[row] ?? []
               const rendered: ReactNode[] = []
@@ -260,7 +263,7 @@ export const DocxPaperPage = memo(function DocxPaperPage({
                 rendered.push(
                   <View
                     key={`c-${row}-${col}`}
-                    className="border border-border p-1"
+                    className="border border-line-container p-1"
                     style={{ flex: merge?.colSpan ?? 1 }}
                   >
                     <Text

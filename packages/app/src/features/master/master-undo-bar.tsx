@@ -13,7 +13,7 @@ import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Info, RotateCcw } from 'lucide-react-native'
 import type { MasterUndoChange } from '@ihui/shared/master/chat'
-import { ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -50,7 +50,7 @@ export function MasterUndoBar({
             {
               backgroundColor: tk.surface.muted,
               borderColor: tk.line.container,
-              borderWidth: StyleSheet.hairlineWidth,
+              borderWidth: STROKE_WIDTH.hairline,
             },
           ]}
           onPress={() => onOpenManual(manualHref)}
@@ -85,7 +85,7 @@ export function MasterUndoBar({
           {
             backgroundColor: tk.surface.muted,
             borderColor: tk.line.container,
-            borderWidth: StyleSheet.hairlineWidth,
+            borderWidth: STROKE_WIDTH.hairline,
           },
         ]}
         onPress={() => void handleUndo()}

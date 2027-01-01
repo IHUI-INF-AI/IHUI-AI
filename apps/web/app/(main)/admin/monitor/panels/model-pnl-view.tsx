@@ -1258,7 +1258,7 @@ function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconcil
     <section
       className={cn(
         'overflow-hidden rounded-xl border bg-shell-panel',
-        reconciliation.ok ? 'border-line-container' : 'border-destructive/40',
+        reconciliation.ok ? 'border-line-container' : 'border-line-danger',
       )}
     >
       <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
@@ -1299,10 +1299,7 @@ function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconcil
           >
             <span
               aria-hidden="true"
-              className={cn(
-                'h-1.5 w-1.5 rounded-full',
-                check.ok ? 'bg-success' : 'bg-destructive',
-              )}
+              className={cn('h-1.5 w-1.5 rounded-full', check.ok ? 'bg-success' : 'bg-destructive')}
             />
             {check.label}
             <span className={check.ok ? 'text-success-text' : 'font-medium'}>
@@ -1312,7 +1309,7 @@ function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconcil
         ))}
       </div>
       {reconciliation.anomalies.length > 0 ? (
-        <div className="border-t border-destructive/20 bg-destructive-soft px-3 py-1.5 text-size-badge text-danger-text">
+        <div className="border-t border-line-danger bg-destructive-soft px-3 py-1.5 text-size-badge text-danger-text">
           {reconciliation.anomalies.join(' · ')}
         </div>
       ) : null}
@@ -1716,7 +1713,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             type="button"
             onClick={() => setPaused((v) => !v)}
             aria-pressed={paused}
-            className={cn("gap-1 text-size-caption", paused ? 'text-warning-text' : 'text-muted-foreground')}
+            className={cn(
+              'gap-1 text-size-caption',
+              paused ? 'text-warning-text' : 'text-muted-foreground',
+            )}
           >
             {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
             {paused ? t('resume') : t('pause')}
@@ -1757,7 +1757,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <span>
               {t('staleNotice', { seconds: staleSeconds, time: fmtClock(data?.generatedAt) })}
             </span>
-            <Button size="xs"
+            <Button
+              size="xs"
               variant="outline"
               type="button"
               onClick={() => void query.refetch()}
@@ -1773,7 +1774,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <span>
               {t('loadFailed', { message: toFriendlyOr(query.error, t('fallbackError')) })}
             </span>
-            <Button size="xs"
+            <Button
+              size="xs"
               variant="outline"
               type="button"
               onClick={() => void query.refetch()}
@@ -2035,7 +2037,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <InsightsPanel insights={data.insights} onSelect={handleInsightSelect} />
 
             <div className="overflow-hidden rounded-xl border border-line-container bg-shell-panel">
-              <Button padX="3"
+              <Button
+                padX="3"
                 size="auto"
                 variant="ghost"
                 type="button"
@@ -2346,9 +2349,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                         data-tooltip={
                                           isPinned ? t('pinRemoveTitle') : t('pinAddTitle')
                                         }
-                                        className={cn("shrink-0", isPinned
+                                        className={cn(
+                                          'shrink-0',
+                                          isPinned
                                             ? 'text-warning-text'
-                                            : 'text-muted-foreground/50 hover:text-foreground')}
+                                            : 'text-muted-foreground/50 hover:text-foreground',
+                                        )}
                                       >
                                         <Pin
                                           className={cn('h-3 w-3', isPinned && 'fill-current')}

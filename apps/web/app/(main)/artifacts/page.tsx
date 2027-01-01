@@ -548,7 +548,7 @@ export default function ArtifactsPage() {
           {/* 来源切换 + 筛选/排序：全部复用统一模型 */}
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <div
-              className="flex items-center gap-1 rounded-md border border-border p-1"
+              className="flex items-center gap-1 rounded-md bg-muted-soft p-1"
               role="tablist"
               aria-label={copy('sourceAll')}
             >
@@ -1084,7 +1084,7 @@ export default function ArtifactsPage() {
               </DialogHeader>
               <div className="max-h-80 space-y-2 overflow-y-auto text-label">
                 {types.map((tp) => (
-                  <div key={tp.id} className="rounded-md border border-border p-2">
+                  <div key={tp.id} className="rounded-md bg-muted-soft p-2">
                     <div className="font-medium">
                       {tp.name}（{tp.id}）
                     </div>

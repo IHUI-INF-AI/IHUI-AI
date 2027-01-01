@@ -415,7 +415,7 @@ export default function WikiPage() {
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[260px_1fr]">
-        <aside className="flex flex-col gap-3 rounded-lg border border-border p-3">
+        <aside className="flex flex-col gap-3 rounded-lg bg-muted-soft p-3">
           <div className="flex gap-2">
             <Input
               value={newSpaceName}
@@ -433,7 +433,7 @@ export default function WikiPage() {
           </div>
           <NativeSelect
             aria-label="知识库模板"
-            className="font-[weight:inherit] h-8 rounded-md border border-border bg-background px-2 text-body"
+            className="font-[weight:inherit] h-8 rounded-md border border-line-container bg-background px-2 text-body"
             value={newSpaceTemplate}
             onChange={(e) => setNewSpaceTemplate(e.target.value as 'blank' | 'team' | 'project')}
           >
@@ -500,7 +500,7 @@ export default function WikiPage() {
                   </p>
                 )}
               </div>
-              <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
+              <div className="mt-2 flex items-center justify-between border-t border-line-container pt-2">
                 <span className="flex items-center gap-1">
                   <Button variant="ghost" size="sm" onClick={() => void handleToggleTrash()}>
                     <Trash2 className="mr-1 h-4 w-4" />
@@ -521,7 +521,7 @@ export default function WikiPage() {
               </div>
               {overview !== null && (
                 <dl
-                  className="font-[weight:inherit] grid grid-cols-2 gap-1 rounded-md border border-border bg-muted-soft p-2 text-body"
+                  className="font-[weight:inherit] grid grid-cols-2 gap-1 rounded-md bg-muted-soft p-2 text-body"
                   data-testid="wiki-overview"
                 >
                   <dt className="text-muted-foreground">页面总数</dt>
@@ -571,7 +571,7 @@ export default function WikiPage() {
           )}
         </aside>
 
-        <section className="flex flex-col gap-3 rounded-lg border border-border p-4">
+        <section className="flex flex-col gap-3 rounded-lg bg-muted-soft p-4">
           {activePage ? (
             <>
               <Input
@@ -582,7 +582,7 @@ export default function WikiPage() {
               />
               <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-body">
                 <NativeSelect
-                  className="h-8 rounded-md border border-border bg-background px-2"
+                  className="h-8 rounded-md border border-line-container bg-background px-2"
                   value={activePage.parentId ?? ''}
                   onChange={(e) => void handleMove(e.target.value)}
                   aria-label="移动到"
@@ -603,7 +603,7 @@ export default function WikiPage() {
               </div>
               <NativeSelect
                 aria-label="页面权限"
-                className="font-[weight:inherit] h-8 rounded-md border border-border bg-background px-2 text-body"
+                className="font-[weight:inherit] h-8 rounded-md border border-line-container bg-background px-2 text-body"
                 value={visibility}
                 onChange={(e) => setVisibility(e.target.value as 'inherit' | 'private' | 'public')}
               >
@@ -634,7 +634,7 @@ export default function WikiPage() {
                   删除页面
                 </Button>
               </div>
-              <div className="mt-2 border-t border-border pt-2">
+              <div className="mt-2 border-t border-line-container pt-2">
                 <Button variant="ghost" size="sm" onClick={() => void handleToggleVersions()}>
                   {versions !== null ? '收起历史版本' : '历史版本'}
                 </Button>
@@ -666,7 +666,7 @@ export default function WikiPage() {
                       ))}
                     </ul>
                     {versionPreview && (
-                      <div className="font-[weight:inherit] rounded-md border border-border bg-muted-soft p-2 text-body">
+                      <div className="font-[weight:inherit] rounded-md bg-muted-soft p-2 text-body">
                         <p className="mb-1 font-medium">{versionPreview.title}</p>
                         <pre className="font-[weight:inherit] whitespace-pre-wrap text-body">
                           {versionPreview.content}

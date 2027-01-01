@@ -48,7 +48,7 @@ export function OfficePreviewZoomBar({
       className="absolute left-2 right-2 z-20 items-center"
       style={{ bottom: (bottomInset ?? 0) + rnSpacing.md }}
     >
-      <View className="rounded-md border border-border bg-background">
+      <View className="rounded-md border border-line-container bg-background">
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -115,13 +115,28 @@ export function OfficePreviewZoomBar({
           </Button>
           {onPreset ? (
             <>
-              <Button variant="ghost" size="xs" testID="office-preview-fit-page" onPress={() => onPreset('page')}>
+              <Button
+                variant="ghost"
+                size="xs"
+                testID="office-preview-fit-page"
+                onPress={() => onPreset('page')}
+              >
                 <Text className="text-xs text-muted-foreground">整页</Text>
               </Button>
-              <Button variant="ghost" size="xs" testID="office-preview-fit-width" onPress={() => onPreset('width')}>
+              <Button
+                variant="ghost"
+                size="xs"
+                testID="office-preview-fit-width"
+                onPress={() => onPreset('width')}
+              >
                 <Text className="text-xs text-muted-foreground">适宽</Text>
               </Button>
-              <Button variant="ghost" size="xs" testID="office-preview-actual-size" onPress={() => onPreset('actual')}>
+              <Button
+                variant="ghost"
+                size="xs"
+                testID="office-preview-actual-size"
+                onPress={() => onPreset('actual')}
+              >
                 <Text className="text-xs text-muted-foreground">1:1</Text>
               </Button>
             </>

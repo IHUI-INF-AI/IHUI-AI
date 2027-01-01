@@ -79,7 +79,7 @@ export function OfficeFileVersionsPanel({
 
   return (
     <View
-      className="mx-2 mb-2 gap-2 rounded-xl border border-border p-2"
+      className="mx-2 mb-2 gap-2 rounded-xl border border-line-container p-2"
       testID="office-versions-panel"
     >
       {error ? <Text className="text-xs text-destructive">{error}</Text> : null}

@@ -484,7 +484,7 @@ export function WikiScreen() {
             ) : null}
 
             {page ? (
-              <View className="gap-2 rounded-md border border-border p-3">
+              <View className="gap-2 rounded-md border border-line-container p-3">
                 <TextField
                   style={{
                     fontSize: rnType.title.size,
@@ -570,7 +570,7 @@ export function WikiScreen() {
                     <Text className="text-sm text-destructive">删除页面</Text>
                   </Tappable>
                 </View>
-                <View className="mt-2 gap-2 border-t border-border pt-2">
+                <View className="mt-2 gap-2 border-t border-line-container pt-2">
                   <Tappable
                     className="rounded-md px-3 py-2"
                     onPress={() => void handleToggleVersions()}

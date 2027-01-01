@@ -31,7 +31,7 @@ function MetricTile({
   hint?: ReactNode
 }) {
   return (
-    <div className="min-w-0 rounded-xl bg-slate-900 px-3 py-2.5 ring-1 ring-inset ring-slate-800">
+    <div className="min-w-0 rounded-xl bg-slate-900 px-3 py-2.5 ring-1 ring-inset ring-line-container-strong">
       <dt className="truncate text-size-badge text-slate-400">{label}</dt>
       <dd className="mt-1 font-mono text-title-3 font-semibold tracking-tight tabular-nums text-white">
         {children}
@@ -226,7 +226,7 @@ export function NewsModelHero({
             <CapabilityRadar capabilities={entry.capabilities} size={640} />
           ) : (
             <div
-              className="rounded-xl bg-slate-900 px-4 py-8 text-center text-body-sm text-slate-400 ring-1 ring-inset ring-slate-800"
+              className="rounded-xl bg-slate-900 px-4 py-8 text-center text-body-sm text-slate-400 ring-1 ring-inset ring-line-container-strong"
             >
               {td('noCapabilityData')}
             </div>

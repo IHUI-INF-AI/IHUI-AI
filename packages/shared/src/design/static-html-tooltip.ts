@@ -69,7 +69,7 @@ export function staticHtmlTooltipConfig(
       'pointer-events:none',
       'max-width:min(24rem,calc(100vw - 16px))',
       `padding:${TOOLTIP_PADDING_Y_PX}px ${TOOLTIP_PADDING_X_PX}px`,
-      'border:1px solid var(--ihui-static-tip-border,rgba(0,0,0,.18))',
+      'border:1px solid var(--color-line-container,rgba(0,0,0,.18))',
       `border-radius:${RADIUS_CSS_PX[TOOLTIP_RADIUS_TIER]}`,
       'background:var(--ihui-static-tip-bg,#ffffff)',
       'color:var(--ihui-static-tip-fg,#111111)',
@@ -150,7 +150,16 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
     function convertOne(el: Element): void {
       if (!el || el === tip) return
       const tag = (el.tagName || '').toLowerCase()
-      if (tag === 'html' || tag === 'head' || tag === 'title' || tag === 'script' || tag === 'style' || tag === 'meta' || tag === 'link') return
+      if (
+        tag === 'html' ||
+        tag === 'head' ||
+        tag === 'title' ||
+        tag === 'script' ||
+        tag === 'style' ||
+        tag === 'meta' ||
+        tag === 'link'
+      )
+        return
       const title = el.getAttribute('title')
       if (title === null) return
       if (tag === 'iframe') {
@@ -166,7 +175,11 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
       if (!root) return
       if (root.nodeType === 1) {
         const el = root as Element
-        if ((el.tagName || '').toLowerCase() === 'title' && el.parentElement && (el.parentElement.tagName || '').toLowerCase() === 'svg') {
+        if (
+          (el.tagName || '').toLowerCase() === 'title' &&
+          el.parentElement &&
+          (el.parentElement.tagName || '').toLowerCase() === 'svg'
+        ) {
           const svg = el.parentElement
           const txt = (el.textContent || '').trim()
           if (txt && !svg.getAttribute(C.attr)) svg.setAttribute(C.attr, txt)
@@ -208,8 +221,14 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
         if (ObserverCtor) {
           const mo = new ObserverCtor(function (mutations) {
             for (let i = 0; i < mutations.length; i++) {
-              const m = mutations[i]; if (!m) continue
-              if (m.type === 'attributes' && m.attributeName === 'title' && m.target && m.target.nodeType === 1) {
+              const m = mutations[i]
+              if (!m) continue
+              if (
+                m.type === 'attributes' &&
+                m.attributeName === 'title' &&
+                m.target &&
+                m.target.nodeType === 1
+              ) {
                 convertOne(m.target as Element)
               } else if (m.addedNodes && m.addedNodes.length) {
                 for (let j = 0; j < m.addedNodes.length; j++) {
@@ -242,7 +261,8 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
       open = false
       tip.setAttribute('aria-hidden', 'true')
       tip.style.opacity = '0'
-      tip.style.transform = 'translateY(' + (side === 'top' ? C.travel : -C.travel) + 'px) scale(.95)'
+      tip.style.transform =
+        'translateY(' + (side === 'top' ? C.travel : -C.travel) + 'px) scale(.95)'
       if (hideTimer) clearTimeout(hideTimer)
       hideTimer = setTimeout(function () {
         if (!open) {
@@ -284,7 +304,8 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
       tip.style.left = Math.round(left) + 'px'
       tip.style.top = Math.round(top) + 'px'
 
-      const closedTransform = 'translateY(' + (side === 'top' ? C.travel : -C.travel) + 'px) scale(.95)'
+      const closedTransform =
+        'translateY(' + (side === 'top' ? C.travel : -C.travel) + 'px) scale(.95)'
       tip.style.transform = closedTransform
       // force layout so the enter transition always starts from the closed state
       void tip.offsetWidth
@@ -371,7 +392,10 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
     doc.addEventListener(
       'focusout',
       function (e) {
-        if (active && (active === e.target || (active.contains && active.contains(e.target as Node)))) {
+        if (
+          active &&
+          (active === e.target || (active.contains && active.contains(e.target as Node)))
+        ) {
           cancelShow()
           hide()
         }
@@ -408,6 +432,12 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
 
 export function staticHtmlTooltipScript(options: { neutralize?: boolean } = {}): string {
   // 函数源码 + JSON 配置:单一来源序列化,独立页面无需构建链即可运行。
-  return ';(' + installStaticHtmlTooltip.toString() + ')(document,' + JSON.stringify(staticHtmlTooltipConfig(options)) + ');'
+  return (
+    ';(' +
+    installStaticHtmlTooltip.toString() +
+    ')(document,' +
+    JSON.stringify(staticHtmlTooltipConfig(options)) +
+    ');'
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
