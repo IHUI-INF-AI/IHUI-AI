@@ -196,15 +196,17 @@ test('D1 breach ⇒ 只喊一次,身份只含维名,正文带可执行的恢复�
   assert.doesNotMatch(body, /setup-qoder-session-sync-task\.ps1/)
 })
 
-test('D3 WorkBuddy 腿共用同一判据,身份/出路按腿分开', () => {
+test('D3 WorkBuddy 腿共用同一判据,身份/出路按腿分开(2027-01-02 起同判号池刷新腿)', () => {
   const dims = dimsOf({ wrapperExists: false })
   const { calls } = runDispatch(JSON.stringify({ overall: 'breach', dims }), {}, auditWorkbuddySessionSyncTask)
   assert.equal(calls.length, 1)
   const [title, body, opts] = calls[0]
   assert.match(title, /WorkBuddy 号池保活腿失效/)
   assert.equal(opts.dedupKey, 'workbuddy;dims=task_wrapper')
-  assert.match(body, /-Kind workbuddy/)
-  assert.match(body, /客户端正在运行|inspector/)
+  assert.match(body, /pool-local-agent\.mjs --status/)
+  assert.match(body, /relay-account-pool-workbuddy-refresh\.json/)
+  assert.doesNotMatch(body, /setup-qoder-session-sync-task\.ps1/)
+  assert.doesNotMatch(body, /inspector/)
 })
 
 test('D2 ok / unjudged / 结论不可解析 ⇒ 都不喊人', () => {

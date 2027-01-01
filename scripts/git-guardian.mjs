@@ -9232,14 +9232,15 @@ export function auditDrizzleJournalSync(opts = {}) {
 }
 
 /**
- * 客户端会话回灌腿的**常驻**派发点(尺子 = `scripts/check-qoder-session-sync-task.mjs`,2026-10-31 立;
- * 2027-01-01 起 qoder 改判号池刷新腿,文案口径随之更新)。
+ * 号池保活腿的**常驻**派发点(尺子 = `scripts/check-qoder-session-sync-task.mjs`,2026-10-31 立;
+ * 2027-01-01 qoder、2027-01-02 workbuddy 先后改判号池刷新腿,文案口径随之更新)。
  *
  * 两条腿共用同一把尺子与同一份派发逻辑,只差任务名/日志/文案(§0.6):
- * - qoder    : 已移出 client-first,客户端回灌退役;leg_state 改判号池 qoder 刷新腿
- *              (worker 每轮 sweep 写 .ihui-agent/state/relay-account-pool-qoder-refresh.json),
- *              失守 = 号池刷新腿最近没成功换出票(或守护心跳/会话新鲜度失守);
- * - workbuddy: 令牌密钥只在 WorkBuddy 主进程 inspector,服务身份同样看不到,且要求客户端在运行。
+ * - qoder    : 移出 client-first,客户端回灌退役;leg_state 改判号池 qoder 刷新腿
+ *              (worker 每轮 sweep 写 .ihui-agent/state/relay-account-pool-qoder-refresh.json);
+ * - workbuddy: 一键写回硬禁用、客户端降级为可选回灌源;leg_state 改判号池 workbuddy 刷新腿
+ *              (worker 每轮 sweep 写 .ihui-agent/state/relay-account-pool-workbuddy-refresh.json);
+ * 失守 = 号池刷新腿最近没成功换出票(或守护心跳/会话新鲜度失守)。
  * 失效形态都是**安静** —— 池里那枚号照旧 healthy,直到票过期才发现没人续。
  * 判机器状态 ⇒ 刻意不进提交链(§12e),本函数是它们唯一调度器。
  * 未判定只写日志不喊人(§0.3);红项的出路按腿给可执行的恢复动作(§5e-1 可整改性)。
@@ -9263,11 +9264,11 @@ const CLIENT_SYNC_LEGS = {
     logPath: 'D:\\DevEnv\\logs\\workbuddy-session-sync.log',
     title: 'WorkBuddy 号池保活腿失效(本机会话不再回灌)',
     impact:
-      '运营池里本机 WorkBuddy 号不再自动补「登录本机」配方三键;票面仍由池侧兜底,' +
-      '但客户端换机/重登后配方会过期,转发侧拿不到正确设备画像。',
-    hint: '该腿要求 WorkBuddy 客户端正在运行(令牌密钥只在主进程 inspector),先启动并登录 WorkBuddy',
+      '2027-01-02 起 workbuddy 同 qoder 口径:一键写回硬禁用、本机客户端降级为可选回灌源,票由号池刷新器' +
+      'refreshExpiring/recoverDown 自己续。这条腿失守 ⇒ WorkBuddy 票过期后直接掉号,客户端登录态救不回来。',
+    hint: '先看守护与刷新腿状态:node scripts/pool-local-agent.mjs --status;状态件 .ihui-agent/state/relay-account-pool-workbuddy-refresh.json(最近一次成功时间/结果)',
     identityNote:
-      'inspector 与登录态都绑定交互会话,任务身份必须是 InteractiveToken;S4U/服务账号看不到主进程。',
+      'WorkBuddy 票续期由号池刷新器直连上游完成,不再依赖本机 WorkBuddy 客户端运行/交互会话;客户端不在位不算未判定。',
   },
 }
 const CLIENT_SYNC_INTERVAL_MS = Number(
@@ -9372,13 +9373,9 @@ export function auditClientSyncTask(kind, opts = {}) {
         .map(([k, d]) => `${k}: ${String(d?.reason || '')}${d?.reading ? ` (${d.reading})` : ''}`)
         .join('\n')
       const rulerNote =
-        kind === 'qoder'
-          ? '尺子:scripts/check-qoder-session-sync-task.mjs(只读:守护心跳 + 号池 qoder 刷新腿状态件,不触库)'
-          : '尺子:scripts/check-qoder-session-sync-task.mjs(只读:计划任务 XML + 日志区段/新鲜度,不触库)'
+        '尺子:scripts/check-qoder-session-sync-task.mjs(只读:守护心跳 + 号池刷新腿状态件,不触库)'
       const remedy =
-        kind === 'qoder'
-          ? '① 看守护状态 node scripts/pool-local-agent.mjs --status(不在跑就重启守护);'
-          : `① 幂等重建任务+pwsh -File scripts/setup-qoder-session-sync-task.ps1 -Kind ${kind} -RunNow;`
+        '① 看守护状态 node scripts/pool-local-agent.mjs --status(不在跑就重启守护);'
       notify(
         leg.title,
         `读数:\n${detail}\n` +
@@ -16425,7 +16422,7 @@ async function main() {
     // 立因 = 回灌腿以交互用户身份跑(DPAPI 只能由登录用户解),它的失效形态全是安静 —— 任务被删/
     // 禁用/改成 S4U/停摆都不会让池里那枚号立刻变红。判机器状态 ⇒ 不进提交链(§12e),本行是唯一调度器。
     if (!CHECK_ONLY) auditQoderSessionSyncTask()
-    // WorkBuddy 回灌腿同族(令牌密钥只在主进程 inspector ⇒ 服务身份同样取不到),共用同一把尺子。
+    // WorkBuddy 腿同族(2027-01-02 起 leg_state 同改判号池 workbuddy 刷新腿状态件),共用同一把尺子。
     if (!CHECK_ONLY) auditWorkbuddySessionSyncTask()
     // 资产路径可达性 + 证书到期(2026-10-28 立,尺子 = scripts/check-asset-path-health.mjs):立因 =
     // 生产 .env 四条支付宝证书路径写在已不存在的 F: 盘上,SDK 静默读不到证书,全仓零门喊过。6h 节流。
