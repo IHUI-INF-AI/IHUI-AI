@@ -11,6 +11,7 @@
  */
 import { ELEVATION_CSS } from '@ihui/design-tokens'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { staticHtmlButtonsStyleTag } from '@ihui/shared/design/static-html-buttons'
 import { ensureIhuiStaticFontsStyleTag, IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import { staticHtmlTooltipScript } from '@ihui/shared/design/static-html-tooltip'
 
@@ -100,14 +101,66 @@ const ARTIFACT_SHELL_SOLID_BACKDROP_CSS = `
 `.trim()
 
 /** 产物壳静态半透明底按 var(--card) 预混为不透明色;追加在 </head> 前覆盖旧规则。 */
+const ARTIFACT_SHELL_ROW_BUTTON_IDS = [
+  'attachImages',
+  'composerVoice',
+  'postComment',
+  'sendAgent',
+  'cancelComposer',
+  'dlgCancel',
+  'dlgSave',
+  'fgDeny',
+  'fgAllow',
+  'fdlgCancel',
+  'fdlgSave',
+  'mgDeny',
+  'mgOnce',
+  'mgAlways',
+  'mgAllow',
+  'dgDeny',
+  'dgAllow',
+  'pgDeny',
+  'pgAllow',
+  'permClose',
+  'dtierNo',
+  'dtierYes',
+  'clearDb',
+  'clearAssets',
+  'storageClose',
+  'actionCancel',
+  'actionOk',
+  'installCancel',
+  'installOk',
+] as const
+
+/** 给查看器 .row 动作行的文本按钮补共享静态按钮档；样式放进产物尾部，保持原巨型模板行不动。 */
+function upgradeArtifactShellRowButtons(html: string, nonce: string): string {
+  const rowButtonStyle = `<style nonce="${nonce}" data-magpie-artifact-shell-buttons>.row button.ihui-btn{font-size:12px;line-height:1;padding:0 12px}</style>`
+  let out = html.replace(
+    '</head>',
+    `${staticHtmlButtonsStyleTag(nonce)}${rowButtonStyle}</head>`,
+  )
+  for (const id of ARTIFACT_SHELL_ROW_BUTTON_IDS) {
+    const re = new RegExp(`(<button\\b[^>]*\\bid="${id}"[^>]*)(>)`)
+    out = out.replace(re, (_m: string, head: string, close: string) => {
+      if (head.includes(' class="')) {
+        return `${head.replace(' class="', ' class="ihui-btn ihui-btn-sm ')}${close}`
+      }
+      return `${head} class="ihui-btn ihui-btn-sm"${close}`
+    })
+  }
+  return out
+}
+
 export function artifactShellHtml(cfg: ArtifactShellConfig, nonce: string): string {
   const html = legacyArtifactShellHtml(cfg, nonce)
     .replaceAll('system-ui,-apple-system,"Segoe UI",sans-serif', IHUI_STATIC_FONT_STACK)
     .replaceAll('system-ui,sans-serif', IHUI_STATIC_FONT_STACK)
-  return ensureIhuiStaticFontsStyleTag(html, nonce).replace(
+  const styled = ensureIhuiStaticFontsStyleTag(html, nonce).replace(
     '</head>',
     `<style nonce="${nonce}">${ARTIFACT_SHELL_SOLID_BACKDROP_CSS}</style></head>`,
   )
+  return upgradeArtifactShellRowButtons(styled, nonce)
 }
 
 export const ARTIFACT_SHELL_JS = String.raw`(function(){
