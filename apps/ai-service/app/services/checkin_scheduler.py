@@ -3151,7 +3151,8 @@ class CheckinScheduler:
                     f"executed={len(auto.get('executed') or [])} "
                     f"claimed={len(auto.get('claimed') or [])} "
                     f"credits=+{auto.get('credits', 0)} "
-                    f"unregistered={len(auto.get('unregistered') or [])}"
+                    f"unregistered={len(auto.get('unregistered') or [])} "
+                    f"pending_platform={len(auto.get('pending_platform') or [])}"
                 )
             except Exception as e:  # noqa: BLE001 — 单账号 autopilot 异常不中断整轮
                 logger.warning(

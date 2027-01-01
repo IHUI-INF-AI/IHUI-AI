@@ -45,7 +45,9 @@ from typing import Any
 
 import httpx
 
+from app.services import workbuddy_behaviors as wbb
 from app.services import workbuddy_direct_api as wda
+from app.services.checkin_workbuddy import workbuddy_realm
 
 WEB_BASE = "https://www.workbuddy.cn"
 MARKET_SCAN_PAGES = 20
@@ -57,6 +59,10 @@ DEFAULT_TIMEOUT = 60.0
 # 只读列表会拿到旧判定,可能永远等不到公众号项翻面(见 docs/WORKBUDDY_TASKS.md §9.2)。
 SUBSCRIBE_TASK_STATUS_PATH = "/v2/activity/growth/subscribe-task/status"
 OA_SUBSCRIBE_TASK_CODE = "wb_wechat_oa_subscribe_task"
+PENDING_PLATFORM_REASONS = {
+    "wb_finder_follow": "wechat_follow_relation",
+    "Buddy_APP_Click": "workbuddy_client_app_click",
+}
 
 ActionTableLoader = Callable[[], dict[str, Any]]
 DesktopRunner = Callable[..., Awaitable[wda.DirectApiResult]]
@@ -360,6 +366,12 @@ async def run_autopilot(
     if not jwt or not uid:
         summary["undone"].append({"code": "__account__", "reason": "missing_credential_or_uid"})
         return summary
+    # 国际域(.ai)没有 CN 的 WEB 成长中心(自动选路动作表/订阅重算均为 CN 专用)。
+    # 任务列表由 workbuddy_tasks 只读巡检覆盖;此处零出站跳过,避免把 .ai 票打到 CN 域。
+    if workbuddy_realm(jwt, dm) == "global":
+        summary["ok"] = True
+        summary["skipped"] = "global_realm_read_only"
+        return summary
 
     table = table if table is not None else load_raw_action_table()
     own_client = client is None
@@ -395,16 +407,23 @@ async def run_autopilot(
                 continue
             route, meta = route_of(code, table)
             if route is None:
-                if code == OA_SUBSCRIBE_TASK_CODE:
+                behavior_plan = wbb.classify_growth_task_automation(code)
+                if code == OA_SUBSCRIBE_TASK_CODE or (
+                    behavior_plan is not None and not behavior_plan.can_automate
+                ):
+                    pending_reason = PENDING_PLATFORM_REASONS.get(code)
+                    if code == OA_SUBSCRIBE_TASK_CODE:
+                        pending_reason = "wechat_oa_follow_relation"
                     summary["pending_platform"].append(
                         {
                             "code": code,
-                            "reason": "wechat_oa_follow_relation",
+                            "reason": pending_reason or "manual_behavior_required",
                             "accept_status": row.get("accept_status"),
                             "progress": _prog_of(row),
                             # 带上服务端读数,诊断时能一眼看出是「没绑微信 openid」
                             # 还是「已关注但 24h 窗没走完」。
                             "subscribe_status": subscribe_reading,
+                            "instruction": behavior_plan.instruction if behavior_plan is not None else "",
                         }
                     )
                 else:
