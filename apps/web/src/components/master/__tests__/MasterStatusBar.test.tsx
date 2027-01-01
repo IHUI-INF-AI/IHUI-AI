@@ -200,6 +200,47 @@ describe('MasterStatusBar', () => {
     expect(screen.getByText('模型超时')).toBeTruthy()
   })
 
+  it('活动明细失败行给三选一，改要求提交后把新要求交回宿主', () => {
+    const onFollowupRun = vi.fn()
+    state.pulse = {
+      active: 0,
+      failed: 1,
+      unavailable: false,
+      items: [
+        {
+          id: 'run-failed-1',
+          definitionName: 'report-writer',
+          definitionDisplayName: '周报写手',
+          status: 'failed',
+          createdAt: new Date().toISOString(),
+          startedAt: null,
+          goal: '整理本周周报',
+          errorMessage: '模型超时',
+        },
+      ],
+    }
+    state.pending = 0
+
+    render(
+      <TooltipProvider>
+        <MasterStatusBar onFollowupRun={onFollowupRun} />
+      </TooltipProvider>,
+    )
+    fireEvent.click(screen.getByLabelText(/1 个任务没跑成/))
+    fireEvent.click(screen.getByTestId('master-activity-tab-failed'))
+    expect(screen.getByText('周报写手')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '改要求' }))
+    const input = screen.getByPlaceholderText('写清新的要求') as HTMLInputElement
+    expect(input.value).toBe('整理本周周报')
+    fireEvent.change(input, { target: { value: '只整理本周销售数据' } })
+    fireEvent.click(screen.getByRole('button', { name: '按新要求重跑' }))
+    expect(onFollowupRun).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'run-failed-1' }),
+      'modify',
+      '只整理本周销售数据',
+    )
+  })
+
   it('活动明细的「查看全部」交给宿主既有任务出口', () => {
     const onOpen = vi.fn()
     state.pulse = {

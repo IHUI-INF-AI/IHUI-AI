@@ -14,7 +14,7 @@ import { ChevronRight, Clock, RefreshCw, Sparkles } from 'lucide-react'
 import { refreshMasterRunPulse, type useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { useAiPanelStore } from '@/stores/ai-panel'
-import { buildRunFollowupText } from '@/stores/master-followup'
+import { buildRunFollowupText, type RunFollowupKind } from '@/stores/master-followup'
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
@@ -47,13 +47,14 @@ export function MasterPulseRecentRuns({
    * buildRunFollowupText，「问总管」同一条 askMaster 出口（打开总管面板并入队）；
    * 动态栏里不另造派单或重跑逻辑，真去办仍由总管按工具链执行。
    */
-  const followup = (kind: 'retry' | 'reassign' | 'takeover', run: (typeof recent)[number]) => {
+  const followup = (kind: RunFollowupKind, run: (typeof recent)[number], revisedGoal?: string) => {
     const text = buildRunFollowupText(
       kind,
       {
         runId: run.id,
         definitionName: run.definitionDisplayName?.trim() || run.definitionName,
         goal: run.goal ?? '',
+        revisedGoal,
         errorMessage: run.errorMessage,
       },
       followupTextT,
@@ -61,7 +62,11 @@ export function MasterPulseRecentRuns({
     if (!askMaster(text)) return
     toast.success(followT('handedTitle'), {
       description:
-        kind === 'takeover' ? followT('handedTakeoverDesc') : followT('handedFollowupDesc'),
+        kind === 'modify'
+          ? followT('handedModifyDesc')
+          : kind === 'takeover'
+            ? followT('handedTakeoverDesc')
+            : followT('handedFollowupDesc'),
     })
   }
   return (
@@ -207,7 +212,18 @@ export function MasterPulseRecentRuns({
                     className="flex flex-wrap items-center gap-1 pb-1.5 pl-3 pr-1"
                     data-testid="master-recent-run-recovery"
                   >
-                    <MasterRunRecoveryActions onFollowup={(kind) => followup(kind, run)} />
+                    <MasterRunRecoveryActions
+                      initialGoal={run.goal ?? run.definitionName}
+                      labels={{
+                        retry: followT('retry'),
+                        reassign: followT('reassign'),
+                        modify: followT('modify'),
+                        modifyPlaceholder: followT('modifyPlaceholder'),
+                        modifySubmit: followT('modifySubmit'),
+                        modifyCancel: followT('modifyCancel'),
+                      }}
+                      onFollowup={(kind, revisedGoal) => followup(kind, run, revisedGoal)}
+                    />
                   </div>
                 ) : null}
               </li>

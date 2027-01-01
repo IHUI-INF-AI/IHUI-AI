@@ -228,7 +228,7 @@ describe('MasterSessionTasks', () => {
     await waitFor(() => expect(container.firstChild).toBeNull())
   })
 
-  it('失败的条目给「原样重试 / 换人重跑 / 我接手」三选一，点哪条都进总管队列', async () => {
+  it('失败的条目给「原样重试 / 换人重跑 / 改要求」三选一，点哪条都进总管队列', async () => {
     useMasterFollowupStore.setState({ pending: null })
     vi.stubGlobal(
       'fetch',
@@ -254,7 +254,7 @@ describe('MasterSessionTasks', () => {
 
     expect(screen.getByRole('button', { name: '原样重试' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '换人重跑' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: '我接手' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '改要求' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '原样重试' }))
     let pending = useMasterFollowupStore.getState().pending ?? ''
@@ -266,9 +266,14 @@ describe('MasterSessionTasks', () => {
     pending = useMasterFollowupStore.getState().pending ?? ''
     expect(pending).toContain('reassignTo')
 
-    fireEvent.click(screen.getByRole('button', { name: '我接手' }))
+    fireEvent.click(screen.getByRole('button', { name: '改要求' }))
+    const input = screen.getByPlaceholderText('写清新的要求') as HTMLInputElement
+    expect(input.value).toBe('把接口接上')
+    fireEvent.change(input, { target: { value: '只把登录接口接上，先不接订单' } })
+    fireEvent.click(screen.getByRole('button', { name: '按新要求重跑' }))
     pending = useMasterFollowupStore.getState().pending ?? ''
-    expect(pending).toContain('我自己接手')
+    expect(pending).toContain('只把登录接口接上，先不接订单')
+    expect(pending).toContain('我改了要求')
   })
 
   it('成功 / 在跑的条目不出现失败三选一', async () => {

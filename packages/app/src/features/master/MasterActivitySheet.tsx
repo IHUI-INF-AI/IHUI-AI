@@ -18,9 +18,11 @@ import { formatSessionTime } from './master-screen-chrome'
 import type { MasterScreenPulse } from './master-screen-types'
 import type { MasterPulseRunItem } from './use-master-pulse'
 import { isMasterPulseActiveRun, isMasterPulseRecentFailure } from './use-master-pulse'
+import type { RunFollowupKind } from '@ihui/shared'
 import type { createMasterStyles } from './master-styles'
 import { createMasterActivitySheetStyles } from './master-activity-sheet-styles'
 import { useMasterT } from './master-i18n'
+import { MasterRunRecoveryActions } from './master-run-recovery-actions'
 
 type ActivityGroup = 'active' | 'pending' | 'failed'
 
@@ -36,6 +38,7 @@ export function MasterActivitySheet({
   pulse,
   onOpenTasks,
   onOpenApprovals,
+  onFollowupRun,
 }: {
   open: boolean
   onClose: () => void
@@ -44,6 +47,8 @@ export function MasterActivitySheet({
   pulse?: MasterScreenPulse
   onOpenTasks?: () => void
   onOpenApprovals?: () => void
+  /** 失败行三选一（原样重试 / 换人重跑 / 改要求），与 Web 活动面板同口径。 */
+  onFollowupRun?: (run: MasterPulseRunItem, kind: RunFollowupKind, revisedGoal?: string) => void
 }) {
   const t = useMasterT()
   const ownStyles = useMemo(() => createMasterActivitySheetStyles(tk), [tk])
@@ -91,20 +96,50 @@ export function MasterActivitySheet({
       variant === 'failed'
         ? run.errorMessage?.trim() || t('master.pulse.activityFailedNoReason')
         : run.goal?.trim() ?? ''
+    const body = (
+      <>
+        <View style={ownStyles.rowHead}>
+          <Text style={ownStyles.title}>{name}</Text>
+          {time ? <Text style={ownStyles.meta}>{time}</Text> : null}
+        </View>
+        {detail ? <Text style={ownStyles.detail}>{detail}</Text> : null}
+      </>
+    )
+    const runKey = run.id ?? `${variant}-${index}`
+    if (variant === 'failed' && onFollowupRun) {
+      return (
+        <View key={runKey} style={ownStyles.row} testID={`master-activity-run-${runKey}`}>
+          {onOpenTasks ? (
+            <Tappable
+              onPress={openTask}
+              accessibilityRole="button"
+              accessibilityLabel={`${name}${time ? ` · ${time}` : ''}`}
+            >
+              {body}
+            </Tappable>
+          ) : (
+            body
+          )}
+          <MasterRunRecoveryActions
+            t={t}
+            tk={tk}
+            initialGoal={run.goal ?? run.definitionName ?? ''}
+            onFollowup={(kind, revisedGoal) => onFollowupRun(run, kind, revisedGoal)}
+            testID={`master-activity-recovery-${runKey}`}
+          />
+        </View>
+      )
+    }
     return (
       <Tappable
-        key={run.id ?? `${variant}-${index}`}
+        key={runKey}
         style={ownStyles.row}
         onPress={onOpenTasks ? openTask : undefined}
         disabled={!onOpenTasks}
         accessibilityRole={onOpenTasks ? 'button' : undefined}
         accessibilityLabel={onOpenTasks ? `${name}${time ? ` · ${time}` : ''}` : undefined}
       >
-        <View style={ownStyles.rowHead}>
-          <Text style={ownStyles.title}>{name}</Text>
-          {time ? <Text style={ownStyles.meta}>{time}</Text> : null}
-        </View>
-        {detail ? <Text style={ownStyles.detail}>{detail}</Text> : null}
+        {body}
       </Tappable>
     )
   }

@@ -74,6 +74,49 @@ describe('MasterActivitySheet（总管活动明细）', () => {
     expect(onOpenTasks).toHaveBeenCalledTimes(1)
   })
 
+  it('24h 失败行给三选一，改要求提交后把新要求交回宿主', () => {
+    const onFollowupRun = vi.fn()
+    const pulse = {
+      active: 0,
+      pending: 0,
+      failed: 1,
+      phase: 'ready' as const,
+      items: [
+        {
+          id: 'run-failed-1',
+          status: 'failed',
+          createdAt: new Date().toISOString(),
+          definitionName: 'report-writer',
+          definitionDisplayName: '周报写手',
+          goal: '整理本周周报',
+          errorMessage: '模型超时',
+        },
+      ],
+    }
+    render(
+      <MasterActivitySheet
+        open
+        onClose={vi.fn()}
+        styles={styles}
+        tk={tk}
+        pulse={pulse}
+        onFollowupRun={onFollowupRun}
+      />,
+    )
+
+    expect(screen.getByText('周报写手')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '改要求' }))
+    const input = screen.getByPlaceholderText('写清新的要求') as HTMLInputElement
+    expect(input.value).toBe('整理本周周报')
+    fireEvent.change(input, { target: { value: '只整理本周销售数据' } })
+    fireEvent.click(screen.getByRole('button', { name: '按新要求重跑' }))
+    expect(onFollowupRun).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'run-failed-1' }),
+      'modify',
+      '只整理本周销售数据',
+    )
+  })
+
   it('状态行升级为活动流入口，刷新仍单独可用', () => {
     const onOpenActivity = vi.fn()
     const onPress = vi.fn()

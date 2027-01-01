@@ -18,6 +18,9 @@ from app.services.checkin_doubao import (
     _validate_token,
     claim_body_for,
     claim_params_missing,
+    cookie_header_from_bundle,
+    cookie_session_id,
+    cookie_sid_guard_expiry,
     doubao_client_device_id,
     doubao_device_map_uid,
     normalize_cookie_header,
@@ -112,6 +115,51 @@ def test_normalize_cookie_header_idempotent() -> None:
     assert normalize_cookie_header("sessionid=x; a=b") == "sessionid=x; a=b"
     assert normalize_cookie_header("ttwid=x") == "ttwid=x"
     assert normalize_cookie_header("1%7Cabc") == "ttwid=1%7Cabc"
+
+
+def test_cookie_header_from_bundle_filters_expired_and_unsafe() -> None:
+    import json
+
+    now = 1_800_000_000
+    fresh_guard = f"sid|{now - 60}|3600|abc"
+    expired_guard = f"sid|{now - 7200}|3600|abc"
+    bundle = json.dumps(
+        [
+            {"name": "sessionid", "value": "sess-1"},
+            {"name": "sessionid_ss", "value": "sess-1"},
+            {"name": "sid_guard", "value": fresh_guard},
+            {"name": "sid_guard", "value": expired_guard},
+            {"name": "bad;name", "value": "x"},
+            {"name": "bad_value", "value": "x; y"},
+            {"name": "ttwid", "value": "1%7Cabc"},
+        ]
+    )
+    header = cookie_header_from_bundle(bundle, now=now)
+    assert "sessionid=sess-1" in header
+    assert "sessionid_ss=sess-1" in header
+    assert f"sid_guard={fresh_guard}" in header
+    assert "expired_guard" not in header
+    assert header.count("sid_guard=") == 1
+    assert "bad;name" not in header
+    assert "bad_value" not in header
+    assert "ttwid=1%7Cabc" in header
+
+
+def test_cookie_bundle_bad_shapes_are_empty() -> None:
+    assert cookie_header_from_bundle(None) == ""
+    assert cookie_header_from_bundle("{not json") == ""
+    assert cookie_header_from_bundle({"cookies": "nope"}) == ""
+    assert cookie_header_from_bundle([{"name": "sessionid", "value": "   "}]) == ""
+
+
+def test_cookie_session_id_and_sid_guard_expiry() -> None:
+    header = "a=1; sessionid_ss=ss-1; sessionid=sess-1; sid_guard=sess-1%7C100%7C3600%7Cx"
+    assert cookie_session_id(header) == "sess-1"
+    assert cookie_session_id("sessionid_ss=ss-2; x=y") == "ss-2"
+    assert cookie_session_id("a=b") == ""
+    assert cookie_sid_guard_expiry(header) == 3700
+    assert cookie_sid_guard_expiry("sid_guard=broken") is None
+    assert cookie_sid_guard_expiry("a=b") is None
 
 
 def test_device_map_uid_forms() -> None:

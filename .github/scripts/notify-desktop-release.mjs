@@ -96,7 +96,7 @@ function notifyAdminEmail() {
   const fromAddr = (fm ? fm[1] : fromRaw).trim()
   if (!fromAddr.includes('@')) { record('admin-email', false, `SMTP_FROM 非法:${fromRaw}`); return }
 
-  const html = `<!doctype html><html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#111">
+  const html = `<!doctype html><html><body style="font-family:'HarmonyOS Sans SC','HarmonyOS Sans SC UI','PingFang SC','Microsoft YaHei',sans-serif;color:#111">
   <h2 style="color:#067647;margin:0 0 12px">${escapeHtml(title)}</h2>
   <p style="margin:0 0 16px">${escapeHtml(summary)}</p>
   <table cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:14px">

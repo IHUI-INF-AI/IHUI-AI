@@ -22,6 +22,8 @@ import type { MasterPendingQueue as MasterPendingQueueData } from '@ihui/shared/
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { cn } from '@/lib/utils'
 import { MasterPendingQueue } from './MasterPendingQueue'
+import { MasterRunRecoveryActions } from './master-run-recovery-actions'
+import type { RunFollowupKind } from '@/stores/master-followup'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { masterStatusLabelKey } from './master-run-label-keys'
 import {
@@ -66,6 +68,8 @@ interface MasterActivityPanelProps {
     view: 'tasks' | 'approvals',
     opts?: { statusGroup?: 'active' | 'running' | 'failed'; runId?: string },
   ) => void
+  /** 失败行三选一恢复入口（Y1-Q2-04）。 */
+  onFollowupRun?: (run: MasterActivityRun, kind: RunFollowupKind, revisedGoal?: string) => void
 }
 
 const ICON_BTN = `inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink ${MASTER_FOCUS_RING}`
@@ -91,10 +95,12 @@ export function MasterActivityPanel({
   unavailable = false,
   onRefresh,
   onOpen,
+  onFollowupRun,
 }: MasterActivityPanelProps) {
   const t = useTranslations('masterStatusBar')
   const tPulse = useTranslations('masterPulse')
   const tRun = useTranslations('masterRunLabels')
+  const tFollow = useTranslations('masterSessionTasks')
 
   const activeRuns = React.useMemo(
     () => pulse.items.filter((run) => isActiveRunStatus(run.status)).slice(0, 6),
@@ -186,7 +192,7 @@ export function MasterActivityPanel({
         ) : null}
       </>
     )
-    return onOpen ? (
+    const summary = onOpen ? (
       <button
         key={run.id}
         type="button"
@@ -199,6 +205,39 @@ export function MasterActivityPanel({
     ) : (
       <div key={run.id} className={ROW_CLASS} data-testid={`master-activity-run-${run.id}`}>
         {body}
+      </div>
+    )
+    if (variant !== 'failed' || !onFollowupRun) return summary
+    return (
+      <div key={run.id} className="rounded-lg bg-master-soft">
+        {onOpen ? (
+          <button
+            type="button"
+            onClick={() => openTask(run.id, variant)}
+            className={cn(ROW_CLASS, 'bg-transparent hover:bg-master-soft-4')}
+            data-testid={`master-activity-run-${run.id}`}
+          >
+            {body}
+          </button>
+        ) : (
+          <div className={cn(ROW_CLASS, 'bg-transparent')} data-testid={`master-activity-run-${run.id}`}>
+            {body}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-1 px-2.5 pb-2" data-testid={`master-activity-recovery-${run.id}`}>
+          <MasterRunRecoveryActions
+            initialGoal={run.goal?.trim() || run.definitionDisplayName?.trim() || run.definitionName}
+            labels={{
+              retry: tFollow('retry'),
+              reassign: tFollow('reassign'),
+              modify: tFollow('modify'),
+              modifyPlaceholder: tFollow('modifyPlaceholder'),
+              modifySubmit: tFollow('modifySubmit'),
+              modifyCancel: tFollow('modifyCancel'),
+            }}
+            onFollowup={(kind, revisedGoal) => onFollowupRun(run, kind, revisedGoal)}
+          />
+        </div>
       </div>
     )
   }

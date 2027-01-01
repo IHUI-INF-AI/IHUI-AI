@@ -68,7 +68,17 @@ describe('WebMasterTasksPanel 复盘入口', () => {
     )
     expect(screen.getByRole('button', { name: '原样重试' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '换人重跑' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: '我接手' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '改要求' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '改要求' }))
+    const input = screen.getByPlaceholderText('写清新的要求') as HTMLInputElement
+    expect(input.value).toBe('整理销售数据并出图')
+    fireEvent.change(input, { target: { value: '只整理华东区数据并出一张图' } })
+    fireEvent.click(screen.getByRole('button', { name: '按新要求重跑' }))
+    expect(onFollowupRun).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'run-1' }),
+      'modify',
+      '只整理华东区数据并出一张图',
+    )
     fireEvent.click(screen.getByRole('button', { name: '复盘' }))
     expect(onFollowupRun).toHaveBeenCalledWith(expect.objectContaining({ id: 'run-1' }), 'recap')
   })

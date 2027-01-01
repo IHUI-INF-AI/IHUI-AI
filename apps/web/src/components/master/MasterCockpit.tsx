@@ -19,6 +19,9 @@ import { MasterCockpitHome } from './MasterCockpitHome'
 import { MasterCockpitPanes } from './master-cockpit-panes'
 import { MasterFirstRunGuide } from './MasterFirstRunGuide'
 import { useMasterCockpitState, type MasterCockpitInitialView } from './use-master-cockpit-state'
+import { askMaster } from './master-ask'
+import { buildRunFollowupText, type RunFollowupKind } from '@/stores/master-followup'
+import type { MasterActivityRun } from './MasterActivityPanel'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 
 /** 运营工作区 / 弹窗均为按需打开:懒加载后不打开就绝不下载对应分包,削减总管页入口包体。 */
@@ -73,6 +76,7 @@ export function MasterCockpit({
   initialRunId?: string
 } = {}) {
   const t = useTranslations('masterCockpit')
+  const tFollowup = useTranslations()
   const {
     router,
     pane,
@@ -123,6 +127,23 @@ export function MasterCockpit({
     setTaskStatusGroup(opts?.statusGroup ?? null)
     setTaskRunId(opts?.runId ?? null)
     setOpsView(view)
+  }
+
+  // 状态条活动流失败行的三选一（Y1-Q2-04）：与任务坞/移动端共用 buildRunFollowupText，
+  // 走驾驶舱常驻输入条的 askMaster 单一出口，真派单仍由总管按工具链执行。
+  const activityFollowup = (run: MasterActivityRun, kind: RunFollowupKind, revisedGoal?: string) => {
+    const text = buildRunFollowupText(
+      kind,
+      {
+        runId: run.id,
+        definitionName: run.definitionDisplayName?.trim() || run.definitionName,
+        goal: run.goal ?? '',
+        revisedGoal,
+        errorMessage: run.errorMessage,
+      },
+      tFollowup,
+    )
+    askMaster(text)
   }
 
   // 驾驶舱的浮层（待办弹层、项目档案、记忆、沟通偏好）各自用 useMasterOverlayTrap /
@@ -182,6 +203,7 @@ export function MasterCockpit({
         onOpenAudit={() => setAuditOpen(true)}
         onOpenChat={openMasterChat}
         onOpenActivity={openActivityView}
+        onFollowupRun={activityFollowup}
       />
 
       {/* 待确认条数变化用读屏播报（视觉上不占位）；数字仍由状态条与动态栏负责展示。 */}

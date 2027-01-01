@@ -907,7 +907,9 @@ function writeWithRetry(absPath, buf, tries = 15) {
 }
 
 async function render(svg, w, h, bmpPath, pngPath) {
-  const img = sharp(Buffer.from(svg)).resize(w, h, { fit: 'fill' });
+  // 先把 HarmonyOS Sans SC 文案转成矢量轮廓，避免 sharp/librsvg 回退系统字体或在本机 fontconfig 崩溃
+  const { outlineHarmonySvgText } = await import('./lib/harmony-svg-text.mjs');
+  const img = sharp(Buffer.from(outlineHarmonySvgText(svg))).resize(w, h, { fit: 'fill' });
   if (bmpPath) {
     const raw = await img.clone().flatten({ background: C.bg }).removeAlpha().raw().toBuffer();
     writeWithRetry(bmpPath, bmpFromRaw(raw, w, h));

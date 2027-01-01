@@ -6,15 +6,17 @@
  * 任务跟进的指令文案（2026-12-16 上收，单一真相源）。
  *
  * Web 任务卡、RN 任务卡共用这一份：失败任务的三条恢复路
- * （原样重试 / 换人重跑 / 我接手）与已结束任务的「复盘」。
+ * （原样重试 / 换人重跑 / 改要求）与已结束任务的「复盘」。
  * 不把 runId 丢给用户抄，只把智能体名、原目标、结果说成人话交给总管。
  */
-export type RunFollowupKind = 'retry' | 'reassign' | 'takeover' | 'recap'
+export type RunFollowupKind = 'retry' | 'reassign' | 'modify' | 'takeover' | 'recap'
 
 export interface RunFollowupInput {
   runId: string
   definitionName: string
   goal: string
+  /** 「改要求」时用户编辑后的新目标；缺省退回原目标。 */
+  revisedGoal?: string | null
   errorMessage?: string | null
   /** 任务终态（复盘用）：缺省按「已结束」说。 */
   status?: string | null
@@ -90,6 +92,10 @@ export function buildRunFollowupText(
     if (kind === 'reassign') {
       return translate('master.followup.reassign', { name, reason: reasonText, goal })
     }
+    if (kind === 'modify') {
+      const revised = clip(input.revisedGoal, 400) || goal
+      return translate('master.followup.modify', { name, reason: reasonText, goal: revised })
+    }
     if (kind === 'takeover') {
       return translate('master.followup.takeover', { name, reason: reasonText })
     }
@@ -118,6 +124,10 @@ export function buildRunFollowupText(
   }
   if (kind === 'reassign') {
     return `「${name}」这次失败了${reasonText}。请从智能体库里挑一个能力更合适、最近成功率更高的重跑同一目标：${goal}。先告诉我换成谁、为什么换，再用 run_retry 的 reassignTo 落地；如果这次是多参与者编排，别猜换哪一个，按原步骤重新派并写明每一步由谁做。`
+  }
+  if (kind === 'modify') {
+    const revised = clip(input.revisedGoal, 400) || goal
+    return `「${name}」这次失败了${reasonText}。我改了要求，请按新要求重新安排合适的执行者去做：${revised}。做完告诉我新的运行编号和结果。`
   }
   if (kind === 'recap') {
     const status = RECAP_STATUS_TEXT[String(input.status ?? '').trim()] ?? '已结束'

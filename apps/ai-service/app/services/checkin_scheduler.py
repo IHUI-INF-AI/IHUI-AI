@@ -3738,7 +3738,7 @@ class CheckinScheduler:
         本机客户端/池换出的新票到来后必须能自动解冷却,否则一次 401 就永久停签。
         """
         platform = str(account.get("platform") or "")
-        if platform not in ("trae", "workbuddy", "qwenwork"):
+        if platform not in ("trae", "workbuddy", "qwenwork", "doubao"):
             return False
         dm = dict(account.get("device_map") or {})
         if platform == "workbuddy" and str(dm.get("login_type") or "").lower() == "web":
@@ -3753,6 +3753,8 @@ class CheckinScheduler:
         except Exception as e:  # noqa: BLE001 - 池读取失败回退本地票
             logger.warning("[checkin_scheduler] 号池换票读取失败(用本地票): %s", e)
             return False
+        if platform == "doubao":
+            return self._overlay_doubao_pool_cred(account, dm, pool)
         if not pool or not pool.get("token"):
             return False
         pool_exp = pool.get("expires_at")
@@ -3785,6 +3787,67 @@ class CheckinScheduler:
             account.get("id"),
             local_exp,
             pool_exp,
+        )
+        return True
+
+    def _overlay_doubao_pool_cred(
+        self, account: dict[str, Any], dm: dict[str, Any], pool: dict[str, Any] | None
+    ) -> bool:
+        """豆包号池 Cookie 包优先(2027-01-01):本地签到票可能停在旧会话。
+
+        号池 doubao 行的 cookiesEnc 是浏览器完整 Cookie 包;签到引擎只认 Cookie 头。
+        本地票是旧 sessionid、池里本地客户端续登后换了新 sessionid 时,必须把完整
+        Cookie 头覆盖到签到票,否则会一直拿旧会话报 710012001。
+        同一会话只升级成更完整的 Cookie 包;不同会话只认带未过期 sid_guard 或明确
+        未过期(池到期时间)的新票,避免拿陈旧 Cookie 覆盖本地可用票。
+        """
+        if not pool:
+            return False
+        from app.services import checkin_doubao
+
+        pool_header = checkin_doubao.cookie_header_from_bundle(pool.get("cookies")).strip()
+        if not pool_header and pool.get("token"):
+            pool_header = checkin_doubao.normalize_cookie_header(str(pool["token"])).strip()
+        if not pool_header:
+            return False
+        local_header = checkin_doubao.normalize_cookie_header(
+            str(account.get("jwt") or "")
+        ).strip()
+        if pool_header == local_header:
+            return False
+        now = datetime.now(UTC).timestamp()
+        pool_sid = checkin_doubao.cookie_session_id(pool_header)
+        local_sid = checkin_doubao.cookie_session_id(local_header)
+        pool_exp = pool.get("expires_at")
+        local_exp = _epoch_of(dm.get("expires_at"))
+        sid_exp = checkin_doubao.cookie_sid_guard_expiry(pool_header)
+        if sid_exp is not None and (pool_exp is None or sid_exp > pool_exp):
+            pool_exp = sid_exp
+        use_pool = False
+        if not local_header:
+            use_pool = True
+        elif local_sid and pool_sid and local_sid == pool_sid:
+            # 同一会话:只在池 Cookie 包更完整时升级(补齐 sessionid_ss/ttwid 等)
+            use_pool = len(pool_header) > len(local_header)
+        elif sid_exp is not None and sid_exp > now:
+            use_pool = True
+        elif pool_exp is not None and pool_exp > now and (
+            local_exp is None or local_exp < now or pool_exp > local_exp + 3600
+        ):
+            use_pool = True
+        if not use_pool:
+            return False
+        account["jwt"] = pool_header
+        if pool_exp is not None:
+            dm["expires_at"] = datetime.fromtimestamp(pool_exp, UTC).isoformat()
+        account["device_map"] = dm
+        logger.info(
+            "[checkin_scheduler] 号池换票: %s(doubao/%s) 本地 Cookie %s 字符 → 池 Cookie 包 %s 字符(同会话=%s)",
+            account.get("name"),
+            account.get("id"),
+            len(local_header),
+            len(pool_header),
+            bool(local_sid and pool_sid and local_sid == pool_sid),
         )
         return True
 

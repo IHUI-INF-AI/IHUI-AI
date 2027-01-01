@@ -83,6 +83,8 @@ Var UNDONE    ; 卸载资产已解压标记(0=未解压 1=已解压,只解一次
 !macro IHUI_UNENSURE_ASSETS
   ${If} $UNDONE = 0
     InitPluginsDir
+    !insertmacro IHUI_EXTRACTFONTS
+    !insertmacro IHUI_LOAD_FONTS
     !insertmacro IHUI_EXTRACTPAGESETS $IHUIWTIER
     !insertmacro IHUI_UNEXTRACT $IHUIWTIER
     ; 与安装侧同一个不变量:降级判定必须**早于首页渲染**。确认页开头就 IHUI_HIDE_ALL
@@ -345,7 +347,7 @@ Function un.IHUIUninstShow
   ;   uninstfiles.bmp 上数字比安装页小一档、基线偏移,与开口环不再同心。
   !insertmacro IHUI_PX $8 ${IHUI_PCT_PX}
   IntOp $8 0 - $8
-  System::Call "gdi32::CreateFontW(i r8, i 0, i 0, i 0, i 700, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'Microsoft YaHei UI') p .s"
+  System::Call "gdi32::CreateFontW(i r8, i 0, i 0, i 0, i 700, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'HarmonyOS Sans SC') p .s"
   Pop $UNBIGF
   !insertmacro IHUI_TEXTCTL $UNPCT ${IHUI_PCT_STYLE} "0%" ${IHUI_PCT_X} ${IHUI_PCT_Y} ${IHUI_PCT_W} ${IHUI_PCT_H}
   ; 补间游标归零(与安装侧同处理)
@@ -353,7 +355,7 @@ Function un.IHUIUninstShow
   SendMessage $UNPCT 0x0030 $UNBIGF 1
   !insertmacro IHUI_PX $8 ${IHUI_STG_PX}
   IntOp $8 0 - $8
-  System::Call "gdi32::CreateFontW(i r8, i 0, i 0, i 0, i 400, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'Microsoft YaHei UI') p .s"
+  System::Call "gdi32::CreateFontW(i r8, i 0, i 0, i 0, i 400, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'HarmonyOS Sans SC') p .s"
   Pop $0
   !insertmacro IHUI_TEXTCTL $UNSTG 0x50000000 " " ${IHUI_STG_X} ${IHUI_STG_Y} ${IHUI_STG_W} ${IHUI_STG_H}
   SendMessage $UNSTG 0x0030 $0 1

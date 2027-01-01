@@ -102,6 +102,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     sessionTasks,
     onOpenTasks,
     onOpenApprovals,
+    onFollowupRun,
     onDelegateToMaster,
     delegateLabel,
   } = props
@@ -288,6 +289,14 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           pulse={pulse}
           onOpenTasks={onOpenTasks}
           onOpenApprovals={onOpenApprovals}
+          onFollowupRun={
+            onFollowupRun
+              ? (run, kind, revisedGoal) => {
+                  setActivityOpen(false)
+                  onFollowupRun(run, kind, revisedGoal)
+                }
+              : undefined
+          }
         />
       </KeyboardAware>
     </PageShell>

@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -19,6 +19,7 @@ const KEYS = [
   'reasonSuffix',
   'retry',
   'reassign',
+  'modify',
   'takeover',
   'recap',
   'statusSucceeded',
@@ -41,7 +42,7 @@ function loadFollowup(locale: (typeof LOCALES)[number]) {
 }
 
 describe('run-followup 多语言守卫', () => {
-  it('五个语言包都提供任务跟进十六个真文案键', () => {
+  it('五个语言包都提供任务跟进十七个真文案键', () => {
     for (const locale of LOCALES) {
       const followup = loadFollowup(locale)
       for (const key of KEYS) {
@@ -60,6 +61,9 @@ describe('run-followup 多语言守卫', () => {
       expect(String(f.retry), `${locale} retry`).toContain('{reason}')
       expect(String(f.retry), `${locale} retry`).toContain('{goal}')
       expect(String(f.reassign), `${locale} reassign`).toContain('{goal}')
+      expect(String(f.modify), `${locale} modify`).toContain('{name}')
+      expect(String(f.modify), `${locale} modify`).toContain('{reason}')
+      expect(String(f.modify), `${locale} modify`).toContain('{goal}')
       expect(String(f.takeover), `${locale} takeover`).toContain('{name}')
       expect(String(f.recap), `${locale} recap`).toContain('{status}')
       expect(String(f.recap), `${locale} recap`).toContain('{duration}')
@@ -67,6 +71,34 @@ describe('run-followup 多语言守卫', () => {
       expect(String(f.durationMinSec), `${locale} durationMinSec`).toContain('{minutes}')
       expect(String(f.artifacts), `${locale} artifacts`).toContain('{count}')
     }
+  })
+
+  it('改要求时把新要求写进指令，而不是带原目标', () => {
+    const calls: Array<[string, Record<string, string | number> | undefined]> = []
+    const translate = (key: string, params?: Record<string, string | number>) => {
+      calls.push([key, params])
+      return key === 'master.followup.modify' ? String(params?.goal ?? '') : `[${key}]`
+    }
+    const text = buildRunFollowupText(
+      'modify',
+      {
+        runId: 'run-1',
+        definitionName: '数据助手',
+        goal: '整理三季度数据',
+        revisedGoal: '整理四季度的数据并加上同比',
+        errorMessage: '模型超时',
+      },
+      translate,
+    )
+    expect(text).toBe('整理四季度的数据并加上同比')
+    expect(calls).toContainEqual([
+      'master.followup.modify',
+      expect.objectContaining({
+        name: '数据助手',
+        reason: '[master.followup.reasonSuffix]',
+        goal: '整理四季度的数据并加上同比',
+      }),
+    ])
   })
 
   it('传入翻译器时按当前语言取词并代入任务数字', () => {
@@ -101,3 +133,4 @@ describe('run-followup 多语言守卫', () => {
     expect(calls).toContainEqual(['master.followup.artifacts', { count: 2 }])
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

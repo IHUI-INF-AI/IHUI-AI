@@ -66,20 +66,26 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
   const latest = runs[0]
 
   /** 失败的活不给用户三个假按钮：把一句人话放进总管队列，由总管按工具链真去办。 */
-  const followup = (kind: RunFollowupKind, run: MasterRunView) => {
+  const followup = (kind: RunFollowupKind, run: MasterRunView, revisedGoal?: string) => {
     const text = buildRunFollowupText(
       kind,
       {
         runId: run.id,
         definitionName: run.definitionDisplayName?.trim() || titleOf(run, t),
         goal: run.goal ?? '',
+        revisedGoal,
         errorMessage: run.errorMessage,
       },
       followupTextT,
     )
     useMasterFollowupStore.getState().enqueue(text)
     toast.success(t('handedTitle'), {
-      description: kind === 'takeover' ? t('handedTakeoverDesc') : t('handedFollowupDesc'),
+      description:
+        kind === 'modify'
+          ? t('handedModifyDesc')
+          : kind === 'takeover'
+            ? t('handedTakeoverDesc')
+            : t('handedFollowupDesc'),
     })
   }
 

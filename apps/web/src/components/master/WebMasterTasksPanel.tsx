@@ -54,7 +54,7 @@ interface WebMasterTasksPanelProps {
   onLoadSteps?: (runId: string) => Promise<MasterRunStep[]>
   onControlRun?: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void> | void
   onTalkRun?: (runId: string, message: string) => Promise<void> | void
-  onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind) => void
+  onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind, revisedGoal?: string) => void
   testID?: string
 }
 

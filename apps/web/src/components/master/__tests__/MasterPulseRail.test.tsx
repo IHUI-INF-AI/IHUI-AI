@@ -616,12 +616,12 @@ describe('MasterPulseRail 失败行三选一（2026-12-27）', () => {
     })
   })
 
-  it('失败行摆出原样重试 / 换人重跑 / 我接手，成功行不摆', () => {
+  it('失败行摆出原样重试 / 换人重跑 / 改要求，成功行不摆', () => {
     render(<MasterPulseRail />)
 
     expect(screen.getByRole('button', { name: '原样重试' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '换人重跑' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: '我接手' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '改要求' })).toBeTruthy()
     expect(screen.getAllByTestId('master-recent-run-recovery')).toHaveLength(1)
   })
 
@@ -639,9 +639,14 @@ describe('MasterPulseRail 失败行三选一（2026-12-27）', () => {
     pending = useMasterFollowupStore.getState().pending ?? ''
     expect(pending).toContain('reassignTo')
 
-    fireEvent.click(screen.getByRole('button', { name: '我接手' }))
+    fireEvent.click(screen.getByRole('button', { name: '改要求' }))
+    const input = screen.getByPlaceholderText('写清新的要求') as HTMLInputElement
+    expect(input.value).toBe('把接口接上')
+    fireEvent.change(input, { target: { value: '只把登录接口接上，先不接订单' } })
+    fireEvent.click(screen.getByRole('button', { name: '按新要求重跑' }))
     pending = useMasterFollowupStore.getState().pending ?? ''
-    expect(pending).toContain('我自己接手')
+    expect(pending).toContain('只把登录接口接上，先不接订单')
+    expect(pending).toContain('我改了要求')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

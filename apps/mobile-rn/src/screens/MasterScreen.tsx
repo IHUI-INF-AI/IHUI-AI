@@ -25,7 +25,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 import { convertFileToMarkdown, fetchApi, fetchChatModels } from '@ihui/api-client'
-import { normalizeMasterTierModelMap } from '@ihui/shared'
+import { buildRunFollowupText, normalizeMasterTierModelMap } from '@ihui/shared'
 import {
   countTodaySchedules,
   getMasterStarterPromptItems,
@@ -462,6 +462,23 @@ export function MasterScreen() {
       onOpenTasks={() => navigation.navigate('MasterTasks')}
       onOpenSchedule={() => navigation.navigate('MasterSchedule')}
       onOpenApprovals={() => navigation.navigate('MasterApprovals')}
+      onFollowupRun={(run, kind, revisedGoal) => {
+        const text = buildRunFollowupText(
+          kind,
+          {
+            runId: run.id ?? '',
+            definitionName: run.definitionDisplayName?.trim() || run.definitionName || '',
+            goal: run.goal ?? '',
+            revisedGoal: revisedGoal ?? null,
+            errorMessage: run.errorMessage,
+            status: run.status,
+            startedAt: run.startedAt,
+            endedAt: null,
+          },
+          t,
+        )
+        navigation.setParams({ prefill: text, prefillToken: Date.now() })
+      }}
       onOpenHealth={() => navigation.navigate('MasterHealth')}
       healthLabel={t('masterHealth.title')}
       healthCriticalCount={healthCriticalCount}

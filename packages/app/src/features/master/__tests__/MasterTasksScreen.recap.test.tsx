@@ -16,7 +16,10 @@ const TEXTS: Record<string, string> = {
   'masterTasks.refresh': '刷新',
   'masterTasks.retry': '原样重试',
   'masterTasks.reassign': '换人重跑',
-  'masterTasks.takeover': '我接手',
+  'masterTasks.modify': '改要求',
+  'masterTasks.modifyPlaceholder': '写清新的要求',
+  'masterTasks.modifySubmit': '按新要求重跑',
+  'masterTasks.modifyCancel': '取消',
   'masterTasks.recap': '复盘',
   'masterTasks.locale': 'zh',
 }
@@ -83,7 +86,7 @@ describe('MasterTasksScreen 复盘入口（RN）', () => {
       />,
     )
     expect(screen.getByRole('button', { name: '原样重试' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: '我接手' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '改要求' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '复盘' }))
     expect(onFollowupRun).toHaveBeenCalledWith(expect.objectContaining({ id: 'run-1' }), 'recap')
   })

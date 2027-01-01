@@ -193,7 +193,7 @@ export function SharedMasterTasksView({
             })
             await load(true)
           }}
-          onFollowupRun={(run, kind: RunFollowupKind) => {
+          onFollowupRun={(run, kind: RunFollowupKind, revisedGoal?: string) => {
             // 2026-12-19：失败任务三条恢复路与 RN / 会话任务坞同口径——
             // 把一句人话放进总管队列，打开面板由总管按工具链真去办。
             const text = buildRunFollowupText(
@@ -202,6 +202,7 @@ export function SharedMasterTasksView({
                 runId: run.id,
                 definitionName: run.definitionName,
                 goal: run.goal ?? '',
+                revisedGoal,
                 errorMessage: run.errorMessage,
                 status: run.status,
                 artifactCount: run.artifactCount,
@@ -219,7 +220,11 @@ export function SharedMasterTasksView({
                 ? undefined
                 : {
                     description: followupT(
-                      kind === 'takeover' ? 'handedTakeoverDesc' : 'handedFollowupDesc',
+                      kind === 'modify'
+                        ? 'handedModifyDesc'
+                        : kind === 'takeover'
+                          ? 'handedTakeoverDesc'
+                          : 'handedFollowupDesc',
                     ),
                   },
             )

@@ -18,6 +18,7 @@ import {
   type MasterRunView,
   type RunFollowupKind,
 } from '@ihui/shared'
+import { MasterRunRecoveryActions } from './master-run-recovery-actions'
 import { MasterRunStepTimeline } from './master-run-step-timeline'
 import { WebMasterTaskStatusBadge } from './web-master-task-status-badge'
 import { runAgentName, shortTime, type TasksTranslator } from './web-master-tasks-model'
@@ -41,7 +42,7 @@ export interface WebMasterTaskCardProps {
   onControl: (runId: string, action: 'pause' | 'resume' | 'stop') => void
   onTalk: (runId: string, message: string) => Promise<boolean>
   onToggle: (run: MasterRunView) => void
-  onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind) => void
+  onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind, revisedGoal?: string) => void
   onInspect?: (run: MasterRunView) => void
   onSelectRun?: (run: MasterRunView) => void
 }
@@ -154,23 +155,19 @@ export function WebMasterTaskCard({
         ) : null}
 
         {run.status === 'failed' && onFollowupRun ? (
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['retry', 'masterTasks.retry'],
-                ['reassign', 'masterTasks.reassign'],
-                ['takeover', 'masterTasks.takeover'],
-              ] as const
-            ).map(([kind, key]) => (
-              <Button
-                key={kind}
-                variant="outline"
-                size="sm"
-                onClick={() => onFollowupRun(run, kind)}
-              >
-                {t(key)}
-              </Button>
-            ))}
+          <div className="flex flex-wrap gap-2" data-testid="master-task-recovery">
+            <MasterRunRecoveryActions
+              initialGoal={goal}
+              labels={{
+                retry: t('masterTasks.retry'),
+                reassign: t('masterTasks.reassign'),
+                modify: t('masterTasks.modify'),
+                modifyPlaceholder: t('masterTasks.modifyPlaceholder'),
+                modifySubmit: t('masterTasks.modifySubmit'),
+                modifyCancel: t('masterTasks.modifyCancel'),
+              }}
+              onFollowup={(kind, revisedGoal) => onFollowupRun(run, kind, revisedGoal)}
+            />
           </div>
         ) : null}
 
