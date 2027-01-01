@@ -79,11 +79,140 @@ def quad_bbox(points):
     ys = [float(p[1]) for p in points]
     return min(xs), min(ys), max(xs), max(ys)
 
-def recon_text_with_gaps(text, raw_boxes):
-    """Insert spaces detected by character-box gaps while preserving existing whitespace."""
+def _blank_gap_px(img, bb, x_mid, em):
+    """Measure blank pixel run width around a column boundary (inverted image)."""
+    if img is None or bb is None:
+        return None
+    try:
+        h, w = img.shape[:2]
+        y0 = max(0, int(bb[1]) - 2)
+        y1 = min(h, int(bb[3]) + 3)
+        rad = max(6, int(round(em * 1.4)))
+        xa = max(0, int(round(x_mid)) - 2 * rad)
+        xb = min(w, int(round(x_mid)) + 2 * rad)
+        if xb - xa < 5 or y1 - y0 < 2:
+            return None
+        crop = img[y0:y1, xa:xb]
+        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+        mn = float(gray.min()); mx = float(gray.max())
+        if mx - mn < 25.0:
+            return None
+        thr = mn + (mx - mn) * 0.86
+        col = (gray < thr).any(axis=0)
+        xi = min(max(0, int(round(x_mid)) - xa), len(col) - 1)
+        if col[xi]:
+            found = None
+            for d in range(1, rad + 1):
+                if xi - d >= 0 and not col[xi - d]:
+                    found = xi - d; break
+                if xi + d < len(col) and not col[xi + d]:
+                    found = xi + d; break
+            if found is None:
+                return None
+            xi = found
+        l = xi
+        while l > 0 and not col[l - 1]:
+            l -= 1
+        rr = xi
+        while rr < len(col) - 1 and not col[rr + 1]:
+            rr += 1
+        if l <= 0 or rr >= len(col) - 1:
+            return None
+        return float(rr - l + 1)
+    except Exception:
+        return None
+
+def estimate_em(raw_boxes):
+    boxes = []
+    for item in raw_boxes or ():
+        try:
+            ch = str(item[0]); bb = quad_bbox(item[2])
+        except Exception:
+            continue
+        if ch.isspace():
+            continue
+        boxes.append((ch, bb))
+    if not boxes:
+        return 12.0, False, 12.0
+    heights = sorted(max(1.0, bb[3] - bb[1]) for _, bb in boxes)
+    med_h = heights[len(heights) // 2]
+    def is_cjk(c):
+        if len(c) != 1:
+            return False
+        o = ord(c)
+        return 0x3400 <= o <= 0x9FFF or 0xF900 <= o <= 0xFAFF
+    pitches = []
+    for (c1, b1), (c2, b2) in zip(boxes, boxes[1:]):
+        if is_cjk(c1) and is_cjk(c2):
+            step = ((b2[0] + b2[2]) - (b1[0] + b1[2])) * 0.5
+            if med_h * 0.4 <= step <= med_h * 2.0:
+                pitches.append(step)
+    if pitches:
+        pitches.sort(); pm = len(pitches)
+        return max(4.0, (pitches[(pm - 1) // 2] + pitches[pm // 2]) * 0.5), True, med_h
+    cj_w = sorted(b[2] - b[0] for c, b in boxes if is_cjk(c))
+    if cj_w:
+        cm = len(cj_w)
+        return max(4.0, (cj_w[(cm - 1) // 2] + cj_w[cm // 2]) * 0.5 * 1.15), True, med_h
+    return max(4.0, med_h * 0.62), False, med_h
+
+_NARROW_RIGHT = set("1Iil!.,:;'`|")
+def count_spaces_px(px_gap, em, cjk=True, prev_ch="", mh=0.0):
+    if px_gap is None or not em:
+        return 1
+    if prev_ch in _NARROW_RIGHT:
+        px_gap = max(2.0, px_gap - max(1.0, em * 0.16))
+    if cjk:
+        sw = 0.30 * em
+        if sw < 1.5:
+            return 1
+        raw = (px_gap - 1.0) / sw
+        if raw < 1.65:
+            return 1
+        k = int(round(raw))
+        return max(1, min(8, k))
+    # Latin/proportional fonts: space advance is an integer pixel step that
+    # tracks the measured glyph-box height closely (~0.27em).
+    em_est = max(4.0, float(mh) * 0.83) if mh else em
+    sw = max(1.0, float(int(em_est * 0.27 + 0.5)))
+    off = 1.0 if sw <= 3.0 else 2.0
+    raw = (px_gap - off) / sw
+    if raw < 0.7:
+        return 1
+    k = int(round(raw))
+    return max(1, min(8, k))
+
+def recon_token_spaces(text, raw_boxes, img, line_bb):
+    """Restore multi-space separators for Latin/token-box OCR results."""
+    toks = text.split()
+    boxes = []
+    for item in raw_boxes or ():
+        try:
+            ch = str(item[0]); bb = quad_bbox(item[2])
+        except Exception:
+            return text
+        if ch.isspace():
+            continue
+        boxes.append((ch, bb))
+    if not toks or len(boxes) != len(toks):
+        return text
+    em, _cjk, mh = estimate_em(raw_boxes)
+    out = [toks[0]]
+    for j in range(1, len(toks)):
+        prev_bb = boxes[j - 1][1]; bb = boxes[j][1]
+        gap = bb[0] - prev_bb[2]
+        if gap <= 0.5:
+            k = 1
+        else:
+            px = _blank_gap_px(img, line_bb, (prev_bb[2] + bb[0]) * 0.5, max(6.0, mh))
+            k = count_spaces_px(px, em, False, toks[j - 1][-1], mh) if px is not None else 1
+        out.append(" " * max(1, k) + toks[j])
+    return "".join(out).strip()
+
+def recon_text_with_gaps(text, raw_boxes, img=None, line_bb=None):
+    """Insert spaces detected by character-box gaps, preserving multi-space columns."""
     if not text:
         return ""
-    # char boxes correspond to non-space chars in text in order
     boxes = []
     for item in raw_boxes or ():
         try:
@@ -102,14 +231,47 @@ def recon_text_with_gaps(text, raw_boxes):
     def is_cjk(c):
         o = ord(c)
         return 0x3400 <= o <= 0x9FFF or 0xF900 <= o <= 0xFAFF
+    em, has_cjk, _mh = estimate_em(raw_boxes)
+    # Typical non-space inter-character gap on this line.
+    adj_gaps = sorted(
+        g for (_, b1), (_, b2) in zip(boxes, boxes[1:])
+        for g in (b2[0] - b1[2],) if 0.5 < g < em * 3.0
+    )
+    med_gap = adj_gaps[len(adj_gaps) // 2] if adj_gaps else 0.0
     out = []
+    def append_spaces(k):
+        cur = 0
+        j = len(out) - 1
+        while j >= 0 and out[j] == " ":
+            cur += 1
+            j -= 1
+        if j >= 0 and cur < k:
+            out.extend([" "] * (k - cur))
     bi = 0
     prev_bb = None
     prev_ch = ""
-    for ch in text:
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
         if ch.isspace():
-            if out and out[-1] != " ":
-                out.append(" ")
+            while i < n and text[i].isspace():
+                i += 1
+            if prev_bb is not None and bi < len(boxes):
+                gap = boxes[bi][1][0] - prev_bb[2]
+                ratio = gap / em
+                xmid = (prev_bb[2] + boxes[bi][1][0]) * 0.5
+                px = _blank_gap_px(img, line_bb, xmid, em)
+                if px is not None and px >= max(2.0, em * 0.18):
+                    k = count_spaces_px(px, em, has_cjk or is_cjk(prev_ch) or is_cjk(boxes[bi][0]), prev_ch)
+                    if k == 1 and ratio >= 0.55 and (ratio >= 0.90 or gap >= med_gap * 2.6):
+                        k = max(2, min(8, int(round(gap / (0.33 * em) - 0.36))))
+                elif ratio >= 0.55 and (ratio >= 0.90 or gap >= med_gap * 2.6):
+                    k = int(round(gap / (0.33 * em) - 0.36))
+                    k = max(2, min(8, k))
+                else:
+                    k = 1
+                append_spaces(k)
             prev_bb = None
             prev_ch = ""
             continue
@@ -119,21 +281,19 @@ def recon_text_with_gaps(text, raw_boxes):
             gap = bb[0] - prev_bb[2]
             both_cjk = is_cjk(prev_ch) and is_cjk(ch)
             if both_cjk:
-                # 汉字墨迹宽度随字形变化很大（窄字如「机」两侧留白天然偏大），
-                # 用字框中心距判断空格更稳：正常相邻汉字中心距≈0.8~1.0 字高，
-                # 有空格时≈1.15 字高；阈值 1.08 可避免把「手机号」拆成「手机 号」。
                 center_step = ((bb[0] + bb[2]) - (prev_bb[0] + prev_bb[2])) * 0.5
                 spaced = center_step > med_h * 1.08
             else:
                 spaced = gap > max(5.0, med_h * 0.30)
             if spaced and prev_ch not in NO_SPACE_AFTER and ch not in NO_SPACE_BEFORE:
-                out.append(" ")
+                px = _blank_gap_px(img, line_bb, (prev_bb[2] + bb[0]) * 0.5, em)
+                k = count_spaces_px(px, em, has_cjk or both_cjk, prev_ch)
+                append_spaces(max(1, k))
         out.append(ch)
         prev_bb = bb
         prev_ch = ch
+        i += 1
     return "".join(out).strip()
-
-
 
 _YI_PAIRS = {
     "统一", "第一", "唯一", "一键", "一起", "一个", "一些", "一样", "一直", "一定",
@@ -346,8 +506,14 @@ def recognize(engine, raw):
         if len(t) == 1 and t.lower() in ("x", "×", "✕", "╳") and sc < 0.95 and bb[0] > w * 0.85 and bb[1] < h * 0.12:
             continue
         chars = word_results[i] if i < len(word_results) and word_results[i] else ()
+        item_em, item_cjk, item_mh = estimate_em(chars) if chars else (12.0, False, 12.0)
         if chars:
-            t = recon_text_with_gaps(t, chars)
+            ns_n = len([c for c in t if not c.isspace()])
+            toks_n = len(t.split())
+            if len(chars) != ns_n and len(chars) == toks_n and toks_n > 1:
+                t = recon_token_spaces(t, chars, img, bb)
+            else:
+                t = recon_text_with_gaps(t, chars, img, bb)
         t = clean_duplicate_punct(t)
         nospace_n = len([c for c in t if not c.isspace()])
         if nospace_n <= 8 and sc < 0.993:
@@ -360,7 +526,7 @@ def recognize(engine, raw):
                 t, sc = refined
         t = normalize_punct(t)
         t = space_mixed(t)
-        items.append({"text": t, "score": round(sc, 4), "bbox": bb})
+        items.append({"text": t, "score": round(sc, 4), "bbox": bb, "em": item_em, "cjk": item_cjk, "mh": item_mh})
     # group into visual lines
     items.sort(key=lambda it: ((it["bbox"][1] + it["bbox"][3]) / 2.0, it["bbox"][0]))
     rows = []
@@ -391,10 +557,17 @@ def recognize(engine, raw):
                 pl = prev["text"][-1] if prev["text"] else ""
                 cf = it["text"][0] if it["text"] else ""
                 if gap > mh * 0.45 and pl not in NO_SPACE_AFTER and cf not in NO_SPACE_BEFORE:
-                    parts.append(" ")
+                    em_pair = max(prev.get("em", 0.0) or 0.0, it.get("em", 0.0) or 0.0)
+                    mh_pair = max(prev.get("mh", 0.0) or 0.0, it.get("mh", 0.0) or 0.0, mh)
+                    cjk_pair = bool(prev.get("cjk") or it.get("cjk"))
+                    row_bb = (0.0, min(prev["bbox"][1], it["bbox"][1]), 0.0, max(prev["bbox"][3], it["bbox"][3]))
+                    px = _blank_gap_px(img, row_bb, (prev["bbox"][2] + it["bbox"][0]) * 0.5, max(em_pair, mh_pair))
+                    k = count_spaces_px(px, em_pair, cjk_pair, pl, mh_pair) if px is not None else 1
+                    parts.append(" " * max(1, k))
             parts.append(it["text"])
             prev = it
-        text = " ".join("".join(parts).split())
+        text = "".join(parts).strip()
+        text = re.sub(r"\t+", " ", text)
         if not text:
             continue
         x0 = min(it["bbox"][0] for it in row_items)
