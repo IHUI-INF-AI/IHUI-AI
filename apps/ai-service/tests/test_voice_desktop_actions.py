@@ -87,6 +87,12 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "双击那个文件",
         "双击它",
         "右键点击桌面空白处",
+        "把那个文件拖到回收站",
+        "删除桌面上的旧文件",
+        "把文件重命名",
+        "全选当前页面文字",
+        "刷新一下页面",
+        "另存为PDF",
     ):
         assert voice_desktop_actions.looks_like_desktop_command(text), text
 
@@ -1351,6 +1357,9 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "双击那个文件",
         "双击它",
         "右键点击桌面空白处",
+        "把那个文件拖到回收站",
+        "把桌面上的文件拖到回收站",
+        "删除桌面上的旧文件",
     ):
         assert voice_desktop_actions.needs_screen_context(text), text
         assert voice_desktop_actions._needs_visual_action_observation(text), text
@@ -1366,6 +1375,7 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "点两杯奶茶",
         "点开任务管理器",
         "双击打开",
+        "删除聊天记录",
     ):
         assert not voice_desktop_actions._needs_visual_action_observation(text), text
 
