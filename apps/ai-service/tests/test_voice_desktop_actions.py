@@ -173,6 +173,8 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "在副屏右边双击",
         "鼠标悬停在右上角",
         "剪贴板里有什么",
+        "看看剪贴板里有什么",
+        "把你好复制到剪贴板",
         "把屏幕上的报错圈一下",
         "清除屏幕标注",
         "小方，帮我点一下蓝色的立即同步按钮",
@@ -1883,6 +1885,109 @@ def test_run_desktop_goal_typing_reuses_keyboard_type_without_observation(monkey
     assert actions[-1] == {"action": "keyboard_type", "text": "你好"}
 
 
+def test_clipboard_goal_parses_read_and_write_commands() -> None:
+    parse = voice_desktop_actions._clipboard_goal
+    assert parse("看看剪贴板里有什么") == ({"action": "clipboard_get"}, None)
+    assert parse("帮我看看剪贴板里有什么") == ({"action": "clipboard_get"}, None)
+    assert parse("剪贴板里是什么") == ({"action": "clipboard_get"}, None)
+    assert parse("剪贴板里写了什么") == ({"action": "clipboard_get"}, None)
+    assert parse("读一下粘贴板") == ({"action": "clipboard_get"}, None)
+    assert parse("剪贴板内容") == ({"action": "clipboard_get"}, None)
+    assert parse("把“你好”复制到剪贴板") == (
+        {"action": "clipboard_set", "content": "你好"},
+        "好了，复制到剪贴板了。",
+    )
+    assert parse("复制到剪贴板：hello world") == (
+        {"action": "clipboard_set", "content": "hello world"},
+        "好了，复制到剪贴板了。",
+    )
+    assert parse("帮我把今天天气不错复制到剪贴板") == (
+        {"action": "clipboard_set", "content": "今天天气不错"},
+        "好了，复制到剪贴板了。",
+    )
+    assert parse("把新功能复制到剪贴板") == (
+        {"action": "clipboard_set", "content": "新功能"},
+        "好了，复制到剪贴板了。",
+    )
+    assert parse("把这段文字复制到剪贴板：明天见") == (
+        {"action": "clipboard_set", "content": "明天见"},
+        "好了，复制到剪贴板了。",
+    )
+    for text in (
+        "剪贴板是什么意思",
+        "剪贴板是什么",
+        "剪贴板怎么用",
+        "剪贴板怎么打开",
+        "剪贴板里有什么然后粘贴",
+        "清空剪贴板",
+        "把剪贴板清空",
+        "复制到剪贴板",
+        "把这段文字复制到剪贴板",
+        "把剪贴板里的内容删掉",
+        "复制一下",
+    ):
+        assert parse(text) is None, text
+
+
+def test_run_desktop_goal_clipboard_read_and_write_reuse_clipboard_ops(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+    replies: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return replies.pop(0)
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("剪贴板口令不应截屏、OCR 或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+
+    replies.append({"ok": True, "result": {"data": {"clipboard": "春眠不觉晓"}}})
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("看看剪贴板里有什么", user_id=_USER)
+    )
+    assert actions[-1] == {"action": "clipboard_get"}
+    assert reply == "剪贴板里是：春眠不觉晓"
+
+    replies.append({"ok": True, "result": {"data": {"clipboard": "我的密码是abc123"}}})
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("剪贴板里是什么", user_id=_USER)
+    )
+    assert actions[-1] == {"action": "clipboard_get"}
+    assert "敏感" in reply and "abc123" not in reply
+
+    replies.append({"ok": True, "result": {"data": {"clipboard": ""}}})
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("读一下剪贴板", user_id=_USER)
+    )
+    assert actions[-1] == {"action": "clipboard_get"}
+    assert reply == "剪贴板里现在没有文字。"
+
+    replies.append(
+        {
+            "ok": False,
+            "errorCode": "EXECUTION_FAILED",
+            "error": "clipboard content is not available",
+        }
+    )
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("看看剪贴板", user_id=_USER)
+    )
+    assert actions[-1] == {"action": "clipboard_get"}
+    assert reply == "剪贴板里现在没有文字。"
+
+    replies.append({"ok": True})
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把“你好”复制到剪贴板", user_id=_USER)
+    )
+    assert actions[-1] == {"action": "clipboard_set", "content": "你好"}
+    assert reply == "好了，复制到剪贴板了。"
+
+
 def test_run_desktop_goal_keyboard_shortcut_reuses_keyboard_actions(monkeypatch) -> None:
     from app.services import mcp_server
 
@@ -3190,6 +3295,9 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "输入你好",
         "帮我输入 hello world",
         "type hello",
+        # 剪贴板读写口令直接复用 clipboard_get / clipboard_set,不截屏 OCR。
+        "看看剪贴板里有什么",
+        "把你好复制到剪贴板",
         # 相对位置/相对位移鼠标移动已走确定性通道(读布局或直接相对位移,不截屏 OCR)。
         "把鼠标移到右上角",
         "把鼠标放到屏幕中间",
