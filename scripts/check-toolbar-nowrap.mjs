@@ -1,0 +1,76 @@
+#!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// AI 面板输入框底栏(模型选择栏那行)不换行不变量守门(2027-01-01 立,李总「彻底根治 杜绝再发生」)。
+//
+// 判据单一真相源:scripts/lib/toolbar-nowrap-guard.mjs(evaluateToolbarNowrapCss)。
+// 用法:
+//   node scripts/check-toolbar-nowrap.mjs --staged   (索引面 :apps/web/app/globals.css,pre-commit / land-file 用)
+//   node scripts/check-toolbar-nowrap.mjs --head     (HEAD 提交面,人工/守护复验)
+//   node scripts/check-toolbar-nowrap.mjs --worktree (磁盘工作区,仅人工)
+//   node scripts/check-toolbar-nowrap.mjs --self-test (夹具正反成对自检)
+// 退出码:0 通过 / 1 判红(终态缺 nowrap 或模型钮不可压缩等) / 2 未判定。
+// 取材面:仓库内容统一走 scripts/lib/face-reader.mjs 的 readFace(面随参数,不散写 git show)。
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { readFace } from './lib/face-reader.mjs'
+import {
+  TOOLBAR_GUARD_FILE,
+  evaluateToolbarNowrapCss,
+  runToolbarNowrapSelfTest,
+} from './lib/toolbar-nowrap-guard.mjs'
+
+const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+function printViolations(violations) {
+  console.error(`❌ 底栏不换行不变量守门判红(${violations.length} 项):`)
+  for (const v of violations) console.error(`  ${v.file}:${v.line} [${v.rule}] ${v.detail}`)
+  console.error('  修复:以最新 HEAD 的 apps/web/app/globals.css 为底,保留 .ai-input-toolbar-right /')
+  console.error('        .ai-input-toolbar-actions 的 flex-wrap:nowrap 与')
+  console.error('        .ai-input-toolbar-actions > *:has(.model-selector-text){flex-shrink:1};')
+  console.error('        整文件写回 globals.css 前先取最新 HEAD 快照,不要把旧底稿盖回去(2027-01-01 篡位复发根因)。')
+}
+
+export function main(argv = process.argv.slice(2)) {
+  if (argv.includes('--self-test')) {
+    const st = runToolbarNowrapSelfTest()
+    if (!st.ok) {
+      console.error(`❌ check-toolbar-nowrap self-test FAILED ${st.failed.length}/${st.total}`)
+      for (const f of st.failed) {
+        console.error(`  - ${f.name}: expect=${JSON.stringify(f.expect)} got=${JSON.stringify(f.got)}`)
+      }
+      return 1
+    }
+    console.log(`✅ check-toolbar-nowrap self-test 全部通过(${st.total} 例,正反成对)`)
+    return 0
+  }
+  const face = argv.includes('--worktree')
+    ? 'worktree'
+    : argv.includes('--head')
+      ? 'head'
+      : 'staged'
+  let text = null
+  try {
+    const map = readFace(SCRIPT_ROOT, [TOOLBAR_GUARD_FILE], face)
+    text = map.get(TOOLBAR_GUARD_FILE) ?? null
+  } catch (e) {
+    console.error(`❌ 底栏不换行不变量守门未判定:取材失败(${face}) ${e?.message ?? e}`)
+    return 2
+  }
+  if (text == null) {
+    console.error(`❌ 底栏不换行不变量守门未判定:${face} 面读不到 ${TOOLBAR_GUARD_FILE}`)
+    return 2
+  }
+  const violations = evaluateToolbarNowrapCss(text)
+  if (violations.length) {
+    printViolations(violations)
+    return 1
+  }
+  console.log(
+    '✅ 底栏不换行不变量守门通过(flex-wrap:nowrap + 模型触发钮 flex-shrink:1 + 固定锚点 flex-shrink:0)',
+  )
+  return 0
+}
+
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+if (isDirectRun) process.exit(main())

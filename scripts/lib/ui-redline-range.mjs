@@ -21,6 +21,7 @@ import { checkNoDividerRange } from '../check-no-divider.mjs'
 import { checkButtonHeightRange } from '../check-button-height.mjs'
 import { checkControlAspectRange } from '../check-control-aspect.mjs'
 import { checkRoundedFullRange } from '../check-rounded-full-range.mjs'
+import { checkToolbarNowrapTarget } from './toolbar-nowrap-guard.mjs'
 
 export const UI_REDLINE_EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 
@@ -68,9 +69,22 @@ export function runUiRedlineRange({ root, base, target, only = null, env = proce
       errors.push(`容器圆角红线 ${v.file}:${v.line} [${v.label}] ${v.snippet}`)
     }
   }
+  // 2027-01-01 立(李总「彻底根治 杜绝再发生」):AI 面板输入框底栏不换行不变量(终态检查,非"改动行")。
+  // 生产净面构建(web-prebuild → checkUiRedlinesForBuild)与统一红线 CLI 都经本函数;目标树 globals.css
+  // 的底栏规则一旦被写回 flex-wrap:wrap,构建前即判红拒绝出包。判据单源复用 toolbar-nowrap-guard.mjs;
+  // 夹具仓没有该文件时 skipped(不误伤既有测试)。
+  const nowrap = checkToolbarNowrapTarget({ root, target, env })
+  stats.toolbarNowrap = nowrap.scanned || 0
+  if (nowrap.error) {
+    errors.push(`底栏不换行不变量守门未判定:${nowrap.error}`)
+  } else {
+    for (const v of nowrap.violations) {
+      errors.push(`底栏不换行不变量红线 ${v.file}:${v.line} ${v.detail}`)
+    }
+  }
   return {
     ok: errors.length === 0,
-    undetermined: Boolean(undetermined || aspect.error || rounded.error),
+    undetermined: Boolean(undetermined || aspect.error || rounded.error || nowrap.error),
     errors,
     stats,
   }

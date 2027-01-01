@@ -52,6 +52,7 @@ import { checkButtonHeightRange } from '../check-button-height.mjs'
 import { checkControlAspectRange } from '../check-control-aspect.mjs'
 import { checkRoundedFullRange } from '../check-rounded-full-range.mjs'
 import { checkTextGlyphClipRange } from '../check-text-glyph-clip.mjs'
+import { checkToolbarNowrapTarget } from './toolbar-nowrap-guard.mjs'
 import {
   DESKTOP_SINGLE_VERSION_FILES,
   DESKTOP_SINGLE_VERSION_REL_SET,
@@ -1331,6 +1332,29 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     } else {
       for (const v of glyph.violations) {
         errors.push(`中文截断文字顶部裁切红线 ${v.file}:${v.line} [${v.rule}] ${v.detail}`)
+      }
+    }
+  }
+  // 2027-01-01 立(李总「彻底根治 杜绝再发生」):AI 面板输入框底栏(模型选择栏那行)不换行不变量。
+  // 立因:修复提交 75f98b47ce 的 flex-wrap:nowrap + 模型钮 flex-shrink:1 在 4 分钟后被另一条线用旧快照
+  // 整文件写回 globals.css 冲成 flex-wrap:wrap,线上与桌面端立刻复发「篡位」。此处按推送新树终态复核
+  // globals.css,--no-verify / commit-tree / 旁路落地器都绕不开;判据单源复用 toolbar-nowrap-guard.mjs。
+  // 夹具仓/非 Web 仓没有 globals.css 时 skipped(不误伤),真仓删掉 globals.css 由 deletedGlobals 拦。
+  {
+    const deletedGlobals = changed.some(
+      ({ file, status }) => file === 'apps/web/app/globals.css' && status === 'D',
+    )
+    const nowrap = checkToolbarNowrapTarget({ root: cwd, target: newrev, env })
+    stats.toolbarNowrap = nowrap.scanned || 0
+    if (deletedGlobals) {
+      errors.push(
+        '底栏不换行不变量红线 apps/web/app/globals.css:0 [file-deleted] globals.css 被删除,底栏 nowrap 规则随之消失',
+      )
+    } else if (nowrap.error) {
+      errors.push(`底栏不换行不变量守门未判定:${nowrap.error}`)
+    } else {
+      for (const v of nowrap.violations) {
+        errors.push(`底栏不换行不变量红线 ${v.file}:${v.line} ${v.detail}`)
       }
     }
   }
