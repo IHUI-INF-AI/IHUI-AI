@@ -7038,9 +7038,13 @@ async def run_desktop_goal(
     ):
         control_request = _control_action_request(goal)
         if control_request and control_request.get("kind") == "click_label":
-            ocr_control_action = await _ocr_control_action_goal(
-                control_request, user_id=user_id
-            )
+            try:
+                ocr_control_action = await _ocr_control_action_goal(
+                    control_request, user_id=user_id
+                )
+            except asyncio.CancelledError:
+                # 截屏/OCR 阶段被用户打断时还没有动手，按既有可接管协议收尾。
+                raise DesktopGoalInterrupted(stop_needed=False) from None
     if observation:
         payload["observation"] = observation
     if incremental:
