@@ -110,7 +110,7 @@ export function MasterPulseStatusRow({
             accessibilityLabel={t('master.pulse.refreshA11y')}
             style={styles.refreshButton}
           >
-            <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
+            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
           </Button>
         ) : null}
       </View>

@@ -477,6 +477,8 @@ _VISUAL_SCREEN_CONTENT_HINTS = (
     "显示了啥",
     "什么意思",
     "啥意思",
+    "是啥",
+    "什么东西",
     "怎么回事",
     "有什么",
     "报错",
@@ -760,6 +762,15 @@ def needs_screen_context(text: str) -> bool:
     return any(hint in clean for hint in _SCREEN_HINTS) or _needs_visual_screen_context(clean)
 
 
+_VISUAL_SCREEN_CONTEXTUAL_REF_RE = re.compile(
+    r"(?:这|那)(?:是|个|里|儿|上面|里边|玩意|啥)|(?:画面|图里|图上)"
+)
+# “帮我看看这个句子什么意思”这类纯文字问题不截屏，避免把普通知识提问误当屏幕问句。
+_NON_SCREEN_TEXT_OBJECT_RE = re.compile(
+    r"(?:句子|文章|作文|单词|题目|诗|歌词|段落|这句话|这段话|代码|语法|病句)"
+)
+
+
 def _needs_visual_screen_context(text: str) -> bool:
     """问当前屏幕画面内容时走截图视觉理解;单纯问窗口身份/操作口令不截屏。"""
     clean = _normalize_text(text)
@@ -776,15 +787,23 @@ def _needs_visual_screen_context(text: str) -> bool:
     compact = clean.replace(" ", "")
     has_scope = any(hint in compact for hint in _VISUAL_SCREEN_SCOPE_HINTS)
     has_deixis = any(hint in compact for hint in _VISUAL_SCREEN_DEIXIS_HINTS)
+    has_view = any(hint in compact for hint in _VISUAL_SCREEN_VIEW_HINTS)
+    has_content = any(hint in compact for hint in _VISUAL_SCREEN_CONTENT_HINTS)
     if not (has_scope or has_deixis):
-        if (
+        contextual_look = (
+            has_view
+            and has_content
+            and bool(_VISUAL_SCREEN_CONTEXTUAL_REF_RE.search(compact))
+            and not _NON_SCREEN_TEXT_OBJECT_RE.search(compact)
+        )
+        if not contextual_look and (
             _requested_display_index(compact) is None
             and not _wants_all_displays(compact)
         ):
             return False
-    if any(hint in compact for hint in _VISUAL_SCREEN_VIEW_HINTS):
+    if has_view:
         return True
-    if any(hint in compact for hint in _VISUAL_SCREEN_CONTENT_HINTS):
+    if has_content:
         return True
     return False
 
