@@ -408,3 +408,18 @@ def test_prepare_runtime_catalog_respects_provider_availability_for_modalities(
     )
     out = policy.prepare_runtime_catalog(models)
     assert [m["id"] for m in out] == ["openai/gpt-chat"]
+
+
+def test_merge_modality_headers_gemini_drops_bearer() -> None:
+    """Gemini 原生元数据只带 x-goog-api-key,不能同时带 Bearer(生产实测会 401)。"""
+    merged = mh._merge_modality_headers(
+        {"Authorization": "Bearer test-key", "Content-Type": "application/json"},
+        {"x-goog-api-key": "test-key"},
+    )
+    assert "Authorization" not in merged
+    assert merged["x-goog-api-key"] == "test-key"
+    plain = mh._merge_modality_headers(
+        {"Authorization": "Bearer test-key", "Content-Type": "application/json"},
+        None,
+    )
+    assert plain["Authorization"] == "Bearer test-key"

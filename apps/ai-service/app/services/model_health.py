@@ -796,6 +796,25 @@ def _judge_modality(protocol: str, status: int, text: str, started: float) -> Pr
     return _modality_fail(status, text, started)
 
 
+def _merge_modality_headers(
+    base_headers: dict[str, str],
+    extra_headers: dict[str, str] | None,
+) -> dict[str, str]:
+    """合并探针请求头;Gemini 原生接口只认 x-goog-api-key,不能同时携带 Bearer。
+
+    生产实测:带 Authorization: Bearer <key> 再附 x-goog-api-key 会被 Google 401
+    "API keys are not supported by this API. Expected OAuth2 access token...";
+    改为只保留 x-goog-api-key 后同一 key 返回 200 模型元数据。
+    """
+    headers = dict(base_headers)
+    if not extra_headers:
+        return headers
+    if any(key.lower() == "x-goog-api-key" for key in extra_headers):
+        headers = {k: v for k, v in headers.items() if k.lower() != "authorization"}
+    headers.update(extra_headers)
+    return headers
+
+
 async def _send_modality_request(
     target: _ProbeTarget,
     method: str,
@@ -804,9 +823,7 @@ async def _send_modality_request(
     extra_headers: dict[str, str] | None = None,
 ) -> tuple[int, str]:
     """执行一次协议探针请求;独立成函数便于单测替换为确定性回执。"""
-    headers = dict(target.headers)
-    if extra_headers:
-        headers.update(extra_headers)
+    headers = _merge_modality_headers(target.headers, extra_headers)
     async with httpx.AsyncClient(
         timeout=PROBE_TIMEOUT_S,
         proxy=target.proxy,
