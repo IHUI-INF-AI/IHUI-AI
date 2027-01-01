@@ -709,12 +709,13 @@ export function ModelSelector({
               className="model-selector-loading h-3.5 w-3.5 shrink-0 text-muted-foreground"
             />
           ) : (
-            // 2026-11-18 修覆盖图标回归:2026-11-11 摘掉 6rem 上限后,模型名在
-            // globals.css「.ai-input-toolbar-actions > * 不压缩、只换行」护栏下无任何收敛
-            // 机制,超长模型 ID 把触发钮撑爆、溢出盖住发送/停止图标(用户实测报告)。
-            // 恢复显式上限但放宽到 max-w-40(160px):常见模型名空间够仍完整显示(保留
-            // 2026-11-11 的意图),超长 ID 以省略号截断(全文可在下拉列表里看);
-            // 窄容器由 465px 档 icon-only 降级兜底,两级都不再溢出。
+            // 2026-11-18 修覆盖图标回归:模型名必须能收敛,否则超长模型 ID 会把触发钮撑爆、
+            // 溢出盖住发送/停止图标(用户实测报告)。
+            // 2027-01-01 起 globals.css 底栏改为不换行 + 唯一可压缩项 = 模型触发钮
+            // (`.ai-input-toolbar-actions > *:has(.model-selector-text){flex-shrink:1}`,
+            // 守门 scripts/check-toolbar-nowrap.mjs / guardian 366);文本仍保留显式
+            // max-w-40(160px):常见模型名完整显示,超长 ID 省略号截断(全文可在下拉列表看);
+            // 窄容器由 465px 档 icon-only 与 279px 极窄档兜底,不再溢出也不再挤换行。
             <span className="model-selector-text min-w-0 max-w-40 truncate">
               {formatModelDisplayLabel(
                 resolvedMeta?.label ??

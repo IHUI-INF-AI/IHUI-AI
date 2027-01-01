@@ -1197,6 +1197,9 @@ const styles = StyleSheet.create({
   },
   toolbarRow: {
     flexDirection: 'row',
+    // 底栏只许单行(对齐 Web .ai-input-toolbar-right/actions 的 flex-wrap:nowrap,守门 366):
+    // 空间不足时由模型组先压缩,固定锚点(加号/语音/发送)保持原位不换行。
+    flexWrap: 'nowrap',
     alignItems: 'center',
     gap: MASTER_COMPOSER_SPEC.toolbar.gap,
     // 对齐 web `.ai-input-toolbar`:`px-2 pb-2 pt-1` + 32 高按钮 = 44 高
@@ -1317,6 +1320,8 @@ const styles = StyleSheet.create({
   // 模型钮与「× 清除」同行(两者并列,× 不嵌进钮内 —— 防止点 × 冒泡出选择面板)
   modelRow: {
     flexDirection: 'row',
+    // 模型组内也不换行,超长模型名由 catChipText(numberOfLines=1)省略号收敛。
+    flexWrap: 'nowrap',
     alignItems: 'center',
     gap: rnSpacing.xs,
     // 工具条只有一行,模型组必须可压缩:固定件(加号/语音/发送)先占位,
