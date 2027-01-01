@@ -114,7 +114,15 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "鼠标往右上角移一点",
         "鼠标往屏幕右边挪一点",
         "把鼠标回到屏幕中间",
-        "点击屏幕中间",
+        "移到屏幕中间",
+        "移动到屏幕中间",
+        "移动至屏幕中间",
+        "挪到屏幕中间",
+        "请移到屏幕中间",
+        "回到屏幕中间",
+        "移动到主屏中间",
+        "移到屏幕中间然后点击",
+        "把鼠标放在屏幕中间",
         "双击屏幕中间",
         "右键点击屏幕中间",
         "在屏幕中间点一下",
@@ -797,6 +805,29 @@ def test_screen_anchor_click_parses_common_phrases() -> None:
     assert parse("屏幕中间") == (None, None)
 
 
+def test_screen_anchor_relocation_without_subject_parses_common_phrases() -> None:
+    def parse(text: str) -> tuple[str | None, tuple[str, int] | None]:
+        anchor = voice_desktop_actions._mouse_position_anchor(text)
+        click = voice_desktop_actions._mouse_position_click_after_anchor(text, anchor)
+        return anchor, click
+
+    assert parse("移到屏幕中间") == ("中间", None)
+    assert parse("移动到屏幕中间") == ("中间", None)
+    assert parse("移动至屏幕中间") == ("中间", None)
+    assert parse("挪到屏幕中间") == ("中间", None)
+    assert parse("请移到屏幕中间") == ("中间", None)
+    assert parse("回到屏幕中间") == ("中间", None)
+    assert parse("移动到主屏中间") == ("中间", None)
+    assert parse("移到屏幕中间然后点击") == ("中间", ("left", 1))
+    assert parse("移到屏幕中间双击") == ("中间", ("left", 2))
+    assert parse("移动到副屏右边双击") == ("右边", ("left", 2))
+    assert parse("移到屏幕中间点击确定") == (None, None)
+    assert parse("移到屏幕上的按钮") == (None, None)
+    assert parse("把窗口移到屏幕中间") == (None, None)
+    assert parse("把图片放到屏幕中间") == (None, None)
+    assert parse("移到中间") == (None, None)
+
+
 def test_run_desktop_goal_mouse_position_click_uses_single_mouse_click_action(monkeypatch) -> None:
     from app.services import mcp_server
 
@@ -871,6 +902,18 @@ def test_run_desktop_goal_mouse_position_click_uses_single_mouse_click_action(mo
         "x": 1280,
         "y": 720,
         "button": "right",
+        "count": 1,
+    }
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("移到屏幕中间然后点击", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间并点击了。"
+    assert actions[-1] == {
+        "action": "mouse_click",
+        "x": 1280,
+        "y": 720,
+        "button": "left",
         "count": 1,
     }
 
@@ -2046,6 +2089,15 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "把鼠标回到屏幕中间",
         "鼠标向右移动50像素",
         "把鼠标往左上挪一点",
+        # 无鼠标主语的绝对定位口令走同一锚点通道，不截屏 OCR。
+        "移到屏幕中间",
+        "移动到屏幕中间",
+        "挪到屏幕中间",
+        "请移到屏幕中间",
+        "回到屏幕中间",
+        "移动到主屏中间",
+        "移到屏幕中间然后点击",
+        "把鼠标放在屏幕中间",
         # 无鼠标主语的屏幕锚点点击同样走确定性通道，不再截屏 OCR。
         "点击屏幕中间",
         "双击屏幕中间",
