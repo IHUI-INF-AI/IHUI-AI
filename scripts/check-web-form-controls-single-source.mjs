@@ -28,7 +28,7 @@
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/web-form-controls-baseline.json
  *   - F1/F2/F3 基线必须全 0;任何非 0 基线直接判未通过
  *   - --update-baseline 遇到任何违规文件拒绝写入,禁止靠抬高基线合法化
- *   - 零豁免:不再识别 form-exempt;Web/扩展/共享 Web 基座生产 .tsx 内不得出现原生 input/textarea/select
+ *   - 零豁免:不再识别任何行内豁免标记;Web/扩展/共享 Web 基座生产 .tsx 内不得出现原生 input/textarea/select
  *   - 同一判据由 pre-commit、guardian 全量档、推送中继接收端三通道执行;推送接收端按 oldrev..newrev 复核
  *
  * 取材纪律(§0 规则 4):全量判 HEAD blob、--staged 判索引 blob、--worktree 仅人工;
@@ -44,13 +44,12 @@
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { Undetermined, hideComments } from './lib/face-reader.mjs'
 import { judge, loadFaceTexts, readBaseline, repoRoot } from './lib/web-single-source-face.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
 const BASELINE_PATH = 'scripts/data/web-form-controls-baseline.json'
 
 export const RULES = [
@@ -85,14 +84,12 @@ export const BASE_PRIMITIVE_FILES = {
 export function isWebFormScanFile(file) {
   const f = String(file).replace(/\\/g, '/')
   if (!/\.tsx$/.test(f)) return false
-  if (
-    !(
-      f.startsWith('apps/web/app/') ||
-      f.startsWith('apps/web/src/') ||
-      f.startsWith('apps/extension/') ||
-      f.startsWith('packages/ui-react/src/')
-    )
-  ) {
+  if (!(
+    f.startsWith('apps/web/app/') ||
+    f.startsWith('apps/web/src/') ||
+    f.startsWith('apps/extension/') ||
+    f.startsWith('packages/ui-react/src/')
+  )) {
     return false
   }
   if (f.includes('/__tests__/') || f.includes('/tests/')) return false
@@ -102,7 +99,7 @@ export function isWebFormScanFile(file) {
 
 /**
  * 逐文件计数:同一规则在一个文件里命中多处只记 1 次。
- * 零豁免:不再识别 form-exempt;唯一允许保留原生标签的只有三枚共享基座文件各自的本元素。
+ * 零豁免:不再识别任何行内豁免标记;唯一允许保留原生标签的只有三枚共享基座文件各自的本元素。
  */
 export function countWebForm(text, file = '') {
   const out = { F1: 0, F2: 0, F3: 0 }
@@ -154,8 +151,8 @@ function selfTest() {
     { text: '<textarea className="w-full" />', id: 'F1', want: 1 },
     // F1 包装层里也不允许手搓原生标签(原语在 packages/ui-react)
     { text: '<textarea />', id: 'F1', want: 1, file: 'apps/web/src/components/form/Textarea.tsx' },
-    // form-exempt 不再豁免
-    { text: '/* form-exempt: 聊天输入框需自定义几何 */\n<textarea />', id: 'F1', want: 1 },
+    // 行内豁免标记不再生效
+    { text: '/* 旧豁免标记: 聊天输入框需自定义几何 */\n<textarea />', id: 'F1', want: 1 },
     // F1 反例:只有 import 没有标签
     { text: "import { Textarea } from '@/components/form'\n<Textarea />", id: 'F1', want: 0 },
     // F2 正例:裸 select
@@ -167,15 +164,40 @@ function selfTest() {
     // F3 正例:裸 input
     { text: '<input type="text" onChange={() => {}} />', id: 'F3', want: 1 },
     // F3 正例:共享 Web 基座非基座组件与扩展端同样不得绕过 Input
-    { text: '<input type="text" />', id: 'F3', want: 1, file: 'packages/ui-react/src/components/search-input.tsx' },
-    { text: '<input type="text" />', id: 'F3', want: 1, file: 'apps/extension/entrypoints/popup/App.tsx' },
+    {
+      text: '<input type="text" />',
+      id: 'F3',
+      want: 1,
+      file: 'packages/ui-react/src/components/search-input.tsx',
+    },
+    {
+      text: '<input type="text" />',
+      id: 'F3',
+      want: 1,
+      file: 'apps/extension/entrypoints/popup/App.tsx',
+    },
     // F3 唯一基座文件允许保留原生 input
-    { text: '<input type="text" />', id: 'F3', want: 0, file: 'packages/ui-react/src/components/input.tsx' },
+    {
+      text: '<input type="text" />',
+      id: 'F3',
+      want: 0,
+      file: 'packages/ui-react/src/components/input.tsx',
+    },
     // 基座文件只豁免本元素,错放其它元素仍判红
     { text: '<select />', id: 'F2', want: 1, file: 'packages/ui-react/src/components/input.tsx' },
     // F1/F2 唯一基座文件各自允许本元素
-    { text: '<textarea />', id: 'F1', want: 0, file: 'packages/ui-react/src/components/textarea.tsx' },
-    { text: '<select />', id: 'F2', want: 0, file: 'packages/ui-react/src/components/native-select.tsx' },
+    {
+      text: '<textarea />',
+      id: 'F1',
+      want: 0,
+      file: 'packages/ui-react/src/components/textarea.tsx',
+    },
+    {
+      text: '<select />',
+      id: 'F2',
+      want: 0,
+      file: 'packages/ui-react/src/components/native-select.tsx',
+    },
     // F3 反例:共享 Input 不算
     { text: '<Input type="text" />', id: 'F3', want: 0 },
     // 多规则同文件各记 1

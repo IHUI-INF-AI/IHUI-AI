@@ -15,7 +15,6 @@
  *   ① 祖先 JSX 标签名以 `Footer` 结尾,或任一祖先元素带 `footer` 属性;
  *   ② 处于 Dialog/Sheet/Drawer/Modal/Alert/Popup/Overlay/Confirm 类祖先内,且按钮文案含取消/关闭族;
  *   ③ 同一父容器内存在保存/确认/提交/删除族主按钮,且本按钮文案含取消族。
- *   行内豁免:`cancel-outline-exempt: <至少 2 字原因>`(命中行上方 8 行内),须可审计。
  *
  * 档位:零存量(2026-12-19 迁移 363 处后清零),新增即红。
  * 用法:node scripts/check-web-dialog-outline.mjs [--staged|--worktree] [--list]; --self-test。
@@ -38,7 +37,6 @@ const CANCEL_RE =
 const CONFIRM_RE =
   /保存|确认|确定|提交|删除|完成|导入|开通|支付|购买|去充值|立即|好的|知道了|Save|Confirm|Submit|Delete|Done|OK|OKAY/i
 const DIALOG_TAG_RE = /Dialog|Sheet|Drawer|Modal|Alert|Popup|BottomPop|Overlay|Confirm/i
-const EXEMPT_RE = /cancel-outline-exempt:\s*(\S.*)$/
 
 function jsxName(name) {
   if (!name) return ''
@@ -126,16 +124,6 @@ function hasPrimaryButtonSibling(el, ancestors) {
   }
   return false
 }
-function isExempt(text, pos) {
-  const lineStart = text.lastIndexOf('\n', pos) + 1
-  const lines = text.slice(0, lineStart).split('\n')
-  for (const l of lines.slice(-8)) {
-    const m = l.match(EXEMPT_RE)
-    if (m && m[1].trim().length >= 2) return true
-  }
-  return false
-}
-
 function findViolations(rel, text) {
   if (!text.includes('outline')) return []
   const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -156,7 +144,6 @@ function findViolations(rel, text) {
         CANCEL_RE.test(label))
     ))
       return
-    if (isExempt(text, node.getStart(sf))) return
     const pos = sf.getLineAndCharacterOfPosition(node.getStart(sf))
     out.push({
       file: rel,
@@ -243,13 +230,13 @@ function selfTest() {
       0,
     ],
     [
-      'exempt with reason',
-      `// cancel-outline-exempt: 特殊工具条\n<DialogFooter><Button variant="outline">取消</Button></DialogFooter>`,
-      0,
+      'old exempt with reason still counted',
+      `// 旧豁免标记: 特殊工具条\n<DialogFooter><Button variant="outline">取消</Button></DialogFooter>`,
+      1,
     ],
     [
-      'exempt empty reason rejected',
-      `// cancel-outline-exempt:\n<DialogFooter><Button variant="outline">取消</Button></DialogFooter>`,
+      'old exempt empty reason still counted',
+      `// 旧豁免标记:\n<DialogFooter><Button variant="outline">取消</Button></DialogFooter>`,
       1,
     ],
     [
@@ -322,7 +309,6 @@ function main() {
       '  💡 弹层底栏/成对动作行里的取消、关闭、次操作改 `variant="tertiary"`(灰底无框)或 `variant="ghost"`;',
     )
     console.error('     主操作保持默认档或 `destructive`;outline 只用于工具条/独立控件。')
-    console.error('     确属工具条特例在命中行上方写 `cancel-outline-exempt: <原因>`。')
     process.exit(1)
   }
   console.log(`WEB_DIALOG_OUTLINE=PASS (0 处, face=${face}, 扫描 ${files.length} 个 tsx)`)
