@@ -3,17 +3,18 @@
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 #
-# 公网直连边缘证书维护：用 Let's Encrypt DNS-01 免费签发/续期 fast.aizhs.top 与 www.aizhs.top，
-# 成功后重启 IHUI-PUBLIC-EDGE。令牌只从环境变量或 deploy/cf-preferred-ip.env 读取，不写入仓库、不回显。
+# 公网直连边缘证书维护：用 Let's Encrypt DNS-01 免费签发/续期 aizhs.top 与 *.aizhs.top 通配证书（覆盖全部子域），
+# 成功后同步到 fast.aizhs.top.crt/.key 并重启 IHUI-PUBLIC-EDGE、HTTP/3 与直连 443 边缘。令牌只从环境变量或 deploy/cf-preferred-ip.env 读取，不写入仓库、不回显。
 param(
   [switch]$Issue,
   [switch]$InstallTask,
-  [string]$Domain = 'fast.aizhs.top',
-  [string]$WwwDomain = 'www.aizhs.top',
+  [string]$Domain = 'aizhs.top',
+  [string]$WwwDomain = '',
   [string]$Email = 'admin@aizhs.top',
   [string]$LegoDir = '',
   [string]$ServiceName = 'IHUI-PUBLIC-EDGE',
-  [string]$H3ServiceName = 'IHUI-PUBLIC-EDGE-H3'
+  [string]$H3ServiceName = 'IHUI-PUBLIC-EDGE-H3',
+  [string]$Direct443ServiceName = 'IHUI-PUBLIC-443'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,10 +48,16 @@ $bin = Resolve-Lego
 if (-not $LegoDir) { $LegoDir = Join-Path $here 'public-edge\lego' }
 New-Item -ItemType Directory -Force -Path $LegoDir | Out-Null
 $domains = @($Domain)
-if ($WwwDomain) { $domains += $WwwDomain }
+$wildcard = "*.$Domain"
+if ($domains -notcontains $wildcard) { $domains += $wildcard }
+if ($WwwDomain -and ($domains -notcontains $WwwDomain)) { $domains += $WwwDomain }
 
-$cert = Join-Path $LegoDir "certificates\$Domain.crt"
-$key = Join-Path $LegoDir "certificates\$Domain.key"
+# lego 按首个域名输出证书；现有 PUBLIC-EDGE / H3 / 直连 443 统一读取 fast.aizhs.top.crt/.key，
+# 签发后同步覆盖这两个文件即可让全部边缘服务一起拿到通配证书，无需改动各服务环境变量。
+$legoCert = Join-Path $LegoDir "certificates\$Domain.crt"
+$legoKey = Join-Path $LegoDir "certificates\$Domain.key"
+$cert = Join-Path $LegoDir 'certificates\fast.aizhs.top.crt'
+$key = Join-Path $LegoDir 'certificates\fast.aizhs.top.key'
 function Get-CertFingerprint {
   if (-not (Test-Path -LiteralPath $cert) -or -not (Test-Path -LiteralPath $key)) { return '' }
   return (Get-FileHash -LiteralPath $cert -Algorithm SHA256).Hash + '|' + (Get-FileHash -LiteralPath $key -Algorithm SHA256).Hash
@@ -58,10 +65,14 @@ function Get-CertFingerprint {
 $beforeFingerprint = Get-CertFingerprint
 
 $env:CLOUDFLARE_DNS_API_TOKEN = $token
-& $bin run --accept-tos --email $Email --dns cloudflare --domains ($domains -join ',') --path $LegoDir
+$legoArgs = @('run', '--accept-tos', '--email', $Email, '--dns', 'cloudflare', '--domains', ($domains -join ','), '--path', $LegoDir, '--dns.propagation.wait', '40s', '--no-random-sleep')
+if ($Issue) { $legoArgs += '--force-cert-domains' }
+& $bin @legoArgs
 if ($LASTEXITCODE -ne 0) { throw "lego 签发/续期失败，退出码 $LASTEXITCODE" }
 
-if (-not (Test-Path -LiteralPath $cert) -or -not (Test-Path -LiteralPath $key)) { throw "证书文件不完整：$cert" }
+if (-not (Test-Path -LiteralPath $legoCert) -or -not (Test-Path -LiteralPath $legoKey)) { throw "证书文件不完整：$legoCert" }
+Copy-Item -LiteralPath $legoCert -Destination $cert -Force
+Copy-Item -LiteralPath $legoKey -Destination $key -Force
 $afterFingerprint = Get-CertFingerprint
 $certChanged = [bool]$Issue -or (-not $beforeFingerprint) -or ($afterFingerprint -ne $beforeFingerprint)
 
@@ -70,11 +81,13 @@ if ($certChanged) {
     Restart-Service -Name $ServiceName -Force
     Start-Sleep -Seconds 2
   }
-  # HTTP/3(Caddy) 启动时把证书读进内存，不会自动跟随文件更新；仅证书内容变化后重启，避免每日无谓断流。
-  if ($H3ServiceName -and (Get-Service -Name $H3ServiceName -ErrorAction SilentlyContinue)) {
-    Restart-Service -Name $H3ServiceName -Force
-    Start-Sleep -Seconds 2
-    Write-Host "HTTP/3 边缘已重载证书：$H3ServiceName"
+  # HTTP/3(Caddy) 与直连 443 入口启动时把证书读进内存，不会自动跟随文件更新；仅证书内容变化后重启，避免每日无谓断流。
+  foreach ($name in @($H3ServiceName, $Direct443ServiceName)) {
+    if ($name -and (Get-Service -Name $name -ErrorAction SilentlyContinue)) {
+      Restart-Service -Name $name -Force
+      Start-Sleep -Seconds 2
+      Write-Host "边缘入口已重载证书：$name"
+    }
   }
   Write-Host "证书已就绪并应用：$cert"
 } else {
