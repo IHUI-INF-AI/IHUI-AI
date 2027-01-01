@@ -25,7 +25,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any, Final
 
@@ -38,10 +40,26 @@ from app.services.checkin_outbound import checkin_outbound_gate
 logger = get_logger(__name__)
 
 LOOMY_API_BASE: Final = "https://loomyad.xunfei.cn/api/v1"
+LOOMY_WORKSPACE_BASE: Final = "https://loomy.xunfei.cn"
 PATH_RECORDS: Final = "/points/records"
 PATH_FIRST_LOGIN: Final = "/points/first-login"
 PATH_ONBOARDING_TASKS: Final = "/onboarding/tasks"
 PATH_ONBOARDING_COMPLETE: Final = "/onboarding/tasks/complete"
+# Loomy 2.0 正式每日签到协议(2027-01-01 从官方客户端/magpie-loomy 2.0.2 实证):
+#   GET  https://loomy.xunfei.cn/api/workspace/auth/points-summary -> data.dailyCheckIn
+#   POST https://loomy.xunfei.cn/api/workspace/points/daily-check-in {"businessDate":"YYYY-MM-DD"}
+# 只要 Bearer + token 头即可;旧 loomyad /points/first-login 已不能刷新每日签到
+# (它返回成功但 workspace 的 dailyCheckIn 仍是 available),不能再拿它当今日已到账。
+PATH_POINTS_SUMMARY: Final = "/api/workspace/auth/points-summary"
+PATH_DAILY_CHECKIN: Final = "/api/workspace/points/daily-check-in"
+PATH_REWARD_VERIFY: Final = "/api/workspace/points/reward-verification/verify"
+_LOOMY_CLIENT_HEADER: Final = "loomy-desktop/2.0.2"
+_REWARD_VERIFY_HEADER: Final = "X-Loomy-Reward-Verification"
+_REWARD_VERIFY_MAX_ATTEMPTS: Final = 3
+_REWARD_VERIFY_SOLVE_TIMEOUT: Final = 45.0
+_REWARD_VERIFY_COOLDOWN_SECONDS: Final = 3600
+_AUTH_CODES: Final = frozenset({"020002", "100002"})
+_VERIFY_CODE: Final = "FREE_REWARD_VERIFICATION_REQUIRED"
 _CODE_OK: Final = "000000"
 _CODE_SESSION_DEAD: Final = "100002"
 _CN_TZ: Final = timezone(timedelta(hours=8))
@@ -228,6 +246,228 @@ def parse_first_login(body: Any, *, today: str | None = None) -> dict[str, Any]:
     }
 
 
+def _workspace_headers(
+    session: str, *, json_body: bool = False, verification_id: str | None = None
+) -> dict[str, str]:
+    headers = {
+        "accept": "application/json",
+        "authorization": f"Bearer {session}",
+        "token": session,
+        "x-loomy-client": _LOOMY_CLIENT_HEADER,
+    }
+    if json_body:
+        headers["content-type"] = "application/json"
+    if verification_id:
+        headers[_REWARD_VERIFY_HEADER] = verification_id
+    return headers
+
+
+def _workspace_code(body: Any) -> str | None:
+    if not isinstance(body, dict):
+        return None
+    raw = body.get("code")
+    if raw is None:
+        data = body.get("data")
+        if isinstance(data, dict):
+            raw = data.get("code")
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    return text or None
+
+
+def _workspace_error(body: Any) -> str:
+    if not isinstance(body, dict):
+        return "响应非 JSON"
+    msg = body.get("error") or body.get("message") or body.get("msg")
+    if isinstance(msg, dict):
+        msg = json.dumps(msg, ensure_ascii=False)
+    if msg:
+        return str(msg)
+    code = _workspace_code(body)
+    return f"业务码 {code}" if code else "success=false"
+
+
+def _parse_daily_checkin_obj(raw: Any) -> dict[str, Any]:
+    ci = raw if isinstance(raw, dict) else {}
+    return {
+        "status": str(ci.get("status") or "").strip().lower(),
+        "amount": _int_or_none(ci.get("amount")) or 0,
+        "business_date": str(ci.get("businessDate") or "").strip() or None,
+        "resets_at": str(ci.get("resetsAt") or "").strip() or None,
+    }
+
+
+def parse_workspace_summary(body: Any, *, today: str | None = None) -> dict[str, Any]:
+    """解析 Loomy 2.0 GET /api/workspace/auth/points-summary。"""
+    base: dict[str, Any] = {
+        "code": None,
+        "status": "",
+        "checked_in": False,
+        "available": False,
+        "amount": 0,
+        "daily": 0,
+        "permanent": 0,
+        "balance": 0,
+        "business_date": None,
+        "resets_at": None,
+        "error": None,
+    }
+    if not isinstance(body, dict):
+        base["error"] = "响应非 JSON"
+        return base
+    code = _workspace_code(body)
+    base["code"] = code
+    if code in _AUTH_CODES:
+        base["error"] = _workspace_error(body)
+        return base
+    if body.get("success") is not True:
+        base["error"] = _workspace_error(body)
+        return base
+    data = body.get("data")
+    data = data if isinstance(data, dict) else {}
+    ci = _parse_daily_checkin_obj(data.get("dailyCheckIn"))
+    daily = _int_or_none(data.get("daily")) or 0
+    permanent = _int_or_none(data.get("permanent")) or 0
+    day = today or _today_cn()
+    date_matches = not ci["business_date"] or ci["business_date"] == day
+    base.update(
+        status=ci["status"],
+        amount=ci["amount"],
+        daily=daily,
+        permanent=permanent,
+        balance=daily + permanent,
+        business_date=ci["business_date"],
+        resets_at=ci["resets_at"],
+        checked_in=ci["status"] == "claimed" and date_matches,
+        available=ci["status"] == "available" and date_matches,
+    )
+    return base
+
+
+def parse_daily_checkin(body: Any, *, today: str | None = None) -> dict[str, Any]:
+    """解析 Loomy 2.0 POST /api/workspace/points/daily-check-in。"""
+    base: dict[str, Any] = {
+        "code": None,
+        "status": "",
+        "claimed": False,
+        "amount": 0,
+        "daily": 0,
+        "permanent": 0,
+        "business_date": None,
+        "verification_required": False,
+        "error": None,
+    }
+    if not isinstance(body, dict):
+        base["error"] = "响应非 JSON"
+        return base
+    code = _workspace_code(body)
+    base["code"] = code
+    data = body.get("data")
+    data = data if isinstance(data, dict) else {}
+    verification = code == _VERIFY_CODE or bool(
+        body.get("verificationId")
+        or body.get("captchaId")
+        or data.get("verificationId")
+        or data.get("captchaId")
+    )
+    base["verification_required"] = verification
+    if code in _AUTH_CODES or body.get("success") is not True:
+        base["error"] = _workspace_error(body)
+        return base
+    ci = _parse_daily_checkin_obj(data.get("dailyCheckIn"))
+    day = today or _today_cn()
+    date_matches = not ci["business_date"] or ci["business_date"] == day
+    base.update(
+        status=ci["status"],
+        amount=ci["amount"],
+        daily=_int_or_none(data.get("daily")) or 0,
+        permanent=_int_or_none(data.get("permanent")) or 0,
+        business_date=ci["business_date"],
+        claimed=ci["status"] == "claimed" and date_matches,
+    )
+    return base
+
+
+async def _workspace_call(
+    method: str,
+    path: str,
+    session: str,
+    *,
+    json_body: dict[str, Any] | None = None,
+    verification_id: str | None = None,
+    timeout: float = DEFAULT_TIMEOUT,
+    client: httpx.AsyncClient | None = None,
+) -> tuple[int, Any, str | None]:
+    url = f"{LOOMY_WORKSPACE_BASE}{path}"
+    await checkin_outbound_gate.before_request("loomy")
+    try:
+        http = client if client is not None else get_http_client()
+        if method == "GET":
+            resp = await http.get(
+                url, headers=_workspace_headers(session, verification_id=verification_id), timeout=timeout
+            )
+        else:
+            resp = await http.post(
+                url,
+                headers=_workspace_headers(session, json_body=True, verification_id=verification_id),
+                json=json_body if json_body is not None else {},
+                timeout=timeout,
+            )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[checkin_loomy] workspace 请求异常: %s", exc)
+        return 0, None, str(exc)
+    checkin_outbound_gate.note_status(resp.status_code, "loomy")
+    try:
+        body = resp.json()
+    except Exception:  # noqa: BLE001
+        body = None
+    return resp.status_code, body, None
+
+
+def _extract_reward_verification(body: Any) -> tuple[str | None, str | None]:
+    """从 FREE_REWARD_VERIFICATION_REQUIRED 回包提取 (verificationId, captchaId)。"""
+    if not isinstance(body, dict):
+        return None, None
+    data = body.get("data")
+    data = data if isinstance(data, dict) else {}
+    vid = body.get("verificationId") or data.get("verificationId")
+    cid = body.get("captchaId") or data.get("captchaId")
+    if _workspace_code(body) != _VERIFY_CODE and not (vid and cid):
+        return None, None
+    return (
+        str(vid).strip() if isinstance(vid, str) and vid.strip() else None,
+        str(cid).strip() if isinstance(cid, str) and cid.strip() else None,
+    )
+
+
+async def _solve_reward_verification(captcha_id: str) -> dict[str, str]:
+    """用纯 Python 极验 v4 滑块求解器生成官方 verifyReward 所需参数。
+
+    依赖 wulu-geetest-bypass(官方 Geetest v4 协议:load → 本地解滑块轨迹 → verify),
+    不启动 Chromium/Playwright 浏览器。每次调用都会向极验官方服务端校验轨迹,
+    返回 lot_number / captcha_output / pass_token / gen_time。
+    """
+    from wulu_geetest_bypass import Geetest
+
+    solver = Geetest(captcha_id=captcha_id, risk_type="slide")
+    raw = await asyncio.wait_for(solver.resolve(retry=2), timeout=_REWARD_VERIFY_SOLVE_TIMEOUT)
+    if not isinstance(raw, dict):
+        raw = {
+            k: getattr(raw, k, None)
+            for k in ("lot_number", "captcha_output", "pass_token", "gen_time")
+        }
+    result = {
+        "lot_number": str(raw.get("lot_number") or ""),
+        "captcha_output": str(raw.get("captcha_output") or ""),
+        "pass_token": str(raw.get("pass_token") or ""),
+        "gen_time": str(raw.get("gen_time") or ""),
+    }
+    if not all(result.values()):
+        raise RuntimeError("极验返回参数不完整")
+    return result
+
+
 def _classify(status: int, code: str | None) -> dict[str, Any] | None:
     if status in (401, 403) or code == _CODE_SESSION_DEAD:
         return {"type": "SessionDead", "cooldown_seconds": -1}
@@ -385,8 +625,15 @@ async def loomy_checkin_account(
     *,
     timeout: float = DEFAULT_TIMEOUT,
     client: httpx.AsyncClient | None = None,
+    captcha_solver: Callable[[str], Awaitable[dict[str, str]]] | None = None,
 ) -> dict[str, Any]:
-    """单号一次每日积分到账登记(只读观察,零写请求)。"""
+    """单号一次 Loomy 2.0 每日签到(先查状态,available 才 POST 领取,claimed 才结算)。
+
+    2027-01-01 起官方每日签到需要极验 v4 安全验证:
+    daily-check-in 返回 FREE_REWARD_VERIFICATION_REQUIRED + verificationId/captchaId 后,
+    自动解滑块并调用 reward-verification/verify,再把 verificationId 放进
+    X-Loomy-Reward-Verification 头重新提交签到,直到服务端明确返回 claimed 才结算。
+    """
     dm = device_map or {}
     uid = loomy_device_map_uid(dm) or name
     result = _base_result(name, uid)
@@ -394,54 +641,220 @@ async def loomy_checkin_account(
     if not session:
         result["message"] = "未配置 Loomy 登录会话,请先登录 Loomy 客户端并同步号池"
         return result
-    status, body, err = await _first_login(session, timeout=timeout, client=client)
+
+    status, body, err = await _workspace_call("GET", PATH_POINTS_SUMMARY, session, timeout=timeout, client=client)
     result["http_status"] = status if status > 0 else None
     if err:
-        result["message"] = f"Loomy 每日积分领取异常: {err}"
+        result["message"] = f"Loomy 签到状态查询异常: {err}"
         cls = _classify(status, None)
         if cls:
             result["classified_error"] = cls
         return result
-    parsed = parse_first_login(body)
+    parsed = parse_workspace_summary(body)
     result["code"] = parsed.get("code")
     if parsed.get("error"):
         cls = _classify(status, parsed.get("code"))
         if cls:
             result["classified_error"] = cls
-        if parsed.get("code") == _CODE_SESSION_DEAD:
-            result["message"] = "Loomy 登录已失效(100002),请重新登录 Loomy 客户端后再同步"
+        if parsed.get("code") in _AUTH_CODES or status in (401, 403):
+            result["message"] = "Loomy 登录已失效(100002/020002),请重新登录 Loomy 客户端后再同步"
         else:
-            result["message"] = f"Loomy 每日积分领取失败: code={parsed.get('code')} {parsed.get('desc') or ''}".strip()
+            result["message"] = f"Loomy 签到状态查询失败: {parsed.get('error')}"
         return result
-    if parsed["daily_granted"]:
-        amount = int(parsed["granted_amount"])
-        task = await loomy_claim_onboarding_tasks(session, timeout=timeout, client=client)
-        task_bonus = int(task.get("earned") or 0)
-        task_note = (
-            f";另领新手任务 {task.get('claimed')} 项 +{task_bonus}"
-            if task_bonus > 0
-            else ""
-        )
-        total = amount + task_bonus
+
+    if parsed["checked_in"]:
+        amount = int(parsed.get("amount") or 0)
         result.update(
             ok=True,
-            status="ok",
-            action="claim_ok",
-            credits=total,
-            credits_delta=total,
+            status="already",
+            action="skip_already",
+            credits=amount or None,
+            credits_delta=0,
             message=(
-                f"Loomy 今日每日 {amount} 积分已到账"
-                f"(当日额度 {parsed['daily_quota']},剩余 {parsed['daily_balance']},"
-                f"已用 {parsed['daily_consumed']},永久余额 {parsed['permanent_balance']};"
-                f"first-login alreadyProcessed={parsed['already_processed']}){task_note}"
+                f"Loomy 今日已签到({parsed.get('business_date') or _today_cn()}),"
+                f"每日赠送积分 {amount} 已到账;当前每日剩余 {parsed.get('daily')},"
+                f"永久余额 {parsed.get('permanent')}"
             ),
         )
         return result
-    result["message"] = (
-        "Loomy 调用 first-login 后当日每日积分仍未到账"
-        f"(dailyCycleDate={parsed.get('daily_cycle_date')}, dailyQuota={parsed.get('daily_quota')}, "
-        f"dailyBalance={parsed['daily_balance']}, dailyConsumed={parsed['daily_consumed']}),"
-        "不记为已签到,等待下次重试"
+
+    if not parsed["available"]:
+        result["message"] = (
+            f"Loomy 签到状态不可用(status={parsed.get('status') or '未知'}, "
+            f"businessDate={parsed.get('business_date') or '无'})"
+        )
+        return result
+
+    bdate = str(parsed.get("business_date") or "")
+    if not (
+        len(bdate) == 10
+        and bdate[4] == "-"
+        and bdate[7] == "-"
+        and bdate.replace("-", "").isdigit()
+    ):
+        bdate = _today_cn()
+    async def post_daily(verification_id: str | None = None) -> tuple[int, Any, str | None]:
+        return await _workspace_call(
+            "POST",
+            PATH_DAILY_CHECKIN,
+            session,
+            json_body={"businessDate": bdate},
+            verification_id=verification_id,
+            timeout=timeout,
+            client=client,
+        )
+
+    pstatus, pbody, perr = await post_daily()
+    if pstatus > 0:
+        result["http_status"] = pstatus
+    if perr:
+        result["message"] = f"Loomy 每日签到请求异常: {perr}"
+        cls = _classify(pstatus, None)
+        if cls:
+            result["classified_error"] = cls
+        return result
+    claimed = parse_daily_checkin(pbody)
+
+    verify_note = ""
+    verify_attempts = 0
+    if claimed.get("verification_required"):
+        vid, cid = _extract_reward_verification(pbody)
+        verifier = captcha_solver or _solve_reward_verification
+        if not (vid and cid):
+            verify_note = "未返回验证参数"
+        while vid and cid and verify_attempts < _REWARD_VERIFY_MAX_ATTEMPTS:
+            verify_attempts += 1
+            try:
+                solved = await verifier(cid)
+            except Exception as exc:  # noqa: BLE001 — 求解失败如实落业务失败,绝不冒绿
+                logger.warning("[checkin_loomy] 极验滑块求解失败: %s", exc)
+                verify_note = f"极验滑块求解失败: {exc}"
+                break
+            vstatus, vresp, verr = await _workspace_call(
+                "POST",
+                PATH_REWARD_VERIFY,
+                session,
+                json_body={"verificationId": vid, **solved},
+                timeout=timeout,
+                client=client,
+            )
+            if (
+                verr
+                or vstatus != 200
+                or not isinstance(vresp, dict)
+                or vresp.get("success") is not True
+            ):
+                verify_note = (
+                    f"安全验证校验被拒(HTTP {vstatus}: "
+                    f"{verr or _workspace_error(vresp)})"
+                )
+                npstatus, npbody, nperr = await post_daily()
+                if npstatus > 0:
+                    result["http_status"] = npstatus
+                if not nperr:
+                    nparsed = parse_daily_checkin(npbody)
+                    if nparsed.get("claimed"):
+                        claimed = nparsed
+                        pstatus = npstatus
+                        break
+                    vid, cid = _extract_reward_verification(npbody)
+                else:
+                    verify_note = f"{verify_note};刷新验证挑战失败: {nperr}"
+                    break
+                continue
+
+            cpstatus, cpbody, cperr = await post_daily(vid)
+            if cpstatus > 0:
+                result["http_status"] = cpstatus
+            if cperr:
+                verify_note = f"安全验证通过后签到请求异常: {cperr}"
+                break
+            cparsed = parse_daily_checkin(cpbody)
+            if cparsed.get("claimed"):
+                claimed = cparsed
+                pstatus = cpstatus
+                verify_note = f"安全验证已自动完成(第 {verify_attempts} 次)"
+                break
+            if cparsed.get("verification_required"):
+                nvid, ncid = _extract_reward_verification(cpbody)
+                if nvid and ncid and (nvid != vid or ncid != cid):
+                    vid, cid = nvid, ncid
+                    verify_note = "签到返回新的安全验证挑战,继续自动完成"
+                    continue
+                npstatus, npbody, nperr = await post_daily()
+                if npstatus > 0:
+                    result["http_status"] = npstatus
+                if nperr:
+                    verify_note = f"刷新安全验证挑战失败: {nperr}"
+                    break
+                nparsed = parse_daily_checkin(npbody)
+                if nparsed.get("claimed"):
+                    claimed = nparsed
+                    pstatus = npstatus
+                    break
+                vid, cid = _extract_reward_verification(npbody)
+                verify_note = "安全验证通过但签到仍要求验证,已刷新挑战重试"
+                continue
+            claimed = cparsed
+            pstatus = cpstatus
+            verify_note = str(cparsed.get("error") or "签到失败")
+            break
+
+    if claimed.get("error") and not claimed.get("claimed"):
+        cls = _classify(pstatus, claimed.get("code"))
+        if claimed.get("code") in _AUTH_CODES or pstatus in (401, 403):
+            result["classified_error"] = cls or {"type": "SessionDead", "cooldown_seconds": -1}
+            result["message"] = "Loomy 登录已失效(100002/020002),请重新登录 Loomy 客户端后再同步"
+        elif cls is not None:
+            result["classified_error"] = cls
+            result["message"] = f"Loomy 每日签到失败: {claimed.get('error') or verify_note or cls['type']}"
+        elif claimed.get("verification_required") or verify_note:
+            result["classified_error"] = {
+                "type": "BusinessError",
+                "cooldown_seconds": _REWARD_VERIFY_COOLDOWN_SECONDS,
+            }
+            detail = verify_note or str(claimed.get("error") or "未返回验证参数")
+            result["message"] = f"Loomy 每日签到安全验证自动完成失败({detail})"
+        else:
+            result["message"] = f"Loomy 每日签到失败: {claimed.get('error')}"
+        return result
+
+    if not claimed["claimed"]:
+        # 回包没有明确 claimed(结果不确定)时复查一次状态,只有明确 claimed 才结算,绝不冒绿
+        s2, b2, e2 = await _workspace_call("GET", PATH_POINTS_SUMMARY, session, timeout=timeout, client=client)
+        second = parse_workspace_summary(b2) if not e2 else {"error": e2}
+        if not second.get("error") and second.get("checked_in"):
+            claimed.update(
+                claimed=True,
+                status="claimed",
+                amount=second.get("amount") or claimed.get("amount") or 0,
+                business_date=second.get("business_date") or bdate,
+                daily=second.get("daily") or 0,
+                permanent=second.get("permanent") or 0,
+            )
+        else:
+            result["message"] = (
+                "Loomy 签到接口未确认到账"
+                f"(status={claimed.get('status') or '未知'}, businessDate={claimed.get('business_date') or bdate}, HTTP {s2})"
+            )
+            return result
+
+    amount = int(claimed.get("amount") or parsed.get("amount") or 0)
+    task = await loomy_claim_onboarding_tasks(session, timeout=timeout, client=client)
+    task_bonus = int(task.get("earned") or 0)
+    task_note = f";另领新手任务 {task.get('claimed')} 项 +{task_bonus}" if task_bonus > 0 else ""
+    total = amount + task_bonus
+    result.update(
+        ok=True,
+        status="ok",
+        action="claim_ok",
+        credits=total,
+        credits_delta=total,
+        message=(
+            f"Loomy 每日签到成功 +{amount} 积分({bdate});"
+            f"当前每日剩余 {claimed.get('daily')},永久余额 {claimed.get('permanent')}{task_note}"
+            + (f";{verify_note}" if verify_note else "")
+        ),
     )
     return result
 
@@ -454,26 +867,24 @@ async def loomy_probe_status(
     timeout: float = DEFAULT_TIMEOUT,
     client: httpx.AsyncClient | None = None,
 ) -> tuple[bool, bool | None, int | None, str]:
-    """状态探针:调用按日幂等的 first-login 后返回 (ok, checked_in|None, credits|None, message)。
-
-    必须走 first-login:只读 records 看不到「已到账且当天用光」的额度,
-    会把 alreadyProcessed=true / dailyQuota=2000 / dailyConsumed=2000 的号误报成未签。
-    """
+    """状态探针:走 Loomy 2.0 points-summary,按 dailyCheckIn.status 判今日是否已签到。"""
     session = loomy_session_token(token, device_map)
     if not session:
         return False, None, None, "未配置 Loomy 登录会话"
-    status, body, err = await _first_login(session, timeout=timeout, client=client)
+    status, body, err = await _workspace_call("GET", PATH_POINTS_SUMMARY, session, timeout=timeout, client=client)
     if err:
-        return False, None, None, f"Loomy 每日积分领取异常: {err}"
-    parsed = parse_first_login(body)
+        return False, None, None, f"Loomy 签到状态查询异常: {err}"
+    parsed = parse_workspace_summary(body)
     if parsed.get("error"):
-        if parsed.get("code") == _CODE_SESSION_DEAD:
-            return False, None, None, "Loomy 登录已失效(100002),请重新登录 Loomy 客户端"
-        return False, None, None, f"Loomy 每日积分领取失败: code={parsed.get('code')} {parsed.get('desc') or ''}".strip()
-    if parsed["daily_granted"]:
-        amount = int(parsed["granted_amount"])
-        return True, True, amount, f"Loomy 今日每日 {amount} 积分已到账,当日剩余 {parsed['daily_balance']}"
-    return True, False, None, "Loomy first-login 后今日每日积分仍未到账"
+        if parsed.get("code") in _AUTH_CODES or status in (401, 403):
+            return False, None, None, "Loomy 登录已失效,请重新登录 Loomy 客户端"
+        return False, None, None, f"Loomy 签到状态查询失败: {parsed.get('error')}"
+    if parsed["checked_in"]:
+        amount = int(parsed.get("amount") or 0) or None
+        return True, True, amount, f"Loomy 今日已签到({parsed.get('business_date') or _today_cn()}),每日积分 {amount} 已到账"
+    if parsed["available"]:
+        return True, False, None, f"Loomy 今日未签到(可领 {parsed.get('amount')},当前每日剩余 {parsed.get('daily')})"
+    return True, None, None, f"Loomy 签到状态不可用(status={parsed.get('status') or '未知'})"
 
 
 async def loomy_query_credits(
@@ -483,17 +894,17 @@ async def loomy_query_credits(
     timeout: float = DEFAULT_TIMEOUT,
     client: httpx.AsyncClient | None = None,
 ) -> dict[str, Any]:
-    """可用积分余额快照(availableBalance = 永久 + 每日)。"""
+    """可用积分余额快照(余额 = 每日 + 永久,取自 Loomy 2.0 points-summary)。"""
     session = loomy_session_token(token, device_map)
     if not session:
         return {"error": "未配置 Loomy 登录会话", "remaining": None}
-    status, body, err = await _fetch_records(session, timeout=timeout, client=client)
+    status, body, err = await _workspace_call("GET", PATH_POINTS_SUMMARY, session, timeout=timeout, client=client)
     if err:
         return {"error": f"Loomy 积分查询异常: {err}", "remaining": None}
-    parsed = parse_points_records(body)
+    parsed = parse_workspace_summary(body)
     if parsed.get("error"):
         return {
-            "error": f"Loomy 积分查询失败: code={parsed.get('code')} {parsed.get('desc') or ''}".strip(),
+            "error": f"Loomy 积分查询失败: {parsed.get('error')}".strip(),
             "remaining": None,
         }
-    return {"error": None, "remaining": int(parsed["available_balance"])}
+    return {"error": None, "remaining": int(parsed["balance"])}

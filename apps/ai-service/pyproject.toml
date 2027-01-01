@@ -47,6 +47,15 @@ dependencies = [
     # (2026-12-03 CI test-python 实测)。工具面只用基础数组能力,钉 1.26 与 OCR 引擎同代。
     # 2026-12-06 修复:此前本行被字面 \n 拼成单行注释,声明整体失效,仅靠 onnxruntime 传递约束兜底。
     "numpy>=1.26,<2.0",
+    # Loomy 每日签到安全验证(2027-01-01 立):官方要求极验 Geetest v4 滑块,
+    # 用纯 Python 求解库完成 load→轨迹→verify,不启动浏览器内核。
+    # 依赖链固定版本避免换环境后协议/加密实现漂移;不装 [slide] extra(会拉
+    # opencv-python-headless>=4.13 与项目 numpy<2.0 冲突,复用已有 cv2 4.10)。
+    "wulu-geetest-bypass==0.6.1",
+    "wreq==0.13.1",
+    "smcryptopy==0.2.1",
+    "pycryptodome==4.8.1",
+    "pooch==1.9.0",
     "prometheus-fastapi-instrumentator>=8.1.0",
     "pyjwt>=2.13.0",
     "opentelemetry-sdk>=1.44.0",
