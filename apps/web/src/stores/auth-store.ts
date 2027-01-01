@@ -52,6 +52,7 @@ import type { AuthUser } from '@ihui/api-client'
 import { logout as apiLogout } from '@ihui/api-client'
 import type { TokenStore } from '@ihui/shared/auth/token-store'
 import { useAuthStore as legacyAuthStore } from './auth'
+import { unregisterHarmonyPushBeforeLogout } from '@/lib/harmony-push-bridge'
 import { createSSRSafeWebTransport } from './storage-adapter'
 
 /**
@@ -104,6 +105,7 @@ const webSharedAuthStore = createAuthStore<AuthUser>({
   userTransport,
   userPersistKey: 'ihui-auth-user',
   onLogout: async () => {
+    await unregisterHarmonyPushBeforeLogout()
     // 注销时通知后端撤销 refreshToken(后端家族轮换 + RFC 6749 重用检测保护)
     // 与现有 useAuthStore.logout() 行为一致
     const refreshToken = legacyAuthStore.getState().refreshToken

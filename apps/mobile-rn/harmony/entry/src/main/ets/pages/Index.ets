@@ -5,6 +5,13 @@ import { PushBridge } from '../push/PushBridge';
 const WEB_BASE = 'https://www.aizhs.top';
 const DOMAIN = 0x0000;
 const TAG = 'IHUIIndex';
+/** 只允许智汇AI 自有页面调用退出前注销推送的桥方法，避免被外链页面滥用。 */
+const PUSH_PROXY_PERMISSION = '{"javascriptProxyPermission":{"urlPermissionList":[{"scheme":"https","host":"www.aizhs.top","port":"","path":""},{"scheme":"https","host":"fast.aizhs.top","port":"8443","path":""}],"methodList":[{"methodName":"unregister","urlPermissionList":[{"scheme":"https","host":"www.aizhs.top","port":"","path":""},{"scheme":"https","host":"fast.aizhs.top","port":"8443","path":""}]}]}}';
+/**
+ * Web 旧包尚未接入 window.ihuiHarmonyPush 时，在页面内包一层 fetch：
+ * 遇到登出/退出全部设备请求先等原生注销推送完成，避免会话先被吊销导致原生再也取不到 auth_token Cookie。
+ */
+const PUSH_LOGOUT_HOOK_SCRIPT = '!function(){if(window.__ihuiHarmonyPushLogoutHook)return;var bridge=window.ihuiHarmonyPush;var original=window.fetch;if(!bridge||typeof bridge.unregister!=="function"||typeof original!=="function")return;window.__ihuiHarmonyPushLogoutHook=true;window.fetch=function(input,init){var url="";var method="GET";try{url=typeof input==="string"?input:(input&&input.url)||"";method=(init&&init.method)||(input&&input.method)||"GET"}catch(e){}if(String(method).toUpperCase()!=="POST"||url.indexOf("/api/auth/logout")===-1)return original.apply(this,arguments);var ctx=this;var args=arguments;var deadline=Date.now()+3000;return new Promise(function(resolve,reject){function finish(){try{resolve(original.apply(ctx,args))}catch(e){reject(e)}}function wait(){var state=0;try{state=bridge.unregister()}catch(e){}if(state===1&&Date.now()<deadline){setTimeout(wait,50);return}finish()}wait()})}}();';
 
 /**
  * 鸿蒙适配第一阶段：ArkWeb 加载与五端同一套 Web 业务，原生 Push Kit 负责
@@ -64,6 +71,14 @@ struct Index {
     this.bridge.sync().catch(() => {});
   }
 
+  private installPushLogoutHook(): void {
+    try {
+      this.controller.runJavaScript(PUSH_LOGOUT_HOOK_SCRIPT).catch(() => {});
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'push logout hook install failed: %{public}s', JSON.stringify(e));
+    }
+  }
+
   onBackPress(): boolean {
     try {
       if (this.controller.accessBackward()) {
@@ -83,8 +98,16 @@ struct Index {
         .height('100%')
         .javaScriptAccess(true)
         .domStorageAccess(true)
+        .javaScriptProxy({
+          object: this.bridge,
+          name: 'ihuiHarmonyPush',
+          methodList: ['unregister'],
+          controller: this.controller,
+          permission: PUSH_PROXY_PERMISSION,
+        })
         .onPageEnd(() => {
           this.loading = false;
+          this.installPushLogoutHook();
           this.consumePendingPushUrl();
           this.syncPushRegistration();
         })

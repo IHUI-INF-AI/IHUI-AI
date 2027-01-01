@@ -101,7 +101,7 @@ import { verifyClientSignature, isClientSignatureStrict } from '../services/clie
 
 import { db } from '../db/index.js';
 
-import { userDevices, orders, withdrawalFlows } from '@ihui/database';
+import { userDevices, orders, withdrawalFlows, deviceTokens } from '@ihui/database';
 
 import { and, count, desc, eq, gte } from 'drizzle-orm';
 
@@ -2018,6 +2018,12 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       await revokeAllUserRefreshTokens(request.userId!, 'session_revoke')
+      // 「退出所有设备」用于丢手机/怀疑泄露：同步停用该账号全部推送设备，
+      // 避免其他设备的推送通道在会话被吊销后继续收到通知；正常在线设备下次前台同步会自动重新登记。
+      await db
+        .update(deviceTokens)
+        .set({ isActive: false, updatedAt: new Date() })
+        .where(and(eq(deviceTokens.userId, request.userId!), eq(deviceTokens.isActive, true)))
       clearAuthCookies(reply)
       return reply.send(success({ revoked: true }))
     },
