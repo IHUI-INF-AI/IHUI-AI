@@ -44620,7 +44620,17 @@
       "fallbackSummary": "직전 변경",
       "manualLatest": "자동으로 되돌릴 수 없음: {summary}",
       "manualAction": "수동으로 처리"
-    }
+    },
+    "floatResultTitle": "최근 결과",
+    "floatResultCopy": "결과 복사",
+    "floatResultCopied": "복사됨",
+    "floatResultExpand": "전체 결과 펼치기",
+    "floatResultCollapse": "전체 결과 접기",
+    "floatResultDismiss": "결과 카드 접기",
+    "floatQuickAria": "빠른 후속 질문",
+    "floatQuickContinue": "이어서 자세히",
+    "floatQuickNext": "다음에 무엇을 할까요?",
+    "floatQuickSummarize": "세 가지 핵심으로 정리"
   },
   "masterSchedule": {
     "kindAlways": "7×24 상시 가동",
@@ -45877,7 +45887,7 @@
     "unknown": "상태 미상"
   },
   "masterVoice": {
-    "buttonAria": "음성으로 맡기기: 클릭하면 녹음 시작, 다시 클릭하면 종료"
+    "buttonAria": "음성 대화: 클릭하면 총관과 바로 연속 대화를 시작합니다"
   },
   "createdAgentsSource": {
     "loadFailed": "나중에 새로고침하여 다시 시도하세요",
