@@ -9051,3 +9051,67 @@ def test_unknown_probe_without_observation_still_falls_back_to_ocr_click(
     assert reply == "好了，点了「保存」。"
 
 
+def test_uia_blind_two_char_common_button_falls_back_to_ocr_click(monkeypatch) -> None:
+    """UIA 盲区时，两字常见按钮（点保存/点确定）也应走 OCR 命中，不被三字门槛拦掉。"""
+    from app.services import mcp_server
+    from app.services import tool_image_delivery
+    from app.services.sag2_lexical import ocr_text
+
+    observation = "前台窗口：「记事本」（应用：记事本）\n可见控件（序号对应 click_index）：未读到可点名控件"
+    request = voice_desktop_actions._control_action_request("点保存")
+    assert request is not None and request["target"] == "保存"
+    assert voice_desktop_actions._is_groundable_click_target("保存") is False
+    assert voice_desktop_actions._is_groundable_click_target("外卖") is False
+
+    png_url = _tiny_png_data_url((12, 34, 56))
+    actions: list[dict] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return {
+            "ok": True,
+            "result": {
+                "data": {
+                    "width": 800,
+                    "height": 600,
+                    "display": {"width": 800, "height": 600, "x": 0, "y": 0},
+                }
+            },
+            "image": {"content_id": "img_ocr_two_char_common_button"},
+        }
+
+    def fake_take(_ids: list[str]):
+        return [{"data_url": png_url}], []
+
+    def fake_boxes(_data: bytes):
+        return ([(300.0, 200.0, 420.0, 240.0, "保存")], 800, 600, "")
+
+    async def fake_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "mouse_click",
+                    "ok": True,
+                    "result": {"x": arguments["x"], "y": arguments["y"]},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(tool_image_delivery, "take_images_with_report", fake_take)
+    monkeypatch.setattr(ocr_text, "ocr_line_boxes", fake_boxes)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "点保存",
+            user_id=_USER,
+            observation=observation,
+        )
+    )
+    assert reply == "好了，点了「保存」。"
+    assert actions[-1] == {"action": "mouse_click", "x": 360, "y": 220}
+
+
+
