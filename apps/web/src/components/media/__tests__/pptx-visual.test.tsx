@@ -793,5 +793,26 @@ describe('parsePptxVisual', () => {
     expect(html2canvasMock).toHaveBeenCalledTimes(1)
   })
 
+
+  it('预览可一键导出全部幻灯片为 PDF', async () => {
+    html2canvasMock.mockResolvedValue({
+      width: 800,
+      height: 600,
+      toDataURL: () => 'data:image/jpeg;base64,/9j/4AAQ',
+    })
+    render(<PptxPreview data={await makePptx()} documentName="方案.pptx" />)
+    await screen.findByTestId('pptx-visual-deck')
+    fireEvent.click(screen.getByTestId('pptx-export-pdf'))
+    await waitFor(() => expect(downloadBlobMock).toHaveBeenCalledTimes(1))
+    expect(downloadBlobMock.mock.calls[0][1]).toBe('方案.pdf')
+    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    expect(blob.type).toBe('application/pdf')
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    const text = new TextDecoder('latin1').decode(bytes)
+    expect(text.startsWith('%PDF-1.4')).toBe(true)
+    expect(text).toContain('/Count 2')
+    expect(html2canvasMock).toHaveBeenCalledTimes(2)
+  })
+
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

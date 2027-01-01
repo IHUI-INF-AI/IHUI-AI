@@ -175,7 +175,7 @@ export function MasterRunControlPanel({
                 size="label"
                 type="submit"
                 disabled={!runId.trim() || !message.trim() || busy !== null}
-                className="py-2.5 font-medium disabled:opacity-25"
+                className="font-medium disabled:opacity-25"
               >
                 {busy === 'talk' ? t('sending') : t('send')}
               </MasterButton>

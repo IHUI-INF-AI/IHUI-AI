@@ -49128,6 +49128,8 @@
     "pptxExportImageAria": "导出第 {n} 页为图片",
     "pptxExportImageSuccess": "已导出「{name}」",
     "pptxExportImageFailed": "导出图片失败，请稍后重试。",
+    "pptxExportPdf": "导出 PDF",
+    "pptxExportPdfFailed": "导出 PDF 失败，请稍后重试。",
     "officeTruncatedNote": "（文档过长，仅审阅前段）",
     "aiReviewFullNoIssuesPositions": "AI 已通读 {count} 个位置：没有发现需要标注的问题",
     "aiReviewFullFoundNewPositions": "AI 已通读 {count} 个位置，发现 {found} 条新意见",

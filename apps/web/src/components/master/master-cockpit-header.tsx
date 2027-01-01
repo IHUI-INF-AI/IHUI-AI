@@ -362,7 +362,7 @@ export function MasterCockpitHeader({
         onClick={onOpenChat}
         aria-label={t('openChatAria')}
         // 纯白 / 纯黑顶栏上的唯一实底主操作：墨底白字（暗档白底黑字），不再压金。
-        className="h-8 shrink-0 gap-1 px-2.5 @[600px]:px-3"
+        className="shrink-0 gap-1"
       >
         <MessageSquare className="h-3.5 w-3.5" aria-hidden />
         <span className="hidden @[600px]:inline">{t('openChat')}</span>
