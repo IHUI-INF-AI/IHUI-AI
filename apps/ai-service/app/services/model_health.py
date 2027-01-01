@@ -1547,17 +1547,16 @@ class ModelHealthService:
         try:
             from ..core.llm_gateway import llm_gateway
             from ..routers.llm import build_model_catalog
-            from .model_availability import model_availability
 
             if llm_gateway._is_stub_mode():
                 return False
             models = await build_model_catalog()
-            models = model_availability.get_available_models(models)
-            # 与 /llm/models 同一口径:自举目录也要过前沿过滤,否则重启后仍在为
-            # 已从选择器摘掉的历史模型发探测请求,状态文件里也留着它们的条目。
-            from .model_catalog_policy import filter_frontier
+            # 与 /llm/models 共用唯一整理管线(分类→provider 过滤→模态补回→前沿过滤),
+            # 自举目录必须与对外目录逐条一致;否则启动探测漏掉 TTS/视频/图像条目,
+            # 它们遗留的 down 状态要等下一轮 30 分钟复测才可能恢复。
+            from .model_catalog_policy import prepare_runtime_catalog
 
-            models = filter_frontier(models)
+            models = prepare_runtime_catalog(models)
             self.observe_catalog(models)
             return bool(self._catalog)
         except Exception as e:

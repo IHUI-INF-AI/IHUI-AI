@@ -4616,32 +4616,17 @@ async def list_models(request: Request) -> dict[str, Any]:
         # 2026-11-21 立:分类必须先于任何过滤(annotate_models 幂等,后段再跑值不变)。
         # availability 探针打的是 chat completion,对模态档必然判 DOWN —— 生产实测
         # 7 个 provider 全 down 时 image/video/tts 整批消失,选择器只剩 chat。
-        # 媒体"能不能产出"由生成通道裁决(/image-gen 对未接通模型回 400 + 可用清单),
-        # 目录侧只保证"看得见、点得着",不替生成通道做可达性判决。
-        from ..services.model_catalog import annotate_models as _annotate_models
-        from ..services.model_catalog_policy import restore_modality_entries
-
-        _annotate_models(default_models)
-        _modality_before_availability = list(default_models)
-        from ..services.model_availability import model_availability
-        default_models = model_availability.get_available_models(default_models)
-        filtered_out = total_before - len(default_models)
-        default_models = restore_modality_entries(_modality_before_availability, default_models)
-        logger.info(
-            "[llm/models] availability filter: %d → %d (filtered out %d unavailable)",
-            total_before, len(default_models), filtered_out,
+        # 2027-01-01 收口:对外目录与健康探测自举共用唯一管线
+        # prepare_runtime_catalog,避免自举少补模态条目导致历史状态复测不到。
+        from ..services.model_catalog_policy import (
+            prepare_runtime_catalog,
+            restore_modality_entries,
         )
-        # 2026-11-12 立:只给用户前沿模型。同族只留最新两代,旧代从对外目录摘掉
-        # (清单见 model_catalog_policy;探针也因此不再为它们浪费请求)。
-        from ..services.model_catalog_policy import filter_frontier
 
-        before_frontier = len(default_models)
-        default_models = filter_frontier(default_models)
+        default_models = prepare_runtime_catalog(default_models)
         logger.info(
-            "[llm/models] frontier filter: %d → %d (legacy %d)",
-            before_frontier,
-            len(default_models),
-            before_frontier - len(default_models),
+            "[llm/models] runtime catalog filter: %d → %d",
+            total_before, len(default_models),
         )
         # 2026-11-07 立:模型级健康过滤 —— provider 整体健康时,单个坏死模型也要消失
         from ..services.model_health import model_health

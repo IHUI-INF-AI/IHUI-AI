@@ -170,4 +170,22 @@ def restore_modality_entries(
         if str(m.get("category") or "chat") in _MODALITY_CATEGORY_VALUES:
             restored.append(m)
     return restored
+
+
+def prepare_runtime_catalog(models: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """对外目录与健康探测共用的唯一目录整理管线。
+
+    顺序固定为「分类标注 → provider 可用性过滤 → 模态条目补回 → 前沿过滤」。
+    `/llm/models` 与 `model_health._ensure_catalog` 都必须走这里:此前自举链路
+    少了模态补回,启动探测目录只有 144 个聊天模型,30 个 TTS/视频/图像类模型
+    被漏在外面,历史遗留的 TTS 429 状态永远等不到复测恢复。
+    """
+    from .model_availability import model_availability
+    from .model_catalog import annotate_models
+
+    annotate_models(models)
+    originals = list(models)
+    kept = model_availability.get_available_models(originals)
+    kept = restore_modality_entries(originals, kept)
+    return filter_frontier(kept)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
