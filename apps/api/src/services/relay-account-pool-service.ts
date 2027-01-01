@@ -742,10 +742,16 @@ function mapSessionEntryImport(
     }
     return ''
   })()
+  // 豆包 uid_tt 会随客户端会话轮换(2026-12-28/2027-01-01 实测),跨环境导出再导入
+  // 若还按当前 cookies 的 uid_tt 重算会把同一账号判成新 uid,导出校验直接失败 ⇒
+  // 本地新会话永远同步不到生产、还会被生产旧行反向覆盖。导出载荷显式带出原行 uid,
+  // 导入时优先沿用这个稳定身份(auto:32hex 形状闸门,其它值一律仍走 cookies 推导)。
+  const explicitUid = providerCode === 'doubao' ? cstr(a['uid']).trim() : ''
+  const stableExplicitUid = /^auto:[0-9a-f]{32}$/i.test(explicitUid) ? explicitUid : ''
   return {
     token,
     refreshToken: null,
-    uid: accountUid ? autoUid(`${source}:uid:${accountUid}`) : autoUid(`${source}:${key}:${token}`),
+    uid: stableExplicitUid || (accountUid ? autoUid(`${source}:uid:${accountUid}`) : autoUid(`${source}:${key}:${token}`)),
     name: key ? `${providerLabel}:${key}` : providerLabel,
     expiresAt: null,
     secrets: {
@@ -2452,6 +2458,9 @@ export function buildExportPayload(
       if (host) base['host'] = host
       // cookies 是 uid 的稳定键源(uid_tt 族,Y-24),必须整族回带
       if (creds.cookies.length > 0) base['cookies'] = creds.cookies
+      // 豆包 uid_tt 会轮换:原生导出带上原行 uid,保证导出→重导后仍落回同一行
+      // (否则 uid 被重算成新值,validateExportRoundTrip 拒导、跨环境同步反向覆盖新会话)。
+      if (row.providerCode === 'doubao') base['uid'] = row.uid
       break
     }
     case 'zcode': {
@@ -3455,24 +3464,46 @@ export async function listUserPoolModels(
   // 模型全判「交集未命中」而返回 0 行)。慢路径/启动预热/15 分钟模型同步负责回填缓存。
   const fast = opts.fast === true
   if (!fast) {
+    // 发送端慢路径也会复核清单:先吸收共享 Redis 里其他实例刚验证过的成功快照,
+    // 既可作为本轮上游取不到的兜底证据,也避免各用户缓存重复冷探测。
+    await syncPoolProviderCatalogCacheFromShared()
     await Promise.all(
       [...byProvider.entries()].map(async ([code, hit]) => {
         const cacheKey = `${userId}:${cacheMode}:${code}`
         const cached = poolModelCache.get(cacheKey)
-        if (!opts.refresh && cached && cached.expiresAt > Date.now()) {
+        // 只认成功结论缓存:旧版会把 ok=false(上游临时超时/取不到)也写进 10 分钟缓存,
+        // 导致上游恢复后发送端慢路径仍拿失败结论把整家平台误隐藏。失败结论绝不缓存。
+        if (!opts.refresh && cached && cached.ok && cached.expiresAt > Date.now()) {
           upstreamByProvider.set(code, {
-            ok: cached.ok,
+            ok: true,
             ids: cached.upstreamIds,
             fetchedAt: cached.fetchedAt ?? Date.now(),
           })
           return
         }
         const fetchedAt = Date.now()
-        const info = isRelayProviderCode(code)
+        const relayCode = isRelayProviderCode(code)
+        const info = relayCode
           ? await fetchUpstreamModelIdsAcrossAccounts(code, hit.rows)
           : { ok: false, ids: [] as string[] }
-        if (info.ok && isRelayProviderCode(code)) rememberProviderCatalogCache(code, info)
-        upstreamByProvider.set(code, { ...info, fetchedAt, cacheWrite: true })
+        if (info.ok && relayCode) {
+          rememberProviderCatalogCache(code, info)
+          upstreamByProvider.set(code, { ...info, fetchedAt, cacheWrite: true })
+          return
+        }
+        // 本轮上游取不到(临时超时/全部账号冷却等)不等于平台没模型:若共享缓存里还有
+        // 未过期的真实成功清单,沿用它兜底,不让发送端慢路径把选择器里已验证的模型误判掉。
+        const shared = relayCode ? poolProviderCatalogCache.get(code) : undefined
+        if (shared && shared.ok && shared.expiresAt > Date.now()) {
+          upstreamByProvider.set(code, {
+            ok: true,
+            ids: shared.ids,
+            fetchedAt: shared.fetchedAt,
+            cacheWrite: false,
+          })
+          return
+        }
+        upstreamByProvider.set(code, { ok: false, ids: [], fetchedAt, cacheWrite: false })
       }),
     )
   } else {
@@ -3493,9 +3524,9 @@ export async function listUserPoolModels(
         continue
       }
       const own = poolModelCache.get(`${userId}:${cacheMode}:${code}`)
-      if (!opts.refresh && own && own.expiresAt > Date.now()) {
+      if (!opts.refresh && own && own.ok && own.expiresAt > Date.now()) {
         upstreamByProvider.set(code, {
-          ok: own.ok,
+          ok: true,
           ids: own.upstreamIds,
           fetchedAt: own.fetchedAt ?? Date.now(),
         })

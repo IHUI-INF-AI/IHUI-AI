@@ -239,4 +239,26 @@ describe('relay live probe stream判定', () => {
     )
     expect(outcome).toMatchObject({ ok: false, kind: 'not_found' })
   })
+
+  it('号池复测:裸 404/HTML 网关错误页不算模型不存在,按临时 server 归类', async () => {
+    registerAllRelayAdapters()
+    registerRelayAdapter({
+      ...singleRequestAdapter(),
+      providerCode: 'trae',
+      isAuthFailure: () => false,
+      checkHealth: async () => ({ ok: true }),
+    } as unknown as RelayUpstreamAdapter)
+    const outcome = await probePoolModelOnAccount(
+      'trae',
+      { id: 'probe-gw', proxyUrl: null } as never,
+      {} as never,
+      'Any',
+      {
+        fetchImpl: fakeFetch(
+          new Response('<html><body>404 Not Found</body></html>', { status: 404 }),
+        ),
+      },
+    )
+    expect(outcome).toMatchObject({ ok: false, kind: 'server' })
+  })
 })
