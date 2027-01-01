@@ -314,11 +314,12 @@ export function TermDialog({
             <p className="py-4 text-center text-body text-muted-foreground">{t('noTerms')}</p>
           ) : (
             terms.map((term) => (
-              <div
+              <Button
                 key={term.id}
-                role="button"
-                tabIndex={0}
-                className="flex cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-body transition-colors hover:bg-accent"
+                variant="ghost"
+                size="sm"
+                type="button"
+                className="w-full justify-between text-body"
                 onClick={() =>
                   applyTermToForm(term, {
                     setName,
@@ -328,16 +329,6 @@ export function TermDialog({
                     setEditTerm,
                   })
                 }
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ')
-                    applyTermToForm(term, {
-                      setName,
-                      setStartDate,
-                      setEndDate,
-                      setIsCurrent,
-                      setEditTerm,
-                    })
-                }}
               >
                 <span className={cn(editTerm?.id === term.id && 'font-medium')}>
                   {term.name}
@@ -350,7 +341,7 @@ export function TermDialog({
                 <span className="text-label text-muted-foreground">
                   {term.startDate} ~ {term.endDate}
                 </span>
-              </div>
+              </Button>
             ))
           )}
         </div>
