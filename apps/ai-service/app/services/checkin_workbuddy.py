@@ -15,7 +15,10 @@
 2. 查状态 POST https://copilot.tencent.com/billing/meter/checkin-status,空体 {},
    响应 data.today_checked_in(**实测不可靠**:2026-10-17 生产实证账号实际已签
    —— daily-checkin 返回 code=10001 —— 该字段仍报 false;active=false 时该响应
-   为默认空态)。余额字段为 data.**total_credits**(下划线+复数);
+   为默认空态),仅用于状态探针,不能作为余额依据;
+   真实积分余额 POST /billing/meter/get-user-resource-summary(需带
+   X-Client-Platform: web,CN 用 www.workbuddy.cn,global 用 www.workbuddy.ai),
+   响应 data.TotalCredits(字符串数字);
 3. 领取 POST https://copilot.tencent.com/billing/meter/daily-checkin,空体 {},
    响应 {code, msg, data}:code==0 成功(data.credit / data.streak_days),
    code==10001 今日已签(幂等,视为成功;**实测 HTTP 状态码为 400**,
