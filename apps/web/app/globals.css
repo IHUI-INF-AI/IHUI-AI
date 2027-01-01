@@ -1435,16 +1435,117 @@ html.dark[data-high-contrast='true'] {
   --color-muted-foreground: hsl(0 0% 82%);
 }
 
-/* ---- v3b:AI 总管暖纸主题作用域(2026-12-17 收敛) ----
- * 总管区不再使用独立的 border-master-* 描边 API;暖纸区只需在容器作用域内覆盖
- * 核心 --color-line-* 线型值,所有子组件照常写 border-line-* 即可自动呈现暖纸边界。
- * bg-master-* 是总管根/抽屉的既有面类,覆盖所有入口(含浮层)且随 .dark 自动解析暖色值。 */
+/* ---- v3b: AI 总管作用域(方案 B,2027-01-01 李总拍板) ----
+ * 总管根容器显式挂 .master-scope;作用域内把全站语义角色映射到总管现值,
+ * 组件新代码统一写 bg-background / text-foreground / border-line-* 等语义类。
+ * 保留 [class*='bg-master-'] 兼容旧入口与 Portal 浮层(它们没有 .master-scope 祖先),
+ * 待组件逐批迁移完再评估是否收窄。旧「暖纸主题」注释已按 2026-12-18 纯白/纯黑定档纠正。
+ * 高对比与自定义皮肤分支排在本块之后,保证同一作用域内能覆盖总管现值。 */
+.master-scope,
 [class*='bg-master-'] {
+  --color-background: var(--color-master-canvas);
+  --color-foreground: var(--color-master-ink);
+  --color-card: var(--color-master-surface);
+  --color-card-foreground: var(--color-master-ink);
+  --color-popover: var(--color-master-surface);
+  --color-popover-foreground: var(--color-master-ink);
+  --color-secondary: var(--color-master-soft);
+  --color-secondary-foreground: var(--color-master-ink);
+  --color-muted: var(--color-master-soft-4);
+  --color-muted-soft: var(--color-master-soft-3);
+  --color-muted-foreground: var(--color-master-ink-muted);
+  --color-accent: var(--color-master-soft-4);
+  --color-accent-foreground: var(--color-master-ink);
+  --color-success: var(--color-master-green);
+  --color-success-foreground: var(--color-master-green-foreground);
+  --color-warning: var(--color-master-gold);
+  --color-warning-foreground: var(--color-master-gold-foreground);
+  --color-danger: var(--color-master-red);
+  --color-danger-foreground: var(--color-master-red-foreground);
+  --color-destructive: var(--color-master-red);
+  --color-destructive-foreground: var(--color-master-red-foreground);
+  --color-info: var(--color-master-info);
   --color-line-container: var(--color-master-line);
   --color-line-divider: var(--color-master-line-3);
   --color-line-container-strong: var(--color-master-line);
   --color-line-danger: var(--color-master-red);
   --color-line-selected: var(--color-master-gold);
+}
+
+/* 自定义皮肤:总管作用域跟随皮肤色板,语义类与旧 master 类同源换肤。 */
+html[data-custom-theme='true'] :is(.master-scope, [class*='bg-master-']) {
+  --color-master-canvas: var(--custom-light-background);
+  --color-master-surface: var(--custom-light-card);
+  --color-master-soft: var(--custom-light-muted);
+  --color-master-soft-2: var(--custom-light-card);
+  --color-master-soft-3: var(--custom-light-muted);
+  --color-master-soft-4: var(--custom-light-muted);
+  --color-master-ink: var(--custom-light-foreground);
+  --color-master-ink-muted: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 55%,
+    var(--custom-light-muted)
+  );
+  --color-master-line: var(--custom-light-border);
+  --color-master-line-2: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 12%,
+    var(--custom-light-card)
+  );
+  --color-master-line-3: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 6%,
+    var(--custom-light-card)
+  );
+}
+
+html.dark[data-custom-theme='true'] :is(.master-scope, [class*='bg-master-']) {
+  --color-master-canvas: var(--custom-dark-background);
+  --color-master-surface: var(--custom-dark-card);
+  --color-master-soft: var(--custom-dark-muted);
+  --color-master-soft-2: var(--custom-dark-card);
+  --color-master-soft-3: var(--custom-dark-muted);
+  --color-master-soft-4: var(--custom-dark-muted);
+  --color-master-ink: var(--custom-dark-foreground);
+  --color-master-ink-muted: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 55%,
+    var(--custom-dark-muted)
+  );
+  --color-master-line: var(--custom-dark-border);
+  --color-master-line-2: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 16%,
+    var(--custom-dark-card)
+  );
+  --color-master-line-3: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 8%,
+    var(--custom-dark-card)
+  );
+}
+
+/* 高对比:排在上面皮肤与总管映射之后,确保高对比优先于自定义皮肤。 */
+html[data-high-contrast='true'] :is(.master-scope, [class*='bg-master-']) {
+  --color-line-divider: rgba(0, 0, 0, 0.3);
+  --color-line-container: hsl(0 0% 55%);
+  --color-line-container-strong: hsl(0 0% 45%);
+  --color-muted-foreground: hsl(0 0% 30%);
+  --color-master-line: hsl(0 0% 55%);
+  --color-master-line-2: hsl(0 0% 45%);
+  --color-master-line-3: rgba(0, 0, 0, 0.3);
+  --color-master-ink-muted: hsl(0 0% 30%);
+}
+
+html.dark[data-high-contrast='true'] :is(.master-scope, [class*='bg-master-']) {
+  --color-line-divider: rgba(255, 255, 255, 0.3);
+  --color-line-container: hsl(0 0% 55%);
+  --color-line-container-strong: hsl(0 0% 65%);
+  --color-muted-foreground: hsl(0 0% 82%);
+  --color-master-line: hsl(0 0% 55%);
+  --color-master-line-2: hsl(0 0% 65%);
+  --color-master-line-3: rgba(255, 255, 255, 0.3);
+  --color-master-ink-muted: hsl(0 0% 82%);
 }
 
 /* ---- v2:阅读辅助 --------------------------------------------------------
