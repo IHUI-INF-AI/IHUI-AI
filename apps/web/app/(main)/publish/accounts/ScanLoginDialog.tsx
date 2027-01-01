@@ -136,6 +136,8 @@ export function ScanLoginDialog({
 }: ScanLoginDialogProps) {
   const t = useTranslations('publish')
   const tCommon = useTranslations('common')
+  // 共享词包键(byokWizard.* 只在 shared 词库、已并入顶层)走根命名空间取，不能挂在 publish 命名空间下
+  const tRoot = useTranslations()
   const toast = useToast()
   const [platforms, setPlatforms] = React.useState<ScanLoginPlatform[]>([])
   const [platform, setPlatform] = React.useState<string>(defaultPlatform ?? '')
@@ -1220,7 +1222,7 @@ export function ScanLoginDialog({
                   setPhase('idle')
                 }}
               >
-                {t('byokWizard.prev')}
+                {tRoot('byokWizard.prev')}
               </Button>
               <Button onClick={handleImportCookies} disabled={!cookiesInput.trim() || importing}>
                 {importing && <Loading iconOnly size="md" className="h-4 w-4" />}
