@@ -1683,6 +1683,102 @@ describe('relay-pool-model-health 被动信号接线', () => {
     expect(isModelDown('trae', model)).toBe(true)
   })
 
+  it('401 刷新后重试返回 400 模型不存在文本:两次也记 down(不因无状态码/正文漏报)', async () => {
+    providerRows = [{ providerCode: 'trae', configId: 7 }]
+    const retryRow = accountRow('acct-retry-nf', { refreshTokenEnc: 'enc:rt-retry-nf' })
+    accountRows = [retryRow]
+    const refreshToken = vi.fn(async () => ({ token: 'jwt-new', expiresAt: FUTURE }))
+    registerRelayAdapter(
+      fakeAdapter({
+        providerCode: 'trae',
+        refreshToken,
+        checkHealth: async () => ({ ok: false }),
+        buildChatRequest: (ctx: AdapterAccountContext) => ({
+          url: 'https://upstream.test/v',
+          method: 'POST',
+          headers: { Authorization: `Bearer ${ctx.credentials.token}` },
+          body: { x: 1 },
+        }),
+      }),
+    )
+    let calls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        calls += 1
+        if (calls % 2 === 1) return new Response('unauthorized', { status: 401 })
+        return new Response(
+          JSON.stringify({
+            error: { code: '11102', message: 'model [retry-dead] service info not found' },
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        )
+      }),
+    )
+    const model = 'trae/retry-dead'
+    const req = { ...baseReq(model), stream: false }
+    await forwardToAccountPool(req, model)
+    expect(isModelDown('trae', 'retry-dead')).toBe(false)
+    // 请求级失败不冷却账号,但用新号隔离任何状态;模型级连击按 provider+model 累计
+    accountRows = [accountRow('acct-retry-nf', { refreshTokenEnc: 'enc:rt-retry-nf' })]
+    await forwardToAccountPool(req, model)
+    expect(isModelDown('trae', 'retry-dead')).toBe(true)
+    expect(refreshToken).toHaveBeenCalledTimes(2)
+  })
+
+  it('HTTP 200 JSON 业务错误信封(流式请求)识别模型不存在:两次记 down', async () => {
+    providerRows = [{ providerCode: 'trae', configId: 7 }]
+    registerRelayAdapter(fakeAdapter({ providerCode: 'trae' }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              error: { code: '11102', message: 'model [json-dead-stream] service info not found' },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+      ),
+    )
+    const model = 'trae/json-dead-stream'
+    accountRows = [accountRow('acct-json-stream')]
+    const first = await forwardToAccountPool(baseReq(model), model)
+    expect(first?.ok).toBe(false)
+    expect(isModelDown('trae', 'json-dead-stream')).toBe(false)
+    accountRows = [accountRow('acct-json-stream')]
+    const second = await forwardToAccountPool(baseReq(model), model)
+    expect(second?.ok).toBe(false)
+    expect(isModelDown('trae', 'json-dead-stream')).toBe(true)
+  })
+
+  it('HTTP 200 JSON 业务错误信封(非流式请求)不再伪装成功并累计模型 down', async () => {
+    providerRows = [{ providerCode: 'trae', configId: 7 }]
+    registerRelayAdapter(fakeAdapter({ providerCode: 'trae' }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              error: { code: '11102', message: 'model [json-dead-plain] service info not found' },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+      ),
+    )
+    const model = 'trae/json-dead-plain'
+    const req = { ...baseReq(model), stream: false }
+    accountRows = [accountRow('acct-json-plain')]
+    const first = await forwardToAccountPool(req, model)
+    expect(first?.ok).toBe(false)
+    expect(isModelDown('trae', 'json-dead-plain')).toBe(false)
+    accountRows = [accountRow('acct-json-plain')]
+    const second = await forwardToAccountPool(req, model)
+    expect(second?.ok).toBe(false)
+    expect(isModelDown('trae', 'json-dead-plain')).toBe(true)
+  })
+
   it('账户级失败(401)不记模型状态', async () => {
     providerRows = [{ providerCode: 'trae', configId: 7 }]
     accountRows = [

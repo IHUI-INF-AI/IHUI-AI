@@ -1204,18 +1204,20 @@ function classifyThrownError(adapter: RelayUpstreamAdapter, err: unknown): Failu
     if (byCode !== 'client') return byCode
   }
   const msg = err instanceof Error ? err.message : String(err)
-  if (statusCode > 0) return classifyFailure(adapter, statusCode, msg)
+  const rawBodyText = (err as { upstreamBodyText?: unknown })?.upstreamBodyText
+  const classifiableText = typeof rawBodyText === 'string' && rawBodyText ? rawBodyText : msg
+  if (statusCode > 0) return classifyFailure(adapter, statusCode, classifiableText)
   const rich = (adapter as RelayUpstreamAdapter & FailureClassifiable).classifyUpstreamFailure
   if (rich) {
     try {
-      const kind = rich.call(adapter, 0, msg).kind
+      const kind = rich.call(adapter, 0, classifiableText).kind
       if (kind !== 'client') return kind
     } catch {
       /* 分类异常 → 按模型不存在文本兜底,否则视为网络错误 */
     }
   }
-  // HTTP 200 流内错误帧/无状态码抛出:上游明确说模型不存在或不支持(含业务码如 model_not_found)
-  if (isModelNotFoundSignal(`${upstreamCode ?? ''} ${msg}`)) return 'not_found'
+  // HTTP 200 流内错误帧/业务错误信封/无状态码抛出:上游明确说模型不存在或不支持(含业务码如 model_not_found)
+  if (isModelNotFoundSignal(`${upstreamCode ?? ''} ${msg} ${classifiableText}`)) return 'not_found'
   return 'network'
 }
 
@@ -1553,6 +1555,8 @@ function sseHeaders(): Record<string, string> {
 interface UpstreamFrameError extends Error {
   statusCode?: number
   upstreamCode?: string | number
+  /** HTTP 200 业务错误信封的原始 JSON 文本:富分类器要按原文识别额度/鉴权/模型不存在 */
+  upstreamBodyText?: string
 }
 
 /**
@@ -1590,6 +1594,87 @@ function upstreamFrameErrorFromChunk(chunk: Record<string, unknown>): UpstreamFr
     err.upstreamCode = code
   }
   return err
+}
+
+/**
+ * HTTP 200 + application/json 业务错误信封识别(`{error:{...}}` / `{code,msg}` /
+ * `{error_code,error_msg}` / `{success:false,...}`)。
+ *
+ * 部分适配器的 translateNonStream 对未知信封只做形状归一(如 WorkBuddy
+ * normalizeCompletion 会补成 choices=[] 的空 completion),错误体会被当成功或普通
+ * server 错误,丢掉模型不存在/额度/鉴权等关键信号。这里在翻译前按通用形状先拦截。
+ * 正常 completion 必带 choices 数组,有 choices 一律不按业务错误处理。
+ */
+function upstreamJsonErrorFromEnvelope(payload: unknown): UpstreamFrameError | null {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null
+  const rec = payload as Record<string, unknown>
+  if (Array.isArray(rec['choices'])) return null
+  const bodyText = JSON.stringify(payload)
+  const withBody = (err: UpstreamFrameError): UpstreamFrameError => {
+    err.upstreamBodyText = bodyText.slice(0, 1000)
+    return err
+  }
+  const errorField = rec['error']
+  if (errorField !== undefined && errorField !== null && errorField !== '') {
+    const emptyObject =
+      typeof errorField === 'object' &&
+      !Array.isArray(errorField) &&
+      Object.keys(errorField as Record<string, unknown>).length === 0
+    if (!emptyObject) {
+      const frameErr = upstreamFrameErrorFromChunk(rec)
+      if (frameErr) return withBody(frameErr)
+    }
+  }
+  if (
+    rec['success'] === false ||
+    rec['error_code'] !== undefined ||
+    rec['error_msg'] !== undefined
+  ) {
+    const rawCode = rec['error_code'] ?? rec['code']
+    const rawMsg = rec['error_msg'] ?? rec['message'] ?? rec['msg'] ?? rec['desc']
+    const codeText =
+      typeof rawCode === 'number' || typeof rawCode === 'string' ? String(rawCode).trim() : ''
+    const msgText =
+      typeof rawMsg === 'string'
+        ? rawMsg
+        : rawMsg === undefined
+          ? '上游返回业务错误'
+          : JSON.stringify(rawMsg).slice(0, 300)
+    const err = new Error(codeText ? `[${codeText}] ${msgText}` : msgText) as UpstreamFrameError
+    if (codeText) {
+      const codeNum = Number(codeText)
+      if (Number.isInteger(codeNum) && codeNum >= 400 && codeNum <= 599) {
+        err.statusCode = codeNum
+      } else if (typeof rawCode === 'number' || typeof rawCode === 'string') {
+        err.upstreamCode = rawCode
+      }
+    }
+    return withBody(err)
+  }
+  // 顶层信封 {code,msg,data}:仅在无 choices 且 code 非成功码时判定
+  const envelopeCode = rec['code']
+  if (envelopeCode !== undefined && envelopeCode !== null) {
+    const codeText = String(envelopeCode).trim()
+    const isSuccessCode = ['0', '200', 'ok', 'success'].includes(codeText.toLowerCase())
+    if (codeText && !isSuccessCode) {
+      const rawMsg = rec['message'] ?? rec['msg'] ?? rec['desc']
+      const msgText =
+        typeof rawMsg === 'string'
+          ? rawMsg
+          : rawMsg === undefined
+            ? '上游返回业务错误'
+            : JSON.stringify(rawMsg).slice(0, 300)
+      const err = new Error(`[${codeText}] ${msgText}`) as UpstreamFrameError
+      const codeNum = Number(codeText)
+      if (Number.isInteger(codeNum) && codeNum >= 400 && codeNum <= 599) {
+        err.statusCode = codeNum
+      } else if (typeof envelopeCode === 'number' || typeof envelopeCode === 'string') {
+        err.upstreamCode = envelopeCode
+      }
+      return withBody(err)
+    }
+  }
+  return null
 }
 
 /** executeChat 的 OpenAI chunk 序列 → 标准 SSE Response(供 pipeChannelStream 原样消费) */
@@ -2473,7 +2558,9 @@ async function attemptWithAccount(
           const retryBackoff = rateBackoffFor(retryFailKind, retryResp.headers)
           return fail(
             retryFailKind,
-            `刷新后仍失败: 上游 ${retryResp.status}${retryBackoff ? ` ${retryBackoff.note}` : ''}`,
+            `刷新后仍失败: 上游 ${retryResp.status}: ${retryText.slice(0, 200) || '(空响应体)'}${
+              retryBackoff ? ` ${retryBackoff.note}` : ''
+            }`,
             retryResp.status,
             retryBackoff,
             retryAfterOf(retryResp),
@@ -2650,6 +2737,8 @@ async function consumeUpstreamResponse(
         )
       }
       try {
+        const envelopeError = upstreamJsonErrorFromEnvelope(parsed)
+        if (envelopeError) throw envelopeError
         adapter.translateNonStream(ctx, parsed)
       } catch (err) {
         const kind = classifyThrownError(adapter, err)
@@ -2662,7 +2751,15 @@ async function consumeUpstreamResponse(
           rateBackoffFor(kind, resp.headers),
         )
       }
-      return fail('server', `上游流式请求返回非 SSE JSON 响应(${ct || '未知'})`, resp.status)
+      const fallbackKind = isModelNotFoundSignal(rawText) ? 'not_found' : 'server'
+      return fail(
+        fallbackKind,
+        `上游流式请求返回非 SSE JSON 响应(${ct || '未知'}): ${
+          rawText.slice(0, 200) || '(空响应体)'
+        }`,
+        resp.status === 200 ? undefined : resp.status,
+        rateBackoffFor(fallbackKind, resp.headers),
+      )
     }
     let streamBody = body
     if (adapter.providerCode === 'doubao') {
@@ -2719,6 +2816,8 @@ async function consumeUpstreamResponse(
     )
   }
   try {
+    const envelopeError = upstreamJsonErrorFromEnvelope(json)
+    if (envelopeError) throw envelopeError
     const completion = adapter.translateNonStream(ctx, json)
     applyStopToCompletion(completion, req.stop)
     return finish(Response.json(completion))
