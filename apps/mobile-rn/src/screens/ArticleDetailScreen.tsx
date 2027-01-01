@@ -24,7 +24,11 @@ import { fetchApi, getComments, getPublicArticle } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { tokens } from '../theme/active-tokens'
-import { ArticleDetailScreen as SharedArticleDetailScreen, type ArticleDetailItem } from '@ihui/rn-app'
+import {
+  BottomActionDock,
+  ArticleDetailScreen as SharedArticleDetailScreen,
+  type ArticleDetailItem,
+} from '@ihui/rn-app'
 import { useI18n, t as tStatic } from '../i18n'
 import { useRefreshOnFocus } from '../hooks'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -183,7 +187,7 @@ export function ArticleDetailScreen() {
       </View>
       {/* 底部操作栏(对齐 Uniapp news/detail.vue bottom-bar:点赞/评论/分享) */}
       {article ? (
-        <View style={styles.bottomBar}>
+        <BottomActionDock colorScheme={resolvedTheme} style={styles.bottomBar}>
           <Button
             variant="ghost"
             size="lg"
@@ -219,7 +223,7 @@ export function ArticleDetailScreen() {
             onPress={handleShare}
             accessibilityLabel={tStatic('chat.msg.share2')}
           />
-        </View>
+        </BottomActionDock>
       ) : null}
 
       {/* 评论弹层:文章与帖子共用 CommentPanel */}
@@ -245,8 +249,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    // region-bg-exempt: 停靠在页面底部的操作栏(chrome 条,非正文区域容器)
-    backgroundColor: tokens.surface.card,
     paddingVertical: rnSpacing.sm,
     paddingBottom: rnSpacing['sm-loose'],
   } as ViewStyle,

@@ -21,7 +21,7 @@ import { AppModal } from '../common/AppModal'
 import Svg, { Path } from 'react-native-svg'
 import { captureRef } from 'react-native-view-shot'
 import { Check, PenLine, Trash2, Type, Undo2, X } from 'lucide-react-native'
-import { TextField } from '@ihui/rn-app'
+import { BottomActionDock, TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import {
   STROKE_WIDTH,
@@ -192,8 +192,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.sm,
   },
-  toolBtn: {
-  },
+  toolBtn: {},
   toolBtnText: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
@@ -233,8 +232,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
     paddingTop: rnSpacing['xs-loose'],
     paddingBottom: rnSpacing.lg,
-    // region-bg-exempt: 全屏纯黑标注画布上的底部操作面板(同 toolbar)
-    backgroundColor: tokens.surface.card,
   },
   footerBtn: {
     flex: 1,
@@ -290,7 +287,10 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
   const [mode, setMode] = useState<ToolMode>('pen')
   const [pendingText, setPendingText] = useState<AnnotationPoint | null>(null)
   const [textValue, setTextValue] = useState('')
-  const [canvas, setCanvas] = useState<{ width: number; height: number }>({ width: rnSpacing.none, height: rnSpacing.none })
+  const [canvas, setCanvas] = useState<{ width: number; height: number }>({
+    width: rnSpacing.none,
+    height: rnSpacing.none,
+  })
 
   /** 当前画笔粗细(档位 → px;元组按下标取值在 noUncheckedIndexedAccess 下带 undefined,首档兜底) */
   const penWidth = PEN_WIDTHS[widthIndex] ?? PEN_WIDTHS[0]
@@ -680,7 +680,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
           ) : null}
         </View>
 
-        <View style={styles.footer}>
+        <BottomActionDock colorScheme={currentRnTheme()} style={styles.footer}>
           <Button
             variant="tertiary"
             size="lg"
@@ -700,7 +700,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
           >
             {tStatic('common.save')}
           </Button>
-        </View>
+        </BottomActionDock>
       </KeyboardAware>
     </AppModal>
   )
