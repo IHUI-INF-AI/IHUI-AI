@@ -10,10 +10,13 @@ name: release-junk-prune
 #   2) 草稿 release(从未发布的构建残留)超过 DRAFT_GRACE_DAYS 天即删;
 #   3) 其它已发布且带安装包资产的 release(.apk/.ipa/.exe/.dmg/.zip/.tar.gz/.deb/.rpm/.AppImage 等)
 #      超过 PUB_GRACE_DAYS 天即删(连 git tag 一起回收);
-#   4) 手工触发可传 dry_run=true 只打印不删。
+#   4) 同步清理 GitHub Actions 构建产物(artifacts):APK/IPA/SBOM 等流水线中间产物超过 2 天即删,
+#      线上分发只认 GitHub Release 与站点目录;每轮最多删 ARTIFACT_DELETE_BUDGET 个以守住 GITHUB_TOKEN 配额;
+#   5) 手工触发可传 dry_run=true 只打印不删。
 on:
   schedule:
-    - cron: '23 19 * * *' # 北京时间每天 03:23
+    - cron: '23 19 * * *' # 北京时间每天 03:23:Release 清理
+    - cron: '47 */6 * * *' # 每 6 小时:清理 Actions 构建产物积压
   workflow_dispatch:
     inputs:
       dry_run:
@@ -81,3 +84,46 @@ jobs:
             page=$((page + 1))
           done
           echo "release 垃圾清理巡检完成"
+
+  prune-artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+    steps:
+      - name: 清理旧的 Actions 构建产物
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          ARTIFACT_GRACE_DAYS: '2'
+          ARTIFACT_DELETE_BUDGET: '700'
+        run: |
+          set -euo pipefail
+          now=$(date -u +%s)
+          cutoff=$(( now - ARTIFACT_GRACE_DAYS * 86400 ))
+          list="$RUNNER_TEMP/artifacts.tsv"
+          # 先一次性拉全量清单(约 170 次请求),再按预算逐个删,避免边删边翻页漏项
+          gh api --paginate "repos/$GH_REPO/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | [.id, .created_at, .size_in_bytes, .name] | @tsv' > "$list"
+          total=$(wc -l < "$list" | tr -d ' ')
+          echo "当前构建产物总数: $total"
+          deleted=0
+          bytes=0
+          while IFS=$'\t' read -r id created size name; do
+            [ -n "$id" ] || continue
+            created_epoch=$(date -u -d "$created" +%s)
+            [ "$created_epoch" -lt "$cutoff" ] || continue
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "[dry-run] 将删除 artifact: $name (id=$id, size=${size}B, created=$created)"
+            else
+              gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$id" >/dev/null
+            fi
+            deleted=$((deleted + 1))
+            bytes=$((bytes + size))
+            if [ "$deleted" -ge "$ARTIFACT_DELETE_BUDGET" ]; then
+              echo "达到本轮删除预算 $ARTIFACT_DELETE_BUDGET,剩余下轮继续"
+              break
+            fi
+          done < "$list"
+          echo "artifact 清理完成: 处理 $deleted 个, 约 $(( bytes / 1048576 ))MB"
