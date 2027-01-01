@@ -139,6 +139,7 @@ def test_contextual_screen_questions_match_without_saying_screen() -> None:
         "帮我看看这个单词怎么读",
     ):
         assert not voice_desktop_actions._needs_visual_screen_context(text), text
+        assert not voice_desktop_actions.needs_screen_context(text), text
 
 
 def test_summarize_active_window_lists_controls_and_caps_at_twelve() -> None:
