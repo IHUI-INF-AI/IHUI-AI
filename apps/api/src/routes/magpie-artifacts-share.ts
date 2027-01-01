@@ -44,6 +44,7 @@ import {
 } from '../services/relay-magpie-artifacts-share-live.js'
 import { injectShareShell } from '../services/relay-magpie-artifacts-share-shell.js'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { staticHtmlButtonsStyleTag } from '@ihui/shared/design/static-html-buttons'
 import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { readArtifactLib } from '../services/relay-magpie-artifacts-libs.js'
 import {
@@ -186,25 +187,25 @@ function accessRequestReply(reply: FastifyReply, shareId: string, shareUrl: stri
   const idJson = JSON.stringify(shareId).replace(/</g, '\\u003c')
   const shareRoot = shareUrl.replace(/\/+$/, '')
   let html = `<!doctype html>
-<html lang="en"><head>${staticHtmlControlsStyleTag()}${ihuiStaticFontsStyleTag()}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head>${staticHtmlControlsStyleTag()}${staticHtmlButtonsStyleTag()}${ihuiStaticFontsStyleTag()}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shared page</title>
 <style>body{margin:0;display:grid;place-items:center;min-height:100vh;font:15px/1.5 ${IHUI_STATIC_FONT_STACK};background:#f5f5f5;color:#111}
 main{width:min(420px,92vw);background:#fff;border:1px solid #ddd;border-radius:var(--radius-xl,12px);padding:24px}
 h1{font-size:18px;margin:0 0 8px}h2{font-size:15px;margin:0 0 8px}p{margin:0 0 16px;color:#555}
 hr{border:0;border-top:1px solid #eee;margin:20px 0}
 label{display:block;font-size:13px;margin:12px 0 4px}input,textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #ccc;border-radius:var(--radius-lg,8px);font:inherit}
-button{margin-top:16px;width:100%;padding:10px;border:0;border-radius:var(--radius-lg,8px);background:#111;color:#fff;font:inherit;cursor:pointer}
+.ihui-btn{margin-top:16px;width:100%;border:0;background:#111;color:#fff}
 button:disabled{opacity:.5}#msg,#emsg{margin-top:12px;font-size:13px;color:#555}#cf{display:none}</style></head>
 <body><main><h1>Shared page</h1><p>This shared artifact needs an invite link or the owner's approval.</p>
 <form id="f"><label for="name">Your name</label><input id="name" name="name" maxlength="80" required>
 <label for="note">Note (optional)</label><textarea id="note" name="note" maxlength="500" rows="3"></textarea>
-<button type="submit">Request access</button></form><p id="msg" role="status"></p>
+<button type="submit" class="ihui-btn">Request access</button></form><p id="msg" role="status"></p>
 <hr>
 <h2>Sign in with email</h2><p>If the owner invited your email address, verify it here to open this page.</p>
 <form id="ef"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required>
-<button type="submit">Send code</button></form>
+<button type="submit" class="ihui-btn">Send code</button></form>
 <form id="cf"><label for="code">6-digit code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
-<button type="submit">Verify email</button></form><p id="emsg" role="status"></p></main>
+<button type="submit" class="ihui-btn">Verify email</button></form><p id="emsg" role="status"></p></main>
 <script nonce="${nonce}">(function(){var id=${idJson};var f=document.getElementById('f');var m=document.getElementById('msg');f.addEventListener('submit',function(e){e.preventDefault();var b=f.querySelector('button');b.disabled=true;m.textContent='Sending...';fetch('/api/shares/'+encodeURIComponent(id)+'/requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:document.getElementById('name').value,note:document.getElementById('note').value})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){if(!x.ok){m.textContent=(x.j&&x.j.error&&x.j.error.message)||'Could not send the request.';b.disabled=false;return}m.textContent=x.j.request&&x.j.request.status==='approved'?'Access granted. Reload the page.':'Request sent. The owner will approve or deny it.'}).catch(function(){m.textContent='Network error. Try again.';b.disabled=false})});
 var ef=document.getElementById('ef');var cf=document.getElementById('cf');var em=document.getElementById('emsg');var email='';var challenge='';
 ef.addEventListener('submit',function(e){e.preventDefault();var b=ef.querySelector('button');b.disabled=true;em.textContent='Sending...';email=document.getElementById('email').value;fetch('/api/shares/'+encodeURIComponent(id)+'/visitors/email',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){b.disabled=false;if(!x.ok){em.textContent=(x.j&&x.j.error&&x.j.error.message)||'Could not send the code.';return}if(!x.j.mail){em.textContent='Email sign-in is not available on this server.';return}challenge=x.j.challenge||'';cf.style.display='block';em.textContent='We sent a 6-digit code to your email.'}).catch(function(){b.disabled=false;em.textContent='Network error. Try again.'})});

@@ -48,6 +48,7 @@ import {
 import {
   MODEL_SELECTOR_COLLAPSED_VENDORS_STORAGE_KEY,
   parseCollapsedVendors,
+  platformVendorCollapseKey,
   serializeCollapsedVendors,
   toggleCollapsedVendor,
 } from '@/components/chat/model-selector-collapse'
@@ -620,26 +621,59 @@ export function ModelSelector({
 
   const renderAdminPlatformGroup = (platformGroup: VendorGroup) => {
     const health = healthByVendor[platformGroup.vendor]
+    const platformName = resolveVendorDisplayName(platformGroup.vendor, t)
+    // 管理员视角下平台是用途分类内的二级分组,同样支持点标题收起/展开;
+    // 键带 platform: 前缀,与一级用途分类的折叠态互相隔离。
+    const collapseKey = platformVendorCollapseKey(platformGroup.label)
+    const platformCollapsed = collapsedVendors.has(collapseKey)
+    const activeInPlatform =
+      platformCollapsed && value !== AUTO_OPTION.value
+        ? platformGroup.items.find(
+            (opt) => opt.value === value || opt.routes?.some((route) => route.id === value),
+          )
+        : undefined
     return (
       <React.Fragment key={platformGroup.label}>
-        <DropdownMenuLabel className="flex items-center gap-1.5 px-2.5 pb-1 pt-2 text-title font-semibold text-foreground">
+        <DropdownMenuItem
+          data-platform-group={platformGroup.label}
+          data-platform-collapsed={platformCollapsed ? 'true' : 'false'}
+          aria-expanded={!platformCollapsed}
+          onSelect={(e) => {
+            // preventDefault 阻止 Radix 选中后关单:折叠/展开后留在菜单里继续挑
+            e.preventDefault()
+            toggleVendorCollapsed(collapseKey)
+          }}
+          className={cn(
+            'flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2.5 py-1 text-title font-semibold outline-none',
+            'text-foreground focus:bg-accent focus:text-accent-foreground',
+          )}
+        >
           <BrandIconDeferred
             vendor={platformGroup.vendor}
             size={18}
             className="shrink-0 text-muted-foreground"
           />
-          <span
-            className="min-w-0 truncate"
-            data-tooltip={resolveVendorDisplayName(platformGroup.vendor, t)}
-          >
-            {resolveVendorDisplayName(platformGroup.vendor, t)}
+          <span className="min-w-0 shrink truncate" data-tooltip={platformName}>
+            {platformName}
           </span>
+          {activeInPlatform ? (
+            <span className="min-w-0 flex-1 truncate text-body font-normal text-foreground/70">
+              · {activeInPlatform.label}
+            </span>
+          ) : (
+            <span aria-hidden className="flex-1" />
+          )}
           <span className="shrink-0 text-body font-normal tabular-nums text-muted-foreground">
             · {platformGroup.items.length}
           </span>
           {health && <ProviderHealthDot health={health} count={platformGroup.items.length} />}
-        </DropdownMenuLabel>
-        {platformGroup.items.map((opt) => renderModelRow(opt))}
+          {platformCollapsed ? (
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          ) : (
+            <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          )}
+        </DropdownMenuItem>
+        {!platformCollapsed && platformGroup.items.map((opt) => renderModelRow(opt))}
       </React.Fragment>
     )
   }
@@ -648,14 +682,18 @@ export function ModelSelector({
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
+          variant="bare"
           size="sm"
           type="button"
           disabled={disabled || loading}
           aria-label={label}
           // 2026-11-11 用户定档:工具栏模型按钮去描边去底色(ghost 化),与「添加」等
           // 工具栏按钮同一视觉语言;hover 才出底色。
-          className="min-w-0 gap-1"
+          className={cn(
+            '',
+            'inline-flex min-w-0 items-center gap-1 rounded-md px-2 text-title font-medium transition-colors',
+            'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60',
+          )}
         >
           <BrandIconDeferred
             vendor={resolvedMeta?.vendor ?? currentIconVendor}
@@ -709,7 +747,7 @@ export function ModelSelector({
       >
         {/* 限时活动提示:活动价=实扣价,日常价在模型行内划线展示 */}
         {activePromotions.length > 0 ? (
-          <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-muted-soft px-2.5 py-1.5 text-body text-orange-600 dark:text-orange-400">
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-orange-500/10 px-2.5 py-1.5 text-body text-orange-600 dark:text-orange-400">
             <span className="min-w-0 truncate font-medium">
               {singlePromotion
                 ? `${singlePromotion.name} · ${singlePromotion.discountLabel}`
@@ -820,7 +858,7 @@ export function ModelSelector({
               '[&>span]:translate-y-[var(--text-vcenter-offset)]',
             )}
           >
-            <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
+            <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Settings className="h-4 w-4" />
             </div>
             <span className="flex-1 truncate font-medium">{t('manageModels')}</span>
@@ -840,7 +878,7 @@ export function ModelSelector({
               poolScope === 'personal' && 'cursor-not-allowed opacity-40',
             )}
           >
-            <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
+            <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Sparkles className="h-4 w-4" />
             </div>
             <span className="flex-1 truncate font-medium">{t('modelAuto')}</span>
@@ -970,8 +1008,8 @@ export function ModelSelector({
                           'inline-flex cursor-pointer select-none items-center rounded-md border border-line-container px-2 py-1 text-body font-medium outline-none',
                           'focus:bg-accent focus:text-accent-foreground',
                           on
-                            ? 'bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300'
-                            : 'border-line-container bg-muted text-muted-foreground',
+                            ? 'bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'
+                            : 'border-line-container bg-muted/50 text-muted-foreground',
                         )}
                       >
                         {t(labelKey)}

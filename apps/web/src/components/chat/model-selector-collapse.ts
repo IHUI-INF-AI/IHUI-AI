@@ -16,9 +16,12 @@
  */
 
 import { MODEL_SELECTOR_COLLAPSED_VENDORS_STORAGE_KEY } from '@ihui/shared'
+import { platformPickerCollapseKey } from '@ihui/shared/chat/model-picker'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export { MODEL_SELECTOR_COLLAPSED_VENDORS_STORAGE_KEY }
+/** 管理员平台二级分组折叠键:与 RN 共用共享内核唯一实现 */
+export const platformVendorCollapseKey = platformPickerCollapseKey
 
 /** 切换某组的折叠态:返回新 Set,不原地改传入集合(React 状态更新要求新引用) */
 export function toggleCollapsedVendor(prev: ReadonlySet<string>, label: string): Set<string> {
