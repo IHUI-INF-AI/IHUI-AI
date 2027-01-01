@@ -45639,7 +45639,18 @@
     "quiet": "待機中",
     "activeLabel": "{count} 件のタスクが実行中（待機・一時停止を含む）",
     "pendingLabel": "{count} 件の申請が確認待ちです。メインウィンドウの「確認待ち」で処理してください",
-    "failedLabel": "24 時間以内に {count} 件のタスクが失敗しました。メインウィンドウの「マイタスク」で原因を確認してください"
+    "failedLabel": "24 時間以内に {count} 件のタスクが失敗しました。メインウィンドウの「マイタスク」で原因を確認してください",
+    "activityTitle": "総管はいま何をしているか",
+    "activityOpenAria": "総管がいま何をしているかを見る",
+    "activityClose": "アクティビティ詳細を閉じる",
+    "activityRefresh": "アクティビティ詳細を更新",
+    "activityEmptyActive": "現在実行中のタスクはありません",
+    "activityEmptyPending": "確認待ちの項目はありません",
+    "activityEmptyFailed": "過去 24 時間に失敗したタスクはありません",
+    "activityViewAll": "すべて表示",
+    "activityUnknown": "アクティビティ詳細を一時的に取得できません。後で自動的に再試行します",
+    "activityFailedNoReason": "失敗理由が返されませんでした",
+    "activityFailedTab": "24h 失敗"
   },
   "masterQuickLinks": {
     "groupControl": "全体制御",

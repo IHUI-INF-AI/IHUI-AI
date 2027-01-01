@@ -16,9 +16,21 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MasterPulseCounts } from '@ihui/shared'
 
+/** 运行账本原始行：状态行只看总数，活动明细（Y1-Q2-03）复用同一份行里的名称 / 原因 / 目标。 */
+export interface MasterPulseRunItem {
+  id?: string
+  status?: string
+  createdAt?: string
+  startedAt?: string | null
+  definitionName?: string
+  definitionDisplayName?: string | null
+  errorMessage?: string | null
+  goal?: string | null
+}
+
 interface MasterPulseSource {
-  /** 返回运行账本的原始行（只读 status / createdAt） */
-  loadRuns: () => Promise<Array<{ status?: string; createdAt?: string }>>
+  /** 返回运行账本的原始行（状态、时间与活动明细共读这一份） */
+  loadRuns: () => Promise<MasterPulseRunItem[]>
   /** 返回待确认条数（不是列表，避免为了一个数字拉整页） */
   loadPending: () => Promise<number>
 }
@@ -34,12 +46,25 @@ export interface MasterPulseMeta {
 }
 
 interface MasterPulseState extends MasterPulseCounts, MasterPulseMeta {
+  /** 与本轮计数同源的最新运行行（失败/未同步时为空，绝不沿用旧行冒充） */
+  items: MasterPulseRunItem[]
   /** 立刻重读一轮（状态行/今日总账刷新钮用；不等 30 秒轮询） */
   refresh: () => void
 }
 
 const ACTIVE = new Set(['queued', 'running', 'paused', 'blocked'])
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
+
+/** 活动明细与状态计数共用同一套「在跑 / 24h 失败」判据（Y1-Q2-03）。 */
+export function isMasterPulseActiveRun(run: MasterPulseRunItem): boolean {
+  return ACTIVE.has(String(run.status))
+}
+
+export function isMasterPulseRecentFailure(run: MasterPulseRunItem, now = Date.now()): boolean {
+  if (run.status !== 'failed') return false
+  const at = Date.parse(String(run.createdAt ?? ''))
+  return Number.isFinite(at) && now - at <= FAILED_WINDOW_MS
+}
 
 function errorReason(error: unknown): string {
   if (error instanceof Error && error.message.trim()) return toUserFriendlyMessage(error).trim()
@@ -60,6 +85,7 @@ export function useMasterPulse(
   const [missing, setMissing] = useState<MasterPulseMissing>(null)
   const [errorText, setErrorText] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [items, setItems] = useState<MasterPulseRunItem[]>([])
   const sourceRef = useRef(source)
   sourceRef.current = source
   const tickRef = useRef<() => void>(() => {})
@@ -75,15 +101,13 @@ export function useMasterPulse(
       let pendingOk = false
       let runsError = ''
       let pendingError = ''
+      let latestRuns: MasterPulseRunItem[] = []
       try {
         const runs = await sourceRef.current.loadRuns()
+        latestRuns = runs
         const now = Date.now()
-        next.active = runs.filter((run) => ACTIVE.has(String(run.status))).length
-        next.failed = runs.filter((run) => {
-          if (run.status !== 'failed') return false
-          const at = Date.parse(String(run.createdAt ?? ''))
-          return Number.isFinite(at) && now - at <= FAILED_WINDOW_MS
-        }).length
+        next.active = runs.filter((run) => isMasterPulseActiveRun(run)).length
+        next.failed = runs.filter((run) => isMasterPulseRecentFailure(run, now)).length
         runsOk = true
       } catch (error) {
         // 保持 null：这一路没取到
@@ -98,6 +122,7 @@ export function useMasterPulse(
       }
       if (cancelled) return
       setCounts(next)
+      setItems(runsOk ? latestRuns : [])
       setRefreshing(false)
       if (runsOk && pendingOk) {
         setPhase('ready')
@@ -122,8 +147,8 @@ export function useMasterPulse(
   const refresh = useCallback(() => tickRef.current(), [])
 
   return useMemo(
-    () => ({ ...counts, phase, refreshing, missing, errorText, refresh }),
-    [counts, phase, refreshing, missing, errorText, refresh],
+    () => ({ ...counts, items, phase, refreshing, missing, errorText, refresh }),
+    [counts, items, phase, refreshing, missing, errorText, refresh],
   )
 }
 

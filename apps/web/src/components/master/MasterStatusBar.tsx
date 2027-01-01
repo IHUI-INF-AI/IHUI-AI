@@ -18,38 +18,52 @@
  * 不拿 0 冒充「一切正常」。三项全为 0 时才显示「空闲」。
  */
 
+import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Activity, AlertTriangle, ShieldAlert } from 'lucide-react'
 import { judgeMasterPulse } from '@ihui/shared'
 
 import { Tooltip } from '@/components/feedback'
-import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
-import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import {
+  refreshMasterPendingCount,
+  useMasterPendingCount,
+  useMasterPendingQueue,
+} from '@/hooks/use-master-pending-count'
+import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { cn } from '@/lib/utils'
+import { MasterActivityPanel, type MasterActivityGroup } from './MasterActivityPanel'
 
 function StatusBadge({
   icon: Icon,
   value,
   label,
   tone,
+  onClick,
+  expanded,
 }: {
   icon: typeof Activity
   value: number
   label: string
   tone: string
+  onClick: () => void
+  expanded: boolean
 }) {
   return (
     <Tooltip content={label}>
-      <span
+      <button
+        type="button"
         aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={expanded}
+        onClick={onClick}
         className={cn(
-          'inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums',
+          'inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums transition hover:opacity-80',
           tone,
         )}
       >
         <Icon className="h-2.5 w-2.5" aria-hidden />
         {value}
-      </span>
+      </button>
     </Tooltip>
   )
 }
@@ -63,15 +77,25 @@ interface MasterStatusBarProps {
    * 暗档页头改用 canvas 深底，弱文本也跟着换回 ink。
    */
   onDark?: boolean
+  /** 点开活动明细后「查看全部」的去向；悬浮窗等无工作区的宿主不传时仍可展开明细。 */
+  onOpenActivity?: (
+    view: 'tasks' | 'approvals',
+    opts?: { statusGroup?: 'active' | 'running' | 'failed'; runId?: string },
+  ) => void
 }
 
-export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
+export function MasterStatusBar({ className, onDark, onOpenActivity }: MasterStatusBarProps) {
   const t = useTranslations('masterStatusBar')
   // 运行/失败与驾驶舱右栏、我的任务共用一份快照；这里不再单独发请求，
   // 否则页头「空闲」、右栏「3 个在跑」会同时出现在同一屏。
   const pulse = useMasterRunPulse()
   const pending = useMasterPendingCount()
+  const pendingQueue = useMasterPendingQueue()
   const { active, failed } = pulse
+  const [activityGroup, setActivityGroup] = React.useState<MasterActivityGroup | null>(null)
+  const anchorRef = React.useRef<HTMLDivElement | null>(null)
+  const toggleGroup = (group: MasterActivityGroup) =>
+    setActivityGroup((current) => (current === group ? null : group))
 
   // 三态判据住 @ihui/shared（侧栏、悬浮窗、移动端共用一份，2026-12-09 收口）。
   const pulseState = judgeMasterPulse({ active, failed, pending })
@@ -92,7 +116,7 @@ export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
     : 'text-master-ink-faint'
 
   return (
-    <div className={cn('flex items-center gap-1', className)}>
+    <div ref={anchorRef} className={cn('flex items-center gap-1', className)}>
       {loading ? (
         <Tooltip content={t('loadingTip')}>
           <span className={cn('inline-flex items-center gap-1 text-badge leading-none', weakOnDark)}>
@@ -114,10 +138,20 @@ export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
         </Tooltip>
       ) : quiet ? (
         <Tooltip content={t('quietTip')}>
-          <span className={cn('inline-flex items-center gap-1 text-badge leading-none', weakOnDark)}>
+          <button
+            type="button"
+            aria-label={t('activityOpenAria')}
+            aria-haspopup="dialog"
+            aria-expanded={activityGroup !== null}
+            onClick={() => toggleGroup('active')}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-1 text-badge leading-none transition hover:bg-master-soft',
+              weakOnDark,
+            )}
+          >
             <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
             {t('quiet')}
-          </span>
+          </button>
         </Tooltip>
       ) : (
         <>
@@ -127,6 +161,8 @@ export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
               value={activeCount}
               label={t('activeLabel', { count: activeCount })}
               tone="bg-master-blue-soft text-master-blue"
+              onClick={() => toggleGroup('active')}
+              expanded={activityGroup === 'active'}
             />
           )}
           {pendingCount > 0 && (
@@ -135,6 +171,8 @@ export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
               value={pendingCount}
               label={t('pendingLabel', { count: pendingCount })}
               tone="bg-master-gold-soft text-master-gold"
+              onClick={() => toggleGroup('pending')}
+              expanded={activityGroup === 'pending'}
             />
           )}
           {failedCount > 0 && (
@@ -143,10 +181,28 @@ export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
               value={failedCount}
               label={t('failedLabel', { count: failedCount })}
               tone="bg-master-red-soft text-master-red"
+              onClick={() => toggleGroup('failed')}
+              expanded={activityGroup === 'failed'}
             />
           )}
         </>
       )}
+      <MasterActivityPanel
+        group={activityGroup}
+        onGroupChange={(next) => setActivityGroup(next)}
+        onClose={() => setActivityGroup(null)}
+        anchorRef={anchorRef}
+        pulse={pulse}
+        pendingQueue={pendingQueue}
+        pendingTotal={pending}
+        loading={loading}
+        unavailable={pulse.unavailable}
+        onRefresh={() => {
+          refreshMasterRunPulse()
+          refreshMasterPendingCount()
+        }}
+        onOpen={onOpenActivity}
+      />
     </div>
   )
 }

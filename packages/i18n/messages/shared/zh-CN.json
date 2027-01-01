@@ -7863,7 +7863,21 @@
       "a11y": "角色 {role}"
     },
     "pulse": {
-      "refreshA11y": "刷新总管状态"
+      "refreshA11y": "刷新总管状态",
+      "activityTitle": "总管现在在替我干什么",
+      "activityOpenA11y": "查看总管现在在替我干什么",
+      "activityCloseA11y": "关闭活动明细",
+      "activityRefreshA11y": "刷新活动明细",
+      "activityActiveTab": "在跑",
+      "activityPendingTab": "待确认",
+      "activityFailedTab": "24h 失败",
+      "activityEmptyActive": "现在没有在跑的任务",
+      "activityEmptyFailed": "近 24 小时没有失败的任务",
+      "activityFailedNoReason": "没有返回失败原因",
+      "activityPendingHint": "共 {count} 条待你确认，明细在「待你确认」页",
+      "activityOpenApprovals": "去待你确认",
+      "activityViewAll": "查看全部任务",
+      "activityUnknown": "活动明细暂时取不到，稍后自动重试"
     },
     "reports": {
       "title": "值班汇报",

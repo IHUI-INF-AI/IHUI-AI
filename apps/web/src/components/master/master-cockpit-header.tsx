@@ -93,6 +93,8 @@ interface MasterCockpitHeaderProps {
   onOpenAudit: () => void
   /** 打开全局唯一的 AI 面板并切到总管对话（这一页自己不再渲染对话框）。 */
   onOpenChat: () => void
+  /** Y1-Q2-03：状态条三格点开活动流后「查看全部」的去向（复用驾驶舱任务 / 审批出口）。 */
+  onOpenActivity?: React.ComponentProps<typeof MasterStatusBar>['onOpenActivity']
 }
 
 export function MasterCockpitHeader({
@@ -108,6 +110,7 @@ export function MasterCockpitHeader({
   onOpenOps,
   onOpenAudit,
   onOpenChat,
+  onOpenActivity,
 }: MasterCockpitHeaderProps) {
   const t = useTranslations('masterCockpit')
   // 2026-12-19：顶栏减负 —— 记忆 / 偏好 / 工作台三枚收进「更多」菜单，
@@ -229,7 +232,7 @@ export function MasterCockpitHeader({
       {/* 窄容器（手机 / 被对话面板挤窄）先收起状态数字，等 @760px 有地方了再显示，
           避免它把最右边的「总管对话」挤出裁切。 */}
       <div className={cn('shrink-0', compactDock ? 'hidden' : 'hidden @[760px]:block lg:ml-auto')}>
-        <MasterStatusBar />
+        <MasterStatusBar onOpenActivity={onOpenActivity} />
       </div>
 
       {/* 2026-12-19 顶栏减负：三枚次级动作（记忆 / 偏好 / 工作台）收进「更多」，

@@ -15,6 +15,22 @@ type PulseT = (key: string, values?: Record<string, string | number>) => string
 
 export const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 
+/** 运行账本「24 小时内失败」的唯一判据：状态条、动态栏与活动明细共用（Y1-Q2-03）。 */
+const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
+
+export function isActiveRunStatus(status: string): boolean {
+  return ACTIVE.has(status)
+}
+
+export function isRecentFailedRun(
+  run: { status: string; createdAt?: string | null },
+  now = Date.now(),
+): boolean {
+  if (run.status !== 'failed') return false
+  const at = run.createdAt ? new Date(run.createdAt).getTime() : now
+  return Number.isNaN(at) || at >= now - FAILED_WINDOW_MS
+}
+
 /** 复盘入口递给总管的那句话：明确要数字、要归因、要可执行建议，不许编。 */
 export const DIGEST_PROMPT =
   '复盘一下最近七天的运行：用 run_summary 取真实数字，先说成功率与一共几件，再把失败的活逐件讲清楚错在哪、原因归成哪几类，最后给最多三条能当场执行的建议。数字取不到就直说取不到，不要编。'

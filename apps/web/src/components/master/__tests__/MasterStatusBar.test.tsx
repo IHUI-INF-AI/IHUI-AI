@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { TooltipProvider } from '@radix-ui/react-tooltip'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -43,13 +43,24 @@ const state = vi.hoisted(() => ({
     unavailable: true,
   },
   pending: null as number | null,
+  pendingQueue: null as {
+    total: number
+    items: Array<Record<string, unknown>>
+  } | null,
+}))
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
 }))
 
 vi.mock('@/hooks/use-master-run-pulse', () => ({
   useMasterRunPulse: () => state.pulse,
+  refreshMasterRunPulse: vi.fn(),
 }))
 vi.mock('@/hooks/use-master-pending-count', () => ({
   useMasterPendingCount: () => state.pending,
+  useMasterPendingQueue: () => state.pendingQueue,
+  refreshMasterPendingCount: vi.fn(),
 }))
 
 function renderBar() {
@@ -63,6 +74,7 @@ function renderBar() {
 beforeEach(() => {
   state.pulse = { active: null, failed: null, items: [], unavailable: true }
   state.pending = null
+  state.pendingQueue = null
 })
 
 afterEach(() => {
@@ -126,6 +138,95 @@ describe('MasterStatusBar', () => {
 
     expect(screen.getByLabelText(/3 个任务在跑/)).toBeTruthy()
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('点状态条可展开活动流明细，三组可切换', () => {
+    state.pulse = {
+      active: 1,
+      failed: 1,
+      unavailable: false,
+      items: [
+        {
+          id: 'run-active-1',
+          definitionName: 'code-reviewer',
+          definitionDisplayName: '代码审查员',
+          status: 'running',
+          createdAt: new Date().toISOString(),
+          startedAt: new Date().toISOString(),
+          goal: '检查登录页的输入校验',
+        },
+        {
+          id: 'run-failed-1',
+          definitionName: 'report-writer',
+          definitionDisplayName: '周报写手',
+          status: 'failed',
+          createdAt: new Date().toISOString(),
+          startedAt: null,
+          errorMessage: '模型超时',
+        },
+      ],
+    }
+    state.pending = 1
+    state.pendingQueue = {
+      total: 1,
+      items: [
+        {
+          id: 'pending-1',
+          kind: 'agent_delete',
+          source: 'registry',
+          title: '删除智能体「验收助手」',
+          summary: '删除后可在回收站恢复',
+          detail: '',
+          createdAt: null,
+          expiresAt: null,
+          confirmable: true,
+        },
+      ],
+    }
+
+    renderBar()
+    fireEvent.click(screen.getByLabelText(/1 个任务在跑/))
+
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByText('总管现在在替我干什么')).toBeTruthy()
+    expect(screen.getByText('代码审查员')).toBeTruthy()
+    expect(screen.getByText('检查登录页的输入校验')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('master-activity-tab-pending'))
+    expect(screen.getByText('删除智能体「验收助手」')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('master-activity-tab-failed'))
+    expect(screen.getByText('周报写手')).toBeTruthy()
+    expect(screen.getByText('模型超时')).toBeTruthy()
+  })
+
+  it('活动明细的「查看全部」交给宿主既有任务出口', () => {
+    const onOpen = vi.fn()
+    state.pulse = {
+      active: 1,
+      failed: 0,
+      unavailable: false,
+      items: [
+        {
+          id: 'run-active-1',
+          definitionName: 'code-reviewer',
+          definitionDisplayName: '代码审查员',
+          status: 'running',
+          createdAt: new Date().toISOString(),
+          startedAt: new Date().toISOString(),
+        },
+      ],
+    }
+    state.pending = 0
+
+    render(
+      <TooltipProvider>
+        <MasterStatusBar onOpenActivity={onOpen} />
+      </TooltipProvider>,
+    )
+    fireEvent.click(screen.getByLabelText(/1 个任务在跑/))
+    fireEvent.click(screen.getByText('查看全部'))
+    expect(onOpen).toHaveBeenCalledWith('tasks', { statusGroup: 'active' })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

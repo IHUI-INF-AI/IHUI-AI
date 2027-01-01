@@ -111,6 +111,20 @@ export function MasterCockpit({
     setTaskRunId,
   } = useMasterCockpitState({ initialView, initialRunId })
 
+  // 状态条活动流与动态栏共用同一个去向出口（Y1-Q2-03）：不新造第二套任务/审批抽屉。
+  const openActivityView = (
+    view: 'tasks' | 'approvals' | 'artifacts',
+    opts?: { statusGroup?: 'active' | 'running' | 'failed'; runId?: string },
+  ) => {
+    if (view === 'approvals') {
+      router.push('/master/approvals')
+      return
+    }
+    setTaskStatusGroup(opts?.statusGroup ?? null)
+    setTaskRunId(opts?.runId ?? null)
+    setOpsView(view)
+  }
+
   // 驾驶舱的浮层（待办弹层、项目档案、记忆、沟通偏好）各自用 useMasterOverlayTrap /
   // useMasterLayerEscape 进栈：一次 Esc 只退最上面这层，不再穿到底层 AI 面板把整个侧栏一起关掉。
   // 固定工作区面板不是浮层，只用 useMasterLayerEscape 保证 Esc 只收它自己。
@@ -167,6 +181,7 @@ export function MasterCockpit({
         onOpenProject={() => setProjectOpen(true)}
         onOpenAudit={() => setAuditOpen(true)}
         onOpenChat={openMasterChat}
+        onOpenActivity={openActivityView}
       />
 
       {/* 待确认条数变化用读屏播报（视觉上不占位）；数字仍由状态条与动态栏负责展示。 */}
@@ -212,17 +227,7 @@ export function MasterCockpit({
             agents={<MasterCreatedAgentsPanel className="rounded-xl" />}
             pulse={
               <MasterPulseRail
-                onOpen={(view, opts) => {
-                  // 待确认统一走 /master/approvals 的三端同一份屏（带逐字输入名称闸）。
-                  // 舱内再开一份只点确认的旧列表，等于同一件事两个安全口径 —— 那才是真风险。
-                  if (view === 'approvals') {
-                    router.push('/master/approvals')
-                    return
-                  }
-                  setTaskStatusGroup(opts?.statusGroup ?? null)
-                  setTaskRunId(opts?.runId ?? null)
-                  setOpsView(view)
-                }}
+                onOpen={openActivityView}
                 onOpenHealth={() => setOpsView('health')}
                 onOpenLedger={() => setOpsView('ledger')}
                 onOpenExpand={() => setOpsView('expand')}

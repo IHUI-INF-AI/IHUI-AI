@@ -12,13 +12,11 @@
  * 取不到就是 null（渲染成「未同步」），**不得**当 0 用。
  */
 
-import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 import { fetchApi } from '@ihui/api-client'
 import { createPollingSnapshotStore } from '@/lib/polling-snapshot-store'
+import { ACTIVE, isRecentFailedRun } from '@/components/master/master-pulse-helpers'
 
 const POLL_MS = 30_000
-const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
-const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 
 interface MasterPulseRun {
   id: string
@@ -103,11 +101,7 @@ const runPulseStore = createPollingSnapshotStore<MasterRunPulse>({
     const now = Date.now()
     return {
       active: items.filter((item) => ACTIVE.has(item.status)).length,
-      failed: items.filter((item) => {
-        if (item.status !== 'failed') return false
-        const at = item.createdAt ? new Date(item.createdAt).getTime() : now
-        return Number.isNaN(at) || at >= now - FAILED_WINDOW_MS
-      }).length,
+      failed: items.filter((item) => isRecentFailedRun(item, now)).length,
       items: items.slice(0, 20),
       unavailable: false,
       settled: true,

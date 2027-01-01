@@ -8,10 +8,10 @@
  */
 import { StyleSheet, Text, View } from 'react-native'
 import { useMasterT } from './master-i18n'
-import { RefreshCw } from 'lucide-react-native'
+import { RefreshCw, ChevronRight } from 'lucide-react-native'
 import type { MasterPulseCounts } from '@ihui/shared'
 import { ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { describeMasterPulseStatus, type MasterPulseStatusTone } from './master-screen-chrome'
 import type { MasterPulseMeta } from './use-master-pulse'
@@ -20,6 +20,8 @@ interface MasterPulseStatusRowProps {
   tk: AppThemeTokens
   pulse: MasterPulseCounts & Partial<MasterPulseMeta>
   onPress?: () => void
+  /** Y1-Q2-03：传入即把整行升级为活动流入口（点开在跑 / 待确认 / 24h 失败明细）。 */
+  onOpenActivity?: () => void
 }
 
 function toneColor(tk: AppThemeTokens, tone: MasterPulseStatusTone): string {
@@ -45,6 +47,21 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       marginBottom: rnSpacing.xs,
     },
+    wrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: rnSpacing.xs,
+    },
+    mainRow: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      paddingVertical: rnSpacing.xs,
+    },
+    refreshButton: {
+      marginLeft: rnSpacing['2xs'],
+    },
     dot: {
       width: rnSpacing['xs-loose'],
       height: rnSpacing['xs-loose'],
@@ -59,11 +76,46 @@ function createStyles(tk: AppThemeTokens) {
   })
 }
 
-export function MasterPulseStatusRow({ tk, pulse, onPress }: MasterPulseStatusRowProps) {
+export function MasterPulseStatusRow({
+  tk,
+  pulse,
+  onPress,
+  onOpenActivity,
+}: MasterPulseStatusRowProps) {
   const t = useMasterT()
   const status = describeMasterPulseStatus(pulse, t)
   const styles = createStyles(tk)
   const color = toneColor(tk, status.tone)
+  if (onOpenActivity) {
+    return (
+      <View style={styles.wrapper} testID="master-pulse-status">
+        <Tappable
+          style={styles.mainRow}
+          onPress={onOpenActivity}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('master.pulse.activityOpenA11y')}
+        >
+          <View style={[styles.dot, { backgroundColor: color }]} />
+          <Text style={[styles.text, { color }]} numberOfLines={2}>
+            {status.text}
+          </Text>
+          <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
+        </Tappable>
+        {onPress ? (
+          <Button
+            variant="icon-muted"
+            size="icon-xs"
+            onPress={onPress}
+            accessibilityLabel={t('master.pulse.refreshA11y')}
+            style={styles.refreshButton}
+          >
+            <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
+          </Button>
+        ) : null}
+      </View>
+    )
+  }
   const content = (
     <>
       <View style={[styles.dot, { backgroundColor: color }]} />

@@ -7863,7 +7863,21 @@
       "a11y": "角色 {role}"
     },
     "pulse": {
-      "refreshA11y": "重新整理總管狀態"
+      "refreshA11y": "重新整理總管狀態",
+      "activityTitle": "總管現在在替我幹什麼",
+      "activityOpenA11y": "查看總管現在在替我幹什麼",
+      "activityCloseA11y": "關閉活動明細",
+      "activityRefreshA11y": "重新整理活動明細",
+      "activityActiveTab": "在跑",
+      "activityPendingTab": "待確認",
+      "activityFailedTab": "24h 失敗",
+      "activityEmptyActive": "現在沒有在跑的任務",
+      "activityEmptyFailed": "近 24 小時沒有失敗的任務",
+      "activityFailedNoReason": "沒有回傳失敗原因",
+      "activityPendingHint": "共 {count} 條待你確認，明細在「待你確認」頁",
+      "activityOpenApprovals": "去待你確認",
+      "activityViewAll": "查看全部任務",
+      "activityUnknown": "活動明細暫時取不到，稍後自動重試"
     },
     "reports": {
       "title": "值班彙報",

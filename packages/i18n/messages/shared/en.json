@@ -7863,7 +7863,21 @@
       "a11y": "Role {role}"
     },
     "pulse": {
-      "refreshA11y": "Refresh Master status"
+      "refreshA11y": "Refresh Master status",
+      "activityTitle": "What Master is doing for me right now",
+      "activityOpenA11y": "View what Master is doing for me right now",
+      "activityCloseA11y": "Close activity details",
+      "activityRefreshA11y": "Refresh activity details",
+      "activityActiveTab": "Running",
+      "activityPendingTab": "Pending",
+      "activityFailedTab": "24h failed",
+      "activityEmptyActive": "No tasks running right now",
+      "activityEmptyFailed": "No failed tasks in the last 24 hours",
+      "activityFailedNoReason": "No failure reason returned",
+      "activityPendingHint": "{count} items waiting for your confirmation; details are on the Pending page",
+      "activityOpenApprovals": "Go to Pending",
+      "activityViewAll": "View all tasks",
+      "activityUnknown": "Activity details are unavailable right now; retrying automatically"
     },
     "reports": {
       "title": "Duty Reports",

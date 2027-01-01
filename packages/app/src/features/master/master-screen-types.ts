@@ -26,12 +26,14 @@ import type {
 import type { MasterMemoryDistilled, MasterRequest, MasterToolCallView } from './master-chat-types'
 import type { MasterAcceptance } from '@ihui/shared/master/chat'
 import type { MasterUndoChange } from '@ihui/shared/master/chat'
-import type { MasterPulseMeta } from './use-master-pulse'
+import type { MasterPulseMeta, MasterPulseRunItem } from './use-master-pulse'
 
 /** 总管三态 + 本轮状态元信息（加载/刷新/部分失败），由宿主 useMasterPulse 提供 */
-type MasterScreenPulse = MasterPulseCounts &
+export type MasterScreenPulse = MasterPulseCounts &
   Partial<MasterPulseMeta> & {
     refresh?: () => void
+    /** 与计数同源的运行行；活动明细展开用，可选以兼容只传计数的旧宿主 */
+    items?: MasterPulseRunItem[]
   }
 import type {
   MasterAgentCreateInput,

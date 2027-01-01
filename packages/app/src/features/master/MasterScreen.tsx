@@ -17,7 +17,7 @@
  * 空态与输入区 / 本地状态各自成文件，本文件只留骨架与接线。
  */
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { FlatList, ScrollView, View } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
@@ -27,6 +27,7 @@ import { createMasterStyles } from './master-styles'
 import { defaultWelcomeLines } from './master-screen-chrome'
 import { useMasterT } from './master-i18n'
 import { MasterPulseStatusRow } from './master-pulse-status-row'
+import { MasterActivitySheet } from './MasterActivitySheet'
 import { MasterMessageRow } from './master-screen-items'
 import { MasterComposer, MasterEmptyState, MasterNoticeBars } from './master-screen-body'
 import { MasterScreenOverlays } from './master-screen-overlays'
@@ -120,6 +121,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
   const tk = useMemo(() => getTokens(mode), [mode])
   const styles = useMemo(() => createMasterStyles(tk), [tk])
   const ui = useMasterScreenUi(props)
+  const [activityOpen, setActivityOpen] = useState(false)
 
   return (
     <PageShell
@@ -146,6 +148,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           tk={tk}
           pulse={pulse}
           onPress={onRefreshTodayBoard ?? pulse.refresh}
+          onOpenActivity={() => setActivityOpen(true)}
         />
       ) : null}
       <KeyboardAware style={styles.container}>
@@ -277,6 +280,15 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         )}
 
         <MasterScreenOverlays ui={ui} screen={props} styles={styles as never} tk={tk} mode={mode} />
+        <MasterActivitySheet
+          open={activityOpen}
+          onClose={() => setActivityOpen(false)}
+          styles={styles}
+          tk={tk}
+          pulse={pulse}
+          onOpenTasks={onOpenTasks}
+          onOpenApprovals={onOpenApprovals}
+        />
       </KeyboardAware>
     </PageShell>
   )

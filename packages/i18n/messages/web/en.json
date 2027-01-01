@@ -45634,7 +45634,18 @@
     "quiet": "Idle",
     "activeLabel": "{count} tasks running (including queued and paused)",
     "pendingLabel": "{count} requests await your confirmation; handle them under To confirm in the main window",
-    "failedLabel": "{count} tasks failed in the last 24 hours; see reasons under My tasks in the main window"
+    "failedLabel": "{count} tasks failed in the last 24 hours; see reasons under My tasks in the main window",
+    "activityTitle": "What Master is doing for me right now",
+    "activityOpenAria": "View what Master is doing for me right now",
+    "activityClose": "Close activity details",
+    "activityRefresh": "Refresh activity details",
+    "activityEmptyActive": "No tasks running right now",
+    "activityEmptyPending": "Nothing waiting for your confirmation",
+    "activityEmptyFailed": "No failed tasks in the last 24 hours",
+    "activityViewAll": "View all",
+    "activityUnknown": "Activity details are unavailable right now; retrying automatically",
+    "activityFailedNoReason": "No failure reason returned",
+    "activityFailedTab": "24h failed"
   },
   "masterQuickLinks": {
     "groupControl": "Control",

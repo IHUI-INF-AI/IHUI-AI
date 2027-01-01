@@ -7863,7 +7863,21 @@
       "a11y": "役割 {role}"
     },
     "pulse": {
-      "refreshA11y": "マスターの状態を更新"
+      "refreshA11y": "マスターの状態を更新",
+      "activityTitle": "総管がいま何をしているか",
+      "activityOpenA11y": "総管がいま何をしているかを見る",
+      "activityCloseA11y": "アクティビティ詳細を閉じる",
+      "activityRefreshA11y": "アクティビティ詳細を更新",
+      "activityActiveTab": "実行中",
+      "activityPendingTab": "確認待ち",
+      "activityFailedTab": "24h 失敗",
+      "activityEmptyActive": "現在実行中のタスクはありません",
+      "activityEmptyFailed": "過去 24 時間に失敗したタスクはありません",
+      "activityFailedNoReason": "失敗理由が返されませんでした",
+      "activityPendingHint": "確認待ちが {count} 件あります。詳細は「確認待ち」ページにあります",
+      "activityOpenApprovals": "確認待ちへ",
+      "activityViewAll": "すべてのタスクを表示",
+      "activityUnknown": "アクティビティ詳細を一時的に取得できません。後で自動的に再試行します"
     },
     "reports": {
       "title": "当番レポート",
