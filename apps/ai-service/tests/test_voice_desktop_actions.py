@@ -1209,6 +1209,37 @@ def test_requested_display_index_parses_single_explicit_screen_only() -> None:
     assert voice_desktop_actions._needs_visual_screen_context("两个显示器分别显示什么")
 
 
+def test_read_screen_visual_context_uses_local_ocr_when_vision_has_no_image(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+    from app.services.sag2_lexical import ocr_text
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid = _stash_fake_screen_image(_data_url_png(320, 180, (245, 245, 245)))
+    calls: list[dict] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        calls.append(dict(arguments))
+        return {"ok": True, "image": {"content_id": cid}}
+
+    async def fail_vision(_arguments: dict) -> dict:
+        raise AssertionError("本地 OCR 已读出屏幕文字时不应再调用不可用的视觉模型")
+
+    def fake_ocr(_raw: bytes):
+        return "计划任务列表；磁盘余量充足", "rapidocr", ""
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fail_vision)
+    monkeypatch.setattr(ocr_text, "_ocr_bytes", fake_ocr)
+    summary = asyncio.run(
+        voice_desktop_actions.read_screen_visual_context("屏幕上写的什么", _USER)
+    )
+    assert "计划任务列表" in summary
+    assert "磁盘余量充足" in summary
+
+
 def test_read_screen_visual_context_targets_requested_display(monkeypatch) -> None:
     from app.services import mcp_server
     from app.services.tool_image_delivery import reset_image_stash
@@ -3100,6 +3131,17 @@ def test_run_desktop_screen_view_summarizes_each_screen_in_order(monkeypatch) ->
     ]
     assert all(call[1] == _USER2 for call in vision_calls)
     assert all("Windows 电脑屏幕截图" in call[0]["task"] for call in vision_calls)
+
+
+def _data_url_png(width: int, height: int, rgb: tuple[int, int, int]) -> str:
+    import base64
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (width, height), rgb).save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
 
 
 def _tiny_png_data_url(rgb: tuple[int, int, int]) -> str:
