@@ -32,6 +32,7 @@ const path = require('path')
 const http = require('http')
 const https = require('https')
 const { execFileSync } = require('child_process')
+const { checkCdnStartGuard } = require('./cdn-origin-guard')
 
 /**
  * 下载路径单源(2026-11-24 统一 /downloads)。
@@ -519,6 +520,16 @@ function generateSelfSignedCert() {
 if (cfg.genCert) {
   generateSelfSignedCert()
   process.exit(0)
+}
+
+// ====================== 单所有者守卫(2027-01-01) ======================
+// Windows 上 :80 由 nssm 服务 IHUI-IMAGE-CDN 独占;只要该服务存在,只允许服务宿主的子进程启动。
+// 任何计划任务/手工直接跑 `node cdn-server.js --http-port 80` 都在这里拒绝,防止低优先级野节点抢端口
+// 再次被部署构建饿死 → ops-watch 误报「图片 CDN 无应答」。
+const cdnStartVerdict = checkCdnStartGuard({ port: cfg.httpPort })
+if (cdnStartVerdict.refuse) {
+  console.error(cdnStartVerdict.message)
+  process.exit(2)
 }
 
 // ====================== 启动服务器 ======================
