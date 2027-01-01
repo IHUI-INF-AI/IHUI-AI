@@ -31,7 +31,10 @@ LABEL org.opencontainers.image.licenses="MIT"
 RUN npm install -g --no-audit --no-fund ihui-cli@1.0.0
 
 # 工作区挂载点(运行时 -v 挂载宿主目录)
-RUN mkdir -p /workspace
+# 非 root 运行(安全):node:20-slim 自带 node 用户(uid 1000)。/workspace 归它所有;npm 全局装的
+# ihui 在 /usr/local 下所有用户可执行。/workspace 被 -v 覆盖成宿主目录时,写权限取决于宿主 uid。
+RUN mkdir -p /workspace && chown node:node /workspace
+USER node
 WORKDIR /workspace
 
 # 默认进入交互式 REPL;CI/CD 用 docker run ihui-ai "task" 或 --help

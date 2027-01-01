@@ -35,6 +35,7 @@ import {
   getToken as getProviderToken,
   refreshAccessTokenOnce,
   setTokenProvider,
+  setUnauthorizedHandler,
   type TokenProvider,
 } from '@ihui/api-client';
 import {
@@ -100,7 +101,16 @@ export function createCliTokenProvider(spec: CliTokenProviderSpec): TokenProvide
 
 /** 注册 CLI 的 token provider(六个注册点的唯一出口)。 */
 export function registerCliTokenProvider(spec: CliTokenProviderSpec): void {
-  setTokenProvider(createCliTokenProvider(spec));
+  setTokenProvider(createCliTokenProvider(spec))
+  // 端内 401 终局出口(2027-01-01 立;auth-handler-parity AP1 的 CLI 面):
+  // 前面续期没成 / 重放仍被拒的 401 由 api-client 交到这里。CLI 没有可跳转的登录页,出口就是
+  // stderr 上一句「该重新 ihui login / 稍后重试」—— 文案复用 token-manager.missingTokenHint 的
+  // 单一出口 unauthorizedMessage,不新造措辞。凭据入口自身(/api/auth/login|refresh|register|sso)
+  // 的 401 由各命令自己报,不在此重复喊。
+  setUnauthorizedHandler((ctx) => {
+    if (/\/api\/auth\/(?:login|refresh|register|sso)\b/.test(ctx.url)) return
+    console.error(`✗ ${unauthorizedMessage(spec.baseUrl)}`)
+  })
 }
 
 /** 「这个响应是不是未授权」——CLI 侧唯一一份判据;各条腿不得再自己写 `status === 401`。 */

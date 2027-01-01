@@ -70,6 +70,11 @@ const TEST_RE = /(?:^|\/)(?:__tests__|tests?|e2e)\/|\.(?:test|spec)\.(?:ts|tsx|j
 // execSync 与 new Function 是工具链的正常实现,攻击者根本碰不到它们。
 // 把工具链也算进来会把这道门变成 150 条恒红 —— 那不是安全,是噪音。
 const SCOPE_RE = /^(?:apps\/(?:api|ai-service|web)\/(?:src|app)\/|packages\/|deploy\/win\/)/
+// 自动生成的文章正文数据(scripts/sync-blog-data.mjs 由 docs/blog/*.md 生成):整篇 markdown
+// 被当成 JSON 字符串写进一个 .ts 里,文章里的示例文本(讲 RLS 的文章里写着 query(`...${x}`)、
+// 讲 MCP 的文章里写着 eval(…))会被行级正则当成本仓可执行代码判红(2027-01-01 实测 3 条假红)。
+// 它不是可执行代码、也不接请求,只是文本数据 ⇒ 排除出代码 sink 扫描面;若要改这些字句改 docs/blog。
+const GENERATED_CONTENT_DATA_RE = /^packages\/shared\/src\/data\/blog\/index\.ts$/
 
 function main() {
   const argv = process.argv.slice(2)
@@ -79,7 +84,7 @@ function main() {
   const baselinePath = defaultBaselinePath(ROOT, 'dangerous-sinks')
 
   const { files, error } = listRepoFiles(ROOT, { exts: EXTS })
-  const scanned = files.filter((f) => SCOPE_RE.test(f) && !TEST_RE.test(f))
+  const scanned = files.filter((f) => SCOPE_RE.test(f) && !TEST_RE.test(f) && !GENERATED_CONTENT_DATA_RE.test(f))
   const { findings, skipped } = scanLines(scanned, SINKS_RULES, ROOT)
 
   const result = runScanCli({

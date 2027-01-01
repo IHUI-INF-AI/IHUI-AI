@@ -100,6 +100,10 @@ import { catBatch, gitRaw } from './lib/face-reader.mjs'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BASELINE_PATH = resolve(ROOT, 'scripts', 'credential-leak-baseline.json')
 const SCAN_ROOTS = ['apps/', 'packages/']
+// 自动生成的文章正文数据(scripts/sync-blog-data.mjs 由 docs/blog/*.md 生成):整篇 markdown 被当
+// JSON 字符串塞进一个 .ts。文章里讲「别把令牌响应整串 stringify 进报错」的示例文字会被行级规则
+// 当成本仓的泄漏点判红(2027-01-01 实测 1 条假红)。它不是可执行代码,只是文本数据 ⇒ 不扫。
+const GENERATED_CONTENT_DATA_RE = /^packages\/shared\/src\/data\/blog\/index\.ts$/
 const SOURCE_EXT = new Set(['.ts', '.tsx', '.js', '.mjs', '.py'])
 const SKIP_DIR =
   /[\\/](node_modules|dist|build|\.next|\.turbo|coverage|__tests__|tests?|e2e|bench)[\\/]/
@@ -823,6 +827,7 @@ function listCandidatesToScan(staged) {
   return files.filter(
     (f) =>
       SCAN_ROOTS.some((r) => f.startsWith(r)) &&
+      !GENERATED_CONTENT_DATA_RE.test(f) &&
       SOURCE_EXT.has(extname(f).toLowerCase()) &&
       !SKIP_DIR.test(f) &&
       !f.endsWith('.d.ts'),

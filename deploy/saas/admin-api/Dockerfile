@@ -30,8 +30,9 @@ COPY src ./src
 
 # 非 root 用户(安全)
 RUN addgroup -S app && adduser -S app -G app
-# docker.sock 需要特定权限,简化使用 root(容器内仅监听 localhost,安全可控)
-# USER app  # 暂不切换,因需要访问 docker.sock
+# 不切换 USER app:本容器要挂 /var/run/docker.sock 去管理客户容器,部署侧 docker 组的 gid 不固定,
+# 非 root 会直接连不上 socket(容器只监听 127.0.0.1,暴露面由网络层收口)。
+# security-exempt: container-user 需挂载 docker.sock 管理客户容器,部署侧未固定 gid
 
 ENV NODE_ENV=production
 ENV PORT=8830

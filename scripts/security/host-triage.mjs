@@ -27,8 +27,11 @@ const TRIAGE_POLICY = Object.freeze({
   version: 1,
   /** 只看最近 N 天内改动过的落地文件 */
   recentDays: 7,
-  /** 单个扫描根最多看这么多文件,超出即截断并标未判定 */
-  maxFilesPerRoot: 2000,
+  /** 单个扫描根最多看这么多文件,超出即截断并标未判定
+   *  2000 → 60000(2027-01-01):换机后 deploy/run(edge 共享资源缓存 3.2 万文件 + 磁盘缓存)
+   *  有 3.4 万文件、deploy/win(public-edge 静态产物)5 千,2000 上限一进门就截断恒判未判定。
+   *  这些是纯静态缓存文件,walk 只 stat 不读内容(只有危险扩展名才读),4 万次 stat 亚秒级。 */
+  maxFilesPerRoot: 60000,
   maxDepth: 4,
   /** 可执行脚本扩展名:出现在 web 可达目录就是强信号 */
   dangerousExts: Object.freeze(['.php', '.php5', '.phtml', '.jsp', '.jspx', '.asp', '.aspx', '.ashx', '.asmx', '.cgi', '.pl']),
@@ -282,12 +285,16 @@ function main() {
 
   const findings = []
   const unjudged = []
+  const notes = []
 
   // ① 落地文件
   const landed = []
   for (const r of scanRoots) {
     if (!existsSync(r)) {
-      unjudged.push({ source: 'scan-root', path: r, reason: 'root-not-found' })
+      // 根不存在 ⇒ 这个目录下没有任何落地文件可查(不是"查不到")。换机后默认根 .runtime 在本机
+      // 根本不存在(它是旧机 qoder SDK 的下载点),判成未判定会让本门永远 partial;记 note 留痕,
+      // 不计未判定。目录一旦出现照常进扫描面。
+      notes.push({ source: 'scan-root', path: r, reason: 'root-not-found' })
       continue
     }
     const w = walk(r)
@@ -356,6 +363,7 @@ function main() {
     persistence: persistenceVerdict,
     findings,
     unjudged,
+    notes,
     verdict: findings.some((f) => f.severity === 'high') ? 'breach-suspect' : unjudged.length ? 'partial' : 'clean',
   }
 
@@ -368,6 +376,7 @@ function main() {
     console.log(`主机三查: ${summary.verdict}  high=${summary.counts.high} webshell=${summary.counts.webshell} c2=${summary.counts.c2} persistence=${summary.counts.persistence}`)
     for (const f of findings.slice(0, 20)) console.log(`  [${f.severity}] ${f.type}: ${f.detail}`)
     for (const u of unjudged) console.log(`  [未判定] ${u.source}: ${u.path ?? ''} ${u.reason ?? ''}`)
+    for (const n of notes) console.log(`  [note] ${n.source}: ${n.path ?? ''} ${n.reason ?? ''}`)
     if (persistenceVerdict.baselineCreated) console.log('  基线已建立(下次起可比对新增项)')
     console.log(`  报告: ${reportPath}`)
   }
