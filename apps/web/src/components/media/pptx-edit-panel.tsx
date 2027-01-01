@@ -1338,11 +1338,12 @@ export function PptxEditPanel({
     if (!seed) return 0
     let count = 0
     for (const slide of slides) {
-      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined)
-        continue
+      if (slide.blank) continue
       const draft = layoutDrafts[slide.key]
       if (!draft) continue
-      const base = seed.slides.find((item) => item.index === slide.originIndex)?.layoutPath
+      const sourceIndex = slide.copyOfIndex ?? slide.originIndex
+      if (sourceIndex === undefined) continue
+      const base = seed.slides.find((item) => item.index === sourceIndex)?.layoutPath
       if (draft !== base) count += 1
     }
     return count
@@ -3938,15 +3939,16 @@ export function PptxEditPanel({
     setSaving(true)
     try {
       const layoutPathEdits: { slideIndex: number; layoutPath: string }[] = []
-      for (const slide of slides) {
-        if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined)
-          continue
+      for (let slidePos = 0; slidePos < slides.length; slidePos += 1) {
+        const slide = slides[slidePos]!
+        if (slide.blank) continue
         const draft = layoutDrafts[slide.key]
         if (!draft) continue
-        const seedPos = seed.slides.findIndex((item) => item.index === slide.originIndex)
-        if (seedPos < 0) continue
-        const base = seed.slides[seedPos]?.layoutPath
-        if (draft !== base) layoutPathEdits.push({ slideIndex: seedPos, layoutPath: draft })
+        const sourceIndex = slide.copyOfIndex ?? slide.originIndex
+        if (sourceIndex === undefined) continue
+        const base = seed.slides.find((item) => item.index === sourceIndex)?.layoutPath
+        // 写回结果里的页序与界面列表顺序一致（含复制页、重排后的页），按最终页序定位。
+        if (draft !== base) layoutPathEdits.push({ slideIndex: slidePos, layoutPath: draft })
       }
       totalEdits += layoutPathEdits.length
       const result = await patchPptxEdits(originalBytes, editsPayload)
@@ -4557,20 +4559,15 @@ export function PptxEditPanel({
                         aria-label={t('slideLayoutLabel')}
                         value={
                           layoutDrafts[active.key] ??
-                          (active.originIndex !== undefined
-                            ? seed?.slides.find((item) => item.index === active.originIndex)
-                                ?.layoutPath
-                            : undefined) ??
+                          seed?.slides.find(
+                            (item) => item.index === (active.copyOfIndex ?? active.originIndex),
+                          )?.layoutPath ??
                           ''
                         }
                         onChange={(event) =>
                           setLayoutDrafts((prev) => ({ ...prev, [active.key]: event.target.value }))
                         }
-                        disabled={
-                          (seed?.layouts?.length ?? 0) === 0 ||
-                          active.blank ||
-                          active.copyOfIndex !== undefined
-                        }
+                        disabled={(seed?.layouts?.length ?? 0) === 0 || active.blank}
                         className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
                       >
                         <option value="">{t('slideLayoutKeep')}</option>
