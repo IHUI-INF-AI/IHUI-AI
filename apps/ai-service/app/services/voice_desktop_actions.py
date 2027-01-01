@@ -279,6 +279,13 @@ _DESKTOP_VERBS = (
     "移动",
     "放到",
     "悬停",
+    "圈一下",
+    "圈出来",
+    "画个圈",
+    "标注一下",
+    "清除标注",
+    "清掉标注",
+    "取消标注",
     "切换",
     "切到",
     "切回",
@@ -765,6 +772,10 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
     if "剪贴板" in clean:
+        return True
+    if "标注" in clean and any(
+        word in clean for word in ("清除", "清掉", "取消", "擦掉", "去掉", "删掉")
+    ):
         return True
     if _KEY_PRESS_COMMAND_RE.match(stripped) or any(
         stripped.startswith(verb) for verb in _DESKTOP_VERBS

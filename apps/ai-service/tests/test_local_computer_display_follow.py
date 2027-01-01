@@ -42,3 +42,8 @@ def test_screenshot_and_observe_schema_describe_following_foreground_monitor():
 def test_fast_plan_prompt_mentions_foreground_follow_and_optional_display_index():
     assert "screenshot_screen{displayIndex?}" in dfp.FAST_PLAN_SYSTEM_PROMPT
     assert "跟随前台窗口所在屏幕" in dfp.FAST_PLAN_SYSTEM_PROMPT
+
+
+def test_fast_plan_prompt_mentions_overlay_actions():
+    assert "overlay_annotate{kind,x,y" in dfp.FAST_PLAN_SYSTEM_PROMPT
+    assert "overlay_clear{}" in dfp.FAST_PLAN_SYSTEM_PROMPT
