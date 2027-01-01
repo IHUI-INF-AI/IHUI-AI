@@ -4618,10 +4618,7 @@ async def list_models(request: Request) -> dict[str, Any]:
         # 7 个 provider 全 down 时 image/video/tts 整批消失,选择器只剩 chat。
         # 2027-01-01 收口:对外目录与健康探测自举共用唯一管线
         # prepare_runtime_catalog,避免自举少补模态条目导致历史状态复测不到。
-        from ..services.model_catalog_policy import (
-            prepare_runtime_catalog,
-            restore_modality_entries,
-        )
+        from ..services.model_catalog_policy import prepare_runtime_catalog
 
         default_models = prepare_runtime_catalog(default_models)
         logger.info(
@@ -4633,11 +4630,10 @@ async def list_models(request: Request) -> dict[str, Any]:
 
         model_health.observe_catalog(default_models)
         before_model_health = len(default_models)
-        # 2026-11-21 立:模态档(image/video/tts/asr/ocr)不参与 chat 探针判定 ——
-        # 与上面 availability 同一理由。快照取在 frontier 之后,旧代模态档仍被旧代规则摘掉。
-        _modality_before_health = list(default_models)
+        # 2027-01-01:不再在健康过滤后无条件补回模态条目 —— 非对话模型已由
+        # model_health 统一跳过聊天探针并标记 healthy;这里只放行 health_status=healthy
+        # 的模型,判死/待定/未知的模态档同样不能进入对外目录。
         default_models = model_health.filter_available(default_models)
-        default_models = restore_modality_entries(_modality_before_health, default_models)
         logger.info(
             "[llm/models] model-health filter: %d → %d (down %d)",
             before_model_health,

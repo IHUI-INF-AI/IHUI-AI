@@ -300,5 +300,30 @@ describe('model-picker shared core', () => {
       promotion,
     })
   })
+
+  it('只放行探活 healthy 的通道,down/pending/unknown 与非健康 ASR 都不进入选择器', () => {
+    const options = buildModelPickerOptions(
+      [
+        catalogModel({ id: 'healthy-chat', name: 'Healthy Chat' }),
+        catalogModel({ id: 'down-chat', name: 'Down Chat', health_status: 'down' }),
+        catalogModel({ id: 'pending-chat', name: 'Pending Chat', health_status: 'pending' }),
+        catalogModel({ id: 'unknown-chat', name: 'Unknown Chat', health_status: 'unknown' }),
+        catalogModel({
+          id: 'down-asr',
+          name: 'Down ASR',
+          category: 'asr',
+          health_status: 'down',
+        }),
+        catalogModel({
+          id: 'healthy-asr',
+          name: 'Healthy ASR',
+          category: 'asr',
+          health_status: 'healthy',
+        }),
+      ],
+      'ops',
+    )
+    expect(options.map((item) => item.id)).toEqual(['healthy-chat', 'healthy-asr'])
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

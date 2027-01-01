@@ -351,15 +351,15 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
     const { buildOptionsFromApi } = await import('@/components/chat/model-selector')
     const caps = { stream: true, tools: false, context: { ok: true, tokens: 16000 } }
     const options = buildOptionsFromApi([
-      apiModel({ id: 'with-caps', caps_verified: caps, context_length: 32000 }),
-      apiModel({ id: 'no-caps' }),
+      apiModel({ id: 'with-caps', caps_verified: caps, context_length: 32000, health_status: 'healthy' }),
+      apiModel({ id: 'no-caps', health_status: 'healthy' }),
     ])
     expect(options[0]?.capsVerified).toEqual(caps)
     expect(options[0]?.contextLength).toBeUndefined()
     expect(options[1]?.capsVerified).toBeUndefined()
   }, 60_000)
 
-  it('语音识别/OCR 探活 down 仍保留分类入口,普通对话 down 继续隐藏', async () => {
+  it('所有探活未通过(down/pending/unknown)的通道都不进入选择器,健康 ASR/OCR 照常保留', async () => {
     const { buildOptionsFromApi } = await import('@/components/chat/model-selector')
     const options = buildOptionsFromApi([
       apiModel({
@@ -370,10 +370,24 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
         channel: 'platform',
       }),
       apiModel({
+        id: '@cf/openai/whisper-live',
+        name: 'Openai Whisper Live',
+        category: 'asr',
+        health_status: 'healthy',
+        channel: 'platform',
+      }),
+      apiModel({
         id: 'qwen/qwen-vl-ocr',
         name: 'Qwen VL OCR',
         category: 'ocr',
         health_status: 'down',
+        channel: 'platform',
+      }),
+      apiModel({
+        id: 'unknown/chat-model',
+        name: 'Unknown Chat Model',
+        category: 'chat',
+        health_status: 'unknown',
         channel: 'platform',
       }),
       apiModel({
@@ -384,7 +398,7 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
         channel: 'platform',
       }),
     ])
-    expect(options.map((o) => o.category)).toEqual(['asr', 'ocr'])
+    expect(options.map((o) => o.value)).toEqual(['@cf/openai/whisper-live'])
   }, 60_000)
 
   it('探活未通过(pending)的普通对话通道不进入选择器,列表只留健康模型', async () => {
