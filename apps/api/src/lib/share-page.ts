@@ -4,6 +4,7 @@
 
 import type { ShareDashboard } from './share-view-table.js'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { staticHtmlButtonsStyleTag } from '@ihui/shared/design/static-html-buttons'
 import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 
 export type ShareLandingError = 'notFound' | 'wrongPassword'
@@ -135,12 +136,13 @@ export function renderShareLandingPage(input: ShareLandingInput): string {
       recordBlock +
       `<p class="muted">大小：${escapeHtml(formatSize(input.size))}</p>` +
       `<p class="muted">有效期：${escapeHtml(formatTime(input.expiresAt))}</p>` +
-      `<p><a class="btn" href="/api/files/shared/${tokenPart}/download${escapeHtml(pwdQuery)}">下载文件</a></p>`
+      `<p><a class="ihui-btn btn" href="/api/files/shared/${tokenPart}/download${escapeHtml(pwdQuery)}">下载文件</a></p>`
   }
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
 ${staticHtmlControlsStyleTag()}
+${staticHtmlButtonsStyleTag()}
 ${ihuiStaticFontsStyleTag()}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -155,10 +157,10 @@ ${ihuiStaticFontsStyleTag()}
   .view-title{font-size:15px;margin:4px 0 8px}
   .muted{color:#646a73;font-size:13px;margin:6px 0}
   .err{color:#d83931}
-  .btn{display:inline-block;margin-top:14px;background:#1f2329;color:#fff;text-decoration:none;border-radius:var(--radius-lg);padding:9px 18px;font-size:14px}
+  .btn{margin-top:14px;background:#1f2329;color:#fff}
   form{margin-top:14px;display:flex;gap:8px}
   input[type=password]{flex:1;height:34px;border:1px solid #d0d3d9;border-radius:var(--radius-lg);padding:0 10px;font-size:14px}
-  button{height:34px;border:0;border-radius:var(--radius-lg);background:#1f2329;color:#fff;padding:0 16px;font-size:14px;cursor:pointer}
+  button{border:0;background:#1f2329;color:#fff}
   .rec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:10px 0;max-height:50vh;overflow:auto}
   .rec dt{color:#646a73}
   .rec dd{margin:0;word-break:break-all}
@@ -184,7 +186,7 @@ function passwordForm(tokenPart: string): string {
   return (
     `<form method="get" action="/api/files/shared/${tokenPart}/page">` +
     `<input type="password" name="pwd" placeholder="访问密码" aria-label="访问密码" autocomplete="off" required>` +
-    `<button type="submit">继续</button>` +
+    `<button type="submit" class="ihui-btn">继续</button>` +
     `</form>`
   )
 }
