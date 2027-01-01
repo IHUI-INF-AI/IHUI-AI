@@ -110,6 +110,8 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "把鼠标放到屏幕中间",
         "鼠标悬停在右上角",
         "剪贴板里有什么",
+        "把屏幕上的报错圈一下",
+        "清除屏幕标注",
     ):
         assert voice_desktop_actions.looks_like_desktop_command(text), text
 
@@ -126,6 +128,7 @@ def test_looks_like_desktop_command_negative_cases() -> None:
         "按回车键是什么意思",
         "下一页是什么意思",
         "剪贴板是什么意思",
+        "标注是什么意思",
         "",
         "啊" * (voice_desktop_actions.MAX_GOAL_CHARS + 1),
     ):
@@ -1383,6 +1386,7 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "把鼠标移到右上角",
         "把鼠标放到屏幕中间",
         "鼠标悬停在左上角",
+        "把屏幕上的报错圈一下",
     ):
         assert voice_desktop_actions.needs_screen_context(text), text
         assert voice_desktop_actions._needs_visual_action_observation(text), text
