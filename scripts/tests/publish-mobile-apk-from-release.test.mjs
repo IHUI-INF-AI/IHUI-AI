@@ -9,9 +9,12 @@
  *  ③ 资产齐备 ⇒ 带出下载地址/大小/版本号资产地址。
  */
 import assert from 'node:assert/strict'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { __test__ as relay } from '../publish-mobile-apk-from-release.mjs'
+import { __test__ as relay, main } from '../publish-mobile-apk-from-release.mjs'
 
 test('release 文档缺 APK / 缺版本自证 ⇒ 未判定', () => {
   assert.equal(relay.pickApkReleaseAssets(null).state, 'undetermined')
@@ -46,4 +49,75 @@ test('android-version.json 的 version/buildNumber/size/sha256 任一不合形�
   assert.equal(relay.judgeApkVersionDoc({ ...good, buildNumber: '' }).state, 'undetermined')
   assert.equal(relay.judgeApkVersionDoc({ ...good, size: 0 }).state, 'undetermined')
   assert.equal(relay.judgeApkVersionDoc({ ...good, sha256: 'xyz' }).state, 'undetermined')
+})
+
+/** 造一个站点腿下载目录:当前版 1.49.2 + 历史 1.48.0 + 指向当前版的 302 指针。 */
+function makeSiteDir() {
+  const root = mkdtempSync(join(tmpdir(), 'apk-relay-gc-'))
+  const dir = join(root, 'deploy', 'server-root', 'downloads', 'mobile')
+  mkdirSync(dir, { recursive: true })
+  const cur = 'ihui-ai-1.49.2-104902000.apk'
+  const old = 'ihui-ai-1.48.0-104800000.apk'
+  writeFileSync(join(dir, cur), 'cur')
+  writeFileSync(join(dir, old), 'old')
+  writeFileSync(
+    join(dir, 'ihui-ai-latest.apk.redirect.json'),
+    JSON.stringify({ url: `https://fast.aizhs.top:8443/downloads/mobile/${cur}` }),
+  )
+  return { root, dir, cur, old }
+}
+
+test('G1 中继每轮开跑先回收历史安装包:同版本 noop 早退也照清(不靠发新版才删)', async () => {
+  const { root, dir, cur, old } = makeSiteDir()
+  try {
+    const lines = []
+    const releaseDoc = {
+      tag_name: 'android-nightly',
+      assets: [
+        { name: 'ihui-ai-latest.apk', browser_download_url: 'https://x/a.apk', size: 100 },
+        { name: 'android-version.json', browser_download_url: 'https://x/v.json', size: 10 },
+      ],
+    }
+    const versionDoc = { version: '1.49.2', buildNumber: '104902000', size: 100, sha256: 'a'.repeat(64) }
+    const rc = await main([], {
+      repoRoot: root,
+      out: (m) => lines.push(m),
+      err: (m) => lines.push(m),
+      env: {},
+      egressSource: { source: 'none' },
+      githubToken: () => '',
+      fetchJsonOutcome: async (url) => ({
+        ok: true,
+        doc: String(url).includes('/releases/tags/') ? releaseDoc : versionDoc,
+      }),
+      fetchImpl: async () => {
+        throw new Error('noop 分支不该发任何网络请求')
+      },
+      readPublishedPointer: () => ({ version: '1.49.2', versionCode: '104902000' }),
+    })
+    assert.equal(rc, 0)
+    assert.equal(existsSync(join(dir, old)), false, '历史包必须在 noop 轮就被清掉')
+    assert.equal(existsSync(join(dir, cur)), true, '302 指向的当前版必须保住')
+    assert.ok(lines.some((l) => /顺手回收历史安装包/.test(l)), '要打出回收结论行')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('G2 --dry-run 只演练不删;回收异常不阻断中继', async () => {
+  const { root, dir, old } = makeSiteDir()
+  try {
+    const pr = await relay.sweepMobileDownloads({ repoRoot: root, dryRun: true })
+    assert.equal(pr.ok, true)
+    assert.equal(existsSync(join(dir, old)), true, 'dry-run 不许删文件')
+    const boom = await relay.sweepMobileDownloads({
+      repoRoot: root,
+      prune: async () => {
+        throw new Error('boom')
+      },
+    })
+    assert.equal(boom.ok, false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

@@ -240,6 +240,29 @@ function runPythonScript(scriptRel, args, env, out, err, timeoutMs = 30 * 60 * 1
   return false
 }
 
+/**
+ * 顺手回收历史安装包(APK + IPA 各只留 302 指向的当前版)—— 每轮中继开跑先做一次,含「已是最新 noop」
+ * 与「取不到 release 未判定」的早退分支:回收不靠"发新版"才触发,没新版本的日子旧包也不会一直占地方。
+ * 唯一实现在 prune-mobile-apk.mjs 的 pruneMobileDownloads(本层只调它,不另写第二份删除逻辑)。
+ */
+export async function sweepMobileDownloads({ repoRoot = REPO, dryRun = false, out = () => {}, prune = null } = {}) {
+  const dir = join(repoRoot, 'deploy', 'server-root', 'downloads', 'mobile')
+  try {
+    const fn = prune ?? (await import('./prune-mobile-apk.mjs')).pruneMobileDownloads
+    const pr = await fn({ dir, dryRun })
+    if (pr && pr.ok) {
+      if (pr.removed?.length)
+        out(`[apk-relay] ✓ 顺手回收历史安装包:删 ${pr.removed.length} 个 / 回收 ${pr.freedMB} MB,现留 ${pr.keep?.join(', ') || '(无)'}`)
+      return pr
+    }
+    out(`[apk-relay] 历史安装包回收未判定(一个文件都没删,不阻断中继): ${pr?.undetermined ?? '未知原因'}`)
+    return pr
+  } catch (e) {
+    out(`[apk-relay] 历史安装包回收异常(不阻断中继): ${String(e?.message ?? e).slice(0, 160)}`)
+    return { ok: false, undetermined: String(e?.message ?? e) }
+  }
+}
+
 export async function main(argv = process.argv.slice(2), deps = {}) {
   const args = parseArgs(argv)
   const out = deps.out ?? ((m) => console.log(m))
@@ -250,6 +273,14 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
     out('用法: node scripts/publish-mobile-apk-from-release.mjs [--tag android-nightly] [--dry-run] [--force]')
     return 0
   }
+
+  // 每轮先回收历史安装包(不依赖是否真有新版/是否取得 release):守门每小时调本脚本,旧包最迟一小时被清
+  await (deps.sweepMobileDownloads ?? sweepMobileDownloads)({
+    repoRoot: deps.repoRoot ?? REPO,
+    dryRun: args.dryRun,
+    out,
+    prune: deps.pruneMobileDownloads ?? null,
+  })
 
   const egress = deps.egressSource !== undefined
     ? deps.egressSource
@@ -351,5 +382,6 @@ export const __test__ = {
   pickApkReleaseAssets,
   judgeApkVersionDoc,
   readPublishedPointer,
+  sweepMobileDownloads,
   buildChildEnv,
 }
