@@ -236,7 +236,7 @@ function StepsPreview({ tab }: { tab: string }) {
     <PreviewShell>
       <PreviewHeader title={content.title} badge={content.badge} />
       <div className="flex min-h-0 flex-1 flex-col justify-center gap-0.5 rounded-lg border border-line-divider bg-card">
-        {content.items.map((item, index) => (
+        {content.items.map((item) => (
           <div
             key={item.title}
             className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md px-1.5 even:bg-muted-soft"

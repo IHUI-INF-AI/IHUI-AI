@@ -1634,7 +1634,7 @@ export function XlsxEditPanel({
       const validationRule = (sheet.dataValidations ?? []).find((item) =>
         anchor ? rangeContainsAbsCell(item.range, anchor.row, anchor.col) : false,
       )
-      if (validationRule) {
+      if (validationRule && anchor) {
         const check = evaluateXlsxDataValidation(validationRule, raw, {
           row: anchor.row,
           col: anchor.col,

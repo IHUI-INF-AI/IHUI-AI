@@ -50,7 +50,7 @@ const isScopedTsx = (rel) =>
  *   两端对齐时它不会跟随源头。档表读不到 ⇒ exit 2 未判定(不折成"零违规")。
  * S2 几何裸值棘轮:width/height/min-max 宽高、inset、top/right/bottom/left、size、flexBasis 的纯数字
  *   按**文件**计数,只降不升;上调必须在 approvedRaises 里附"不能由父容器推导"的理由(带到期日)。
- * 静态例外(borderWidth:1 发丝线、letterSpacing)只报数、不进棘轮账本(设计稿点名的显式例外)。
+ * 静态例外(borderWidth:1 发丝线、letterSpacing、minWidth/minHeight:0 弹性重置)只报数、不进棘轮账本。
  * 账本 = scripts/data/style-literal-baseline.json(存量固化;与漂移门同一「回归制」纪律)。
  */
 const TIER_TABLE_REL = 'packages/design-tokens/src/typography.ts'
@@ -122,7 +122,11 @@ function lineHeightViolations(text, sizeMap) {
 function geometryRawCount(text) {
   if (!text) return 0
   let n = 0
-  for (const _ of text.matchAll(GEOMETRY_RE)) n++
+  for (const m of text.matchAll(GEOMETRY_RE)) {
+    // 弹性布局的 minWidth/minHeight 归零是解除最小尺寸约束的语义重置，不是设计几何裸值。
+    if ((m[1] === 'minWidth' || m[1] === 'minHeight') && Number(m[2]) === 0) continue
+    n++
+  }
   return n
 }
 
@@ -401,6 +405,7 @@ function selfTest() {
   const genusCases = [
     ['const s = { width: 120, height: 48, left: 0 }', 3],
     ['const s = { width: rnGeometry.card }', 0],
+    ['const s = { minWidth: 0, minHeight: 0 }', 0],
     ['const s = { borderWidth: 1, letterSpacing: 2 }', 0],
   ]
   for (const [src, want] of genusCases) {

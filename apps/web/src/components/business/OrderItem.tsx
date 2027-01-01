@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { formatCny } from '@/lib/display-currency'
 import { Badge } from '@/components/data'
+import { TapTarget } from '@ihui/ui-react'
 
 type OrderStatus =
   'pending' | 'paid' | 'shipped' | 'completed' | 'cancelled' | 'refunding' | 'refunded' | 'failed'

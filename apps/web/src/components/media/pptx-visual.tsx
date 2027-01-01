@@ -1494,7 +1494,9 @@ export function PptxPreview({
         .replace(/\.pptx$/i, '')
         .replace(/[\\/:*?"<>|]+/g, '_')
       const fileName = `${baseName || '演示文稿'}.pdf`
-      downloadBlob(new Blob([pdfBytes], { type: 'application/pdf' }), fileName, {
+      const pdfBlobBytes = new Uint8Array(pdfBytes.byteLength)
+      pdfBlobBytes.set(pdfBytes)
+      downloadBlob(new Blob([pdfBlobBytes], { type: 'application/pdf' }), fileName, {
         revokeDelayMs: 30_000,
       })
       toast.success(tv('pptxExportImageSuccess', { name: fileName }))

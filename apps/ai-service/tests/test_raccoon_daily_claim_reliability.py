@@ -19,7 +19,7 @@ class _CloseButton:
         return 1 if self.state["open"] else 0
 
     @property
-    def first(self) -> "_CloseButton":
+    def first(self) -> _CloseButton:
         return self
 
     def is_visible(self) -> bool:
@@ -106,3 +106,27 @@ def test_dismiss_blocking_popups_closes_dialog_even_without_text_close() -> None
 
     assert state["open"] is False
     assert button.clicks == 1
+
+
+def test_open_claim_page_prefers_url_tab_creation_over_goto() -> None:
+    calls: list[tuple[str, int]] = []
+    timeouts: list[int] = []
+
+    class _OpenedPage:
+        def set_default_timeout(self, value: int) -> None:
+            timeouts.append(value)
+
+    class _Ctx:
+        def open_url_tab(self, url: str, *, timeout_ms: int) -> _OpenedPage:
+            calls.append((url, timeout_ms))
+            return _OpenedPage()
+
+        def new_page(self, **_kwargs: Any) -> Any:
+            raise AssertionError("有 open_url_tab 时不应走 new_page + goto")
+
+    page, borrowed = rdc._open_claim_page(_Ctx())
+
+    assert isinstance(page, _OpenedPage)
+    assert borrowed is False
+    assert calls == [(rdc.RACCOON_WORK_URL, 45_000)]
+    assert timeouts == [12_000]

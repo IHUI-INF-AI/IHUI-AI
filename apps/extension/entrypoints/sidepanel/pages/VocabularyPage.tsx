@@ -185,7 +185,7 @@ export default function VocabularyPage() {
             <div>
               <span className="text-lg font-semibold mr-2">{result.word}</span>
               {result.phonetic ? (
-                <span className="text-xs text-muted-foreground font-mono">/{result.phonetic}/</span>
+                <span className="text-xs text-muted-foreground">/{result.phonetic}/</span>
               ) : null}
             </div>
             <div className="mt-1.5 text-primary font-medium">{result.translation}</div>

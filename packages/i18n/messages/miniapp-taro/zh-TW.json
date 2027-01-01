@@ -801,7 +801,10 @@
       "timbre": "音色",
       "title": "AI 語音對話",
       "voiceMessage": "[語音訊息]",
-      "welcome": "你好,長按下方按鈕開始語音對話"
+      "welcome": "你好,長按下方按鈕開始語音對話",
+      "emptyTranscript": "沒有識別到語音內容，請重試",
+      "sttFailed": "語音識別失敗，請重試",
+      "noModel": "暫無可用對話模型，請稍後再試"
     },
     "welcomeDesc": "一站式 AI 能力聚合，對話、繪圖、影片、語音、智能體，一切盡在掌握",
     "welcomeTitle": "你好,我是智匯 AI 助手",

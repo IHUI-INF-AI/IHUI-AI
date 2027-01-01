@@ -418,19 +418,42 @@ def apply_input(event: dict, monitor: int = 0) -> None:
 
 
 PRIVACY_SCRIPT = """
+import ctypes
+import os
 import tkinter as tk
 import tkinter.font as tkfont
+font_path = os.environ.get('IHUI_PRIVACY_FONT_PATH', '')
+font_loaded = False
+if font_path and os.path.isfile(font_path):
+    try:
+        # FR_PRIVATE(0x10)：只给本进程注册随包字体，不写入被控端系统字体表。
+        font_loaded = bool(ctypes.windll.gdi32.AddFontResourceExW(font_path, 0x10, None))
+    except Exception:
+        font_loaded = False
 r = tk.Tk()
 r.attributes('-fullscreen', True)
 r.attributes('-topmost', True)
 r.overrideredirect(True)
 r.configure(bg='black')
-ui_font = 'HarmonyOS Sans SC' if 'HarmonyOS Sans SC' in tkfont.families(r) else 'Microsoft YaHei'
+ui_font = 'HarmonyOS Sans SC' if font_loaded and 'HarmonyOS Sans SC' in tkfont.families(r) else 'Microsoft YaHei'
 tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=(ui_font, 28)).pack(expand=True)
 r.mainloop()
 """
 
 _privacy_proc = None
+
+
+def _privacy_font_path() -> str:
+    """随包 HarmonyOS Sans SC 字体路径；开发目录回落到主站公开字体。"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = (
+        os.path.join(here, "fonts", "HarmonyOS_Sans_SC.ttf"),
+        os.path.normpath(os.path.join(here, "..", "..", "web", "public", "fonts", "HarmonyOS_Sans_SC.ttf")),
+    )
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+    return candidates[0]
 
 
 def set_privacy(on: bool) -> None:
@@ -440,9 +463,12 @@ def set_privacy(on: bool) -> None:
         if _privacy_proc is not None and _privacy_proc.poll() is None:
             return
         try:
+            env = os.environ.copy()
+            env["IHUI_PRIVACY_FONT_PATH"] = _privacy_font_path()
             _privacy_proc = subprocess.Popen(
                 [sys.executable, "-c", PRIVACY_SCRIPT],
                 creationflags=0x08000000,
+                env=env,
             )
             print("[host] 隐私屏幕已开启", flush=True)
         except Exception as exc:

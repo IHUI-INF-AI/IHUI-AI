@@ -82,7 +82,6 @@ import { escapeRegExp as escRe } from './lib/escape-regex.mjs'
 import { makeFaceRelPaths } from './lib/face-rel-paths.mjs'
 import { judgeForRules, readBaselineJson } from './lib/single-source-ratchet.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { lineOf } from './lib/scan-utils.mjs'
 import { join, posix } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
@@ -173,7 +172,7 @@ const RULES = [
     // 2026-12-11 立:颜色只有一个源头(design-tokens 的 rn-tokens / tokens.css)。屏里直接写
     // `#262626` 等于端内另开一条色源 —— 换主题它不跟着动(暗色档一块亮斑),三端对账永远对不齐。
     // 不算的四种:中性叠加(rgba 白/黑、#fff/#000)、白名单文件(token 本体 / 玻璃材质 / 第三方品牌)、
-    // 插值形态(rgba(${X}, 0.24))、行内留痕 `color-literal-exempt: 原因`。
+    // 插值形态(rgba(${X}, 0.24))、行内留痕 `旧豁免标记: 原因`。
     count: countSemanticColor,
     fix: '颜色取 @ihui/design-tokens(rnLightTokens/rnDarkTokens)或 tk.* 语义档;材质色收进 theme/glass-bar-surface.ts;第三方品牌色进 oauth-colors / provider-colors',
   },
@@ -198,7 +197,7 @@ const RULES = [
     // "没图"和"网断了";已有兜底的 3 处各写各的,同一个"图挂了"三种表现。
     // 唯一出口 @ihui/ui-native 的 AppImage:失败换同尺寸 surface.muted 占位块,不跳布局。
     // 不算的三种:本地 require(不会失败)、已经写 onError 的调用方(自己要画失败态)、
-    // 行内留痕 `image-exempt: 原因`(组件本体 app-image.tsx 自带 onError,不在射程内)。
+    // 不设行内留痕(组件本体 app-image.tsx 自带 onError,不在射程内)。
     count: countBareRemoteImage,
     fix: '远程图用 @ihui/ui-native 的 AppImage(与 <Image> 用法一致,失败自动换同尺寸占位块);本地资源与自带 onError 的保持原样',
   },
@@ -223,7 +222,7 @@ const RULES = [
     // 唯一出口 @ihui/ui-native 的 log(变参签名与 console 完全一致,迁移只换接收者):
     // 开发全开(debug)、生产只留 warn / error,需要临时开细调 setLogLevel('debug')。
     // 不算的三种:测试文件里的断言字符串、日志基础设施本体(见 CONSOLE_WHITELIST)、
-    // 行内留痕 `log-exempt: 原因`(块注释/行注释都认 —— 豁免判定读原始文本)。
+    // 不设行内留痕。
     count: countBareConsole,
     fix: '日志走 @ihui/ui-native 的 log.warn / log.error / log.info(签名与 console 一致,生产只留 warn/error)',
   },
@@ -236,7 +235,7 @@ const RULES = [
     // 而且 0.88 这个比例在档位表里根本查不到(0.8 有 tall 档、0.85 有 extraTall 档)。
     // 唯一出口 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.*)(已在 @ihui/ui-native 共享底座)。
     // 不算的三种:设备指纹(要静态 screen 尺寸)、锁横屏端内的矮屏判定(TabBar.styles)、
-    // 行内留痕 `dimension-exempt: 原因`(如列表项卡片限高,不是弹层)。
+    // 不设行内留痕。
     count: countBareDimensions,
     fix: '弹层/限高容器用 @ihui/ui-native 的 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.*),比例只在该表定义',
   },
@@ -249,7 +248,7 @@ const RULES = [
     // 唯一出口 @ihui/shared/utils/date-utils 的 formatDateByTemplate(input, 'YYYY-MM-DD HH:mm'),
     // 内部 Intl + formatToParts + 固定时区(Asia/Shanghai),同一时刻全端同形。
     // 不算的四类:测试文件、时长族(mm:ss,不含年份)、时钟族(只有 HH:mm,不含年份)、
-    // 行内留痕 `datetime-exempt: 原因`(表单本地时区 / UTC 业务日期键 / M-D 窄列形态)。
+    // 行内留痕 `旧豁免标记: 原因`(表单本地时区 / UTC 业务日期键 / M-D 窄列形态)。
     count: countLocalDateBuild,
     fix: "时间字符串走 @ihui/shared/utils/date-utils 的 formatDateByTemplate(值, 'YYYY-MM-DD HH:mm')",
   },
@@ -261,7 +260,7 @@ const RULES = [
     // 有的直接溢出到 GB 档还在打 MB。共享层早有唯一出口
     // packages/shared/src/utils/format.ts 的 formatFileSize(bytes)(B/KB/MB/GB/TB,一位小数)。
     // 不算的三类:字节常量(50 * 1024 * 1024 这种阈值,不是展示)、测试文件、
-    // 行内留痕 `filesize-exempt: 原因`(单位串走 i18n 的形态)。
+    // 行内留痕 `旧豁免标记: 原因`(单位串走 i18n 的形态)。
     count: countLocalFileSize,
     fix: '体积显示走 @ihui/shared/utils/format 的 formatFileSize(bytes),空值口径留在调用点自己判',
   },
@@ -277,7 +276,7 @@ const RULES = [
     // (不是 formatPrice —— 并进去会丢千分位);同时它随设备 locale 变(德语 1.234,56),
     // 收进固定格式也顺手修掉了"同一笔金额在不同手机上长得不一样"。
     // 不算的三类:测试文件、单位本来就是元的换算(如 x / 10 折扣)、
-    // 行内留痕 `money-exempt: 原因`。
+    // 行内留痕 `旧豁免标记: 原因`。
     count: countLocalCents,
     fix: '分转元走 @ihui/shared/utils/format 的 formatPrice(cents)(要千分位用 formatPriceGrouped(cents));货币符号与文案留在调用点',
   },
@@ -396,7 +395,7 @@ const RULES = [
     id: 'R26',
     label: '手写按钮外观块(底色 + 圆角 + 高度或上下内边距,未经 buttonAppearance)',
     count: countHandRolledButtonBlocks,
-    fix: '<Button> 一律用 variant / size 属性;其余自绘按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因',
+    fix: '<Button> 一律用 variant / size 属性;其余自绘按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档',
   },
   // R27:手搓搜索框(2026-12-15 立)。同一件"搜索"在端内有第二套外壳:44 高 + stroke.strong 描边 +
   // 自己绝对定位放大镜,与 SearchInput(40 高 / stroke.default / 内置放大镜清除语音)不同形不同档。
@@ -453,12 +452,12 @@ const RULES = [
   // 本档只认"标签徽标":盒带 backgroundColor + paddingHorizontal/Vertical + borderRadius 且未带 ...badgeBox;
   // 方形计数角标/圆形数字泡(带 width/height/minWidth/minHeight 或 absolute)与纯色覆写不在射程。
   // 文字档认 fontSize/lineHeight 却未展开 badgeTextStyle 的 *Badge*Text。
-  // 新档从 0 起判(存量已在本轮收编归零);行内留痕 badge-exempt: 原因 放行。
+  // 新档从 0 起判(存量已在本轮收编归零)。
   {
     id: 'R32',
     label: '手搓徽标几何(未走 badgeBox / badgeTextStyle)',
     count: countHandRolledBadge,
-    fix: '只读徽标盒一律展开 @ihui/ui-native 的 badgeBox(横向 8 / 纵向 2 / chip 圆角),徽标文字一律展开 badgeTextStyle(caption 11 / medium),颜色由调用点按语义叠加;方形计数角标/图标圆徽与纯色叠加不在此档,特殊场景行内留痕 badge-exempt: 原因',
+    fix: '只读徽标盒一律展开 @ihui/ui-native 的 badgeBox(横向 8 / 纵向 2 / chip 圆角),徽标文字一律展开 badgeTextStyle(caption 11 / medium),颜色由调用点按语义叠加;方形计数角标/图标圆徽与纯色叠加不在此档',
   },
   // R33:本地同名组件影子实现(2026-12-16 立)。共享组件已经在 @ihui/ui-native /
   // ScreenStates 里有一份,消费方却再声明一个同名 function/const —— 同名不同实现,
@@ -483,12 +482,12 @@ const RULES = [
   // 各屏仍散落 backgroundColor / borderColor / borderRadius / borderWidth / fontSize /
   // fontWeight 直接改 Button 外观 —— 等于同一颗按钮在基座外又维护第二套视觉。
   // 正路:外观走 Button 的 variant/size;样式键只留布局。真正不能套档位的品类身份色
-  // (VIP 金、微信绿、上传占位框等)在样式键或标签上方留 `button-exempt: 原因`。
+  // 一律走 Button 的 variant/size,不留行内例外。
   {
     id: 'R35',
     label: 'Button 仍叠手写视觉覆盖(底色/描边/圆角/字号)',
     count: countButtonWithVisualOverride,
-    fix: 'Button 外观只走 variant/size,样式键只留定位/尺寸/间距/flex/gap;品类身份色等确需例外时在样式键或标签上方写 `button-exempt: 原因`',
+    fix: 'Button 外观只走 variant/size,样式键只留定位/尺寸/间距/flex/gap;品类身份色一律经 Button 变体表达,不留行内例外',
   },
   // R36:头像框描边零容忍(2026-12-17 李总定档:「头像框就不允许有描边」)。
   // 上一版只把 2dp/名次色收成 1px + stroke 角色,仍不符合口径 —— 头像框根本不该有任何描边。
@@ -653,12 +652,11 @@ const RULES = [
   //   b) 所在动作行(最近非 Fragment 容器,排除 ScrollView/FlatList/SectionList)里有主操作
   //      兄弟按钮(非 outline/ghost/tertiary 且文案为 保存/确认/提交/删除/完成/导入 族),
   //      且本按钮文案命中取消族。
-  // 误报逃生舱:命中行上方 8 行内写 `cancel-outline-exempt: <非空理由>` 放行(一处只认领一条)。
   {
     id: 'R47',
     label: '弹层底栏/表单取消键误用 outline 描边',
     count: countMisusedOutlineCancel,
-    fix: '弹层固定底栏 footer 内改掉 outline;表单成对动作行的取消/次操作统一用 <Button variant="tertiary">(灰底无框)或 variant="ghost",主操作保持默认档/destructive;outline 只用于工具条和独立控件。确属工具条特例在命中行上方写 `cancel-outline-exempt: 原因`',
+    fix: '弹层固定底栏 footer 内改掉 outline;表单成对动作行的取消/次操作统一用 <Button variant="tertiary">(灰底无框)或 variant="ghost",主操作保持默认档/destructive;outline 只用于工具条和独立控件。工具条特例不留行内例外',
   },
   // R48:PressScale 双层样式/containerStyle 回潮(2026-12-19 李总「根治并定死整个项目唯一要求」)。
   // 病根:PressScale 曾是外层 Animated.View(containerStyle)+ 内层 Pressable(style) 的双层结构。
@@ -725,33 +723,14 @@ const RULES = [
  * 行内留痕写在该调用上方 8 行内即可,块注释与行注释都认 —— 第三参 raw 是未剥注释的原文,
  * 豁免判定走原文,不走上游 stripComments 之后的 clean 文本。
  */
-function countDirectAlert(text, rel, raw) {
+function countDirectAlert(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [/\/mobile-rn\/src\/components\/BottomPops\.tsx$/]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `alert-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/alert-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bAlert\s*\.\s*(?:alert|prompt)\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -773,21 +752,18 @@ function countDirectAlert(text, rel, raw) {
  * - 方形图标钮(显式 width + height 两个数)不在此档 —— 图标钮的几何归 ICON_BUTTON_SIZES,
  *   收进来会把 130 处图标按钮误判成"按钮乱写";
  * - `width: '100%'` / auto / flex 仍算按钮(全宽 CTA 是常态);
- * - 行内留痕 `button-exempt: 原因`(写在该样式键上方 6 行内)放行,一处只认领一块;
  * - 先剥注释再判,注释里的示例不算;测试文件与 button-appearance.ts 本体免判。
  */
 const R26_BTN_KEY =
   /(?:(?:Btn|Button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Small|Large|Mini)?|Submit|Retry|Cta|Action|Trigger|Ghost|Confirm|Cancel|Withdraw|Upgrade|Purchase|Complete|Follow|Logout|Go)(?:Small|Large|Mini)?$|^(?:btn|button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Text|Small|Large|Mini)?$/i
 const R26_STATE_KEY = /(?:Pressed|Disabled|Active|Hover|Face)$/i
 
-function countHandRolledButtonBlocks(text, rel, original) {
+function countHandRolledButtonBlocks(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (/\/packages\/ui-native\/src\/button-appearance\.ts$/.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const raw = (original || text).split('\n')
   const lines = mask.split('\n')
   let key = null
-  let start = 0
   let body = []
   let n = 0
   for (let i = 0; i < lines.length; i++) {
@@ -795,24 +771,16 @@ function countHandRolledButtonBlocks(text, rel, original) {
     const km = line.match(/^\s{2,4}(?:'([^']+)'|"([^"]+)"|([A-Za-z0-9_$]+))\s*:\s*{\s*$/)
     if (km) {
       key = km[1] || km[2] || km[3]
-      start = i
       body = []
       continue
     }
-    // 2026-12-16 补词缝:块尾可带类型断言 `} as ViewStyle,` / `} as const,`(原正则只认裸 `},`),
-    // 否则 21 块手写按钮借此逃出 R26 判据;断言不是豁免,仍按同一把尺计数。
     if (key && /^\s{2,4}\}\s*(?:(?:as|satisfies)\s+[A-Za-z0-9_$.<>[\]]+\s*)?,?\s*$/.test(line)) {
       if (R26_BTN_KEY.test(key) && !R26_STATE_KEY.test(key)) {
         const b = body.join('\n')
-        const exempt = raw
-          .slice(Math.max(0, start - 6), start + 1)
-          .some((l) => /button-exempt:/.test(l))
         const hasBg = /backgroundColor\s*:/.test(b)
         const hasBorder = /borderWidth\s*:/.test(b) && /borderColor\s*:/.test(b)
         const hasHeight = /(?:^|\n)\s*(?:minHeight|height)\s*:/.test(b)
         const hasPaddingV = /(?:^|\n)\s*paddingVertical\s*:/.test(b)
-        // 2026-12-17 补词缝:按钮高度不一定写 height/paddingVertical —— 简写 padding 与
-        // paddingTop/paddingBottom 撑高的手写按钮(如 Help 相邻文章卡、选文件钮)此前全漏判。
         const hasPaddingShorthand = /(?:^|\n)\s*padding(?:Top|Bottom)?\s*:/.test(b)
         const hasRadius = /borderRadius\s*:/.test(b)
         const migrated = /buttonAppearance\s*\(/.test(b)
@@ -820,7 +788,6 @@ function countHandRolledButtonBlocks(text, rel, original) {
         const fullWidth = width ? /100%|auto|flex/.test(width) : false
         const squareIcon = width && !fullWidth
         if (
-          !exempt &&
           !migrated &&
           (hasBg || hasBorder) &&
           (hasHeight || hasPaddingV || hasPaddingShorthand) &&
@@ -844,13 +811,12 @@ function countHandRolledButtonBlocks(text, rel, original) {
  *   且未展开 ...badgeBox;带 width/height/minWidth/minHeight 或 position:absolute 的方形计数角标/
  *   图标圆徽不走本档(它们归 BADGE_* 方形档与图标几何);
  * - 文字档只认带 fontSize/lineHeight 的 *Badge*Text,纯颜色叠加(如 badgeReadyText: { color })不算;
- * - 行内留痕 `badge-exempt: 原因`(样式键上方 6 行内)放行;测试文件与 badge-appearance.ts 本体免判。
+ * - 测试文件与 badge-appearance.ts 本体免判。
  */
-function countHandRolledBadge(text, rel, original) {
+function countHandRolledBadge(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (/\/packages\/ui-native\/src\/badge-appearance\.ts$/.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const raw = (original || text).split('\n')
   const lines = mask.split('\n')
   let n = 0
   for (let i = 0; i < lines.length; i++) {
@@ -860,7 +826,6 @@ function countHandRolledBadge(text, rel, original) {
     const isBox = /badge$/i.test(key)
     const isText = /badge.*text$/i.test(key)
     if (!isBox && !isText) continue
-    const start = i
     const openIdx = lines[i].indexOf('{')
     const after = lines[i].slice(openIdx + 1)
     let depth = 1
@@ -890,8 +855,6 @@ function countHandRolledBadge(text, rel, original) {
       body = parts.join('\n')
     }
     i = end
-    const exempt = raw.slice(Math.max(0, start - 6), start + 1).some((l) => /badge-exempt:/.test(l))
-    if (exempt) continue
     if (isBox) {
       const hasGeometry =
         /backgroundColor\s*:/.test(body) &&
@@ -927,15 +890,10 @@ function countHandRolledBadge(text, rel, original) {
  * 整体放行:已 import `SearchInput` 的文件(说明搜索框已走出口,残留的 TextField 是别的输入)、
  * SearchInput/SearchBar 本体、测试文件。
  *
- * 行内豁免 `search-exempt: <原因>`:紧邻(同段,前后 3 行内)的 placeholder 不计。只给
- * "语义上不是搜索框、但 placeholder 文案恰好带 search 字样"的场景(例:深度研究的研究命题
- * 输入区,3 行高的 textarea,换成 40 高搜索井会把多行输入压成一行)。
  * 存量按 HEAD 逐文件差值棘轮只拦新增(首版基线 15 处)。
  */
 const R27_PLACEHOLDER = /\bplaceholder\s*=\s*(\{[^}]*\}|"[^"]*"|'[^']*'|`[^`]*`)/g
 const R27_SEARCH_WORD = /搜索|[Ss]earch/
-const R27_EXEMPT = /search-exempt:\s*\S/
-const R27_EXEMPT_RADIUS = 10
 
 /**
  * R28 专用计数:`<SearchInput>` 没传 colorScheme。
@@ -1156,13 +1114,12 @@ function countButtonWithLegacyAppearance(text, rel) {
 const R35_VISUAL_PROP_RE =
   /\b(?:backgroundColor|borderColor|borderRadius|borderWidth|fontSize|fontWeight)\s*:/
 
-/** R35 专用:同文件样式块是否给 Button 叠了视觉属性;块上方 240 字符内留 button-exempt: 的块放行。 */
-function styleBlockHasButtonVisualOverride(mask, raw, key) {
+/** R35 专用:同文件样式块是否给 Button 叠了视觉属性。 */
+function styleBlockHasButtonVisualOverride(mask, key) {
   const re = new RegExp(`(?:^|\\n)[ \\t]*${key}\\s*:\\s*\\{`, 'g')
   let m
   while ((m = re.exec(mask))) {
     const blockStart = m.index
-    if (raw.slice(Math.max(0, blockStart - 240), blockStart).includes('button-exempt:')) continue
     const open = mask.indexOf('{', blockStart)
     if (open < 0) continue
     let depth = 0
@@ -1270,7 +1227,6 @@ function countButtonWithVisualOverride(text, rel, raw, allTexts) {
     const tag = mask.slice(start, end + 1)
     const sm = /\bstyle=\{/.exec(tag)
     if (!sm) continue
-    if (source.slice(Math.max(0, start - 240), end + 1).includes('button-exempt:')) continue
     const open = tag.indexOf('{', sm.index)
     if (open < 0) continue
     let d = 0
@@ -1314,7 +1270,7 @@ function countButtonWithVisualOverride(text, rel, raw, allTexts) {
       const [obj, key] = pair.split('.')
       if (styleBlockExistsIn(mask, key)) {
         const ck = `same:${key}`
-        if (!cache.has(ck)) cache.set(ck, styleBlockHasButtonVisualOverride(mask, source, key))
+        if (!cache.has(ck)) cache.set(ck, styleBlockHasButtonVisualOverride(mask, key))
         if (cache.get(ck)) {
           hit = true
           break
@@ -1332,7 +1288,7 @@ function countButtonWithVisualOverride(text, rel, raw, allTexts) {
       }
       if (!styleBlockExistsIn(mod.mask, key)) continue
       const ck = `${modBase}:${key}`
-      if (!cache.has(ck)) cache.set(ck, styleBlockHasButtonVisualOverride(mod.mask, mod.raw, key))
+      if (!cache.has(ck)) cache.set(ck, styleBlockHasButtonVisualOverride(mod.mask, key))
       if (cache.get(ck)) {
         hit = true
         break
@@ -1364,31 +1320,16 @@ function countLocalShadowComponent(text, rel) {
   return n
 }
 
-function countHandRolledSearchField(text, rel, raw) {
+function countHandRolledSearchField(text, rel) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   if (/\/(SearchInput|SearchBar|search-input)\.(tsx|ts)$/i.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
   if (/SearchInput/.test(mask)) return 0
   if (!/\b(?:TextField|TextInput)\b/.test(mask)) return 0
-  // 行内豁免:注释位写 `search-exempt: 原因`(countInText 会先剥注释,原始文本走第三参),
-  // 其前后 R27_EXEMPT_RADIUS 行内的 placeholder 不计
-  const rawLines = (raw ?? text).split('\n')
-  const exempt = new Set()
-  for (let i = 0; i < rawLines.length; i++) {
-    if (!R27_EXEMPT.test(rawLines[i])) continue
-    for (
-      let k = Math.max(0, i - R27_EXEMPT_RADIUS);
-      k <= Math.min(rawLines.length - 1, i + R27_EXEMPT_RADIUS);
-      k++
-    ) {
-      exempt.add(k)
-    }
-  }
   const maskLines = mask.split('\n')
   let n = 0
   let m
   for (let i = 0; i < maskLines.length; i++) {
-    if (exempt.has(i)) continue
     R27_PLACEHOLDER.lastIndex = 0
     while ((m = R27_PLACEHOLDER.exec(maskLines[i]))) {
       if (R27_SEARCH_WORD.test(m[1])) n += 1
@@ -1450,7 +1391,7 @@ function countDirectOpenSettings(text, rel) {
  * 与"打开外链"不是同一件事,不在此档射程。
  * 只用 openURL 的 rejection 作失败判据,不认 canOpenURL 前置(iOS 白名单事实见 open-external 头注)。
  */
-function countDirectOpenUrl(text, rel, raw) {
+function countDirectOpenUrl(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/ui-native\/src\/open-external\.ts$/, // 出口本体
@@ -1458,28 +1399,9 @@ function countDirectOpenUrl(text, rel, raw) {
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `open-url-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/open-url-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bLinking\s*\.\s*openURL\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1490,35 +1412,16 @@ function countDirectOpenUrl(text, rel, raw) {
  * 只认 `Share.share(`:`Share.sharedAction` / `dismissedAction` 是结果常量,
  * 出口本体内部就该用,不在射程。
  */
-function countDirectShare(text, rel, raw) {
+function countDirectShare(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/ui-native\/src\/share\.ts$/, // 出口本体
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `share-exempt: 原因` 即放行(如必须自己判 SharedAction 的场景);一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/share-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bShare\s*\.\s*share\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1529,31 +1432,12 @@ function countDirectShare(text, rel, raw) {
  * 连 import 一起判:`import { TouchableOpacity } from 'react-native'` 本身就是
  * "这个文件打算自己搓一套按压反馈"的证据(注释里提到名字不算,剥注释后不计)。
  */
-function countTouchableOpacity(text, rel, raw) {
+function countTouchableOpacity(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `touchable-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/touchable-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bTouchableOpacity\b/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1563,33 +1447,14 @@ function countTouchableOpacity(text, rel, raw) {
  * 唯一出口 = apps/mobile-rn/src/lib/clipboard-copy.ts 的 copyText(text)。
  * 只判"写":`Clipboard.getString` / `hasString` 是读,没有第二条实现,不在射程。
  */
-function countDirectClipboard(text, rel, raw) {
+function countDirectClipboard(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [/\/mobile-rn\/src\/lib\/clipboard-copy\.ts$/]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `clipboard-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/clipboard-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bClipboard\s*\.\s*setString\w*\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1601,7 +1466,7 @@ function countDirectClipboard(text, rel, raw) {
  * `ImagePicker.requestCameraPermissionsAsync` 是相机权限,语义不同不在射程;
  * `saveToLibraryAsync` / `createAssetAsync` 是保存动作本身,也不是本档。
  */
-function countDirectAlbumPermission(text, rel, raw) {
+function countDirectAlbumPermission(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/mobile-rn\/src\/lib\/album-permission\.ts$/,
@@ -1609,28 +1474,9 @@ function countDirectAlbumPermission(text, rel, raw) {
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `album-perm-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/album-perm-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bMediaLibrary\s*\.\s*requestPermissionsAsync\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1642,7 +1488,7 @@ function countDirectAlbumPermission(text, rel, raw) {
  * `useAppColorScheme()`(端经 AppColorSchemeProvider 注入 resolvedTheme)。
  * `useAppColorScheme(` 不含子串 `useColorScheme`(前面是 `App`),天然不会误判。
  */
-function countDirectColorScheme(text, rel, raw) {
+function countDirectColorScheme(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/context\/ThemeContext\.tsx$/, // 权威解析本体
@@ -1650,57 +1496,21 @@ function countDirectColorScheme(text, rel, raw) {
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `color-scheme-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/color-scheme-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\buseColorScheme\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
 /**
- * R15 专用计数:手写分转元。留痕 `money-exempt: 原因`(块注释)。
+ * R15 专用计数:手写分转元。不设行内留痕。
  */
-function countLocalCents(text, rel, raw) {
+function countLocalCents(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const used = new Set()
-  let n = 0
   const re = /\/\s*100\s*\)\s*\.(?:toFixed\(\s*2\s*\)|toLocaleString\(\s*\))/g
-  let m
-  while ((m = re.exec(mask))) {
-    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
-    let mark = -1
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/money-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
-    n += 1
-  }
+  let n = 0
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1710,12 +1520,11 @@ function countLocalCents(text, rel, raw) {
  * 只判 import 面 —— 拿了 react-native 的 Switch,用的就一定是原生件,不必再看 JSX
  * (15 处 props 形态各异,按标签判会把合法 props 顺序当违规)。
  * 认三种写法:`{ Switch }` / 多行花括号 / `{ Switch as RNSwitch }`(换个名字也是原生件);
- * `{ SwitchProps }` 之类只是类型位,不算。留痕 `switch-exempt: 原因`(块注释)。
+ * `{ SwitchProps }` 之类只是类型位,不算。不设行内留痕。
  */
-function countNativeSwitch(text, rel, raw) {
+function countNativeSwitch(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
   const isSwitchItem = (s) =>
     s
       .replace(/^type\s+/, '')
@@ -1730,15 +1539,6 @@ function countNativeSwitch(text, rel, raw) {
       .map((s) => s.trim())
       .filter(Boolean)
     if (!items.some(isSwitchItem)) continue
-    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
-    let exempted = false
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/switch-exempt:/.test(rawLines[j])) {
-        exempted = true
-        break
-      }
-    }
-    if (exempted) continue
     n += 1
   }
   return n
@@ -1746,12 +1546,11 @@ function countNativeSwitch(text, rel, raw) {
 
 /**
  * R14 专用计数:`/ 1024` 与 'KB' / 'MB' 字面量同时出现的展示换算。
- * 阈值常量(50 * 1024 * 1024)不带单位字面量,不会被误判。留痕 `filesize-exempt: 原因`。
+ * 阈值常量(50 * 1024 * 1024)不带单位字面量,不会被误判。不设行内留痕。
  */
-function countLocalFileSize(text, rel, raw) {
+function countLocalFileSize(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
   const maskedLines = mask.split('\n')
   const claimed = new Set()
   let n = 0
@@ -1761,17 +1560,9 @@ function countLocalFileSize(text, rel, raw) {
     const lineIdx = mask.slice(0, m.index).split('\n').length - 1
     if ([...claimed].some((i) => Math.abs(i - lineIdx) <= 10)) continue
     const lo = Math.max(0, lineIdx - 6)
-    const hi = Math.min(rawLines.length - 1, lineIdx + 6)
+    const hi = Math.min(maskedLines.length - 1, lineIdx + 6)
     const win = maskedLines.slice(lo, hi + 1).join('\n')
     if (!/\/\s*1024|1048576/.test(win)) continue
-    let marked = false
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/filesize-exempt:/.test(rawLines[j])) {
-        marked = true
-        break
-      }
-    }
-    if (marked) continue
     claimed.add(lineIdx)
     n += 1
   }
@@ -1790,32 +1581,15 @@ const DIMENSION_WHITELIST = new Set([
 
 /**
  * R12 专用计数:`Dimensions.get(` 静态取尺寸。
- * 调用上方 8 行内写 `dimension-exempt: 原因` 留痕放行;注释里的说明文字不算。
+ * 注释里的说明文字不算。
  */
-function countBareDimensions(text, rel, raw) {
+function countBareDimensions(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (DIMENSION_WHITELIST.has(rel)) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const used = new Set()
   const re = /\bDimensions\.get\s*\(/g
   let n = 0
-  let m
-  while ((m = re.exec(mask))) {
-    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
-    let mark = -1
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/dimension-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1831,13 +1605,12 @@ const DATETIME_WHITELIST = new Set([
 /**
  * R13 专用计数:带年份的本地日期拼装(手写 pad + 模板串),且没走共享出口。
  * 判据只看"同一函数体窗口内同时出现 getFullYear() 与 padStart(",时长族(mm:ss)与时钟族(HH:mm)
- * 天然不含年份,不会被误判。调用上方 8 行内写 `datetime-exempt: 原因` 留痕放行。
+ * 天然不含年份,不会被误判。不设行内留痕。
  */
-function countLocalDateBuild(text, rel, raw) {
+function countLocalDateBuild(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (DATETIME_WHITELIST.has(rel)) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
   const maskedLines = mask.split('\n')
   const claimed = new Set()
   let n = 0
@@ -1845,24 +1618,13 @@ function countLocalDateBuild(text, rel, raw) {
   let m
   while ((m = re.exec(mask))) {
     const lineIdx = mask.slice(0, m.index).split('\n').length - 1
-    // 同一函数里可能重复出现(年月日各一次),按行距归并
     if ([...claimed].some((i) => Math.abs(i - lineIdx) <= 12)) continue
-    // 本行必须真的在拼字符串:只有 getFullYear() !== y 这种比大小不带 ${} / padStart,
-    // 不算格式化(折行的续行由上一行的 ${ 认领)
     if (!/\$\{|padStart\s*\(/.test(maskedLines[lineIdx] || '')) continue
     const lo = Math.max(0, lineIdx - 8)
-    const hi = Math.min(rawLines.length - 1, lineIdx + 8)
+    const hi = Math.min(maskedLines.length - 1, lineIdx + 8)
     const win = maskedLines.slice(lo, hi + 1).join('\n')
     if (!/padStart\s*\(/.test(win)) continue
     if (/formatDateByTemplate/.test(win)) continue
-    let marked = false
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/datetime-exempt:/.test(rawLines[j])) {
-        marked = true
-        break
-      }
-    }
-    if (marked) continue
     claimed.add(lineIdx)
     n += 1
   }
@@ -1882,31 +1644,17 @@ const CONSOLE_WHITELIST = new Set([
 /**
  * R11 专用计数:裸 console.* 调用。
  * 测试文件里的字符串断言不算;`.bind(console)` 是在取原函数不是打日志,不算;
- * 调用上方 8 行内写 `log-exempt: 原因` 留痕放行;块注释里的示例写法不算(等长剥注释后定位)。
+ * 块注释里的示例写法不算(等长剥注释后定位)。
  */
-function countBareConsole(text, rel, raw) {
+function countBareConsole(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (CONSOLE_WHITELIST.has(rel)) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const used = new Set()
   const re = /\bconsole\.(?:log|info|warn|error|debug)\s*\(/g
   let n = 0
   let m
   while ((m = re.exec(mask))) {
     if (/\.bind\(\s*$/.test(mask.slice(Math.max(0, m.index - 40), m.index))) continue
-    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
-    let mark = -1
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/log-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
     n += 1
   }
   return n
@@ -2086,12 +1834,10 @@ function countBareKeyboardAvoiding(text, rel) {
 /**
  * R9 专用计数:远程图(<Image source={{ uri }}>)没有失败兜底。
  * 本地 require 不会失败、自带 onError 的调用方要自己画失败态 —— 这两类不算;
- * 标签上方 8 行内写 `image-exempt: 原因` 留痕放行;注释里的示例标签不算(等长剥注释后定位)。
+ * 注释里的示例标签不算(等长剥注释后定位)。
  */
-function countBareRemoteImage(text, raw) {
+function countBareRemoteImage(text) {
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const used = new Set()
   let n = 0
   let i = 0
   while ((i = mask.indexOf('<Image', i)) >= 0) {
@@ -2102,21 +1848,9 @@ function countBareRemoteImage(text, raw) {
     }
     const end = tagEndOfIn(mask, i)
     const tag = mask.slice(i, end + 1)
-    const lineIdx = mask.slice(0, i).split('\n').length - 1
     i = end + 1
     if (!/\buri\s*:|source=\{\{\s*uri\s*[,}]/.test(tag)) continue
     if (/onError/.test(tag)) continue
-    let mark = -1
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/image-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
     n += 1
   }
   return n
@@ -2255,9 +1989,9 @@ function stripAllCommentsKeepLen(text) {
  * 不算的四种(它们不是语义色,是材质 / 第三方品牌 / 数据 / 中性叠加):
  *   ① 中性叠加:`rgba(255,255,255,x)`、`rgba(0,0,0,x)`、`#fff`/`#000` 家族 —— 叠透明度用的黑白,
  *      不是主题色;② 白名单文件:token 定义本体、玻璃材质文件、启动屏插画调色板、第三方品牌图标、provider 品牌色;
- *      ③ 插值形态:`rgba(${X}, 0.24)` 值来自常量,不是字面量;④ 行内留痕 `color-literal-exempt: 原因`。
+ *      ③ 插值形态:`rgba(${X}, 0.24)` 值来自常量,不是字面量。
  */
-function countSemanticColor(clean, rel, raw) {
+function countSemanticColor(clean, rel) {
   const ALLOW_FILES = [
     /\/theme\/active-tokens\.ts$/,
     /\/theme\/glass-bar-surface\.ts$/,
@@ -2270,23 +2004,7 @@ function countSemanticColor(clean, rel, raw) {
     /\/lib\/sandbox-html\.ts$/,
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
-  const source = raw === undefined ? clean : raw
-  const src = stripAllCommentsKeepLen(source)
-  const rawLines = source.split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < src.length; k++) if (src[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `color-literal-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/color-literal-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
+  const src = stripAllCommentsKeepLen(clean)
   const HEX = /#[0-9a-fA-F]{3,8}\b/g
   const RGB = /\brgba?\([^)]*\)/g
   const LEGAL_HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
@@ -2303,7 +2021,6 @@ function countSemanticColor(clean, rel, raw) {
         if (!LEGAL_HEX.test(v)) continue
         if (NEUTRAL_HEX.test(v)) continue
       } else if (NEUTRAL_RGB.test(v)) continue
-      if (exempted(m.index)) continue
       n += 1
     }
   }
@@ -2654,7 +2371,7 @@ function countDirectButtonAppearance(text, rel) {
 /**
  * R41:Button 用 className 手写底色/圆角/内边距等视觉覆盖。
  * 只拦视觉原子类;外边距(mt/mb)、宽高(h-auto/w-full)、对齐(flex-row/justify-*)、
- * bg-transparent / px-0 / py-0 这类重置与布局类放行。行内 `button-exempt:` 豁免仍有效。
+ * bg-transparent / px-0 / py-0 这类重置与布局类放行。
  */
 function countButtonClassNameVisualOverride(text, rel, raw) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
@@ -2689,7 +2406,6 @@ function countButtonClassNameVisualOverride(text, rel, raw) {
       }
     }
     if (end < 0) continue
-    if (source.slice(Math.max(0, start - 240), end + 1).includes('button-exempt:')) continue
     const tag = mask.slice(start, end + 1)
     const cm = /\bclassName\s*=/.exec(tag)
     if (!cm) continue
@@ -3086,9 +2802,9 @@ function countHandRolledErrorBar(text, rel) {
 /**
  * R47 专用计数:弹层底栏或表单成对动作行里的取消键错用了 outline(透明底+描边)。
  * 用 TypeScript AST 判 JSX(不靠正则截断属性里的箭头函数/对象/多行三元),判据与
- * 唯一设计决策见 RULES.R47 注释;`cancel-outline-exempt: 原因` 为可审计逃生舱。
+ * 唯一设计决策见 RULES.R47 注释;不设行内例外。
  */
-function countMisusedOutlineCancel(text, rel, raw) {
+function countMisusedOutlineCancel(text, rel) {
   rel = rel || ''
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel)) return 0
   if (!/\.tsx$/.test(rel)) return 0
@@ -3099,20 +2815,6 @@ function countMisusedOutlineCancel(text, rel, raw) {
     return 0
   }
   const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const rawLines = (raw ?? text).split('\n')
-  const usedExempt = new Set()
-  const exemptedAt = (lineIdx) => {
-    for (let j = Math.min(rawLines.length - 1, lineIdx); j >= Math.max(0, lineIdx - 8); j--) {
-      const m = (rawLines[j] || '').match(/cancel-outline-exempt:\s*(.*)$/)
-      if (!m) continue
-      const reason = m[1].replace(/\*\/\s*$/, '').trim()
-      if (reason.length >= 2 && /[A-Za-z0-9\u4e00-\u9fff]/.test(reason) && !usedExempt.has(j)) {
-        usedExempt.add(j)
-        return true
-      }
-    }
-    return false
-  }
   const tagOf = (n) =>
     ts.isJsxSelfClosingElement(n) ? n.tagName.getText(sf) : n.openingElement.tagName.getText(sf)
   const attrsOf = (n) =>
@@ -3234,8 +2936,7 @@ function countMisusedOutlineCancel(text, rel, raw) {
       const label = labelOf(node)
       const isCancel = CANCEL_TEXT.test(label) || CANCEL_KEY.test(label)
       if (inFooter || (hasPrimaryConfirm && isCancel)) {
-        const lineIdx = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line
-        if (!exemptedAt(lineIdx)) n += 1
+        n += 1
       }
     }
     ts.forEachChild(node, (c) => visit(c, [...ancestors, node]))
@@ -4249,11 +3950,11 @@ function selfTest() {
       want: 0,
     },
     { text: "/**\n * 示例:backgroundColor '#262626'\n */\nconst s = {}", id: 'R7', want: 0 },
-    { text: "// color-literal-exempt: 第三方榜单金\nconst GOLD = '#F5B301'", id: 'R7', want: 0 },
+    { text: "// 旧豁免标记: 第三方榜单金\nconst GOLD = '#F5B301'", id: 'R7', want: 1 },
     {
-      text: "// color-literal-exempt: 只认一处\nconst A = '#F5B301'\nconst B = '#9cdcfe'",
+      text: "// 旧豁免标记: 只认一处\nconst A = '#F5B301'\nconst B = '#9cdcfe'",
       id: 'R7',
-      want: 1,
+      want: 2,
     },
     {
       text: "export const SPLASH = { canvas: '#F5F5F5', bar: '#C9B8F2' }",
@@ -4277,9 +3978,9 @@ function selfTest() {
     { text: '/**\n * 旧实现塞 <Image source={{ uri }}>\n */\n<View />', id: 'R9', want: 0 },
     { text: '<Image\n  source={{ uri: u }}\n  style={s}\n/>', id: 'R9', want: 1 },
     {
-      text: '{/* image-exempt: 首屏品牌大图自带静态兜底 */}\n<Image source={{ uri: u }} />',
+      text: '{/* 旧豁免标记: 首屏品牌大图自带静态兜底 */}\n<Image source={{ uri: u }} />',
       id: 'R9',
-      want: 0,
+      want: 1,
     },
     // R10 键盘避让:裸该拦 / 留痕放行 / 注释不算 / 测试文件不算
     {
@@ -4303,7 +4004,7 @@ function selfTest() {
     { text: "console.warn('[x] failed', e)", id: 'R11', want: 1 },
     { text: "console.error('[host-port] ' + d)", id: 'R11', want: 1 },
     { text: "log.warn('[x] failed', e)", id: 'R11', want: 0 },
-    { text: '/* log-exempt: 这一条必须直连 console */\nconsole.error(e)', id: 'R11', want: 0 },
+    { text: '/* 旧豁免标记: 这一条必须直连 console */\nconsole.error(e)', id: 'R11', want: 1 },
     { text: '/**\n * 示例:console.warn("x")\n */\nconst a = 1', id: 'R11', want: 0 },
     { text: 'const orig = console.error.bind(console)', id: 'R11', want: 0 },
     {
@@ -4317,9 +4018,9 @@ function selfTest() {
     { text: "maxHeight: Dimensions.get('window').height * 0.8,", id: 'R12', want: 1 },
     { text: '// 示例:Dimensions.get 已迁走\nconst a = 1', id: 'R12', want: 0 },
     {
-      text: '/* dimension-exempt: 列表项卡片限高 */\nmaxHeight: Dimensions.get("window").height * 0.8,',
+      text: '/* 旧豁免标记: 列表项卡片限高 */\nmaxHeight: Dimensions.get("window").height * 0.8,',
       id: 'R12',
-      want: 0,
+      want: 1,
     },
     {
       text: "const { width } = Dimensions.get('screen')",
@@ -4357,9 +4058,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: "/* datetime-exempt: UTC 业务日期键 */\nfunction fmt(d: Date) {\n  const pad = (n: number) => String(n).padStart(2, '0')\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`\n}",
+      text: "/* 旧豁免标记: UTC 业务日期键 */\nfunction fmt(d: Date) {\n  const pad = (n: number) => String(n).padStart(2, '0')\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`\n}",
       id: 'R13',
-      want: 0,
+      want: 1,
     },
     {
       text: "function fmt(d: Date) {\n  const pad = (n: number) => String(n).padStart(2, '0')\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`\n}",
@@ -4382,7 +4083,7 @@ function selfTest() {
     { text: 'export const MAX_FILE_SIZE = 5 * 1024 * 1024', id: 'R14', want: 0 },
     { text: 'return formatFileSizeShared(bytes)', id: 'R14', want: 0 },
     {
-      text: '/* filesize-exempt: 单位串走 i18n */\nreturn `${(bytes / 1024).toFixed(1)} ${unitKb}`',
+      text: '/* 旧豁免标记: 单位串走 i18n */\nreturn `${(bytes / 1024).toFixed(1)} ${unitKb}`',
       id: 'R14',
       want: 0,
     },
@@ -4397,9 +4098,9 @@ function selfTest() {
     { text: 'return `¥${formatPrice(cents)}`', id: 'R15', want: 0 },
     { text: "const v = '¥' + formatPrice((balance ?? 0))", id: 'R15', want: 0 },
     {
-      text: '/* money-exempt: 美元成本列,不是人民币 */\nreturn `$${(v / 100).toFixed(2)}`',
+      text: '/* 旧豁免标记: 美元成本列,不是人民币 */\nreturn `$${(v / 100).toFixed(2)}`',
       id: 'R15',
-      want: 0,
+      want: 1,
     },
     {
       text: 'return `¥${(cents / 100).toFixed(2)}`',
@@ -4424,9 +4125,9 @@ function selfTest() {
     { text: "import { Switch } from '@ihui/ui-native'", id: 'R16', want: 0 },
     { text: "import { SwitchProps } from 'react-native'", id: 'R16', want: 0 },
     {
-      text: "/* switch-exempt: 系统设置页要求原生控件 */\nimport { Switch } from 'react-native'",
+      text: "/* 旧豁免标记: 系统设置页要求原生控件 */\nimport { Switch } from 'react-native'",
       id: 'R16',
-      want: 0,
+      want: 1,
     },
     // R17 色档:直取系统该拦 / 走 useAppColorScheme 放行 / 权威解析与本体放行 / 留痕放行 / 注释不算
     { text: 'const systemScheme = useColorScheme()', id: 'R17', want: 1 },
@@ -4444,9 +4145,9 @@ function selfTest() {
       rel: 'packages/ui-native/src/color-scheme.tsx',
     },
     {
-      text: '/* color-scheme-exempt: 演示需要原生外观 */\nconst s = useColorScheme()',
+      text: '/* 旧豁免标记: 演示需要原生外观 */\nconst s = useColorScheme()',
       id: 'R17',
-      want: 0,
+      want: 1,
     },
     { text: '// 说明里写 useColorScheme() 不算\nconst s = 1', id: 'R17', want: 0 },
     // R18 外链:裸调该拦 / 走 openExternal 放行 / 出口本体放行 / 深链监听不算 / 留痕放行
@@ -4465,9 +4166,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: '/* open-url-exempt: 演示用原生浏览器入口 */\nvoid Linking.openURL(u)',
+      text: '/* 旧豁免标记: 演示用原生浏览器入口 */\nvoid Linking.openURL(u)',
       id: 'R18',
-      want: 0,
+      want: 1,
     },
     { text: '// 注释里写 Linking.openURL(u) 不算', id: 'R18', want: 0 },
     // R19 分享:裸调该拦 / 走 shareContent 放行 / 结果常量不算 / 出口本体与测试放行 / 留痕放行
@@ -4489,9 +4190,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/tests/share.test.ts',
     },
     {
-      text: '/* share-exempt: 需自己判目标应用是否在列表里 */\nvoid Share.share({ message })',
+      text: '/* 旧豁免标记: 需自己判目标应用是否在列表里 */\nvoid Share.share({ message })',
       id: 'R19',
-      want: 0,
+      want: 1,
     },
     { text: '// 注释里写 Share.share(x) 不算', id: 'R19', want: 0 },
     // R20 按压:import 与使用都算直取 / 走 Tappable 放行 / 注释与测试不算 / 留痕放行
@@ -4510,9 +4211,9 @@ function selfTest() {
       rel: 'packages/app/src/features/x/__tests__/a.test.tsx',
     },
     {
-      text: '/* touchable-exempt: 第三方日历件要求原生手势 */\n<TouchableOpacity onPress={f} />',
+      text: '/* 旧豁免标记: 第三方日历件要求原生手势 */\n<TouchableOpacity onPress={f} />',
       id: 'R20',
-      want: 0,
+      want: 1,
     },
     // R21 剪贴板:写该拦 / 走 copyText 放行 / 读不算 / 出口本体与测试放行 / 留痕放行
     { text: 'Clipboard.setString(text)', id: 'R21', want: 1 },
@@ -4532,9 +4233,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/tests/clipboard-copy.test.ts',
     },
     {
-      text: '/* clipboard-exempt: 需要在原生层直接写多段 */\nClipboard.setStrings(list)',
+      text: '/* 旧豁免标记: 需要在原生层直接写多段 */\nClipboard.setStrings(list)',
       id: 'R21',
-      want: 0,
+      want: 1,
     },
     // R22 相册权限:直取该拦 / 走 ensureAlbumPermission 放行 / 通知与相机权限不在射程 / 出口与测试放行
     { text: 'const perm = await MediaLibrary.requestPermissionsAsync()', id: 'R22', want: 1 },
@@ -4549,9 +4250,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/lib/album-permission.ts',
     },
     {
-      text: '/* album-perm-exempt: 需要拿 canAskAgain 决定是否跳设置页 */\nconst p = await MediaLibrary.requestPermissionsAsync()',
+      text: '/* 旧豁免标记: 需要拿 canAskAgain 决定是否跳设置页 */\nconst p = await MediaLibrary.requestPermissionsAsync()',
       id: 'R22',
-      want: 0,
+      want: 1,
     },
     // R23 手写分页:自建 setter 该拦 / 用了统一出口放行 / 展示屏按 props 收不算 / 注释不算
     {
@@ -4613,9 +4314,9 @@ function selfTest() {
     { text: '// 注释里写 Alert.alert(x) 不算\nconst x = 1', id: 'R25', want: 0 },
     { text: '/* 块注释 Alert.alert(x) 也不算 */\nconst x = 1', id: 'R25', want: 0 },
     {
-      text: '/* alert-exempt: 本档只判直取调用 */\nAlert.alert(t, m)',
+      text: '/* 旧豁免标记: 本档只判直取调用 */\nAlert.alert(t, m)',
       id: 'R25',
-      want: 0,
+      want: 1,
     },
     // R26 手写按钮外观块:三件套齐该拦 / 展开基座放行 / 方形图标钮不算 /
     // 状态叠加不算 / 文字键不算 / 留痕放行
@@ -4645,9 +4346,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: '// button-exempt: 原生截图浮层\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
+      text: '// 旧豁免标记: 原生截图浮层\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
       id: 'R26',
-      want: 0,
+      want: 1,
     },
     {
       // 2026-12-16:带类型断言的收尾(`} as ViewStyle,` / `} as const,`)同样计数
@@ -4666,10 +4367,10 @@ function selfTest() {
       want: 0,
     },
     {
-      // 2026-12-16:带类型断言的块也能认领 button-exempt 留痕
-      text: '// button-exempt: 会员金标身份色\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    } as ViewStyle,',
+      // 2026-12-16:旧注释留痕不再放行
+      text: '// 旧豁免标记: 会员金标身份色\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    } as ViewStyle,',
       id: 'R26',
-      want: 0,
+      want: 1,
     },
     {
       // 2026-12-16:补认 paddingVertical 撑高的手写按钮(原只认显式 height/minHeight)
@@ -4683,9 +4384,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: '// button-exempt: 跨端几何契约常量钉死\n    submitBtn: {\n      paddingVertical: rnSpacing.md,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n    },',
+      text: '// 旧豁免标记: 跨端几何契约常量钉死\n    submitBtn: {\n      paddingVertical: rnSpacing.md,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n    },',
       id: 'R26',
-      want: 0,
+      want: 1,
     },
     {
       // 2026-12-16:语义键名(非 *Btn/*Button)且大小写不敏感
@@ -4730,9 +4431,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: '// button-exempt: 跨端几何契约\n    stateGhostBtn: {\n      paddingVertical: 9,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.line.divider,\n    },',
+      text: '// 旧豁免标记: 跨端几何契约\n    stateGhostBtn: {\n      paddingVertical: 9,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.line.divider,\n    },',
       id: 'R26',
-      want: 0,
+      want: 1,
     },
     // R32:手搓徽标几何 —— 盒/文字未走 badgeBox/badgeTextStyle 即红;方形数字角标与纯色叠加放行
     {
@@ -4766,9 +4467,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: '// badge-exempt: 排名角标数字，走方形角标几何\n    rankBadgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight } as TextStyle,',
+      text: '// 旧豁免标记: 排名角标数字，走方形角标几何\n    rankBadgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight } as TextStyle,',
       id: 'R32',
-      want: 0,
+      want: 1,
     },
     // R28:SearchInput 漏传 colorScheme —— 单行/多行属性块/已传/注释/组件本体五例
     { text: '<SearchInput value={v} onSubmit={f} />', id: 'R28', want: 1 },
@@ -4846,17 +4547,17 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
     },
     // 豁免通道统一:行注释与块注释都认(2026-12-15 修 —— rawLines 曾取剥过注释的 clean 文本,
-    // 行注释留痕到计数函数时已被抹空,整族 `// xxx-exempt:` 静默失效)
-    { text: '// alert-exempt: 系统级权限引导用原生弹窗\nAlert.alert(t, m)', id: 'R25', want: 0 },
+    // 行注释留痕到计数函数时已被抹空)
+    { text: '// 旧豁免标记: 系统级权限引导用原生弹窗\nAlert.alert(t, m)', id: 'R25', want: 1 },
     {
-      text: '// clipboard-exempt: 只读剪贴板判断\nawait Clipboard.setStringAsync(s)',
+      text: '// 旧豁免标记: 只读剪贴板判断\nawait Clipboard.setStringAsync(s)',
       id: 'R21',
-      want: 0,
+      want: 1,
     },
-    { text: '// log-exempt: 启动期排查\nconsole.log(x)', id: 'R11', want: 0 },
-    { text: '// money-exempt: 分转元本地手算\nconst y = (x / 100).toFixed(2)', id: 'R15', want: 0 },
+    { text: '// 旧豁免标记: 启动期排查\nconsole.log(x)', id: 'R11', want: 1 },
+    { text: '// 旧豁免标记: 分转元本地手算\nconst y = (x / 100).toFixed(2)', id: 'R15', want: 1 },
     {
-      text: '// alert-exempt: 太远了\n' + '\n'.repeat(9) + 'Alert.alert(t, m)',
+      text: '// 旧豁免标记: 太远了\n' + '\n'.repeat(9) + 'Alert.alert(t, m)',
       id: 'R25',
       want: 1,
     },
@@ -4966,7 +4667,7 @@ function selfTest() {
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
-    // R35:<Button> 不得手写底色/描边/圆角/字号;纯布局、留痕豁免与 Tappable 放行
+    // R35:<Button> 不得手写底色/描边/圆角/字号;纯布局与 Tappable 放行
     {
       text: '<Button style={{ backgroundColor: tk.brand.cta }} onPress={f}>保存</Button>',
       id: 'R35',
@@ -4986,9 +4687,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text: 'const s = StyleSheet.create({\n  // button-exempt: VIP 金色身份色\n  buyBtn: {\n    backgroundColor: VIP_GOLD,\n  },\n})\n<Button style={styles.buyBtn} onPress={f}>购买</Button>',
+      text: 'const s = StyleSheet.create({\n  // 旧豁免标记: VIP 金色身份色\n  buyBtn: {\n    backgroundColor: VIP_GOLD,\n  },\n})\n<Button style={styles.buyBtn} onPress={f}>购买</Button>',
       id: 'R35',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
@@ -4998,9 +4699,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text: '// button-exempt: 特殊字号\n<Button style={{ fontSize: 12 }} onPress={f}>保存</Button>',
+      text: '// 旧豁免标记: 特殊字号\n<Button style={{ fontSize: 12 }} onPress={f}>保存</Button>',
       id: 'R35',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     // R35 扩面(2026-12-18):任意样式别名(不只 styles.)与跨文件 styles 模块/useMemo 工厂
@@ -5025,13 +4726,13 @@ function selfTest() {
     {
       text: "import { useMemo } from 'react'\nimport { createAboutStyles } from './about-styles'\nconst styles = useMemo(() => createAboutStyles(tk), [tk])\n<Button style={styles.ctaPrimary} onPress={f}>注册</Button>",
       id: 'R35',
-      want: 0,
+      want: 1,
       rel: 'packages/app/src/features/x/X.tsx',
       files: {
         'packages/app/src/features/x/X.tsx':
           "import { useMemo } from 'react'\nimport { createAboutStyles } from './about-styles'\nconst styles = useMemo(() => createAboutStyles(tk), [tk])\n<Button style={styles.ctaPrimary} onPress={f}>注册</Button>",
         'packages/app/src/features/x/about-styles.ts':
-          'export function createAboutStyles(tk) {\n  return StyleSheet.create({\n    // button-exempt: 更新提示卡专有几何\n    ctaPrimary: { backgroundColor: tk.brand.cta },\n  })\n}',
+          'export function createAboutStyles(tk) {\n  return StyleSheet.create({\n    // 旧豁免标记: 更新提示卡专有几何\n    ctaPrimary: { backgroundColor: tk.brand.cta },\n  })\n}',
       },
     },
     {
@@ -5625,7 +5326,7 @@ function selfTest() {
       rel: 'packages/app/src/features/x/X.tsx',
     },
     {
-      text: '/* button-exempt: 错误提示条内嵌重试胶囊 */\nconst s = {\n  errorBar: { backgroundColor: tk.error.bg },\n}',
+      text: '/* 旧豁免标记: 错误提示条内嵌重试胶囊 */\nconst s = {\n  errorBar: { backgroundColor: tk.error.bg },\n}',
       id: 'R46',
       want: 1,
       rel: 'packages/app/src/features/x/X.tsx',
@@ -5848,13 +5549,13 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/screens/X.tsx',
     },
     {
-      text: "/* cancel-outline-exempt: 确属并排工具条次级动作非表单底栏 */\n<View><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
+      text: "/* 旧豁免标记: 确属并排工具条次级动作非表单底栏 */\n<View><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
       id: 'R47',
-      want: 0,
+      want: 1,
       rel: 'apps/mobile-rn/src/components/X.tsx',
     },
     {
-      text: "/* cancel-outline-exempt: */\n<View><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
+      text: "/* 旧豁免标记: */\n<View><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
       id: 'R47',
       want: 1,
       rel: 'apps/mobile-rn/src/components/X.tsx',

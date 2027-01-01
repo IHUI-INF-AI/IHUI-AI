@@ -801,7 +801,10 @@
       "timbre": "Timbre",
       "title": "AI Voice Chat",
       "voiceMessage": "[Voice message]",
-      "welcome": "Hi, press and hold the button below to start a voice chat"
+      "welcome": "Hi, press and hold the button below to start a voice chat",
+      "emptyTranscript": "No speech recognized. Please try again.",
+      "sttFailed": "Speech recognition failed. Please try again.",
+      "noModel": "No chat models available. Please try again later."
     },
     "welcomeDesc": "All-in-one AI hub for chat, image generation, video, voice and agents — everything at your fingertips.",
     "welcomeTitle": "Hi, I'm your IHUI AI assistant",

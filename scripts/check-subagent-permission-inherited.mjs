@@ -40,8 +40,7 @@
 //   `--worktree` 仅人工逃生舱;两个面旗同给 ⇒ exit 2;候选内容取不到 ⇒ **exit 2「无法判定」**,
 //   既不冒红也绝不记绿;全量面枚举到 0 个候选 ⇒ 判死(空扫不是绿)。
 //
-// 行内豁免:P2 / P3 认 `subagent-permission-exempt: <原因>`(命中行或紧邻上一行,**必须带原因**;
-//   裸标记不放行 —— 原因不得由注释闭合符冒充,§22c 同族洞)。P1 一律不放行。
+// 不设行内豁免:P1 / P2 / P3 一律按代码事实判定,注释里写任何标记都不放行。
 //
 // 手动:
 //   node scripts/check-subagent-permission-inherited.mjs              # 全量(HEAD)
@@ -78,8 +77,6 @@ const FACE_PATH_RE = /subagent/i
 const FACE_CODE_RES = ['createSubagentTool', 'subagentParent']
 /** 必须继承下去的两个键 */
 const REQUIRED_KEYS = ['permissionMode', 'permissions']
-/** 行内豁免标记(判据字面量必是其严格超集,预筛不会漏) */
-const EXEMPT_MARK = 'subagent-permission-exempt:'
 const GIT_TIMEOUT = 120000
 const FACE_NAME = { staged: '索引', head: 'HEAD', worktree: '工作树' }
 
@@ -260,22 +257,6 @@ function blankCallArgs(masked, calls) {
   return out.join('')
 }
 
-/** 命中行或紧邻上一行有 `EXEMPT_MARK` 且**带非空原因** ⇒ 放行 */
-function exempted(lines, lineNo) {
-  for (const idx of [lineNo, lineNo - 1]) {
-    const src = lines[idx - 1]
-    if (!src) continue
-    const at = src.indexOf(EXEMPT_MARK)
-    if (at < 0) continue
-    const reason = src
-      .slice(at + EXEMPT_MARK.length)
-      .replace(/\*\/\s*$/, '')
-      .trim()
-    if (reason.length > 0) return true
-  }
-  return false
-}
-
 // ───────────────────────── 判据 ─────────────────────────
 
 /** 该文件是否属派生面(路径特征 ∪ 剥注释后的代码特征) */
@@ -306,8 +287,6 @@ function scanFile(rel, text) {
   out.inFace = inSpawnFace(rel, maskStrings(masked))
   if (!out.inFace) return out
   const offsets = buildLineOffsets(masked)
-  const lines = text.split('\n')
-
   const p1Seen = new Map()
   for (const re of P1_RES) {
     let m
@@ -333,8 +312,6 @@ function scanFile(rel, text) {
         forwardedKeys.add(key)
         continue
       }
-      // P2 吃带原因的行内豁免;P1 不吃(字面量默认档就是本门立项要终结的那一型)
-      if (exempted(lines, line)) continue
       out.p2.push({ line, key, call: c.name })
     }
   }
@@ -350,7 +327,6 @@ function scanFile(rel, text) {
       const at = outside.search(re)
       if (at < 0) continue
       const line = lineOf(offsets, at)
-      if (exempted(lines, line)) continue
       out.p3.push({ line, key, calls: [...new Set(calls.map((c) => c.name))] })
     }
   }
@@ -590,11 +566,8 @@ setupAgentTools({ workspacePath: p })
 // permissionMode ?? 'bypassPermissions' 只是注释里在解释为什么禁止
 setupAgentTools({ workspacePath: p, permissionMode: m, permissions: r })
 `,
-  带原因豁免: `
+  注释里写旧豁免标记: `
 setupAgentTools({ workspacePath: p }) // subagent-permission-exempt: 纯只读夹具,无父会话可继承
-`,
-  裸标记豁免: `
-setupAgentTools({ workspacePath: p }) // subagent-permission-exempt:
 `,
 }
 
@@ -643,8 +616,7 @@ function selfTest() {
     JSON.stringify(scan(SUB, F['派生面未下传']).p2),
   )
   push('P2b 两项都下传 ⇒ 零违规', scan(SUB, F['派生面全下传']).p2.length === 0)
-  push('P2c 带原因的行内豁免放行', scan(SUB, F['带原因豁免']).p2.length === 0)
-  push('P2d 裸标记(无原因)不放行(变异对照)', scan(SUB, F['裸标记豁免']).p2.length === 2)
+  push('P2c 注释里写旧豁免标记不放行', scan(SUB, F['注释里写旧豁免标记']).p2.length === 2)
   push(
     'P2e 只缺 permissionMode 时恰好记一处(不与 permissions 混计)',
     scan(SUB, F['半个继承']).p2.filter((v) => v.key === 'permissionMode').length === 1,
@@ -789,7 +761,7 @@ function selfTest() {
     unread.undetermined.length === 1 && unread.undetermined[0].includes('apps/cli/src/x.ts'),
   )
 
-  const { pass, fail, cases } = report()
+  const { fail, cases } = report()
   for (const c of cases)
     console.log(`${c.pass ? '✅' : '❌'} ${c.name}${c.pass ? '' : ` — ${c.got}`}`)
   console.log(`${fail === 0 ? '✅' : '❌'} 自检共 ${cases.length} 条,失败 ${fail} 条`)
@@ -814,14 +786,12 @@ export const __test__ = {
   findSpawnCalls,
   blankCallArgs,
   inSpawnFace,
-  exempted,
   scanFile,
   decide,
   analyze,
   filterCandidates,
   REQUIRED_KEYS,
   SPAWN_CONSTRUCTORS,
-  EXEMPT_MARK,
   SELF_SKIP,
   SCAN_ROOT,
 }

@@ -221,6 +221,36 @@ def _is_claim_response(resp: Any) -> bool:
         return False
 
 
+def _open_claim_page(ctx: Any) -> tuple[Any, bool]:
+    """打开小浣熊工作页；返回 (page, 是否借用停靠区标签)。
+
+    2027-01-02 生产根治：隐藏 broker 下复用 about:blank 再 goto 会把 WebView2
+    页面卡死；优先由自有浏览器带最终 URL 新建标签直接加载。测试替身没有新方法时
+    保留旧路径。
+    """
+    opener = getattr(ctx, "open_url_tab", None)
+    if callable(opener):
+        page = opener(RACCOON_WORK_URL, timeout_ms=45_000)
+        page.set_default_timeout(12_000)
+        return page, False
+    try:
+        page = ctx.new_page(reuse_existing=True)
+        borrowed = True
+    except TypeError:
+        page = ctx.new_page()
+        borrowed = False
+    except Exception:
+        page = ctx.new_page()
+        borrowed = False
+    try:
+        page.bring_to_front()
+    except Exception:
+        pass
+    page.set_default_timeout(12_000)
+    page.goto(RACCOON_WORK_URL, wait_until="domcontentloaded", timeout=45_000)
+    return page, borrowed
+
+
 def _claim_daily_sync(
     browser: Any,
     token: str,
@@ -278,21 +308,7 @@ def _claim_daily_sync(
                     },
                 ]
             )
-        try:
-            # 优先借用停靠区预暖的可见标签(about:blank/豆包页)，避免 CDP 新建隐藏标签
-            # 被 WebView2 按后台页冻结导致渲染/交互超时；测试替身不接受该参数时回落。
-            page = ctx.new_page(reuse_existing=True)
-            borrowed = True
-        except TypeError:
-            page = ctx.new_page()
-        except Exception:
-            page = ctx.new_page()
-        try:
-            page.bring_to_front()
-        except Exception:
-            pass
-        page.set_default_timeout(12_000)
-        page.goto(RACCOON_WORK_URL, wait_until="domcontentloaded", timeout=45_000)
+        page, borrowed = _open_claim_page(ctx)
         page.wait_for_timeout(1800)
         _accept_agreement_if_needed(page)
         _dismiss_blocking_popups(page)
