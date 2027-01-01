@@ -181,6 +181,17 @@ export default function SpecialModelsPage() {
           logger.error('ai/special', tt('aiSpecial.q1', '加载模型目录'), modelsRes.reason)
         }
 
+        // 语音页走固定语音对话管线(录音→识别→回复→免费朗读)，并不按目录里的 tts/asr 模型切换；
+        // 入口卡作为功能快捷方式常驻即可，不能把目录里未必被该页使用的语音模型数写成「N 个可用模型」。
+        next.push({
+          key: 'feature-voice',
+          name: tt('ai.special.cat.voice', 'AI 语音'),
+          desc: tt('ai.special.voiceDesc', '实时语音对话，按住说话即可交流'),
+          icon: ICONS.aimusic,
+          category: 'voice',
+          route: '/pkg-ai/ai/voice',
+        })
+
         if (agentsRes.status === 'fulfilled') {
           const list = agentsRes.value?.list || []
           next.push({
