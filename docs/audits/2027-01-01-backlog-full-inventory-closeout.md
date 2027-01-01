@@ -27,7 +27,7 @@
 | 6 | 前端/接口测试修复 | `MasterCreatedAgentsPanel.test.tsx` 的 Radix checkbox 断言修正，整文件 57 passed；2027-01-01 19:34 复跑 `test_telemetry.py`、`test_relay_ownership_boundary.py`、`test_master_tool_surface_audit.py`、`test_master_prompt_layers.py`、`test_account_pool_route.py` 共 **58 passed in 29.42s**。 |
 | 7 | 总管工具面与提示词 | 2027-01-01 19:25 现读：`python -m app.scripts.audit_master_surface --json` → `violations=[]`；`python -m app.scripts.check_master_prompt_structure --json` → `exampleCount=7`；领导层自动闭环真实复验 9/9 通过（8 席位，既有 8/60/120 文档见 `docs/audits/2027-01-01-agent-team-p4-01-leadership-loop-acceptance.md`）。 |
 | 8 | 路线图状态收口 | `docs/master-5y-roadmap-2027-2031.md` 已补记：`project_ops.health` 修复（8813→8803，三项 200、`allServicesOk=true`）、Y1-Q1-06 当前进展、Y1-Q2-04 与 Y1-Q3-01~04 已完成；`PROJECT_PLAN.md` 的「产物统一改造」区块标注为 2026-12-27 已完成归档。 |
-| 9 | 代码落库 | 上述六项代码/测试/计划改动已通过临时索引基于远端最新主线构造提交并推送；推送时远端 `origin/main` 为 `d9c460bf287b5ccfd9850b22d7048174766e525a`，19:25 平行主线已推进到 `5239637baf9014dda8771f1093ac7bee13db11d0`；本轮文档收口提交按推送中继流程再合入。 |
+| 9 | 代码落库 | 前述代码/测试/计划改动已通过临时索引基于远端主线构造提交并推送；推送时远端 `origin/main` 为 `d9c460bf287b5ccfd9850b22d7048174766e525a`，随后平行主线推进到 `e333603d4729db59e347de5e91b3a12d6abb3501`。本轮文档收口提交 **`ee4b431b17633416f5be3ae01128e5f8e691db56`** 已基于 `e333603d47` 推送成功，`git merge-base --is-ancestor d9c460bf28 ee4b431b17` 返回 0，确认前序修复未丢失；本次提交只含 `PROJECT_PLAN.md`、`docs/master-5y-roadmap-2027-2031.md` 与本记录 3 个文件。 |
 
 ## 三、当前仍开放的待办（全量，按类型）
 
