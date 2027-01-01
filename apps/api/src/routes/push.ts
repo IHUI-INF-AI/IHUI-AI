@@ -19,6 +19,7 @@ import {
   type PushMessage,
   type PushResult,
 } from '../services/push-provider.js'
+import { isDeadPushTokenError } from '../services/push-token-error.js'
 import { resolveTruncation } from '../services/agent-runtime/session-store.js'
 import { USER_PREFERENCE_GROUPS } from '../db/user-preferences-queries.js'
 import {
@@ -264,16 +265,8 @@ export const pushRoutes: FastifyPluginAsync = async (server) => {
  * 反例必须留在射程外：超时、限流、鉴权失败、网络不可达都是"这次没发成"，
  * 不是"设备没了"；按后者处理会把好设备永久打成静音，且用户不会自己回来开启。
  */
-const DEAD_TOKEN_ERROR_PATTERNS: readonly RegExp[] = [
-  /DeviceNotRegistered/i,
-  /InvalidRegistration/i,
-  /NotRegistered/i,
-  /invalid registration token/i,
-  /unregistered/i,
-]
-
 export function isDeadTokenError(err: string | undefined): boolean {
-  return typeof err === 'string' && DEAD_TOKEN_ERROR_PATTERNS.some((re) => re.test(err))
+  return isDeadPushTokenError(err)
 }
 
 /** 按投递序对齐取失效 token（sendPushBatch 保序；长度不等只取可靠前缀，不瞎猜）。 */

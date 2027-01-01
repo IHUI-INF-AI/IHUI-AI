@@ -92,6 +92,11 @@ export default class EntryAbility extends UIAbility {
   private initPushToken(): void {
     pushService.getToken()
       .then((token: string) => {
+        if (!token) {
+          hilog.warn(DOMAIN, TAG, 'push token empty');
+          this.scheduleTokenRetry();
+          return;
+        }
         this.tokenRetryCount = 0;
         AppStorage.setOrCreate('ihui_push_token', token);
         hilog.info(DOMAIN, TAG, 'push token acquired length=%{public}d', token.length);
@@ -102,11 +107,11 @@ export default class EntryAbility extends UIAbility {
       });
   }
 
-  /** 启动时网络或 Push 服务未就绪导致 getToken 失败时，退避重试，避免整场会话都没有 token。 */
+  /** 启动时网络或 Push 服务未就绪导致 getToken 失败时持续退避重试，最长间隔 30 秒，直到成功。 */
   private scheduleTokenRetry(): void {
-    if (this.tokenRetryTimer >= 0 || this.tokenRetryCount >= 5) return;
+    if (this.tokenRetryTimer >= 0) return;
     this.tokenRetryCount += 1;
-    const delayMs = 3_000 * this.tokenRetryCount;
+    const delayMs = Math.min(3_000 * this.tokenRetryCount, 30_000);
     hilog.info(DOMAIN, TAG, 'push token retry scheduled attempt=%{public}d delayMs=%{public}d',
       this.tokenRetryCount, delayMs);
     this.tokenRetryTimer = setTimeout(() => {
