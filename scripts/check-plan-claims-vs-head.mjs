@@ -116,7 +116,6 @@ const PROSE_DENY = new Set([
   'HEAD',
   'commit',
   'github',
-  'gitee',
   'python',
   'nodejs',
   'sqlite',

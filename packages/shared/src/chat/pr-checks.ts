@@ -36,7 +36,7 @@ export type CiCheckState = (typeof CI_CHECK_STATES)[number]
 export const CI_CHECKS_SUMMARIES = ['failing', 'pending', 'successful', 'none'] as const
 export type CiChecksSummary = (typeof CI_CHECKS_SUMMARIES)[number]
 
-/** 单条检查(字段对齐 GitHub/Gitee 通用形状;url 可选,用于跳转) */
+/** 单条检查(字段对齐 GitHub 等代码托管平台通用形状;url 可选,用于跳转) */
 export interface CiCheck {
   readonly name: string
   readonly state: CiCheckState
