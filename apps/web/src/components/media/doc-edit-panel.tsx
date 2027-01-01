@@ -614,6 +614,15 @@ function sameTableOrigins(
   return left.length === right.length && left.every((origin, index) => origin === right[index])
 }
 
+/** 比较两份编辑快照的内容是否一致：只认序列化结果，忽略对象引用被重建造成的假变化。 */
+function sameDocEditorSnapshot(left: DocEditorSnapshot, right: DocEditorSnapshot): boolean {
+  try {
+    return JSON.stringify(left) === JSON.stringify(right)
+  } catch {
+    return left === right
+  }
+}
+
 /**
  * 统一办公系统的文档编辑面板：
  * 复用现成富文本工具栏（加粗/标题/列表/对齐/撤销重做等）+ 既有 docx 段落写回引擎，
@@ -860,6 +869,16 @@ export function DocEditPanel({
     if (!history.present) {
       history.present = snapshot
       setHistoryState({ canUndo: history.past.length > 0, canRedo: history.future.length > 0 })
+      return
+    }
+    // 还没有任何可撤销/重做步骤且内容完全一致时，只是状态对象被重建（协同回显、远端状态重放等），
+    // 不记为新的编辑步骤；否则刚进编辑什么都没改也会点亮撤销、退出还弹「有未保存的修改」。
+    if (
+      history.past.length === 0 &&
+      history.future.length === 0 &&
+      sameDocEditorSnapshot(history.present, snapshot)
+    ) {
+      history.present = snapshot
       return
     }
     history.past = [...history.past.slice(-(DOC_HISTORY_LIMIT - 1)), history.present]
