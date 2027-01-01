@@ -178,6 +178,22 @@ vi.mock('ioredis', () => {
       const lower = script.toLowerCase()
       const keys = rest.slice(0, numKeys).map((k) => String(k))
       const argv = rest.slice(numKeys)
+      // 号池模型健康态:按事件时间比较后写入/清除(relay-pool-model-health-store 的 applyIfNewer)。
+      if (lower.includes('ihui_pool_model_health_apply_if_newer')) {
+        const stateKey = keys[0] ?? ''
+        const tsKey = keys[1] ?? ''
+        const field = String(argv[0] ?? '')
+        const raw = String(argv[1] ?? '')
+        const at = Number(argv[2] ?? 0)
+        const stateEntryKey = `${stateKey}\u0000${field}`
+        const tsEntryKey = `${tsKey}\u0000${field}`
+        const prevTs = alive(tsEntryKey)?.value
+        if (prevTs !== undefined && Number(prevTs) >= at) return 0
+        if (raw === '') store.delete(stateEntryKey)
+        else store.set(stateEntryKey, { value: raw, expiresAt: null })
+        store.set(tsEntryKey, { value: String(at), expiresAt: null })
+        return 1
+      }
       if (lower.includes('cjson.decode')) {
         const key = keys[0] ?? ''
         const raw = alive(key)?.value

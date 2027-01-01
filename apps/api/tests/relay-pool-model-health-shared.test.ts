@@ -28,6 +28,7 @@ function makeSharedStore(): {
   setAvailable: (v: boolean) => void
 } {
   const fields = new Map<string, string>()
+  const updatedAtByField = new Map<string, number>()
   let available = true
   const store: PoolModelHealthPersistence = {
     async loadAll() {
@@ -41,6 +42,14 @@ function makeSharedStore(): {
     async delete(field) {
       if (!available) throw new Error('redis down')
       fields.delete(field)
+    },
+    async applyIfNewer(field, raw, updatedAt) {
+      if (!available) throw new Error('redis down')
+      const prev = updatedAtByField.get(field)
+      if (prev !== undefined && prev >= updatedAt) return
+      if (raw === null) fields.delete(field)
+      else fields.set(field, raw)
+      updatedAtByField.set(field, updatedAt)
     },
   }
   return {
@@ -236,5 +245,29 @@ describe('号池模型健康态共享持久化', () => {
     expect(await store.loadAll()).toEqual({ 'field-1': '{"v":1}' })
     await store.delete('field-1')
     expect(await store.loadAll()).toEqual({})
+  })
+
+  it('共享写入按事件时间原子比较:乱序晚到的旧写入不能复活已清除的 down', async () => {
+    const store = createRedisPoolModelHealthPersistence()
+    const field = `order-test-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    const older = '{"v":1,"updatedAt":1000,"state":"older"}'
+    const newer = '{"v":1,"updatedAt":2000,"state":"newer"}'
+    const resurrect = '{"v":1,"updatedAt":2400,"state":"resurrect"}'
+    try {
+      await store.applyIfNewer(field, older, 1000)
+      await store.applyIfNewer(field, newer, 2000)
+      expect((await store.loadAll())?.[field]).toBe(newer)
+      // 旧成功清除晚到:不能删掉更新时间更晚的 down
+      await store.applyIfNewer(field, null, 1500)
+      expect((await store.loadAll())?.[field]).toBe(newer)
+      // 更新的成功清除生效
+      await store.applyIfNewer(field, null, 2500)
+      expect((await store.loadAll())?.[field]).toBeUndefined()
+      // 更早的旧 down 写入晚到:不能复活已清除结论
+      await store.applyIfNewer(field, resurrect, 2400)
+      expect((await store.loadAll())?.[field]).toBeUndefined()
+    } finally {
+      await store.delete(field)
+    }
   })
 })
