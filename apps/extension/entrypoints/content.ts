@@ -436,7 +436,7 @@ function showContextResultPopup(payload: CtxVocabResult, rect: RectLike | null) 
     // 让失败是一个可操作的终态，而不是要用户自己重新划一次词。
     const retryBtn = document.createElement('button')
     retryBtn.type = 'button'
-    retryBtn.className = 'ihui-ctx-btn'
+    retryBtn.className = 'ihui-btn ihui-btn-xs ihui-ctx-btn'
     retryBtn.textContent = t('content.retry')
     retryBtn.addEventListener('click', async () => {
       retryBtn.disabled = true
@@ -467,7 +467,7 @@ function showContextResultPopup(payload: CtxVocabResult, rect: RectLike | null) 
   } else {
     const saveBtn = document.createElement('button')
     saveBtn.type = 'button'
-    saveBtn.className = 'ihui-ctx-btn'
+    saveBtn.className = 'ihui-btn ihui-btn-xs ihui-ctx-btn'
     saveBtn.textContent = t('content.saveWord')
     saveBtn.addEventListener('click', async () => {
       try {
@@ -486,7 +486,7 @@ function showContextResultPopup(payload: CtxVocabResult, rect: RectLike | null) 
   }
   const closeBtn = document.createElement('button')
   closeBtn.type = 'button'
-  closeBtn.className = 'ihui-ctx-btn'
+  closeBtn.className = 'ihui-btn ihui-btn-xs ihui-ctx-btn'
   closeBtn.textContent = t('content.close')
   closeBtn.addEventListener('click', () => popup.remove())
   // 保存/重试按钮已按失败态各自 append 过，这里只补关闭

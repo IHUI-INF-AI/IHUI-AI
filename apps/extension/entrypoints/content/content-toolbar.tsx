@@ -27,6 +27,7 @@ import {
 } from '../../src/content/position-memory'
 import { ELEVATION_CSS, RADIUS_CSS_PX } from '@ihui/design-tokens'
 import { staticHtmlControlsScopedCss } from '@ihui/shared/design/static-html-controls'
+import { staticHtmlButtonsScopedCss } from '@ihui/shared/design/static-html-buttons'
 import { IHUI_CONTENT_FONT_STACK, ihuiContentFontFaceCss } from './content-fonts'
 
 type ToolbarAction = 'translate' | 'highlight' | 'vocab' | 'send'
@@ -226,6 +227,7 @@ export class ContentToolbar {
     const b = this.doc.createElement('button')
     b.dataset.act = act
     b.type = 'button'
+    b.className = 'ihui-btn ihui-btn-xs'
     // 外观统一由 ensureContentStyles 注入的共享规则提供(与右键查词弹层按钮同一组选择器),
     // 不在脚本节点上再挂第二份内联按钮样式。
     return b
@@ -290,14 +292,13 @@ export function ensureContentStyles(doc: Document): void {
       @keyframes ihui-tx-fade { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
       /* 控件基座(字体继承/可点击指针/禁用态/键盘焦点环)来自共享唯一真相源,按扩展容器加作用域,不污染宿主页面。 */
       ${staticHtmlControlsScopedCss(`#${TOOLBAR_ID}, .ihui-ctx-popup`)}
+      ${staticHtmlButtonsScopedCss(`#${TOOLBAR_ID}, .ihui-ctx-popup`)}
       #${TOOLBAR_ID} button,
       .ihui-ctx-popup .ihui-ctx-btn {
         appearance: none;
         background: transparent;
         color: var(--color-foreground);
         border: 1px solid var(--color-line-selected);
-        border-radius: ${RADIUS_CSS_PX.md};
-        padding: 4px 8px;
         transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
       }
       #${TOOLBAR_ID} button:hover,
