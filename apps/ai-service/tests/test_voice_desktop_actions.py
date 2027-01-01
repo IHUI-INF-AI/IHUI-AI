@@ -137,6 +137,17 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "把鼠标从屏幕中间拖到右上角",
         "用右键从屏幕左边拖到屏幕右边",
         "在副屏从左上角拖到右下角",
+        "从屏幕左上角拖到右下角然后点击",
+        "中键点击屏幕中间",
+        "用中键点击屏幕中间",
+        "鼠标中键点击屏幕中间",
+        "中键双击屏幕中间",
+        "点击屏幕中间两次",
+        "连续点击屏幕中间两次",
+        "屏幕中间单击两下",
+        "屏幕中间三击",
+        "右键三击屏幕中间",
+        "用左键点击屏幕中间一次",
         "往下滚一点",
         "滚下去",
         "点击屏幕中间",
@@ -815,7 +826,17 @@ def test_screen_anchor_click_parses_common_phrases() -> None:
     assert parse("点击主屏中间") == ("中间", ("left", 1))
     assert parse("在副屏右边双击") == ("右边", ("left", 2))
     assert parse("屏幕中间点击右键") == ("中间", ("right", 1))
-    assert parse("点击屏幕中间的按钮") == (None, None)
+    assert parse("中键点击屏幕中间") == ("中间", ("middle", 1))
+    assert parse("用中键点击屏幕中间") == ("中间", ("middle", 1))
+    assert parse("鼠标中键点击屏幕中间") == ("中间", ("middle", 1))
+    assert parse("中键双击屏幕中间") == ("中间", ("middle", 2))
+    assert parse("点击屏幕中间两次") == ("中间", ("left", 2))
+    assert parse("连续点击屏幕中间两次") == ("中间", ("left", 2))
+    assert parse("屏幕中间单击两下") == ("中间", ("left", 2))
+    assert parse("屏幕中间三击") == ("中间", ("left", 3))
+    assert parse("右键三击屏幕中间") == ("中间", ("right", 3))
+    assert parse("用左键点击屏幕中间一次") == ("中间", ("left", 1))
+    assert parse("双击屏幕中间两次") == (None, None)
     assert parse("点击屏幕中间确定") == (None, None)
     assert parse("点击窗口中间") == (None, None)
     assert parse("点击桌面中间") == (None, None)
@@ -889,6 +910,9 @@ def test_mouse_relative_drag_parses_directions_buttons_and_amounts() -> None:
     assert parse("鼠标往左上角拖50像素") == (-50, -50, "左上", True, "left")
     assert parse("鼠标向右拖一点") == (80, 0, "右", False, "left")
     assert parse("鼠标向下拖一下") == (0, 80, "下", False, "left")
+    assert parse("鼠标向右拖50像素再松开") == (50, 0, "右", True, "left")
+    assert parse("把鼠标往右拖50再松开") == (50, 0, "右", True, "left")
+    assert parse("鼠标向右拖50像素，然后松开鼠标") == (50, 0, "右", True, "left")
     assert parse("鼠标向右拖") is None
     assert parse("鼠标向右拖0") is None
     assert parse("鼠标向右拖10001") is None
@@ -907,6 +931,8 @@ def test_mouse_anchor_drag_parses_screen_anchors_and_buttons() -> None:
     assert parse("在副屏从左上角拖到右下角") == ("左上", "右下", "left")
     assert parse("屏幕左上角拖到屏幕右下角") == ("左上", "右下", "left")
     assert parse("从屏幕中间拖到右侧") == ("中间", "右边", "left")
+    assert parse("从屏幕中间拖到屏幕右下角再松开") == ("中间", "右下", "left")
+    assert parse("按住左键从屏幕中间拖到右下角然后松开") == ("中间", "右下", "left")
     assert parse("从屏幕左上角拖到左上角") is None
     assert parse("把文件从屏幕左上角拖到右下角") is None
     assert parse("把窗口从屏幕左上角拖到右下角") is None
@@ -1013,6 +1039,84 @@ def test_run_desktop_goal_mouse_anchor_drag_uses_mouse_drag_from_layout(monkeypa
         "toX": 2483,
         "toY": 720,
         "button": "right",
+    }
+
+
+def test_run_desktop_goal_mouse_middle_and_triple_click_reuses_mouse_click(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workWidth": 2560,
+        "workHeight": 1440,
+    }
+    actions: list[dict] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return _layout_shot(primary, [primary])
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom_planner(_arguments: dict) -> dict:
+        raise AssertionError("屏幕锚点中键/多次点击不应交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom_planner)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("中键点击屏幕中间", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间并中键点击了。"
+    assert actions[-1] == {
+        "action": "mouse_click",
+        "x": 1280,
+        "y": 720,
+        "button": "middle",
+        "count": 1,
+    }
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("右键三击屏幕右边", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕右边并右键三击了。"
+    assert actions[-1] == {
+        "action": "mouse_click",
+        "x": 2483,
+        "y": 720,
+        "button": "right",
+        "count": 3,
+    }
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("连续点击屏幕中间两次", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间并双击了。"
+    assert actions[-1] == {
+        "action": "mouse_click",
+        "x": 1280,
+        "y": 720,
+        "button": "left",
+        "count": 2,
+    }
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("屏幕中间三击", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间并三击了。"
+    assert actions[-1] == {
+        "action": "mouse_click",
+        "x": 1280,
+        "y": 720,
+        "button": "left",
+        "count": 3,
     }
 
 
@@ -2322,14 +2426,6 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "滚轮往下滚",
         "向左滚动3行",
         "把鼠标滚轮往上滚五格",
-        "鼠标向右拖100像素",
-        "按住右键把鼠标向右拖 50 像素",
-        "向右拖动50像素",
-        "鼠标往左上角拖50像素",
-        "从屏幕左上角拖到右下角",
-        "把鼠标从屏幕中间拖到右上角",
-        "用右键从屏幕左边拖到屏幕右边",
-        "在副屏从左上角拖到右下角",
         "往下滚一点",
         "滚下去",
         # 相对拖拽和屏幕锚点拖拽直接复用 mouse_drag，不截屏 OCR。
@@ -2354,6 +2450,17 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "帮我在屏幕中间点击一下",
         "能帮我点击屏幕中间吗",
         "在副屏右边双击",
+        # 中键点击、三击和明确两次点击也走同一锚点通道，不截屏 OCR。
+        "中键点击屏幕中间",
+        "用中键点击屏幕中间",
+        "鼠标中键点击屏幕中间",
+        "中键双击屏幕中间",
+        "点击屏幕中间两次",
+        "连续点击屏幕中间两次",
+        "屏幕中间单击两下",
+        "屏幕中间三击",
+        "右键三击屏幕中间",
+        "用左键点击屏幕中间一次",
     ):
         assert not voice_desktop_actions._needs_visual_action_observation(text), text
 

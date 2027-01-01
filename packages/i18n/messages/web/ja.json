@@ -44620,7 +44620,17 @@
       "fallbackSummary": "直前の変更",
       "manualLatest": "自動で元に戻せません：{summary}",
       "manualAction": "手動で対処"
-    }
+    },
+    "floatResultTitle": "最新の結果",
+    "floatResultCopy": "結果をコピー",
+    "floatResultCopied": "コピー済み",
+    "floatResultExpand": "全文を表示",
+    "floatResultCollapse": "全文を閉じる",
+    "floatResultDismiss": "結果カードを閉じる",
+    "floatQuickAria": "クイック質問",
+    "floatQuickContinue": "続きを詳しく",
+    "floatQuickNext": "次はどうする？",
+    "floatQuickSummarize": "3つの要点にまとめる"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常時稼働",
@@ -45877,7 +45887,7 @@
     "unknown": "状態不明"
   },
   "masterVoice": {
-    "buttonAria": "音声で依頼：クリックで録音開始、もう一度クリックで終了"
+    "buttonAria": "音声会話：クリックすると総管と連続して話せます"
   },
   "createdAgentsSource": {
     "loadFailed": "後で更新して再試行してください",
@@ -49104,6 +49114,10 @@
     "aiReviewFullFoundNewSlides": "AI が {count} 枚のスライドを読み、{found} 件の新しい指摘を検出",
     "aiReviewFullDedupSlides": "AI が {count} 枚のスライドを読みました：同じ位置の指摘は既に存在します。",
     "slideNumber": "{n} 枚目",
+    "pptxExportImage": "このスライドを画像で書き出す",
+    "pptxExportImageAria": "スライド {n} を画像として書き出す",
+    "pptxExportImageSuccess": "「{name}」を書き出しました",
+    "pptxExportImageFailed": "画像の書き出しに失敗しました。しばらくしてからお試しください。",
     "officeTruncatedNote": "（文書が長いため前段のみレビュー）",
     "aiReviewFullNoIssuesPositions": "AI が {count} 箇所を読みました：指摘すべき問題はありません。",
     "aiReviewFullFoundNewPositions": "AI が {count} 箇所を読み、{found} 件の新しい指摘を検出",

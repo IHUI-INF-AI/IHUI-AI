@@ -44615,7 +44615,17 @@
       "fallbackSummary": "Last change",
       "manualLatest": "Can't undo automatically: {summary}",
       "manualAction": "Handle manually"
-    }
+    },
+    "floatResultTitle": "Latest result",
+    "floatResultCopy": "Copy result",
+    "floatResultCopied": "Copied",
+    "floatResultExpand": "Show full result",
+    "floatResultCollapse": "Hide full result",
+    "floatResultDismiss": "Dismiss result card",
+    "floatQuickAria": "Quick follow-up",
+    "floatQuickContinue": "Continue",
+    "floatQuickNext": "What should I do next?",
+    "floatQuickSummarize": "Summarize in three points"
   },
   "masterSchedule": {
     "kindAlways": "24/7 always on",
@@ -45872,7 +45882,7 @@
     "unknown": "Unknown status"
   },
   "masterVoice": {
-    "buttonAria": "Voice dispatch: click to start recording, click again to stop"
+    "buttonAria": "Voice conversation: click to talk with your supervisor continuously"
   },
   "createdAgentsSource": {
     "loadFailed": "Refresh and try again later",
@@ -49099,6 +49109,10 @@
     "aiReviewFullFoundNewSlides": "AI read {count} slides and found {found} new comments",
     "aiReviewFullDedupSlides": "AI read {count} slides: comments already exist at the same positions.",
     "slideNumber": "Slide {n}",
+    "pptxExportImage": "Export this slide as image",
+    "pptxExportImageAria": "Export slide {n} as image",
+    "pptxExportImageSuccess": "Exported “{name}”",
+    "pptxExportImageFailed": "Failed to export image. Please try again.",
     "officeTruncatedNote": " (document is long; only the beginning was reviewed)",
     "aiReviewFullNoIssuesPositions": "AI read {count} locations: no issues found.",
     "aiReviewFullFoundNewPositions": "AI read {count} locations and found {found} new comments",

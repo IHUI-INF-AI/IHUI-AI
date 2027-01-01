@@ -6,6 +6,14 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import JSZip from 'jszip'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+const downloadBlobMock = vi.fn()
+vi.mock('@/lib/download', () => ({
+  downloadBlob: (...args: unknown[]) => downloadBlobMock(...args),
+}))
+const html2canvasMock = vi.fn()
+vi.mock('html2canvas', () => ({
+  default: (...args: unknown[]) => html2canvasMock(...args),
+}))
 vi.mock('next-intl', async () => {
   const mod = await import('@ihui/i18n/messages/web/zh-CN.json')
   const data = (mod.default ?? mod) as Record<string, unknown>
@@ -424,6 +432,8 @@ async function makePptxIdxOnlyPlaceholder(): Promise<ArrayBuffer> {
 
 afterEach(() => {
   cleanup()
+  downloadBlobMock.mockReset()
+  html2canvasMock.mockReset()
 })
 
 describe('parsePptxVisual', () => {
@@ -765,5 +775,23 @@ describe('parsePptxVisual', () => {
     fireEvent.click(screen.getByTestId('pptx-slideshow-presenter-toggle'))
     expect(screen.queryByTestId('pptx-presenter-view')).toBeNull()
   })
+
+  it('每页幻灯片可导出为 PNG 图片', async () => {
+    html2canvasMock.mockResolvedValue({
+      toBlob: (callback: (blob: Blob | null) => void) =>
+        callback(new Blob(['png-bytes'], { type: 'image/png' })),
+    })
+    render(<PptxPreview data={await makePptx()} documentName="方案.pptx" />)
+    await screen.findByTestId('pptx-visual-deck')
+    const buttons = await screen.findAllByTestId('pptx-export-slide-image')
+    expect(buttons).toHaveLength(2)
+    fireEvent.click(buttons[1]!)
+    await waitFor(() => expect(downloadBlobMock).toHaveBeenCalledTimes(1))
+    expect(downloadBlobMock.mock.calls[0][1]).toBe('方案-第2页.png')
+    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    expect(blob.type).toBe('image/png')
+    expect(html2canvasMock).toHaveBeenCalledTimes(1)
+  })
+
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

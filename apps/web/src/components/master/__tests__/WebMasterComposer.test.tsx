@@ -39,9 +39,19 @@ vi.mock('next-intl', async () => {
 vi.mock('next-themes', () => ({
   useTheme: () => ({ resolvedTheme: 'light' }),
 }))
-vi.mock('next/dynamic', () => ({
-  default: () => () => null,
-}))
+vi.mock('next/dynamic', async () => {
+  const React = await import('react')
+  return {
+    default: () =>
+      function DynamicMock(props: Record<string, unknown>) {
+        if (!props.open) return null
+        return React.createElement('div', {
+          'data-testid': 'realtime-voice-dialog',
+          'data-autostart': String(Boolean(props.autoStart)),
+        })
+      },
+  }
+})
 
 const webMessages = JSON.parse(
   readFileSync(join(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
@@ -55,6 +65,7 @@ const messages = mergeMessages(sharedMessages as never, webMessages as never) as
 >
 
 import { WebMasterComposer } from '../web-master-composer'
+import { MASTER_VOICE_DIALOG_EVENT } from '../MasterVoiceButton'
 import {
   resetPendingAiPrompt,
   setPendingAiPrompt,
@@ -163,5 +174,18 @@ describe('WebMasterComposer（跨端共享 MasterComposer 的 Web 薄壳）', ()
     act(() => setPendingAiPrompt('新的协调提示词'))
     expect(input.value).toBe('新的协调提示词')
     expect(takePendingAiPrompt()).toBeNull()
+  })
+
+  it('悬浮窗顶栏语音入口派发事件后打开实时语音胶囊并直接开录；工具栏入口保持先弹胶囊', () => {
+    renderComposer()
+    act(() => {
+      window.dispatchEvent(new CustomEvent(MASTER_VOICE_DIALOG_EVENT))
+    })
+    expect(screen.getByTestId('realtime-voice-dialog').getAttribute('data-autostart')).toBe('true')
+
+    cleanup()
+    renderComposer()
+    fireEvent.click(screen.getByTestId('master-composer-voice'))
+    expect(screen.getByTestId('realtime-voice-dialog').getAttribute('data-autostart')).toBe('false')
   })
 })

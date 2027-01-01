@@ -29,6 +29,7 @@ import { MasterMorningBrief } from './MasterMorningBrief'
 import { MasterMemoryNotice } from './MasterMemoryNotice'
 import { MasterAcceptanceCard } from './master-acceptance-card'
 import { MasterUndoBar } from './master-undo-bar'
+import { MasterFloatAssist } from './master-float-assist'
 import { MasterTodayBoard } from './MasterTodayBoard'
 import { MasterContextCapsule } from './master-context-capsule'
 import { useMasterFollowupStore } from '@/stores/master-followup'
@@ -56,6 +57,7 @@ export function MasterChatPanel({
   pageContext = null,
   showPageContextCapsule = true,
   minimalWelcome = false,
+  floatAssist = false,
 }: MasterChatPanelProps) {
   const t = useTranslations('masterChat')
   const tPlan = useTranslations('masterDispatch')
@@ -228,6 +230,14 @@ export function MasterChatPanel({
               onUndo={undoLatest}
             />
             <MasterSessionTasks sessionId={sessionId} />
+            {/* 悬浮窗 2.0：最近结果卡 + 三枚一键快速追问（Y1-Q4-02）。 */}
+            {floatAssist ? (
+              <MasterFloatAssist
+                messages={messages}
+                sending={sending}
+                onSend={(text) => void sendMessage(text)}
+              />
+            ) : null}
           </>
         }
         messageListProps={{

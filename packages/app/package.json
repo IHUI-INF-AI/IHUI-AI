@@ -147,6 +147,11 @@
       "types": "./src/features/master/use-master-artifacts.ts",
       "import": "./src/features/master/use-master-artifacts.ts",
       "default": "./src/features/master/use-master-artifacts.ts"
+    },
+    "./features/master/use-master-starter-role": {
+      "types": "./src/features/master/use-master-starter-role.ts",
+      "import": "./src/features/master/use-master-starter-role.ts",
+      "default": "./src/features/master/use-master-starter-role.ts"
     }
   },
   "scripts": {
