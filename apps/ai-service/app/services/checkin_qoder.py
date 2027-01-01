@@ -56,6 +56,8 @@ logger = get_logger(__name__)
 QODER_BASES: Final = ("https://openapi.qoder.com.cn", "https://openapi.qoder.sh")
 PATH_CAMPAIGNS: Final = "/sash/api/v1/me/campaigns"
 PATH_CLAIM: Final = "/sash/api/v1/me/campaigns/{cid}/claim"
+PATH_DAILY_CHECKIN_STATUS: Final = "/sash/api/v1/me/daily-check-in/status"
+PATH_DAILY_CHECKIN_CLAIM: Final = "/sash/api/v1/me/daily-check-in/claim"
 PATH_REFRESH: Final = "/api/v1/deviceToken/refresh"
 PATH_QUOTA: Final = "/api/v2/quota/usage"
 
@@ -439,6 +441,29 @@ def _claimable_campaigns(campaigns: list[Any], now: float) -> tuple[list[dict[st
     return claimable, already
 
 
+def _daily_payload(raw: Any) -> dict[str, Any] | None:
+    """daily-check-in 响应解包:兼容顶层字段与 data 包裹。"""
+    if not isinstance(raw, dict):
+        return None
+    inner = raw.get("data")
+    if isinstance(inner, dict):
+        return inner
+    return raw
+
+
+def _daily_checked_in_today(payload: dict[str, Any], now: float) -> bool:
+    """status=CLAIMED 且 lastClaimedAt 落在 Asia/Shanghai 今天才算今天已领。"""
+    if str(payload.get("status") or "").upper() != "CLAIMED":
+        return False
+    raw = payload.get("lastClaimedAt")
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return False
+    ts = float(raw)
+    if ts > 1e12:  # 毫秒兼容
+        ts /= 1000.0
+    return _cn_date(ts) == _cn_date(now)
+
+
 async def qoder_probe_status(
     name: str,
     jwt: str,
@@ -750,6 +775,78 @@ async def qoder_checkin_account(
         if error_type not in ("Unknown",):
             result["classified_error"] = {"type": error_type, "cooldown_seconds": cooldown_secs}
         return result
+
+    # 无可领活动时补查官方每日签到专用接口(`/sash/api/v1/me/daily-check-in/*`,
+    # 社区实测 2026-12;免费体验版返回 DISABLED,试用期/付费号返回 CLAIMABLE/CLAIMED)。
+    # 旧实现只看 campaigns,会把这批号的真实签到资格状态吞成笼统的「活动未下发」。
+    d_status, d_raw = await _api_call(
+        PATH_DAILY_CHECKIN_STATUS, "GET", token=jwt, device_map=device_map,
+        timeout=timeout, client=client,
+    )
+    daily = _daily_payload(d_raw)
+    if d_status == 200 and isinstance(daily, dict) and daily.get("status"):
+        daily_state = str(daily.get("status") or "").upper()
+        if daily_state == "CLAIMED" and _daily_checked_in_today(daily, now):
+            result.update(ok=True, status="already", action="skip_already", code=0, message="今日已签到")
+            return result
+        if daily_state == "DISABLED":
+            result["message"] = "Qoder 每日签到活动当前未对账号开放(status=DISABLED,免费体验版无领取资格)"
+            return result
+        if daily_state == "CLAIMABLE":
+            c_status, c_raw = await _api_call(
+                PATH_DAILY_CHECKIN_CLAIM, "POST", token=jwt, body={}, device_map=device_map,
+                timeout=timeout, client=client,
+            )
+            if c_status == 409 or (isinstance(c_raw, dict) and "ALREADY_CLAIMED" in json.dumps(c_raw, ensure_ascii=False)):
+                result.update(ok=True, status="already", action="skip_already", code=0, message="今日已签到")
+                return result
+            if c_status == 401:
+                error_type, cooldown_secs = qoder_classify_error(c_status, None)
+                result["message"] = "每日签到领取失败 HTTP 401"
+                result["http_status"] = 401
+                result["classified_error"] = {"type": error_type, "cooldown_seconds": cooldown_secs}
+                return result
+            c_payload = _daily_payload(c_raw) or {}
+            success_false = (
+                (isinstance(c_raw, dict) and c_raw.get("success") is False)
+                or c_payload.get("success") is False
+            )
+            reward = c_payload.get("rewardCredits")
+            if isinstance(reward, bool) or not isinstance(reward, (int, float)):
+                reward = c_raw.get("rewardCredits") if isinstance(c_raw, dict) else None
+            credits = int(reward) if isinstance(reward, (int, float)) and not isinstance(reward, bool) and reward > 0 else None
+            if c_status == 200 and not success_false and credits is not None:
+                result.update(
+                    ok=True, status="success", action="claim_ok", code=0,
+                    message=f"每日签到成功 +{credits} Credits", http_status=200,
+                    credits=credits, credits_delta=credits,
+                )
+                logger.info("Qoder 每日签到成功", name=name, user_id=user_id, credits=credits)
+                return result
+            # 响应未直接给出到账金额/布尔确认 → 复查状态,看到 CLAIMED 才记已到账
+            v_status, v_raw = await _api_call(
+                PATH_DAILY_CHECKIN_STATUS, "GET", token=jwt, device_map=device_map,
+                timeout=timeout, client=client,
+            )
+            v_daily = _daily_payload(v_raw) or {}
+            if v_status == 200 and _daily_checked_in_today(v_daily, time.time()):
+                reward2 = v_daily.get("rewardCredits")
+                credits2 = credits or (int(reward2) if isinstance(reward2, (int, float)) and not isinstance(reward2, bool) and reward2 > 0 else None)
+                result.update(
+                    ok=True, status="success" if credits2 is not None else "already",
+                    action="claim_ok" if credits2 is not None else "skip_already",
+                    code=0,
+                    message=f"每日签到成功 +{credits2} Credits" if credits2 is not None else "今日已签到",
+                    http_status=200,
+                    credits=credits2,
+                    credits_delta=credits2,
+                )
+                return result
+            result["message"] = "每日签到领取未确认到账(响应无成功确认,复查仍非已签)"
+            result["http_status"] = c_status
+            if c_status in (0, -1):
+                result["http_status"] = None
+            return result
 
     # 无可领且本窗口无已领记录 → 活动未下发/已结束(业务语义,不落冷却)
     result["message"] = "活动未下发或已结束(等下一轮)"

@@ -24,6 +24,8 @@ from app.services.checkin_qoder import (
     CLIENT_TYPE_DEFAULT,
     PATH_CAMPAIGNS,
     PATH_CLAIM,
+    PATH_DAILY_CHECKIN_CLAIM,
+    PATH_DAILY_CHECKIN_STATUS,
     PATH_QUOTA,
     PATH_REFRESH,
     QODER_BASES,
@@ -559,6 +561,65 @@ class TestCheckinFlow:
         assert result["ok"] is True
         assert result["status"] == "already"
         assert result["action"] == "skip_already"
+
+    @pytest.mark.asyncio
+    async def test_daily_checkin_claimable_claims_and_confirms(self, jwt):
+        claimed = {"hit": False}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path == PATH_CAMPAIGNS:
+                return httpx.Response(200, json={"campaigns": []})
+            if request.url.path == PATH_DAILY_CHECKIN_STATUS:
+                return httpx.Response(200, json={
+                    "campaignKey": "cn_daily_check_in_legacy",
+                    "status": "CLAIMABLE", "rewardCredits": 100, "nextClaimAt": 0,
+                    "currentStreakDays": 2, "totalClaimDays": 2,
+                })
+            if request.url.path == PATH_DAILY_CHECKIN_CLAIM:
+                claimed["hit"] = True
+                return httpx.Response(200, json={"success": True, "rewardCredits": 100})
+            return httpx.Response(404)
+
+        result = await qoder_checkin_account("acc1", jwt, {}, client=make_client(handler))
+        assert claimed["hit"] is True
+        assert result["ok"] is True
+        assert result["action"] == "claim_ok"
+        assert result["credits"] == 100 and result["credits_delta"] == 100
+
+    @pytest.mark.asyncio
+    async def test_daily_checkin_claimed_today_is_already(self, jwt):
+        now = time.time()
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path == PATH_CAMPAIGNS:
+                return httpx.Response(200, json={"campaigns": []})
+            if request.url.path == PATH_DAILY_CHECKIN_STATUS:
+                return httpx.Response(200, json={
+                    "campaignKey": "cn_daily_check_in_legacy",
+                    "status": "CLAIMED", "rewardCredits": 100, "lastClaimedAt": int(now),
+                })
+            return httpx.Response(404)
+
+        result = await qoder_checkin_account("acc1", jwt, {}, client=make_client(handler))
+        assert result["ok"] is True
+        assert result["action"] == "skip_already"
+
+    @pytest.mark.asyncio
+    async def test_daily_checkin_disabled_reports_real_reason(self, jwt):
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path == PATH_CAMPAIGNS:
+                return httpx.Response(200, json={"campaigns": []})
+            if request.url.path == PATH_DAILY_CHECKIN_STATUS:
+                return httpx.Response(200, json={
+                    "campaignKey": "cn_daily_check_in_legacy",
+                    "status": "DISABLED", "rewardCredits": 100,
+                })
+            return httpx.Response(404)
+
+        result = await qoder_checkin_account("acc1", jwt, {}, client=make_client(handler))
+        assert result["ok"] is False
+        assert "DISABLED" in result["message"]
+        assert result["classified_error"] is None
 
     @pytest.mark.asyncio
     async def test_pending_no_benefits(self, jwt):
