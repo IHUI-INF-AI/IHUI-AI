@@ -286,6 +286,73 @@
       outline: 1px dashed rgba(250, 81, 81, 0.85);
       outline-offset: 2px;
     }
+    .ocr-panel {
+      position: fixed;
+      left: 50%;
+      bottom: 64px;
+      transform: translateX(-50%);
+      width: min(560px, calc(100vw - 32px));
+      max-height: 260px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px 12px;
+      border-radius: 12px;
+      background: var(--shot-bar-bg);
+      border: 1px solid var(--shot-bar-border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.46);
+      z-index: 25;
+      cursor: default;
+    }
+    .ocr-panel[hidden] { display: none !important; }
+    .ocr-head { display: flex; align-items: center; gap: 8px; }
+    .ocr-title { flex: none; font-size: 13px; font-weight: 600; color: #f5f5f7; }
+    .ocr-meta {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      color: #a1a1a6;
+    }
+    .ocr-btn {
+      flex: none;
+      appearance: none;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--shot-bar-border);
+      background: var(--shot-bar-hover);
+      color: var(--shot-bar-text);
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    .ocr-btn:hover { background: var(--shot-bar-active); }
+    .ocr-btn.primary { background: var(--shot-accent); border-color: var(--shot-accent); color: #ffffff; }
+    .ocr-btn.primary:hover { background: var(--shot-accent-strong); }
+    .ocr-text {
+      width: 100%;
+      height: 140px;
+      margin: 0;
+      padding: 8px 10px;
+      box-sizing: border-box;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #111113;
+      color: #f5f5f7;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      resize: none;
+      outline: none;
+      white-space: pre-wrap;
+      -webkit-user-select: text;
+      user-select: text;
+      cursor: text;
+    }
+    .ocr-text:focus-visible { border-color: rgba(250, 81, 81, 0.75); }
     .toast {
       position: fixed;
       left: 50%;
@@ -335,6 +402,15 @@
     <button type="button" class="tool-btn tip" data-tool="text" data-tip="文字（T）" aria-label="文字" aria-pressed="false">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.2 H15.5 M10 5.2 V15.4 M7.4 15.4 H12.6" /></svg>
     </button>
+    <button type="button" class="tool-btn tip" id="ocrBtn" data-tip="提取文字（O）" aria-label="提取文字">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.8 V4 H6.8 M13.2 4 H16 V6.8 M4 13.2 V16 H6.8 M13.2 16 H16 V13.2 M7 8.2 H13 M7 11.4 H11" /></svg>
+    </button>
+    <button type="button" class="tool-btn tip" id="autoMaskBtn" data-tip="一键打码（D）" aria-label="一键打码">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 3.2 L10.6 7 L14.4 8.4 L10.6 9.8 L9.2 13.6 L7.8 9.8 L4 8.4 L7.8 7 Z" /><path d="M15.2 12.6 L15.8 14.2 L17.4 14.8 L15.8 15.4 L15.2 17 L14.6 15.4 L13 14.8 L14.6 14.2 Z" /></svg>
+    </button>
+    <button type="button" class="tool-btn tip" id="pinBtn" data-tip="贴图置顶（P）" aria-label="贴图置顶">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.4 4 L16 7.6 L14.1 9.5 L11.8 9 L9.6 11.2 L10.2 13.4 L8.7 14.9 L5.1 11.3 L6.6 9.8 L8.8 10.4 L11 8.2 L10.5 5.9 Z" /><path d="M7.6 12.4 L4.4 15.6" /></svg>
+    </button>
     <span class="divider" aria-hidden="true"></span>
     <span class="style-group" id="colorGroup" role="group" aria-label="标注颜色">
       <button type="button" class="style-dot tip" data-color="#fa5151" data-tip="红色" aria-label="红色" aria-pressed="true"></button>
@@ -363,6 +439,15 @@
     <button type="button" class="tool-btn primary tip" id="doneBtn" data-tip="完成并复制到剪贴板（Enter / 双击）" aria-label="完成">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 10.6 L8.2 14.6 L15.8 5.8" /></svg>
     </button>
+  </div>
+  <div id="ocrPanel" class="ocr-panel" role="dialog" aria-label="识别文字结果" hidden>
+    <div class="ocr-head">
+      <span class="ocr-title">识别文字</span>
+      <span class="ocr-meta" id="ocrMeta"></span>
+      <button type="button" class="ocr-btn primary" id="ocrCopyBtn">复制文字</button>
+      <button type="button" class="ocr-btn" id="ocrCloseBtn" aria-label="关闭文字结果">关闭</button>
+    </div>
+    <textarea id="ocrText" class="ocr-text" readonly spellcheck="false"></textarea>
   </div>
   <div id="toast" class="toast" role="alert" hidden></div>
   <script src="desktop-screenshot.js" defer></script>

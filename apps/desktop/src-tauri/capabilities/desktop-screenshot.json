@@ -14,6 +14,12 @@
     "allow-screenshot-overlay-selection-changed",
     "allow-screenshot-overlay-focus",
     "allow-screenshot-overlay-window-at",
+    "allow-screenshot-overlay-ocr",
+    "allow-screenshot-overlay-pin",
+    "allow-screenshot-pin-init",
+    "allow-screenshot-pin-ready",
+    "allow-screenshot-pin-close",
+    "allow-screenshot-pin-drag",
     "allow-clipboard-set"
   ]
 }

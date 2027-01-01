@@ -12495,7 +12495,13 @@ pub fn run() {
     desktop_screenshot_overlay::screenshot_overlay_cancel,
     desktop_screenshot_overlay::screenshot_overlay_selection_changed,
     desktop_screenshot_overlay::screenshot_overlay_focus,
-    desktop_screenshot_overlay::screenshot_overlay_window_at
+    desktop_screenshot_overlay::screenshot_overlay_window_at,
+    desktop_screenshot_overlay::screenshot_overlay_ocr,
+    desktop_screenshot_overlay::screenshot_overlay_pin,
+    desktop_screenshot_overlay::screenshot_pin_init,
+    desktop_screenshot_overlay::screenshot_pin_ready,
+    desktop_screenshot_overlay::screenshot_pin_close,
+    desktop_screenshot_overlay::screenshot_pin_drag
         ])
         .build(context)
         .map(|app| {

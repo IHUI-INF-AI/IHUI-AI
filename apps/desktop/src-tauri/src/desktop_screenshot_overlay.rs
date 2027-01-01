@@ -23,6 +23,7 @@
 //! - 完成/取消不销毁窗口,而是隐藏留作「暖窗口」(WARM)长期复用;应用启动后还会在后台
 //!   预先建好隐藏覆盖层,首次按快捷键也能直接复用已建好的 WebView2(省掉冷启重建窗口的数秒)。
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 
@@ -101,6 +102,11 @@ static WARM: Mutex<Vec<ShotGeom>> = Mutex::new(Vec::new());
 static SELECTION_OWNER: Mutex<Option<String>> = Mutex::new(None);
 /// 当前已注册的截屏快捷键(供设置页改键时注销旧键)。
 static SHORTCUT: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
+/// 贴图置顶窗口的 PNG data URL(按窗口 label 存,页面初始化时取走;关闭后清掉)。
+static PIN_IMAGES: LazyLock<Mutex<HashMap<String, String>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+static PIN_SEQ: AtomicU64 = AtomicU64::new(1);
+const PIN_LABEL_PREFIX: &str = "desktop-screenshot-pin-";
 
 fn now_ms() -> u64 {
     std::time::SystemTime::now()
@@ -1331,6 +1337,463 @@ pub fn screenshot_overlay_window_at(window: tauri::WebviewWindow) -> Result<Valu
             None => Ok(Value::Null),
         }
     }
+}
+
+/// 对选区截图(不含标注)做 Windows 本机离线 OCR:零付费、不联网,返回逐行文字与位置(选区局部物理像素)。
+#[tauri::command]
+pub async fn screenshot_overlay_ocr(png_base64: String) -> Result<Value, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = png_base64;
+        Err("文字识别仅支持 Windows 桌面端".to_string())
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let bytes = decode_png_base64(&png_base64)?;
+        tauri::async_runtime::spawn_blocking(move || ocr_png_bytes(&bytes))
+            .await
+            .map_err(|err| format!("文字识别任务异常: {err}"))?
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn ocr_png_bytes(bytes: &[u8]) -> Result<Value, String> {
+    use image::GenericImageView;
+    use std::io::Cursor;
+    use windows::Graphics::Imaging::BitmapDecoder;
+    use windows::Media::Ocr::OcrEngine;
+    use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
+
+    let orig = image::load_from_memory(bytes).map_err(|err| format!("截图解码失败: {err}"))?;
+    let (orig_w, orig_h) = orig.dimensions();
+    // Windows OCR 单边上限 10000 像素;正常屏幕不会超,但 8K/拼接超宽时先等比缩小再识别,坐标按比例还原。
+    let max_edge = 9000u32;
+    let (feed, scale_x, scale_y) = if orig_w > max_edge || orig_h > max_edge {
+        let ratio = (max_edge as f64 / orig_w.max(orig_h) as f64).min(1.0);
+        let nw = ((orig_w as f64 * ratio).round() as u32).max(1);
+        let nh = ((orig_h as f64 * ratio).round() as u32).max(1);
+        let resized = orig.resize(nw, nh, image::imageops::FilterType::Lanczos3);
+        let mut cursor = Cursor::new(Vec::new());
+        resized
+            .write_to(&mut cursor, image::ImageOutputFormat::Png)
+            .map_err(|err| format!("截图缩放失败: {err}"))?;
+        (
+            cursor.into_inner(),
+            orig_w as f32 / nw as f32,
+            orig_h as f32 / nh as f32,
+        )
+    } else {
+        (bytes.to_vec(), 1.0f32, 1.0f32)
+    };
+
+    // 阻塞线程里没做过 COM 初始化,先按多线程套间初始化(WinRT OCR 需要)。
+    let _ = unsafe {
+        windows::Win32::System::Com::CoInitializeEx(
+            None,
+            windows::Win32::System::Com::COINIT_MULTITHREADED,
+        )
+    };
+
+    let to_err = |err: windows::core::Error| format!("Windows 文字识别失败: {err}");
+    let no_lang = || {
+        "本机没有可用的 Windows 文字识别语言包，请在 Windows 设置里安装中文语言包".to_string()
+    };
+
+    let stream = InMemoryRandomAccessStream::new().map_err(to_err)?;
+    let writer = DataWriter::CreateDataWriter(&stream).map_err(to_err)?;
+    writer.WriteBytes(&feed).map_err(to_err)?;
+    writer.StoreAsync().map_err(to_err)?.get().map_err(to_err)?;
+    writer.FlushAsync().map_err(to_err)?.get().map_err(to_err)?;
+    let _ = writer.DetachStream();
+    stream.Seek(0).map_err(to_err)?;
+
+    let decoder = BitmapDecoder::CreateAsync(&stream)
+        .map_err(to_err)?
+        .get()
+        .map_err(to_err)?;
+    let bitmap = decoder
+        .GetSoftwareBitmapAsync()
+        .map_err(to_err)?
+        .get()
+        .map_err(to_err)?;
+
+    let engine = match OcrEngine::TryCreateFromUserProfileLanguages() {
+        Ok(engine) => engine,
+        Err(_) => {
+            let langs = OcrEngine::AvailableRecognizerLanguages().map_err(|_| no_lang())?;
+            let count = langs.Size().unwrap_or(0);
+            let mut picked: Option<windows::Globalization::Language> = None;
+            for i in 0..count {
+                if let Ok(lang) = langs.GetAt(i) {
+                    let tag = lang
+                        .LanguageTag()
+                        .map(|value| value.to_string_lossy())
+                        .unwrap_or_default();
+                    if tag.eq_ignore_ascii_case("zh-Hans-CN") || tag.eq_ignore_ascii_case("zh-CN") {
+                        picked = Some(lang);
+                        break;
+                    }
+                    if picked.is_none() {
+                        picked = Some(lang);
+                    }
+                }
+            }
+            let lang = picked.ok_or_else(no_lang)?;
+            OcrEngine::TryCreateFromLanguage(&lang)
+                .map_err(|_| "创建 Windows 文字识别引擎失败，请确认已安装中文语言包".to_string())?
+        }
+    };
+
+    let result = engine
+        .RecognizeAsync(&bitmap)
+        .map_err(to_err)?
+        .get()
+        .map_err(to_err)?;
+    let lines = result.Lines().map_err(to_err)?;
+    let line_count = lines.Size().unwrap_or(0);
+    let mut text_lines: Vec<String> = Vec::new();
+    let mut out_lines: Vec<Value> = Vec::new();
+    for i in 0..line_count {
+        let line = lines.GetAt(i).map_err(to_err)?;
+        let raw_text = line
+            .Text()
+            .map(|value| value.to_string_lossy())
+            .unwrap_or_default();
+        let raw_text_trimmed = raw_text.trim().to_string();
+        let words = line.Words().map_err(to_err)?;
+        let word_count = words.Size().unwrap_or(0);
+        let mut out_words: Vec<Value> = Vec::new();
+        let (mut min_x, mut min_y, mut max_x, mut max_y) =
+            (f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY);
+        // 先把本行逐词取出来（文字 + OCR 缩放位图坐标下的包围盒）。
+        let mut raw_words: Vec<(String, f32, f32, f32, f32)> = Vec::new();
+        for j in 0..word_count {
+            let word = words.GetAt(j).map_err(to_err)?;
+            let rect = word.BoundingRect().map_err(to_err)?;
+            if !(rect.Width > 0.0) || !(rect.Height > 0.0) {
+                continue;
+            }
+            let word_text = word
+                .Text()
+                .map(|value| value.to_string_lossy())
+                .unwrap_or_default();
+            let wt = word_text.trim().to_string();
+            if wt.is_empty() {
+                continue;
+            }
+            raw_words.push((wt, rect.X, rect.Y, rect.Width, rect.Height));
+        }
+        // Windows OCR 的中文 Line.Text() 会在每个汉字之间插空格（"智 汇 A | OCR"），
+        // 直接复制很难看；改用逐词包围盒重排：相邻词间距大于 0.25 字高才补空格
+        // （实测汉字字距约 0.18 字高、词间空格约 0.36 字高），中文标点两侧不补空格。
+        // OCR 常把字母 I 识别成细竖线 "|"（如 "A | OCR"），夹在字母/数字之间时还原为 I。
+        let mut norm_words: Vec<String> = Vec::with_capacity(raw_words.len());
+        for (idx, (raw_wt, ..)) in raw_words.iter().enumerate() {
+            let mut wt = raw_wt.clone();
+            if wt == "|" {
+                let prev_alpha = idx
+                    .checked_sub(1)
+                    .and_then(|p| raw_words.get(p))
+                    .and_then(|(t, ..)| t.chars().last())
+                    .map(|c| c.is_ascii_alphabetic())
+                    .unwrap_or(false);
+                let next_alnum = raw_words
+                    .get(idx + 1)
+                    .and_then(|(t, ..)| t.chars().next())
+                    .map(|c| c.is_ascii_alphanumeric())
+                    .unwrap_or(false);
+                if prev_alpha && next_alnum {
+                    wt = "I".to_string();
+                }
+            }
+            norm_words.push(wt);
+        }
+        let is_cjk_ideograph = |c: char| {
+            matches!(
+                c,
+                '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{F900}'..='\u{FAFF}'
+            )
+        };
+        let is_single_cjk = |text: &str| {
+            let mut chars = text.chars();
+            matches!((chars.next(), chars.next()), (Some(c), None) if is_cjk_ideograph(c))
+        };
+        let mut assembled = String::new();
+        let mut prev_right = f32::NEG_INFINITY;
+        let mut prev_height = 0.0f32;
+        let mut prev_last = '\0';
+        let mut prev2_last = '\0';
+        let mut prev_single_cjk = false;
+        let mut has_prev_word = false;
+        for (idx, (_, rx, ry, rw, rh)) in raw_words.iter().enumerate() {
+            let wx = (rx * scale_x).round().max(0.0) as i32;
+            let wy = (ry * scale_y).round().max(0.0) as i32;
+            let ww = (rw * scale_x).round().max(1.0) as i32;
+            let wh = (rh * scale_y).round().max(1.0) as i32;
+            min_x = min_x.min(wx as f32);
+            min_y = min_y.min(wy as f32);
+            max_x = max_x.max((wx + ww) as f32);
+            max_y = max_y.max((wy + wh) as f32);
+            let wt = norm_words[idx].as_str();
+            let cur_first = wt.chars().next().unwrap_or('\0');
+            let cur_single_cjk = is_single_cjk(wt);
+            if has_prev_word {
+                let max_h = prev_height.max(*rh).max(1.0);
+                let gap = *rx - prev_right;
+                let no_space_after = matches!(
+                    prev_last,
+                    '：' | ':' | '，' | ',' | '。' | '．' | '.' | '；' | ';' | '！' | '!' | '？' | '?' | '、'
+                        | '（' | '(' | '【' | '[' | '《' | '“' | '"' | '—' | '-' | '/' | '|'
+                );
+                let no_space_before = matches!(
+                    cur_first,
+                    '，' | ',' | '。' | '．' | '.' | '；' | ';' | '：' | ':' | '！' | '!' | '？' | '?' | '、'
+                        | '）' | ')' | '】' | ']' | '》' | '”' | '"' | '％' | '%' | '|'
+                );
+                // 单个汉字夹在字母/数字中间（常见于 OCR 把 "IHU2027" 误拆成 "IHU 卜2027"）时两侧都不补空格。
+                let next_first_alnum = norm_words
+                    .get(idx + 1)
+                    .and_then(|t| t.chars().next())
+                    .map(|c| c.is_ascii_alphanumeric())
+                    .unwrap_or(false);
+                let cjk_bridge = (prev_single_cjk
+                    && prev2_last.is_ascii_alphanumeric()
+                    && cur_first.is_ascii_alphanumeric())
+                    || (cur_single_cjk
+                        && prev_last.is_ascii_alphanumeric()
+                        && next_first_alnum);
+                if !(no_space_after || no_space_before || cjk_bridge) && gap > max_h * 0.25 {
+                    assembled.push(' ');
+                }
+            }
+            assembled.push_str(wt);
+            prev2_last = prev_last;
+            prev_last = wt.chars().last().unwrap_or('\0');
+            prev_single_cjk = cur_single_cjk;
+            prev_right = rx + rw;
+            prev_height = *rh;
+            has_prev_word = true;
+            out_words.push(json!({
+                "text": wt,
+                "x": wx,
+                "y": wy,
+                "width": ww,
+                "height": wh,
+            }));
+        }
+        let assembled_text = assembled.trim().to_string();
+        let text = if assembled_text.is_empty() {
+            raw_text_trimmed
+        } else {
+            assembled_text
+        };
+        if text.is_empty() {
+            continue;
+        }
+        let (lx, ly, lw, lh) = if min_x.is_finite() && max_x > min_x && max_y > min_y {
+            (
+                min_x.round() as i32,
+                min_y.round() as i32,
+                (max_x - min_x).round().max(1.0) as i32,
+                (max_y - min_y).round().max(1.0) as i32,
+            )
+        } else {
+            (0, 0, 0, 0)
+        };
+        out_lines.push(json!({
+            "text": text,
+            "x": lx,
+            "y": ly,
+            "width": lw,
+            "height": lh,
+            "words": out_words,
+        }));
+        text_lines.push(text);
+    }
+    Ok(json!({
+        "text": text_lines.join("\n"),
+        "lines": out_lines,
+        "lineCount": out_lines.len(),
+        "width": orig_w,
+        "height": orig_h,
+    }))
+}
+
+/// 把当前选区(含标注)做成独立置顶贴图窗口,并结束本次截屏覆盖层。
+#[tauri::command]
+pub async fn screenshot_overlay_pin(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    png_base64: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> Result<Value, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, window, png_base64, x, y, width, height);
+        Err("贴图置顶仅支持 Windows 桌面端".to_string())
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let _ = decode_png_base64(&png_base64)?;
+        if !x.is_finite() || !y.is_finite() || !width.is_finite() || !height.is_finite() {
+            return Err("贴图区域无效".to_string());
+        }
+        let overlay_label = window.label().to_string();
+        let geom = SESSION
+            .lock()
+            .ok()
+            .and_then(|guard| {
+                guard.as_ref().and_then(|session| {
+                    session
+                        .shots
+                        .iter()
+                        .find(|shot| shot.label == overlay_label)
+                        .map(|shot| {
+                            (
+                                shot.monitor_index,
+                                shot.x,
+                                shot.y,
+                                shot.width,
+                                shot.height,
+                                shot.scale,
+                            )
+                        })
+                })
+            })
+            .ok_or_else(|| "截屏会话不存在，无法创建贴图".to_string())?;
+        let (monitor_index, mon_x, mon_y, mon_w, mon_h, scale) = geom;
+        let rx = (x.round() as i32).clamp(0, mon_w.max(1));
+        let ry = (y.round() as i32).clamp(0, mon_h.max(1));
+        let pw = (width.round() as i32).clamp(8, (mon_w - rx).max(8));
+        let ph = (height.round() as i32).clamp(8, (mon_h - ry).max(8));
+        let px = mon_x + rx;
+        let py = mon_y + ry;
+        let scale = if scale.is_finite() && scale > 0.0 {
+            scale
+        } else {
+            1.0
+        };
+        let seq = PIN_SEQ.fetch_add(1, Ordering::SeqCst);
+        let label = format!("{PIN_LABEL_PREFIX}{seq}");
+        let image_url = if png_base64.starts_with("data:") {
+            png_base64.clone()
+        } else {
+            format!("data:image/png;base64,{png_base64}")
+        };
+        PIN_IMAGES
+            .lock()
+            .map_err(|_| "贴图状态锁异常".to_string())?
+            .insert(label.clone(), image_url);
+
+        let url = tauri::WebviewUrl::App("desktop-screenshot-pin.html".into());
+        let mut builder = tauri::WebviewWindowBuilder::new(&app, label.as_str(), url)
+            .title("智汇AI 贴图")
+            .inner_size((pw as f64 / scale).max(1.0), (ph as f64 / scale).max(1.0))
+            .position(px as f64 / scale, py as f64 / scale)
+            .resizable(false)
+            .maximizable(false)
+            .minimizable(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .focused(true)
+            .decorations(false)
+            .shadow(false)
+            .visible(false);
+        let pin_profile = app
+            .path()
+            .app_local_data_dir()
+            .ok()
+            .map(|dir| dir.join(format!("desktop-screenshot-pin-profile-{seq}")));
+        if let Some(dir) = pin_profile {
+            let _ = std::fs::create_dir_all(&dir);
+            builder = builder.data_directory(dir);
+        }
+        let win = match builder.build() {
+            Ok(win) => win,
+            Err(err) => {
+                if let Ok(mut guard) = PIN_IMAGES.lock() {
+                    guard.remove(&label);
+                }
+                return Err(format!("创建贴图窗口失败: {err}"));
+            }
+        };
+        let _ = win.set_position(tauri::PhysicalPosition::new(px, py));
+        let _ = win.set_size(tauri::PhysicalSize::new(pw as u32, ph as u32));
+        disable_round_corners(&win);
+        log::info!(
+            "[screenshot] 创建贴图置顶窗口 {label} (屏 {monitor_index}): pos=({px},{py}) size={pw}x{ph} scale={scale}"
+        );
+        close_session(&app);
+        Ok(json!({"ok": true, "label": label}))
+    }
+}
+
+#[tauri::command]
+pub fn screenshot_pin_init(window: tauri::WebviewWindow) -> Result<Value, String> {
+    let label = window.label().to_string();
+    let image = PIN_IMAGES
+        .lock()
+        .map_err(|_| "贴图状态锁异常".to_string())?
+        .get(&label)
+        .cloned()
+        .ok_or_else(|| "贴图画面已失效，请重新截取".to_string())?;
+    Ok(json!({ "image": image }))
+}
+
+#[tauri::command]
+pub fn screenshot_pin_ready(window: tauri::WebviewWindow) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        show_overlay_window(&window, true);
+        log::info!("[screenshot] 贴图置顶窗口已显示: {}", window.label());
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = window;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn screenshot_pin_close(window: tauri::WebviewWindow) -> Result<(), String> {
+    let label = window.label().to_string();
+    if let Ok(mut guard) = PIN_IMAGES.lock() {
+        guard.remove(&label);
+    }
+    let _ = window.destroy();
+    Ok(())
+}
+
+#[tauri::command]
+pub fn screenshot_pin_drag(window: tauri::WebviewWindow) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+        use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SendMessageW, HTCAPTION, WM_NCLBUTTONDOWN,
+        };
+        let hwnd = window
+            .hwnd()
+            .map_err(|err| format!("获取贴图窗口句柄失败: {err}"))?;
+        unsafe {
+            let _ = ReleaseCapture();
+            SendMessageW(
+                HWND(hwnd.0),
+                WM_NCLBUTTONDOWN,
+                Some(WPARAM(HTCAPTION as usize)),
+                Some(LPARAM(0)),
+            );
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = window;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

@@ -52,6 +52,14 @@
   var saveBtn = document.getElementById('saveBtn')
   var cancelBtn = document.getElementById('cancelBtn')
   var doneBtn = document.getElementById('doneBtn')
+  var ocrBtn = document.getElementById('ocrBtn')
+  var autoMaskBtn = document.getElementById('autoMaskBtn')
+  var pinBtn = document.getElementById('pinBtn')
+  var ocrPanelEl = document.getElementById('ocrPanel')
+  var ocrMetaEl = document.getElementById('ocrMeta')
+  var ocrTextEl = document.getElementById('ocrText')
+  var ocrCopyBtn = document.getElementById('ocrCopyBtn')
+  var ocrCloseBtn = document.getElementById('ocrCloseBtn')
   var toolButtons = Array.prototype.slice.call(toolbarEl.querySelectorAll('[data-tool]'))
   var colorButtons = Array.prototype.slice.call(toolbarEl.querySelectorAll('[data-color]'))
   var widthButtons = Array.prototype.slice.call(toolbarEl.querySelectorAll('[data-level]'))
@@ -96,6 +104,8 @@
     drawStart: null,
     selStart: null,
     busy: false,
+    ocrBusy: false,
+    ocrResult: null, // { text, lines }:最近一次文字识别的结果
     editing: null, // { x, y } 物理像素锚点
     editCanceled: false,
     lastShapeAt: 0,
@@ -258,11 +268,16 @@
       }
     } else if (shape.type === 'mosaic') {
       var mpts = shape.points || []
-      if (mpts.length > 0 && S.mosaic) {
+      var mrects = shape.rects || []
+      if ((mpts.length > 0 || mrects.length > 0) && S.mosaic) {
         c.beginPath()
         for (var k = 0; k < mpts.length; k++) {
           c.moveTo(mpts[k].x + shape.radius, mpts[k].y)
           c.arc(mpts[k].x, mpts[k].y, shape.radius, 0, Math.PI * 2)
+        }
+        for (var r = 0; r < mrects.length; r++) {
+          var mr = mrects[r]
+          c.rect(mr.x, mr.y, mr.w, mr.h)
         }
         c.clip()
         c.drawImage(S.mosaic, 0, 0, S.W, S.H)
@@ -692,6 +707,9 @@
     saveBtn.disabled = busy
     cancelBtn.disabled = busy
     undoBtn.disabled = busy
+    ocrBtn.disabled = busy
+    autoMaskBtn.disabled = busy
+    pinBtn.disabled = busy
     for (var i = 0; i < toolButtons.length; i++) toolButtons[i].disabled = busy
     for (var j = 0; j < colorButtons.length; j++) colorButtons[j].disabled = busy
     for (var k = 0; k < widthButtons.length; k++) widthButtons[k].disabled = busy
@@ -769,6 +787,7 @@
 
   function startSelect(p) {
     hideColorProbe()
+    closeOcrPanel()
     S.action = 'select'
     S.anchor = p
     S.downPoint = p
@@ -877,6 +896,7 @@
       var dy = shape.y2 - shape.y1
       return dx * dx + dy * dy < cssPx(10) * cssPx(10)
     }
+    if (shape.type === 'mosaic' && (shape.rects || []).length > 0) return false
     if (shape.type === 'pen' || shape.type === 'mosaic') {
       return (shape.points || []).length <= 2
     }
@@ -1061,7 +1081,7 @@
 
   /* ============================ 完成 / 保存 / 取消 ============================ */
 
-  function composePngDataUrl() {
+  function composePngDataUrl(withShapes) {
     if (!S.sel) return null
     var left = clamp(Math.round(S.sel.x), 0, Math.max(0, S.W - 1))
     var top = clamp(Math.round(S.sel.y), 0, Math.max(0, S.H - 1))
@@ -1073,13 +1093,15 @@
     out.height = h
     var octx = out.getContext('2d')
     octx.drawImage(S.base, left, top, w, h, 0, 0, w, h)
-    octx.save()
-    octx.translate(-left, -top)
-    octx.beginPath()
-    octx.rect(left, top, w, h)
-    octx.clip()
-    for (var i = 0; i < S.shapes.length; i++) drawShape(octx, S.shapes[i])
-    octx.restore()
+    if (withShapes !== false) {
+      octx.save()
+      octx.translate(-left, -top)
+      octx.beginPath()
+      octx.rect(left, top, w, h)
+      octx.clip()
+      for (var i = 0; i < S.shapes.length; i++) drawShape(octx, S.shapes[i])
+      octx.restore()
+    }
     return out.toDataURL('image/png')
   }
 
@@ -1141,9 +1163,153 @@
     updateChrome()
   }
 
+  /* ============================ 提取文字 / 一键打码 / 贴图置顶 ============================ */
+
+  function closeOcrPanel() {
+    if (ocrPanelEl && !ocrPanelEl.hidden) ocrPanelEl.hidden = true
+    try {
+      if (ocrPanelEl && document.activeElement && ocrPanelEl.contains(document.activeElement)) {
+        document.activeElement.blur()
+      }
+    } catch (_) {
+      /* 忽略 */
+    }
+    S.ocrResult = null
+  }
+
+  function ocrButtonsEnabled(enabled) {
+    if (!ocrBtn || !autoMaskBtn) return
+    ocrBtn.disabled = !enabled
+    autoMaskBtn.disabled = !enabled
+  }
+
+  function runOcr(mode) {
+    if (!S.ready || S.busy || S.ocrBusy) return
+    if (S.editing) commitText()
+    if (!S.sel) {
+      showToast('先用鼠标框选要识别或打码的区域，或单击要截取的窗口', false)
+      return
+    }
+    var png = composePngDataUrl(false)
+    if (!png) {
+      showToast('截图区域无效或过大，请重新框选', true)
+      return
+    }
+    var gen = S.hoverGen
+    var selSnap = { x: S.sel.x, y: S.sel.y, w: S.sel.w, h: S.sel.h }
+    S.ocrBusy = true
+    ocrButtonsEnabled(false)
+    showToast(mode === 'mask' ? '正在识别文字位置…' : '正在识别文字…', true)
+    invoke('screenshot_overlay_ocr', { pngBase64: png })
+      .then(function (res) {
+        if (gen !== S.hoverGen) return
+        S.ocrBusy = false
+        ocrButtonsEnabled(true)
+        var lines = res && Array.isArray(res.lines) ? res.lines : []
+        var text = res && res.text ? String(res.text).trim() : ''
+        if (!text || lines.length === 0) {
+          showToast('未识别到文字，可重新框选更清晰的区域再试', true)
+          return
+        }
+        if (mode === 'mask') {
+          applyAutoMask(res, selSnap)
+          return
+        }
+        S.ocrResult = { text: text, lines: lines }
+        ocrTextEl.value = text
+        ocrMetaEl.textContent =
+          '识别到 ' + lines.length + ' 行 · ' + text.replace(/\s/g, '').length + ' 字'
+        if (S.toastTimer) {
+          clearTimeout(S.toastTimer)
+          S.toastTimer = 0
+        }
+        toastEl.hidden = true
+        ocrPanelEl.hidden = false
+      })
+      .catch(function (err) {
+        if (gen !== S.hoverGen) return
+        S.ocrBusy = false
+        ocrButtonsEnabled(true)
+        showToast('文字识别失败：' + errorText(err), true)
+      })
+  }
+
+  function applyAutoMask(res, selSnap) {
+    var lines = res && Array.isArray(res.lines) ? res.lines : []
+    var pad = cssPx(4)
+    var rects = []
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i]
+      if (!line || !String(line.text || '').trim()) continue
+      var lx = Number(line.x)
+      var ly = Number(line.y)
+      var lw = Number(line.width)
+      var lh = Number(line.height)
+      if (!isFinite(lx) || !isFinite(ly) || !(lw > 0) || !(lh > 0)) continue
+      var left = Math.max(selSnap.x, selSnap.x + lx - pad)
+      var top = Math.max(selSnap.y, selSnap.y + ly - pad)
+      var right = Math.min(selSnap.x + selSnap.w, selSnap.x + lx + lw + pad)
+      var bottom = Math.min(selSnap.y + selSnap.h, selSnap.y + ly + lh + pad)
+      if (right - left < 2 || bottom - top < 2) continue
+      rects.push({ x: left, y: top, w: right - left, h: bottom - top })
+    }
+    if (rects.length === 0) {
+      showToast('识别到了文字，但没有拿到文字位置，请用马赛克工具手动涂抹', true)
+      return
+    }
+    ensureMosaic()
+    S.shapes.push({ type: 'mosaic', points: [], rects: rects })
+    S.lastShapeAt = Date.now()
+    closeOcrPanel()
+    updateChrome()
+    scheduleRender()
+    showToast('已自动打码 ' + rects.length + ' 处文字，可按 Ctrl+Z 撤销', false)
+  }
+
+  function copyOcrText() {
+    if (!S.ocrResult || !S.ocrResult.text) return
+    invoke('clipboard_set', { content: S.ocrResult.text, format: 'text' })
+      .then(function () {
+        showToast('已复制识别到的文字', false)
+      })
+      .catch(function (err) {
+        showToast('复制文字失败：' + errorText(err), true)
+      })
+  }
+
+  function pinSelection() {
+    if (!S.ready || S.busy || S.ocrBusy) return
+    if (S.editing) commitText()
+    if (!S.sel) {
+      showToast('先用鼠标框选要贴图置顶的区域，或单击要贴图置顶的窗口', false)
+      return
+    }
+    var dataUrl = composePngDataUrl(true)
+    if (!dataUrl) {
+      showToast('截图区域无效或过大，请重新框选', true)
+      return
+    }
+    var sel = { x: S.sel.x, y: S.sel.y, w: S.sel.w, h: S.sel.h }
+    setBusy(true)
+    invoke('screenshot_overlay_pin', {
+      pngBase64: dataUrl,
+      x: sel.x,
+      y: sel.y,
+      width: sel.w,
+      height: sel.h,
+    }).catch(function (err) {
+      setBusy(false)
+      showToast('创建贴图失败：' + errorText(err), true)
+    })
+  }
+
   function onEscape() {
     if (S.editing) {
       cancelTextEdit()
+      return
+    }
+    if (ocrPanelEl && !ocrPanelEl.hidden) {
+      closeOcrPanel()
       return
     }
     if (S.action) {
@@ -1170,8 +1336,20 @@
   function onKeyDown(e) {
     if (e.defaultPrevented) return
     if (e.target === textEditorEl) return
-    if (e.isComposing) return
     var key = (e.key || '').toLowerCase()
+    if (ocrPanelEl && e.target && ocrPanelEl.contains(e.target)) {
+      if (key === 'escape') {
+        e.preventDefault()
+        closeOcrPanel()
+        return
+      }
+      var inTextarea = e.target.tagName === 'TEXTAREA'
+      // 只有文本框里的 Ctrl+C/Ctrl+A 和按钮上的 Enter/空格让给浏览器原生行为；
+      // 其余快捷键（O/D/P、R/E/A/B/M/T、Ctrl+Z、Ctrl+S、Enter 完成截图）照常交给画布。
+      if (inTextarea && (e.ctrlKey || e.metaKey) && (key === 'c' || key === 'a')) return
+      if (!inTextarea && (key === 'enter' || key === ' ')) return
+    }
+    if (e.isComposing) return
     var ctrl = e.ctrlKey || e.metaKey
     if (key === 'escape') {
       e.preventDefault()
@@ -1208,6 +1386,22 @@
       copySampleColor()
       return
     }
+    if (key === 'o' && S.sel) {
+      e.preventDefault()
+      runOcr('ocr')
+      return
+    }
+    if (key === 'd' && S.sel) {
+      e.preventDefault()
+      runOcr('mask')
+      return
+    }
+    if (key === 'p' && S.sel) {
+      e.preventDefault()
+      pinSelection()
+      return
+    }
+    // 面板打开时焦点在内含按钮上，普通字母仍可触发工具快捷键；Ctrl 组合键已让给原生行为。
     var map = { r: 'rect', e: 'ellipse', a: 'arrow', b: 'pen', m: 'mosaic', t: 'text' }
     if (map[key] && S.sel) {
       e.preventDefault()
@@ -1277,8 +1471,13 @@
     S.editing = null
     S.editCanceled = false
     S.busy = false
+    S.ocrBusy = false
+    S.ocrResult = null
     S.lastShapeAt = 0
     hideColorProbe()
+    closeOcrPanel()
+    if (ocrTextEl) ocrTextEl.value = ''
+    if (ocrMetaEl) ocrMetaEl.textContent = ''
     textEditorEl.hidden = true
     textEditorEl.value = ''
     toastEl.hidden = true
@@ -1292,6 +1491,9 @@
     saveBtn.disabled = false
     cancelBtn.disabled = false
     undoBtn.disabled = false
+    ocrBtn.disabled = false
+    autoMaskBtn.disabled = false
+    pinBtn.disabled = false
     for (var i = 0; i < toolButtons.length; i++) toolButtons[i].disabled = false
     for (var j = 0; j < colorButtons.length; j++) colorButtons[j].disabled = false
     for (var k = 0; k < widthButtons.length; k++) widthButtons[k].disabled = false
@@ -1403,6 +1605,15 @@
   saveBtn.addEventListener('click', save)
   cancelBtn.addEventListener('click', cancelOverlay)
   doneBtn.addEventListener('click', finish)
+  ocrBtn.addEventListener('click', function () {
+    runOcr('ocr')
+  })
+  autoMaskBtn.addEventListener('click', function () {
+    runOcr('mask')
+  })
+  pinBtn.addEventListener('click', pinSelection)
+  ocrCopyBtn.addEventListener('click', copyOcrText)
+  ocrCloseBtn.addEventListener('click', closeOcrPanel)
 
   textEditorEl.addEventListener('input', autosizeEditor)
   textEditorEl.addEventListener('keydown', function (e) {
