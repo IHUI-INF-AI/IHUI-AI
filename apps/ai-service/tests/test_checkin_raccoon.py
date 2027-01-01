@@ -342,7 +342,7 @@ class TestCheckinFlow:
                 _handler(balance=_balance(98, 0), setting=_setting("claimable"), seen=seen)
             ),
         )
-        assert result["ok"] is True
+        assert result["ok"] is False
         assert result["status"] == "claimable"
         assert result["action"] == "claim_required"
         assert result["credits_delta"] == 0

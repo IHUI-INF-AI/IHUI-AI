@@ -181,6 +181,11 @@ _ZCODE_RETRY_DEFAULT_TIMES = "20:30,22:00"
 # 号,直到平台规则 progress.used 追平 limit 落成 ok=True;补跑失败不消耗放弃次数,
 # 确保跨过重启/部分失败/临时限流后当天仍能自动到账。
 _JOB_ID_QWENWORK_RECONCILE = "checkin_qwenwork_reconcile"
+# 小浣熊每日积分补领/到账确认(2027-01-01 加固):setting_info 报 claimable 但
+# 自动滑块领取未完成(浏览器 CDP 暂时不可用/验证失败)时,引擎返回 ok=False
+# action=claim_required,不再算今日已结算;独立 job 每 30 分钟只挑今日尚无
+# ok=True 结算记录的 raccoon 号补领,直到到账,不设放弃次数。
+_JOB_ID_RACCOON_RECONCILE = "checkin_raccoon_reconcile"
 # 单轮补跑账号上限:异常数据(号池被灌进几千个 qoder 号)不得把上游一轮打爆;
 # 超出的留给下一个补跑时刻,而不是放宽风控去追。
 _QODER_RETRY_MAX_PER_ROUND = 200
@@ -586,6 +591,11 @@ def _settled_today(record: dict[str, Any], today: date) -> bool:
     action = record.get("action")
     if isinstance(action, str) and action.startswith(_TASK_RUN_ACTION_PREFIX):
         return False
+    # claim_required = 平台明确可领但自动领取未完成(如浏览器不可用/验证失败)。
+    # 即便历史版本误把 ok 置真(2027-01-01 前的小浣熊记录),也绝不能算今日结算,
+    # 否则当天剩余时间不会补领。
+    if action == "claim_required":
+        return False
     if record.get("ok") is not True:
         return False
     created = record.get("created_at")
@@ -814,6 +824,20 @@ def _qwenwork_reconcile_minutes() -> int:
     except ValueError:
         logger.warning(
             "[checkin_scheduler] CHECKIN_QWENWORK_RECONCILE_MINUTES 非法,按 30 处理: %r",
+            raw,
+        )
+        return 30
+
+
+def _raccoon_reconcile_minutes() -> int:
+    raw = os.environ.get("CHECKIN_RACCOON_RECONCILE_MINUTES")
+    if raw is None or not raw.strip():
+        return 30
+    try:
+        return max(5, int(raw))
+    except ValueError:
+        logger.warning(
+            "[checkin_scheduler] CHECKIN_RACCOON_RECONCILE_MINUTES 非法,按 30 处理: %r",
             raw,
         )
         return 30
@@ -1076,6 +1100,8 @@ class CheckinScheduler:
         self._zcode_retry_running: bool = False
         # 千问办公补跑/到账确认轮防重入(2027-01-01):与其它补跑同型,不叠打上游。
         self._qwenwork_reconcile_running: bool = False
+        # 小浣熊每日积分补领轮防重入(2027-01-01):与千问办公补跑同型。
+        self._raccoon_reconcile_running: bool = False
         # 启动补偿(2026-11-04):上一轮是否已跑过的**进程内**只读快照,供 status()
         # 暴露「补了哪个节拍、为什么、几个账号、结果如何」。进程内语义(重启即清空);
         # 幂等性不靠它,靠 checkin_records 的今日 ok 记录(见 run_startup_compensation)。
@@ -1251,6 +1277,16 @@ class CheckinScheduler:
         # 避免跨过零点丢掉当日任务(00:00~00:04 仍由 tick 内部的零点门拦住)。
         self._qwenwork_reconcile_boot_task = asyncio.create_task(
             self._qwenwork_reconcile_after_delay(60)
+        )
+        # 小浣熊每日积分补领:与千问办公同节奏,每 30 分钟只补今日未结算的 raccoon 号;
+        # 启动 60s 后先补一轮,浏览器恢复或部署重启后当天仍能自动到账。
+        _add(
+            self._raccoon_reconcile_tick,
+            IntervalTrigger(minutes=_raccoon_reconcile_minutes()),
+            _JOB_ID_RACCOON_RECONCILE,
+        )
+        self._raccoon_reconcile_boot_task = asyncio.create_task(
+            self._raccoon_reconcile_after_delay(60)
         )
         # WP-B(2026-10-09):每日积分快照 job,与签到 job 同一启用开关
         _add(
@@ -3419,26 +3455,47 @@ class CheckinScheduler:
         finally:
             self._zcode_retry_running = False
 
-    async def _qwenwork_reconcile_after_delay(self, delay: float) -> None:
-        """启动后延迟补一轮千问办公补跑(不阻塞主服务启动,异常只记日志)。"""
+    async def _reconcile_after_delay(self, platform: str, label: str, delay: float) -> None:
+        """启动后延迟补一轮平台补跑(不阻塞主服务启动,异常只记日志)。"""
         try:
             await asyncio.sleep(delay)
-            await self._qwenwork_reconcile_tick()
+            await self._reconcile_platform_tick(platform, label)
         except asyncio.CancelledError:
             raise
         except Exception as e:  # noqa: BLE001 — 启动补跑永不拖垮主服务
-            logger.warning("[checkin_scheduler] 千问办公启动补跑异常: %s", e)
+            logger.warning("[checkin_scheduler] %s启动补跑异常: %s", label, e)
+
+    async def _qwenwork_reconcile_after_delay(self, delay: float) -> None:
+        """启动后延迟补一轮千问办公补跑(不阻塞主服务启动,异常只记日志)。"""
+        await self._reconcile_after_delay("qwenwork", "千问办公补跑", delay)
+
+    async def _raccoon_reconcile_after_delay(self, delay: float) -> None:
+        """启动后延迟补一轮小浣熊每日积分补领(不阻塞主服务启动)。"""
+        await self._reconcile_after_delay("raccoon", "小浣熊补跑", delay)
 
     async def _qwenwork_reconcile_tick(self) -> None:
-        """千问办公补跑/到账确认轮(2027-01-01 加固,每 30 分钟)。
+        """千问办公补跑/到账确认轮(2027-01-01 加固,每 30 分钟)。"""
+        await self._reconcile_platform_tick("qwenwork", "千问办公补跑")
 
-        为什么独立于分散槽位:任务中心每天 0 点刷新、最多 3 个任务自动发积分;
-        分散计划可能把 qwenwork 排到 08:30 之后,且尝试上限 3 次用尽就 STATE_GAVE_UP。
-        本 job 只挑「今天还没有 ok=True 结算记录」的 qwenwork 号,每次都重新读平台
-        规则进度(已达标会返回 skip_already 落 ok=True),所以:
-        - 零点刷新后最早一批补跑就能自动做任务,不必等白天随机槽位;
-        - 部分完成(引擎返回 ok=False/partial)、临时 429/5xx、进程重启、槽位放弃
-          都会在后续轮次自动补到 ok=True 为止,不设放弃次数;
+    async def _raccoon_reconcile_tick(self) -> None:
+        """小浣熊每日积分补领/到账确认轮(2027-01-01 加固,每 30 分钟)。"""
+        await self._reconcile_platform_tick("raccoon", "小浣熊补跑")
+
+    async def _reconcile_platform_tick(self, platform: str, label: str) -> None:
+        """平台补跑/到账确认轮(2027-01-01 加固,每 30 分钟)。
+
+        为什么独立于分散槽位:
+        - 千问办公任务中心每天 0 点刷新、最多 3 个任务自动发积分;分散计划可能
+          排到 08:30 之后,且尝试上限 3 次用尽就 STATE_GAVE_UP;
+        - 小浣熊每日积分在 setting_info 报 claimable、但自动滑块领取因浏览器 CDP
+          暂时不可用/验证失败而未完成时,引擎返回 ok=False/action=claim_required,
+          不能再被误判为今日已结算。
+
+        本 job 只挑「今天还没有 ok=True 结算记录」的平台号,每次都重新读平台
+        真实状态(已达标/已领会返回 skip_already 落 ok=True),所以:
+        - 零点刷新后最早一批补跑就能自动处理,不必等白天随机槽位;
+        - 部分完成、临时失败、浏览器暂不可用、进程重启、槽位放弃都会在后续
+          轮次自动补到 ok=True 为止,不设放弃次数;
         - 已有今日 ok=True 的号完全不再打接口,不放大风控。
         冷却/出站暂停/批互斥/错峰纪律全部沿用 `_run_batch`,不另开口子。
         """
@@ -3451,53 +3508,61 @@ class CheckinScheduler:
         cn_now = datetime.now(_CN_TZ)
         if (cn_now.hour, cn_now.minute) < (0, 5):
             return
-        if self._qwenwork_reconcile_running:
+        running_attr = f"_{platform}_reconcile_running"
+        if getattr(self, running_attr):
             logger.warning(
-                "[checkin_scheduler] 上一轮 千问办公补跑 仍在跑,本次跳过(不叠打上游)"
+                "[checkin_scheduler] 上一轮 %s 仍在跑,本次跳过(不叠打上游)", label
             )
             return
-        self._qwenwork_reconcile_running = True
+        setattr(self, running_attr, True)
         try:
-            loaded = await self._load_accounts_and_cooldowns("千问办公补跑")
+            loaded = await self._load_accounts_and_cooldowns(label)
             if loaded is None:
                 return
             accounts, cooldowns = loaded
-            qwenwork_accounts = [a for a in accounts if a.get("platform") == "qwenwork"]
-            if not qwenwork_accounts:
+            platform_accounts = [
+                a for a in accounts if a.get("platform") == platform
+            ]
+            if not platform_accounts:
                 return
             today = _cn_day(datetime.now(UTC))
             try:
                 records = await checkin_store.list_records_since(_cn_day_start(today))
             except Exception as e:  # noqa: BLE001 - 判不出今日结果就不盲打
                 logger.warning(
-                    "[checkin_scheduler] 千问办公补跑读取今日记录失败(本轮放弃): %s", e
+                    "[checkin_scheduler] %s读取今日记录失败(本轮放弃): %s", label, e
                 )
                 return
             settled = {r["account_id"] for r in records if _settled_today(r, today)}
-            pending = [acc for acc in qwenwork_accounts if acc["id"] not in settled]
+            pending = [acc for acc in platform_accounts if acc["id"] not in settled]
             if not pending:
                 logger.debug(
-                    "[checkin_scheduler] 千问办公补跑: %d 个号今日均已结算,无需补跑",
-                    len(qwenwork_accounts),
+                    "[checkin_scheduler] %s: %d 个号今日均已结算,无需补跑",
+                    label,
+                    len(platform_accounts),
                 )
                 return
             if len(pending) > _QODER_RETRY_MAX_PER_ROUND:
                 logger.warning(
-                    "[checkin_scheduler] 千问办公补跑待补 %d 个号超单轮上限 %d,本轮只跑前 %d 个",
+                    "[checkin_scheduler] %s待补 %d 个号超单轮上限 %d,本轮只跑前 %d 个",
+                    label,
                     len(pending),
                     _QODER_RETRY_MAX_PER_ROUND,
                     _QODER_RETRY_MAX_PER_ROUND,
                 )
                 pending = pending[:_QODER_RETRY_MAX_PER_ROUND]
             logger.info(
-                "[checkin_scheduler] 千问办公补跑轮: 共 %d 个号,今日已结算 %d 个,本轮补跑 %d 个",
-                len(qwenwork_accounts),
-                len(qwenwork_accounts) - len([a for a in qwenwork_accounts if a["id"] not in settled]),
+                "[checkin_scheduler] %s轮: 共 %d 个号,今日已结算 %d 个,本轮补跑 %d 个",
+                label,
+                len(platform_accounts),
+                len(platform_accounts) - len(
+                    [a for a in platform_accounts if a["id"] not in settled]
+                ),
                 len(pending),
             )
-            await self._run_batch(pending, cooldowns, "千问办公补跑")
+            await self._run_batch(pending, cooldowns, label)
         finally:
-            self._qwenwork_reconcile_running = False
+            setattr(self, running_attr, False)
 
     async def _daily_credits_snapshot(self) -> None:
         """每日积分快照:遍历 enabled 账号逐个查余额并 upsert 当日快照。
