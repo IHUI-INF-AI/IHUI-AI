@@ -1,12 +1,25 @@
 import { http } from '@kit.NetworkKit';
 import { webview } from '@kit.ArkWeb';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { bundleManager } from '@kit.AbilityKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 
 const DOMAIN = 0x0000;
 const TAG = 'IHUIHarmonyPush';
 const API_BASE = 'https://api.aizhs.top/api';
 const WEB_BASE = 'https://www.aizhs.top';
+
+/** 读取当前安装包版本，避免升级后仍上报写死的旧版本号。 */
+function currentAppVersion(): string {
+  try {
+    const bundleInfo = bundleManager.getBundleInfoForSelfSync(
+      bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT,
+    );
+    return (bundleInfo.versionName || 'unknown').slice(0, 50);
+  } catch (e) {
+    return 'unknown';
+  }
+}
 
 /**
  * 从 ArkWeb Cookie 罐返回的 Cookie 串中取指定名称的值。
@@ -60,15 +73,21 @@ export class PushBridge {
     if (key === this.registeredKey || key === this.rejectedKey || key === this.inFlightKey) return;
     this.inFlightKey = key;
 
+    const manufacturer = (deviceInfo.manufacture || 'Huawei').slice(0, 50);
+    const deviceModel = (deviceInfo.marketName || deviceInfo.productModel || 'HarmonyOS').slice(0, 100);
+    const osVersion = (deviceInfo.displayVersion || deviceInfo.osFullName || 'HarmonyOS').slice(0, 50);
+    const appVersion = currentAppVersion();
     const body = JSON.stringify({
       deviceToken: pushToken,
       deviceType: 'harmony',
       pushProvider: 'huawei-harmony',
-      manufacturer: 'Huawei',
-      deviceModel: 'HarmonyOS NEXT',
-      osVersion: 'HarmonyOS NEXT',
-      appVersion: '1.28.6',
+      manufacturer,
+      deviceModel,
+      osVersion,
+      appVersion,
     });
+    hilog.info(DOMAIN, TAG, 'registering model=%{public}s os=%{public}s app=%{public}s',
+      deviceModel, osVersion, appVersion);
     const request = http.createHttp();
     // auth_token 本身就是服务端签发的访问令牌，走 Bearer 头最直接；
     // 原生 HTTP 只带 Cookie 时会被服务端 CSRF 校验拒绝（实测 403）。

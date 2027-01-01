@@ -15,14 +15,14 @@
 | `AppScope/app.json5`                               | bundleName `zh.ai.sq.hm`（AGC APP ID `6917623203991477542`），versionName 1.28.6 |
 | `entry/src/main/ets/pages/Index.ets`               | ArkWeb 加载 `https://www.aizhs.top`，页面加载完成与前台定时驱动推送登记          |
 | `entry/src/main/ets/entryability/EntryAbility.ets` | 申请通知权限、`pushService.getToken()`、解析通知点击 Want                        |
-| `entry/src/main/ets/push/PushBridge.ets`           | 读取 ArkWeb Cookie 罐的 `auth_token`，把 Harmony Push token 登记到设备表         |
+| `entry/src/main/ets/push/PushBridge.ets`           | 读取 ArkWeb Cookie 罐的 `auth_token`，把 Harmony Push token 登记到设备表，并从系统 API 读取真实设备型号、系统版本与安装包版本 |
 | `entry/src/main/module.json5`                      | 网络权限、`ihui.push.open` / `ihui://push` 深链                                  |
 
 ## 推送链路
 
 1. 鸿蒙侧 `pushService.getToken()` 拿 HarmonyOS Push token，存入 `AppStorage('ihui_push_token')`。
 2. `Index.ets` 在页面加载完成、Push token 就绪以及前台每 3 秒调用 `PushBridge.sync()`，覆盖单页应用内登录不重载页面的情况；`PushBridge` 用 `WebCookieManager.fetchCookie` 读取 Web 的 httpOnly `auth_token` Cookie。
-3. `PushBridge` 以 `Authorization: Bearer <auth_token>`（原生请求只带 Cookie 会被 CSRF 校验返回 403）和 `pushProvider='huawei-harmony'`、`deviceType='harmony'` 调用 `https://api.aizhs.top/api/push/devices/register`；按 Push token + 会话内存去重，Cookie 轮换后自动重新登记。
+3. `PushBridge` 以 `Authorization: Bearer <auth_token>`（原生请求只带 Cookie 会被 CSRF 校验返回 403）和 `pushProvider='huawei-harmony'`、`deviceType='harmony'` 调用 `https://api.aizhs.top/api/push/devices/register`；`manufacturer/deviceModel/osVersion` 取自 `deviceInfo`，`appVersion` 取自 `bundleManager.getBundleInfoForSelfSync`，不再写死；按 Push token + 会话内存去重，Cookie 轮换后自动重新登记。
 4. 服务端 `push-provider.ts` 走华为 v3：`https://push-api.cloud.huawei.com/v3/{projectId}/messages:send`，`push-type: 0`，`notification.category='IM'`。
 5. 点击通知时，`clickAction={actionType:1, action:'ihui.push.open', uri:'ihui://push', data:{clickUrl}}`，`EntryAbility.onCreate/onNewWant` 把 `clickUrl` 写入 `AppStorage`；`Index.ets` 监听变更并在首屏加载完成后补跳一次，冷启动与后台唤醒都能进入目标页。
 
@@ -58,6 +58,7 @@ node scripts/harmony-build.mjs --json
 
 - `zh.ai.sq.hm` 是 AGC 已登记的 HarmonyOS 应用包名；Android 仍是 `zh.ai.sq`，两者不能相同。
 - Web 登录凭据由服务端写入 httpOnly Cookie（`auth_token`），页面 JS 与 `localStorage['ihui-auth']` 都读不到 token；`PushBridge` 从 ArkWeb Cookie 罐读取。Web 若调整 Cookie 名或所属域，必须同步修改 `PushBridge.ets` 的 `authTokenFromCookies` / `WEB_BASE`。
-- 2027-01-01 实测：在官方 HarmonyOS 7.0.0(26.0.1) 本地模拟器 + 调试签名 Profile 下，不依赖 `agconnect-services.json` 即可让 `getToken()` 返回 112 位 Push Token，并经生产 v3 通道到达通知栏；`agconnect-services.json` 仍是正式上架配置项，不要用 Android 的文件冒充鸿蒙配置。点击通知的 `clickAction(actionType=1)` 会以 `action=ihui.push.open`、`uri=ihui://push` 拉起 EntryAbility，`data.clickUrl` 位于 `want.parameters.clickUrl`；冷启动点击通知进入目标页已实测通过。另实测：鸿蒙 WebView 内完成生产 SSO 登录后，设备 token 先被后台停用，重新启动应用即自动以原生 Bearer 登记把 `is_active` 重新置为 true，随后生产推送经 `huawei-harmony` 成功到达通知栏。
+- Web 退出登录时服务端会吊销 access/refresh token 并清除 Cookie，原生侧此时已没有可用的鉴权凭据，不会自动调用 `/push/devices/unregister`；同一设备重新登录时服务端 upsert 会把 token 归属切到新账号。如果以后要求“退出即停推”，需要补 Web 登出事件与原生桥联动，或由服务端按会话清理设备 token。
+- 2027-01-01 实测：在官方 HarmonyOS 7.0.0(26.0.1) 本地模拟器 + 调试签名 Profile 下，不依赖 `agconnect-services.json` 即可让 `getToken()` 返回 112 位 Push Token，并经生产 v3 通道到达通知栏；`agconnect-services.json` 仍是正式上架配置项，不要用 Android 的文件冒充鸿蒙配置。点击通知的 `clickAction(actionType=1)` 会以 `action=ihui.push.open`、`uri=ihui://push` 拉起 EntryAbility，`data.clickUrl` 位于 `want.parameters.clickUrl`；冷启动点击通知进入目标页已实测通过，应用退到后台后从通知栏点击也能直接进入 `/about` 目标页。另实测：鸿蒙 WebView 内完成生产 SSO 登录后，设备 token 先被后台停用，重新启动应用即自动以原生 Bearer 登记把 `is_active` 重新置为 true，随后生产推送经 `huawei-harmony` 成功到达通知栏；最终干净包上报真实设备型号/系统版本/安装包版本（模拟器实测 `model=emulator`、`os=emulator 7.0.0.131(SP2DEVC00E999R4P11)`、`app=1.28.6`）并保持 `register ok code=200`。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
