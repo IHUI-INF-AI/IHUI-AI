@@ -50234,6 +50234,8 @@
     "patchImageMissing": "投影片裡找不到要修改的圖片，請重新開啟後再試。",
     "patchDeckFailed": "投影片結構處理失敗，請重試。",
     "patchXmlFailed": "讀取投影片內容失敗，暫時無法寫回。",
+    "patchLayoutFailed": "所選投影片版面在原檔案中不存在或已損壞，未能寫回",
+    "patchShapeGroupFailed": "形狀群組失敗：只能群組同一頁第一層的普通形狀（至少兩個），或取消群組既有的群組",
     "saveFailed": "儲存失敗，請稍後再試。",
     "loadFailedRetry": "讀取簡報失敗，請稍後再試。",
     "noChanges": "尚未修改任何內容。",

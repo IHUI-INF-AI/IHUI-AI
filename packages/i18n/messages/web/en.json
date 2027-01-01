@@ -50219,6 +50219,8 @@
     "patchImageMissing": "The image to change was not found on the slide. Reopen and try again.",
     "patchDeckFailed": "Failed to process the slide structure. Try again.",
     "patchXmlFailed": "Failed to read slide content, so it cannot be written back yet.",
+    "patchLayoutFailed": "The selected slide layout is missing or damaged in the original file, so it could not be saved.",
+    "patchShapeGroupFailed": "Shape grouping failed: only plain shapes on the first layer of the same slide (at least two) can be grouped, or an existing group can be ungrouped.",
     "saveFailed": "Save failed. Try again later.",
     "loadFailedRetry": "Failed to read the presentation. Try again later.",
     "noChanges": "Nothing has been changed yet.",

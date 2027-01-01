@@ -50234,6 +50234,8 @@
     "patchImageMissing": "幻灯片里找不到要修改的图片，请重新打开后再试。",
     "patchDeckFailed": "幻灯片结构处理失败，请重试。",
     "patchXmlFailed": "读取幻灯片内容失败，暂时无法写回。",
+    "patchLayoutFailed": "所选幻灯片版式在原文件中不存在或已损坏，未能写回",
+    "patchShapeGroupFailed": "形状组合失败：只能组合同一页第一层的普通形状（至少两个），或取消组合已存在的组合",
     "saveFailed": "保存失败，请稍后重试。",
     "loadFailedRetry": "读取演示文稿失败，请稍后重试。",
     "noChanges": "还没有修改任何内容。",
