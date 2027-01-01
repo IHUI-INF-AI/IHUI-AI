@@ -116,10 +116,8 @@ export function NewsSubscriptionChannels({
                       rel="noreferrer"
                       data-tooltip={`${option.label} · ${link.path}`}
                       className={cn(
-                        'rounded-md px-1.5 py-1 text-badge font-medium transition-colors',
-                        active
-                          ? 'bg-muted text-foreground'
-                          : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                        buttonVariants({ variant: active ? 'tertiary' : 'ghost', size: 'xs' }),
+                        'text-badge font-medium',
                       )}
                     >
                       {option.shortLabel}
