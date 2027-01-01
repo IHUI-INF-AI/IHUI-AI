@@ -101,7 +101,7 @@ export function MasterCockpitHome({
             </div>
             {!guest ? (
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon"
                 aria-label={t('homeRefreshAria')}
                 data-testid="master-home-pending-refresh"
