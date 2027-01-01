@@ -668,10 +668,27 @@ function ensureApiWorktreeCleanForRuntime() {
   } catch (e) {
     log('WARN', 'API worktree snapshot failed: ' + (e && e.message ? e.message : e))
   }
-  try {
-    execFileSync('git', ['-C', root, 'checkout', 'HEAD', '--', 'apps/api'], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
-  } catch (e) {
-    log('WARN', 'API worktree align failed: ' + (e && e.message ? e.message : e))
+  // 2027-01-01:对齐失败在共享工作树下多为瞬时(index.lock 争用/文件短时被占),今天 31 次 dirty 里 5 次
+  // align failed(且旧代码只打 e.message 不带 stderr,根因看不见 ⇒ 只能靠猜)。改为重试 3 次(500ms 间隔)、
+  // 每次失败带 stderr 末两行;三次仍失败才 WARN,日志才可定位。
+  let alignErr = null
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      execFileSync('git', ['-C', root, 'checkout', 'HEAD', '--', 'apps/api'], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
+      alignErr = null
+      break
+    } catch (e) {
+      alignErr = e
+      const errText = String((e && e.stderr) || '').trim().split(/\r?\n/).slice(-2).join(' | ').slice(0, 160)
+      if (attempt < 3) {
+        log('INFO', 'API worktree align 第 ' + attempt + ' 次失败,500ms 后重试: ' + (errText || (e && e.message ? e.message : e)))
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500)
+      }
+    }
+  }
+  if (alignErr) {
+    const errText = String((alignErr && alignErr.stderr) || '').trim().split(/\r?\n/).slice(-2).join(' | ').slice(0, 160)
+    log('WARN', 'API worktree align failed: ' + (alignErr && alignErr.message ? alignErr.message : alignErr) + (errText ? ' :: ' + errText : ''))
   }
 }
 
