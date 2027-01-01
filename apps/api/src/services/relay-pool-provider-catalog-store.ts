@@ -18,8 +18,25 @@ import { poolKeyPrefix } from './relay-account-shared-state.js'
 
 /** 与号池其他共享态共用 relay:pool: 前缀,独立评测/多环境可通过既有环境变量隔离。 */
 export const POOL_PROVIDER_CATALOG_REDIS_KEY = `${poolKeyPrefix()}provider-catalog:states`
+/** 每个平台字段最近一次写入快照的 fetchedAt(毫秒),供 Lua 原子比较,防旧实例晚到覆盖新清单。 */
+export const POOL_PROVIDER_CATALOG_REDIS_FETCHED_AT_KEY = `${POOL_PROVIDER_CATALOG_REDIS_KEY}:fetched-at`
 const REDIS_READY_WAIT_MS = 1200
 const REDIS_WARN_INTERVAL_MS = 60_000
+
+/**
+ * 原子比较并写入:ARGV[1]=field, ARGV[2]=raw, ARGV[3]=fetchedAt。
+ * KEYS[1]=快照 Hash, KEYS[2]=fetchedAt Hash。旧快照(fetchedAt <= 已记录值)直接忽略。
+ */
+const APPLY_IF_NEWER_LUA = `
+-- IHUI_POOL_PROVIDER_CATALOG_APPLY_IF_NEWER
+local current = redis.call('HGET', KEYS[2], ARGV[1])
+if current and tonumber(current) >= tonumber(ARGV[3]) then
+  return 0
+end
+redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+redis.call('HSET', KEYS[2], ARGV[1], ARGV[3])
+return 1
+`
 
 let redisClient: Redis | null = null
 let lastWarnAt = 0
@@ -77,6 +94,7 @@ async function clientReady(client: Redis): Promise<boolean> {
 export interface PoolProviderCatalogPersistence {
   loadAll(): Promise<Record<string, string> | null | undefined>
   save(field: string, raw: string): Promise<void>
+  saveIfNewer(field: string, raw: string, fetchedAt: number): Promise<void>
 }
 
 export function createRedisPoolProviderCatalogPersistence(): PoolProviderCatalogPersistence {
@@ -98,6 +116,21 @@ export function createRedisPoolProviderCatalogPersistence(): PoolProviderCatalog
       if (!client) throw new Error('redis client unavailable')
       if (!(await clientReady(client))) throw new Error('redis not ready')
       await client.hset(POOL_PROVIDER_CATALOG_REDIS_KEY, field, raw)
+    },
+    async saveIfNewer(field: string, raw: string, fetchedAt: number): Promise<void> {
+      const client = getClient()
+      if (!client) throw new Error('redis client unavailable')
+      if (!(await clientReady(client))) throw new Error('redis not ready')
+      const at = Number.isFinite(fetchedAt) ? Math.floor(fetchedAt) : Date.now()
+      await client.eval(
+        APPLY_IF_NEWER_LUA,
+        2,
+        POOL_PROVIDER_CATALOG_REDIS_KEY,
+        POOL_PROVIDER_CATALOG_REDIS_FETCHED_AT_KEY,
+        field,
+        raw,
+        String(at),
+      )
     },
   }
 }

@@ -2800,7 +2800,8 @@ function enqueueProviderCatalogPersist(
     .then(async () => {
       const store = await resolveProviderCatalogPersistence()
       if (!store) return
-      await store.save(providerCode, raw)
+      if (store.saveIfNewer) await store.saveIfNewer(providerCode, raw, entry.fetchedAt)
+      else await store.save(providerCode, raw)
     })
     .catch((err: unknown) => {
       const now = Date.now()
@@ -3092,9 +3093,7 @@ function refreshProviderCatalogSingleFlight(providerCode: RelayProviderCode): Pr
   const existing = providerCatalogRefreshInflight.get(providerCode)
   if (existing) return existing
   const task = fetchUpstreamModelIdsForProvider(providerCode)
-    .then((info) => {
-      if (info.ok) rememberProviderCatalogCache(providerCode, info)
-    })
+    .then(() => undefined)
     .catch(() => undefined)
     .finally(() => {
       providerCatalogRefreshInflight.delete(providerCode)
