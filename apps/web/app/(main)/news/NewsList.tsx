@@ -21,7 +21,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { formatNewsClock as formatTimeOfDay, newsDayKey as dayKeyOf } from './helpers'
 import { StoryInlineCoverage } from './StoryInlineCoverage'
 import { createDateFormatter } from '@/lib/date-format'
-import { Button } from '@ihui/ui-react'
+import { Button, buttonVariants } from '@ihui/ui-react'
 
 interface Props {
   items: NewsListArticle[]
@@ -343,7 +343,7 @@ export function NewsList({
                             {item.storyPublicId && (
                               <Link
                                 href={`/news/story/${item.storyPublicId}`}
-                                className="inline-flex items-center gap-1 rounded-md bg-muted-soft px-2 py-1 font-medium text-orange-700 transition-colors hover:bg-orange-500/15 dark:text-orange-300"
+                                className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'gap-1 bg-muted-soft font-medium text-orange-700 hover:bg-orange-500/15 dark:text-orange-300')}
                               >
                                 <Flame className="h-3 w-3" />
                                 {storyLinkLabel(item, storyLabels)}

@@ -5,6 +5,8 @@
 'use client'
 
 import Link from 'next/link'
+import { buttonVariants } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
 import { ChevronRight, ShieldCheck, Tag } from 'lucide-react'
 import { ListTree } from '@/components/icons/lucide-safe'
 import {
@@ -131,7 +133,7 @@ export function StoryInsights({
                 <Link
                   key={topic.slug}
                   href={`/news?topic=${encodeURIComponent(topic.slug)}`}
-                  className="inline-flex items-center gap-1 rounded-md bg-muted-soft px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary/15"
+                  className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'gap-1 bg-muted-soft text-caption font-medium text-primary hover:bg-primary/15')}
                 >
                   {topic.name}
                   <ChevronRight className="h-3 w-3" aria-hidden />

@@ -24,7 +24,7 @@ import {
 } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { NewsAgentCopyBlock } from './NewsAgentCopyBlock'
-import { Button } from '@ihui/ui-react'
+import { Button, buttonVariants } from '@ihui/ui-react'
 
 function PanelHeader({
   icon,
@@ -268,7 +268,7 @@ export function NewsAgentApiPanel() {
               href={path}
               target="_blank"
               rel="noreferrer"
-              className="rounded-md bg-muted-soft px-2 py-1 font-mono text-badge text-foreground/85 transition-colors hover:bg-accent hover:text-foreground"
+              className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'bg-muted-soft font-mono text-badge text-foreground/85 hover:bg-accent hover:text-foreground')}
             >
               {path}
             </a>

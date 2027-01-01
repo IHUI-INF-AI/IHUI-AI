@@ -9,7 +9,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { FileText, Hash, Newspaper, Radio, Search, Sparkles } from 'lucide-react'
 import { Flame, ArrowUpRight } from '@/components/icons/lucide-safe'
 import { buildNewsTopicHref, type NewsSearchResponse } from '@ihui/shared/news'
-import { Button } from '@ihui/ui-react'
+import { Button, buttonVariants } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {
   formatNewsSearchTime,
@@ -205,7 +205,7 @@ export function NewsSearchResults({
                 href={buildNewsTopicHref(topic.slug)}
                 data-news-search-item=""
                 onClick={onItemSelect}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-caption text-foreground transition-colors hover:bg-accent"
+                className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'gap-1.5 rounded-lg bg-muted text-caption text-foreground hover:bg-accent')}
               >
                 <Hash className="h-3 w-3 text-muted-foreground" aria-hidden />
                 <span>{topic.label}</span>

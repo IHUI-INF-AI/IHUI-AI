@@ -9,6 +9,7 @@ import { Sparkles } from 'lucide-react'
 import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
 import { newsTopicLabel, type NewsArticleDetail } from '@ihui/shared/news'
 import { buttonVariants, StatusPill } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
 
 export function ArticleInsightPanel({ article }: { article: NewsArticleDetail }) {
   const hasIntel =
@@ -63,7 +64,7 @@ export function ArticleInsightPanel({ article }: { article: NewsArticleDetail })
       {article.storyPublicId && (
         <Link
           href={`/news/story/${encodeURIComponent(article.storyPublicId)}`}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-muted-soft px-2.5 py-1.5 text-caption font-medium text-orange-700 transition-colors hover:bg-orange-500/15 dark:text-orange-300"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'mt-3 gap-1.5 rounded-lg bg-muted-soft text-caption font-medium text-orange-700 hover:bg-orange-500/15 dark:text-orange-300')}
         >
           <Flame className="h-3.5 w-3.5" aria-hidden />
           查看该事件的完整脉络与多源报道
