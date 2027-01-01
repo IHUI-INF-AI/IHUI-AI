@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { Pencil, Plus, X } from 'lucide-react'
 import { Button, CloseButton, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import {
   getLabelKey,
   getPlaceholderKey,
@@ -560,7 +561,7 @@ export function AiSkillResultDialog({
       </div>
       {result.contentType === 'html' ? (
         <iframe
-          srcDoc={result.content}
+          srcDoc={ensureIhuiStaticFontsStyleTag(result.content)}
           title={result.skillId}
           sandbox=""
           className="thin-scroll h-[180px] w-full rounded-md bg-background"

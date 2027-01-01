@@ -7,9 +7,7 @@
 import * as React from 'react'
 import { Check, Copy, ImageDown, Play, FilePlus2, TextCursorInput, TextWrap, X } from 'lucide-react'
 import { Maximize2 } from '@/components/icons/lucide-safe'
-import {
-  STREAM_HEADER_ROW_CLASS,
-} from '@/components/chat/stream/stream-ui'
+import { STREAM_HEADER_ROW_CLASS } from '@/components/chat/stream/stream-ui'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { useDebounce } from '@/hooks/use-debounce'
@@ -25,6 +23,7 @@ import { copyBlobToClipboard, canCopyBlobToClipboard } from '@/lib/clipboard'
 import { PLAIN_TEXT_LANGS } from '@/lib/code-highlight-style'
 import { useCodeBlockRun, isRunnableLanguage, type RunResult } from '@/components/ai/code-block-run'
 import { Loading, Button } from '@ihui/ui-react'
+import { ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import {
   CodeBlockIcon,
   ONE_DARK,
@@ -119,7 +118,8 @@ function InlineHtmlPreview({ code }: { code: string }) {
         <span className="text-size-badge font-medium text-muted-foreground">
           {t('artifactPreview')}
         </span>
-        <Button size="xs"
+        <Button
+          size="xs"
           variant="ghost"
           type="button"
           onClick={() => openCanvas(code)}
@@ -136,7 +136,7 @@ function InlineHtmlPreview({ code }: { code: string }) {
            (packages/ui-react/src/components/webview-frame.tsx 的唯一实现),
            刻意**不含** allow-same-origin ⇒ 帧内 opaque origin,读不到本站 Cookie/存储。 */
         sandbox="allow-scripts"
-        srcDoc={code}
+        srcDoc={ensureIhuiStaticFontsStyleTag(code)}
         className="h-[160px] w-full bg-white"
       />
     </div>
@@ -386,7 +386,7 @@ const CodeBlockImpl = function CodeBlock({
               onClick={handleRun}
               disabled={isRunning}
               data-testid="run-code-button"
-              
+
               aria-label={isRunning ? t('codeRun.running') : t('codeRun.run')}
             >
               {isRunning ? (
@@ -409,7 +409,7 @@ const CodeBlockImpl = function CodeBlock({
               onClick={handleApplyToFile}
               disabled={applyState === 'applying'}
               data-testid="apply-to-file-button"
-              
+
               aria-label={t('codeBlock.applyToFile')}
             >
               {applyState === 'done' ? (
@@ -432,7 +432,7 @@ const CodeBlockImpl = function CodeBlock({
             type="button"
             onClick={handleInsertAtCursor}
             data-testid="insert-at-cursor-button"
-            
+
             aria-label={t('codeBlock.insertAtCursor')}
           >
             <TextCursorInput className={actionIconClass} aria-hidden="true" />
@@ -447,7 +447,7 @@ const CodeBlockImpl = function CodeBlock({
           type="button"
           onClick={toggleWrap}
           data-testid="wrap-toggle-button"
-          
+
           aria-label={wrap ? t('codeBlock.wrapOff') : t('codeBlock.wrapOn')}
           aria-pressed={wrap}
         >
@@ -462,7 +462,7 @@ const CodeBlockImpl = function CodeBlock({
           type="button"
           onClick={handleCopyImage}
           data-testid="copy-image-button"
-          
+
           aria-label={t('codeBlock.copyImage')}
         >
           {imageCopied ? (
@@ -478,7 +478,7 @@ const CodeBlockImpl = function CodeBlock({
         type="button"
         onClick={() => copy(code)}
         data-testid="copy-button"
-        
+
         aria-label={copied ? tA11y('codeCopied') : tA11y('copyCode')}
       >
         {copied ? (

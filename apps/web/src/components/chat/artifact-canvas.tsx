@@ -16,6 +16,7 @@ import { useClipboard } from '@/hooks/use-clipboard'
 import { useCanvasStore } from '@/stores/canvas-store'
 import { useChatStore } from '@/stores/chat'
 import { parseChartTemplateJson } from '@ihui/design-tokens'
+import { ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { ChartTemplateCard } from '@/components/ai/chart-template-card'
 import {
   ArtifactKindBadge,
@@ -197,12 +198,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
         <div className="flex items-center gap-0.5">
           {canPreviewEff && <CanvasVersionMenu versions={versions} onRevert={handleRevert} />}
           <Tooltip content={copyLabel}>
-            <Button
-              size="icon-xs"
-              onClick={handleCopy}
-              aria-label={copyLabel}
-              variant="icon-muted"
-            >
+            <Button size="icon-xs" onClick={handleCopy} aria-label={copyLabel} variant="icon-muted">
               <Copy />
             </Button>
           </Tooltip>
@@ -233,7 +229,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
                (packages/ui-react/src/components/webview-frame.tsx 的唯一实现),
                刻意**不含** allow-same-origin ⇒ 帧内 opaque origin,读不到本站 Cookie/存储。 */
             sandbox="allow-scripts"
-            srcDoc={applied}
+            srcDoc={ensureIhuiStaticFontsStyleTag(applied)}
             className={cn(PREVIEW_HEIGHT, 'w-full bg-background')}
           />
         )
