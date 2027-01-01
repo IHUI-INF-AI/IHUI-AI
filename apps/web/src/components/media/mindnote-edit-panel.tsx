@@ -380,6 +380,20 @@ export function MindNoteEditPanel({
             </Tooltip>
             {depth > 0 ? (
               <>
+                <Tooltip content={`${t('mindnoteAddSibling')}（Shift+Enter）`}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      type="button"
+                      className="text-label"
+                      data-testid="mindnote-add-sibling"
+                      onClick={() => addSiblingAndFocus(node.id)}
+                    >
+                      {t('mindnoteAddSibling')}
+                    </Button>
+                  </span>
+                </Tooltip>
                 <Tooltip content={`${t('mindnoteIndent')}（Tab）`}>
                   <span className="inline-flex">
                     <Button
