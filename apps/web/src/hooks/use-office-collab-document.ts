@@ -87,6 +87,9 @@ export function useOfficeCollabDocument(
   const collab = useOfficeCollab(fileId, {
     getLocation: () => getLocationRef.current?.() ?? null,
     onRemoteState: handleRemoteState,
+    onConflict: (remoteScope, keys) => {
+      if (remoteScope === scope) onConflictRef.current?.(keys)
+    },
   })
 
   // 切换文件或格式时清空基线,重新以当前内容作为起点。

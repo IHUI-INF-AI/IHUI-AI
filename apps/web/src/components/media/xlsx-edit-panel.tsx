@@ -1797,6 +1797,7 @@ export function XlsxEditPanel({
     },
     onRemoteCell: applyRemoteCell,
     onRemoteState: applyRemoteState,
+    onConflict: () => toast.warning(t('collabConflict')),
   })
   const collabSynced = collab.synced
   const collabSendState = collab.sendState
