@@ -339,6 +339,12 @@ export interface PptxTimelineEditItem {
   readonly easing?: PptxTimelineEditEasing
 }
 
+/** 普通逐页编辑通道：按页替换对象动画时间轴（空数组表示清除本页动画）。 */
+export interface PptxSlideAnimationsEdit {
+  readonly slideIndex: number
+  readonly animations: readonly PptxTimelineEditItem[]
+}
+
 export type PptxChartObjectOp =
   | {
       readonly kind: 'add'
@@ -637,6 +643,8 @@ export interface PptxContentEdits {
   readonly tableStructures?: readonly PptxSlideTableStructureEdit[]
   readonly tableGeometry?: readonly PptxSlideTableGeometryEdit[]
   readonly tableMerges?: readonly PptxSlideTableMergesEdit[]
+  /** 按页替换对象动画时间轴；空数组表示清除该页动画。 */
+  readonly slideAnimations?: readonly PptxSlideAnimationsEdit[]
   /** 整份演示文稿的幻灯片结构计划；提供时按它重建顺序，支持新增、复制、删除与排序。 */
   readonly deck?: readonly PptxDeckSlide[]
   /** 幻灯片页面尺寸（EMU）；提供时按比例缩放全部页面内容并更新页面宽高。 */
@@ -4968,6 +4976,7 @@ export async function patchPptxEdits(
       (rest.tableStructures?.length ?? 0) > 0 ||
       (rest.tableGeometry?.length ?? 0) > 0 ||
       (rest.tableMerges?.length ?? 0) > 0 ||
+      (rest.slideAnimations?.length ?? 0) > 0 ||
       (rest.deck?.length ?? 0) > 0 ||
       Boolean(rest.slideSize)
     if (!hasRest || objectResult.changed === 0) {
@@ -4998,6 +5007,7 @@ export async function patchPptxEdits(
       (rest.tableStructures?.length ?? 0) > 0 ||
       (rest.tableGeometry?.length ?? 0) > 0 ||
       (rest.tableMerges?.length ?? 0) > 0 ||
+      (rest.slideAnimations?.length ?? 0) > 0 ||
       (rest.deck?.length ?? 0) > 0 ||
       Boolean(rest.slideSize)
     if (!hasRest || chartResult.changed === 0) {
@@ -5038,13 +5048,15 @@ export async function patchPptxEdits(
   const cellStyleEdits = edits.cellStyleEdits ?? []
   const tableStructures = edits.tableStructures ?? []
   const tableGeometry = edits.tableGeometry ?? []
+  const slideAnimations = edits.slideAnimations ?? []
   const structureOpCount = tableStructures.reduce((sum, item) => sum + item.ops.length, 0)
   const totalEdits =
     textEdits.length +
     cellEdits.length +
     cellStyleEdits.length +
     structureOpCount +
-    tableGeometry.length
+    tableGeometry.length +
+    slideAnimations.length
   if (totalEdits === 0 && !edits.slideSize) {
     return { bytes: new Uint8Array(buffer), changed: 0 }
   }
@@ -5110,12 +5122,17 @@ export async function patchPptxEdits(
     list.push(edit as PptxTableGeometryEdit)
     tableGeometryBySlide.set(edit.slideIndex, list)
   }
+  const animationsBySlide = new Map<number, readonly PptxTimelineEditItem[]>()
+  for (const edit of slideAnimations) {
+    animationsBySlide.set(edit.slideIndex, edit.animations)
+  }
   const slideIndexes = new Set<number>([
     ...textBySlide.keys(),
     ...cellBySlide.keys(),
     ...cellStyleBySlide.keys(),
     ...tableStructureBySlide.keys(),
     ...tableGeometryBySlide.keys(),
+    ...animationsBySlide.keys(),
   ])
 
   if (
@@ -5130,6 +5147,9 @@ export async function patchPptxEdits(
       cellStyleEdits: cellStyleBySlide.get(slide.index),
       tableStructures: tableStructureBySlide.get(slide.index),
       tableGeometry: tableGeometryBySlide.get(slide.index),
+      ...(animationsBySlide.has(slide.index)
+        ? { animations: animationsBySlide.get(slide.index)! }
+        : {}),
     }))
     return patchPptxDeck(zip, deckSlides, deck, edits.slideSize)
   }
@@ -5188,6 +5208,10 @@ export async function patchPptxEdits(
     if (slideCellStyles.length > 0) {
       const styleError = applyTableCellStyleEdits(doc, frames, slideCellStyles)
       if (styleError) return { changed: 0, reason: styleError }
+    }
+    if (animationsBySlide.has(slideIndex)) {
+      const animationError = applySlideAnimations(doc, animationsBySlide.get(slideIndex))
+      if (animationError) return { changed: 0, reason: animationError }
     }
 
     zip.file(slide.slidePath, serializeXml(doc, xml))

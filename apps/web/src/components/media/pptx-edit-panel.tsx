@@ -115,6 +115,9 @@ import {
   type PptxBulletStyle,
   type PptxTextStyle,
   type PptxTextStyleState,
+  type PptxTimelineAnimation,
+  type PptxTimelineEffect,
+  type PptxTimelineTrigger,
 } from '@/lib/pptx-revision'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
@@ -592,6 +595,48 @@ function sameChartData(a: PptxChartData, b: PptxChartData): boolean {
   return true
 }
 
+const PPTX_ANIMATION_EFFECT_OPTIONS: readonly { readonly value: PptxTimelineEffect; readonly labelKey: string }[] = [
+  { value: 'appear', labelKey: 'animationEffectAppear' },
+  { value: 'fade', labelKey: 'animationEffectFade' },
+  { value: 'flyIn', labelKey: 'animationEffectFlyIn' },
+  { value: 'zoom', labelKey: 'animationEffectZoom' },
+  { value: 'spin', labelKey: 'animationEffectSpin' },
+  { value: 'floatIn', labelKey: 'animationEffectFloatIn' },
+  { value: 'wipe', labelKey: 'animationEffectWipe' },
+  { value: 'dissolve', labelKey: 'animationEffectDissolve' },
+  { value: 'wheel', labelKey: 'animationEffectWheel' },
+  { value: 'bounce', labelKey: 'animationEffectBounce' },
+  { value: 'path', labelKey: 'animationEffectPath' },
+]
+
+const PPTX_ANIMATION_TRIGGER_OPTIONS: readonly { readonly value: PptxTimelineTrigger; readonly labelKey: string }[] = [
+  { value: 'onClick', labelKey: 'animationTriggerOnClick' },
+  { value: 'withPrevious', labelKey: 'animationTriggerWithPrevious' },
+  { value: 'afterPrevious', labelKey: 'animationTriggerAfterPrevious' },
+]
+
+function sameAnimations(
+  a: readonly PptxTimelineAnimation[],
+  b: readonly PptxTimelineAnimation[],
+): boolean {
+  if (a.length !== b.length) return false
+  return a.every((item, index) => {
+    const other = b[index]
+    if (!other) return false
+    return (
+      item.sourceIndex === other.sourceIndex &&
+      item.effect === other.effect &&
+      item.trigger === other.trigger &&
+      item.durationMs === other.durationMs &&
+      (item.delayMs ?? 0) === (other.delayMs ?? 0) &&
+      (item.repeatCount ?? 1) === (other.repeatCount ?? 1) &&
+      (item.pathDx ?? 0) === (other.pathDx ?? 0) &&
+      (item.pathDy ?? 0) === (other.pathDy ?? 0) &&
+      (item.easing ?? 'none') === (other.easing ?? 'none')
+    )
+  })
+}
+
 interface UiSlide {
   readonly key: string
   readonly originIndex?: number
@@ -633,6 +678,7 @@ interface PptxEditorSnapshot {
   readonly slideSizeDraft: PptxSlideSize | null
   readonly layoutDrafts: Record<string, string>
   readonly groupOpsDrafts: Record<string, PptxShapeGroupOp[]>
+  readonly animationDrafts: Record<string, readonly PptxTimelineAnimation[]>
 }
 
 const PPTX_HISTORY_LIMIT = 50
@@ -902,6 +948,9 @@ export function PptxEditPanel({
   const [seed, setSeed] = React.useState<PptxEditorSeed | null>(null)
   const [layoutDrafts, setLayoutDrafts] = React.useState<Record<string, string>>({})
   const [groupOpsDrafts, setGroupOpsDrafts] = React.useState<Record<string, PptxShapeGroupOp[]>>({})
+  const [animationDrafts, setAnimationDrafts] = React.useState<
+    Record<string, readonly PptxTimelineAnimation[]>
+  >({})
   const [groupSelectDrafts, setGroupSelectDrafts] = React.useState<Record<string, number[]>>({})
   const [originalBytes, setOriginalBytes] = React.useState<ArrayBuffer | null>(null)
   const [slides, setSlides] = React.useState<UiSlide[]>([])
@@ -994,6 +1043,7 @@ export function PptxEditPanel({
       slideSizeDraft,
       layoutDrafts,
       groupOpsDrafts,
+      animationDrafts,
     }),
     [
       slides,
@@ -1016,6 +1066,7 @@ export function PptxEditPanel({
       slideSizeDraft,
       layoutDrafts,
       groupOpsDrafts,
+      animationDrafts,
     ],
   )
 
@@ -1040,6 +1091,7 @@ export function PptxEditPanel({
     setSlideSizeDraft(snapshot.slideSizeDraft)
     setLayoutDrafts(snapshot.layoutDrafts)
     setGroupOpsDrafts(snapshot.groupOpsDrafts)
+    setAnimationDrafts(snapshot.animationDrafts)
     setTableSelections({})
     setActiveSlideKey((currentKey) =>
       snapshot.slides.some((slide) => slide.key === currentKey)
@@ -1156,6 +1208,7 @@ export function PptxEditPanel({
     setBackgroundDrafts({})
     setLayoutDrafts({})
     setGroupOpsDrafts({})
+    setAnimationDrafts({})
     setGroupSelectDrafts({})
     setTransitionDrafts({})
     setHiddenDrafts({})
@@ -1206,6 +1259,92 @@ export function PptxEditPanel({
     [seed],
   )
   const activeSlideSize = slideSizeDraft ?? originalSlideSize
+  const animationsOfSlide = React.useCallback(
+    (slide: UiSlide): readonly PptxTimelineAnimation[] => {
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined)
+        return []
+      if (animationDrafts[slide.key] !== undefined) return animationDrafts[slide.key]!
+      return seed?.slides.find((item) => item.index === slide.originIndex)?.animations ?? []
+    },
+    [animationDrafts, seed],
+  )
+  const activeSeedAnimations = React.useMemo(() => {
+    if (!seed || !active || active.blank || active.copyOfIndex !== undefined)
+      return [] as readonly PptxTimelineAnimation[]
+    if (active.originIndex === undefined) return [] as readonly PptxTimelineAnimation[]
+    return seed.slides.find((item) => item.index === active.originIndex)?.animations ?? []
+  }, [active, seed])
+  const activeAnimations = active ? animationsOfSlide(active) : []
+  const activeAnimationsModified =
+    active !== null &&
+    animationDrafts[active.key] !== undefined &&
+    !sameAnimations(animationDrafts[active.key]!, activeSeedAnimations)
+  const activeAnimationSupported =
+    active !== null && !active.blank && active.copyOfIndex === undefined && active.originIndex !== undefined
+  const animationTargets = React.useMemo(() => {
+    if (!active || active.blank || active.copyOfIndex !== undefined || active.originIndex === undefined)
+      return [] as { readonly sourceIndex: number; readonly label: string }[]
+    const seen = new Set<number>()
+    const list: { readonly sourceIndex: number; readonly label: string }[] = []
+    for (const block of active.blocks) {
+      if (block.added || seen.has(block.sourceIndex)) continue
+      seen.add(block.sourceIndex)
+      const preview = block.text.trim().split('\n')[0]?.trim()
+      list.push({
+        sourceIndex: block.sourceIndex,
+        label:
+          block.name.trim() ||
+          (preview ? preview.slice(0, 16) : t('animationShapeDefault', { n: block.sourceIndex })),
+      })
+    }
+    for (const shape of active.shapes) {
+      if (shape.added || seen.has(shape.sourceIndex)) continue
+      seen.add(shape.sourceIndex)
+      list.push({
+        sourceIndex: shape.sourceIndex,
+        label: shape.name.trim() || t('animationShapeDefault', { n: shape.sourceIndex }),
+      })
+    }
+    return list
+  }, [active, t])
+
+  const updateAnimation = (index: number, patch: Partial<PptxTimelineAnimation>): void => {
+    if (!active || !activeAnimationSupported) return
+    const base = animationsOfSlide(active)
+    const next = base.map((item, itemIndex) =>
+      itemIndex === index ? { ...item, ...patch } : item,
+    )
+    setAnimationDrafts((prev) => ({ ...prev, [active.key]: next }))
+  }
+
+  const addAnimation = (): void => {
+    if (!active || !activeAnimationSupported) return
+    const first = animationTargets[0]
+    if (!first) return
+    const base = animationsOfSlide(active)
+    setAnimationDrafts((prev) => ({
+      ...prev,
+      [active.key]: [
+        ...base,
+        {
+          sourceIndex: first.sourceIndex,
+          effect: 'fade',
+          trigger: 'onClick',
+          durationMs: 500,
+        },
+      ],
+    }))
+  }
+
+  const removeAnimation = (index: number): void => {
+    if (!active || !activeAnimationSupported) return
+    const base = animationsOfSlide(active)
+    setAnimationDrafts((prev) => ({
+      ...prev,
+      [active.key]: base.filter((_, itemIndex) => itemIndex !== index),
+    }))
+  }
+
   const slideSizeChanges =
     Math.abs(activeSlideSize.cx - originalSlideSize.cx) > 1 ||
     Math.abs(activeSlideSize.cy - originalSlideSize.cy) > 1
@@ -1360,6 +1499,20 @@ export function PptxEditPanel({
     }
     return count
   }, [groupOpsDrafts, seed, slides])
+
+  const animationChanges = React.useMemo(() => {
+    if (!seed) return 0
+    let count = 0
+    for (const slide of slides) {
+      const draft = animationDrafts[slide.key]
+      if (draft === undefined) continue
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      if (slide.originIndex === undefined) continue
+      const base = seed.slides.find((item) => item.index === slide.originIndex)?.animations ?? []
+      if (!sameAnimations(draft, base)) count += 1
+    }
+    return count
+  }, [animationDrafts, seed, slides])
 
   const contentChangedCount = React.useMemo(() => {
     let count = 0
@@ -1576,7 +1729,8 @@ export function PptxEditPanel({
     hiddenChanges +
     slideSizeChanges +
     layoutPathChanges +
-    groupOpChanges
+    groupOpChanges +
+    animationChanges
   const usesDeckPlan =
     slideSizeChanges > 0 ||
     textLinkChanges > 0 ||
@@ -3465,6 +3619,20 @@ export function PptxEditPanel({
         ...(link ? { hyperlink: link } : {}),
       }
     }
+    const animationEdits: { slideIndex: number; animations: readonly PptxTimelineAnimation[] }[] =
+      []
+    for (const slide of slides) {
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      const draft = animationDrafts[slide.key]
+      if (draft === undefined) continue
+      const base = seed.slides.find((item) => item.index === slide.originIndex)?.animations ?? []
+      if (!sameAnimations(draft, base)) {
+        animationEdits.push({ slideIndex: slide.originIndex, animations: draft })
+      }
+    }
+    const animationEditsBySlide = new Map(
+      animationEdits.map((item) => [item.slideIndex, item.animations] as const),
+    )
     if (usesDeckPlan) {
       const deck: PptxDeckSlide[] = []
       for (const slide of slides) {
@@ -3825,10 +3993,13 @@ export function PptxEditPanel({
           ...(addedTables.length > 0 ? { addedTables } : {}),
           ...(shapeLayerMoves.length > 0 ? { shapeLayerMoves } : {}),
           ...(shapeGroupOps.length > 0 ? { shapeGroupOps } : {}),
+          ...(animationEditsBySlide.has(sourceIndex)
+            ? { animations: animationEditsBySlide.get(sourceIndex)! }
+            : {}),
           ...(notesValue !== undefined ? { notes: notesValue } : {}),
         })
       }
-      totalEdits += chartEdits.length
+      totalEdits += chartEdits.length + animationEdits.length
       editsPayload = {
         ...(chartEdits.length > 0 ? { chartEdits } : {}),
         ...(slideSizeChanges > 0 ? { slideSize: activeSlideSize } : {}),
@@ -3910,7 +4081,8 @@ export function PptxEditPanel({
         cellStyleEdits.length +
         tableStructures.reduce((sum, item) => sum + item.ops.length, 0) +
         tableGeometry.length +
-        chartEdits.length
+        chartEdits.length +
+        animationEdits.length
       editsPayload = {
         ...(chartEdits.length > 0 ? { chartEdits } : {}),
         textEdits,
@@ -3918,6 +4090,7 @@ export function PptxEditPanel({
         ...(cellStyleEdits.length > 0 ? { cellStyleEdits } : {}),
         ...(tableStructures.length > 0 ? { tableStructures } : {}),
         ...(tableGeometry.length > 0 ? { tableGeometry } : {}),
+        ...(animationEdits.length > 0 ? { slideAnimations: animationEdits } : {}),
       }
     }
     if (
@@ -3932,7 +4105,8 @@ export function PptxEditPanel({
       notesChanges === 0 &&
       slideSizeChanges === 0 &&
       layoutPathChanges === 0 &&
-      groupOpChanges === 0
+      groupOpChanges === 0 &&
+      animationChanges === 0
     ) {
       toast.error(t('noChanges'))
       return false
@@ -4980,6 +5154,161 @@ export function PptxEditPanel({
                         {t('transitionAutoAdvanceUnit')}
                       </label>
                     </div>
+                  </details>
+
+                  <details
+                    className="group rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground"
+                    data-testid={`pptx-edit-animation-card-${activeNumber}`}
+                  >
+                    <summary className="flex cursor-pointer list-none items-center gap-1.5 text-label [&::-webkit-details-marker]:hidden">
+                      <ChevronRight
+                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                        aria-hidden
+                      />
+                      <span className="font-medium text-foreground">{t('animationSection')}</span>
+                      {activeAnimationsModified ? (
+                        <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
+                          {t('modifiedLabel')}
+                        </span>
+                      ) : null}
+                    </summary>
+                    {!activeAnimationSupported || !active ? (
+                      <p className="mt-2 text-size-badge text-muted-foreground">
+                        {t('animationInheritedHint')}
+                      </p>
+                    ) : (
+                      <div className="mt-2 space-y-2">
+                        {activeAnimations.length === 0 ? (
+                          <p className="text-size-badge text-muted-foreground">
+                            {t('animationEmpty')}
+                          </p>
+                        ) : null}
+                        {activeAnimations.map((animation, index) => (
+                          <div
+                            key={index}
+                            className="flex flex-wrap items-center gap-1.5 rounded-md bg-background px-2 py-1.5"
+                            data-testid={`pptx-edit-animation-row-${index}`}
+                          >
+                            <NativeSelect
+                              aria-label={t('animationTargetLabel')}
+                              value={String(animation.sourceIndex)}
+                              onChange={(event) =>
+                                updateAnimation(index, { sourceIndex: Number(event.target.value) })
+                              }
+                              data-testid={`pptx-edit-animation-target-${index}`}
+                              className="h-7 max-w-[8.5rem] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
+                            >
+                              {animationTargets.some(
+                                (target) => target.sourceIndex === animation.sourceIndex,
+                              ) ? null : (
+                                <option value={String(animation.sourceIndex)}>
+                                  {t('animationShapeDefault', { n: animation.sourceIndex })}
+                                </option>
+                              )}
+                              {animationTargets.map((target) => (
+                                <option key={target.sourceIndex} value={String(target.sourceIndex)}>
+                                  {target.label}
+                                </option>
+                              ))}
+                            </NativeSelect>
+                            <NativeSelect
+                              aria-label={t('animationEffectLabel')}
+                              value={animation.effect}
+                              onChange={(event) =>
+                                updateAnimation(index, {
+                                  effect: event.target.value as PptxTimelineEffect,
+                                })
+                              }
+                              data-testid={`pptx-edit-animation-effect-${index}`}
+                              className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
+                            >
+                              {PPTX_ANIMATION_EFFECT_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {t(option.labelKey)}
+                                </option>
+                              ))}
+                            </NativeSelect>
+                            <NativeSelect
+                              aria-label={t('animationTriggerLabel')}
+                              value={animation.trigger}
+                              onChange={(event) =>
+                                updateAnimation(index, {
+                                  trigger: event.target.value as PptxTimelineTrigger,
+                                })
+                              }
+                              data-testid={`pptx-edit-animation-trigger-${index}`}
+                              className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
+                            >
+                              {PPTX_ANIMATION_TRIGGER_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {t(option.labelKey)}
+                                </option>
+                              ))}
+                            </NativeSelect>
+                            <Input
+                              type="number"
+                              min={100}
+                              max={60000}
+                              step={100}
+                              value={String(animation.durationMs)}
+                              onChange={(event) => {
+                                const value = Number(event.target.value)
+                                if (Number.isFinite(value) && value >= 100 && value <= 60000) {
+                                  updateAnimation(index, { durationMs: Math.round(value) })
+                                }
+                              }}
+                              aria-label={t('animationDurationLabel')}
+                              data-testid={`pptx-edit-animation-duration-${index}`}
+                              className="h-7 w-20 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
+                            />
+                            <Input
+                              type="number"
+                              min={0}
+                              max={60000}
+                              step={100}
+                              value={animation.delayMs ? String(animation.delayMs) : ''}
+                              onChange={(event) => {
+                                const raw = event.target.value.trim()
+                                if (!raw) {
+                                  updateAnimation(index, { delayMs: undefined })
+                                  return
+                                }
+                                const value = Number(raw)
+                                if (Number.isFinite(value) && value >= 0 && value <= 60000) {
+                                  updateAnimation(index, { delayMs: Math.round(value) })
+                                }
+                              }}
+                              placeholder={t('animationDelayLabel')}
+                              aria-label={t('animationDelayLabel')}
+                              data-testid={`pptx-edit-animation-delay-${index}`}
+                              className="h-7 w-20 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
+                            />
+                            <Button
+                              size="icon-xs"
+                              variant="ghost"
+                              type="button"
+                              onClick={() => removeAnimation(index)}
+                              aria-label={t('animationRemove')}
+                              data-testid={`pptx-edit-animation-remove-${index}`}
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        ))}
+                        <div className="flex justify-end">
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            type="button"
+                            onClick={addAnimation}
+                            disabled={animationTargets.length === 0}
+                            data-testid="pptx-edit-animation-add"
+                          >
+                            {t('animationAdd')}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                   </details>
 
                   <div
