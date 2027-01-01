@@ -156,18 +156,36 @@ def test_account_level_auth_marks_reason_keeps_once_then_degrades_and_recovers(
     assert svc._states["workbuddy/good"].consecutive_failures == 0
 
 
-def test_non_chat_models_not_marked_down_by_chat_probe(monkeypatch) -> None:
-    """非聊天协议模型不能被 /chat/completions 的报错误判成 down。
+def _fake_non_chat_target(mid: str, hint: str):
+    """给非对话协议探活测试造目标,基础地址对齐各厂商真实协议形态。"""
+    code = mh._infer_provider_code(mid) or hint or ""
+    bases = {
+        "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "qwen": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "cloudflare_workers_ai": "https://api.cloudflare.com/client/v4/accounts/x/ai/v1/chat/completions",
+        "swiftapi_image": "https://api.x6m6x.com/v1/chat/completions",
+    }
+    chat_url = bases.get(code, f"https://api.{code or 'unknown'}.example/v1/chat/completions")
+    return mh._ProbeTarget(
+        code=code,
+        chat_url=chat_url,
+        headers={"Authorization": "Bearer test-key", "Content-Type": "application/json"},
+        proxy=None,
+        upstream_model=mh._strip_upstream_prefix(mid, code),
+    )
 
-    生产实测:Cloudflare flux-1-schnell 报 "Additional or unevaluated properties
-    '/messages'"、whisper-large-v3-turbo 报 "required properties at '/' are 'audio'";
-    二者都真实可用,却因聊天探针请求形态不对被 down 隐藏。Gemini TTS 走聊天接口时
-    还会被额外发一次无用工具探针,把免费额度打光后反而被判 quota down。模型级跳过,
-    不再发聊天请求或工具请求。
+
+def test_non_chat_models_use_protocol_probe_not_chat_probe(monkeypatch) -> None:
+    """非对话模型走各自的零计费协议探活,且绝不发送 /chat/completions。
+
+    回执全部取自 2027-01-02 生产实测:
+    - Cloudflare flux-1-schnell 空 body → 400 Bad input / required properties；
+    - Gemini TTS 原生模型元数据 GET → 200 name=models/...；
+    - 通义向量缺 input → 400 input.texts should not be null；
+    - 通义重排缺 input → 400 Field required: input；
+    - SwiftAPI 只读 /models → 200 data 列表(这里密钥有效)。
     """
     svc = _service()
-    # 故意不传 category:启动自举 build_model_catalog() 的条目就是未 annotate 形态,
-    # 必须由 observe_catalog 复用 model_catalog.classify_model 补齐分类。
     svc.observe_catalog(
         [
             {
@@ -178,25 +196,97 @@ def test_non_chat_models_not_marked_down_by_chat_probe(monkeypatch) -> None:
                 "id": "@cf/openai/whisper-large-v3-turbo",
                 "provider": "cloudflare_workers_ai",
             },
-            {
-                "id": "gemini/gemini-3.8-flash-tts",
-                "provider": "gemini",
-            },
-            {
-                "id": "loomy/seedance-2-0",
-                "provider": "loomy",
-            },
-            {
-                "id": "openai/gpt-chat",
-                "provider": "openai",
-            },
+            {"id": "gemini/gemini-3.8-flash-tts", "provider": "gemini"},
+            {"id": "qwen3.7-text-embedding", "provider": "qwen"},
+            {"id": "qwen3.7-text-rerank", "provider": "qwen"},
+            {"id": "swiftapi_image/gpt-image-2.5", "provider": "swiftapi_image"},
+            {"id": "loomy/seedance-2-0", "provider": "loomy"},
         ]
     )
-    called: list[str] = []
+    sent: list[tuple[str, str, str, dict | None]] = []
 
-    def fake_build_target(mid: str, hint: str):
-        called.append(mid)
-        return None
+    async def fake_send(target, method, url, body=None, extra_headers=None):
+        sent.append((target.code, method, url, body))
+        assert "/chat/completions" not in url, "非对话模型禁止走聊天补全探活"
+        if target.code == "cloudflare_workers_ai":
+            return (
+                400,
+                '{"errors":[{"message":"AiError: Bad input: Error: required properties '
+                "at '/' are 'prompt' (c112cb8b)\"}],\"success\":false}",
+            )
+        if target.code == "gemini":
+            assert method == "GET" and url.endswith("/models/gemini-3.8-flash-tts")
+            assert extra_headers and extra_headers.get("x-goog-api-key") == "test-key"
+            return 200, '{"name":"models/gemini-3.8-flash-tts","displayName":"Gemini 3.8 Flash TTS"}'
+        if target.code == "qwen":
+            assert method == "POST" and body == {"model": target.upstream_model}
+            if target.upstream_model == "qwen3.7-text-rerank":
+                return 400, '{"code":"InvalidParameter","message":"Field required: input"}'
+            return (
+                400,
+                '{"error":{"message":"input.texts should not be null",'
+                '"type":"InvalidParameter","code":"InvalidParameter"}}',
+            )
+        if target.code == "swiftapi_image":
+            assert method == "GET" and url.endswith("/v1/models")
+            return 200, '{"data":[{"id":"gpt-image-2.5"}]}'
+        if target.code == "loomy":
+            assert method == "GET" and url.endswith("/v1/models")
+            return 200, '{"data":[{"id":"seedance-2-0"}]}'
+        raise AssertionError(f"未预期的探针请求: {target.code} {method} {url} {body}")
+
+    async def fail_chat_probe(*args, **kwargs):
+        raise AssertionError("非对话模型不得调用聊天补全探针")
+
+    monkeypatch.setattr(mh, "_build_probe_target", _fake_non_chat_target)
+    monkeypatch.setattr(mh, "_send_modality_request", fake_send)
+    monkeypatch.setattr(mh, "_stream_chat", fail_chat_probe)
+
+    ids = [
+        "@cf/black-forest-labs/flux-1-schnell",
+        "@cf/openai/whisper-large-v3-turbo",
+        "gemini/gemini-3.8-flash-tts",
+        "qwen3.7-text-embedding",
+        "qwen3.7-text-rerank",
+        "swiftapi_image/gpt-image-2.5",
+        "loomy/seedance-2-0",
+    ]
+    for mid in ids:
+        outcome = asyncio.run(svc._probe_model(mid, svc._catalog[mid]))
+        assert outcome.ok is True, (mid, outcome)
+        assert outcome.error == "", mid
+    assert len(sent) == len(ids)
+    assert svc._categories["gemini/gemini-3.8-flash-tts"] == "tts"
+    assert svc._categories["loomy/seedance-2-0"] == "video"
+
+
+def test_non_chat_protocol_probe_detects_auth_and_missing_models(monkeypatch) -> None:
+    """真实失败必须被协议探活识别:SwiftAPI 401 密钥无效连续两次降级,模型不存在一次判死。"""
+    svc = _service()
+    svc.observe_catalog(
+        [
+            {"id": "swiftapi_image/gpt-image-2.5", "provider": "swiftapi_image"},
+            {"id": "qwen3.7-text-embedding", "provider": "qwen"},
+            {"id": "@cf/black-forest-labs/flux-1-schnell", "provider": "cloudflare_workers_ai"},
+            {"id": "gemini/gemini-3.8-flash-tts", "provider": "gemini"},
+        ]
+    )
+
+    async def fake_send(target, method, url, body=None, extra_headers=None):
+        if target.code == "swiftapi_image":
+            return (
+                401,
+                '{"code":"INVALID_API_KEY","message":"密钥无效，请检查密钥是否完整、是否已被删除。"}',
+            )
+        if target.code == "qwen":
+            return (
+                404,
+                '{"error":{"message":"The model `qwen3.7-text-embedding` does not exist",'
+                '"code":"model_not_found"}}',
+            )
+        if target.code == "cloudflare_workers_ai":
+            return 400, '{"success":false,"errors":[{"code":7000,"message":"No route for that URI"}]}'
+        return 404, '{"error":{"code":404,"message":"Model is not found: models/x"}}'
 
     async def _no_context() -> None:
         return None
@@ -204,29 +294,35 @@ def test_non_chat_models_not_marked_down_by_chat_probe(monkeypatch) -> None:
     async def _no_persist(*args, **kwargs) -> None:
         return None
 
-    monkeypatch.setattr(mh, "_build_probe_target", fake_build_target)
+    monkeypatch.setattr(mh, "_build_probe_target", _fake_non_chat_target)
+    monkeypatch.setattr(mh, "_send_modality_request", fake_send)
     monkeypatch.setattr(svc, "_run_context_probes", _no_context)
     monkeypatch.setattr(svc, "_persist_probe_status", _no_persist)
-    asyncio.run(svc._refresh_all())
 
-    assert called == ["openai/gpt-chat"], "只允许对话分类走聊天补全探活"
-    non_chat_ids = [
-        "@cf/black-forest-labs/flux-1-schnell",
-        "@cf/openai/whisper-large-v3-turbo",
-        "gemini/gemini-3.8-flash-tts",
-        "loomy/seedance-2-0",
-    ]
-    for mid in non_chat_ids:
-        state = svc._states[mid]
-        assert state.status == "healthy", mid
-        assert state.error == "", mid
-    assert svc._categories["gemini/gemini-3.8-flash-tts"] == "tts"
-    assert svc._categories["loomy/seedance-2-0"] == "video"
-    visible = {
-        str(m["id"])
-        for m in svc.filter_available([{"id": mid} for mid in non_chat_ids])
-    }
-    assert visible == set(non_chat_ids)
+    # 模型不存在/无路由:一次即模型级判死。
+    for mid, provider in (
+        ("qwen3.7-text-embedding", "qwen"),
+        ("@cf/black-forest-labs/flux-1-schnell", "cloudflare_workers_ai"),
+        ("gemini/gemini-3.8-flash-tts", "gemini"),
+    ):
+        outcome = asyncio.run(svc._probe_model(mid, provider))
+        assert outcome.ok is False, mid
+        assert outcome.model_level is True, (mid, outcome)
+
+    # SwiftAPI 401(密钥无效)是账户级:首次保留已有健康,连续第二次才降级隐藏。
+    swift = "swiftapi_image/gpt-image-2.5"
+    svc._states[swift] = ModelProbeState(status="healthy", checked_at=time.time())
+    asyncio.run(svc._refresh_all())
+    account = asyncio.run(svc._probe_model(swift, "swiftapi_image"))
+    assert account.ok is False and account.account_level is True
+    assert svc._states[swift].status == "healthy"
+    assert svc._states[swift].consecutive_failures >= 1
+    # 复测一次(仍 401)后必须降级为 down 并归因 auth。
+    svc._states.pop("swiftapi_image/gpt-image-2.5", None)
+    svc._states[swift] = ModelProbeState(status="healthy", consecutive_failures=1)
+    asyncio.run(svc._refresh_all())
+    assert svc._states[swift].status == "down"
+    assert svc._states[swift].reason == "auth"
 
 
 def test_status_counts_only_current_catalog_states() -> None:

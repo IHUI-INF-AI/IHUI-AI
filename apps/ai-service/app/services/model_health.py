@@ -52,6 +52,7 @@ import time
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, urlsplit
 
 import httpx
 
@@ -126,13 +127,17 @@ _STRIP_PREFIXES = (
 # 不是 OpenAI 兼容协议(或需要特殊账号参数)的 provider:不做直连探测,避免误判
 _PROBE_SKIP_CODES = frozenset({"aihorde", "anthropic", "doubao_web"})
 
-# 2027-01-01 立:这些用途的模型不是聊天补全协议(图像生成走 images、语音识别走
-# audio/transcriptions、语音合成/视频生成各有专用端点、向量/重排/音乐各走专用接口)。
-# 模型级探活统一发的是 /chat/completions,拿它的报错判死会把真实可用的媒体模型误藏
-# (实测 Cloudflare flux-1-schnell 报 "Additional or unevaluated properties '/messages'"、
-# whisper 报 "required properties at '/' are 'audio'" 都被误判为 down;Gemini TTS
-# 走聊天接口每轮还会额外发一次无用工具探针,把免费额度打光后反被判 quota down)。
-# 它们交给 provider 级可用性巡检 + 线上真实调用失败记账兜底,模型级不按聊天协议隐藏。
+# 2027-01-01 立(2027-01-02 升级为真协议探活):这些用途的模型不是聊天补全协议
+# (图像生成走 images、语音识别走 audio/transcriptions、语音合成/向量/重排/审核各有
+# 专用端点或请求结构)。模型级探活绝不能发 /chat/completions:实测 Cloudflare
+# flux-1-schnell 报 "Additional or unevaluated properties '/messages'"、whisper 报
+# "required properties at '/' are 'audio'" 会被误判 down;Gemini TTS 走聊天接口每轮
+# 还会额外发无用工具探针烧免费额度后被判 quota down。
+# 也不能像早先那样直接返回 ok=True(等于只靠 provider 健康 + 目录在册冒充模型健康:
+# SwiftAPI 密钥失效时 6 个图像模型仍被标 healthy)。
+# 现在的做法是**零计费协议探活**:按厂商真实协议发一次必然被参数校验拒绝的请求
+# (缺 input/prompt 或空 body),或用只读的模型元数据/模型清单接口;上游在推理前就
+# 返回 4xx 校验错误(而不是 401/404/无路由),即证明「凭据有效 + 模型在册 + 协议可达」。
 # 分类单源取 model_catalog.NON_CONVERSATIONAL_CATEGORIES;music 是目录额外音频分类。
 def _non_chat_probe_categories() -> frozenset[str]:
     from .model_catalog import NON_CONVERSATIONAL_CATEGORIES
@@ -145,9 +150,9 @@ def _non_chat_probe_categories() -> frozenset[str]:
 def _conversational_categories() -> frozenset[str]:
     """对话类用途(chat/vision),复用 model_catalog 的单一分类口径。
 
-    模型级可用性探活里,图像/语音识别/TTS/视频等非对话模型被跳过(不按聊天协议判死),
-    但它们仍会被标记 healthy;工具调用、长上下文针测和 caps_verified 只对对话类有意义,
-    否则 healthy 的媒体模型会被拉去发 16k chat 或工具请求,白白消耗额度并留下假的能力失败。
+    非对话模型走各自的零计费协议探活,不再按聊天协议判死也不再无条件标 healthy;
+    工具调用、长上下文针测和 caps_verified 仍只对对话类有意义,否则媒体模型会被拉去
+    发 16k chat 或工具请求,白白消耗额度并留下假的能力失败。
     """
     from .model_catalog import CONVERSATIONAL_CATEGORIES
 
@@ -182,6 +187,8 @@ _ACCOUNT_LEVEL_KEYWORDS = (
     "无权访问",
     "无效的api",
     "无效的密钥",
+    "密钥无效",
+    "无效密钥",
 )
 # 余额耗尽类文案:虽属账户级,但模型确实调不通 ⇒ 一次即隐藏
 _BALANCE_EXHAUSTED_KEYWORDS = (
@@ -226,6 +233,7 @@ _BALANCE_EXHAUSTED_KEYWORDS = (
 _MODEL_NOT_FOUND_KEYWORDS = (
     "model not found",
     "model_not_found",
+    "no route for that uri",
     "model not exist",
     "model does not exist",
     "invalid model",
@@ -644,6 +652,339 @@ def _build_probe_target(model_id: str, provider_hint: str) -> _ProbeTarget | Non
             model_id if _relay_keeps_full_id(code) else _strip_upstream_prefix(model_id, code)
         ),
     )
+
+
+# ---------------------------------------------------------------------------
+# 非对话模型零计费协议探活(2027-01-02 立)
+#
+# 判定顺序固定为:账户级/模型级错误分类 → 协议校验拒绝(ok) → 其他失败。
+# 校验拒绝只认该协议真实返回过的文案特征,避免把协议不匹配或 401/404 误判健康;
+# 所有请求都不带 prompt/input/audio/messages 等推理输入,上游在推理前即拒绝,零计费。
+# ---------------------------------------------------------------------------
+
+
+def _modality_base(chat_url: str) -> str:
+    """从聊天补全地址还原厂商基础地址(去掉 /chat/completions 后缀)。"""
+    base = (chat_url or "").rstrip("/")
+    suffix = "/chat/completions"
+    if base.endswith(suffix):
+        base = base[: -len(suffix)]
+    return base
+
+
+def _extract_model_ids(payload: str) -> set[str]:
+    """从 /models 响应里抽取模型名(兼容 OpenAI/通用中转/数组三种结构)。"""
+    try:
+        data = json.loads(payload or "")
+    except Exception:
+        return set()
+    items: Any = data
+    if isinstance(data, dict):
+        items = []
+        for key in ("data", "models", "result", "items"):
+            value = data.get(key)
+            if isinstance(value, list):
+                items = value
+                break
+    if not isinstance(items, list):
+        return set()
+    out: set[str] = set()
+    for item in items:
+        if isinstance(item, str) and item.strip():
+            out.add(item.strip())
+        elif isinstance(item, dict):
+            for key in ("id", "model", "name"):
+                value = item.get(key)
+                if isinstance(value, str) and value.strip():
+                    out.add(value.strip())
+                    break
+    return out
+
+
+def _model_in_list(model_id: str, upstream_model: str, ids: set[str]) -> bool:
+    """模型清单是否包含目标模型(按全名、去前缀裸名或 / 后缀三种口径对齐)。"""
+    candidates = {
+        item.strip().lower()
+        for item in (model_id, upstream_model, upstream_model.rsplit("/", 1)[-1])
+        if item and item.strip()
+    }
+    lowered = {item.lower() for item in ids}
+    return any(entry in candidates or entry.rsplit("/", 1)[-1] in candidates for entry in lowered)
+
+
+def _is_modality_validation_rejection(protocol: str, status: int, text: str) -> bool:
+    """上游的 4xx 回执是否是「请求参数不合法」而非「模型/凭据有问题」。"""
+    if status not in (400, 422):
+        return False
+    lowered = (text or "").lower()
+    if protocol in ("qwen_embedding", "qwen_rerank"):
+        return "input" in lowered and any(
+            key in lowered
+            for key in (
+                "should not be null",
+                "field required",
+                "required",
+                "missing",
+                "invalid",
+                "不能为空",
+                "必填",
+            )
+        )
+    if protocol == "cloudflare_run":
+        return any(
+            key in lowered
+            for key in (
+                "bad input",
+                "invalid input",
+                "required properties",
+                "required property",
+            )
+        )
+    if protocol == "openai_image":
+        return "prompt" in lowered and any(
+            key in lowered
+            for key in ("required", "missing", "invalid", "不能为空", "必填", "参数")
+        )
+    return False
+
+
+def _modality_ok(status: int, started: float) -> ProbeOutcome:
+    return ProbeOutcome(
+        ok=True,
+        http_status=status,
+        latency_ms=int((time.monotonic() - started) * 1000),
+    )
+
+
+def _modality_fail(
+    status: int,
+    text: str,
+    started: float,
+    *,
+    force_model_level: bool = False,
+    message: str = "",
+) -> ProbeOutcome:
+    raw = text or ""
+    account_level, model_level = _classify_error(raw, status)
+    if force_model_level:
+        model_level = True
+    if model_level:
+        account_level = False
+    body = raw[:180].replace("\n", " ")
+    error = message or f"HTTP {status}: {body}"
+    return ProbeOutcome(
+        ok=False,
+        http_status=status,
+        latency_ms=int((time.monotonic() - started) * 1000),
+        error=_redact_secrets(error)[:200],
+        account_level=account_level,
+        model_level=model_level,
+    )
+
+
+def _judge_modality(protocol: str, status: int, text: str, started: float) -> ProbeOutcome:
+    """非对话协议探活统一判定:成功/校验拒绝→健康;账户/模型/未识别错误→失败。"""
+    if 200 <= status < 300:
+        return _modality_ok(status, started)
+    account_level, model_level = _classify_error(text or "", status)
+    if (
+        not account_level
+        and not model_level
+        and _is_modality_validation_rejection(protocol, status, text)
+    ):
+        return _modality_ok(status, started)
+    return _modality_fail(status, text, started)
+
+
+async def _send_modality_request(
+    target: _ProbeTarget,
+    method: str,
+    url: str,
+    body: dict[str, Any] | None = None,
+    extra_headers: dict[str, str] | None = None,
+) -> tuple[int, str]:
+    """执行一次协议探针请求;独立成函数便于单测替换为确定性回执。"""
+    headers = dict(target.headers)
+    if extra_headers:
+        headers.update(extra_headers)
+    async with httpx.AsyncClient(
+        timeout=PROBE_TIMEOUT_S,
+        proxy=target.proxy,
+        follow_redirects=True,
+    ) as client:
+        if method.upper() == "GET":
+            resp = await client.get(url, headers=headers)
+        else:
+            resp = await client.post(url, headers=headers, json=body or {})
+        return resp.status_code, resp.text or ""
+
+
+def _gemini_metadata_ok(text: str) -> bool:
+    try:
+        data = json.loads(text or "")
+    except Exception:
+        return False
+    return (
+        isinstance(data, dict)
+        and isinstance(data.get("name"), str)
+        and data["name"].startswith("models/")
+    )
+
+
+async def _probe_non_chat_model(
+    model_id: str,
+    provider_hint: str,
+    category: str,
+) -> ProbeOutcome:
+    """非对话模型模型级探活入口:只按真实协议发零计费请求,不再直接返回健康。"""
+    started = time.monotonic()
+    target = _build_probe_target(model_id, provider_hint)
+    if target is None:
+        return _modality_fail(
+            0,
+            "",
+            started,
+            message="非对话模型无法验证:缺少可用的厂商凭据或直连端点",
+        )
+    try:
+        return await _dispatch_non_chat_probe(model_id, category, target, started)
+    except Exception as e:  # 传输层抖动不立即判死(与聊天探针同口径)
+        return ProbeOutcome(
+            ok=False,
+            latency_ms=int((time.monotonic() - started) * 1000),
+            error=_redact_secrets(f"{type(e).__name__}: {e}")[:200],
+        )
+
+
+async def _dispatch_non_chat_probe(
+    model_id: str,
+    category: str,
+    target: _ProbeTarget,
+    started: float,
+) -> ProbeOutcome:
+    """按厂商/用途分派协议探针;已知厂商逐一覆盖,未知厂商退回 /models 清单核验。"""
+    base = _modality_base(target.chat_url)
+    code = target.code
+
+    if code == "gemini":
+        # Gemini 原生模型元数据只读接口:不产生推理,200=模型在册,404=不存在。
+        native_base = base[: -len("/openai")] if base.endswith("/openai") else base
+        model_name = quote(target.upstream_model, safe="-._~")
+        url = f"{native_base}/models/{model_name}"
+        extra: dict[str, str] = {}
+        auth = target.headers.get("Authorization", "")
+        if auth.lower().startswith("bearer "):
+            extra["x-goog-api-key"] = auth[7:].strip()
+        status, text = await _send_modality_request(target, "GET", url, None, extra)
+        if status == 200 and _gemini_metadata_ok(text):
+            return _modality_ok(status, started)
+        if status == 200:
+            return _modality_fail(
+                status,
+                text,
+                started,
+                message="HTTP 200: Gemini 模型元数据缺少 name 字段",
+            )
+        return _modality_fail(status, text, started)
+
+    if code == "qwen":
+        if category == "rerank":
+            parsed = urlsplit(base)
+            host = parsed.hostname or ""
+            if host == "dashscope.aliyuncs.com" or host.endswith(".aliyuncs.com"):
+                url = (
+                    f"{parsed.scheme}://{parsed.netloc}"
+                    "/api/v1/services/rerank/text-rerank/text-rerank"
+                )
+            else:
+                url = f"{base}/reranks"
+            protocol = "qwen_rerank"
+        else:
+            url = f"{base}/embeddings"
+            protocol = "qwen_embedding"
+        # 故意不带 input:有效模型回 400 校验错,不存在回 404 model_not_found。
+        status, text = await _send_modality_request(
+            target,
+            "POST",
+            url,
+            {"model": target.upstream_model},
+        )
+        return _judge_modality(protocol, status, text, started)
+
+    if code == "cloudflare_workers_ai":
+        # Workers AI REST:POST /ai/run/{model};空 body 在推理前被结构校验拒绝。
+        root = base[: -len("/v1")] if base.endswith("/v1") else base
+        safe_model = quote(target.upstream_model, safe="@/.-_~")
+        url = f"{root}/run/{safe_model}"
+        status, text = await _send_modality_request(target, "POST", url, {})
+        return _judge_modality("cloudflare_run", status, text, started)
+
+    if code == "swiftapi_image" and category == "image":
+        # 优先只读模型清单(必然零计费);清单不可用时才退回缺 prompt 的无效生图请求。
+        status, text = await _send_modality_request(target, "GET", f"{base}/models", None)
+        if status == 200:
+            ids = _extract_model_ids(text)
+            if ids:
+                if _model_in_list(model_id, target.upstream_model, ids):
+                    return _modality_ok(status, started)
+                return _modality_fail(
+                    404,
+                    text,
+                    started,
+                    force_model_level=True,
+                    message=f"HTTP 404: model not found in /models: {target.upstream_model}",
+                )
+            return _modality_fail(
+                status,
+                text,
+                started,
+                message="HTTP 200: /models 未返回可解析的模型清单",
+            )
+        if status in (404, 405, 501):
+            status, text = await _send_modality_request(
+                target,
+                "POST",
+                f"{base}/images/generations",
+                {"model": target.upstream_model},
+            )
+            return _judge_modality("openai_image", status, text, started)
+        return _modality_fail(status, text, started)
+
+    # 未知厂商的兜底:只读 /models 清单核验凭据与模型在册,不做任何推理请求。
+    status, text = await _send_modality_request(target, "GET", f"{base}/models", None)
+    if status == 200:
+        ids = _extract_model_ids(text)
+        if ids:
+            if _model_in_list(model_id, target.upstream_model, ids):
+                return _modality_ok(status, started)
+            return _modality_fail(
+                404,
+                text,
+                started,
+                force_model_level=True,
+                message=f"HTTP 404: model not found in /models: {target.upstream_model}",
+            )
+        return _modality_fail(
+            status,
+            text,
+            started,
+            message="HTTP 200: /models 未返回可解析的模型清单",
+        )
+    if category in ("embedding", "image") and status in (404, 405, 501):
+        if category == "embedding":
+            url = f"{base}/embeddings"
+            protocol = "qwen_embedding"
+        else:
+            url = f"{base}/images/generations"
+            protocol = "openai_image"
+        status, text = await _send_modality_request(
+            target,
+            "POST",
+            url,
+            {"model": target.upstream_model},
+        )
+        return _judge_modality(protocol, status, text, started)
+    return _modality_fail(status, text, started)
 
 
 def _sse_chunk_has_content(line: str) -> bool:
@@ -1831,10 +2172,12 @@ class ModelHealthService:
         stream_ok=True 表示 SSE 首块已解析成功;False 表示可用但流式不达标;
         None 表示模型不可用 / 未探测。工具调用能力在同一连接上顺带测一次。
         """
-        if self._categories.get(model_id, "") in _non_chat_probe_categories():
-            # 非聊天协议模型不能用 /chat/completions 判活:400 只能说明探查请求
-            # 形态不对,不代表模型坏了;不据此隐藏。
-            return ProbeOutcome(ok=True)
+        category = self._categories.get(model_id, "")
+        if category in _non_chat_probe_categories():
+            # 非对话模型不能发 /chat/completions,也不能直接返回 ok=True 冒充健康;
+            # 走各自的零计费协议探活(元数据/模型清单/缺参校验拒绝),真实失败才按
+            # 账户级/模型级规则归因降级。
+            return await _probe_non_chat_model(model_id, provider_hint, category)
 
         target = _build_probe_target(model_id, provider_hint)
         if target is None:
