@@ -180,7 +180,7 @@ export function MasterOrgScreen({
                   <View style={styles.briefActions}>
                     {canDispatch ? (
                       <Button
-                        variant="primary"
+                        variant="default"
                         size="sm"
                         onPress={() => onDispatchAgent?.(selectedDefId, label.title)}
                         accessibilityLabel={t('masterOrg.dispatchA11y', { name: label.title })}
