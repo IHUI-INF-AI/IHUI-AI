@@ -41,7 +41,7 @@ import { resolveAccountProxyUrl } from './relay-proxy-pool.js'
 
 /** 签到平台(与 ai-service internal_checkin_pool._POOL_PLATFORMS 白名单文字一致) */
 export type CheckinPlatform =
-  'trae' | 'workbuddy' | 'qoder' | 'minimax' | 'doubao' | 'zcode' | 'raccoon' | 'loomy'
+  'trae' | 'workbuddy' | 'qoder' | 'minimax' | 'doubao' | 'zcode' | 'raccoon' | 'loomy' | 'qwenwork'
 
 const PROVIDER_TO_CHECKIN: Record<RelayProviderCode, CheckinPlatform | null> = {
   trae: 'trae',
@@ -73,10 +73,10 @@ const PROVIDER_TO_CHECKIN: Record<RelayProviderCode, CheckinPlatform | null> = {
   raccoon: 'raccoon',
   // 2026-11-14:Cursor 无签到引擎 ⇒ null(映射即拦截;补齐 Record 防漏项)
   cursor: null,
-  // 千问办公(2027-01-01 核实):无独立每日签到接口;桌面端 credits-growth-card 配置
-  // 远端为 null,官方说明 2026-11-01 起新注册/付费个人用户无每日登录赠送积分,
-  // 仅保留每月 1 号 100 积分与需要真实完成任务的「任务中心」→ 不建签到引擎,映射 null。
-  qwenwork: null,
+  // 2027-01-01 接入千问办公任务中心自动做任务领积分(checkin_qwenwork.py 引擎):
+  // 官方无独立每日签到,积分来自任务中心每日最多 3 个任务;引擎读规则进度幂等,
+  // 真实调用模型完成任务并自动发放积分。此前误判「无签到引擎」映射 null。
+  qwenwork: 'qwenwork',
 }
 
 /** providerCode → 签到平台;未知平台或无签到引擎 → null(调用方整批跳过) */

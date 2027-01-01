@@ -62,6 +62,7 @@ from app.services import (
     checkin_pool_writeback,
     checkin_proxy_pool,
     checkin_qoder,
+    checkin_qwenwork,
     checkin_raccoon,
     checkin_store,
     checkin_workbuddy,
@@ -2246,6 +2247,11 @@ class CheckinScheduler:
             return await checkin_loomy.loomy_probe_status(
                 name, acc["jwt"], device_map, client=client
             )
+        if platform == "qwenwork":
+            # 千问办公:按任务中心每日规则进度只读探针(used>=limit ⇒ 今日已完成)
+            return await checkin_qwenwork.qwenwork_probe_status(
+                name, acc["jwt"], device_map, client=client
+            )
         ok_s, checked_in, credits, code_s, msg_s = await status_check(
             name, acc["jwt"], device_map, client=client
         )
@@ -3476,6 +3482,10 @@ class CheckinScheduler:
                     # Loomy 余额 = points/records 的 availableBalance(永久 + 每日)
                     loomy_dm = dict(acc.get("device_map") or {})
                     result = await checkin_loomy.loomy_query_credits(acc["jwt"], loomy_dm)
+                elif acc.get("platform") == "qwenwork":
+                    # 千问办公余额 = account-context 的 quota.remaining(积分,向下取整)
+                    qw_dm = dict(acc.get("device_map") or {})
+                    result = await checkin_qwenwork.qwenwork_query_credits(acc["jwt"], qw_dm)
                 else:
                     result = await checkin_credits.query_remaining_credits(acc["jwt"])
                 if result.get("error") is not None or not isinstance(
@@ -3710,6 +3720,12 @@ class CheckinScheduler:
                 # Loomy 每日 2000 随自然日刷新到账(有效登录态);只读登记已到账,
                 # 不调用任何写接口。调度入口前面已按今日成功记录判重,不重复计 delta
                 result = await checkin_loomy.loomy_checkin_account(
+                    account["name"], account["jwt"], device_map, client=client
+                )
+            elif platform == "qwenwork":
+                # 千问办公任务中心:每日最多 3 个任务,引擎自行读规则进度做幂等,
+                # 未达标时真实调用模型完成任务并自动发积分(无需 claim)
+                result = await checkin_qwenwork.qwenwork_checkin_account(
                     account["name"], account["jwt"], device_map, client=client
                 )
             else:

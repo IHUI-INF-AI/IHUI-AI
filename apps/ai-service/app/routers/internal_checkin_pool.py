@@ -42,9 +42,20 @@ router = APIRouter(prefix="/internal/checkin", tags=["checkin-internal"])
 # 平台白名单与用户态 /api/checkin 同源(_ACCOUNT_PLATFORMS 的签到面):
 # trae / workbuddy / qoder / minimax / doubao(2026-11-11 增)/ raccoon(2026-11-11 增)
 # / zcode(2026-11-12 增,波谷额度引擎 checkin_zcode.py)
-# / loomy(2026-12-31 增,每日积分到账登记引擎 checkin_loomy.py)。
+# / loomy(2026-12-31 增,每日积分到账登记引擎 checkin_loomy.py)
+# / qwenwork(2027-01-01 增,千问办公任务中心自动做任务领积分引擎 checkin_qwenwork.py)。
 # 映射在 api 侧,这里零映射逻辑。
-_POOL_PLATFORMS = ("trae", "workbuddy", "qoder", "minimax", "doubao", "raccoon", "zcode", "loomy")
+_POOL_PLATFORMS = (
+    "trae",
+    "workbuddy",
+    "qoder",
+    "minimax",
+    "doubao",
+    "raccoon",
+    "zcode",
+    "loomy",
+    "qwenwork",
+)
 
 
 async def _require_internal(request: Request) -> None:
