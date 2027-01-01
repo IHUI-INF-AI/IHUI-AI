@@ -9,6 +9,7 @@ import LineIcon from '@/components/LineIcon'
 import Taro, { useShareAppMessage } from '@tarojs/taro'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { voiceChat, type ChatMessage } from '@/api'
+import { useTtsPlayback } from '@/utils/tts-playback'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { Button } from '@ihui/ui-native'
@@ -69,6 +70,14 @@ export default function VoicePage() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const durationRef = useRef(0)
   const audioRef = useRef<Taro.InnerAudioContext | null>(null)
+  const tts = useTtsPlayback()
+  // recorder 的 onStop 只在挂载时绑一次，朗读函数与当前音色/语速经 ref 读取最新值。
+  const speakRef = useRef(tts.speak)
+  speakRef.current = tts.speak
+  const stopSpeakRef = useRef(tts.stop)
+  stopSpeakRef.current = tts.stop
+  const voiceSettingsRef = useRef({ speed, timbre })
+  voiceSettingsRef.current = { speed, timbre }
 
   const stopTimer = useCallback(() => {
     if (timerRef.current) {
@@ -115,15 +124,23 @@ export default function VoicePage() {
         success: (fileRes) => {
           voiceChat({ audio: fileRes.data as string })
             .then((apiRes) => {
+              const reply = apiRes.reply || ''
               setMessages((prev) => [
                 ...prev,
                 {
                   role: 'assistant',
-                  content: apiRes.reply,
+                  content: reply,
                   audio: apiRes.audio,
                   isVoice: !!apiRes.audio,
                 },
               ])
+              if (reply.trim()) {
+                const current = voiceSettingsRef.current
+                const voice = current.timbre === 'male' ? 'zh-CN-YunxiNeural' : 'zh-CN-XiaoxiaoNeural'
+                const rate =
+                  current.speed === 'fast' ? '+30%' : current.speed === 'slow' ? '-20%' : '+0%'
+                void speakRef.current(`assistant-${Date.now()}`, reply, { voice, rate })
+              }
             })
             .catch((e) => {
               logger.error('ai/voice', t('aiVoice.q6'), e)
@@ -166,6 +183,7 @@ export default function VoicePage() {
   const onStartRecord = useCallback(() => {
     const recorder = recorderRef.current
     if (!recorder || loading) return
+    stopSpeakRef.current()
     setRecording(true)
     startTimer()
     recorder.start({
@@ -237,6 +255,7 @@ export default function VoicePage() {
       cancelText: t('common.cancel'),
       success: (res) => {
         if (!res.confirm) return
+        stopSpeakRef.current()
         setMessages([{ role: 'assistant', content: t('ai.voice.welcome') }])
         onToast(tt('ai.voice.cleared', '对话已清空'), { kind: 'info' })
       },
