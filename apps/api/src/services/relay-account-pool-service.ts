@@ -1186,7 +1186,22 @@ export async function importAccounts(
       const tokenExpiresAt = resolveImportedTokenExpiresAt({
         mappedExpiry: mapped ? mapped.expiresAt : null,
         jwtExpiry: extractTokenExpiry(token),
-        explicitExpiry: parseFlexibleExpiry(acc.expiresAt),
+        explicitExpiry: (() => {
+          // 兼容旧导出器(尚未把 expiresAt 带进顶层):跨环境同步快照的
+          // __sync.core.tokenExpiresAt 就是原库到期列,优先级同显式 expiresAt。
+          const explicit = parseFlexibleExpiry(acc.expiresAt)
+          if (explicit) return explicit
+          const sync = (acc as Record<string, unknown>)['__sync']
+          const core =
+            sync && typeof sync === 'object'
+              ? (sync as Record<string, unknown>)['core']
+              : null
+          return parseFlexibleExpiry(
+            core && typeof core === 'object'
+              ? (core as Record<string, unknown>)['tokenExpiresAt']
+              : null,
+          )
+        })(),
       })
       const now = new Date()
       const expired = tokenExpiresAt !== null && tokenExpiresAt <= now
