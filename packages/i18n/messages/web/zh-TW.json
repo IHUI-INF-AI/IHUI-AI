@@ -50477,6 +50477,7 @@
     "slideSizeLabel": "投影片尺寸",
     "slideLayoutLabel": "投影片版面",
     "slideLayoutKeep": "沿用目前版面",
+    "slideLayoutThemeFonts": "母版主題字型：標題 {major}，內文 {minor}",
     "slideSizeCustom": "目前自訂尺寸",
     "slideSizeHint": "儲存後依新比例等比縮放全部頁面內容",
     "slideSizeReset": "恢復原尺寸",

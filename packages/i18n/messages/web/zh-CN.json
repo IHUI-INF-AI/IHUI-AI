@@ -50477,6 +50477,7 @@
     "slideSizeLabel": "幻灯片尺寸",
     "slideLayoutLabel": "幻灯片版式",
     "slideLayoutKeep": "沿用当前版式",
+    "slideLayoutThemeFonts": "母版主题字体：标题 {major}，正文 {minor}",
     "slideSizeCustom": "当前自定义尺寸",
     "slideSizeHint": "保存后按新比例等比缩放全部页面内容",
     "slideSizeReset": "恢复原尺寸",

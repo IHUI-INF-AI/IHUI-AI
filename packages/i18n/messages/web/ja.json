@@ -50467,6 +50467,7 @@
     "slideSizeLabel": "スライドサイズ",
     "slideLayoutLabel": "スライド レイアウト",
     "slideLayoutKeep": "現在のレイアウトを維持",
+    "slideLayoutThemeFonts": "マスター テーマのフォント：見出し {major}、本文 {minor}",
     "slideSizeCustom": "現在のカスタムサイズ",
     "slideSizeHint": "保存時にすべてのページ内容を新しい比率で均等に拡大縮小します",
     "slideSizeReset": "元のサイズに戻す",

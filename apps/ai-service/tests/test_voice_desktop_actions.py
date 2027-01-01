@@ -126,6 +126,10 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "回到桌面",
         "截一下当前屏幕",
         "截取屏幕",
+        "你能打开记事本吗",
+        "你可以打开记事本吗",
+        "把窗口还原",
+        "重新加载一下页面",
     ):
         assert voice_desktop_actions.looks_like_desktop_command(text), text
 
@@ -146,6 +150,8 @@ def test_looks_like_desktop_command_negative_cases() -> None:
         "小方是谁",
         "小方块是什么",
         "那个文件是什么意思",
+        "你能讲个笑话吗",
+        "可以帮我写首诗吗",
         "",
         "啊" * (voice_desktop_actions.MAX_GOAL_CHARS + 1),
     ):
