@@ -10,12 +10,14 @@ import {
   REMOTE_BITRATE_WARMUP_MS,
   REMOTE_QUALITY_COOLDOWN_MS,
   REMOTE_QUALITY_PRESETS,
+  REMOTE_RELAY_SAFE_BITRATE_MBPS,
   createRemoteBitrateState,
   createRemoteQualityState,
   evaluateRemoteBitrate,
   evaluateRemoteQuality,
   lockRemoteQuality,
   reduceRemoteBitrateNow,
+  remoteEffectiveBitrateMbps,
 } from '../remote-quality-controller'
 
 describe('remote-quality-controller 自适应画质策略', () => {
@@ -254,6 +256,16 @@ describe('remote-quality-controller 档内自适应码率', () => {
     const congested = reduceRemoteBitrateNow(smooth, 3000)
     expect(congested.action).toBe('none')
     expect(congested.capMbps).toBe(1.2)
+  })
+
+  it('中继链路封顶 8Mbps、P2P 直连才放开原画 30Mbps，且两端口径一致', () => {
+    const origin = REMOTE_QUALITY_PRESETS.origin.bitrateMbps
+    expect(REMOTE_RELAY_SAFE_BITRATE_MBPS).toBe(8)
+    expect(remoteEffectiveBitrateMbps(origin, false)).toBe(8)
+    expect(remoteEffectiveBitrateMbps(origin, true)).toBe(30)
+    expect(remoteEffectiveBitrateMbps(REMOTE_QUALITY_PRESETS.uhd.bitrateMbps, true)).toBe(8)
+    expect(remoteEffectiveBitrateMbps(REMOTE_QUALITY_PRESETS.hd.bitrateMbps, false)).toBe(3)
+    expect(remoteEffectiveBitrateMbps(REMOTE_QUALITY_PRESETS.smooth.bitrateMbps, false)).toBe(1.2)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

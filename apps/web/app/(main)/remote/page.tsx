@@ -34,6 +34,7 @@ import {
   evaluateRemoteQuality,
   lockRemoteQuality,
   reduceRemoteBitrateNow,
+  remoteEffectiveBitrateMbps,
   type RemoteQualityTier,
 } from '@ihui/shared/constants/remote-quality-controller'
 import {
@@ -91,7 +92,11 @@ export default function RemotePage() {
   const qualityAutoRef = React.useRef(createRemoteQualityState('uhd', 'uhd', false, 'uhd'))
   // 同档位内 ABR：Web 默认把像素下限锁在 1080p60，弱网时档位控制器不再降分辨率，
   // 由这套与 RN 共用的码率控制器在超清档内收缩/抬回码率；中继报告发送缓冲拥塞时不等预热立即收一档。
-  const bitrateStateRef = React.useRef(createRemoteBitrateState(QUALITY_PRESETS.uhd.bitrateMbps))
+  // 原画档 30Mbps 只有 P2P 直连才放开，公网中继先按共享安全档 8Mbps 起播，ABR 也从这个真实上限收缩。
+  const qualityPresetMaxRef = React.useRef(QUALITY_PRESETS.uhd.bitrateMbps)
+  const bitrateStateRef = React.useRef(
+    createRemoteBitrateState(remoteEffectiveBitrateMbps(QUALITY_PRESETS.uhd.bitrateMbps, false)),
+  )
   const bitrateWarmupAtRef = React.useRef(0)
   const bitrateEvalAtRef = React.useRef(0)
   // 起播预热与自动评估节拍：前 6 秒统计窗里混有连接前的 0 帧读数，绝不能拿来降档，
@@ -406,8 +411,27 @@ export default function RemotePage() {
   // 最近一次从 DataChannel 收到帧的时刻，供假死看门狗判断
   const lastDcAtRef = React.useRef(0)
   const setLinkState = React.useCallback((next: 'relay' | 'trying' | 'p2p') => {
+    const prev = linkRef.current
     linkRef.current = next
     setLink(next)
+    if (prev === next) return
+    // 链路切换时同步重置 ABR 上限，必须赶在紧随其后的 sendStart 之前完成：
+    // 直连成功 → 放开当前档位完整码率（原画 30Mbps）并重新预热；
+    // 直连失败/回落 → 封顶到中继安全档 8Mbps，继续沿用已收下来的更低码率，避免降级后反被抬高。
+    if (next === 'p2p') {
+      const max = remoteEffectiveBitrateMbps(qualityPresetMaxRef.current, true)
+      qualityRef.current = { ...qualityRef.current, bitrateMbps: max }
+      bitrateStateRef.current = createRemoteBitrateState(max)
+      bitrateWarmupAtRef.current = 0
+      bitrateEvalAtRef.current = 0
+    } else if (prev === 'p2p') {
+      const max = remoteEffectiveBitrateMbps(qualityPresetMaxRef.current, false)
+      const cap = Math.min(qualityRef.current.bitrateMbps, max)
+      qualityRef.current = { ...qualityRef.current, bitrateMbps: cap }
+      bitrateStateRef.current = { ...createRemoteBitrateState(max), capMbps: cap }
+      bitrateWarmupAtRef.current = 0
+      bitrateEvalAtRef.current = 0
+    }
   }, [])
 
   // P2P 假死看门狗：链路显示连着却 3.5 秒收不到一帧（编码器在持续出帧），
@@ -673,9 +697,9 @@ export default function RemotePage() {
       }
     }
     setLinkState('relay')
-    // 断开会话后下次连接从当前档位的完整码率重新起步，不把上一轮的 ABR 低码率带进新会话。
+    // 断开会话后下次连接从当前档位在中继链路下的起播码率重新起步，不把上一轮的 ABR 低码率带进新会话。
     bitrateStateRef.current = createRemoteBitrateState(
-      QUALITY_PRESETS[qualityAutoRef.current.current].bitrateMbps,
+      remoteEffectiveBitrateMbps(qualityPresetMaxRef.current, false),
     )
     bitrateWarmupAtRef.current = 0
     bitrateEvalAtRef.current = 0
@@ -754,8 +778,10 @@ export default function RemotePage() {
   // rebuild=true 让被控端按新码率停旧管线重建，避免被「已在推流」直接忽略。
   const applyBitrateCap = React.useCallback(
     (capMbps: number) => {
-      if (Math.abs(qualityRef.current.bitrateMbps - capMbps) < 0.01) return
-      qualityRef.current = { ...qualityRef.current, bitrateMbps: capMbps }
+      // 发送前再按当前链路封顶一次：非 P2P 直连（中继/协商中/回落）绝不把原画 30Mbps 发给被控端。
+      const nextCap = remoteEffectiveBitrateMbps(capMbps, linkRef.current === 'p2p')
+      if (Math.abs(qualityRef.current.bitrateMbps - nextCap) < 0.01) return
+      qualityRef.current = { ...qualityRef.current, bitrateMbps: nextCap }
       bitrateWarmupAtRef.current = 0
       bitrateEvalAtRef.current = 0
       sendStart(true, true)
@@ -900,12 +926,14 @@ export default function RemotePage() {
     (key: Exclude<QualityKey, 'custom'>, markManual: boolean) => {
       const preset = QUALITY_PRESETS[key]
       if (!preset) return
+      const startMbps = remoteEffectiveBitrateMbps(preset.bitrateMbps, linkRef.current === 'p2p')
+      qualityPresetMaxRef.current = preset.bitrateMbps
       qualityRef.current = {
         fps: preset.fps,
-        bitrateMbps: preset.bitrateMbps,
+        bitrateMbps: startMbps,
         width: preset.width,
       }
-      bitrateStateRef.current = createRemoteBitrateState(preset.bitrateMbps)
+      bitrateStateRef.current = createRemoteBitrateState(startMbps)
       bitrateWarmupAtRef.current = 0
       bitrateEvalAtRef.current = 0
       if (markManual) {
@@ -1100,12 +1128,17 @@ export default function RemotePage() {
       if (saved.quality) {
         const preset = QUALITY_PRESETS[saved.quality]
         if (preset) {
+          const startMbps = remoteEffectiveBitrateMbps(
+            preset.bitrateMbps,
+            linkRef.current === 'p2p',
+          )
+          qualityPresetMaxRef.current = preset.bitrateMbps
           qualityRef.current = {
             fps: preset.fps,
-            bitrateMbps: preset.bitrateMbps,
+            bitrateMbps: startMbps,
             width: preset.width,
           }
-          bitrateStateRef.current = createRemoteBitrateState(preset.bitrateMbps)
+          bitrateStateRef.current = createRemoteBitrateState(startMbps)
           bitrateWarmupAtRef.current = 0
           bitrateEvalAtRef.current = 0
           qualityAutoRef.current = lockRemoteQuality(

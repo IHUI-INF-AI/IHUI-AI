@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { createSecureClientId } from '@ihui/shared/utils/client-id'
 import { REMOTE_P2P_DISCONNECT_GRACE_MS } from '@ihui/shared/constants/remote-connection'
+import { remoteEffectiveBitrateMbps } from '@ihui/shared/constants/remote-quality-controller'
 import type { RemoteP2PState } from './use-remote-control-handler'
 
 export interface RemoteQualityPreset {
@@ -332,11 +333,13 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     if (!force && now - startSentAt.current < 1500) return
     startSentAt.current = now
     const q = qualityRef.current
+    // 链路封顶单一出口：只有确实处于 P2P 直连才按档位完整码率（原画 30Mbps）发 start，
+    // 中继/协商中/回落一律压到共享安全档 8Mbps，避免被控端实际只按 8Mbps 编码而 ABR 还从 30 收缩。
     ws.send(
       JSON.stringify({
         type: 'start',
         codec: 'h264',
-        bitrateMbps: q.bitrateMbps,
+        bitrateMbps: remoteEffectiveBitrateMbps(q.bitrateMbps, linkRef.current === 'p2p'),
         fps: q.fps,
         // 0 = 原画不缩放；其余按宽度等比缩
         width: q.width,
