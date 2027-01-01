@@ -1536,7 +1536,8 @@ export function PptxEditPanel({
     backgroundChanges +
     transitionChanges +
     hiddenChanges +
-    slideSizeChanges
+    slideSizeChanges +
+    layoutPathChanges
   const usesDeckPlan =
     slideSizeChanges > 0 ||
     textLinkChanges > 0 ||
@@ -3831,16 +3832,23 @@ export function PptxEditPanel({
         if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
         const draft = layoutDrafts[slide.key]
         if (!draft) continue
-        const base = seed.slides.find((item) => item.index === slide.originIndex)?.layoutPath
-        if (draft !== base) layoutPathEdits.push({ slideIndex: slide.originIndex, layoutPath: draft })
+        const seedPos = seed.slides.findIndex((item) => item.index === slide.originIndex)
+        if (seedPos < 0) continue
+        const base = seed.slides[seedPos]?.layoutPath
+        if (draft !== base) layoutPathEdits.push({ slideIndex: seedPos, layoutPath: draft })
       }
       totalEdits += layoutPathEdits.length
       const result = await patchPptxEdits(originalBytes, editsPayload)
-      if (!result.bytes) {
+      let nextBytes: Uint8Array
+      if (result.bytes) {
+        nextBytes = result.bytes
+      } else if (layoutPathEdits.length > 0 && !result.reason) {
+        // 仅切换版式、没有其它编辑时，整稿写回可能不产出字节：直接以原文件作为版式切换输入。
+        nextBytes = new Uint8Array(originalBytes.slice(0))
+      } else {
         toast.error(patchReasonText(result.reason, t))
         return false
       }
-      let nextBytes: Uint8Array = result.bytes
       if (layoutPathEdits.length > 0) {
         const layoutResult = await patchPptxSlideLayouts(nextBytes, layoutPathEdits)
         if (!layoutResult.bytes) {

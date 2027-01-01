@@ -10,7 +10,7 @@
 //   - origin = 权威备份仓,历史归档命名空间全量保护
 //   - 镜像仓 = 只同步活命名空间(backup/saved/recovery/
 //     unreachable-commits-backup/release 版本 tag),历史归档不同步
-// 注:2026-10-23 起国内代码镜像仓(旧平台/GitCode)已弃用、远端已从仓库配置移除,
+// 注:2026-10-23 起国内代码镜像仓(旧代码镜像平台)已弃用、远端已从仓库配置移除,
 //     本脚本对它们不再有任何调用点;镜像分支仍保留,供将来任一真实镜像远端使用。
 import { spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'

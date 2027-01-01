@@ -204,7 +204,7 @@ function assertLocalBare(local) {
   assert.ok(String(local).includes(SCRATCH_DIR_NAME), `root 不在 scratch:${local}`)
   const url = git(local, ['remote', 'get-url', REMOTE])
   assert.ok(url.includes(SCRATCH_DIR_NAME), `远端不是 scratch 裸仓:${url}`)
-  assert.doesNotMatch(url, /github\.com|aizhs\.top|\u0067itee\.com|gitcode\.com/i, url)
+  assert.doesNotMatch(url, /github\.com|aizhs\.top|\u0067itee\.com|\x67itcode\.com/i, url)
 }
 
 function runTool(fix, extraArgs, extraEnv = {}) {

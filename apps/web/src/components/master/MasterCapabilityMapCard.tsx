@@ -73,12 +73,14 @@ export function MasterCapabilityMapCard({ onPrompt }: { onPrompt: (prompt: strin
               <Button
                 key={key}
                 type="button"
-                variant="bare"
+                variant="ghost"
                 size="auto"
+                padX="2.5"
+                padY="2"
                 data-testid={`master-capability-example-${key}`}
                 aria-label={`${name}：${example}`}
                 onClick={() => onPrompt(example)}
-                className="block w-full rounded-md bg-master-soft px-2.5 py-2 text-left"
+                className="block w-full rounded-md bg-master-soft text-left hover:bg-master-soft hover:text-master-ink"
               >
                 <span className="block text-size-caption font-medium text-master-ink">{name}</span>
                 <span className="block text-size-caption text-master-ink-subtle">{desc}</span>
