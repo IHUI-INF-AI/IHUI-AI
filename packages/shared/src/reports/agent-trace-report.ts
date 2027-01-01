@@ -35,6 +35,7 @@ import {
 } from './report-views'
 import { escapeHtml } from '../artifact/render'
 import { staticHtmlControlsStyleTag } from '../design/static-html-controls'
+import { ihuiStaticFontsStyleTag } from '../design/static-html-fonts'
 
 /**
  * 内联交互脚本(过滤 + 复制)。
@@ -104,6 +105,7 @@ export function buildAgentTraceReport(options: BuildAgentTraceReportOptions): Ag
     '<!doctype html>',
     `<html lang="${escapeHtml(trace.locale ?? 'en')}">`,
     '<head>',
+    ihuiStaticFontsStyleTag(),
     staticHtmlControlsStyleTag(),
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',

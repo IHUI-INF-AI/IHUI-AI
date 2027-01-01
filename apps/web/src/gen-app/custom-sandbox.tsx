@@ -14,6 +14,7 @@ import { Button, Loading } from '@ihui/ui-react'
 
 import type { GenAppBlock } from '@ihui/shared/gen-app'
 import { escapeHtml } from '@ihui/shared/artifact/render'
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { useGenAppRender } from './render-context'
@@ -113,8 +114,9 @@ function buildDocument(
   requestFailedText: string,
   compiledMissingText: string,
 ): string {
+  const fontStyle = ihuiStaticFontsStyleTag()
   const baseStyle = `<style>
-    *{box-sizing:border-box} body{margin:0;font-family:var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);color:#0f172a;background:#fff;line-height:1.6}
+    *{box-sizing:border-box} body{margin:0;font-family:${IHUI_STATIC_FONT_STACK};color:#0f172a;background:#fff;line-height:1.6}
     button,input,select,textarea{font:inherit} a{color:inherit}
   </style>`
   const source = applyScriptNonce(block.code ?? '', nonce)
@@ -123,18 +125,18 @@ function buildDocument(
     // 桥必须先于用户代码执行：用户脚本常在页面顶部直接调用 GenAppBridge，
     // 若把 bridge 追加到 </body> 前，用户脚本已经跑完，桥对象还不存在。
     if (/<head[\s>]/i.test(source)) {
-      return source.replace(/<head([^>]*)>/i, `<head$1>${bridge}`)
+      return source.replace(/<head([^>]*)>/i, `<head$1>${fontStyle}${bridge}`)
     }
     if (/<html[\s>]/i.test(source)) {
-      return source.replace(/<html([^>]*)>/i, `<html$1><head>${bridge}</head>`)
+      return source.replace(/<html([^>]*)>/i, `<html$1><head>${fontStyle}${bridge}</head>`)
     }
-    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseStyle}${bridge}</head><body>${source}</body></html>`
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${fontStyle}${baseStyle}${bridge}</head><body>${source}</body></html>`
   }
   const compiled = typeof block.meta?.compiledCode === 'string' ? block.meta.compiledCode : ''
   if (!compiled) {
-    return `<!doctype html><html><body style="display:flex;min-height:240px;align-items:center;justify-content:center;color:#64748b;font-size:var(--text-body, 14px)">${compiledMissingText}</body></html>`
+    return `<!doctype html><html><head>${fontStyle}</head><body style="display:flex;min-height:240px;align-items:center;justify-content:center;color:#64748b;font-size:var(--text-body, 14px);font-family:${IHUI_STATIC_FONT_STACK}">${compiledMissingText}</body></html>`
   }
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseStyle}</head><body><div id="root"></div>${bridgeScript(timeoutText, requestFailedText, nonce)}<script${nonceAttribute(nonce)}>${compiled.replace(/<\/script/gi, '<\\/script')}</script></body></html>`
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${fontStyle}${baseStyle}</head><body><div id="root"></div>${bridgeScript(timeoutText, requestFailedText, nonce)}<script${nonceAttribute(nonce)}>${compiled.replace(/<\/script/gi, '<\\/script')}</script></body></html>`
 }
 
 export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {

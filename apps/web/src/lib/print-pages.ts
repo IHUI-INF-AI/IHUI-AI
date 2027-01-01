@@ -4,8 +4,20 @@
 
 'use client'
 
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import { fetchRaw } from './api'
 import { loadPdfjs, pdfjsDocumentOptions } from './pdfjs'
+
+
+/** 打印画布写页码/演讲备注前等待项目字体加载完成,避免首帧回退成系统字体。 */
+async function awaitPrintFonts(): Promise<void> {
+  if (typeof document === 'undefined' || !document.fonts?.ready) return
+  try {
+    await document.fonts.ready
+  } catch {
+    // 字体加载失败时继续使用回退字体,不阻断打印
+  }
+}
 
 export type PrintPaper = 'A4' | 'A3' | 'Letter'
 export type PrintOrientation = 'portrait' | 'landscape'
@@ -157,6 +169,7 @@ export async function stampPageNumbers(
 ): Promise<PrintPageImage[]> {
   if (mode === 'none' || pages.length === 0) return [...pages]
   if (typeof document === 'undefined') throw new Error('当前环境无法生成打印页码')
+  await awaitPrintFonts()
   const total = pages.length
   const stamped: PrintPageImage[] = []
   for (let index = 0; index < pages.length; index += 1) {
@@ -173,7 +186,7 @@ export async function stampPageNumbers(
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
     const fontSize = Math.max(12, Math.round(canvas.width * 0.0115))
-    ctx.font = `${fontSize}px "Microsoft YaHei","PingFang SC",Arial,sans-serif`
+    ctx.font = `${fontSize}px ${IHUI_STATIC_FONT_STACK}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     const textWidth = ctx.measureText(label).width
@@ -304,6 +317,7 @@ export async function renderHtmlToPageImages(
   options: PrintPageRenderOptions,
 ): Promise<PrintPagesResult> {
   if (typeof document === 'undefined') throw new Error('当前环境无法生成打印页面')
+  await awaitPrintFonts()
   const maxPages = options.maxPages ?? MAX_PRINT_PAGES
   const { widthMm } = paperSizeMm(options.paper, options.orientation)
   const contentWidth = Math.max(320, Math.round(mmToCssPx(widthMm) - 72))
@@ -634,7 +648,7 @@ function composeSlideNotesCanvas(
   const titleSize = Math.max(18, Math.round(width * 0.017))
   const fontSize = Math.max(16, Math.round(width * 0.015))
   const lineHeight = Math.round(fontSize * 1.55)
-  const fontFamily = '"Microsoft YaHei","PingFang SC",Arial,sans-serif'
+  const fontFamily = IHUI_STATIC_FONT_STACK
   let y = separatorY + Math.round(margin * 0.65)
   ctx.textBaseline = 'top'
   ctx.textAlign = 'left'
@@ -703,6 +717,7 @@ export async function renderSlideElementsToPageImages(
   options: SlidePageRenderOptions,
 ): Promise<PrintPagesResult> {
   if (elements.length === 0) throw new Error('没有可打印的幻灯片')
+  await awaitPrintFonts()
   const maxPages = options.maxPages ?? MAX_PRINT_PAGES
   if (elements.length > maxPages) throw new Error(`幻灯片超过 ${maxPages} 页，请先拆分文件`)
   const { default: html2canvas } = await import('html2canvas')
