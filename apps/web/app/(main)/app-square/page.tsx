@@ -17,7 +17,7 @@ import type { GenAppSquareItem } from '@/gen-app/types'
 import { SquareAppCard } from '@/gen-app/square-app-card'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { usePrompt } from '@/hooks/use-confirm'
-import { Loading, Button, SelectableChip } from '@ihui/ui-react'
+import { buttonVariants, Loading, Button, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from '@/components/common/Toaster'
 
@@ -138,7 +138,7 @@ export default function AppSquarePage() {
           </div>
           <Link
             href="/apps"
-            className="inline-flex shrink-0 items-center rounded-lg border border-line-inverse bg-slate-900 px-3 py-1.5 text-label font-medium text-white transition hover:bg-slate-950"
+            className={`shrink-0 ${buttonVariants({ variant: 'immersive', size: 'sm' })}`}
           >
             {tn('myApps')}
           </Link>

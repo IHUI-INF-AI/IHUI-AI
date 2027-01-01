@@ -360,14 +360,14 @@ export function GenAppsPanel() {
                   </Link>
                   <Link
                     href={`/apps/${app.id}/settings`}
-                    className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container px-2 text-caption hover:bg-accent"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
                   >
                     <Settings2 className="h-3.5 w-3.5" /> {t('settings')}
                   </Link>
                   {app.status === 'published' ? (
                     <Link
                       href={`/s/${app.shortCode}`}
-                      className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container px-2 text-caption hover:bg-accent"
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}
                     >
                       {t('publicPage')}
                     </Link>

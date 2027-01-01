@@ -23,6 +23,7 @@ import {
   setDesktopRefreshToken,
   clearDesktopRecoveryCredential,
 } from '@/lib/desktop-token-vault'
+import { unregisterHarmonyPushBeforeLogout } from '@/lib/harmony-push-bridge'
 import {
   clearSessionEstablished,
   clearSessionLoggedOutMarker,
@@ -229,11 +230,14 @@ function buildAuthStore() {
           // 2026-09-02 桌面 SaaS:应用重启后内存 refreshToken 为空,但 vault 仍持有,
           // 需从 vault 读回再吊销,最后清空 vault —— 否则后端会话残留 30 天。
           void (async () => {
+            // 鸿蒙 WebView 退出前先注销本机推送 token；普通浏览器无此桥，立即返回。
+            const harmonyUnregister = unregisterHarmonyPushBeforeLogout()
             const vaultToken = isDesktopEnv() ? await getDesktopRefreshToken() : null
             const rt = refreshToken ?? vaultToken
             // 2026-10-26:即使内存/vault 都取不到 rt 也要调一次 —— 浏览器模式下 httpOnly
             // refresh_token cookie 在 JS 里不可见,只有后端能吊销并清 cookie。旧写法 `if (rt)`
             // 会让服务端会话在登出后仍残留 30 天(客户端只靠持久标记压着不自动登回)。
+            await harmonyUnregister
             try {
               await apiLogout(rt ?? undefined)
             } catch {

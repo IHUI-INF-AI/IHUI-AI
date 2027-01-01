@@ -207,7 +207,7 @@ export default async function AiEduPage() {
             </Link>
             <Link
               href="/docs/agent"
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-container bg-background px-4 text-label font-medium transition-colors hover:bg-accent"
+              className={buttonVariants({ variant: 'outline', size: 'default' })}
             >
               阅读 Agent 文档
             </Link>

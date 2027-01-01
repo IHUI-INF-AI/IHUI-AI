@@ -33,7 +33,7 @@ import { ArrowUpRight, ChevronDown, Maximize2, Minimize2 } from '@/components/ic
 
 import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'
-import { Loading, Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
+import { buttonVariants, Loading, Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
 import { Tooltip } from '@ihui/ui-react/tooltip'
 import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
@@ -2005,7 +2005,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 </span>
                 <Link
                   href="/admin/relay/models"
-                  className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-badge hover:bg-current/10"
+                  className={`ml-auto ${buttonVariants({ variant: 'outline', size: 'xs' })}`}
                 >
                   {t('goCheckCost')} <ArrowUpRight className="h-3 w-3" />
                 </Link>
@@ -2025,7 +2025,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 </span>
                 <Link
                   href="/admin/relay/models"
-                  className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-badge hover:bg-warning/20"
+                  className={`ml-auto ${buttonVariants({ variant: 'outline', size: 'xs' })}`}
                 >
                   {t('goFillCost')} <ArrowUpRight className="h-3 w-3" />
                 </Link>

@@ -195,7 +195,7 @@ export default async function ManualIndexPage() {
       <div className="mt-12 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/docs"
-          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-line-container bg-card px-4 py-2 text-body hover:bg-accent"
+          className={buttonVariants({ variant: 'outline', size: 'default' })}
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
           <span>{t('common.backToDocs')}</span>

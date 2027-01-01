@@ -208,7 +208,7 @@ export function RichUseCasePage({
             </Link>
             <Link
               href="/use-cases"
-              className="inline-flex h-11 items-center justify-center rounded-md border border-line-container bg-background px-8 text-body font-medium hover:bg-accent"
+              className={buttonVariants({ variant: 'outline', size: 'lg' })}
             >
               {ctaSecondaryLabel} <ArrowRight className="ml-2 h-4 w-4" />
             </Link>

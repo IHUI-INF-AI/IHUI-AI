@@ -283,13 +283,13 @@ export default defineAgentTemplate({
           </Link>
           <Link
             href="/docs/workflow"
-            className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className={buttonVariants({ variant: 'outline', size: 'default' })}
           >
             工作流编排
           </Link>
           <Link
             href="/docs/mcp"
-            className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className={buttonVariants({ variant: 'outline', size: 'default' })}
           >
             MCP 工具
           </Link>

@@ -50,6 +50,10 @@ export class PushBridge {
   private inFlightKey: string = '';
   private registeredKey: string = '';
   private rejectedKey: string = '';
+  /** 已主动注销的 auth_token：在 Cookie 轮换/重新登录前阻止定时同步把它重新登记回去。 */
+  private suppressedToken: string = '';
+  private unregisterBusy: boolean = false;
+  private unregisterCompleted: boolean = false;
 
   /**
    * 同步一次设备登记。由页面加载完成、Push token 就绪以及前台定时器共同驱动：
@@ -68,6 +72,12 @@ export class PushBridge {
     }
     const authToken = authTokenFromCookies(cookieHeader);
     if (!authToken) return;
+    if (this.suppressedToken) {
+      if (authToken === this.suppressedToken) return;
+      this.suppressedToken = '';
+    }
+    // 出现新的有效会话 Cookie 后，允许下一次退出重新走注销。
+    this.unregisterCompleted = false;
 
     const key = `${pushToken}:${authToken}`;
     if (key === this.registeredKey || key === this.rejectedKey || key === this.inFlightKey) return;
@@ -119,5 +129,86 @@ export class PushBridge {
         request.destroy();
       },
     );
+  }
+
+  /**
+   * Web 显式退出登录前由页面调用：用当前仍有效的 httpOnly 会话注销本机推送 token。
+   * ArkWeb 同步代理无法把 Promise 原样交给 H5，改为状态码轮询协议：
+   * 1=正在注销请稍等，2=本次会话已注销完成，0=没有可注销的 token。
+   * 失败不阻塞 Web 登出；在 Cookie 变化前 suppressedToken 会压住定时同步，避免刚注销又被登记回去。
+   */
+  unregister(): number {
+    if (this.unregisterBusy) return 1;
+    if (this.unregisterCompleted) return 2;
+    const pushToken = AppStorage.get<string>('ihui_push_token') ?? '';
+    if (!pushToken) return 0;
+    this.unregisterBusy = true;
+    this.runUnregister().catch(() => {
+      this.unregisterBusy = false;
+      this.unregisterCompleted = true;
+    });
+    return 1;
+  }
+
+  private async runUnregister(): Promise<void> {
+    try {
+      const pushToken = AppStorage.get<string>('ihui_push_token') ?? '';
+      if (!pushToken) return;
+
+      let cookieHeader = '';
+      try {
+        cookieHeader = await webview.WebCookieManager.fetchCookie(WEB_BASE);
+      } catch (e) {
+        return;
+      }
+      const authToken = authTokenFromCookies(cookieHeader);
+      if (!authToken) return;
+
+      this.suppressedToken = authToken;
+      this.registeredKey = '';
+      this.rejectedKey = '';
+
+      await new Promise<void>((resolve) => {
+        const request = http.createHttp();
+        try {
+          request.request(
+            `${API_BASE}/push/devices/unregister`,
+            {
+              method: http.RequestMethod.POST,
+              header: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${authToken}`,
+              },
+              extraData: JSON.stringify({ deviceToken: pushToken }),
+              connectTimeout: 1_500,
+              readTimeout: 1_500,
+            },
+            (err: BusinessError, data: http.HttpResponse) => {
+              if (err) {
+                hilog.warn(DOMAIN, TAG, 'unregister failed: %{public}s', err.message);
+              } else if (data.responseCode >= 200 && data.responseCode < 300) {
+                AppStorage.setOrCreate('ihui_push_registered', false);
+                hilog.info(DOMAIN, TAG, 'unregister ok code=%{public}d', data.responseCode);
+              } else {
+                const respText = data.result ? String(data.result).slice(0, 240) : '';
+                hilog.warn(DOMAIN, TAG, 'unregister rejected code=%{public}d body=%{public}s',
+                  data.responseCode, respText);
+              }
+              request.destroy();
+              resolve();
+            },
+          );
+        } catch (e) {
+          request.destroy();
+          hilog.warn(DOMAIN, TAG, 'unregister request failed');
+          resolve();
+        }
+      });
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'unregister failed unexpectedly');
+    } finally {
+      this.unregisterBusy = false;
+      this.unregisterCompleted = true;
+    }
   }
 }
