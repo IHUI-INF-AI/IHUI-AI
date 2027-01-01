@@ -8,8 +8,7 @@
         "runtimeOS": "HarmonyOS",
         "buildOption": {
           "strictMode": {
-            "caseSensitiveCheck": true,
-            "useNormalizedOS": true
+            "caseSensitiveCheck": true
           }
         }
       }
