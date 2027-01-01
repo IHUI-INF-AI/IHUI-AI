@@ -6869,6 +6869,11 @@ fn draw_badge_text_bitmap(buf: &mut [u8], canvas: u32, glyphs: &[usize]) {
     }
 }
 
+/// 任务栏角标数字用 HarmonyOS Sans SC Bold 子集(0-9/+ 共 12 字形,~1.9KB),
+/// 由项目字体 fontTools.subset 生成,随二进制内嵌,不依赖系统安装字体。
+#[cfg(target_os = "windows")]
+const BADGE_FONT_BYTES: &[u8] = include_bytes!("badge_digits.ttf");
+
 /// Windows 上调用 GDI+ 在已画好的红底上叠白字(返回 false ⇒ 调用方回退点阵)。
 #[cfg(target_os = "windows")]
 fn draw_badge_text_with_gdiplus(buf: &mut [u8], canvas: u32, text: &str) -> bool {
@@ -6881,7 +6886,8 @@ fn draw_badge_text_with_gdiplus(buf: &mut [u8], canvas: u32, text: &str) -> bool
     ok
 }
 
-/// GDI+ 路径白字:Segoe UI Bold + 同色圆角描边,把侧栏 `font-semibold`(600) 的粗度补回来。
+/// GDI+ 路径白字:HarmonyOS Sans SC Bold 子集 + 同色圆角描边,对齐侧栏 `font-semibold`(600);
+/// 内嵌字体失败时才回退 Segoe UI。
 /// 绘制范围收在红底内侧(扣掉外圈描边),多位数/999+ 超宽时按红底内宽等比缩小字号。
 #[cfg(target_os = "windows")]
 unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) -> bool {
@@ -6890,14 +6896,15 @@ unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) 
         FillModeAlternate, FontStyleBold, FontStyleRegular, GdipAddPathString,
         GdipCreateBitmapFromScan0, GdipCreateFontFamilyFromName, GdipCreatePath, GdipCreatePen1,
         GdipCreateSolidFill, GdipCreateStringFormat, GdipDeleteBrush, GdipDeleteFontFamily,
-        GdipDeleteGraphics, GdipDeletePath, GdipDeletePen, GdipDeleteStringFormat, GdipDrawPath,
-        GdipDisposeImage, GdipFillPath, GdipGetImageGraphicsContext, GdipGetPathWorldBounds,
-        GdipSetPenLineJoin, GdipSetPixelOffsetMode, GdipSetSmoothingMode, GdipSetStringFormatAlign,
-        GdipSetStringFormatFlags, GdipSetStringFormatLineAlign, GdipSetTextRenderingHint, GpBitmap,
-        GpBrush, GpFontFamily, GpGraphics, GpImage, GpPath, GpPen, GpSolidFill, GpStringFormat,
-        LineJoinRound, PixelOffsetModeHighQuality, RectF, SmoothingModeAntiAlias, Status,
-        StringAlignmentCenter, StringFormatFlagsNoWrap, TextRenderingHintAntiAliasGridFit,
-        UnitPixel,
+        GdipDeleteGraphics, GdipDeletePath, GdipDeletePen, GdipDeletePrivateFontCollection,
+        GdipDeleteStringFormat, GdipDrawPath, GdipDisposeImage, GdipFillPath,
+        GdipGetImageGraphicsContext, GdipGetPathWorldBounds, GdipNewPrivateFontCollection,
+        GdipPrivateAddMemoryFont, GdipSetPenLineJoin, GdipSetPixelOffsetMode,
+        GdipSetSmoothingMode, GdipSetStringFormatAlign, GdipSetStringFormatFlags,
+        GdipSetStringFormatLineAlign, GdipSetTextRenderingHint, GpBitmap, GpBrush, GpFontCollection,
+        GpFontFamily, GpGraphics, GpImage, GpPath, GpPen, GpSolidFill, GpStringFormat, LineJoinRound,
+        PixelOffsetModeHighQuality, RectF, SmoothingModeAntiAlias, Status, StringAlignmentCenter,
+        StringFormatFlagsNoWrap, TextRenderingHintAntiAliasGridFit, UnitPixel,
     };
 
     let size = canvas as i32;
@@ -6907,6 +6914,7 @@ unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) 
     let mut family: *mut GpFontFamily = std::ptr::null_mut();
     let mut format: *mut GpStringFormat = std::ptr::null_mut();
     let mut brush: *mut GpSolidFill = std::ptr::null_mut();
+    let mut private_fonts: *mut GpFontCollection = std::ptr::null_mut();
     let mut ok = false;
 
     // PixelFormat32bppARGB = 0x0026200A(非预乘,边缘像素可直接给 Tauri 用)
@@ -6928,22 +6936,36 @@ unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) 
         // 字形走矢量路径(GdipFillPath/GdipDrawPath),抗锯齿由 SmoothingMode 决定
         let _ = GdipSetSmoothingMode(graphics, SmoothingModeAntiAlias);
 
-        // 侧栏头像角标是 font-semibold(600):优先 Segoe UI Bold + 同色描边;
-        // 取不到再退 Segoe UI Semibold(与 2026-12-22 版同一族)。
+        // 侧栏头像角标是 font-semibold(600):优先内嵌 HarmonyOS Sans SC Bold 子集
+        // (与侧栏 600 字重一致,仍保留同色描边);字体集合创建失败时才回退系统 Segoe UI。
+        let private_fonts_ready =
+            GdipNewPrivateFontCollection(&mut private_fonts) == Status(0)
+                && GdipPrivateAddMemoryFont(
+                    private_fonts,
+                    BADGE_FONT_BYTES.as_ptr() as *const std::ffi::c_void,
+                    BADGE_FONT_BYTES.len() as i32,
+                ) == Status(0);
         let mut style = FontStyleBold;
-        let mut family_ok = GdipCreateFontFamilyFromName(
-            w!("Segoe UI"),
-            std::ptr::null_mut(),
-            &mut family,
-        ) == Status(0);
+        let mut family_ok = private_fonts_ready
+            && GdipCreateFontFamilyFromName(w!("HarmonyOS Sans SC"), private_fonts, &mut family)
+                == Status(0);
         if !family_ok {
             family = std::ptr::null_mut();
-            style = FontStyleRegular;
+            style = FontStyleBold;
             family_ok = GdipCreateFontFamilyFromName(
-                w!("Segoe UI Semibold"),
+                w!("Segoe UI"),
                 std::ptr::null_mut(),
                 &mut family,
             ) == Status(0);
+            if !family_ok {
+                family = std::ptr::null_mut();
+                style = FontStyleRegular;
+                family_ok = GdipCreateFontFamilyFromName(
+                    w!("Segoe UI Semibold"),
+                    std::ptr::null_mut(),
+                    &mut family,
+                ) == Status(0);
+            }
         }
 
         if family_ok && GdipCreateStringFormat(0, 0, &mut format) == Status(0) {
@@ -7019,7 +7041,7 @@ unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) 
                 if GdipCreateSolidFill(0xFFFF_FFFF, &mut brush) == Status(0)
                     && GdipFillPath(graphics, brush as *mut GpBrush, path) == Status(0)
                 {
-                    // 同色描边加粗(0.4/24 画布宽):纯 fill 的 Segoe UI Bold 仍比 WebView 600 细
+                    // 同色描边加粗(0.4/24 画布宽):纯 fill 的 HarmonyOS Bold 仍比 WebView 600 略细
                     let mut pen: *mut GpPen = std::ptr::null_mut();
                     if GdipCreatePen1(
                         0xFFFF_FFFF,
@@ -7046,6 +7068,9 @@ unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) 
     }
     if !family.is_null() {
         let _ = GdipDeleteFontFamily(family);
+    }
+    if !private_fonts.is_null() {
+        let _ = GdipDeletePrivateFontCollection(&mut private_fonts);
     }
     if !graphics.is_null() {
         let _ = GdipDeleteGraphics(graphics);
@@ -9919,11 +9944,7 @@ fn cold_descendant_webview2_pids(root_pid: u32) -> Vec<u32> {
         TH32CS_SNAPPROCESS,
     };
 
-    // 2027-01-01(启动守护 CPU 降压):此前每条进程都分配一份 String 再转小写，
-    // 358 个进程的快照在启动高峰每次额外烧几毫秒；这里只做栈上 UTF-16→小写 ASCII
-    // 子串匹配，记录轻量 bool，避免每轮几十次堆分配。
-    const NEEDLE: &[u8] = b"msedgewebview2";
-    let mut children: HashMap<u32, Vec<(u32, bool)>> = HashMap::new();
+    let mut children: HashMap<u32, Vec<(u32, String)>> = HashMap::new();
     unsafe {
         let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
         if snap.is_null() || snap == winapi::um::handleapi::INVALID_HANDLE_VALUE {
@@ -9933,33 +9954,16 @@ fn cold_descendant_webview2_pids(root_pid: u32) -> Vec<u32> {
         entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
         if Process32FirstW(snap, &mut entry) != 0 {
             loop {
-                let mut matched = 0usize;
-                let mut is_webview = false;
-                for &u in entry.szExeFile.iter() {
-                    if u == 0 {
-                        break;
-                    }
-                    let c = if (b'A' as u16..=b'Z' as u16).contains(&u) {
-                        (u as u8) + 32
-                    } else if u <= 0x7f {
-                        u as u8
-                    } else {
-                        0
-                    };
-                    if c == NEEDLE[matched] {
-                        matched += 1;
-                        if matched == NEEDLE.len() {
-                            is_webview = true;
-                            break;
-                        }
-                    } else {
-                        matched = if c == NEEDLE[0] { 1 } else { 0 };
-                    }
-                }
+                let len = entry
+                    .szExeFile
+                    .iter()
+                    .position(|&c| c == 0)
+                    .unwrap_or(entry.szExeFile.len());
+                let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_ascii_lowercase();
                 children
                     .entry(entry.th32ParentProcessID)
                     .or_default()
-                    .push((entry.th32ProcessID, is_webview));
+                    .push((entry.th32ProcessID, name));
                 if Process32NextW(snap, &mut entry) == 0 {
                     break;
                 }
@@ -9972,9 +9976,9 @@ fn cold_descendant_webview2_pids(root_pid: u32) -> Vec<u32> {
     let mut stack = vec![root_pid];
     while let Some(pid) = stack.pop() {
         if let Some(kids) = children.get(&pid) {
-            for (kpid, is_webview) in kids {
+            for (kpid, name) in kids {
                 if seen.insert(*kpid) {
-                    if *is_webview {
+                    if name.contains("msedgewebview2") {
                         out.push(*kpid);
                     }
                     stack.push(*kpid);
@@ -10031,31 +10035,9 @@ fn boost_cold_external_startup_priority() {
             let start = std::time::Instant::now();
             let mut boosted: Vec<(u32, HANDLE)> = Vec::new();
             let mut finished_since: Option<std::time::Instant> = None;
-            let mut last_scan: Option<std::time::Instant> = None;
-            let mut scans: u32 = 0;
             loop {
-                let now = std::time::Instant::now();
-                let finished = COLD_EXTERNAL_FIRST_PAGE_FINISHED
-                    .load(std::sync::atomic::Ordering::Relaxed);
-                // 2027-01-01(启动守护 CPU 降压):不再每 30ms 全量枚举系统进程表。
-                // 前 600ms 每 50ms 抓一次新生的浏览器/渲染进程，之后降到 180ms；
-                // 已持有句柄每个周期仍复核，Chromium 自行降回普通优先级时立刻压回 HIGH。
-                let scan_interval_ms: u64 = if !finished && start.elapsed() < std::time::Duration::from_millis(600) {
-                    50
-                } else {
-                    180
-                };
-                let scan_due = last_scan
-                    .map(|t| now.duration_since(t) >= std::time::Duration::from_millis(scan_interval_ms))
-                    .unwrap_or(true);
-                let pids = if scan_due {
-                    last_scan = Some(now);
-                    scans += 1;
-                    cold_descendant_webview2_pids(self_pid)
-                } else {
-                    Vec::new()
-                };
-                // 已记录的子进程每个周期复核：Chromium 会在启动后把自己的浏览器/渲染/网络进程
+                let pids = cold_descendant_webview2_pids(self_pid);
+                // 已记录的子进程也每轮复核：Chromium 会在启动后把自己的浏览器/渲染/网络进程
                 // 重新设回 NORMAL/ABOVE_NORMAL，只提一次会被它改回去，必须持续压回 HIGH。
                 boosted.retain(|(pid, h)| unsafe {
                     let cur = GetPriorityClass(*h);
@@ -10088,7 +10070,9 @@ fn boost_cold_external_startup_priority() {
                         }
                     }
                 }
-                if finished {
+                if COLD_EXTERNAL_FIRST_PAGE_FINISHED
+                    .load(std::sync::atomic::Ordering::Relaxed)
+                {
                     let since = *finished_since.get_or_insert_with(std::time::Instant::now);
                     if since.elapsed() >= std::time::Duration::from_millis(1200) {
                         break;
@@ -10097,17 +10081,8 @@ fn boost_cold_external_startup_priority() {
                 if start.elapsed() >= std::time::Duration::from_millis(15000) {
                     break;
                 }
-                let sleep_ms: u64 = if !finished && start.elapsed() < std::time::Duration::from_millis(600) {
-                    25
-                } else {
-                    90
-                };
-                std::thread::sleep(std::time::Duration::from_millis(sleep_ms));
+                std::thread::sleep(std::time::Duration::from_millis(30));
             }
-            startup_trace(&format!(
-                "cold-prio-watch-done scans={scans} boosted={}",
-                boosted.len()
-            ));
             // 先还原主进程，再做一次全量后代收尾扫描（覆盖扫描间隙里新生的子进程）。
             startup_trace("cold-priority-restore-start");
             restore_cold_external_process_priority();

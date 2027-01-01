@@ -224,7 +224,7 @@ export function MasterActivitySheet({
                   renderRun(run, group === 'active' ? 'active' : 'failed', index),
                 )
               )}
-              {onOpenTasks && group !== 'pending' ? (
+              {onOpenTasks ? (
                 <View style={ownStyles.footer}>
                   <Button
                     variant="tertiary"

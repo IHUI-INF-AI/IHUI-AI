@@ -20,7 +20,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
+import { MENU_ITEM_BASE_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 import { useLayerEscape } from '@/hooks/use-layer-escape'
 import { Checklist, type ChecklistItemData } from './checklist'
 import { FAILURE_KIND_META, FAILURE_SOURCE_META } from './failure-kind-meta'
@@ -34,7 +34,7 @@ import { formatDuration } from './foldable-section'
 import { useKeyedCopyFeedback } from '@/hooks/use-copy-feedback'
 import { formatTokenCount } from '@ihui/shared/utils'
 import { useLiveElapsed } from '@/components/chat/stream/stream-ui'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 // 通用状态语义(running/done/failed)从真相源取,与全端一致;
 // spawned/dead 是子代理域专属态(真相源无 1:1 key),保留原字形。
@@ -490,58 +490,74 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
           )}
           style={{ left: menuPos.x, top: menuPos.y }}
         >
-          <button
+          <Button
+            variant="ghost"
+            size="auto"
+            padX="2.5"
+            padY="1.5"
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('threadId')}
             data-testid="subagent-context-menu-copy-threadId"
-            className={MENU_ITEM_CLASS}
+            className={cn(MENU_ITEM_BASE_CLASS, 'font-normal')}
           >
             <Hash className={MENU_ITEM_ICON_CLASS} aria-hidden />
             <span className="flex-1 truncate">{t('subagent.menuCopyThreadId')}</span>
             {copied === 'threadId' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="auto"
+            padX="2.5"
+            padY="1.5"
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('handle')}
             data-testid="subagent-context-menu-copy-handle"
-            className={MENU_ITEM_CLASS}
+            className={cn(MENU_ITEM_BASE_CLASS, 'font-normal')}
           >
             <AtSign className={MENU_ITEM_ICON_CLASS} aria-hidden />
             <span className="flex-1 truncate">{t('subagent.menuCopyHandle')}</span>
             {copied === 'handle' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="auto"
+            padX="2.5"
+            padY="1.5"
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('nickname')}
             data-testid="subagent-context-menu-copy-nickname"
-            className={MENU_ITEM_CLASS}
+            className={cn(MENU_ITEM_BASE_CLASS, 'font-normal')}
           >
             <User className={MENU_ITEM_ICON_CLASS} aria-hidden />
             <span className="flex-1 truncate">{t('subagent.menuCopyNickname')}</span>
             {copied === 'nickname' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="auto"
+            padX="2.5"
+            padY="1.5"
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('details')}
             data-testid="subagent-context-menu-copy-details"
-            className={MENU_ITEM_CLASS}
+            className={cn(MENU_ITEM_BASE_CLASS, 'font-normal')}
           >
             <FileText className={MENU_ITEM_ICON_CLASS} aria-hidden />
             <span className="flex-1 truncate">{t('subagent.menuCopyDetails')}</span>
             {copied === 'details' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </button>
+          </Button>
         </div>
       )}
     </div>
