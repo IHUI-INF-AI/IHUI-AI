@@ -237,12 +237,18 @@ const tabBarStyles = {
     zIndex: 20,
   } satisfies ViewStyle,
 
-  /** 透明胶囊定位层:bottom 由 TabBar.tsx 按 safe-area 注入,自身不铺底色。 */
+  /**
+   * 透明胶囊定位层:bottom 由 TabBar.tsx 按 safe-area 注入,自身不铺底色。
+   * zIndex 41 = 压在 BottomFadeMask 默认 zIndex 40 之上:遮罩里的实底封底
+   * (`bottom-bar-solid`,高度=悬浮空隙+圆角半径)必须垫在胶囊背后,不能反盖住
+   * 胶囊下沿/下圆角/厚度底座(Android 模拟器 1.48.0 实测被横切 44px)。
+   */
   wrapper: {
     position: 'absolute',
     left: TAB_BAR_FLOAT_MARGIN_H,
     right: TAB_BAR_FLOAT_MARGIN_H,
     bottom: 0,
+    zIndex: 41,
   } satisfies ViewStyle,
 
   /**

@@ -94,6 +94,19 @@ describe('底栏透明区已实底化(去背景模糊反向回归锁 round34)', 
     )
   })
 
+  it('TabBar 胶囊层必须压在实底遮罩层之上,不能被底部封底横切下沿', () => {
+    const styles = readSrc('apps/mobile-rn/src/components/TabBar.styles.ts')
+    const mask = readSrc('apps/mobile-rn/src/components/BottomFadeMask.tsx')
+    const maskZIndex = Number(mask.match(/zIndex\s*=\s*(\d+)/)?.[1] ?? Number.NaN)
+    const wrapperBlock = styles.match(/wrapper:\s*\{([\s\S]*?)\}\s*satisfies ViewStyle/)
+    const wrapperZIndex = Number(wrapperBlock?.[1].match(/zIndex:\s*(\d+)/)?.[1] ?? Number.NaN)
+    expect(maskZIndex, 'BottomFadeMask 默认 zIndex 解析失败').toBeGreaterThan(0)
+    expect(
+      wrapperZIndex,
+      'TabBar 胶囊 wrapper 的 zIndex 必须高于 BottomFadeMask 默认 zIndex,否则实底封底会盖住胶囊下沿(1.48.0 模拟器实测裁切)',
+    ).toBeGreaterThan(maskZIndex)
+  })
+
   it('PageFrame 与全部挂 TabBar 的屏不再包取样宿主或传 blur props', () => {
     const frame = readSrc('packages/app/src/components/PageFrame.tsx')
     expect(frame, 'PageFrame 又接回正文取样宿主').not.toMatch(
