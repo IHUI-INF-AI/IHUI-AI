@@ -25,6 +25,7 @@
  */
 import type { FastifyRequest, FastifyReply } from 'fastify'
 import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
+import { outlineSvgTexts } from '../services/svg-text-outline.js'
 import { secretsEqual } from './internal-service-token.js'
 import {
   BRAND_PRIMARY,
@@ -48,19 +49,23 @@ import {
  * 48x48 viewBox,data URL 形式输出。
  */
 function buildLogoSvg(): string {
-  return [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">',
-    '<defs>',
-    '<linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">',
-    `<stop offset="0%" stop-color="${BRAND_PRIMARY}"/>`,
-    `<stop offset="100%" stop-color="${BRAND_PRIMARY_DARK}"/>`,
-    '</linearGradient>',
-    '</defs>',
-    '<path d="M24 3 L42 14 L42 34 L24 45 L6 34 L6 14 Z" fill="url(#g)"/>',
-    `<text x="24" y="29" font-family="'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" `,
-    `font-size="14" font-weight="700" fill="${CHART_BG_LIGHT}" text-anchor="middle" letter-spacing="0.5">IHUI</text>`,
-    '</svg>',
-  ].join('')
+  // logo 以 SVG data URL 作为 <img> 展示:浏览器不会给它加载页面 @font-face,
+  // 写了 font-family 也会回落系统字体;用项目 TTF 直接转轮廓才是真 Harmony 字形。
+  return outlineSvgTexts(
+    [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">',
+      '<defs>',
+      '<linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">',
+      `<stop offset="0%" stop-color="${BRAND_PRIMARY}"/>`,
+      `<stop offset="100%" stop-color="${BRAND_PRIMARY_DARK}"/>`,
+      '</linearGradient>',
+      '</defs>',
+      '<path d="M24 3 L42 14 L42 34 L24 45 L6 34 L6 14 Z" fill="url(#g)"/>',
+      `<text x="24" y="29" font-family="'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" `,
+      `font-size="14" font-weight="700" fill="${CHART_BG_LIGHT}" text-anchor="middle" letter-spacing="0.5">IHUI</text>`,
+      '</svg>',
+    ].join(''),
+  )
 }
 
 /**
@@ -138,12 +143,15 @@ function buildThemeJs(): string {
  * Favicon:与 Logo 同款的 16x16 内联 SVG。
  */
 function buildFaviconSvg(): string {
-  return [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">',
-    `<rect width="16" height="16" rx="${rnRadius.xs}" fill="${BRAND_PRIMARY}"/>`,
-    `<text x="8" y="11" font-family="'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" font-size="8" font-weight="700" fill="${CHART_BG_LIGHT}" text-anchor="middle">I</text>`,
-    '</svg>',
-  ].join('')
+  // favicon 由浏览器独立渲染,同样拿不到页面字体;直接转轮廓保证真 Harmony 字形。
+  return outlineSvgTexts(
+    [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">',
+      `<rect width="16" height="16" rx="${rnRadius.xs}" fill="${BRAND_PRIMARY}"/>`,
+      `<text x="8" y="11" font-family="'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" font-size="8" font-weight="700" fill="${CHART_BG_LIGHT}" text-anchor="middle">I</text>`,
+      '</svg>',
+    ].join(''),
+  )
 }
 
 /** 自定义主题:title/css/js/favicon。 */
