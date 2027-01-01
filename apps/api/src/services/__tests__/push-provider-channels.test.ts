@@ -110,5 +110,28 @@ describe('FCM 消息体 Android 渠道/音源块', () => {
     expect(android.notification.channel_id).toBe('msg-silent')
     expect(android.notification).not.toHaveProperty('sound')
   })
+
+  it('FCM 换取 access token 超时只返回本条失败，不抛异常拖垮整批推送', async () => {
+    env.FCM_PROJECT_ID = 'ihui-test'
+    env.FCM_SERVICE_ACCOUNT_KEY = fcmServiceAccountKey
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('Connect Timeout Error')
+      }),
+    )
+    vi.resetModules()
+    const { sendPush } = (await import('../push-provider.js')) as unknown as {
+      sendPush: (
+        target: { token: string },
+        msg: Record<string, unknown>,
+      ) => Promise<{ provider: string; success: boolean; error?: string }>
+    }
+
+    const result = await sendPush({ token: 'tok-1' }, { title: 't', body: 'b' })
+    expect(result.provider).toBe('fcm')
+    expect(result.success).toBe(false)
+    expect(result.error).toContain('FCM access token 获取失败')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

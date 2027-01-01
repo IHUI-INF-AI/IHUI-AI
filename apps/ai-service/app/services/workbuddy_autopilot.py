@@ -75,10 +75,13 @@ def load_raw_action_table(path: str | Path = _ACTION_TABLE_PATH) -> dict[str, An
 
 
 def route_of(code: str, table: dict[str, Any]) -> tuple[str | None, dict[str, Any]]:
-    """纯函数选路:返回 (route, meta)。route ∈ {'desktop','share_chain','generic',None}。
+    """纯函数选路:返回 (route, meta)。
 
+    route ∈ {'desktop','share_chain','buddy_app_click','direct_event','generic',None}:
     - desktop:     存在 verified desktop_expert 条目(meta 含 expert_id/market_keyword);
     - share_chain: 存在 verified share_chain 条目(meta 含 event_codes;平台新上的分享类任务);
+    - buddy_app_click: 存在 verified buddy_app_click 条目(发现应用点击遥测链);
+    - direct_event: 存在 verified direct_event 条目(meta 含 event_codes;任务同名事件直连);
     - generic:     全部步骤 kind=http 且 verified=true(Sequential 族等);
     - None:        无 verified 链 ⇒ 只登记不执行(防伪造,零出站)。
     """
@@ -179,8 +182,10 @@ async def read_subscribe_task_status(
     """刷新订阅状态并**解析完整判据读数**,失败返回 None(fail-soft)。
 
     真机返回体:``data.subscribe_task`` = ``{task_code, subscribed,
-    remaining_seconds, task_status, advanced}``。旧实现只判 HTTP 200,把
-    task_status / advanced 这两个服务端终态读数丢掉了。
+    remaining_seconds, task_status, advanced}``,新任务已迁到
+    ``data.finder_task``(2027-01-01 起两者并存)。旧实现只判 HTTP 200,把
+    task_status / advanced 这两个服务端终态读数丢掉了;现在旧键保留顶层兼容,
+    finder_task 原样嵌套留档。
     """
     try:
         r = await client.get(
@@ -259,8 +264,22 @@ def _rows_of(payload: Any) -> dict[str, dict[str, Any]]:
             current, target = prog.get("current"), prog.get("target")
         elif isinstance(prog, (int, float)) and not isinstance(prog, bool):
             current = prog
-        rows[code] = {"accept_status": row.get("accept_status"), "current": current, "target": target}
+        rows[code] = {
+            "accept_status": row.get("accept_status"),
+            "status": row.get("status"),
+            "current": current,
+            "target": target,
+        }
     return rows
+
+
+def _normalized_status(row: dict[str, Any]) -> str:
+    """原始行/快照状态归一化:WEB 用 accept_status、CLI 用 status,大小写与空白免疫。"""
+    for key in ("accept_status", "status"):
+        value = row.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip().lower()
+    return ""
 
 
 def _num(value: Any) -> float | None:
@@ -272,8 +291,16 @@ def _num(value: Any) -> float | None:
         return None
 
 
+# claimed 在计划循环开头已先跳过;其余真正完成态即使进度字段缺失也应直接领奖。
+_CLAIMABLE_STATUSES: frozenset[str] = frozenset(
+    s for s in wda._DONE_STATUSES if s != "claimed"
+)
+
+
 def _target_reached(row: dict[str, Any]) -> bool:
-    """达标判定:current/target 均在且 current >= target(取不到 target ⇒ False,不猜)。"""
+    """达标判定:服务端完成态,或 progress current>=target(取不到 target ⇒ 不猜)。"""
+    if _normalized_status(row) in _CLAIMABLE_STATUSES:
+        return True
     cur, tgt = _num(row.get("current")), _num(row.get("target"))
     return cur is not None and tgt is not None and tgt > 0 and cur >= tgt
 
@@ -407,7 +434,7 @@ async def run_autopilot(
         plan: list[tuple[str, dict[str, Any], str, dict[str, Any]]] = []
         for code in sorted(rows):
             row = rows[code]
-            if row.get("accept_status") == "claimed":
+            if _normalized_status(row) == "claimed":
                 summary["claimed_already"].append(code)
                 continue
             # 达标待领**先于**选路:判据是服务端状态词/progress,与「有没有 verified 链」无关。
@@ -446,7 +473,8 @@ async def run_autopilot(
             summary["plan"] = [
                 {"code": c, "route": r, "progress": _prog_of(s)} for c, s, r, _m in plan
             ]
-            summary["ok"] = True
+            # dry-run 也必须如实暴露未登记任务码,不能报 ok=True 让巡检误以为全可处理。
+            summary["ok"] = not summary["unregistered"]
             return summary
 
         for code, _row, route, meta in plan:
@@ -520,11 +548,22 @@ async def run_autopilot(
                 {"code": code, "route": route, "ok": ok, "reason": str(result.reason), "error": str(result.error)[:120]}
             )
             if ok and claim:
-                # 领奖判定用 runner 回读快照(after 口径) + 计划行 target(current >= target)
+                # 领奖判定用 runner 回读快照(after 口径) + 计划行 target:
+                # 服务端完成态(completed/done/finished/rewarded) 或 progress current>=target
+                # 任一成立即可领;即使上游 someday 不返回 progress 字段也不会漏领。
                 after = (getattr(result, "after", None) or {}).get(code) or {}
+                after_status = _normalized_status(after)
                 cur_after = _num(after.get("progress_current"))
                 tgt_plan = _num(_row.get("target"))
-                if cur_after is not None and tgt_plan is not None and tgt_plan > 0 and cur_after >= tgt_plan:
+                progress_reached = (
+                    cur_after is not None
+                    and tgt_plan is not None
+                    and tgt_plan > 0
+                    and cur_after >= tgt_plan
+                )
+                if after_status != "claimed" and (
+                    progress_reached or after_status in _CLAIMABLE_STATUSES
+                ):
                     receipt = await claim_task(client, jwt, uid, code)
                     if receipt.get("status") == 200:
                         summary["claimed"].append(code)
