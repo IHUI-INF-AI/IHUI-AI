@@ -5724,3 +5724,10 @@ main[data-workspace-has-frame] {
   max-height: calc(100% - 2rem);
   overflow-y: auto;
 }
+
+/* Monaco 代码编辑器界面文字（菜单、查找框、补全提示等）统一项目字体；
+   代码正文的等宽字体由 CodeEditor 的 fontFamily 选项单独控制，不受此条影响。
+   双写类名提高优先级，压过 Monaco 自带 editor.main.css 后注入的系统字体栈。 */
+.monaco-editor.monaco-editor {
+  font-family: var(--font-sans);
+}
