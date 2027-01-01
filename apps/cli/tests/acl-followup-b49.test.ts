@@ -26,7 +26,7 @@ import { removeWorktree, createWorktree, createWorktreeWithFallback, reclaimWork
 import { worktreeMarkerPath } from '../src/worktree.js';
 import { checkPathWritePermission } from '../src/tools/index.js';
 import { announceGuardUnjudged, buildFileAccessRules, buildGuardUnjudgedNotice, clearGuardRulesCache, decideFileAccess, evaluateFileAccess, isStrictMode, type GuardManifestOutcome } from '../src/sandbox/file-access-policy.js';
-import { mkScratch, rmScratch } from '../../../scripts/lib/scratch-dir.mjs'; // arch-exempt: 测试夹具只能取 §15b/§26 唯一落点(禁 os.tmpdir/裸 mkdtemp、不得在仓库树内造 git 夹具=门 208);正解=给"测试支持层"在策略表建档 until 2026-12-28
+import { mkScratch, rmScratch } from '../../../scripts/lib/scratch-dir.mjs'; // arch-exempt: 测试夹具只能取 §15b/§26 唯一落点(禁 os.tmpdir/裸 mkdtemp、不得在仓库树内造 git 夹具=门 208);正解=给"测试支持层"在策略表建档 until 2027-03-31
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 

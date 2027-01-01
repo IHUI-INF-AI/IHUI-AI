@@ -10,7 +10,7 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { mkScratch, rmScratch } from '../../../scripts/lib/scratch-dir.mjs' // arch-exempt: 测试夹具只能取 §26 唯一落点(禁 os.tmpdir/裸 mkdtemp),属测试面而非生产依赖边;正解=给"测试支持层"在策略表建档并降到 apps 之下 until 2026-12-28
+import { mkScratch, rmScratch } from '../../../scripts/lib/scratch-dir.mjs' // arch-exempt: 测试夹具只能取 §26 唯一落点(禁 os.tmpdir/裸 mkdtemp),属测试面而非生产依赖边;正解=给"测试支持层"在策略表建档并降到 apps 之下 until 2027-03-31
 import { SNAPSHOT_SERIES_MAX_VERSION, allocateNextSnapshotSeriesRef, auditSnapshotSeriesOrdering, formatSnapshotSeriesDirName, parseSnapshotSeriesDirName, seriesUuidFromSeedHex } from '../src/checkpoints/snapshot-series.js'
 import { DEFAULT_SNAPSHOT_GC_POLICY, judgeSnapshotGcPolicy, planSnapshotGc, type SnapshotGcCandidate, type SnapshotGcDeps, type SnapshotGcPolicy } from '../src/checkpoints/snapshot-gc.js'
 import type { CorruptManifestEntry, ManifestReadResult } from '../src/checkpoints/manifest-integrity.js'

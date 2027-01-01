@@ -24,7 +24,7 @@ import type * as FsModule from 'node:fs';
 import { WorktreeManager, exitWorktreeTool } from '../src/tools/worktree.js';
 import { clearGuardRulesCache, loadGuardFaceRules } from '../src/sandbox/file-access-policy.js';
 import { getDeleteTrashDir } from '../src/tools/file-batch-edit.js';
-import { mkScratch, rmScratch } from '../../../scripts/lib/scratch-dir.mjs'; // arch-exempt: 测试夹具只能取 §15b/§26 唯一落点(禁 os.tmpdir/裸 mkdtemp,不在仓库树内造 git 夹具=门 208),属测试面而非生产依赖边;正解=给"测试支持层"在策略表建档并降到 apps 之下 until 2026-12-28
+import { mkScratch, rmScratch } from '../../../scripts/lib/scratch-dir.mjs'; // arch-exempt: 测试夹具只能取 §15b/§26 唯一落点(禁 os.tmpdir/裸 mkdtemp,不在仓库树内造 git 夹具=门 208),属测试面而非生产依赖边;正解=给"测试支持层"在策略表建档并降到 apps 之下 until 2027-03-31
 
 // 全文件跑真实 git 子进程(建 worktree 是重动作),与 tests/worktree.test.ts 同一档超时
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });

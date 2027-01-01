@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// ai-entry-exempt: 管理后台纯表格空态，空表本身即答案，按 2026-12-06 产品决策不接 AI 入口
 /** 生成式页面（gen-ui AI / 预览 / spec 运行页）与工具代码生成器（tool/gen）的原生实现。 */
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
@@ -201,13 +200,7 @@ function rowsAtPath(data: unknown, itemsPath?: string): Row[] {
   return asList(data)
 }
 
-function GenSpecRunner({
-  colorScheme,
-  specId,
-}: {
-  colorScheme: 'light' | 'dark'
-  specId: string
-}) {
+function GenSpecRunner({ colorScheme, specId }: { colorScheme: 'light' | 'dark'; specId: string }) {
   const { tk, card } = useAdminUi(colorScheme)
   const [spec, setSpec] = useState<SpecShape | null>(null)
   const [rows, setRows] = useState<Row[]>([])

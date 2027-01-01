@@ -9,7 +9,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 // 遮噪只引权威那一份实现(§22c「两处算同一件事必漂移」是本仓记过最多次的失败型,测试不得再抄)
-// arch-exempt: 判据面必须与被审门共用同一份遮罩实现,属测试面而非生产依赖边;正解=给「测试支持层」在策略表建档并降到 apps 之下 until 2026-12-28
+// arch-exempt: 判据面必须与被审门共用同一份遮罩实现,属测试面而非生产依赖边;正解=给「测试支持层」在策略表建档并降到 apps 之下 until 2027-03-31
 import { maskComments } from '../../../scripts/lib/code-mask.mjs';
 
 import type * as stateStoreNs from '../src/subagents/state-store.js';

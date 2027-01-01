@@ -127,7 +127,7 @@ const PICK_INSTALL_SCRIPT = `(() => {
   style.id = 'ihui-pick-style'
   // 该样式表注入的是**用户正在浏览的外部页面**,站方自己的 cursor/outline 规则
   // 特异度不可知,不加 !important 则点选态高亮会被静默吃掉(功能不可用而非样式微差)。
-  style.textContent = '*{cursor:crosshair!important;/*!ihui-allow-important:压过被点选外部页面自带的cursor*/}.ihui-pick-hl{outline:2px solid #6366f1!important;outline-offset:-1px!important;/*!ihui-allow-important:压过被点选外部页面自带的outline*/}' // -- ihui-allow-important: 注入外部页面的点选态高亮,必须压过站方自带 cursor/outline
+  style.textContent = '*{cursor:crosshair!important;/*!ihui-allow-important:压过被点选外部页面自带的cursor until 2027-03-31*/}.ihui-pick-hl{outline:2px solid #6366f1!important;outline-offset:-1px!important;/*!ihui-allow-important:压过被点选外部页面自带的outline until 2027-03-31*/}' // -- ihui-allow-important: 注入外部页面的点选态高亮,必须压过站方自带 cursor/outline
   document.head.appendChild(style)
   let prev = null
   const clearHl = () => { if (prev) { prev.classList.remove('ihui-pick-hl'); prev = null } }
@@ -847,7 +847,8 @@ export function CdpBrowserView({
         </div>
       )}
       {/* 开发者工具(F12):浮动按钮 + 控制台日志 + JS 执行(2026-08-17) */}
-      <Button size="xs"
+      <Button
+        size="xs"
         variant="outline"
         type="button"
         onClick={() => setDevToolsOpen((o) => !o)}
@@ -858,7 +859,8 @@ export function CdpBrowserView({
         {t('devTools')}
       </Button>
       {/* D42 点选元素开关:开启后注入采集脚本,点中元素 → 样式面板 */}
-      <Button size="xs"
+      <Button
+        size="xs"
         variant={pickMode ? 'default' : 'outline'}
         type="button"
         onClick={() => setPickMode((o) => !o)}

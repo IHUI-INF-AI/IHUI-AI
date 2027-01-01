@@ -30,7 +30,7 @@ const SRC = resolve(HERE, '../src/db/oauth-queries.ts')
 /** 只遮注释、保留字符串:判据看的是代码里的谓词,不是散文 */
 async function masked(): Promise<string> {
   const m = await import(
-    // arch-exempt: 判据面必须与被审门共用同一份遮罩实现(§22c),属测试面而非生产依赖边;until 2026-12-31
+    // arch-exempt: 判据面必须与被审门共用同一份遮罩实现(§22c),属测试面而非生产依赖边;until 2027-03-31
     pathToFileURL(resolve(HERE, '../../../scripts/lib/code-mask.mjs')).href
   )
   return (m as { maskComments: (s: string) => string }).maskComments(readFileSync(SRC, 'utf8'))

@@ -47,7 +47,7 @@ import {
 } from '../src/tools/clipboard.js'
 import { denialErrorSuffix, toolDenialGuidance, type ToolCallDenial } from '../src/utils/tool-denial.js'
 // 遮噪只引这一份权威实现(§3/§22c:同一件事在两处各算一遍必漂移,测试不得再抄一台状态机)
-import { maskComments } from '../../../scripts/lib/code-mask.mjs' // arch-exempt: 判据面必须与被审门共用同一份遮罩实现,属测试面而非生产依赖边;正解=给"测试支持层"在策略表建档并降到 apps 之下 until 2026-12-28
+import { maskComments } from '../../../scripts/lib/code-mask.mjs' // arch-exempt: 判据面必须与被审门共用同一份遮罩实现,属测试面而非生产依赖边;正解=给"测试支持层"在策略表建档并降到 apps 之下 until 2027-03-31
 
 /**
  * 被审源(单源判据的对象是**真文件**,不是自造夹具 —— AGENTS §22c)。

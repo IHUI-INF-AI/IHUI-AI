@@ -560,7 +560,7 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     // 但"多个"与"整端全部用户"是两件事 —— 关联集合先过 judgeFingerprintAffiliation 的区分度闸,
     // 不具区分度时不得当"同一设备"外发(退化指纹会把同 OS 的账号连成一片,且与真关联同形)。
     if (type === 'device' && list.length > 0) {
-      // digest-name-exempt: 复数名词指"已存指纹哈希的集合"(it.identifier 即 user_devices.fingerprintHash),散列在登记侧早已完成,本行只取列表
+      // digest-name-exempt: 复数名词指"已存指纹哈希的集合"(it.identifier 即 user_devices.fingerprintHash),散列在登记侧早已完成,本行只取列表 until 2027-01-31
       const fingerprints = list.map((it) => it.identifier).filter((v): v is string => Boolean(v))
       const deviceMap = new Map<
         string,
@@ -923,7 +923,11 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     const [existing] = await db.select().from(eduClass).where(eq(eduClass.id, p.data.id)).limit(1)
     if (!existing) return reply.status(404).send(error(404, '记录不存在'))
     if (body.data.termId !== undefined) {
-      const [term] = await db.select({ id: eduTerm.id }).from(eduTerm).where(eq(eduTerm.id, body.data.termId)).limit(1)
+      const [term] = await db
+        .select({ id: eduTerm.id })
+        .from(eduTerm)
+        .where(eq(eduTerm.id, body.data.termId))
+        .limit(1)
       if (!term) return reply.status(400).send(error(400, '学期不存在'))
     }
     await db
@@ -957,10 +961,7 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
   // 7. /edu/classes/schedules — eduClassesSchedules 真实表
   const SCHEDULE_STATUSES = ['scheduled', 'ongoing', 'completed', 'cancelled'] as const
 
-  const mapSchedule = (
-    r: typeof eduClassesSchedules.$inferSelect,
-    className: string | null,
-  ) => {
+  const mapSchedule = (r: typeof eduClassesSchedules.$inferSelect, className: string | null) => {
     const start = new Date(r.scheduledAt)
     const end = new Date(start.getTime() + (r.durationMinutes || 60) * 60_000)
     return {
@@ -978,7 +979,11 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
 
   async function loadClassName(classId: string): Promise<string | null> {
     if (!isUuidString(classId)) return null
-    const [c] = await db.select({ name: eduClass.name }).from(eduClass).where(eq(eduClass.id, classId)).limit(1)
+    const [c] = await db
+      .select({ name: eduClass.name })
+      .from(eduClass)
+      .where(eq(eduClass.id, classId))
+      .limit(1)
     return c?.name ?? null
   }
 
@@ -993,7 +998,9 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
   }
 
   const scheduleQuerySchema = paginationSchema.extend({
-    status: z.transform(emptyToUndefined).pipe(z.enum(['scheduled', 'ongoing', 'completed', 'cancelled']).optional()),
+    status: z
+      .transform(emptyToUndefined)
+      .pipe(z.enum(['scheduled', 'ongoing', 'completed', 'cancelled']).optional()),
   })
 
   server.get('/edu/classes/schedules', async (request, reply) => {
@@ -1022,7 +1029,10 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
       .offset((page - 1) * pageSize)
     const total =
       (
-        await db.select({ c: sql<number>`count(*)::int` }).from(eduClassesSchedules).where(where)
+        await db
+          .select({ c: sql<number>`count(*)::int` })
+          .from(eduClassesSchedules)
+          .where(where)
       )[0]?.c ?? 0
     return reply.send(
       success({ list: rows.map((r) => mapSchedule(r.row, r.className)), total, page, pageSize }),
@@ -1065,7 +1075,8 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
       const end = parseScheduleTime(body.data.endTime)
       if (!end) return reply.status(400).send(error(400, '结束时间格式不正确'))
       const diff = durationBetween(start, end)
-      if (diff === null) return reply.status(400).send(error(400, '结束时间必须晚于开始时间，且不超过 24 小时'))
+      if (diff === null)
+        return reply.status(400).send(error(400, '结束时间必须晚于开始时间，且不超过 24 小时'))
       duration = diff
     }
     const [row] = await db
@@ -1109,14 +1120,17 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
       .where(eq(eduClassesSchedules.id, p.data.id))
       .limit(1)
     if (!existing) return reply.status(404).send(error(404, '记录不存在'))
-    const start = body.data.startTime ? parseScheduleTime(body.data.startTime) : new Date(existing.scheduledAt)
+    const start = body.data.startTime
+      ? parseScheduleTime(body.data.startTime)
+      : new Date(existing.scheduledAt)
     if (!start) return reply.status(400).send(error(400, '开始时间格式不正确'))
     let duration = existing.durationMinutes
     if (body.data.endTime) {
       const end = parseScheduleTime(body.data.endTime)
       if (!end) return reply.status(400).send(error(400, '结束时间格式不正确'))
       const diff = durationBetween(start, end)
-      if (diff === null) return reply.status(400).send(error(400, '结束时间必须晚于开始时间，且不超过 24 小时'))
+      if (diff === null)
+        return reply.status(400).send(error(400, '结束时间必须晚于开始时间，且不超过 24 小时'))
       duration = diff
     }
     const [row] = await db

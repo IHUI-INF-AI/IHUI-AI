@@ -209,7 +209,7 @@ export function MasterActivityPanel({
     )
     if (variant !== 'failed' || !onFollowupRun) return summary
     return (
-      <div key={run.id} className="rounded-lg bg-master-soft">
+      <div key={run.id} className="rounded-xl bg-master-soft">
         {onOpen ? (
           <button
             type="button"
@@ -220,13 +220,21 @@ export function MasterActivityPanel({
             {body}
           </button>
         ) : (
-          <div className={cn(ROW_CLASS, 'bg-transparent')} data-testid={`master-activity-run-${run.id}`}>
+          <div
+            className={cn(ROW_CLASS, 'bg-transparent')}
+            data-testid={`master-activity-run-${run.id}`}
+          >
             {body}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-1 px-2.5 pb-2" data-testid={`master-activity-recovery-${run.id}`}>
+        <div
+          className="flex flex-wrap items-center gap-1 px-2.5 pb-2"
+          data-testid={`master-activity-recovery-${run.id}`}
+        >
           <MasterRunRecoveryActions
-            initialGoal={run.goal?.trim() || run.definitionDisplayName?.trim() || run.definitionName}
+            initialGoal={
+              run.goal?.trim() || run.definitionDisplayName?.trim() || run.definitionName
+            }
             labels={{
               retry: tFollow('retry'),
               reassign: tFollow('reassign'),

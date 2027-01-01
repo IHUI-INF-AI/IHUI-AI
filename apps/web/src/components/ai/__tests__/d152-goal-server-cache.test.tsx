@@ -25,7 +25,7 @@ import { cleanup, render } from '@testing-library/react'
 
 // 遮罩只有一份实现(§22c「两处算同一件事必漂移」);本行是测试面取用工具层,不是生产依赖边。
 // 正解 = 给"测试支持层"在策略表建档并降到 apps 之下
-// arch-exempt: 判据面必须与被审门共用同一份遮罩实现,否则"整块注释掉的接线"会被读成已装车 until 2026-12-28
+// arch-exempt: 判据面必须与被审门共用同一份遮罩实现,否则"整块注释掉的接线"会被读成已装车 until 2027-03-31
 import { maskComments } from '../../../../../../scripts/lib/code-mask.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))

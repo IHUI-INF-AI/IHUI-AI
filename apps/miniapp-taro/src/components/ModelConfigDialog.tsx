@@ -624,17 +624,14 @@ function Selecter({
             </View>
           ) : (
             <View style={viewStyles.inner()}>
-              {/* back-label-exempt: 面板内"回到上一步"按钮,文字即标签,非页头返回键 until 2026-12-31 */}
               <View
                 ariaRole="button"
-                ariaLabel={tt('adaptersSelectertaro.back4', '← 返回')}
+                ariaLabel={tt('byokWizard.prev', '上一步')}
                 style={{ ...viewStyles.backBtn(), borderColor: tk.line.containerStrong }}
                 onClick={resetRatioSelection}
                 hoverClass="opacity-60"
               >
-                <Text style={textStyles.backText(tk)}>
-                  {tt('adaptersSelectertaro.back4', '← 返回')}
-                </Text>
+                <Text style={textStyles.backText(tk)}>{tt('byokWizard.prev', '上一步')}</Text>
               </View>
               <View style={viewStyles.sizeLabel()}>
                 <Text style={{ ...textStyles.sizeLabel(), color: tk.brand.DEFAULT }}>

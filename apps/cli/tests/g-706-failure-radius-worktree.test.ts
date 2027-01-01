@@ -21,7 +21,7 @@ import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { mkScratch, rmScratch } from '../../../scripts/lib/scratch-dir.mjs' // arch-exempt: 测试夹具只能取 §15b 唯一落点(禁 os.tmpdir/裸 mkdtemp,不得在仓库树内造 git 夹具=门 208);正解=给"测试支持层"在策略表建档并降到 apps 之下 until 2026-12-28
+import { mkScratch, rmScratch } from '../../../scripts/lib/scratch-dir.mjs' // arch-exempt: 测试夹具只能取 §15b 唯一落点(禁 os.tmpdir/裸 mkdtemp,不得在仓库树内造 git 夹具=门 208);正解=给"测试支持层"在策略表建档并降到 apps 之下 until 2027-03-31
 import {
   createWorktree as createWorktreeCoW,
   worktreeMarkerPath,

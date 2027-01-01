@@ -2,27 +2,47 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// ai-entry-exempt: 管理后台纯表格空态，空表本身即答案，按 2026-12-06 产品决策不接 AI 入口
 /** 教务相关 9 个后台页的原生实现（答题卡 / 在线考试 / 编程题 / 班级成员 / 章节 / 付费配置 / 题库 / 学生与教师详情）。 */
-;
-
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
-import { apiJson } from './admin-api-json.js';
+import { apiJson } from './admin-api-json.js'
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react'
 
-import { View } from 'react-native';
+import { View } from 'react-native'
 
-import { getExamById, getExamPaper, getExams, getMyRecords, startExam, submitExamRecord } from '@ihui/api-client';
+import {
+  getExamById,
+  getExamPaper,
+  getExams,
+  getMyRecords,
+  startExam,
+  submitExamRecord,
+} from '@ihui/api-client'
 
-import { EmptyState, ListPager } from '@ihui/rn-app';
-import { useI18n } from '../i18n';
+import { EmptyState, ListPager } from '@ihui/rn-app'
+import { useI18n } from '../i18n'
 
-import { rnSpacing } from '@ihui/design-tokens';
+import { rnSpacing } from '@ihui/design-tokens'
 
-import { OptionChip } from '@ihui/ui-native';
+import { OptionChip } from '@ihui/ui-native'
 
-import { ActionButton, ActionRow, CardBox, FieldLine, InputInline, LabeledInput, LoadingLine, Notice, PageTitle, SegChips, asList, fmtDate, str, useAdminUi, type AdminPageProps } from './admin-extra-ui';
+import {
+  ActionButton,
+  ActionRow,
+  CardBox,
+  FieldLine,
+  InputInline,
+  LabeledInput,
+  LoadingLine,
+  Notice,
+  PageTitle,
+  SegChips,
+  asList,
+  fmtDate,
+  str,
+  useAdminUi,
+  type AdminPageProps,
+} from './admin-extra-ui'
 
 type Row = Record<string, unknown>
 

@@ -19,7 +19,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // 自述钉唯一实现(G-816040):inputsSha256 烘进产物头,门侧同面重算同集输入判陈旧
-import { renderStablePin } from '../../../scripts/lib/generated-input-pin.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),须与守门 105 自述钉共用同一 renderPin 源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2026-12-28
+import { renderStablePin } from '../../../scripts/lib/generated-input-pin.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),须与守门 105 自述钉共用同一 renderPin 源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-03-31
 import { assertConsumerContractOf, sourceCommitOf } from '../../../scripts/lib/route-consumer-contract.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),三端消费方契约必须同源,否则一端改判据另两端照旧生成;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 import { jsStringLiteral as literal, stripJsComments } from '../../../scripts/lib/js-comment-strip.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),注释剥离必须与 RN/扩展两生成器同源,否则注释里的示例路由会投票进产物;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 

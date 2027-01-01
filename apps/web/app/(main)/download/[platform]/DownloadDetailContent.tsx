@@ -25,6 +25,7 @@ import { DownloadDetailHeader } from '@/components/download/DownloadDetailHeader
 import { DownloadAssetCard } from '@/components/download/DownloadAssetCard'
 import { InstallGuideContent } from '@/components/download/InstallGuideContent'
 import { DesktopFirstRunGuides, DesktopFirstRunNotice } from '@/components/download/DesktopFirstRun'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 详情页主内容(client component,使用 useTranslations + useParams)
@@ -76,18 +77,19 @@ export function DownloadDetailContent({
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-4">
-      {/* 返回按钮 */}
-      {/* back-label-exempt: 详情页的「返回」是带矢量箭头的按钮文案(ArrowLeft 已在同一按钮内),不是把两个字当箭头 until 2026-12-31 */}
-      <Button
-        size="xs"
-        variant="ghost"
-        type="button"
-        onClick={() => navigateBackOr(router, '/')}
-        className="mb-4 gap-1.5 text-body"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        <span>{t('downloadBack')}</span>
-      </Button>
+      {/* 返回按钮（纯矢量图标 + 无障碍名称） */}
+      <Tooltip content={t('downloadBack')}>
+        <Button
+          size="xs"
+          variant="ghost"
+          type="button"
+          aria-label={t('downloadBack')}
+          onClick={() => navigateBackOr(router, '/')}
+          className="mb-4"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+      </Tooltip>
 
       {/* 头部卡片:平台图标 + 名称 + 说明 + 版本 + 发布日期 + 状态徽章 */}
       <DownloadDetailHeader

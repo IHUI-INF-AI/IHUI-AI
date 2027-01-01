@@ -121,7 +121,9 @@ export default function AdminMonitorFunnelPage() {
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-label font-medium text-muted-foreground">{t('totalUsers')}</CardTitle>
+              <CardTitle className="text-label font-medium text-muted-foreground">
+                {t('totalUsers')}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-display font-bold text-primary">
@@ -143,7 +145,9 @@ export default function AdminMonitorFunnelPage() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-label font-medium text-muted-foreground">{t('conversionRate')}</CardTitle>
+              <CardTitle className="text-label font-medium text-muted-foreground">
+                {t('conversionRate')}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-display font-bold text-warning-text">
@@ -196,10 +200,10 @@ export default function AdminMonitorFunnelPage() {
                         className={cn(
                           'flex h-full items-center rounded-md px-2 text-label font-medium transition-all',
                           i === 0
-                            ? 'bg-primary text-primary-foreground' /* r5-cta-exempt: 漏斗首段进度条填充,非主按钮;品牌墨底+配对前景是该图表的既有形态 until 2026-12-20 */
+                            ? 'bg-cta text-cta-foreground'
                             : i === stages.length - 1
                               ? 'bg-success-tint-strong text-success-deep-text' /* 字压在 25% 同色浓底上 ⇒ 必须用 deep 档(实测 5.01/5.39);角色档在这一底上只有 3.53/3.80 */
-                              : 'bg-primary text-primary-foreground',
+                              : 'bg-cta text-cta-foreground',
                         )}
                         style={{ width: `${Math.max(width, 15)}%` }}
                       >

@@ -269,29 +269,22 @@ export default function ForgotPassword() {
               onClick={step === 1 ? goStep2 : submitReset}
               hoverClass="opacity-60"
             >
-              {step === 1 ? t('forgot.next') : submitting ? t('forgot.resetting') : t('forgot.submit')}
+              {step === 1
+                ? t('forgot.next')
+                : submitting
+                  ? t('forgot.resetting')
+                  : t('forgot.submit')}
             </Button>
           </View>
 
           {/* 返回链接(端内 2 步流程步骤回退 / 回登录) */}
           <View className="back-row">
             {step === 2 ? (
-              /* back-label-exempt: 步骤回退文字链接,非页头返回键 until 2026-12-31 */
-              <Button
-                size="xs"
-                variant="ghost"
-                hoverClass="opacity-60"
-                onClick={() => setStep(1)}
-              >
-                <Text className="back-link">{t('forgot.back')}</Text>
+              <Button size="xs" variant="ghost" hoverClass="opacity-60" onClick={() => setStep(1)}>
+                <Text className="back-link">{t('byokWizard.prev')}</Text>
               </Button>
             ) : (
-              <Button
-                size="xs"
-                variant="ghost"
-                hoverClass="opacity-60"
-                onClick={backToLogin}
-              >
+              <Button size="xs" variant="ghost" hoverClass="opacity-60" onClick={backToLogin}>
                 <Text className="back-link">{t('forgot.backLogin')}</Text>
               </Button>
             )}

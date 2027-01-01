@@ -79,30 +79,39 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     elevation: 2,
   },
-  button: {
+  clip: {
     width: '100%',
     height: rnControlHeight.touch + rnSpacing.md,
     borderRadius: RADIUS,
-    // 描边走 RN 圆角边框(随 borderRadius 一起转圆),不再用 SVG 直角矩形裁切
     overflow: 'hidden',
+  },
+  clipCompact: {
+    height: rnControlHeight.touch,
+  },
+  clipCompactAuto: {
+    width: 'auto',
+  },
+  button: {
+    width: '100%',
+    height: '100%',
     // 基座自带 px-4(16dp):不清零的话内容区被两侧各挤掉 16dp,
     // 绝对定位的 Svg 背景(width:100%)也跟着只铺到 90% 宽 —— 真机右侧一道硬边。
     // 置 0 后 stripOverriddenButtonClasses 会把 px-4 摘掉,背景铺满整条按钮。
     paddingHorizontal: 0,
   },
-  buttonGold: {
+  frame: {
+    position: 'absolute',
+    top: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
+    left: rnSpacing.none,
+    borderRadius: RADIUS,
     borderWidth: STROKE_WIDTH.base,
     borderColor: rnCssLight.white35, // stroke-exempt: 黑金品牌按钮装饰描边
   },
-  buttonObsidian: {
-    borderWidth: STROKE_WIDTH.base,
+  frameGold: {},
+  frameObsidian: {
     borderColor: withAlpha(GOLD, 0.68), // stroke-exempt: 黑金品牌按钮装饰描边
-  },
-  buttonCompact: {
-    height: rnControlHeight.touch,
-  },
-  buttonCompactAuto: {
-    width: 'auto',
   },
   // 基座自带 items-center / justify-center,行内布局交给这层满宽 row 承担,
   // 不跟 className 抢 justifyContent(NativeWind 会把 className 排在 style 之后)。
@@ -287,173 +296,161 @@ export function MoneyCtaButton({
       ]}
       testID={testID}
     >
-      {/* button-exempt: 资金主钮专用黑金/金色渐变底板与圆角裁切,共享 Button 变体无此渐变外观(李总 2026-12-18 定调);显式 auto 保留品牌档几何 */}
-      <Button
-        variant="ghost"
-        size="auto"
+      <View
         style={[
-          styles.button,
-          gold ? styles.buttonGold : styles.buttonObsidian,
-          compact ? styles.buttonCompact : null,
-          compact && !fullWidth ? styles.buttonCompactAuto : null,
+          styles.clip,
+          compact ? styles.clipCompact : null,
+          compact && !fullWidth ? styles.clipCompactAuto : null,
         ]}
-        onPress={onPress}
-        onPressIn={() => animatePress(0.97)}
-        onPressOut={() => animatePress(1)}
-        disabled={disabled}
-        loading={loading}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel ?? title}
       >
-        <Svg
-          pointerEvents="none"
-          style={styles.backdrop}
-          width="100%"
-          height="100%"
-          viewBox={`0 0 320 ${artH}`}
-          preserveAspectRatio="none"
+        <Button
+          variant="ghost"
+          size="auto"
+          style={styles.button}
+          onPress={onPress}
+          onPressIn={() => animatePress(0.97)}
+          onPressOut={() => animatePress(1)}
+          disabled={disabled}
+          loading={loading}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel ?? title}
         >
-          <Defs>
-            {gold ? (
-              <>
-                <LinearGradient
-                  id={bgId}
-                  x1="0"
-                  y1="0"
-                  x2="320"
-                  y2={artH}
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <Stop offset="0" stopColor={GOLD} />
-                  <Stop offset="0.5" stopColor={GOLD} />
-                  <Stop offset="1" stopColor={GOLD_END} />
-                </LinearGradient>
-                <RadialGradient id={glowId} cx="40" cy="2" r="180" gradientUnits="userSpaceOnUse">
-                  <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.4} />
-                  <Stop offset="0.55" stopColor={WHITE_98} stopOpacity={0.08} />
-                  <Stop offset="1" stopColor={WHITE_98} stopOpacity={0} />
-                </RadialGradient>
-              </>
-            ) : (
-              <>
-                <LinearGradient
-                  id={bgId}
-                  x1="0"
-                  y1="0"
-                  x2="320"
-                  y2={artH}
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <Stop offset="0" stopColor={rnTokens.gray['800']} />
-                  <Stop offset="0.42" stopColor={INK} />
-                  <Stop offset="1" stopColor={rnTokens.gray.black} />
-                </LinearGradient>
-                {/* 右下角一点收拢的暖金反光:用琥珀金(GOLD_END)压暗调和,不再和深灰混成橄榄绿 */}
-                <RadialGradient
-                  id={glowId}
-                  cx="318"
-                  cy={artH}
-                  r={compact ? 130 : 176}
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <Stop offset="0" stopColor={GOLD_END} stopOpacity={0.3} />
-                  <Stop offset="0.45" stopColor={GOLD_END} stopOpacity={0.09} />
-                  <Stop offset="1" stopColor={GOLD_END} stopOpacity={0} />
-                </RadialGradient>
-                {/* 左上冷调玻璃高光:与暖金合成黑曜石的立体倒角 */}
-                <RadialGradient
-                  id={glassId}
-                  cx="34"
-                  cy="0"
-                  r={compact ? 120 : 180}
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.17} />
-                  <Stop offset="0.6" stopColor={WHITE_98} stopOpacity={0.04} />
-                  <Stop offset="1" stopColor={WHITE_98} stopOpacity={0} />
-                </RadialGradient>
-              </>
-            )}
-            {/* 顶部不再叠第二道高光线:描边已由 button 的 borderWidth 负责,里面再画一条会像双线 */}
-            {/* 底部内收暗影:让按钮有厚度,不靠外发光堆体积 */}
-            <LinearGradient
-              id={shadeId}
-              x1="0"
-              y1="0"
-              x2="0"
-              y2={artH}
-              gradientUnits="userSpaceOnUse"
-            >
-              <Stop offset="0" stopColor={rnTokens.gray.black} stopOpacity={0} />
-              <Stop offset="0.58" stopColor={rnTokens.gray.black} stopOpacity={0} />
-              <Stop offset="1" stopColor={rnTokens.gray.black} stopOpacity={gold ? 0.18 : 0.32} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="320" height={artH} fill={`url(#${bgId})`} />
-          <Rect width="320" height={artH} fill={`url(#${glowId})`} />
-          {gold ? null : <Rect width="320" height={artH} fill={`url(#${glassId})`} />}
-          <Rect width="320" height={artH} fill={`url(#${shadeId})`} />
-          {/* 外圈细描边由 button 的 borderWidth/borderColor 绘制(随 borderRadius 圆角一致) */}
-        </Svg>
-        <Animated.View pointerEvents="none" style={[styles.shine, { opacity: sheenOpacity }]}>
-          <Svg width="100%" height="100%" viewBox={`0 0 320 ${artH}`} preserveAspectRatio="none">
-            <Defs>
-              <LinearGradient
-                id={shineId}
-                x1="60"
-                y1={artH}
-                x2="196"
-                y2="0"
-                gradientUnits="userSpaceOnUse"
-              >
-                <Stop offset="0" stopColor={gold ? WHITE_98 : GOLD} stopOpacity={0} />
-                <Stop
-                  offset="0.5"
-                  stopColor={gold ? WHITE_98 : GOLD}
-                  stopOpacity={gold ? 0.12 : 0.07}
-                />
-                <Stop offset="1" stopColor={gold ? WHITE_98 : GOLD} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <Rect width="320" height={artH} fill={`url(#${shineId})`} />
-          </Svg>
-        </Animated.View>
-        <View
-          style={[
-            compact ? styles.rowCompact : styles.row,
-            compact && fullWidth ? styles.rowCompactFill : null,
-          ]}
-        >
-          <View
-            style={[
-              styles.iconTile,
-              compact ? styles.iconTileCompact : null,
-              gold ? styles.iconTileGold : styles.iconTileObsidian,
-            ]}
+          <Svg
+            pointerEvents="none"
+            style={styles.backdrop}
+            width="100%"
+            height="100%"
+            viewBox={`0 0 320 ${artH}`}
+            preserveAspectRatio="none"
           >
-            <Svg
-              pointerEvents="none"
-              style={styles.backdrop}
-              width="100%"
-              height="100%"
-              viewBox="0 0 40 40"
-              preserveAspectRatio="none"
-            >
-              <Defs>
-                {gold ? (
+            <Defs>
+              {gold ? (
+                <>
                   <LinearGradient
-                    id={tileId}
+                    id={bgId}
                     x1="0"
                     y1="0"
-                    x2="40"
-                    y2="40"
+                    x2="320"
+                    y2={artH}
                     gradientUnits="userSpaceOnUse"
                   >
-                    <Stop offset="0" stopColor={INK} />
-                    <Stop offset="1" stopColor={rnTokens.gray['800']} />
+                    <Stop offset="0" stopColor={GOLD} />
+                    <Stop offset="0.5" stopColor={GOLD} />
+                    <Stop offset="1" stopColor={GOLD_END} />
                   </LinearGradient>
-                ) : (
-                  <>
+                  <RadialGradient id={glowId} cx="40" cy="2" r="180" gradientUnits="userSpaceOnUse">
+                    <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.4} />
+                    <Stop offset="0.55" stopColor={WHITE_98} stopOpacity={0.08} />
+                    <Stop offset="1" stopColor={WHITE_98} stopOpacity={0} />
+                  </RadialGradient>
+                </>
+              ) : (
+                <>
+                  <LinearGradient
+                    id={bgId}
+                    x1="0"
+                    y1="0"
+                    x2="320"
+                    y2={artH}
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <Stop offset="0" stopColor={rnTokens.gray['800']} />
+                    <Stop offset="0.42" stopColor={INK} />
+                    <Stop offset="1" stopColor={rnTokens.gray.black} />
+                  </LinearGradient>
+                  {/* 右下角一点收拢的暖金反光:用琥珀金(GOLD_END)压暗调和,不再和深灰混成橄榄绿 */}
+                  <RadialGradient
+                    id={glowId}
+                    cx="318"
+                    cy={artH}
+                    r={compact ? 130 : 176}
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <Stop offset="0" stopColor={GOLD_END} stopOpacity={0.3} />
+                    <Stop offset="0.45" stopColor={GOLD_END} stopOpacity={0.09} />
+                    <Stop offset="1" stopColor={GOLD_END} stopOpacity={0} />
+                  </RadialGradient>
+                  {/* 左上冷调玻璃高光:与暖金合成黑曜石的立体倒角 */}
+                  <RadialGradient
+                    id={glassId}
+                    cx="34"
+                    cy="0"
+                    r={compact ? 120 : 180}
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.17} />
+                    <Stop offset="0.6" stopColor={WHITE_98} stopOpacity={0.04} />
+                    <Stop offset="1" stopColor={WHITE_98} stopOpacity={0} />
+                  </RadialGradient>
+                </>
+              )}
+              {/* 顶部不再叠第二道高光线:描边已由 frame 装饰层负责,里面再画一条会像双线 */}
+              {/* 底部内收暗影:让按钮有厚度,不靠外发光堆体积 */}
+              <LinearGradient
+                id={shadeId}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2={artH}
+                gradientUnits="userSpaceOnUse"
+              >
+                <Stop offset="0" stopColor={rnTokens.gray.black} stopOpacity={0} />
+                <Stop offset="0.58" stopColor={rnTokens.gray.black} stopOpacity={0} />
+                <Stop offset="1" stopColor={rnTokens.gray.black} stopOpacity={gold ? 0.18 : 0.32} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="320" height={artH} fill={`url(#${bgId})`} />
+            <Rect width="320" height={artH} fill={`url(#${glowId})`} />
+            {gold ? null : <Rect width="320" height={artH} fill={`url(#${glassId})`} />}
+            <Rect width="320" height={artH} fill={`url(#${shadeId})`} />
+            {/* 外圈细描边由 frame 装饰层绘制(随 borderRadius 圆角一致) */}
+          </Svg>
+          <Animated.View pointerEvents="none" style={[styles.shine, { opacity: sheenOpacity }]}>
+            <Svg width="100%" height="100%" viewBox={`0 0 320 ${artH}`} preserveAspectRatio="none">
+              <Defs>
+                <LinearGradient
+                  id={shineId}
+                  x1="60"
+                  y1={artH}
+                  x2="196"
+                  y2="0"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <Stop offset="0" stopColor={gold ? WHITE_98 : GOLD} stopOpacity={0} />
+                  <Stop
+                    offset="0.5"
+                    stopColor={gold ? WHITE_98 : GOLD}
+                    stopOpacity={gold ? 0.12 : 0.07}
+                  />
+                  <Stop offset="1" stopColor={gold ? WHITE_98 : GOLD} stopOpacity={0} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="320" height={artH} fill={`url(#${shineId})`} />
+            </Svg>
+          </Animated.View>
+          <View
+            style={[
+              compact ? styles.rowCompact : styles.row,
+              compact && fullWidth ? styles.rowCompactFill : null,
+            ]}
+          >
+            <View
+              style={[
+                styles.iconTile,
+                compact ? styles.iconTileCompact : null,
+                gold ? styles.iconTileGold : styles.iconTileObsidian,
+              ]}
+            >
+              <Svg
+                pointerEvents="none"
+                style={styles.backdrop}
+                width="100%"
+                height="100%"
+                viewBox="0 0 40 40"
+                preserveAspectRatio="none"
+              >
+                <Defs>
+                  {gold ? (
                     <LinearGradient
                       id={tileId}
                       x1="0"
@@ -462,72 +459,86 @@ export function MoneyCtaButton({
                       y2="40"
                       gradientUnits="userSpaceOnUse"
                     >
-                      <Stop offset="0" stopColor={GOLD} />
-                      <Stop offset="0.58" stopColor={GOLD} />
-                      <Stop offset="1" stopColor={GOLD_END} />
+                      <Stop offset="0" stopColor={INK} />
+                      <Stop offset="1" stopColor={rnTokens.gray['800']} />
                     </LinearGradient>
-                    {/* 金属倒角:左上集中一点高光 + 底部内收一圈暗金,不再平铺一层白雾 */}
-                    <RadialGradient
-                      id={tileGlossId}
-                      cx="9"
-                      cy="4"
-                      r="30"
-                      gradientUnits="userSpaceOnUse"
-                    >
-                      <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.62} />
-                      <Stop offset="0.52" stopColor={WHITE_98} stopOpacity={0.12} />
-                      <Stop offset="1" stopColor={WHITE_98} stopOpacity={0} />
-                    </RadialGradient>
-                    <LinearGradient
-                      id={tileShadeId}
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="40"
-                      gradientUnits="userSpaceOnUse"
-                    >
-                      <Stop offset="0.55" stopColor={INK} stopOpacity={0} />
-                      <Stop offset="1" stopColor={INK} stopOpacity={0.22} />
-                    </LinearGradient>
+                  ) : (
+                    <>
+                      <LinearGradient
+                        id={tileId}
+                        x1="0"
+                        y1="0"
+                        x2="40"
+                        y2="40"
+                        gradientUnits="userSpaceOnUse"
+                      >
+                        <Stop offset="0" stopColor={GOLD} />
+                        <Stop offset="0.58" stopColor={GOLD} />
+                        <Stop offset="1" stopColor={GOLD_END} />
+                      </LinearGradient>
+                      {/* 金属倒角:左上集中一点高光 + 底部内收一圈暗金,不再平铺一层白雾 */}
+                      <RadialGradient
+                        id={tileGlossId}
+                        cx="9"
+                        cy="4"
+                        r="30"
+                        gradientUnits="userSpaceOnUse"
+                      >
+                        <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.62} />
+                        <Stop offset="0.52" stopColor={WHITE_98} stopOpacity={0.12} />
+                        <Stop offset="1" stopColor={WHITE_98} stopOpacity={0} />
+                      </RadialGradient>
+                      <LinearGradient
+                        id={tileShadeId}
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="40"
+                        gradientUnits="userSpaceOnUse"
+                      >
+                        <Stop offset="0.55" stopColor={INK} stopOpacity={0} />
+                        <Stop offset="1" stopColor={INK} stopOpacity={0.22} />
+                      </LinearGradient>
+                    </>
+                  )}
+                </Defs>
+                <Rect width="40" height="40" fill={`url(#${tileId})`} />
+                {gold ? null : (
+                  <>
+                    <Rect width="40" height="40" fill={`url(#${tileGlossId})`} />
+                    <Rect width="40" height="40" fill={`url(#${tileShadeId})`} />
                   </>
                 )}
-              </Defs>
-              <Rect width="40" height="40" fill={`url(#${tileId})`} />
-              {gold ? null : (
-                <>
-                  <Rect width="40" height="40" fill={`url(#${tileGlossId})`} />
-                  <Rect width="40" height="40" fill={`url(#${tileShadeId})`} />
-                </>
-              )}
-            </Svg>
-            <Icon
-              size={ICON_SIZES.md}
-              color={gold ? GOLD : INK}
-              strokeWidth={2.2}
-            />
-          </View>
-          <Text
-            style={[
-              compact ? styles.titleCompact : styles.title,
-              gold ? styles.titleGold : styles.titleObsidian,
-            ]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.85}
-          >
-            {title}
-          </Text>
-          {compact ? (
-            <ChevronRight size={ICON_SIZES.md} color={gold ? INK : GOLD} strokeWidth={2.6} />
-          ) : (
-            <View
-              style={[styles.arrowTile, gold ? styles.arrowTileGold : styles.arrowTileObsidian]}
-            >
-              <ChevronRight size={ICON_SIZES.md} color={gold ? INK : GOLD} strokeWidth={2.6} />
+              </Svg>
+              <Icon size={ICON_SIZES.md} color={gold ? GOLD : INK} strokeWidth={2.2} />
             </View>
-          )}
-        </View>
-      </Button>
+            <Text
+              style={[
+                compact ? styles.titleCompact : styles.title,
+                gold ? styles.titleGold : styles.titleObsidian,
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              {title}
+            </Text>
+            {compact ? (
+              <ChevronRight size={ICON_SIZES.md} color={gold ? INK : GOLD} strokeWidth={2.6} />
+            ) : (
+              <View
+                style={[styles.arrowTile, gold ? styles.arrowTileGold : styles.arrowTileObsidian]}
+              >
+                <ChevronRight size={ICON_SIZES.md} color={gold ? INK : GOLD} strokeWidth={2.6} />
+              </View>
+            )}
+          </View>
+          <View
+            pointerEvents="none"
+            style={[styles.frame, gold ? styles.frameGold : styles.frameObsidian]}
+          />
+        </Button>
+      </View>
     </Animated.View>
   )
 }

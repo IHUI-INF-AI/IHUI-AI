@@ -910,7 +910,8 @@ export function ScanLoginDialog({
                     {commonPlatforms.map((p) => {
                       const active = platform === p.platform
                       return (
-                        <Button size="default"
+                        <Button
+                          size="default"
                           variant={active ? 'secondary' : 'ghost'}
                           key={p.platform}
                           type="button"
@@ -1211,7 +1212,6 @@ export function ScanLoginDialog({
           )}
           {phase === 'manual-import' && (
             <>
-              {/* back-label-exempt: 扫码对话框的"上一步"按钮,文字即标签,非页头返回键 until 2026-12-31 */}
               <Button
                 variant="tertiary"
                 onClick={() => {
@@ -1220,7 +1220,7 @@ export function ScanLoginDialog({
                   setPhase('idle')
                 }}
               >
-                {t('accounts.back')}
+                {t('byokWizard.prev')}
               </Button>
               <Button onClick={handleImportCookies} disabled={!cookiesInput.trim() || importing}>
                 {importing && <Loading iconOnly size="md" className="h-4 w-4" />}
