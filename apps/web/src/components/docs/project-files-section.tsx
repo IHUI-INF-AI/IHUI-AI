@@ -193,6 +193,34 @@ export function ProjectFilesSection() {
     void queryClient.invalidateQueries({ queryKey: ['docs', 'project-files'] })
   }
 
+  // 打开工作区文件前读取当前版本链最新版本号，随查看器目标传入；保存时作为基线版本，
+  // 他人已保存新版本会被服务端 409 拦下，避免本地编辑稿静默覆盖。
+  const openProjectFile = async (file: ProjectFile): Promise<void> => {
+    let version: number | undefined
+    try {
+      const result = await fetchApi<{ list?: Array<{ version?: number }> }>(
+        `/api/workspace/files/${encodeURIComponent(file.id)}/versions`,
+      )
+      if (result.success) {
+        const latest = (result.data?.list ?? []).reduce((max, item) => {
+          const value = Number(item.version)
+          return Number.isFinite(value) && value > max ? value : max
+        }, 0)
+        if (latest > 0) version = latest
+      }
+    } catch {
+      // 版本历史读取失败不挡打开；此时保存不带基线版本，由服务端既有路径处理。
+    }
+    setTarget({
+      name: file.name,
+      src: `/api/workspace/files/${file.id}`,
+      subtitle: `${file.projectName} · ${formatSize(file.size)}`,
+      projectId: file.projectId,
+      fileId: file.id,
+      ...(version !== undefined ? { version } : {}),
+    })
+  }
+
   const handleRenameSubmit = async (nextName: string): Promise<void> => {
     if (!renamingFile) return
     const updated = await renameWorkspaceFile(renamingFile.id, nextName)
@@ -371,15 +399,7 @@ export function ProjectFilesSection() {
                   variant="ghost"
                   size="sm"
                   data-testid={`preview-project-file-${file.id}`}
-                  onClick={() =>
-                    setTarget({
-                      name: file.name,
-                      src: `/api/workspace/files/${file.id}`,
-                      subtitle: `${file.projectName} · ${formatSize(file.size)}`,
-                      projectId: file.projectId,
-                      fileId: file.id,
-                    })
-                  }
+                  onClick={() => void openProjectFile(file)}
                 >
                   <Eye className="mr-1 h-3.5 w-3.5" />
                   {t('preview')}
