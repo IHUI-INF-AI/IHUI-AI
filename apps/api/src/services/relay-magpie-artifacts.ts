@@ -24,6 +24,7 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } 
 import { TextDecoder } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { ensureIhuiStaticFontsStyleTag, IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import { libraryConfigPath } from './relay-library-paths.js'
 import { ArtifactFilesError, resolveArtifactFilesDir } from './relay-magpie-artifacts-files.js'
 import { normalizeArtifactMcpManifest } from './relay-magpie-artifacts-mcp-manifest.js'
@@ -693,22 +694,23 @@ export function pageTitle(html: string): string {
 /** HTML 片段补成完整文档（字符集、视口、基础样式），并确保全文档都接入共享控件基座。 */
 export function htmlFragment(html: string, title: string): string {
   if (/<!doctype\s+html/i.test(html) || /<html[\s>]/i.test(html)) {
-    return ensureStaticHtmlControlsStyleTag(html)
+    return ensureIhuiStaticFontsStyleTag(ensureStaticHtmlControlsStyleTag(html))
   }
   const escaped = title.replace(
     /[&<>"]/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c,
   )
-  return ensureStaticHtmlControlsStyleTag(
-    [
+  return ensureIhuiStaticFontsStyleTag(
+    ensureStaticHtmlControlsStyleTag([
       '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
       `<title>${escaped}</title>`,
-      '<style>html{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}</style>',
+      `<style>html{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.55 ${IHUI_STATIC_FONT_STACK}}</style>`,
       '</head><body>',
       html,
       '</body></html>',
     ].join(''),
+    ),
   )
 }
 

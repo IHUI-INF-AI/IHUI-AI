@@ -59,7 +59,7 @@ export async function sendEnterpriseLeadMail(input: EnterpriseLeadMailInput): Pr
     '台账:https://aizhs.top/admin/vip-enterprise-leads',
   ]
   const text = lines.join('\n')
-  const html = `<div style="font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.8">${lines
+  const html = `<div style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:14px;line-height:1.8">${lines
     .map((line) => `<p style="margin:0 0 4px">${escapeHtml(line)}</p>`)
     .join('')}</div>`
   const subject = `企业版线索:${input.companyName}`

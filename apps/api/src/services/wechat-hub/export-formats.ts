@@ -5,6 +5,7 @@
 import { makeDateTimePartReader } from '@ihui/shared/utils/date-utils'
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 export { escapeHtml }
 
 /**
@@ -227,6 +228,7 @@ export function renderHtml(
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
+${ihuiStaticFontsStyleTag()}
 ${staticHtmlControlsStyleTag()}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -235,7 +237,7 @@ ${staticHtmlControlsStyleTag()}
 :root{color-scheme:light dark;--bg:#f5f6f8;--card:#fff;--text:#1f2328;--muted:#7a828c;--in:#fff;--out:#95ec69;--line:#e6e8eb;--radius-md:6px;--radius-lg:8px;--radius-xl:12px;--radius-2xl:16px}
 @media (prefers-color-scheme:dark){:root{--bg:#141517;--card:#1d1f22;--text:#e8eaed;--muted:#9aa3ad;--in:#26282c;--out:#2f6b3a;--line:#2c2f33}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 ${IHUI_STATIC_FONT_STACK}}
 header{position:sticky;top:0;z-index:9;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 header h1{margin:0;font-size:16px}
 header .stats{color:var(--muted);font-size:12px}

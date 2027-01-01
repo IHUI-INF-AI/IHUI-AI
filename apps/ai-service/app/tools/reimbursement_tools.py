@@ -1029,7 +1029,7 @@ def _build_transfer_out_html_section(result: dict[str, Any] | None) -> str:
 # ---------------------------------------------------------------------------
 
 _HTML_STYLE = """
-  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  body { font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
          margin: 32px; color: #1f2933; background: #f5f7fa; }
   h1 { font-size: 22px; margin-bottom: 4px; }
   .meta { color: #6b7280; font-size: 12px; margin-bottom: 20px; }
