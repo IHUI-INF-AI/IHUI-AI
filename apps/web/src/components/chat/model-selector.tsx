@@ -896,14 +896,15 @@ export function ModelSelector({
             className="px-3 py-4 text-center text-body text-muted-foreground"
           >
             <div>{t('modelCatalogEmpty')}</div>
-            <button
-              type="button"
+            <Button
+              variant="link"
+              size="xs"
               disabled={refreshingModels}
               onClick={() => void refreshModels()}
-              className="mt-1 text-body font-medium text-foreground underline underline-offset-2 disabled:opacity-50"
+              className="mt-1 text-body font-medium text-foreground underline underline-offset-2"
             >
               {t('refreshModelsAria')}
-            </button>
+            </Button>
           </div>
         ) : null}
         {displayGroups.map(({ label, items }) => {
