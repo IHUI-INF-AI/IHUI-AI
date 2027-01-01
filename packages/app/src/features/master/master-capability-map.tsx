@@ -7,7 +7,7 @@
  *
  * 空态只给几句短示例时，用户不知道总管还能干什么。这里挂一个默认收起的说明卡：
  * 展开后按 6 大能力主题（交付产物 / 派活组团 / 运营盘账 / 定时任务 / 记忆偏好 /
- * 追溯记录）各给一句说明 + 一条示例，点示例把整句作为消息发出。
+ * 追溯记录）各给一句说明 + 一条示例；整项能力卡可点，点一下即把对应示例交给宿主预填/发出。
  * 主题键与顺序复用 @ihui/shared/master/capability-map，与 Web 说明卡同一份。
  */
 import { useState } from 'react'
@@ -76,8 +76,12 @@ export function MasterCapabilityMap({
             const desc = t(`masterCapability.${key}.desc`)
             const example = t(`masterCapability.${key}.example`)
             return (
-              <View
+              <Tappable
                 key={key}
+                testID={`master-capability-example-${key}`}
+                onPress={() => onPickPrompt?.(example)}
+                accessibilityRole="button"
+                accessibilityLabel={`${name}：${example}`}
                 style={[
                   styles.item,
                   {
@@ -89,18 +93,10 @@ export function MasterCapabilityMap({
               >
                 <Text style={[styles.name, { color: tk.text.primary }]}>{name}</Text>
                 <Text style={[styles.desc, { color: tk.text.secondary }]}>{desc}</Text>
-                <Tappable
-                  testID={`master-capability-example-${key}`}
-                  onPress={() => onPickPrompt?.(example)}
-                  accessibilityRole="button"
-                  accessibilityLabel={example}
-                  style={styles.example}
-                >
-                  <Text style={[styles.exampleText, { color: tk.text.secondary }]}>
-                    {`→ ${example}`}
-                  </Text>
-                </Tappable>
-              </View>
+                <Text style={[styles.example, styles.exampleText, { color: tk.text.secondary }]}>
+                  {`→ ${example}`}
+                </Text>
+              </Tappable>
             )
           })}
         </View>

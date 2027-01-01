@@ -9,7 +9,7 @@
  *
  * 冷启动时只看到几句短示例，用户不知道总管还能干什么。这里在空态欢迎卡里加一个
  * 默认收起的说明卡：展开后按 6 大能力（交付产物 / 派活组团 / 运营盘账 / 定时任务 /
- * 记忆偏好 / 追溯记录）各给一句说明 + 一条示例，点示例即把整句作为消息发出。
+ * 记忆偏好 / 追溯记录）各给一句说明 + 一条示例；整项能力卡可点，点一下即把对应示例作为消息发出。
  * 键与顺序复用 `@ihui/shared/master` 的 MASTER_CAPABILITY_KEYS，与 RN 共享屏同一份。
  */
 
@@ -70,21 +70,22 @@ export function MasterCapabilityMapCard({ onPrompt }: { onPrompt: (prompt: strin
             const desc = t(textKeys.desc)
             const example = t(textKeys.example)
             return (
-              <div key={key} className="rounded-lg bg-master-soft px-2.5 py-2">
-                <p className="text-size-caption font-medium text-master-ink">{name}</p>
-                <p className="text-size-caption text-master-ink-subtle">{desc}</p>
-                <Button
-                  variant="link"
-                  size="auto"
-                  type="button"
-                  data-testid={`master-capability-example-${key}`}
-                  aria-label={example}
-                  onClick={() => onPrompt(example)}
-                  className="mt-1 flex w-full justify-start whitespace-normal text-left text-size-caption font-normal text-master-ink-muted underline decoration-dotted underline-offset-2 hover:text-master-ink"
-                >
+              <button
+                key={key}
+                type="button"
+                data-testid={`master-capability-example-${key}`}
+                aria-label={`${name}：${example}`}
+                onClick={() => onPrompt(example)}
+                className="block w-full rounded-lg bg-master-soft px-2.5 py-2 text-left"
+              >
+                <span className="block text-size-caption font-medium text-master-ink">
+                  {name}
+                </span>
+                <span className="block text-size-caption text-master-ink-subtle">{desc}</span>
+                <span className="mt-1 block text-size-caption text-master-ink-muted underline decoration-dotted underline-offset-2">
                   {`→ ${example}`}
-                </Button>
-              </div>
+                </span>
+              </button>
             )
           })}
         </div>

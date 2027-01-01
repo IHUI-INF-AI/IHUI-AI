@@ -44417,7 +44417,7 @@
     "title": "See what I can do",
     "expand": "Show capability map",
     "collapse": "Hide capability map",
-    "hint": "Six things I can do — tap an example to start right away",
+    "hint": "Six things I can do — click any one to start right away",
     "deliver": {
       "name": "Deliverables",
       "desc": "Turn work into documents, spreadsheets, slides and reports you can open",

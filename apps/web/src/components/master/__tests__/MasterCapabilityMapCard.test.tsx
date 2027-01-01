@@ -48,11 +48,25 @@ describe('MasterCapabilityMapCard（Web 总管能力地图说明卡，2026-12-30
     expect(screen.queryByTestId('master-capability-map-list')).toBeNull()
   })
 
-  it('点示例句把完整示例交给发送回调', () => {
+  it('六项能力整卡可点，点任意位置都把对应示例交给发送回调', () => {
     const onPrompt = vi.fn()
     render(<MasterCapabilityMapCard onPrompt={onPrompt} />)
     fireEvent.click(screen.getByTestId('master-capability-map-toggle'))
-    fireEvent.click(screen.getByTestId('master-capability-example-deliver'))
-    expect(onPrompt).toHaveBeenCalledWith('把今天的会议内容整理成一份 Word 会议纪要')
+    const examples: Record<string, string> = {
+      deliver: '把今天的会议内容整理成一份 Word 会议纪要',
+      delegate: '帮我新建一个写周报的智能体，先出一版',
+      operate: '给全员做一次体检，说说该先修谁',
+      schedule: '每个工作日早上八点帮我整理一份今日待办',
+      memory: '记住：以后写东西都用简洁的中文',
+      trace: '帮我查一下昨天总管都做了哪些操作',
+    }
+    for (const [key, example] of Object.entries(examples)) {
+      const card = screen.getByTestId(`master-capability-example-${key}`)
+      expect(card.tagName).toBe('BUTTON')
+      expect(card.textContent).toContain(example)
+      fireEvent.click(card)
+      expect(onPrompt).toHaveBeenLastCalledWith(example)
+    }
+    expect(onPrompt).toHaveBeenCalledTimes(6)
   })
 })
