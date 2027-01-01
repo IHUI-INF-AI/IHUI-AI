@@ -207,6 +207,24 @@ export interface DocxTableEdit {
 
 export interface DocxTablePatch {
   readonly tables?: readonly DocxTableEdit[]
+  /** 在文档正文末尾追加一张空白表格（1–200 行、1–100 列），与 tables 编辑可同时使用。 */
+  readonly appendTable?: { readonly rows: number; readonly cols: number }
+}
+
+function buildBlankDocxTableXml(rows: number, cols: number): string {
+  const grid = Array.from({ length: cols }, () => '<w:gridCol w:w="2400"/>').join('')
+  const cell = '<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr><w:p><w:r><w:t xml:space="preserve"></w:t></w:r></w:p></w:tc>'
+  const body = Array.from({ length: rows }, () => `<w:tr>${cell.repeat(cols)}</w:tr>`).join('')
+  return (
+    '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>' +
+    '<w:top w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
+    '<w:left w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
+    '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
+    '<w:right w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
+    '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
+    '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
+    `</w:tblBorders></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${body}</w:tbl><w:p/>`
+  )
 }
 
 /** 图片四边裁剪比例，取值 0–1（相对原图）。 */
@@ -2619,7 +2637,8 @@ export async function patchDocxTables(
   patch: DocxTablePatch,
 ): Promise<DocxPatchResult> {
   const edits = patch.tables ?? []
-  if (edits.length === 0) {
+  const appendTable = patch.appendTable
+  if (edits.length === 0 && !appendTable) {
     return {
       bytes: data,
       changedTables: 0,
@@ -2627,6 +2646,17 @@ export async function patchDocxTables(
       insertedParagraphs: 0,
       deletedParagraphs: 0,
     }
+  }
+  if (
+    appendTable &&
+    (!Number.isInteger(appendTable.rows) ||
+      !Number.isInteger(appendTable.cols) ||
+      appendTable.rows < 1 ||
+      appendTable.rows > 200 ||
+      appendTable.cols < 1 ||
+      appendTable.cols > 100)
+  ) {
+    return { bytes: null, reason: 'table-invalid' }
   }
   const loaded = await loadDocumentXml(data)
   if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
@@ -2740,7 +2770,17 @@ export async function patchDocxTables(
     nextXml = `${nextXml.slice(0, region.start)}${nextTable}${nextXml.slice(region.end)}`
     changedTables += 1
   }
-  if (changedTables === 0) {
+  let appended = false
+  if (appendTable) {
+    const tableXml = buildBlankDocxTableXml(appendTable.rows, appendTable.cols)
+    const bodyClose = nextXml.lastIndexOf('</w:body>')
+    if (bodyClose < 0) return { bytes: null, reason: 'table-invalid' }
+    const sectStart = nextXml.lastIndexOf('<w:sectPr', bodyClose)
+    const insertAt = sectStart > 0 ? sectStart : bodyClose
+    nextXml = `${nextXml.slice(0, insertAt)}${tableXml}${nextXml.slice(insertAt)}`
+    appended = true
+  }
+  if (changedTables === 0 && !appended) {
     return {
       bytes: data,
       changedTables: 0,
@@ -5923,8 +5963,9 @@ export async function patchDocxRichParagraphs(
     changedImages = imageResult.changedImages ?? 0
   }
   const tableCount = tablePatch?.tables?.length ?? 0
+  const hasTableWork = tableCount > 0 || Boolean(tablePatch?.appendTable)
   const applyTables = async (bytes: Uint8Array): Promise<DocxPatchResult | null> => {
-    if (!tablePatch || tableCount === 0) return { bytes }
+    if (!tablePatch || !hasTableWork) return { bytes }
     const tableResult = await patchDocxTables(bytes, tablePatch)
     if (!tableResult.bytes) return tableResult
     changedTables = tableResult.changedTables ?? 0
