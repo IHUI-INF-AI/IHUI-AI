@@ -1225,4 +1225,22 @@ WEB 域成长任务只剩 3 项:`first_buddy`、`wb_finder_follow`、`Buddy_APP_
    `finder_task` 留档、`first_buddy` 进 `pending_platform`、`execute_task_code` 委派直连事件
    等用例;WorkBuddy 相关 6 个测试文件 177 passed。
 
+### 14.11 2027-01-01 第二轮深度巡检(边界兜底)
+
+在 §14.10 基础上继续排查底层边缘路径,补齐 5 处防御性缺口:
+
+1. **dry-run 不假绿**:`run_autopilot(dry_run=True)` 若发现无 verified 动作链的任务码
+   (`unregistered` 非空),`ok` 也置 `False`;与真实执行同口径,巡检不会再误以为全可处理。
+2. **完成态缺 progress 仍能领奖**:`_target_reached` 优先识别服务端完成态
+   (`completed/done/finished/rewarded`,来自 `accept_status`/`status`),不再只依赖
+   `progress.current >= target`;claim 回读同样按「数值达标 或 完成态」双判据。
+3. **状态归一化 + rewarded 终态**:`workbuddy_tasks` 增加 `_norm_status`(去空白+小写),
+   `classify_growth_tasks`、`_status_set`、`_growth_progress_advanced` 与 WEB 域
+   `not_accepted`/已完成判定统一归一化;完成态集合补 `rewarded`。
+4. **OA 诊断读 finder_task**:`workbuddy_oa_simulate.next_action_of` 在旧顶层字段与
+   `subscribe_status.finder_task` 并存时优先取新任务读数,不再被旧 `task_status=none` 误导。
+5. **回归测试**:新增 dry-run 未登记不报 ok、完成态缺 progress 的 claim-only、
+   runner 回读完成态领奖、claimed 大小写/空白免疫、任务状态归一化与 `rewarded`、
+   `finder_task` 诊断等用例;WorkBuddy 全部 11 个测试文件 259 passed。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

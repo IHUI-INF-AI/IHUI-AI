@@ -272,6 +272,13 @@ def _as_str(val: Any) -> str | None:
     return None
 
 
+def _norm_status(val: Any) -> str:
+    """状态字符串归一化:去首尾空白 + 小写,防上游大小写/空格漂移造成分类漏判。"""
+    if val is None:
+        return ""
+    return str(val).strip().lower()
+
+
 def _webify(path: str) -> str:
     """web Cookie 模式的 /v2 前缀形态(与 PATH_WEB_DAILY_CHECKIN 同派生规则)。"""
     return "/v2" + path
@@ -742,7 +749,7 @@ async def _measure_balance(
 
 
 def _status_set(spec: str) -> frozenset[str]:
-    return frozenset(s.strip() for s in spec.split(",") if s.strip())
+    return frozenset(_norm_status(s) for s in (spec or "").split(",") if _norm_status(s))
 
 
 def classify_growth_tasks(tasks: list[dict[str, Any]]) -> tuple[list[str], list[str]]:
@@ -767,7 +774,7 @@ def classify_growth_tasks(tasks: list[dict[str, Any]]) -> tuple[list[str], list[
         code = str(t.get("task_code") or "")
         if not code:
             continue
-        status = str(t.get("status") or "")
+        status = _norm_status(t.get("status"))
         progress, target = t.get("progress"), t.get("target")
         if status in claimable_set:
             to_claim.append(code)
@@ -916,9 +923,9 @@ def _growth_progress_advanced(
     if isinstance(b_prog, int) and isinstance(a_prog, int) and not isinstance(b_prog, bool):
         if a_prog > b_prog:
             return True
-    done_vals = {"claimed", "completed", "done", "finished"}
-    b_status = str(before.get("status") or before.get("accept_status") or "").strip().lower()
-    a_status = str(after.get("status") or after.get("accept_status") or "").strip().lower()
+    done_vals = {"claimed", "completed", "done", "finished", "rewarded"}
+    b_status = _norm_status(before.get("status") or before.get("accept_status"))
+    a_status = _norm_status(after.get("status") or after.get("accept_status"))
     return b_status not in done_vals and a_status in done_vals
 
 
@@ -1292,7 +1299,7 @@ async def _run_growth_inner(
             pending_web = [
                 str(t.get("task_code") or "")
                 for t in wl["tasks"]
-                if str(t.get("accept_status") or t.get("status") or "") == "not_accepted"
+                if _norm_status(t.get("accept_status") or t.get("status")) == "not_accepted"
                 and str(t.get("task_code") or "")
             ]
             if pending_web:
@@ -1322,7 +1329,7 @@ async def _run_growth_inner(
             # (此前注释把 accepted 写成「动作做完待领奖」是误读;代码集合本就不含 accepted,
             #  行为正确,此处只把注释校准到事实。)
             done_vals = _status_set(settings.workbuddy_tasks_claimable_statuses) | frozenset(
-                {"claimed", "done", "finished", "completed"}
+                {"claimed", "done", "finished", "completed", "rewarded"}
             )
             for t in wl["tasks"]:
                 tcode = str(t.get("task_code") or "")
@@ -1331,7 +1338,7 @@ async def _run_growth_inner(
                 plan = classify_growth_task_automation(tcode)
                 if plan is None or plan.can_automate:
                     continue
-                raw_status = str(t.get("status") or t.get("accept_status") or "")
+                raw_status = _norm_status(t.get("status") or t.get("accept_status"))
                 if raw_status in done_vals:
                     continue  # 已完成/已领,不列为待实操
                 if tcode not in web_behavior_codes:

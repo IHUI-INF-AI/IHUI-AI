@@ -278,6 +278,10 @@ def next_action_of(subscribe_status: dict[str, Any] | None, done: int, total: in
     if total and done >= total:
         return "已完成(全表 claimed)"
     st = subscribe_status or {}
+    # 新任务已迁到 finder_task(旧 subscribe_task 顶层字段变成 task_status=none),
+    # 两者并存时优先用 finder_task 的真实读数做诊断。
+    if isinstance(st.get("finder_task"), dict):
+        st = {**st, **st["finder_task"]}
     if st.get("subscribed") is not True:
         return "需本人在账号中心绑定微信 + 关注公众号"
     remaining = _live_num(st.get("remaining_seconds"))

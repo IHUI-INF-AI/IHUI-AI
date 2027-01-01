@@ -694,4 +694,70 @@ def test_oa_bind_params_match_official_oneid_chain() -> None:
     assert ap.oa_bind_initiate_params("x", action="rebind")["scene"] == "REBIND_WECHAT"
     assert ap.oa_bind_initiate_params("x", action="unbind")["scene"] == "UNBIND_WECHAT"
     assert ap.oa_bind_callback_params("CODE", "STATE") == {"code": "CODE", "state": "STATE"}
+
+
+@pytest.mark.asyncio
+async def test_dry_run_unregistered_is_not_ok() -> None:
+    """dry-run 发现无动作链的任务码也要如实 ok=False,不能被巡检当全可处理。"""
+    async with httpx.AsyncClient(
+        transport=_transport_of(_row(UNREG_CODE, cur=0, tgt=5))
+    ) as client:
+        summary = await ap.run_autopilot(
+            FAKE_TOKEN, FAKE_DM, dry_run=True, table=_table_unverified(), client=client
+        )
+    assert summary["unregistered"] == [UNREG_CODE]
+    assert summary["ok"] is False
+
+
+@pytest.mark.asyncio
+async def test_completed_status_without_progress_still_claim_only() -> None:
+    """服务端已判完成但缺 progress 字段 ⇒ 仍按完成态走 claim-only,不漏领。"""
+    async def desktop_runner(*a: Any, **k: Any) -> Any:
+        raise AssertionError("完成态待领奖不应再跑执行链")
+
+    row = {"task_code": DESKTOP_CODE, "accept_status": "COMPLETED"}
+    async with httpx.AsyncClient(transport=_transport_of(row, claim_credit=100)) as client:
+        summary = await ap.run_autopilot(
+            FAKE_TOKEN, FAKE_DM, table=_table_desktop_only(),
+            desktop_runner=desktop_runner, client=client,
+        )
+    assert summary["executed"] == [{"code": DESKTOP_CODE, "route": "claim-only", "ok": True}]
+    assert summary["claimed"] == [DESKTOP_CODE]
+
+
+@pytest.mark.asyncio
+async def test_runner_completed_status_fallback_claims() -> None:
+    """runner 执行成功且回读状态为 completed(即使 progress 仍 0)⇒ 自动领奖。"""
+    async def generic_runner(task_code, ctx, http, read_tasks, **k: Any) -> wda.DirectApiResult:
+        return wda.DirectApiResult(
+            ok=True, reason=wda.REASON_OK, task_code=task_code,
+            after=_after_snap(task_code, cur=0.0, accept="completed"),
+        )
+
+    async with httpx.AsyncClient(
+        transport=_transport_of(_row(GENERIC_CODE, cur=0, tgt=1), claim_credit=100)
+    ) as client:
+        summary = await ap.run_autopilot(
+            FAKE_TOKEN, FAKE_DM, table=_table_generic_only(),
+            generic_runner=generic_runner, client=client,
+        )
+    assert summary["claimed"] == [GENERIC_CODE]
+    assert summary["ok"] is True
+
+
+@pytest.mark.asyncio
+async def test_claimed_status_is_whitespace_case_insensitive() -> None:
+    async def desktop_runner(*a: Any, **k: Any) -> Any:
+        raise AssertionError("已 claimed 不应触达执行链")
+
+    row = {"task_code": DESKTOP_CODE, "accept_status": "  Claimed "}
+    async with httpx.AsyncClient(transport=_transport_of(row)) as client:
+        summary = await ap.run_autopilot(
+            FAKE_TOKEN, FAKE_DM, table=_table_desktop_only(),
+            desktop_runner=desktop_runner, client=client,
+        )
+    assert summary["claimed_already"] == [DESKTOP_CODE]
+    assert summary["executed"] == []
+    assert summary["ok"] is True
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
