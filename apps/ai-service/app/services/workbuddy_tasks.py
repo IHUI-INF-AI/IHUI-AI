@@ -852,8 +852,13 @@ async def _claim_one_web(
         if status in (0, -1):
             return False, "网络异常" if status == 0 else f"网络异常:{payload}", True
         if status in (401, 403):
-            return False, f"HTTP {status}(Web 域会话失效,请重抽网页 Cookie)", False
-        if status < 400:
+            # 网页模式或只有 Cookie 凭据 ⇒ 没有第二把钥匙,直接判会话失效;
+            # 但「Bearer 票 + 残留旧 web_cookie」的账号:Web 域 Cookie 过期不代表
+            # Bearer 过期,必须落到下面令牌域再试,否则会自动领奖整轮白丢。
+            token = (jwt or "").strip()
+            if workbuddy_is_web_mode(device_map) or not token or token == web_cookie:
+                return False, f"HTTP {status}(Web 域会话失效,请重抽网页 Cookie)", False
+        elif status < 400:
             code, _data = _envelope(payload)
             if code is None:
                 return False, "信封不可解析", False
@@ -1219,6 +1224,7 @@ async def _run_growth_inner(
     claimed: list[str] = []
     reasons: list[str] = []
     unjudged = False
+    judged_failure = False
     if guidance_skipped:
         reasons.append(
             f"CLI 新手引导 {len(guidance_skipped)} 项不计分(accept 接口不适用,已跳过:"
@@ -1269,6 +1275,9 @@ async def _run_growth_inner(
         accepted.extend(acc_ok)
         reasons.extend(acc_reasons)
         unjudged = unjudged or acc_unjudged
+        # 部分/全部 accept 被拒(含字段未配置/上游 code 非 0)不得因别的族成功而报 ok=True。
+        if len(acc_ok) < len(to_accept):
+            judged_failure = True
     claim_path_tmpl = (settings.workbuddy_tasks_claim_path or "").strip()
     if to_claim:
         if not claim_path_tmpl:
@@ -1276,6 +1285,7 @@ async def _run_growth_inner(
                 f"claim {len(to_claim)} 项未执行:claim 路径未配置"
                 "(WORKBUDDY_TASKS_CLAIM_PATH 留空 ⇒ 按 §0.3 拒绝猜 URL)"
             )
+            judged_failure = True
         else:
             for code_item in to_claim:
                 ok_claim, why, is_net = await _claim_one_web(
@@ -1285,6 +1295,7 @@ async def _run_growth_inner(
                     claimed.append(code_item)
                 else:
                     reasons.append(f"claim {code_item} 失败({why})")
+                    judged_failure = True
                     unjudged = unjudged or is_net
     # 并域扫描:WEB 域 18 项成长任务(专家/游戏/公众号类)与 CLI 域 5 项新手任务分处两域,
     # 仅查 CLI 域会漏掉 WEB 域剩余的行为任务。此处只读拉 WEB 域,把其中属行为规划、且尚未
@@ -1314,6 +1325,8 @@ async def _run_growth_inner(
                 accepted.extend(c for c in acc_ok if c not in accepted)
                 reasons.extend(acc_reasons)
                 unjudged = unjudged or acc_unjudged
+                if len(acc_ok) < len(pending_web):
+                    judged_failure = True
                 if acc_ok:
                     wl2 = await list_growth_tasks(
                         jwt, device_map, client=client, timeout=timeout, web=True
@@ -1366,7 +1379,7 @@ async def _run_growth_inner(
                 "待用户在客户端实操: "
                 + "; ".join(f"{c['title']}({c['instruction']})" for c in checklist)
             )
-    ok = bool(accepted or claimed) or (not to_accept and not to_claim)
+    ok = not judged_failure and (bool(accepted or claimed) or (not to_accept and not to_claim))
     return _run_result(
         "growth",
         ok=ok,

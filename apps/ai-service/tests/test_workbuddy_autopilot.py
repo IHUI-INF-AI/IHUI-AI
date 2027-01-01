@@ -293,6 +293,94 @@ async def test_claim_failure_makes_summary_not_ok() -> None:
     assert summary["ok"] is False
 
 
+@pytest.mark.asyncio
+async def test_claim_http_200_business_error_is_not_claimed() -> None:
+    """HTTP 200 但业务信封 code!=0 ⇒ 不得记 claimed,整轮 ok=False。"""
+    def transport(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/subscribe-task/status"):
+            return httpx.Response(200, json={"code": 0, "data": {}})
+        if req.method == "GET" and req.url.path.endswith("/growth/tasks"):
+            return httpx.Response(
+                200, json={"code": 0, "data": {"tasks": [_row(DESKTOP_CODE, cur=1, tgt=1)]}}
+            )
+        if req.method == "POST" and req.url.path.endswith("/claim"):
+            return httpx.Response(200, json={"code": 400, "msg": "task not completed"})
+        raise AssertionError(f"意外出站:{req.method} {req.url}")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(transport)) as client:
+        summary = await ap.run_autopilot(
+            FAKE_TOKEN, FAKE_DM, table=_table_desktop_only(), client=client,
+        )
+    assert summary["claimed"] == []
+    assert summary["credits"] == 0
+    assert summary["executed"] == [{"code": DESKTOP_CODE, "route": "claim-only", "ok": False}]
+    undone = [u for u in summary["undone"] if u.get("reason") == "claim-failed"]
+    assert undone and undone[0]["status"] == 200 and undone[0]["biz_code"] == 400
+    assert summary["ok"] is False
+
+
+@pytest.mark.asyncio
+async def test_claim_http_200_non_json_fails_closed() -> None:
+    def transport(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/subscribe-task/status"):
+            return httpx.Response(200, json={"code": 0, "data": {}})
+        if req.method == "GET" and req.url.path.endswith("/growth/tasks"):
+            return httpx.Response(
+                200, json={"code": 0, "data": {"tasks": [_row(DESKTOP_CODE, cur=1, tgt=1)]}}
+            )
+        if req.method == "POST" and req.url.path.endswith("/claim"):
+            return httpx.Response(200, text="<html>gateway</html>")
+        raise AssertionError(f"意外出站:{req.method} {req.url}")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(transport)) as client:
+        summary = await ap.run_autopilot(
+            FAKE_TOKEN, FAKE_DM, table=_table_desktop_only(), client=client,
+        )
+    assert summary["claimed"] == []
+    assert summary["ok"] is False
+    assert any(u.get("reason") == "claim-failed" for u in summary["undone"])
+
+
+@pytest.mark.asyncio
+async def test_claim_task_accepts_only_envelope_code_zero() -> None:
+    """直接锁 claim_task 返回契约:ok=True 必须 code=0;非 JSON/缺成功码均失败。"""
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            lambda _r: httpx.Response(200, json={"code": 0, "data": {"credit": 50}})
+        )
+    ) as client:
+        ok_receipt = await ap.claim_task(client, FAKE_TOKEN, FAKE_UID, DESKTOP_CODE)
+    assert ok_receipt["ok"] is True and ok_receipt["credit"] == 50
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            lambda _r: httpx.Response(200, json={"code": 500, "msg": "busy"})
+        )
+    ) as client:
+        bad_receipt = await ap.claim_task(client, FAKE_TOKEN, FAKE_UID, DESKTOP_CODE)
+    assert bad_receipt["ok"] is False and bad_receipt["code"] == 500
+    assert "busy" in (bad_receipt.get("error") or "")
+
+
+@pytest.mark.asyncio
+async def test_task_list_http_200_business_error_is_read_failed() -> None:
+    """列表 200 但 code!=0 ⇒ read_failed(不能把空行伪装成「零任务 ok」)。"""
+    def transport(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/subscribe-task/status"):
+            return httpx.Response(200, json={"code": 401, "msg": "token expired"})
+        if req.method == "GET" and req.url.path.endswith("/growth/tasks"):
+            return httpx.Response(200, json={"code": 401, "msg": "token expired"})
+        raise AssertionError(f"意外出站:{req.method} {req.url}")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(transport)) as client:
+        summary = await ap.run_autopilot(
+            FAKE_TOKEN, FAKE_DM, table=_table_desktop_only(), client=client,
+        )
+    assert summary["read_failed"] is True
+    assert summary["subscribe_status_refreshed"] is False
+    assert summary["ok"] is False
+
+
 # ---------------------------------------------------------------------------
 # unregistered:零出站只登记(防伪造纪律)
 # ---------------------------------------------------------------------------

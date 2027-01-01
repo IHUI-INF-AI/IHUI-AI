@@ -1275,7 +1275,10 @@ async def test_start_registers_wb_job_with_status_same_interval(monkeypatch):
     # 观测态:job 真在注册表里 ⇒ enabled=true 且没有"为什么没跑"可说
     assert st["wb_tasks"]["enabled"] is True
     assert st["wb_tasks"]["not_running_reason"] is None
+    boot = sched._wb_tasks_boot_task
+    assert boot is not None and not boot.done(), "启动后必须有 90s 补跑任务,不能干等 180 分钟"
     await sched.stop()
+    assert boot.done(), "stop() 必须取消 WorkBuddy 启动补跑任务"
 
 
 async def test_start_skips_wb_job_when_disabled(monkeypatch):
@@ -1404,6 +1407,124 @@ async def test_wb_sweep_counts_errors_and_keeps_going(monkeypatch):
     # travel 之后的族仍被执行(顺序来自 SWEEP_ORDER 单一真源)
     assert calls[len(calls) - 1] == cs.workbuddy_tasks.SWEEP_ORDER[-1]
     assert last["note"] is None
+
+
+async def test_wb_sweep_counts_judged_business_failures_separately(monkeypatch):
+    """族返回 ok=False 且非 unjudged ⇒ failed 单独计数,errors 仍只记异常。"""
+    sched = cs.CheckinScheduler()
+    monkeypatch.setattr(cs.checkin_outbound_gate, "paused_remaining", lambda: 0.0)
+    monkeypatch.setattr(cs.settings, "workbuddy_tasks_live_run", False)
+    monkeypatch.setattr(cs.settings, "workbuddy_tasks_urgency_order", "none")
+    monkeypatch.setattr(cs.random, "uniform", lambda a, b: 0.0)
+
+    async def _fake_load(label):
+        return ([{"id": 7, "platform": "workbuddy", "jwt": "j", "device_map": {}}], {})
+
+    async def _fake_run(kind, jwt, dm, dry_run=False):
+        return {
+            "ok": kind != "travel",
+            "kind": kind,
+            "accepted": [],
+            "claimed": [],
+            "credit_delta": None,
+            "energy_delta": None,
+            "reason": "boom" if kind == "travel" else None,
+            "unjudged": False,
+        }
+
+    async def _fake_autopilot(jwt, dm, dry_run=False):
+        return {}
+
+    monkeypatch.setattr(sched, "_load_accounts_and_cooldowns", _fake_load)
+    monkeypatch.setattr(cs.workbuddy_tasks, "run_family", _fake_run)
+    monkeypatch.setattr(cs.workbuddy_autopilot, "run_autopilot", _fake_autopilot)
+    await sched._workbuddy_task_sweep()
+
+    last = sched.status()["wb_tasks"]["last_sweep"]
+    assert last["failed"] == 1
+    assert last["errors"] == 0
+    assert last["families"] == len(cs.workbuddy_tasks.SWEEP_ORDER)
+
+
+async def test_wb_sweep_overlay_refreshes_token_and_clears_stale_cooldown(monkeypatch):
+    """号池新票覆盖后:旧冷却解除,六族与 autopilot 全部用最新 jwt/device_map。"""
+    sched = cs.CheckinScheduler()
+    monkeypatch.setattr(cs.checkin_outbound_gate, "paused_remaining", lambda: 0.0)
+    monkeypatch.setattr(cs.settings, "workbuddy_tasks_live_run", True)
+    monkeypatch.setattr(cs.settings, "workbuddy_tasks_urgency_order", "none")
+    monkeypatch.setattr(cs.random, "uniform", lambda a, b: 0.0)
+    acc = {"id": 8, "platform": "workbuddy", "jwt": "old-jwt", "device_map": {"uid": "u8"}}
+    future = datetime.now(UTC) + timedelta(hours=2)
+    cleared: list[int] = []
+
+    async def _fake_load(label):
+        return ([acc], {8: future})
+
+    async def _overlay(target):
+        target["jwt"] = "pool-new-jwt"
+        target["device_map"] = {"uid": "u8", "fresh": True}
+        return True
+
+    async def _fake_clear(account_id):
+        cleared.append(account_id)
+        return 1
+
+    seen_families: list[tuple[str, str, bool]] = []
+    seen_autopilot: list[tuple[str, bool]] = []
+
+    async def _fake_run(kind, jwt, dm, dry_run=False):
+        seen_families.append((kind, jwt, bool(dm.get("fresh"))))
+        return {
+            "ok": True,
+            "kind": kind,
+            "accepted": [],
+            "claimed": [],
+            "credit_delta": None,
+            "energy_delta": None,
+            "reason": None,
+            "unjudged": False,
+        }
+
+    async def _fake_autopilot(jwt, dm, dry_run=False):
+        seen_autopilot.append((jwt, bool(dm.get("fresh"))))
+        return {}
+
+    monkeypatch.setattr(sched, "_load_accounts_and_cooldowns", _fake_load)
+    monkeypatch.setattr(sched, "_overlay_pool_cred", _overlay)
+    monkeypatch.setattr(cs.checkin_store, "clear_open_cooldowns", _fake_clear)
+    monkeypatch.setattr(cs.workbuddy_tasks, "run_family", _fake_run)
+    monkeypatch.setattr(cs.workbuddy_autopilot, "run_autopilot", _fake_autopilot)
+    await sched._workbuddy_task_sweep()
+
+    last = sched.status()["wb_tasks"]["last_sweep"]
+    assert last["skipped_cooldown"] == 0
+    assert last["families"] == len(cs.workbuddy_tasks.SWEEP_ORDER)
+    assert cleared == [8]
+    assert seen_families and all(j == "pool-new-jwt" and f for _k, j, f in seen_families)
+    assert seen_autopilot == [("pool-new-jwt", True)]
+
+
+async def test_overlay_pool_cred_keeps_newer_workbuddy_local_jwt(monkeypatch):
+    """dm 缺 expires_at 时按 JWT exp 判新旧:本地票更新绝不能拿较旧池票覆盖。"""
+    sched = cs.CheckinScheduler()
+    now = datetime.now(UTC)
+
+    async def _pool(*_a, **_k):
+        return {
+            "token": "pool-older",
+            "expires_at": (now + timedelta(days=1)).timestamp(),
+        }
+
+    monkeypatch.setattr(cs.checkin_store, "load_pool_token", _pool)
+    acc = {"id": 9, "platform": "workbuddy", "jwt": "local-newer", "device_map": {"uid": "u9"}}
+    monkeypatch.setattr(cs, "get_jwt_exp", lambda _t: (now + timedelta(days=10), 240.0))
+    assert await sched._overlay_pool_cred(acc) is False
+    assert acc["jwt"] == "local-newer"
+
+    # 本地 JWT 已过期而池票仍有效 ⇒ 必须换用池票。
+    monkeypatch.setattr(cs, "get_jwt_exp", lambda _t: (now - timedelta(hours=1), -1.0))
+    assert await sched._overlay_pool_cred(acc) is True
+    assert acc["jwt"] == "pool-older"
 
 
 async def test_wb_sweep_records_abort_note_on_outbound_pause_midway(monkeypatch):
