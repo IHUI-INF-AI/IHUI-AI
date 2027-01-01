@@ -27,6 +27,10 @@ _USER = "11111111-1111-4111-8111-111111111111"
 _USER2 = "33333333-3333-4333-8333-333333333333"
 
 
+async def _online_desktop_probe(_user_id: str) -> tuple[bool, str]:
+    return True, ""
+
+
 def test_takeover_drain_timeout_env_is_bounded(monkeypatch) -> None:
     env = "VOICE_TAKEOVER_DRAIN_TIMEOUT_S"
     monkeypatch.delenv(env, raising=False)
@@ -244,7 +248,11 @@ def test_run_desktop_goal_returns_none_when_not_desktop_goal(monkeypatch) -> Non
     async def fake_desktop_act(_arguments: dict) -> dict:
         return {"ok": False, "errorCode": "NOT_DESKTOP_GOAL", "error": "not a desktop goal"}
 
+    async def boom_probe(_user_id: str) -> tuple[bool, str]:
+        raise AssertionError("普通闲聊不应触发桌面端在线探测")
+
     monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(voice_desktop_actions, "_probe_desktop_connection", boom_probe)
     assert asyncio.run(voice_desktop_actions.run_desktop_goal("讲个笑话", user_id="u1")) is None
 
 
@@ -255,6 +263,9 @@ def test_run_desktop_goal_failure_is_conversational(monkeypatch) -> None:
         return {"ok": False, "errorCode": "USER_TAKEOVER", "error": "user took over"}
 
     monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(
+        voice_desktop_actions, "_probe_desktop_connection", _online_desktop_probe
+    )
     reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id="u1"))
     assert reply == voice_desktop_actions._FAILURE_REPLIES["USER_TAKEOVER"]
     assert "USER_TAKEOVER" not in (reply or "")
@@ -267,8 +278,112 @@ def test_run_desktop_goal_propagates_cancelled_error(monkeypatch) -> None:
         raise asyncio.CancelledError()
 
     monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(
+        voice_desktop_actions, "_probe_desktop_connection", _online_desktop_probe
+    )
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id="u1"))
+
+
+def test_run_desktop_goal_offline_probe_skips_planner(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def offline_probe(_user_id: str) -> tuple[bool, str]:
+        return False, ""
+
+    async def boom_desktop_act(_arguments: dict) -> dict:
+        raise AssertionError("离线探活已判定不应再调用快判规划模型")
+
+    monkeypatch.setattr(voice_desktop_actions, "_probe_desktop_connection", offline_probe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", boom_desktop_act)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id="u1"))
+    assert reply == voice_desktop_actions._FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
+
+
+def test_run_desktop_goal_online_probe_supplies_missing_observation(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    captured: dict = {}
+
+    async def online_probe(_user_id: str) -> tuple[bool, str]:
+        return True, "前台窗口：「桌面」（应用：资源管理器）"
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        captured.update(arguments)
+        return {
+            "ok": True,
+            "steps": [{"index": 1, "action": "launch_app", "ok": True, "result": {"launched": "记事本"}}],
+        }
+
+    monkeypatch.setattr(voice_desktop_actions, "_probe_desktop_connection", online_probe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id=_USER2))
+    assert reply == "好了，打开了「记事本」。"
+    assert captured["observation"] == "前台窗口：「桌面」（应用：资源管理器）"
+
+
+def test_run_desktop_goal_unknown_probe_continues_to_planner(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    calls: list[dict] = []
+
+    async def unknown_probe(_user_id: str) -> tuple[None, str]:
+        return None, ""
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        calls.append(dict(arguments))
+        return {
+            "ok": True,
+            "steps": [{"index": 1, "action": "launch_app", "ok": True, "result": {"launched": "记事本"}}],
+        }
+
+    monkeypatch.setattr(voice_desktop_actions, "_probe_desktop_connection", unknown_probe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id=_USER))
+    assert reply == "好了，打开了「记事本」。"
+    assert calls == [{"goal": "打开记事本"}]
+
+
+def test_probe_desktop_connection_success_offline_unknown_and_error(monkeypatch) -> None:
+    from app.services import agent_security_prefs, mcp_server
+
+    captured: list[tuple] = []
+
+    async def ok_snapshot(*, include_controls=None, timeout=None):
+        captured.append(
+            (include_controls, timeout, agent_security_prefs.current_security_principal())
+        )
+        return {"title": "桌面", "appName": "资源管理器"}, ""
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_active_window_snapshot", ok_snapshot)
+    online, summary = asyncio.run(voice_desktop_actions._probe_desktop_connection(_USER2))
+    assert online is True
+    assert "前台窗口：「桌面」（应用：资源管理器）" in summary
+    assert captured == [(False, 1200, _USER2)]
+
+    async def offline_snapshot(**_kwargs):
+        return None, "电脑未连接"
+
+    monkeypatch.setattr(
+        mcp_server, "_tool_desktop_active_window_snapshot", offline_snapshot
+    )
+    assert asyncio.run(voice_desktop_actions._probe_desktop_connection(_USER)) == (False, "")
+
+    async def transient_snapshot(**_kwargs):
+        return None, "读取前台窗口失败"
+
+    monkeypatch.setattr(
+        mcp_server, "_tool_desktop_active_window_snapshot", transient_snapshot
+    )
+    assert asyncio.run(voice_desktop_actions._probe_desktop_connection(_USER)) == (None, "")
+
+    async def broken_snapshot(**_kwargs):
+        raise RuntimeError("network down")
+
+    monkeypatch.setattr(
+        mcp_server, "_tool_desktop_active_window_snapshot", broken_snapshot
+    )
+    assert asyncio.run(voice_desktop_actions._probe_desktop_connection(_USER)) == (None, "")
 
 
 def test_read_screen_context_reads_window_and_summarizes(monkeypatch) -> None:
@@ -2161,6 +2276,9 @@ def test_run_desktop_goal_declined_resume_does_not_retry(monkeypatch) -> None:
 
     monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
     monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_goal)
+    monkeypatch.setattr(
+        voice_desktop_actions, "_probe_desktop_connection", _online_desktop_probe
+    )
 
     reply = asyncio.run(voice_desktop_actions.run_desktop_goal("点确定", user_id=_USER))
     assert reply == voice_desktop_actions._FAILURE_REPLIES["USER_DECLINED"]
@@ -2197,6 +2315,9 @@ def test_run_desktop_goal_takeover_without_stopped_or_with_steps_does_not_auto_r
 
     monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
     monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_goal)
+    monkeypatch.setattr(
+        voice_desktop_actions, "_probe_desktop_connection", _online_desktop_probe
+    )
 
     first = asyncio.run(voice_desktop_actions.run_desktop_goal("点确定", user_id=_USER))
     assert first == voice_desktop_actions._FAILURE_REPLIES["USER_TAKEOVER"]

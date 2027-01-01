@@ -135,6 +135,8 @@ _SCREEN_FRAME_VISION_TASK = (
 # 最新帧视觉分析失败/空摘要时,静态屏不会再来变化帧;按这两个间隔自动重试两次后停止
 LIVE_SCREEN_RETRY_DELAYS_S: tuple[float, ...] = (3.0, 10.0)
 _READ_WINDOW_TIMEOUT_S = 2.6
+_DESKTOP_PROBE_TIMEOUT_MS = 1200
+_DESKTOP_PROBE_TIMEOUT_S = 1.6
 _CONTROL_STATUS_TIMEOUT_S = 1.2
 _CONTROL_STOP_TIMEOUT_S = 3.0
 _CONTROL_RESUME_TIMEOUT_S = 35.0
@@ -720,6 +722,44 @@ async def read_screen_context(user_id: str) -> str:
     if error or not isinstance(window, dict):
         return ""
     return summarize_active_window(window)
+
+
+async def _probe_desktop_connection(user_id: str) -> tuple[bool | None, str]:
+    """桌面指令没有现成观察时轻量探测桌面端是否在线;返回 (在线?, 窗口摘要)。
+
+    复用 active_window 只读通道;只有明确读到「未连接」才判离线，其他异常一律按未知继续，
+    避免误伤在线但暂时读不到窗口标题的场景。
+    """
+    if not str(user_id or "").strip():
+        return None, ""
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    helper = getattr(mcp_server, "_tool_desktop_active_window_snapshot", None)
+    if not callable(helper):
+        return None, ""
+    try:
+        with security_principal_scope(user_id):
+            window, error = await asyncio.wait_for(
+                helper(include_controls=False, timeout=_DESKTOP_PROBE_TIMEOUT_MS),
+                timeout=_DESKTOP_PROBE_TIMEOUT_S,
+            )
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 探活失败按未知继续，不拦在线操作
+        logger.info("[voice-desktop] 桌面在线探测失败,按未知继续: %s", exc)
+        return None, ""
+    if error:
+        message = _normalize_text(error)
+        if any(
+            marker in message
+            for marker in ("未连接", "TARGET_NOT_CONNECTED", "没有在线", "不在线")
+        ):
+            return False, ""
+        return None, ""
+    if isinstance(window, dict):
+        return True, summarize_active_window(window)
+    return None, ""
 
 
 _WINDOW_TITLE_RE = re.compile(r"前台窗口：「([^」]+)」")
@@ -2831,6 +2871,12 @@ async def run_desktop_goal(
     from .agent_security_prefs import security_principal_scope
 
     payload: dict[str, Any] = {"goal": goal}
+    if not observation and not incremental and looks_like_desktop_command(goal):
+        online, probed_observation = await _probe_desktop_connection(user_id)
+        if online is False:
+            return _FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
+        if online and probed_observation:
+            observation = probed_observation
     if observation:
         payload["observation"] = observation
     if incremental:
