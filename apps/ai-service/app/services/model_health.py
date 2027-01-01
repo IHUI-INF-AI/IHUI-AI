@@ -122,6 +122,18 @@ _PROBE_SKIP_CODES = frozenset({"aihorde", "anthropic", "doubao_web"})
 # "required properties at '/' are 'audio'" 都被误判为 down)。它们交给 provider 级
 # 可用性巡检兜底,模型级不据此隐藏,与无凭据/非 OpenAI 兼容模型的既有口径一致。
 _NON_CHAT_PROBE_CATEGORIES = frozenset({"image", "asr", "embedding", "rerank", "music"})
+
+
+def _conversational_categories() -> frozenset[str]:
+    """对话类用途(chat/vision),复用 model_catalog 的单一分类口径。
+
+    模型级可用性探活里,图像/语音识别等媒体模型被跳过(不按聊天协议判死),
+    但它们仍会被标记 healthy;长上下文针测和 caps_verified 只对对话类有意义,
+    否则 healthy 的媒体模型会被拉去发 16k chat 请求,留下一条假的能力失败。
+    """
+    from .model_catalog import CONVERSATIONAL_CATEGORIES
+
+    return frozenset(str(getattr(c, "value", c)) for c in CONVERSATIONAL_CATEGORIES)
 # 错误文案里的账户级关键词:余额不足/配额/限流/鉴权失败(即使 HTTP 400 也不能据此隐藏模型)
 _ACCOUNT_LEVEL_KEYWORDS = (
     "credit balance",
@@ -1278,6 +1290,14 @@ class ModelHealthService:
                 "tools": None,
                 "context": {"ok": None, "tokens": _context_probe_tokens()},
             }
+        if self._categories.get(model_id, "chat") not in _conversational_categories():
+            # 媒体/向量/语音识别等非对话模型不参与聊天能力探针,历史遗留的
+            # context_ok=False 不能被当成能力结论透出。
+            return {
+                "stream": None,
+                "tools": None,
+                "context": {"ok": None, "tokens": _context_probe_tokens()},
+            }
         return {
             "stream": state.stream_ok,
             "tools": state.tools_ok,
@@ -1681,9 +1701,12 @@ class ModelHealthService:
         pass_age = _context_probe_days() * 86400
         retry_age = _context_retry_days() * 86400
         now = time.time()
+        conversational = _conversational_categories()
         due: list[tuple[float, str]] = []
         for mid, state in list(self._states.items()):
             if state.status != "healthy" or mid not in self._catalog:
+                continue
+            if self._categories.get(mid, "chat") not in conversational:
                 continue
             max_age = pass_age if state.context_ok is True else retry_age
             if state.context_checked_at and (now - state.context_checked_at) < max_age:
