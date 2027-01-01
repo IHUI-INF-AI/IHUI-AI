@@ -1780,9 +1780,11 @@ pub(crate) unsafe fn invoke_button(owner: HWND, index: i32) {
             );
         }
         2 => {
-            // 与原生标题栏一致:点关闭前把主窗带到前台,tao 的 CloseRequested
-            // 拦截(询问弹窗/托盘)仍由 WM_CLOSE 触发。
-            let _ = SetForegroundWindow(owner);
+            // 2027-01-01 李总实报关闭按钮点不动/卡顿：这里以前先同步调
+            // SetForegroundWindow(owner) 再 PostMessage(WM_CLOSE)。主窗在其他应用后面时，
+            // 跨进程 SetForegroundWindow 会受前台锁影响阻塞数百毫秒甚至数秒，导致
+            // WM_CLOSE 迟迟发不出去、用户以为关闭按钮吞了。关闭隐藏到托盘根本不需要抢前台，
+            // 直接投递 WM_CLOSE，让 tao 的 CloseRequested 拦截立即执行。
             let _ = windows::Win32::UI::WindowsAndMessaging::PostMessageW(
                 Some(owner),
                 WM_CLOSE,
@@ -1824,7 +1826,8 @@ unsafe extern "system" fn overlay_wnd_proc(
             let y = ((lparam.0 >> 16) & 0xFFFF) as i16 as i32;
             let idx = hit_test(state, x, y);
             if idx >= 0 {
-                let _ = SetForegroundWindow(state.owner);
+                // 不再在鼠标按下时同步 SetForegroundWindow：焦点在别的应用时该调用可能
+                // 阻塞数百毫秒~数秒；直接 SetCapture 记录按下态，抬起即执行按钮动作。
                 let _ = SetCapture(hwnd);
                 state.pressed = idx;
                 render_overlay(hwnd);
