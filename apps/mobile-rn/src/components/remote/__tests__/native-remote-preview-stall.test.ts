@@ -14,6 +14,10 @@ const screenSource = readFileSync(
   resolve(process.cwd(), '../../packages/app/src/features/remote-control/NativeRemoteControlScreen.tsx'),
   'utf8',
 )
+const hudSource = readFileSync(
+  resolve(process.cwd(), 'src/components/remote/NativeRemoteControlHud.tsx'),
+  'utf8',
+)
 
 describe('原生远控公网中继卡流恢复', () => {
   it('短暂卡流先请求关键帧原地恢复，持续 10 秒才重连', () => {
@@ -229,6 +233,29 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(pong.indexOf('if (!streamErrored)')).toBeLessThan(pong.indexOf('emit(lastState'))
     // paired/host_online 补发 start 也带 rebuild=true，避免沿用房间里的旧码率管线。
     expect(source).toContain('ws?.let { sendStart(it, true) }')
+  })
+
+  it('连上并 ready 后迟迟等不到首帧时也先索要关键帧，不在 8 秒内空等，非交互预览同样有看门狗', () => {
+    const stall = source.slice(
+      source.indexOf('private fun checkFrameStall'),
+      source.indexOf('private fun requestKeyframeFromAnyThread'),
+    )
+    expect(stall).toContain('preview waiting first frame')
+    expect(stall).toContain('requestKeyframeFromAnyThread(KEYFRAME_REQ_INTERVAL_MS)')
+    expect(stall.indexOf('preview waiting first frame')).toBeLessThan(
+      stall.indexOf('preview ready timeout'),
+    )
+    // codec 尚未建立（还没 ready）时解码线程也必须走看门狗：小窗预览没有主线程 stallTick 兜底。
+    expect(source).toMatch(
+      /val c = codec\s*\n\s*if \(c == null\) \{[\s\S]{0,220}?checkFrameStall\(SystemClock\.elapsedRealtime\(\)\)/,
+    )
+  })
+
+  it('HUD 文案如实说明走公网中继与原生硬解，不把中继写成原生直连', () => {
+    expect(hudSource).not.toContain('原生直连')
+    expect(hudSource).not.toContain('直接连接被控电脑')
+    expect(hudSource).toContain('公网中继 · 原生硬解')
+    expect(hudSource).toContain('经公网中继传输')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

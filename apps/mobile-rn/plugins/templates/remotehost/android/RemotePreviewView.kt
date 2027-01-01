@@ -221,6 +221,15 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     if (ref <= 0L) return
     val idle = now - ref
     if (last <= 0L) {
+      // 连上并 ready 后迟迟等不到首帧：同样先索要 IDR 原地恢复（250ms 补要由收包侧负责、这里每秒一次兜底），
+      // 只有超过 8 秒仍无任何画面才报错重连；不能在 8 秒里只是干等。
+      if (idle > STALL_KEYFRAME_AFTER_MS) {
+        if (stallRecoveryAt == 0L) {
+          stallRecoveryAt = now
+          Log.w(TAG, "preview waiting first frame for ${idle}ms, requesting keyframe")
+        }
+        requestKeyframeFromAnyThread(KEYFRAME_REQ_INTERVAL_MS)
+      }
       if (idle > READY_TIMEOUT_MS) {
         stallReported = true
         streamErrored = true
@@ -1396,7 +1405,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         }
 
         val c = codec
-        if (c == null) continue
+        if (c == null) {
+          // 还没 ready / 还没建起解码器时也要走看门狗：非交互预览没有主线程 stallTick，
+          // 否则被控端漏回 ready 时会永远停在「正在等待电脑画面」。
+          if (frame == null) checkFrameStall(SystemClock.elapsedRealtime())
+          continue
+        }
 
         val f = frame
         if (f == null) {
