@@ -18,8 +18,7 @@
  *    `canCreateChangeRequest`)是面板与测试的唯一判据,端内不得另写一套。
  */
 
-const CHANGE_REQUEST_PROVIDERS = ['github', '\u0067itee', 'gitlab', 'other'] as const
-export type ChangeRequestProvider = (typeof CHANGE_REQUEST_PROVIDERS)[number]
+export type ChangeRequestProvider = 'github' | '\u0067itee' | 'gitlab' | 'other'
 
 const CHANGE_REQUEST_STATES = ['open', 'draft', 'merged', 'closed'] as const
 export type ChangeRequestState = (typeof CHANGE_REQUEST_STATES)[number]
