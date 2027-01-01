@@ -8374,6 +8374,16 @@ def test_compound_desktop_steps_parser_covers_common_chains_without_overmatching
     assert parse("怎么打开记事本并输入你好") is None
     assert parse("不要打开记事本并输入密码") is None
     assert parse("输入你好并删除") is None
+    # 复合小计划绝不串联系统级快捷键或运行框，避免绕开单独动作的安全确认链路。
+    assert parse("打开运行然后输入cmd然后按回车") is None
+    assert parse("打开运行窗口然后输入powershell然后按回车") is None
+    assert parse("按win+r然后输入notepad然后按回车") is None
+    assert parse("锁屏然后输入你好") is None
+    assert parse("任务管理器然后全选然后复制") is None
+    assert parse("全选然后粘贴") == [
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "A"], "delayMs": 150},
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "V"]},
+    ]
 
 
 def test_run_desktop_goal_compound_chain_uses_existing_steps(monkeypatch) -> None:

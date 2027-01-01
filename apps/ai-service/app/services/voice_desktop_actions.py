@@ -5610,6 +5610,38 @@ _COMPOUND_LAUNCH_EXPECT_WINDOW = {
     "计算器": "计算器",
     "画图": "画图",
 }
+# 复合小计划里只允许纯编辑/标签导航类安全快捷键;系统级组合键(Win+R/Win+L/
+# Ctrl+Shift+Esc/Alt+F4 等)绝不在这里串联,必须回到原链路单独过安全门。
+_COMPOUND_SAFE_HOTKEYS = frozenset(
+    tuple(sorted(combo))
+    for combo in (
+        ("ctrl", "a"),
+        ("ctrl", "c"),
+        ("ctrl", "f"),
+        ("ctrl", "l"),
+        ("ctrl", "n"),
+        ("ctrl", "t"),
+        ("ctrl", "v"),
+        ("ctrl", "w"),
+        ("ctrl", "x"),
+        ("ctrl", "y"),
+        ("ctrl", "z"),
+        ("ctrl", "shift", "t"),
+        ("ctrl", "shift", "z"),
+    )
+)
+
+
+def _compound_hotkey_allowed(step: dict[str, Any]) -> bool:
+    if str(step.get("action") or "") != "keyboard_hotkey":
+        return True
+    keys = step.get("keys")
+    if not isinstance(keys, (list, tuple)) or not keys:
+        return False
+    if not all(isinstance(key, str) and key.strip() for key in keys):
+        return False
+    normalized = tuple(sorted(key.strip().lower() for key in keys))
+    return normalized in _COMPOUND_SAFE_HOTKEYS
 
 
 def _compound_desktop_steps(goal: str) -> list[dict[str, Any]] | None:
@@ -5696,7 +5728,12 @@ def _compound_desktop_steps(goal: str) -> list[dict[str, Any]] | None:
                 ):
                     return None
                 continue
-        if not any(action == "keyboard_type" for action in actions) and len(steps) < 2:
+            if step.get("action") == "keyboard_hotkey":
+                if not _compound_hotkey_allowed(step):
+                    return None
+                continue
+            return None
+        if len(steps) < 2:
             return None
     for step in steps[:-1]:
         step.setdefault("delayMs", 150)
