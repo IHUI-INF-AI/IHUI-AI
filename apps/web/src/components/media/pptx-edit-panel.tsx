@@ -2818,6 +2818,36 @@ export function PptxEditPanel({
     })
   }
 
+  const alignShapes = (mode: 'left' | 'centerH' | 'right' | 'top' | 'middleV' | 'bottom') => {
+    if (!active || active.shapes.length < 2) return
+    const states = active.shapes.map((shape) => ({ shape, base: shapeStateOf(shape) }))
+    const minX = Math.min(...states.map((item) => item.base.box.x))
+    const maxX = Math.max(...states.map((item) => item.base.box.x + item.base.box.w))
+    const minY = Math.min(...states.map((item) => item.base.box.y))
+    const maxY = Math.max(...states.map((item) => item.base.box.y + item.base.box.h))
+    const round = (value: number) => Math.round(value * 10000) / 10000
+    const updates: Record<string, ShapeDraftState> = {}
+    for (const item of states) {
+      const box = item.base.box
+      const nextBox =
+        mode === 'left'
+          ? { ...box, x: minX }
+          : mode === 'centerH'
+            ? { ...box, x: round((minX + maxX) / 2 - box.w / 2) }
+            : mode === 'right'
+              ? { ...box, x: round(maxX - box.w) }
+              : mode === 'top'
+                ? { ...box, y: minY }
+                : mode === 'middleV'
+                  ? { ...box, y: round((minY + maxY) / 2 - box.h / 2) }
+                  : { ...box, y: round(maxY - box.h) }
+      if (sameBox(nextBox, box)) continue
+      updates[item.shape.id] = { ...item.base, box: nextBox }
+    }
+    if (Object.keys(updates).length === 0) return
+    setShapeDrafts((prev) => ({ ...prev, ...updates }))
+  }
+
   const distributeShapes = (axis: 'horizontal' | 'vertical') => {
     if (!active || active.shapes.length < 3) return
     const states = active.shapes.map((shape) => ({ shape, base: shapeStateOf(shape) }))
@@ -5086,6 +5116,60 @@ export function PptxEditPanel({
                                 data-testid="pptx-edit-distribute-v"
                               >
                                 {t('distributeVertical')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => alignShapes('left')}
+                                disabled={active.shapes.length < 2}
+                                data-testid="pptx-edit-align-left"
+                              >
+                                {t('shapeAlignLeft')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => alignShapes('centerH')}
+                                disabled={active.shapes.length < 2}
+                                data-testid="pptx-edit-align-centerH"
+                              >
+                                {t('shapeAlignCenterH')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => alignShapes('right')}
+                                disabled={active.shapes.length < 2}
+                                data-testid="pptx-edit-align-right"
+                              >
+                                {t('shapeAlignRight')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => alignShapes('top')}
+                                disabled={active.shapes.length < 2}
+                                data-testid="pptx-edit-align-top"
+                              >
+                                {t('shapeAlignTop')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => alignShapes('middleV')}
+                                disabled={active.shapes.length < 2}
+                                data-testid="pptx-edit-align-middleV"
+                              >
+                                {t('shapeAlignMiddleV')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => alignShapes('bottom')}
+                                disabled={active.shapes.length < 2}
+                                data-testid="pptx-edit-align-bottom"
+                              >
+                                {t('shapeAlignBottom')}
                               </Button>
                             </div>
                           </div>
