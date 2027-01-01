@@ -826,7 +826,7 @@ function FileField({
   return (
     <div className="space-y-2 rounded-[var(--gen-radius)] border-dashed bg-slate-50 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-label font-medium text-slate-700 shadow-elevation-sm ring-1 ring-line-container hover:bg-slate-100">
+        <label className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'cursor-pointer gap-2 rounded-lg bg-white text-label font-medium text-slate-700 shadow-elevation-sm ring-1 ring-line-container hover:bg-slate-100')}>
           {uploading ? (
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
