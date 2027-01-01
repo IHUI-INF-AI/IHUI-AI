@@ -623,6 +623,24 @@ function sameDocEditorSnapshot(left: DocEditorSnapshot, right: DocEditorSnapshot
   }
 }
 
+/** 取正文纯文本（折叠空白）：用于识别编辑器挂载后对初稿正文的重新序列化。 */
+function normalizedDocPlainText(html: string): string {
+  if (typeof DOMParser === 'undefined') return html.replace(/\s+/g, ' ').trim()
+  try {
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    return (doc.body?.textContent ?? '').replace(/\s+/g, ' ').trim()
+  } catch {
+    return html.replace(/\s+/g, ' ').trim()
+  }
+}
+
+/** 编辑器把初稿正文重新序列化（属性写法、空白差异）时，文字与其余状态都没变，不算用户编辑。 */
+function isEditorReserializeOnly(left: DocEditorSnapshot, right: DocEditorSnapshot): boolean {
+  if (left.html === right.html) return false
+  if (normalizedDocPlainText(left.html) !== normalizedDocPlainText(right.html)) return false
+  return JSON.stringify({ ...left, html: '' }) === JSON.stringify({ ...right, html: '' })
+}
+
 /**
  * 统一办公系统的文档编辑面板：
  * 复用现成富文本工具栏（加粗/标题/列表/对齐/撤销重做等）+ 既有 docx 段落写回引擎，
@@ -717,6 +735,8 @@ export function DocEditPanel({
   }>({ past: [], future: [], present: null })
   const restoringHistoryRef = React.useRef(false)
   const resetHistoryRef = React.useRef(true)
+  /** 载入完成时刻：富文本编辑器挂载后立刻会重新序列化正文，极短窗口内只改写法不改文字的变化不算编辑。 */
+  const loadedAtRef = React.useRef(0)
   const [historyState, setHistoryState] = React.useState({ canUndo: false, canRedo: false })
   useBeforeUnloadGuard(historyState.canUndo)
 
@@ -857,6 +877,7 @@ export function DocEditPanel({
       history.past = []
       history.future = []
       history.present = snapshot
+      loadedAtRef.current = Date.now()
       setHistoryState({ canUndo: false, canRedo: false })
       return
     }
@@ -877,6 +898,17 @@ export function DocEditPanel({
       history.past.length === 0 &&
       history.future.length === 0 &&
       sameDocEditorSnapshot(history.present, snapshot)
+    ) {
+      history.present = snapshot
+      return
+    }
+    // 刚载入时富文本编辑器会把初稿正文重新序列化一遍（属性写法/空白差异，文字不变），
+    // 这不是用户编辑：载入短窗口内且其余状态全同时，直接把它当成同一初始态，不记撤销步骤。
+    if (
+      history.past.length === 0 &&
+      history.future.length === 0 &&
+      Date.now() - loadedAtRef.current < 1500 &&
+      isEditorReserializeOnly(history.present, snapshot)
     ) {
       history.present = snapshot
       return
