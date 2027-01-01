@@ -53,7 +53,7 @@ import {
   statusTone,
 } from './spec'
 
-import { Button, Loading, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Button, buttonVariants, Loading, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 
 function PrimaryButton({
   children,
@@ -1304,7 +1304,7 @@ export function ButtonBlock({ block }: { block: GenAppBlock }) {
       {target ? (
         <a
           href={target}
-          className="inline-flex items-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-body font-medium text-white shadow-elevation-sm transition hover:brightness-110"
+          className={cn(buttonVariants({ variant: 'default', size: 'default' }), 'rounded-[var(--gen-radius)] text-body font-medium text-white shadow-elevation-sm hover:brightness-110')}
           style={{ background: 'var(--gen-primary)' }}
         >
           {label}
