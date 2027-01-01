@@ -7119,10 +7119,12 @@ async def run_desktop_goal(
             or media_key
             or annotation_clear
         )
-        and _uia_observation_needs_ocr(observation)
     ):
         control_request = _control_action_request(goal)
-        if control_request:
+        if control_request and (
+            _uia_observation_needs_ocr(observation)
+            or control_request.get("kind") in ("click_label", "hover_label", "drag_label")
+        ):
             try:
                 ocr_control_action = await _ocr_control_action_goal(
                     control_request, user_id=user_id

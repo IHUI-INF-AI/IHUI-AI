@@ -8831,3 +8831,153 @@ def test_ocr_drag_rejects_ambiguous_destination(monkeypatch) -> None:
     )
     assert result is None
 
+
+def test_readable_uia_missing_click_target_falls_back_to_ocr(monkeypatch) -> None:
+    from app.services import mcp_server
+    from app.services import tool_image_delivery
+    from app.services.sag2_lexical import ocr_text
+
+    observation = (
+        "前台窗口：「记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「文件」；2:按钮「编辑」；3:按钮「查看」"
+    )
+    assert voice_desktop_actions._uia_observation_needs_ocr(observation) is False
+    assert voice_desktop_actions._control_action_goal("点导出按钮", observation) is None
+
+    png_url = _tiny_png_data_url((12, 34, 56))
+    actions: list[dict] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return {
+            "ok": True,
+            "result": {
+                "data": {
+                    "width": 800,
+                    "height": 600,
+                    "display": {"width": 800, "height": 600, "x": 0, "y": 0},
+                }
+            },
+            "image": {"content_id": "img_ocr_partial_uia"},
+        }
+
+    def fake_take(_ids: list[str]):
+        return [{"data_url": png_url}], []
+
+    def fake_boxes(_data: bytes):
+        return ([(300.0, 200.0, 420.0, 240.0, "导出")], 800, 600, "")
+
+    async def fake_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "mouse_click",
+                    "ok": True,
+                    "result": {"x": arguments["x"], "y": arguments["y"]},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(tool_image_delivery, "take_images_with_report", fake_take)
+    monkeypatch.setattr(ocr_text, "ocr_line_boxes", fake_boxes)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "点导出按钮",
+            user_id=_USER,
+            observation=observation,
+        )
+    )
+    assert reply == "好了，点了「导出」。"
+    assert actions[-1] == {"action": "mouse_click", "x": 360, "y": 220}
+
+
+def test_readable_uia_partial_drag_target_falls_back_to_ocr(monkeypatch) -> None:
+    from app.services import mcp_server
+    from app.services import tool_image_delivery
+    from app.services.sag2_lexical import ocr_text
+
+    observation = (
+        "前台窗口：「记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「文件」；2:按钮「编辑」；3:按钮「查看」"
+    )
+    assert voice_desktop_actions._uia_observation_needs_ocr(observation) is False
+    assert (
+        voice_desktop_actions._control_action_goal(
+            "把「文件」拖到「归档」上面", observation
+        )
+        is None
+    )
+
+    png_url = _tiny_png_data_url((12, 34, 56))
+    actions: list[dict] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return {
+            "ok": True,
+            "result": {
+                "data": {
+                    "width": 800,
+                    "height": 600,
+                    "display": {"width": 800, "height": 600, "x": 0, "y": 0},
+                }
+            },
+            "image": {"content_id": "img_ocr_partial_drag"},
+        }
+
+    def fake_take(_ids: list[str]):
+        return [{"data_url": png_url}], []
+
+    def fake_boxes(_data: bytes):
+        return (
+            [
+                (40.0, 60.0, 100.0, 90.0, "文件"),
+                (300.0, 200.0, 380.0, 230.0, "归档"),
+            ],
+            800,
+            600,
+            "",
+        )
+
+    async def fake_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "mouse_drag",
+                    "ok": True,
+                    "result": {
+                        "fromX": arguments["x"],
+                        "fromY": arguments["y"],
+                        "toX": arguments["toX"],
+                        "toY": arguments["toY"],
+                    },
+                }
+            ],
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(tool_image_delivery, "take_images_with_report", fake_take)
+    monkeypatch.setattr(ocr_text, "ocr_line_boxes", fake_boxes)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "把「文件」拖到「归档」上面",
+            user_id=_USER,
+            observation=observation,
+        )
+    )
+    assert reply == "好了，把「文件」拖到「归档」上了。"
+    assert actions[-1] == {
+        "action": "mouse_drag",
+        "x": 70,
+        "y": 75,
+        "toX": 340,
+        "toY": 215,
+    }
+
