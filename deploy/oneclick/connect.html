@@ -11,6 +11,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>3 步接入 Codex · IHUI AI 智汇AI</title>
 <meta name="description" content="不需要懂技术：创建密钥 → 下载双击安装包 → 输入 codex，全程 1 分钟。" />
+<style data-ihui-static-buttons="v2">
+.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+.ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+</style>
 <style>
   :root{--bg:#0b1020;--card:#121a2f;--line:#22304f;--text:#e8eefc;--muted:#93a4c8;--brand:#4f8cff;--ok:#22c55e}
   *{box-sizing:border-box}
@@ -21,7 +26,7 @@
   h1 em{font-style:normal;color:#7fb0ff}
   .sub{color:var(--muted);font-size:17px;margin:0 0 28px}
   .cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 40px}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:6px;line-height:1;font-weight:600;text-decoration:none;font-size:14px}
+  .btn{font-weight:600}
   .btn.primary{background:linear-gradient(180deg,#5b96ff,#3f78e6);color:#fff;box-shadow:0 10px 30px rgba(79,140,255,.28)}
   .btn.ghost{border:1px solid var(--line);color:var(--text);background:#0e1424}
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:8px 0 34px}
@@ -48,9 +53,9 @@
   <p class="sub">创建密钥 → 下载双击安装包 → 输入 <code>codex</code>。全程自动，密钥已经帮你写好了。</p>
 
   <div class="cta">
-    <a class="btn primary" href="./start.html">🧭 打开接入向导（粘贴密钥即可）</a>
-    <a class="btn ghost" href="https://www.aizhs.top/developer/relay/keys">去创建密钥</a>
-    <a class="btn ghost" href="https://www.aizhs.top/docs/manual/developer-access">查看完整文档</a>
+    <a class="ihui-btn btn primary" href="./start.html">🧭 打开接入向导（粘贴密钥即可）</a>
+    <a class="ihui-btn btn ghost" href="https://www.aizhs.top/developer/relay/keys">去创建密钥</a>
+    <a class="ihui-btn btn ghost" href="https://www.aizhs.top/docs/manual/developer-access">查看完整文档</a>
   </div>
 
   <div class="grid">
