@@ -3672,7 +3672,7 @@ export function AISidePanel() {
                 ? {
                     backgroundColor: 'var(--color-shell-panel)',
                     backgroundImage:
-                      'radial-gradient(circle, var(--color-line-container) 1px, transparent 1px)',
+                      'radial-gradient(circle, var(--color-line-container) 1px, var(--color-shell-panel) 1px)',
                     backgroundSize: 'var(--ai-flow-grid-size, 24px) var(--ai-flow-grid-size, 24px)',
                     backgroundPosition: 'var(--ai-flow-grid-x, 0px) var(--ai-flow-grid-y, 0px)',
                   }
