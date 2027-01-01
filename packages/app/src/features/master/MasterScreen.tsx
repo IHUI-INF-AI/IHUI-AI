@@ -57,6 +57,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     onBack,
     welcomeLines: welcomeLinesProp,
     starterPrompts,
+    starterRole,
+    onChangeStarterRole,
     placeholder: placeholderProp,
     sendLabel: sendLabelProp,
     renderComposer,
@@ -165,6 +167,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               restoring={restoring}
               welcomeLines={welcomeLines}
               starterPrompts={starterPrompts}
+              starterRole={starterRole}
+              onChangeStarterRole={onChangeStarterRole}
               onPickStarter={ui.setDraft}
               originLabel={ui.originLabel}
               tk={tk}

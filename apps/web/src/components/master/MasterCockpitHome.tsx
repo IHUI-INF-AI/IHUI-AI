@@ -29,6 +29,7 @@ import { askMaster } from './master-ask'
 import { MasterPendingQueue } from './MasterPendingQueue'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MASTER_QUICK_LINKS } from './master-quick-links'
+import { MasterStarterRoleTabs, useMasterStarterRole } from './master-starter-role'
 
 /**
  * 驾驶舱首屏「三块」（2027-01-01 Y1-Q1-02 方案 B）。
@@ -63,7 +64,8 @@ export function MasterCockpitHome({
   const quickLinkT = useTranslations('masterQuickLinks')
   const pending = useMasterPendingCount()
   const pendingQueue = useMasterPendingQueue()
-  const starters = getMasterStarterPromptItems(rootT)
+  const [starterRole, setStarterRole] = useMasterStarterRole()
+  const starters = getMasterStarterPromptItems(rootT, { role: starterRole })
 
   const pendingKnown = !guest && pending !== null
   const pendingHasItems = pendingKnown && pending > 0
@@ -173,12 +175,15 @@ export function MasterCockpitHome({
           aria-labelledby="master-home-starters-title"
           className={CARD_CLASS}
         >
-          <h2
-            id="master-home-starters-title"
-            className="text-size-label font-medium text-master-ink"
-          >
-            {t('homeStartersTitle')}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="master-home-starters-title"
+              className="text-size-label font-medium text-master-ink"
+            >
+              {t('homeStartersTitle')}
+            </h2>
+            <MasterStarterRoleTabs role={starterRole} onChange={setStarterRole} />
+          </div>
           <p className="mt-1 text-size-caption text-master-ink-muted">{t('homeStartersDesc')}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {starters.map((item) => (

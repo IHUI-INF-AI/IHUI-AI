@@ -7765,12 +7765,27 @@
       "rewriteExtra": "먼저 목표 독자와 발행 채널을 확인한다. 불분명하면 일반 독자 기준으로 쓴다.\n말투를 자연스럽게 하는 것은 추임새를 늘리는 게 아니라 긴 문장을 나누고 전문용어를 쉬운 말로 바꾸는 것이다.\n다 쓴 뒤에는 「무엇을 바꿨는지」 한 줄을 덧붙여 작성자가 비교할 수 있게 한다."
     },
     "starters": {
-      "watchCompetitor": "매일 경쟁사 업데이트를 확인하는 에이전트를 만들어 주세요",
-      "watchCompetitorLabel": "경쟁사",
-      "failureTriage": "코드 어시스턴트에게 이번 주 실패한 작업을 분류하고 공통된 병목을 알려 주세요",
-      "failureTriageLabel": "원인",
-      "weeklyReview": "매주 월요일 아침에 지난주 실행 리뷰를 만들어 주세요",
-      "weeklyReviewLabel": "주간"
+      "roleLabel": "역할",
+      "roleAria": "역할별로 예시 문장 바꾸기",
+      "roleDeveloper": "개발자",
+      "roleOperations": "운영",
+      "roleFinance": "재무",
+      "developerFirst": "최근 빌드와 테스트에서 오류가 나는 곳을 코드 어시스턴트에게 확인하게 하고, 출시에 가장 큰 영향을 주는 것부터 고치게 해줘",
+      "developerFirstLabel": "오류",
+      "developerSecond": "이번 주에 변경이 많았던 파일을 훑어보고 빠진 경계 상황이나 테스트가 있는지 봐줘",
+      "developerSecondLabel": "변경",
+      "operationsFirst": "최근 채널별 노출, 클릭, 전환을 비교해서 캠페인 조정이 가장 필요한 항목을 찾아줘",
+      "operationsFirstLabel": "광고",
+      "operationsSecond": "이번 주 플랫폼별 콘텐츠 성과를 정리하고, 다음 주 일정에 넣을 만한 재현 가능한 주제 세 가지를 뽑아줘",
+      "operationsSecondLabel": "주제",
+      "financeFirst": "최근 수입, 지출, 미수금을 맞춰 보고 오늘 가장 먼저 챙길 세 건을 알려줘",
+      "financeFirstLabel": "미수",
+      "financeSecond": "지난 한 달 거래 내역을 분류하고, 지출이 가장 커서 줄일 만한 항목 두 가지를 짚어줘",
+      "financeSecondLabel": "지출",
+      "morning": "새로운 하루야. 오늘 할 일을 급한 순서로 정리하고, 가장 먼저 시작할 세 가지를 골라줘",
+      "morningLabel": "오늘",
+      "evening": "오늘 하루 수고했어. 못 끝낸 일을 훑어보고 내일 먼저 할 일을 순서대로 정리해줘",
+      "eveningLabel": "내일"
     },
     "followup": {
       "defaultAgent": "실행 에이전트",
