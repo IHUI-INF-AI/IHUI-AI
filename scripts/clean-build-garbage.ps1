@@ -360,6 +360,29 @@ if (Test-RustBuildRunning) {
   }
 }
 
+# ===== [3b/6] 非规范 Rust 目标缓存目录(C:\IHUI-Build\target-*) =====
+# 各会话临时改 CARGO_TARGET_DIR 造出的 target-1462 一类目录，cargo-sweep 只扫规范 target，
+# 这些旁支缓存没人再引用，单个 5GB+，超过 2 天未动且无 cargo/rustc 时整目录回收。
+Log '[3b/6] 非规范 Rust 目标缓存目录'
+if (Test-RustBuildRunning) {
+  Log '  [SKIP] 检测到 cargo/rustc 正在运行,本轮不动 target-* 旁支缓存' 'WARN'
+} else {
+  [double]$altFreed = 0
+  $altRemoved = 0
+  $buildParent = Split-Path -Parent $cargoTarget
+  $altCut = (Get-Date).AddDays(-2)
+  if (Test-Path -LiteralPath $buildParent) {
+    foreach ($d in @(Get-ChildItem -LiteralPath $buildParent -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'target-*' -and $_.LastWriteTime -lt $altCut })) {
+      Log ("  [判定] {0} 最后改动 {1:yyyy-MM-dd HH:mm}(>2 天未动)⇒ 清除" -f $d.FullName, $d.LastWriteTime)
+      $altFreed += ForceDelete $d.FullName
+      $altRemoved++
+    }
+  }
+  $freed += $altFreed
+  if ($altRemoved -eq 0) { Log '  [OK] 无非规范 target-* 目录超过 2 天' }
+  else { Log ("  [OK] 回收 {0} 个旁支 target 目录,释放 {1:N1} MB" -f $altRemoved, ($altFreed/1MB)) }
+}
+
 # ===== [4/6] Git 松散对象(本仓 gc.auto=0,只能靠每周计划任务兜底) =====
 Log '[4/6] Git 松散对象 repack'
 $gitDir = Join-Path $repoRoot '.git'
