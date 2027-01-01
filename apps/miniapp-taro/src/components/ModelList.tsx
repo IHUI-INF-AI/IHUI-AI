@@ -63,7 +63,7 @@ import {
   historyLabel,
   splitModelCatalog,
 } from '@/utils/model-catalog'
-import { badgeBox } from '@ihui/ui-native'
+import { Tappable, badgeBox } from '@ihui/ui-native'
 import './ModelList.css'
 import { ModelListSkeleton } from '@ihui/rn-app/features/model-list/ModelListSkeleton'
 
@@ -293,7 +293,7 @@ export default function ModelList({
       >
         {/* Agent 模式选项(对齐原项目 chu-row pitch === -1)*/}
         {agentVisible ? (
-          <View
+          <Tappable
             className={cn(
               'ai-chu-row',
               animateEntrance && 'ai-slide-up',
@@ -373,14 +373,14 @@ export default function ModelList({
                 />
               </View>
             ) : null}
-          </View>
+          </Tappable>
         ) : null}
 
         {/* 默认模型列表项:只展示"最新 + 对话类" */}
         {split.primary.map((model, index) => {
           const selected = selectedSet.has(String(model.id))
           return (
-            <View
+            <Tappable
               key={model.id}
               className={cn(
                 'ai-chu-row',
@@ -539,13 +539,13 @@ export default function ModelList({
                   </View>
                 ) : null}
               </View>
-            </View>
+            </Tappable>
           )
         })}
 
         {/* ===== 历史模型折叠区(默认收起,点按钮才展开) ===== */}
         {split.archivedCount > 0 ? (
-          <View
+          <Tappable
             className="ai-chu-row"
             style={{ ...modelListRowRadiusStyle(toUnit), background: 'var(--color-muted)', marginTop: rpx(10) }}
             onClick={() => setHistoryExpanded((v) => !v)}
@@ -567,7 +567,7 @@ export default function ModelList({
             >
               {showArchived ? collapseLabel(locale) : expandLabel(locale)}
             </Text>
-          </View>
+          </Tappable>
         ) : null}
 
         {showArchived
@@ -591,7 +591,7 @@ export default function ModelList({
                 {group.items.map((model) => {
                   const selected = selectedSet.has(String(model.id))
                   return (
-                    <View
+                    <Tappable
                       key={model.id}
                       className={cn(
                         'ai-chu-row',
@@ -661,7 +661,7 @@ export default function ModelList({
                           </View>
                         ) : null}
                       </View>
-                    </View>
+                    </Tappable>
                   )
                 })}
               </View>
@@ -715,7 +715,7 @@ export default function ModelList({
       {split.primary.map((model) => {
         const selected = selectedSet.has(String(model.id))
         return (
-          <View
+          <Tappable
             key={model.id}
             className={`flex items-center py-[20rpx] px-md mb-sm transition-colors ${
               selected ? 'bg-muted' : 'bg-card'
@@ -750,13 +750,13 @@ export default function ModelList({
             <Text className="ml-sm text-label text-muted-foreground shrink-0">
               {categoryLabel(categoryOf(model))}
             </Text>
-          </View>
+          </Tappable>
         )
       })}
 
       {/* ===== 历史模型折叠区(默认收起) ===== */}
       {split.archivedCount > 0 ? (
-        <View
+        <Tappable
           className="flex items-center justify-between px-md py-[20rpx] mb-sm bg-muted"
           style={modelListRowRadiusStyle(toUnit)}
           onClick={() => setHistoryExpanded((v) => !v)}
@@ -770,7 +770,7 @@ export default function ModelList({
           <Text className="text-body text-muted-foreground">
             {showArchived ? collapseLabel(locale) : expandLabel(locale)}
           </Text>
-        </View>
+        </Tappable>
       ) : null}
 
       {showArchived
@@ -788,7 +788,7 @@ export default function ModelList({
               {group.items.map((model) => {
                 const selected = selectedSet.has(String(model.id))
                 return (
-                  <View
+                  <Tappable
                     key={model.id}
                     className={`flex items-center py-[20rpx] px-md mb-sm transition-colors ${
                       selected ? 'bg-muted' : 'bg-card'
@@ -823,7 +823,7 @@ export default function ModelList({
                     <Text className="ml-sm text-label text-muted-foreground shrink-0">
                       {categoryLabel(group.category)}
                     </Text>
-                  </View>
+                  </Tappable>
                 )
               })}
             </View>

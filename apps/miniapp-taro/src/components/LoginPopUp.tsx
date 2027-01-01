@@ -18,7 +18,7 @@ import { View, Text, Image, ScrollView } from '@tarojs/components'
 import { FocusInput, OpenTypeButton } from '@/components/FocusField'
 
 import LineIcon from '@/components/LineIcon'
-import { Button as SharedButton, Checkbox, CloseButton } from '@ihui/ui-native'
+import { Tappable, Button as SharedButton, Checkbox, CloseButton } from '@ihui/ui-native'
 
 import { FONT_WEIGHTS, taroControlHeight } from '@ihui/design-tokens'
 
@@ -244,11 +244,11 @@ export default function LoginPopUp({
   )
 
   return (
-    <View className="fixed inset-none z-[1500] flex items-end" onClick={onClose}>
+    <Tappable feedback={false} className="fixed inset-none z-[1500] flex items-end" onClick={onClose}>
       {/* 遮罩层 */}
       <View className="absolute inset-none bg-[var(--color-black-50)]" />
       {/* 抽屉主体 = 角色档 panel → xl(12);圆角只上方,贴底整宽(对齐 RN sheet)。 */}
-      <View
+      <Tappable feedback={false}
         className="relative w-full bg-card ui-panel login-popup-card flex flex-col"
         style={{
           height: '78vh',
@@ -762,8 +762,8 @@ export default function LoginPopUp({
             </View>
           ) : null}
         </ScrollView>
-      </View>
-    </View>
+      </Tappable>
+    </Tappable>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

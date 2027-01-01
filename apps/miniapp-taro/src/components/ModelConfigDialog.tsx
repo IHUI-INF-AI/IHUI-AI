@@ -65,7 +65,7 @@ import { useAppTheme } from '@/lib/theme'
 
 import './ModelConfigDialog.css'
 import LineIcon from '@/components/LineIcon'
-import { Button, Switch } from '@ihui/ui-native'
+import { Tappable, Button, Switch } from '@ihui/ui-native'
 
 /// 本组件所有会显形的几何数字(删除角标 / 音色菜单图标块 / 上传图块 /
 /// 参数输入行高与横向内衬 / 选项胶囊内衬与间距 / 字段标签间距 /
@@ -518,7 +518,7 @@ function Selecter({
             const active = value === index
             const disabled = isDisabled()
             return (
-              <View
+              <Tappable
                 key={index}
                 ariaRole="button"
                 ariaLabel={str}
@@ -528,7 +528,7 @@ function Selecter({
               >
                 <View style={viewStyles.ratioIcon(tk, active, iconSize.width, iconSize.height)} />
                 <Text style={textStyles.item(tk, active)}>{str}</Text>
-              </View>
+              </Tappable>
             )
           })}
         </View>
@@ -549,7 +549,7 @@ function Selecter({
           {items.map((it) => {
             const active = value === it.val
             return (
-              <View
+              <Tappable
                 key={it.val}
                 ariaRole="button"
                 ariaLabel={`${it.label} ${it.sub}`}
@@ -563,7 +563,7 @@ function Selecter({
               >
                 <Text style={textStyles.videoItem(tk, active)}>{it.label}</Text>
                 <Text style={textStyles.videoSub(tk)}>{it.sub}</Text>
-              </View>
+              </Tappable>
             )
           })}
         </View>
@@ -580,7 +580,7 @@ function Selecter({
             const name = isObject(item) ? item.name || '' : String(item)
             const active = value === index
             return (
-              <View
+              <Tappable
                 key={index}
                 ariaRole="button"
                 ariaLabel={name}
@@ -589,7 +589,7 @@ function Selecter({
                 hoverClass="opacity-60"
               >
                 <Text style={textStyles.item(tk, active)}>{name}</Text>
-              </View>
+              </Tappable>
             )
           })}
         </View>
@@ -609,7 +609,7 @@ function Selecter({
                 const label = firstKey(obj)
                 const active = selectedSizeIndex === index
                 return (
-                  <View
+                  <Tappable
                     key={index}
                     ariaRole="button"
                     ariaLabel={label}
@@ -618,13 +618,13 @@ function Selecter({
                     hoverClass="opacity-60"
                   >
                     <Text style={textStyles.item(tk, active)}>{label}</Text>
-                  </View>
+                  </Tappable>
                 )
               })}
             </View>
           ) : (
             <View style={viewStyles.inner()}>
-              <View
+              <Tappable
                 ariaRole="button"
                 ariaLabel={tt('byokWizard.prev', '上一步')}
                 style={{ ...viewStyles.backBtn(), borderColor: tk.line.containerStrong }}
@@ -632,7 +632,7 @@ function Selecter({
                 hoverClass="opacity-60"
               >
                 <Text style={textStyles.backText(tk)}>{tt('byokWizard.prev', '上一步')}</Text>
-              </View>
+              </Tappable>
               <View style={viewStyles.sizeLabel()}>
                 <Text style={{ ...textStyles.sizeLabel(), color: tk.brand.DEFAULT }}>
                   {firstKey(selectedSize)}
@@ -643,7 +643,7 @@ function Selecter({
                 const resolution = (item as Record<string, string>)[ratioKey]
                 const active = value === index
                 return (
-                  <View
+                  <Tappable
                     key={index}
                     ariaRole="button"
                     ariaLabel={`${ratioKey} (${resolution})`}
@@ -654,7 +654,7 @@ function Selecter({
                     <Text style={textStyles.item(tk, active)}>
                       {ratioKey} ({resolution})
                     </Text>
-                  </View>
+                  </Tappable>
                 )
               })}
             </View>
@@ -681,7 +681,7 @@ function Selecter({
           const label = isObject(item) ? item.desc || '' : String(item)
           const active = value === index
           return (
-            <View
+            <Tappable
               key={index}
               ariaRole="button"
               ariaLabel={label}
@@ -690,7 +690,7 @@ function Selecter({
               hoverClass="opacity-60"
             >
               <Text style={textStyles.item(tk, active)}>{label}</Text>
-            </View>
+            </Tappable>
           )
         })}
       </View>
@@ -812,7 +812,7 @@ export default function ModelConfigDialog({
     }
 
     return (
-      <View
+      <Tappable feedback={false}
         className="fixed z-[2000] flex items-center justify-center"
         style={{
           position: 'fixed',
@@ -837,7 +837,7 @@ export default function ModelConfigDialog({
             background: 'var(--color-black-40)',
           }}
         />
-        <View
+        <Tappable feedback={false}
           className="mcd-panel ui-panel bg-card"
           style={{
             position: 'relative',
@@ -1101,8 +1101,8 @@ export default function ModelConfigDialog({
               </Text>
             </Button>
           </View>
-        </View>
-      </View>
+        </Tappable>
+      </Tappable>
     )
   }
 
@@ -1205,9 +1205,9 @@ export default function ModelConfigDialog({
   ]
 
   return (
-    <View className="fixed inset-none z-[2000] flex items-center justify-center" onClick={onClose}>
+    <Tappable feedback={false} className="fixed inset-none z-[2000] flex items-center justify-center" onClick={onClose}>
       <View className="absolute inset-none bg-[var(--color-black-40)]" />
-      <View
+      <Tappable feedback={false}
         className="relative bg-card ui-panel mx-lg w-full max-h-[85vh] overflow-y-auto"
         style={modelConfigPanelStyle(toUnit)}
         onClick={(e) => e.stopPropagation()}
@@ -1230,7 +1230,7 @@ export default function ModelConfigDialog({
           {/* 4 个上传按钮 */}
           <View className="flex items-center justify-between py-sm">
             {uploadItems.map((it) => (
-              <View
+              <Tappable
                 key={it.key}
                 className="flex flex-col items-center"
                 onClick={() => (it.key === 'audio' ? setShowAudioMenu(true) : handleUpload(it.key))}
@@ -1289,17 +1289,17 @@ export default function ModelConfigDialog({
                 <Text className="text-label text-muted-foreground mt-xs">
                   {it.name || it.label}
                 </Text>
-              </View>
+              </Tappable>
             ))}
           </View>
 
           {/* 音色选择弹窗 — 集成 Selecter type='voice' 选系统音色 + 上传克隆音色 */}
           {showAudioMenu && (
-            <View
+            <Tappable feedback={false}
               className="fixed inset-none z-[2100] flex items-center justify-center bg-[var(--color-black-40)]"
               onClick={() => setShowAudioMenu(false)}
             >
-              <View
+              <Tappable feedback={false}
                 className="audio-menu mx-2xl w-full"
                 style={modelConfigMenuCardStyle(MODEL_CONFIG_MENU_PAD_PX, toUnit)}
                 onClick={(e) => e.stopPropagation()}
@@ -1346,7 +1346,7 @@ export default function ModelConfigDialog({
                   />
                 </View>
                 {/* 克隆音色 - 上传音频文件 */}
-                <View
+                <Tappable
                   className="flex items-center rounded-md border border-line-container"
                   style={{
                     ...modelConfigMenuRowStyle(MODEL_CONFIG_MENU_ROW_PAD_Y_PX, toUnit),
@@ -1387,9 +1387,9 @@ export default function ModelConfigDialog({
                     size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
                     color="var(--color-muted-foreground)"
                   />
-                </View>
-              </View>
-            </View>
+                </Tappable>
+              </Tappable>
+            </Tappable>
           )}
 
           {/* 动态配置项 */}
@@ -1485,8 +1485,8 @@ export default function ModelConfigDialog({
             </View>
           )}
         </View>
-      </View>
-    </View>
+      </Tappable>
+    </Tappable>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

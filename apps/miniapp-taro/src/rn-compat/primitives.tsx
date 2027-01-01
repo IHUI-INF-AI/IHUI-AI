@@ -75,6 +75,12 @@ export interface RNCompatProps {
   children?: ReactNode
   className?: string
   testID?: string
+  /** 节点 id：共享 Tappable/Pressable 包装小程序本地 View 结构交互体时透传 */
+  id?: string
+  /** Taro View 防滚动穿透位：Tappable/Pressable 包装遮罩层时透传给 Taro 节点 */
+  catchMove?: boolean
+  /** 测试标识透传位：Tappable/Pressable 包装后保留 data-testid */
+  'data-testid'?: string
   accessible?: boolean
   disabled?: boolean
   hitSlop?: number | { top?: number; left?: number; right?: number; bottom?: number }
@@ -481,6 +487,8 @@ function ViewInner(props: RNCompatProps, ref: ForwardedRef<ViewInstance>) {
       ariaRole={(p.ariaRole ?? p.accessibilityRole ?? p.role) as never}
       ariaLabel={(p.ariaLabel ?? p.accessibilityLabel ?? p['aria-label']) as string | undefined}
       hoverClass={typeof p.hoverClass === 'string' ? p.hoverClass : undefined}
+      catchMove={p.catchMove === true || undefined}
+      data-testid={typeof p['data-testid'] === 'string' ? p['data-testid'] : undefined}
       onClick={onClick}
       onLongPress={p.onLongPress as EventHandler}
       onTouchStart={p.onTouchStart as TaroViewProps['onTouchStart']}
@@ -1473,7 +1481,7 @@ export function Modal(props: RNBaseProps) {
       }}
     >
       {onBack ? (
-        <View
+        <Pressable
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
           onClick={onBack}
         />

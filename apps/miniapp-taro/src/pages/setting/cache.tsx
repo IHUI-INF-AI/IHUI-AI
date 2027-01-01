@@ -13,7 +13,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import LineIcon from '@/components/LineIcon'
 import { onToast } from '@/host/on-toast'
 import { KEEP_KEYS_ON_CLEAR } from '@/constants/storage'
-import { Button as SharedButton } from '@ihui/ui-native'
+import { Tappable, Button as SharedButton } from '@ihui/ui-native'
 
 const IMAGE_KEYS = ['ihui_image_history', 'ihui_image_favorites']
 const FILE_KEYS = ['ihui_video_history', 'ihui_sso_code']
@@ -157,7 +157,7 @@ export default function CachePage() {
         ) : null}
 
         <View className="mx-[20rpx] mt-[32rpx] flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-muted">
-          <View
+          <Tappable
             className="flex min-items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
             onClick={onClearImage}
             hoverClass="opacity-60"
@@ -168,8 +168,8 @@ export default function CachePage() {
             </Text>
             {/* arrow 对齐 RN: 20dp→40rpx + text.tertiary */}
             <LineIcon name="chevron-right" size={24} color="var(--color-text-tertiary)" />
-          </View>
-          <View
+          </Tappable>
+          <Tappable
             className="flex min-items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
             onClick={onClearFile}
             hoverClass="opacity-60"
@@ -177,7 +177,7 @@ export default function CachePage() {
           >
             <Text className="text-title text-muted-foreground">{t('setting.cache.clearFile')}</Text>
             <LineIcon name="chevron-right" size={24} color="var(--color-text-tertiary)" />
-          </View>
+          </Tappable>
         </View>
 
         {/* 清空按钮对齐 RN NotificationSettingsScreen saveBtn: 高 50dp→100rpx + 圆角 12dp→24rpx

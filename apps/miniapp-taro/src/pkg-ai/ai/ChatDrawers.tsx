@@ -15,7 +15,7 @@ import {
 } from '@ihui/api-client'
 import { cn } from '@ihui/design-tokens'
 import { DrawerComponent, ModelList, type ModelItem } from '@/components'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 import type { ChatMessage } from '@/api'
 // 2026-11-23:历史脏标题兜底 —— 与 web 侧栏、RN 抽屉同一份净化规则(住共享层)。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
@@ -228,7 +228,7 @@ export function HistoryDrawer({
       {histories.length ? (
         <ScrollView scrollY className="history-list">
           {histories.map((h) => (
-            <View
+            <Tappable
               key={h.id}
               className="history-item flex-col items-stretch justify-start"
               onClick={() => onSelect(h)}
@@ -239,7 +239,7 @@ export function HistoryDrawer({
               </Text>
               <Text className="history-item-preview">{h.preview}</Text>
               <Text className="history-item-time">{formatHistoryTime(h.timestamp)}</Text>
-            </View>
+            </Tappable>
           ))}
         </ScrollView>
       ) : (

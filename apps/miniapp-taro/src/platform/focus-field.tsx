@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
+  Tappable,
   Button,
   Input as SharedInput,
   buttonVariants,
@@ -227,28 +228,28 @@ export function PhoneAreaCodePicker({
 
   return (
     <>
-      <View
+      <Tappable
         className={`xiaicc ${focused ? 'xiaicc-focused' : ''}`}
         onClick={() => setNationShow((v) => !v)}
         hoverClass="opacity-60"
       >
         <Text className="input-area-code">{value}</Text>
         <View className="xiaicc-img" />
-      </View>
+      </Tappable>
       {nationShow ? (
         <View className="nation-box" catchMove>
           <View className="nation-boo">
             <ScrollView scrollY style={{ height: `${rpx(280)}` }}>
               {NATION_DATA(tt).map((item) => (
                 <View className="nationInfo" key={item.id}>
-                  <View
+                  <Tappable
                     className="nation-info1"
                     onClick={() => selectnati(item.content)}
                     hoverClass="opacity-60"
                   >
                     <Text className="nation-name">{item.title}</Text>
                     <Text className="nation-code">{item.content}</Text>
-                  </View>
+                  </Tappable>
                 </View>
               ))}
             </ScrollView>

@@ -33,7 +33,7 @@ import { toUnit } from '@/utils/rpx'
 import { onToast } from '@/host/on-toast'
 
 import { useTt } from '@/i18n'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 /**
  * GlobalFloatBox 全局浮窗 — 对齐 RN GlobalFloatBox(原项目 FloatBox.vue)
@@ -105,7 +105,7 @@ export default function GlobalFloatBox({
     <>
       {/* 展开时显示透明遮罩，点击空白处收起 */}
       {!isOpen ? (
-        <View
+        <Tappable feedback={false}
           style={{
             position: 'fixed',
             inset: 0,

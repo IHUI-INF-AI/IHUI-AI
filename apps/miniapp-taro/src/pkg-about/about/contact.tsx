@@ -18,7 +18,7 @@ const sandMsgIcon = aizhsUrl('remote-images/sand_msg.png')
 import ThemeRoot from '@/components/ThemeRoot'
 import { EmptyState } from '@/components/ScreenStates.taro'
 import { onToast } from '@/host/on-toast'
-import { Button as SharedButton } from '@ihui/ui-native'
+import { Tappable, Button as SharedButton } from '@ihui/ui-native'
 
 function isImagePath(s: string): boolean {
   return /^(https?:)?\/\//.test(s) || s.startsWith('/') || s.startsWith('data:')
@@ -151,7 +151,7 @@ export default function ContactPage() {
         {contactItems.length > 0 ? (
           <View className="bg-card rounded-lg overflow-hidden mb-[24rpx]">
             {contactItems.map((item, idx) => (
-              <View
+              <Tappable
                 key={item.key}
                 className={`flex items-center p-[28rpx]${idx > 0 ? ' mt-[16rpx]' : ''}`}
                 onClick={() =>
@@ -181,7 +181,7 @@ export default function ContactPage() {
                     ? tt('about.contact.callBtn', '拨打')
                     : tt('about.contact.copyBtn', '复制')}
                 </Text>
-              </View>
+              </Tappable>
             ))}
           </View>
         ) : (
@@ -193,7 +193,7 @@ export default function ContactPage() {
 
         {info.address ? (
           <View className="bg-card rounded-lg overflow-hidden mb-[24rpx]">
-            <View
+            <Tappable
               className="flex items-center p-[28rpx]"
               onClick={() => openLocation(info.address)}
               hoverClass="opacity-60"
@@ -214,7 +214,7 @@ export default function ContactPage() {
               <Text className="text-body text-primary flex-shrink-0">
                 {tt('about.contact.copyBtn', '复制')}
               </Text>
-            </View>
+            </Tappable>
           </View>
         ) : null}
 

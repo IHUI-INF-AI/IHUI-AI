@@ -45,7 +45,7 @@ import {
 import type { ToolSubjectKind } from '@ihui/shared/chat'
 import './ai-cards.css'
 import { onToast } from '@/host/on-toast'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 /** 耗时格式化(ms / s,单位非中文,无需 i18n):零/负/非法值返回空串。 */
 function formatDurationValue(ms?: number): string {
@@ -608,7 +608,7 @@ export function StreamActivityCards({
   if (total === 0) return null
   return (
     <View className="ai-card-root">
-      <View
+      <Tappable
         className="ai-card-root-head"
         onClick={onToggleExpand}
         hoverClass="opacity-60"
@@ -623,7 +623,7 @@ export function StreamActivityCards({
           color="var(--color-muted-foreground)"
           className="ai-card-root-chevron"
         />
-      </View>
+      </Tappable>
       {expanded ? (
         <View className="ai-card-root-body">
           <PlanStepsCard steps={planSteps} />

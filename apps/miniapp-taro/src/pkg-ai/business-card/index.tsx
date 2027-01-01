@@ -6,7 +6,7 @@
 import { useTt } from '@/i18n'
 import { View, Text, Image } from '@tarojs/components'
 import { OpenTypeButton } from '@/components/FocusField'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 import LineIcon from '@/components/LineIcon'
 import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
@@ -172,14 +172,14 @@ export default function BusinessCardIndex() {
               </View>
             </View>
           ) : (
-            <View className="upload-placeholder" onClick={onUploadClick} hoverClass="opacity-85">
+            <Tappable className="upload-placeholder" onClick={onUploadClick} hoverClass="opacity-85">
               <Text className="upload-icon">+</Text>
               <Text className="upload-text">
                 {uploading
                   ? tt('businessCardEditor.uploading', '上传中…')
                   : tt('businessCardEditor.uploadPlaceholder', '上传名片')}
               </Text>
-            </View>
+            </Tappable>
           )}
         </View>
       </View>

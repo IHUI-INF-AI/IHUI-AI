@@ -9,6 +9,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { getUserInfo } from '@/utils/auth'
 import { rpx } from '@/utils/rpx'
+import { Tappable } from '@ihui/ui-native'
 
 interface UserCardProps {
   onGoPage: (path: string) => void
@@ -66,7 +67,7 @@ export default function UserCard({ onGoPage }: UserCardProps) {
         const isFullWidth = idx === 3 // 钱包占整行
         return (
           <ThemeRoot key={item.key}>
-            <View
+            <Tappable
               key={item.key}
               className={`flex items-center px-[24rpx] py-[20rpx] rounded-md mb-[14rpx] bg-card ${isFullWidth ? 'w-full' : ''}`}
               style={isFullWidth ? undefined : { width: `calc(50vw - ${rpx(47)})` }}
@@ -87,7 +88,7 @@ export default function UserCard({ onGoPage }: UserCardProps) {
                 <Text className="block text-title text-foreground">{item.title}</Text>
                 <Text className="block text-body text-muted-foreground mt-[4rpx]">{item.desc}</Text>
               </View>
-            </View>
+            </Tappable>
           </ThemeRoot>
         )
       })}

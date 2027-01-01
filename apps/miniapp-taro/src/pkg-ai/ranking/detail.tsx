@@ -33,7 +33,7 @@ import './detail.css'
 import { onToast } from '@/host/on-toast'
 
 import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 /** 排行榜详情数据(字段从列表项中筛选,后端无单条详情接口时走列表 find) */
 interface RankingDetail {
@@ -298,7 +298,7 @@ export default function RankingDetailPage() {
 
           {/* 官方网址(点击复制 + "点击复制"提示) */}
           {data.url ? (
-            <View
+            <Tappable
               className="field-card flex-col items-stretch justify-start"
               onClick={() => onCopyUrl(data.url!)}
               hoverClass="opacity-60"
@@ -308,7 +308,7 @@ export default function RankingDetailPage() {
                 <Text className="field-value link-value">{data.url}</Text>
               </View>
               <Text className="copy-hint">{tt('ranking.detail.copyHint', '点击复制')}</Text>
-            </View>
+            </Tappable>
           ) : null}
 
           {/* 详细介绍文本:context(RN contextBox 形态) */}
@@ -344,7 +344,7 @@ export default function RankingDetailPage() {
                   const name = pick(raw, ['name', 'title'])
                   return (
                     <ThemeRoot key={String(it.id)}>
-                      <View
+                      <Tappable
                         className="drawer-item"
                         onClick={() => {
                           const itemId = it.id
@@ -355,7 +355,7 @@ export default function RankingDetailPage() {
                         hoverClass="opacity-60"
                       >
                         <Text className="drawer-item-text">{name || '-'}</Text>
-                      </View>
+                      </Tappable>
                     </ThemeRoot>
                   )
                 })}

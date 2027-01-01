@@ -42,7 +42,7 @@ import {
   type TranslateWithFallback,
 } from './tool-approval-text'
 import './tool-approval-card.css'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 /** 上送给页层的决策载荷(页层只负责经 api-client 送出,不再判档)。 */
 export type ApprovalDecisionPayload = ReturnType<typeof buildApprovePayload>
@@ -194,7 +194,7 @@ export default function ToolApprovalCard({
                 </View>
                 {/* §30:被拒/未生效的条目必须留着人工放行口子,且这一行不在卡内 —— 关掉卡还在 */}
                 {offersManualOverride(record) ? (
-                  <View
+                  <Tappable
                     className="tac-override"
                     hoverClass="tac-hover"
                     data-testid={`tool-approval-override-${record.approvalId}`}
@@ -205,7 +205,7 @@ export default function ToolApprovalCard({
                   >
                     <Text className="tac-override-label">{texts.manualOverride}</Text>
                     <Text className="tac-override-desc">{texts.manualOverrideDesc}</Text>
-                  </View>
+                  </Tappable>
                 ) : null}
               </View>
             )

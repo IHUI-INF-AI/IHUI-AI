@@ -48,7 +48,7 @@ import { rpx, toUnit } from '@/utils/rpx'
 import { getTopBarMetrics } from '@/utils/system-info'
 
 import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade'
-import { Avatar, Button } from '@ihui/ui-native'
+import { Tappable, Avatar, Button } from '@ihui/ui-native'
 
 /**
  * DrawerComponent 抽屉组件
@@ -279,12 +279,12 @@ export default function DrawerComponent(props: DrawerComponentProps) {
   if (side === 'left') {
     // ===== 左侧抽屉模式:对齐原项目 DrawerComponentall.vue =====
     return (
-      <View className="fixed inset-none z-[1005]" onClick={handleMaskClick} catchMove>
+      <Tappable feedback={false} className="fixed inset-none z-[1005]" onClick={handleMaskClick} catchMove>
         {/* 遮罩:var(--color-black-40) */}
         <View className="absolute inset-none" style={{ background: 'var(--color-black-40)' }} />
         {/* 抽屉主体:宽取几何档 taroGeometry.drawerWidth(160px ⇒ 320rpx,与 web/RN 同值)
             + 圆角 0 12 12 0 + 高 100vh */}
-        <View
+        <Tappable feedback={false}
           className={cn(
             'ai-drawer-border absolute top-none bottom-none left-none flex flex-col',
             visible ? 'ai-drawer-border-visible' : 'ai-drawer-border-hidden',
@@ -481,7 +481,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                             )}
                             style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md)' }}
                           >
-                            <View
+                            <Tappable
                               className="flex-1 min-w-[var(--spacing-none)]"
                               onClick={() => onChatItemClick?.(chat)}
                               hoverClass="opacity-60"
@@ -498,7 +498,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                               >
                                 {plainTitleText(chat.title) ?? DEFAULT_CONVERSATION_TITLE}
                               </Text>
-                            </View>
+                            </Tappable>
                             {onRemoveChat ? (
                               // 删除键载体 = 矢量(RN 端左滑删除同为矢量),文字 × 冒充图标已收口
                               <Button
@@ -548,7 +548,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   </Text>
                 </View>
                 {crossEndChats.map((chat) => (
-                  <View
+                  <Tappable
                     key={chat.id}
                     className="flex items-center"
                     style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md)' }}
@@ -576,7 +576,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                     >
                       {chat.source === 'rn' ? tt('sourceApp', 'App') : tt('sourceWeb', '网页')}
                     </Text>
-                  </View>
+                  </Tappable>
                 ))}
               </View>
             ) : null}
@@ -631,20 +631,20 @@ export default function DrawerComponent(props: DrawerComponentProps) {
               </View>
             </View>
           ) : null}
-        </View>
-      </View>
+        </Tappable>
+      </Tappable>
     )
   }
 
   // ===== 默认模式:底部弹层(兼容 MaterialPopup / SkillsPopup / ranking)=====
   return (
     <View className="fixed inset-none z-[90] flex flex-col justify-end">
-      <View
+      <Tappable feedback={false}
         className="absolute inset-none bg-[var(--color-black-40)] transition-opacity"
         onClick={handleMaskClick}
         catchMove
       />
-      <View
+      <Tappable feedback={false}
         className="relative bg-card ui-panel overflow-hidden transition-transform"
         style={{ maxHeight: '80vh', height, ...drawerBottomSheetStyle(toUnit) }}
         onClick={handleStop}
@@ -654,7 +654,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
           <View className="w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-xs rounded-md bg-muted" />
         </View>
         {children}
-      </View>
+      </Tappable>
     </View>
   )
 }

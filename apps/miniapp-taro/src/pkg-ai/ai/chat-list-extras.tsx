@@ -13,7 +13,7 @@
  * 判据:页面只传数据;本文件的组件不读写页面 state,也不发任何网络请求。
  */
 import { View, Text, Image } from '@tarojs/components'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 import { useState, type ReactNode } from 'react'
 
 import LineIcon from '@/components/LineIcon'
@@ -399,7 +399,7 @@ export function ChatListHeader({
       ) : null}
       {/* 智能体引导说明(对齐原 ai_assistant.vue tishi_block + tishi_box,仅选中智能体时显示) */}
       {agent ? (
-        <View
+        <Tappable
           className="tishi-block"
           onClick={onToggleTishi}
           hoverClass="opacity-60"
@@ -421,7 +421,7 @@ export function ChatListHeader({
           <Text className="tishi-block-text">
             {tishiShow ? t('ai.tishi.close') : t('ai.tishi.view')} {t('ai.tishi.title')}
           </Text>
-        </View>
+        </Tappable>
       ) : null}
       {agent && tishiShow && agent.prologue ? (
         <View className="tishi-box">

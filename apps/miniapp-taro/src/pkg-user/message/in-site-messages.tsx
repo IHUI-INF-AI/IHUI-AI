@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react'
 import { get, patch } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import { onToast } from '@/host/on-toast'
-import { Button, StatusPill } from '@ihui/ui-native'
+import { Tappable, Button, StatusPill } from '@ihui/ui-native'
 
 /** 与 src/api getMessages 同形状;本模块只用到这些字段 */
 interface InSiteMessageRow {
@@ -174,7 +174,7 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
       {rows.map((row) => {
         const unread = row.isRead === false
         return (
-          <View
+          <Tappable
             key={row.id}
             className={`rounded-md border border-line-container px-[32rpx] py-[24rpx] ${
               unread ? 'bg-muted-soft' : 'bg-card'
@@ -218,7 +218,7 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
             <Text className="mt-[8rpx] text-label tabular-nums text-muted-foreground">
               {row.createdAt}
             </Text>
-          </View>
+          </Tappable>
         )
       })}
       {/* 加载更多(spec 同位:hasMore 为假时整块不渲染;loadingMore 期间禁重复触发) */}

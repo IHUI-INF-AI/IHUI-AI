@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { CSSProperties } from 'react'
-import { View, type ITouchEvent } from '@tarojs/components'
+import { type ITouchEvent } from '@tarojs/components'
 import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
 import {
   BackChevronCore,
@@ -14,6 +14,7 @@ import {
 import LineIcon from '@/components/LineIcon'
 import { useTt } from '@/i18n'
 import { rpx } from '@/utils/rpx'
+import { Tappable } from '@ihui/ui-native'
 
 /**
  * 页头返回键的唯一实现(小程序端)—— 自 O81 票③起它是 **Taro adapter 壳**:
@@ -31,7 +32,7 @@ import { rpx } from '@/utils/rpx'
  * 小程序 40/72 与 RN 22/36 各写各的,两句注释都自称"与 web 同档"而屏幕上差 2px)。
  *
  * 注入的平台原语四件:
- *  - 可按压容器 = 盒子视图:@tarojs/components View 一枚(click 区即盒,与既有 DOM 同形,
+ *  - 可按压容器 = 共享 Tappable 一枚（@ihui/ui-native，内部落 Taro View）(click 区即盒,与既有 DOM 同形,
  *    不引入多余包裹层)。无障碍落 ariaRole/ariaLabel,激活动作落 onClick。
  *  - 按压态:hoverClass。**类名必须是静态字面量**(模板串端内 Tailwind 生成器不产出规则),
  *    与共享源 `BACK_CHEVRON_PRESSED_OPACITY`(0.6)的对应关系由
@@ -60,7 +61,7 @@ const TARO_PLATFORM: BackChevronPlatform<string, CSSProperties, ITouchEvent> = {
     children,
   }: BackChevronPressableProps<string, CSSProperties, ITouchEvent>) {
     return (
-      <View
+      <Tappable
         className={className}
         ariaRole="button"
         ariaLabel={accessibilityLabel}
@@ -69,7 +70,7 @@ const TARO_PLATFORM: BackChevronPlatform<string, CSSProperties, ITouchEvent> = {
         style={{ ...boxStyle, ...style }}
       >
         {children}
-      </View>
+      </Tappable>
     )
   },
   Glyph: function TaroGlyph({ size, color }: BackChevronGlyphProps) {

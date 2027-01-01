@@ -19,6 +19,7 @@ import type { JSX } from 'react'
 import { onToast } from '@/host/on-toast'
 import { useTt } from '@/i18n'
 import { navigateToWebView } from '@/utils/webview-nav'
+import { Tappable } from '@ihui/ui-native'
 
 /** 只有 http(s) 外链交给端内 WebView 页；其他协议(如 about:blank / 自定义 scheme)仍走复制。 */
 export function isNavigableWebViewUri(uri: string): boolean {
@@ -77,11 +78,11 @@ export default function WebView({
   }
   return (
     <View style={{ ...(style as object), padding: 12 }}>
-      <View hoverClass="opacity-60" onClick={open}>
+      <Tappable hoverClass="opacity-60" onClick={open}>
         <Text style={{ color: 'var(--color-primary)' }}>
           {uri || tt('webview.missingUrl', '(无链接)')}
         </Text>
-      </View>
+      </Tappable>
     </View>
   )
 }

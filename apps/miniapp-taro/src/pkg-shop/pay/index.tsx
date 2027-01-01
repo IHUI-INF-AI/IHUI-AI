@@ -16,7 +16,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { createNumberFormatter } from '@ihui/shared/utils/number-format'
 import { pad2 } from '@ihui/shared/utils/pad'
-import { Button as SharedButton, Radio } from '@ihui/ui-native'
+import { Tappable, Button as SharedButton, Radio } from '@ihui/ui-native'
 
 type PayMethod = 'wechat' | 'alipay' | 'balance'
 
@@ -415,7 +415,7 @@ export default function PayIndex() {
         <View className="py-method-card">
           <Text className="py-section-title">{t('pay.selectMethod')}</Text>
 
-          <View
+          <Tappable
             className={`${methodBase}${payMethod === 'wechat' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('wechat')}
@@ -427,9 +427,9 @@ export default function PayIndex() {
               <Text className="py-method-name">{t('pay.wechat')}</Text>
             </View>
             <Radio checked={payMethod === 'wechat'} />
-          </View>
+          </Tappable>
 
-          <View
+          <Tappable
             className={`${methodBase}${payMethod === 'alipay' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('alipay')}
@@ -441,9 +441,9 @@ export default function PayIndex() {
               <Text className="py-method-name">{tt('pay.alipay', '支付宝')}</Text>
             </View>
             <Radio checked={payMethod === 'alipay'} />
-          </View>
+          </Tappable>
 
-          <View
+          <Tappable
             className={`${methodBase}${payMethod === 'balance' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('balance')}
@@ -475,10 +475,10 @@ export default function PayIndex() {
             ) : (
               <Radio checked={payMethod === 'balance'} />
             )}
-          </View>
+          </Tappable>
         </View>
 
-        <View className="py-coupon-card" hoverClass="opacity-60" onClick={onSelectCoupon}>
+        <Tappable className="py-coupon-card" hoverClass="opacity-60" onClick={onSelectCoupon}>
           <Text className="py-coupon-label">{tt('pay.coupon', '优惠券')}</Text>
           <View className="py-coupon-right">
             {selectedCoupon ? (
@@ -497,7 +497,7 @@ export default function PayIndex() {
               className="py-coupon-arrow"
             />
           </View>
-        </View>
+        </Tappable>
 
         <SharedButton
           size="lg"
