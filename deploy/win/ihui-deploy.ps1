@@ -1620,6 +1620,29 @@ function Invoke-WorktreeAlign {
         Remove-Item $outFile, "$outFile.err" -Force -ErrorAction SilentlyContinue
     }
 }
+function Invoke-WorktreeDebrisSweep {
+    # 2027-01-01 立:「git 已删、磁盘残留」的未跟踪文件自愈清扫(治 17:24 no-glass build-fail 的病根)。
+    # 判据单源在 scripts\heal-worktree-untracked-debris.mjs(未跟踪 ∧ 历史删过 ∧ 内容逐字节==删除前父版本),
+    # 这里只负责调用(带 --apply)并把输出逐行落日志。脚本缺失/异常只 WARN,不改变本轮结论。
+    $sweeper = Join-Path $Root 'scripts\heal-worktree-untracked-debris.mjs'
+    if (-not (Test-Path $sweeper)) { Log "WARN  已删残留清扫脚本缺失:$sweeper —— 跳过(不因此判失败)"; return }
+    $nodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
+    if (-not $nodeExe) { Log 'WARN  PATH 中无 node —— 跳过已删残留清扫'; return }
+    $outFile = Join-Path $env:TEMP "ihui-debris-$PID.log"
+    try {
+        $p = Start-Process -FilePath $nodeExe -ArgumentList @("`"$sweeper`"", '--repo', "`"$Root`"", '--apply') `
+                -WorkingDirectory $Root -NoNewWindow -Wait -PassThru `
+                -RedirectStandardOutput $outFile -RedirectStandardError "$outFile.err" -ErrorAction Stop
+        foreach ($f in @($outFile, "$outFile.err")) {
+            foreach ($l in (Get-Content $f -ErrorAction SilentlyContinue)) { if ($l.Trim()) { Log "  [debris] $($l.Trim())" } }
+        }
+        if ($p.ExitCode -ne 0) { Log "WARN  已删残留清扫退出码 $($p.ExitCode)(不阻断本轮)" }
+    } catch {
+        Log "WARN  已删残留清扫调用异常: $($_.Exception.Message)"
+    } finally {
+        Remove-Item $outFile, "$outFile.err" -Force -ErrorAction SilentlyContinue
+    }
+}
 function Remove-StaleGitIndexLock {
     # 本机 unlink 被安全软件挂成 DeletePending:git 自己删 index.lock 删不掉,下一轮必撞
     # "Unable to create '.../.git/index.lock': File exists"。只按年龄(≥5s)挪走,不碰活锁。
@@ -6404,6 +6427,8 @@ function Invoke-StaleCopyRecovery {
 
 if ($behind -gt 0) {
     Log "本地落后远端 $behind 个提交,进行 fast-forward merge(本轮钉住的显式 sha)"
+    # 2027-01-01:先清「git 已删、磁盘残留」的未跟踪旧版本尸体(不挡 merge,却会被扫工作树的构建守门命中)。
+    Invoke-WorktreeDebrisSweep
     # 前置现场对齐(实现见 Invoke-WorktreeAlign):脏工作树是 ff-only 最常见的失败原因,其中一部分
     # 是可自愈的幻影漂移。工作树本就干净时不跑自愈,省掉逐路径扫 git log 的开销。
     $dirtyBefore = Get-TrackedDirtyEntry
