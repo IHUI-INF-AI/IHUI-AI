@@ -3446,7 +3446,8 @@ async def _drain_in_flight_desktop_goal(
 _MOUSE_GOAL_PUNCT_RE = re.compile(r"[\s,，。.!！?？、;；:：\"'“”‘’（）()]+")
 _MOUSE_GOAL_SUBJECT_RE = re.compile(r"鼠标|光标|指针")
 _MOUSE_GOAL_MOVE_RE = re.compile(
-    r"移到|移动到|挪到|挪动到|放到|放至|移至|移去|移回|移往|挪往|挪去|挪回|移进|移上|摆到|放回"
+    r"移到|移动到|挪到|挪动到|放到|放至|移至|移去|移回|移往|挪往|挪去|挪回|移进|移上|摆到|放回|"
+    r"回到|回至|回中|归中|居中"
 )
 _MOUSE_GOAL_OTHER_TARGET_RE = re.compile(
     r"按钮|图标|链接|输入框|文本框|菜单|标签|图片|表格|文字|控件|任务栏|托盘"
@@ -3464,7 +3465,7 @@ _MOUSE_POSITION_ANCHORS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("右中", ("右边中间", "右侧中间", "右边中", "右侧中", "右中间", "中间偏右", "偏右")),
     ("上中", ("上边中间", "上方中间", "顶部中间", "中间偏上", "偏上")),
     ("下中", ("下边中间", "下方中间", "底部中间", "中间偏下", "偏下")),
-    ("中间", ("正中间", "正中央", "正中", "中心", "中央", "中间")),
+    ("中间", ("正中间", "正中央", "正中", "中心", "中央", "中间", "回中", "归中", "居中")),
     ("左边", ("左边", "左侧", "左面", "最左", "靠左")),
     ("右边", ("右边", "右侧", "右面", "最右", "靠右")),
     ("上边", ("上边", "上方", "上面", "顶部", "顶端", "最上", "靠上")),
@@ -3497,7 +3498,7 @@ _RELATIVE_MOUSE_TRAILING_PARTICLE_RE = re.compile(r"(?:吧|呀|啊|嘛|呗|呢|�
 _RELATIVE_MOUSE_SUBJECT_RE = re.compile(r"^(?:鼠标|光标|指针)(?:光标|指针|箭头)?")
 _RELATIVE_MOUSE_MOVE_RE = re.compile(
     r"^(?:再|先|稍微|稍微地)?(?:"
-    r"(?:往|向|朝)(?P<pre>右上|右下|左上|左下|右|左|上|下)(?:方向|方|边|面|侧)?"
+    r"(?:往|向|朝)(?P<screen>屏幕|显示器)?(?P<pre>右上角|右下角|左上角|左下角|右上|右下|左上|左下|右|左|上|下)(?:方向|方|边|面|侧)?"
     r"|(?P<post>右|左|上|下)(?=移动|移|挪动|挪)"
     r")(?P<tail>.*)$"
 )
@@ -3532,6 +3533,43 @@ _RELATIVE_MOUSE_CN_DIGITS = {
     "九": 9,
 }
 _RELATIVE_MOUSE_CN_UNITS = {"十": 10, "百": 100, "千": 1000}
+_MOUSE_ANCHOR_PASSIVE_TAIL_RE = re.compile(r"^(?:移动|挪动|移|挪|走|过去)$")
+_MOUSE_ANCHOR_CLICK_CONNECTORS_RE = re.compile(
+    r"^(?:(?:然后|接着|之后|以后|并且|并|再|还|后))+"
+)
+_MOUSE_ANCHOR_CLICK_TAIL_RE = re.compile(
+    r"^(?:用)?(?:"
+    r"(?:双击|点两下|点击两下|点2下|连点两下)(?:一下)?(?:鼠标)?(?:左键|右键)?"
+    r"|(?:鼠标)?(?:左键|右键)(?:双击|点两下|点击两下|点2下|连点两下)"
+    r"|(?:鼠标)?(?:左键|右键)(?:点击|点一下|点开|单击|点|按一下|按)(?:一下)?"
+    r"|(?:点击|点一下|点开|单击|点|按一下|按)(?:一下)?(?:鼠标)?(?:左键|右键)"
+    r"|(?:点击|点一下|点开|单击|点|按一下|按)(?:一下)?"
+    r"|右击|鼠标右键|右键"
+    r")$"
+)
+
+
+def _mouse_click_action_from_tail(tail: str) -> tuple[str, int] | None:
+    """解析相对屏幕锚点后面的纯点击动作,返回 (button, count);带其他宾语一律不接。"""
+    text = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", tail or "")
+    previous = None
+    while previous != text:
+        previous = text
+        text = _MOUSE_ANCHOR_CLICK_CONNECTORS_RE.sub("", text)
+    if not text or not _MOUSE_ANCHOR_CLICK_TAIL_RE.fullmatch(text):
+        return None
+    button = "right" if "右" in text else "left"
+    count = 2 if any(token in text for token in ("双击", "两下", "2下")) else 1
+    return button, count
+
+
+def _match_mouse_position_anchor(compact: str) -> tuple[str, str] | None:
+    """按既定优先级返回命中的 (锚点名, 锚点词),供锚点校验与后续点击解析共用。"""
+    for anchor, words in _MOUSE_POSITION_ANCHORS:
+        for word in words:
+            if word in compact:
+                return anchor, word
+    return None
 
 
 def _parse_relative_mouse_number(raw: str) -> int | None:
@@ -3567,7 +3605,7 @@ def _mouse_relative_move(goal: str) -> tuple[int, int, str, bool] | None:
         return None
     if _MOUSE_GOAL_NOISE_RE.search(compact) or _MOUSE_GOAL_OTHER_TARGET_RE.search(compact):
         return None
-    if any(word in compact for word in ("屏幕", "显示器", "桌面", "窗口", "边缘", "角", "中间", "中心", "到")):
+    if any(word in compact for word in ("桌面", "窗口", "边缘", "中间", "中心", "到")):
         return None
     if re.search(
         r"点击|点一下|双击|右击|右键|单击|拖|滚|按|输入|粘贴|复制|删除|打开|关闭|"
@@ -3592,7 +3630,10 @@ def _mouse_relative_move(goal: str) -> tuple[int, int, str, bool] | None:
     direction_match = _RELATIVE_MOUSE_MOVE_RE.match(rest)
     if not direction_match:
         return None
-    direction = str(direction_match.group("pre") or direction_match.group("post") or "")
+    direction_raw = str(direction_match.group("pre") or direction_match.group("post") or "")
+    had_corner = direction_raw.endswith("角")
+    had_screen = bool(direction_match.group("screen"))
+    direction = direction_raw[:-1] if had_corner else direction_raw
     if direction not in _RELATIVE_MOUSE_SIGNS:
         return None
     tail = str(direction_match.group("tail") or "")
@@ -3612,6 +3653,12 @@ def _mouse_relative_move(goal: str) -> tuple[int, int, str, bool] | None:
     else:
         magnitude = _RELATIVE_MOUSE_DEFAULT_PX
         explicit = False
+    # “往右上角移50像素/一点”“往屏幕右边挪一点”是相对位移;没有距离的角落/整边仍是绝对定位。
+    has_fuzzy = bool(
+        tail_match.group("fuzzy") or re.search(r"一点|一点儿|一些|一下|点儿", tail)
+    )
+    if (had_corner or had_screen) and not explicit and not has_fuzzy:
+        return None
     sign_x, sign_y = _RELATIVE_MOUSE_SIGNS[direction]
     dx = sign_x * magnitude
     dy = sign_y * magnitude
@@ -3624,11 +3671,13 @@ def _mouse_position_anchor(goal: str) -> str | None:
     """识别“把鼠标移到屏幕中间/某角/某边”这类相对位置口令,返回锚点名或 None。
 
     这类口令不依赖模型猜像素坐标:先读桌面端返回的显示器布局,再按真实
-    工作区算绝对坐标交给既有 mouse_move 动作。
+    工作区算绝对坐标交给既有 mouse_move/mouse_click 动作。锚点后只允许
+    紧跟着纯点击动作(如“移到屏幕中间然后点击/双击/右键”),带拖动、滚动、
+    输入或具名按钮等复合口令不在这里抢,避免静默漏掉后半句。
     """
     if _mouse_relative_move(goal) is not None:
         return None
-    compact = _compact_goal_text(goal)
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
     if not compact or len(compact) > 60:
         return None
     if not _MOUSE_GOAL_SUBJECT_RE.search(compact):
@@ -3648,14 +3697,37 @@ def _mouse_position_anchor(goal: str) -> str | None:
             return None
         if not has_relative_move and not re.fullmatch(
             r"(?:请|帮我|麻烦)?(?:把|将)?(?:鼠标|光标|指针)(?:光标|箭头)?"
-            r"(?:移到|移动到|挪到|放到|移至|移回|放回).+",
+            r"(?:(?:移到|移动到|挪到|挪动到|放到|放至|移至|移回|移往|挪往|挪回|摆到|放回|"
+            r"回到|回至|回中|归中).+|居中|回中|归中)",
             compact,
         ):
             return None
-    for anchor, words in _MOUSE_POSITION_ANCHORS:
-        if any(word in compact for word in words):
-            return anchor
+    matched = _match_mouse_position_anchor(compact)
+    if matched is None:
+        return None
+    anchor, word = matched
+    position = compact.find(word)
+    tail = compact[position + len(word) :] if position >= 0 else ""
+    if not tail or _MOUSE_ANCHOR_PASSIVE_TAIL_RE.fullmatch(tail):
+        return anchor
+    if _mouse_click_action_from_tail(tail) is not None:
+        return anchor
     return None
+
+
+def _mouse_position_click_after_anchor(goal: str, anchor: str | None) -> tuple[str, int] | None:
+    """取锚点口令末尾的纯点击动作;没有点击或带具名目标时返回 None。"""
+    if not anchor:
+        return None
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
+    matched = _match_mouse_position_anchor(compact)
+    if matched is None or matched[0] != anchor:
+        return None
+    _anchor_name, word = matched
+    position = compact.find(word)
+    if position < 0:
+        return None
+    return _mouse_click_action_from_tail(compact[position + len(word) :])
 
 
 def _as_finite_number(value: Any) -> float | None:
@@ -3750,11 +3822,13 @@ async def _run_mouse_move_goal(
     *,
     anchor: str | None,
     relative: tuple[int, int, str, bool] | None,
+    click: tuple[str, int] | None = None,
     user_id: str,
     activity: Any,
 ) -> str:
     """执行一次鼠标移动口令:相对屏幕方位读布局算绝对坐标,相对位移直接复用 mouse_move。
 
+    相对屏幕方位后紧跟纯点击时直接复用 mouse_click(它自带移到目标坐标再点击)一次完成。
     两种口令都不依赖截图 OCR 或快判模型;接管/急停后收到这类新口令,沿用既有
     session_resume 本机确认并只重试一次。相对方位口令恢复前连只读布局观察也会被
     端侧以 USER_TAKEOVER 拦下,所以观察段和动作段都要接恢复入口。
@@ -3764,7 +3838,19 @@ async def _run_mouse_move_goal(
 
     if anchor is not None:
         label = _MOUSE_POSITION_LABELS.get(anchor, "屏幕中间")
-        success_reply = f"好了，把鼠标移到{label}了。"
+        if click is not None:
+            button, count = click
+            if button == "right" and count >= 2:
+                click_phrase = "右键双击了"
+            elif count >= 2:
+                click_phrase = "双击了"
+            elif button == "right":
+                click_phrase = "右键点击了"
+            else:
+                click_phrase = "点击了"
+            success_reply = f"好了，把鼠标移到{label}并{click_phrase}。"
+        else:
+            success_reply = f"好了，把鼠标移到{label}了。"
     elif relative is not None:
         dx, dy, direction, explicit = relative
         magnitude = max(abs(dx), abs(dy))
@@ -3806,7 +3892,17 @@ async def _run_mouse_move_goal(
                 if rect is None:
                     return "没读到你屏幕的尺寸，鼠标先没动。"
                 x, y = _mouse_position_point(anchor, rect)
-                action_payload = {"action": "mouse_move", "x": x, "y": y, "absolute": True}
+                if click is not None:
+                    button, count = click
+                    action_payload = {
+                        "action": "mouse_click",
+                        "x": x,
+                        "y": y,
+                        "button": button,
+                        "count": count,
+                    }
+                else:
+                    action_payload = {"action": "mouse_move", "x": x, "y": y, "absolute": True}
             else:
                 if relative is None:
                     return desktop_failure_reply({})
@@ -3865,6 +3961,7 @@ async def run_desktop_goal(
     payload: dict[str, Any] = {"goal": goal}
     mouse_relative = _mouse_relative_move(goal)
     mouse_anchor = None if mouse_relative is not None else _mouse_position_anchor(goal)
+    mouse_click = _mouse_position_click_after_anchor(goal, mouse_anchor) if mouse_anchor else None
     if not mouse_relative and not mouse_anchor and not observation and not incremental and looks_like_desktop_command(goal):
         online, probed_observation = await _probe_desktop_connection(user_id)
         if online is False:
@@ -3887,6 +3984,7 @@ async def run_desktop_goal(
                         goal,
                         anchor=mouse_anchor,
                         relative=mouse_relative,
+                        click=mouse_click,
                         user_id=user_id,
                         activity=activity,
                     )
