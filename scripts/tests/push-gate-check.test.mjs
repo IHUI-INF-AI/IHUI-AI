@@ -1179,3 +1179,28 @@ test('i18n 词条删除：未声明删键 → 接收端拦截；带 i18n-key-rem
     await cleanup(repo.dir)
   }
 })
+
+test('i18n 整份语言包删除：未声明删整文件 → 接收端拦截；带 i18n-key-removal-ok → 放行', async () => {
+  const repo = makeRepo()
+  try {
+    const file = 'packages/i18n/messages/web/zh-CN.json'
+    const pack = JSON.stringify({ app: { label: '文案' } }, null, 2) + '\n'
+    const base = commitFiles(repo, { [file]: pack }, 'base: 完整语言包')
+    const removed = commitFiles(repo, { [file]: null }, 'bad: 整份语言包被删但未声明')
+    const rBad = await checkPush({ cwd: repo.dir, oldrev: base, newrev: removed, ref: 'refs/heads/main' })
+    assert.equal(rBad.ok, false)
+    assert.equal(rBad.stats.i18nValue, 'violation')
+    assert.match(rBad.errors.join('\n'), /整份 i18n 语言包被删除/)
+    const restored = commitFiles(repo, { [file]: pack }, 'restore: 恢复语言包')
+    const waivedDelete = commitFiles(
+      repo,
+      { [file]: null },
+      'chore(i18n): 下线整份测试语言包\n\ni18n-key-removal-ok: 测试整包下线声明',
+    )
+    const rGood = await checkPush({ cwd: repo.dir, oldrev: restored, newrev: waivedDelete, ref: 'refs/heads/main' })
+    assert.equal(rGood.ok, true, rGood.errors.join('\n'))
+    assert.equal(rGood.stats.i18nValue, 'ok')
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
