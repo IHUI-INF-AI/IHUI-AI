@@ -34,12 +34,12 @@ interface DesignTemplate {
   html: string
 }
 
-const BLANK_HTML = `<div id="root" style="padding:24px;font-family:sans-serif">
+const BLANK_HTML = `<div id="root" style="padding:24px;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
   <h1>Start Here</h1>
   <p>Edit this template to begin.</p>
 </div>`
 
-const LANDING_HTML = `<div id="root" style="font-family:sans-serif">
+const LANDING_HTML = `<div id="root" style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
   <section id="hero" style="padding:48px 24px;text-align:center">
     <h1 style="font-size:36px;margin:0 0 12px">Welcome to Your Product</h1>
     <p style="font-size:16px;color:${DOC_TEXT_BODY};margin:0 0 24px">A short tagline describing your value proposition.</p>
@@ -61,7 +61,7 @@ const LANDING_HTML = `<div id="root" style="font-family:sans-serif">
   </section>
 </div>`
 
-const DASHBOARD_HTML = `<div id="root" style="display:flex;min-height:100vh;font-family:sans-serif">
+const DASHBOARD_HTML = `<div id="root" style="display:flex;min-height:100vh;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
   <aside id="sidebar" style="width:200px;padding:16px;background:${DOC_BG_CARD}">
     <h3 style="margin:0 0 12px;font-size:14px">Menu</h3>
     <div style="padding:6px 0;font-size:13px;color:${DOC_TEXT_BODY}">Dashboard</div>
@@ -89,7 +89,7 @@ const DASHBOARD_HTML = `<div id="root" style="display:flex;min-height:100vh;font
   </main>
 </div>`
 
-const LOGIN_HTML = `<div id="root" style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif">
+const LOGIN_HTML = `<div id="root" style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
   <div id="card" style="width:320px;padding:32px;border:1px solid ${DOC_BORDER};border-radius:${RADIUS_CSS_PX.lg}">
     <h2 style="margin:0 0 16px;text-align:center;font-size:20px">Login</h2>
     <input id="email" placeholder="Email" style="width:100%;padding:8px;margin-bottom:12px;border:1px solid ${DOC_BORDER_HARD};border-radius:${RADIUS_CSS_PX.md};box-sizing:border-box;font-size:13px" />
@@ -98,7 +98,7 @@ const LOGIN_HTML = `<div id="root" style="display:flex;align-items:center;justif
   </div>
 </div>`
 
-const BLOG_HTML = `<div id="root" style="display:flex;gap:24px;padding:24px;font-family:sans-serif;max-width:960px;margin:0 auto">
+const BLOG_HTML = `<div id="root" style="display:flex;gap:24px;padding:24px;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;max-width:960px;margin:0 auto">
   <article id="post" style="flex:1">
     <h1 style="margin:0 0 8px;font-size:26px">Blog Title</h1>
     <p style="color:${DOC_TEXT_BODY};margin:0 0 16px;font-size:13px">By Author · 2026-07-24</p>
@@ -113,7 +113,7 @@ const BLOG_HTML = `<div id="root" style="display:flex;gap:24px;padding:24px;font
   </aside>
 </div>`
 
-const PRODUCT_HTML = `<div id="root" style="display:flex;gap:24px;padding:24px;font-family:sans-serif;max-width:960px;margin:0 auto">
+const PRODUCT_HTML = `<div id="root" style="display:flex;gap:24px;padding:24px;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;max-width:960px;margin:0 auto">
   <div id="gallery" style="flex:1;background:${DOC_BG_CARD};border-radius:${RADIUS_CSS_PX.lg};min-height:320px;display:flex;align-items:center;justify-content:center;color:${DOC_TEXT_MUTED};font-size:14px">Image</div>
   <div id="details" style="flex:1;display:flex;flex-direction:column;gap:12px">
     <h1 style="margin:0;font-size:24px">Product Name</h1>
@@ -123,7 +123,7 @@ const PRODUCT_HTML = `<div id="root" style="display:flex;gap:24px;padding:24px;f
   </div>
 </div>`
 
-const PRICING_HTML = `<div id="root" style="padding:24px;font-family:sans-serif">
+const PRICING_HTML = `<div id="root" style="padding:24px;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
   <h2 id="title" style="text-align:center;font-size:24px;margin:0 0 24px">Pricing</h2>
   <div id="plans" style="display:flex;gap:16px">
     <div id="starter" style="flex:1;padding:24px;border:1px solid ${DOC_BORDER};border-radius:${RADIUS_CSS_PX.lg}">
@@ -158,7 +158,7 @@ const PRICING_HTML = `<div id="root" style="padding:24px;font-family:sans-serif"
   </div>
 </div>`
 
-const PROFILE_HTML = `<div id="root" style="display:flex;flex-direction:column;align-items:center;padding:24px;font-family:sans-serif">
+const PROFILE_HTML = `<div id="root" style="display:flex;flex-direction:column;align-items:center;padding:24px;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
   <div id="avatar" style="width:96px;height:96px;background:${DOC_BG_CARD};border-radius:${RADIUS_CSS_PX.lg};display:flex;align-items:center;justify-content:center;color:${DOC_TEXT_BODY};font-size:36px;font-weight:600">A</div>
   <h2 id="name" style="margin:16px 0 4px;font-size:22px">John Doe</h2>
   <p id="role" style="color:${DOC_TEXT_BODY};margin:0 0 16px;font-size:14px">Software Engineer</p>

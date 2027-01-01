@@ -5,12 +5,37 @@
  * 站内资讯封面生成：外部聚合源自带的 OG 图带第三方品牌，本站不再直连展示，
  * 统一改由这里按标题生成智汇 AI 自有深空科技风 SVG 封面（无外链依赖、无第三方水印、秒开可缓存）。
  */
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { rnRadius } from '@ihui/design-tokens'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 
 export const runtime = 'nodejs'
 
 const WIDTH = 1200
 const HEIGHT = 675
+
+let coverFontCssPromise: Promise<string> | null = null
+function loadCoverFontCss(): Promise<string> {
+  if (!coverFontCssPromise) {
+    coverFontCssPromise = (async () => {
+      const candidates = [
+        path.join(process.cwd(), 'public', 'fonts', 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2'),
+        path.join(process.cwd(), 'apps', 'web', 'public', 'fonts', 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2'),
+      ]
+      for (const file of candidates) {
+        try {
+          const buf = await readFile(file)
+          return `@font-face{font-family:'HarmonyOS Sans SC UI';src:url(data:font/woff2;base64,${buf.toString('base64')}) format('woff2');font-weight:600 900;font-style:normal;font-display:block}`
+        } catch {
+          // 尝试下一个候选路径
+        }
+      }
+      return ''
+    })()
+  }
+  return coverFontCssPromise
+}
 
 function escapeXml(value: string): string {
   return value
@@ -127,7 +152,7 @@ export async function GET(request: Request): Promise<Response> {
     })
     .join('')
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${escapeXml(title)}">
+  const rawSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${escapeXml(title)}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#060d1a"/>
@@ -175,6 +200,10 @@ export async function GET(request: Request): Promise<Response> {
   <text x="${WIDTH - 80}" y="${HEIGHT - 72}" text-anchor="end" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="21" font-weight="600" fill="rgba(226,232,240,0.55)">智汇 AI · 不止于办公</text>
   <text x="1120" y="600" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="128" font-weight="800" fill="rgba(255,255,255,0.055)" letter-spacing="-6">NEWS</text>
 </svg>`
+  const fontCss = await loadCoverFontCss()
+  const svg = rawSvg
+    .replace(/font-family="[^"]*"/g, `font-family="${IHUI_STATIC_FONT_STACK}"`)
+    .replace('<defs>', `<defs>${fontCss ? `<style>${fontCss}</style>` : ''}`)
 
   return new Response(svg, {
     status: 200,

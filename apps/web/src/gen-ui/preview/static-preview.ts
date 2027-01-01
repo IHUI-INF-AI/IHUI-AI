@@ -15,6 +15,7 @@
 import type { CompiledColumn, CompiledCrud } from '../spec/compile'
 import type { CrudSpec } from '../spec/schema'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { staticHtmlTooltipScript } from '@ihui/shared/design/static-html-tooltip'
 import { formatNumber } from '@ihui/shared/utils/date-utils'
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
@@ -65,7 +66,7 @@ const STYLE = `
 }
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;color:var(--fg);
-  font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-family:${IHUI_STATIC_FONT_STACK};
   font-size:14px;line-height:1.5}
 .wrap{max-width:1120px;margin:0 auto;padding:24px}
 .card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg)}
@@ -167,6 +168,7 @@ export function renderPreviewHtml({
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
+${ihuiStaticFontsStyleTag()}
 ${staticHtmlControlsStyleTag()}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

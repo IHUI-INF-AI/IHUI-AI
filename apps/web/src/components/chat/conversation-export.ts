@@ -6,7 +6,7 @@
 // 会话级导出/分享能力(W15):会话无关的纯逻辑 + IO 封装,供侧边栏会话"..."菜单调用。
 // - Markdown / JSON 导出:序列化后浏览器 Blob 下载
 // - 快照图:Canvas 手绘对话(浅色固定配色,逐字换行兼容 CJK)
-// - 分享卡片:SVG 模板 → 离屏 canvas 转 PNG
+// - 分享卡片:Canvas 直接绘制(等待项目字体就绪后输出 PNG,避免 SVG 转图片丢字体)
 // - 分享链接:POST /api/chat/conversations/{id}/share → 复制 /chat/share/{token}
 // 消息来源按会话 ID 分页拉全量,不依赖前端当前加载的会话。
 
@@ -23,7 +23,6 @@ import {
   type ConversationExportMessage,
 } from '@ihui/shared/chat/conversation-export'
 import {
-  buildShareCardSvg,
   SHARE_CARD_WIDTH,
   SHARE_CARD_HEIGHT,
   SHARE_CARD_BRAND_COLOR,
@@ -127,6 +126,45 @@ function buildJson(title: string, messages: ExportMessage[]): string {
 const EXPORT_FONT_STACK =
   "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
+/** 导出画布前等待页面把项目字体(HarmonyOS Sans SC)加载完,避免首帧回退成系统字体。 */
+async function awaitExportFonts(): Promise<void> {
+  if (typeof document === 'undefined' || !document.fonts?.ready) return
+  try {
+    await document.fonts.ready
+  } catch {
+    // 字体加载失败时继续使用可用回退字体,不阻断导出
+  }
+}
+
+/** 按 canvas 实测宽度逐字折行,超过 maxLines 时末行截断并追加省略号。 */
+function fitCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxLines: number,
+): string[] {
+  const lines: string[] = []
+  let current = ''
+  for (const ch of text) {
+    const candidate = current + ch
+    if (ctx.measureText(candidate).width > maxWidth && current) {
+      lines.push(current)
+      current = ch
+    } else {
+      current = candidate
+    }
+  }
+  if (current) lines.push(current)
+  if (lines.length <= maxLines) return lines
+  const kept = lines.slice(0, maxLines)
+  let last = kept[maxLines - 1] ?? ''
+  while (last && ctx.measureText(`${last}…`).width > maxWidth) {
+    last = Array.from(last).slice(0, -1).join('')
+  }
+  kept[maxLines - 1] = `${last}…`
+  return kept
+}
+
 /** 快照画布几何参数(浅色固定配色,不读 CSS 变量 — 离屏 canvas 无主题上下文) */
 const SNAPSHOT = {
   width: 720,
@@ -141,11 +179,12 @@ const SNAPSHOT = {
 
 /** Canvas 手绘对话快照:标题头部 + 逐消息(角色徽章色条 + 正文)。
  *  内容超出画布高度上限时截断并在底部标注。 */
-function renderSnapshotBlob(
+async function renderSnapshotBlob(
   title: string,
   messages: ExportMessage[],
   roleLabel: ExportRoleLabel,
-): Blob | null {
+): Promise<Blob | null> {
+  await awaitExportFonts()
   const canvas = document.createElement('canvas')
   canvas.width = SNAPSHOT.width
   const ctx = canvas.getContext('2d')
@@ -277,7 +316,7 @@ export async function downloadConversationSnapshot(
 ): Promise<boolean> {
   const messages = await fetchConversationMessages(id)
   if (!messages.some(isExportableMessage)) return false
-  const blob = renderSnapshotBlob(sanitizeText(title) || 'ai-chat', messages, roleLabel)
+  const blob = await renderSnapshotBlob(sanitizeText(title) || 'ai-chat', messages, roleLabel)
   if (!blob) throw new Error('snapshot render failed')
   downloadBlob(blob, `${toFileBase(title)}.png`)
   return true
@@ -293,34 +332,52 @@ export async function downloadConversationShareCard(
   if (messages.length === 0) return false
   const firstUser = messages.find((m) => m.role === 'user')
   const firstAi = messages.find((m) => m.role === 'assistant')
-  const svg = buildShareCardSvg({
-    title: sanitizeText(title) || 'ai-chat',
-    firstUser: (firstUser?.content ?? '').slice(0, 80),
-    firstAi: (firstAi?.content ?? '').slice(0, 200),
-    time: new Date().toLocaleString(),
-    model: firstAi?.model ?? 'IHUI AI',
-    brandColor: SHARE_CARD_BRAND_COLOR,
-    userLabel,
-  })
-  const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-  const url = URL.createObjectURL(svgBlob)
-  const img = new Image()
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve()
-    img.onerror = () => reject(new Error('snapshot render failed'))
-    img.src = url
-  })
+  await awaitExportFonts()
   const canvas = document.createElement('canvas')
   canvas.width = SHARE_CARD_WIDTH
   canvas.height = SHARE_CARD_HEIGHT
   const ctx = canvas.getContext('2d')
-  if (!ctx) {
-    URL.revokeObjectURL(url)
-    throw new Error('snapshot render failed')
-  }
-  ctx.drawImage(img, 0, 0)
+  if (!ctx) throw new Error('snapshot render failed')
+  const pad = 28
+  const contentWidth = SHARE_CARD_WIDTH - pad * 2
+  const brand = SHARE_CARD_BRAND_COLOR
+  const cardTitle = sanitizeText(title) || 'ai-chat'
+  const cardUser = (firstUser?.content ?? '').slice(0, 80)
+  const cardAi = (firstAi?.content ?? '').slice(0, 200)
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT)
+  ctx.fillStyle = brand
+  ctx.fillRect(0, 0, SHARE_CARD_WIDTH, 8)
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = '#111111'
+  ctx.font = `700 26px ${EXPORT_FONT_STACK}`
+  fitCanvasText(ctx, cardTitle, contentWidth, 2).forEach((line, i) => {
+    ctx.fillText(line, pad, 56 + i * 32)
+  })
+  ctx.fillStyle = brand
+  ctx.font = `700 13px ${EXPORT_FONT_STACK}`
+  ctx.fillText(userLabel || 'User', pad, 132)
+  ctx.fillStyle = '#1e293b'
+  ctx.font = `400 14px ${EXPORT_FONT_STACK}`
+  fitCanvasText(ctx, cardUser, contentWidth, 2).forEach((line, i) => {
+    ctx.fillText(line, pad, 152 + i * 20)
+  })
+  ctx.fillStyle = brand
+  ctx.font = `700 13px ${EXPORT_FONT_STACK}`
+  ctx.fillText('AI', pad, 212)
+  ctx.fillStyle = '#334155'
+  ctx.font = `400 14px ${EXPORT_FONT_STACK}`
+  fitCanvasText(ctx, cardAi, contentWidth, 4).forEach((line, i) => {
+    ctx.fillText(line, pad, 232 + i * 20)
+  })
+  ctx.fillStyle = '#94a3b8'
+  ctx.font = `400 12px ${EXPORT_FONT_STACK}`
+  ctx.fillText(new Date().toLocaleString(), pad, 336)
+  ctx.fillStyle = brand
+  ctx.textAlign = 'right'
+  ctx.fillText(firstAi?.model ?? 'IHUI AI', SHARE_CARD_WIDTH - pad, 336)
   const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-  URL.revokeObjectURL(url)
   if (!png) throw new Error('snapshot render failed')
   downloadBlob(png, `${toFileBase(title)}.png`)
   return true

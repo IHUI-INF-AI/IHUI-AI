@@ -3,6 +3,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { ImageResponse } from 'next/og'
 import { rnRadius } from '@ihui/design-tokens'
 
@@ -10,7 +12,42 @@ const size = { width: 1200, height: 630 }
 
 export const dynamic = 'force-static'
 
+
+type OgFontWeight = 400 | 500 | 700
+async function loadOgFonts(): Promise<
+  Array<{ name: string; data: ArrayBuffer; weight: OgFontWeight; style: 'normal' }>
+> {
+  const specs: Array<{ file: string; weight: OgFontWeight }> = [
+    { file: 'HarmonyOS_Sans_SC.ttf', weight: 400 },
+    { file: 'HarmonyOS_Sans_SC_Medium.ttf', weight: 500 },
+    { file: 'HarmonyOS_Sans_SC_Bold.ttf', weight: 700 },
+  ]
+  const roots = [
+    path.join(process.cwd(), 'public', 'fonts'),
+    path.join(process.cwd(), 'apps', 'web', 'public', 'fonts'),
+  ]
+  const fonts: Array<{ name: string; data: ArrayBuffer; weight: OgFontWeight; style: 'normal' }> = []
+  for (const spec of specs) {
+    for (const root of roots) {
+      try {
+        const buf = await readFile(path.join(root, spec.file))
+        fonts.push({
+          name: 'HarmonyOS Sans SC',
+          data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer,
+          weight: spec.weight,
+          style: 'normal',
+        })
+        break
+      } catch {
+        // 尝试下一个候选目录
+      }
+    }
+  }
+  return fonts
+}
+
 export default async function Image() {
+  const fonts = await loadOgFonts()
   return new ImageResponse(
     <div
       style={{
@@ -21,7 +58,7 @@ export default async function Image() {
         justifyContent: 'center',
         padding: '80px',
         background: 'linear-gradient(135deg, #1E3A5F 0%, #6B21A8 100%)',
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: fonts.length ? "'HarmonyOS Sans SC', sans-serif" : 'sans-serif',
       }}
     >
       <div
@@ -75,7 +112,7 @@ export default async function Image() {
         aizhs.top
       </div>
     </div>,
-    { ...size },
+    { ...size, ...(fonts.length ? { fonts } : {}) },
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

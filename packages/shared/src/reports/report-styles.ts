@@ -35,6 +35,7 @@ import {
   DOC_TEXT_STRONG,
   RADIUS_CSS_PX,
 } from '@ihui/design-tokens'
+import { IHUI_STATIC_FONT_STACK } from '../design/static-html-fonts'
 
 /** 档位角色:卡片→lg、控件/chip→md、分节面板→xl(与 RADIUS_ROLES 同档,不另立数字) */
 const CARD_RADIUS = RADIUS_CSS_PX.lg
@@ -83,7 +84,7 @@ body{
   margin:0;
   background:var(--rp-page);
   color:var(--rp-body);
-  font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+  font:14px/1.55 ${IHUI_STATIC_FONT_STACK};
 }
 main{max-width:980px;margin:0 auto;padding:24px 20px 40px}
 h1{margin:0;font-size:22px;line-height:1.3;color:var(--rp-ink)}
