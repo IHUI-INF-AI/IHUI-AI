@@ -12,7 +12,7 @@
  * - 热门课程(PopularCourses 横向卡片,"更多"语义→ CourseDetail)
  * - 全部课程(搜索 + 分页列表)— getCourses
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'

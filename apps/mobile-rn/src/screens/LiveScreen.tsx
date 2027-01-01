@@ -10,7 +10,7 @@
  * - 入口:首页 onNavigateLives → Main LiveMain
  * - 直播非原项目 5 主 Tab:底部 TabBar 常驻无高亮,可切换主 Tab(对齐原内容页底部导航)
  */
-import { useCallback, useRef, useState } from 'react'
+import { useCallback } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
