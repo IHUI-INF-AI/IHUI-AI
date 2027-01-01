@@ -964,6 +964,14 @@ def test_requested_display_index_parses_single_explicit_screen_only() -> None:
     )
     assert voice_desktop_actions._needs_visual_screen_context("看看第二块屏幕上写的什么")
     assert voice_desktop_actions._needs_visual_screen_context("看看第二块屏幕")
+    assert not voice_desktop_actions._wants_all_displays("屏幕上写的什么")
+    assert not voice_desktop_actions._wants_all_displays("两个窗口分别显示什么")
+    assert not voice_desktop_actions._wants_all_displays("第二块屏幕上写的什么")
+    assert voice_desktop_actions._wants_all_displays("两块屏幕上分别显示什么")
+    assert voice_desktop_actions._wants_all_displays("两个显示器分别显示什么")
+    assert voice_desktop_actions._wants_all_displays("所有屏幕上写了什么")
+    assert voice_desktop_actions._needs_visual_screen_context("两块屏幕上分别显示什么")
+    assert voice_desktop_actions._needs_visual_screen_context("两个显示器分别显示什么")
 
 
 def test_read_screen_visual_context_targets_requested_display(monkeypatch) -> None:
@@ -992,6 +1000,45 @@ def test_read_screen_visual_context_targets_requested_display(monkeypatch) -> No
 
     asyncio.run(voice_desktop_actions.read_screen_visual_context("屏幕上写的什么", _USER))
     assert "displayIndices" not in observe_calls[1]
+
+
+def test_read_screen_visual_context_uses_mosaic_for_multi_screen_question(monkeypatch) -> None:
+    from app.services import mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid0 = _stash_fake_screen_image(_tiny_png_data_url((30, 80, 180)))
+    cid1 = _stash_fake_screen_image(_tiny_png_data_url((180, 70, 30)))
+    observe_calls: list[dict] = []
+    vision_calls: list[dict] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        observe_calls.append(dict(arguments))
+        return {
+            "ok": True,
+            "multiDisplay": True,
+            "screens": [
+                {"displayIndex": 0, "ok": True, "image": {"content_id": cid0}},
+                {"displayIndex": 1, "ok": True, "image": {"content_id": cid1}},
+            ],
+        }
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_calls.append(dict(arguments))
+        return {"ok": True, "analysis": "第1块屏显示浏览器；第2块屏显示表格。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    summary = asyncio.run(
+        voice_desktop_actions.read_screen_visual_context("两块屏幕上分别显示什么", _USER)
+    )
+    assert summary == "第1块屏显示浏览器；第2块屏显示表格"
+    assert observe_calls[0].get("allDisplays") is True
+    assert "displayIndices" not in observe_calls[0]
+    assert len(vision_calls) == 1
+    assert "两块屏幕上分别显示什么" in vision_calls[0]["task"]
+    assert "多块 Windows 显示器" in vision_calls[0]["task"]
+    assert vision_calls[0]["image_url"].startswith("data:image/png;base64,")
 
 
 def test_read_screen_visual_context_uses_targeted_vision_prompt(monkeypatch) -> None:
