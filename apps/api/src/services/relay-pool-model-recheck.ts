@@ -30,7 +30,7 @@ import {
   syncPoolModelHealthFromSharedState,
   type PoolModelProbeOutcome,
 } from './relay-pool-model-health.js'
-import { tryAcquireSharedLock } from './relay-account-shared-state.js'
+import { getAccountsCooldownState, tryAcquireSharedLock } from './relay-account-shared-state.js'
 
 export const POOL_MODEL_RECHECK_TICK_MS = 5 * 60 * 1000
 const POOL_MODEL_RECHECK_MAX_PER_TICK = 5
@@ -49,6 +49,22 @@ export interface PoolModelRecheckSummary {
   recovered: number
   stillDown: number
   errors: number
+}
+
+/**
+ * 2027-01-01:复测候选先剔除当前处于通用冷却/额度冷却的账号。
+ * DB 的可调度条件看不到 Redis 里的临时冷却;如果排序前两名恰好都在冷却
+ * (限流/额度用尽),复测会拿注定失败的号去打上游,把本来可用的模型继续判 down
+ * 并再藏 20 分钟。这里只剔除真实冷却中的号,全在冷却则本轮不探测,下一拍或到期再试。
+ */
+export function excludeCoolingRecheckRows<T extends { id: string }>(
+  rows: T[],
+  cooling: {
+    account: ReadonlyMap<string, number>
+    credit: ReadonlyMap<string, number>
+  },
+): T[] {
+  return rows.filter((row) => !cooling.account.has(row.id) && !cooling.credit.has(row.id))
 }
 
 /**
@@ -85,10 +101,21 @@ async function probePoolModelDefault(
   if (rows.length === 0) {
     return { ok: false, kind: 'no_account', error: `平台 ${providerCode} 无可用账号` }
   }
+  // 剔除共享冷却中的账号(通用冷却 + 额度冷却),避免拿注定被上游拒的号做复测。
+  let probeRows = rows
+  try {
+    const cooling = await getAccountsCooldownState(rows.map((row) => row.id))
+    probeRows = excludeCoolingRecheckRows(rows, cooling)
+  } catch {
+    // 冷却表读取失败按未冷却处理,不阻断复测(探测本身有超时与失败兜底)
+  }
+  if (probeRows.length === 0) {
+    return { ok: false, kind: 'no_account', error: `平台 ${providerCode} 可调度账号均在冷却中` }
+  }
   // 复用清单探测的候选号健康度排序(单一真相源):先取全部可调度号排序再截前 2,
   // 不能先 LIMIT 2 再排序 —— 否则排在前面的降级/旧票坏号会占满名额,后面可用的好号
   // 永远轮不到复测,已被真实流量证明可用的模型会被长期误隐藏。
-  const orderedRows = sortModelProbeAccounts(rows).slice(0, POOL_MODEL_RECHECK_MAX_ACCOUNTS)
+  const orderedRows = sortModelProbeAccounts(probeRows).slice(0, POOL_MODEL_RECHECK_MAX_ACCOUNTS)
   // 2027-01-01:探测模型名必须与真实转发同源(别名/平台登记名/model-wire),不能只剥前缀,
   // 否则各端口拼法不同或配置了映射的模型复测一直打错名字,会被永久误隐藏。
   const upstreamModel = await resolveProviderUpstreamModelForProbe(providerCode, probeModel)
