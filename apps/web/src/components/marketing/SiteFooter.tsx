@@ -270,7 +270,7 @@ export function SiteFooter({ className }: { className?: string }) {
   // - 复制按钮:点击复制完整仓库地址 + toast 提示
   // - 跳转按钮:外部链接(新窗口打开)
   // 仓库入口：旧平台 已彻底弃用，仅保留 GitHub 官方主仓。
-  // GitCode 镜像渠道已废弃,不再提供。
+  // 原镜像渠道已废弃,不再提供。
   // 仓库数据放在组件内常量(非 props,简单场景无需提升到 footer-data.ts)
   const REPOS: ReadonlyArray<{
     key: 'github'
@@ -399,7 +399,7 @@ export function SiteFooter({ className }: { className?: string }) {
             </div>
             {/* 2026-08-12 加:Row 1 栏 1 底部"代码仓库"小节(用户反馈"左边底部有点空,
                 跟右侧不太对称,可以再加点什么内容吗 比如仓库地址?一键跳转?")
-                - 2026-12-31 更新:仅保留 GitHub 官方主仓(旧平台 已彻底弃用);GitCode 镜像已废弃
+                - 2026-12-31 更新:仅保留 GitHub 官方主仓(旧平台 已彻底弃用);原镜像渠道已废弃
                 - 视觉:每个仓库一行 = 平台 icon + 仓库地址 + 复制按钮 + 跳转按钮
                 - 交互:复制→toast 提示,跳转→新窗口打开
                 - 样式:text-size-badge 比 link 区更小,作为辅助信息不抢视觉焦点
