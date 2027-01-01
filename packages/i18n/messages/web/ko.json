@@ -50639,6 +50639,7 @@
     "duplicateBlockNameOrdinal": "{name} 사본 {index}"
   },
   "xlsxEdit": {
+    "collabConflict": "다른 공동 편집자가 같은 내용을 동시에 수정했습니다. 내 편집본은 유지되었습니다. 저장 전에 새로고침하거나 상대방과 확인하세요.",
     "sparkline": "스파크라인",
     "sparklineTitle": "셀에 스파크라인 삽입",
     "sparklineTypeLabel": "스파크라인 유형",

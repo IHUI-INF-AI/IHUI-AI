@@ -50649,6 +50649,7 @@
     "duplicateBlockNameOrdinal": "{name} 副本 {index}"
   },
   "xlsxEdit": {
+    "collabConflict": "检测到协作者同时修改了同一部分内容，已保留你的编辑；请刷新或与协作者确认后再保存。",
     "sparkline": "迷你图",
     "sparklineTitle": "在单元格内插入迷你图",
     "sparklineTypeLabel": "迷你图类型",

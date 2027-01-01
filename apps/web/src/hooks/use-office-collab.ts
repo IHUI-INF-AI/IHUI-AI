@@ -43,6 +43,8 @@ export interface UseOfficeCollabOptions {
   onRemoteCell?: (cell: OfficeCollabRemoteCell) => void
   /** 收到远端文档状态补丁(加入快照或实时广播) */
   onRemoteState?: (scope: OfficeCollabScope, fields: Record<string, unknown>) => void
+  /** 远端状态补丁命中本地待发字段时触发：本地值优先保留，由面板提示冲突 */
+  onConflict?: (scope: OfficeCollabScope, keys: string[]) => void
 }
 
 export interface UseOfficeCollabResult {
@@ -109,6 +111,9 @@ export function useOfficeCollab(
   onRemoteCellRef.current = options.onRemoteCell
   const onRemoteStateRef = React.useRef(options.onRemoteState)
   onRemoteStateRef.current = options.onRemoteState
+  const onConflictRef = React.useRef(options.onConflict)
+  onConflictRef.current = options.onConflict
+  const lastConflictRef = React.useRef<{ scope: string; keys: string; at: number } | null>(null)
   const getLocationRef = React.useRef(options.getLocation)
   getLocationRef.current = options.getLocation
   const userNameRef = React.useRef(userName)
@@ -243,9 +248,22 @@ export function useOfficeCollab(
       const pending = pendingStateRef.current.get(scope)
       if (!pending) return fields
       const filtered: Record<string, unknown> = {}
+      const conflicted: string[] = []
       for (const [key, value] of Object.entries(fields)) {
-        if (key in pending) continue
+        if (key in pending) {
+          conflicted.push(key)
+          continue
+        }
         filtered[key] = value
+      }
+      if (conflicted.length > 0) {
+        const now = Date.now()
+        const keys = conflicted.slice().sort().join(',')
+        const last = lastConflictRef.current
+        if (!last || last.scope !== scope || last.keys !== keys || now - last.at > 5000) {
+          lastConflictRef.current = { scope, keys, at: now }
+          onConflictRef.current?.(scope, conflicted)
+        }
       }
       return filtered
     },
