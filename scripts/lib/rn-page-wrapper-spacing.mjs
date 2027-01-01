@@ -24,7 +24,6 @@
  *       PageFrame 覆盖 paddingHorizontal,只判仍会生效的单边 paddingLeft/Right/Start/End;
  *     · PageShell.Header / PageHeader 内部是页头卡,不判;横向 ScrollView/FlatList 是页内横滑条,不判;
  *       <Text>/<Pressable>/图片等叶子元素不判。
- *   行内 `spacing-role-exempt: <原因>` 可豁免(同一行生效,与 R3~R10 同口径)。
  *
  * 单源:本文件是结构判据唯一实现;守门 scripts/check-rn-page-spacing-roles.mjs(R11)与
  * 回归测试 packages/app/tests/page-frame-wrapper-spacing.test.tsx 都 import 这里,禁止另写第二份。
@@ -71,10 +70,15 @@ const SURFACE_PROPS = new Set([
   'elevation',
 ])
 /** 视作竖向流容器的元素:透明包装只可能是这些;按钮/文字等叶子不判。 */
-const LAYOUT_TAGS = new Set(['View', 'Animated.View', 'KeyboardAvoidingView', 'SafeAreaView', 'KeyboardAware'])
+const LAYOUT_TAGS = new Set([
+  'View',
+  'Animated.View',
+  'KeyboardAvoidingView',
+  'SafeAreaView',
+  'KeyboardAware',
+])
 const SCROLL_TAGS = new Set(['ScrollView', 'FlatList', 'Animated.ScrollView', 'Animated.FlatList'])
 const LEAF_TAGS = new Set(['Text', 'Pressable', 'TouchableOpacity', 'Image', 'Typography'])
-const EXEMPT_MARK = /spacing-role-exempt\s*:/
 
 /** 剥掉 `as const` / `satisfies ...` / 括号 / 非空断言,拿到真实表达式。 */
 function unwrapExpression(e) {
@@ -94,7 +98,11 @@ function unwrapExpression(e) {
 
 function propName(node) {
   if (!node) return null
-  if (ts.isIdentifier(node) || ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+  if (
+    ts.isIdentifier(node) ||
+    ts.isStringLiteral(node) ||
+    ts.isNoSubstitutionTemplateLiteral(node)
+  ) {
     return node.text
   }
   return null
@@ -104,7 +112,14 @@ function isZeroValue(text, prop) {
   const t = (text || '').trim()
   if (!t) return true
   if (/^['"]?(0|0px)['"]?$/.test(t)) return true
-  if ((prop === 'marginLeft' || prop === 'marginRight' || prop === 'marginStart' || prop === 'marginEnd' || prop === 'marginHorizontal') && /^['"]auto['"]$/.test(t)) {
+  if (
+    (prop === 'marginLeft' ||
+      prop === 'marginRight' ||
+      prop === 'marginStart' ||
+      prop === 'marginEnd' ||
+      prop === 'marginHorizontal') &&
+    /^['"]auto['"]$/.test(t)
+  ) {
     return true
   }
   return false
@@ -131,15 +146,23 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
   if (typeof source !== 'string' || source.length === 0) return []
   if (!/<PageShell\b|<PageFrame\b/.test(source)) return []
 
-  const sf = ts.createSourceFile('Screen.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const lines = source.split(/\r?\n/)
+  const sf = ts.createSourceFile(
+    'Screen.tsx',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  )
   const lineOf = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1
 
-  /** 样式表:样式名 → { props: Map<属性名,{text,line,exempt}>, surface:boolean } */
+  /** 样式表:样式名 → { props: Map<属性名,{text,line}>, surface:boolean } */
   const styles = new Map()
-  const collectStyleSheet = (rootSf, target, lineOfFn, srcLines, overwrite) => {
+  const collectStyleSheet = (rootSf, target, lineOfFn, overwrite) => {
     const visit = (node) => {
-      if (ts.isCallExpression(node) && /StyleSheet\.create$/.test(node.expression.getText(rootSf))) {
+      if (
+        ts.isCallExpression(node) &&
+        /StyleSheet\.create$/.test(node.expression.getText(rootSf))
+      ) {
         // 兼容 `StyleSheet.create({...} satisfies Record<string, ViewStyle>)` / `as const` 与括号包裹
         const arg = unwrapExpression(node.arguments[0])
         if (arg && ts.isObjectLiteralExpression(arg)) {
@@ -158,12 +181,16 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
                   const text = q.initializer.getText(rootSf)
                   if (SURFACE_PROPS.has(qn)) {
                     if (qn === 'backgroundColor' && isTransparentColor(text)) continue
-                    if ((qn === 'borderWidth' || qn === 'borderRadius') && isZeroValue(text, qn)) continue
+                    if ((qn === 'borderWidth' || qn === 'borderRadius') && isZeroValue(text, qn))
+                      continue
                     set.surface = true
                   }
                   const ln = lineOfFn(q.getStart(rootSf))
-                  set.props.set(qn, { text, line: ln, exempt: EXEMPT_MARK.test(srcLines[ln - 1] || '') })
-                } else if (ts.isSpreadAssignment(q) && isSurfaceSpread(q.expression.getText(rootSf))) {
+                  set.props.set(qn, { text, line: ln })
+                } else if (
+                  ts.isSpreadAssignment(q) &&
+                  isSurfaceSpread(q.expression.getText(rootSf))
+                ) {
                   set.surface = true
                 }
               }
@@ -176,7 +203,7 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
     }
     visit(rootSf)
   }
-  collectStyleSheet(sf, styles, lineOf, lines, true)
+  collectStyleSheet(sf, styles, lineOf, true)
 
   // 2026-12-17 补漏:页面把样式抽进独立模块(`*-styles.ts` 的 createXxxStyles)、(styles.field
   // 引用不在本文件)时,原判据只看本文件 StyleSheet.create ⇒ 导入样式全成盲区。实测漏网:
@@ -207,7 +234,8 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
     for (const st of sf.statements) {
       if (!ts.isVariableStatement(st)) continue
       for (const decl of st.declarationList.declarations) {
-        if (!ts.isIdentifier(decl.name) || decl.name.text !== 'styles' || !decl.initializer) continue
+        if (!ts.isIdentifier(decl.name) || decl.name.text !== 'styles' || !decl.initializer)
+          continue
         const stack = [decl.initializer]
         let guard = 0
         while (stack.length > 0 && guard++ < 20000) {
@@ -232,10 +260,15 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
         modSrc = null
       }
       if (typeof modSrc !== 'string' || modSrc.length === 0) continue
-      const msf = ts.createSourceFile(spec.replace(/[\\/]/g, '_') + '.tsx', modSrc, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-      const mlines = modSrc.split(/\r?\n/)
+      const msf = ts.createSourceFile(
+        spec.replace(/[\\/]/g, '_') + '.tsx',
+        modSrc,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      )
       const mlineOf = (pos) => msf.getLineAndCharacterOfPosition(pos).line + 1
-      collectStyleSheet(msf, styles, mlineOf, mlines, false)
+      collectStyleSheet(msf, styles, mlineOf, false)
     }
   }
 
@@ -246,7 +279,8 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
   ;(function collectLocals(n) {
     if (ts.isFunctionDeclaration(n) && n.name && n.body) localFns.set(n.name.text, n)
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) {
-      if (ts.isArrowFunction(n.initializer) || ts.isFunctionExpression(n.initializer)) localFns.set(n.name.text, n.initializer)
+      if (ts.isArrowFunction(n.initializer) || ts.isFunctionExpression(n.initializer))
+        localFns.set(n.name.text, n.initializer)
       else localVars.set(n.name.text, n.initializer)
     }
     ts.forEachChild(n, collectLocals)
@@ -261,7 +295,8 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
     while (stack.length > 0 && guard++ < 200000) {
       const n = stack.pop()
       // 遇到嵌套函数不穿进去,避免把别的组件的 return 当成本函数的
-      if (ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n)) continue
+      if (ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n))
+        continue
       if (ts.isReturnStatement(n) && n.expression) out.push(n.expression)
       ts.forEachChild(n, (c) => stack.push(c))
     }
@@ -283,7 +318,27 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
         for (const span of e.templateSpans) if (span.literal.text) texts.push(span.literal.text)
       }
     }
-    const scale = { '0': 0, '0.5': 2, '1': 4, '1.5': 6, '2': 8, '2.5': 10, '3': 12, '3.5': 14, '4': 16, '5': 20, '6': 24, '7': 28, '8': 32, '9': 36, '10': 40, '11': 44, '12': 48, '14': 56, '16': 64 }
+    const scale = {
+      0: 0,
+      0.5: 2,
+      1: 4,
+      1.5: 6,
+      2: 8,
+      2.5: 10,
+      3: 12,
+      3.5: 14,
+      4: 16,
+      5: 20,
+      6: 24,
+      7: 28,
+      8: 32,
+      9: 36,
+      10: 40,
+      11: 44,
+      12: 48,
+      14: 56,
+      16: 64,
+    }
     for (const token of texts.join(' ').split(/\s+/)) {
       if (!token) continue
       const t = token.slice(token.lastIndexOf(':') + 1)
@@ -293,10 +348,15 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
         const raw = m[3]
         const val = raw.startsWith('[') ? raw : scale[raw]
         if (val === 0 || val === '0' || val === '0px') continue
-        out.props.push({ prop: `className(${t})`, text: t, line: 0, exempt: false })
+        out.props.push({ prop: `className(${t})`, text: t, line: 0 })
         continue
       }
-      if (/^bg-(?!transparent$|gradient)/.test(t) || (!/^border-0$/.test(t) && /^border($|-)/.test(t)) || (!/^rounded-none$/.test(t) && /^rounded($|-)/.test(t)) || /^shadow($|-)/.test(t) && !/^shadow-none$/.test(t)) {
+      if (
+        /^bg-(?!transparent$|gradient)/.test(t) ||
+        (!/^border-0$/.test(t) && /^border($|-)/.test(t)) ||
+        (!/^rounded-none$/.test(t) && /^rounded($|-)/.test(t)) ||
+        (/^shadow($|-)/.test(t) && !/^shadow-none$/.test(t))
+      ) {
         out.surface = true
       }
       if (/^flex-row(-reverse)?$/.test(t)) out.row = true
@@ -322,21 +382,31 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
       const pos = s.props.get('position')
       if (pos && /absolute|fixed/.test(pos.text)) absolute = true
       for (const [qn, info] of s.props) {
-        if ((qn === 'flexDirection' && /row/.test(info.text))) row = true
+        if (qn === 'flexDirection' && /row/.test(info.text)) row = true
         if (!WRAPPER_HORIZONTAL_PROPS.includes(qn)) continue
         if (isZeroValue(info.text, qn)) continue
-        props.push({ prop: qn, text: info.text, styleName: nm, line: info.line, exempt: info.exempt === true })
+        props.push({ prop: qn, text: info.text, styleName: nm, line: info.line })
       }
     }
     const walk = (e) => {
       if (!e) return
-      if (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isNonNullExpression(e) || (ts.isSatisfiesExpression && ts.isSatisfiesExpression(e))) {
+      if (
+        ts.isParenthesizedExpression(e) ||
+        ts.isAsExpression(e) ||
+        ts.isNonNullExpression(e) ||
+        (ts.isSatisfiesExpression && ts.isSatisfiesExpression(e))
+      ) {
         return walk(e.expression)
       }
       if (ts.isPropertyAccessExpression(e) && e.expression.getText(sf) === 'styles') {
         return addStyle(e.name.text)
       }
-      if (ts.isElementAccessExpression(e) && e.expression.getText(sf) === 'styles' && e.argumentExpression && ts.isStringLiteral(e.argumentExpression)) {
+      if (
+        ts.isElementAccessExpression(e) &&
+        e.expression.getText(sf) === 'styles' &&
+        e.argumentExpression &&
+        ts.isStringLiteral(e.argumentExpression)
+      ) {
         return addStyle(e.argumentExpression.text)
       }
       if (ts.isArrayLiteralExpression(e)) {
@@ -353,7 +423,14 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
         walk(e.whenFalse)
         return
       }
-      if (ts.isBinaryExpression(e) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(e.operatorToken.kind)) {
+      if (
+        ts.isBinaryExpression(e) &&
+        [
+          ts.SyntaxKind.AmpersandAmpersandToken,
+          ts.SyntaxKind.BarBarToken,
+          ts.SyntaxKind.QuestionQuestionToken,
+        ].includes(e.operatorToken.kind)
+      ) {
         walk(e.left)
         walk(e.right)
         return
@@ -373,7 +450,7 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
             if (qn === 'position' && /absolute|fixed/.test(text)) absolute = true
             if (WRAPPER_HORIZONTAL_PROPS.includes(qn) && !isZeroValue(text, qn)) {
               const ln = lineOf(p.getStart(sf))
-              props.push({ prop: qn, text, inline: true, line: ln, exempt: EXEMPT_MARK.test(lines[ln - 1] || '') })
+              props.push({ prop: qn, text, inline: true, line: ln })
             }
           } else if (ts.isSpreadAssignment(p)) {
             const t = p.expression.getText(sf)
@@ -387,7 +464,8 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
     return { names, props, surface, row, absolute }
   }
 
-  const tagOf = (el) => (ts.isJsxElement(el) ? el.openingElement.tagName.getText(sf) : el.tagName.getText(sf))
+  const tagOf = (el) =>
+    ts.isJsxElement(el) ? el.openingElement.tagName.getText(sf) : el.tagName.getText(sf)
   const attrsOf = (el) => (ts.isJsxElement(el) ? el.openingElement.attributes : el.attributes)
   const getAttr = (attrs, name) => {
     for (const a of attrs.properties) {
@@ -406,13 +484,17 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
     const seen = new Set()
     const pushExpr = (e, depth = 0) => {
       if (!e || depth > 6) return
-      if (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isNonNullExpression(e)) return pushExpr(e.expression, depth + 1)
+      if (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isNonNullExpression(e))
+        return pushExpr(e.expression, depth + 1)
       if (ts.isConditionalExpression(e)) {
         pushExpr(e.whenTrue, depth + 1)
         pushExpr(e.whenFalse, depth + 1)
         return
       }
-      if (ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+      if (
+        ts.isBinaryExpression(e) &&
+        e.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+      ) {
         pushExpr(e.right, depth + 1)
         return
       }
@@ -472,7 +554,8 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
     const out = []
     const walk = (x) => {
       if (!x) return
-      if (ts.isParenthesizedExpression(x) || ts.isAsExpression(x) || ts.isNonNullExpression(x)) return walk(x.expression)
+      if (ts.isParenthesizedExpression(x) || ts.isAsExpression(x) || ts.isNonNullExpression(x))
+        return walk(x.expression)
       if (ts.isArrowFunction(x) || ts.isFunctionExpression(x)) {
         const b = x.body
         if (ts.isBlock(b)) {
@@ -485,7 +568,10 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
         walk(x.whenFalse)
         return
       }
-      if (ts.isBinaryExpression(x) && x.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+      if (
+        ts.isBinaryExpression(x) &&
+        x.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+      ) {
         walk(x.right)
         return
       }
@@ -522,8 +608,7 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
   const violations = []
   const record = (el, tag, props) => {
     const ln = lineOf(el.getStart(sf))
-    if (EXEMPT_MARK.test(lines[ln - 1] || '')) return
-    const active = props.filter((p) => !p.exempt)
+    const active = props
     if (active.length === 0) return
     const detail = active
       .map((p) => `${p.prop}${p.styleName ? `(${p.styleName})` : ''}=${p.text}`)
@@ -537,7 +622,9 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
     if (LEAF_TAGS.has(tag)) return
     const attrs = attrsOf(el)
     const styleExpr = attrExpr(getAttr(attrs, 'style'))
-    const info = styleExpr ? resolveStyle(styleExpr) : { names: new Set(), props: [], surface: false, row: false, absolute: false }
+    const info = styleExpr
+      ? resolveStyle(styleExpr)
+      : { names: new Set(), props: [], surface: false, row: false, absolute: false }
     // className 与 style 共用同一判据(NativeWind 下 className 的 px-4/p-3 一样会叠在 gut 上)
     const cls = resolveClassName(getAttr(attrs, 'className'))
     if (cls.surface) info.surface = true
@@ -558,7 +645,10 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
     if (SCROLL_TAGS.has(tag)) {
       if (!info.surface) record(el, tag, info.props)
       const horizontal = attrs.properties.some(
-        (a) => ts.isJsxAttribute(a) && a.name.getText(sf) === 'horizontal' && (!a.initializer || a.initializer.getText(sf) !== '{false}'),
+        (a) =>
+          ts.isJsxAttribute(a) &&
+          a.name.getText(sf) === 'horizontal' &&
+          (!a.initializer || a.initializer.getText(sf) !== '{false}'),
       )
       if (horizontal) return
       const ccExpr = attrExpr(getAttr(attrs, 'contentContainerStyle'))
@@ -566,13 +656,22 @@ export function pageFrameWrapperSpacingViolations(source, options = {}) {
         const ci = resolveStyle(ccExpr)
         if (!ci.surface) {
           // 主滚动体的 paddingHorizontal 会被 PageFrame 覆盖成 gut,只有单边属性仍生效;嵌套滚动体全部生效
-          const live = ci.props.filter((p) => (isMainScroll ? ['paddingLeft', 'paddingRight', 'paddingStart', 'paddingEnd'].includes(p.prop) : true))
+          const live = ci.props.filter((p) =>
+            isMainScroll
+              ? ['paddingLeft', 'paddingRight', 'paddingStart', 'paddingEnd'].includes(p.prop)
+              : true,
+          )
           record(el, tag, live)
         }
       }
       const isList = tag === 'FlatList' || tag === 'Animated.FlatList'
       if (isList) {
-        for (const an of ['renderItem', 'ListHeaderComponent', 'ListFooterComponent', 'ListEmptyComponent']) {
+        for (const an of [
+          'renderItem',
+          'ListHeaderComponent',
+          'ListFooterComponent',
+          'ListEmptyComponent',
+        ]) {
           const ex = attrExpr(getAttr(attrs, an))
           if (!ex) continue
           for (const child of jsxFromExpr(ex)) {

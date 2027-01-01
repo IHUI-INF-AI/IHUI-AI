@@ -55,12 +55,6 @@ describe('全量间距 token 判据(R12/R13/R14/R15)', () => {
     )
   })
 
-  it('R12 行内 spacing-role-exempt 登记后豁免', () => {
-    expect(
-      rnSpacingTokenViolations('const s={ card: { gap: 2 } } // spacing-role-exempt: 发丝缝'),
-    ).toHaveLength(0)
-  })
-
   it('R13 共享规格间距常量写裸数字判红,走 rnSpacing 放行,letterSpacing 不误判', () => {
     expect(sharedSpacingSpecViolations('export const CARD_GAP_PX = 12')).toHaveLength(1)
     expect(
