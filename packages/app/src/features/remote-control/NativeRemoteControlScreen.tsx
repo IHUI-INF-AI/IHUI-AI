@@ -1,0 +1,372 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 手机 → 电脑 原生全屏远控（共享屏，2027-01-01 从 RN 端提升）。
+ *
+ * 原生视频视图与 HUD 由 RN 宿主注入（原生模块/剪贴板/安全区仍是端内平台能力），
+ * 连接票据、重连退避、统计上报与码率 ABR 全状态统一收口在共享层，RN 端只保留薄壳。
+ * Web 端同源画质档位仍以 Web 控制台为准，本文件仅服务端侧原生远控屏。
+ */
+
+import { fetchApi } from '@ihui/api-client'
+import { remoteReconnectDelay } from '@ihui/shared/constants/remote-connection'
+import {
+  createRemoteBitrateState,
+  evaluateRemoteBitrate,
+  type RemoteBitrateState,
+} from '@ihui/shared/constants/remote-quality-controller'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { BackHandler } from 'react-native'
+
+export type NativeQualityKey = 'smooth' | 'hd' | 'uhd' | 'origin'
+
+export interface NativeQualityPreset {
+  key: NativeQualityKey
+  label: string
+  hint: string
+  fps: number
+  bitrateMbps: number
+  /** 0 = 原画不缩放 */
+  width: number
+}
+
+/**
+ * 手机原生远控的画质档位（对齐 Web apps/web/app/(main)/remote/remote-shared.ts 的 QUALITY_PRESETS）。
+ * 所有档位统一 60 帧，差异只在编码宽度与码率；Web 与原生共用同一套数值口径。
+ */
+export const NATIVE_QUALITY_PRESETS: Record<NativeQualityKey, NativeQualityPreset> = {
+  smooth: {
+    key: 'smooth',
+    label: '流畅',
+    hint: '弱网 / 手机流量',
+    fps: 60,
+    bitrateMbps: 1.2,
+    width: 960,
+  },
+  hd: { key: 'hd', label: '高清', hint: '日常办公', fps: 60, bitrateMbps: 3, width: 1280 },
+  uhd: { key: 'uhd', label: '超清', hint: '1080P / 看代码', fps: 60, bitrateMbps: 8, width: 1920 },
+  origin: {
+    key: 'origin',
+    label: '原画',
+    hint: '原始画质 / 大屏',
+    fps: 60,
+    bitrateMbps: 30,
+    width: 0,
+  },
+}
+
+export const NATIVE_QUALITY_ORDER: NativeQualityKey[] = ['smooth', 'hd', 'uhd', 'origin']
+
+/**
+ * 原生远控目前固定走公网中继（direct=false），被控端中继安全带宽为 8Mbps：
+ * 所有档位先按 min(档位码率, 8Mbps) 起播，再由帧率驱动的 ABR 在档内收放码率，
+ * 既保留分辨率/帧率档位，也不会在广域网抖动时卡死。上限提升后只需改这一处。
+ */
+export const NATIVE_RELAY_SAFE_BITRATE_MBPS = 8
+
+export function nativeStartBitrateMbps(preset: NativeQualityPreset): number {
+  return Math.min(preset.bitrateMbps, NATIVE_RELAY_SAFE_BITRATE_MBPS)
+}
+
+export type NativeTouchMode = 'direct' | 'trackpad' | 'vpointer'
+
+export interface NativeRemoteControlStats {
+  state: 'idle' | 'connecting' | 'waiting' | 'streaming' | 'error'
+  fps: number
+  width: number
+  height: number
+  latencyMs?: number
+}
+
+export interface NativeRemoteControlViewRenderProps {
+  previewUrl: string
+  streamWidth: number
+  streamBitrateMbps: number
+  streamFps: number
+  touchMode: NativeTouchMode
+  command: string
+  onPreviewStats: (event: { nativeEvent: NativeRemoteControlStats }) => void
+  onControlEvent: (event: { nativeEvent: { type: string } }) => void
+}
+
+export interface NativeRemoteControlHudRenderProps {
+  stats: NativeRemoteControlStats
+  quality: NativeQualityKey
+  touchMode: NativeTouchMode
+  panelOpen: boolean
+  keyboardOpen: boolean
+  onQualityChange: (key: NativeQualityKey) => void
+  onTouchModeChange: (mode: NativeTouchMode) => void
+  onOpenPanel: () => void
+  onClosePanel: () => void
+  onToggleKeyboard: () => void
+  onBatch: (actions: Array<Record<string, unknown>>) => void
+  onOpenWebFallback: () => void
+  onExit: () => void
+  onRetry: () => void
+}
+
+export interface NativeRemoteControlScreenProps {
+  deviceId: string
+  /** WebSocket 基地址（http/https 或 ws/wss 均可，共享屏会归一成 ws）。 */
+  wsBaseUrl: string
+  /** 当前屏是否处于前台/聚焦：失焦时摘掉系统返回键监听，避免拦截其他屏的返回。 */
+  focused?: boolean
+  onOpenWebFallback: () => void
+  onExit: () => void
+  /** 注入端内原生视频视图（Android MediaCodec / 其他端原生模块）。 */
+  renderView: (props: NativeRemoteControlViewRenderProps) => ReactNode
+  /** 注入端内原生 HUD 浮层（安全区、剪贴板等平台能力留在宿主）。 */
+  renderHud: (props: NativeRemoteControlHudRenderProps) => ReactNode
+}
+
+/** 起播/重建管线后的预热窗口：切档后解码帧率要约 5-8 秒才爬满，等读数稳定再做码率决策，避免把切档瞬态误判成弱网。 */
+const NATIVE_BITRATE_WARMUP_MS = 10000
+/** 每秒最多评估一次 ABR，给统计留出稳定窗口。 */
+const NATIVE_BITRATE_EVAL_INTERVAL_MS = 1000
+
+function viewerWsBase(wsBaseUrl: string): string {
+  return wsBaseUrl.replace(/\/+$/, '').replace(/^http/, 'ws')
+}
+
+export function NativeRemoteControlScreen({
+  deviceId,
+  wsBaseUrl,
+  focused = true,
+  onOpenWebFallback,
+  onExit,
+  renderView,
+  renderHud,
+}: NativeRemoteControlScreenProps) {
+  const [quality, setQuality] = useState<NativeQualityKey>('uhd')
+  const [bitrateMbps, setBitrateMbps] = useState(() =>
+    nativeStartBitrateMbps(NATIVE_QUALITY_PRESETS.uhd),
+  )
+  const [touchMode, setTouchMode] = useState<NativeTouchMode>('direct')
+  const [previewUrl, setPreviewUrl] = useState('')
+  const [stats, setStats] = useState<NativeRemoteControlStats>({
+    state: 'connecting',
+    fps: 0,
+    width: 0,
+    height: 0,
+    latencyMs: -1,
+  })
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [keyboardOpen, setKeyboardOpen] = useState(false)
+  const [retryNonce, setRetryNonce] = useState(0)
+  const [command, setCommand] = useState('')
+  const commandSeqRef = useRef(0)
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const retryAttemptRef = useRef(0)
+  const requestGenRef = useRef(0)
+  const mountedRef = useRef(true)
+  const statsRef = useRef(stats)
+  statsRef.current = stats
+  const panelOpenRef = useRef(panelOpen)
+  panelOpenRef.current = panelOpen
+  const keyboardOpenRef = useRef(keyboardOpen)
+  keyboardOpenRef.current = keyboardOpen
+
+  const bitrateStateRef = useRef<RemoteBitrateState>(
+    createRemoteBitrateState(nativeStartBitrateMbps(NATIVE_QUALITY_PRESETS.uhd)),
+  )
+  const streamingSinceRef = useRef(0)
+  const bitrateEvalAtRef = useRef(0)
+
+  const applyQuality = useCallback((key: NativeQualityKey) => {
+    setQuality(key)
+    const startMbps = nativeStartBitrateMbps(NATIVE_QUALITY_PRESETS[key])
+    bitrateStateRef.current = createRemoteBitrateState(startMbps)
+    setBitrateMbps(startMbps)
+    streamingSinceRef.current = 0
+    bitrateEvalAtRef.current = 0
+  }, [])
+
+  const scheduleRetry = useCallback(() => {
+    if (retryTimerRef.current) return
+    const delay = remoteReconnectDelay(retryAttemptRef.current)
+    retryAttemptRef.current += 1
+    retryTimerRef.current = setTimeout(() => {
+      retryTimerRef.current = null
+      if (mountedRef.current) setRetryNonce((n) => n + 1)
+    }, delay)
+  }, [])
+
+  const requestTicket = useCallback(
+    async (gen: number) => {
+      setStats((prev) => ({
+        ...prev,
+        state: prev.state === 'streaming' ? prev.state : 'connecting',
+      }))
+      try {
+        const res = await fetchApi<{ wsToken: string; expiresIn: number }>('/ws/ticket', {
+          method: 'POST',
+          timeoutMs: 8000,
+        })
+        if (!mountedRef.current || gen !== requestGenRef.current) return
+        const ticket = res.success ? res.data?.wsToken : ''
+        if (!ticket) {
+          setStats((prev) => ({ ...prev, state: 'error', fps: 0 }))
+          scheduleRetry()
+          return
+        }
+        const url =
+          `${viewerWsBase(wsBaseUrl)}/ws/remote?role=viewer` +
+          `&token=${encodeURIComponent(ticket)}` +
+          `&deviceId=${encodeURIComponent(deviceId)}`
+        setPreviewUrl(url)
+      } catch {
+        if (!mountedRef.current || gen !== requestGenRef.current) return
+        setStats((prev) => ({ ...prev, state: 'error', fps: 0 }))
+        scheduleRetry()
+      }
+    },
+    [deviceId, scheduleRetry, wsBaseUrl],
+  )
+
+  // 票据获取 + 重连
+  useEffect(() => {
+    mountedRef.current = true
+    requestGenRef.current += 1
+    const gen = requestGenRef.current
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current)
+      retryTimerRef.current = null
+    }
+    setPreviewUrl('')
+    streamingSinceRef.current = 0
+    void requestTicket(gen)
+    return () => {
+      mountedRef.current = false
+      requestGenRef.current += 1
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current)
+        retryTimerRef.current = null
+      }
+    }
+  }, [requestTicket, retryNonce])
+
+  // 系统返回键：先收浮层/键盘，再退出远控
+  useEffect(() => {
+    if (!focused) return
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (panelOpenRef.current) {
+        setPanelOpen(false)
+        return true
+      }
+      if (keyboardOpenRef.current) {
+        setKeyboardOpen(false)
+        return true
+      }
+      onExit()
+      return true
+    })
+    return () => sub.remove()
+  }, [focused, onExit])
+
+  const onStats = useCallback(
+    (event: { nativeEvent: NativeRemoteControlStats }) => {
+      const next = event.nativeEvent
+      if (next.state === 'error') {
+        streamingSinceRef.current = 0
+        setStats((prev) => ({ ...prev, state: 'error', fps: 0 }))
+        scheduleRetry()
+        return
+      }
+      if (next.state === 'idle') return
+      if (next.state === 'streaming') {
+        retryAttemptRef.current = 0
+      } else {
+        streamingSinceRef.current = 0
+      }
+      setStats(next)
+    },
+    [scheduleRetry],
+  )
+
+  // ABR 独立按 1 秒采样：原生统计只在 fps/延迟变化时上报，网络跌到某个低帧后读数可能保持不变，
+  // 不能把「事件次数」当时间窗，否则连续两次低帧永远凑不齐。
+  useEffect(() => {
+    if (stats.state !== 'streaming') {
+      streamingSinceRef.current = 0
+      return
+    }
+    if (!streamingSinceRef.current) streamingSinceRef.current = Date.now()
+    const timer = setInterval(() => {
+      const current = statsRef.current
+      const now = Date.now()
+      if (current.state !== 'streaming' || current.fps <= 0) return
+      if (now - streamingSinceRef.current < NATIVE_BITRATE_WARMUP_MS) return
+      if (now - bitrateEvalAtRef.current < NATIVE_BITRATE_EVAL_INTERVAL_MS) return
+      bitrateEvalAtRef.current = now
+      const evaluated = evaluateRemoteBitrate(bitrateStateRef.current, { fps: current.fps }, now)
+      bitrateStateRef.current = evaluated.state
+      if (evaluated.action !== 'none') {
+        // 档内收缩/抬回码率：分辨率与档位不变，原生视图会自动向被控端重建编码管线。
+        setBitrateMbps(evaluated.capMbps)
+        streamingSinceRef.current = 0
+      }
+    }, NATIVE_BITRATE_EVAL_INTERVAL_MS)
+    return () => clearInterval(timer)
+  }, [stats.state])
+
+  const onControlEvent = useCallback((event: { nativeEvent: { type: string } }) => {
+    if (event.nativeEvent.type === 'toggle_keyboard') {
+      setKeyboardOpen((open) => !open)
+      setPanelOpen(false)
+    }
+  }, [])
+
+  const sendBatch = useCallback((actions: Array<Record<string, unknown>>) => {
+    if (!actions.length) return
+    commandSeqRef.current += 1
+    setCommand(JSON.stringify({ type: 'batch', seq: commandSeqRef.current, ops: actions }))
+  }, [])
+
+  const handleRetry = useCallback(() => {
+    retryAttemptRef.current = 0
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current)
+      retryTimerRef.current = null
+    }
+    streamingSinceRef.current = 0
+    bitrateEvalAtRef.current = 0
+    setStats((prev) => ({ ...prev, state: 'connecting', fps: 0 }))
+    setRetryNonce((n) => n + 1)
+  }, [])
+
+  const preset = NATIVE_QUALITY_PRESETS[quality]
+
+  return (
+    <>
+      {renderView({
+        previewUrl,
+        streamWidth: preset.width,
+        streamBitrateMbps: bitrateMbps,
+        streamFps: preset.fps,
+        touchMode,
+        command,
+        onPreviewStats: onStats,
+        onControlEvent,
+      })}
+      {renderHud({
+        stats,
+        quality,
+        touchMode,
+        panelOpen,
+        keyboardOpen,
+        onQualityChange: applyQuality,
+        onTouchModeChange: setTouchMode,
+        onOpenPanel: () => setPanelOpen(true),
+        onClosePanel: () => setPanelOpen(false),
+        onToggleKeyboard: () => setKeyboardOpen((open) => !open),
+        onBatch: sendBatch,
+        onOpenWebFallback,
+        onExit,
+        onRetry: handleRetry,
+      })}
+    </>
+  )
+}

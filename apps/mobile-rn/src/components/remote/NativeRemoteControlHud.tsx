@@ -22,6 +22,7 @@ import {
 } from '@ihui/shared/constants/remote-clipboard'
 import {
   HUD_BG,
+  HUD_LINE,
   HUD_MUTED,
   HUD_SUCCESS,
   HUD_TEXT,

@@ -37,6 +37,22 @@ export { MasterOrgScreen } from './features/master/MasterOrgScreen'
 // 智能体协作团队: Web/RN 共用同一屏与同一状态层(2026-12-17 上收)
 export { AgentTeamsScreen } from './features/agent-teams/AgentTeamsScreen'
 
+export {
+  NativeRemoteControlScreen,
+  NATIVE_QUALITY_PRESETS,
+  NATIVE_QUALITY_ORDER,
+  NATIVE_RELAY_SAFE_BITRATE_MBPS,
+  nativeStartBitrateMbps,
+} from './features/remote-control/NativeRemoteControlScreen'
+export type {
+  NativeQualityKey,
+  NativeQualityPreset,
+  NativeTouchMode,
+  NativeRemoteControlStats,
+  NativeRemoteControlScreenProps,
+  NativeRemoteControlViewRenderProps,
+  NativeRemoteControlHudRenderProps,
+} from './features/remote-control/NativeRemoteControlScreen'
 export { useAgentTeams } from './features/agent-teams/use-agent-teams'
 export type { AgentTeamsAgentOption, AgentTeamsApi } from './features/agent-teams/use-agent-teams'
 export { useMasterArtifacts } from './features/master/use-master-artifacts'
