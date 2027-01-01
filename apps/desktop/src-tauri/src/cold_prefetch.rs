@@ -109,17 +109,54 @@ pub(crate) fn start_for_url(url: &Url) {
         });
 }
 
+fn ipv4_for(host: &str, port: u16) -> Option<std::net::SocketAddr> {
+    use std::net::ToSocketAddrs;
+    (host, port)
+        .to_socket_addrs()
+        .ok()?
+        .find(|addr| addr.is_ipv4())
+}
+
 fn build_client() -> Option<reqwest::blocking::Client> {
-    reqwest::blocking::Client::builder()
-        .connect_timeout(Duration::from_millis(800))
-        .timeout(Duration::from_millis(2500))
+    let mut builder = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_millis(1200))
+        .timeout(Duration::from_millis(4000))
         .redirect(reqwest::redirect::Policy::limited(3))
         .user_agent(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
              (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        )
-        .build()
-        .ok()
+        );
+    // 2027-01-02：fast.aizhs.top 同时有 AAAA 与 A 记录，本机 IPv6 出口不通时 hyper 会先连
+    // AAAA 干等整个 connect_timeout（冷启动实测 800ms 整预取直接 miss）。预取客户端显式
+    // 钉住 IPv4 地址，仍按域名做 TLS 校验，不走系统代理；普通 WebView2 导航不受影响。
+    for (host, port) in [
+        ("fast.aizhs.top", 8443_u16),
+        ("www.aizhs.top", 443_u16),
+        ("aizhs.top", 443_u16),
+    ] {
+        if let Some(addr) = ipv4_for(host, port) {
+            builder = builder.resolve(host, addr);
+        }
+    }
+    builder.build().ok()
+}
+
+/// 公网 `www.aizhs.top` 经 Cloudflare 回源，实测公开页首字节 2 秒以上；
+/// 自有加速入口 `fast.aizhs.top:8443` 直连源站同构页面仅几十毫秒。这里只把**预取拉取**
+/// 改走快速入口，最终回给 WebView2 的 URL 仍是用户点击的原地址（cookie/登录态/接口全不变）。
+fn fast_mirror_url(url: &str) -> Option<String> {
+    let mut u = Url::parse(url).ok()?;
+    let host = u.host_str()?.to_ascii_lowercase();
+    if host != "www.aizhs.top" && host != "aizhs.top" {
+        return None;
+    }
+    if u.set_scheme("https").is_err() {
+        return None;
+    }
+    u.set_host(Some("fast.aizhs.top")).ok()?;
+    u.set_port(Some(8443)).ok()?;
+    u.set_fragment(None);
+    Some(u.to_string())
 }
 
 fn read_limited(resp: &mut reqwest::blocking::Response, max: usize) -> Option<Vec<u8>> {
@@ -145,20 +182,35 @@ fn read_limited(resp: &mut reqwest::blocking::Response, max: usize) -> Option<Ve
 }
 
 fn fetch_document(client: &reqwest::blocking::Client, url: &str) -> Option<wry::PrefetchedDocument> {
+    if let Some(mirror) = fast_mirror_url(url) {
+        if let Some(doc) = fetch_document_from(client, &mirror, url) {
+            log::info!("[cold-prefetch] 首文档走快速通道命中：{}", mirror);
+            return Some(doc);
+        }
+        log::info!("[cold-prefetch] 快速通道未命中，回退原地址预取：{}", url);
+    }
+    fetch_document_from(client, url, url)
+}
+
+fn fetch_document_from(
+    client: &reqwest::blocking::Client,
+    fetch_url: &str,
+    original_url: &str,
+) -> Option<wry::PrefetchedDocument> {
     let mut resp = client
-        .get(url)
+        .get(fetch_url)
         .header(
             reqwest::header::ACCEPT,
             "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         )
         .send()
         .ok()?;
-    // 只接受最终 URL 与目标完全一致（无跨路径重定向，相对资源基准才不会错）。
-    if resp.url().as_str() != url {
+    // 只接受最终 URL 与本次抓取目标完全一致（无跨路径重定向，相对资源基准才不会错）。
+    if resp.url().as_str() != fetch_url {
         log::info!(
             "[cold-prefetch] 最终地址不同（{} != {}），放弃预取响应",
             resp.url(),
-            url
+            fetch_url
         );
         return None;
     }
@@ -190,8 +242,10 @@ fn fetch_document(client: &reqwest::blocking::Client, url: &str) -> Option<wry::
             headers.push((key.to_string(), v.to_string()));
         }
     }
+    // 关键：交回 wry 的 URL 必须是用户点击的原地址，WebResourceRequested 才能拦截匹配，
+    // 页面 origin 也仍是 www.aizhs.top，后续接口与登录态不受快速通道影响。
     Some(wry::PrefetchedDocument {
-        url: url.to_string(),
+        url: original_url.to_string(),
         status: status.as_u16(),
         reason: status.canonical_reason().unwrap_or("OK").to_string(),
         headers,
@@ -203,14 +257,27 @@ fn fetch_document(client: &reqwest::blocking::Client, url: &str) -> Option<wry::
 
 fn fetch_one_resource(
     client: &reqwest::blocking::Client,
-    url: &str,
+    original_url: &str,
+) -> Option<wry::PrefetchedResource> {
+    if let Some(mirror) = fast_mirror_url(original_url) {
+        if let Some(res) = fetch_one_resource_from(client, &mirror, original_url) {
+            return Some(res);
+        }
+    }
+    fetch_one_resource_from(client, original_url, original_url)
+}
+
+fn fetch_one_resource_from(
+    client: &reqwest::blocking::Client,
+    fetch_url: &str,
+    original_url: &str,
 ) -> Option<wry::PrefetchedResource> {
     let mut resp = client
-        .get(url)
+        .get(fetch_url)
         .header(reqwest::header::ACCEPT, "*/*")
         .send()
         .ok()?;
-    if resp.url().as_str() != url {
+    if resp.url().as_str() != fetch_url {
         return None;
     }
     let status = resp.status();
@@ -237,7 +304,8 @@ fn fetch_one_resource(
         }
     }
     Some(wry::PrefetchedResource {
-        url: url.to_string(),
+        // 池键保持 WebView2 实际请求的原 URL；正文可来自快速通道。
+        url: original_url.to_string(),
         status: status.as_u16(),
         reason: status.canonical_reason().unwrap_or("OK").to_string(),
         headers,
