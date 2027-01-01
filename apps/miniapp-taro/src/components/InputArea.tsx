@@ -19,23 +19,25 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import voiceRecorder from '@/utils/voice-recorder'
 
-import { cn, rnSpacing, taroGeometry, taroType } from '@ihui/design-tokens'
+import {
+  cn,
+  GEOMETRY_PX,
+  ICON_SIZES,
+  rnSpacing,
+  rnType,
+  taroGeometry,
+  taroType,
+} from '@ihui/design-tokens'
 import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
 
 // 输入区几何唯一源 @ihui/shared/ui/input-area-spec(与 RN 端同档);本文件只做 rpx 换算。
 import {
   INPUT_AREA_DOC_NAME_STRIP_PX,
-  INPUT_AREA_EXPAND_BTN_BOX_PX,
-  INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX,
   INPUT_AREA_INPUT_MAX_HEIGHT_PX,
   INPUT_AREA_INPUT_MIN_HEIGHT_PX,
-  INPUT_AREA_ATTACHMENT_BADGE_FONT_PX,
   INPUT_AREA_THUMB_PX,
-  INPUT_AREA_GLYPH_MD_PX,
   INPUT_AREA_CONTROL_GLYPH_PX,
-  INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX,
   INPUT_AREA_THUMB_GLYPH_PX,
-  INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX,
   INPUT_AREA_CONTAINER_PADDING_X_PX,
   INPUT_AREA_INPUT_FONT_PX,
   INPUT_AREA_CONTROL_RIGHT_PX,
@@ -51,6 +53,11 @@ const INPUT_AREA_AI_HOME_OVERLAY_TOP_PX = rnSpacing['5xl']
 const INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX = INPUT_AREA_INPUT_MAX_HEIGHT_PX
 const INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX = rnSpacing['sm-loose']
 const INPUT_AREA_AI_HOME_INLINE_GAP_PX = rnSpacing['xs-loose']
+const INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX = ICON_SIZES.xs
+const INPUT_AREA_EXPAND_BTN_BOX_PX = GEOMETRY_PX.controlBox
+const INPUT_AREA_ATTACHMENT_BADGE_FONT_PX = rnType.label.size
+const INPUT_AREA_GLYPH_MD_PX = ICON_SIZES.xl
+const INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX = ICON_SIZES['2xl']
 
 // O81 票⑤(2026-09-26):本组件原先把 9 个 UI 图标位指向 aizhs.top 的 CDN 位图。
 // 位图不能随主题反色、不跟字号缩放、描边粗细与 RN 端不一致,且违反 AGENTS §4
@@ -432,7 +439,10 @@ export default function InputArea({
         style={
           {
             bottom: `${inputBottom}px`,
-            padding: `${rpx(12)} ${toUnit(INPUT_AREA_CONTAINER_PADDING_X_PX)} ${rpx(20)}`,
+            paddingTop: rpx(12),
+            paddingRight: toUnit(INPUT_AREA_CONTAINER_PADDING_X_PX),
+            paddingBottom: rpx(20),
+            paddingLeft: toUnit(INPUT_AREA_CONTAINER_PADDING_X_PX),
             top: 'auto',
             ...fangdaStyle,
           } as CSSProperties
@@ -659,9 +669,7 @@ export default function InputArea({
                     right: 0,
                     bottom: 0,
                     zIndex: mode === 'voice' ? -1 : 1,
-                    maxHeight: isFangdaActive
-                      ? 'none'
-                      : toUnit(INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX),
+                    maxHeight: isFangdaActive ? 'none' : toUnit(INPUT_AREA_INPUT_MAX_HEIGHT_PX),
                     padding: textareaPadding,
                     // 正文字号统一走共享 INPUT_AREA_INPUT_FONT_PX(14),行高取主输入卡共享档
                     // MASTER_COMPOSER_SPEC.input.lineHeight(19.25,与 Web/RN 同源),最小高 48 同共享档。

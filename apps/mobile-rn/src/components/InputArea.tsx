@@ -92,15 +92,12 @@ import { InputShellProvider, TextField } from '@ihui/rn-app'
 // 两侧必须同枚改指本文件)。机制通道(hitSlop 仅 RN 有)各端保留,数值不再端内自定。
 import {
   INPUT_AREA_COUNTER_BOTTOM_PX,
-  INPUT_AREA_DOC_NAME_FONT_PX,
   // 票④:本文件剩余的可见几何档(裁决依据与"单端档"理由逐条写在 spec 的常数注释里)
   INPUT_AREA_DOC_NAME_STRIP_PX,
   INPUT_AREA_INPUT_FONT_PX,
   INPUT_AREA_CONTAINER_PADDING_X_PX,
   INPUT_AREA_CONTROL_RIGHT_PX,
   INPUT_AREA_CONTROL_GLYPH_PX,
-  INPUT_AREA_GLYPH_LG_PX,
-  INPUT_AREA_SECONDARY_FONT_PX,
   // 缩略图占位图标 24:与同行文档缩略图同档
   INPUT_AREA_THUMB_GLYPH_PX,
   INPUT_AREA_INPUT_MIN_HEIGHT_PX,
@@ -113,6 +110,9 @@ const INPUT_AREA_CONTAINER_PADDING_V_PX = rnSpacing.sm
 const INPUT_AREA_STACK_GAP_PX = rnSpacing.sm
 const INPUT_AREA_SHELL_PADDING_V_PX = rnSpacing['xs-loose']
 const INPUT_AREA_CLOSE_HIT_SLOP_PX = rnSpacing.sm
+const INPUT_AREA_DOC_NAME_FONT_PX = rnType.badge.size
+const INPUT_AREA_GLYPH_LG_PX = ICON_SIZES['2xl']
+const INPUT_AREA_SECONDARY_FONT_PX = rnType.label.size
 import { Button, AppImage, Loading, Tappable, useSendPlaneMotion } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 import { VoiceWaveform } from './VoiceWaveform'
