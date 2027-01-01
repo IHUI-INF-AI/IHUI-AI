@@ -33,17 +33,17 @@ const latest = {
     },
   },
 }
-const GITEE = 'https://gitee.com/example/IHUI-AI/releases/download/desktop-v0.1.77/AI_0.1.77_x64-setup.exe'
+const LEGACY = 'https://legacy.invalid/IHUI-AI/releases/download/desktop-v0.1.77/AI_0.1.77_x64-setup.exe'
 
-test('bakeDesktopLatest:保留 GitHub 权威直链与签名，旧 Gitee 参数也不会改写', () => {
-  const r = B.bakeDesktopLatest({ latest, githubSize: 100, giteeSize: 100, giteeUrl: GITEE })
+test('bakeDesktopLatest:保留 GitHub 权威直链与签名，未识别的历史参数也不会改写', () => {
+  const r = B.bakeDesktopLatest({ latest, githubSize: 100, legacySize: 100, legacyUrl: LEGACY })
   assert.equal(r.verdict, 'preserved')
   assert.equal(r.blocked, false)
   for (const [k, v] of Object.entries(latest.platforms)) {
     assert.equal(r.data.platforms[k].url, v.url, k)
     assert.equal(r.data.platforms[k].signature, v.signature, k)
   }
-  assert.ok(!JSON.stringify(r.data).includes('gitee.com'))
+  assert.ok(!JSON.stringify(r.data).includes('legacy.invalid'))
   assert.ok(r.reason.includes('GitHub'))
 })
 
