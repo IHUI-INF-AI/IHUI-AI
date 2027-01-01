@@ -50465,6 +50465,8 @@
     "cellIndexName": "셀 {row}-{col}",
     "insertTable": "표 삽입",
     "slideSizeLabel": "슬라이드 크기",
+    "slideLayoutLabel": "슬라이드 레이아웃",
+    "slideLayoutKeep": "현재 레이아웃 유지",
     "slideSizeCustom": "현재 사용자 지정 크기",
     "slideSizeHint": "저장 시 모든 페이지 내용이 새 비율에 맞춰 비례 조정됩니다",
     "slideSizeReset": "원래 크기 복원",
