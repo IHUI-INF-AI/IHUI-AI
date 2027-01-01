@@ -19,7 +19,9 @@
  * session-sync 的 qoder 腿,改判「号池 qoder 刷新腿最近一次成功时间/结果」= worker 每轮
  * sweep 写出的 `.ihui-agent/state/relay-account-pool-qoder-refresh.json`(见
  * apps/api/src/workers/relay-account-pool-worker.ts 的 nextQoderRefreshLegState)。
- * workbuddy 仍是客户端回灌腿,判据不变。
+ * 2027-01-02 workbuddy 同口径:一键写回硬禁用、客户端降级为可选回灌源后,本机未登录该号时
+ * session-sync 的 workbuddy 腿永远未判定;`leg_state` 改判号池 workbuddy 刷新腿 =
+ * `.ihui-agent/state/relay-account-pool-workbuddy-refresh.json`。
  *
  * 用法:`node scripts/check-qoder-session-sync-task.mjs [--json] [--task <legacy-name>]`
  * 退出码:0 ok / 1 breach / 2 unjudged。
@@ -36,6 +38,14 @@ const QODER_REFRESH_LEG_STATE_FILE = resolve(
   '.ihui-agent',
   'state',
   'relay-account-pool-qoder-refresh.json',
+)
+/** 号池 workbuddy 刷新腿状态件(2027-01-02 起同 qoder 口径;worker 每轮 sweep 后原子替换写出) */
+const WORKBUDDY_REFRESH_LEG_STATE_FILE = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '.ihui-agent',
+  'state',
+  'relay-account-pool-workbuddy-refresh.json',
 )
 /** 刷新腿停摆阈值:sweep 每 5 分钟一轮,6 轮 = 30 分钟未写记录即判停摆 */
 export const QODER_REFRESH_LEG_STALE_MS = 30 * 60 * 1000
@@ -288,19 +298,20 @@ function readQoderRefreshLegState(file = QODER_REFRESH_LEG_STATE_FILE) {
  *  - 最近一次成功超过 26 小时(一个 24h 保活周期 + 2h 余量)⇒ breach;
  *  - 其余 ⇒ ok,reading 给出最近成功时间与结果。
  */
-function judgeQoderRefreshLegState(leg, now = Date.now()) {
+function judgeQoderRefreshLegState(leg, now = Date.now(), providerLabel = 'qoder') {
+  const p = providerLabel
   if (!leg || typeof leg !== 'object' || Array.isArray(leg)) {
-    return { verdict: 'unjudged', reason: '尚无号池 qoder 刷新腿记录(API 巡检未写过状态件)' }
+    return { verdict: 'unjudged', reason: `尚无号池 ${p} 刷新腿记录(API 巡检未写过状态件)` }
   }
   const atMs = Date.parse(String(leg.at ?? ''))
   if (!Number.isFinite(atMs)) {
-    return { verdict: 'unjudged', reason: '号池 qoder 刷新腿记录时间不可解析' }
+    return { verdict: 'unjudged', reason: `号池 ${p} 刷新腿记录时间不可解析` }
   }
   const ageMs = now - atMs
   if (ageMs > QODER_REFRESH_LEG_STALE_MS) {
     return {
       verdict: 'breach',
-      reason: '号池 qoder 刷新腿停摆(最近一轮巡检超过 30 分钟未写记录)',
+      reason: `号池 ${p} 刷新腿停摆(最近一轮巡检超过 30 分钟未写记录)`,
       reading: `at=${leg.at};age=${Math.round(ageMs / 60000)}m`,
     }
   }
@@ -310,13 +321,13 @@ function judgeQoderRefreshLegState(leg, now = Date.now()) {
     if (consec >= 2) {
       return {
         verdict: 'breach',
-        reason: '号池 qoder 刷新连续两轮失败(非瞬时,真故障)',
+        reason: `号池 ${p} 刷新连续两轮失败(非瞬时,真故障)`,
         reading,
       }
     }
     return {
       verdict: 'unjudged',
-      reason: '最近一轮号池 qoder 刷新失败,待下一轮确认(下一轮仍失败才视为真故障)',
+      reason: `最近一轮号池 ${p} 刷新失败,待下一轮确认(下一轮仍失败才视为真故障)`,
       reading,
     }
   }
@@ -324,14 +335,14 @@ function judgeQoderRefreshLegState(leg, now = Date.now()) {
   if (!Number.isFinite(succMs)) {
     return {
       verdict: 'unjudged',
-      reason: '尚无成功的号池 qoder 刷新记录(API 巡检尚未换出过新票)',
+      reason: `尚无成功的号池 ${p} 刷新记录(API 巡检尚未换出过新票)`,
     }
   }
   const succAgeMs = now - succMs
   if (succAgeMs > QODER_REFRESH_SUCCESS_MAX_AGE_MS) {
     return {
       verdict: 'breach',
-      reason: `号池 qoder 刷新腿超过 ${Math.round(QODER_REFRESH_SUCCESS_MAX_AGE_MS / 3600000)} 小时没有成功续期`,
+      reason: `号池 ${p} 刷新腿超过 ${Math.round(QODER_REFRESH_SUCCESS_MAX_AGE_MS / 3600000)} 小时没有成功续期`,
       reading: `lastSuccessAt=${leg.lastSuccessAt};age=${Math.round(succAgeMs / 3600000)}h`,
     }
   }
@@ -341,7 +352,13 @@ function judgeQoderRefreshLegState(leg, now = Date.now()) {
   }
 }
 
-function judgeDaemonDims({ snapshot, kind = 'qoder', now = Date.now(), qoderRefreshLeg = null } = {}) {
+function judgeDaemonDims({
+  snapshot,
+  kind = 'qoder',
+  now = Date.now(),
+  qoderRefreshLeg = null,
+  workbuddyRefreshLeg = null,
+} = {}) {
   const dims = {}
   const hbAge = snapshot?.heartbeatAgeMs
   if (!snapshot?.alive) {
@@ -397,6 +414,12 @@ function judgeDaemonDims({ snapshot, kind = 'qoder', now = Date.now(), qoderRefr
     dims.leg_state = judgeQoderRefreshLegState(qoderRefreshLeg, now)
     return dims
   }
+  if (kind === 'workbuddy') {
+    // 2027-01-02:workbuddy 同 qoder 口径(一键写回硬禁用、客户端降级为可选回灌源、号池刷新器续期)——
+    // 本机未登录 WorkBuddy 属正常,不再留「客户端不在就未判定」的路径;改判号池 workbuddy 刷新腿。
+    dims.leg_state = judgeQoderRefreshLegState(workbuddyRefreshLeg, now, 'workbuddy')
+    return dims
+  }
   const results = Array.isArray(session?.legs)
     ? session.legs
     : Array.isArray(session?.summary?.results)
@@ -440,7 +463,9 @@ async function main(argv) {
   const snapshot = readLocalAgentSnapshot({ nowMs: now })
   const qoderRefreshLeg =
     kind === 'qoder' ? readQoderRefreshLegState(QODER_REFRESH_LEG_STATE_FILE) : null
-  const dims = judgeDaemonDims({ snapshot, kind, now, qoderRefreshLeg })
+  const workbuddyRefreshLeg =
+    kind === 'workbuddy' ? readQoderRefreshLegState(WORKBUDDY_REFRESH_LEG_STATE_FILE) : null
+  const dims = judgeDaemonDims({ snapshot, kind, now, qoderRefreshLeg, workbuddyRefreshLeg })
   const overall = judgeOverall(dims)
   const out = {
     ok: overall === 'ok',
@@ -489,5 +514,6 @@ export const __test__ = {
   judgeQoderRefreshLegState,
   readQoderRefreshLegState,
   QODER_REFRESH_LEG_STATE_FILE,
+  WORKBUDDY_REFRESH_LEG_STATE_FILE,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

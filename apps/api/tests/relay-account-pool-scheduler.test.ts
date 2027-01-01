@@ -90,6 +90,7 @@ import {
   renewalPolicyOf,
   shouldDeferRefresh,
   nextQoderRefreshLegState,
+  nextWorkbuddyRefreshLegState,
   sweepAccountPool,
 } from '../src/services/relay-account-pool-scheduler.js'
 import {
@@ -351,6 +352,70 @@ describe('client-first 续期策略(trae 池不与客户端抢轮换)', () => {
     expect(bad.refreshed).toBe(0)
     expect(bad.failed).toBe(0)
     expect(bad.lastResult).toBeNull()
+  })
+
+  it('workbuddy 同 qoder 口径:池刷新记入 workbuddy 分账,状态推演复用同一判据', async () => {
+    const refreshToken = vi.fn(async () => ({
+      token: 'workbuddy-new-token',
+      refreshToken: 'workbuddy-new-rt',
+      expiresAt: new Date(Date.now() + 86_400_000),
+    }))
+    registerRelayAdapter({
+      providerCode: 'workbuddy',
+      buildChatRequest: () => ({ url: 'https://x.test', method: 'POST', headers: {}, body: {} }),
+      translateStreamChunk: () => null,
+      translateNonStream: (_c: AdapterAccountContext, body: unknown) =>
+        (body ?? {}) as Record<string, unknown>,
+      checkHealth: vi.fn(async () => ({ ok: true })),
+      refreshToken,
+      isAuthFailure: (status: number) => status === 401,
+    } as never)
+    accountRows = [
+      sweepRow({
+        providerCode: 'workbuddy',
+        // 票已过期 ⇒ 即使 client-first 也让位失效、池兜底续期(同 qoder 的"票真过期就不再让位")
+        tokenExpiresAt: new Date(Date.now() - 60_000),
+        extraMetadata: {},
+      }),
+    ]
+    const out = await sweepAccountPool()
+    expect(refreshToken).toHaveBeenCalled()
+    expect(out.workbuddyRefreshed).toBeGreaterThan(0)
+    expect(out.workbuddyRefreshFailed).toBe(0)
+
+    const T0 = Date.parse('2027-01-02T10:00:00.000Z')
+    const ok1 = nextWorkbuddyRefreshLegState(
+      null,
+      { workbuddyRefreshed: 1, workbuddyRefreshFailed: 0 },
+      T0,
+    )
+    expect(ok1.providerCode).toBe('workbuddy')
+    expect(ok1.lastResult).toBe('ok')
+    expect(ok1.lastSuccessAt).toBe('2027-01-02T10:00:00.000Z')
+    // idle(本轮没有 workbuddy 刷新尝试):只刷 at,不洗掉上次结果
+    const idle = nextWorkbuddyRefreshLegState(
+      ok1,
+      { workbuddyRefreshed: 0, workbuddyRefreshFailed: 0 },
+      T0 + 300_000,
+    )
+    expect(idle.at).toBe('2027-01-02T10:05:00.000Z')
+    expect(idle.lastResult).toBe('ok')
+    expect(idle.lastSuccessAt).toBe('2027-01-02T10:00:00.000Z')
+    const fail1 = nextWorkbuddyRefreshLegState(
+      idle,
+      { workbuddyRefreshed: 0, workbuddyRefreshFailed: 1 },
+      T0 + 600_000,
+    )
+    expect(fail1.lastResult).toBe('failed')
+    expect(fail1.consecutiveFailedSweeps).toBe(1)
+    // qoder 计数不串到 workbuddy 状态件
+    const cross = nextWorkbuddyRefreshLegState(
+      null,
+      { qoderRefreshed: 3, qoderRefreshFailed: 0 },
+      T0,
+    )
+    expect(cross.refreshed).toBe(0)
+    expect(cross.lastResult).toBeNull()
   })
 
   it('trae 票未过期(临期窗口内)⇒ refreshToken 不被调用,refreshSkipped+1', async () => {

@@ -255,6 +255,22 @@ test('S6 自有守护口径:心跳/会话新鲜/qoder 看号池刷新腿,workbud
     'ok',
   )
   assert.equal(S.judgeOverall(S.judgeDaemonDims({ snapshot, kind: 'workbuddy', now })), 'unjudged')
+  // 2027-01-02:workbuddy 同 qoder 口径 —— 客户端不在位(回灌腿未判定)不再拖 overall,
+  // leg_state 只看号池 workbuddy 刷新腿最近一次成功时间/结果
+  const rawWorkbuddyLeg = { ...rawQoderLeg, providerCode: 'workbuddy' }
+  assert.equal(
+    S.judgeOverall(
+      S.judgeDaemonDims({ snapshot, kind: 'workbuddy', now, workbuddyRefreshLeg: rawWorkbuddyLeg }),
+    ),
+    'ok',
+  )
+  const workbuddyLegStale = S.judgeQoderRefreshLegState(
+    { ...rawWorkbuddyLeg, at: new Date(now - 31 * 60_000).toISOString() },
+    now,
+    'workbuddy',
+  )
+  assert.equal(workbuddyLegStale.verdict, 'breach')
+  assert.match(workbuddyLegStale.reason, /workbuddy/)
 
   const dead = { alive: false, pid: null, heartbeatAgeMs: null, state }
   assert.equal(S.judgeOverall(S.judgeDaemonDims({ snapshot: dead, kind: 'qoder', now })), 'breach')

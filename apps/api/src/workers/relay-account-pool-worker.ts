@@ -33,8 +33,10 @@ import {
   accountPoolRefreshEnabled,
   listKeepAliveRtDeadAccounts,
   nextQoderRefreshLegState,
+  nextWorkbuddyRefreshLegState,
   sweepAccountPool,
   type QoderRefreshLegState,
+  type WorkbuddyRefreshLegState,
 } from '../services/relay-account-pool-scheduler.js'
 import { syncRelayPoolModelDiscovery } from '../services/relay-pool-model-discovery-sync.js'
 import { describeQueueIsolation, relayAccountPoolQueueName } from '../services/relay-queue-name.js'
@@ -489,8 +491,45 @@ export const QODER_REFRESH_LEG_STATE = resolvePath(
   'relay-account-pool-qoder-refresh.json',
 )
 
+/**
+ * workbuddy 刷新腿状态件(2027-01-02 立,同 qoder 口径):号池刷新器接管续期、本机客户端
+ * 降级为可选回灌源(一键写回硬禁用)后,workbuddy 哨兵的 `leg_state` 不能再判「本机客户端
+ * 回灌腿」(客户端不登录时永远未判定),改判「号池 workbuddy 刷新腿最近一次成功时间/结果」。
+ * 判据复用同一份 nextProviderRefreshLegState(仅 providerCode/计数入参不同,零第二套判据)。
+ */
+export const WORKBUDDY_REFRESH_LEG_STATE = resolvePath(
+  REPO_ROOT,
+  '.ihui-agent',
+  'state',
+  'relay-account-pool-workbuddy-refresh.json',
+)
+
+function writeRefreshLegStateFile(
+  file: string,
+  next: QoderRefreshLegState | WorkbuddyRefreshLegState,
+): void {
+  mkdirSync(dirname(file), { recursive: true })
+  // 2027-01-01:先写临时件再原子改名 —— 哨兵每轮现读这份文件,直接覆写时可能读到半截 JSON
+  // 被当成「无结论」闪一下未判定;同卷 rename 是原子的。
+  const tmpPath = `${file}.${process.pid}.tmp`
+  try {
+    writeFileSync(tmpPath, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
+    renameSync(tmpPath, file)
+  } catch {
+    // Windows 上目标件被读取方短暂占用时改名可能失败 ⇒ 退回直接覆写,别让状态件断更。
+    writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
+  }
+}
+
+type RefreshLegCounts = {
+  qoderRefreshed?: unknown
+  qoderRefreshFailed?: unknown
+  workbuddyRefreshed?: unknown
+  workbuddyRefreshFailed?: unknown
+}
+
 function writeQoderRefreshLegState(
-  result: { qoderRefreshed?: unknown; qoderRefreshFailed?: unknown },
+  result: RefreshLegCounts,
   nowMs: number = Date.now(),
 ): QoderRefreshLegState {
   let prev: unknown = null
@@ -500,17 +539,22 @@ function writeQoderRefreshLegState(
     /* 首轮或文件损坏:按无历史重算 */
   }
   const next = nextQoderRefreshLegState(prev, result, nowMs)
-  mkdirSync(dirname(QODER_REFRESH_LEG_STATE), { recursive: true })
-  // 2027-01-01:先写临时件再原子改名 —— 哨兵每轮现读这份文件,直接覆写时可能读到半截 JSON
-  // 被当成「无结论」闪一下未判定;同卷 rename 是原子的。
-  const tmpPath = `${QODER_REFRESH_LEG_STATE}.${process.pid}.tmp`
+  writeRefreshLegStateFile(QODER_REFRESH_LEG_STATE, next)
+  return next
+}
+
+function writeWorkbuddyRefreshLegState(
+  result: RefreshLegCounts,
+  nowMs: number = Date.now(),
+): WorkbuddyRefreshLegState {
+  let prev: unknown = null
   try {
-    writeFileSync(tmpPath, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
-    renameSync(tmpPath, QODER_REFRESH_LEG_STATE)
+    prev = JSON.parse(readFileSync(WORKBUDDY_REFRESH_LEG_STATE, 'utf8'))
   } catch {
-    // Windows 上目标件被读取方短暂占用时改名可能失败 ⇒ 退回直接覆写,别让状态件断更。
-    writeFileSync(QODER_REFRESH_LEG_STATE, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
+    /* 首轮或文件损坏:按无历史重算 */
   }
+  const next = nextWorkbuddyRefreshLegState(prev, result, nowMs)
+  writeRefreshLegStateFile(WORKBUDDY_REFRESH_LEG_STATE, next)
   return next
 }
 
@@ -964,12 +1008,18 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
         },
         'relay-account-pool sweep done',
       )
-      // 号池 qoder 刷新腿状态件(2027-01-01):check-qoder-session-sync-task.mjs 的 leg_state
-      // 改判这条腿的最近成功时间/结果;写失败只留痕,绝不把巡检本身拖成 failed。
+      // 号池 qoder / workbuddy 刷新腿状态件(2027-01-01 qoder、2027-01-02 workbuddy):
+      // check-qoder-session-sync-task.mjs 的 leg_state 改判这条腿的最近成功时间/结果;
+      // 写失败只留痕,绝不把巡检本身拖成 failed。
       try {
         writeQoderRefreshLegState(result)
       } catch (err) {
         server.log.warn({ err }, '[relay-account-pool] 写 qoder 刷新腿状态件失败(不阻断巡检)')
+      }
+      try {
+        writeWorkbuddyRefreshLegState(result)
+      } catch (err) {
+        server.log.warn({ err }, '[relay-account-pool] 写 workbuddy 刷新腿状态件失败(不阻断巡检)')
       }
       // 永久保活号「续期被判死」首次喊人(2026-12-23):只读台账 + 既有邮件唯一出口,
       // 异常折进 warn 不阻断巡检(告警失败绝不能把巡检本身拖成 failed)。

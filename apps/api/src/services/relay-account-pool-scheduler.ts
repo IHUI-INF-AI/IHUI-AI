@@ -1449,6 +1449,14 @@ export interface AccountPoolSweepResult {
    */
   qoderRefreshed: number
   qoderRefreshFailed: number
+  /**
+   * 号池 workbuddy 刷新腿本轮读数(2027-01-02 立):与 qoder 同一个读数口径(号池刷新器
+   * 续期,本机客户端为可选回灌源、一键写回硬禁用);worker 写进
+   * `.ihui-agent/state/relay-account-pool-workbuddy-refresh.json` 供 workbuddy 哨兵的
+   * `leg_state` 判「最近一次成功时间/结果」。
+   */
+  workbuddyRefreshed: number
+  workbuddyRefreshFailed: number
 }
 
 /**
@@ -1464,9 +1472,9 @@ export interface AccountPoolSweepResult {
  *    (失败轮之后的 idle 不能把故障洗成「无结论」);
  *  - `failed>0` 记一次连续失败;连续两轮失败由哨兵判 breach,单轮失败判 unjudged(防瞬时误报)。
  */
-export type QoderRefreshLegState = {
+export type RefreshLegStateBase = {
   version: 1
-  providerCode: 'qoder'
+  providerCode: 'qoder' | 'workbuddy'
   at: string
   refreshed: number
   failed: number
@@ -1475,24 +1483,29 @@ export type QoderRefreshLegState = {
   lastFailureAt: string | null
   consecutiveFailedSweeps: number
 }
+export type QoderRefreshLegState = RefreshLegStateBase & { providerCode: 'qoder' }
+export type WorkbuddyRefreshLegState = RefreshLegStateBase & { providerCode: 'workbuddy' }
 const isoTimeOrNull = (v: unknown): string | null =>
   typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : null
 
-export function nextQoderRefreshLegState(
+/** 两平台共用同一份推演判据(只按平台名与计数入参分账,不另写第二套)。 */
+function nextProviderRefreshLegState(
   prev: unknown,
-  result: { qoderRefreshed?: unknown; qoderRefreshFailed?: unknown },
+  refreshedRaw: unknown,
+  failedRaw: unknown,
+  providerCode: 'qoder' | 'workbuddy',
   nowMs: number,
-): QoderRefreshLegState {
+): RefreshLegStateBase {
   const at = new Date(nowMs).toISOString()
   const p =
     prev && typeof prev === 'object' && !Array.isArray(prev)
       ? (prev as Record<string, unknown>)
       : {}
-  const rRaw = Number(result?.qoderRefreshed)
-  const fRaw = Number(result?.qoderRefreshFailed)
+  const rRaw = Number(refreshedRaw)
+  const fRaw = Number(failedRaw)
   const refreshed = Number.isFinite(rRaw) && rRaw > 0 ? Math.floor(rRaw) : 0
   const failed = Number.isFinite(fRaw) && fRaw > 0 ? Math.floor(fRaw) : 0
-  let lastResult: QoderRefreshLegState['lastResult'] =
+  let lastResult: RefreshLegStateBase['lastResult'] =
     p.lastResult === 'ok' || p.lastResult === 'failed' ? p.lastResult : null
   let lastSuccessAt = isoTimeOrNull(p.lastSuccessAt)
   let lastFailureAt = isoTimeOrNull(p.lastFailureAt)
@@ -1514,7 +1527,7 @@ export function nextQoderRefreshLegState(
   }
   return {
     version: 1,
-    providerCode: 'qoder',
+    providerCode,
     at,
     refreshed,
     failed,
@@ -1523,6 +1536,34 @@ export function nextQoderRefreshLegState(
     lastFailureAt,
     consecutiveFailedSweeps,
   }
+}
+
+export function nextQoderRefreshLegState(
+  prev: unknown,
+  result: { qoderRefreshed?: unknown; qoderRefreshFailed?: unknown },
+  nowMs: number,
+): QoderRefreshLegState {
+  return nextProviderRefreshLegState(
+    prev,
+    result?.qoderRefreshed,
+    result?.qoderRefreshFailed,
+    'qoder',
+    nowMs,
+  ) as QoderRefreshLegState
+}
+
+export function nextWorkbuddyRefreshLegState(
+  prev: unknown,
+  result: { workbuddyRefreshed?: unknown; workbuddyRefreshFailed?: unknown },
+  nowMs: number,
+): WorkbuddyRefreshLegState {
+  return nextProviderRefreshLegState(
+    prev,
+    result?.workbuddyRefreshed,
+    result?.workbuddyRefreshFailed,
+    'workbuddy',
+    nowMs,
+  ) as WorkbuddyRefreshLegState
 }
 
 function ctxOf(row: AiRelayAccountPool, credentials: AccountCredentials): AdapterAccountContext {
@@ -2720,6 +2761,8 @@ export async function sweepAccountPool(
       foreverDeferred: 0,
       qoderRefreshed: 0,
       qoderRefreshFailed: 0,
+      workbuddyRefreshed: 0,
+      workbuddyRefreshFailed: 0,
     }
   }
   // 换票恢复腿放在锁外(2026-12-08):补写是 CAS 保护下的幂等动作,不需要「谁是巡检主控」;
@@ -2751,6 +2794,8 @@ export async function sweepAccountPool(
       foreverDeferred: 0,
       qoderRefreshed: 0,
       qoderRefreshFailed: 0,
+      workbuddyRefreshed: 0,
+      workbuddyRefreshFailed: 0,
     }
   }
   try {
@@ -2781,13 +2826,23 @@ async function runSweepOnce(
     foreverDeferred: 0,
     qoderRefreshed: 0,
     qoderRefreshFailed: 0,
+    workbuddyRefreshed: 0,
+    workbuddyRefreshFailed: 0,
   }
-  // 号池 qoder 刷新腿分账(仅观测:进 worker 写出的 leg 状态文件,不改任何候选/让位判据)。
+  // 号池刷新腿分账(仅观测:进 worker 写出的 leg 状态文件,不改任何候选/让位判据)。
+  // 2027-01-02:workbuddy 同 qoder 口径(池独占续期、客户端降级为可选回灌源),一并分账。
   const qoderTally = { refreshed: 0, failed: 0 }
-  const noteQoderOutcome = (providerCode: string, outcome: RefreshOneOutcome): void => {
-    if (providerCode !== 'qoder') return
-    if (outcome === 'refreshed') qoderTally.refreshed += 1
-    else if (outcome === 'failed') qoderTally.failed += 1
+  const workbuddyTally = { refreshed: 0, failed: 0 }
+  const noteRefreshLegOutcome = (providerCode: string, outcome: RefreshOneOutcome): void => {
+    const tally =
+      providerCode === 'qoder'
+        ? qoderTally
+        : providerCode === 'workbuddy'
+          ? workbuddyTally
+          : null
+    if (!tally) return
+    if (outcome === 'refreshed') tally.refreshed += 1
+    else if (outcome === 'failed') tally.failed += 1
   }
   const now = new Date()
   const deadline = new Date(now.getTime() + refreshAheadMs())
@@ -2919,7 +2974,7 @@ async function runSweepOnce(
       return
     }
     const outcome = await refreshOneOutcome(row, egress)
-    noteQoderOutcome(row.providerCode, outcome)
+    noteRefreshLegOutcome(row.providerCode, outcome)
     if (outcome === 'refreshed') out.refreshed++
     else if (outcome === 'skipped') out.refreshSkipped++
     else out.refreshFailed++
@@ -3044,7 +3099,7 @@ async function runSweepOnce(
         return
       }
       const outcome = await refreshOneOutcome(row, egress)
-      noteQoderOutcome(row.providerCode, outcome)
+      noteRefreshLegOutcome(row.providerCode, outcome)
       if (outcome === 'refreshed') out.refreshed++
       else if (outcome === 'skipped') out.refreshSkipped++
       else out.refreshFailed++
@@ -3183,7 +3238,7 @@ async function runSweepOnce(
     if (!isRefreshableProviderCode(row.providerCode)) continue
     // 走三态版取 outcome(布尔版只是它的兼容壳):qoder 刷新腿分账需要区分 skipped/failed。
     const outcome = await refreshOneOutcome(row, egress)
-    noteQoderOutcome(row.providerCode, outcome)
+    noteRefreshLegOutcome(row.providerCode, outcome)
     if (outcome === 'refreshed') out.healthRecovered++
   }
 
@@ -3261,6 +3316,8 @@ async function runSweepOnce(
 
   out.qoderRefreshed = qoderTally.refreshed
   out.qoderRefreshFailed = qoderTally.failed
+  out.workbuddyRefreshed = workbuddyTally.refreshed
+  out.workbuddyRefreshFailed = workbuddyTally.failed
   return out
 }
 
