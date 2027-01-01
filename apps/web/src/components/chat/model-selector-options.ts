@@ -147,17 +147,10 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
       // 号池同步偶尔把上游的占位行(0/3/5/9)当成模型名带进来;纯数字不是可读模型名,
       // 不进入选择器,避免用户看到一排没有品牌也没有语义的“空壳”。
       if (/^\d{1,3}$/.test(label.trim())) continue
-      // 2026-12-15 李总定档「测试失败的通道默认隐藏」:探活已判死(down)或尚未
-      // 验证通过(pending)的通道路由不进入选择器,列表只留已实测健康的模型。
-      // 2026-12-21 修订:语音识别/OCR 目前各只有一条目录入口,探活失败只代表该上游不可达,
-      // 不能把整个用途分类从选择器里抹掉;这两类保留展示,由发送侧给出当前音频/图片入口说明。
+      // 2026-12-15 李总定档「测试失败的通道默认隐藏」:只有探活实测 healthy 的通道
+      // 才进入选择器;down / pending / unknown 一律隐藏,列表里不出现未确认可用的模型。
       const routeHealth = route.health_status ?? m.health_status
-      if (
-        (routeHealth === 'down' || routeHealth === 'pending') &&
-        category !== 'asr' &&
-        category !== 'ocr'
-      )
-        continue
+      if (routeHealth !== 'healthy') continue
       const routeTier = typeof route.points_multiplier === 'number' ? route.points_multiplier : tier
       const baseTier = route.base_points_multiplier ?? m.base_points_multiplier
       const promotion = route.promotion ?? m.promotion
