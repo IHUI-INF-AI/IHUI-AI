@@ -30,12 +30,13 @@
 
 ### P2 画质与延迟自适应
 - 共享控制器：`packages/shared/src/constants/remote-quality-controller.ts`
-  - 连续 2 个低帧/高 RTT 窗口降一档；连续 3 个健康窗口升一档；
-  - 默认从流畅档开始、自动上限高清档；切换后 8 秒冷却防振荡；
-  - 手动选档锁定后自动评估全部跳过。
-- Web 远程页 `apps/web/app/(main)/remote/page.tsx` 已接入：流传输中每秒按实际 fps/RTT 采样评估，切档时重新发 `start` 重建编码管线；页面隐藏不评估。
-- 共享层测试：`packages/shared/src/constants/__tests__/remote-quality-controller.test.ts`（5 项）。
-- Web 接线测试：`apps/web/src/app-tests/remote-quality-wiring.test.ts`（2 项）。
+  - 档位控制器：连续 2 个低帧/高 RTT 窗口降一档；连续 3 个健康窗口升一档；切换后 8 秒冷却防振荡；手动选档锁定后自动档位评估全部跳过。Web 控制台默认从超清档起步、上限与下限均为超清档，保住 1080p60 清晰度下限。
+  - 同档位 ABR：不改分辨率与帧率档位，连续 2 个低帧窗口按 0.72 收缩码率、恢复稳定后连续 4 个健康窗口并过 12 秒冷却才按 1.25 抬回，下限 1.5Mbps；中继上报 `viewer_congested` 时不等预热与冷却立即收一档。预热窗口（10 秒）与评估节拍（1 秒）也统一在共享层，Web / RN 禁止另写判据。
+- Web 远程页 `apps/web/app/(main)/remote/page.tsx` 已接入：流传输中每秒按实际 fps 评估档位与同档 ABR，用户手动选档仍走 `lockRemoteQuality`；码率/档位变化时重新发 `start`（`rebuild=true`）让被控端重建编码管线；页面隐藏不评估。
+- 控制消息 `use-remote-control-handler.ts` 已接入 `viewer_congested`，中继发送缓冲首次超限立即调用共享 `reduceRemoteBitrateNow` 降码率。
+- RN 原生远控 `packages/app/src/features/remote-control/NativeRemoteControlScreen.tsx` 复用同一套共享 ABR 与共享预热/评估常量。
+- 共享层测试：`packages/shared/src/constants/__tests__/remote-quality-controller.test.ts`（14 项）。
+- Web 接线测试：`apps/web/src/app-tests/remote-quality-wiring.test.ts`（7 项）。
 
 ### P3 文件传输加固
 - 共享边界：`packages/shared/src/constants/remote-file-transfer.ts`
