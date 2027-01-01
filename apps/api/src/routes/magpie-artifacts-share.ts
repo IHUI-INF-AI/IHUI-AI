@@ -168,13 +168,13 @@ function ownerExchangeScript(shareId: string, nonce?: string): string {
 
 function ownerExchangeReply(reply: FastifyReply, shareId: string) {
   const nonce = randomBytes(16).toString('base64')
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Owner sign-in</title></head><body><p id="om">Signing you in…</p>${ownerExchangeScript(shareId, nonce)}</body></html>`
+  const html = `<!doctype html><html><head><meta charset="utf-8">${ihuiStaticFontsStyleTag()}<title>Owner sign-in</title></head><body><p id="om">Signing you in…</p>${ownerExchangeScript(shareId, nonce)}</body></html>`
   return reply
     .status(200)
     .header('Content-Type', 'text/html; charset=utf-8')
     .header(
       'Content-Security-Policy',
-      `default-src 'none'; script-src 'nonce-${nonce}'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'`,
+      `default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; script-src 'nonce-${nonce}'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'`,
     )
     .header('X-Content-Type-Options', 'nosniff')
     .header('Referrer-Policy', 'no-referrer')
@@ -221,7 +221,7 @@ cf.addEventListener('submit',function(e){e.preventDefault();var b=cf.querySelect
     .header('Content-Type', 'text/html; charset=utf-8')
     .header(
       'Content-Security-Policy',
-      `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+      `default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; script-src 'nonce-${nonce}'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
     )
     .header('X-Content-Type-Options', 'nosniff')
     .header('Referrer-Policy', 'no-referrer')

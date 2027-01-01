@@ -63,6 +63,7 @@ export function artifactShellCsp(nonce: string): string {
     "default-src 'none'",
     `script-src 'nonce-${nonce}'`,
     `style-src 'nonce-${nonce}'`,
+    "font-src 'self'",
     "frame-src 'self'",
     "connect-src 'self'",
     "manifest-src 'self'",
