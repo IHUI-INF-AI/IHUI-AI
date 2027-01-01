@@ -80,6 +80,11 @@ const GUARDS = [
   { path: 'scripts/sync-lost-commit-tags.mjs', symbol: 'IHUI_TAG_PUSH_MAX_MB', why: '备份族推送体积闸（单枚超限隔离走冷归档）' },
   { path: 'scripts/prune-redundant-lost-tags.mjs', symbol: '--local-only', why: '备份族冗余清理腿（loose 与已打包重复件的唯一处置方）' },
   { path: 'scripts/prune-rotated-nssm-logs.mjs', symbol: 'export function planPrune', why: 'nssm 轮转日志清理判据本体（仓外日志面的唯一老化方）' },
+  // 2027-01-02 补登记：这 4 个 prune-*.mjs 已在 origin/main 但一直没进本表（unaccounted=4 常驻提示）。
+  { path: 'scripts/prune-desktop-update-assets.mjs', symbol: 'export function planDesktopUpdatePrune', why: '桌面更新包历史版本回收判据本体（线上历史包唯一老化方）' },
+  { path: 'scripts/prune-mobile-apk.mjs', symbol: 'export function planPrune', why: '手机安装包（APK/IPA）历史版本回收判据本体' },
+  { path: 'scripts/prune-next-generations.mjs', symbol: 'const KEEP_NEWEST = 3', why: '.next-* 代际保留份数档（只留最新 N 代、超龄才删）' },
+  { path: 'scripts/prune-unused-imports.mjs', symbol: "const apply = argv.includes('--apply')", why: '死 import 清理器的 --apply 闸（默认只报不改）' },
   // 2026-11-25 补三维：上面 19 条只判"符号还在"，下面三条判"还在按正确形态动手"——
   // 对应它们的回潮方式不是删代码，而是**静默降级**：删掉 --apply 变 dry-run、
   // 把 daemon 那条腿挪回只有 main() 才跑、或给逃生阀开成整体短路。三者都看不出来。

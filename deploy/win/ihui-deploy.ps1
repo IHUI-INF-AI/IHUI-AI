@@ -1231,7 +1231,15 @@ function Invoke-ProdCacheWarm {
         if ($warmAt -ge 0) {
             $line = (($joined.Substring($warmAt) -split "`n")[0]).Trim()
             if ($rc -eq 0) { Log "  $line" }
-            else { Log "WARN  $line (node rc=$rc ⇒ 预热未全绿;不影响本轮发布,不回滚)" }
+            else {
+                Log "WARN  $line (node rc=$rc ⇒ 预热未全绿;不影响本轮发布,不回滚)"
+                # 失败明细(2027-01-02 补):warmer 在结论行之前按 `  <路径>  status=<码>  <原因>` 逐条打失败项
+                # (纯 ASCII)。此前只记结论行 ⇒ 只看得见 fail=3,看不见是哪 3 个、什么码,无从判断是瞬时
+                # 超时还是真坏链。注意 $joined 剥非 ASCII 时连换行一起剥掉了,所以这里从原始逐行输出 $out
+                # 里筛(每行单独剥一次非 ASCII 再匹配)。最多记 6 条,不把日志刷长;取不到明细就只留上面那行。
+                $failDetail = @($out | ForEach-Object { ("$_") -replace '[^\x20-\x7E]', '' } | Where-Object { $_ -match '^\s+/\S*\s+status=' } | Select-Object -First 6)
+                foreach ($fd in $failDetail) { Log ("  WARM-FAIL " + $fd.Trim()) }
+            }
         } else {
             Log ("WARN  预热未判定:node rc=$rc 且输出中没有 WARM-RESULT 结论行 ⇒ 不记绿(末行实得:{0})" -f (Protect-NotifyOutput @($out | Select-Object -Last 2)))
         }

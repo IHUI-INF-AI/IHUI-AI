@@ -10,10 +10,15 @@
  * 一次性探查/截图/测试目录（mp-auto / shot-* / *.pre-merge.bak / index-snapshot-* …）
  * 从 8 月一路堆到 11 月，没有任何一格说「这片该到期了」—— 体积哨兵能喊，但喊完没人动。
  *
- * 两档判据（只看顶层，不递归判定）：
- *   A 超龄档   条目自身 mtime > --age-days（默认 14）⇒ 迁出
- *   B 命名族档 名字命中 SCRATCH_FAMILY_RE 且 mtime > --family-days（默认 3）⇒ 迁出
+ * 两档判据（只看顶层条目的「定龄」，不对目录树逐项判定）：
+ *   A 超龄档   条目定龄 > --age-days（默认 14）⇒ 迁出
+ *   B 命名族档 名字命中 SCRATCH_FAMILY_RE 且定龄 > --family-days（默认 3）⇒ 迁出
  *     族成员只收「名字本身就是一次性记号」的形态，绝不用模糊前缀猜。
+ *   「定龄」：文件 = 自身 mtime；目录 = 其内部最新文件 mtime（空目录才退回目录 mtime）（2027-01-02 补）。
+ *   目录 mtime 只在直接子项增删改时刷新，深层再写入不会刷新顶层 —— 只看顶层壳会把
+ *   「壳很新、里面全是十几天前旧货」的 GB 级目录永久判成太新（实测 i18n-audit 2.1GB/12.6 万文件
+ *   内部最新 12-22，壳 mtime 却被刷成 01-01 05:56 ⇒ 永远不迁）。树里任一文件新鲜 ⇒ 取新值 ⇒ 不迁
+ *   （方向保守）；整棵都超龄才迁。
  *
  * 永不迁（硬护栏，任一命中即跳过并点名原因）：
  *   ① 命中 tmp-bloat-keep 台账（精确 rel 或 `/` 结尾前缀）—— 判据复用 check-tmp-bloat 的
@@ -97,14 +102,20 @@ function isScratchFamily(name) {
  * 纯判据：把顶层条目分到「迁出 / 保留（带原因）/ 太新」三栏。零 IO，供自检 import。
  * entries: [{ name, mtimeMs, isSymlink, isDir, bytes }]
  */
-function planScratch(entries, { now = Date.now(), ageDays = 14, familyDays = 3, keepEntries = [] } = {}) {
+export function planScratch(entries, { now = Date.now(), ageDays = 14, familyDays = 3, keepEntries = [] } = {}) {
   const ageMs = ageDays * 86400000
   const famMs = familyDays * 86400000
   const toMove = []
   const held = []
   const tooYoung = []
   for (const e of entries || []) {
-    const ageMsOf = Math.max(0, now - Number(e.mtimeMs || 0))
+    // 定龄规则（2027-01-02 补）：目录取「内部最新文件 mtime」为定龄依据（无文件的空目录才退回目录自身
+    // mtime）；文件仍用自己的 mtime。为什么不信目录自身 mtime：它只在直接子项增删改时刷新 —— 深层再写
+    // 新文件不会刷新顶层壳，而一次改名/空目录创建又会把壳刷成「刚刚」—— 只看壳会把 GB 级旧货永久判成
+    // 太新（实测 i18n-audit 2.1GB/12.6 万文件内部最新文件 12-22，壳 mtime 却被刷成 01-01 05:56）。
+    // 方向保守：树里任何文件是新鲜的 ⇒ 取新值 ⇒ 不迁（多留一次，不误搬）；整棵都超龄才迁。
+    const effMs = e.isDir && Number(e.newestMtimeMs) > 0 ? Number(e.newestMtimeMs) : Number(e.mtimeMs || 0)
+    const ageMsOf = Math.max(0, now - effMs)
     // 台账保护必须认两层：① 台账 rel 就是这条顶层条目；② 台账 rel 指向这条顶层目录**里面**
     // 的某件（形如 `recon/qoder-graph.json`）—— 后者若只按 name 比，整个 recon/ 会被迁走，
     // 连已登记的证据一起丢（自检第 4/5 例就是抓这个）。
@@ -158,39 +169,48 @@ function listTop(dir) {
       continue
     }
     let bytes = st.size
+    let newestMtimeMs = 0
     if (st.isDirectory()) {
-      // 目录体积只用于报数（迁出决策按目录自身 mtime），递归统计失败即记 0，不影响判定
+      // 一趟递归同时取两样：体积（只用于报数）与「目录内最新后代内容 mtime」（参与定龄，见 planScratch）；
+      // 递归统计失败即记 0，不影响判定（方向是少报多留）
       try {
-        bytes = dirBytes(full)
+        const s = dirStats(full)
+        bytes = s.bytes
+        newestMtimeMs = s.newestMtimeMs
       } catch {
         bytes = 0
       }
     }
-    out.push({ name, full, mtimeMs: st.mtimeMs, isSymlink: st.isSymbolicLink(), isDir: st.isDirectory(), bytes })
+    out.push({ name, full, mtimeMs: st.mtimeMs, newestMtimeMs, isSymlink: st.isSymbolicLink(), isDir: st.isDirectory(), bytes })
   }
   return out
 }
 
-function dirBytes(dir) {
+function dirStats(dir) {
   let sum = 0
+  let newest = 0
   for (const ent of readdirSync(dir, { withFileTypes: true })) {
     const child = join(dir, ent.name)
     if (ent.isSymbolicLink()) continue
     if (ent.isDirectory()) {
       try {
-        sum += dirBytes(child)
+        const s = dirStats(child)
+        sum += s.bytes
+        if (s.newestMtimeMs > newest) newest = s.newestMtimeMs
       } catch {
         /* 读不到的子目录不计体积（方向是少报多留） */
       }
     } else if (ent.isFile()) {
       try {
-        sum += statSync(child).size
+        const st = statSync(child)
+        sum += st.size
+        if (st.mtimeMs > newest) newest = st.mtimeMs
       } catch {
         /* 同上 */
       }
     }
   }
-  return sum
+  return { bytes: sum, newestMtimeMs: newest }
 }
 
 /** 同盘 rename；跨盘（EXDEV）退回 copy+del；目录跨盘由 copyFileSync 逐文件搬。 */
@@ -275,6 +295,18 @@ function selfTest() {
     {
       name: '普通目录 2 天且非族 ⇒ 不动',
       entries: [{ name: 'mp-auto', mtimeMs: D(2), isDir: true, bytes: 16 * MB }],
+      opt: { now, ageDays: 14, familyDays: 3 },
+      want: { move: 0, held: 0 },
+    },
+    {
+      name: '目录壳 mtime 只 1 天但内部最新内容 30 天 ⇒ 迁（按后代最新内容定龄）',
+      entries: [{ name: 'stale-heavy', mtimeMs: D(1), newestMtimeMs: D(30), isDir: true, bytes: 2 * 1024 * MB }],
+      opt: { now, ageDays: 14, familyDays: 3 },
+      want: { move: 1, held: 0 },
+    },
+    {
+      name: '目录壳 mtime 40 天但内部有 1 天前的新内容 ⇒ 不迁（仍在使用）',
+      entries: [{ name: 'still-in-use', mtimeMs: D(40), newestMtimeMs: D(1), isDir: true, bytes: 50 * MB }],
       opt: { now, ageDays: 14, familyDays: 3 },
       want: { move: 0, held: 0 },
     },
