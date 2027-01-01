@@ -60,7 +60,6 @@ export function ClearConfirmDialog({
             type="button"
             onClick={onDismiss}
             disabled={busy}
-            className="px-4"
           >
             {t('keep')}
           </MasterButton>

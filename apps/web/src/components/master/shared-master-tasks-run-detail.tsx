@@ -162,7 +162,7 @@ export function RunDetailDialog({
         </div>
 
         <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line-divider px-5 py-3">
-          <MasterButton size="caption" type="button" onClick={onClose} className="h-7 px-3 py-0">
+          <MasterButton size="caption" type="button" onClick={onClose}>
             {t('dismiss')}
           </MasterButton>
           <Button

@@ -50,8 +50,8 @@ export function AgentChatDrawerHeader({
           预填「@名字 」到总管输入框，把「要它干什么」留给用户补完再发。 */}
       <MasterButton
         tone="line3"
-        size="caption"
-        className="h-8 shrink-0 gap-1 px-2"
+        size="label"
+        className="shrink-0 gap-1"
         aria-label={t('handoffAria', { name: displayName })}
         onClick={onHandoff}
       >
