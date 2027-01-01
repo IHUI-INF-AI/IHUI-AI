@@ -110,54 +110,14 @@ const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: strin
     why: 'A RN 附件删除改走共享按钮组件;小程序附件删除角标仍用',
   },
   {
-    tier: 'INPUT_AREA_FANGDA_TOP_PX',
-    owner: 'miniapp-taro',
-    why: 'A RN 已删放大钮变体;小程序放大钮内缩仍取本档',
-  },
-  {
-    tier: 'INPUT_AREA_VOICE_BTN_GAP_PX',
-    owner: 'miniapp-taro',
-    why: 'A RN 已删语音/键盘切换钮变体;小程序切换钮间距仍取本档',
-  },
-  {
     tier: 'INPUT_AREA_EXPAND_BTN_BOX_PX',
     owner: 'miniapp-taro',
     why: 'A RN 已移除放大钮变体(改走文本区自动撑高),该元素仅小程序保留',
   },
   {
-    tier: 'INPUT_AREA_AI_HOME_OVERLAY_TOP_PX',
-    owner: 'miniapp-taro',
-    why: 'A RN 放大走 Modal,无 fixed 全屏浮层;小程序浮层顶偏移仍取本档',
-  },
-  {
-    tier: 'INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX',
-    owner: 'miniapp-taro',
-    why: 'A RN 放大即解除 maxHeight,无 fixed 浮层',
-  },
-  {
-    tier: 'INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX',
-    owner: 'miniapp-taro',
-    why: 'C 占位条裸图标让位;RN 同位是实底钮外边距',
-  },
-  {
-    tier: 'INPUT_AREA_AI_HOME_INLINE_GAP_PX',
-    owner: 'miniapp-taro',
-    why: 'C 表情格内衬/图标间距;RN 该槽位是实底钮外边距',
-  },
-  {
-    tier: 'INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX',
-    owner: 'miniapp-taro',
-    why: 'A RN 无表情面板',
-  },
-  {
     tier: 'INPUT_AREA_ATTACHMENT_BADGE_FONT_PX',
     owner: 'miniapp-taro',
     why: 'A RN 端附件类型角标是矢量图标,无文字字号',
-  },
-  {
-    tier: 'INPUT_AREA_ATTACHMENT_BADGE_LINE_PX',
-    owner: 'miniapp-taro',
-    why: 'A RN 端附件类型角标是矢量图标,无文字行盒',
   },
   {
     tier: 'INPUT_AREA_GLYPH_MD_PX',
@@ -168,11 +128,6 @@ const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: strin
     tier: 'INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX',
     owner: 'miniapp-taro',
     why: 'A 小程序 ai-home 放大钮墨迹档,RN 无该变体',
-  },
-  {
-    tier: 'INPUT_AREA_INPUT_PADDING_X_PX',
-    owner: 'miniapp-taro',
-    why: 'B 小程序 default 输入行横向内衬仍取本档;RN 该槽位由主输入卡共享几何决定',
   },
   {
     tier: 'INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX',
@@ -195,16 +150,6 @@ const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: strin
     why: 'A 小程序同名条字级在类臂;RN 跑马文件名仍取本档',
   },
   {
-    tier: 'INPUT_AREA_CONTAINER_PADDING_V_PX',
-    owner: 'mobile-rn',
-    why: 'A 小程序底部留白随安全区动态决定,RN 侧用固定档',
-  },
-  {
-    tier: 'INPUT_AREA_STACK_GAP_PX',
-    owner: 'mobile-rn',
-    why: 'A 小程序无缩略图行 gap 同物;RN 紧凑间距步仍取本档',
-  },
-  {
     tier: 'INPUT_AREA_CONTROL_RIGHT_PX',
     owner: 'mobile-rn',
     why: 'A RN 浮层控件右内缩 8;小程序浮层贴右缘',
@@ -213,16 +158,6 @@ const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: strin
     tier: 'INPUT_AREA_SECONDARY_FONT_PX',
     owner: 'mobile-rn',
     why: 'A 小程序次要文字在 CSS 类臂;RN 语音提示/参数标题仍取本档',
-  },
-  {
-    tier: 'INPUT_AREA_SHELL_PADDING_V_PX',
-    owner: 'mobile-rn',
-    why: 'A 大输入框外壳为 RN 卡片结构内衬',
-  },
-  {
-    tier: 'INPUT_AREA_CLOSE_HIT_SLOP_PX',
-    owner: 'mobile-rn',
-    why: 'A RN hitSlop 通道;小程序无对应属性',
   },
   {
     tier: 'INPUT_AREA_IN_SHELL_BTN_PX',
@@ -1027,7 +962,7 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
 
   it('⑩ 本锁有牙:两端各做一次变异 ⇒ ⑨ 必须红', () => {
     // 变异一:往"另一端"补一个取数点 —— 本票明令禁止的"给单端补数字凑平"。
-    const tier = 'INPUT_AREA_AI_HOME_INLINE_GAP_PX'
+    const tier = 'INPUT_AREA_EXPAND_BTN_BOX_PX'
     const padded: Record<LegName, string> = {
       ...LEG_SRC,
       'mobile-rn': `${LEG_SRC['mobile-rn']}\nconst __probe = { width: ${tier} }\n`,

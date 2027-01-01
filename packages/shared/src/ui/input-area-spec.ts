@@ -35,7 +35,6 @@ export type GeometryUnit<U extends string | number> = (px: number) => U
  * 巧合的"两端同值"被拆成"仅 RN 档",守门 128 台账 23→24 —— 所以本档必须与下面两枚
  * 同枚提交、两端同时改指本文件,6 才会在两侧文件同时归零。
  */
-export const INPUT_AREA_FANGDA_TOP_PX = 6
 
 /**
  * 计数浮层距底 6(RN 端,小程序端不渲染计数器 —— 契约分叉见头注):与上面两枚同源,
@@ -49,7 +48,6 @@ export const INPUT_AREA_COUNTER_BOTTOM_PX = 6
  * 而小程序侧的 6 已进 spec,6 就成了"仅 RN 档"(台账 23→24 的成因,机制同
  * INPUT_AREA_FANGDA_TOP_PX 注)。
  */
-export const INPUT_AREA_VOICE_BTN_GAP_PX = rnSpacing['sm-loose']
 
 /** 附件文件名跑马字级 10:RN 现值;小程序端同名条字级在 CSS 类臂,不具名。 */
 export const INPUT_AREA_DOC_NAME_FONT_PX = rnType.badge.size
@@ -90,12 +88,10 @@ export const INPUT_AREA_CONTAINER_PADDING_X_PX = rnSpacingFor.pagePadX
  * (底部留白随安全区动态决定,不是一个可补的固定档),RN 侧安全区由 `useSafeAreaInsets` 在
  * 容器外补偿。上留白两端本来就不是同一个量,强行同值等于把小程序的键盘避让算进静态档。
  */
-export const INPUT_AREA_CONTAINER_PADDING_V_PX = rnSpacing.sm
 
 /**
  * 【A 两端同值】输入行横向内衬 12:RN 输入框与小程序的 default 输入行同读本档。
  */
-export const INPUT_AREA_INPUT_PADDING_X_PX = rnSpacing.md
 
 /**
  * 【B 单端档·RN】紧凑间距步 8(堆叠留白单一档):缩略图行的 gap / 上下留白、参数行的
@@ -104,7 +100,6 @@ export const INPUT_AREA_INPUT_PADDING_X_PX = rnSpacing.md
  * (小程序无缩略图行 gap 的同物:附件条用 `imgs-list` 类臂)—— 属"一端有档、另一端不具名",
  * 按旧口径本可取较大者,但两端元素不是一对一,补过去就是在没有元素的地方造留白。故登记为单端档。
  */
-export const INPUT_AREA_STACK_GAP_PX = rnSpacing.sm
 
 /**
  * 【B 单端档·RN】浮层控件右内缩 8(计数浮层 / 放大钮 / 折叠态关闭钮)。
@@ -175,7 +170,6 @@ export const INPUT_AREA_INPUT_MIN_HEIGHT_PX = 48
  * 2026-11-23 用户定档:移动端输入卡改为「文本行 + 工具行」两层,本档仍只表示外壳内衬,
  * 工具行(32)与两行间距(4)另计,见下方 INPUT_AREA_SHELL_HEIGHT_PX 的派生式。
  */
-export const INPUT_AREA_SHELL_PADDING_V_PX = rnSpacing['xs-loose']
 export const INPUT_AREA_SHELL_BORDER_PX = STROKE_WIDTH.base
 
 /**
@@ -187,15 +181,12 @@ export const INPUT_AREA_SHELL_BORDER_PX = STROKE_WIDTH.base
  * 不在 spec 再造第二枚同值档。
  */
 export const INPUT_AREA_SHELL_HEIGHT_PX =
-  INPUT_AREA_INPUT_MIN_HEIGHT_PX +
-  INPUT_AREA_SHELL_PADDING_V_PX * 2 +
-  INPUT_AREA_SHELL_BORDER_PX * 2
+  INPUT_AREA_INPUT_MIN_HEIGHT_PX + rnSpacing['xs-loose'] * 2 + INPUT_AREA_SHELL_BORDER_PX * 2
 
 /**
  * 【B 单端档·RN】删除角标的命中外扩 8(RN hitSlop 通道,小程序无对应属性)。
  * 贴在缩略图角上且可见盒只有 18,故外扩档与贴容器边的控件不同。
  */
-export const INPUT_AREA_CLOSE_HIT_SLOP_PX = 8
 
 /**
  * 【A 两端同值】大输入框(showVoiceMic)内的发送钮 / 麦克风方盒 32。
@@ -245,7 +236,6 @@ export const INPUT_AREA_INPUT_MAX_HEIGHT_PX = 148
 export const INPUT_AREA_ATTACHMENT_BADGE_FONT_PX = rnType.label.size
 
 /** 【B 单端档·小程序】附件类型角标行盒 16。取 16 与上面那枚文件名条同档,不再第三个"压字条"高。 */
-export const INPUT_AREA_ATTACHMENT_BADGE_LINE_PX = 16
 
 /**
  * 【A 两端同值】ai-home textarea 自动撑高上限：2026-12-31 起直接复用共享 `INPUT_AREA_INPUT_MAX_HEIGHT_PX`(148)，
@@ -257,26 +247,21 @@ export const INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX = INPUT_AREA_INPUT_MAX_HEIGH
  * 【A 两端同值】全屏放大态浮层的顶偏移 48：2026-12-31 统一到共享 48 档，替换旧的 60 单端值。
  * 平台机制差异仍在(fixed 浮层 vs RN 展开)，但可见几何取同一档。
  */
-export const INPUT_AREA_AI_HOME_OVERLAY_TOP_PX = 48
 
 /**
  * 【A 两端同值】全屏放大态在「加号面板已展开」时的底偏移：统一到共享可视上限 148，
  * 替换旧的 146 单端值；空面板分支同样读共享顶偏移 48，端内不再留 112rpx 裸值。
  */
-export const INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX = 148
 
 /**
  * 【B 单端档·小程序】发送图标左让位 9(=18rpx)。RN 端两枚操作钮各自的让位是 4(框内)与
  * 8(框外,已收进 INPUT_AREA_STACK_GAP_PX):一者是裸图标的视觉让位、一者是实底钮的外边距,
  * 不是同一处留白,不构成可对的两端。
  */
-export const INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX = rnSpacing['sm-loose']
 
 /** 【B 单端档·小程序】ai-home 行内 10rpx 留白(表情面板与输入条之间、清空图标与发送图标之间)= 5。 */
-export const INPUT_AREA_AI_HOME_INLINE_GAP_PX = rnSpacing['xs-loose']
 
 /** 【单端档·小程序】表情面板高 160(替换旧 90,约四行表情一屏可见);与 RN 模型钮上限 160 同值,保持两端几何读数集合一致。 */
-export const INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX = 160
 
 /**
  * 【A 两端同值·裁决】图标墨迹 20(O81 票⑤ 取代原 4 枚位图墨迹比常数):

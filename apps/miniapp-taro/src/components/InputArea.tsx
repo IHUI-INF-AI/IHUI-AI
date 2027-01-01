@@ -24,20 +24,12 @@ import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
 
 // 输入区几何唯一源 @ihui/shared/ui/input-area-spec(与 RN 端同档);本文件只做 rpx 换算。
 import {
-  INPUT_AREA_FANGDA_TOP_PX,
-  INPUT_AREA_VOICE_BTN_GAP_PX,
   INPUT_AREA_DOC_NAME_STRIP_PX,
   INPUT_AREA_EXPAND_BTN_BOX_PX,
-  INPUT_AREA_AI_HOME_OVERLAY_TOP_PX,
-  INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX,
-  INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX,
   INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX,
   INPUT_AREA_INPUT_MAX_HEIGHT_PX,
   INPUT_AREA_INPUT_MIN_HEIGHT_PX,
-  INPUT_AREA_AI_HOME_INLINE_GAP_PX,
-  INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX,
   INPUT_AREA_ATTACHMENT_BADGE_FONT_PX,
-  INPUT_AREA_ATTACHMENT_BADGE_LINE_PX,
   INPUT_AREA_THUMB_PX,
   INPUT_AREA_GLYPH_MD_PX,
   INPUT_AREA_CONTROL_GLYPH_PX,
@@ -45,11 +37,20 @@ import {
   INPUT_AREA_THUMB_GLYPH_PX,
   INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX,
   INPUT_AREA_CONTAINER_PADDING_X_PX,
-  INPUT_AREA_INPUT_PADDING_X_PX,
   INPUT_AREA_INPUT_FONT_PX,
   INPUT_AREA_CONTROL_RIGHT_PX,
   INPUT_AREA_COUNTER_BOTTOM_PX,
 } from '@ihui/shared/ui/input-area-spec'
+
+// 小程序 InputArea 自身变体专属几何（RN 无同一元素，不再挂跨端 spec 单端档）：
+const INPUT_AREA_FANGDA_TOP_PX = rnSpacing['xs-loose']
+const INPUT_AREA_VOICE_BTN_GAP_PX = rnSpacing['sm-loose']
+const INPUT_AREA_INPUT_PADDING_X_PX = rnSpacing.md
+const INPUT_AREA_ATTACHMENT_BADGE_LINE_PX = INPUT_AREA_DOC_NAME_STRIP_PX
+const INPUT_AREA_AI_HOME_OVERLAY_TOP_PX = rnSpacing['5xl']
+const INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX = INPUT_AREA_INPUT_MAX_HEIGHT_PX
+const INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX = rnSpacing['sm-loose']
+const INPUT_AREA_AI_HOME_INLINE_GAP_PX = rnSpacing['xs-loose']
 
 // O81 票⑤(2026-09-26):本组件原先把 9 个 UI 图标位指向 aizhs.top 的 CDN 位图。
 // 位图不能随主题反色、不跟字号缩放、描边粗细与 RN 端不一致,且违反 AGENTS §4
@@ -582,8 +583,8 @@ export default function InputArea({
             {showEmoji ? (
               <ScrollView
                 scrollY
+                className="input-area-emoji-panel"
                 style={{
-                  height: toUnit(INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX),
                   marginBottom: toUnit(INPUT_AREA_AI_HOME_INLINE_GAP_PX),
                   flexBasis: '100%',
                 }}
@@ -708,7 +709,6 @@ export default function InputArea({
                   {tt('charCount', '{count} 字符', { count: value.length })}
                 </Text>
               ) : null}
-
 
               {/* 语音波形动画 voice-bar-animation(对齐原项目 v-if="isVoiceAnimationActive")
                   语音模式时渲染:30 根线,recording 时添加 line1~line30 类名触发动画 */}
@@ -998,7 +998,6 @@ export default function InputArea({
                 {tt('charCount', '{count} 字符', { count: value.length })}
               </Text>
             ) : null}
-
           </View>
         ) : (
           <View
