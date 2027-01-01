@@ -7,7 +7,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check, Ellipsis, Keyboard, Power, RotateCw, X } from 'lucide-react-native'
-import { Button, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
+import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
+import { SegmentedTabs } from '@ihui/rn-app/components/common/SegmentedTabs'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { tokens } from '../../theme/active-tokens'
 import type { RemoteControlStats } from './NativeRemoteControlView'
@@ -56,6 +57,9 @@ const TABS: Array<{ key: PanelTab; label: string }> = [
   { key: 'tools', label: '工具' },
   { key: 'link', label: '连接' },
 ]
+
+// HUD 覆盖在远控实时画面上，固定深色浮层与明暗主题无关；深色档让页签保持黑底白选中态。
+const HUD_COLOR_SCHEME: 'dark' = 'dark'
 
 const inputAction = (event: Record<string, unknown>) => ({ type: 'input', event })
 
@@ -358,32 +362,13 @@ export function NativeRemoteControlHud({
               </Button>
             </View>
 
-            <View style={styles.tabs}>
-              {TABS.map((item) => {
-                const active = tab === item.key
-                return (
-                  <OptionChip
-                    key={item.key}
-                    role="tab"
-                    selected={active}
-                    onPress={() => setTab(item.key)}
-                    label={item.label}
-                    inactiveSurface="transparent"
-                    palette={{
-                      activeBg: HUD_TEXT,
-                      activeBorder: HUD_TEXT,
-                      activeText: HUD_BG,
-                      activeWeight: '600',
-                      inactiveBg: 'transparent',
-                      inactiveBorder: HUD_LINE,
-                      inactiveText: HUD_LINE,
-                      inactiveWeight: '600',
-                    }}
-                    style={styles.tab}
-                  />
-                )
-              })}
-            </View>
+            <SegmentedTabs
+              items={TABS.map((item) => ({ id: item.key, label: item.label }))}
+              value={tab}
+              onChange={(id) => setTab(id as PanelTab)}
+              colorScheme={HUD_COLOR_SCHEME}
+              style={styles.tabsTrack}
+            />
 
             <ScrollView
               style={styles.body}
