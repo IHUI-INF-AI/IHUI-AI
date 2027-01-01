@@ -114,6 +114,7 @@ export default function VoicePage() {
         {
           role: 'user',
           content: ttRef.current('ai.voice.voiceMessage', '[语音消息]'),
+          audio: res.tempFilePath,
           isVoice: true,
           duration: dur,
         },
@@ -220,6 +221,7 @@ export default function VoicePage() {
         setPlayingIdx(-1)
         return
       }
+      stopSpeakRef.current()
       destroyCurrentAudio()
       const audio = Taro.createInnerAudioContext()
       audioRef.current = audio
