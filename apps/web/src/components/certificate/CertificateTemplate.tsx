@@ -134,7 +134,7 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
                 </p>
                 <h1
                   className={cn(
-                    'font-serif font-bold leading-tight tracking-tight text-foreground',
+                    'font-sans font-bold leading-tight tracking-tight text-foreground',
                     titleSize,
                   )}
                 >
@@ -156,7 +156,7 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
               </p>
               <h2
                 className={cn(
-                  'mx-auto max-w-2xl font-serif font-semibold text-foreground',
+                  'mx-auto max-w-2xl font-sans font-semibold text-foreground',
                   isClassical ? 'text-display' : 'text-heading',
                 )}
               >
@@ -171,7 +171,7 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
               </p>
               <p
                 className={cn(
-                  'mt-2 font-serif font-bold text-foreground',
+                  'mt-2 font-sans font-bold text-foreground',
                   isClassical ? 'text-4xl' : 'text-3xl',
                 )}
               >
@@ -289,7 +289,7 @@ function CertificateSeal({ size = 80, orgShort = 'IHUI' }: CertificateSealProps)
         strokeDasharray="2 2"
       />
       {/* 外圈文字(机构缩写,环绕) */}
-      <text fill="currentColor" fontSize={9} fontFamily="serif" fontWeight="600" letterSpacing="2">
+      <text fill="currentColor" fontSize={9} fontFamily="HarmonyOS Sans SC UI, HarmonyOS Sans SC, sans-serif" fontWeight="600" letterSpacing="2">
         <textPath href="#seal-circle-path" startOffset="0%">
           {`★ ${orgShort} ★ OFFICIAL SEAL ★ ${orgShort} ★`}
         </textPath>

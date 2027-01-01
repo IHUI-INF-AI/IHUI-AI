@@ -25,10 +25,10 @@
   <g transform="translate(76 118)">
     <rect width="232" height="46" rx="23" fill="#ffffff" fill-opacity="0.12"/>
     <circle cx="30" cy="23" r="7" fill="#a5b4fc"/>
-    <text x="48" y="30" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="21" font-weight="600" fill="#e0e7ff">高级课程 · 20 课时</text>
-    <text x="0" y="168" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="78" font-weight="800" fill="#ffffff">Agent 工作流设计</text>
-    <text x="2" y="240" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="31" font-weight="500" fill="#c7d2fe">从拓扑设计到可观测的生产系统</text>
-    <text x="2" y="304" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="23" fill="#e0e7ff" fill-opacity="0.78">状态编排 · 并行调度 · 容错重试 · 人工介入节点</text>
+    <text x="48" y="30" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="600" fill="#e0e7ff">高级课程 · 20 课时</text>
+    <text x="0" y="168" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="78" font-weight="800" fill="#ffffff">Agent 工作流设计</text>
+    <text x="2" y="240" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="31" font-weight="500" fill="#c7d2fe">从拓扑设计到可观测的生产系统</text>
+    <text x="2" y="304" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" fill="#e0e7ff" fill-opacity="0.78">状态编排 · 并行调度 · 容错重试 · 人工介入节点</text>
   </g>
 
   <g transform="translate(742 110)" filter="url(#shadow)">
@@ -44,16 +44,16 @@
     </g>
     <g>
       <rect x="46" y="102" width="72" height="48" rx="14" fill="#4f46e5"/>
-      <text x="82" y="132" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="15" font-weight="600" fill="#e0e7ff">任务</text>
+      <text x="82" y="132" text-anchor="middle" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="#e0e7ff">任务</text>
       <circle cx="180" cy="126" r="30" fill="#7c3aed"/>
       <path d="M168 126h24M180 114v24" stroke="#ede9fe" stroke-width="4" stroke-linecap="round"/>
       <rect x="184" y="214" width="96" height="46" rx="14" fill="#0ea5e9"/>
-      <text x="232" y="243" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="15" font-weight="600" fill="#e0f2fe">并行执行</text>
+      <text x="232" y="243" text-anchor="middle" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="#e0f2fe">并行执行</text>
       <rect x="342" y="62" width="38" height="38" rx="12" fill="#22d3ee"/>
       <rect x="342" y="168" width="38" height="38" rx="12" fill="#f472b6"/>
       <rect x="342" y="278" width="38" height="38" rx="12" fill="#34d399"/>
       <rect x="46" y="272" width="72" height="48" rx="14" fill="#4338ca"/>
-      <text x="82" y="302" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="15" font-weight="600" fill="#e0e7ff">人工</text>
+      <text x="82" y="302" text-anchor="middle" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="#e0e7ff">人工</text>
       <rect x="150" y="344" width="128" height="40" rx="20" fill="#22d3ee" fill-opacity="0.18"/>
       <text x="214" y="370" text-anchor="middle" font-family="Consolas,monospace" font-size="15" fill="#a5f3fc">trace.log</text>
     </g>

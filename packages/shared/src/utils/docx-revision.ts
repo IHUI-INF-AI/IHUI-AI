@@ -5641,7 +5641,7 @@ function buildAbstractNumXml(id: number, name: string, bullet: boolean): string 
       `<w:lvl w:ilvl="${level}"><w:start w:val="1"/><w:numFmt w:val="${format}"/>` +
       `<w:lvlText w:val="${text}"/><w:lvlJc w:val="left"/>` +
       `<w:pPr><w:ind w:left="${left}" w:hanging="360"/></w:pPr>` +
-      `<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/></w:rPr></w:lvl>`
+      `<w:rPr><w:rFonts w:ascii="HarmonyOS Sans SC" w:hAnsi="HarmonyOS Sans SC" w:eastAsia="HarmonyOS Sans SC" w:cs="HarmonyOS Sans SC"/></w:rPr></w:lvl>`
   }
   return (
     `<w:abstractNum w:abstractNumId="${id}">` +

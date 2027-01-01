@@ -93,7 +93,7 @@ describe('built-in artifact types and templates', () => {
   it('formats the types ecosystem guide and rejects unknown types', () => {
     const all = formatTypesGuide()
     expect(all).toContain('Artifact Types Ecosystem')
-    expect(all).toContain('offline libs & OFL fonts live under /a/_libs/')
+    expect(all).toContain('offline libs & HarmonyOS Sans SC fonts live under /a/_libs/')
     for (const id of artifactTypeIDs()) expect(all).toContain(`- ${id} (`)
     expect(formatTypesGuide('ALL')).toBe(all)
     const slides = formatTypesGuide(' Slides ')

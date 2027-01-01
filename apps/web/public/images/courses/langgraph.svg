@@ -28,10 +28,10 @@
   <g transform="translate(76 118)">
     <rect width="220" height="46" rx="23" fill="#ffffff" fill-opacity="0.12"/>
     <circle cx="30" cy="23" r="7" fill="#f0abfc"/>
-    <text x="48" y="30" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="21" font-weight="600" fill="#fae8ff">进阶课程 · 15 课时</text>
-    <text x="0" y="168" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="82" font-weight="800" fill="#ffffff">LangGraph 实战</text>
-    <text x="2" y="240" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="31" font-weight="500" fill="#ddd6fe">用状态图构建可上线的多 Agent 应用</text>
-    <text x="2" y="304" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="23" fill="#ede9fe" fill-opacity="0.76">状态管理 · 条件分支 · 工具调用 · 记忆持久化</text>
+    <text x="48" y="30" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="600" fill="#fae8ff">进阶课程 · 15 课时</text>
+    <text x="0" y="168" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="82" font-weight="800" fill="#ffffff">LangGraph 实战</text>
+    <text x="2" y="240" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="31" font-weight="500" fill="#ddd6fe">用状态图构建可上线的多 Agent 应用</text>
+    <text x="2" y="304" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" fill="#ede9fe" fill-opacity="0.76">状态管理 · 条件分支 · 工具调用 · 记忆持久化</text>
   </g>
 
   <g transform="translate(742 108)" filter="url(#shadow)">
@@ -54,7 +54,7 @@
       <circle cx="330" cy="276" r="25" fill="#f472b6"/>
       <circle cx="330" cy="276" r="11" fill="#fdf2f8"/>
     </g>
-    <g font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="14" font-weight="600" fill="#ede9fe">
+    <g font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="600" fill="#ede9fe">
       <text x="38" y="160">输入</text>
       <text x="38" y="340">工具</text>
       <text x="196" y="256">State</text>

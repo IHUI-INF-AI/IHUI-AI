@@ -37,6 +37,7 @@ page {
   height: 100%;
   font-family: var(
     --font-sans,
+    'HarmonyOS Sans SC UI',
     'HarmonyOS Sans SC',
     'PingFang SC',
     'Microsoft YaHei',

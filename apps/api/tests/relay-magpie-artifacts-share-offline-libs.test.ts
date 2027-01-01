@@ -43,7 +43,7 @@ describe('share bundle offline libraries', () => {
         files: {
           'pages/app.html': { text: '<script src="/a/_libs/chart.js"></script>' },
           'styles/app.css': {
-            text: "@font-face { font-family: Inter; src: url('/a/_libs/inter.woff2'); }",
+            text: "@font-face { font-family: Inter; src: url('/a/_libs/harmonyos-sans-sc-regular.woff2'); }",
           },
         },
       },
@@ -58,12 +58,12 @@ describe('share bundle offline libraries', () => {
     expect(textOf(files.get('index.html')!)).toContain('src="_libs/chart.js"')
     expect(textOf(files.get('index.html')!)).not.toContain('/a/_libs/')
     expect(textOf(files.get('pages/app.html')!)).toContain('src="../_libs/chart.js"')
-    expect(textOf(files.get('styles/app.css')!)).toContain("url('../_libs/inter.woff2')")
+    expect(textOf(files.get('styles/app.css')!)).toContain("url('../_libs/harmonyos-sans-sc-regular.woff2')")
     expect(files.has('_libs/chart.js')).toBe(true)
     expect(files.has('_libs/missing.js')).toBe(false)
-    expect(textOf(files.get('_libs/fonts.css')!)).toContain("url('../_libs/inter.woff2')")
+    expect(textOf(files.get('_libs/fonts.css')!)).toContain("url('../_libs/harmonyos-sans-sc-regular.woff2')")
     expect(textOf(files.get('_libs/fonts.css')!)).not.toContain('/a/_libs/')
-    for (const font of ['inter.woff2', 'dm-sans.woff2', 'space-grotesk.woff2']) {
+    for (const font of ['harmonyos-sans-sc-regular.woff2', 'harmonyos-sans-sc-medium.woff2', 'harmonyos-sans-sc-bold.woff2']) {
       expect(Buffer.from(files.get(`_libs/${font}`)!, 'base64').length).toBeGreaterThan(1000)
     }
 
@@ -87,7 +87,7 @@ describe('share bundle offline libraries', () => {
     const importedPaths = meta.versions[0]!.files.map((f) => f.path)
     expect(importedPaths).toContain('_libs/chart.js')
     expect(importedPaths).toContain('_libs/fonts.css')
-    expect(importedPaths).toContain('_libs/inter.woff2')
+    expect(importedPaths).toContain('_libs/harmonyos-sans-sc-regular.woff2')
   })
 
   it('precompiles supporting tsx/ts script files into plain JavaScript in the bundle', async () => {
