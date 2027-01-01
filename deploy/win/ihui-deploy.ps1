@@ -3097,7 +3097,10 @@ function Publish-DownloadsSurface {
                     $dd = Join-Path $dstExt $z.Name
                     if (-not (Test-Path -LiteralPath $dd) -or ((Get-Item -LiteralPath $dd).Length -ne $z.Length)) { $zipsSame = $false; break }
                 }
-                if ($samePlatforms -and $zipsSame) {
+                $dstNames = @(Get-ChildItem -LiteralPath $dstExt -Filter '*.zip' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Sort-Object)
+                $srcNames = @($zips | ForEach-Object { $_.Name } | Sort-Object)
+                $zipSetSame = (($dstNames -join '|') -eq ($srcNames -join '|'))
+                if ($samePlatforms -and $zipsSame -and $zipSetSame) {
                     Log '[DOWNLOAD-SURFACE] 扩展清单与包已在位且未变化⇒跳过重复复制与 sha256 重算'
                     return
                 }
@@ -3112,6 +3115,11 @@ function Publish-DownloadsSurface {
             Copy-Item -LiteralPath $z.FullName -Destination $tmp -Force
             Move-Item -LiteralPath $tmp -Destination $dst -Force
             $copied += $z.Name
+        }
+        foreach ($old in @(Get-ChildItem -LiteralPath $dstExt -Filter '*.zip' -File -ErrorAction SilentlyContinue)) {
+            if ($copied -notcontains $old.Name) {
+                Remove-Item -LiteralPath $old.FullName -Force -ErrorAction SilentlyContinue
+            }
         }
         $srcManifest = Join-Path $srcDownloads 'manifest.json'
         if (Test-Path -LiteralPath $srcManifest) {
