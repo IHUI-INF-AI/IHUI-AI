@@ -107,6 +107,7 @@ export {
   PAGE_TAB_ITEM_ACTIVE_CLASS,
   PAGE_TAB_ITEM_IDLE_CLASS,
   pageTabItemClass,
+  pageTabItemButtonClass,
 } from './components/page-tab-bar'
 export type { PageTabBarProps } from './components/page-tab-bar'
 export { Checkbox } from './components/checkbox'

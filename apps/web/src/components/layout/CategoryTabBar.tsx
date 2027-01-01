@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { Button, PageTabBar, pageTabItemClass } from '@ihui/ui-react'
+import { Button, PageTabBar, pageTabItemButtonClass, pageTabItemClass } from '@ihui/ui-react'
 
 interface CategoryTabItem {
   key: string
@@ -107,7 +107,9 @@ export function CategoryTabBar({
             disabled={item.disabled}
             onClick={item.onClick}
             data-category-tab-active={item.active ? 'true' : undefined}
-            className={itemClass}
+            padX="3"
+            padY="2"
+            className={pageTabItemButtonClass(item.active)}
           >
             {content}
           </Button>

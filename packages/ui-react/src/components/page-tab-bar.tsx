@@ -15,8 +15,11 @@ import { cn } from '../lib/utils'
 export const PAGE_TAB_BAR_CLASS =
   'flex w-full items-center gap-1 overflow-x-auto rounded-xl bg-muted p-1.5'
 
-export const PAGE_TAB_ITEM_LAYOUT_CLASS =
-  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg py-2 text-body transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-50'
+const PAGE_TAB_ITEM_BASE_LAYOUT_CLASS =
+  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-body transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-50'
+
+/** Link 等原生元素用的完整形状（含 py-2）；<Button> 走 pageTabItemButtonClass + padX/padY，避免在 className 里带内边距。 */
+export const PAGE_TAB_ITEM_LAYOUT_CLASS = `${PAGE_TAB_ITEM_BASE_LAYOUT_CLASS} py-2`
 
 // 悬停态显式钉住:分类项既可渲染成 <Link> 也可渲染成 <Button variant="ghost">,
 // ghost 自带 hover:bg-accent,若不给激活/未激活态补 hover 底色声明,
@@ -29,6 +32,14 @@ export function pageTabItemClass(active: boolean): string {
   return cn(
     PAGE_TAB_ITEM_LAYOUT_CLASS,
     'px-3',
+    active ? PAGE_TAB_ITEM_ACTIVE_CLASS : PAGE_TAB_ITEM_IDLE_CLASS,
+  )
+}
+
+/** <Button> 渲染的分类项：形状/状态与 Link 分支同源，水平/垂直内边距由 Button 基座 padX="3" padY="2" 提供。 */
+export function pageTabItemButtonClass(active: boolean): string {
+  return cn(
+    PAGE_TAB_ITEM_BASE_LAYOUT_CLASS,
     active ? PAGE_TAB_ITEM_ACTIVE_CLASS : PAGE_TAB_ITEM_IDLE_CLASS,
   )
 }

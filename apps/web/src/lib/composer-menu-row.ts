@@ -13,8 +13,11 @@
  * 尾箭头,行高 32px,与菜单项同节奏。控件各自的弹层与状态机不变,只换触发器的外壳,
  * 因此 e2e 的 testid / aria / 点击路径全部保留。
  */
-export const COMPOSER_MENU_ROW_CLASS =
-  'flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2.5 text-left text-label font-normal text-popover-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50'
+export const COMPOSER_MENU_ROW_LAYOUT_CLASS =
+  'flex h-8 w-full min-w-0 items-center gap-2 rounded-md text-left text-label font-normal text-popover-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50'
+
+/** 非 Button 原生行（raw button / TapTarget）用完整行样式；<Button> 改用 LAYOUT_CLASS + padX="2.5"，内边距走基座档位。 */
+export const COMPOSER_MENU_ROW_CLASS = `${COMPOSER_MENU_ROW_LAYOUT_CLASS} px-2.5`
 
 /** 设置行左侧图标(与菜单项图标同规格 14px,muted) */
 export const COMPOSER_MENU_ROW_ICON_CLASS = 'h-3.5 w-3.5 shrink-0 text-muted-foreground'

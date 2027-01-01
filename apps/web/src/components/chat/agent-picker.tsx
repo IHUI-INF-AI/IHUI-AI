@@ -22,7 +22,7 @@ import { NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
 import { MENU_ITEM_CLASS, MENU_ITEM_SECTION_CLASS } from '@/lib/menu-item'
 import {
   COMPOSER_MENU_ROW_CHEVRON_CLASS,
-  COMPOSER_MENU_ROW_CLASS,
+  COMPOSER_MENU_ROW_LAYOUT_CLASS,
   COMPOSER_MENU_ROW_ICON_CLASS,
   COMPOSER_MENU_ROW_VALUE_CLASS,
 } from '@/lib/composer-menu-row'
@@ -81,7 +81,8 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
       <Tooltip content={selectedLabel}>
         <span className="inline-flex min-w-0">
           <DropdownMenuTrigger asChild>
-            <Button padX={variant === 'row' ? undefined : '2'}
+            <Button
+              padX={variant === 'row' ? '2.5' : '2'}
               variant={variant === 'row' ? 'ghost' : 'outline'}
               size="sm"
               type="button"
@@ -97,7 +98,7 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
               className={cn(
                 '',
                 variant === 'row'
-                  ? COMPOSER_MENU_ROW_CLASS
+                  ? COMPOSER_MENU_ROW_LAYOUT_CLASS
                   : cn(
                       'min-w-0 gap-1 border border-line-container bg-card text-body font-medium',
                       'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60',
@@ -111,7 +112,11 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
                   <Users className={COMPOSER_MENU_ROW_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{t('agentPicker.label')}</span>
                   {isLoading ? (
-                    <Loading iconOnly size="md" className="agent-picker-loading h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    <Loading
+                      iconOnly
+                      size="md"
+                      className="agent-picker-loading h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                    />
                   ) : (
                     <span
                       className={cn(
@@ -128,7 +133,11 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
                 <>
                   <Users className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   {isLoading ? (
-                    <Loading iconOnly size="md" className="agent-picker-loading h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    <Loading
+                      iconOnly
+                      size="md"
+                      className="agent-picker-loading h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                    />
                   ) : (
                     <span className="agent-picker-label min-w-0 max-w-[6rem] truncate">
                       {selectedLabel}

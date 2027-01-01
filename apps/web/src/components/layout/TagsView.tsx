@@ -16,7 +16,7 @@ import { ICON_BUTTON_SIZES } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'
 import { makeDragEndHandler } from '@/lib/ui-handlers'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { MENU_ITEM_CLASS } from '@/lib/menu-item'
+import { MENU_ITEM_BASE_CLASS } from '@/lib/menu-item'
 
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useIsoLayoutEffect } from '@/hooks/use-iso-layout-effect'
@@ -1238,7 +1238,9 @@ export function TagsView() {
               requestCloseAll()
               setCtxMenu(null)
             }}
-            className={cn('text-destructive hover:text-destructive', MENU_ITEM_CLASS)}
+            padX="2.5"
+            padY="1.5"
+            className={cn('text-destructive hover:text-destructive', MENU_ITEM_BASE_CLASS)}
           >
             <XCircle className="h-4 w-4" />
             {tCommon('closeAll')}
