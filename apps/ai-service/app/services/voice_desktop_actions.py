@@ -873,7 +873,11 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
     # 相对方位/相对位移鼠标口令由确定性通道执行,即使句子里没有“移到/移动”等固定动词
     # (如“把鼠标向左移50像素”),也必须进入桌面指令分支而不是回落普通聊天。
-    if _mouse_relative_move(clean) is not None or _mouse_position_anchor(clean):
+    if (
+        _mouse_relative_move(clean) is not None
+        or _mouse_position_anchor(clean)
+        or _mouse_wheel_goal(clean) is not None
+    ):
         return True
     if "剪贴板" in clean:
         return True
@@ -989,7 +993,11 @@ def _needs_visual_action_observation(text: str) -> bool:
         return False
     # 相对位置/相对位移鼠标口令只需要布局或相对位移本身,由确定性通道直接执行,
     # 不要再为了“屏幕中间”截整屏做视觉识别(一次 OCR 要白等十几秒)。
-    if _mouse_relative_move(clean) is not None or _mouse_position_anchor(clean):
+    if (
+        _mouse_relative_move(clean) is not None
+        or _mouse_position_anchor(clean)
+        or _mouse_wheel_goal(clean) is not None
+    ):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
     target = _extract_click_target(stripped)
@@ -3762,6 +3770,100 @@ def _mouse_relative_move(goal: str) -> tuple[int, int, str, bool] | None:
     return dx, dy, direction, explicit
 
 
+_SCROLL_DIRECTION_RE = re.compile(
+    r"滚轮(?:向|往|朝)?(?P<wheel>[上下左右])(?:滚动|滚)?"
+    r"|(?:向|往|朝)?(?P<pre>[上下左右])(?:滚动|滚)"
+    r"|滚(?:向|往|朝)?(?P<post>[上下左右])(?:去)?"
+)
+_SCROLL_LEFTOVER_NUMBER_RE = re.compile(
+    r"[0-9零〇一二两三四五六七八九十百千]+(?:个)?(?:格|行|次|下|页|像素)?"
+)
+_SCROLL_COUNT_RE = re.compile(
+    r"([0-9]+|[零〇一二两三四五六七八九十百千]+)(?:个)?(?:格|行|次|下|页|像素)?"
+)
+_SCROLL_FILLER_TOKENS = (
+    "稍微",
+    "鼠标",
+    "光标",
+    "指针",
+    "滚轮",
+    "滑轮",
+    "页面",
+    "网页",
+    "屏幕",
+    "内容",
+    "画面",
+    "文档",
+    "列表",
+    "界面",
+    "把",
+    "将",
+    "的",
+    "滚动",
+    "滚",
+    "一下",
+    "一点",
+    "一屏",
+    "整屏",
+    "半屏",
+)
+
+
+def _mouse_wheel_goal(goal: str) -> tuple[int, int, str, int] | None:
+    """识别“向下滚动3格/往上滚两下/滚轮往下滚”等纯滚轮口令。
+
+    与端侧 desktop_quick_commands 同口径:方向分上下左右,数量默认 3 格、
+    一屏/整屏 6 格、半屏 3 格、一下/一点 1 格,上限 20 格;带窗口/具名对象、
+    滚动到底/顶或复合动作的口令不抢,仍交回原桌面快判链路。
+    """
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
+    compact = compact[:-1] if compact.endswith("吗") else compact
+    if not compact or len(compact) > 60:
+        return None
+    if _MOUSE_GOAL_NOISE_RE.search(compact) or _MOUSE_GOAL_OTHER_TARGET_RE.search(compact):
+        return None
+    if "到" in compact or any(word in compact for word in ("底部", "顶部", "底端", "顶端", "最底", "最顶")):
+        return None
+    stripped = _strip_action_connectors(_strip_polite_prefixes(compact))
+    direction_match = _SCROLL_DIRECTION_RE.search(stripped)
+    if direction_match is None:
+        return None
+    direction = str(
+        direction_match.group("wheel")
+        or direction_match.group("pre")
+        or direction_match.group("post")
+        or ""
+    )
+    if direction not in ("上", "下", "左", "右"):
+        return None
+    leftover = stripped[: direction_match.start()] + stripped[direction_match.end() :]
+    for token in _SCROLL_FILLER_TOKENS:
+        leftover = leftover.replace(token, "")
+    leftover = _SCROLL_LEFTOVER_NUMBER_RE.sub("", leftover)
+    if leftover:
+        return None
+    if "一屏" in stripped or "整屏" in stripped:
+        notches = 6
+    elif "半屏" in stripped:
+        notches = 3
+    else:
+        count_match = _SCROLL_COUNT_RE.search(stripped)
+        if count_match:
+            magnitude = _parse_relative_mouse_number(count_match.group(1))
+            if magnitude is None or magnitude <= 0:
+                return None
+            notches = min(magnitude, 20)
+        else:
+            notches = 3
+    if direction == "上":
+        return 0, notches, "上", notches
+    if direction == "下":
+        return 0, -notches, "下", notches
+    if direction == "左":
+        return -notches, 0, "左", notches
+    return notches, 0, "右", notches
+
+
 def _mouse_position_anchor(goal: str) -> str | None:
     """识别“把鼠标移到屏幕中间/某角/某边”这类相对位置口令,返回锚点名或 None。
 
@@ -3924,6 +4026,73 @@ def _mouse_position_point(anchor: str, rect: tuple[float, float, float, float]) 
     return x, y
 
 
+async def _execute_direct_desktop_action(
+    action_payload: dict[str, Any],
+    success_reply: str,
+    *,
+    user_id: str,
+    activity: Any,
+) -> str:
+    """执行一条确定性桌面动作,复用既有 desktop_act 并在 USER_TAKEOVER 时恢复重试一次。"""
+    from . import mcp_server
+
+    for attempt in range(2):
+        if activity is not None and activity.stop_requested:
+            return "好，停手了。"
+        if activity is not None:
+            activity.started += 1
+            activity.in_flight += 1
+        try:
+            result = await mcp_server._tool_desktop_act(action_payload)
+        except asyncio.CancelledError:
+            if activity is not None:
+                activity.cancelled_in_flight = True
+            raise
+        finally:
+            if activity is not None:
+                activity.in_flight = max(0, activity.in_flight - 1)
+        if not isinstance(result, dict):
+            return desktop_failure_reply({})
+        if result.get("ok"):
+            if activity is not None:
+                activity.completed += 1
+            return success_reply
+        if (
+            attempt == 0
+            and str(result.get("errorCode") or "").strip() == "USER_TAKEOVER"
+        ):
+            should_retry, failure = await _resume_desktop_session_for_new_goal(user_id)
+            if should_retry:
+                continue
+            if failure:
+                return failure
+        return desktop_failure_reply(result)
+    return desktop_failure_reply({})
+
+
+async def _run_mouse_wheel_goal(
+    wheel: tuple[int, int, str, int],
+    *,
+    user_id: str,
+    activity: Any,
+) -> str:
+    """执行一次纯滚轮口令,直接复用既有 mouse_scroll 动作。"""
+    from .agent_security_prefs import security_principal_scope
+
+    dx, dy, direction, notches = wheel
+    if notches == 1:
+        success_reply = f"好了，滚轮往{direction}滚了一下。"
+    else:
+        success_reply = f"好了，滚轮往{direction}滚了{notches}格。"
+    with security_principal_scope(user_id):
+        return await _execute_direct_desktop_action(
+            {"action": "mouse_scroll", "deltaX": dx, "deltaY": dy},
+            success_reply,
+            user_id=user_id,
+            activity=activity,
+        )
+
+
 async def _run_mouse_move_goal(
     goal: str,
     *,
@@ -4015,36 +4184,12 @@ async def _run_mouse_move_goal(
                     return desktop_failure_reply({})
                 dx, dy, _direction, _explicit = relative
                 action_payload = {"action": "mouse_move", "x": dx, "y": dy, "absolute": False}
-            if activity is not None and activity.stop_requested:
-                return "好，停手了。"
-            if activity is not None:
-                activity.started += 1
-                activity.in_flight += 1
-            try:
-                result = await mcp_server._tool_desktop_act(action_payload)
-            except asyncio.CancelledError:
-                if activity is not None:
-                    activity.cancelled_in_flight = True
-                raise
-            finally:
-                if activity is not None:
-                    activity.in_flight = max(0, activity.in_flight - 1)
-            if not isinstance(result, dict):
-                return desktop_failure_reply({})
-            if result.get("ok"):
-                if activity is not None:
-                    activity.completed += 1
-                return success_reply
-            if (
-                attempt == 0
-                and str(result.get("errorCode") or "").strip() == "USER_TAKEOVER"
-            ):
-                should_retry, failure = await _resume_desktop_session_for_new_goal(user_id)
-                if should_retry:
-                    continue
-                if failure:
-                    return failure
-            return desktop_failure_reply(result)
+            return await _execute_direct_desktop_action(
+                action_payload,
+                success_reply,
+                user_id=user_id,
+                activity=activity,
+            )
         return desktop_failure_reply({})
 
 
@@ -4069,7 +4214,15 @@ async def run_desktop_goal(
     mouse_relative = _mouse_relative_move(goal)
     mouse_anchor = None if mouse_relative is not None else _mouse_position_anchor(goal)
     mouse_click = _mouse_position_click_after_anchor(goal, mouse_anchor) if mouse_anchor else None
-    if not mouse_relative and not mouse_anchor and not observation and not incremental and looks_like_desktop_command(goal):
+    mouse_wheel = _mouse_wheel_goal(goal) if not (mouse_relative or mouse_anchor) else None
+    if (
+        not mouse_relative
+        and not mouse_anchor
+        and not mouse_wheel
+        and not observation
+        and not incremental
+        and looks_like_desktop_command(goal)
+    ):
         online, probed_observation = await _probe_desktop_connection(user_id)
         if online is False:
             return _FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
@@ -4092,6 +4245,19 @@ async def run_desktop_goal(
                         anchor=mouse_anchor,
                         relative=mouse_relative,
                         click=mouse_click,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if mouse_wheel:
+                work = asyncio.create_task(
+                    _run_mouse_wheel_goal(
+                        mouse_wheel,
                         user_id=user_id,
                         activity=activity,
                     )
