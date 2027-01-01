@@ -110,4 +110,83 @@ def test_sync_context_default_new_page_still_closes_owned_tab():
     assert page is created
     ctx.close()
     assert created.closed is True
+
+
+class _FakeCdpSession:
+    def __init__(self, created: list[dict[str, object]]) -> None:
+        self.created = created
+        self.detached = False
+
+    def send(self, method: str, params: dict[str, object]) -> dict[str, str]:
+        assert method == "Target.createTarget"
+        self.created.append(params)
+        return {"targetId": "target-1"}
+
+    def detach(self) -> None:
+        self.detached = True
+
+
+class _FakeExpectPage:
+    def __init__(self, page: _FakePage) -> None:
+        self.page = page
+
+    def __enter__(self) -> SimpleNamespace:
+        return SimpleNamespace(value=self.page)
+
+    def __exit__(self, *_exc: object) -> bool:
+        return False
+
+
+class _FakeUrlPage(_FakePage):
+    def __init__(self, url: str) -> None:
+        super().__init__(url)
+        self.load_waits: list[tuple[str, int]] = []
+        self.gotos: list[tuple[str, dict[str, object]]] = []
+
+    def wait_for_load_state(self, state: str, timeout: int = 0) -> None:
+        self.load_waits.append((state, timeout))
+
+    def goto(self, url: str, **kwargs: object) -> None:
+        self.gotos.append((url, kwargs))
+
+
+def test_sync_context_open_url_tab_creates_target_with_final_url() -> None:
+    created: list[dict[str, object]] = []
+    cdp = _FakeCdpSession(created)
+    page = _FakeUrlPage("https://xiaohuanxiong.com/work")
+    shared = SimpleNamespace(
+        browser=SimpleNamespace(new_browser_cdp_session=lambda: cdp),
+        expect_page=lambda timeout: _FakeExpectPage(page),
+        pages=[],
+        new_page=lambda: (_ for _ in ()).throw(AssertionError("不应走 old new_page")),
+    )
+
+    ctx = ob.OwnBrowserSyncContext(shared)
+    got = ctx.open_url_tab("https://xiaohuanxiong.com/work", timeout_ms=4567)
+
+    assert got is page
+    assert created == [{"url": "https://xiaohuanxiong.com/work", "background": False}]
+    assert cdp.detached is True
+    assert page.load_waits == [("domcontentloaded", 4567)]
+    assert ctx.pages == [page]
+    ctx.close()
+    assert page.closed is True
+
+
+def test_sync_context_open_url_tab_falls_back_when_cdp_unavailable() -> None:
+    blank = _FakeUrlPage("about:blank")
+    shared = SimpleNamespace(
+        pages=[blank],
+        new_page=lambda: (_ for _ in ()).throw(AssertionError("应复用已有空白页")),
+    )
+
+    ctx = ob.OwnBrowserSyncContext(shared)
+    got = ctx.open_url_tab("https://xiaohuanxiong.com/work", timeout_ms=1234)
+
+    assert got is blank
+    assert blank.gotos == [
+        ("https://xiaohuanxiong.com/work", {"wait_until": "domcontentloaded", "timeout": 1234})
+    ]
+    ctx.close()
+    assert blank.closed is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

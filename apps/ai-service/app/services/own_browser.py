@@ -266,13 +266,7 @@ class OwnBrowserSyncContext:
         except Exception:  # noqa: BLE001 — 页面已关/不支持事件时仅少登记弹窗
             pass
 
-    def new_page(self, *, reuse_existing: bool = False) -> Any:
-        page = self._pick_reusable_dock_page() if reuse_existing else None
-        if page is None:
-            page = self._shared.new_page()
-            self._track_page(page)
-        elif page not in self._borrowed_pages:
-            self._borrowed_pages.append(page)
+    def _prepare_page(self, page: Any) -> Any:
         if self._viewport:
             try:
                 page.set_viewport_size(self._viewport)
@@ -286,6 +280,67 @@ class OwnBrowserSyncContext:
         for pattern, handler, kwargs in self._routes:
             page.route(pattern, handler, **kwargs)
         return page
+
+    def new_page(self, *, reuse_existing: bool = False) -> Any:
+        page = self._pick_reusable_dock_page() if reuse_existing else None
+        if page is None:
+            page = self._shared.new_page()
+            self._track_page(page)
+        elif page not in self._borrowed_pages:
+            self._borrowed_pages.append(page)
+        return self._prepare_page(page)
+
+    def _create_url_page(self, url: str, timeout_ms: int) -> Any | None:
+        """经浏览器级 CDP 直接带最终地址新建标签（见 open_url_tab 说明）。"""
+        shared = self._shared
+        browser = getattr(shared, "browser", None)
+        new_cdp = getattr(browser, "new_browser_cdp_session", None)
+        expect_page = getattr(shared, "expect_page", None)
+        if not callable(new_cdp) or not callable(expect_page):
+            return None
+        cdp = None
+        try:
+            cdp = new_cdp()
+            with expect_page(timeout=timeout_ms) as info:
+                cdp.send("Target.createTarget", {"url": url, "background": False})
+            return info.value
+        except Exception:  # noqa: BLE001 — 不支持/失败时由调用方回落老路径
+            return None
+        finally:
+            if cdp is not None:
+                try:
+                    cdp.detach()
+                except Exception:
+                    pass
+
+    def open_url_tab(
+        self,
+        url: str,
+        *,
+        timeout_ms: int = 45_000,
+        wait_until: str = "domcontentloaded",
+    ) -> Any:
+        """带最终地址新建标签并等待加载（不要复用 about:blank 再 page.goto）。
+
+        2027-01-02 生产实测：生产桌面端以隐藏 broker 方式运行时，复用停靠区
+        about:blank 标签再 page.goto 会让该 WebView2 页面彻底卡死（导航命令不返回、
+        后续 Playwright connect_over_cdp 可能连带超时）；改用浏览器级 CDP
+        Target.createTarget 直接传最终 URL 新建标签，实测 0.3s 加载完成且可正常操控。
+        只有在当前环境不支持该 CDP 调用时才回落老路径（如单测替身/非 WebView2）。
+        """
+        page = self._create_url_page(url, timeout_ms=timeout_ms)
+        if page is not None:
+            self._track_page(page)
+            page.wait_for_load_state(wait_until, timeout=timeout_ms)
+            return self._prepare_page(page)
+        page = self._pick_reusable_dock_page()
+        if page is None:
+            page = self._shared.new_page()
+            self._track_page(page)
+        elif page not in self._borrowed_pages:
+            self._borrowed_pages.append(page)
+        page.goto(url, wait_until=wait_until, timeout=timeout_ms)
+        return self._prepare_page(page)
 
     def _in_scope(self, cookie: dict[str, Any]) -> bool:
         """开启作用域时:只有命中域白名单的 cookie 才允许读写;白名单为空 = 全不放行。"""
