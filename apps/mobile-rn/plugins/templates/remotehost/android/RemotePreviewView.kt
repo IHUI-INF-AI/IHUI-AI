@@ -593,6 +593,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       surfaceSerial += 1
       queue.clear()
       dropUntilKey = true
+      // 新画面表面从当前时刻重新给 2.5 秒关键帧宽限：返回前台时旧的时间戳不能直接触发超时重连
+      val now = SystemClock.elapsedRealtime()
+      lastRenderedAt = now
+      readyAtMs = now
+      stallReported = false
+      stallRecoveryAt = 0L
+      lastKeyframeReqAt = 0L
       lock.notifyAll()
     }
   }
@@ -613,6 +620,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       surface = null
       queue.clear()
       dropUntilKey = true
+      // 退到后台/画面容器销毁期间停止卡流计时，避免在后台空转重连
+      lastRenderedAt = 0L
+      readyAtMs = 0L
+      stallReported = false
+      stallRecoveryAt = 0L
+      lastKeyframeReqAt = 0L
       lock.notifyAll()
     }
     return true

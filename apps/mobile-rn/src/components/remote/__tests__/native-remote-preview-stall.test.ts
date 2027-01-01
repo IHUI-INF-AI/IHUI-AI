@@ -38,5 +38,22 @@ describe('原生远控公网中继卡流恢复', () => {
     )
     expect(handleBinary).not.toContain('lastRenderedAt')
   })
+
+  it('画面表面重建时重置宽限，退到后台销毁表面时不空转重连', () => {
+    const available = source.slice(
+      source.indexOf('override fun onSurfaceTextureAvailable'),
+      source.indexOf('override fun onSurfaceTextureDestroyed'),
+    )
+    expect(available).toContain('lastRenderedAt = now')
+    expect(available).toContain('readyAtMs = now')
+    expect(available).toContain('stallReported = false')
+
+    const destroyed = source.slice(
+      source.indexOf('override fun onSurfaceTextureDestroyed'),
+      source.indexOf('// —— WebSocket 控制面 ——'),
+    )
+    expect(destroyed).toContain('lastRenderedAt = 0L')
+    expect(destroyed).toContain('readyAtMs = 0L')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
