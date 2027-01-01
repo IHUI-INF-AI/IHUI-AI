@@ -21,7 +21,7 @@ import { MasterInlineNotice } from './master-inline-notice'
 import { AgentCreateSeedPanel } from './agent-create-seed-panel'
 import { useAgentCreateModel } from './agent-create-model'
 import type { AgentCreateDraft } from './agent-create-types'
-import { Loading, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { masterRoleLabelKey } from './master-role-label-keys'
@@ -221,7 +221,7 @@ export function MasterAgentCreateForm({
       )}
 
       <div className="mt-3 flex items-center justify-end gap-2">
-        <MasterButton tone="neutral" size="compact" onClick={onCancel}>{t('cancel')}</MasterButton>
+        <Button variant="ghost" size="sm" type="button" onClick={onCancel}>{t('cancel')}</Button>
         <MasterButton tone="inkSolid" size="compact" onClick={() => void submit()} disabled={busy}>
           {busy && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
           {busy ? t('creating') : t('create')}
