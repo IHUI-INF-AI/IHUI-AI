@@ -82,6 +82,7 @@ describe('CSP 注入', () => {
     expect(MCP_APP_CSP).toContain("connect-src 'none'")
     expect(MCP_APP_CSP).toContain("script-src 'unsafe-inline'")
     expect(MCP_APP_CSP).toContain('img-src data: blob: https:')
+    expect(MCP_APP_CSP).toContain('font-src data: https://api.aizhs.top')
     expect(MCP_APP_CSP).toContain("frame-src 'none'")
   })
 })

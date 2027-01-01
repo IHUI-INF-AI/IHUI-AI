@@ -9,6 +9,10 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { promises as fs } from 'node:fs'
 import {
+  ensureIhuiStaticFontsStyleTag,
+  IHUI_OFFLINE_FONT_BASE_URL,
+} from '@ihui/shared/design/static-html-fonts'
+import {
   CommentError,
   commentImageFile,
   commentsStamp,
@@ -375,6 +379,13 @@ function buildStoreZip(entries: Array<{ name: string; data: Buffer }>): Buffer {
   eocd.writeUInt32LE(offset, 16)
   eocd.writeUInt16LE(0, 20)
   return Buffer.concat([...localParts, centralBuf, eocd])
+}
+
+function withProjectFonts(data: Buffer): Buffer {
+  return Buffer.from(
+    ensureIhuiStaticFontsStyleTag(data.toString('utf8'), undefined, IHUI_OFFLINE_FONT_BASE_URL),
+    'utf8',
+  )
 }
 
 function safeExportName(title: string, ext: string): string {
@@ -904,7 +915,11 @@ export async function handleArtifactComments(
       }
       if (format === 'html') {
         const file = await openArtifactFile(resolved.id, v.n)
-        const data = await fs.readFile(file.absolutePath)
+        const raw = await fs.readFile(file.absolutePath)
+        if (raw.length > SHELL_MAX_EXPORT_BYTES) {
+          throw new ArtifactRuntimeError('too_large', 'the export is over 64 MiB', 413)
+        }
+        const data = withProjectFonts(raw)
         if (data.length > SHELL_MAX_EXPORT_BYTES) {
           throw new ArtifactRuntimeError('too_large', 'the export is over 64 MiB', 413)
         }
@@ -928,7 +943,8 @@ export async function handleArtifactComments(
             v.n,
             name === 'index.html' ? undefined : name,
           )
-          const data = await fs.readFile(file.absolutePath)
+          const raw = await fs.readFile(file.absolutePath)
+          const data = name === 'index.html' ? withProjectFonts(raw) : raw
           total += data.length
           if (total > SHELL_MAX_EXPORT_BYTES) {
             throw new ArtifactRuntimeError('too_large', 'the export is over 64 MiB', 413)

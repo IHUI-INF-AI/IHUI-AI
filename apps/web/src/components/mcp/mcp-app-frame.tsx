@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
+import { ensureIhuiStaticFontsStyleTag, IHUI_OFFLINE_FONT_BASE_URL } from '@ihui/shared/design/static-html-fonts'
 import {
   MCP_APP_PROTOCOL_VERSION,
   applyAppCsp,
@@ -189,7 +190,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
     <iframe
       ref={frameRef}
       title={title ?? uri}
-      srcDoc={applyAppCsp(doc)}
+      srcDoc={applyAppCsp(ensureIhuiStaticFontsStyleTag(doc, undefined, IHUI_OFFLINE_FONT_BASE_URL))}
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       className="w-full rounded-lg bg-background"
