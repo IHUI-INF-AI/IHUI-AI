@@ -65,7 +65,7 @@ const PING_INTERVAL_MS: u64 = 10_000;
 /// 服务端 `unavailable`(桌面桥未上线)时的 `watch_start` 重发周期。
 const WATCH_RETRY_MS: u64 = 5_000;
 /// 取帧逻辑每拍最多轮询的显示器数,与服务端 `LIVE_SCREEN_MAX_DISPLAYS` 一致。
-const MAX_DAEMON_DISPLAYS: usize = 4;
+const MAX_DAEMON_DISPLAYS: usize = 16;
 /// 未登录 / 建连失败时的重连退避:1s 起步翻倍,上限 30s。
 const BACKOFF_INITIAL_MS: u64 = 1_000;
 const BACKOFF_MAX_MS: u64 = 30_000;
@@ -1422,16 +1422,16 @@ mod tests {
     }
 
     #[test]
-    fn 四块屏逐屏取帧并按序号与显示块数上送() {
+    fn 十六块屏逐屏取帧并按序号与显示块数上送() {
         use std::cell::RefCell;
 
         let calls = RefCell::new(Vec::new());
-        let texts = collect_changed_frame_texts_with("four-screen-session", |action| {
+        let texts = collect_changed_frame_texts_with("sixteen-screen-session", |action| {
             calls.borrow_mut().push(action.to_string());
             let index = action
                 .strip_prefix("watch-engine:next:")
                 .and_then(|value| value.parse::<usize>().ok())?;
-            if index >= 4 {
+            if index >= MAX_DAEMON_DISPLAYS {
                 return None;
             }
             Some(Ok(json!({
@@ -1439,18 +1439,15 @@ mod tests {
                 "screenshot": format!("QUJD{index}"),
                 "mime": "image/jpeg",
                 "displayIndex": index,
-                "displayCount": 4,
+                "displayCount": MAX_DAEMON_DISPLAYS,
             })))
         });
 
         assert_eq!(
             calls.into_inner(),
-            vec![
-                "watch-engine:next:0",
-                "watch-engine:next:1",
-                "watch-engine:next:2",
-                "watch-engine:next:3",
-            ]
+            (0..MAX_DAEMON_DISPLAYS)
+                .map(|index| format!("watch-engine:next:{index}"))
+                .collect::<Vec<_>>()
         );
         let images: Vec<String> = texts
             .iter()
@@ -1463,12 +1460,9 @@ mod tests {
             .collect();
         assert_eq!(
             images,
-            vec![
-                "data:image/jpeg;base64,QUJD0",
-                "data:image/jpeg;base64,QUJD1",
-                "data:image/jpeg;base64,QUJD2",
-                "data:image/jpeg;base64,QUJD3",
-            ]
+            (0..MAX_DAEMON_DISPLAYS)
+                .map(|index| format!("data:image/jpeg;base64,QUJD{index}"))
+                .collect::<Vec<_>>()
         );
 
         // displayCount=2 时只取前两块屏,不再请求后续屏。

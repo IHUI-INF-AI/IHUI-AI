@@ -105,10 +105,10 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
     drainedFrames: 0,
     activeCaptures: 1,
   })),
-  MAX_DESKTOP_WATCH_DISPLAYS: 4,
+  MAX_DESKTOP_WATCH_DISPLAYS: 16,
   nextDesktopWatchDisplayIndex: vi.fn((last?: number, count?: number) => {
     if (typeof count !== 'number' || count <= 1) return undefined
-    const bounded = Math.min(count, 4)
+    const bounded = Math.min(count, 16)
     return ((typeof last === 'number' && last >= 0 ? last % bounded : 0) + 1) % bounded
   }),
 }))

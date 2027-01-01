@@ -25,8 +25,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
 
-/// 后台看屏最多前 4 块屏,与网页看屏上限保持一致。
-const MAX_ENGINE_DISPLAYS: usize = 4;
+/// 后台看屏最多前 16 块屏,与网页看屏上限保持一致。
+const MAX_ENGINE_DISPLAYS: usize = 16;
 /// 持续帧流签名采样上限:每块屏最高 10 帧/秒(100ms 一拍)。
 const STREAM_SAMPLE_INTERVAL_MS: u64 = 100;
 /// 30fps 连续视频流模式:采样节拍取 26ms(约 38.5 帧/秒),比 30 帧目标多留约 28% 余量,
@@ -717,7 +717,7 @@ fn video_capture_worker_loop(
     ok.store(false, Ordering::Release);
 }
 
-/// 30fps 连续视频流模式:所有显示器(最多前 4 块)各一条采集线程并发 30fps,主线程只做租约、
+/// 30fps 连续视频流模式:所有显示器(最多前 16 块)各一条采集线程并发 30fps,主线程只做租约、
 /// 隐私、布局核对与线程池重建,不再在单线程里串行采样多屏。
 fn run_video_engine(generation: u64) {
     let mut high_res = false;
@@ -1318,8 +1318,8 @@ mod tests {
     }
 
     #[test]
-    fn layout_and_queue_cover_four_displays_and_cap_at_four() {
-        let monitors: Vec<crate::remote::capture::MonitorDescriptor> = (0..5)
+    fn layout_and_queue_cover_sixteen_displays_and_cap_at_sixteen() {
+        let monitors: Vec<crate::remote::capture::MonitorDescriptor> = (0..17)
             .map(|index| crate::remote::capture::MonitorDescriptor {
                 index,
                 name: format!("DISPLAY{index}"),
@@ -1340,9 +1340,10 @@ mod tests {
         let signature = layout_signature(&monitors);
         assert_eq!(signature.len(), MAX_ENGINE_DISPLAYS);
         assert_eq!(signature[3].0, 3);
+        assert_eq!(signature[MAX_ENGINE_DISPLAYS - 1].0, MAX_ENGINE_DISPLAYS - 1);
 
         let mut state = EngineState::default();
-        state.start("wc_four");
+        state.start("wc_sixteen");
         for index in 0..MAX_ENGINE_DISPLAYS {
             state.enqueue(index, changed_frame(&format!("display-{index}"), index));
         }

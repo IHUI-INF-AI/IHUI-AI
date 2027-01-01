@@ -3512,6 +3512,7 @@ enum KeyEvent {
     Up(u16, bool),
 }
 
+#[derive(Clone, Copy)]
 struct VirtualScreen {
     x: i32,
     y: i32,

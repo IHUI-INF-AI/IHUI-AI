@@ -320,8 +320,8 @@ export interface DesktopBackgroundWatchEngineStatus {
   lastError?: string
 }
 
-/** 持续看屏最多轮询前 4 块屏,与按需多屏观察上限保持一致,避免无限扩张采集。 */
-export const MAX_DESKTOP_WATCH_DISPLAYS = 4
+/** 持续看屏最多轮询前 16 块屏,与按需多屏观察上限保持一致,避免无限扩张采集。 */
+export const MAX_DESKTOP_WATCH_DISPLAYS = 16
 
 /**
  * 根据本帧回执的显示器序号与总数,算出下一拍要轮询的显示器序号。

@@ -15,6 +15,7 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock }))
 vi.mock('@/lib/api-base-url', () => ({ isTauriRuntime: isTauriMock }))
 
 import {
+  MAX_DESKTOP_WATCH_DISPLAYS,
   buildXiaofangPeekAction,
   captureDesktopWatchFrame,
   getDesktopXiaofangLauncherState,
@@ -353,10 +354,13 @@ describe('HUD 本地口令命中事件桥', () => {
   })
 
   it('多屏轮询按活动屏序号循环且单屏/旧壳保持跟随前台', () => {
+    expect(MAX_DESKTOP_WATCH_DISPLAYS).toBe(16)
     expect(nextDesktopWatchDisplayIndex(1, 2)).toBe(0)
     expect(nextDesktopWatchDisplayIndex(0, 2)).toBe(1)
     expect(nextDesktopWatchDisplayIndex(undefined, 2)).toBe(1)
-    expect(nextDesktopWatchDisplayIndex(3, 9)).toBe(0)
+    expect(nextDesktopWatchDisplayIndex(3, 9)).toBe(4)
+    expect(nextDesktopWatchDisplayIndex(15, 16)).toBe(0)
+    expect(nextDesktopWatchDisplayIndex(3, 20)).toBe(4)
     expect(nextDesktopWatchDisplayIndex(1, 1)).toBeUndefined()
     expect(nextDesktopWatchDisplayIndex(1, undefined)).toBeUndefined()
   })

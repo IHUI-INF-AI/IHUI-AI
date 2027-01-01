@@ -5422,6 +5422,32 @@ def test_build_screen_mosaic_falls_back_when_any_screen_image_is_invalid() -> No
     )
 
 
+def test_build_screen_mosaic_sixteen_screens_uses_four_columns() -> None:
+    import base64
+    import io
+
+    from PIL import Image
+
+    colours = [(index * 13 % 256, index * 29 % 256, index * 47 % 256) for index in range(16)]
+    url = voice_desktop_actions.build_screen_mosaic(
+        [(str(index + 1), _tiny_png_data_url(colour)) for index, colour in enumerate(colours)]
+    )
+    assert isinstance(url, str) and url.startswith("data:image/png;base64,")
+    mosaic = Image.open(io.BytesIO(base64.b64decode(url.split(";base64,", 1)[1])))
+    assert mosaic.size == (1600, 1000)
+    gap = voice_desktop_actions._SCREEN_MOSAIC_GAP
+    cell_w = (1600 - gap * 5) // 4
+    cell_h = (1000 - gap * 5) // 4
+    for index, colour in enumerate(colours):
+        row, col = divmod(index, 4)
+        cell_x = gap + col * (cell_w + gap)
+        cell_y = gap + row * (cell_h + gap)
+        off_x = cell_x + (cell_w - 40) // 2
+        off_y = cell_y + (cell_h - 24) // 2
+        # 取小图左上角、避开左上角编号徽标覆盖区域(徽标从 off_x+10 / off_y+8 起)。
+        assert mosaic.getpixel((off_x + 5, off_y + 5))[:3] == colour
+
+
 def test_run_desktop_screen_view_single_fallback_when_layout_unavailable(monkeypatch) -> None:
     from app.services import mcp_server
     from app.services.tool_image_delivery import reset_image_stash
