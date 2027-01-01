@@ -401,16 +401,6 @@
 }
 
 /* 数字人跳转按钮(对齐原 ai_assistant.vue 数字人跳转) */
-.digital-human-btn {
-  margin-top: var(--spacing-xs-loose);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  background: var(--color-link-bg);
-  color: var(--color-info);
-  border-radius: var(--radius-md);
-  font-size: var(--text-label);
-  display: inline-flex;
-  align-items: center;
-}
 
 /* 语音消息气泡(对齐原 ai_assistant.vue 语音气泡) */
 .voice-bubble {
@@ -436,15 +426,6 @@
 }
 
 /* ============ 操作按钮图标(对齐原 ai_assistant.vue .action-btn) ============ */
-.action-btn {
-  width: var(--spacing-xl);
-  height: var(--spacing-xl);
-  margin-left: var(--spacing-sm-loose);
-  flex-shrink: 0;
-}
-.action-btn:first-child {
-  margin-left: 0;
-}
 
 /* ============ 答案隐藏态容器 ============ */
 .hidden-answer-container {
@@ -963,12 +944,6 @@
 }
 
 /* ============ 用户消息复用按钮(对齐原 ai_assistant.vue .fuyong-btn) ============ */
-.fuyong-btn {
-  width: calc(var(--spacing-2xs) * 25);
-  height: var(--spacing-xl);
-  margin-right: var(--spacing-xs);
-  flex-shrink: 0;
-}
 
 /* ============ 用户问题容器(对齐原 ai_assistant.vue .question-container) ============ */
 .question-container {
@@ -980,27 +955,6 @@
 }
 
 /* ============ 操作按钮容器(对齐原 ai_assistant.vue .action-buttons) ============ */
-.bubble-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 10rpx;
-}
-.bubble-actions-right {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-}
-.bubble-actions-right .action-btn-img {
-  width: var(--spacing-xl);
-  height: var(--spacing-xl);
-  display: block;
-  margin-left: var(--spacing-sm-loose);
-  flex-shrink: 0;
-}
-.bubble-actions-right .action-btn-img:first-child {
-  margin-left: 0;
-}
 
 /* ============ 分享按钮(对齐原 ai_assistant.vue .share-btn + .share-button + .share-icon) ============ */
 .share-btn {
@@ -1102,12 +1056,6 @@
 }
 
 /* ============ 操作按钮行(对齐原 ai_assistant.vue .action-buttons) ============ */
-.action-buttons {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 10rpx;
-  align-items: center;
-}
 
 /* ============ 放大态背景(对齐原 .input_area_back,放大态必须覆盖 .input-area-back 的呼吸阴影与动画) ============ */
 .input-area-active-bg {
