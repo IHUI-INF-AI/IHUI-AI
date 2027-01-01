@@ -381,7 +381,7 @@ export function NavBlock({ block }: { block: GenAppBlock }) {
                 : `/s/${app.shortCode}/${link.page}`
               : '#')
           }
-          className="rounded-[var(--gen-radius)] px-3 py-2 text-body font-medium text-slate-600 transition hover:bg-[var(--gen-primary-soft)] hover:text-[var(--gen-primary-text)]"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'default' }), 'rounded-[var(--gen-radius)] text-body font-medium text-slate-600 hover:bg-[var(--gen-primary-soft)] hover:text-[var(--gen-primary-text)]')}
         >
           {link.label || `页面 ${index + 1}`}
         </a>

@@ -24,7 +24,7 @@ import {
 } from './model-monitor-extra'
 import type { LiveConnectivityRow, LiveMultiplierRow } from './model-monitor-extra'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Button, buttonVariants } from '@ihui/ui-react'
 
 export interface ProfitRowDetail {
   source: 'relay' | 'gateway' | 'media'
@@ -587,7 +587,7 @@ export function ModelDetailDrawer({
             <Link
               key={action.href}
               href={action.href}
-              className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'gap-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground')}
             >
               {action.label} <ArrowUpRight className="h-3 w-3" />
             </Link>

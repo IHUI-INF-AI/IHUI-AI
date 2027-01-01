@@ -142,6 +142,7 @@ import {
   DialogFooter,
   Input,
   Button, // D191:重命名对话框 helper 描述行(对齐 Dialog a11y 语义, 关联 title)
+  buttonVariants,
   DialogDescription, // V3 #62:侧栏搜索框复用全项目统一搜索井(/chat/history 页同款)
   Checkbox,
   TapTarget,
@@ -1757,7 +1758,7 @@ function SidebarChatHistoryContent({
             <Link
               href={showArchived ? '/chat/history?archived=1' : '/chat/history'}
               data-testid="conversation-view-all-link"
-              className="mt-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'mt-1 w-full justify-center gap-1 text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground')}
             >
               <span>{t('viewAll')}</span>
               {total > 0 && <span className="tabular-nums">{total}</span>}
