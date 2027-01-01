@@ -35,10 +35,17 @@ interface TtsPlaybackOptions {
   onError?: (message: string) => void
 }
 
+export interface TtsSpeakOptions {
+  /** edge-tts 白名单音色，缺省沿用 DEFAULT_VOICE */
+  voice?: string
+  /** edge-tts 语速，例如 +0% / +30% / -20% */
+  rate?: string
+}
+
 interface TtsPlayback {
   /** 正在朗读的消息 id；null = 没在朗读 */
   speakingId: string | null
-  speak: (messageId: string, text: string) => Promise<void>
+  speak: (messageId: string, text: string, speakOptions?: TtsSpeakOptions) => Promise<void>
   stop: () => void
 }
 
@@ -64,7 +71,7 @@ export function useTtsPlayback(options: TtsPlaybackOptions = {}): TtsPlayback {
     }
   }, [])
 
-  const speak = useCallback(async (messageId: string, text: string) => {
+  const speak = useCallback(async (messageId: string, text: string, speakOptions?: TtsSpeakOptions) => {
     const trimmed = String(text ?? '').trim()
     if (!trimmed) return
     const token = getToken()
@@ -80,8 +87,8 @@ export function useTtsPlayback(options: TtsPlaybackOptions = {}): TtsPlayback {
         method: 'POST',
         data: {
           text: trimmed.slice(0, MAX_SPEAK_CHARS),
-          voice: DEFAULT_VOICE,
-          rate: '+0%',
+          voice: speakOptions?.voice || DEFAULT_VOICE,
+          rate: speakOptions?.rate || '+0%',
         },
         header: {
           'Content-Type': 'application/json',
