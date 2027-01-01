@@ -514,6 +514,47 @@ def _classify_code(biz_code: int | None, http_status: int | None) -> dict[str, A
     return None
 
 
+async def _supplement_detail_with_web(
+    token: str,
+    device_map: dict[str, Any],
+    scene: str,
+    parsed: dict[str, Any],
+    *,
+    timeout: float,
+    client: httpx.AsyncClient | None,
+) -> dict[str, Any]:
+    """客户端 detail 缺签到任务/未签时,用 web 指纹(query=None)补读同一 scene。
+
+    2027-01-01 实证:客户端指纹 v3 可能只回 chat_activity、不下发 daily_signin,
+    而 web 指纹同一账号回 daily_signin + checked_in_today=true + credits。签到预检、
+    状态探针、余额查询统一走这一份补读,避免三处各自判出不同结果。
+    """
+    if parsed.get("code") != 0:
+        return parsed
+    if parsed.get("has_daily_task") and parsed.get("checked_in"):
+        return parsed
+    w_status, w_body = await _db_request(
+        PATH_DETAIL,
+        token,
+        {"campaign_group_code": scene},
+        timeout=timeout,
+        client=client,
+        query=None,
+        use_client_fingerprint=False,
+    )
+    if w_status == 200 and isinstance(w_body, dict):
+        w_parsed = parse_detail(w_body)
+        if w_parsed.get("code") == 0:
+            if w_parsed.get("has_daily_task"):
+                parsed["has_daily_task"] = True
+            if w_parsed.get("checked_in"):
+                parsed["checked_in"] = True
+            for _k in ("continuous_days", "reward", "credits"):
+                if parsed.get(_k) is None and w_parsed.get(_k) is not None:
+                    parsed[_k] = w_parsed[_k]
+    return parsed
+
+
 async def doubao_checkin_account(
     name: str,
     token: str,
@@ -577,26 +618,9 @@ async def doubao_checkin_account(
     # (web 指纹同账号同时回 daily_signin + checked_in_today=true + 连续天数)。只信客户端
     # 指纹会把已签到账号误判成未签 → 反复打写接口(710010702)甚至把网页 code=0 当成功。
     # 客户端缺签到任务/未签态时，用 web 指纹补读同一 scene 的签到态与任务存在性。
-    if not parsed["has_daily_task"] or not parsed["checked_in"]:
-        w_status, w_body = await _db_request(
-            PATH_DETAIL,
-            token,
-            {"campaign_group_code": scene},
-            timeout=timeout,
-            client=client,
-            query=None,
-            use_client_fingerprint=False,
-        )
-        if w_status == 200 and isinstance(w_body, dict):
-            w_parsed = parse_detail(w_body)
-            if w_parsed.get("code") == 0:
-                if w_parsed.get("has_daily_task"):
-                    parsed["has_daily_task"] = True
-                if w_parsed.get("checked_in"):
-                    parsed["checked_in"] = True
-                for _k in ("continuous_days", "reward", "credits"):
-                    if parsed.get(_k) is None and w_parsed.get(_k) is not None:
-                        parsed[_k] = w_parsed[_k]
+    parsed = await _supplement_detail_with_web(
+        token, device_map, scene, parsed, timeout=timeout, client=client
+    )
     result["credits"] = parsed["credits"]
     if not parsed["has_daily_task"]:
         result["message"] = "今日未下发每日签到任务(detail 无 daily_signin 任务),不记为已签到"
@@ -738,6 +762,19 @@ async def doubao_probe_status(
         use_client_fingerprint=True,
     )
     parsed = parse_detail(s_body if isinstance(s_body, dict) else None)
+    scene = SCENE
+    if parsed["code"] == _CODE_CAMPAIGN_NOT_FOUND:
+        s_status, s_body = await _db_request(
+            PATH_DETAIL,
+            token,
+            {"campaign_group_code": "pc_incentive_task_mvp_v2"},
+            timeout=timeout,
+            client=client,
+            query=_client_query(device_map),
+            use_client_fingerprint=True,
+        )
+        parsed = parse_detail(s_body if isinstance(s_body, dict) else None)
+        scene = "pc_incentive_task_mvp_v2"
     if s_status in (0, -1):
         return False, None, None, "网络异常"
     if parsed["code"] != 0:
@@ -746,6 +783,9 @@ async def doubao_probe_status(
         if cls:
             msg += f" [{cls['type']}]"
         return False, None, None, msg
+    parsed = await _supplement_detail_with_web(
+        token, device_map, scene, parsed, timeout=timeout, client=client
+    )
     msg = f"今日{'已签' if parsed['checked_in'] else '未签'}"
     if parsed["reward"]:
         msg += f",奖励 {parsed['reward']} 额度"
@@ -779,10 +819,26 @@ async def doubao_query_credits(
         use_client_fingerprint=True,
     )
     parsed = parse_detail(s_body if isinstance(s_body, dict) else None)
+    scene = SCENE
+    if parsed["code"] == _CODE_CAMPAIGN_NOT_FOUND:
+        s_status, s_body = await _db_request(
+            PATH_DETAIL,
+            token,
+            {"campaign_group_code": "pc_incentive_task_mvp_v2"},
+            timeout=timeout,
+            client=client,
+            query=_client_query(device_map),
+            use_client_fingerprint=True,
+        )
+        parsed = parse_detail(s_body if isinstance(s_body, dict) else None)
+        scene = "pc_incentive_task_mvp_v2"
     if s_status in (0, -1):
         return {"error": "网络异常", "remaining": None}
     if parsed["code"] != 0:
         return {"error": f"detail code={parsed['code']} {parsed['message']}".strip(), "remaining": None}
+    parsed = await _supplement_detail_with_web(
+        token, device_map, scene, parsed, timeout=timeout, client=client
+    )
     return {"error": None, "remaining": parsed["credits"]}
 
 
