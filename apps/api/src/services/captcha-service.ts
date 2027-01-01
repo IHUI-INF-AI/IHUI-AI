@@ -23,6 +23,7 @@ import { randomBytes, randomInt } from 'node:crypto'
 import { secretsEqual } from '../plugins/internal-service-token.js'
 import type { Redis } from 'ioredis'
 import { logger } from '../utils/logger.js'
+import { harmonyGlyphElement, harmonyTextElements } from './captcha-harmony-text.js'
 import { verifyTurnstile } from './turnstile-service.js'
 
 /* -------------------------------------------------------------------------- */
@@ -463,7 +464,7 @@ function renderSvgImage(code: string): string {
       const c = 0x333333 + ((nextRand() * 0x444444) & 0xcccccc)
       const color = `#${c.toString(16).padStart(6, '0')}`
       const x = 18 + i * 24
-      return `<text x="${x}" y="${y}" font-size="26" font-family="monospace" fill="${color}" transform="rotate(${rotate} ${x} ${y - 6})" font-weight="bold">${escapeXml(ch)}</text>`
+      return harmonyGlyphElement(ch, { x, y, fontSize: 26, fill: color, weight: 'bold', rotate, rotateOriginY: y - 6 })
     })
     .join('')
 
@@ -472,7 +473,8 @@ function renderSvgImage(code: string): string {
 }
 
 function renderMathSvg(text: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="44" viewBox="0 0 160 44"><rect width="160" height="44" fill="#f7f7f8"/><text x="80" y="29" font-size="20" font-family="monospace" fill="#333" text-anchor="middle" font-weight="bold">${escapeXml(text)}</text></svg>`
+  const textEl = harmonyTextElements(text, { x: 80, y: 29, fontSize: 20, fill: '#333', weight: 'bold', anchor: 'middle' })
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="44" viewBox="0 0 160 44"><rect width="160" height="44" fill="#f7f7f8"/>${textEl}</svg>`
   return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`
 }
 
@@ -487,8 +489,6 @@ function mathProblem(): { text: string; result: number } {
   return { text: `${big} − ${small} = ?`, result: big - small }
 }
 
-// escapeXml 的唯一实现住在 utils/xml-escape.ts(§0.6:同一件事不留第二份)
-import { escapeXml } from '../utils/xml-escape.js'
 import { setWithLRU } from '../utils/lru-map.js'
 
 /* -------------------------------------------------------------------------- */
