@@ -271,6 +271,29 @@ async function makeShapeGroupPptx(): Promise<ArrayBuffer> {
   return zip.generateAsync({ type: 'arraybuffer' })
 }
 
+
+async function makeThemeLayoutPptx(): Promise<ArrayBuffer> {
+  const zip = await JSZip.loadAsync(await makeLayoutPptx())
+  const relsHead = 'xmlns="http://schemas.openxmlformats.org/package/2006/relationships"'
+  zip.file(
+    'ppt/slideLayouts/_rels/slideLayout1.xml.rels',
+    `<Relationships ${relsHead}><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>`,
+  )
+  zip.file(
+    'ppt/slideMasters/slideMaster1.xml',
+    '<p:sldMaster xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld></p:sldMaster>',
+  )
+  zip.file(
+    'ppt/slideMasters/_rels/slideMaster1.xml.rels',
+    `<Relationships ${relsHead}><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/></Relationships>`,
+  )
+  zip.file(
+    'ppt/theme/theme1.xml',
+    '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="验收主题"><a:themeElements><a:clrScheme name="验收主题"><a:dk1><a:srgbClr val="111827"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:accent1><a:srgbClr val="2563EB"/></a:accent1></a:clrScheme><a:fontScheme name="验收主题"><a:majorFont><a:latin typeface="HarmonyOS Sans SC"/></a:majorFont><a:minorFont><a:latin typeface="Microsoft YaHei"/></a:minorFont></a:fontScheme><a:fmtScheme name="验收主题"><a:effectStyleLst><a:effectStyle><a:effectLst><a:outerShdw blurRad="40000" dist="20000" dir="5400000"><a:srgbClr val="000000"/></a:outerShdw></a:effectLst></a:effectStyle><a:effectStyle><a:effectLst><a:glow rad="63500"><a:srgbClr val="2563EB"/></a:glow></a:effectLst></a:effectStyle></a:effectStyleLst></a:fmtScheme></a:themeElements></a:theme>',
+  )
+  return zip.generateAsync({ type: 'arraybuffer' })
+}
+
 describe('PptxEditPanel 幻灯片结构编辑', () => {
   it('支持复制、上移、新增空白页、删除与保存导出', async () => {
     const bytes = await makePptx()
@@ -2114,6 +2137,28 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     const offsets = [...xml.matchAll(/<a:off x="(\d+)" y="(\d+)"\/>/g)].map((match) => match[1])
     expect(offsets.length).toBeGreaterThanOrEqual(2)
     expect(offsets[0]).toBe(offsets[1])
+  })
+
+
+  it('版式卡片展示母版主题字体、配色色块与效果样式', async () => {
+    const bytes = await makeThemeLayoutPptx()
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="主题展示验证.pptx"
+        onClose={() => {}}
+      />,
+    )
+    await screen.findByTestId('pptx-edit-slide-layout-card')
+    expect(
+      await screen.findByText('母版主题字体：标题 HarmonyOS Sans SC，正文 Microsoft YaHei'),
+    ).toBeTruthy()
+    expect(screen.getByLabelText('accent1 #2563EB')).toBeTruthy()
+    expect(screen.getByText('母版主题效果：外阴影、发光')).toBeTruthy()
   })
 
 })
