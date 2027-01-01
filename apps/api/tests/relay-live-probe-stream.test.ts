@@ -108,16 +108,79 @@ describe('relay live probe stream判定', () => {
       }),
       { status: 200, headers: { 'content-type': 'application/json' } },
     )
-    const detail = await chatViaSingleRequest(
-      singleRequestAdapter(),
-      ctx,
-      'm',
-      false,
-      1000,
-      undefined,
-      fakeFetch(response),
+    await expect(
+      chatViaSingleRequest(
+        singleRequestAdapter(),
+        ctx,
+        'm',
+        false,
+        1000,
+        undefined,
+        fakeFetch(response),
+      ),
+    ).rejects.toThrow(/空 completion/)
+  })
+
+  it('单请求非流式:HTTP 200 错误信封必须失败,模型不存在归 not_found', async () => {
+    const response = new Response(
+      JSON.stringify({ error: { message: 'model: claude-3 not found', type: 'not_found_error' } }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
     )
-    expect(detail).toContain('(空 completion')
+    await expect(
+      chatViaSingleRequest(
+        singleRequestAdapter(),
+        ctx,
+        'm',
+        false,
+        1000,
+        undefined,
+        fakeFetch(response),
+      ),
+    ).rejects.toMatchObject({ kind: 'not_found' })
+  })
+
+  it('单请求非流式:上游强制流式返回 error finish_reason 必须失败', async () => {
+    const response = sseResponse([{ choices: [{ delta: {}, finish_reason: 'error' }] }, '[DONE]'])
+    await expect(
+      chatViaSingleRequest(
+        singleRequestAdapter(),
+        ctx,
+        'm',
+        false,
+        1000,
+        undefined,
+        fakeFetch(response),
+      ),
+    ).rejects.toThrow(/error finish_reason/)
+  })
+
+  it('单请求流式:带 error 字段但夹带 content 的错误帧也必须失败', async () => {
+    const response = sseResponse([
+      { error: { message: 'model not found' }, choices: [{ delta: { content: 'err' } }] },
+      '[DONE]',
+    ])
+    await expect(
+      chatViaSingleRequest(
+        singleRequestAdapter(),
+        ctx,
+        'm',
+        true,
+        1000,
+        undefined,
+        fakeFetch(response),
+      ),
+    ).rejects.toMatchObject({ kind: 'not_found' })
+  })
+
+  it('executeChat 非流式:错误帧 completion 必须失败', async () => {
+    const adapter = {
+      executeChat: async () => ({
+        completion: { error: { message: 'model not found' } },
+      }),
+    } as unknown as RelayUpstreamAdapter
+    await expect(
+      chatViaExecuteChat(adapter, ctx, 'm', false, 1000, undefined, fakeFetch(sseResponse([]))),
+    ).rejects.toMatchObject({ kind: 'not_found' })
   })
 
   it('executeChat 流式:角色帧后无内容帧判失败,读到内容帧才通过', async () => {

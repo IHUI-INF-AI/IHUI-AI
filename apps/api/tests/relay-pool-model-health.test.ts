@@ -125,6 +125,12 @@ describe('isModelNotFoundSignal(HTTP 200 错误帧里的模型不存在判据)',
       '模型不存在',
       '模型 glm-5 未找到',
       '模型暂不支持',
+      '找不到模型 glm-5',
+      '{"type":"not_found_error","message":"model: claude-3-5-sonnet"}',
+      'model: claude-3-5-sonnet not found',
+      'models/gemini-2.5-pro is not found for API version v1beta',
+      'The model gpt-x is not found',
+      'invalid model name: gpt-x',
     ]) {
       expect(isModelNotFoundSignal(text), text).toBe(true)
     }

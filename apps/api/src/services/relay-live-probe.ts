@@ -36,6 +36,7 @@ import {
 import { registerAllRelayAdapters } from './upstream-adapters/index.js'
 import { resolveFetchImpl } from './upstream-adapters/proxy-fetch.js'
 import type { AccountCredentials } from './relay-account-pool-service.js'
+import { isModelNotFoundSignal } from './relay-pool-model-health.js'
 
 // =============================================================================
 // 环境变量与门控
@@ -396,6 +397,34 @@ function completionPreview(completion: Record<string, unknown>): string {
   return parts.join(' ')
 }
 
+/**
+ * 2027-01-01:探针帧里出现 `error` 字段(OpenAI/WorkBuddy 风格错误帧)一律判失败,
+ * 不能因为帧里带了 content/finish 字段就被当有效内容放行;模型不存在信号归 not_found。
+ */
+function probeFrameErrorFromChunk(chunk: Record<string, unknown>): ProbeFailError | null {
+  if (!Object.prototype.hasOwnProperty.call(chunk, 'error')) return null
+  const raw = chunk['error']
+  if (raw === null || raw === undefined || raw === '') return null
+  let code = ''
+  let message = ''
+  if (typeof raw === 'string') {
+    message = raw
+  } else if (typeof raw === 'object' && !Array.isArray(raw)) {
+    const obj = raw as Record<string, unknown>
+    const codeField = obj['code'] ?? obj['type']
+    if (typeof codeField === 'string' || typeof codeField === 'number') code = String(codeField)
+    const text = obj['message'] ?? obj['msg'] ?? obj['error'] ?? obj['detail']
+    if (typeof text === 'string') message = text
+    else if (text !== undefined) message = JSON.stringify(text).slice(0, 300)
+    else message = JSON.stringify(raw).slice(0, 300)
+  } else {
+    message = String(raw)
+  }
+  const detail = `${code ? `[${code}] ` : ''}${message || '上游错误帧'}`.slice(0, 300)
+  const kind: ProbeFailureKind = isModelNotFoundSignal(detail) ? 'not_found' : 'server'
+  return new ProbeFailError(kind, `上游错误帧: ${detail}`)
+}
+
 // =============================================================================
 // 单平台探针
 // =============================================================================
@@ -449,6 +478,8 @@ export async function chatViaSingleRequest(
         const translated = adapter.translateStreamChunk(ctx, line, state)
         if (!translated) continue
         sawTranslated = true
+        const frameError = probeFrameErrorFromChunk(translated.openaiChunk)
+        if (frameError) throw frameError
         // 2027-01-01:只有角色/错误信封的非内容帧不能算通过;继续读到有效内容帧或流结束。
         // 旧实现一见 translateStreamChunk 有返回就 break,WorkBuddy HTTP 200 错误帧会被
         // 预览成 (无增量首帧) 并直接判 PASS,把不可用模型/凭据误报成可用。
@@ -479,27 +510,52 @@ export async function chatViaSingleRequest(
     if (!res.body) throw new ProbeFailError('empty', '流式响应无 body')
     const state: StreamState = {}
     let content = ''
+    let reasoning = ''
     let finish = ''
+    let hasToolCalls = false
+    let lastNonContent = ''
     try {
       for await (const line of readSseDataLines(res.body)) {
         if (line.includes('[DONE]')) break
         const translated = adapter.translateStreamChunk(ctx, line, state)
         if (!translated) continue
+        // 2027-01-01:错误帧优先判失败,不能因为 finish_reason="error" 或带内容字段被当成功聚合。
+        const frameError = probeFrameErrorFromChunk(translated.openaiChunk)
+        if (frameError) throw frameError
         const choice = firstChoice(translated.openaiChunk)
         const delta =
           choice && typeof choice.delta === 'object' && choice.delta !== null
             ? (choice.delta as Record<string, unknown>)
             : null
         if (typeof delta?.content === 'string') content += delta.content
-        if (typeof choice?.finish_reason === 'string' && choice.finish_reason)
-          finish = choice.finish_reason
+        if (typeof delta?.reasoning_content === 'string') reasoning += delta.reasoning_content
+        if (Array.isArray(delta?.tool_calls) && delta.tool_calls.length > 0) hasToolCalls = true
+        const finishReason = typeof choice?.finish_reason === 'string' ? choice.finish_reason : ''
+        if (finishReason === 'error') {
+          throw new ProbeFailError(
+            'server',
+            `强制流式响应返回 error finish_reason: ${JSON.stringify(translated.openaiChunk).slice(0, 200)}`,
+          )
+        }
+        if (finishReason) finish = finishReason
+        const framePreview = chunkPreview(translated.openaiChunk)
+        if (framePreview === EMPTY_CHUNK_PREVIEW) {
+          lastNonContent = JSON.stringify(translated.openaiChunk).slice(0, 200)
+        }
         if (translated.done || finish) break
       }
     } finally {
       await res.body.cancel().catch(() => {})
     }
-    if (!content && !finish) throw new ProbeFailError('empty', '强制流式响应未聚合出内容')
-    return `聚合(SSE→completion) content="${content.slice(0, 60)}"${finish ? ` finish=${finish}` : ''}`
+    if (!content && !reasoning && !hasToolCalls && !finish) {
+      throw new ProbeFailError(
+        'empty',
+        `强制流式响应未聚合出有效内容${lastNonContent ? `: ${lastNonContent}` : ''}`,
+      )
+    }
+    return `聚合(SSE→completion) content="${content.slice(0, 60)}"${
+      reasoning ? ` reasoning="${reasoning.slice(0, 30)}"` : ''
+    }${hasToolCalls ? ' tool_calls=有' : ''}${finish ? ` finish=${finish}` : ''}`
   }
 
   let json: unknown
@@ -508,7 +564,29 @@ export async function chatViaSingleRequest(
   } catch (err) {
     throw new ProbeFailError('parse', `上游 JSON 解析失败: ${errorMessage(err)}`)
   }
-  return completionPreview(adapter.translateNonStream(ctx, json))
+  const rawRecord =
+    json && typeof json === 'object' && !Array.isArray(json)
+      ? (json as Record<string, unknown>)
+      : null
+  if (rawRecord && !Array.isArray(rawRecord['choices'])) {
+    const envelopeError = probeFrameErrorFromChunk(rawRecord)
+    if (envelopeError) throw envelopeError
+  }
+  const completion = adapter.translateNonStream(ctx, json)
+  const completionError = probeFrameErrorFromChunk(completion)
+  if (completionError) throw completionError
+  const preview = completionPreview(completion)
+  if (preview === EMPTY_COMPLETION_PREVIEW) {
+    const rawText = JSON.stringify(json).slice(0, 300)
+    if (isModelNotFoundSignal(rawText)) {
+      throw new ProbeFailError('not_found', `上游返回空 completion(模型不存在): ${rawText}`)
+    }
+    throw new ProbeFailError(
+      'empty',
+      `上游返回${EMPTY_COMPLETION_PREVIEW}: ${rawText || '(空响应体)'}`,
+    )
+  }
+  return preview
 }
 
 /** 多段式路径(Trae):executeChat 整体执行(导出供探针单测) */
@@ -536,6 +614,8 @@ export async function chatViaExecuteChat(
     let lastNonContent = ''
     for await (const chunk of result.stream) {
       sawChunk = true
+      const frameError = probeFrameErrorFromChunk(chunk)
+      if (frameError) throw frameError
       // 2027-01-01:同单请求路径,跳过错把占位预览当真判 PASS 的非内容帧(角色帧/错误帧),
       // 读到首个有效内容/finish 帧再收尾;始终没有有效帧就按空流失败。
       const framePreview = chunkPreview(chunk)
@@ -556,7 +636,16 @@ export async function chatViaExecuteChat(
     return `首帧 ${preview}`
   }
   if (!result.completion) throw new ProbeFailError('empty', 'executeChat 未返回 completion')
-  return completionPreview(result.completion)
+  const completionError = probeFrameErrorFromChunk(result.completion)
+  if (completionError) throw completionError
+  const preview = completionPreview(result.completion)
+  if (preview === EMPTY_COMPLETION_PREVIEW) {
+    throw new ProbeFailError(
+      'empty',
+      `executeChat 返回${EMPTY_COMPLETION_PREVIEW}: ${JSON.stringify(result.completion).slice(0, 300)}`,
+    )
+  }
+  return preview
 }
 
 async function probeChat(
