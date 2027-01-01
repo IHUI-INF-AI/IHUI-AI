@@ -697,6 +697,13 @@
       "uses": "{n} uses"
     },
     "special": {
+      "agentCount": "{n} agents",
+      "agentDesc": "Agents for work, writing, coding, education, and daily life",
+      "imageDesc": "Pick an available image model to generate pictures",
+      "modelCount": "{n} models available",
+      "plazaDesc": "Explore more AI models and provider capabilities",
+      "videoDesc": "Pick an available video model to generate videos",
+      "voiceDesc": "Real-time voice chat — hold to talk",
       "bannerDesc": "One-stop aggregation of AI chat/drawing/video/voice/agents/model plaza, with curated recommended capabilities ready to use instantly",
       "bannerTitle": "AI Special Collection",
       "cat": {

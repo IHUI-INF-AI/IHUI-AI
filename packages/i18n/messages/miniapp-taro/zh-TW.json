@@ -697,6 +697,13 @@
       "uses": "{n} 次使用"
     },
     "special": {
+      "agentCount": "{n} 個智慧體",
+      "agentDesc": "多場景智慧體：辦公/寫作/程式設計/教育/生活",
+      "imageDesc": "選擇可用圖像模型生成圖片",
+      "modelCount": "{n} 個可用模型",
+      "plazaDesc": "探索更多 AI 模型與廠商能力",
+      "videoDesc": "選擇可用影片模型生成影片",
+      "voiceDesc": "即時語音對話，按住說話即可交流",
       "bannerDesc": "一站式聚合 AI 對話/繪圖/影片/語音/智能體/模型廣場,精選推薦能力即時使用",
       "bannerTitle": "AI 專題聚合",
       "cat": {

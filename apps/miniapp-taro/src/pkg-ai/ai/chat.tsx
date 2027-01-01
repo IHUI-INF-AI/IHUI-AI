@@ -241,6 +241,17 @@ export default function ChatPage() {
   const tt = useTt()
   const user = useUserStore((s) => s.user)
   const routeAgentId = router.params.agentId || ''
+  // 模型专题页/外部跳转带 model=<目录 id>:目录加载完成后自动选中该模型(仅消费一次)。
+  const routeModelRaw = router.params.model || ''
+  const routeModelId = routeModelRaw
+    ? (() => {
+        try {
+          return decodeURIComponent(routeModelRaw)
+        } catch {
+          return routeModelRaw
+        }
+      })()
+    : ''
   // 支持从历史页(/pkg-ai/ai/history?sessionId=)与首页抽屉(/pkg-ai/ai/chat?id=)跳转恢复会话
   const routeSessionId = router.params.sessionId || router.params.id || ''
   /**
@@ -589,6 +600,7 @@ export default function ChatPage() {
   const modelPoolScopeRef = useRef<ChatModelPoolScope>('ops')
   const [modelsRefreshing, setModelsRefreshing] = useState(false)
   const modelsRequestSeqRef = useRef(0)
+  const routeModelAppliedRef = useRef(false)
   useEffect(() => {
     modelPoolScopeRef.current = modelPoolScope
   }, [modelPoolScope])
@@ -860,9 +872,37 @@ export default function ChatPage() {
         }
         setModels(list)
         const scope: ChatModelPoolScope = isAdmin ? modelPoolScopeRef.current : 'ops'
-        const visible = groupChatModelsByScope(list, scope, isAdmin)
+        let visible = groupChatModelsByScope(list, scope, isAdmin)
         const selected = currentModelRef.current
-        if (!selected) return
+        if (!selected) {
+          if (!routeModelId || routeModelAppliedRef.current) return
+          const matchModel = (rows: typeof visible) =>
+            rows.find(
+              (m) =>
+                m.id === routeModelId ||
+                m.bare_model === routeModelId ||
+                m.model_key === routeModelId,
+            )
+          let matchedByRoute = matchModel(visible)
+          if (!matchedByRoute && isAdmin) {
+            const otherScope: ChatModelPoolScope = scope === 'ops' ? 'personal' : 'ops'
+            const otherRows = groupChatModelsByScope(list, otherScope, true)
+            const otherMatched = matchModel(otherRows)
+            if (otherMatched) {
+              setModelPoolScope(otherScope)
+              modelPoolScopeRef.current = otherScope
+              visible = otherRows
+              matchedByRoute = otherMatched
+            }
+          }
+          routeModelAppliedRef.current = true
+          if (matchedByRoute) {
+            setCurrentModel(matchedByRoute.id)
+            setCurrentModelName(matchedByRoute.name || matchedByRoute.id)
+            currentModelRef.current = matchedByRoute.id
+          }
+          return
+        }
         const matched = visible.find(
           (m) =>
             m.id === selected ||
@@ -886,7 +926,7 @@ export default function ChatPage() {
         }
       }
     },
-    [isAdmin, t],
+    [isAdmin, routeModelId, t],
   )
 
   const refreshModels = useCallback(() => {

@@ -2,15 +2,17 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useTt, type TtFn, t } from '@/i18n'
+import { useI18n, useTt, t } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 import { Button } from '@ihui/ui-native'
 import { rpx } from '@/utils/rpx'
-import Taro, { usePullDownRefresh, useReachBottom, useDidShow } from '@tarojs/taro'
-import { useState, useCallback, useRef } from 'react'
+import Taro, { usePullDownRefresh, useDidShow } from '@tarojs/taro'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { logger } from '@/utils/logger'
-import { getAgentList } from '@/api'
+import { fetchModels, getAgentList } from '@/api'
+import { categoryLabel, categoryOf, splitModelCatalog } from '@/utils/model-catalog'
+import { isExecutableMediaModel } from '@ihui/shared/constants/model-catalog'
 import { REMOTE_ICONS } from '@/constants/remote-icons'
 import ThemeRoot from '@/components/ThemeRoot'
 import { EmptyState } from '@/components/ScreenStates.taro'
@@ -44,95 +46,219 @@ interface ModelEntry {
   desc: string
   icon: string
   category: CategoryKey
-  uses: number
-  route?: string
+  /** 真实元信息(模型厂商/分类、可用数量或智能体真实使用次数),不再使用写死的虚假使用数 */
+  badge?: string
+  route: string
   featured?: boolean
 }
 
-/** 本地默认模型入口(对齐原项目 pages/table/tools/index.vue 的特殊模型聚合) */
-const DEFAULT_MODELS = (tt: TtFn): ModelEntry[] => [
-  {
-    key: 'gemini-flash',
-    name: 'Gemini-2.5-flash',
-    desc: tt('aiSpecial.d1', 'Google Gemini 2.5 Flash 文本模型,快速响应、多模态输入'),
-    icon: ICONS.aitext,
-    category: 'chat',
-    uses: 2300,
-    route: '/pkg-ai/ai/chat?model=gemini-2.5-flash',
-    featured: true,
-  },
-  {
-    key: 'httpmodel',
-    name: 'HttpModel',
-    desc: tt('aiSpecial.d2', '通用 HTTP 模型代理,支持自定义模型接入'),
-    icon: ICONS.model,
-    category: 'chat',
-    uses: 540,
-    route: '/pkg-ai/ai/chat',
-  },
-  {
-    key: 'nanobanana',
-    name: 'NanoBanana',
-    desc: tt('aiSpecial.d3', 'Google 图片编辑模型,支持自然语言指令编辑图片'),
-    icon: ICONS.imageOr,
-    category: 'image',
-    uses: 1280,
-    route: '/pkg-ai/ai/image',
-    featured: true,
-  },
-  {
-    key: 'veo3',
-    name: 'Veo3',
-    desc: tt('aiSpecial.d4', 'Google 视频生成模型,支持高质量文生视频'),
-    icon: ICONS.aiVideo,
-    category: 'video',
-    uses: 860,
-    route: '/pkg-ai/ai/video',
-    featured: true,
-  },
-  {
-    key: 'tts',
-    name: tt('ai.special.cat.voice', 'AI 语音'),
-    desc: tt('aiSpecial.d5', '文本转语音,支持多语种自然发音'),
-    icon: ICONS.aimusic,
-    category: 'voice',
-    uses: 420,
-    route: '/pkg-ai/ai/voice',
-  },
-  {
-    key: 'agent',
-    name: tt('aiGroup.title', '智能体广场'),
-    desc: tt('aiSpecial.d6', '多场景智能体:办公/写作/编程/教育/生活'),
-    icon: ICONS.jiqirenBig,
-    category: 'agent',
-    uses: 3100,
-    route: '/pkg-ai/ai/agent',
-    featured: true,
-  },
-  {
-    key: 'plaza',
-    name: tt('ai.special.cat.plaza', '模型广场'),
-    desc: tt('aiSpecial.d7', '探索更多 AI 模型与厂商能力'),
-    icon: ICONS.plazaIcon01,
-    category: 'plaza',
-    uses: 780,
-    route: '/pages/plaza/index/index',
-  },
-]
+/** 精选推荐最多展示的模型条数(从健康目录即时选取,不写死模型) */
+const FEATURED_MODEL_LIMIT = 4
+/** 专题页最多展示的对话模型条数(全量目录在模型广场查看) */
+const MAX_CHAT_MODEL_CARDS = 16
+
+function iconForCategory(category: CategoryKey): string {
+  switch (category) {
+    case 'chat':
+      return ICONS.aitext
+    case 'image':
+      return ICONS.imageOr
+    case 'video':
+      return ICONS.aiVideo
+    case 'voice':
+      return ICONS.aimusic
+    case 'agent':
+      return ICONS.jiqirenBig
+    default:
+      return ICONS.plazaIcon01
+  }
+}
+
+function healthOf(model: { health_status?: string }): string {
+  return model.health_status || 'healthy'
+}
 
 export default function SpecialModelsPage() {
   const tt = useTt()
+  const { locale } = useI18n()
 
-  const [models, setModels] = useState<ModelEntry[]>(DEFAULT_MODELS(tt))
+  const [models, setModels] = useState<ModelEntry[]>([])
   const [activeCategory, setActiveCategory] = useState<CategoryKey | 'all'>('all')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
-  const [hasMore, setHasMore] = useState(false)
 
   const loadingRef = useRef(false)
-  const hasMoreRef = useRef(false)
 
-  const categories: Array<{ key: CategoryKey | 'all'; label: string; icon: string }> = [
+  const load = useCallback(
+    async (refresh = false) => {
+      if (loadingRef.current) return
+      loadingRef.current = true
+      setLoading(true)
+      setError(false)
+      try {
+        const [modelsRes, agentsRes] = await Promise.allSettled([
+          fetchModels({ force: refresh }),
+          getAgentList(),
+        ])
+        const next: ModelEntry[] = []
+        let failed = false
+        let totalHealthy = 0
+
+        if (modelsRes.status === 'fulfilled') {
+          const rawModels = modelsRes.value?.models || []
+          const healthyModels = rawModels.filter((m) => healthOf(m) === 'healthy')
+          totalHealthy = healthyModels.length
+          const primary = splitModelCatalog(healthyModels).primary
+
+          const chatModels = primary
+            .filter((m) => {
+              const cat = categoryOf(m)
+              return cat === 'chat' || cat === 'vision'
+            })
+            .slice(0, MAX_CHAT_MODEL_CARDS)
+          chatModels.forEach((m, index) => {
+            const cat = categoryOf(m)
+            const meta = [m.provider || '', categoryLabel(cat, locale)].filter(Boolean).join(' · ')
+            next.push({
+              key: `model-${m.id}`,
+              name: m.name || m.id,
+              desc: meta,
+              icon: iconForCategory('chat'),
+              category: 'chat',
+              badge: meta,
+              route: `/pkg-ai/ai/chat?model=${encodeURIComponent(m.id)}`,
+              featured: index < FEATURED_MODEL_LIMIT,
+            })
+          })
+
+          const imageCount = primary.filter(
+            (m) => categoryOf(m) === 'image' && isExecutableMediaModel(m.id, 'image'),
+          ).length
+          if (imageCount > 0) {
+            next.push({
+              key: 'feature-image',
+              name: tt('ai.special.cat.image', 'AI 绘图'),
+              desc: tt('ai.special.imageDesc', '选择可用图像模型生成图片'),
+              icon: ICONS.imageOr,
+              category: 'image',
+              badge: tt('ai.special.modelCount', '{n} 个可用模型', { n: imageCount }),
+              route: '/pkg-ai/ai/image',
+            })
+          }
+
+          const videoCount = primary.filter(
+            (m) => categoryOf(m) === 'video' && isExecutableMediaModel(m.id, 'video'),
+          ).length
+          if (videoCount > 0) {
+            next.push({
+              key: 'feature-video',
+              name: tt('ai.special.cat.video', 'AI 视频'),
+              desc: tt('ai.special.videoDesc', '选择可用视频模型生成视频'),
+              icon: ICONS.aiVideo,
+              category: 'video',
+              badge: tt('ai.special.modelCount', '{n} 个可用模型', { n: videoCount }),
+              route: '/pkg-ai/ai/video',
+            })
+          }
+
+          const voiceCount = primary.filter((m) => {
+            const cat = categoryOf(m)
+            return cat === 'tts' || cat === 'asr'
+          }).length
+          if (voiceCount > 0) {
+            next.push({
+              key: 'feature-voice',
+              name: tt('ai.special.cat.voice', 'AI 语音'),
+              desc: tt('ai.special.voiceDesc', '实时语音对话，按住说话即可交流'),
+              icon: ICONS.aimusic,
+              category: 'voice',
+              badge: tt('ai.special.modelCount', '{n} 个可用模型', { n: voiceCount }),
+              route: '/pkg-ai/ai/voice',
+            })
+          }
+        } else {
+          failed = true
+          logger.error('ai/special', tt('aiSpecial.q1', '加载模型目录'), modelsRes.reason)
+        }
+
+        if (agentsRes.status === 'fulfilled') {
+          const list = agentsRes.value?.list || []
+          next.push({
+            key: 'feature-agents',
+            name: tt('aiGroup.title', '智能体广场'),
+            desc: tt('ai.special.agentDesc', '多场景智能体：办公/写作/编程/教育/生活'),
+            icon: ICONS.jiqirenBig,
+            category: 'agent',
+            badge: tt('ai.special.agentCount', '{n} 个智能体', { n: list.length }),
+            route: '/pkg-ai/ai/agent',
+          })
+          list.forEach((a) => {
+            next.push({
+              key: `agent-${a.id}`,
+              name: a.name,
+              desc: a.desc || '',
+              icon: ICONS.jiqiren,
+              category: 'agent',
+              badge: tt('ai.special.useCount', '{n} 次使用', { n: Number(a.uses ?? 0) }),
+              route: `/pkg-ai/ai/agent-detail?id=${a.id}`,
+            })
+          })
+        } else {
+          failed = true
+          logger.error('ai/special', tt('aiSpecial.q1', '加载智能体列表'), agentsRes.reason)
+          // 列表接口失败仍保留功能入口，不切断进入智能体广场的路径。
+          next.push({
+            key: 'feature-agents',
+            name: tt('aiGroup.title', '智能体广场'),
+            desc: tt('ai.special.agentDesc', '多场景智能体：办公/写作/编程/教育/生活'),
+            icon: ICONS.jiqirenBig,
+            category: 'agent',
+            route: '/pkg-ai/ai/agent',
+          })
+        }
+
+        next.push({
+          key: 'feature-plaza',
+          name: tt('ai.special.cat.plaza', '模型广场'),
+          desc: tt('ai.special.plazaDesc', '探索更多 AI 模型与厂商能力'),
+          icon: ICONS.plazaIcon01,
+          category: 'plaza',
+          badge:
+            totalHealthy > 0
+              ? tt('ai.special.modelCount', '{n} 个可用模型', { n: totalHealthy })
+              : undefined,
+          route: '/pages/plaza/index/index',
+        })
+
+        setModels(next)
+        setError(failed)
+      } catch (e) {
+        logger.error('ai/special', tt('aiSpecial.q1', '加载模型目录'), e)
+        setError(true)
+      } finally {
+        loadingRef.current = false
+        setLoading(false)
+      }
+    },
+    [locale, tt],
+  )
+
+  useEffect(() => {
+    if (activeCategory !== 'all' && !models.some((m) => m.category === activeCategory)) {
+      setActiveCategory('all')
+    }
+  }, [models, activeCategory])
+
+  useDidShow(() => {
+    // 进入/返回页面优先用服务端目录快照(毫秒级)；需要强制重测时由下拉刷新触发 force=1。
+    void load(false)
+  })
+
+  usePullDownRefresh(() => {
+    void load(true).finally(() => Taro.stopPullDownRefresh())
+  })
+
+  const allCategories: Array<{ key: CategoryKey | 'all'; label: string; icon: string }> = [
     { key: 'all', label: tt('ai.special.cat.all', '全部'), icon: ICONS.hot },
     { key: 'chat', label: tt('ai.special.cat.chat', 'AI 对话'), icon: ICONS.message },
     { key: 'image', label: tt('ai.special.cat.image', 'AI 绘图'), icon: ICONS.imageOr },
@@ -141,59 +267,10 @@ export default function SpecialModelsPage() {
     { key: 'agent', label: tt('ai.special.cat.agent', '智能体'), icon: ICONS.jiqirenBig },
     { key: 'plaza', label: tt('ai.special.cat.plaza', '模型广场'), icon: ICONS.plazaIcon01 },
   ]
-
-  const load = useCallback(
-    async (reset = false) => {
-      if (loadingRef.current) return
-      if (!reset && !hasMoreRef.current) return
-      loadingRef.current = true
-      setLoading(true)
-      if (reset) {
-        setError(false)
-        setModels(DEFAULT_MODELS(tt))
-        hasMoreRef.current = false
-        setHasMore(false)
-      }
-      try {
-        const res = await getAgentList()
-        const agentModels: ModelEntry[] = (res.list || []).map((a) => ({
-          key: `agent-${a.id}`,
-          name: a.name,
-          desc: a.desc || '',
-          icon: ICONS.jiqiren,
-          category: 'agent',
-          uses: Number(a.uses ?? 0),
-          route: `/pkg-ai/ai/agent-detail?id=${a.id}`,
-        }))
-        setModels((prev) => {
-          const existKeys = new Set(prev.map((m) => m.key))
-          const merged = [...prev, ...agentModels.filter((m) => !existKeys.has(m.key))]
-          return merged
-        })
-        hasMoreRef.current = false
-        setHasMore(false)
-      } catch (e) {
-        logger.error('ai/special', tt('aiSpecial.q1', '加载智能体列表'), e)
-        setError(true)
-      } finally {
-        loadingRef.current = false
-        setLoading(false)
-      }
-    },
-    [tt],
+  const presentCategories = new Set(models.map((m) => m.category))
+  const categories = allCategories.filter(
+    (c) => c.key === 'all' || presentCategories.has(c.key as CategoryKey),
   )
-
-  useDidShow(() => {
-    void load(true)
-  })
-
-  usePullDownRefresh(() => {
-    void load(true).finally(() => Taro.stopPullDownRefresh())
-  })
-
-  useReachBottom(() => {
-    if (hasMoreRef.current) void load(false)
-  })
 
   const filtered =
     activeCategory === 'all' ? models : models.filter((m) => m.category === activeCategory)
@@ -278,9 +355,11 @@ export default function SpecialModelsPage() {
                 <Text className="block mt-[12rpx] text-body-sm leading-[normal] text-foreground font-medium max-w-full overflow-hidden ihui-ellipsis whitespace-nowrap">
                   {m.name}
                 </Text>
-                <Text className="block mt-[4rpx] text-caption text-[var(--color-text-tertiary)]">
-                  {tt('ai.special.useCount', '{n} 次使用', { n: m.uses })}
-                </Text>
+                {m.badge ? (
+                  <Text className="block mt-[4rpx] text-caption text-[var(--color-text-tertiary)] max-w-full overflow-hidden ihui-ellipsis whitespace-nowrap">
+                    {m.badge}
+                  </Text>
+                ) : null}
               </View>
             ))}
           </ScrollView>
@@ -313,9 +392,11 @@ export default function SpecialModelsPage() {
                   <Text className="text-title font-semibold text-foreground flex-1 min-w-none overflow-hidden ihui-ellipsis whitespace-nowrap">
                     {m.name}
                   </Text>
-                  <Text className="text-caption text-[var(--color-text-tertiary)] flex-shrink-0">
-                    {tt('ai.special.useCount', '{n} 次使用', { n: m.uses })}
-                  </Text>
+                  {m.badge ? (
+                    <Text className="text-caption text-[var(--color-text-tertiary)] flex-shrink-0">
+                      {m.badge}
+                    </Text>
+                  ) : null}
                 </View>
                 <Text className="block mt-[8rpx] text-body text-muted-foreground leading-[36rpx]">
                   {m.desc}
@@ -371,7 +452,7 @@ export default function SpecialModelsPage() {
         </View>
       ) : null}
 
-      {!loading && !hasMore && filtered.length > 0 ? (
+      {!loading && filtered.length > 0 ? (
         <View className="flex flex-col items-center py-[80rpx] text-body-sm leading-[normal] text-muted-foreground">
           <Text>{tt('common.noMore', '没有更多了')}</Text>
         </View>

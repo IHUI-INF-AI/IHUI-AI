@@ -697,6 +697,13 @@
       "uses": "{n} 次使用"
     },
     "special": {
+      "agentCount": "{n} 个智能体",
+      "agentDesc": "多场景智能体：办公/写作/编程/教育/生活",
+      "imageDesc": "选择可用图像模型生成图片",
+      "modelCount": "{n} 个可用模型",
+      "plazaDesc": "探索更多 AI 模型与厂商能力",
+      "videoDesc": "选择可用视频模型生成视频",
+      "voiceDesc": "实时语音对话，按住说话即可交流",
       "bannerDesc": "一站式聚合 AI 对话/绘图/视频/语音/智能体/模型广场,精选推荐能力即时使用",
       "bannerTitle": "AI 专题聚合",
       "cat": {
