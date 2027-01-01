@@ -449,7 +449,7 @@ export function StudyIndexScreen({
       {onPublish ? (
         <View style={styles.fabShell}>
           <Button
-            variant="bare"
+            variant="ghost"
             size="auto"
             onPress={onPublish}
             // 悬浮发布钮是全屏最显眼的单一动作,按下必须立刻有回执(2026-11-13)。

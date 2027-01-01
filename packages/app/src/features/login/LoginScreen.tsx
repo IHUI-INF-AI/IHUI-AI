@@ -494,7 +494,7 @@ function WeChatLoginButton({
   return (
     <View style={styles.wechatLoginBtn}>
       <Button
-        variant="bare"
+        variant="ghost"
         size="lg"
         style={styles.wechatLoginHit}
         onPress={() => !disabled && onPress?.('wechat')}

@@ -327,7 +327,7 @@ export function PlazaScreen({
       <View style={styles.fabWrap} pointerEvents="box-none">
         <View style={styles.fabCircle}>
           <Button
-            variant="bare"
+            variant="ghost"
             size="auto"
             onPress={onPublish}
             accessibilityLabel={t('plazaScreen.publish')}
