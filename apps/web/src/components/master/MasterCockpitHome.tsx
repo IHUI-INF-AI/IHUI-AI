@@ -7,8 +7,6 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
-  ArrowUpRight,
-  ChevronDown,
   FolderGit2,
   LayoutDashboard,
   LayoutGrid,
@@ -17,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
+import { ArrowUpRight, ChevronDown } from '@/components/icons/lucide-safe'
 import { getMasterStarterPromptItems } from '@ihui/shared'
 import { Button, QuickActionButton } from '@ihui/ui-react'
 
