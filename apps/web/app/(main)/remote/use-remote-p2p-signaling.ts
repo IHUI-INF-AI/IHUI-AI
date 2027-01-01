@@ -323,8 +323,9 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
   /**
    * 发 start。force=false 时 1.5 秒内只发一次（paired 与 host_online 相邻到达会重复）；
    * force=true 用于"确认被控端已在房间里"的时机，必须真正发出去。
-   * rebuild=true 表示用户明确切画质/帧率/屏幕或连接首帧需要纠正旧管线参数：
-   * 被控端只在 rebuild=true 且参数确实变化时停旧管线重建，避免切 60 帧被旧 30 帧管线挡住。
+   * rebuild=true 表示请求被控端真正应用参数变化：AVCC 仅码率变化时由编码线程原地换编码器、
+   * 不拆采集/缩放/转色管线；切画质/帧率/屏幕或连接首帧纠正旧管线参数时才停旧管线重建，
+   * 避免切 60 帧被旧 30 帧管线挡住。
    */
   const sendStart = React.useCallback((force = false, rebuild = false) => {
     const ws = wsRef.current

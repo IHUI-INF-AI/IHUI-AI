@@ -92,10 +92,11 @@
 
 - **发现的缺口**：Web 远程页默认把档位控制器 `floor/ceiling` 同时锁在 `uhd`（保留李总要求的 1080p60 清晰度下限），导致 `evaluateRemoteQuality` 实际空转；同时 Web 页未接入共享同档 ABR，`viewer_congested` 控制消息也被忽略。弱网下只能等被控端发送背压被动掉帧，只有 RN 原生远控具备档内码率自适应。
 - **共享层**：`packages/shared/src/constants/remote-quality-controller.ts` 新增 `REMOTE_BITRATE_WARMUP_MS`（10 秒）与 `REMOTE_BITRATE_EVAL_INTERVAL_MS`（1 秒）作为 Web / RN 唯一来源；RN `NativeRemoteControlScreen.tsx` 删除端内重复常量并改引共享层，不改变既有 ABR 判据（0.72 收缩、1.25 抬回、1.5Mbps 下限、12 秒恢复冷却）。
-- **Web 接线**：`apps/web/app/(main)/remote/page.tsx` 接入共享 `createRemoteBitrateState` / `evaluateRemoteBitrate`：仅 streaming 且页面可见时按 10 秒预热、每秒最多一次评估；码率变化只改 `start.bitrateMbps` 并带 `rebuild=true` 让被控端按新码率重建编码管线，fps/宽度/当前画质档位保持不变；手动选档、恢复本地偏好与断开会话时把 ABR 重置为该档位完整码率。`use-remote-control-handler.ts` 增加 `viewer_congested` 分支，调用共享 `reduceRemoteBitrateNow`，不等预热与冷却立即收一档。
+- **Web 接线**：`apps/web/app/(main)/remote/page.tsx` 接入共享 `createRemoteBitrateState` / `evaluateRemoteBitrate`：仅 streaming 且页面可见时按 10 秒预热、每秒最多一次评估；码率变化只改 `start.bitrateMbps` 并带 `rebuild=true` 让被控端真正应用新码率（AVCC 单改码率由编码线程原地换编码器，不重建采集/缩放/转色管线），fps/宽度/当前画质档位保持不变；手动选档、恢复本地偏好与断开会话时把 ABR 重置为该档位完整码率。`use-remote-control-handler.ts` 增加 `viewer_congested` 分支，调用共享 `reduceRemoteBitrateNow`，不等预热与冷却立即收一档。
 - **流畅档 1.2Mbps 一致性修复（同日追加）**：旧 `createRemoteBitrateState(maxMbps)` 把 `capMbps` 与 `maxMbps` 都强制抬到 1.5Mbps 下限，导致流畅档（档位起播 1.2Mbps）在 RN 原生远控实际按 1.5Mbps 起播、与 Web 端 1.2Mbps 起播不一致；现改为以档位起播码率为上限，档位值本身低于 1.5Mbps 时保持 1.2Mbps 且不再下调，其余档位仍守 1.5Mbps 下限。
 - **中继安全码率上限统一（同日追加）**：被控端 `host.py` 对非 P2P 直连请求本来就会把编码码率封顶到 8Mbps，但 Web 远控原画档（30Mbps）之前把 30Mbps 直接发给被控端，ABR 也从 30 开始做 30→21.6→15.55→11.2→8.06→5.76 多轮无效收缩（前几轮被控端仍按 8Mbps 编码，只有低于 8 才真正降码率）；现共享层新增 `REMOTE_RELAY_SAFE_BITRATE_MBPS=8` 与 `remoteEffectiveBitrateMbps(预设码率, direct)`，RN `nativeStartBitrateMbps` 委托同一函数，Web 在 `applyPreset/恢复偏好/断开会话/ABR 收放` 与 `setLinkState` 链路切换（直连放开完整码率、回落封顶 8Mbps 且不抬高已降码率）以及 `sendStart` 发送口统一按当前链路封顶；原画 30Mbps 只在 P2P 直连时放开，中继默认按 8Mbps 起播与 ABR 收缩，消除与被控端实际编码上限的错位。
-- **验证**：共享控制器单测 16/16（含共享预热/节拍常量、流畅档 1.2Mbps 与中继 8Mbps/P2P 30Mbps 口径用例）、Web 四套远程接线测试 36/36（画质接线 8/8、连接 12/12、P2P 直连延迟 12/12、60fps 光标 4/4；其中 `remote-60fps-cursor-wiring.test.ts` 的过期断言已同步到现行并行缩放辅助函数 `_can_parallel_scale` / `_resize_rgb_split_into` / `_resize_rgb_thirds_into` 与两条管线 `if not self.client_cursor:` 守卫）、移动端原生远控回归测试 24/24 全部通过；改动文件 ESLint 0 错误（`page.tsx` 仅既有 `tr` 依赖 warning）；Web 全量 `tsc --noEmit` 的既有存量错误不涉及本次改动文件。
+- **被控端原地换编码器契约（同日复核）**：`b17a8aca67` 将被控端 AVCC 码率切换改为 `CapturePipeline.request_bitrate()` 在编码线程原地重建 H.264 编码器并补发 ready，不拆采集/缩放/转色管线；Web ABR 仍以 `sendStart(true, true)` 的 `bitrateMbps` 触发该契约，fps/宽度/显示器不变时命中 `bitrate_only`，fMP4 或改分辨率/帧率时才整管线重建。Web 接线测试新增契约锁，防止两端再次错位。
+- **验证**：共享控制器单测 16/16（含共享预热/节拍常量、流畅档 1.2Mbps 与中继 8Mbps/P2P 30Mbps 口径用例）、Web 四套远程接线测试 37/37（画质接线 9/9、连接 12/12、P2P 直连延迟 12/12、60fps 光标 4/4；其中 `remote-60fps-cursor-wiring.test.ts` 的过期断言已同步到现行并行缩放辅助函数 `_can_parallel_scale` / `_resize_rgb_split_into` / `_resize_rgb_thirds_into` 与两条管线 `if not self.client_cursor:` 守卫）、移动端原生远控回归测试 24/24 全部通过；改动文件 ESLint 0 错误（`page.tsx` 仅既有 `tr` 依赖 warning）；Web 全量 `tsc --noEmit` 的既有存量错误不涉及本次改动文件。
 - **边界**：本次是代码接线与单元/接线测试补齐，仍没有在 Linux 内核 `tc netem` 下用真实 Web 页面跑端到端弱网复验；上表固定码率裸 WebSocket 读数不作为 Web ABR 自适应后的效果结论。
 
 ## RP-21 / RP-22 复核销项（2027-01-01）
@@ -144,7 +145,7 @@
 
 ## 原画档 60 帧 + 低延迟彻底收敛（2026-12-29 17:17 生产上线）
 
-- **口径更新**：前文“P2P 默认开启”已被后续并发提交覆盖，当前仓库与被控端口径为 **P2P 默认关闭，仅在显式设置 `IHUI_REMOTE_P2P=1` 时开启**（避免 aiortc 拖慢事件循环）；本机运行中的被控端未设置该变量。
+- **口径更新（历史记录）**：2026-12-29 当时曾被并发提交改为 P2P 默认关闭；后续提交 `09dcadef62` / `356708b00e` 已恢复并锁定为 **P2P 默认开启，可用 `IHUI_REMOTE_P2P=0` 显式关闭**（现行 `host.py` 与 `test_remote_input.py` 均按默认开启校验）。
 - **原画 30 帧根因**：`Fmp4Pipeline` 与 `CapturePipeline`（AVCC）原先都是单线程抓屏、缩放、转色、编码串行；3440×1440 原画 fMP4 走旧 PyAV RGB24 路径仅约 33–35fps，AVCC 原画约 28–30fps；缩放档使用 `cv2.INTER_AREA`，3440→1920 预处理过慢，1080p 档仅 36–45fps。
 - **延迟高根因**：API 中继 `broadcastFrame` 对每个 viewer 无背压检查，手机链路稍慢时 Node 发送缓冲持续堆积，曾测得 `transport_ms p50=3245ms / p95=5498ms` 而服务端仍继续灌新帧；同时 Web MSE 队列上限 120 片（约 2 秒）、追帧阈值 0.4 秒，额外增加显示延迟。
 - **被控端修复（`apps/desktop/remote-host/host.py`）**：fMP4 管线新增 `_run_cv2_loop` 抓屏/缩放/cv2 RGB→I420 生产者与 `av.VideoFrame` + NVENC 消费者双线程，队列 `maxsize=3` 满则丢旧；AVCC 管线改 cv2 预处理线程 + `avcc_worker` 编码线程，`enc_q maxsize=3` 满则丢旧；全部缩放改用 `INTER_LINEAR`；`Fmp4Pipeline.frames` 队列 240→8；保留无 cv2 回退。实测日志：原画 fMP4 3440×1440@30Mbps 首轮 57.0fps 后连续 60.2/60.1/60.0/60.0/59.8/59.7fps；AVCC 原画连续 60.4/60.3/60.0/60.1/59.8/60.0/59.9fps；1080p 档双线性后连续 60fps。
