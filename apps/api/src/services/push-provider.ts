@@ -225,61 +225,68 @@ async function sendFcm(target: PushTarget, message: PushMessage): Promise<PushRe
   if (!projectId) {
     return { provider: 'fcm', success: false, error: 'FCM_PROJECT_ID 未配置' }
   }
-  let accessToken: string | null = null
-  try {
-    accessToken = await getFcmAccessToken()
-  } catch (e) {
-    return {
-      provider: 'fcm',
-      success: false,
-      error: `FCM access token 获取失败: ${(e as Error).message}`,
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let accessToken: string | null = null
+    try {
+      accessToken = await getFcmAccessToken()
+    } catch (e) {
+      return {
+        provider: 'fcm',
+        success: false,
+        error: `FCM access token 获取失败: ${(e as Error).message}`,
+      }
     }
-  }
-  if (!accessToken) {
-    return { provider: 'fcm', success: false, error: 'FCM access token 获取失败' }
-  }
-  const url = `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`
-  // F-687:FCM v1 的 message.data 契约是 map<string,string>,业务侧 data 允许
-  // 数字/布尔/嵌套对象;不逐项转字符串会让整批推送被 FCM 判 400。
-  const fcmData: Record<string, string> = {}
-  for (const [k, v] of Object.entries(message.data ?? {})) {
-    fcmData[k] = typeof v === 'string' ? v : (JSON.stringify(v) ?? '')
-  }
-  // Android 渠道/音源:只把实际存在的字段写进 android.notification;两个都没有时
-  // 不出现空的 android 对象,保持现网消息体字节不变(FCM HTTP v1 结构)。
-  const androidNotification: Record<string, string> = {}
-  if (message.channelId) androidNotification.channel_id = message.channelId
-  if (message.sound) androidNotification.sound = message.sound
-  if (message.visibility === 'private') androidNotification.visibility = 'PRIVATE'
-  const body = {
-    message: {
-      token: target.token,
-      notification: { title: message.title, body: message.body },
-      data: fcmData,
-      ...(Object.keys(androidNotification).length > 0
-        ? { android: { notification: androidNotification } }
-        : {}),
-      ...(message.clickUrl ? { webpush: { fcm_options: { link: message.clickUrl } } } : {}),
-    },
-  }
-  try {
-    const resp = await fetchWithTimeout(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
+    if (!accessToken) {
+      return { provider: 'fcm', success: false, error: 'FCM access token 获取失败' }
+    }
+    const url = `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`
+    // F-687:FCM v1 的 message.data 契约是 map<string,string>,业务侧 data 允许
+    // 数字/布尔/嵌套对象;不逐项转字符串会让整批推送被 FCM 判 400。
+    const fcmData: Record<string, string> = {}
+    for (const [k, v] of Object.entries(message.data ?? {})) {
+      fcmData[k] = typeof v === 'string' ? v : (JSON.stringify(v) ?? '')
+    }
+    // Android 渠道/音源:只把实际存在的字段写进 android.notification;两个都没有时
+    // 不出现空的 android 对象,保持现网消息体字节不变(FCM HTTP v1 结构)。
+    const androidNotification: Record<string, string> = {}
+    if (message.channelId) androidNotification.channel_id = message.channelId
+    if (message.sound) androidNotification.sound = message.sound
+    if (message.visibility === 'private') androidNotification.visibility = 'PRIVATE'
+    const body = {
+      message: {
+        token: target.token,
+        notification: { title: message.title, body: message.body },
+        data: fcmData,
+        ...(Object.keys(androidNotification).length > 0
+          ? { android: { notification: androidNotification } }
+          : {}),
+        ...(message.clickUrl ? { webpush: { fcm_options: { link: message.clickUrl } } } : {}),
       },
-      body: JSON.stringify(body),
-    })
-    if (!resp.ok) {
-      const errText = await resp.text()
-      return { provider: 'fcm', success: false, error: `FCM ${resp.status}: ${errText}` }
     }
-    const data = (await resp.json()) as { name?: string }
-    return { provider: 'fcm', success: true, messageId: data.name }
-  } catch (e) {
-    return { provider: 'fcm', success: false, error: (e as Error).message }
+    try {
+      const resp = await fetchWithTimeout(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      })
+      if (!resp.ok) {
+        const errText = await resp.text()
+        if (resp.status === 401 && attempt === 0) {
+          cachedFcmAccessToken = null
+          continue
+        }
+        return { provider: 'fcm', success: false, error: `FCM ${resp.status}: ${errText}` }
+      }
+      const data = (await resp.json()) as { name?: string }
+      return { provider: 'fcm', success: true, messageId: data.name }
+    } catch (e) {
+      return { provider: 'fcm', success: false, error: (e as Error).message }
+    }
   }
+  return { provider: 'fcm', success: false, error: 'FCM retry exhausted' }
 }
 
 // =============================================================================
