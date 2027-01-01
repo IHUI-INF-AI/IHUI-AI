@@ -7,6 +7,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterApprovalsScreen, type MasterApprovalSummary } from '../MasterApprovalsScreen'
 
+const LIGHT_SCHEME = 'light' as const
+const DARK_SCHEME = 'dark' as const
+
 const TEXTS: Record<string, string> = {
   'masterApprovals.title': '待你确认',
   'masterApprovals.refresh': '刷新',
@@ -52,7 +55,7 @@ describe('MasterApprovalsScreen', () => {
     render(
       <MasterApprovalsScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         items={[approval]}
         onApprove={vi.fn()}
         onReject={vi.fn()}
@@ -70,7 +73,7 @@ describe('MasterApprovalsScreen', () => {
     render(
       <MasterApprovalsScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         items={[approval]}
         onApprove={onApprove}
         onReject={vi.fn()}
@@ -97,7 +100,7 @@ describe('MasterApprovalsScreen', () => {
     render(
       <MasterApprovalsScreen
         t={t}
-        colorScheme="dark"
+        colorScheme={DARK_SCHEME}
         items={[approval]}
         onApprove={vi.fn()}
         onReject={onReject}
@@ -117,7 +120,7 @@ describe('MasterApprovalsScreen', () => {
     render(
       <MasterApprovalsScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         items={[approval]}
         onApprove={onApprove}
         onReject={vi.fn()}
@@ -137,7 +140,7 @@ describe('MasterApprovalsScreen', () => {
     render(
       <MasterApprovalsScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         items={[]}
         onApprove={vi.fn()}
         onReject={vi.fn()}

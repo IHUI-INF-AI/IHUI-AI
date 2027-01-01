@@ -128,6 +128,7 @@ export function IpWhitelistPanel() {
       ) : ips.length === 0 ? (
         <EmptyState
           title={t('securityCenter.ipEmpty')}
+          colorScheme={resolvedTheme}
           bare
           bareSize="label"
           bareTone="medium"

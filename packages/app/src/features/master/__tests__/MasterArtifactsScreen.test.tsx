@@ -55,9 +55,11 @@ const artifact: MasterArtifactView = {
   runId: 'run-1',
 }
 
+const LIGHT_SCHEME = 'light' as const
+
 function renderScreen(overrides: Partial<MasterArtifactsScreenProps> = {}) {
   return render(
-    <MasterArtifactsScreen t={t} colorScheme="light" items={[]} hasSession {...overrides} />,
+    <MasterArtifactsScreen t={t} colorScheme={LIGHT_SCHEME} items={[]} hasSession {...overrides} />,
   )
 }
 

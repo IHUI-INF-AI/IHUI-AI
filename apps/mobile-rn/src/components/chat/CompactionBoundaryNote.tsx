@@ -18,6 +18,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { rnType, FONT_WEIGHTS, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import type { CompactBoundary } from '@ihui/shared'
 import { boundaryAnchorLines, formatRemovedRange } from '../../utils/compaction-boundary'
+import { useTheme } from '../../context/ThemeContext'
 import { tokens } from '../../theme/active-tokens'
 import { rpx } from '../../utils/rpx'
 import { Button, cardSurface } from '@ihui/ui-native'
@@ -28,6 +29,7 @@ interface CompactionBoundaryNoteProps {
 }
 
 export function CompactionBoundaryNote({ boundary }: CompactionBoundaryNoteProps) {
+  const { resolvedTheme } = useTheme()
   const [expanded, setExpanded] = useState(false)
   const lines = boundaryAnchorLines(boundary)
   const removedText = formatRemovedRange(boundary.removedRange)
@@ -60,6 +62,7 @@ export function CompactionBoundaryNote({ boundary }: CompactionBoundaryNoteProps
           {lines.length === 0 ? (
             <EmptyState
               title={tStatic('uiText.compactionNoSnippets')}
+              colorScheme={resolvedTheme}
               bare
               bareSize="caption"
               bareTone="medium"

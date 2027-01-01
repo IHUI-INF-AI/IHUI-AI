@@ -11,6 +11,7 @@ import {
   type ReferralCenterData,
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -21,6 +22,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  */
 export function ReferralCenterScreen() {
   const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const [data, setData] = useState<ReferralCenterData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -54,6 +56,7 @@ export function ReferralCenterScreen() {
   return (
     <SharedReferralCenterScreen
       t={t}
+      colorScheme={resolvedTheme}
       data={data}
       loading={loading}
       error={error}
