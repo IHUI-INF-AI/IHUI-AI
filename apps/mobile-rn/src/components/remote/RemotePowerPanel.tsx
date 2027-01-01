@@ -153,8 +153,15 @@ export function RemotePowerConfirmDialog({
   const canSubmit = phraseOk && delayOk && !busy
 
   return (
-    <AppModal visible={visible} variant="fade" onRequestClose={() => (busy ? undefined : onClose())}>
-      <View className="flex-1 items-center justify-center bg-black px-6">
+    <AppModal
+      visible={visible}
+      variant="fade"
+      onRequestClose={() => (busy ? undefined : onClose())}
+    >
+      <View
+        className="flex-1 items-center justify-center px-6"
+        style={{ backgroundColor: tokens.overlay.modal }}
+      >
         <View
           style={[
             {

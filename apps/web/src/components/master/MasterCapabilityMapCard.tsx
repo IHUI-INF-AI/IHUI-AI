@@ -70,22 +70,22 @@ export function MasterCapabilityMapCard({ onPrompt }: { onPrompt: (prompt: strin
             const desc = t(textKeys.desc)
             const example = t(textKeys.example)
             return (
-              <button
+              <Button
                 key={key}
                 type="button"
+                variant="bare"
+                size="auto"
                 data-testid={`master-capability-example-${key}`}
                 aria-label={`${name}：${example}`}
                 onClick={() => onPrompt(example)}
-                className="block w-full rounded-lg bg-master-soft px-2.5 py-2 text-left"
+                className="block w-full rounded-md bg-master-soft px-2.5 py-2 text-left"
               >
-                <span className="block text-size-caption font-medium text-master-ink">
-                  {name}
-                </span>
+                <span className="block text-size-caption font-medium text-master-ink">{name}</span>
                 <span className="block text-size-caption text-master-ink-subtle">{desc}</span>
                 <span className="mt-1 block text-size-caption text-master-ink-muted underline decoration-dotted underline-offset-2">
                   {`→ ${example}`}
                 </span>
-              </button>
+              </Button>
             )
           })}
         </div>
