@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 9655f8917569cf8d6bf09c1ebba31f963f790ea5
-// inputsSha256: 8a5ea9e2514485004f25cdb363fa004531c3c2a77dc918a43805c9154e0e2b41
+// sourceCommit: 5479e741bf58a1634a488dcbfc2bd15804d3764b
+// inputsSha256: dba6e3abeb0c23945a0b3e1a40985305a9d72027450d40c167a3eeaf4d47cf97
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -23,7 +23,7 @@
 // input: apps/web/app/(main)/about/page.tsx e2c2819f124242e0d4e48cfb809c9e76fc2cf39369040d9f8ca6f60c45246666
 // input: apps/web/app/(main)/account-pool/page.tsx 4859d154bce2ce813862f1565fea4a86f70f43ec44a8a9d7186f14f8df1cd0ac
 // input: apps/web/app/(main)/activities/[slug]/page.tsx d5edce4d9fea817d0ef01c52d6cabc276d819f463e3d377e7b52aa60f3301da8
-// input: apps/web/app/(main)/activities/page.tsx a635f868ae471b11b868afafa08cf67dd4777baac4349b8f24f5c6916851f008
+// input: apps/web/app/(main)/activities/page.tsx 410afbab9fda2a82b583fc37b5e38e17b4ee21608aef7c229d47b7c64cf979b1
 // input: apps/web/app/(main)/admin/agent-rules/page.tsx 096975b535d1cc5e15ad8983b32e0eba075c77722195fefd176731f33c7068a7
 // input: apps/web/app/(main)/admin/agents/categories/page.tsx c59f6271ac4c398dac422017a797658b82808e68b129963c9af35b6bfd0c6ae0
 // input: apps/web/app/(main)/admin/agents/examine/page.tsx b853f295ce48cab98875710b648b8442825c1660d4b8b6e166f63416c2b12c68
@@ -283,7 +283,7 @@
 // input: apps/web/app/(main)/apps/[appId]/data/[collectionKey]/page.tsx 8da8c36e7c203f3f26b22c62ebaa55a0655cc13a84171a63400ded466c3ffc08
 // input: apps/web/app/(main)/apps/[appId]/settings/page.tsx 2ea874370d8dfd3dd39488b7c12498176184a924d660e39ff6c2fa8aeb3a18d8
 // input: apps/web/app/(main)/apps/page.tsx c0d87df9773b722e6bc6616cd418f79d79b28f50dd66d59d9caad0d67de6f8e7
-// input: apps/web/app/(main)/artifacts/page.tsx 76745658c5ce668af366de2e123cde63ce03233ef90eb09da13c0592909aa118
+// input: apps/web/app/(main)/artifacts/page.tsx f2b440dae5bc33b150cdf77d4302fd804b265e395b5582eef7c89f4f6ba47e48
 // input: apps/web/app/(main)/assets/bank-cards/page.tsx 561bd42651172434473dffda9ca9cf7413a63680d5cd32cc199e98fafab1f241
 // input: apps/web/app/(main)/assets/page.tsx 54a0fc7d5cf9bd853a1fcbd3758ab467a79bdecd32366fe467cdaade55cb960d
 // input: apps/web/app/(main)/assets/recharge/fail/page.tsx d4487ceb3140a3e02d8c6f696f4296d41e56f72615c04b0d0fb5a7ba3959440e
@@ -722,7 +722,7 @@
 // input: apps/web/app/(main)/vip/referral/page.tsx 7dd2f62e262d67bce8d670c26107631a5d294697629bb3b4ee3249e6ce266f66
 // input: apps/web/app/(main)/vip/refund/page.tsx 3299bf8581b53ad7d660a574d52314fd9b34a909c96399a390ab1338b4a297fc
 // input: apps/web/app/(main)/web-tools/page.tsx 8f04d3c1f9b85281faae88839bca1f4108dffc2088eac0603d42360bf5408658
-// input: apps/web/app/(main)/wiki/page.tsx 0d110c457e6fd8635d137c633fb8160df503edc1753cfe3ae2cdd0e4f3439d53
+// input: apps/web/app/(main)/wiki/page.tsx e740f705438046d9bbc3fb5458fb9f69d458264b259c01bff4ff855f9f3fee92
 // input: apps/web/app/(main)/workflows/[id]/page.tsx b330c9935005088804694b94d2710b7e8a9dddd834ac899f9223cae78dcc82a1
 // input: apps/web/app/(main)/workflows/instances/[id]/page.tsx b330c9935005088804694b94d2710b7e8a9dddd834ac899f9223cae78dcc82a1
 // input: apps/web/app/(main)/workflows/page.tsx e0a788476265d64b8308ec9e2dbe7f7779355949c4db57cbcd9cc3ff76d21ead
@@ -756,7 +756,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 50c761f22e343267223c4f4cd31cf48a8bab8a0c80dd13b2baf1d3535708b38c
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2027-01-01T15:11:37.790Z
+// generatedAt: 2027-01-01T15:45:46.572Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
