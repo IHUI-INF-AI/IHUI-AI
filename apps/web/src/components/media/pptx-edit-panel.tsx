@@ -4475,6 +4475,26 @@ export function PptxEditPanel({
                           </option>
                         ))}
                       </NativeSelect>
+                      {(() => {
+                        const currentPath =
+                          layoutDrafts[active.key] ??
+                          (active.originIndex !== undefined
+                            ? seed?.slides.find((item) => item.index === active.originIndex)
+                                ?.layoutPath
+                            : undefined)
+                        const info = (seed?.layouts ?? []).find(
+                          (item) => item.layoutPath === currentPath,
+                        )
+                        if (!info || (!info.themeMajorFont && !info.themeMinorFont)) return null
+                        return (
+                          <p className="w-full text-size-badge text-muted-foreground">
+                            {t('slideLayoutThemeFonts', {
+                              major: info.themeMajorFont || '—',
+                              minor: info.themeMinorFont || '—',
+                            })}
+                          </p>
+                        )
+                      })()}
                     </div>
                   </details>
 
