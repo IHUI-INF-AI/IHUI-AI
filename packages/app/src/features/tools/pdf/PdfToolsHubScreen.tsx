@@ -30,7 +30,7 @@ import { PageShell } from '../../../components/PageShell'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
 import { Button, ProgressBar, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, PDF_WATERMARK_DEFAULT_COLOR, rnRadius, rnSpacing } from '@ihui/design-tokens'
 /** 三入口（对齐 web /tools/pdf/{merge,split,watermark} 三路由）。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
 
@@ -81,7 +81,6 @@ const TAB_META: Record<PdfToolTab, { labelKey: string; Icon: typeof Layers }> = 
   split: { labelKey: 'pdfToolsPage.tabSplit', Icon: Scissors },
   watermark: { labelKey: 'pdfToolsPage.tabWatermark', Icon: Stamp },
 }
-
 
 /** 九宫格位置(按行为规格 web POSITIONS 键序;水印文本按此方位落位)。 */
 const POSITIONS: {
@@ -196,8 +195,7 @@ export function PdfToolsHubScreen({
   const [wmFile, setWmFile] = useState<PdfPickedFile | null>(null)
   const [wmText, setWmText] = useState(t('pdfToolsPage.defaultText'))
   const [wmFontSize, setWmFontSize] = useState('48')
-  // color-literal-exempt: 水印颜色的**用户默认值**(数据,会原样发给服务端),不是渲染色
-  const [wmColor, setWmColor] = useState('#888888')
+  const [wmColor, setWmColor] = useState(PDF_WATERMARK_DEFAULT_COLOR)
   const [wmOpacity, setWmOpacity] = useState('20')
   const [wmPosition, setWmPosition] = useState('middle-center')
   const [wmRotation, setWmRotation] = useState('-30')
@@ -332,7 +330,7 @@ export function PdfToolsHubScreen({
         variant="icon-muted"
         size="icon-xs"
 
-        hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
+        hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'] }}
 
         accessibilityLabel={t('pdfToolsPage.removeFile')}
         onPress={onRemove}
@@ -401,7 +399,7 @@ export function PdfToolsHubScreen({
               variant="icon-muted"
               size="icon-xs"
 
-              hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
+              hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'] }}
 
               accessibilityLabel={t('pdfToolsPage.moveUp')}
               onPress={() => moveMergeItem(index, -1)}
@@ -412,7 +410,7 @@ export function PdfToolsHubScreen({
               variant="icon-muted"
               size="icon-xs"
 
-              hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
+              hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'] }}
 
               accessibilityLabel={t('pdfToolsPage.moveDown')}
               onPress={() => moveMergeItem(index, 1)}
@@ -424,7 +422,7 @@ export function PdfToolsHubScreen({
             variant="icon-muted"
             size="icon-xs"
 
-            hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
+            hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'] }}
 
             accessibilityLabel={t('pdfToolsPage.removeFile')}
             onPress={() => setMergeItems((prev) => prev.filter((x) => x.id !== it.id))}
@@ -523,14 +521,13 @@ export function PdfToolsHubScreen({
       </View>
       <View style={styles.field}>
         <Text style={styles.fieldLabel}>{t('pdfToolsPage.wmColor')}</Text>
-        {/* color-literal-exempt: 占位提示沿用上面的用户默认值,是给用户看的输入样例,不是渲染色 */}
         <TextField
           colorScheme={colorScheme}
           style={styles.input}
           value={wmColor}
           onChangeText={setWmColor}
           autoCapitalize="none"
-          placeholder="#888888"
+          placeholder={PDF_WATERMARK_DEFAULT_COLOR}
           placeholderTextColor={tk.text.secondary}
         />
       </View>

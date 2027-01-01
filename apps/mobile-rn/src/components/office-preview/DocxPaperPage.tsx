@@ -104,7 +104,6 @@ function textStyleOf(run: DocxPreviewRun, scale: number) {
   return {
     fontSize,
     lineHeight: fontSize * 1.55,
-    // color-literal-exempt: 文档正文默认墨色(随文档内容渲染，不随应用主题)
     color: run.color ?? OFFICE_PREVIEW_COLORS.ink,
     ...(run.bold ? { fontWeight: '700' as const } : {}),
     ...(run.italic ? { fontStyle: 'italic' as const } : {}),
@@ -117,12 +116,10 @@ function textStyleOf(run: DocxPreviewRun, scale: number) {
 
 function highlightStyle(highlight: 'none' | 'match' | 'active') {
   if (highlight === 'active') {
-    // color-literal-exempt: 查找当前命中高亮底色(文档阅读层叠色)；豁免类别：文档查找命中文字高亮叠层(非结构底色)
-    return { backgroundColor: 'rgba(245, 158, 11, 0.6)' }
+    return { backgroundColor: OFFICE_PREVIEW_COLORS.searchActive }
   }
   if (highlight === 'match') {
-    // color-literal-exempt: 查找其余命中高亮底色(文档阅读层叠色)；豁免类别：文档查找命中文字高亮叠层(非结构底色)
-    return { backgroundColor: 'rgba(250, 204, 21, 0.35)' }
+    return { backgroundColor: OFFICE_PREVIEW_COLORS.searchMatch }
   }
   return undefined
 }
@@ -276,7 +273,6 @@ export const DocxPaperPage = memo(function DocxPaperPage({
                         <Text
                           key={`c-${row}-${col}-${segmentIndex}`}
                           style={[
-                            // color-literal-exempt: 表格单元格默认墨色(文档本色，不随应用主题)
                             { color: OFFICE_PREVIEW_COLORS.ink },
                             highlightStyle(segment.highlight),
                           ]}

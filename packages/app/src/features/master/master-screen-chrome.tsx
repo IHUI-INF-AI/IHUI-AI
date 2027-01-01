@@ -10,9 +10,9 @@ import type { MasterPulseMeta } from './use-master-pulse'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 import type { TFunction } from '../../types'
 import { resolveMasterT } from './master-i18n'
+import { rnLightTokens } from '@ihui/design-tokens'
 
-// color-literal-exempt: 删除类操作的专用红(比 danger 档更深更沉,三端历史一致);换 token 会与危险提示红糊在一起
-export const AGENT_DELETE_COLOR = '#d9534f'
+export const AGENT_DELETE_COLOR = rnLightTokens.danger.DEFAULT
 
 /**
  * 总管三态摘要（与 Web 侧栏、悬浮窗同一判据，说人话不甩数字堆）。

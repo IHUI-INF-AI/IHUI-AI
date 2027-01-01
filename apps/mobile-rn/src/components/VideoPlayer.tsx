@@ -11,21 +11,19 @@
  *  - 端内 i18n 文案;
  *  - 跟随主题/皮肤的 tokens;
  *  - 原生全屏窗口的沉浸态 token(acquireVideoImmersive/releaseVideoImmersive)。
- *
- * 组件配色豁免(palette-exempt-file):播放器浮层配色在共享核内,沿用媒体浮层豁免。
  */
-import { useCallback, useEffect, useRef } from 'react';
-import { View } from 'react-native';
-import Video from 'react-native-video';
-import type { VideoPlayerMinimalProps } from '@ihui/types';
-import { rnRadiusFor } from '@ihui/design-tokens';
-import { tokens } from '../theme/active-tokens';
-import { acquireVideoImmersive, releaseVideoImmersive } from '../lib/video-immersive';
-import { useI18n } from '../i18n';
+import { useCallback, useEffect, useRef } from 'react'
+import { View } from 'react-native'
+import Video from 'react-native-video'
+import type { VideoPlayerMinimalProps } from '@ihui/types'
+import { rnRadiusFor } from '@ihui/design-tokens'
+import { tokens } from '../theme/active-tokens'
+import { acquireVideoImmersive, releaseVideoImmersive } from '../lib/video-immersive'
+import { useI18n } from '../i18n'
 import {
   VideoPlayerCore,
   type VideoPlayerVideoComponent,
-} from '@ihui/rn-app/features/video-player/VideoPlayerCore';
+} from '@ihui/rn-app/features/video-player/VideoPlayerCore'
 
 const RNVideoComponent = Video as unknown as VideoPlayerVideoComponent
 

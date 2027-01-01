@@ -75,9 +75,8 @@ import {
   modelListRowRadiusStyle,
 } from '@ihui/shared/ui/model-list-spec'
 
-/** 排名第一徽章金色(design-tokens 无同值金色,复刻 rankone 用;文字用品牌对比白) */
-// color-literal-exempt: 榜单头名金是第三方榜单的既有观感,design-tokens 没有同值金色;收为命名常量,只此一处
-const RANK_GOLD_BG = '#F5B301'
+/** 排名第一徽章底色：与小程序端同走 warning 语义档，文字用对比前景白 */
+const RANK_GOLD_BG = tokens.warning.amber
 const RANK_GOLD_TEXT = tokens.surface.light
 
 /** 模型类型分组标题(对齐 Uniapp ModelList.vue type 0-5) */

@@ -24,12 +24,10 @@ const MAX_PREVIEW_COLS = 32
 
 function highlightStyle(highlight: 'none' | 'match' | 'active') {
   if (highlight === 'active') {
-    // color-literal-exempt: 查找当前命中高亮底色(表格只读层叠色)；豁免类别：文档查找命中文字高亮叠层(非结构底色)
-    return { backgroundColor: 'rgba(245, 158, 11, 0.6)' }
+    return { backgroundColor: OFFICE_PREVIEW_COLORS.searchActive }
   }
   if (highlight === 'match') {
-    // color-literal-exempt: 查找其余命中高亮底色(表格只读层叠色)；豁免类别：文档查找命中文字高亮叠层(非结构底色)
-    return { backgroundColor: 'rgba(250, 204, 21, 0.35)' }
+    return { backgroundColor: OFFICE_PREVIEW_COLORS.searchMatch }
   }
   return undefined
 }
@@ -95,10 +93,7 @@ export const XlsxSheetPage = memo(function XlsxSheetPage({
                     borderRightWidth: STROKE_WIDTH.base,
                     borderBottomWidth: STROKE_WIDTH.base,
                     borderColor: OFFICE_PREVIEW_COLORS.gridLine,
-                    ...(style?.fill
-                      ? // color-literal-exempt: 单元格底纹取自文档单元格样式(文档内容色)
-                        { backgroundColor: `#${style.fill}` }
-                      : {}),
+                    ...(style?.fill ? { backgroundColor: `#${style.fill}` } : {}),
                   }}
                 >
                   <Text
@@ -106,7 +101,6 @@ export const XlsxSheetPage = memo(function XlsxSheetPage({
                     style={{
                       fontSize,
                       lineHeight: fontSize * 1.3,
-                      // color-literal-exempt: 单元格默认墨色(文档内容，不随应用主题)
                       color: style?.color ? `#${style.color}` : OFFICE_PREVIEW_COLORS.ink,
                       textAlign:
                         style?.align === 'center' || style?.align === 'right'
