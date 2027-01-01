@@ -77,6 +77,8 @@ export interface PptxRichRun {
   readonly explicit: PptxRichRunExplicitStyle
 }
 
+export type PptxTextAutoFit = 'none' | 'shrink' | 'shape'
+
 export interface PptxTextShape extends PptxBox {
   readonly kind: 'text'
   /** 该文本形状在幻灯片 XML 中第几个 `<p:sp>`(0 基),用于编辑写回时精确定位。 */
@@ -90,6 +92,8 @@ export interface PptxTextShape extends PptxBox {
   readonly radius?: number | string
   readonly alignY: 'top' | 'center' | 'bottom'
   readonly color: string
+  /** 文本框自动适配：normAutofit 缩小字号 / spAutoFit 调整形状 / noAutofit 不自动调整；未显式设置时缺省。 */
+  readonly autoFit?: PptxTextAutoFit
 }
 
 /** 图片裁剪比例(0–1,相对原图四边),对应 OOXML `a:srcRect`。 */
@@ -1135,6 +1139,19 @@ async function parseTextShape(
   const fill = await fillOf(spPr, context, zip, rels)
   const bodyPr = firstDesc(sp, 'bodyPr')
   const anchor = bodyPr?.getAttribute('anchor')
+  const autoFitChild = bodyPr
+    ? Array.from(bodyPr.children).find((child) =>
+        ['normAutofit', 'spAutoFit', 'noAutofit'].includes(child.localName),
+      )
+    : undefined
+  const autoFit: PptxTextAutoFit | undefined =
+    autoFitChild?.localName === 'normAutofit'
+      ? 'shrink'
+      : autoFitChild?.localName === 'spAutoFit'
+        ? 'shape'
+        : autoFitChild?.localName === 'noAutofit'
+          ? 'none'
+          : undefined
   return {
     kind: 'text',
     ...box,
@@ -1147,6 +1164,7 @@ async function parseTextShape(
     radius: shapeRadius(spPr),
     alignY: anchor === 'ctr' ? 'center' : anchor === 'b' ? 'bottom' : 'top',
     color: isDark(fill) ? '#f8fafc' : '#111827',
+    ...(autoFit ? { autoFit } : {}),
   }
 }
 

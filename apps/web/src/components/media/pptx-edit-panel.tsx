@@ -114,6 +114,7 @@ import {
   type PptxTextEdit,
   type PptxBulletStyle,
   type PptxTextStyle,
+  type PptxTextAutoFit,
   type PptxTextStyleState,
   type PptxTimelineAnimation,
   type PptxTimelineEffect,
@@ -679,6 +680,7 @@ interface PptxEditorSnapshot {
   readonly layoutDrafts: Record<string, string>
   readonly groupOpsDrafts: Record<string, PptxShapeGroupOp[]>
   readonly animationDrafts: Record<string, readonly PptxTimelineAnimation[]>
+  readonly autoFitDrafts: Record<string, PptxTextAutoFit>
 }
 
 const PPTX_HISTORY_LIMIT = 50
@@ -951,6 +953,7 @@ export function PptxEditPanel({
   const [animationDrafts, setAnimationDrafts] = React.useState<
     Record<string, readonly PptxTimelineAnimation[]>
   >({})
+  const [autoFitDrafts, setAutoFitDrafts] = React.useState<Record<string, PptxTextAutoFit>>({})
   const [groupSelectDrafts, setGroupSelectDrafts] = React.useState<Record<string, number[]>>({})
   const [originalBytes, setOriginalBytes] = React.useState<ArrayBuffer | null>(null)
   const [slides, setSlides] = React.useState<UiSlide[]>([])
@@ -1044,6 +1047,7 @@ export function PptxEditPanel({
       layoutDrafts,
       groupOpsDrafts,
       animationDrafts,
+      autoFitDrafts,
     }),
     [
       slides,
@@ -1067,6 +1071,7 @@ export function PptxEditPanel({
       layoutDrafts,
       groupOpsDrafts,
       animationDrafts,
+      autoFitDrafts,
     ],
   )
 
@@ -1092,6 +1097,7 @@ export function PptxEditPanel({
     setLayoutDrafts(snapshot.layoutDrafts)
     setGroupOpsDrafts(snapshot.groupOpsDrafts)
     setAnimationDrafts(snapshot.animationDrafts)
+    setAutoFitDrafts(snapshot.autoFitDrafts)
     setTableSelections({})
     setActiveSlideKey((currentKey) =>
       snapshot.slides.some((slide) => slide.key === currentKey)
@@ -1209,6 +1215,7 @@ export function PptxEditPanel({
     setLayoutDrafts({})
     setGroupOpsDrafts({})
     setAnimationDrafts({})
+    setAutoFitDrafts({})
     setGroupSelectDrafts({})
     setTransitionDrafts({})
     setHiddenDrafts({})
@@ -1514,6 +1521,20 @@ export function PptxEditPanel({
     return count
   }, [animationDrafts, seed, slides])
 
+  const autoFitChanges = React.useMemo(() => {
+    let count = 0
+    for (const slide of slides) {
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      for (const block of slide.blocks) {
+        if (block.added) continue
+        const draft = autoFitDrafts[block.id]
+        if (draft === undefined) continue
+        if (draft !== (block.autoFit ?? 'none')) count += 1
+      }
+    }
+    return count
+  }, [autoFitDrafts, slides])
+
   const contentChangedCount = React.useMemo(() => {
     let count = 0
     for (const slide of slides) {
@@ -1730,7 +1751,8 @@ export function PptxEditPanel({
     slideSizeChanges +
     layoutPathChanges +
     groupOpChanges +
-    animationChanges
+    animationChanges +
+    autoFitChanges
   const usesDeckPlan =
     slideSizeChanges > 0 ||
     textLinkChanges > 0 ||
@@ -3633,6 +3655,27 @@ export function PptxEditPanel({
     const animationEditsBySlide = new Map(
       animationEdits.map((item) => [item.slideIndex, item.animations] as const),
     )
+    const autoFitEdits: { slideIndex: number; sourceIndex: number; autoFit: PptxTextAutoFit }[] = []
+    const autoFitBySlideKey = new Map<
+      string,
+      { sourceIndex: number; autoFit: PptxTextAutoFit }[]
+    >()
+    for (const slide of slides) {
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      const list: { sourceIndex: number; autoFit: PptxTextAutoFit }[] = []
+      for (const block of slide.blocks) {
+        if (block.added) continue
+        const draft = autoFitDrafts[block.id]
+        if (draft === undefined || draft === (block.autoFit ?? 'none')) continue
+        list.push({ sourceIndex: block.sourceIndex, autoFit: draft })
+        autoFitEdits.push({
+          slideIndex: slide.originIndex,
+          sourceIndex: block.sourceIndex,
+          autoFit: draft,
+        })
+      }
+      if (list.length > 0) autoFitBySlideKey.set(slide.key, list)
+    }
     if (usesDeckPlan) {
       const deck: PptxDeckSlide[] = []
       for (const slide of slides) {
@@ -3996,10 +4039,13 @@ export function PptxEditPanel({
           ...(animationEditsBySlide.has(sourceIndex)
             ? { animations: animationEditsBySlide.get(sourceIndex)! }
             : {}),
+          ...(autoFitBySlideKey.has(slide.key)
+            ? { textAutoFitEdits: autoFitBySlideKey.get(slide.key)! }
+            : {}),
           ...(notesValue !== undefined ? { notes: notesValue } : {}),
         })
       }
-      totalEdits += chartEdits.length + animationEdits.length
+      totalEdits += chartEdits.length + animationEdits.length + autoFitEdits.length
       editsPayload = {
         ...(chartEdits.length > 0 ? { chartEdits } : {}),
         ...(slideSizeChanges > 0 ? { slideSize: activeSlideSize } : {}),
@@ -4082,7 +4128,8 @@ export function PptxEditPanel({
         tableStructures.reduce((sum, item) => sum + item.ops.length, 0) +
         tableGeometry.length +
         chartEdits.length +
-        animationEdits.length
+        animationEdits.length +
+        autoFitEdits.length
       editsPayload = {
         ...(chartEdits.length > 0 ? { chartEdits } : {}),
         textEdits,
@@ -4091,6 +4138,7 @@ export function PptxEditPanel({
         ...(tableStructures.length > 0 ? { tableStructures } : {}),
         ...(tableGeometry.length > 0 ? { tableGeometry } : {}),
         ...(animationEdits.length > 0 ? { slideAnimations: animationEdits } : {}),
+        ...(autoFitEdits.length > 0 ? { textAutoFitEdits: autoFitEdits } : {}),
       }
     }
     if (
@@ -4106,7 +4154,8 @@ export function PptxEditPanel({
       slideSizeChanges === 0 &&
       layoutPathChanges === 0 &&
       groupOpChanges === 0 &&
-      animationChanges === 0
+      animationChanges === 0 &&
+      autoFitChanges === 0
     ) {
       toast.error(t('noChanges'))
       return false
@@ -6845,6 +6894,29 @@ export function PptxEditPanel({
                                     data-testid={`pptx-edit-text-link-${activeNumber}-${block.sourceIndex}`}
                                     className="h-7 min-w-[180px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:border-line-focus"
                                   />
+                                </label>
+                              </div>
+                            ) : null}
+                            {!block.added ? (
+                              <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                                <label className="inline-flex min-w-0 flex-1 items-center gap-1">
+                                  <span className="shrink-0">{t('textAutoFitLabel')}</span>
+                                  <NativeSelect
+                                    aria-label={t('textAutoFitAria', { name: block.name })}
+                                    value={autoFitDrafts[block.id] ?? block.autoFit ?? 'none'}
+                                    onChange={(event) =>
+                                      setAutoFitDrafts((prev) => ({
+                                        ...prev,
+                                        [block.id]: event.target.value as PptxTextAutoFit,
+                                      }))
+                                    }
+                                    data-testid={`pptx-edit-autofit-${activeNumber}-${block.sourceIndex}`}
+                                    className="h-7 min-w-[150px] flex-1 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none"
+                                  >
+                                    <option value="none">{t('textAutoFitNone')}</option>
+                                    <option value="shrink">{t('textAutoFitShrink')}</option>
+                                    <option value="shape">{t('textAutoFitShape')}</option>
+                                  </NativeSelect>
                                 </label>
                               </div>
                             ) : null}

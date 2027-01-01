@@ -21,6 +21,7 @@ import {
   type PptxSlideTransitionSpeed,
   type PptxTableMerge,
   type PptxTableCellStyle,
+  type PptxTextAutoFit,
   type PptxTextShape,
   type PptxTimelineAnimation,
   type PptxTimelineEffect,
@@ -59,6 +60,7 @@ export type {
   PptxSlideTransitionSpeed,
   PptxTableMerge,
   PptxTableCellStyle,
+  PptxTextAutoFit,
   PptxTimelineAnimation,
   PptxTimelineEffect,
   PptxTimelineTrigger,
@@ -169,6 +171,7 @@ export interface PptxEditableTextBlock {
   readonly fill?: string | null
   readonly line?: string | null
   readonly hyperlink?: string
+  readonly autoFit?: PptxTextAutoFit
 }
 
 export interface PptxEditableTableCell {
@@ -311,6 +314,16 @@ export interface PptxSlideTextStyleEdit {
   readonly fontSizePt?: number | null
   readonly bold?: boolean | null
   readonly color?: string | null
+}
+
+/** 文本框自动适配设置变更（按形状源序号定位）。 */
+export interface PptxTextAutoFitChange {
+  readonly sourceIndex: number
+  readonly autoFit: PptxTextAutoFit
+}
+
+export interface PptxSlideTextAutoFitEdit extends PptxTextAutoFitChange {
+  readonly slideIndex: number
 }
 
 export interface PptxSlideRichTextEdit {
@@ -601,6 +614,8 @@ export type PptxDeckSlide =
       readonly shapeGroupOps?: readonly PptxShapeGroupOp[]
       /** 整页替换对象动画时间轴；空数组表示清除本页动画。 */
       readonly animations?: readonly PptxTimelineEditItem[]
+      /** 文本框自动适配设置变更。 */
+      readonly textAutoFitEdits?: readonly PptxTextAutoFitChange[]
       /** 切换该页使用的版式路径。 */
       readonly layoutPath?: string
       /** 演讲备注；未传表示不改动，传空字符串表示清空。 */
@@ -645,6 +660,8 @@ export interface PptxContentEdits {
   readonly tableMerges?: readonly PptxSlideTableMergesEdit[]
   /** 按页替换对象动画时间轴；空数组表示清除该页动画。 */
   readonly slideAnimations?: readonly PptxSlideAnimationsEdit[]
+  /** 文本框自动适配设置变更（普通逐页通道）。 */
+  readonly textAutoFitEdits?: readonly PptxSlideTextAutoFitEdit[]
   /** 整份演示文稿的幻灯片结构计划；提供时按它重建顺序，支持新增、复制、删除与排序。 */
   readonly deck?: readonly PptxDeckSlide[]
   /** 幻灯片页面尺寸（EMU）；提供时按比例缩放全部页面内容并更新页面宽高。 */
@@ -1558,6 +1575,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           fill: shape.fill ?? null,
           line: shape.line ?? null,
           ...(shape.hyperlink ? { hyperlink: shape.hyperlink } : {}),
+          ...(shape.autoFit ? { autoFit: shape.autoFit } : {}),
         })
         continue
       }
@@ -3711,6 +3729,39 @@ function updateSlideLayoutRelationship(
     : { xml: source, changed: false }
 }
 
+function applySlideTextAutoFitEdits(
+  doc: Document,
+  spElements: readonly Element[],
+  edits: readonly PptxTextAutoFitChange[] | undefined,
+): PptxPatchReason | null {
+  if (!edits || edits.length === 0) return null
+  for (const edit of edits) {
+    const sp = spElements[edit.sourceIndex]
+    if (!sp) return 'shape-missing'
+    const txBody = directChildren(sp, 'txBody')[0]
+    if (!txBody) return 'xml-failed'
+    let bodyPr = directChildren(txBody, 'bodyPr')[0]
+    if (!bodyPr) {
+      bodyPr = doc.createElementNS(A_NS, 'a:bodyPr')
+      txBody.insertBefore(bodyPr, txBody.firstChild)
+    }
+    for (const child of Array.from(bodyPr.children)) {
+      if (['normAutofit', 'spAutoFit', 'noAutofit'].includes(child.localName)) {
+        bodyPr.removeChild(child)
+      }
+    }
+    const tag =
+      edit.autoFit === 'shrink' ? 'a:normAutofit' : edit.autoFit === 'shape' ? 'a:spAutoFit' : 'a:noAutofit'
+    const autoFitEl = doc.createElementNS(A_NS, tag)
+    const trailing = Array.from(bodyPr.children).find((child) =>
+      ['scene3d', 'sp3d', 'flatTx', 'extLst'].includes(child.localName),
+    )
+    if (trailing) bodyPr.insertBefore(autoFitEl, trailing)
+    else bodyPr.appendChild(autoFitEl)
+  }
+  return null
+}
+
 function applySlideEdits(
   doc: Document,
   plan: PptxExistingSlidePlan,
@@ -3748,6 +3799,8 @@ function applySlideEdits(
   if (textStyleError) return textStyleError
   const richTextError = applySlideRichTextEdits(doc, spElements, plan.richTextEdits)
   if (richTextError) return richTextError
+  const autoFitError = applySlideTextAutoFitEdits(doc, spElements, plan.textAutoFitEdits)
+  if (autoFitError) return autoFitError
   if (plan.boxEdits && plan.boxEdits.length > 0) {
     for (const edit of plan.boxEdits) {
       const sp = spElements[edit.sourceIndex]
@@ -4242,6 +4295,7 @@ async function patchPptxDeck(
       (spec.addedTextBoxes?.length ?? 0) +
       (spec.textStyleEdits?.length ?? 0) +
       (spec.richTextEdits?.length ?? 0) +
+      (spec.textAutoFitEdits?.length ?? 0) +
       (spec.shapeGroupOps?.length ?? 0) +
       (spec.animations !== undefined ? 1 : 0) +
       imageEditCount +
@@ -4977,6 +5031,7 @@ export async function patchPptxEdits(
       (rest.tableGeometry?.length ?? 0) > 0 ||
       (rest.tableMerges?.length ?? 0) > 0 ||
       (rest.slideAnimations?.length ?? 0) > 0 ||
+      (rest.textAutoFitEdits?.length ?? 0) > 0 ||
       (rest.deck?.length ?? 0) > 0 ||
       Boolean(rest.slideSize)
     if (!hasRest || objectResult.changed === 0) {
@@ -5008,6 +5063,7 @@ export async function patchPptxEdits(
       (rest.tableGeometry?.length ?? 0) > 0 ||
       (rest.tableMerges?.length ?? 0) > 0 ||
       (rest.slideAnimations?.length ?? 0) > 0 ||
+      (rest.textAutoFitEdits?.length ?? 0) > 0 ||
       (rest.deck?.length ?? 0) > 0 ||
       Boolean(rest.slideSize)
     if (!hasRest || chartResult.changed === 0) {
@@ -5049,6 +5105,7 @@ export async function patchPptxEdits(
   const tableStructures = edits.tableStructures ?? []
   const tableGeometry = edits.tableGeometry ?? []
   const slideAnimations = edits.slideAnimations ?? []
+  const textAutoFitEdits = edits.textAutoFitEdits ?? []
   const structureOpCount = tableStructures.reduce((sum, item) => sum + item.ops.length, 0)
   const totalEdits =
     textEdits.length +
@@ -5056,7 +5113,8 @@ export async function patchPptxEdits(
     cellStyleEdits.length +
     structureOpCount +
     tableGeometry.length +
-    slideAnimations.length
+    slideAnimations.length +
+    textAutoFitEdits.length
   if (totalEdits === 0 && !edits.slideSize) {
     return { bytes: new Uint8Array(buffer), changed: 0 }
   }
@@ -5126,6 +5184,12 @@ export async function patchPptxEdits(
   for (const edit of slideAnimations) {
     animationsBySlide.set(edit.slideIndex, edit.animations)
   }
+  const autoFitBySlide = new Map<number, PptxTextAutoFitChange[]>()
+  for (const edit of textAutoFitEdits) {
+    const list = autoFitBySlide.get(edit.slideIndex) ?? []
+    list.push({ sourceIndex: edit.sourceIndex, autoFit: edit.autoFit })
+    autoFitBySlide.set(edit.slideIndex, list)
+  }
   const slideIndexes = new Set<number>([
     ...textBySlide.keys(),
     ...cellBySlide.keys(),
@@ -5133,6 +5197,7 @@ export async function patchPptxEdits(
     ...tableStructureBySlide.keys(),
     ...tableGeometryBySlide.keys(),
     ...animationsBySlide.keys(),
+    ...autoFitBySlide.keys(),
   ])
 
   if (
@@ -5149,6 +5214,9 @@ export async function patchPptxEdits(
       tableGeometry: tableGeometryBySlide.get(slide.index),
       ...(animationsBySlide.has(slide.index)
         ? { animations: animationsBySlide.get(slide.index)! }
+        : {}),
+      ...(autoFitBySlide.has(slide.index)
+        ? { textAutoFitEdits: autoFitBySlide.get(slide.index)! }
         : {}),
     }))
     return patchPptxDeck(zip, deckSlides, deck, edits.slideSize)
@@ -5212,6 +5280,14 @@ export async function patchPptxEdits(
     if (animationsBySlide.has(slideIndex)) {
       const animationError = applySlideAnimations(doc, animationsBySlide.get(slideIndex))
       if (animationError) return { changed: 0, reason: animationError }
+    }
+    if (autoFitBySlide.has(slideIndex)) {
+      const autoFitError = applySlideTextAutoFitEdits(
+        doc,
+        descendants(doc.documentElement, 'sp'),
+        autoFitBySlide.get(slideIndex),
+      )
+      if (autoFitError) return { changed: 0, reason: autoFitError }
     }
 
     zip.file(slide.slidePath, serializeXml(doc, xml))
