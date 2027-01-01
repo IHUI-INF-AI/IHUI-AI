@@ -273,6 +273,10 @@ _DESKTOP_VERBS = (
     "最小化",
     "最大化",
     "还原窗口",
+    "置顶",
+    "取消置顶",
+    "移到",
+    "移动",
     "切换",
     "切到",
     "切回",
@@ -309,6 +313,9 @@ _DESKTOP_VERBS = (
     "显示桌面",
     "截图",
     "截屏",
+    "截个图",
+    "截张图",
+    "截个屏",
     "复制",
     "粘贴",
     "保存",
@@ -320,6 +327,11 @@ _DESKTOP_VERBS = (
 )
 _CLICK_COMMAND_RE = re.compile(
     r"^(?:右键点击|右键单击|右键点|双击|右击|单击|点击|点一下|点开|点|按一下|按|选|选择)(?:一下)?\s*(.+)$"
+)
+_KEY_PRESS_COMMAND_RE = re.compile(
+    r"^(?:按|按下|敲)(?:一下)?\s*"
+    r"(?:回车键?|换行|空格键?|退格|删除键?|esc|escape|tab|shift|ctrl|control|alt|win|windows|enter|home|end|pageup|pagedown|方向键|上键|下键|f\d{1,2})",
+    re.IGNORECASE,
 )
 _COMMON_BUTTON_LABELS = (
     "确定",
@@ -732,7 +744,9 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     if any(hint in clean for hint in _QUESTION_HINTS):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
-    if any(stripped.startswith(verb) for verb in _DESKTOP_VERBS):
+    if _KEY_PRESS_COMMAND_RE.match(stripped) or any(
+        stripped.startswith(verb) for verb in _DESKTOP_VERBS
+    ):
         return True
     if stripped.startswith(("把", "在")) and any(verb in stripped for verb in _DESKTOP_VERBS):
         return True

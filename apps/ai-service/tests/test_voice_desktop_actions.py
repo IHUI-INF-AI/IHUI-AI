@@ -93,6 +93,14 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "全选当前页面文字",
         "刷新一下页面",
         "另存为PDF",
+        "按回车",
+        "按一下空格",
+        "按 Ctrl+C",
+        "按F5",
+        "把窗口置顶",
+        "取消置顶",
+        "把窗口移到第二块屏",
+        "截个图",
     ):
         assert voice_desktop_actions.looks_like_desktop_command(text), text
 
@@ -106,6 +114,7 @@ def test_looks_like_desktop_command_negative_cases() -> None:
         "为什么桌面图标不见了",
         "打开记事本的步骤是什么",
         "这是什么意思？",
+        "按回车键是什么意思",
         "",
         "啊" * (voice_desktop_actions.MAX_GOAL_CHARS + 1),
     ):
