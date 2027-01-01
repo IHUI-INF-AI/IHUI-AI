@@ -32,11 +32,12 @@
 - 共享控制器：`packages/shared/src/constants/remote-quality-controller.ts`
   - 档位控制器：连续 2 个低帧/高 RTT 窗口降一档；连续 3 个健康窗口升一档；切换后 8 秒冷却防振荡；手动选档锁定后自动档位评估全部跳过。Web 控制台默认从超清档起步、上限与下限均为超清档，保住 1080p60 清晰度下限。
   - 同档位 ABR：不改分辨率与帧率档位，连续 2 个低帧窗口按 0.72 收缩码率、恢复稳定后连续 4 个健康窗口并过 12 秒冷却才按 1.25 抬回，常规档位下限 1.5Mbps；流畅档起播码率本身是 1.2Mbps（低于下限）时按 1.2Mbps 起播且不再下调，Web / RN 口径一致；中继上报 `viewer_congested` 时不等预热与冷却立即收一档。预热窗口（10 秒）与评估节拍（1 秒）也统一在共享层，Web / RN 禁止另写判据。
+  - 链路安全上限：`REMOTE_RELAY_SAFE_BITRATE_MBPS=8` 与 `remoteEffectiveBitrateMbps(预设码率, direct)` 统一在共享层，与被控端 `host.py` 的 `RELAY_SAFE_BITRATE_MBPS / p2p_direct` 8Mbps 安全档同口径。非 P2P 直连（中继/协商中/回落）所有档位封顶 8Mbps，原画档 30Mbps 只有 P2P 直连才放开；Web 远端页在 `setLinkState` 切换链路时同步重置 ABR 上限（直连放开完整码率、回落封顶 8Mbps 且不抬高已收下来的低码率），`use-remote-p2p-signaling.ts` 的 `start` 发送口再按当前 `linkRef` 封顶一次，RN `nativeStartBitrateMbps` 委托给同一共享函数。
 - Web 远程页 `apps/web/app/(main)/remote/page.tsx` 已接入：流传输中每秒按实际 fps 评估档位与同档 ABR，用户手动选档仍走 `lockRemoteQuality`；码率/档位变化时重新发 `start`（`rebuild=true`）让被控端重建编码管线；页面隐藏不评估。
 - 控制消息 `use-remote-control-handler.ts` 已接入 `viewer_congested`，中继发送缓冲首次超限立即调用共享 `reduceRemoteBitrateNow` 降码率。
-- RN 原生远控 `packages/app/src/features/remote-control/NativeRemoteControlScreen.tsx` 复用同一套共享 ABR 与共享预热/评估常量。
-- 共享层测试：`packages/shared/src/constants/__tests__/remote-quality-controller.test.ts`（15 项）。
-- Web 接线测试：`apps/web/src/app-tests/remote-quality-wiring.test.ts`（7 项）。
+- RN 原生远控 `packages/app/src/features/remote-control/NativeRemoteControlScreen.tsx` 复用同一套共享 ABR、共享预热/评估常量与共享中继安全上限。
+- 共享层测试：`packages/shared/src/constants/__tests__/remote-quality-controller.test.ts`（16 项）。
+- Web 接线测试：`apps/web/src/app-tests/remote-quality-wiring.test.ts`（8 项）。
 
 ### P3 文件传输加固
 - 共享边界：`packages/shared/src/constants/remote-file-transfer.ts`

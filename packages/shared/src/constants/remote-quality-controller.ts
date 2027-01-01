@@ -226,6 +226,13 @@ export const REMOTE_BITRATE_UP_FACTOR = 1.25
 export const REMOTE_BITRATE_UPGRADE_STREAK = 4
 /** 降码率后至少稳定 12 秒才允许抬回，防止刚重建管线就再次升档造成来回抖动。 */
 export const REMOTE_BITRATE_RECOVERY_COOLDOWN_MS = 12000
+/**
+ * 公网中继/非直连链路的安全码率上限（Mbps）：被控端对非 P2P 直连请求会封顶到 8Mbps
+ * （host.py 的 RELAY_SAFE_BITRATE_MBPS / p2p_direct 保护），控制端起播与 ABR 必须按同一口径，
+ * 不能在原画档请求 30Mbps 却由被控端暗中压到 8Mbps，否则 ABR 会从 30 开始做多轮无效收缩。
+ * 只有 P2P 直连才放开原画档的更高码率。
+ */
+export const REMOTE_RELAY_SAFE_BITRATE_MBPS = 8
 
 export interface RemoteBitrateState {
   /** 当前生效码率上限（Mbps），始终不大于 maxMbps；档位起播码率低于 MIN 时保持档位值。 */
@@ -247,9 +254,23 @@ function roundMbps(value: number): number {
   return Math.round(value * 100) / 100
 }
 
+function normalizePresetBitrateMbps(value: number): number {
+  return Number.isFinite(value) && value > 0 ? roundMbps(value) : REMOTE_BITRATE_MIN_MBPS
+}
+
+/**
+ * 当前链路下档位可用的起播/ABR 码率上限（Mbps）：
+ * - 直连（P2P）：放开档位完整码率（原画 30Mbps）；
+ * - 非直连（公网中继/协商中/回落）：不超过 REMOTE_RELAY_SAFE_BITRATE_MBPS（8Mbps）。
+ * Web 与 RN 共用这一判据，与 host.py 的 p2p_direct 8Mbps 安全档保持同口径。
+ */
+export function remoteEffectiveBitrateMbps(presetBitrateMbps: number, direct: boolean): number {
+  const safe = normalizePresetBitrateMbps(presetBitrateMbps)
+  return direct ? safe : Math.min(safe, REMOTE_RELAY_SAFE_BITRATE_MBPS)
+}
+
 export function createRemoteBitrateState(maxMbps: number): RemoteBitrateState {
-  const safeMax =
-    Number.isFinite(maxMbps) && maxMbps > 0 ? roundMbps(maxMbps) : REMOTE_BITRATE_MIN_MBPS
+  const safeMax = normalizePresetBitrateMbps(maxMbps)
   return {
     capMbps: safeMax,
     maxMbps: safeMax,

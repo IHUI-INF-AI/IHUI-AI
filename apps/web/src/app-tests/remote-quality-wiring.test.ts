@@ -37,6 +37,19 @@ describe('Web 远程自适应画质接线锁', () => {
     expect(handler).toContain('onViewerCongested()')
   })
 
+  it('中继码率按共享安全档 8Mbps 封顶，仅 P2P 直连放开原画 30Mbps', () => {
+    const page = read('page.tsx')
+    const signaling = read('use-remote-p2p-signaling.ts')
+    expect(page).toContain('remoteEffectiveBitrateMbps')
+    expect(page).toContain("next === 'p2p'")
+    expect(page).toContain('qualityPresetMaxRef')
+    expect(signaling).toContain('remoteEffectiveBitrateMbps')
+    expect(signaling).toContain(
+      "bitrateMbps: remoteEffectiveBitrateMbps(q.bitrateMbps, linkRef.current === 'p2p')",
+    )
+    expect(signaling).toContain("direct: linkRef.current === 'p2p'")
+  })
+
   it('四档画质仍复用既有预设单一真相源', () => {
     const src = read('page.tsx')
     expect(src).toContain('QUALITY_PRESETS[key]')
