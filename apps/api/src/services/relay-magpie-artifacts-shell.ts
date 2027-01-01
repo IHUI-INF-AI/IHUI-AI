@@ -140,6 +140,8 @@ const ARTIFACT_SHELL_CHROME_BUTTON_IDS = [
   'add',
   'toggle',
   'traceBtn',
+  'moreBtn',
+  'vbtn',
   'callMute',
   'callEnd',
   'dictStop',
