@@ -1658,17 +1658,29 @@ function Invoke-RotatedNssmLogRetention {
     # 2027-01-01 立:api 蓝绿两个 nssm 服务的 stdout 轮转副本(api-green-nssm-<时间戳>.log / api-blue-nssm-<时间戳>.log)
     # 此前在清理器射程外(旧正则只认 svc- 前缀)且没有任何定时任务调用清理器 ⇒ 实测 1188 份 / 4.3GB,每天还 +50 份。
     # 判据单源 = scripts\prune-rotated-nssm-logs.mjs(跳过活文件与 <1h 刚轮转的);这里每轮调用一次,每组只留最新 6 份。
+    # 调用形态与 Invoke-WorktreeDebrisSweep 同款(Start-Process + 重定向落盘):脚本顶层 EAP=Stop,
+    # 直接 `& node ... 2>&1` 会把 stderr 变 ErrorRecord 抛出去被 catch 吞掉 ⇒ 21:45~22:05 实测一行没跑成。
+    $pruner = Join-Path $Root 'scripts\prune-rotated-nssm-logs.mjs'
+    if (-not (Test-Path -LiteralPath $pruner)) { return }
+    $nodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
+    if (-not $nodeExe) { return }
+    $outFile = Join-Path $env:TEMP "ihui-nssmlog-$PID.log"
     try {
-        $pruner = Join-Path $Root 'scripts\prune-rotated-nssm-logs.mjs'
-        if (-not (Test-Path -LiteralPath $pruner)) { return }
-        $nodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
-        if (-not $nodeExe) { return }
-        $out = & $nodeExe $pruner --apply --keep 6 --allow-mass 2>&1 | Out-String
-        foreach ($l in ($out -split "`r?`n")) {
-            $t = "$l".Trim()
-            if ($t -match '^✅ 已删|^❌|^⚠️') { Log "  [nssm-log] $t" }
+        $p = Start-Process -FilePath $nodeExe -ArgumentList @("`"$pruner`"", '--apply', '--keep', '6', '--allow-mass') `
+                -WorkingDirectory $Root -NoNewWindow -Wait -PassThru `
+                -RedirectStandardOutput $outFile -RedirectStandardError "$outFile.err" -ErrorAction Stop
+        foreach ($f in @($outFile, "$outFile.err")) {
+            foreach ($l in (Get-Content -LiteralPath $f -Encoding UTF8 -ErrorAction SilentlyContinue)) {
+                $t = "$l".Trim()
+                if ($t -match '^✅ 已删|^❌|^⚠️') { Log "  [nssm-log] $t" }
+            }
         }
-    } catch { }
+        if ($p.ExitCode -ne 0) { Log "WARN  nssm 轮转日志清理退出码 $($p.ExitCode)(不阻断本轮)" }
+    } catch {
+        Log "WARN  nssm 轮转日志清理调用异常: $($_.Exception.Message)"
+    } finally {
+        Remove-Item -LiteralPath $outFile, "$outFile.err" -Force -ErrorAction SilentlyContinue
+    }
 }
 function Invoke-StateStaleLockSweep {
     # 2027-01-01 立:.ihui-agent\state 顶层 *.stale-* 是抢锁改名留下的残骸(object-space-land.lock.stale-<pid>-<ts>),
