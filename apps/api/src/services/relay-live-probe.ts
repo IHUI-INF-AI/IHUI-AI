@@ -279,6 +279,8 @@ function errorToStep(ms: number, err: unknown, adapter?: RelayUpstreamAdapter): 
   const msg = errorMessage(err)
   // executeChat 路径抛出的鉴权异常(Trae 等)按契约 isAuthError 归入 auth,而非笼统 network
   if (adapter?.isAuthError?.(err)) return failStep(ms, 'auth', msg.slice(0, 300))
+  // 适配器直接抛出的模型不存在文本同样归 not_found,避免复测被误判为临时网络而每 5 分钟空转
+  if (isModelNotFoundSignal(msg)) return failStep(ms, 'not_found', msg.slice(0, 300))
   return failStep(ms, 'network', msg.slice(0, 300))
 }
 

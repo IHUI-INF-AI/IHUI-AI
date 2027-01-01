@@ -2850,7 +2850,43 @@ export function sortModelProbeAccounts(rows: AiRelayAccountPool[]): AiRelayAccou
 }
 
 /**
- * 跨候选号拉清单:健康号优先,逐个试到成功或明确空清单为止(2026-11-25 立)。
+ * 2027-01-01:清单探测候选把正在共享冷却(通用冷却/额度冷却)的号排到非冷却号之后。
+ * 清单接口本身是只读的,冷却号并非一律不可用(全冷却时仍保留探测机会),但同一平台
+ * 同时存在好号与冷却号时,不能让排序靠前的冷却号占满 3 个探测名额,否则上游一拒
+ * 整家平台就因拿不到清单而被 fail-closed 隐藏。纯函数,保持两组内各自原有顺序。
+ */
+export function prioritizeNonCoolingModelProbeAccounts<T extends { id: string }>(
+  rows: T[],
+  cooling: {
+    account: ReadonlyMap<string, number>
+    credit: ReadonlyMap<string, number>
+  },
+): T[] {
+  const warm: T[] = []
+  const cooled: T[] = []
+  for (const row of rows) {
+    if (cooling.account.has(row.id) || cooling.credit.has(row.id)) cooled.push(row)
+    else warm.push(row)
+  }
+  return [...warm, ...cooled]
+}
+
+/** 健康度排序 + 非冷却优先;冷却表读不到时退回原健康度排序,绝不因辅助排序阻断清单探测。 */
+async function orderModelProbeAccountsWithCooldown(
+  rows: AiRelayAccountPool[],
+): Promise<AiRelayAccountPool[]> {
+  const sorted = sortModelProbeAccounts(rows)
+  try {
+    const { getAccountsCooldownState } = await import('./relay-account-shared-state.js')
+    const cooling = await getAccountsCooldownState(rows.map((row) => row.id))
+    return prioritizeNonCoolingModelProbeAccounts(sorted, cooling)
+  } catch {
+    return sorted
+  }
+}
+
+/**
+ * 跨候选号拉清单:健康且非冷却的号优先,逐个试到成功或明确空清单为止(2026-11-25 立)。
  *
  * 根因:清单语义与"具体哪枚号"无关,但号的凭据/会话质量参差 —— 同一平台选到坏 cookie
  * (doubao)/失效会话(trae)的号会 ok=false,而别的号能正常拿到清单。此前只取第一枚,
@@ -2865,7 +2901,8 @@ async function fetchUpstreamModelIdsAcrossAccounts(
   providerCode: RelayProviderCode,
   rows: AiRelayAccountPool[],
 ): Promise<{ ok: boolean; ids: string[] }> {
-  for (const row of sortModelProbeAccounts(rows).slice(0, POOL_MODEL_PROBE_MAX_ACCOUNTS)) {
+  const orderedRows = await orderModelProbeAccountsWithCooldown(rows)
+  for (const row of orderedRows.slice(0, POOL_MODEL_PROBE_MAX_ACCOUNTS)) {
     const r = await fetchUpstreamModelIds(providerCode, row)
     if (r.ok) return r
   }
@@ -3023,7 +3060,10 @@ export async function fetchUpstreamModelsDetailedForProvider(
   const timeoutMs =
     providerCode === 'qoder' ? POOL_MODEL_QODER_TIMEOUT_MS : POOL_MODEL_UPSTREAM_TIMEOUT_MS
 
-  for (const row of sortModelProbeAccounts(rows).slice(0, POOL_MODEL_PROBE_MAX_ACCOUNTS)) {
+  for (const row of (await orderModelProbeAccountsWithCooldown(rows)).slice(
+    0,
+    POOL_MODEL_PROBE_MAX_ACCOUNTS,
+  )) {
     const ctx = { row, credentials: decryptAccountCredentials(row) }
     const opts = { proxyUrl: row.proxyUrl ? resolveAccountProxyUrl(row.proxyUrl) : null }
     const task = async (): Promise<{ ok: boolean; models: UpstreamModelDetail[] } | null> => {

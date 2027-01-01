@@ -6,11 +6,17 @@
  * 必须读到有效内容/finish 帧才算通过,否则按空流失败并保留原始帧摘要。
  */
 import { describe, expect, it } from 'vitest'
-import { chatViaExecuteChat, chatViaSingleRequest } from '../src/services/relay-live-probe.js'
-import type {
-  AdapterAccountContext,
-  RelayUpstreamAdapter,
+import {
+  chatViaExecuteChat,
+  chatViaSingleRequest,
+  probePoolModelOnAccount,
+} from '../src/services/relay-live-probe.js'
+import {
+  registerRelayAdapter,
+  type AdapterAccountContext,
+  type RelayUpstreamAdapter,
 } from '../src/services/relay-upstream-adapters.js'
+import { registerAllRelayAdapters } from '../src/services/upstream-adapters/index.js'
 
 const ctx = { row: { proxyUrl: null }, credentials: {} } as unknown as AdapterAccountContext
 
@@ -206,5 +212,31 @@ describe('relay live probe stream判定', () => {
     await expect(
       chatViaExecuteChat(withContent, ctx, 'm', true, 1000, undefined, fakeFetch(sseResponse([]))),
     ).resolves.toBe('首帧 content="pong"')
+  })
+
+  it('号池复测:适配器抛出的模型不存在文本归 not_found,不误判成临时网络', async () => {
+    registerAllRelayAdapters()
+    registerRelayAdapter({
+      providerCode: 'trae',
+      buildChatRequest: () => {
+        throw new Error('unused')
+      },
+      translateStreamChunk: () => null,
+      translateNonStream: (_c: AdapterAccountContext, body: unknown) =>
+        body as Record<string, unknown>,
+      checkHealth: async () => ({ ok: true }),
+      isAuthFailure: () => false,
+      executeChat: async () => {
+        throw new Error('model [trae/Ghost] service info not found')
+      },
+    } as unknown as RelayUpstreamAdapter)
+    const outcome = await probePoolModelOnAccount(
+      'trae',
+      { id: 'probe-acc', proxyUrl: null } as never,
+      {} as never,
+      'Ghost',
+      { fetchImpl: fakeFetch(new Response('')) },
+    )
+    expect(outcome).toMatchObject({ ok: false, kind: 'not_found' })
   })
 })
