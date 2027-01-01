@@ -449,6 +449,16 @@ function fallbackSpec(rel, i) {
 //   · `sys-backs/2025/09/06/…/5ff9Lb…mp4` ← `src/pagesA/study/video_detaila.vue:26` 的 `videoUrl`。
 // 登记表是**扫原型源码**建的,连注释一起扫 ⇒ 这 3 条是"注释代码带进来的死登记项"。
 // 且本仓代码对这三个登记键**零引用**(grep 0 命中)⇒ 不是任何活界面路径,不构成图裂。
+/** 逐字节内容比较:大小相同但内容已改(或损坏同长)时也必须重新落盘,不能只看文件长度。 */
+function sameFileContent(a, b) {
+  try {
+    if (statSync(a).size !== statSync(b).size) return false
+    return readFileSync(a).equals(readFileSync(b))
+  } catch {
+    return false
+  }
+}
+
 /**
  * 本地真图全集(2027-01-01 补,2027-01-01 二补:并发批次 886a3a0 用陈旧底稿回退了本函数):
  * apps/miniapp-taro/src/assets/remote/images/** 下所有文件都按 `remote-images/<相对路径>` 上 CDN。
@@ -495,8 +505,9 @@ async function main() {
     // ① 真图优先:本地副本有结构性命中的真图 ⇒ 直接落盘,不生成假图(真图永远优于程序化生成)
     const local = localAssetFor(rel)
     if (local) {
-      // --only-missing:部署轮每次调用时已是同尺寸真图则跳过,避免无谓重写正在被 CDN 读取的文件
-      if (ONLY_MISSING && existsSync(out) && statSync(out).size === statSync(local).size) {
+      // --only-missing:部署轮每次调用时已是同内容真图则跳过,避免无谓重写正在被 CDN 读取的文件;
+      // 不能只比长度(改了同字节日志/文案的图会永远滞留旧版)。
+      if (ONLY_MISSING && existsSync(out) && sameFileContent(out, local)) {
         skipped++
         continue
       }

@@ -15,6 +15,12 @@ button:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allo
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <!-- ihui-static-controls:end -->
+<style data-ihui-static-buttons="v3">
+.ihui-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--radius-md,6px);font:inherit;font-size:14px;line-height:1;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap;vertical-align:middle}
+.ihui-btn-lg{height:40px;padding:0 32px;gap:8px;font-size:14px}
+.ihui-btn-sm{height:32px;padding:0 12px;gap:6px;font-size:12px}
+.ihui-btn-xs{height:28px;padding:0 10px;gap:6px;font-size:12px}
+</style>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <style>
@@ -49,9 +55,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   }
   .chip.gray { background: #152434; border-color: rgba(120, 160, 200, 0.25); color: #9db8d2; }
   button {
-    width: 100%; height: 40px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center;
-    font-size: 15px; font-weight: 700; border: 0; border-radius: 6px; line-height: 1;
-    background: linear-gradient(135deg, #2ea8ff, #1f7ae0); color: #fff; cursor: pointer;
+    width: 100%; font-weight: 700; border: 0;
+    background: linear-gradient(135deg, #2ea8ff, #1f7ae0); color: #fff;
     transition: transform .15s ease, box-shadow .15s ease; box-shadow: 0 10px 28px rgba(46, 168, 255, 0.32);
   }
   button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 34px rgba(46, 168, 255, 0.42); }
@@ -80,7 +85,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
       <span class="chip gray">102.2 MB</span>
       <span class="chip gray" id="connChip">16 通道并行</span>
     </div>
-    <button id="startBtn">开始极速下载</button>
+    <button id="startBtn" class="ihui-btn ihui-btn-lg">开始极速下载</button>
     <div class="progress" id="progress" hidden>
       <div class="bar"><div class="fill" id="fill"></div></div>
       <div class="stats">
