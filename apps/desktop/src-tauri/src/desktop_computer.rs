@@ -698,14 +698,18 @@ pub fn set_control_mode(raw: &str) -> Result<ControlMode, String> {
 static MODE_OVERRIDE: Mutex<Option<ControlMode>> = Mutex::new(None);
 
 /// 仅当总开关打开时上报动作;否则上报空数组,API 不会把 computer 指令投给本实例。
-pub fn reported_actions() -> Vec<&'static str> {
-    if crate::computer_control_enabled() {
-        let mut actions = COMPUTER_ACTIONS.to_vec();
-        actions.extend_from_slice(DESKTOP_SESSION_ACTIONS);
-        actions
-    } else {
-        Vec::new()
+fn reported_actions_when(enabled: bool) -> Vec<&'static str> {
+    if !enabled {
+        return Vec::new();
     }
+    let mut actions = COMPUTER_ACTIONS.to_vec();
+    actions.extend_from_slice(DESKTOP_SESSION_ACTIONS);
+    actions.extend_from_slice(DESKTOP_QUICK_ACTIONS);
+    actions
+}
+
+pub fn reported_actions() -> Vec<&'static str> {
+    reported_actions_when(crate::computer_control_enabled())
 }
 
 /// 原生桥回执允许透传的结构化错误码(与 Web 侧 computer 错误码语义对齐)。
@@ -5880,6 +5884,22 @@ mod tests {
         ] {
             assert!(COMPUTER_ACTIONS.contains(&name), "缺动作 {name}");
         }
+    }
+
+    #[test]
+    fn 上报动作清单覆盖桌面快捷动作() {
+        let actions = reported_actions_when(true);
+        for name in [
+            "launch_app",
+            "activate_window",
+            "click_index",
+            "click_label",
+            "hover_label",
+            "move_window",
+        ] {
+            assert!(actions.contains(&name), "上报清单缺快捷动作 {name}");
+        }
+        assert!(reported_actions_when(false).is_empty());
     }
 
     #[test]

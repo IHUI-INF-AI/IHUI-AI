@@ -1437,6 +1437,41 @@ def _screen_image_data_url(image: Any, taken: dict[str, dict[str, Any]]) -> str:
     return ""
 
 
+async def _screen_ocr_observation(screen_image_data: str) -> str:
+    """截图文字识别兜底：视觉模型不可用时,用本地 RapidOCR 把屏幕可见文字交给对话模型理解。"""
+    if not isinstance(screen_image_data, str) or not screen_image_data.startswith("data:"):
+        return ""
+    header, sep, payload = screen_image_data.partition(",")
+    if not sep or ";base64" not in header or not payload:
+        return ""
+    try:
+        import base64 as _b64
+        import io as _io
+
+        raw = _b64.b64decode(payload, validate=True)
+        from PIL import Image as _Image
+
+        with _Image.open(_io.BytesIO(raw)) as probe:
+            if probe.width < 200 or probe.height < 120:
+                return ""
+    except Exception:  # noqa: BLE001 - 测试占位图/损坏图直接走原视觉链路
+        return ""
+    try:
+        from .sag2_lexical import ocr_text
+
+        text, engine, _reason = await asyncio.to_thread(ocr_text._ocr_bytes, raw)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - OCR 失败不拖垮语音回合
+        logger.info("[voice-desktop] 本地 OCR 读屏失败: %s", exc)
+        return ""
+    if not text or not str(text).strip():
+        return ""
+    lines = [line.strip() for line in str(text).splitlines() if line.strip()]
+    logger.info("[voice-desktop] 本地 OCR 读屏成功 engine=%s lines=%d", engine, len(lines))
+    return "；".join(lines)
+
+
 async def _capture_screen_visual(
     text: str,
     user_id: str,
@@ -1526,6 +1561,10 @@ async def _capture_screen_visual(
         screen_image_data = _screen_image_data_url(image, taken)
     if not screen_image_data:
         return ""
+    ocr_summary = await _screen_ocr_observation(screen_image_data)
+    if ocr_summary:
+        summary = _clip(ocr_summary, SCREEN_VISUAL_SUMMARY_MAX_CHARS)
+        return summary.rstrip("。！？!?；;，, ")
     try:
         with security_principal_scope(user_id):
             vision = await asyncio.wait_for(
