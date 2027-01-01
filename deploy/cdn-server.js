@@ -233,8 +233,9 @@ function readReleasePointer(text) {
     if (!/\.(apk|ipa)$/i.test(u.pathname)) return null
     return {
       url: u.href,
-      version: String(j.version || ''),
-      versionCode: String(j.versionCode || ''),
+      // 2027-01-01: 版本字段会进响应头,必须先清洗成可打印 ASCII 并限长,杜绝非法头字符抛错崩进程。
+      version: String(j.version || '').replace(/[^\x20-\x7e]/g, '').slice(0, 64),
+      versionCode: String(j.versionCode || '').replace(/[^\x20-\x7e]/g, '').slice(0, 64),
     }
   } catch (_) {
     return null
@@ -242,6 +243,17 @@ function readReleasePointer(text) {
 }
 
 // ====================== 路由 ======================
+// 2027-01-01 深挖:响应头 X-Missing-Path 曾直接回写解码后的 url —— Node 的 writeHead 对
+// 非 Latin1 字符(如中文路径)或控制字符会抛 ERR_INVALID_CHAR,在 fs.stat 回调里等于未捕获异常,
+// 外部请求一个不存在的中文文件名就能把整个 CDN 进程打死。所有回写头统一用 ASCII 安全编码并截断。
+function headerSafePath(value) {
+  try {
+    return encodeURI(String(value)).slice(0, 512)
+  } catch (_) {
+    return String(value).replace(/[^\x20-\x7e]/g, '_').slice(0, 512)
+  }
+}
+
 function serveStatic(req, res, root) {
   // 2027-01-01 加固:畸形百分号编码会让 decodeURIComponent 抛 URIError;含 %00 的路径会让
   // fs.stat 同步抛 TypeError —— 这两种都在 HTTP 回调顶层直接崩掉整个 cdn-server 进程(nssm 5s
@@ -254,10 +266,11 @@ function serveStatic(req, res, root) {
     res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' })
     return res.end('Bad Request')
   }
-  if (url.includes('\0')) {
+  if (/[\u0000-\u001f\u007f]/.test(url)) {
     res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' })
     return res.end('Bad Request')
   }
+  const safePath = headerSafePath(url)
   // 占位图只在显式 `?placeholder=1` 时返回(调试用);默认把缺失当作真 404/410。
   // 绝不把故障伪装成 200 —— 前端 <Image> 的 onError、监控与 CDN 缓存都只认状态码,
   // 200 + 灰块会让"文件丢了"这件事在三层(前端/监控/边缘)同时隐身(2026-11-24 机主实报灰块)。
@@ -294,7 +307,15 @@ function serveStatic(req, res, root) {
   if (reqExt === '.apk' || reqExt === '.ipa') {
     const pointerPath = filePath + '.redirect.json'
     if (fs.existsSync(pointerPath)) {
-      const ptr = readReleasePointer(fs.readFileSync(pointerPath, 'utf8'))
+      // 2027-01-01 深挖:存在性检查与读取之间文件可能被部署轮替换/删除或权限变化,
+      // readFileSync 同步抛错会直接打死请求回调 ⇒ 进程退出。这里吞成"本次不转指针、回落直发"。
+      let pointerRaw = null
+      try {
+        pointerRaw = fs.readFileSync(pointerPath, 'utf8')
+      } catch (_) {
+        pointerRaw = null
+      }
+      const ptr = pointerRaw === null ? null : readReleasePointer(pointerRaw)
       if (ptr) {
         res.writeHead(302, {
           Location: ptr.url,
@@ -305,7 +326,7 @@ function serveStatic(req, res, root) {
         })
         return res.end()
       }
-      console.error('[cdn] 指针形态不合法,回落直发: ' + pointerPath)
+      if (pointerRaw !== null) console.error('[cdn] 指针形态不合法,回落直发: ' + pointerPath)
     }
   }
 
@@ -321,7 +342,7 @@ function serveStatic(req, res, root) {
             'Content-Length': placeholder.length,
             'Cache-Control': 'no-store',
             'X-Placeholder': 'missing-image',
-            'X-Missing-Path': url,
+            'X-Missing-Path': safePath,
           })
           return res.end(placeholder)
         }
@@ -330,7 +351,7 @@ function serveStatic(req, res, root) {
       res.writeHead(404, {
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
-        'X-Missing-Path': url,
+        'X-Missing-Path': safePath,
       })
       return res.end(JSON.stringify({ missing: url, tip: '请上传对应图标到此路径' }))
     }
@@ -353,7 +374,7 @@ function serveStatic(req, res, root) {
       res.writeHead(410, {
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
-        'X-Missing-Path': url,
+        'X-Missing-Path': safePath,
       })
       return res.end(JSON.stringify({ missing: url, tip: '文件为 0 字节,请重新上传' }))
     }

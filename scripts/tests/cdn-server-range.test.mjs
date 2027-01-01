@@ -151,6 +151,10 @@ test('CDN 健壮性:畸形百分号编码与 %00 路径回 400,进程绝不能�
   assert.equal(await rawStatus('/%00'), 400, '含 NUL 的路径必须回 400')
   assert.equal(await rawStatus('/..%5c..%5cWindows%5cwin.ini'), 403, '反斜杠编码的路径穿越必须回 403')
   assert.equal(await rawStatus('/%2e%2e%5c%2e%2e%5cWindows%5cwin.ini'), 403, '编码点号+反斜杠穿越必须回 403')
+  assert.equal(await rawStatus('/%E4%B8%AD%E6%96%87%E7%BC%BA%E5%9B%BE.png'), 404, '不存在的中文路径必须回 404 且不能因响应头非法字符崩进程')
+  assert.equal(await rawStatus('/a%0d%0aX-Test:1.png'), 400, '含 CRLF 控制字符的路径必须回 400(不得借 X-Missing-Path 崩进程)')
+  const longMissing = '/' + 'a'.repeat(3000) + '.png'
+  assert.equal(await rawStatus(longMissing), 404, '超长缺失路径必须回 404(响应头安全的截断)')
   const alive = await fetch(cdn.base)
   assert.equal(alive.status, 200, '畸形请求后服务必须仍存活可用')
   assert.equal((await alive.arrayBuffer()).byteLength, BODY.length)
