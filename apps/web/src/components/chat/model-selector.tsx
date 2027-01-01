@@ -682,8 +682,9 @@ export function ModelSelector({
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="bare"
+          variant="ghost"
           size="sm"
+          padX="2"
           type="button"
           disabled={disabled || loading}
           aria-label={label}
@@ -691,7 +692,7 @@ export function ModelSelector({
           // 工具栏按钮同一视觉语言;hover 才出底色。
           className={cn(
             '',
-            'inline-flex min-w-0 items-center gap-1 rounded-md px-2 text-title font-medium transition-colors',
+            'inline-flex min-w-0 items-center gap-1 rounded-md text-title font-medium transition-colors',
             'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60',
           )}
         >
