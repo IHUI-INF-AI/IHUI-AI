@@ -747,7 +747,7 @@ export function ModelSelector({
       >
         {/* 限时活动提示:活动价=实扣价,日常价在模型行内划线展示 */}
         {activePromotions.length > 0 ? (
-          <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-warning px-2.5 py-1.5 text-body text-warning-foreground">
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-warning-tint px-2.5 py-1.5 text-body text-orange-600 dark:text-orange-400">
             <span className="min-w-0 truncate font-medium">
               {singlePromotion
                 ? `${singlePromotion.name} · ${singlePromotion.discountLabel}`
@@ -858,7 +858,7 @@ export function ModelSelector({
               '[&>span]:translate-y-[var(--text-vcenter-offset)]',
             )}
           >
-            <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted text-primary">
+            <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
               <Settings className="h-4 w-4" />
             </div>
             <span className="flex-1 truncate font-medium">{t('manageModels')}</span>
@@ -878,7 +878,7 @@ export function ModelSelector({
               poolScope === 'personal' && 'cursor-not-allowed opacity-40',
             )}
           >
-            <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted text-primary">
+            <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
               <Sparkles className="h-4 w-4" />
             </div>
             <span className="flex-1 truncate font-medium">{t('modelAuto')}</span>
@@ -1008,8 +1008,8 @@ export function ModelSelector({
                           'inline-flex cursor-pointer select-none items-center rounded-md border border-line-container px-2 py-1 text-body font-medium outline-none',
                           'focus:bg-accent focus:text-accent-foreground',
                           on
-                            ? 'border-primary bg-primary text-primary-foreground'
-                            : 'border-line-container bg-muted text-muted-foreground',
+                            ? 'bg-info-tint text-violet-700 dark:text-violet-300'
+                            : 'border-line-container bg-muted-soft text-muted-foreground',
                         )}
                       >
                         {t(labelKey)}
