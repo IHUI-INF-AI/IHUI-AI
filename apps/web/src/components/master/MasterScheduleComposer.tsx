@@ -24,7 +24,7 @@ import { useTranslations } from 'next-intl'
 
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
-import { Loading, TapTarget, Button, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@ihui/api-client'
 
 import { masterApi } from './master-api'
@@ -38,6 +38,7 @@ import {
   type ScheduleTranslator,
   type TriggerKind,
 } from './master-schedule-composer-model'
+import { MasterButton } from './master-button'
 
 export function MasterScheduleComposer({
   onCreated,
@@ -242,14 +243,9 @@ export function MasterScheduleComposer({
       )}
 
       <div className="flex items-center justify-end gap-2 pt-0.5">
-        <TapTarget
-          type="button"
-          onClick={onCancel}
-          disabled={busy}
-          className="rounded-md px-2.5 py-1 text-size-label text-master-ink-muted hover:bg-master-soft disabled:opacity-40"
-        >
+        <MasterButton tone="neutral" size="caption" onClick={onCancel} disabled={busy}>
           {t('cancel')}
-        </TapTarget>
+        </MasterButton>
         <Button size="xs"
           variant="tertiary"
           type="button"

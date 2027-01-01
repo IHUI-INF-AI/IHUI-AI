@@ -221,13 +221,7 @@ export function MasterAgentCreateForm({
       )}
 
       <div className="mt-3 flex items-center justify-end gap-2">
-        <TapTarget
-          type="button"
-          onClick={onCancel}
-          className="rounded-md px-3 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
-        >
-          {t('cancel')}
-        </TapTarget>
+        <MasterButton tone="neutral" size="compact" onClick={onCancel}>{t('cancel')}</MasterButton>
         <MasterButton tone="inkSolid" size="compact" onClick={() => void submit()} disabled={busy}>
           {busy && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
           {busy ? t('creating') : t('create')}
