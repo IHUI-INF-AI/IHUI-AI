@@ -1352,5 +1352,40 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     const zip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
     expect(await zip.file('word/document.xml')!.async('string')).toContain('改后的正文')
   })
+
+  it('支持框选矩形区域后一键合并为跨行跨列单元格并写回', async () => {
+    const bytes = await makeTableDocx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="框选合并.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+    await screen.findByTestId('doc-edit-table-0')
+    fireEvent.click(screen.getByTestId('doc-edit-table-range-mode-0'))
+    const start = screen.getByTestId('doc-edit-table-cell-0-0-0')
+    const end = screen.getByTestId('doc-edit-table-cell-0-1-1')
+    fireEvent.mouseDown(start, { button: 0 })
+    fireEvent.mouseEnter(end)
+    fireEvent.mouseUp(end)
+    const apply = screen.getByTestId('doc-edit-table-range-merge-0') as HTMLButtonElement
+    expect(apply.disabled).toBe(false)
+    fireEvent.click(apply)
+    const merged = screen.getByTestId('doc-edit-table-cell-0-0-0')
+    expect(merged.closest('td')?.getAttribute('colspan')).toBe('2')
+    expect(merged.closest('td')?.getAttribute('rowspan')).toBe('2')
+    expect((merged as HTMLTextAreaElement).value).toContain('项目')
+    expect((merged as HTMLTextAreaElement).value).toContain('2')
+    expect(screen.queryByTestId('doc-edit-table-cell-0-0-2')).toBeTruthy()
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const zip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('<w:gridSpan w:val="2"/>')
+  })
+
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

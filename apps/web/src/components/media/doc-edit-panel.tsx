@@ -703,6 +703,14 @@ export function DocEditPanel({
     rowIndex: number
     colIndex: number
   } | null>(null)
+  const [tableRangeSelect, setTableRangeSelect] = React.useState<{
+    tableIndex: number
+    anchorRow: number
+    anchorCol: number
+    focusRow: number
+    focusCol: number
+    dragging: boolean
+  } | null>(null)
   const [originalImageSources, setOriginalImageSources] = React.useState<number[]>([])
   const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
   const [imageSizeDrafts, setImageSizeDrafts] = React.useState<Record<string, UiDocImageDraft>>({})
@@ -809,6 +817,7 @@ export function DocEditPanel({
     setImageDrafts(snapshot.imageDrafts)
     setImageSizeDrafts(snapshot.imageSizeDrafts)
     setActiveTableCell(null)
+    setTableRangeSelect(null)
   }, [])
 
   const undo = React.useCallback(() => {
@@ -1007,6 +1016,7 @@ export function DocEditPanel({
     setPendingControls([])
     setTableDrafts({})
     setActiveTableCell(null)
+    setTableRangeSelect(null)
     setOriginalImageSources([])
     setImageDrafts({})
     setImageSizeDrafts({})
@@ -1313,6 +1323,77 @@ export function DocEditPanel({
       )
       if (!rows[anchor.row] || anchor.col >= (rows[anchor.row]?.length ?? 0)) return draft
       rows[anchor.row]![anchor.col] = texts.join('\n')
+      const remaining = draft.merges.filter(
+        (merge) =>
+          !(merge.row >= top && merge.row < bottom && merge.col >= left && merge.col < right),
+      )
+      return {
+        ...draft,
+        rows,
+        merges: [
+          ...remaining,
+          { row: top, col: left, rowSpan: bottom - top, colSpan: right - left },
+        ],
+      }
+    })
+  }
+
+  const mergeTableRange = (
+    table: DocxEditableTable,
+    startRow: number,
+    startCol: number,
+    endRow: number,
+    endCol: number,
+  ) => {
+    updateTableDraft(table, (draft) => {
+      const rowCount = draft.rows.length
+      const colCount = draft.rows[0]?.length ?? 0
+      let top = Math.max(0, Math.min(startRow, endRow))
+      let left = Math.max(0, Math.min(startCol, endCol))
+      let bottom = Math.min(rowCount, Math.max(startRow, endRow) + 1)
+      let right = Math.min(colCount, Math.max(startCol, endCol) + 1)
+      if (bottom - top < 2 && right - left < 2) return draft
+      let expanded = true
+      while (expanded) {
+        expanded = false
+        for (const merge of draft.merges) {
+          const mTop = merge.row
+          const mLeft = merge.col
+          const mBottom = merge.row + merge.rowSpan
+          const mRight = merge.col + merge.colSpan
+          if (!(mTop < bottom && mBottom > top && mLeft < right && mRight > left)) continue
+          if (mTop < top) {
+            top = mTop
+            expanded = true
+          }
+          if (mLeft < left) {
+            left = mLeft
+            expanded = true
+          }
+          if (mBottom > bottom) {
+            bottom = mBottom
+            expanded = true
+          }
+          if (mRight > right) {
+            right = mRight
+            expanded = true
+          }
+        }
+      }
+      const texts: string[] = []
+      for (let row = top; row < bottom; row += 1) {
+        for (let col = left; col < right; col += 1) {
+          const value = draft.rows[row]?.[col] ?? ''
+          if (value.trim().length > 0) texts.push(value)
+        }
+      }
+      const rows = draft.rows.map((rowValues, row) =>
+        rowValues.map((cell, col) =>
+          row >= top && row < bottom && col >= left && col < right ? '' : cell,
+        ),
+      )
+      if (!rows[top] || left >= (rows[top]?.length ?? 0)) return draft
+      rows[top]![left] = texts.join('\n')
       const remaining = draft.merges.filter(
         (merge) =>
           !(merge.row >= top && merge.row < bottom && merge.col >= left && merge.col < right),
@@ -3233,6 +3314,20 @@ export function DocEditPanel({
                     const colCount = rows[0]?.length ?? 0
                     const modified = modifiedTables.includes(table)
                     const activeHere = activeTableCell?.tableIndex === table.sourceIndex
+                    const rangeActive = tableRangeSelect?.tableIndex === table.sourceIndex
+                    const rangeTop = rangeActive
+                      ? Math.min(tableRangeSelect.anchorRow, tableRangeSelect.focusRow)
+                      : -1
+                    const rangeBottom = rangeActive
+                      ? Math.max(tableRangeSelect.anchorRow, tableRangeSelect.focusRow) + 1
+                      : -1
+                    const rangeLeft = rangeActive
+                      ? Math.min(tableRangeSelect.anchorCol, tableRangeSelect.focusCol)
+                      : -1
+                    const rangeRight = rangeActive
+                      ? Math.max(tableRangeSelect.anchorCol, tableRangeSelect.focusCol) + 1
+                      : -1
+                    const rangeHasMultiple = rangeActive && (rangeBottom - rangeTop > 1 || rangeRight - rangeLeft > 1)
                     const activeStyle = activeHere
                       ? (cellStyles[activeTableCell.rowIndex]?.[activeTableCell.colIndex] ?? null)
                       : null
@@ -3413,6 +3508,51 @@ export function DocEditPanel({
                           >
                             {t('mergeDown')}
                           </Button>
+                          <Button
+                            variant={rangeActive ? 'secondary' : 'ghost'}
+                            size="xs"
+                            onClick={() => {
+                              if (rangeActive) {
+                                setTableRangeSelect(null)
+                                return
+                              }
+                              setActiveTableCell(null)
+                              setTableRangeSelect({
+                                tableIndex: table.sourceIndex,
+                                anchorRow: 0,
+                                anchorCol: 0,
+                                focusRow: 0,
+                                focusCol: 0,
+                                dragging: false,
+                              })
+                            }}
+                            data-testid={`doc-edit-table-range-mode-${table.sourceIndex}`}
+                            className=""
+                          >
+                            {rangeActive ? t('rangeMergeCancel') : t('rangeMergeStart')}
+                          </Button>
+                          {rangeActive ? (
+                            <Button
+                              variant="default"
+                              size="xs"
+                              onClick={() => {
+                                if (!rangeHasMultiple) return
+                                mergeTableRange(
+                                  table,
+                                  rangeTop,
+                                  rangeLeft,
+                                  rangeBottom - 1,
+                                  rangeRight - 1,
+                                )
+                                setTableRangeSelect(null)
+                              }}
+                              disabled={!rangeHasMultiple}
+                              data-testid={`doc-edit-table-range-merge-${table.sourceIndex}`}
+                              className=""
+                            >
+                              {t('rangeMergeApply')}
+                            </Button>
+                          ) : null}
                           <Button
                             variant="ghost"
                             size="xs"
@@ -3793,12 +3933,52 @@ export function DocEditPanel({
                                     if (isMergeCovered(merges, rowIndex, colIndex)) return null
                                     const merge = mergeAnchorOf(merges, rowIndex, colIndex)
                                     const cellStyle = cellStyles[rowIndex]?.[colIndex] ?? null
+                                    const rangeIn =
+                                      rangeActive &&
+                                      rowIndex >= rangeTop &&
+                                      rowIndex < rangeBottom &&
+                                      colIndex >= rangeLeft &&
+                                      colIndex < rangeRight
                                     return (
                                       <td
                                         key={colIndex}
                                         rowSpan={merge?.rowSpan}
                                         colSpan={merge?.colSpan}
-                                        className="border border-line-container p-0 align-top"
+                                        onMouseDown={(event) => {
+                                          if (!rangeActive) return
+                                          event.preventDefault()
+                                          setTableRangeSelect({
+                                            tableIndex: table.sourceIndex,
+                                            anchorRow: rowIndex,
+                                            anchorCol: colIndex,
+                                            focusRow: rowIndex,
+                                            focusCol: colIndex,
+                                            dragging: true,
+                                          })
+                                        }}
+                                        onMouseEnter={() => {
+                                          if (!rangeActive) return
+                                          setTableRangeSelect((prev) =>
+                                            prev &&
+                                            prev.tableIndex === table.sourceIndex &&
+                                            prev.dragging
+                                              ? {
+                                                  ...prev,
+                                                  focusRow: rowIndex,
+                                                  focusCol: colIndex,
+                                                }
+                                              : prev,
+                                          )
+                                        }}
+                                        onMouseUp={() => {
+                                          if (!rangeActive) return
+                                          setTableRangeSelect((prev) =>
+                                            prev && prev.tableIndex === table.sourceIndex
+                                              ? { ...prev, dragging: false }
+                                              : prev,
+                                          )
+                                        }}
+                                        className={`border border-line-container p-0 align-top${rangeIn ? ' bg-muted-soft' : ''}`}
                                         style={
                                           cellStyle?.shade ||
                                           cellStyle?.vertical ||
@@ -3845,6 +4025,7 @@ export function DocEditPanel({
                                         <Textarea
                                           value={cell}
                                           rows={1}
+                                          readOnly={rangeActive}
                                           onFocus={() =>
                                             setActiveTableCell({
                                               tableIndex: table.sourceIndex,
