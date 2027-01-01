@@ -18,10 +18,15 @@
  *   推送接收端的键引用门只查被代码引用的键,零引用词条被整段删除会静默丢失,因此本门同时拦
  *   "删除既有词条/整份语言包"——合法清理必须预先写入 scripts/data/i18n-key-removals.json 台账
  *   (按 文件::键路径 精确匹配),或在提交信息正文写 `i18n-key-removal-ok: <至少4字说明>`。
+ *   合并丢弃盲区(2027-01-02 补):若分支把词条改成全新文案/新增词条,合并时选了第一父旧文件导致
+ *   该改动消失,结果相对第一父无 diff、新文案也从未出现过,旧判据看不见;现对每个合并提交做三路
+ *   核对(merge-base vs 两父 vs 合并结果),父分支相对 base 的改动/新增被合并结果丢掉即判红——
+ *   确属有意取舍需提交信息正文写 `i18n-merge-drop-ok: <至少4字说明>`。
  *
- * 判据(只看一件事):某个多语词条 JSON 文件的某个已有键，从父提交的值 A 改成新值 B，
- *   而 B 恰好等于沿第一父链回溯最近若干版本里出现过的历史旧值 ⇒ 视为回退（覆盖跨多个版本的整文件抄旧版）。
- *   - 新文案/首次出现的译文不会命中(它不等于上一版旧值);
+ * 判据:某个多语词条 JSON 文件的某个已有键，从父提交的值 A 改成新值 B，
+ *   而 B 恰好等于沿第一父链回溯最近 maxHistory(40) 个触碰该文件版本里出现过的任意历史旧值
+ *   ⇒ 视为回退（覆盖跨多个版本的整文件抄旧版）。
+ *   - 新文案/首次出现的译文不会命中(它不等于历史旧值);
  *   - 有意还原被误删/误改的旧值:在提交信息(任一被扫到的提交)正文写一行
  *       `i18n-value-revert-ok: <定向说明,至少 4 个字>`
  *     即整提交放行(声明会逐条打印并写入输出,失效方向 = 多要一次定向说明);
@@ -29,7 +34,6 @@
  *
  * 用法:
  *   node scripts/check-i18n-value-regressions.mjs --base <oldrev> --head <newrev>
- *   node scripts/check-i18n-value-regressions.mjs --base <rev> --head <rev> --self-test-fixture <json>
  * 退出码: 0 通过 / 1 发现回退 / 2 未判定(取不到对象/解析失败/参数错)
  * 传送: 推送中继 pre-receive 的 scripts/lib/push-gate-check.mjs 调用,绕不过 --no-verify。
  */
@@ -98,10 +102,13 @@ export function checkRange({ base, head, maxHistory = 40 }) {
     const parents = parentsLine.trim().split(/\s+/).slice(1)
     if (!parents.length) continue
     const parent = parents[0]
-    const changedOut = gitText(['diff', '--name-only', parent, sha, '--', 'packages/i18n/messages'])
-    if (changedOut === null) throw new Error(`git diff ${parent.slice(0, 10)}..${sha.slice(0, 10)} 取不到改动文件`)
-    if (!changedOut) continue
-    const files = changedOut.split('\n').map((s) => s.trim()).filter((f) => f.endsWith('.json'))
+    const fileSet = new Set()
+    for (const p of parents) {
+      const changedOut = gitText(['diff', '--name-only', p, sha, '--', 'packages/i18n/messages'])
+      if (changedOut === null) throw new Error(`git diff ${p.slice(0, 10)}..${sha.slice(0, 10)} 取不到改动文件`)
+      for (const f of changedOut.split('\n').map((s) => s.trim()).filter((x) => x.endsWith('.json'))) fileSet.add(f)
+    }
+    const files = [...fileSet]
     if (!files.length) continue
     let msgCache = null
     const commitMsg = () => {
@@ -114,6 +121,10 @@ export function checkRange({ base, head, maxHistory = 40 }) {
     }
     const isKeyRemovalWaived = () => {
       const m = commitMsg().match(/i18n-key-removal-ok:\s*([^\n\r]*)/)
+      return Boolean(m && m[1].trim().length >= 4)
+    }
+    const isMergeDropWaived = () => {
+      const m = commitMsg().match(/i18n-merge-drop-ok:\s*([^\n\r]*)/)
       return Boolean(m && m[1].trim().length >= 4)
     }
     let ledgerCache = null
@@ -155,6 +166,42 @@ export function checkRange({ base, head, maxHistory = 40 }) {
       if (dups.length) {
         if (isWaived()) waived.push({ sha, file, kind: 'duplicate-keys', count: dups.length })
         else violations.push({ sha, file, kind: 'duplicate-keys', detail: `重复键 ${dups.length} 处: ${dups.slice(0, 6).map((d) => `${d.key}@L${d.line}`).join(', ')}` })
+      }
+      // ①b 合并提交三路核对：父分支相对 merge-base 的近期改动/新增词条被合并结果丢掉 ⇒ 回退
+      if (parents.length > 1) {
+        const baseLine = gitText(['merge-base', parents[0], parents[1]])
+        if (baseLine) {
+          const baseRev = baseLine.trim().split(/\s+/)[0]
+          const baseTree = loadTree(baseRev, file)
+          const otherTree = loadTree(parents[1], file)
+          const bm = baseTree.missing ? new Map() : baseTree.map
+          const m1 = prev.missing ? new Map() : prev.map
+          const m2 = otherTree.missing ? new Map() : otherTree.map
+          const cm = cur.map
+          const dropped = []
+          for (const k of new Set([...m1.keys(), ...m2.keys()])) {
+            const vb = bm.get(k)
+            const v1 = m1.get(k)
+            const v2 = m2.get(k)
+            const vm = cm.get(k)
+            if (vb === v1 && v2 !== undefined && v2 !== vb && vm !== v2) {
+              dropped.push({ key: k, side: '第二父', expected: v2 })
+            } else if (vb === v2 && v1 !== undefined && v1 !== vb && vm !== v1) {
+              dropped.push({ key: k, side: '第一父', expected: v1 })
+            } else if (v1 === v2 && v1 !== undefined && v1 !== vb && vm !== v1) {
+              dropped.push({ key: k, side: '双父一致', expected: v1 })
+            }
+          }
+          if (dropped.length) {
+            const detail = `合并丢弃父提交近期改动 ${dropped.length} 个词条: ${dropped
+              .slice(0, 6)
+              .map((d) => `${d.key}(${d.side}:${String(d.expected).slice(0, 28)})`)
+              .join(', ')}`
+            const item = { sha, file, kind: 'merge-dropped-change', detail }
+            if (isMergeDropWaived()) waived.push(item)
+            else violations.push(item)
+          }
+        }
       }
       if (prev.missing) continue
       // ② 键被删除(未被删键台账/提交声明覆盖的视为静默丢键)
@@ -267,16 +314,21 @@ function main() {
     console.log(`ℹ️ 已按提交声明/删键台账放行 (${w.kind}): ${w.sha.slice(0, 10)} ${w.file}${w.key ? ` ${w.key}` : ''}`)
   }
   if (r.violations.length) {
-    console.error(`❌ i18n 词条守门判红：${r.violations.length} 处改动把已上线文案改回上一版旧值/引入同层重复键/删除未声明词条`)
+    console.error(`❌ i18n 词条守门判红：${r.violations.length} 处改动把已上线文案改回旧值/引入同层重复键/删除未声明词条/合并丢弃父分支改动`)
     for (const v of r.violations.slice(0, 30)) {
-      if (v.kind === 'duplicate-keys' || v.kind === 'key-removal' || v.kind === 'file-removed') {
+      if (
+        v.kind === 'duplicate-keys' ||
+        v.kind === 'key-removal' ||
+        v.kind === 'file-removed' ||
+        v.kind === 'merge-dropped-change'
+      ) {
         console.error(`   - ${v.sha.slice(0, 10)} ${v.file}: ${v.detail}`)
       } else {
         console.error(`   - ${v.sha.slice(0, 10)} ${v.file} :: ${v.key}: ${String(v.from).slice(0, 60)} → ${String(v.to).slice(0, 60)} (历史旧值见 ${String(v.prevDistinctAt).slice(0, 10)})`)
       }
     }
     if (r.violations.length > 30) console.error(`   … 另有 ${r.violations.length - 30} 处`)
-    console.error('修法:① 以父提交为基准重新施加本次改动，不要整文件抄旧版本;② 确属有意还原旧文案，在提交信息正文写一行 `i18n-value-revert-ok: <定向说明，至少4字>`;③ 确属有意删键/删除语言包，先登记 scripts/data/i18n-key-removals.json 或在提交信息正文写 `i18n-key-removal-ok: <定向说明，至少4字>` 后重新推送。')
+    console.error('修法:① 以父提交为基准重新施加本次改动，不要整文件抄旧版本;② 确属有意还原旧文案，在提交信息正文写一行 `i18n-value-revert-ok: <定向说明，至少4字>`;③ 确属有意删键/删除语言包，先登记 scripts/data/i18n-key-removals.json 或在提交信息正文写 `i18n-key-removal-ok: <定向说明，至少4字>`;④ 确属合并有意舍弃父分支文案，在提交信息正文写 `i18n-merge-drop-ok: <定向说明，至少4字>` 后重新推送。')
     console.error(`[i18n-value-regress] scanned commits=${r.scannedCommits} files=${r.scannedFiles} violations=${r.violations.length}`)
     process.exit(1)
   }

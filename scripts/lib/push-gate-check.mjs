@@ -1093,13 +1093,26 @@ function checkI18nKeysAt({ cwd, env, newrev, changed, stats }) {
  * 逐个提交比较其第一父提交,若某已有键的新值命中第一父链最近 40 个触碰该文件版本里的任意历史旧值
  * ⇒ 回退;有意还原需提交信息带 `i18n-value-revert-ok: <说明>`;同时复用重复键扫描器拦同层重复键,
  * 删除既有词条/整份语言包未登记 scripts/data/i18n-key-removals.json 且提交信息无
- * `i18n-key-removal-ok: <说明>` 同样拦截;提交枚举/历史回溯加 --full-history 覆盖合并提交自身。
- * pre-receive 新对象在接收仓,交给子进程 GIT_DIR=被审仓,脚本 cwd 停在主仓;exit 0/1/2 同键引用门。
+ * `i18n-key-removal-ok: <说明>` 同样拦截;合并提交按 merge-base 三路核对,父分支相对 base 的改动/新增
+ * 被合并结果丢掉即判红(有意取舍写 `i18n-merge-drop-ok: <说明>`);提交枚举/历史回溯加 --full-history
+ * 覆盖合并提交自身。pre-receive 新对象在接收仓,交给子进程 GIT_DIR=被审仓,脚本 cwd 停在主仓;exit 0/1/2 同键引用门。
  */
 function checkI18nValueRegressionsAt({ cwd, env, base, newrev, changed, stats }) {
-  const relevant = changed.some(
+  let relevant = changed.some(
     ({ file }) => file.startsWith('packages/i18n/messages/') && file.endsWith('.json'),
   )
+  if (!relevant && base) {
+    try {
+      const touched = git(
+        ['log', '--full-history', '--format=', '--name-only', `${base}..${newrev}`, '--', 'packages/i18n/messages'],
+        { cwd, env },
+      )
+      relevant = touched.split(/\r?\n/).some((l) => l.trim().endsWith('.json'))
+    } catch (e) {
+      stats.i18nValue = 'undetermined'
+      return [`i18n 词条值回退门未判定:取不到推送区间触碰的 i18n 文件(${String((e && e.message) || e).slice(0, 160)})`]
+    }
+  }
   if (!relevant || !base) return []
   let gitDir = ''
   try {
@@ -1140,7 +1153,7 @@ function checkI18nValueRegressionsAt({ cwd, env, base, newrev, changed, stats })
     .filter((l) => l.trim().length > 0)
     .slice(0, 24)
   return [
-    `i18n 词条值回退门:本次推送里有提交把已上线词条改回上一版旧值/引入同层重复键/删除未声明词条,推送接收端已拦下。` +
+    `i18n 词条值回退门:本次推送里有提交把已上线词条改回旧值/引入同层重复键/删除未声明词条/合并丢弃父分支改动,推送接收端已拦下。` +
       `本地自检:node scripts/check-i18n-value-regressions.mjs --base=${String(base).slice(0, 10)} --head=${String(newrev).slice(0, 10)}`,
     ...lines.map((l) => `  ${l}`),
   ]
@@ -1204,7 +1217,14 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
   const changed = []
   for (let i = 0; i + 1 < toks.length; i += 2) changed.push({ status: toks[i], file: toks[i + 1] })
   stats.changed = changed.length
-  if (!changed.length) return { ok: true, errors, stats }
+  if (!changed.length) {
+    // 净树无差异也可能是"分支改了词条、合并时整份抄回旧文件"（新提交树与旧主线同树），
+    // 不能直接放行：仍需按提交区间审 i18n 合并丢改动/回退/删键。
+    if (diffBase && diffBase !== newrev) {
+      errors.push(...checkI18nValueRegressionsAt({ cwd, env, base: diffBase, newrev, changed, stats }))
+    }
+    return { ok: errors.length === 0, errors, stats }
+  }
   // 2027-01-01 立:根护栏清单 ↔ 被审面内容 自洽,推送接收端硬拦(见 checkRootGuardConsistencyAt 头注)
   {
     const rg = checkRootGuardConsistencyAt({ cwd, env, newrev })

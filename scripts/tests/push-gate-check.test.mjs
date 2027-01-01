@@ -1225,3 +1225,47 @@ test('i18n 词条值回退：跨多个版本抄回更早旧值（A→B→C→A�
     await cleanup(repo.dir)
   }
 })
+
+test('i18n 合并丢改动：分支全新文案被合并结果覆盖（结果与第一父相同）→ 三路核对拦截；带 i18n-merge-drop-ok 放行', async () => {
+  const repo = makeRepo()
+  try {
+    const file = 'packages/i18n/messages/web/zh-CN.json'
+    const pack = (label) => JSON.stringify({ app: { label } }, null, 2) + '\n'
+    const branch = repo.git(['symbolic-ref', '--short', 'HEAD'])
+    const base = commitFiles(repo, { [file]: pack('旧文案') }, 'base: 旧文案')
+    repo.git(['checkout', '-q', '-b', 'feature', base])
+    commitFiles(repo, { [file]: pack('分支全新文案') }, 'feature: 全新文案')
+    repo.git(['checkout', '-q', branch])
+    const main = commitFiles(repo, { 'docs/main.md': 'main\n' }, 'main: 无关改动')
+    repo.git(['merge', '--no-ff', '--no-commit', 'feature'])
+    write(repo.dir, file, pack('旧文案'))
+    repo.git(['add', '-A'])
+    repo.git(['commit', '-q', '-m', 'merge: 误保留旧文件丢掉分支新文案'])
+    const mergeBad = repo.git(['rev-parse', 'HEAD'])
+    const rBad = await checkPush({ cwd: repo.dir, oldrev: main, newrev: mergeBad, ref: 'refs/heads/main' })
+    assert.equal(rBad.ok, false, `${JSON.stringify(rBad.stats)} ${rBad.errors.join(' | ')}`)
+    assert.equal(rBad.stats.i18nValue, 'violation')
+    assert.match(rBad.errors.join('\n'), /合并丢弃父提交近期改动/)
+    assert.match(rBad.errors.join('\n'), /分支全新文案/)
+
+    repo.git(['checkout', '-q', '-b', 'feature2', mergeBad])
+    commitFiles(repo, { [file]: pack('第二分支新文案') }, 'feature2: 第二分支文案')
+    repo.git(['checkout', '-q', branch])
+    const main2 = commitFiles(repo, { 'docs/main2.md': 'main2\n' }, 'main: 再加无关改动')
+    repo.git(['merge', '--no-ff', '--no-commit', 'feature2'])
+    write(repo.dir, file, pack('旧文案'))
+    repo.git(['add', '-A'])
+    repo.git([
+      'commit',
+      '-q',
+      '-m',
+      'merge: 有意舍弃第二分支文案\n\ni18n-merge-drop-ok: 产品确认不采用该分支文案',
+    ])
+    const mergeGood = repo.git(['rev-parse', 'HEAD'])
+    const rGood = await checkPush({ cwd: repo.dir, oldrev: main2, newrev: mergeGood, ref: 'refs/heads/main' })
+    assert.equal(rGood.ok, true, rGood.errors.join('\n'))
+    assert.equal(rGood.stats.i18nValue, 'ok')
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
