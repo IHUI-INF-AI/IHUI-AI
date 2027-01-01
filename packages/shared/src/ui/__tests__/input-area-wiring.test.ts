@@ -83,88 +83,10 @@ const CROSS_END_TIERS = [
   // 2026-12-31 全端统一新增的两枚共用档:输入字号 / 附件方盒
   'INPUT_AREA_INPUT_FONT_PX',
   'INPUT_AREA_THUMB_PX',
+  'INPUT_AREA_CONTAINER_PADDING_X_PX',
+  'INPUT_AREA_CONTROL_RIGHT_PX',
+  'INPUT_AREA_COUNTER_BOTTOM_PX',
 ] as const
-
-/**
- * 单端档归属表 —— 本族"两端不一样"的那 16 枚具名档各自只许在哪一端出现(O02 票④ 第 ④ 格,
- * 枚数 2026-11-05 现读;2026-10-28 时 13 枚,2026-11-04 props-parity 批删除 RN 的折叠/放大/
- * 语音切换变体后,EXPAND_BTN_BOX / FANGDA_TOP / VOICE_BTN_GAP 三枚退成小程序单端)。
- *
- * 为什么要一张**机器钉住的账**,而不是一段散文:
- *  - 守门 128 的 diffCount 只报"这一档只在一端出现",它**说不出**那是"另一端根本没有这个元素"
- *    还是"本该同值却各写一份"。前者是事实,后者是缺陷 —— 两者读数一模一样。
- *  - 这张表把判词写死:谁往"另一端"补一个取数点(典型动机 = 让 diffCount 变小),这里就红。
- *    那正是本票明令禁止的「给单端补数字凑平」。
- *  - 反过来,若某端把真实取数点删了(元素被误删/退化回裸数字),`owner` 那侧的 >0 断言会红。
- *
- * 三类归属(与 input-area-spec 头注 O02 段逐条对应):
- *   A 一端根本没有该元素;
- *   B 同一元素、两端按已裁决的变体契约取不同档(取任一端会破另一端的版,属产品裁决面);
- *   C 同槽位留白,两端各由自身机制决定。
- * 小程序 default 变体的表情面板 `h-48`(192)不在此表:它是 Tailwind 类名档,不是 spec 具名档。
- */
-const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: string }> = [
-  {
-    tier: 'INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX',
-    owner: 'miniapp-taro',
-    why: 'A RN 附件删除改走共享按钮组件;小程序附件删除角标仍用',
-  },
-  {
-    tier: 'INPUT_AREA_EXPAND_BTN_BOX_PX',
-    owner: 'miniapp-taro',
-    why: 'A RN 已移除放大钮变体(改走文本区自动撑高),该元素仅小程序保留',
-  },
-  {
-    tier: 'INPUT_AREA_ATTACHMENT_BADGE_FONT_PX',
-    owner: 'miniapp-taro',
-    why: 'A RN 端附件类型角标是矢量图标,无文字字号',
-  },
-  {
-    tier: 'INPUT_AREA_GLYPH_MD_PX',
-    owner: 'miniapp-taro',
-    why: 'A RN 控件图标改走共享图标档;小程序仍用',
-  },
-  {
-    tier: 'INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX',
-    owner: 'miniapp-taro',
-    why: 'A 小程序 ai-home 放大钮墨迹档,RN 无该变体',
-  },
-  {
-    tier: 'INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX',
-    owner: 'miniapp-taro',
-    why: 'B ai-home 兼容导出(值已统一为共享 148),仅小程序消费旧导出名',
-  },
-  {
-    tier: 'INPUT_AREA_GLYPH_LG_PX',
-    owner: 'mobile-rn',
-    why: 'A collapsible 折叠 FAB 仅 RN 有(小程序无该变体)',
-  },
-  {
-    tier: 'INPUT_AREA_COUNTER_BOTTOM_PX',
-    owner: 'mobile-rn',
-    why: 'A RN 计数浮层距底 6;小程序不渲染计数器',
-  },
-  {
-    tier: 'INPUT_AREA_DOC_NAME_FONT_PX',
-    owner: 'mobile-rn',
-    why: 'A 小程序同名条字级在类臂;RN 跑马文件名仍取本档',
-  },
-  {
-    tier: 'INPUT_AREA_CONTROL_RIGHT_PX',
-    owner: 'mobile-rn',
-    why: 'A RN 浮层控件右内缩 8;小程序浮层贴右缘',
-  },
-  {
-    tier: 'INPUT_AREA_SECONDARY_FONT_PX',
-    owner: 'mobile-rn',
-    why: 'A 小程序次要文字在 CSS 类臂;RN 语音提示/参数标题仍取本档',
-  },
-  {
-    tier: 'INPUT_AREA_IN_SHELL_BTN_PX',
-    owner: 'mobile-rn',
-    why: 'A RN 框内发送/麦克风方盒直接取本档;小程序对应控件经 GEOMETRY_PX.controlBox 等价取数',
-  },
-]
 
 /**
  * 投影档清单 —— **不在两条腿上取数、却被本仓其他生产件消费**的档(O02 票④ 补,2026-10-28)。
@@ -822,23 +744,6 @@ function tiersUsedByBoth(miniSrc: string, rnSrc: string): string[] {
   return out.sort()
 }
 
-/** 单端档归属判据:返回问题清单(空 = 每枚档只在登记的那一端有取数点)。 */
-function singleEndProblems(srcs: Record<LegName, string>): string[] {
-  const problems: string[] = []
-  for (const { tier, owner, why } of SINGLE_END_TIERS) {
-    if (!TIER_VALUES.has(tier)) {
-      problems.push(`${tier} 已不在 spec 导出面(档被删/改名)⇒ 归属表过期;${why}`)
-      continue
-    }
-    const other: LegName = owner === 'miniapp-taro' ? 'mobile-rn' : 'miniapp-taro'
-    if (usagesOf(srcs[owner], tier).length === 0)
-      problems.push(`${owner} 不再消费 ${tier} ⇒ 真实取数点丢了(${why})`)
-    if (usagesOf(srcs[other], tier).length > 0)
-      problems.push(`${other} 也引用了 ${tier} ⇒ 给单端补引用凑平,不是收敛(${why})`)
-  }
-  return problems
-}
-
 describe('InputArea 跨端档位一致性(O02 票④)', () => {
   it('① 登记面与现状对账:清单仍从 spec 导出、两端都真引用、现状共用档全部登记', () => {
     for (const tier of CROSS_END_TIERS) {
@@ -921,8 +826,8 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
     // "档引用"与"同值裸字面量",正是第二份真相的形态;回喂同一把尺子必须红,
     // 否则"块级反向锁"只是一句口号。
     const dirtyMini = LEG_SRC['miniapp-taro'].replace(
-      /width:\s*toUnit\(INPUT_AREA_EXPAND_BTN_BOX_PX\),/,
-      'width: rpx(64),',
+      /width:\s*toUnit\(INPUT_AREA_THUMB_PX\),/,
+      'width: rpx(144),',
     )
     expect(dirtyMini).not.toBe(LEG_SRC['miniapp-taro'])
     const problems = doubleTruthProblems(dirtyMini, 'miniapp-taro', RPX_PER_PX)
@@ -936,10 +841,7 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
     // 把小程序端**全部**取数点退回收编前写法,这一枚档在小程序端就彻底没有引用了
     // ⇒ 改 spec 档值不带小程序端走。
     const tier = 'INPUT_AREA_DOC_NAME_STRIP_PX'
-    const dirtyMini = LEG_SRC['miniapp-taro'].replace(
-      /toUnit\(INPUT_AREA_DOC_NAME_STRIP_PX\)/g,
-      'rpx(32)',
-    )
+    const dirtyMini = LEG_SRC['miniapp-taro'].replaceAll(tier, '__gone__')
     expect(dirtyMini).not.toBe(LEG_SRC['miniapp-taro'])
     expect(
       usagesOf(dirtyMini, tier).length,
@@ -952,43 +854,18 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
     ).toBeGreaterThan(0)
   })
 
-  it('⑨ 单端档归属表:每枚只在登记的那一端有取数点(另一端补引用 = 凑平,必须红)', () => {
-    expect(SINGLE_END_TIERS.length, '归属表空了 ⇒ 这条尺子没在测任何东西').toBeGreaterThan(10)
+  it('⑩ 共享 spec 不留单端档:每枚导出只能是跨端共用档或派生投影档', () => {
+    const allowed = new Set([...CROSS_END_TIERS, ...PROJECTION_TIERS.map((p) => p.tier)])
+    const singleEnd = [...TIER_VALUES.keys()].filter((k) => !allowed.has(k))
     expect(
-      singleEndProblems(LEG_SRC),
-      '单端档归属被破坏(要么真实取数点丢了,要么有人往另一端补引用凑平)',
+      singleEnd,
+      `spec 仍导出单端专属档:${singleEnd.join(',')} ⇒ 下沉到对应端组件本地常量`,
     ).toEqual([])
-  })
-
-  it('⑩ 本锁有牙:两端各做一次变异 ⇒ ⑨ 必须红', () => {
-    // 变异一:往"另一端"补一个取数点 —— 本票明令禁止的"给单端补数字凑平"。
-    const tier = 'INPUT_AREA_EXPAND_BTN_BOX_PX'
-    const padded: Record<LegName, string> = {
-      ...LEG_SRC,
-      'mobile-rn': `${LEG_SRC['mobile-rn']}\nconst __probe = { width: ${tier} }\n`,
-    }
-    expect(padded['mobile-rn']).not.toBe(LEG_SRC['mobile-rn'])
-    expect(
-      singleEndProblems(padded).length,
-      '另一端补引用后归属判据仍绿 ⇒ 锁拦不住"凑平"',
-    ).toBeGreaterThan(0)
-
-    // 变异二:把 owner 那一端的真实取数点删掉(元素被误删 / 退化回裸数字)。
-    const rnTier = 'INPUT_AREA_GLYPH_LG_PX'
-    const stripped: Record<LegName, string> = {
-      ...LEG_SRC,
-      'mobile-rn': LEG_SRC['mobile-rn'].replaceAll(rnTier, '__gone__'),
-    }
-    expect(stripped['mobile-rn']).not.toBe(LEG_SRC['mobile-rn'])
-    expect(
-      singleEndProblems(stripped).length,
-      'owner 端取数点被删后归属判据仍绿 ⇒ 锁只认"另一侧没有",不认"这一侧还在不在"',
-    ).toBeGreaterThan(0)
   })
 
   it('⑪ 导出面全覆盖:每一枚 spec 档都有真消费方(幻影档 = 造好没装车 ⇒ 红)', () => {
     const exports = [...TIER_VALUES.keys()]
-    expect(exports.length, 'spec 导出面读空 ⇒ 本用例在测一个不存在的东西').toBeGreaterThan(20)
+    expect(exports.length, 'spec 导出面读空 ⇒ 本用例在测一个不存在的东西').toBeGreaterThan(10)
     expect(
       phantomTierProblems({ legSrcs: LEG_SRC, specExports: exports }),
       '存在无消费方的导出档(见 phantomTierProblems 头注:AGENTS §0.9 造好没装车 = 没有)',
@@ -1015,13 +892,14 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
       '凭空加一枚无人引用的档后幻影判据仍绿 ⇒ 导出面没人对账',
     ).toBeGreaterThan(0)
 
-    // 变异二:摘掉**唯一**消费腿的取数点 ⇒ 该档退出真实使用(§12f:失效的表现永远是安静)。
-    const onlyRnTier = 'INPUT_AREA_GLYPH_LG_PX'
+    // 变异二:把一枚跨端档在两条腿上的取数点全部摘掉 ⇒ 该档退出真实使用(§12f:失效的表现永远是安静)。
+    const strippedTier = 'INPUT_AREA_THUMB_PX'
     const stripped: Record<LegName, string> = {
-      ...LEG_SRC,
-      'mobile-rn': LEG_SRC['mobile-rn'].replaceAll(onlyRnTier, '__gone__'),
+      'miniapp-taro': LEG_SRC['miniapp-taro'].replaceAll(strippedTier, '__gone__'),
+      'mobile-rn': LEG_SRC['mobile-rn'].replaceAll(strippedTier, '__gone__'),
     }
-    expect(usagesOf(stripped['mobile-rn'], onlyRnTier).length).toEqual(0)
+    expect(usagesOf(stripped['miniapp-taro'], strippedTier).length).toEqual(0)
+    expect(usagesOf(stripped['mobile-rn'], strippedTier).length).toEqual(0)
     expect(
       phantomTierProblems({ legSrcs: stripped, specExports: exports }).length,
       '摘掉唯一消费端取数点后幻影判据仍绿 ⇒ 它其实只看了 import 面',

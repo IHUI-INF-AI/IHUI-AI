@@ -659,6 +659,11 @@ function parseDataValidations(sheetXml: string): XlsxDataValidationRule[] {
           ? (operatorRaw as XlsxDataValidationRule['operator'])
           : undefined
       const prompt = xmlAttr(open, 'prompt')
+      const errorStyleRaw = xmlAttr(open, 'errorStyle')
+      const errorStyle =
+        errorStyleRaw === 'warning' || errorStyleRaw === 'information'
+          ? errorStyleRaw
+          : undefined
       rules.push({
         range,
         type,
@@ -670,6 +675,7 @@ function parseDataValidations(sheetXml: string): XlsxDataValidationRule[] {
         ...(formulas[1] ? { formula2: formulas[1] } : {}),
         ...(xmlAttr(open, 'allowBlank') === '0' ? { allowBlank: false } : {}),
         ...(prompt ? { prompt } : {}),
+        ...(errorStyle ? { errorStyle } : {}),
       })
     }
   }

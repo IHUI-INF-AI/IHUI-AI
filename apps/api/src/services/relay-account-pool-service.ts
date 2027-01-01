@@ -95,6 +95,7 @@ import {
   normalizePoolUpstreamModelId,
   syncPoolModelHealthFromSharedState,
 } from './relay-pool-model-health.js'
+import type { PoolProviderCatalogPersistence } from './relay-pool-provider-catalog-store.js'
 
 // =============================================================================
 // 类型
@@ -2727,6 +2728,141 @@ const POOL_MODEL_QODER_TIMEOUT_MS = 60_000
 const poolModelCache = new Map<string, UserPoolModelCacheEntry>()
 const poolProviderCatalogCache = new Map<string, ProviderCatalogCacheEntry>()
 const providerCatalogRefreshInflight = new Map<string, Promise<void>>()
+/** 共享目录缓存跨实例同步最小间隔:fast 档每个请求都会读,不能每次打 Redis */
+const POOL_PROVIDER_CATALOG_SHARED_SYNC_MIN_INTERVAL_MS = 2000
+const POOL_PROVIDER_CATALOG_SHARED_WARN_INTERVAL_MS = 60_000
+let providerCatalogPersistenceOverride: PoolProviderCatalogPersistence | null = null
+let providerCatalogPersistenceDefault: PoolProviderCatalogPersistence | null | undefined
+let providerCatalogPersistChain: Promise<void> = Promise.resolve()
+let providerCatalogSyncInflight: Promise<void> | null = null
+let providerCatalogLastSyncAt = 0
+let providerCatalogPersistWarnAt = 0
+
+async function resolveProviderCatalogPersistence(): Promise<PoolProviderCatalogPersistence | null> {
+  if (providerCatalogPersistenceOverride) return providerCatalogPersistenceOverride
+  // 单测默认不碰共享存储(需要测跨实例行为的用例显式注入替身,避免用例间串结论)。
+  if (process.env.NODE_ENV === 'test') return null
+  if (providerCatalogPersistenceDefault !== undefined) return providerCatalogPersistenceDefault
+  try {
+    const { createRedisPoolProviderCatalogPersistence } = await import(
+      './relay-pool-provider-catalog-store.js'
+    )
+    providerCatalogPersistenceDefault = createRedisPoolProviderCatalogPersistence()
+  } catch (err) {
+    providerCatalogPersistenceDefault = null
+    logger.warn('[relay-account-pool] 共享上游清单存储初始化失败,仅用进程内缓存', {
+      error: errorMessage(err),
+    })
+  }
+  return providerCatalogPersistenceDefault
+}
+
+function serializeProviderCatalogEntry(entry: ProviderCatalogCacheEntry): string {
+  return JSON.stringify({
+    v: 1,
+    expiresAt: entry.expiresAt,
+    ok: entry.ok,
+    ids: entry.ids,
+    fetchedAt: entry.fetchedAt,
+  })
+}
+
+/** 解析共享快照:字段损坏/非成功结论/过期一律忽略,绝不把垃圾数据当已验证清单。 */
+function parseSharedProviderCatalogEntry(
+  raw: string,
+  now = Date.now(),
+): ProviderCatalogCacheEntry | null {
+  try {
+    const body = JSON.parse(raw) as Record<string, unknown>
+    if (!body || body.v !== 1 || body.ok !== true) return null
+    if (typeof body.expiresAt !== 'number' || !Number.isFinite(body.expiresAt)) return null
+    if (typeof body.fetchedAt !== 'number' || !Number.isFinite(body.fetchedAt)) return null
+    if (body.expiresAt <= now || !Array.isArray(body.ids)) return null
+    const ids = body.ids.filter((id): id is string => typeof id === 'string' && id.trim() !== '')
+    if (ids.length !== body.ids.length) return null
+    return {
+      expiresAt: body.expiresAt,
+      ok: true,
+      ids: [...new Set(ids)],
+      fetchedAt: body.fetchedAt,
+    }
+  } catch {
+    return null
+  }
+}
+
+function enqueueProviderCatalogPersist(
+  providerCode: string,
+  entry: ProviderCatalogCacheEntry,
+): void {
+  const raw = serializeProviderCatalogEntry(entry)
+  providerCatalogPersistChain = providerCatalogPersistChain
+    .then(async () => {
+      const store = await resolveProviderCatalogPersistence()
+      if (!store) return
+      await store.save(providerCode, raw)
+    })
+    .catch((err: unknown) => {
+      const now = Date.now()
+      if (now - providerCatalogPersistWarnAt < POOL_PROVIDER_CATALOG_SHARED_WARN_INTERVAL_MS) return
+      providerCatalogPersistWarnAt = now
+      logger.warn('[relay-account-pool] 共享上游清单写入失败,本实例内存继续生效', {
+        error: errorMessage(err),
+      })
+    })
+}
+
+/** 等待已排队的共享快照写入落完(预热收尾/测试用;Redis 故障时吞掉不抛)。 */
+export async function flushPoolProviderCatalogCachePersistence(): Promise<void> {
+  await providerCatalogPersistChain.catch(() => undefined)
+}
+
+/**
+ * 从共享 Redis 同步各平台最近一次成功上游清单(2027-01-01 立)。
+ * 新实例/待命实例转正首屏即可拿到活跃色已经验证过的清单,不再等本进程预热完成才有模型。
+ * 只接受 fetchedAt 比本进程更新的有效快照;读不到静默保持进程内缓存,绝不阻断选择器。
+ */
+export async function syncPoolProviderCatalogCacheFromShared(
+  opts: { force?: boolean } = {},
+): Promise<void> {
+  const now = Date.now()
+  if (
+    !opts.force &&
+    now - providerCatalogLastSyncAt < POOL_PROVIDER_CATALOG_SHARED_SYNC_MIN_INTERVAL_MS
+  ) {
+    return
+  }
+  if (providerCatalogSyncInflight) return providerCatalogSyncInflight
+  providerCatalogSyncInflight = (async () => {
+    try {
+      const store = await resolveProviderCatalogPersistence()
+      if (!store) return
+      const all = await store.loadAll()
+      providerCatalogLastSyncAt = Date.now()
+      if (!all) return
+      for (const [providerCode, raw] of Object.entries(all)) {
+        if (typeof raw !== 'string') continue
+        const entry = parseSharedProviderCatalogEntry(raw)
+        if (!entry) continue
+        const local = poolProviderCatalogCache.get(providerCode)
+        if (local && local.fetchedAt > entry.fetchedAt) continue
+        poolProviderCatalogCache.set(providerCode, entry)
+      }
+    } catch (err) {
+      providerCatalogLastSyncAt = Date.now()
+      const stamp = Date.now()
+      if (stamp - providerCatalogPersistWarnAt >= POOL_PROVIDER_CATALOG_SHARED_WARN_INTERVAL_MS) {
+        providerCatalogPersistWarnAt = stamp
+        logger.warn('[relay-account-pool] 读取共享上游清单失败,继续用本进程缓存', {
+          error: errorMessage(err),
+        })
+      }
+    } finally {
+      providerCatalogSyncInflight = null
+    }
+  })()
+  return providerCatalogSyncInflight
+}
 
 /** 记录一次真实成功的上游清单结论(仅 ok=true 才覆盖,失败不污染上一份好结论) */
 function rememberProviderCatalogCache(
@@ -2735,12 +2871,14 @@ function rememberProviderCatalogCache(
 ): void {
   if (!info.ok) return
   const now = Date.now()
-  poolProviderCatalogCache.set(providerCode, {
+  const entry: ProviderCatalogCacheEntry = {
     expiresAt: now + POOL_PROVIDER_CATALOG_CACHE_TTL_MS,
     ok: true,
     ids: [...new Set(info.ids)],
     fetchedAt: now,
-  })
+  }
+  poolProviderCatalogCache.set(providerCode, entry)
+  enqueueProviderCatalogPersist(providerCode, entry)
 }
 
 /** 测试专用:清空号池目录缓存,避免用例间串结论 */
@@ -2748,6 +2886,25 @@ export function resetPoolModelCatalogCachesForTest(): void {
   poolModelCache.clear()
   poolProviderCatalogCache.clear()
   providerCatalogRefreshInflight.clear()
+  providerCatalogSyncInflight = null
+  providerCatalogLastSyncAt = 0
+  providerCatalogPersistenceOverride = null
+  providerCatalogPersistChain = Promise.resolve()
+  providerCatalogPersistWarnAt = 0
+}
+
+/** 测试专用:只清进程内共享目录缓存(模拟蓝绿切到一个全新实例),保留注入的共享存储。 */
+export function resetPoolProviderCatalogMemoryForTest(): void {
+  poolProviderCatalogCache.clear()
+  providerCatalogSyncInflight = null
+  providerCatalogLastSyncAt = 0
+}
+
+/** 测试专用:注入跨实例共享目录存储替身;传 null 恢复默认。 */
+export function setPoolProviderCatalogPersistenceForTest(
+  store: PoolProviderCatalogPersistence | null,
+): void {
+  providerCatalogPersistenceOverride = store
 }
 
 /** 上游模型 id → 选择器 id:`<平台>/<上游名>`(已带同前缀则不重复拼,qoder 的登记形态即如此) */
@@ -2956,6 +3113,8 @@ export async function warmRelayPoolProviderCatalogCache(
   opts: { refreshBeforeExpiryMs?: number } = {},
 ): Promise<void> {
   const refreshBeforeExpiryMs = Math.max(0, opts.refreshBeforeExpiryMs ?? 0)
+  // 先吸收其他实例已写入的共享快照:待命实例/重启实例不必重复打上游,也避免把旧清单覆盖上去。
+  await syncPoolProviderCatalogCacheFromShared({ force: true })
   let rows: Array<{ providerCode: string | null }> = []
   try {
     const { accountSchedulableCondition } = await import('./relay-account-pool-scheduler.js')
@@ -2984,6 +3143,8 @@ export async function warmRelayPoolProviderCatalogCache(
       await refreshProviderCatalogSingleFlight(code)
     }),
   )
+  // 预热完成的判据包含共享快照已落 Redis:待命实例转正后其他新实例也能立即读到这一轮结果。
+  await flushPoolProviderCatalogCachePersistence()
 }
 
 /**
@@ -3316,6 +3477,9 @@ export async function listUserPoolModels(
       }),
     )
   } else {
+    // 蓝绿切流/重启后本进程可能刚启动:先从共享 Redis 吸收活跃色已验证过的清单,
+    // 否则本进程预热完成前会因「本轮无清单证据」把整家平台的号池模型暂时隐藏。
+    await syncPoolProviderCatalogCacheFromShared()
     for (const code of byProvider.keys()) {
       if (!isRelayProviderCode(code)) continue
       // 共享缓存只记真实 ok=true 的成功清单,由周期预热/各用户慢路径持续续期,比个人

@@ -24,6 +24,9 @@
 //!   预先建好隐藏覆盖层,首次按快捷键也能直接复用已建好的 WebView2(省掉冷启重建窗口的数秒)。
 
 use std::collections::HashMap;
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 
@@ -219,6 +222,9 @@ pub fn open(app: &tauri::AppHandle) -> Result<(), String> {
             None => return Ok(()),
         };
         FLOW_START_MS.store(now_ms(), Ordering::SeqCst);
+        // 快捷键一触发就让本地 OCR 引擎在后台加载并预热，和覆盖层打开/用户框选并行；
+        // 等用户点“提取文字/一键打码”时 worker 已就绪，避免首次识别再等模型冷启动。
+        prewarm_ocr_worker(app);
         // 这里只做毫秒级的窗口级检查(敏感应用/隐私标题);「焦点是否在密码输入框」是跨进程
         // UI Automation 查询,实测对 WebView2 内容能卡 15 秒甚至一直不回,不能放在快捷键
         // 回调线程上串行等——挪到采集线程里与采集并行做(见 capture_and_create)。
@@ -963,7 +969,7 @@ pub fn screenshot_overlay_ready(
             }
         }
         log::info!("[screenshot] t+{}ms 页面就绪，显示覆盖层", flow_ms());
-        let _ = &app;
+        prewarm_ocr_worker(&app);
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -1339,22 +1345,245 @@ pub fn screenshot_overlay_window_at(window: tauri::WebviewWindow) -> Result<Valu
     }
 }
 
-/// 对选区截图(不含标注)做 Windows 本机离线 OCR:零付费、不联网,返回逐行文字与位置(选区局部物理像素)。
+/// 对选区截图(不含标注)做本机离线 OCR:优先内置 PP-OCRv6 小模型(中英混排/标点准确率高),
+/// 未携带 OCR 运行时的旧包或异常时回落 Windows 自带 OCR。零付费、不联网,返回逐行文字与位置。
 #[tauri::command]
-pub async fn screenshot_overlay_ocr(png_base64: String) -> Result<Value, String> {
+pub async fn screenshot_overlay_ocr(
+    app: tauri::AppHandle,
+    png_base64: String,
+) -> Result<Value, String> {
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = png_base64;
+        let _ = (app, png_base64);
         Err("文字识别仅支持 Windows 桌面端".to_string())
     }
     #[cfg(target_os = "windows")]
     {
+        let ocr_started = std::time::Instant::now();
         let bytes = decode_png_base64(&png_base64)?;
-        tauri::async_runtime::spawn_blocking(move || ocr_png_bytes(&bytes))
+        let trimmed = png_base64.trim();
+        let bare = trimmed
+            .strip_prefix("data:image/png;base64,")
+            .unwrap_or(trimmed)
+            .to_string();
+        let worker_dir = resolve_ocr_worker_dir(&app);
+        if let Some(dir) = worker_dir {
+            let bare_for_worker = bare.clone();
+            let rapid = tauri::async_runtime::spawn_blocking(move || {
+                ocr_with_rapid_worker(&dir, &bare_for_worker)
+            })
             .await
-            .map_err(|err| format!("文字识别任务异常: {err}"))?
+            .map_err(|err| format!("文字识别任务异常: {err}"))?;
+            match rapid {
+                Ok(result) => {
+                    let engine = result.get("engine").and_then(Value::as_str).unwrap_or("rapidocr");
+                    let lines = result.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+                    log::info!(
+                        "[screenshot] OCR 完成: 引擎={engine} 行数={lines} 用时={}ms",
+                        ocr_started.elapsed().as_millis()
+                    );
+                    return Ok(result);
+                }
+                Err(err) => {
+                    log::warn!("[screenshot] RapidOCR 失败，回落 Windows OCR: {err}");
+                }
+            }
+        } else {
+            log::warn!("[screenshot] 未找到内置 RapidOCR 运行时，回落 Windows OCR");
+        }
+        let fallback = tauri::async_runtime::spawn_blocking(move || ocr_png_bytes(&bytes))
+            .await
+            .map_err(|err| format!("文字识别任务异常: {err}"))?;
+        match &fallback {
+            Ok(result) => {
+                let lines = result.get("lineCount").and_then(Value::as_u64).unwrap_or(0);
+                log::info!(
+                    "[screenshot] OCR 完成: 引擎=windows-ocr 行数={lines} 用时={}ms",
+                    ocr_started.elapsed().as_millis()
+                );
+            }
+            Err(err) => log::warn!("[screenshot] Windows OCR 失败: {err}"),
+        }
+        fallback
     }
 }
+
+#[cfg(target_os = "windows")]
+struct RapidOcrWorker {
+    child: Child,
+    stdin: ChildStdin,
+    stdout: BufReader<std::process::ChildStdout>,
+    ready: bool,
+}
+
+#[cfg(target_os = "windows")]
+impl RapidOcrWorker {
+    fn spawn(dir: &Path) -> Result<Self, String> {
+        use std::os::windows::process::CommandExt;
+        let python = dir.join("python.exe");
+        let worker = dir.join("ocr_worker.py");
+        if !python.is_file() || !worker.is_file() {
+            return Err(format!("OCR 运行时缺失：{}", dir.display()));
+        }
+        let mut command = Command::new(&python);
+        command
+            .arg("-u")
+            .arg(&worker)
+            .current_dir(dir)
+            .env("PYTHONUTF8", "1")
+            .env("PYTHONIOENCODING", "utf-8")
+            .env("PYTHONWARNINGS", "ignore")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        let mut child = command
+            .spawn()
+            .map_err(|err| format!("启动 OCR 引擎失败: {err}"))?;
+        let stdin = child
+            .stdin
+            .take()
+            .ok_or_else(|| "OCR 引擎 stdin 不可用".to_string())?;
+        let stdout = child
+            .stdout
+            .take()
+            .ok_or_else(|| "OCR 引擎 stdout 不可用".to_string())?;
+        Ok(Self {
+            child,
+            stdin,
+            stdout: BufReader::new(stdout),
+            ready: false,
+        })
+    }
+
+    fn is_alive(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(None))
+    }
+
+    fn request(&mut self, image_base64: &str) -> Result<Value, String> {
+        if !self.ready {
+            let mut hello = String::new();
+            let read = self
+                .stdout
+                .read_line(&mut hello)
+                .map_err(|err| format!("OCR 引擎握手失败: {err}"))?;
+            if read == 0 {
+                return Err("OCR 引擎未就绪即退出".to_string());
+            }
+            let value: Value = serde_json::from_str(hello.trim())
+                .map_err(|err| format!("OCR 引擎握手响应异常: {err}"))?;
+            if value.get("ready").and_then(Value::as_bool) != Some(true) {
+                let msg = value
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .unwrap_or("未知错误");
+                return Err(format!("OCR 引擎初始化失败: {msg}"));
+            }
+            self.ready = true;
+        }
+        let payload = json!({ "image": image_base64 });
+        writeln!(self.stdin, "{payload}").map_err(|err| format!("发送 OCR 请求失败: {err}"))?;
+        self.stdin
+            .flush()
+            .map_err(|err| format!("刷新 OCR 请求失败: {err}"))?;
+        let mut line = String::new();
+        let read = self
+            .stdout
+            .read_line(&mut line)
+            .map_err(|err| format!("读取 OCR 结果失败: {err}"))?;
+        if read == 0 {
+            return Err("OCR 引擎异常退出".to_string());
+        }
+        let value: Value = serde_json::from_str(line.trim())
+            .map_err(|err| format!("OCR 结果不是有效 JSON: {err}"))?;
+        if let Some(err) = value.get("error").and_then(Value::as_str) {
+            return Err(format!("OCR 识别失败: {err}"));
+        }
+        Ok(value)
+    }
+}
+
+#[cfg(target_os = "windows")]
+static RAPID_OCR_WORKER: LazyLock<Mutex<Option<RapidOcrWorker>>> =
+    LazyLock::new(|| Mutex::new(None));
+
+/// 优先从环境变量/安装目录资源/可执行文件同级的 remote-host 目录寻找内置 OCR 运行时。
+#[cfg(target_os = "windows")]
+fn resolve_ocr_worker_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(dir) = std::env::var("IHUI_OCR_RESOURCE_DIR") {
+        if !dir.trim().is_empty() {
+            candidates.push(PathBuf::from(dir));
+        }
+    }
+    if let Ok(resource_dir) = app.path().resource_dir() {
+        candidates.push(resource_dir.join("remote-host"));
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(parent) = exe.parent() {
+            candidates.push(parent.join("remote-host"));
+            candidates.push(parent.join("resources").join("remote-host"));
+        }
+    }
+    candidates.into_iter().find(|dir| {
+        dir.join("python.exe").is_file()
+            && dir.join("ocr_worker.py").is_file()
+            && dir.join("ocr_models").join("PP-OCRv6_rec_small.onnx").is_file()
+    })
+}
+
+#[cfg(target_os = "windows")]
+fn ensure_rapid_ocr_worker(dir: &Path) -> Result<(), String> {
+    let mut guard = RAPID_OCR_WORKER
+        .lock()
+        .map_err(|_| "OCR 引擎锁异常".to_string())?;
+    if let Some(worker) = guard.as_mut() {
+        if worker.is_alive() {
+            return Ok(());
+        }
+        *guard = None;
+    }
+    *guard = Some(RapidOcrWorker::spawn(dir)?);
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn ocr_with_rapid_worker(dir: &Path, image_base64: &str) -> Result<Value, String> {
+    let mut guard = RAPID_OCR_WORKER
+        .lock()
+        .map_err(|_| "OCR 引擎锁异常".to_string())?;
+    if let Some(worker) = guard.as_mut() {
+        if !worker.is_alive() {
+            *guard = None;
+        }
+    }
+    if guard.is_none() {
+        *guard = Some(RapidOcrWorker::spawn(dir)?);
+    }
+    let result = guard
+        .as_mut()
+        .ok_or_else(|| "OCR 引擎未启动".to_string())?
+        .request(image_base64);
+    if result.is_err() {
+        *guard = None;
+    }
+    result
+}
+
+#[cfg(target_os = "windows")]
+fn prewarm_ocr_worker(app: &tauri::AppHandle) {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Some(dir) = resolve_ocr_worker_dir(&handle) {
+            if let Err(err) = ensure_rapid_ocr_worker(&dir) {
+                log::warn!("[screenshot] OCR 引擎预热失败: {err}");
+            }
+        }
+    });
+}
+
+#[cfg(not(target_os = "windows"))]
+fn prewarm_ocr_worker(_app: &tauri::AppHandle) {}
 
 #[cfg(target_os = "windows")]
 fn ocr_png_bytes(bytes: &[u8]) -> Result<Value, String> {

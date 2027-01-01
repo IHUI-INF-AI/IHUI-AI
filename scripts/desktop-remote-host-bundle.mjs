@@ -29,7 +29,25 @@ const dstDir = path.join(root, 'apps', 'desktop', 'src-tauri', 'bundle-remote-ho
 const reqFile = path.join(srcDir, 'requirements-bundle.txt')
 const checkOnly = process.argv.includes('--check')
 const isWindows = process.platform === 'win32'
-const ENTRY_FILES = ['host.py', 'power.py', 'cred_store.py', 'heartbeat_bus.py']
+const ENTRY_FILES = ['host.py', 'power.py', 'cred_store.py', 'heartbeat_bus.py', 'ocr_worker.py']
+const OCR_MODELS = [
+  {
+    name: 'PP-OCRv6_det_small.onnx',
+    url: 'https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx',
+    sha256: '090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f',
+  },
+  {
+    name: 'PP-OCRv6_rec_small.onnx',
+    url: 'https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx',
+    sha256: '6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884',
+  },
+  {
+    name: 'ch_ppocr_mobile_v2.0_cls_mobile.onnx',
+    url: 'https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx',
+    sha256: 'e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c',
+  },
+]
+
 const MARKER = '.bundle-version'
 
 function fail(msg) {
@@ -84,7 +102,8 @@ function sourceDigest() {
     h.update(name)
     h.update(fs.readFileSync(path.join(srcDir, name)))
   }
-  h.update('bundle-format-v2')
+  h.update(JSON.stringify(OCR_MODELS))
+  h.update('bundle-format-v3')
   return h.digest('hex')
 }
 
@@ -93,6 +112,11 @@ function assertBundle() {
   for (const name of ['python.exe', ...ENTRY_FILES]) {
     if (!fs.existsSync(path.join(dstDir, name))) {
       fail(`内置被控端产物不完整，缺 ${name}：${dstDir}`)
+    }
+  }
+  for (const spec of OCR_MODELS) {
+    if (!fs.existsSync(path.join(dstDir, 'ocr_models', spec.name))) {
+      fail(`内置 OCR 模型不完整，缺 ${spec.name}：${dstDir}`)
     }
   }
   if (!fs.existsSync(py)) fail(`内置被控端缺 Python 运行时：${py}`)
@@ -202,13 +226,45 @@ function installDeps(pyInfo) {
   }
 }
 
+function sha256File(file) {
+  return createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+}
+
+async function ensureOcrModels() {
+  const modelDir = path.join(dstDir, 'ocr_models')
+  ensureDir(modelDir)
+  for (const spec of OCR_MODELS) {
+    const dest = path.join(modelDir, spec.name)
+    if (fs.existsSync(dest) && sha256File(dest) === spec.sha256) {
+      log(`OCR 模型已就绪：${spec.name}`)
+      continue
+    }
+    log(`下载 OCR 模型：${spec.name}`)
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 180000)
+    try {
+      const res = await fetch(spec.url, { redirect: 'follow', signal: controller.signal })
+      if (!res.ok) fail(`下载 OCR 模型失败 ${spec.name}：HTTP ${res.status}`)
+      const buf = Buffer.from(await res.arrayBuffer())
+      const actual = createHash('sha256').update(buf).digest('hex')
+      if (actual !== spec.sha256) {
+        fail(`OCR 模型摘要不匹配 ${spec.name}：期望 ${spec.sha256}，实际 ${actual}`)
+      }
+      fs.writeFileSync(dest, buf)
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+}
+
 function smokeTest() {
   const py = path.join(dstDir, 'python.exe')
   const code = [
     'import sys, ssl, ctypes, tkinter',
     'import numpy, cv2, av, aiortc, websockets, mss, psutil',
-    'import cred_store, power, heartbeat_bus',
-    'print("bundle-python-ok", sys.version.split()[0], cv2.__version__)',
+    'import cred_store, power, heartbeat_bus, onnxruntime',
+    'import rapidocr',
+    'print("bundle-python-ok", sys.version.split()[0], cv2.__version__, onnxruntime.__version__, rapidocr.__file__)',
   ].join('; ')
   const res = spawnSync(py, ['-c', code], {
     cwd: dstDir,
@@ -276,6 +332,7 @@ installDeps(pyInfo)
 for (const name of ENTRY_FILES) {
   fs.copyFileSync(path.join(srcDir, name), path.join(dstDir, name))
 }
+await ensureOcrModels()
 smokeTest()
 fs.writeFileSync(markerPath, `${digest}\n`, 'utf8')
 const size = assertBundle()
