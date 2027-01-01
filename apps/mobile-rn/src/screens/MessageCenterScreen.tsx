@@ -17,6 +17,7 @@ import {
   setConversationPinned,
 } from '@ihui/api-client'
 import { togglePinnedItem } from '@ihui/shared/chat/conversation-pin'
+import { formatLocalConversationTime } from '@ihui/shared/utils/date-utils'
 import {
   buildNoticeDetail,
   noticeDetailCopyText,
@@ -118,23 +119,6 @@ function notificationsUrl(tab: string, page: number): string | null {
  *   (Uniapp 仅一层 navigation-bars;推送通知面板已由 RootNavigator 全局挂载,
  *   此处不再重复渲染局部 NotificationPanel)
  */
-/** 时间格式化(当天 HH:mm,跨天月-日;展示用,不参与排序) */
-/* datetime-exempt: 同日只出 HH:mm、跨日才出 MM-DD 的条件形态,模板串表达不了这条分支 */
-function formatConversationTime(input: string | undefined): string {
-  if (!input) return ''
-  const d = new Date(input)
-  if (Number.isNaN(d.getTime())) return ''
-  const now = new Date()
-  const sameDay =
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  if (sameDay) {
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-  }
-  return `${d.getMonth() + 1}-${d.getDate()}`
-}
-
 export function MessageCenterScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
@@ -178,7 +162,7 @@ export function MessageCenterScreen() {
           lastMessage: c.lastMessage || c.messages?.[0]?.content,
           time:
             c.lastTime || c.updatedAt
-              ? formatConversationTime(c.lastTime ?? c.updatedAt)
+              ? formatLocalConversationTime(c.lastTime ?? c.updatedAt)
               : undefined,
           unread: typeof c.unread === 'number' ? c.unread : undefined,
           pinned: c.pinned === true,

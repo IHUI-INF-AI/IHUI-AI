@@ -59,6 +59,66 @@ export function formatLocalYmdHm(date: Date): string {
   return `${formatLocalYmd(date)} ${padNumber(date.getHours())}:${padNumber(date.getMinutes())}`
 }
 
+/** 窄列时间 M/D HH:mm（本地时区，全年省略年份）。非法输入回退 fallback。 */
+export function formatLocalMonthDayMinute(
+  input: string | number | Date | null | undefined,
+  fallback = '',
+): string {
+  if (input === null || input === undefined || input === '') return fallback
+  const d = input instanceof Date ? input : new Date(input)
+  if (Number.isNaN(d.getTime())) return fallback
+  return `${d.getMonth() + 1}/${d.getDate()} ${padNumber(d.getHours())}:${padNumber(d.getMinutes())}`
+}
+
+/** 会话列表时间：当天 HH:mm，跨日 M-D（本地时区）。空值/非法返回空串。 */
+export function formatLocalConversationTime(
+  input: string | number | Date | null | undefined,
+  now: Date = new Date(),
+): string {
+  if (input === null || input === undefined || input === '') return ''
+  const d = input instanceof Date ? input : new Date(input)
+  if (Number.isNaN(d.getTime())) return ''
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  if (sameDay) return `${padNumber(d.getHours())}:${padNumber(d.getMinutes())}`
+  return `${d.getMonth() + 1}-${d.getDate()}`
+}
+
+/** 服务端业务日键：固定 Asia/Shanghai（UTC+8）的 YYYY-MM-DD，与后端 daySummary.dateStr 对齐。 */
+export function formatUtc8DayKey(date: Date = new Date()): string {
+  const shifted = new Date(date.getTime() + 8 * 3_600_000)
+  return `${shifted.getUTCFullYear()}-${padNumber(shifted.getUTCMonth() + 1)}-${padNumber(shifted.getUTCDate())}`
+}
+
+const YMD_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * 公历日历日键加减（YYYY-MM-DD ± 整数天）。
+ * 把日键折成 UTC 午夜毫秒（格架第几天），与时区无关；非法形状/不存在的日期/非整数天数返回 null。
+ */
+export function shiftCalendarDayKey(dateKey: string, deltaDays: number): string | null {
+  if (!YMD_KEY_RE.test(dateKey)) return null
+  if (!Number.isInteger(deltaDays)) return null
+  const [ys, ms, ds] = dateKey.split('-')
+  const y = Number(ys)
+  const m = Number(ms)
+  const d = Number(ds)
+  const base = Date.UTC(y, m - 1, d)
+  if (!Number.isFinite(base)) return null
+  const back = new Date(base)
+  if (back.getUTCFullYear() !== y || back.getUTCMonth() + 1 !== m || back.getUTCDate() !== d) {
+    return null
+  }
+  const shifted = new Date(base + deltaDays * 86_400_000)
+  if (!Number.isFinite(shifted.getTime())) return null
+  return `${padNumber(shifted.getUTCFullYear(), 4)}-${padNumber(shifted.getUTCMonth() + 1, 2)}-${padNumber(
+    shifted.getUTCDate(),
+    2,
+  )}`
+}
+
 /** 本地时区 datetime-local 控件值 YYYY-MM-DDTHH:mm。 */
 
 /** 当前时间的 ISO 8601 字符串（统一替代各处 new Date().toISOString()）。 */

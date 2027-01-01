@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
+import { formatUtc8DayKey } from '@ihui/shared/utils/date-utils'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -30,20 +31,6 @@ const INITIAL_DATA: IncomeData = {
   pendingCommission: 0,
   withdrawnCommission: 0,
   list: [],
-}
-
-/**
- * 业务日(Asia/Shanghai)的 YYYY-MM-DD —— 与后端 daySummary.dateStr 对齐。
- * 后端那条聚合计的是 `to_char(created_at, 'YYYY-MM-DD')`,而库会话时区实测 Asia/Shanghai
- * (now() 带 +08)⇒ 服务端按 +08 切日。原实现用**设备本地日**,设备不在 +08 时同一份
- * daySummary 里永远找不到"今天"这一行,"今日收益"恒显示 0。中国无夏令时,UTC+8 可直接加偏移。
- */
-/* datetime-exempt: 业务口径是"服务器 UTC+8 日期键",不是给用户看的文案;走用户时区会串天 */
-function todayKey(): string {
-  const d = new Date(Date.now() + 8 * 3600_000)
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const day = String(d.getUTCDate()).padStart(2, '0')
-  return `${d.getUTCFullYear()}-${m}-${day}`
 }
 
 function mapRecord(r: CommissionRecord, t: (key: string) => string): IncomeCommissionItem {
@@ -128,7 +115,7 @@ function IncomeScreen() {
       setData({
         totalEarnings: overviewRes.data.totalCommission,
         todayCommission:
-          dayMonthRes.data.daySummary.find((s) => s.dateStr === todayKey())?.amount ?? 0,
+          dayMonthRes.data.daySummary.find((s) => s.dateStr === formatUtc8DayKey())?.amount ?? 0,
         balance: overviewRes.data.availableCommission,
         pendingCommission: overviewRes.data.pendingCommission,
         withdrawnCommission: overviewRes.data.withdrawnCommission,
