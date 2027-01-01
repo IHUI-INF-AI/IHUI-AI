@@ -967,12 +967,22 @@ class ModelHealthService:
         """
         catalog: dict[str, str] = {}
         categories: dict[str, str] = {}
+        needs_category_infer = any(not m.get("category") for m in models)
+        classify_model = None
+        if needs_category_infer:
+            from .model_catalog import classify_model
         for m in models:
             mid = str(m.get("id") or "")
             if not mid:
                 continue
-            catalog[mid] = str(m.get("provider") or "")
-            categories[mid] = str(m.get("category") or "chat").strip().lower()
+            provider = str(m.get("provider") or "")
+            catalog[mid] = provider
+            category = str(m.get("category") or "").strip().lower()
+            if not category and classify_model is not None:
+                # 启动自举 build_model_catalog() 返回的条目尚未 annotate,
+                # 这里复用唯一分类器补齐,不能再默认成 chat 把媒体模型送去聊天探活。
+                category = str(classify_model(mid, provider).category.value or "").lower()
+            categories[mid] = category or "chat"
         # 只清理 TTL 超期的状态;不能因为厂商级临时 DOWN 导致目录里暂时没有该厂商,
         # 就删掉模型级结论 —— 否则厂商恢复后死模型会重新显示,最长要等下一轮 30 分钟复测。
         now = time.time()
