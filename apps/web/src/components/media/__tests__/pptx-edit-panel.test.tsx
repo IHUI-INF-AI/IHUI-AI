@@ -243,6 +243,22 @@ afterEach(() => {
   confirmDialogMock.mockReset()
 })
 
+
+function layoutXml(name: string): string {
+  return `<p:sldLayout xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:cSld name="${name}"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld></p:sldLayout>`
+}
+
+async function makeLayoutPptx(): Promise<ArrayBuffer> {
+  const zip = await JSZip.loadAsync(await makePptx())
+  const slideRels = (layoutFile: string) =>
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/${layoutFile}"/></Relationships>`
+  zip.file('ppt/slides/_rels/slide1.xml.rels', slideRels('slideLayout1.xml'))
+  zip.file('ppt/slides/_rels/slide2.xml.rels', slideRels('slideLayout1.xml'))
+  zip.file('ppt/slideLayouts/slideLayout1.xml', layoutXml('标题版式'))
+  zip.file('ppt/slideLayouts/slideLayout2.xml', layoutXml('两栏内容版式'))
+  return zip.generateAsync({ type: 'arraybuffer' })
+}
+
 describe('PptxEditPanel 幻灯片结构编辑', () => {
   it('支持复制、上移、新增空白页、删除与保存导出', async () => {
     const bytes = await makePptx()
@@ -1972,5 +1988,38 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     fireEvent.keyDown(input, { key: 'Escape' })
     await waitFor(() => expect(document.activeElement).not.toBe(input))
   })
+
+  it('支持切换当前幻灯片使用的版式并写回演示文稿', async () => {
+    const bytes = await makeLayoutPptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="版式验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+    await screen.findByTestId('pptx-edit-slide-layout-card')
+    const select = screen.getByLabelText('幻灯片版式') as HTMLSelectElement
+    await waitFor(() => expect(select.disabled).toBe(false))
+    const target = Array.from(select.options)
+      .map((item) => item.value)
+      .find((value) => value.endsWith('slideLayout2.xml'))
+    expect(target).toBeTruthy()
+    fireEvent.change(select, { target: { value: target! } })
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const outZip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
+    const rels = await outZip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')
+    expect(rels).toContain('slideLayout2.xml')
+  })
+
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
