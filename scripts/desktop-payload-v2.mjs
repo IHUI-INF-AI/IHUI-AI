@@ -37,6 +37,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { quoteSingleLiteral, sha256FileHex as sha256File } from './lib/script-utils.mjs'
+import { scrubRuntimeResource } from './lib/desktop-artifact-scrub.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -139,6 +140,7 @@ function buildPayload({ exe, version, platform = 'windows-x86_64', out, resource
       const dst = join(tmp, ...rel.split('/'))
       mkdirSync(dirname(dst), { recursive: true })
       copyFileSync(src, dst)
+      scrubRuntimeResource(rel, dst)
       files.push({
         path: rel,
         sha256: sha256File(dst),

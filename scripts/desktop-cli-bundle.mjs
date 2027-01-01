@@ -23,6 +23,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { scrubCliMessagesDir } from './lib/desktop-artifact-scrub.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const cliDir = path.join(root, 'apps', 'cli')
@@ -35,6 +36,7 @@ const checkOnly = process.argv.includes('--check')
 // 重建时的 rmdir 必抛 ENOTEMPTY(Windows 删不掉被打开的文件),整条 beforeBuildCommand 连坐失败。
 // 允许显式跳过重建:沿用已存在的 bundle-cli 产物(--check 仍可单独校验)。
 if (process.env.IHUI_SKIP_CLI_BUNDLE === '1' && !checkOnly) {
+  scrubCliMessagesDir(dstDir)
   console.log('[cli-bundle] 已按 IHUI_SKIP_CLI_BUNDLE=1 跳过重建,沿用已有 bundle-cli 产物')
   process.exit(0)
 }
@@ -182,6 +184,7 @@ assertBundle(srcDir, 'npm-dist')
 fs.rmSync(dstDir, { recursive: true, force: true })
 fs.mkdirSync(dstDir, { recursive: true })
 fs.cpSync(srcDir, dstDir, { recursive: true })
+scrubCliMessagesDir(dstDir)
 assertBundle(dstDir, 'bundle')
 
 const total = spawnSync(
