@@ -7,6 +7,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Redo2, Save, Undo2, X } from 'lucide-react'
 import { Loading, Button, StatusPill } from '@ihui/ui-react'
+import { toast } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
 import { useBeforeUnloadGuard } from '@/hooks/use-before-unload-guard'
@@ -77,6 +78,7 @@ export function BitableEditPanel({
     scope: 'ibase',
     fields: collabFields,
     onRemoteFields: handleRemoteFields,
+    onConflict: () => toast.warning(t('collabConflict')),
   })
 
   React.useEffect(() => {
