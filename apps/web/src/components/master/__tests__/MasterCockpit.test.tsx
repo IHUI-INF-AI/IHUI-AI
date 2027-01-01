@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import zhCN from '@ihui/i18n/messages/web/zh-CN.json'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -187,9 +188,12 @@ import { __resetOverlayStack } from '@ihui/ui-react'
 import { resetPendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { MasterCockpit } from '../MasterCockpit'
 import {
-  MASTER_FIRST_RUN_GUIDE_PROMPT,
+  MASTER_FIRST_RUN_GUIDE_PROMPT_KEY,
   MASTER_FIRST_RUN_GUIDE_STORAGE_KEY,
 } from '../MasterFirstRunGuide'
+
+// 断言仍读真实 zh-CN 词条；导入只发生在测试文件，不影响客户端包体。
+const MASTER_FIRST_RUN_GUIDE_PROMPT = zhCN.masterCockpit[MASTER_FIRST_RUN_GUIDE_PROMPT_KEY]
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -253,7 +257,7 @@ describe('MasterCockpit', () => {
     useMasterFollowupStore.setState({ pending: null })
   })
 
-  it('首屏开口示例可按角色切换，前两条跟着角色换、第三条保留当前时段且不误发', () => {
+  it('首屏开口示例可按角色切换，前两条跟着角色换、第三条保留当前时段且不误发', async () => {
     const { useMasterFollowupStore } = await import('@/stores/master-followup')
     useMasterFollowupStore.setState({ pending: null })
     render(<MasterCockpit />)

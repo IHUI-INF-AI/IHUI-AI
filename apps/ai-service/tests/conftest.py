@@ -4,6 +4,7 @@
 
 """pytest 配置与 fixtures。"""
 
+import atexit
 import os
 import shutil
 import sys
@@ -16,9 +17,13 @@ from unittest.mock import AsyncMock, MagicMock
 # <repo>/.ihui-agent/state —— 单测绝不能写生产状态文件(当日实测:跑用例把
 # qoder-rounds 打满到 3,后续补跑用例整批不跑、假红)。统一改道系统临时目录,
 # 由 checkin_scheduler 的 _state_dir() 读取,进程退出不污染仓库。
-os.environ.setdefault(
-    "IHUI_AGENT_STATE_DIR", tempfile.mkdtemp(prefix="ihui-ai-service-test-state-")
-)
+# 注意:setdefault 的默认参数会先求值 —— 即使外部已注入 IHUI_AGENT_STATE_DIR,
+# 原先每次 pytest 进程仍会新建一个空目录且从不回收,一天堆几千个(2027-01-01 实测 5000+)。
+# 只有由本进程创建时才注册 atexit 回收,外部注入的目录不归本进程删。
+if "IHUI_AGENT_STATE_DIR" not in os.environ:
+    _agent_state_dir = tempfile.mkdtemp(prefix="ihui-ai-service-test-state-")
+    os.environ["IHUI_AGENT_STATE_DIR"] = _agent_state_dir
+    atexit.register(shutil.rmtree, _agent_state_dir, ignore_errors=True)
 # 探针/积分快照的账号间错峰在单测里归零(不真睡;生产默认 30~90s / 5~15s)
 for _k in (
     "CHECKIN_PROBE_JITTER_MIN",
