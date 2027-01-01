@@ -375,6 +375,11 @@ export function applyMaskStrategy(rule: FieldMaskRule, value: unknown, secretKey
  * 递归扫描对象/数组，对命中敏感字段名的值做脱敏。返回新对象（不改原对象）。
  *
  * 向后兼容: 第三个参数可选, 传入 rules + secretKey 时启用 Bug-125 多策略.
+ *
+ * 2027-01-02 性能修复：原实现无条件深拷贝每个对象/数组，导致 rewritePayload 里
+ * `if (masked === data) return payload` 永远不成立——所有 JSON 响应都被重复
+ * JSON.parse + 深拷贝 + JSON.stringify，白白消耗事件循环与堆内存。现在按需写时复制：
+ * 未命中任何敏感字段时原样返回同一引用，命中路径才复制被修改的层级。
  */
 export function sanitizeData(
   data: unknown,
@@ -392,17 +397,29 @@ export function sanitizeData(
     return out
   }
   if (Array.isArray(data)) {
-    return data.map((item) => sanitizeData(item, keys, opts))
+    let out: unknown[] | null = null
+    for (let i = 0; i < data.length; i += 1) {
+      const item = data[i]
+      const next = sanitizeData(item, keys, opts)
+      if (next !== item) {
+        if (out === null) out = data.slice()
+        out[i] = next
+      }
+    }
+    return out ?? data
   }
   if (data && typeof data === 'object') {
     const rules = opts?.rules
     const secretKey = opts?.secretKey
-    const out: Record<string, unknown> = {}
+    let out: Record<string, unknown> | null = null
     for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
       // Bug-125: 优先匹配字段规则
       const rule = rules ? findRule(k, rules) : undefined
+      let next: unknown
+      let changed = false
       if (rule && rule.enabled) {
-        out[k] = applyMaskStrategy(rule, v, secretKey ?? DEFAULT_SECRET_KEY)
+        next = applyMaskStrategy(rule, v, secretKey ?? DEFAULT_SECRET_KEY)
+        changed = true
       } else if (
         isSensitiveKey(k, keys) &&
         // 2026-12-05:聊天消息的顶层 `tokens` 是数字用量(如 1583)或 null(用户消息
@@ -413,12 +430,18 @@ export function sanitizeData(
           (v === null || (typeof v === 'number' && Number.isFinite(v)))
         )
       ) {
-        out[k] = maskValue(k, v)
+        next = maskValue(k, v)
+        changed = true
       } else {
-        out[k] = sanitizeData(v, keys, opts)
+        next = sanitizeData(v, keys, opts)
+        changed = next !== v
+      }
+      if (changed) {
+        if (out === null) out = { ...(data as Record<string, unknown>) }
+        out[k] = next
       }
     }
-    return out
+    return out ?? data
   }
   return data
 }

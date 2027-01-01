@@ -88,6 +88,9 @@ const TrendingQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 })
 
+// 权威榜快照约 4.2MB：同一快照对象只序列化一次（WeakMap 随快照对象回收，刷新后自动失效）。
+const leaderboardBodyCache = new WeakMap<object, string>()
+
 export const aiWorldRoutes: FastifyPluginAsync = async (server) => {
   // GET /ai-world — 旧入口(保留兼容,返回分类 + 各 kind 顶部条目)
   server.get('/ai-world', async (_request, reply) => {
@@ -384,7 +387,13 @@ export const aiWorldRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(503).send(error(503, '权威榜快照尚未就绪'))
     }
     reply.header('cache-control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=300')
-    return reply.send(success(snapshot))
+    let body = leaderboardBodyCache.get(snapshot)
+    if (!body) {
+      body = JSON.stringify(success(snapshot))
+      leaderboardBodyCache.set(snapshot, body)
+    }
+    reply.header('content-type', 'application/json; charset=utf-8')
+    return reply.send(body)
   })
 
   // GET /ai-world/authoritative-leaderboard/boards — 新增平台榜单索引(不带 rows)

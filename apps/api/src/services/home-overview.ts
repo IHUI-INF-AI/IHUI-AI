@@ -101,6 +101,48 @@ type RouteTreeProvider = {
   printRoutes?: (opts?: { commonPrefix?: boolean }) => string
 }
 
+type HomeOverviewServerWithLog = RouteTreeProvider & {
+  log?: { info: (obj: Record<string, unknown>, msg: string) => void }
+}
+
+/**
+ * 注册路由在进程生命周期内固定不变，但 printRoutes() 会同步遍历整棵路由树并拼接文本。
+ * 2027-01-02 生产实测：每次 60 秒缓存过期重算都要 ~0.8–1.0 秒，整段时间 Node 事件循环被占满，
+ * 同进程承载的远程控制 WS 中继随之出现 ~950ms 收包停顿。这里按 server 实例只算一次，
+ * 并由路由插件在 onReady 阶段预热，把一次性启动成本移出请求路径。
+ */
+let routeOperationCountByServer = new WeakMap<object, number>()
+
+function readRouteOperationCount(server: RouteTreeProvider): number {
+  const key = server as object
+  const cached = routeOperationCountByServer.get(key)
+  if (cached !== undefined) return cached
+  let count = 0
+  try {
+    count = countDeveloperApiOperationsFromRoutes(server.printRoutes?.({ commonPrefix: false }))
+  } catch {
+    // 路由表读不到时保持 0，前端会把 0 当作暂不可用
+  }
+  routeOperationCountByServer.set(key, count)
+  return count
+}
+
+/** 启动就绪时调用：把 printRoutes 的一次性开销提前到监听公网流量之前，并留下耗时证据。 */
+export function warmHomeOverviewRouteCount(server: HomeOverviewServerWithLog): number {
+  const startedAt = Date.now()
+  const count = readRouteOperationCount(server)
+  const ms = Date.now() - startedAt
+  try {
+    server.log?.info(
+      { ms, operations: count },
+      '[home-overview] 路由统计预热完成（一次性，后续缓存复用）',
+    )
+  } catch {
+    // 日志失败不影响预热结果
+  }
+  return count
+}
+
 async function computeHomeOverview(
   server: RouteTreeProvider,
   now: number,
@@ -185,12 +227,7 @@ async function computeHomeOverview(
   if (operationalChannels > 0 && availableModels > 0) status = 'operational'
   else if (operationalChannels > 0) status = 'degraded'
 
-  let apis = 0
-  try {
-    apis = countDeveloperApiOperationsFromRoutes(server.printRoutes?.({ commonPrefix: false }))
-  } catch {
-    // 路由表读不到时保持 0，前端会把 0 当作暂不可用
-  }
+  const apis = readRouteOperationCount(server)
 
   return {
     models: modelIds.size,
@@ -226,4 +263,5 @@ export async function loadHomeOverview(
 export function resetHomeOverviewCacheForTest(): void {
   cache = null
   inFlight = null
+  routeOperationCountByServer = new WeakMap<object, number>()
 }

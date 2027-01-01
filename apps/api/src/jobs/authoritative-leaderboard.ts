@@ -64,6 +64,12 @@ let scheduledTask: ScheduledTask | null = null
 let startupTimer: NodeJS.Timeout | null = null
 let inProcessRunning = false
 let fallbackCache: AiWorldAuthoritativeLeaderboard | null | undefined
+const SNAPSHOT_MEMORY_TTL_MS = 5 * 60_000
+let snapshotMemoryCache: {
+  key: string
+  value: AiWorldAuthoritativeLeaderboard
+  expiresAt: number
+} | null = null
 
 function isFresh(lastSuccessAt: string | null | undefined): boolean {
   if (!lastSuccessAt) return false
@@ -158,6 +164,17 @@ export async function getAuthoritativeLeaderboard(
 ): Promise<AiWorldAuthoritativeLeaderboard | null> {
   const state = await readState(redis)
   if (redis) {
+    // 生产快照约 4.2MB，每次请求都 redis.get + JSON.parse + 响应序列化会带来约 90ms 同步占用；
+    // 首页每 60 秒轮询一次，正好与远程中继共用事件循环。按刷新状态版本复用解析结果：
+    // 只有成功刷新写入新状态后 key 才变化，旧快照最多缓存 5 分钟。
+    const cacheKey = `${state?.status ?? ''}|${state?.lastSuccessAt ?? ''}|${state?.finishedAt ?? ''}`
+    if (
+      snapshotMemoryCache &&
+      snapshotMemoryCache.key === cacheKey &&
+      snapshotMemoryCache.expiresAt > Date.now()
+    ) {
+      return snapshotMemoryCache.value
+    }
     try {
       const raw = await redis.get(SNAPSHOT_KEY)
       if (raw) {
@@ -184,11 +201,17 @@ export async function getAuthoritativeLeaderboard(
               ]
             }
           }
-          return {
+          const value: AiWorldAuthoritativeLeaderboard = {
             ...parsed,
             title: '全球模型榜',
             refresh: normalizeRefresh(parsed, state, 'auto'),
           }
+          snapshotMemoryCache = {
+            key: cacheKey,
+            value,
+            expiresAt: Date.now() + SNAPSHOT_MEMORY_TTL_MS,
+          }
+          return value
         }
         logger.warn('[authoritative-leaderboard] Redis 快照版本过旧，等待启动补跑重抓')
       }
@@ -199,6 +222,12 @@ export async function getAuthoritativeLeaderboard(
   const fallback = readFallback()
   if (!fallback) return null
   return { ...fallback, refresh: normalizeRefresh(fallback, state, 'fallback') }
+}
+
+/** 仅测试使用：清空进程内快照缓存。 */
+export function resetAuthoritativeLeaderboardCacheForTest(): void {
+  snapshotMemoryCache = null
+  fallbackCache = undefined
 }
 
 export async function getAuthoritativeRefreshState(

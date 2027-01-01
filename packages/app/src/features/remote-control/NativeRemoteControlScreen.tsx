@@ -88,8 +88,11 @@ export interface NativeRemoteControlHudRenderProps {
 
 export interface NativeRemoteControlScreenProps {
   deviceId: string
-  /** WebSocket 基地址（http/https 或 ws/wss 均可，共享屏会归一成 ws）。 */
-  wsBaseUrl: string
+  /**
+   * WebSocket 基地址（http/https 或 ws/wss 均可，共享屏会归一成 ws）。
+   * 可传函数：每次换票建连时现取，宿主端可据此在「国内直连优先」与「稳定入口兜底」间切换。
+   */
+  wsBaseUrl: string | (() => string)
   /** 当前屏是否处于前台/聚焦：失焦时摘掉系统返回键监听，避免拦截其他屏的返回。 */
   focused?: boolean
   onOpenWebFallback: () => void
@@ -201,8 +204,9 @@ export function NativeRemoteControlScreen({
           scheduleRetry()
           return
         }
+        const wsBase = typeof wsBaseUrl === 'function' ? wsBaseUrl() : wsBaseUrl
         const url =
-          `${viewerWsBase(wsBaseUrl)}/ws/remote?role=viewer` +
+          `${viewerWsBase(wsBase)}/ws/remote?role=viewer` +
           `&token=${encodeURIComponent(ticket)}` +
           `&deviceId=${encodeURIComponent(deviceId)}`
         setPreviewUrl(url)
