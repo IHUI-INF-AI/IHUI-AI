@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native'
-import { OFFICE_PREVIEW_COLORS } from '@ihui/design-tokens'
+import { OFFICE_PREVIEW_COLORS, rnSpacing } from '@ihui/design-tokens'
 import type { XlsxPreviewSheet } from './office-preview-model'
 import { splitTextByHighlights, type XlsxFindMatch } from './office-preview-find'
 
@@ -73,7 +73,7 @@ export function XlsxSheetPage({
                   style={{
                     width,
                     height: rowHeight,
-                    paddingHorizontal: 2,
+                    paddingHorizontal: rnSpacing['2xs'],
                     justifyContent: 'center',
                     borderRightWidth: 1,
                     borderBottomWidth: 1,

@@ -74,10 +74,10 @@ export const FLOAT_BOX_BOTTOM_OFFSET_PX = 55
 export const FLOAT_BOX_ARROW_LEFT_OPEN_PX = -80.5
 /** 收起态箭头相对盒子左缘 -18.5(小程序 -37rpx) */
 export const FLOAT_BOX_ARROW_LEFT_COLLAPSED_PX = -18.5
-/** 内容区纵向内边距 7(小程序 14rpx) */
-export const FLOAT_BOX_CONTENT_PADDING_Y_PX = 7
-/** 功能按钮纵向间距 2.5(小程序 5rpx) */
-export const FLOAT_BOX_ITEM_MARGIN_Y_PX = 2.5
+/** 内容区纵向内边距 7(小程序 14rpx)：由 14dp 档折半派生，保持原像素不变 */
+export const FLOAT_BOX_CONTENT_PADDING_Y_PX = rnSpacing['md-loose'] / 2
+/** 功能按钮纵向间距 2.5(小程序 5rpx)：由 10dp 档四等分派生，保持原像素不变 */
+export const FLOAT_BOX_ITEM_MARGIN_Y_PX = rnSpacing['sm-loose'] / 4
 /** 功能按钮图标 36(小程序 72rpx),三枚纯图标按钮共用 */
 export const FLOAT_BOX_ACTION_ICON_SIZE_PX = ICON_SIZES['4xl']
 

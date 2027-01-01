@@ -44,6 +44,7 @@ import {
   rnGeometry,
   rnRadiusFor,
   rnSpacing,
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnType,
   TYPE_TRACKING,
@@ -2031,7 +2032,7 @@ const styles = StyleSheet.create({
     // 外层已经是 px-2,本卡不得再加横向外边距,否则比 web 窄 8dp。
     // 2026-12-30 与 Web 侧栏统一 4dp 节奏；Web 卡片 → 下方首行菜单 = 4px
     marginTop: 0,
-    marginBottom: rnSpacing.xs,
+    marginBottom: rnSpacingFor.cardGap,
     padding: rnSpacing['xs-loose'],
     overflow: 'hidden',
   },

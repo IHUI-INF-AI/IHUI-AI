@@ -5,6 +5,7 @@
  * 再用「字号 × 字符宽度估算」把正文段落与表格行分配到固定高度的纸面上。
  * 估算只服务阅读与页码/查找定位——真实排版仍以桌面端为准。
  */
+import { rnSpacing } from '@ihui/design-tokens'
 import type { DocxPageLayout } from '@ihui/shared/utils/docx-revision'
 import type { DocxPreviewModel, DocxPreviewParagraph, DocxPreviewTable } from './office-preview-model'
 
@@ -45,10 +46,10 @@ const PAPER_PT: Record<string, { width: number; height: number }> = {
 }
 
 const DEFAULT_MARGINS_PT = { top: 72, right: 90, bottom: 72, left: 90 }
-const PARAGRAPH_GAP_PT = 6
+const PARAGRAPH_GAP_PT = rnSpacing['xs-loose']
 const LINE_HEIGHT_RATIO = 1.55
 const TABLE_FONT_SIZE_PT = 10.5
-const TABLE_ROW_PADDING_PT = 8
+const TABLE_ROW_PADDING_PT = rnSpacing.sm
 const TABLE_MIN_ROW_HEIGHT_PT = 24
 
 /** A4 / A3 / Letter 与横向换算成磅（1pt = 1/72 英寸，Word 页面尺寸同口径）。 */

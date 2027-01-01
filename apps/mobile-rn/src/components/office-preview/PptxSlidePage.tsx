@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native'
-import { COLOR_BLACK, OFFICE_PREVIEW_COLORS } from '@ihui/design-tokens'
+import { COLOR_BLACK, OFFICE_PREVIEW_COLORS, rnSpacing } from '@ihui/design-tokens'
 import type { PptxPreviewSlide } from './office-preview-model'
 import { splitTextByHighlights, type PptxFindMatch, type TextHighlightRange } from './office-preview-find'
 
@@ -91,7 +91,7 @@ export function PptxSlidePage({
               top: `${block.box.y * 100}%`,
               width: `${block.box.w * 100}%`,
               height: `${block.box.h * 100}%`,
-              padding: 2,
+              padding: rnSpacing['2xs'],
               ...(block.fill ? { backgroundColor: block.fill } : {}),
               ...(block.line ? { borderColor: block.line, borderWidth: 1 } : {}),
             }}

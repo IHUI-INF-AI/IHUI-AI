@@ -1,5 +1,6 @@
 import { ScrollView, Text, View } from 'react-native'
 import { Button } from '@ihui/ui-native'
+import { rnSpacing } from '@ihui/design-tokens'
 import {
   OFFICE_PREVIEW_ZOOM_MAX,
   OFFICE_PREVIEW_ZOOM_MIN,
@@ -45,13 +46,18 @@ export function OfficePreviewZoomBar({
       testID="office-preview-zoom-bar"
       pointerEvents="box-none"
       className="absolute left-2 right-2 z-20 items-center"
-      style={{ bottom: (bottomInset ?? 0) + 12 }}
+      style={{ bottom: (bottomInset ?? 0) + rnSpacing.md }}
     >
       <View className="rounded-md border border-border bg-background">
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ alignItems: 'center', gap: 2, paddingHorizontal: 8, paddingVertical: 4 }}
+          contentContainerStyle={{
+            alignItems: 'center',
+            gap: rnSpacing['2xs'],
+            paddingHorizontal: rnSpacing.sm,
+            paddingVertical: rnSpacing.xs,
+          }}
         >
           {showPager ? (
             <>

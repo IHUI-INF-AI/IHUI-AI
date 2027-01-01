@@ -66,7 +66,7 @@ async function probePoolModelDefault(
     { accountSchedulableCondition },
     { decryptAccountCredentials, sortModelProbeAccounts },
     { pickProxyForAccount },
-    { stripPoolProviderPrefix },
+    { resolveProviderUpstreamModelForProbe },
     { probePoolModelOnAccount },
   ] = await Promise.all([
     import('../db/index.js'),
@@ -89,7 +89,9 @@ async function probePoolModelDefault(
   // 不能先 LIMIT 2 再排序 —— 否则排在前面的降级/旧票坏号会占满名额,后面可用的好号
   // 永远轮不到复测,已被真实流量证明可用的模型会被长期误隐藏。
   const orderedRows = sortModelProbeAccounts(rows).slice(0, POOL_MODEL_RECHECK_MAX_ACCOUNTS)
-  const upstreamModel = stripPoolProviderPrefix(providerCode, probeModel)
+  // 2027-01-01:探测模型名必须与真实转发同源(别名/平台登记名/model-wire),不能只剥前缀,
+  // 否则各端口拼法不同或配置了映射的模型复测一直打错名字,会被永久误隐藏。
+  const upstreamModel = await resolveProviderUpstreamModelForProbe(providerCode, probeModel)
   let last: PoolModelProbeOutcome = { ok: false, kind: 'none', error: '未执行复测' }
   for (const row of orderedRows) {
     try {

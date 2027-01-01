@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '../../context/ThemeContext'
 import { Button, Input, Loading } from '@ihui/ui-native'
 import { SearchInput } from '@ihui/rn-app'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import {
   clampOfficePreviewZoom,
   computeOfficePreviewPresetZoom,
@@ -51,9 +51,9 @@ type PreviewModelState =
   | { readonly status: 'error'; readonly message: string }
   | { readonly status: 'ready'; readonly model: OfficePreviewModel }
 
-const CANVAS_GUTTER = 12
+const CANVAS_GUTTER = rnSpacing.md
 /** 底部缩放条悬浮占位（约一条按钮高 + 上下留白）。 */
-const ZOOM_BAR_RESERVED = 60
+const ZOOM_BAR_RESERVED = rnSpacing['6xl'] - rnSpacing.xs
 /** XLSX 只读网格的基准单位尺寸（与 XlsxSheetPage 同一口径）。 */
 const XLSX_BASE_COL = 64
 const XLSX_BASE_ROW = 20
@@ -337,12 +337,12 @@ export function OfficeReadOnlyPreview({
         </View>
       )
     }
-    const bottomPad = ZOOM_BAR_RESERVED + insets.bottom + 16
+    const bottomPad = ZOOM_BAR_RESERVED + insets.bottom + rnSpacing.lg
     if (docxModel && docxMetrics) {
       return (
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ alignItems: 'center', paddingTop: 8, paddingBottom: bottomPad }}
+          contentContainerStyle={{ alignItems: 'center', paddingTop: rnSpacing.sm, paddingBottom: bottomPad }}
         >
           {renderedWidth > availableWidth + 0.5 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -378,7 +378,7 @@ export function OfficeReadOnlyPreview({
       return (
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ alignItems: 'center', paddingTop: 8, paddingBottom: bottomPad }}
+          contentContainerStyle={{ alignItems: 'center', paddingTop: rnSpacing.sm, paddingBottom: bottomPad }}
         >
           {renderedWidth > availableWidth + 0.5 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -410,7 +410,7 @@ export function OfficeReadOnlyPreview({
           {sheetTabs}
           <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: bottomPad }}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={{ paddingHorizontal: CANVAS_GUTTER, paddingTop: 4 }}>
+              <View style={{ paddingHorizontal: CANVAS_GUTTER, paddingTop: rnSpacing.xs }}>
                 <XlsxSheetPage
                   testID={`office-preview-sheet-page-${currentPage}`}
                   sheet={xlsxSheet}
@@ -434,7 +434,7 @@ export function OfficeReadOnlyPreview({
   const renderToolbar = (isFullscreen: boolean) => (
     <View
       className="flex-row items-center justify-between gap-2 px-3"
-      style={{ paddingTop: isFullscreen ? Math.max(insets.top, 8) : 6 }}
+      style={{ paddingTop: isFullscreen ? Math.max(insets.top, rnSpacing.sm) : rnSpacing['xs-loose'] }}
     >
       <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
         {`${fileName} · 只读预览`}

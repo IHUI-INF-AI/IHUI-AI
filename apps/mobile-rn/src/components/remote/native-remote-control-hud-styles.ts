@@ -167,15 +167,8 @@ export const styles = StyleSheet.create({
     color: HUD_MUTED,
     fontSize: rnType.label.size,
   },
-  tabs: {
-    flexDirection: 'row',
-    gap: rnSpacing.xs,
+  tabsTrack: {
     marginTop: rnSpacing['sm-loose'],
-  },
-  tab: {
-    flex: 1,
-    height: rnControlHeight.compact,
-    justifyContent: 'center',
   },
   body: {
     flex: 1,
