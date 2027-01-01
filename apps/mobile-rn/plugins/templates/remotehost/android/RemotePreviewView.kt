@@ -727,6 +727,14 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       object : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
           if (myGen != connectionGen) return
+          synchronized(lock) {
+            // 连上就开始算“等 ready”宽限：被控端漏回 ready 时 8 秒后能报错重连，不会永久转圈假等待。
+            lastRenderedAt = 0L
+            readyAtMs = SystemClock.elapsedRealtime()
+            stallReported = false
+            stallRecoveryAt = 0L
+            lastKeyframeReqAt = 0L
+          }
           sendStart(webSocket)
           emitFromAny("waiting", 0)
           main.removeCallbacks(keepaliveTick)

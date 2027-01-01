@@ -1,0 +1,75 @@
+// =============================================================================
+// 图片 CDN 源站静态载荷(remote-images / remote-locales)补齐与防再丢失回归锁(2027-01-01)
+// =============================================================================
+// 立因:2027-01-01 现读发现 deploy/server-root 只剩 downloads,remote-images 47 张图与
+// remote-locales 4 个语言包全部缺失 ⇒ 公网 /remote-images/* 与 /remote-locales/* 全 404
+// (小程序/前端图片裂、语言包拉不到),而 ops-watch 只测 HTTP 可达所以一直没发现。
+// 根因:server-root 不入库,换机/清理后只有 downloads 被部署面同步;静态载荷仅写在注释里的
+// "运维手工拷"。修复:恢复现场 + deploy 同点自动补齐 + 生成器补漏 literal URL/镜像真图/flag。
+// 锁五条:
+//   S1 生成器:--no-miniapp/--only-missing 幂等;literal 完整 URL 也扫描;web/public 真图镜像可用;
+//      缺 staging 的 recruitment/bigtp@2x.png 改程序化 bg(不再失败留空)
+//   S2 部署脚本:Publish-CdnStaticPayload 同步 remote-locales + 调生成器;两个发布调用点都接
+//   S3 监控探针:公网图探针改为现存活路径 /remote-images/model.png(旧 setting_icon 已退场)
+//   S4 现场:server-root 关键缺失文件已恢复且为真图(>512B)
+// 跑法:node --test deploy/tests/cdn-payload-sync.test.mjs
+// =============================================================================
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const ROOT = resolve(HERE, '..', '..')
+const read = (rel) => readFileSync(join(ROOT, rel), 'utf8')
+
+test('S1 生成器:幂等 flag + literal URL 扫描 + web/public 真图镜像 + bigtp 程序化兜底', () => {
+  const src = read('scripts/generate-remote-images.mjs')
+  assert.match(src, /argv\.has\('--no-miniapp'\)/, '缺 --no-miniapp(部署调用不得改仓内 miniapp 资产)')
+  assert.match(src, /argv\.has\('--only-missing'\)/, '缺 --only-missing(部署轮不得重写已在位真图)')
+  assert.match(src, /aizhs\\\.top\\\//, '缺硬编码完整 URL 的扫描正则')
+  assert.match(src, /const webMirror = join\(WEB_PUBLIC, rel\)/, '缺 apps/web/public 真图镜像兜底')
+  assert.match(src, /statSync\(webMirror\)\.size > 512/, 'web 镜像必须 >512B 护栏,挡掉 96B 空心占位图')
+  assert.match(src, /if \(!NO_MINIAPP\) await fillMiniappAssets\(\)/, '--no-miniapp 未接线')
+  assert.match(src, /spec\('recruitment\/bigtp@2x\.png', 'bg'/, 'bigtp 缺 staging 兜底,仍会失败留空')
+})
+
+test('S2 部署脚本:发布时自动同步 remote-locales 并幂等补齐 remote-images', () => {
+  const src = read('deploy/win/ihui-deploy.ps1')
+  assert.match(src, /function Publish-CdnStaticPayload\s*\{/, '部署脚本缺 Publish-CdnStaticPayload')
+  const fn = src.slice(src.indexOf('function Publish-CdnStaticPayload'), src.indexOf('function Build-Web'))
+  assert.match(fn, /remote-locales/, '未同步 remote-locales 语言包')
+  assert.match(fn, /generate-remote-images\.mjs/, '未调用远程图生成器')
+  assert.match(fn, /'--no-miniapp' '--only-missing'/, '生成器调用必须带幂等双 flag')
+  const calls = src.match(/Publish-CdnStaticPayload -SourceWebDir/g) || []
+  assert.ok(calls.length >= 2, `两个发布点都要接线(热路径+切流后补建),实得 ${calls.length} 处`)
+})
+
+test('S3 监控探针:公网图片探针改为现存真实路径 /remote-images/model.png', () => {
+  const src = read('deploy/win/ihui-monitor.ps1')
+  assert.match(src, /https:\/\/aizhs\.top\/remote-images\/model\.png/, '探针未切到现存真图路径')
+  assert.doesNotMatch(src, /\$u in @\([^)]*setting_icon\.png/, 'foreach URL 列表仍探测已退场的 setting_icon.png')
+})
+
+test('S4 现场载荷:此前缺失的关键图与语言包已恢复为真文件(>512B)', () => {
+  const root = join(ROOT, 'deploy', 'server-root')
+  if (!existsSync(join(root, 'remote-images'))) {
+    // CI/无 server-root 机器跳过现场断言;源码锁 S1/S2 仍生效
+    return
+  }
+  for (const rel of [
+    'remote-images/model.png',
+    'remote-images/geren-icon.png',
+    'remote-images/daixaodiming.png',
+    'remote-images/add/video.svg',
+    'tabbar/ai_agent/jiqiren-big.png',
+    'tabbar/home/second/jiqiren.png',
+    'recruitment/bigtp@2x.png',
+    'remote-locales/en.b64.txt',
+  ]) {
+    const p = join(root, rel)
+    assert.ok(existsSync(p), `server-root 缺文件: ${rel}`)
+    assert.ok(statSync(p).size > 512, `server-root 文件不是真内容: ${rel} (${statSync(p).size}B)`)
+  }
+})

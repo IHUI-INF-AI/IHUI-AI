@@ -3010,7 +3010,31 @@ def _speak_step(step: dict[str, Any]) -> str:
     return "做了一步操作"
 
 
-def speak_desktop_result(result: dict[str, Any]) -> str:
+def _align_click_speech_with_goal(speech: str, goal: str) -> str:
+    """让播报动词跟用户原话一致：双击/右键操作别只说成“点了”。"""
+    clean_goal = _normalize_text(goal)
+    if not speech or not clean_goal:
+        return speech
+    double = "双击" in clean_goal
+    right = any(word in clean_goal for word in ("右键", "右击"))
+    if not double and not right:
+        return speech
+    if double and right:
+        click_phrase, mouse_phrase = "右键双击了", "右键双击了鼠标"
+    elif double:
+        click_phrase, mouse_phrase = "双击了", "双击了鼠标"
+    else:
+        click_phrase, mouse_phrase = "右键点了", "右键点了一下鼠标"
+    if click_phrase in speech or mouse_phrase in speech:
+        return speech
+    if "点了一下鼠标" in speech:
+        return speech.replace("点了一下鼠标", mouse_phrase, 1)
+    if "点了" in speech:
+        return speech.replace("点了", click_phrase, 1)
+    return speech
+
+
+def speak_desktop_result(result: dict[str, Any], *, goal: str = "") -> str:
     """把执行成功结果折成口语播报,不朗读输入文本/敏感内容。"""
     raw_steps = result.get("steps")
     steps = raw_steps if isinstance(raw_steps, list) else []
@@ -3023,7 +3047,8 @@ def speak_desktop_result(result: dict[str, Any]) -> str:
         return "好了，做完了。"
     if len(phrases) > 3:
         phrases = [*phrases[:3], f"等共 {len(phrases)} 步"]
-    return "好了，" + "，".join(phrases) + "。"
+    speech = "好了，" + "，".join(phrases) + "。"
+    return _align_click_speech_with_goal(speech, goal)
 
 
 def desktop_failure_reply(result: dict[str, Any]) -> str:
@@ -3123,7 +3148,7 @@ async def _retry_desktop_goal_after_resume(
     if not isinstance(retry, dict):
         return _FAILURE_REPLIES["PLAN_FAILED"]
     if retry.get("ok"):
-        return speak_desktop_result(retry)
+        return speak_desktop_result(retry, goal=str(payload.get("goal") or ""))
     if str(retry.get("errorCode") or "").strip() == "NOT_DESKTOP_GOAL":
         return None
     return desktop_failure_reply(retry)
@@ -3223,7 +3248,7 @@ async def run_desktop_goal(
         if not isinstance(result, dict):
             return _FAILURE_REPLIES["PLAN_FAILED"]
         if result.get("ok"):
-            return speak_desktop_result(result)
+            return speak_desktop_result(result, goal=goal)
         code = str(result.get("errorCode") or "").strip()
         if code == "USER_TAKEOVER" and not _has_executed_desktop_steps(result):
             try:

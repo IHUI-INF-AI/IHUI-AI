@@ -132,3 +132,5 @@ scripts/data/service-inventory.json
 deploy/win/public-edge/css-bundles/manifest.json
 deploy/win/public-edge/js-bundles/manifest.json
 deploy/win/public-edge/i18n-trim/app-keys.json
+# RN 沙盒 HTML 内嵌字体的 base64 生成物（与静态 HTML 同源），非人工源码
+apps/mobile-rn/src/lib/sandbox-fonts/

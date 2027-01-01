@@ -3123,6 +3123,49 @@ function Publish-DownloadsSurface {
     }
 }
 
+function Publish-CdnStaticPayload {
+    # 2027-01-01 补:CDN 源站除 /downloads 外还托管 /remote-images(图片)与 /remote-locales(语言包)。
+    # 两条都由仓内真源派生:远程图走 scripts/generate-remote-images.mjs(真图优先、--only-missing 幂等),
+    # 语言包从 apps/miniapp-taro/src/assets/remote-locales 拷贝。server-root 不入库,换机/清理后
+    # 若不一并补齐,公网 /remote-images/* 与 /remote-locales/* 全回 404(图裂/语言包拉不到),
+    # 且下载面看不出来 —— 与 Publish-DownloadsSurface 同点调用;失败只 WARN 不阻断发布。
+    param([Parameter(Mandatory)][string]$SourceWebDir, [Parameter(Mandatory)][string]$TargetWebDir)
+    $srcRepo = Split-Path -Parent (Split-Path -Parent $SourceWebDir)
+    $dstRepo = Split-Path -Parent (Split-Path -Parent $TargetWebDir)
+    $dstRoot = Join-Path $dstRepo 'deploy\server-root'
+    try {
+        $dstLocales = Join-Path $dstRoot 'remote-locales'
+        New-Item -ItemType Directory -Force -Path $dstLocales | Out-Null
+        $srcLocales = Join-Path $srcRepo 'apps\miniapp-taro\src\assets\remote-locales'
+        $copiedLocales = 0
+        foreach ($lf in @(Get-ChildItem -LiteralPath $srcLocales -Filter '*.b64.txt' -File -ErrorAction SilentlyContinue)) {
+            $dstLocale = Join-Path $dstLocales $lf.Name
+            if ((Test-Path -LiteralPath $dstLocale) -and ((Get-Item -LiteralPath $dstLocale).Length -eq $lf.Length)) { continue }
+            $tmpLocale = "$dstLocale.tmp-$PID"
+            Copy-Item -LiteralPath $lf.FullName -Destination $tmpLocale -Force
+            Move-Item -LiteralPath $tmpLocale -Destination $dstLocale -Force
+            $copiedLocales++
+        }
+        if ($copiedLocales -gt 0) { Ok "[CDN-PAYLOAD] remote-locales 同步 $copiedLocales 个语言包" }
+        $gen = Join-Path $dstRepo 'scripts\generate-remote-images.mjs'
+        $node = Resolve-NodeExe
+        if ($node -and (Test-Path -LiteralPath $gen)) {
+            $genOut = (& $node $gen '--no-miniapp' '--only-missing' 2>&1 | Out-String)
+            if ($LASTEXITCODE -ne 0) {
+                $genTail = (@($genOut.Trim() -split "`r?`n") | Select-Object -Last 1) -join ''
+                Log "[CDN-PAYLOAD] WARN 远程图补齐失败(exit $LASTEXITCODE):$genTail"
+            } else {
+                $genTail = (@($genOut.Trim() -split "`r?`n") | Select-Object -Last 1) -join ''
+                if ($genTail) { Log "[CDN-PAYLOAD] $genTail" }
+            }
+        } else {
+            Log '[CDN-PAYLOAD] WARN 找不到 node 或生成器,跳过 remote-images 补齐'
+        }
+    } catch {
+        Log "[CDN-PAYLOAD] WARN 同步失败(不阻断交换,下一轮重试):$($_.Exception.Message)"
+    }
+}
+
 function Build-Web {
     param(
         [string]$DistDir = 'staging',
@@ -4072,6 +4115,7 @@ function Build-Web {
                     Update-DeployLockHeartbeat
                     # 与产物回搬同一时机刷新下载面:净面 prebuild 刚生成了本次扩展包,这里落到生产 public。
                     Publish-DownloadsSurface -SourceWebDir $bwd -TargetWebDir $WebDir
+                    Publish-CdnStaticPayload -SourceWebDir $bwd -TargetWebDir $WebDir
                 }
                 if ($distBgProc) {
                     # 2026-12-31 极致提速:next build 已从 70~97s 压到 50s(持久缓存编译 25s),若在切流前
@@ -7535,6 +7579,7 @@ if ($webBg) {
                         & $extRefreshNode $syncScript '--platform=extension' 2>&1 | ForEach-Object { if ("$_".Trim()) { Log "[EXT-AFTER] $_" } }
                     }
                     Publish-DownloadsSurface -SourceWebDir (Join-Path $CleanBuildWt 'apps\web') -TargetWebDir $WebDir
+                    Publish-CdnStaticPayload -SourceWebDir (Join-Path $CleanBuildWt 'apps\web') -TargetWebDir $WebDir
                     Log "[EXT-AFTER] 扩展产物已在切流后补建并刷新下载面(耗时 $([math]::Round($extSw.Elapsed.TotalSeconds,1))s，不占切流关键路径)"
                 }
             } finally {
