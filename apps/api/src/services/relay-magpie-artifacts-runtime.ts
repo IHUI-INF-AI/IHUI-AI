@@ -19,6 +19,10 @@ import { artifactsDir } from './relay-magpie-artifacts.js'
 import { allowArtifactMinuteRate } from './relay-magpie-artifacts-rate.js'
 import { ELEVATION_CSS, rnRadius } from '@ihui/design-tokens'
 import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import {
+  STATIC_HTML_BUTTONS_CSS,
+  ensureStaticHtmlButtonsStyleTag,
+} from '@ihui/shared/design/static-html-buttons'
 
 export const ARTIFACT_MAX_API_BODY = 1 << 20
 export const ARTIFACT_MAX_ASSET = 20 << 20
@@ -847,7 +851,7 @@ export function injectArtifactRuntime(html: string, config: ArtifactRuntimeConfi
       out = `${html.slice(0, dt.index + dt[0].length)}<head>${tags}</head>${html.slice(dt.index + dt[0].length)}`
     } else out = `<head>${tags}</head>${html}`
   }
-  return ensureStaticHtmlControlsStyleTag(out)
+  return ensureStaticHtmlButtonsStyleTag(ensureStaticHtmlControlsStyleTag(out))
 }
 
 /**
@@ -5208,8 +5212,8 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
       input.type="text";input.placeholder="Ask\u2026";
       input.style.cssText="flex:1;min-width:0;border:0;background:transparent;color:inherit";
       btn=document.createElement("button");
-      btn.type="button";btn.textContent="Send";
-      btn.style.cssText="border:0;border-radius:var(--radius-md,6px);padding:5px 10px;background:#0a84ff;color:#fff";
+      btn.type="button";btn.className="ihui-btn ihui-btn-xs";btn.textContent="Send";
+      btn.style.cssText="border:0;background:#0a84ff;color:#fff";
       var send=function(){
         var txt=input.value.trim();if(!txt||working)return;
         input.value="";working=true;btn.disabled=true;emit();
@@ -5246,7 +5250,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
   var ui=freeze({share:function(o){return makeUIControl("share",o)},comment:function(o){return makeUIControl("comment",o)},people:function(o){return makeUIControl("people",o)},composer:makeUIComposer});
   if(uiServed&&typeof customElements!=="undefined"&&typeof HTMLElement!=="undefined"){
     var uiBaseCss=(function(){try{var el=document.querySelector&&document.querySelector("style[data-ihui-static-controls]");return el&&el.textContent||""}catch(_){return""}})();
-    var UI_STYLE=":host{display:inline-flex;vertical-align:middle}:host([hidden]){display:none!important}button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--radius-md,6px);font:13px/1 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;cursor:pointer;background:color-mix(in srgb,currentColor 6%,var(--card,#fff))}:host([open]) button{background:color-mix(in srgb,currentColor 14%,var(--card,#fff))}";
+    var UI_STYLE=":host{display:inline-flex;vertical-align:middle}:host([hidden]){display:none!important}button{all:unset;color:inherit;background:color-mix(in srgb,currentColor 6%,var(--card,#fff))}"+${JSON.stringify(STATIC_HTML_BUTTONS_CSS)}+":host([open]) button{background:color-mix(in srgb,currentColor 14%,var(--card,#fff))}";
     ["share","comment","people"].forEach(function(kind){
       var tag="claude-"+kind;
       if(customElements.get(tag))return;
@@ -5255,7 +5259,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
           super();
           var sr=this.attachShadow({mode:"open"});
           var st=document.createElement("style");st.textContent=UI_STYLE+uiBaseCss;
-          this._btn=document.createElement("button");this._btn.type="button";this._state=null;this._ctl=null;
+          this._btn=document.createElement("button");this._btn.type="button";this._btn.className="ihui-btn ihui-btn-xs";this._state=null;this._ctl=null;
           sr.append(st,document.createElement("slot"),this._btn);
           this._btn.addEventListener("click",function(){
             if(this._ctl&&this._state&&!this._state.disabled)this._ctl.set({open:!this._state.open});
