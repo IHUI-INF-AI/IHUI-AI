@@ -48,6 +48,18 @@
   !error "ihui-ui.nsi 需要 IHUI_ASSETROOT —— 请先运行 scripts/desktop-installer-assets.mjs 生成 ihui-assets-path.nsh"
 !endif
 
+; ---- HarmonyOS Sans SC 私有字体（动态控件文本用，与品牌位图/产品字体同源）----
+; 只在本进程内 FR_PRIVATE(0x10) 加载，不写系统字体表；安装/卸载完成后随 $PLUGINSDIR 销毁。
+!define IHUI_FONT_DIR "${__FILEDIR__}\..\..\..\..\apps\api\src\assets\fonts"
+!macro IHUI_EXTRACTFONTS
+  File "/oname=$PLUGINSDIR\HarmonyOS_Sans_SC.ttf" "${IHUI_FONT_DIR}\HarmonyOS_Sans_SC.ttf"
+  File "/oname=$PLUGINSDIR\HarmonyOS_Sans_SC_Bold.ttf" "${IHUI_FONT_DIR}\HarmonyOS_Sans_SC_Bold.ttf"
+!macroend
+!macro IHUI_LOAD_FONTS
+  System::Call "gdi32::AddFontResourceExW(w `$PLUGINSDIR\HarmonyOS_Sans_SC.ttf`, i 0x10, p 0)"
+  System::Call "gdi32::AddFontResourceExW(w `$PLUGINSDIR\HarmonyOS_Sans_SC_Bold.ttf`, i 0x10, p 0)"
+!macroend
+
 Var IHUIDPI        ; 系统 DPI(splash 档位依据)
 Var IHUITIER       ; splash 资产档(100/125/150/175/200)
 Var IHUIWTIER      ; 窗口资产档(页面位图/按钮)
@@ -1047,6 +1059,8 @@ FunctionEnd
   ${IfNot} ${Silent}
   ${AndIf} $PassiveMode = 0
     InitPluginsDir
+    !insertmacro IHUI_EXTRACTFONTS
+    !insertmacro IHUI_LOAD_FONTS
     ; ---- splash 帧(按系统档;10 帧资产 / 9 播放帧,见 IHUI_EXTRACTSPLASH_SET) ----
     !insertmacro IHUI_EXTRACTSPLASH $IHUITIER
     ; ---- 页面位图 + 按钮(按窗口档; .onInit 阶段窗口未建,用系统档兜底) ----
@@ -1491,12 +1505,12 @@ Function IHUIInstShow
   ; 百分比专用大字号:lfHeight 取负 = 字符高度(不含内部 Leading),按窗口 DPI 换算
   !insertmacro IHUI_PX $8 ${IHUI_PCT_PX}
   IntOp $8 0 - $8
-  System::Call "gdi32::CreateFontW(i r8, i 0, i 0, i 0, i 700, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'Microsoft YaHei UI') p .s"
+  System::Call "gdi32::CreateFontW(i r8, i 0, i 0, i 0, i 700, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'HarmonyOS Sans SC') p .s"
   Pop $IHUIBIGF
   SendMessage $IHUIPCT 0x0030 $IHUIBIGF 1
   !insertmacro IHUI_PX $8 ${IHUI_STG_PX}
   IntOp $8 0 - $8
-  System::Call "gdi32::CreateFontW(i r8, i 0, i 0, i 0, i 400, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'Microsoft YaHei UI') p .s"
+  System::Call "gdi32::CreateFontW(i r8, i 0, i 0, i 0, i 400, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'HarmonyOS Sans SC') p .s"
   Pop $0
   SendMessage $IHUISTG 0x0030 $0 1
   ; 三层提到最上(背景稍后统一压底):自绘进度条 / 百分比 / 阶段文案
@@ -1829,21 +1843,21 @@ FunctionEnd
   System::Call "user32::MoveWindow(p $IHUIBG, i 0, i 0, i $IHUIWW, i $IHUIWH, i 1)"
   SendMessage $IHUIBG 0x0172 0 $0
   System::Call "user32::SetWindowPos(p $IHUIBG, p 1, i 0, i 0, i 0, i 0, i 0x0003)"
-  ; ---- 4) 品牌字体(微软雅黑,与位图文字同源;lfHeight 取负 = 字符高度) ----
+  ; ---- 4) 品牌字体(HarmonyOS Sans SC,与位图文字同源;lfHeight 取负 = 字符高度) ----
   ; 页面可能反复进入,重建前先释放旧句柄防 GDI 泄漏
   !insertmacro IHUI_PX $5 ${IHUI_RCARD_PX}
   IntOp $5 0 - $5
   ${If} $IHUIRF15 <> 0
     System::Call "gdi32::DeleteObject(p $IHUIRF15)"
   ${EndIf}
-  System::Call "gdi32::CreateFontW(i r5, i 0, i 0, i 0, i 400, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'Microsoft YaHei UI') p .s"
+  System::Call "gdi32::CreateFontW(i r5, i 0, i 0, i 0, i 400, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'HarmonyOS Sans SC') p .s"
   Pop $IHUIRF15
   !insertmacro IHUI_PX $5 ${IHUI_RDESC_PX}
   IntOp $5 0 - $5
   ${If} $IHUIRF13 <> 0
     System::Call "gdi32::DeleteObject(p $IHUIRF13)"
   ${EndIf}
-  System::Call "gdi32::CreateFontW(i r5, i 0, i 0, i 0, i 400, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'Microsoft YaHei UI') p .s"
+  System::Call "gdi32::CreateFontW(i r5, i 0, i 0, i 0, i 400, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w 'HarmonyOS Sans SC') p .s"
   Pop $IHUIRF13
   ; ---- 5) 说明行 R1:重定位到卡片上方 + 品牌字体(文案动态保留) ----
   !insertmacro IHUI_PX $2 ${IHUI_C_L}
