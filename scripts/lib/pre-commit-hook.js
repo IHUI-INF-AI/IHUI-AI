@@ -784,7 +784,7 @@ if (!process.env.HUSKY_SKIP_WEB_EMPTY_STATE) {
     console.error(
       '❌ Pre-commit Web 空态单源守门失败:本次改动在 Web 端手搓了一套空态。' +
         '整屏用 <Empty icon title description action />;表格/列表行内用 <Empty variant="bare" icon title />;' +
-        '卡片内紧凑档用 variant="dense"。特化布局行内写 empty-exempt: <原因>。' +
+        '卡片内紧凑档用 variant="dense";特化布局也必须复用共享 Empty,不设行内豁免。' +
         '存量迁移请对齐基线(node scripts/check-web-empty-state-single-source.mjs --update-baseline)并在提交信息写明意图。',
     )
     process.exit(1)
@@ -836,12 +836,16 @@ if (!process.env.HUSKY_SKIP_RN_SCREEN_COLLAPSE) {
       ),
     )
     const registered = (baseline.entries || []).map((e) => e.file)
-    const stagedList = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMRT'], {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      encoding: 'utf8',
-      cwd: process.cwd(),
-      windowsHide: true,
-    })
+    const stagedList = execFileSync(
+      'git',
+      ['diff', '--cached', '--name-only', '--diff-filter=ACMRT'],
+      {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        encoding: 'utf8',
+        cwd: process.cwd(),
+        windowsHide: true,
+      },
+    )
       .split(/\r?\n/)
       .map((s) => s.trim())
       .filter(Boolean)
@@ -2766,8 +2770,12 @@ if (
   )
 ) {
   console.error('❌ AI 面板底栏不换行不变量守门失败,提交已阻止')
-  console.error('   修复:以最新 HEAD 的 apps/web/app/globals.css 为底,保留 .ai-input-toolbar-right /')
-  console.error('         .ai-input-toolbar-actions 的 flex-wrap:nowrap 与 :has(.model-selector-text) flex-shrink:1;')
+  console.error(
+    '   修复:以最新 HEAD 的 apps/web/app/globals.css 为底,保留 .ai-input-toolbar-right /',
+  )
+  console.error(
+    '         .ai-input-toolbar-actions 的 flex-wrap:nowrap 与 :has(.model-selector-text) flex-shrink:1;',
+  )
   console.error('         勿把改前的旧底稿整文件写回')
   console.error('   自检:node scripts/check-toolbar-nowrap.mjs --self-test')
   process.exit(1)

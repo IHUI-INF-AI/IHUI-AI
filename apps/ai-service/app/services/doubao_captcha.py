@@ -1359,10 +1359,16 @@ def _do_verify_on_browser(
                 )
         if items:
             ctx.add_cookies(items)
-        try:
-            page = ctx.new_page(reuse_existing=True)
-        except TypeError:
-            page = ctx.new_page()
+        opener = getattr(ctx, "open_url_tab", None)
+        if callable(opener):
+            # 2027-01-02 同源修复：隐藏 broker 下复用 about:blank 再 goto 会卡死 WebView2。
+            page = opener("https://www.doubao.com/chat/", timeout_ms=35_000)
+        else:
+            try:
+                page = ctx.new_page(reuse_existing=True)
+            except TypeError:
+                page = ctx.new_page()
+            page.goto("https://www.doubao.com/chat/", wait_until="domcontentloaded", timeout=35_000)
 
         def _on_page_close(_p: Any) -> None:
             try:
@@ -1373,7 +1379,6 @@ def _do_verify_on_browser(
 
         page.on("close", _on_page_close)
         page.set_default_timeout(12_000)
-        page.goto("https://www.doubao.com/chat/", wait_until="domcontentloaded", timeout=35_000)
         t_ready = time.monotonic()
         ready_sel = (
             'textarea:visible, [contenteditable]:not([contenteditable="false"]):visible, '
@@ -1652,7 +1657,7 @@ async def ensure_doubao_verified(
             ),
             timeout=min(95.0, max(15.0, float(timeout)) + 5.0),
         )
-    except asyncio.TimeoutError:
+    except TimeoutError:
         out = {
             "ok": False,
             "status": "timeout",

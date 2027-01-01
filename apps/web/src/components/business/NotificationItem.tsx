@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 interface NotificationItemProps {
   icon?: React.ComponentType<{ className?: string }>

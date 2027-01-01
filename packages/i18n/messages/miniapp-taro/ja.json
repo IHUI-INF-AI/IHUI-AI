@@ -659,7 +659,8 @@
         "水彩",
         "3D",
         "ピクセル"
-      ]
+      ],
+      "loadModelsFailed": "画像モデルの読み込みに失敗しました。タップして再試行"
     },
     "inputArea": {
       "holdToSpeak": "長押しで話す",
@@ -785,7 +786,8 @@
         "doubaoDesc": "Doubao モデルで動画を生成",
         "dashscope": "DashScope",
         "dashscopeDesc": "Alibaba Cloud DashScope で動画を生成"
-      }
+      },
+      "loadModelsFailed": "動画モデルの読み込みに失敗しました。タップして再試行"
     },
     "voice": {
       "chatFailed": "会話失敗、再試行してください",
@@ -799,7 +801,10 @@
       "timbre": "音色",
       "title": "AI 音声チャット",
       "voiceMessage": "[音声メッセージ]",
-      "welcome": "こんにちは、下のボタンを長押しして音声会話を開始"
+      "welcome": "こんにちは、下のボタンを長押しして音声会話を開始",
+      "emptyTranscript": "音声が認識できませんでした。もう一度お試しください",
+      "sttFailed": "音声認識に失敗しました。もう一度お試しください",
+      "noModel": "利用可能なチャットモデルがありません。しばらくしてから再試行してください"
     },
     "welcomeDesc": "ワンストップの AI 能力集約：チャット、画像生成、動画、音声、エージェントをすべてここで。",
     "welcomeTitle": "こんにちは、IHUI AIアシスタントです",

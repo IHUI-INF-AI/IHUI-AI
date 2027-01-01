@@ -659,7 +659,8 @@
         "수채화",
         "3D",
         "픽셀"
-      ]
+      ],
+      "loadModelsFailed": "이미지 모델을 불러오지 못했습니다. 탭하여 다시 시도"
     },
     "inputArea": {
       "holdToSpeak": "누르고 말하기",
@@ -785,7 +786,8 @@
         "doubaoDesc": "Doubao 모델로 비디오 생성",
         "dashscope": "DashScope",
         "dashscopeDesc": "Alibaba Cloud DashScope로 비디오 생성"
-      }
+      },
+      "loadModelsFailed": "비디오 모델을 불러오지 못했습니다. 탭하여 다시 시도"
     },
     "voice": {
       "chatFailed": "대화 실패, 재시도",
@@ -799,7 +801,10 @@
       "timbre": "음색",
       "title": "AI 음성 대화",
       "voiceMessage": "[음성 메시지]",
-      "welcome": "안녕하세요, 아래 버튼을 길게 눌러 음성 대화 시작"
+      "welcome": "안녕하세요, 아래 버튼을 길게 눌러 음성 대화 시작",
+      "emptyTranscript": "음성을 인식하지 못했습니다. 다시 시도해 주세요",
+      "sttFailed": "음성 인식에 실패했습니다. 다시 시도해 주세요",
+      "noModel": "사용 가능한 대화 모델이 없습니다. 잠시 후 다시 시도해 주세요"
     },
     "welcomeDesc": "원스톱 AI 허브: 대화, 이미지 생성, 동영상, 음성, 에이전트까지 한곳에서 모두 해결하세요.",
     "welcomeTitle": "안녕하세요, IHUI AI 어시스턴트입니다",

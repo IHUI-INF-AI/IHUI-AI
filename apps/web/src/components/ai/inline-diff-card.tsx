@@ -442,7 +442,7 @@ export function InlineDiffCard({
       </CardHeader>
 
       <CardContent className="p-0">
-        <div className="max-h-80 overflow-auto bg-background font-mono text-label">
+        <div className="max-h-80 overflow-auto bg-background ihui-code-mono text-label">
           {mode === 'split' ? (
             <SplitDiffBody
               entries={splitEntries}

@@ -1566,7 +1566,8 @@ _WINDOW_CHROME_CONTROL_LABELS = frozenset(
         "系统菜单",
     }
 )
-_OCR_LABEL_STRIP_RE = re.compile(r"[\s\"'“”‘’「」『』《》()（）【】\[\]:：,，.。!！?？·•\-_/\\|]+")
+_OCR_LABEL_STRIP_RE = re.compile(r"[\s\"'“”‘’「」『』《》()（）【】\[\]:：,，.。!！?？·•…\-_/\\|]+")
+_OCR_ACCESS_KEY_RE = re.compile(r"[\(（]\s*&?\s*[A-Za-z0-9]\s*[\)）]")
 _DRAG_DESTINATION_SUFFIX_RE = re.compile(r"(?:的)?(?:上面|上边|上方|里面|里|中|内|上)$")
 
 
@@ -1588,7 +1589,8 @@ def _uia_observation_needs_ocr(observation: str) -> bool:
 
 
 def _normalize_ocr_label(value: str) -> str:
-    return _OCR_LABEL_STRIP_RE.sub("", str(value or "")).casefold()
+    text = _OCR_ACCESS_KEY_RE.sub("", str(value or ""))
+    return _OCR_LABEL_STRIP_RE.sub("", text).replace("&", "").casefold()
 
 
 def _match_ocr_control_target(
@@ -1653,9 +1655,19 @@ def _ocr_physical_click_point(
     origin_x = origin.get("x")
     origin_y = origin.get("y")
     if not isinstance(origin_x, (int, float)) or isinstance(origin_x, bool):
-        origin_x = display.get("x") if isinstance(display.get("x"), (int, float)) else 0
+        fallback_x = display.get("x")
+        origin_x = (
+            fallback_x
+            if isinstance(fallback_x, (int, float)) and not isinstance(fallback_x, bool)
+            else 0
+        )
     if not isinstance(origin_y, (int, float)) or isinstance(origin_y, bool):
-        origin_y = display.get("y") if isinstance(display.get("y"), (int, float)) else 0
+        fallback_y = display.get("y")
+        origin_y = (
+            fallback_y
+            if isinstance(fallback_y, (int, float)) and not isinstance(fallback_y, bool)
+            else 0
+        )
     display_w = display.get("width")
     display_h = display.get("height")
     if (
@@ -1803,7 +1815,10 @@ async def _ocr_control_action_goal(
     kind = request.get("kind")
     if kind == "click_label":
         target = str(request.get("target") or "").strip()
-        if not _is_groundable_click_target(target):
+        if not _is_groundable_click_target(target) and not any(
+            len(candidate) >= 2 and candidate in _COMMON_BUTTON_LABELS
+            for candidate in _control_target_candidates(target)
+        ):
             return None
         located = await _locate_click_target_with_ocr(request, user_id)
         if located is None:
@@ -5718,11 +5733,11 @@ def _visible_controls_from_observation(observation: str) -> list[tuple[int, str,
     elif ":" in line:
         line = line.split(":", 1)[1]
     controls: list[tuple[int, str, str]] = []
-    for match in re.finditer(r"(\d{1,2})\s*:\s*([^「」；;\n]*?)「([^」\n]+)」", line):
+    for match in re.finditer(r"(\d{1,2})\s*(?::\s*([^「」；;\n]*?))?「([^」\n]+)」", line):
         index = int(match.group(1))
         if not 1 <= index <= 99:
             continue
-        ctype = match.group(2).strip(" ：:，,") or "控件"
+        ctype = (match.group(2) or "").strip(" ：:，,") or "控件"
         label = match.group(3).strip()
         if label and len(label) <= 80:
             controls.append((index, ctype, label))
@@ -5738,23 +5753,31 @@ def _match_visible_control(
         return None
     for candidate in candidates:
         folded = candidate.casefold()
-        for control in controls:
-            if control[2].casefold() == folded:
-                return control
+        exact = [control for control in controls if control[2].casefold() == folded]
+        if len(exact) == 1:
+            return exact[0]
+        if len(exact) > 1:
+            return None
     for candidate in candidates:
         if len(candidate) < 2:
             continue
         folded = candidate.casefold()
-        for control in controls:
-            if control[2].casefold().startswith(folded):
-                return control
+        prefix = [
+            control for control in controls if control[2].casefold().startswith(folded)
+        ]
+        if len(prefix) == 1:
+            return prefix[0]
+        if len(prefix) > 1:
+            return None
     for candidate in candidates:
         if len(candidate) < 2:
             continue
         folded = candidate.casefold()
-        for control in controls:
-            if folded in control[2].casefold():
-                return control
+        contains = [control for control in controls if folded in control[2].casefold()]
+        if len(contains) == 1:
+            return contains[0]
+        if len(contains) > 1:
+            return None
     return None
 
 
@@ -5859,6 +5882,8 @@ def _control_request_is_desktop_like(request: dict[str, Any], screen_context: st
         return False
     if any(word in plain for word in ("按钮", "控件", "选项", "链接", "标签", "菜单", "图标")):
         return True
+    if kind == "hover_label":
+        return _is_groundable_hover_target(plain)
     return _is_groundable_click_target(plain)
 
 

@@ -20,6 +20,7 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import type { PermissionMode } from '@ihui/types'
 import { ACP_METHODS } from '@ihui/types'
 import { Readable, Writable } from 'node:stream';
 import * as path from 'node:path';
@@ -29,6 +30,7 @@ import { setBaseUrl, getModelContextCapacity, type ToolDeltaEvent } from '@ihui/
 import { measureMessageListTokens, SUMMARY_MARKER, TokenMeter } from '@ihui/context-compaction';
 // L14:ACP 方法名取 sdk 契约,不在 CLI 本地写第二份字面量
 import { registerCliTokenProvider } from '../lib/auth-refresh.js';
+import type { PermissionRules } from '../tools/permissions.js';
 import {
   createToolDeltaPreviewStore,
   pickToolDeltaPreviewText,
@@ -514,6 +516,9 @@ export interface AcpServerOptions {
   enableMcp?: boolean;
   /** 允许危险工具自动执行(默认拒绝,ACP 无交互确认通道) */
   allowDangerous?: boolean;
+  /** 与宿主会话同源的权限档与规则；经 setupAgentTools 显式下传，不经由子代理默认档兜底 */
+  permissionMode?: PermissionMode;
+  permissions?: PermissionRules;
   /** 强制 LLM 先输出 plan 块再执行工具 */
   planFirst?: boolean;
   /** P0-C 显式自动批准 plan(危险,默认 false;关闭时经 request_permission 转 IDE 审批) */
@@ -871,6 +876,10 @@ export class IhuiAcpAgent {
         enableMcp: this.opts.enableMcp,
         silent: true,
         planFirst: this.opts.planFirst,
+        ...(this.opts.permissionMode !== undefined
+          ? { permissionMode: this.opts.permissionMode }
+          : {}),
+        ...(this.opts.permissions !== undefined ? { permissions: this.opts.permissions } : {}),
         subagentParent: {
           modelId,
           apiUrl: this.opts.apiUrl,
@@ -1564,7 +1573,6 @@ export class IhuiAcpAgent {
         // 未显式切过模式时:planFirst 会话按 plan 起步,其余如实标 unknown,
         // 不把"没设置"猜成 build —— 猜错会让 UI 显示与实际执行不一致。
         mode: state.modeId ?? (this.opts.planFirst ? 'plan' : 'unknown'),
-        // subagent-permission-exempt: buildAgentSnapshot 运行时展示字段,非子代理派生面;本文件不构造子代理上下文
         permissionMode: this.opts.allowDangerous ? 'allow-dangerous' : 'default',
         planFirst: this.opts.planFirst === true,
         autoApprovePlan: this.opts.autoApprovePlan === true,

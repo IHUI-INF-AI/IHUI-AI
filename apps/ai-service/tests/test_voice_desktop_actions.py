@@ -8448,6 +8448,16 @@ def test_ocr_control_matching_rejects_ambiguous_hits_and_maps_scaled_point() -> 
         (210.0, 10.0, 310.0, 50.0, "提交订单草稿"),
     ]
     assert match("提交订单", fuzzy_ambiguous) is None
+    # Windows 菜单的无障碍快捷键后缀与省略号不应挡住唯一匹配。
+    menu_lines = [
+        (10.0, 10.0, 110.0, 50.0, "文件(F)"),
+        (210.0, 10.0, 310.0, 50.0, "归档(&A)"),
+        (410.0, 10.0, 510.0, 50.0, "更多…"),
+    ]
+    assert match("文件", menu_lines) == menu_lines[0]
+    assert match("归档", menu_lines) == menu_lines[1]
+    assert match("更多", menu_lines) == menu_lines[2]
+    assert match("文件(&F)", menu_lines) == menu_lines[0]
     point = voice_desktop_actions._ocr_physical_click_point(
         (350.0, 280.0, 450.0, 320.0, "提交订单"),
         800,
@@ -9049,5 +9059,193 @@ def test_unknown_probe_without_observation_still_falls_back_to_ocr_click(
     )
     assert actions[-1] == {"action": "mouse_click", "x": 360, "y": 220}
     assert reply == "好了，点了「保存」。"
+
+
+def test_uia_blind_two_char_common_button_falls_back_to_ocr_click(monkeypatch) -> None:
+    """UIA 盲区时，两字常见按钮（点保存/点确定）也应走 OCR 命中，不被三字门槛拦掉。"""
+    from app.services import mcp_server
+    from app.services import tool_image_delivery
+    from app.services.sag2_lexical import ocr_text
+
+    observation = "前台窗口：「记事本」（应用：记事本）\n可见控件（序号对应 click_index）：未读到可点名控件"
+    request = voice_desktop_actions._control_action_request("点保存")
+    assert request is not None and request["target"] == "保存"
+    assert voice_desktop_actions._is_groundable_click_target("保存") is False
+    assert voice_desktop_actions._is_groundable_click_target("外卖") is False
+
+    png_url = _tiny_png_data_url((12, 34, 56))
+    actions: list[dict] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return {
+            "ok": True,
+            "result": {
+                "data": {
+                    "width": 800,
+                    "height": 600,
+                    "display": {"width": 800, "height": 600, "x": 0, "y": 0},
+                }
+            },
+            "image": {"content_id": "img_ocr_two_char_common_button"},
+        }
+
+    def fake_take(_ids: list[str]):
+        return [{"data_url": png_url}], []
+
+    def fake_boxes(_data: bytes):
+        return ([(300.0, 200.0, 420.0, 240.0, "保存")], 800, 600, "")
+
+    async def fake_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "mouse_click",
+                    "ok": True,
+                    "result": {"x": arguments["x"], "y": arguments["y"]},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(tool_image_delivery, "take_images_with_report", fake_take)
+    monkeypatch.setattr(ocr_text, "ocr_line_boxes", fake_boxes)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "点保存",
+            user_id=_USER,
+            observation=observation,
+        )
+    )
+    assert reply == "好了，点了「保存」。"
+    assert actions[-1] == {"action": "mouse_click", "x": 360, "y": 220}
+
+
+def test_visible_controls_parser_typeless_and_ambiguous_label_rejection() -> None:
+    """控件摘要兼容无类型条目；同名/同前缀/同包含多命中时不再猜第一个。"""
+    typeless = (
+        "前台窗口：「记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1「保存」；2:按钮「另存为」"
+    )
+    controls = voice_desktop_actions._visible_controls_from_observation(typeless)
+    assert controls == [(1, "控件", "保存"), (2, "按钮", "另存为")]
+    assert voice_desktop_actions._match_visible_control("保存", controls) == (
+        1,
+        "控件",
+        "保存",
+    )
+    assert voice_desktop_actions._match_visible_control("另存为", controls) == (
+        2,
+        "按钮",
+        "另存为",
+    )
+    assert voice_desktop_actions._control_action_goal("点另存为", typeless) == (
+        {"action": "click_label", "label": "另存为"},
+        "好了，点了「另存为」。",
+    )
+
+    exact_duplicate = (
+        "前台窗口：「记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「保存」；2:按钮「保存」"
+    )
+    assert voice_desktop_actions._match_visible_control(
+        "保存", voice_desktop_actions._visible_controls_from_observation(exact_duplicate)
+    ) is None
+    assert voice_desktop_actions._control_action_goal("点保存", exact_duplicate) is None
+
+    prefix_duplicate = (
+        "前台窗口：「记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「保存设置」；2:按钮「保存草稿」"
+    )
+    assert voice_desktop_actions._match_visible_control(
+        "保存", voice_desktop_actions._visible_controls_from_observation(prefix_duplicate)
+    ) is None
+
+    contains_duplicate = (
+        "前台窗口：「记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「立即保存」；2:按钮「快速保存」"
+    )
+    assert voice_desktop_actions._match_visible_control(
+        "保存", voice_desktop_actions._visible_controls_from_observation(contains_duplicate)
+    ) is None
+
+    unique_prefix = (
+        "前台窗口：「记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「保存设置」；2:按钮「取消」"
+    )
+    assert voice_desktop_actions._match_visible_control(
+        "保存", voice_desktop_actions._visible_controls_from_observation(unique_prefix)
+    ) == (1, "按钮", "保存设置")
+
+
+def test_hover_two_char_label_routes_to_desktop_and_ocr(monkeypatch) -> None:
+    """悬停明确停在两字普通标签上时也进桌面链路，并允许 OCR 唯一匹配后移动鼠标。"""
+    from app.services import mcp_server
+    from app.services import tool_image_delivery
+    from app.services.sag2_lexical import ocr_text
+
+    assert voice_desktop_actions.looks_like_desktop_command("把鼠标停在导出上") is True
+    assert voice_desktop_actions.looks_like_desktop_command("把鼠标停在文件上") is True
+    assert voice_desktop_actions.looks_like_desktop_command("点导出") is False
+
+    png_url = _tiny_png_data_url((12, 34, 56))
+    actions: list[dict] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return {
+            "ok": True,
+            "result": {
+                "data": {
+                    "width": 800,
+                    "height": 600,
+                    "display": {"width": 800, "height": 600, "x": 0, "y": 0},
+                }
+            },
+            "image": {"content_id": "img_ocr_hover_two_char"},
+        }
+
+    def fake_take(_ids: list[str]):
+        return [{"data_url": png_url}], []
+
+    def fake_boxes(_data: bytes):
+        return ([(300.0, 200.0, 420.0, 240.0, "导出")], 800, 600, "")
+
+    async def fake_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "mouse_move",
+                    "ok": True,
+                    "result": {"x": arguments["x"], "y": arguments["y"]},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(tool_image_delivery, "take_images_with_report", fake_take)
+    monkeypatch.setattr(ocr_text, "ocr_line_boxes", fake_boxes)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "把鼠标停在导出上",
+            user_id=_USER,
+            observation="前台窗口：「自绘画布」（应用：画布）\n可见控件：未读到可点名控件",
+        )
+    )
+    assert reply == "好了，把鼠标停在「导出」上了。"
+    assert actions[-1] == {
+        "action": "mouse_move",
+        "x": 360,
+        "y": 220,
+        "absolute": True,
+    }
+
+
 
 

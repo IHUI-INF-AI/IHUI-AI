@@ -30,7 +30,9 @@ async function buildFcmServiceAccountKey(): Promise<string> {
     ['sign'],
   )
   const der = await crypto.subtle.exportKey('pkcs8', privateKey)
-  const b64 = Buffer.from(der).toString('base64').replace(/(.{64})/g, '$1\n')
+  const b64 = Buffer.from(der)
+    .toString('base64')
+    .replace(/(.{64})/g, '$1\n')
   const sa = {
     client_email: 'test@example.iam.gserviceaccount.com',
     private_key: `-----BEGIN PRIVATE KEY-----\n${b64}\n-----END PRIVATE KEY-----\n`,
@@ -167,6 +169,48 @@ describe('FCM 消息体 Android 渠道/音源块', () => {
     expect(results.every((r) => r.success)).toBe(true)
     expect(urls.filter((u) => u.includes('/token')).length).toBe(1)
     expect(urls.filter((u) => u.includes('messages:send')).length).toBe(3)
+  })
+
+  it('FCM 返回 401 时清缓存重换访问令牌并重试一次', async () => {
+    env.FCM_PROJECT_ID = 'ihui-test'
+    env.FCM_SERVICE_ACCOUNT_KEY = fcmServiceAccountKey
+    let tokenCalls = 0
+    const sendAuths: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const url = String(input)
+        if (url.includes('/token')) {
+          tokenCalls += 1
+          return new Response(JSON.stringify({ access_token: `at-${tokenCalls}` }), {
+            status: 200,
+          })
+        }
+        const headers = init?.headers as Record<string, string> | undefined
+        sendAuths.push(headers?.Authorization ?? '')
+        const expired = sendAuths.length === 1
+        return new Response(
+          JSON.stringify(
+            expired
+              ? { error: { status: 'UNAUTHENTICATED' } }
+              : { name: 'projects/ihui-test/messages/retry' },
+          ),
+          { status: expired ? 401 : 200 },
+        )
+      }),
+    )
+    vi.resetModules()
+    const { sendPush } = (await import('../push-provider.js')) as unknown as {
+      sendPush: (
+        target: { token: string },
+        msg: Record<string, unknown>,
+      ) => Promise<{ success: boolean; messageId?: string }>
+    }
+    const result = await sendPush({ token: 'tok-retry' }, { title: 't', body: 'b' })
+    expect(result.success).toBe(true)
+    expect(result.messageId).toBe('projects/ihui-test/messages/retry')
+    expect(tokenCalls).toBe(2)
+    expect(sendAuths).toEqual(['Bearer at-1', 'Bearer at-2'])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

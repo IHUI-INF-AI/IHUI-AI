@@ -394,6 +394,167 @@ def _match_font_visual(img, band_bb, token, tok_bb, specs):
     except Exception:
         return None
 
+_VIS_BRACKET_PAIRS = (
+    "()", "[]", "{}", "<>",
+    "（）", "【】", "《》", "〈〉", "「」", "『』", "“”", "‘’", "\"\"", "''",
+)
+_VIS_SINGLE_CANDS = (
+    "0", "O", "o", "D", "Q", "C", "G", "U", "8", "B", "6", "9", "1", "l", "I", "|",
+)
+_VIS_CONFUSABLE = set("0Oo")
+
+def _vis_tpl_corr(patch, tpl):
+    patch = patch.astype(np.float32); tpl = tpl.astype(np.float32)
+    ph, pw = patch.shape; th, tw = tpl.shape
+    best = -9.0
+    for dy in range(-1, 2):
+        for dx in range(-2, 3):
+            H = max(ph, th) + 6; W = max(pw, tw) + 6
+            A = np.full((H, W), 255.0, np.float32); B = np.full((H, W), 255.0, np.float32)
+            ay = (H - ph) // 2; ax = (W - pw) // 2
+            A[ay:ay + ph, ax:ax + pw] = patch
+            by = (H - th) // 2 + dy; bx = (W - tw) // 2 + dx
+            if by < 0 or bx < 0 or by + th > H or bx + tw > W:
+                continue
+            B[by:by + th, bx:bx + tw] = tpl
+            a = A.ravel() - A.mean(); b = B.ravel() - B.mean()
+            den = float(np.linalg.norm(a) * np.linalg.norm(b))
+            if den <= 1e-9:
+                continue
+            s = float((a * b).sum() / den)
+            if s > best:
+                best = s
+    return best
+
+def _visual_repair_confusables(text, chars, img, bb, fontcal):
+    """Re-read tiny bracket pairs that the recognizer collapsed into 0/O/o.
+
+    At ~12px, adjacent () [] {} merge into one narrow ink blob and the recognizer
+    often outputs digit zero(s). The row font is already calibrated, so compare
+    the real ink blob against exact glyph templates of brackets and single
+    digits/letters; only replace when a bracket pair is clearly the best match.
+    """
+    if not text or not chars or not fontcal or img is None or bb is None:
+        return text
+    try:
+        size = int(fontcal.get("size") or 0)
+        if size < 6 or size > 48:
+            return text
+        pos = [i for i, c in enumerate(text) if not c.isspace()]
+        if len(pos) != len(chars):
+            return text
+        # Only zero/O/o runs that sit next to ASCII symbols can be collapsed
+        # bracket pairs; plain numbers and decimals are never touched.
+        eligible_pos = set()
+        p = 0
+        while p < len(pos):
+            ch = text[pos[p]]
+            if ch not in _VIS_CONFUSABLE:
+                p += 1
+                continue
+            q = p
+            while q + 1 < len(pos) and text[pos[q + 1]] in _VIS_CONFUSABLE:
+                q += 1
+            prev_ch = text[pos[p - 1]] if p > 0 else ""
+            next_ch = text[pos[q + 1]] if q + 1 < len(pos) else ""
+            sym = set("@#%&*+-=<>?~^|/\\")
+            if prev_ch in sym or next_ch in sym:
+                for k in range(p, q + 1):
+                    eligible_pos.add(pos[k])
+            p = q + 1
+        targets = []
+        for idx, c in enumerate(chars):
+            try:
+                och = str(c[0]).strip()
+            except Exception:
+                continue
+            if len(och) != 1 or och not in _VIS_CONFUSABLE:
+                continue
+            ti = pos[idx]
+            if text[ti] != och or ti not in eligible_pos:
+                continue
+            cb = quad_bbox(c[2])
+            targets.append((ti, och, cb))
+        if not targets:
+            return text
+        h, w = img.shape[:2]
+        x0 = max(0, int(bb[0]) - 2); x1 = min(w, int(bb[2]) + 3)
+        y0 = max(0, int(bb[1]) - 2); y1 = min(h, int(bb[3]) + 3)
+        if x1 - x0 < 3 or y1 - y0 < 3:
+            return text
+        crop = img[y0:y1, x0:x1]
+        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+        mn = float(gray.min()); mx = float(gray.max())
+        if mx - mn < 25.0:
+            return text
+        thr = mn + (mx - mn) * 0.80
+        mask = (gray < thr).astype(np.uint8)
+        n, lab, stats, cent = cv2.connectedComponentsWithStats(mask, 8)
+        comps = []
+        for ci in range(1, n):
+            cx, cy, cw, ch, area = [int(v) for v in stats[ci]]
+            if ch < 0.42 * size or ch > 1.65 * size or cw > 1.45 * size:
+                continue
+            if area < max(4, int(0.10 * size * size)):
+                continue
+            comps.append((x0 + cx, y0 + cy, cw, ch, x0 + float(cent[ci][0])))
+        if not comps:
+            return text
+        path = fontcal["path"]; fidx = fontcal["index"]
+        tpls = {}
+        for c in _VIS_SINGLE_CANDS + _VIS_BRACKET_PAIRS:
+            tp = _exact_template(c, path, fidx, size)
+            if tp is not None:
+                tpls[c] = tp
+        pairs = [c for c in _VIS_BRACKET_PAIRS if c in tpls]
+        singles = [c for c in _VIS_SINGLE_CANDS if c in tpls]
+        if not pairs or not singles:
+            return text
+        replaces = {}
+        for ti, och, cb in targets:
+            tcx = (cb[0] + cb[2]) * 0.5
+            if not comps:
+                break
+            bi = min(range(len(comps)), key=lambda k: abs(comps[k][4] - tcx))
+            comp = comps[bi]
+            if abs(comp[4] - tcx) > 0.95 * size:
+                continue
+            comps.pop(bi)
+            px, py, pw, ph = comp[0], comp[1], comp[2], comp[3]
+            patch = gray[py - y0:py - y0 + ph, px - x0:px - x0 + pw]
+            if patch.size == 0:
+                continue
+            best_pair = None; best_ps = -9.0
+            for c in pairs:
+                tp = tpls[c]
+                if abs(tp.shape[1] - pw) > max(2, int(0.35 * pw)):
+                    continue
+                if abs(tp.shape[0] - ph) > 3:
+                    continue
+                s = _vis_tpl_corr(patch, tp)
+                if s > best_ps:
+                    best_ps = s; best_pair = c
+            best_single = -9.0
+            for c in singles:
+                tp = tpls[c]
+                if abs(tp.shape[1] - pw) > max(2, int(0.45 * pw)):
+                    continue
+                if abs(tp.shape[0] - ph) > 3:
+                    continue
+                s = _vis_tpl_corr(patch, tp)
+                if s > best_single:
+                    best_single = s
+            if best_pair and best_ps >= 0.86 and best_ps - best_single >= 0.10:
+                replaces[ti] = best_pair
+        if not replaces:
+            return text
+        out = []
+        for i, ch in enumerate(text):
+            out.append(replaces.get(i, ch))
+        return "".join(out)
+    except Exception:
+        return text
+
 def _identify_row_font(img, row_items):
     """Pick the strongest readable token in a visual row and match its rendered font."""
     specs = None
@@ -999,6 +1160,34 @@ def refine_dash(engine, img, bb, text, sc):
                 best = (ct, cs)
     return best
 
+def _trim_blank_border(img):
+    """Crop uniform blank margins so small text in a large canvas is not downscaled away."""
+    h, w = img.shape[:2]
+    if max(h, w) < 2500 or h < 32 or w < 32:
+        return img, 0, 0
+    g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    border = np.concatenate((g[0, :], g[-1, :], g[:, 0], g[:, -1]))
+    bg = int(np.median(border))
+    diff = cv2.absdiff(g, np.full_like(g, bg))
+    mask = diff > 18
+    frac = float(mask.mean())
+    if frac < 0.0002 or frac > 0.30:
+        return img, 0, 0
+    ys = np.where(mask.any(axis=1))[0]
+    xs = np.where(mask.any(axis=0))[0]
+    if ys.size == 0 or xs.size == 0:
+        return img, 0, 0
+    pad = max(16, min(48, int(min(h, w) * 0.06)))
+    x0 = max(0, int(xs[0]) - pad)
+    x1 = min(w, int(xs[-1]) + 1 + pad)
+    y0 = max(0, int(ys[0]) - pad)
+    y1 = min(h, int(ys[-1]) + 1 + pad)
+    if (x1 - x0) * (y1 - y0) > 0.92 * w * h:
+        return img, 0, 0
+    if (x1 - x0) < 16 or (y1 - y0) < 16:
+        return img, 0, 0
+    return img[y0:y1, x0:x1], x0, y0
+
 def recognize(engine, raw):
     img = cv2.imdecode(np.frombuffer(raw, dtype=np.uint8), cv2.IMREAD_COLOR)
     if img is None:
@@ -1007,11 +1196,25 @@ def recognize(engine, raw):
     if is_dark_image(orig_img):
         img = cv2.bitwise_not(orig_img)
     h, w = orig_img.shape[:2]
-    out = engine(img)
+    det_img, off_x, off_y = _trim_blank_border(img)
+    out = engine(det_img)
     txts = list(out.txts or ())
     boxes = list(out.boxes if out.boxes is not None else ())
     scores = list(out.scores or ())
     word_results = list(out.word_results or ()) if getattr(out, "word_results", None) else []
+    if off_x or off_y:
+        boxes = [np.asarray(b, dtype=np.float64) + np.array([off_x, off_y]) for b in boxes]
+        shifted = []
+        for chars_i in word_results:
+            arr = []
+            for ch in chars_i:
+                try:
+                    quad = [[float(p[0]) + off_x, float(p[1]) + off_y] for p in ch[2]]
+                    arr.append((ch[0], ch[1], quad))
+                except Exception:
+                    arr.append(ch)
+            shifted.append(tuple(arr))
+        word_results = shifted
     # collect surviving raw detections first (used for font calibration prepass)
     raw_items = []
     for i, txt in enumerate(txts):
@@ -1139,6 +1342,8 @@ def recognize(engine, raw):
                 t, sc = refined
         t = normalize_punct(t)
         t = space_mixed(t)
+        if item_fontcal and chars:
+            t = _visual_repair_confusables(t, chars, img, bb, item_fontcal)
         items.append({"text": t, "score": round(sc, 4), "bbox": bb, "em": item_em, "cjk": item_cjk, "mh": item_mh, "cjk_adv": item_cjk_adv, "space_adv": item_space_adv, "space_off": item_space_off, "samples": item_samples, "fontcal": item_fontcal})
     # group into visual lines
     items.sort(key=lambda it: ((it["bbox"][1] + it["bbox"][3]) / 2.0, it["bbox"][0]))

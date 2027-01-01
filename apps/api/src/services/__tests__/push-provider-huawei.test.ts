@@ -150,10 +150,9 @@ describe('Huawei Push V3', () => {
             status: 200,
           })
         }
-        return new Response(
-          JSON.stringify({ code: '80000000', msg: 'Success', requestId: 'r1' }),
-          { status: 200 },
-        )
+        return new Response(JSON.stringify({ code: '80000000', msg: 'Success', requestId: 'r1' }), {
+          status: 200,
+        })
       }),
     )
     vi.resetModules()
@@ -174,6 +173,46 @@ describe('Huawei Push V3', () => {
     expect(results.every((r) => r.success)).toBe(true)
     expect(urls.filter((u) => u.includes('/oauth2/v3/token')).length).toBe(1)
     expect(urls.filter((u) => u.includes('messages:send')).length).toBe(2)
+  })
+  it('访问令牌过期（80200003）时清缓存重换一次并重试成功', async () => {
+    env.HUAWEI_PUSH_APP_ID = '115751745'
+    env.HUAWEI_PUSH_APP_SECRET = 'app-level-secret'
+    let tokenCalls = 0
+    const sendAuths: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const url = String(input)
+        if (url.includes('/oauth2/v3/token')) {
+          tokenCalls += 1
+          return new Response(
+            JSON.stringify({ access_token: `hw-at-${tokenCalls}`, expires_in: 3600 }),
+            { status: 200 },
+          )
+        }
+        const headers = init?.headers as Record<string, string> | undefined
+        sendAuths.push(headers?.Authorization ?? '')
+        const expired = sendAuths.length === 1
+        return new Response(
+          JSON.stringify({
+            code: expired ? '80200003' : '80000000',
+            msg: expired ? 'token expired' : 'Success',
+            requestId: 'r-expired-retry',
+          }),
+          { status: expired ? 401 : 200 },
+        )
+      }),
+    )
+    vi.resetModules()
+    const { sendPush } = await import('../push-provider.js')
+    const result = await sendPush(
+      { token: 'hms-token-expired', provider: 'huawei' },
+      { title: 't', body: 'b' },
+    )
+    expect(result.success).toBe(true)
+    expect(result.messageId).toBe('r-expired-retry')
+    expect(tokenCalls).toBe(2)
+    expect(sendAuths).toEqual(['Bearer hw-at-1', 'Bearer hw-at-2'])
   })
 })
 
@@ -345,18 +384,19 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
     delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            code: '80300007',
-            msg: JSON.stringify({
-              failure: 1,
-              illegalTokens: { tokenFormatError: ['harmony-token-1'] },
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              code: '80300007',
+              msg: JSON.stringify({
+                failure: 1,
+                illegalTokens: { tokenFormatError: ['harmony-token-1'] },
+              }),
+              requestId: 'hr-dead',
             }),
-            requestId: 'hr-dead',
-          }),
-          { status: 400 },
-        ),
+            { status: 400 },
+          ),
       ),
     )
     vi.resetModules()
@@ -377,18 +417,19 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
     delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            code: '80300007',
-            msg: JSON.stringify({
-              failure: 1,
-              illegalTokens: { noPushTypeRight: ['harmony-token-1'] },
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              code: '80300007',
+              msg: JSON.stringify({
+                failure: 1,
+                illegalTokens: { noPushTypeRight: ['harmony-token-1'] },
+              }),
+              requestId: 'hr-right',
             }),
-            requestId: 'hr-right',
-          }),
-          { status: 200 },
-        ),
+            { status: 200 },
+          ),
       ),
     )
     vi.resetModules()
@@ -464,7 +505,9 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_input: unknown, init?: RequestInit) => {
-        auths.push(String((init?.headers as Record<string, string> | undefined)?.Authorization ?? ''))
+        auths.push(
+          String((init?.headers as Record<string, string> | undefined)?.Authorization ?? ''),
+        )
         const expired = auths.length === 1
         return new Response(
           JSON.stringify({

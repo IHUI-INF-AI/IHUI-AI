@@ -256,7 +256,6 @@ export function InspectorPanel({
                   style={{
                     fontSize: 'var(--text-badge)',
                     color: 'var(--muted)',
-                    fontFamily: 'var(--font-mono)',
                   }}
                 >
                   #{c.elementId}

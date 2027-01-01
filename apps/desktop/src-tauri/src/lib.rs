@@ -1021,15 +1021,38 @@ fn exit_application(app: &tauri::AppHandle) {
     arm_forced_exit(app, QUIT_FORCED_EXIT_GRACE_SECS);
     #[cfg(target_os = "windows")]
     spawn_standby_broker_after_exit(app);
-    // 2026-11-15 立(终端执行层 防孤儿):退出时清空全部终端会话,Windows 走 Job Object
-    // TerminateJobObject 清整树,POSIX 走进程组 SIGTERM——不留无主子进程。
-    // 放在 arm_forced_exit 之后:即使下面 save_window_state 卡住,兜底计时器仍会强杀,
-    // 而终端清理这条尽力而为、不该阻塞退出序列。
-    app.try_state::<terminal_session::TerminalManager>()
-        .inspect(|mgr| mgr.kill_all());
-    let _ = save_window_state(Some("main".to_string()), app.clone());
-    let _ = save_window_state(Some("admin".to_string()), app.clone());
-    app.exit(0);
+    // 2027-01-02 李总实报关闭按钮仍会卡顿/没反应：退出序列（终端清理、两次
+    // save_window_state 同步落盘、app.exit 请求）整体挪到后台线程，主线程从
+    // CloseRequested/托盘回调里立即返回，窗口先隐藏、事件循环始终能响应输入，
+    // 不再出现"点了关闭整个窗口像死了一样"。3 秒兜底仍在前面武装，主线程若迟迟
+    // 不消费退出请求也会强杀，不会留下退不掉的进程。
+    let app_bg = app.clone();
+    std::thread::spawn(move || {
+        // 2026-11-15 立(终端执行层 防孤儿):退出时清空全部终端会话,Windows 走 Job Object
+        // TerminateJobObject 清整树,POSIX 走进程组 SIGTERM——不留无主子进程。
+        app_bg
+            .try_state::<terminal_session::TerminalManager>()
+            .inspect(|mgr| mgr.kill_all());
+        let _ = save_window_state(Some("main".to_string()), app_bg.clone());
+        let _ = save_window_state(Some("admin".to_string()), app_bg.clone());
+        let app_main = app_bg.clone();
+        let _ = app_bg.run_on_main_thread(move || app_main.exit(0));
+    });
+}
+
+/// 2027-01-02：把关闭链里发往前端的事件彻底移出主线程。
+/// WebView 正在加载/忙时 `window.emit` 会同步等前端事件处理，主线程被卡住
+/// 就会出现二次点关闭/托盘唤回都没反应；改为独立线程按顺序发，主线程只做
+/// 原生隐藏与退出请求。事件名保持原样，前端监听逻辑零改动。
+fn spawn_close_events(app: &tauri::AppHandle, events: Vec<&'static str>) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        for event in events {
+            if let Err(e) = app.emit(event, ()) {
+                log::warn!("[desktop-event] emit {} failed: {}", event, e);
+            }
+        }
+    });
 }
 
 /// 退出的强制终止宽限期(秒):留给正常事件循环走完的时间,到点即强杀。
@@ -11167,27 +11190,23 @@ pub fn run() {
                         // WebView 忙时会阻塞主线程数百毫秒到数秒；先隐藏让关闭反馈即时，草稿在后台继续保存。
                         CloseDecision::Hide => {
                             apply_close_hide(&app);
-                            if let Err(e) = window.emit("desktop-before-close", ()) {
-                                log::warn!("[desktop-event] emit desktop-before-close failed: {}", e);
-                            }
+                            spawn_close_events(&app, vec!["desktop-before-close"]);
                         }
                         CloseDecision::Quit => {
-                            if let Err(e) = window.emit("desktop-before-close", ()) {
-                                log::warn!("[desktop-event] emit desktop-before-close failed: {}", e);
-                            }
+                            // 退出也先隐藏，视觉反馈即时；草稿保存与窗口状态落盘都在后台线程。
+                            let _ = hide_main_window(&app);
+                            spawn_close_events(&app, vec!["desktop-before-close"]);
                             exit_application(&app);
                         }
                         CloseDecision::Ask => {
-                            if let Err(e) = window.emit("desktop-before-close", ()) {
-                                log::warn!("[desktop-event] emit desktop-before-close failed: {}", e);
-                            }
                             // 顺序要紧:先挂账,**再** emit。反过来的话前端若在两者之间答完,
                             // 挂账还没建立 ⇒ 答复被当成"无挂起",而随后建好的账会在 3s 后
                             // 落一次兜底动作 —— 用户刚点的「取消」会被一次凭空 hide 顶掉。
                             let generation = begin_close_ask(&app);
-                            if let Err(e) = window.emit("desktop-close-requested", ()) {
-                                log::warn!("[desktop-event] emit desktop-close-requested failed: {}", e);
-                            }
+                            spawn_close_events(
+                                &app,
+                                vec!["desktop-before-close", "desktop-close-requested"],
+                            );
                             spawn_close_ask_watchdog(app.clone(), generation);
                         }
                     }

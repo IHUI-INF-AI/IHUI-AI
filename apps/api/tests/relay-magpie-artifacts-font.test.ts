@@ -27,5 +27,6 @@ describe('Magpie Artifacts 字体统一', () => {
     expect(css).toContain('html,body{font-family')
     expect(css).toContain('svg text{font-family')
     expect(css).toContain('HarmonyOS Sans SC UI')
+    expect(css).not.toContain('kbd, kbd *')
   })
 })

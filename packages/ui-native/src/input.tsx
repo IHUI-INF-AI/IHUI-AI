@@ -160,7 +160,6 @@ export function Input({
     return () => handle.dispose()
   }, [register])
 
-  /* input-exempt: Input 组件本体,全仓唯一允许直接渲染 TextInput 的地方 */
   return (
     <TextInput
       className={cn(

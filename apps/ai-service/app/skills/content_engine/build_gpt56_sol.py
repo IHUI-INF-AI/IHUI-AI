@@ -385,7 +385,7 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
             set_east_asia(gap)
             lr = lp.add_run(lang + '   ')
             lr.font.size = Pt(9)
-            lr.font.name = 'Consolas'
+            lr.font.name = 'HarmonyOS Sans SC'
             lr.font.color.rgb = RGBColor(*COLOR_CODE_LABEL)
             set_east_asia(lr)
             for cl in buf:
@@ -617,7 +617,7 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
                     run_num.font.size = Pt(22)
                     run_num.font.bold = True
                     run_num.font.color.rgb = RGBColor(*COLOR_GREEN)
-                    run_num.font.name = 'Consolas'
+                    run_num.font.name = 'HarmonyOS Sans SC'
                     set_east_asia(run_num)
                 run = p.add_run(heading_text)
                 run.font.size = Pt(20)
