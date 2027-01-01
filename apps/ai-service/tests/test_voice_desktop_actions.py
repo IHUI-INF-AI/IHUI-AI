@@ -469,6 +469,38 @@ def test_ws_screen_question_passes_context_to_normal_chat(monkeypatch) -> None:
     assert "前台窗口：「无标题 - 记事本」" in direct_calls[0]["screen_context"]
 
 
+def test_ws_visual_screen_question_passes_visual_summary_to_normal_chat(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    direct_calls: list[dict] = []
+
+    async def _fake_direct(thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "屏幕上的报错是网络连接失败，建议先检查网线。"
+
+    async def _fake_screen(_user_id: str) -> str:
+        return "前台窗口：「系统设置」（应用：设置）"
+
+    async def _fake_visual(text: str, user_id: str) -> str:
+        assert text == "屏幕上这个报错什么意思"
+        assert user_id == _USER
+        return "屏幕弹窗显示“网络连接失败”，下面有“重试”按钮"
+
+    async def _boom_goal(*_args, **_kwargs) -> str | None:
+        raise AssertionError("问屏幕内容的问句不应触发桌面动作")
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_visual_context", _fake_visual)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _boom_goal)
+
+    events = _drive_text_turn(client, "屏幕上这个报错什么意思")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["屏幕上的报错是网络连接失败，建议先检查网线。"]
+    assert len(direct_calls) == 1
+    assert "前台窗口：「系统设置」（应用：设置）" in direct_calls[0]["screen_context"]
+    assert "当前屏幕画面：屏幕弹窗显示“网络连接失败”，下面有“重试”按钮" in direct_calls[0]["screen_context"]
+
+
 def test_ws_plain_chat_keeps_four_arg_direct_call_and_skips_screen(monkeypatch) -> None:
     client = _make_ws_client(monkeypatch)
     direct_calls: list[str] = []
@@ -695,6 +727,122 @@ def test_resolve_screen_context_empty_read_clears_stale_cache(monkeypatch) -> No
     cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
     cache.set("旧窗口摘要")
     assert asyncio.run(voice_desktop_actions.resolve_screen_context("点确定", _USER, cache, force=True)) == ""
+    assert cache.get() == ""
+
+
+def test_visual_screen_question_detection_positive_and_negative() -> None:
+    for text in (
+        "看看我的屏幕上写了什么",
+        "屏幕上这个报错什么意思",
+        "这个报错啥意思",
+        "帮我看看这个窗口里的提示",
+        "看一下我的屏幕",
+        "看看屏幕上有什么",
+    ):
+        assert voice_desktop_actions.needs_screen_context(text), text
+        assert voice_desktop_actions._needs_visual_screen_context(text), text
+    for text in (
+        "我屏幕上现在是什么窗口",
+        "把记事本最小化",
+        "点确定",
+        "帮我写一篇关于春天的作文",
+        "看看所有屏幕",
+    ):
+        assert not voice_desktop_actions._needs_visual_screen_context(text), text
+
+
+def test_read_screen_visual_context_uses_targeted_vision_prompt(monkeypatch) -> None:
+    from app.services import agent_security_prefs, mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid = _stash_fake_screen_image("data:image/png;base64,VISUAL0")
+    observe_calls: list[tuple[dict, str]] = []
+    vision_calls: list[tuple[dict, str]] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        observe_calls.append(
+            (dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        return {"ok": True, "image": {"content_id": cid}}
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_calls.append(
+            (dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        return {"ok": True, "analysis": "屏幕上显示报错“网络连接失败”，请检查网线。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    summary = asyncio.run(
+        voice_desktop_actions.read_screen_visual_context("屏幕上这个报错什么意思", _USER2)
+    )
+    assert summary == "屏幕上显示报错“网络连接失败”，请检查网线"
+    assert observe_calls == [
+        ({"includeWindow": False, "maxWidth": 1280, "timeout": 4000}, _USER2)
+    ]
+    assert len(vision_calls) == 1
+    arguments, principal = vision_calls[0]
+    assert arguments["image_url"] == "data:image/png;base64,VISUAL0"
+    assert "Windows 电脑屏幕截图" in arguments["task"]
+    assert "屏幕上这个报错什么意思" in arguments["task"]
+    assert principal == _USER2
+
+
+def test_read_screen_visual_context_offline_or_failed_is_empty(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def offline_observe(_arguments: dict) -> dict:
+        return {"ok": False, "errorCode": "TARGET_NOT_CONNECTED"}
+
+    async def boom_vision(_arguments: dict) -> dict:
+        raise AssertionError("没拿到截图时不应调用视觉模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", offline_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", boom_vision)
+    assert asyncio.run(voice_desktop_actions.read_screen_visual_context("屏幕上报错", _USER)) == ""
+
+
+def test_resolve_screen_context_visual_question_bypasses_cache_and_merges_summary(monkeypatch) -> None:
+    calls: list[tuple] = []
+
+    async def fake_read(user_id: str) -> str:
+        calls.append(("read", user_id))
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_visual(text: str, user_id: str) -> str:
+        calls.append(("visual", text, user_id))
+        return "记事本里写着明天九点开会"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_read)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_visual_context", fake_visual)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+    cache.set("旧窗口摘要")
+    result = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("屏幕上写的什么", _USER, cache)
+    )
+    assert result == "前台窗口：「记事本」（应用：记事本）\n当前屏幕画面：记事本里写着明天九点开会"
+    assert calls == [("read", _USER), ("visual", "屏幕上写的什么", _USER)]
+    # 同一会话里紧跟着的桌面操作可以复用刚合并的屏幕摘要,不再重复读屏
+    assert asyncio.run(voice_desktop_actions.resolve_screen_context("点确定", _USER, cache)) == result
+    assert len(calls) == 2
+
+
+def test_resolve_screen_context_visual_failure_reports_unavailable_clears_cache(monkeypatch) -> None:
+    async def empty_read(_user_id: str) -> str:
+        return ""
+
+    async def no_visual(_text: str, _user_id: str) -> str:
+        return ""
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", empty_read)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_visual_context", no_visual)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+    cache.set("旧窗口摘要")
+    result = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("屏幕上这个报错什么意思", _USER, cache)
+    )
+    assert "当前读不到屏幕画面" in result
     assert cache.get() == ""
 
 
