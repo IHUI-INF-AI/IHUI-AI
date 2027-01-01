@@ -57,9 +57,14 @@ struct Index {
   private consumePendingPushUrl(): void {
     const url = this.pendingPushUrl;
     if (!url || !url.startsWith('https://')) return;
-    AppStorage.setOrCreate('ihui_pending_push_url', '');
+    // 页面还在加载时先保留目标页，等首屏 onPageEnd 再跳，避免 loadUrl 被首屏加载覆盖或提前失败丢链接。
+    if (this.loading) {
+      hilog.info(DOMAIN, TAG, 'push deeplink deferred while loading');
+      return;
+    }
     try {
       this.controller.loadUrl(url);
+      AppStorage.setOrCreate('ihui_pending_push_url', '');
       hilog.info(DOMAIN, TAG, 'push deeplink navigate url=%{public}s', url);
     } catch (e) {
       hilog.error(DOMAIN, TAG, 'push deeplink navigate failed: %{public}s', JSON.stringify(e));
