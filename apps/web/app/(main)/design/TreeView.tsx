@@ -53,7 +53,7 @@ export function TreeView({
             <span>·</span>
           )}
         </span>
-        <span style={{ fontFamily: 'var(--font-mono)' }}>{label}</span>
+        <span>{label}</span>
       </Button>
       {!collapsed && hasChildren && (
         <div style={{ paddingLeft: 12 }}>
