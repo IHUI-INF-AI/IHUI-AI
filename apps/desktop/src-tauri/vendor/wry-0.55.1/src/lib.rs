@@ -396,7 +396,8 @@ pub use wkwebview::{PrintMargin, PrintOptions, WryWebView};
 pub(crate) mod webview2;
 #[cfg(target_os = "windows")]
 pub use self::webview2::{
-  set_document_prefetch_hint, PrefetchWait, PrefetchedDocument, ScrollBarStyle,
+  set_document_prefetch_hint, PrefetchResourceCache, PrefetchWait, PrefetchedDocument,
+  PrefetchedResource, ScrollBarStyle,
 };
 #[cfg(target_os = "windows")]
 use self::webview2::*;
