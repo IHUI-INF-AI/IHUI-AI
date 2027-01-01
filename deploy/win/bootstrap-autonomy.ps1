@@ -61,12 +61,29 @@ foreach ($s in $m.services) {
   if (-not $cur) {
     [void]$missing.Add("服务缺失: " + $s.name)
     if ($Apply -and $s.application) {
-      & $nssm install $s.name $s.application $s.appParameters 2>&1 | Out-Null
-      if ($LASTEXITCODE -eq 0) {
-        if ($s.appDirectory) { & $nssm set $s.name AppDirectory $s.appDirectory 2>&1 | Out-Null }
-        if ($s.start) { & $nssm set $s.name Start $s.start 2>&1 | Out-Null }
-        [void]$fixed.Add("已安装服务: " + $s.name)
-      } else { [void]$failed.Add("安装失败: " + $s.name) }
+      if ($s.name -eq 'IHUI-IMAGE-CDN') {
+        # 2027-01-01: 图片 CDN 必须走专用安装器(High 优先级 / AppExit Restart / SCM failure /
+        # 日志轮转 / 仅 127.0.0.1:80 / 禁用旧开机任务),通用 nssm install 会装回低优先级裸服务,
+        # 换机重建后又会复现"构建抢 CPU 饿死 CDN"的告警。
+        $cdnInstaller = Join-Path $PSScriptRoot 'install-image-cdn-service.ps1'
+        if (-not (Test-Path -LiteralPath $cdnInstaller)) {
+          [void]$failed.Add("安装失败: " + $s.name + " (缺 " + $cdnInstaller + ")")
+        } else {
+          try {
+            & $cdnInstaller *> $null
+            [void]$fixed.Add("已安装服务: " + $s.name + " (install-image-cdn-service.ps1)")
+          } catch {
+            [void]$failed.Add("安装失败: " + $s.name + " :: " + $_.Exception.Message)
+          }
+        }
+      } else {
+        & $nssm install $s.name $s.application $s.appParameters 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+          if ($s.appDirectory) { & $nssm set $s.name AppDirectory $s.appDirectory 2>&1 | Out-Null }
+          if ($s.start) { & $nssm set $s.name Start $s.start 2>&1 | Out-Null }
+          [void]$fixed.Add("已安装服务: " + $s.name)
+        } else { [void]$failed.Add("安装失败: " + $s.name) }
+      }
     }
     continue
   }

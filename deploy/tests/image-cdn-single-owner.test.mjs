@@ -73,3 +73,12 @@ test('S5 cdn-bootstrap -Install:服务在位时拒绝再注册开机任务', () 
   assert.match(src, /Get-Service -Name 'IHUI-IMAGE-CDN'/, '缺 nssm 服务在位检测')
   assert.match(src, /-Install 未执行/, '缺拒绝注册第二所有者的出口')
 })
+
+test('S6 bootstrap-autonomy:新机缺失 IHUI-IMAGE-CDN 时必须走专用安装器而非通用低配 nssm', () => {
+  const src = read('deploy/win/bootstrap-autonomy.ps1')
+  assert.match(src, /\$s\.name -eq 'IHUI-IMAGE-CDN'/, 'bootstrap 未识别 IHUI-IMAGE-CDN 专用安装路径')
+  assert.match(src, /install-image-cdn-service\.ps1/, 'bootstrap 未调用 install-image-cdn-service.ps1')
+  const at = src.indexOf("$s.name -eq 'IHUI-IMAGE-CDN'")
+  const call = src.indexOf('install-image-cdn-service.ps1', at)
+  assert.ok(at > 0 && call > at, '专用安装器调用必须在通用 nssm install 分支之前')
+})
