@@ -1515,8 +1515,7 @@ export function Drawer(props: DrawerProps) {
                       <View
                         className="mx-2.5 mt-2 rounded-md p-2"
                         style={{
-                          backgroundColor:
-                            tokens.surface.muted /* region-bg-exempt: 历史对话卡内批处理工具条 */,
+                          backgroundColor: tokens.surface.muted,
                         }}
                       >
                         <Text

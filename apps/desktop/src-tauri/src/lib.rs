@@ -6476,6 +6476,18 @@ fn spawn_close_ask_watchdog(app: tauri::AppHandle, generation: u64) {
 pub(crate) fn hide_main_window(app: &tauri::AppHandle) -> bool {
     #[cfg(target_os = "windows")]
     USER_HIDE_EPOCH.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    // 先把真实 Win32 窗口藏掉：视觉上立刻消失，不依赖后面 tao 内部状态同步或页面 IPC。
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(hwnd) = main_window_hwnd() {
+            unsafe {
+                use windows::Win32::UI::WindowsAndMessaging::{IsWindowVisible, ShowWindow, SW_HIDE};
+                if IsWindowVisible(hwnd).as_bool() {
+                    let _ = ShowWindow(hwnd, SW_HIDE);
+                }
+            }
+        }
+    }
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.hide();
     } else if let Some(window) = app.get_window("main") {
@@ -6519,10 +6531,17 @@ pub(crate) fn hide_main_window(app: &tauri::AppHandle) -> bool {
     }
 }
 
-/// 隐藏主窗口 + 持久化状态 —— 与历史「关闭即隐藏到托盘」那条路径逐字同形。
+/// 隐藏主窗口 + 持久化状态 —— 关闭按钮的关键路径只负责立刻隐藏；
+/// 窗口几何落盘(store.save 可能阻塞近 1 秒)挪到隐藏完成后的后台线程，
+/// 避免「点关闭先卡一秒才消失」。隐藏不改变窗口几何，后台读取到的仍是当前摆放。
 fn apply_close_hide(app: &tauri::AppHandle) {
     let _ = hide_main_window(app);
-    let _ = save_window_state(Some("main".to_string()), app.clone());
+    let app_handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(e) = save_window_state(Some("main".to_string()), app_handle) {
+            log::warn!("[desktop] 关闭隐藏后窗口状态后台落盘失败: {}", e);
+        }
+    });
 }
 
 /// `set_desktop_prefs` 的回包:`DesktopPrefs` 的全部顶层字段原样摊平(F-085:不对前端做
@@ -11134,28 +11153,34 @@ pub fn run() {
                     // 先无条件 prevent_close:前端慢/没接住时,窗口也绝不能在这次决策期间消失
                     // (2026-09-28 立;此前 hide 是硬编码的,新加"询问"这一档后这条顺序更要紧)。
                     api.prevent_close();
-                    // 2026-11-30 立:关闭这一刻同步落一次几何。Resized/Moved 的落盘是 600ms
-                    // 去抖,"拖完立刻点关闭"或"秒退"时最后一次尺寸会丢,下次启动就只能退回
-                    // 自适应默认值。这里不等去抖,直接存。
-                    if !window.is_minimized().unwrap_or(false) {
-                        let _ = save_window_state(Some("main".to_string()), window.app_handle().clone());
-                    }
-                    // 2026-07-29 #12:emit before-close 事件给前端,前端保存正在编辑的消息。
-                    // 这条与去向无关(隐藏/退出/询问都需要先存草稿),所以三种去向都照发,
-                    // 保持 web 端已监听的这条事件向后兼容。
-                    if let Err(e) = window.emit("desktop-before-close", ()) {
-                        log::warn!("[desktop-event] emit desktop-before-close failed: {}", e);
-                    }
+                    // 关闭这一刻的窗口几何由各去向落盘：隐藏走 apply_close_hide（隐藏后后台落盘），
+                    // 退出走 exit_application（已自带同步落盘），询问则在用户选定去向后由对应路径落盘。
+                    // 这里不再同步写盘，避免 store.save 阻塞导致关闭按钮点下去近一秒才隐藏。
                     let app = window.app_handle().clone();
                     // 托盘在不在取**运行时事实**:偏好里 show_tray_icon 可能仍是 true,
                     // 而 build_tray 当时失败了 —— 那时"隐藏"同样无处可去。
                     let tray_present = app.tray_by_id("main").is_some();
                     let prefs = load_desktop_prefs(&app);
                     match decide_close_action(&prefs, tray_present) {
-                        // 两种确定去向都**不依赖 web 层**:Rust 直接执行。
-                        CloseDecision::Hide => apply_close_hide(&app),
-                        CloseDecision::Quit => exit_application(&app),
+                        // 隐藏是默认高频路径：先立刻隐藏窗口，再广播 desktop-before-close 保存草稿。
+                        // 2027-01-01 李总实报关闭卡顿：emit 进入 WebView 的事件处理，页面加载中/
+                        // WebView 忙时会阻塞主线程数百毫秒到数秒；先隐藏让关闭反馈即时，草稿在后台继续保存。
+                        CloseDecision::Hide => {
+                            apply_close_hide(&app);
+                            if let Err(e) = window.emit("desktop-before-close", ()) {
+                                log::warn!("[desktop-event] emit desktop-before-close failed: {}", e);
+                            }
+                        }
+                        CloseDecision::Quit => {
+                            if let Err(e) = window.emit("desktop-before-close", ()) {
+                                log::warn!("[desktop-event] emit desktop-before-close failed: {}", e);
+                            }
+                            exit_application(&app);
+                        }
                         CloseDecision::Ask => {
+                            if let Err(e) = window.emit("desktop-before-close", ()) {
+                                log::warn!("[desktop-event] emit desktop-before-close failed: {}", e);
+                            }
                             // 顺序要紧:先挂账,**再** emit。反过来的话前端若在两者之间答完,
                             // 挂账还没建立 ⇒ 答复被当成"无挂起",而随后建好的账会在 3s 后
                             // 落一次兜底动作 —— 用户刚点的「取消」会被一次凭空 hide 顶掉。

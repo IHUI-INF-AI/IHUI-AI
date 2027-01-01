@@ -777,13 +777,69 @@ fn schedule_auto_restart(app: &AppHandle, version: &str) {
 
 #[cfg(windows)]
 fn launcher_parent_alive() -> bool {
-    let Ok(pid) = std::env::var("IHUI_LAUNCHER_PID") else {
-        return false;
+    if let Ok(pid) = std::env::var("IHUI_LAUNCHER_PID") {
+        if let Ok(pid) = pid.parse::<u32>() {
+            if pid_is_alive(pid) {
+                return true;
+            }
+        }
+    }
+    // 2027-01-01: 安装目录里的 智汇AI.exe 启动器可能是旧构建(1.45.0 未注入
+    // IHUI_LAUNCHER_PID)。此时不能误判为「没有 Launcher」走 app.restart 静默失效，
+    // 否则 1.49.6/1.49.7 自动更新到 1.50.x 会卡在 `launcher parent missing, fallback
+    // app.restart`。旧 Launcher 的 watch 循环本来就会接退出码 42，这里直接沿真实父进程
+    // 判定，兼容全部旧 Launcher。
+    launcher_parent_pid()
+        .filter(|pid| pid_is_alive(*pid))
+        .is_some()
+}
+
+#[cfg(windows)]
+fn launcher_parent_pid() -> Option<u32> {
+    use winapi::shared::minwindef::DWORD;
+    use winapi::um::handleapi::{CloseHandle, INVALID_HANDLE_VALUE};
+    use winapi::um::processthreadsapi::GetCurrentProcessId;
+    use winapi::um::tlhelp32::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
     };
-    let Ok(pid) = pid.parse::<u32>() else {
-        return false;
-    };
-    pid_is_alive(pid)
+
+    let own = unsafe { GetCurrentProcessId() };
+    let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+    if snapshot == INVALID_HANDLE_VALUE {
+        return None;
+    }
+    let mut entry: PROCESSENTRY32W = unsafe { std::mem::zeroed() };
+    entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as DWORD;
+    let mut found: Option<u32> = None;
+    unsafe {
+        if Process32FirstW(snapshot, &mut entry) != 0 {
+            loop {
+                if entry.th32ProcessID == own {
+                    let len = entry
+                        .szExeFile
+                        .iter()
+                        .position(|&c| c == 0)
+                        .unwrap_or(entry.szExeFile.len());
+                    let name = String::from_utf16_lossy(&entry.szExeFile[..len]);
+                    if name.eq_ignore_ascii_case("智汇AI.exe")
+                        || name.eq_ignore_ascii_case("ihui-launcher.exe")
+                    {
+                        let parent = entry.th32ParentProcessID;
+                        if parent != 0 && parent != own {
+                            found = Some(parent);
+                        }
+                    }
+                    break;
+                }
+                if Process32NextW(snapshot, &mut entry) == 0 {
+                    break;
+                }
+            }
+        }
+        CloseHandle(snapshot);
+    }
+    found
 }
 
 #[cfg(windows)]

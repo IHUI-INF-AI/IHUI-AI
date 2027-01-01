@@ -64,8 +64,9 @@ const TAG_CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZES.xs
  * - 最早旧形态 = pl-2.5(10px) + 文字 + 常驻占位的关闭按钮(28px) + pr-1(4px)。
  *   关闭按钮平时 opacity-0 看不见却照常占宽,右侧实际空出 38px、左侧只有 10px,整排文字视觉偏左。
  * - 第一版修法把两侧都收到 10px(px-2.5),生产截图被指出「左右的距离咋都没了」——10px 贴着圆角显得发挤。
- * - 留白定稿 = 左右各 38px 等宽(px-[38px]),数值正好等于关闭按钮让位区
- *   (= 右缘 4px + 按钮 28px + 图标内空 6px):文字始终居中;关闭按钮绝对定位浮在右侧留白区内(right-1);
+ * - 留白定稿 = 左右各 38px 等宽,由两枚档位令牌组合而成:外壳 px-8(32px) + 文字区 mx-1.5(6px × 2),
+ *   数值正好等于关闭按钮让位区(= 右缘 4px + 按钮 28px + 图标内空 6px),不写任意像素类;
+ *   文字始终居中;关闭按钮绝对定位浮在右侧留白区内(right-1);
  *   悬停 / 键盘聚焦 / 触屏常显 / 减弱动效只负责让 X 显隐,不再改 padding、不撑宽标签、文字零位移。
  * - 字号定稿 = text-title(16px/24px,原 text-body 14px 被指偏小);字重按状态分档:激活 font-semibold(600)、
  *   固定 font-medium(500)、未激活 font-normal(400)。字重必须写在 Link 上,TagLabel 内层不得再挂带
@@ -73,9 +74,9 @@ const TAG_CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZES.xs
  * - 标签最大宽度 200 → 228 → 252px:扣掉左右留白后,长标题可显示字数不因字号放大而缩水。
  */
 const TAG_BASE_CLASS =
-  'group relative h-9 min-w-0 max-w-[252px] cursor-pointer gap-1 px-[38px] text-title transition-colors duration-150 ease-out'
+  'group relative h-9 min-w-0 max-w-[252px] cursor-pointer gap-1 px-8 text-title transition-colors duration-150 ease-out'
 /**
- * 标签关闭按钮:绝对定位贴右(right-1),落在 TAG_BASE_CLASS 预留的右侧 38px 留白正中;
+ * 标签关闭按钮:绝对定位贴右(right-1),落在 TAG_BASE_CLASS(px-8)+文字区(mx-1.5)预留的右侧 38px 留白正中;
  * 透明度仍走 group-hover:opacity-100 / touch-reveal / focus-visible:opacity-100(与原设计一致)。
  */
 const TAG_CLOSE_BUTTON_CLASS =
@@ -1056,7 +1057,7 @@ export function TagsView() {
                     // - 拖拽视觉简化:目标位 + 源项共用 opacity-50,无 border-dashed 残留
                     // - 标签纯文字(2026-12-09 移除图标)后不再保留 32px 图标槽的 pl-8:
                     //   原 pl-8 白占 22px 会把「标题 · 实例后缀」提前挤成省略号。
-                    // - 2027-01-01 左右间距对称根治:见 TAG_BASE_CLASS 注释(px-[38px] 对称 + 关闭按钮绝对定位)。
+                    // - 2027-01-01 左右间距对称根治:见 TAG_BASE_CLASS 注释(px-8 + mx-1.5 对称 + 关闭按钮绝对定位)。
                     // 2026-10-12:行盒为容纳 outline 外描边扩容到 44px(见行首注释),TOPBAR_BTN_BASE
                     //   的 h-full 会把标签跟着拉成 44px(比窗口按钮/搜索/Plus 的 36px 高 8px),
                     //   故用 h-9 显式锁回 36px(twMerge 后写覆盖前写)。
@@ -1158,7 +1159,7 @@ export function TagsView() {
                       : 'bg-tag-inactive-bg font-normal text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  <span className="truncate">{tTagsView('browser')}</span>
+                  <span className="mx-1.5 truncate">{tTagsView('browser')}</span>
                   <span
                     role="button"
                     tabIndex={0}
@@ -1364,7 +1365,7 @@ const TagLabel = React.memo(function TagLabel({
   // 导致父级激活态 font-semibold 无法生效;这里只负责布局与截断,不写字体工具类。
   return (
     <Tooltip content={suffix ? `${label} · ${suffix}` : label}>
-      <span className="flex min-w-0 flex-1 items-center gap-0.5">
+      <span className="mx-1.5 flex min-w-0 flex-1 items-center gap-0.5">
         <span className="min-w-0 flex-1 truncate" data-testid="tag-label-base">
           {label}
         </span>

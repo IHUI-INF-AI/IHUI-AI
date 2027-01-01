@@ -209,7 +209,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: rnSpacing.xs,
-    gap: 1, // spacing-role-exempt: HUD 瓦片 40dp 高内双行标签+提示极紧排版，1dp 为李总真机验收版式，档表最小 2dp
+    // HUD 瓦片 40dp 高内双行标签+提示:走档表最小间距档 2dp,不写裸数字或豁免。
+    gap: rnSpacing['2xs'],
   },
   tileWide: {
     width: '48.5%',

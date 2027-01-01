@@ -31,6 +31,7 @@ import {
   rnType,
   rnRadiusFor,
   rnSpacing,
+  rnSpacingFor,
   rnRadius,
 } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
@@ -180,11 +181,13 @@ const styles = StyleSheet.create({
   },
   // ── 工具栏 ──
   toolbar: {
+    marginHorizontal: rnSpacing.md,
+    marginTop: rnSpacingFor.cardGap,
+    borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.lg,
     paddingTop: rnSpacing['sm-loose'],
     paddingBottom: rnSpacing['xs-loose'],
     gap: rnSpacing.sm,
-    // region-bg-exempt: 全屏纯黑标注画布上的顶部工具面板(画布页底为 gray.black,不是页底 面)
     backgroundColor: tokens.surface.card,
   },
   toolRow: {
