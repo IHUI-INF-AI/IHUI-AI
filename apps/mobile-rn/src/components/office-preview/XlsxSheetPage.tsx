@@ -1,7 +1,8 @@
+import { memo, useMemo } from 'react'
 import { Text, View } from 'react-native'
 import { OFFICE_PREVIEW_COLORS, rnSpacing } from '@ihui/design-tokens'
 import type { XlsxPreviewSheet } from './office-preview-model'
-import { splitTextByHighlights, type XlsxFindMatch } from './office-preview-find'
+import { splitTextByHighlights, type TextHighlightRange, type XlsxFindMatch } from './office-preview-find'
 
 export interface XlsxSheetPageProps {
   readonly sheet: XlsxPreviewSheet
@@ -30,7 +31,7 @@ function highlightStyle(highlight: 'none' | 'match' | 'active') {
 }
 
 /** 只读工作表：按行列宽高渲染单元格网格（含样式摘要与查找高亮）。 */
-export function XlsxSheetPage({
+export const XlsxSheetPage = memo(function XlsxSheetPage({
   sheet,
   scale,
   matches,
@@ -43,8 +44,24 @@ export function XlsxSheetPage({
     rows.reduce((max, row) => Math.max(max, row.length), 0),
   )
   const truncated = sheet.rows.length > MAX_PREVIEW_ROWS || (rows[0]?.length ?? 0) > MAX_PREVIEW_COLS
-  const hiddenRows = new Set(sheet.hiddenRows ?? [])
-  const hiddenCols = new Set(sheet.hiddenCols ?? [])
+  const hiddenRows = useMemo(() => new Set(sheet.hiddenRows ?? []), [sheet.hiddenRows])
+  const hiddenCols = useMemo(() => new Set(sheet.hiddenCols ?? []), [sheet.hiddenCols])
+  // 命中索引：按 row:col 预分桶，避免每个单元格都全量扫描 matches（200×32 网格时是 O(单元格×命中)）。
+  const cellRanges = useMemo(() => {
+    const map = new Map<string, TextHighlightRange[]>()
+    for (const match of matches ?? []) {
+      const range: TextHighlightRange = {
+        start: match.start,
+        end: match.end,
+        active: match.id === activeMatchId,
+      }
+      const key = `${match.row}:${match.col}`
+      const bucket = map.get(key)
+      if (bucket) bucket.push(range)
+      else map.set(key, [range])
+    }
+    return map
+  }, [matches, activeMatchId])
 
   return (
     <View testID={testID} className="self-center">
@@ -58,13 +75,7 @@ export function XlsxSheetPage({
               const cell = row[colIndex] ?? ''
               const style = sheet.styles?.[rowIndex]?.[colIndex] ?? null
               const width = (sheet.colWidths?.[colIndex] ?? BASE_COL_WIDTH) * scale
-              const ranges = (matches ?? [])
-                .filter((match) => match.row === rowIndex && match.col === colIndex)
-                .map((match) => ({
-                  start: match.start,
-                  end: match.end,
-                  active: match.id === activeMatchId,
-                }))
+              const ranges: readonly TextHighlightRange[] = cellRanges.get(`${rowIndex}:${colIndex}`) ?? []
               const segments = splitTextByHighlights(cell, ranges)
               const fontSize = Math.max(5, 12 * scale)
               return (
@@ -120,4 +131,4 @@ export function XlsxSheetPage({
       ) : null}
     </View>
   )
-}
+})

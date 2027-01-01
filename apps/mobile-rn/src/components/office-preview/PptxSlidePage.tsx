@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react'
 import { Text, View } from 'react-native'
 import { COLOR_BLACK, OFFICE_PREVIEW_COLORS, rnSpacing } from '@ihui/design-tokens'
 import type { PptxPreviewSlide } from './office-preview-model'
@@ -31,7 +32,7 @@ function highlightStyle(highlight: 'none' | 'match' | 'active') {
 }
 
 /** 只读幻灯片：按页面宽高比缩放，形状与文本框按相对坐标绝对定位。 */
-export function PptxSlidePage({
+export const PptxSlidePage = memo(function PptxSlidePage({
   slide,
   width,
   matches,
@@ -41,6 +42,21 @@ export function PptxSlidePage({
   const height = width * (slide.cy / slide.cx)
   const slideWidthPt = slide.cx / 12700
   const scale = width / slideWidthPt
+  // 命中索引：按 blockKey 预分桶，避免每个文本块都全量扫描 matches。
+  const blockRanges = useMemo(() => {
+    const map = new Map<string, TextHighlightRange[]>()
+    for (const match of matches ?? []) {
+      const range: TextHighlightRange = {
+        start: match.start,
+        end: match.end,
+        active: match.id === activeMatchId,
+      }
+      const bucket = map.get(match.blockKey)
+      if (bucket) bucket.push(range)
+      else map.set(match.blockKey, [range])
+    }
+    return map
+  }, [matches, activeMatchId])
   return (
     <View
       testID={testID}
@@ -74,12 +90,7 @@ export function PptxSlidePage({
         />
       ))}
       {slide.blocks.map((block) => {
-        const blockMatches = (matches ?? []).filter((match) => match.blockKey === block.key)
-        const ranges: TextHighlightRange[] = blockMatches.map((match) => ({
-          start: match.start,
-          end: match.end,
-          active: match.id === activeMatchId,
-        }))
+        const ranges: readonly TextHighlightRange[] = blockRanges.get(block.key) ?? []
         const segments = splitTextByHighlights(block.text, ranges)
         const fontSize = Math.max(6, block.fontSizePt * scale)
         return (
@@ -119,4 +130,4 @@ export function PptxSlidePage({
       })}
     </View>
   )
-}
+})

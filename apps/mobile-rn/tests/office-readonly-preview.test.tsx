@@ -254,6 +254,14 @@ describe('OfficeReadOnlyPreview PPTX / XLSX 只读预览', () => {
     expect(await screen.findByTestId('office-preview-slide-2')).toBeTruthy()
     expect(screen.getByText('第二页内容')).toBeTruthy()
     expect(screen.getByTestId('office-preview-page-indicator').textContent).toBe('2/2')
+
+    // 查找按文本块命中并高亮（命中索引仍按块分组）
+    fireEvent.click(screen.getByTestId('office-preview-find-toggle'))
+    fireEvent.change(screen.getByPlaceholderText('在文档中查找'), { target: { value: '旧正文' } })
+    expect(await screen.findByTestId('office-preview-slide-1')).toBeTruthy()
+    expect(screen.getByTestId('office-preview-find-count').textContent).toBe('1/1')
+    const active = screen.getByText('旧正文') as HTMLElement
+    expect(active.style.backgroundColor.replace(/\s/g, '')).toContain('245,158,11')
   })
 
   it('XLSX 渲染只读单元格网格并可切换工作表，查找可命中单元格', async () => {
@@ -264,5 +272,14 @@ describe('OfficeReadOnlyPreview PPTX / XLSX 只读预览', () => {
     fireEvent.click(screen.getByTestId('office-preview-sheet-tab-1'))
     expect(await screen.findByTestId('office-preview-sheet-page-2')).toBeTruthy()
     expect(screen.getByText('库存')).toBeTruthy()
+
+    // 切回销售表：查找命中单元格并按片段高亮（命中索引仍按行列分组）
+    fireEvent.click(screen.getByTestId('office-preview-sheet-tab-0'))
+    expect(await screen.findByTestId('office-preview-sheet-page-1')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('office-preview-find-toggle'))
+    fireEvent.change(screen.getByPlaceholderText('在文档中查找'), { target: { value: '查找目标' } })
+    expect(await screen.findByText('1/1')).toBeTruthy()
+    const cell = screen.getByText('查找目标') as HTMLElement
+    expect(cell.style.backgroundColor.replace(/\s/g, '')).toContain('245,158,11')
   })
 })

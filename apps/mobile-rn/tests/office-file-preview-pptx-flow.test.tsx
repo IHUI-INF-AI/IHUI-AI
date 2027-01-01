@@ -129,6 +129,9 @@ vi.mock('@ihui/design-tokens', () => {
     ICON_SIZES: new Proxy({}, { get: () => 18 }),
     rnSpacing: spacing,
     rnSpacingFor: spacing,
+    // 办公屏默认先进独立只读预览（PptxSlidePage 用到这两个文档配色常量）
+    COLOR_BLACK: '#000000',
+    OFFICE_PREVIEW_COLORS: { ink: '#111827', paper: '#FFFFFF' },
   }
 })
 
