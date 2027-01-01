@@ -139,33 +139,43 @@ export function ReferralCenterScreen({
             <View style={[styles.card, styles.statCard]}>
               <Text style={styles.statLabel}>{t('referralCenter.pending')}</Text>
               <Text style={styles.statValue}>{yuan(summary.pendingCents)}</Text>
-              <Text style={styles.mutedSmall}>{t('referralCenter.countUnit', { count: summary.pendingCount })}</Text>
+              <Text style={styles.mutedSmall}>
+                {t('referralCenter.countUnit', { count: summary.pendingCount })}
+              </Text>
             </View>
             <View style={[styles.card, styles.statCard]}>
               <Text style={styles.statLabel}>{t('referralCenter.settled')}</Text>
               <Text style={[styles.statValue, styles.statPositive]}>
                 {yuan(summary.settledCents)}
               </Text>
-              <Text style={styles.mutedSmall}>{t('referralCenter.countUnit', { count: summary.settledCount })}</Text>
+              <Text style={styles.mutedSmall}>
+                {t('referralCenter.countUnit', { count: summary.settledCount })}
+              </Text>
             </View>
             <View style={[styles.card, styles.statCard]}>
               <Text style={styles.statLabel}>{t('referralCenter.reversed')}</Text>
               <Text style={styles.muted}>{yuan(summary.reversedCents)}</Text>
-              <Text style={styles.mutedSmall}>{t('referralCenter.countUnit', { count: summary.reversedCount })}</Text>
+              <Text style={styles.mutedSmall}>
+                {t('referralCenter.countUnit', { count: summary.reversedCount })}
+              </Text>
             </View>
           </View>
 
           <View style={styles.card}>
             <Text style={styles.label}>{t('referralCenter.commissionDetails')}</Text>
             {rows.length === 0 ? (
-              <View style={styles.emptyBox}>
-                <EmptyState bare title={t('referralCenter.emptyCommissions')} colorScheme={colorScheme} barePadding="none" />
+              <EmptyState
+                bare
+                title={t('referralCenter.emptyCommissions')}
+                colorScheme={colorScheme}
+                barePadding="none"
+              >
                 <InlineAiAsk
                   prompt={t('referralCenter.aiPrompt')}
                   label={t('referralCenter.aiLabel')}
                   colorScheme={colorScheme}
                 />
-              </View>
+              </EmptyState>
             ) : (
               rows.map((row) => (
                 <View key={row.id} style={styles.row}>
@@ -229,8 +239,6 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       paddingVertical: rnSpacing.lg,
     },
-    // empty-exempt: 空态文案下方挂 InlineAiAsk 内联问 AI 入口,需保留专属纵向节奏
-    emptyBox: { alignItems: 'center', gap: rnSpacing.xs },
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     code: {
       fontSize: rnType.body.size,

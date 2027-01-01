@@ -15,7 +15,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
-import { badgeBox, badgeTextStyle, cardSurface, AppImage } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurfaceRaised, AppImage } from '@ihui/ui-native'
 import { Coins, Sparkles } from 'lucide-react-native'
 import { useAppColorScheme } from '../theme/color-scheme'
 import { getTokens } from '../theme/tokens'
@@ -286,13 +286,10 @@ function makeStyles(tk: ReturnType<typeof getTokens>) {
       marginTop: IA_MARGIN_PX,
       marginBottom: IA_MARGIN_PX,
     },
-    // card-border-exempt: 暖金助手卡品牌金描边用于身份识别，非静息卡片默认描边
     welcomeCard: {
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk),
       borderRadius: rnRadiusFor.panel,
       padding: IA_PADDING_PX,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: withAlpha(tk.vip.goldEnd, 0.36), // stroke-exempt: 暖金助手卡品牌装饰描边
       overflow: 'visible',
     },
     decorClip: {

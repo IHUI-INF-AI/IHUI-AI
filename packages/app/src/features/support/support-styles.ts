@@ -11,7 +11,6 @@ import {
   rnSpacing,
   rnTokens,
   rnType,
-  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
@@ -123,22 +122,6 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     badgeText: {
       ...badgeTextStyle,
-    },
-    // empty-exempt: 空态内除图标文字外还挂自定义辅助按钮(emptyBtn/assistBtn),需保留专属布局
-    emptyBox: {
-      borderWidth: STROKE_WIDTH.hairline,
-      borderStyle: 'dashed',
-      borderColor: tk.line.containerStrong,
-      borderRadius: rnRadiusFor.card,
-      paddingVertical: rnSpacing['3xl'],
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-    },
-    /* 空态正文:对齐 Web 原版 text-body(14px,2026-12-07 逐像素收尾) */
-    emptyText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
     },
     /* 表单 */
     fieldLabel: {

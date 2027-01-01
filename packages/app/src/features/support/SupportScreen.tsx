@@ -563,16 +563,14 @@ export function SupportScreen({
         ) : loading && tickets.length === 0 ? (
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : tickets.length === 0 ? (
-          <View style={styles.emptyBox}>
-            {/* 2026-12-17 美化细化:手绘 Ticket 淡灰图标+灰字收编共享 EmptyState 紧凑档(暖纸底金线图标砖) */}
-            <EmptyState
-              bare
-              icon={Ticket}
-              title={t('supportPage.empty')}
-              colorScheme={colorScheme}
-              barePadding="none"
-              askAiLabel={false}
-            />
+          <EmptyState
+            bare
+            icon={Ticket}
+            title={t('supportPage.empty')}
+            colorScheme={colorScheme}
+            barePadding="none"
+            askAiLabel={false}
+          >
             {emptyAssistLabel && onEmptyAssist ? (
               <Button
                 style={[styles.secondaryBtn, styles.emptyBtn, styles.assistBtn]}
@@ -589,7 +587,7 @@ export function SupportScreen({
             >
               <Text style={styles.secondaryBtnText}>{t('supportPage.createFirst')}</Text>
             </Button>
-          </View>
+          </EmptyState>
         ) : (
           tickets.map((ticket) => (
             <Tappable

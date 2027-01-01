@@ -8,13 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import {
-  STROKE_WIDTH,
-  rnSpacingFor,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { rnSpacingFor, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -26,6 +20,7 @@ import {
   Avatar,
   badgeBox,
   cardSurface,
+  cardSurfaceRaised,
   Button,
   buttonForeground,
   Refreshable,
@@ -513,8 +508,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeText: {
       ...badgeTextStyle,
     },
-    textBtn: {
-    },
+    textBtn: {},
     textBtnText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -560,11 +554,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     dangerCard: {
-      // card-border-exempt: 危险操作区的 danger 语义描边
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
-      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.danger,
     },
     dangerTitle: {
