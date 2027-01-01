@@ -13,7 +13,7 @@ type BriefT = (key: string, values?: Record<string, string | number>) => string
 
 /**
  * 智能体履历抽屉底栏（2026-12-19 拆分自 MasterAgentBriefDrawer）：
- * 派活主按钮 / 不能派活的原因 + 「对话」单聊入口 + 查看全部任务。
+ * 派活主按钮 / 不能派活的原因 + 「单聊」入口 + 查看全部任务。
  */
 export function MasterAgentBriefFooter({
   canDispatch,

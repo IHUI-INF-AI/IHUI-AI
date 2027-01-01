@@ -128,6 +128,19 @@ export interface UnifiedAgentPayload {
   note: string
 }
 
+/**
+ * 总管能不能直接给这只智能体派活（Web 履历抽屉与 RN/小程序组织详情共用同一判据）：
+ * - 注册表条目天生可被调度；
+ * - 工作台条目必须已接进派单面（dispatchable === true）；
+ * - 自定义子智能体角色只存角色模板，不能直接派活。
+ */
+export function canDispatchUnifiedAgent(item: {
+  source: string
+  dispatchable?: boolean | null
+}): boolean {
+  return item.source === 'registry' || (item.source === 'workspace' && item.dispatchable === true)
+}
+
 // ---------------------------------------------------------------------------
 // 脱敏与可读性
 // ---------------------------------------------------------------------------

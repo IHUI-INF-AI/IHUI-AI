@@ -20,7 +20,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Activity, X } from 'lucide-react'
 
 import { Loading, TapTarget, Button } from '@ihui/ui-react'
-import { agentAvatarStatus } from '@ihui/shared'
+import { agentAvatarStatus, canDispatchUnifiedAgent } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { describeMasterError } from './master-error-text'
@@ -96,8 +96,7 @@ export function MasterAgentBriefDrawer({
    * 子智能体角色（落库保存、不是注册表定义）同样派不了 —— 它没有定义可派，
    * 2026-12-16 补：此前这里按「不是 workspace 就能派」放行，角色抽屉也会长出「派一件活」。
    */
-  const canDispatch =
-    item.source === 'registry' || (item.source === 'workspace' && item.dispatchable === true)
+  const canDispatch = canDispatchUnifiedAgent(item)
   /**
    * 失败的那几次给一条「能动手」的出口（2026-12-14）：
    * 光看着「失败 · 子智能体没有产出结果」只能干着急，让总管去读日志说清卡在哪。

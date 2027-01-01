@@ -15,6 +15,7 @@ import {
   MASTER_STAGE_LABEL_KEYS,
   MASTER_STATUS_LABELS,
   agentDisplayName,
+  canDispatchUnifiedAgent,
   cleanRunErrorText,
   isMasterRunActive,
   isTestDefinition,
@@ -257,5 +258,15 @@ describe('机器名生成', () => {
 
   it('空名字也给一个合法串，不抛错', () => {
     expect(masterAgentSlug('')).toMatch(/^agent-[0-9a-z]+-[0-9a-z]+$/i)
+  })
+})
+
+describe('组织视图派活判据（Web 履历抽屉 / RN 组织详情同源）', () => {
+  it('注册表条目可派活；工作台条目只有接进调度才可派活；子智能体角色不可', () => {
+    expect(canDispatchUnifiedAgent({ source: 'registry' })).toBe(true)
+    expect(canDispatchUnifiedAgent({ source: 'workspace', dispatchable: true })).toBe(true)
+    expect(canDispatchUnifiedAgent({ source: 'workspace', dispatchable: false })).toBe(false)
+    expect(canDispatchUnifiedAgent({ source: 'workspace' })).toBe(false)
+    expect(canDispatchUnifiedAgent({ source: 'subagent-role' })).toBe(false)
   })
 })

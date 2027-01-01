@@ -108,6 +108,13 @@ export function createOrgStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },
+    briefActions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.xs,
+    },
     briefName: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

@@ -9,15 +9,14 @@
  * 谁在干活谁闲着」。这里把统一清单折成三层——总管 → 体系（注册表/工作台/自定义角色）
  * → 角色分组——每行带近 7 天派单量与最近结局，回答的是「我的编制长什么样」。
  *
- * 刻意只读：操作仍回清单视图（那里有对话/编辑/停用/删除的完整按钮），
- * 避免同一件事在两种视图里各长一套交互。
+ * 点一只智能体直接打开履历抽屉看详情，抽屉底栏里能派活或单聊；
+ * 编辑/停用/删除等管理动作仍回清单视图，避免两种视图各长一套管理交互。
  */
 'use client'
 
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Bot, Network } from 'lucide-react'
-import { Eye } from '@/components/icons/lucide-safe'
+import { Bot, ChevronRight, Network } from 'lucide-react'
 
 import type { UnifiedAgentItem } from './master-types'
 import { agentAvatarStatus } from '@ihui/shared'
@@ -28,6 +27,7 @@ import type { CreatedAgentsCtx } from './created-agents-data'
 import { masterLastRunLabelKey } from './master-run-label-keys'
 import { masterRoleLabelKey } from './master-role-label-keys'
 import { unifiedRowLabel, unifiedStatusText, isMasterAgent } from './created-agents-unified-label'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 /** 每个角色组先露 12 个；126 条工作台全铺开会把组织视图也拉成两万像素。 */
@@ -75,48 +75,49 @@ function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }
   }
 
   return (
-    <li className="flex items-start gap-2 py-1.5">
-      <AgentAvatar
-        name={label.title}
-        status={agentAvatarStatus({
-          status: item.status,
-          lastRunStatus: item.stats?.lastRunStatus,
-        })}
-        size="sm"
-        className="mt-0.5"
-      />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="truncate text-size-label font-medium text-master-ink">
-            {label.title}
-          </span>
-          {orgStatusText(item.status, statusT) && (
-            <span className="text-size-badge text-master-ink-faint">
-              {orgStatusText(item.status, statusT)}
-            </span>
-          )}
-        </div>
-        {/* 组名已经写了角色，行内不再重复一个同样的角色徽章；名字里的技术栈
-            也在这里落到描述位，不再顶着标题被截成“……Tailwi…”。 */}
-        {label.description && (
-          <p className="mt-0.5 line-clamp-2 text-size-badge leading-4 text-master-ink-subtle">
-            {label.description}
-          </p>
-        )}
-        <p className="mt-0.5 text-size-badge tabular-nums text-master-ink-faint">
-          {detail.join(' · ')}
-        </p>
-      </div>
-      <Button
+    <li>
+      <button
         type="button"
-        variant="ghost"
-        size="icon-xs"
         aria-label={t('rowAria', { name: label.title })}
         onClick={() => setBriefOpen(true)}
-        className="ml-auto shrink-0 [&_svg]:size-3.5"
+        className={`group -mx-1 flex w-auto items-start gap-2 rounded-md px-1 py-1.5 text-left transition-colors hover:bg-master-soft focus-visible:bg-master-soft ${MASTER_FOCUS_RING}`}
       >
-        <Eye aria-hidden />
-      </Button>
+        <AgentAvatar
+          name={label.title}
+          status={agentAvatarStatus({
+            status: item.status,
+            lastRunStatus: item.stats?.lastRunStatus,
+          })}
+          size="sm"
+          className="mt-0.5"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="truncate text-size-label font-medium text-master-ink">
+              {label.title}
+            </span>
+            {orgStatusText(item.status, statusT) && (
+              <span className="text-size-badge text-master-ink-faint">
+                {orgStatusText(item.status, statusT)}
+              </span>
+            )}
+          </span>
+          {/* 组名已经写了角色，行内不再重复一个同样的角色徽章；名字里的技术栈
+              也在这里落到描述位，不再顶着标题被截成“……Tailwi…”。 */}
+          {label.description && (
+            <span className="mt-0.5 line-clamp-2 text-size-badge leading-4 text-master-ink-subtle">
+              {label.description}
+            </span>
+          )}
+          <span className="mt-0.5 block text-size-badge tabular-nums text-master-ink-faint">
+            {detail.join(' · ')}
+          </span>
+        </span>
+        <ChevronRight
+          aria-hidden
+          className="mt-1 h-3.5 w-3.5 shrink-0 text-master-ink-faint transition-transform group-hover:translate-x-0.5"
+        />
+      </button>
       {briefOpen && (
         <MasterAgentBriefDrawer item={item} ctx={ctx} onClose={() => setBriefOpen(false)} />
       )}

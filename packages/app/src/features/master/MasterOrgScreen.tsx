@@ -9,14 +9,16 @@
  * 最近 12 次运行判断靠不靠谱；手机上此前只有平铺清单，看不到组织也翻不到履历。
  *
  * 边界：
- * - 只读：对话/编辑/停用/删除仍在清单视图，这里不复制第二套操作按钮；
+ * - 点一只智能体进详情页看最近 12 次运行，并可直接派活或单聊；
+ *   编辑/停用/删除仍回清单视图，不在这里复制第二套管理按钮；
  * - 取数归宿主：清单与履历都由宿主注入，屏只画；
  * - 没跑过不画成功率、读不到就报读不到，绝不拿 0 冒充「一切正常」。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
-import { Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Refreshable, Tappable } from '@ihui/ui-native'
+import { canDispatchUnifiedAgent } from '@ihui/shared'
 import { PageShell } from '../../components/PageShell'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -46,6 +48,10 @@ interface MasterOrgScreenProps {
   onBack?: () => void
   /** 查单只智能体最近 12 次运行；不注入就不出「履历」入口。 */
   loadAgentRuns?: (definitionId: string) => Promise<unknown>
+  /** 单聊入口：有定义 id 的智能体在详情页显示「单聊」，不注入就不显示。 */
+  onOpenAgentChat?: (definitionId: string, name: string) => void
+  /** 派活入口：可派活的智能体在详情页显示「派活」，不注入就不显示。 */
+  onDispatchAgent?: (definitionId: string, name: string) => void
   testID?: string
 }
 
@@ -58,6 +64,8 @@ export function MasterOrgScreen({
   onRefresh,
   onBack,
   loadAgentRuns,
+  onOpenAgentChat,
+  onDispatchAgent,
   testID,
 }: MasterOrgScreenProps) {
   const tk = getTokens(colorScheme)
@@ -116,7 +124,11 @@ export function MasterOrgScreen({
   if (selected) {
     const label = orgRowLabel(selected)
     const stats = selected.stats
-    const canLoad = !!selectedDefId && !!loadAgentRuns
+    const hasDef = !!selectedDefId
+    const canLoad = hasDef && !!loadAgentRuns
+    const canChat = hasDef && !!onOpenAgentChat
+    const canDispatch = hasDef && !!onDispatchAgent && canDispatchUnifiedAgent(selected)
+    const hasActions = canChat || canDispatch
     return (
       <PageShell
         colorScheme={colorScheme}
@@ -134,22 +146,11 @@ export function MasterOrgScreen({
         }
       >
         <View style={styles.body} testID={testID ? `${testID}-brief` : undefined}>
-          {!canLoad ? (
+          {!hasDef ? (
             <EmptyState
               glyph="◎"
               title={t('masterOrg.briefUnavailable')}
               desc={t('masterOrg.briefUnavailableHint')}
-              colorScheme={colorScheme}
-            />
-          ) : runsLoading && runs.length === 0 ? (
-            <ScreenSkeleton colorScheme={colorScheme} variant="card" count={3} />
-          ) : runsError && runs.length === 0 ? (
-            <ErrorState message={runsError} onRetry={refresh} colorScheme={colorScheme} />
-          ) : runs.length === 0 ? (
-            <EmptyState
-              glyph="◎"
-              title={t('masterOrg.briefEmpty')}
-              desc={t('masterOrg.briefEmptyHint')}
               colorScheme={colorScheme}
             />
           ) : (
@@ -170,39 +171,78 @@ export function MasterOrgScreen({
                   </Text>
                 ) : null}
                 <Text style={styles.heroText}>{orgRowStatsLine(selected)}</Text>
-                {stats && stats.runsTotal > 0 ? (
+                {stats && stats.runsTotal > 0 && runs.length > 0 ? (
                   <Text style={styles.heroText}>
                     {t('masterOrg.briefCount', { count: runs.length })}
                   </Text>
                 ) : null}
-              </View>
-              {runs.map((run) => {
-                const runTone = tone[runStatusTone(run.status)]
-                const when = formatRunTime(run.startedAt ?? run.createdAt)
-                return (
-                  <View key={run.id} style={styles.runCard}>
-                    <View style={styles.runTop}>
-                      <View style={[styles.runBadge, { backgroundColor: runTone.bg }]}>
-                        <Text style={[styles.runBadgeText, { color: runTone.fg }]}>
-                          {runStatusLabel(run.status)}
-                        </Text>
-                      </View>
-                      {when ? <Text style={styles.runTime}>{when}</Text> : null}
-                    </View>
-                    {run.goal ? (
-                      <Text style={styles.runGoal} numberOfLines={2}>
-                        {run.goal}
-                      </Text>
+                {hasActions ? (
+                  <View style={styles.briefActions}>
+                    {canDispatch ? (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onPress={() => onDispatchAgent?.(selectedDefId, label.title)}
+                        accessibilityLabel={t('masterOrg.dispatchA11y', { name: label.title })}
+                        testID={testID ? `${testID}-brief-dispatch` : undefined}
+                      >
+                        {t('masterOrg.dispatch')}
+                      </Button>
                     ) : null}
-                    {run.errorMessage ? (
-                      /* error-presentation-exempt: 总管组织架构历史执行记录的失败原因详情，属于历史运行数据 */
-                      <Text style={styles.runIssueDetail} numberOfLines={2}>
-                        {run.errorMessage}
-                      </Text>
+                    {canChat ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onPress={() => onOpenAgentChat?.(selectedDefId, label.title)}
+                        accessibilityLabel={t('masterOrg.chatA11y', { name: label.title })}
+                        testID={testID ? `${testID}-brief-chat` : undefined}
+                      >
+                        {t('masterOrg.chat')}
+                      </Button>
                     ) : null}
                   </View>
-                )
-              })}
+                ) : null}
+              </View>
+              {!canLoad ? null : runsLoading && runs.length === 0 ? (
+                <ScreenSkeleton colorScheme={colorScheme} variant="card" count={3} />
+              ) : runsError && runs.length === 0 ? (
+                <ErrorState message={runsError} onRetry={refresh} colorScheme={colorScheme} />
+              ) : runs.length === 0 ? (
+                <EmptyState
+                  glyph="◎"
+                  title={t('masterOrg.briefEmpty')}
+                  desc={t('masterOrg.briefEmptyHint')}
+                  colorScheme={colorScheme}
+                />
+              ) : (
+                runs.map((run) => {
+                  const runTone = tone[runStatusTone(run.status)]
+                  const when = formatRunTime(run.startedAt ?? run.createdAt)
+                  return (
+                    <View key={run.id} style={styles.runCard}>
+                      <View style={styles.runTop}>
+                        <View style={[styles.runBadge, { backgroundColor: runTone.bg }]}>
+                          <Text style={[styles.runBadgeText, { color: runTone.fg }]}>
+                            {runStatusLabel(run.status)}
+                          </Text>
+                        </View>
+                        {when ? <Text style={styles.runTime}>{when}</Text> : null}
+                      </View>
+                      {run.goal ? (
+                        <Text style={styles.runGoal} numberOfLines={2}>
+                          {run.goal}
+                        </Text>
+                      ) : null}
+                      {run.errorMessage ? (
+                        /* error-presentation-exempt: 总管组织架构历史执行记录的失败原因详情，属于历史运行数据 */
+                        <Text style={styles.runIssueDetail} numberOfLines={2}>
+                          {run.errorMessage}
+                        </Text>
+                      ) : null}
+                    </View>
+                  )
+                })
+              )}
             </ScrollView>
           )}
         </View>
@@ -273,7 +313,9 @@ export function MasterOrgScreen({
                     {roleGroup.items.map((item) => {
                       const label = orgRowLabel(item)
                       const status = item.status === 'active' ? '' : orgStatusText(item.status)
-                      const canBrief = !!loadAgentRuns && !!definitionIdForAgent(item)
+                      const canBrief =
+                        !!definitionIdForAgent(item) &&
+                        (!!loadAgentRuns || !!onOpenAgentChat || !!onDispatchAgent)
                       return (
                         <Tappable
                           key={`${item.source}:${item.id}`}

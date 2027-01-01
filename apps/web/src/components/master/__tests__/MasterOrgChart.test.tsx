@@ -28,7 +28,11 @@ vi.mock('next-intl', async () => {
 })
 
 vi.mock('../agent-avatar', () => ({ AgentAvatar: () => <span data-testid="avatar" /> }))
-vi.mock('../MasterAgentBriefDrawer', () => ({ MasterAgentBriefDrawer: () => null }))
+vi.mock('../MasterAgentBriefDrawer', () => ({
+  MasterAgentBriefDrawer: ({ item }: { item: { id: string } }) => (
+    <div data-testid="brief-drawer">{item.id}</div>
+  ),
+}))
 
 import { MasterOrgChart } from '../MasterOrgChart'
 import type { CreatedAgentsCtx } from '../created-agents-data'
@@ -71,5 +75,14 @@ describe('MasterOrgChart', () => {
 
     expect(screen.getAllByRole('listitem')).toHaveLength(13)
     expect(screen.queryByRole('button', { name: /再显示/ })).toBeNull()
+  })
+
+  it('整行可点：点名字就打开履历抽屉，不再只有右侧一个小眼睛', () => {
+    render(<MasterOrgChart items={items} ctx={ctx} />)
+
+    expect(screen.queryByTestId('brief-drawer')).toBeNull()
+    const row = screen.getByRole('button', { name: '查看工作台助手 0的详情、派活或单聊' })
+    fireEvent.click(row)
+    expect(screen.getByTestId('brief-drawer').textContent).toBe('ws-0')
   })
 })

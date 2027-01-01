@@ -46,6 +46,12 @@ export function MasterOrgScreen() {
       error={agents.errorText || null}
       onRefresh={() => void refresh()}
       onBack={() => navigation.goBack()}
+      onOpenAgentChat={(definitionId, name) =>
+        navigation.navigate('MasterAgentChat', { agentId: definitionId, name })
+      }
+      onDispatchAgent={(_definitionId, name) =>
+        navigation.navigate('Master', { prefill: `@${name} `, prefillToken: Date.now() })
+      }
       loadAgentRuns={async (definitionId) => {
         const res = await fetchApi<{ items?: unknown[] }>(
           `${WEB_BASE_URL}/api/agent-registry/definitions/${encodeURIComponent(definitionId)}/runs`,

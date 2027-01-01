@@ -1020,7 +1020,7 @@ describe('MasterCreatedAgentsPanel', () => {
     await screen.findByText(/共 \d+ 个/)
     fireEvent.click(screen.getByRole('button', { name: '组织' }))
 
-    fireEvent.click(await screen.findByRole('button', { name: '查看内容策划助手的履历与最近运行' }))
+    fireEvent.click(await screen.findByRole('button', { name: '查看内容策划助手的详情、派活或单聊' }))
     expect(await screen.findByRole('dialog', { name: '内容策划助手的履历' })).toBeTruthy()
   })
 
