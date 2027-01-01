@@ -849,6 +849,20 @@ def _is_groundable_click_target(target: str) -> bool:
     return not _GROUNDABLE_CLICK_EXCLUDE_RE.search(clean)
 
 
+def _is_groundable_hover_target(target: str) -> bool:
+    """悬停口令已明确要求把鼠标停到某个控件上，两字标签也可作为 OCR 兜底目标。"""
+    clean = str(target or "").strip()
+    if len(clean) < 2:
+        return False
+    if (
+        clean in _PRONOUN_TARGETS
+        or clean in _DEICTIC_CONTROL_TARGETS
+        or _ORDINAL_TARGET_RE.match(clean)
+    ):
+        return False
+    return not _GROUNDABLE_CLICK_EXCLUDE_RE.search(clean)
+
+
 def _groundable_click_target_of(text: str) -> str:
     """取“点/点击 + 具名目标”的目标文字,用于先查结构化控件、查不到再做视觉定位。"""
     clean = _normalize_text(text)
@@ -1553,6 +1567,11 @@ _WINDOW_CHROME_CONTROL_LABELS = frozenset(
     }
 )
 _OCR_LABEL_STRIP_RE = re.compile(r"[\s\"'“”‘’「」『』《》()（）【】\[\]:：,，.。!！?？·•\-_/\\|]+")
+_DRAG_DESTINATION_SUFFIX_RE = re.compile(r"(?:的)?(?:上面|上边|上方|里面|里|中|内|上)$")
+
+
+def _strip_drag_destination_suffix(value: str) -> str:
+    return _DRAG_DESTINATION_SUFFIX_RE.sub("", str(value or "").strip()).strip()
 
 
 def _uia_observation_needs_ocr(observation: str) -> bool:
@@ -1671,12 +1690,17 @@ def _ocr_physical_click_point(
     return px, py
 
 
-async def _locate_click_target_with_ocr(
-    request: dict[str, Any], user_id: str
-) -> tuple[int, int, str] | None:
-    """UIA 读不到控件时，截当前屏用本地 RapidOCR 反查目标文字中心物理坐标。"""
-    target = str(request.get("target") or "").strip()
-    if not target or not str(user_id or "").strip():
+async def _locate_control_targets_with_ocr(
+    target_groups: list[list[str]], user_id: str
+) -> list[tuple[int, int, str] | None] | None:
+    """UIA 读不到控件时，截一次当前屏用本地 RapidOCR 反查一个或多个目标文字中心物理坐标。"""
+    if not target_groups or not str(user_id or "").strip():
+        return None
+    cleaned_groups = [
+        [str(target or "").strip() for target in group if str(target or "").strip()]
+        for group in target_groups
+    ]
+    if any(not group for group in cleaned_groups):
         return None
     from . import mcp_server
     from .agent_security_prefs import security_principal_scope
@@ -1736,9 +1760,6 @@ async def _locate_click_target_with_ocr(
         for x0, y0, x1, y1, text in boxes
         if x1 > x0 and y1 > y0 and str(text).strip()
     ]
-    matched = _match_ocr_control_target(target, lines)
-    if matched is None:
-        return None
     holder = result.get("result")
     meta = (
         holder.get("data", holder)
@@ -1747,38 +1768,103 @@ async def _locate_click_target_with_ocr(
         if isinstance(result.get("data"), dict)
         else {}
     )
-    point = _ocr_physical_click_point(
-        matched, image_w, image_h, meta if isinstance(meta, dict) else {}
-    )
-    if point is None:
+    meta = meta if isinstance(meta, dict) else {}
+    located: list[tuple[int, int, str] | None] = []
+    for group in cleaned_groups:
+        matched = None
+        for target in group:
+            matched = _match_ocr_control_target(target, lines)
+            if matched is not None:
+                break
+        if matched is None:
+            located.append(None)
+            continue
+        point = _ocr_physical_click_point(matched, image_w, image_h, meta)
+        if point is None:
+            located.append(None)
+            continue
+        located.append((point[0], point[1], matched[4]))
+    return located
+
+
+async def _locate_click_target_with_ocr(
+    request: dict[str, Any], user_id: str
+) -> tuple[int, int, str] | None:
+    target = str(request.get("target") or "").strip()
+    located = await _locate_control_targets_with_ocr([[target]], user_id)
+    if not located:
         return None
-    return point[0], point[1], matched[4]
+    return located[0]
 
 
 async def _ocr_control_action_goal(
     request: dict[str, Any], *, user_id: str
 ) -> tuple[dict[str, Any], str] | None:
-    """UIA 控件不可见时的兜底点击：走既有 desktop_act 的 mouse_click，不新建动作通道。"""
-    if request.get("kind") != "click_label":
-        return None
-    target = str(request.get("target") or "").strip()
-    if not _is_groundable_click_target(target):
-        return None
-    located = await _locate_click_target_with_ocr(request, user_id)
-    if located is None:
-        return None
-    x, y, matched_text = located
-    button = str(request.get("button") or "left")
-    count = int(request.get("count") or 1)
-    payload: dict[str, Any] = {"action": "mouse_click", "x": x, "y": y}
-    if button != "left":
-        payload["button"] = button
-    if count != 1:
-        payload["count"] = count
-    return (
-        payload,
-        f"好了，{_control_click_speech(button, count)}「{matched_text}」。",
-    )
+    """UIA 控件不可见时的兜底：点击/悬停/拖拽都复用既有 desktop_act 鼠标动作与 OCR 坐标。"""
+    kind = request.get("kind")
+    if kind == "click_label":
+        target = str(request.get("target") or "").strip()
+        if not _is_groundable_click_target(target):
+            return None
+        located = await _locate_click_target_with_ocr(request, user_id)
+        if located is None:
+            return None
+        x, y, matched_text = located
+        button = str(request.get("button") or "left")
+        count = int(request.get("count") or 1)
+        payload: dict[str, Any] = {"action": "mouse_click", "x": x, "y": y}
+        if button != "left":
+            payload["button"] = button
+        if count != 1:
+            payload["count"] = count
+        return (
+            payload,
+            f"好了，{_control_click_speech(button, count)}「{matched_text}」。",
+        )
+    if kind == "hover_label":
+        target = str(request.get("target") or "").strip()
+        if not _is_groundable_hover_target(target):
+            return None
+        located = await _locate_control_targets_with_ocr([[target]], user_id)
+        if not located or located[0] is None:
+            return None
+        x, y, matched_text = located[0]
+        return (
+            {"action": "mouse_move", "x": x, "y": y, "absolute": True},
+            f"好了，把鼠标停在「{matched_text}」上了。",
+        )
+    if kind == "drag_label":
+        source_raw = str(request.get("from") or "").strip()
+        destination_raw = str(request.get("to") or "").strip()
+        destination_candidates = [destination_raw]
+        stripped_to = _strip_drag_destination_suffix(destination_raw)
+        if stripped_to and stripped_to != destination_raw:
+            destination_candidates.append(stripped_to)
+        located = await _locate_control_targets_with_ocr(
+            [[source_raw], destination_candidates], user_id
+        )
+        if not located or located[0] is None or located[1] is None:
+            return None
+        source = located[0]
+        destination = located[1]
+        if (
+            source[2] == destination[2]
+            or (source[0] == destination[0] and source[1] == destination[1])
+            or len(source[2]) > 24
+            or len(destination[2]) > 24
+        ):
+            return None
+        return (
+            {
+                "action": "mouse_drag",
+                "x": source[0],
+                "y": source[1],
+                "toX": destination[0],
+                "toY": destination[1],
+            },
+            f"好了，把「{source[2]}」拖到「{destination[2]}」上了。",
+        )
+    return None
 
 
 async def _capture_screen_visual(
@@ -5852,10 +5938,9 @@ def _control_action_goal(
         raw_to = str(request.get("to") or "")
         destination = _match_visible_control(raw_to, controls)
         if destination is None:
-            stripped_to = re.sub(
-                r"(?:的)?(?:上面|上边|上方|里面|里|中|内|上)$", "", raw_to
-            ).strip()
-            destination = _match_visible_control(stripped_to, controls)
+            destination = _match_visible_control(
+                _strip_drag_destination_suffix(raw_to), controls
+            )
         if source is None or destination is None or source[0] == destination[0]:
             return None
         if len(source[2]) > 24 or len(destination[2]) > 24:
@@ -7037,7 +7122,7 @@ async def run_desktop_goal(
         and _uia_observation_needs_ocr(observation)
     ):
         control_request = _control_action_request(goal)
-        if control_request and control_request.get("kind") == "click_label":
+        if control_request:
             try:
                 ocr_control_action = await _ocr_control_action_goal(
                     control_request, user_id=user_id
