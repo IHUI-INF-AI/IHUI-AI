@@ -1086,12 +1086,14 @@ function checkI18nKeysAt({ cwd, env, newrev, changed, stats }) {
 }
 
 /**
- * 2027-01-01 立:i18n 词条"值被改回上一版旧值"回退守门(推送接收端硬拦)。
+ * 2027-01-01 立:i18n 词条"被改回旧值/删键/重复键"丢失守门(推送接收端硬拦,2027-01-02 加强)。
  * 立因:7141d30e2a / fe3d94e484 / 38e2189eff 多次把已上线的新文案(作业快捷按钮「批改」、
  * USDT/USDC 标题与汇率占位符、总管筛选提示等)在合并或去重时整块抄回旧值,本地门与 blob 审计
  * 都看不见值级回退,一路静默进 main。判据单源在 scripts/check-i18n-value-regressions.mjs:
- * 逐个提交比较其第一父提交,若某已有键的新值 == 第一父链回溯到的"上一个不同值" ⇒ 回退;
- * 有意还原需提交信息带 `i18n-value-revert-ok: <说明>`;同时复用重复键扫描器拦同层重复键。
+ * 逐个提交比较其第一父提交,若某已有键的新值命中第一父链最近 40 个触碰该文件版本里的任意历史旧值
+ * ⇒ 回退;有意还原需提交信息带 `i18n-value-revert-ok: <说明>`;同时复用重复键扫描器拦同层重复键,
+ * 删除既有词条/整份语言包未登记 scripts/data/i18n-key-removals.json 且提交信息无
+ * `i18n-key-removal-ok: <说明>` 同样拦截;提交枚举/历史回溯加 --full-history 覆盖合并提交自身。
  * pre-receive 新对象在接收仓,交给子进程 GIT_DIR=被审仓,脚本 cwd 停在主仓;exit 0/1/2 同键引用门。
  */
 function checkI18nValueRegressionsAt({ cwd, env, base, newrev, changed, stats }) {
