@@ -41,6 +41,7 @@ import os from 'node:os'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { spawnSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
 import { clientHomeEnvs } from './lib/client-home.mjs'
 
 const PACKAGE_NAME = '@ihui-ai/mobile-apk'
@@ -568,6 +569,19 @@ async function waitForCdn(manifest, fullVerify, timeoutSec) {
   throw new Error(`等待 npmmirror CDN 就绪超时(${timeoutSec}s): ${lastError}`)
 }
 
+export function resolveScratchOutDir(explicitOutDir) {
+  if (explicitOutDir) return { outDir: path.resolve(explicitOutDir), ephemeral: false }
+  return { outDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-apk-npm-mirror-')), ephemeral: true }
+}
+
+export function cleanupScratchDir(dir) {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true })
+  } catch {
+    // 清理失败不影响发布结果
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args.help) {
@@ -588,7 +602,13 @@ async function main() {
   if (!Number.isFinite(args.timeoutSec) || args.timeoutSec < 10) {
     throw new Error(`timeout-sec 非法: ${args.timeoutSec}`)
   }
-  const outDir = args.outDir || path.join(os.tmpdir(), 'ihui-apk-npm-mirror')
+  // 未显式指定 --out-dir 时,打包产物只作本次上传用的临时草稿:每次给独立临时目录,进程退出即整目录删除,
+  // 禁止再往 os.tmpdir()/ihui-apk-npm-mirror 这种固定目录累积历史 tgz(实测两台机堆了 1.2GB 旧包)。
+  const scratch = resolveScratchOutDir(args.outDir)
+  const outDir = scratch.outDir
+  if (scratch.ephemeral) {
+    process.on('exit', () => cleanupScratchDir(outDir))
+  }
   const { manifest, manifestPath, tgzPath } = packApkAsNpmTarball({
     apkPath: path.resolve(args.apk),
     version: args.version,
@@ -656,10 +676,13 @@ async function main() {
   return 0
 }
 
-main()
-  .then((code) => process.exit(code ?? 0))
-  .catch((err) => {
-    console.error(`[npm-mirror] 失败: ${err instanceof Error ? err.message : err}`)
-    process.exit(1)
-  })
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+if (isDirectRun) {
+  main()
+    .then((code) => process.exit(code ?? 0))
+    .catch((err) => {
+      console.error(`[npm-mirror] 失败: ${err instanceof Error ? err.message : err}`)
+      process.exit(1)
+    })
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
