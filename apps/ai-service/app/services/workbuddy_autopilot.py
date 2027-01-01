@@ -59,10 +59,7 @@ DEFAULT_TIMEOUT = 60.0
 # 只读列表会拿到旧判定,可能永远等不到公众号项翻面(见 docs/WORKBUDDY_TASKS.md §9.2)。
 SUBSCRIBE_TASK_STATUS_PATH = "/v2/activity/growth/subscribe-task/status"
 OA_SUBSCRIBE_TASK_CODE = "wb_wechat_oa_subscribe_task"
-PENDING_PLATFORM_REASONS = {
-    "wb_finder_follow": "wechat_follow_relation",
-    "Buddy_APP_Click": "workbuddy_client_app_click",
-}
+PENDING_PLATFORM_REASONS: dict[str, str] = {}
 
 ActionTableLoader = Callable[[], dict[str, Any]]
 DesktopRunner = Callable[..., Awaitable[wda.DirectApiResult]]
@@ -94,6 +91,10 @@ def route_of(code: str, table: dict[str, Any]) -> tuple[str | None, dict[str, An
             return "desktop", meta
         if isinstance(step, dict) and step.get("kind") == "share_chain" and step.get("verified") is True:
             return "share_chain", {"event_codes": tuple(step.get("event_codes") or ())}
+        if isinstance(step, dict) and step.get("kind") == "buddy_app_click" and step.get("verified") is True:
+            return "buddy_app_click", {}
+        if isinstance(step, dict) and step.get("kind") == "direct_event" and step.get("verified") is True:
+            return "direct_event", {"event_codes": tuple(step.get("event_codes") or ())}
     if all(
         isinstance(s, dict) and s.get("kind", "http") == "http" and s.get("verified") is True
         for s in steps
@@ -476,6 +477,25 @@ async def run_autopilot(
                     client, jwt, uid, nickname, code,
                     read_tasks=_read_tasks_share,
                     event_codes=meta.get("event_codes") or (),
+                )
+            elif route == "buddy_app_click":
+                async def _read_tasks_buddy() -> Any:
+                    fresh = await _fetch_task_payload(client, jwt, uid)
+                    return _snapshot_of(fresh) if fresh is not None else None
+
+                result = await wda.run_buddy_app_click_task(
+                    client, jwt, uid, nickname, code,
+                    read_tasks=_read_tasks_buddy,
+                )
+            elif route == "direct_event":
+                async def _read_tasks_event() -> Any:
+                    fresh = await _fetch_task_payload(client, jwt, uid)
+                    return _snapshot_of(fresh) if fresh is not None else None
+
+                result = await wda.run_direct_task_events(
+                    client, jwt, uid, nickname, code,
+                    read_tasks=_read_tasks_event,
+                    event_codes=meta.get("event_codes") or (code,),
                 )
             else:  # generic
                 ctx = wda.build_context(jwt, dm, task_code=code)
