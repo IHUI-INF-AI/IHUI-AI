@@ -81,7 +81,7 @@
   else {
     var option = function (kind, title, text) {
       var selected = kind === 'diagram';
-      return '<button type="button" class="views-option" data-view="' + kind + '" aria-pressed="' + selected + '" title="' + esc(text) + '">' + icon({ diagram: 'modules', atlas: 'atlas', atlas3d: 'tree' }[kind]) +
+      return '<button type="button" class="views-option" data-view="' + kind + '" aria-pressed="' + selected + '">' + icon({ diagram: 'modules', atlas: 'atlas', atlas3d: 'tree' }[kind]) +
         '<span class="views-copy"><b>' + esc(title) + '</b></span></button>';
     };
     views = document.createElement('section');
@@ -190,8 +190,8 @@
   var state = { focusModule: -1, finding: -1, file: -1, hover: null };
   var expansionEnabled = true, focusZoom = 1;
   var geometryKey = '', geometryTarget = null, geometryFrom = null, geometryPending = false;
-  var LABEL_FONT = (pr ? '600 12px ' : '11px ') + 'ui-monospace, Menlo, Consolas, monospace';
-  var PR_BRIEF_FONT = '11px system-ui, -apple-system, "Segoe UI", sans-serif';
+  var LABEL_FONT = (pr ? '600 12px ' : '11px ') + '"HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
+  var PR_BRIEF_FONT = '11px "HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
   // Long module names are cut on the circle (the tooltip and side panel keep them whole).
   function shortLabel(label) { return label.length > 20 ? '…' + label.slice(-19) : label; }
   function prModuleRows(mi) {
@@ -730,7 +730,7 @@
     pr.changes.forEach(function(change,i) {
       var label=change.kind==='edge'?change.from+' → '+change.to:change.kind==='function'?change.name+'() · '+change.path:change.path;
       var metrics=change.kind==='function'&&change.before&&change.after?' · '+tr('complexity ')+change.before.complexity+' → '+change.after.complexity:'';
-      h += '<button type="button" class="row" data-pr-change="' + i + '"><i class="pr-mark-' + change.status + '"></i><span class="t" title="' + esc(label) + '">' + esc(label) + '</span><span class="n">' + esc(tr(change.status)) + '</span></button>' + (metrics?'<p class="note">'+esc(metrics)+'</p>':'');
+      h += '<button type="button" class="row" data-pr-change="' + i + '"><i class="pr-mark-' + change.status + '"></i><span class="t">' + esc(label) + '</span><span class="n">' + esc(tr(change.status)) + '</span></button>' + (metrics?'<p class="note">'+esc(metrics)+'</p>':'');
     });
     h += '</details>';
     if(pr.ambiguousFunctions) h += '<p class="note">' + esc(tr('{count} function names are ambiguous; no before/after identity is inferred.',{count:pr.ambiguousFunctions})) + '</p>';
@@ -740,7 +740,7 @@
   function drawPRMarks(ctx, sel) {
     prMarkerHits=[];
     var t=theme();
-    ctx.save();ctx.font='bold 10px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.save();ctx.font='bold 10px "HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     pr.changes.forEach(function(change,index) {
       var fi=prFiles.get(change.path), tone=change.status==='added'?'#34d399':change.status==='removed'?'#fb7185':'#fbbf24';
       ctx.strokeStyle=tone;ctx.fillStyle=tone;ctx.globalAlpha=!sel.any||fi!=null&&inSel(sel,fi)?1:.35;
@@ -846,7 +846,7 @@
       var list = groups[code].slice().sort(function (a, b) { var r = { error: 0, warning: 1, info: 2 }; return (r[FD[a].severity] - r[FD[b].severity]) || (FD[a].title < FD[b].title ? -1 : 1); });
       h += '<details data-group="' + esc(code) + '"' + (view.groups.has(code) || (openSelected && list.indexOf(state.finding) !== -1) ? ' open' : '') + '><summary>' + esc(NAMES[code] || code) + ' · ' + list.length + '</summary>' + list.map(function (i) {
         var f = FD[i];
-        return '<button type="button" class="row' + (i === state.finding ? ' active' : '') + (f.accepted ? ' accepted' : '') + '" data-finding="' + i + '"><i style="background:' + (TONE[f.severity] || TONE.info) + '"></i><span class="t" title="' + esc(findingTitle(f)) + '">' + esc(findingTitle(f)) + '</span><span class="n">' + esc(tr(f.severity)) + '</span></button>';
+        return '<button type="button" class="row' + (i === state.finding ? ' active' : '') + (f.accepted ? ' accepted' : '') + '" data-finding="' + i + '"><i style="background:' + (TONE[f.severity] || TONE.info) + '"></i><span class="t">' + esc(findingTitle(f)) + '</span><span class="n">' + esc(tr(f.severity)) + '</span></button>';
       }).join('') + '</details>';
     });
     if (!pr && atlas.measured && FN.length) {
@@ -854,7 +854,7 @@
       FN.forEach(function (fn) { counts[Math.max(1, Math.min(fn[3], 20)) - 1]++; });
       var max = Math.max.apply(Math, counts);
       h += '<div class="k">' + tr('Cyclomatic complexity · √ scale') + '</div><div class="hist" role="img" aria-label="' + esc(tr('Function counts by complexity 1 to 20 or more: ') + counts.join(', ')) + '">' + counts.map(function (n, i) {
-        return '<div class="' + (i >= 14 ? 'hot' : '') + '" title="' + esc((i === 19 ? '20+' : i + 1) + ': ' + plural(n, 'function')) + '" style="height:' + (n ? Math.max(2, Math.round(100 * Math.sqrt(n / max))) : 0) + '%"></div>';
+        return '<div class="' + (i >= 14 ? 'hot' : '') + '" style="height:' + (n ? Math.max(2, Math.round(100 * Math.sqrt(n / max))) : 0) + '%"></div>';
       }).join('') + '</div><div class="axis"><span>1</span><span>15</span><span>20+</span></div>';
     }
     var order = M.map(function (m, i) { return i; }).sort(function (a, b) { return (M[b].fanIn + M[b].fanOut) - (M[a].fanIn + M[a].fanOut) || (M[a].label < M[b].label ? -1 : 1); });
@@ -1142,7 +1142,7 @@
     var button = panel.querySelector('.atlas-expand');
     button.textContent = tr(expansionEnabled ? 'Disable sector zoom' : 'Enable sector zoom');
     button.setAttribute('aria-pressed', String(expansionEnabled));
-    button.title = tr(expansionEnabled ? 'Highlight without zooming; keep the current selection.' : 'Zoom the selected module with the mouse wheel.');
+    button.setAttribute('aria-label', tr(expansionEnabled ? 'Highlight without zooming; keep the current selection.' : 'Zoom the selected module with the mouse wheel.'));
     panel.querySelector('.atlas-help').textContent = tr(expansionEnabled ? 'Select a module, then scroll to adjust zoom.' : 'Click a module to highlight its dependencies.') + ' · ' + tr('Blank space / Esc clears selection.');
     root.setAttribute('data-bauify-atlas-expansion', expansionEnabled ? 'on' : 'off');
   }

@@ -9047,7 +9047,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             ctx.fillRect(x, y, 36 + (i % 4) * 12, 8);
           }
           ctx.fillStyle = '#ffffff';
-          ctx.font = '24px sans-serif';
+          ctx.font = '24px "HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
           ctx.fillText('IHUI Camera', 24, 448);
         }
         const cap = typeof canvas.captureStream === 'function' ? canvas.captureStream(5) : null;

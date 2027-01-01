@@ -6,7 +6,7 @@
   overflow: auto; padding: 1rem; border-radius: 12px;
   color: var(--text, #182233); background: var(--panel, #f9fbff);
   border: 1px solid var(--border, #8290a5); box-shadow: 0 8px 30px #0004;
-  font: 14px/1.45 system-ui, sans-serif; text-align: start;
+  font: 14px/1.45 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; text-align: start;
 }
 #architecture-drift-panel header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; }
 #architecture-drift-panel :is(h2,h3,h4) { margin: .4rem 0; }

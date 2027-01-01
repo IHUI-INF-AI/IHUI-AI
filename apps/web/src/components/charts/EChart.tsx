@@ -136,8 +136,12 @@ export function EChart({
     () =>
       applyUnifiedChartTip({
         backgroundColor: 'transparent',
-        textStyle: { fontFamily: IHUI_STATIC_FONT_STACK, ...(isDark ? { color: textColor } : {}) },
         ...option,
+        textStyle: {
+          ...(isDark ? { color: textColor } : {}),
+          ...(option.textStyle && typeof option.textStyle === 'object' ? option.textStyle : {}),
+          fontFamily: IHUI_STATIC_FONT_STACK,
+        } as EChartsOption['textStyle'],
       }),
     [option, isDark, textColor],
   )

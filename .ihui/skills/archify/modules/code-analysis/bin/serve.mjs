@@ -343,7 +343,7 @@ function client(token, messages, makeTranslator, standalone, entryCss) {
   toolbar.insertBefore(button, toolbar.querySelector('.export-wrap'));
   var note = document.createElement('div');
   note.id = 'code-analysis-note'; note.setAttribute('role', 'status');
-  note.style.cssText = 'position:fixed;z-index:59;width:max-content;max-width:min(420px,calc(100vw - 16px));box-sizing:border-box;overflow-wrap:anywhere;padding:8px 12px;border-radius:8px;background:var(--panel,#0f172a);color:var(--text-muted,#94a3b8);border:1px solid var(--panel-border,#1e293b);font:12px ui-monospace,Menlo,Consolas,monospace;display:none';
+  note.style.cssText = 'position:fixed;z-index:59;width:max-content;max-width:min(420px,calc(100vw - 16px));box-sizing:border-box;overflow-wrap:anywhere;padding:8px 12px;border-radius:8px;background:var(--panel,#0f172a);color:var(--text-muted,#94a3b8);border:1px solid var(--panel-border,#1e293b);font:12px "HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;display:none';
   document.body.appendChild(note);
   button.setAttribute('aria-describedby', note.id);
   var positionNote = function () {
