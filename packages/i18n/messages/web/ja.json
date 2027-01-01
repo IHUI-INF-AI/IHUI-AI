@@ -51539,7 +51539,8 @@
     "saveToLocalFailed": "元のファイルへの保存に失敗しました。右上のダウンロードボタンから編集済みコピーを保存してください",
     "saveToLocalConflict": "元のファイルが外部で変更されたため、上書き保存しませんでした。最新の内容を確認してから再度編集してください",
     "savedToWorkspaceLog": "オンライン編集を保存",
-    "saveToWorkspaceFailed": "ワークスペースへの保存に失敗しました。ローカルの編集内容は保持されています"
+    "saveToWorkspaceFailed": "ワークスペースへの保存に失敗しました。ローカルの編集内容は保持されています",
+    "saveToWorkspaceConflict": "他の人が新しいバージョンを保存しました。同期してから保存してください。現在の編集内容は保持されています。"
   },
   "officeCreate": {
     "button": "新規",

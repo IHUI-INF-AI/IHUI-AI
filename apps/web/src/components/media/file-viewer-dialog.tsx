@@ -149,6 +149,8 @@ export interface FileViewerTarget {
   readonly projectId?: string
   /** 工作区文件 id(项目文件才有):有值时可看版本历史、修订稿存为新版本。 */
   readonly fileId?: string
+  /** 打开工作区文件时的版本号(可选):保存时作为基线版本上传，他人已保存新版本时拒绝静默覆盖。 */
+  readonly version?: number
   /** 系统文件关联双击打开的本地文件:编辑保存后写回原文件(不显示路径)。 */
   readonly saveLocal?: (blob: Blob) => Promise<void>
 }
@@ -618,11 +620,14 @@ export function FileViewerDialog({
     if (!fileId || !target) return
     const originalName = target.name
     const type = nextBlob.type || 'application/octet-stream'
+    const baseVersion =
+      typeof target.version === 'number' && target.version > 0 ? target.version : undefined
     void (async () => {
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
           const form = new FormData()
           form.append('changeLog', collabT('savedToWorkspaceLog'))
+          if (baseVersion !== undefined) form.append('baseVersion', String(baseVersion))
           form.append('file', new File([nextBlob], originalName, { type }))
           const result = await fetchApi<{ version?: { version: number } }>(
             `/api/workspace/files/${encodeURIComponent(fileId)}/versions`,
@@ -636,6 +641,29 @@ export function FileViewerDialog({
               collabT('savedToWorkspace', { version: result.data?.version?.version ?? '?' }),
             )
             return
+          }
+          if (baseVersion !== undefined && result && typeof result === 'object') {
+            const failed = result as {
+              status?: number
+              errorCode?: string
+              error?: unknown
+            }
+            const nestedCode =
+              failed.error && typeof failed.error === 'object'
+                ? (failed.error as { code?: unknown }).code
+                : undefined
+            const conflict =
+              failed.status === 409 ||
+              failed.errorCode === 'CONFLICT' ||
+              failed.errorCode === 'VERSION_CONFLICT' ||
+              failed.error === 'CONFLICT' ||
+              nestedCode === 409 ||
+              nestedCode === 'CONFLICT'
+            if (conflict) {
+              // 携带基线版本时服务端明确报冲突：他人已保存新版本，不能静默重试顶掉对方改动。
+              toast.error(collabT('saveToWorkspaceConflict'))
+              return
+            }
           }
         } catch {
           // 网络抖动同样进入重试

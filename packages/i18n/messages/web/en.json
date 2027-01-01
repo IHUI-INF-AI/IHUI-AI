@@ -51534,7 +51534,8 @@
     "saveToLocalFailed": "Failed to save to the original file. Use the download button at the top right to keep the edited copy",
     "saveToLocalConflict": "The original file was changed externally and was not overwritten. Reopen it to check the latest content before editing again",
     "savedToWorkspaceLog": "Saved from online editor",
-    "saveToWorkspaceFailed": "Failed to save to workspace; local edited copy kept"
+    "saveToWorkspaceFailed": "Failed to save to workspace; local edited copy kept",
+    "saveToWorkspaceConflict": "Someone else saved a newer version. Sync before saving again; your current edit is kept."
   },
   "officeCreate": {
     "button": "New",

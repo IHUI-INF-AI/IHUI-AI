@@ -400,6 +400,33 @@ describe('FileViewerDialog', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
+  it('携带基线版本保存遇他人新版本时不再静默重试并保留本地稿', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    vi.mocked(fetchApi).mockResolvedValueOnce({
+      success: false,
+      status: 409,
+      error: '他人已保存新版本，请先同步后再保存',
+    })
+    render(
+      <FileViewerDialog
+        target={{ name: '季度报告.docx', src: '/api/workspace/files/f1/raw', fileId: 'f1', version: 6 }}
+        onClose={() => {}}
+      />,
+    )
+    await screen.findByTestId('universal-preview')
+    fireEvent.click(screen.getByLabelText('editDocument'))
+    fireEvent.click(await screen.findByText('doc-edit-save'))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('saveToWorkspaceConflict'))
+    expect(fetchApi).toHaveBeenCalledTimes(1)
+    const form = vi.mocked(fetchApi).mock.calls[0]?.[1]?.body as FormData
+    expect(form.get('baseVersion')).toBe('6')
+    expect(toast.success).not.toHaveBeenCalledWith(expect.stringContaining('savedToWorkspace'))
+  })
+
   it('工作区编辑保存连续失败保留本地稿并提示失败', async () => {
     vi.mocked(fetchRaw).mockResolvedValue(
       new Blob(['docx'], {
