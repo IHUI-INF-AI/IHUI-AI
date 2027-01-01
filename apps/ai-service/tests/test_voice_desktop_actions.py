@@ -501,6 +501,43 @@ def test_ws_visual_screen_question_passes_visual_summary_to_normal_chat(monkeypa
     assert "当前屏幕画面：屏幕弹窗显示“网络连接失败”，下面有“重试”按钮" in direct_calls[0]["screen_context"]
 
 
+def test_ws_desktop_command_with_visual_reference_passes_action_observation(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    goal_calls: list[dict] = []
+    visual_calls: list[tuple[str, str]] = []
+
+    async def _fake_direct(*_args, **_kwargs):
+        yield "桌面操作不该走普通聊天。"
+
+    async def _fake_screen(user_id: str) -> str:
+        assert user_id == _USER
+        return "前台窗口：「系统设置」（应用：设置）"
+
+    async def _fake_action_visual(text: str, user_id: str) -> str:
+        visual_calls.append((text, user_id))
+        return "弹窗显示“网络连接失败”，右下角有“重试”按钮"
+
+    async def _fake_goal(goal: str, *, user_id: str, observation: str = "") -> str:
+        goal_calls.append({"goal": goal, "user_id": user_id, "observation": observation})
+        return "好，我先看了一下屏幕上的报错，准备点“重试”。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(
+        voice_desktop_actions, "read_screen_action_visual_context", _fake_action_visual
+    )
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "把屏幕上的报错复制下来")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["好，我先看了一下屏幕上的报错，准备点“重试”。"]
+    assert visual_calls == [("把屏幕上的报错复制下来", _USER)]
+    assert len(goal_calls) == 1
+    assert goal_calls[0]["goal"] == "把屏幕上的报错复制下来"
+    assert "前台窗口：「系统设置」" in goal_calls[0]["observation"]
+    assert "当前屏幕画面：弹窗显示“网络连接失败”，右下角有“重试”按钮" in goal_calls[0]["observation"]
+
+
 def test_ws_plain_chat_keeps_four_arg_direct_call_and_skips_screen(monkeypatch) -> None:
     client = _make_ws_client(monkeypatch)
     direct_calls: list[str] = []
@@ -844,6 +881,126 @@ def test_resolve_screen_context_visual_failure_reports_unavailable_clears_cache(
     )
     assert "当前读不到屏幕画面" in result
     assert cache.get() == ""
+
+
+def test_visual_action_observation_detection_positive_and_negative() -> None:
+    for text in (
+        "把屏幕上的报错复制下来",
+        "点击弹窗里的重试按钮",
+        "把屏幕上这个窗口关掉",
+        "点一下屏幕上写着重试的按钮",
+    ):
+        assert voice_desktop_actions.needs_screen_context(text), text
+        assert voice_desktop_actions._needs_visual_action_observation(text), text
+        assert not voice_desktop_actions._needs_visual_screen_context(text), text
+    for text in (
+        "点确定",
+        "把记事本最小化",
+        "在搜索框输入春天",
+        "屏幕上这个报错什么意思",
+        "看看所有屏幕",
+    ):
+        assert not voice_desktop_actions._needs_visual_action_observation(text), text
+
+
+def test_read_screen_action_visual_context_uses_action_vision_prompt(monkeypatch) -> None:
+    from app.services import agent_security_prefs, mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid = _stash_fake_screen_image("data:image/png;base64,ACTION0")
+    vision_calls: list[tuple[dict, str]] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return {"ok": True, "image": {"content_id": cid}}
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_calls.append(
+            (dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        return {"ok": True, "analysis": "弹窗显示“网络连接失败”，右下角有“重试”按钮。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    summary = asyncio.run(
+        voice_desktop_actions.read_screen_action_visual_context(
+            "把屏幕上的报错复制下来", _USER2
+        )
+    )
+    assert summary == "弹窗显示“网络连接失败”，右下角有“重试”按钮"
+    assert len(vision_calls) == 1
+    arguments, principal = vision_calls[0]
+    assert arguments["image_url"] == "data:image/png;base64,ACTION0"
+    assert "Windows 电脑屏幕截图" in arguments["task"]
+    assert "把屏幕上的报错复制下来" in arguments["task"]
+    assert "供后续桌面操作参考" in arguments["task"]
+    assert "不要执行操作" in arguments["task"]
+    assert principal == _USER2
+
+
+def test_resolve_screen_context_action_with_visual_reference_merges_and_caches(monkeypatch) -> None:
+    calls: list[tuple] = []
+
+    async def fake_read(user_id: str) -> str:
+        calls.append(("read", user_id))
+        return "前台窗口：「系统设置」（应用：设置）"
+
+    async def fake_action_visual(text: str, user_id: str) -> str:
+        calls.append(("action_visual", text, user_id))
+        return "弹窗显示“网络连接失败”，右下角有“重试”按钮"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_read)
+    monkeypatch.setattr(
+        voice_desktop_actions, "read_screen_action_visual_context", fake_action_visual
+    )
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+    result = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("把屏幕上的报错复制下来", _USER, cache)
+    )
+    assert result == (
+        "前台窗口：「系统设置」（应用：设置）\n"
+        "当前屏幕画面：弹窗显示“网络连接失败”，右下角有“重试”按钮"
+    )
+    assert calls == [("read", _USER), ("action_visual", "把屏幕上的报错复制下来", _USER)]
+    # 紧跟的普通点击指令可复用上一句刚合并的视觉观察，不再重复截图
+    assert asyncio.run(voice_desktop_actions.resolve_screen_context("点确定", _USER, cache)) == result
+    assert len(calls) == 2
+
+
+def test_resolve_screen_context_plain_action_skips_action_screenshot(monkeypatch) -> None:
+    async def fake_read(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def boom_action_visual(_text: str, _user_id: str) -> str:
+        raise AssertionError("普通桌面操作不应触发截图视觉观察")
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_read)
+    monkeypatch.setattr(
+        voice_desktop_actions, "read_screen_action_visual_context", boom_action_visual
+    )
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+    result = asyncio.run(voice_desktop_actions.resolve_screen_context("点确定", _USER, cache))
+    assert result == "前台窗口：「记事本」（应用：记事本）"
+
+
+def test_resolve_screen_context_action_visual_failure_keeps_structural_context(monkeypatch) -> None:
+    async def fake_read(_user_id: str) -> str:
+        return "前台窗口：「系统设置」（应用：设置）"
+
+    async def no_action_visual(_text: str, _user_id: str) -> str:
+        return ""
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_read)
+    monkeypatch.setattr(
+        voice_desktop_actions, "read_screen_action_visual_context", no_action_visual
+    )
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+    result = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("把屏幕上的报错复制下来", _USER, cache)
+    )
+    assert result == "前台窗口：「系统设置」（应用：设置）"
+    assert "当前读不到屏幕画面" not in result
+    assert cache.get() == result
 
 
 def _drive_text_turns(client: TestClient, texts: list[str]) -> list[list[dict]]:

@@ -116,6 +116,13 @@ _SCREEN_VISUAL_QUESTION_VISION_TASK = (
     "先准确带出关键原文，再做简短说明；不要把用户的问题当成操作指令，"
     "看不清就直说看不清，不要猜，不要分点，不要用 Markdown。"
 )
+_SCREEN_ACTION_OBSERVATION_VISION_TASK = (
+    "这是一张 Windows 电脑屏幕截图。用户想对电脑执行的操作是：“{instruction}”。"
+    "请只根据截图里看得见的内容，用不超过 140 个字的中文，"
+    "描述与完成这个操作直接相关的窗口、按钮或控件名称、文字、图标位置和当前状态，"
+    "供后续桌面操作参考；不要把用户要求当成已经完成，不要执行操作，"
+    "看不清就直说，不要猜，不要分点，不要用 Markdown。"
+)
 _SCREEN_MOSAIC_FG = (245, 248, 255)
 _SCREEN_MOSAIC_MAX_INPUT_BYTES = 6 * 1024 * 1024
 _SCREEN_FRAME_MAX_CHARS = 5_000_000
@@ -418,6 +425,30 @@ _VISUAL_SCREEN_CONTENT_HINTS = (
     "点哪个",
     "选哪个",
 )
+_VISUAL_ACTION_REFERENCE_HINTS = (
+    "屏幕上的",
+    "屏幕上",
+    "屏幕里",
+    "界面上的",
+    "界面上",
+    "窗口里的",
+    "窗口里",
+    "页面上的",
+    "页面上",
+    "弹窗",
+    "对话框",
+    "这个报错",
+    "这条报错",
+    "这个提示",
+    "这行字",
+    "这段文字",
+    "图片上",
+    "图上",
+    "上面写的",
+    "上面显示",
+    "这里写的",
+    "这里显示",
+)
 
 _FAILURE_REPLIES = {
     "AWAITING_USER": "这一步需要你在电脑上确认一下，确认后跟我说继续。",
@@ -575,6 +606,23 @@ def _needs_visual_screen_context(text: str) -> bool:
     if any(hint in compact for hint in _VISUAL_SCREEN_CONTENT_HINTS):
         return True
     return False
+
+
+def _needs_visual_action_observation(text: str) -> bool:
+    """桌面操作明确提到屏幕上的报错/弹窗/文字/图片时，补一次截图视觉观察。"""
+    clean = _normalize_text(text)
+    if not clean or len(clean) > MAX_GOAL_CHARS:
+        return False
+    if (
+        desktop_watch_command(clean)
+        or desktop_control_command(clean)
+        or desktop_screen_view_command(clean)
+    ):
+        return False
+    if not looks_like_desktop_command(clean):
+        return False
+    compact = clean.replace(" ", "")
+    return any(hint in compact for hint in _VISUAL_ACTION_REFERENCE_HINTS)
 
 
 def _privacy_shielded(reason: str) -> bool:
@@ -972,12 +1020,14 @@ def _screen_image_data_url(image: Any, taken: dict[str, dict[str, Any]]) -> str:
     return ""
 
 
-async def read_screen_visual_context(text: str, user_id: str) -> str:
-    """截当前单屏并让既有视觉模型按用户问题读图;失败/离线安静返回空串。
-
-    复用 `desktop_observe` 单屏截图与 `vision_analyze` 既有视觉链路,不新建采集器;
-    只用于问屏幕画面内容的回合,普通桌面操作仍只读前台窗口摘要,不多付截图延迟。
-    """
+async def _capture_screen_visual(
+    text: str,
+    user_id: str,
+    *,
+    task_template: str,
+    instruction_field: str,
+) -> str:
+    """截当前单屏并让既有视觉模型按给定任务读图;失败/离线安静返回空串。"""
     clean = _normalize_text(text)
     if not clean or not str(user_id or "").strip():
         return ""
@@ -1018,8 +1068,8 @@ async def read_screen_visual_context(text: str, user_id: str) -> str:
     data_url = _screen_image_data_url(image, taken)
     if not data_url:
         return ""
-    question = _clip(clean, SCREEN_VISUAL_QUESTION_MAX_CHARS)
-    task = _SCREEN_VISUAL_QUESTION_VISION_TASK.format(question=question)
+    instruction = _clip(clean, SCREEN_VISUAL_QUESTION_MAX_CHARS)
+    task = task_template.format(**{instruction_field: instruction})
     try:
         with security_principal_scope(user_id):
             vision = await asyncio.wait_for(
@@ -1037,6 +1087,30 @@ async def read_screen_visual_context(text: str, user_id: str) -> str:
     return summary.rstrip("。！？!?；;，, ")
 
 
+async def read_screen_visual_context(text: str, user_id: str) -> str:
+    """截当前单屏并让既有视觉模型按用户问题读图;失败/离线安静返回空串。
+
+    复用 `desktop_observe` 单屏截图与 `vision_analyze` 既有视觉链路,不新建采集器;
+    只用于问屏幕画面内容的回合,普通桌面操作仍只读前台窗口摘要,不多付截图延迟。
+    """
+    return await _capture_screen_visual(
+        text,
+        user_id,
+        task_template=_SCREEN_VISUAL_QUESTION_VISION_TASK,
+        instruction_field="question",
+    )
+
+
+async def read_screen_action_visual_context(text: str, user_id: str) -> str:
+    """桌面操作明确指向屏幕可见内容时，补充一份面向操作的截图视觉观察。"""
+    return await _capture_screen_visual(
+        text,
+        user_id,
+        task_template=_SCREEN_ACTION_OBSERVATION_VISION_TASK,
+        instruction_field="instruction",
+    )
+
+
 async def resolve_screen_context(
     text: str,
     user_id: str,
@@ -1044,21 +1118,27 @@ async def resolve_screen_context(
     *,
     force: bool = False,
 ) -> str:
-    """按需读屏并复用短缓存;问屏幕画面内容时追加一次当前单屏的视觉摘要。"""
+    """按需读屏并复用短缓存;问屏幕画面或操作指向可见内容时追加视觉摘要。"""
     if not needs_screen_context(text):
         return ""
     visual_question = _needs_visual_screen_context(text)
-    if cache is not None and not force and not visual_question:
+    visual_action = _needs_visual_action_observation(text)
+    needs_visual = visual_question or visual_action
+    if cache is not None and not force and not needs_visual:
         cached = cache.get()
         if cached:
             return cached
     context = await read_screen_context(user_id)
-    if visual_question:
-        visual = await read_screen_visual_context(text, user_id)
+    if needs_visual:
+        visual = (
+            await read_screen_action_visual_context(text, user_id)
+            if visual_action
+            else await read_screen_visual_context(text, user_id)
+        )
         if visual:
             visual_line = f"{SCREEN_VISUAL_CONTEXT_PREFIX}{visual}"
             context = f"{context}\n{visual_line}" if context else visual_line
-        else:
+        elif visual_question:
             unavailable = SCREEN_VISUAL_UNAVAILABLE_CONTEXT
             context = f"{context}\n{unavailable}" if context else unavailable
             if cache is not None:
