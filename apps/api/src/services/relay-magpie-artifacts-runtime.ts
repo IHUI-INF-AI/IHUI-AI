@@ -1058,6 +1058,38 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
 export const ARTIFACT_RUNTIME_JS = String.raw`(function(){
 "use strict";
+var IHUI_ARTIFACT_FONT_STACK="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+function applyArtifactChartFont(chart){
+  try{
+    if(!chart)return;
+    if(chart.defaults&&chart.defaults.font){chart.defaults.font.family=IHUI_ARTIFACT_FONT_STACK}
+    if(chart.Chart&&chart.Chart.defaults&&chart.Chart.defaults.font){chart.Chart.defaults.font.family=IHUI_ARTIFACT_FONT_STACK}
+  }catch(e){}
+}
+function installArtifactFontHooks(){
+  if(typeof window==="undefined")return;
+  var chartValue=window.Chart;
+  applyArtifactChartFont(chartValue);
+  try{
+    var desc=Object.getOwnPropertyDescriptor(window,"Chart");
+    if(!desc||desc.configurable){
+      Object.defineProperty(window,"Chart",{
+        configurable:true,enumerable:true,
+        get:function(){return chartValue},
+        set:function(v){
+          chartValue=v;applyArtifactChartFont(v);
+          if(typeof setTimeout==="function")setTimeout(function(){applyArtifactChartFont(chartValue)},0);
+        }
+      });
+    }
+  }catch(e){}
+  if(typeof document!=="undefined"&&typeof document.addEventListener==="function"){
+    var sync=function(){applyArtifactChartFont(window.Chart)};
+    if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",sync);
+    if(typeof window.addEventListener==="function")window.addEventListener("load",sync);
+  }
+}
+installArtifactFontHooks();
 if(window.claude&&window.claude.use)return;
 var C=window.__MAGPIE_ARTIFACT__||{};
 var themeSet=false;

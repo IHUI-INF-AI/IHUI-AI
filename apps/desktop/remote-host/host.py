@@ -417,16 +417,49 @@ def apply_input(event: dict, monitor: int = 0) -> None:
 
 
 
+def _privacy_font_path() -> str:
+    """隐私屏文案字体：安装包内置字体优先，源码运行时回落仓库字体。"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = (
+        os.path.join(here, "fonts", "HarmonyOS_Sans_SC.ttf"),
+        os.path.join(os.path.dirname(os.path.dirname(here)), "web", "public", "fonts", "HarmonyOS_Sans_SC.ttf"),
+    )
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+    return ""
+
+
 PRIVACY_SCRIPT = """
+import sys
 import tkinter as tk
-import tkinter.font as tkfont
 r = tk.Tk()
 r.attributes('-fullscreen', True)
 r.attributes('-topmost', True)
 r.overrideredirect(True)
 r.configure(bg='black')
-ui_font = 'HarmonyOS Sans SC' if 'HarmonyOS Sans SC' in tkfont.families(r) else 'Microsoft YaHei'
-tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=(ui_font, 28)).pack(expand=True)
+text = '屏幕已隐藏'
+font_path = sys.argv[1] if len(sys.argv) > 1 else ''
+label = None
+if font_path:
+    try:
+        from PIL import Image, ImageDraw, ImageFont, ImageTk
+        font = ImageFont.truetype(font_path, 38)
+        bbox = font.getbbox(text)
+        w, h = max(1, bbox[2] - bbox[0]), max(1, bbox[3] - bbox[1])
+        pad = 12
+        image = Image.new('RGB', (w + pad * 2, h + pad * 2), 'black')
+        ImageDraw.Draw(image).text((pad - bbox[0], pad - bbox[1]), text, font=font, fill='#2a2a2a')
+        photo = ImageTk.PhotoImage(image)
+        label = tk.Label(r, image=photo, bg='black', bd=0, highlightthickness=0)
+        label.image = photo
+    except Exception:
+        label = None
+if label is None:
+    import tkinter.font as tkfont
+    ui_font = 'HarmonyOS Sans SC' if 'HarmonyOS Sans SC' in tkfont.families(r) else 'Microsoft YaHei'
+    label = tk.Label(r, text=text, fg='#2a2a2a', bg='black', font=(ui_font, 28))
+label.pack(expand=True)
 r.mainloop()
 """
 
@@ -441,7 +474,7 @@ def set_privacy(on: bool) -> None:
             return
         try:
             _privacy_proc = subprocess.Popen(
-                [sys.executable, "-c", PRIVACY_SCRIPT],
+                [sys.executable, "-c", PRIVACY_SCRIPT, _privacy_font_path()],
                 creationflags=0x08000000,
             )
             print("[host] 隐私屏幕已开启", flush=True)

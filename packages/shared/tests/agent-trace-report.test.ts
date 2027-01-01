@@ -151,6 +151,9 @@ describe('自包含文档:零外链、转义、深浅色与打印版式(超越�
     expect(html).not.toMatch(/<script[^>]+\bsrc=/i)
     expect(html).not.toMatch(/<link[^>]+\bhref=(?!["']#)/i)
     expect(html).not.toMatch(/https?:\/\/[^"'\s]*\.(js|css)/i)
+    // 导出文件会被本地 file:// 打开：字体必须指到带 CORS 的公网 API 源，不能写相对 /fonts
+    expect(html).toContain('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2')
+    expect(html).not.toContain("url('/fonts/")
   })
 
   it('⑫ 深浅色与打印版式都在位(对侧现读 hasDark=false / hasPrintStyle=false)', () => {
