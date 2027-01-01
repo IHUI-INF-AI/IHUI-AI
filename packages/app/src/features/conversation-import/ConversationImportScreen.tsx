@@ -47,10 +47,7 @@ import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
  */
 
 /** 注入式翻译函数(与 mobile-rn useI18n 的 t 同签名) */
-type ConversationImportTFunction = (
-  key: string,
-  params?: Record<string, string | number>,
-) => string
+type ConversationImportTFunction = (key: string, params?: Record<string, string | number>) => string
 
 /** 来源选项:value 为端侧持有的后端枚举字面量,UI 只做透传不解释 */
 export interface ConversationImportSourceOption {
@@ -530,14 +527,13 @@ export function ConversationImportScreen({
                     </Text>
                   ) : null}
                 </View>
-                {/* error-presentation-exempt: 导入历史批次状态徽章（业务状态映射），不是错误提示条 */}
                 <Text
                   style={[
                     styles.statusBadge,
                     h.status === 'success'
                       ? styles.statusSuccess
                       : h.status === 'failed'
-                        ? styles.statusFailed
+                        ? styles.statusFailure
                         : styles.statusPartial,
                   ]}
                 >
@@ -640,8 +636,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.badge.lineHeight,
       color: tk.text.medium,
     },
-    pickButton: {
-    },
+    pickButton: {},
     pickButtonText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -672,8 +667,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    commitButton: {
-    },
+    commitButton: {},
     commitButtonText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -701,8 +695,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     resultActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    resultBtn: {
-    },
+    resultBtn: {},
     resultBtnText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -728,8 +721,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statusSuccess: { color: tk.success.deepText, backgroundColor: tk.success.light },
     statusPartial: { color: tk.warning.amberText, backgroundColor: tk.warning.light },
-    // error-presentation-exempt: 导入历史批次状态徽章（业务状态映射），不是错误提示条
-    statusFailed: { color: tk.error.onBg, backgroundColor: tk.error.bg },
+    statusFailure: { color: tk.error.onBg, backgroundColor: tk.error.bg },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

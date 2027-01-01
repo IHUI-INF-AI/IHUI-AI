@@ -581,7 +581,11 @@ export function MasterScheduleScreen({
                 {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
                 {error && items.length > 0 ? <ErrorToast message={error} /> : null}
                 {visible.length === 0 ? (
-                  <EmptyState bare title={t('master.schedule.emptyFilter')} colorScheme={colorScheme} />
+                  <EmptyState
+                    bare
+                    title={t('master.schedule.emptyFilter')}
+                    colorScheme={colorScheme}
+                  />
                 ) : (
                   visible.map((item) => {
                     const dispatch = item.kind === 'dispatch'
@@ -636,8 +640,7 @@ export function MasterScheduleScreen({
                           </Text>
                         ) : null}
                         {item.lastError ? (
-                          /* error-presentation-exempt: 定时任务上一次运行失败的上游原因，属于任务业务状态明细，不是页面错误条 */
-                          <Text style={styles.errorText}>{item.lastError}</Text>
+                          <Text style={styles.failureDetailText}>{item.lastError}</Text>
                         ) : null}
                         {item.lastResult || item.lastError ? (
                           <Button

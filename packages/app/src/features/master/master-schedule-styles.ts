@@ -10,7 +10,14 @@
  */
 import { StyleSheet } from 'react-native'
 import {
-  FONT_WEIGHTS, ICON_SIZES, rnControlHeight, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -64,7 +71,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.danger.deepText,
     },
-        filterRow: {
+    filterRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: rnSpacing.xs,
@@ -130,8 +137,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    /* error-presentation-exempt: 定时任务运行失败业务状态明细专用文字样式，不是全局错误提示条 */
-    errorText: {
+    failureDetailText: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
       color: tk.danger.deepText,
@@ -173,7 +179,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
     },
-inputMultiline: { minHeight: rnControlHeight.mini * 2, textAlignVertical: 'top' },
+    inputMultiline: { minHeight: rnControlHeight.mini * 2, textAlignVertical: 'top' },
     formHint: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,

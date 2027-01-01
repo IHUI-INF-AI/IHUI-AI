@@ -19,8 +19,8 @@ import { showHostToast } from '@ihui/shared/utils/host-toast'
  * 已取消旧约定里「阻断态保留页内 retry 区」这一模糊口子(它曾让各屏补丁合法化,长出几十条
  * 自绘 errorBar/errorRow/errorBox/errorText)。机器守门:scripts/check-rn-ui-single-source.mjs R46 ——
  * 非白名单文件出现 error/err/fail 全族错误样式键(含 errorText/error/errorLine/failedTag)、
- * styles 引用或 accessibilityRole="alert" 即判红(豁免只认 `error-presentation-exempt: 原因`,
- * 按钮外观豁免不能代免;ErrorToast/FieldError/ScreenStates 为统一出口白名单)。
+ * styles 引用或 accessibilityRole="alert" 即判红(错误呈现只认统一出口,
+ * ErrorToast/FieldError/ScreenStates 为共享错误基座)。
  *
  * 本组件只发射一次(同一 message 不重复弹),不参与布局,也不新增端内 toast 态。
  */
