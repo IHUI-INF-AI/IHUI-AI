@@ -713,7 +713,8 @@ export function InsightsPanel({
         <Link
           href="/admin/monitor/alerts"
           className={cn(
-            'inline-flex shrink-0 items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+            buttonVariants({ variant: 'outline', size: 'xs' }),
+            'shrink-0 gap-0.5 text-size-badge text-muted-foreground',
             insights.length === 0 ? 'ml-auto' : 'ml-1',
           )}
         >

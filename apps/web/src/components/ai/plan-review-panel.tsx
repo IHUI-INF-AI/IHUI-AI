@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ClipboardList, Check, Pencil, Play, Flag, Undo2, RotateCcw, FileEdit } from 'lucide-react'
 
-import { Button, Textarea, StatusPill } from '@ihui/ui-react'
+import { Button, buttonVariants, Textarea, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 // ============================================================================
@@ -153,7 +153,7 @@ export function PlanReviewPanel({
             href={pullRequestUrl}
             target="_blank"
             rel="noreferrer"
-            className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+            className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'ml-auto gap-1 text-label text-muted-foreground hover:bg-accent/40 hover:text-foreground')}
             data-testid="plan-review-pr-link"
           >
             <ExternalLink className="h-3.5 w-3.5" />

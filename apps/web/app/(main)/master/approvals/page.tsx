@@ -7,6 +7,9 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { ArrowLeft } from 'lucide-react'
 
+import { buttonVariants } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
+
 import { SharedMasterApprovalsView } from '@/components/master/SharedMasterApprovalsView'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,7 +35,7 @@ export default async function Page() {
       <header className="flex h-10 shrink-0 items-center gap-2">
         <Link
           href="/master"
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-label text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'gap-1 text-size-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink')}
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
           {t('approvalsBack')}
