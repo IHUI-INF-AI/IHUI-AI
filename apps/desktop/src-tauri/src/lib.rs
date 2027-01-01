@@ -8154,7 +8154,11 @@ fn attach_cold_shell_main_webview(
     startup_trace("cold-shell-main-webview-attach-start");
     #[cfg(target_os = "windows")]
     crate::embedded_browser_dock::start_host_zorder_guard(app);
-    let builder = tauri::webview::WebviewBuilder::from_config(&cfg);
+    // 2027-01-01(冷启动挂载提速):主窗子 webview 挂载时若带焦点创建，wry 会在 add_child
+    // 同步链路里调用 MoveFocus，高负载实测阻塞 ~520ms(占主界面挂载总时长近一半)。
+    // 先不带焦点挂载，挂载完成并抬起停靠宿位后，再把聚焦投递到主线程事件队列异步执行，
+    // 键盘焦点仍会很快落到主界面，但不再拖住首屏交接。
+    let builder = tauri::webview::WebviewBuilder::from_config(&cfg).focused(false);
     let webview = match window.add_child(
         builder,
         tauri::LogicalPosition::<f64>::new(0.0, 0.0),
@@ -8168,6 +8172,8 @@ fn attach_cold_shell_main_webview(
         }
     };
     COLD_SHELL_MAIN_ATTACHED.store(true, std::sync::atomic::Ordering::SeqCst);
+    // 聚焦异步排队到主线程事件循环：不阻塞本次挂载返回与随后的预览撤收/宿位抬升。
+    let _ = webview.set_focus();
     let _ = webview.set_position(tauri::PhysicalPosition::new(0i32, 0i32));
     let _ = webview.set_size(tauri::PhysicalSize::new(size.width, size.height));
     startup_trace("cold-shell-main-webview-attach-done");
@@ -12082,7 +12088,12 @@ pub fn run() {
                 }
             }
             // 启动后在后台预热隐藏覆盖层窗口,首次按截屏快捷键直接复用(不再临时冷建 WebView2)。
-            desktop_screenshot_overlay::schedule_prewarm(app.handle(), 2500);
+            // 2027-01-01(冷启动外链首屏优先):冷启动外链路径上这枚隐藏覆盖层要新建一套
+            // WebView2(单屏约 500ms 同步占主线程),旧固定 2.5s 恰好撞在目标页/主界面首绘
+            // 交接窗口,实测把主界面加载事件压后约 0.5~1s。冷启动外链改到 8s 后再暖场，
+            // 首屏期间完全不抢主线程；期间若真按 Alt+A 仍走原有按需冷建兜底，功能不受影响。
+            let shot_prewarm_delay_ms = if crate::cold_external_boot_active() { 8000 } else { 2500 };
+            desktop_screenshot_overlay::schedule_prewarm(app.handle(), shot_prewarm_delay_ms);
             #[cfg(feature = "r8-selftest")]
             if std::env::var("IHUI_R8_SELFTEST").as_deref() == Ok("1") {
                 let handle = app.handle().clone();
