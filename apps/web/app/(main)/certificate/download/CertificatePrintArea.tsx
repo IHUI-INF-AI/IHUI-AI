@@ -7,6 +7,7 @@
 
 import { useTranslations } from 'next-intl'
 import { formatDate } from '@/lib/date-utils'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import type { Certificate } from './types'
 
 interface Props {
@@ -27,8 +28,7 @@ export function CertificatePrintArea({ list, statusText }: Props) {
             padding: '64px 48px',
             background: '#ffffff',
             textAlign: 'center',
-            fontFamily:
-              '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+            fontFamily: IHUI_STATIC_FONT_STACK,
             color: '#1f2937',
           }}
         >

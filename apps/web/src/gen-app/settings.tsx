@@ -145,7 +145,7 @@ const DEFAULT_MANIFEST = JSON.stringify(
   2,
 )
 
-const SAMPLE_HTML = `<section style="padding:24px;font-family:var(--font-sans, system-ui)">
+const SAMPLE_HTML = `<section style="padding:24px;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif">
   <h2 style="margin:0 0 8px">自定义区块</h2>
   <p style="color:#64748b">这段 HTML 在独立沙箱里运行，只能通过数据桥读写被授权的集合。</p>
   <button id="ping" style="margin-top:12px;padding:8px 14px;border:0;border-radius:8px;background:#0f766e;color:#fff">点我</button>

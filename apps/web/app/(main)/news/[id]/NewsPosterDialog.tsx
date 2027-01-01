@@ -38,12 +38,26 @@ export function NewsPosterDialog({
     if (!open) return
     setStatus('idle')
     setReady(false)
-    const frame = window.requestAnimationFrame(() => {
-      const canvas = canvasRef.current
-      if (!canvas) return
-      setReady(drawNewsPoster(canvas, article))
-    })
-    return () => window.cancelAnimationFrame(frame)
+    let cancelled = false
+    let frame = 0
+    const draw = async () => {
+      try {
+        await document.fonts.ready
+      } catch {
+        // 字体加载失败时继续使用回退字体,不阻断海报生成
+      }
+      if (cancelled) return
+      frame = window.requestAnimationFrame(() => {
+        const canvas = canvasRef.current
+        if (!canvas) return
+        setReady(drawNewsPoster(canvas, article))
+      })
+    }
+    void draw()
+    return () => {
+      cancelled = true
+      if (frame) window.cancelAnimationFrame(frame)
+    }
   }, [open, article])
 
   const handleDownload = () => {

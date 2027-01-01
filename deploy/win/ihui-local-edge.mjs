@@ -7319,6 +7319,9 @@ function optimizeStaticHeaders(url, headers) {
   ]) delete headers[key]
   if (/^\/fonts\//.test(url)) {
     headers['cache-control'] = 'public, max-age=604800, stale-while-revalidate=604800'
+    headers['access-control-allow-origin'] = '*'
+    headers['cross-origin-resource-policy'] = 'cross-origin'
+    headers['x-content-type-options'] = 'nosniff'
   } else if (url === '/manifest.webmanifest' || url === '/manifest.json') {
     headers['cache-control'] = 'public, max-age=86400, stale-while-revalidate=604800'
   } else if (/^\/(?:images|brands|footer)\//.test(url)) {

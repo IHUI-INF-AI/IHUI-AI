@@ -7,7 +7,7 @@
 // 本文件只负责生成 SVG 字符串(纯函数,可单测);下载流程由 conversation-export 驱动。
 import { escapeXml } from '@ihui/shared/utils/xml-escape'
 
-// 固定 720×360,字体 fallback 系统栈,中文按估算宽度逐字截断,文本统一转义 &<>。
+// 固定 720×360,使用项目统一 HarmonyOS Sans SC 字体栈,中文按估算宽度逐字截断,文本统一转义 &<>。
 
 export const SHARE_CARD_WIDTH = 720
 export const SHARE_CARD_HEIGHT = 360
@@ -96,13 +96,13 @@ export function buildShareCardSvg(input: ShareCardInput): string {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${SHARE_CARD_WIDTH}" height="${SHARE_CARD_HEIGHT}" viewBox="0 0 ${SHARE_CARD_WIDTH} ${SHARE_CARD_HEIGHT}">` +
     `<rect width="${SHARE_CARD_WIDTH}" height="${SHARE_CARD_HEIGHT}" fill="#ffffff"/>` +
     `<rect width="${SHARE_CARD_WIDTH}" height="8" fill="${brand}"/>` +
-    `<text x="${pad}" y="${56}" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="26" font-weight="700" fill="#111111">${titleSpans}</text>` +
-    `<text x="${pad}" y="${132}" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="${brand}">${escapeXml(input.userLabel || 'User')}</text>` +
-    `<text x="${pad}" y="${152}" font-family="system-ui, sans-serif" font-size="14" fill="#1e293b">${userSpans}</text>` +
-    `<text x="${pad}" y="${212}" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="${brand}">AI</text>` +
-    `<text x="${pad}" y="${232}" font-family="system-ui, sans-serif" font-size="14" fill="#334155">${aiSpans}</text>` +
-    `<text x="${pad}" y="${336}" font-family="system-ui, sans-serif" font-size="12" fill="#94a3b8">${escapeXml(input.time)}</text>` +
-    `<text x="${SHARE_CARD_WIDTH - pad}" y="${336}" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" fill="${brand}">${escapeXml(input.model || 'AI')}</text>` +
+    `<text x="${pad}" y="${56}" font-family="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="26" font-weight="700" fill="#111111">${titleSpans}</text>` +
+    `<text x="${pad}" y="${132}" font-family="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="${brand}">${escapeXml(input.userLabel || 'User')}</text>` +
+    `<text x="${pad}" y="${152}" font-family="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#1e293b">${userSpans}</text>` +
+    `<text x="${pad}" y="${212}" font-family="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="${brand}">AI</text>` +
+    `<text x="${pad}" y="${232}" font-family="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#334155">${aiSpans}</text>` +
+    `<text x="${pad}" y="${336}" font-family="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" fill="#94a3b8">${escapeXml(input.time)}</text>` +
+    `<text x="${SHARE_CARD_WIDTH - pad}" y="${336}" text-anchor="end" font-family="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" fill="${brand}">${escapeXml(input.model || 'AI')}</text>` +
     `</svg>`
   )
 }
