@@ -15,6 +15,7 @@
 import type { CompiledColumn, CompiledCrud } from '../spec/compile'
 import type { CrudSpec } from '../spec/schema'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { staticHtmlButtonsStyleTag } from '@ihui/shared/design/static-html-buttons'
 import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { staticHtmlTooltipScript } from '@ihui/shared/design/static-html-tooltip'
 import { formatNumber } from '@ihui/shared/utils/date-utils'
@@ -73,8 +74,7 @@ body{margin:0;background:#f1f5f9;color:var(--fg);
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
 h1{font-size:20px;margin:0 0 4px}
 .sub{color:var(--muted-fg);font-size:13px;margin:0}
-.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:var(--radius-md);
-  border:1px solid var(--border);background:#fff;font-size:13px;cursor:pointer}
+.btn{border:1px solid var(--border);background:#fff;font-weight:500}
 .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
 .tabs{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--border);
   border-radius:var(--radius-lg);background:var(--muted-bg);margin-bottom:16px}
@@ -98,7 +98,6 @@ code{background:var(--muted-bg);border-radius:var(--radius-xs);padding:2px 6px;f
 .num{font-variant-numeric:tabular-nums}
 .truncate{position:relative;display:block;max-width:34ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted-fg)}
 .row-actions{display:flex;gap:4px;justify-content:flex-end}
-.row-actions .btn{height:28px;padding:0 8px;font-size:12px}
 .row-actions .danger{color:var(--destructive)}
 .foot{margin-top:16px;display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
 .panel{padding:14px 16px;border-radius:var(--radius-xl);border:1px solid var(--border);background:#fff}
@@ -138,8 +137,8 @@ export function renderPreviewHtml({
         .join('')
       const actions = actionColumn
         ? `<td class="right"><div class="row-actions">
-            ${compiled.actions.some((action) => action.id === 'update') ? `<button class="btn">${esc(compiled.actions.find((action) => action.id === 'update')?.label ?? '')}</button>` : ''}
-            ${compiled.actions.some((action) => action.id === 'delete') ? `<button class="btn danger">${esc(compiled.actions.find((action) => action.id === 'delete')?.label ?? '')}</button>` : ''}
+            ${compiled.actions.some((action) => action.id === 'update') ? `<button class="ihui-btn ihui-btn-xs btn">${esc(compiled.actions.find((action) => action.id === 'update')?.label ?? '')}</button>` : ''}
+            ${compiled.actions.some((action) => action.id === 'delete') ? `<button class="ihui-btn ihui-btn-xs btn danger">${esc(compiled.actions.find((action) => action.id === 'delete')?.label ?? '')}</button>` : ''}
           </div></td>`
         : ''
       return `<tr>${cells}${actions}</tr>`
@@ -170,6 +169,7 @@ export function renderPreviewHtml({
 <head>
 ${ihuiStaticFontsStyleTag()}
 ${staticHtmlControlsStyleTag()}
+${staticHtmlButtonsStyleTag()}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(compiled.title)} · gen-ui 预览</title>
@@ -184,7 +184,7 @@ ${staticHtmlControlsStyleTag()}
     </div>
     ${
       compiled.actions.some((action) => action.id === 'create')
-        ? `<button class="btn primary">+ ${esc(compiled.actions.find((action) => action.id === 'create')?.label ?? '新建')}</button>`
+        ? `<button class="ihui-btn btn primary">+ ${esc(compiled.actions.find((action) => action.id === 'create')?.label ?? '新建')}</button>`
         : ''
     }
   </div>
