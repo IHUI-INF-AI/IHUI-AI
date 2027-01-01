@@ -49,7 +49,7 @@ export default function EditThemePage() {
           textColor: d.textColor,
           borderColor: d.borderColor,
           radius: String(d.radius ?? ''),
-          font: d.font ?? 'system-ui',
+          font: d.font ?? 'HarmonyOS Sans SC',
         })
       }
       setLoading(false)

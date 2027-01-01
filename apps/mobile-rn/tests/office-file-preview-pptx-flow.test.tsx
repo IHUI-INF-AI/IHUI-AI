@@ -12,6 +12,11 @@ import { describe, expect, it, vi, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as FileSystem from 'expo-file-system/legacy'
 import { extractPptxEditorSeed } from '@ihui/shared/utils/pptx-revision'
+import {
+  addMindNoteChild,
+  createMindNoteDoc,
+  serializeMindNote,
+} from '@ihui/shared/utils/mindnote-model'
 import { OfficeFilePreviewScreen } from '../src/screens/OfficeFilePreviewScreen'
 
 const FIXTURE_PPTX_BASE64 =
@@ -80,8 +85,9 @@ vi.mock('@/platform/image-picker', () => ({
   launchImageLibraryAsync: vi.fn(async () => ({ canceled: true, assets: [] })),
 }))
 
+const routeParams = vi.hoisted(() => ({ fileId: 'file-1', name: 'demo.pptx' }))
 vi.mock('@react-navigation/native', () => ({
-  useRoute: () => ({ params: { fileId: 'file-1', name: 'demo.pptx' } }),
+  useRoute: () => ({ params: routeParams }),
 }))
 
 vi.mock('@ihui/api-client', () => ({
@@ -490,6 +496,47 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
     expect(savedSeed.cx).toBe(9144000)
     expect(savedSeed.cy).toBe(6858000)
     expect(savedSeed.slides[0]?.transition?.effect).not.toBeNull()
+  })
+})
+
+describe('OfficeFilePreviewScreen 思维笔记本地撤销重做', () => {
+  it('修改节点后撤销回到原文、重做回到改后文本，保存写出重做后的内容', async () => {
+    routeParams.name = '项目大纲.imind'
+    let doc = createMindNoteDoc('项目大纲')
+    doc = addMindNoteChild(doc, doc.root.id, '第一项')
+    const fixture = serializeMindNote(doc)
+    const fetchMock = vi.fn(async (input: unknown, init?: { method?: string }) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/versions')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      return { ok: true, status: 200, text: async () => fixture }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(createElement(OfficeFilePreviewScreen))
+    const inputs = await screen.findAllByPlaceholderText('输入节点内容')
+    expect(inputs).toHaveLength(2)
+    fireEvent.change(inputs[1]!, { target: { value: '改后的第一项' } })
+    expect(
+      (screen.getAllByPlaceholderText('输入节点内容')[1] as HTMLInputElement).value,
+    ).toBe('改后的第一项')
+
+    fireEvent.click(screen.getByText('撤销'))
+    expect(
+      (screen.getAllByPlaceholderText('输入节点内容')[1] as HTMLInputElement).value,
+    ).toBe('第一项')
+
+    fireEvent.click(screen.getByText('重做'))
+    expect(
+      (screen.getAllByPlaceholderText('输入节点内容')[1] as HTMLInputElement).value,
+    ).toBe('改后的第一项')
+
+    fireEvent.click(screen.getByText('保存'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('已保存为新版本')).toBeTruthy()
+    const writeCall = vi.mocked(FileSystem.writeAsStringAsync).mock.calls.at(-1)
+    expect(String(writeCall?.[1])).toContain('改后的第一项')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

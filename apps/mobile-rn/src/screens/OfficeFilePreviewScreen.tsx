@@ -31,6 +31,15 @@ import {
   type MindNoteDoc,
 } from '@ihui/shared/utils/mindnote-model'
 import {
+  canRedo as historyCanRedo,
+  canUndo as historyCanUndo,
+  emptyHistoryStack,
+  pushHistory,
+  redoHistory,
+  undoHistory,
+  type HistoryStack,
+} from '@ihui/shared/utils/history-stack'
+import {
   addBoardConnector,
   addBoardElement,
   boardConnectorEndpoints,
@@ -896,6 +905,10 @@ export function OfficeFilePreviewScreen() {
   const [showMembers, setShowMembers] = useState(false)
   const [showVersions, setShowVersions] = useState(false)
   const [mindnote, setMindnote] = useState<MindNoteDoc | null>(null)
+  const mindnoteRef = useRef<MindNoteDoc | null>(null)
+  const mindnoteHistoryRef = useRef<HistoryStack<MindNoteDoc>>(emptyHistoryStack<MindNoteDoc>())
+  const [mindnoteHistoryState, setMindnoteHistoryState] = useState({ canUndo: false, canRedo: false })
+  mindnoteRef.current = mindnote
   const [board, setBoard] = useState<BoardDoc | null>(null)
   const [bitable, setBitable] = useState<BitableDoc | null>(null)
   const [officeBytes, setOfficeBytes] = useState<Uint8Array | null>(null)
@@ -1086,11 +1099,60 @@ export function OfficeFilePreviewScreen() {
   const [saveHint, setSaveHint] = useState('')
   const [saveError, setSaveError] = useState('')
 
+  // 思维笔记本地撤销/重做：复用共享 history-stack 纯函数，仅本端做状态接线。
+  const applyMindnote = useCallback((updater: (current: MindNoteDoc) => MindNoteDoc): void => {
+    const current = mindnoteRef.current
+    if (!current) return
+    const next = updater(current)
+    if (next === current) return
+    mindnoteRef.current = next
+    mindnoteHistoryRef.current = pushHistory(mindnoteHistoryRef.current, current)
+    setMindnote(next)
+    setMindnoteHistoryState({ canUndo: true, canRedo: false })
+  }, [])
+
+  const undoMindnote = useCallback((): void => {
+    const current = mindnoteRef.current
+    if (!current) return
+    const step = undoHistory(mindnoteHistoryRef.current, current)
+    if (!step) return
+    mindnoteRef.current = step.state
+    mindnoteHistoryRef.current = step.stack
+    setMindnote(step.state)
+    setMindnoteHistoryState({
+      canUndo: historyCanUndo(step.stack),
+      canRedo: historyCanRedo(step.stack),
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }, [])
+
+  const redoMindnote = useCallback((): void => {
+    const current = mindnoteRef.current
+    if (!current) return
+    const step = redoHistory(mindnoteHistoryRef.current, current)
+    if (!step) return
+    mindnoteRef.current = step.state
+    mindnoteHistoryRef.current = step.stack
+    setMindnote(step.state)
+    setMindnoteHistoryState({
+      canUndo: historyCanUndo(step.stack),
+      canRedo: historyCanRedo(step.stack),
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }, [])
+
   const load = useCallback(async () => {
     setStatus('loading')
     setError('')
     setOfficeEditMode(false)
     setMindnote(null)
+    mindnoteRef.current = null
+    mindnoteHistoryRef.current = emptyHistoryStack<MindNoteDoc>()
+    setMindnoteHistoryState({ canUndo: false, canRedo: false })
     setBoard(null)
     setBitable(null)
     setOfficeBytes(null)
@@ -5583,6 +5645,28 @@ export function OfficeFilePreviewScreen() {
             <Button variant="ghost" size="auto" onPress={() => void exportMindnoteMarkdown()}>
               <Text className="text-sm text-primary">导出 MD</Text>
             </Button>
+            <Button variant="ghost" size="auto" onPress={undoMindnote}>
+              <Text
+                className={
+                  mindnoteHistoryState.canUndo
+                    ? 'text-sm text-primary'
+                    : 'text-sm text-muted-foreground'
+                }
+              >
+                撤销
+              </Text>
+            </Button>
+            <Button variant="ghost" size="auto" onPress={redoMindnote}>
+              <Text
+                className={
+                  mindnoteHistoryState.canRedo
+                    ? 'text-sm text-primary'
+                    : 'text-sm text-muted-foreground'
+                }
+              >
+                重做
+              </Text>
+            </Button>
             <Button
               variant="ghost"
               size="auto"
@@ -5610,7 +5694,7 @@ export function OfficeFilePreviewScreen() {
               setDirty(true)
               setSaveHint('')
               setSaveError('')
-              setMindnote((current) => (current ? renameMindNoteDoc(current, text) : current))
+              applyMindnote((current) => (current ? renameMindNoteDoc(current, text) : current))
             }}
           />
           {flattenMindNoteOutline(mindnote).map(({ node, depth, hasChildren }) => (
@@ -5623,7 +5707,7 @@ export function OfficeFilePreviewScreen() {
                 variant="ghost"
                 size="auto"
                 onPress={() =>
-                  setMindnote((current) =>
+                  applyMindnote((current) =>
                     current ? toggleMindNoteCollapsed(current, node.id) : current,
                   )
                 }
@@ -5649,7 +5733,7 @@ export function OfficeFilePreviewScreen() {
                   setDirty(true)
                   setSaveHint('')
                   setSaveError('')
-                  setMindnote((current) =>
+                  applyMindnote((current) =>
                     current ? updateMindNoteText(current, node.id, text) : current,
                   )
                 }}
@@ -5660,7 +5744,7 @@ export function OfficeFilePreviewScreen() {
                 onPress={() => {
                   setDirty(true)
                   setSaveHint('')
-                  setMindnote((current) =>
+                  applyMindnote((current) =>
                     current ? addMindNoteChild(current, node.id, '新节点') : current,
                   )
                 }}
@@ -5673,7 +5757,7 @@ export function OfficeFilePreviewScreen() {
                 onPress={() => {
                   setDirty(true)
                   setSaveHint('')
-                  setMindnote((current) =>
+                  applyMindnote((current) =>
                     current ? addMindNoteSibling(current, node.id, '新节点') : current,
                   )
                 }}
@@ -5687,7 +5771,7 @@ export function OfficeFilePreviewScreen() {
                   setDirty(true)
                   setSaveHint('')
                   setSaveError('')
-                  setMindnote((current) =>
+                  applyMindnote((current) =>
                     current ? indentMindNoteNode(current, node.id) : current,
                   )
                 }}
@@ -5701,7 +5785,7 @@ export function OfficeFilePreviewScreen() {
                   setDirty(true)
                   setSaveHint('')
                   setSaveError('')
-                  setMindnote((current) =>
+                  applyMindnote((current) =>
                     current ? outdentMindNoteNode(current, node.id) : current,
                   )
                 }}
@@ -5715,7 +5799,7 @@ export function OfficeFilePreviewScreen() {
                   onPress={() => {
                     setDirty(true)
                     setSaveHint('')
-                    setMindnote((current) =>
+                    applyMindnote((current) =>
                       current ? removeMindNoteNode(current, node.id) : current,
                     )
                   }}

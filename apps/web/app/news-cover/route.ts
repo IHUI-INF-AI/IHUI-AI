@@ -188,17 +188,17 @@ export async function GET(request: Request): Promise<Response> {
   <g transform="translate(80 58)">
     <rect width="40" height="40" rx="${rnRadius.xl}" fill="${accent}"/>
     <path d="M11 28 L20 11 L29 28 M15.5 22 H24.5" fill="none" stroke="#06111f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="54" y="27" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Noto Sans CJK SC',sans-serif" font-size="25" font-weight="700" fill="#e2e8f0">智汇 AI · 资讯</text>
+    <text x="54" y="27" font-family="${IHUI_STATIC_FONT_STACK}" font-size="25" font-weight="700" fill="#e2e8f0">智汇 AI · 资讯</text>
     <rect x="982" y="-2" width="58" height="32" rx="${rnRadius.lg}" fill="rgba(255,255,255,0.06)" stroke="${accent}" stroke-opacity="0.35"/>
-    <text x="1011" y="20" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="${accent}">AI</text>
+    <text x="1011" y="20" text-anchor="middle" font-family="${IHUI_STATIC_FONT_STACK}" font-size="14" font-weight="700" fill="${accent}">AI</text>
   </g>
   <rect x="80" y="138" width="92" height="5" rx="${rnRadius.xs}" fill="${accent}"/>
-  <text x="188" y="148" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="18" font-weight="600" fill="${accent}" letter-spacing="3">AI INTELLIGENCE</text>
-  <g font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Noto Sans CJK SC',sans-serif">${tspans}</g>
+  <text x="188" y="148" font-family="${IHUI_STATIC_FONT_STACK}" font-size="18" font-weight="600" fill="${accent}" letter-spacing="3">AI INTELLIGENCE</text>
+  <g font-family="${IHUI_STATIC_FONT_STACK}">${tspans}</g>
   <rect x="80" y="${HEIGHT - 118}" width="360" height="2" fill="url(#bar)"/>
-  <text x="80" y="${HEIGHT - 72}" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="23" font-weight="600" fill="#cbd5e1">${escapeXml(source || '7×24 小时全球 AI 情报')}</text>
-  <text x="${WIDTH - 80}" y="${HEIGHT - 72}" text-anchor="end" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="21" font-weight="600" fill="rgba(226,232,240,0.55)">智汇 AI · 不止于办公</text>
-  <text x="1120" y="600" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="128" font-weight="800" fill="rgba(255,255,255,0.055)" letter-spacing="-6">NEWS</text>
+  <text x="80" y="${HEIGHT - 72}" font-family="${IHUI_STATIC_FONT_STACK}" font-size="23" font-weight="600" fill="#cbd5e1">${escapeXml(source || '7×24 小时全球 AI 情报')}</text>
+  <text x="${WIDTH - 80}" y="${HEIGHT - 72}" text-anchor="end" font-family="${IHUI_STATIC_FONT_STACK}" font-size="21" font-weight="600" fill="rgba(226,232,240,0.55)">智汇 AI · 不止于办公</text>
+  <text x="1120" y="600" text-anchor="end" font-family="${IHUI_STATIC_FONT_STACK}" font-size="128" font-weight="800" fill="rgba(255,255,255,0.055)" letter-spacing="-6">NEWS</text>
 </svg>`
   const fontCss = await loadCoverFontCss()
   const svg = rawSvg
