@@ -247,7 +247,7 @@ def _render_html(title: str, option: dict[str, Any]) -> str:
 <!-- 国内环境可替换为本地 echarts.min.js -->
 <script src="{_ECHARTS_CDN}"></script>
 </head>
-<body style="margin:0;padding:16px;background:#fff;font-family:system-ui,'PingFang SC','Microsoft YaHei',sans-serif;">
+<body style="margin:0;padding:16px;background:#fff;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;">
 <div id="chart" style="width:100%;height:{_CHART_HEIGHT_PX}px"></div>
 <script>
 var chart = echarts.init(document.getElementById('chart'));

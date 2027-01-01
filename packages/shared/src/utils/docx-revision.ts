@@ -3936,7 +3936,7 @@ function docxWatermarkParagraphXml(text: string): string {
     '<v:shape id="IhuiTextWatermark" o:spid="_x0000_s2049" type="#_x0000_t136" ' +
     'style="position:absolute;margin-left:0;margin-top:0;width:468pt;height:117pt;rotation:315;z-index:-251658752;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin" ' +
     `o:allowincell="f" fillcolor="silver" stroked="f"><v:fill opacity=".5"/>` +
-    `<v:textpath style="font-family:&quot;Microsoft YaHei&quot;;font-size:1pt" string="${value}"/></v:shape>` +
+    `<v:textpath style="font-family:&quot;HarmonyOS Sans SC&quot;;font-size:1pt" string="${value}"/></v:shape>` +
     '</w:pict></w:r></w:p>'
   )
 }

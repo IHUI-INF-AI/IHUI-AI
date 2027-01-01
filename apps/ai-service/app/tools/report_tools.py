@@ -150,7 +150,7 @@ def _render_html(
 <title>{safe_title}</title>
 <style>
 body {{ margin:0; padding:24px; background:#fff; color:#1f2328;
-  font-family:system-ui,'PingFang SC','Microsoft YaHei',sans-serif; line-height:1.7; }}
+  font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif; line-height:1.7; }}
 main {{ max-width:820px; margin:0 auto; }}
 h1 {{ font-size:22px; margin:0 0 4px; }}
 .period {{ color:#57606a; margin:0 0 20px; font-size:14px; }}

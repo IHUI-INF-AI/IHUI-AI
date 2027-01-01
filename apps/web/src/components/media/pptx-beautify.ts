@@ -48,7 +48,7 @@ export const PPTX_BEAUTIFY_THEMES: readonly PptxBeautifyTheme[] = [
     surface: '#EFF6FF',
     border: '#BFDBFE',
     text: '#1E293B',
-    fontFamily: 'Microsoft YaHei',
+    fontFamily: 'HarmonyOS Sans SC',
   },
   {
     id: 'fresh',
@@ -58,7 +58,7 @@ export const PPTX_BEAUTIFY_THEMES: readonly PptxBeautifyTheme[] = [
     surface: '#CCFBF1',
     border: '#99F6E4',
     text: '#134E4A',
-    fontFamily: 'Microsoft YaHei',
+    fontFamily: 'HarmonyOS Sans SC',
   },
   {
     id: 'warm',
@@ -68,7 +68,7 @@ export const PPTX_BEAUTIFY_THEMES: readonly PptxBeautifyTheme[] = [
     surface: '#FEF3C7',
     border: '#FDE68A',
     text: '#78350F',
-    fontFamily: 'Microsoft YaHei',
+    fontFamily: 'HarmonyOS Sans SC',
   },
   {
     id: 'minimal',
@@ -78,7 +78,7 @@ export const PPTX_BEAUTIFY_THEMES: readonly PptxBeautifyTheme[] = [
     surface: '#F3F4F6',
     border: '#D1D5DB',
     text: '#1F2937',
-    fontFamily: 'Microsoft YaHei',
+    fontFamily: 'HarmonyOS Sans SC',
   },
 ]
 

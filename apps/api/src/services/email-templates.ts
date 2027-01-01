@@ -330,7 +330,7 @@ function bulletproofButton(
   const padding = opts?.compact ? '12px 30px' : '16px 46px'
   const fontSize = opts?.compact ? '16px' : '19px'
   const letterSpacing = opts?.compact ? '2px' : '5px'
-  const aStyle = `display:inline-block;padding:${padding};font-family:'Microsoft YaHei','SimHei',sans-serif;font-size:${fontSize};font-weight:bold;letter-spacing:${letterSpacing};color:${solid ? '#0A0A0C' : bg};text-decoration:none;`
+  const aStyle = `display:inline-block;padding:${padding};font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:${fontSize};font-weight:bold;letter-spacing:${letterSpacing};color:${solid ? '#0A0A0C' : bg};text-decoration:none;`
   // 邮件客户端里 td[align=center] 不保证让嵌套 table 居中,必须自带 align + margin:auto
   const tableAttrs = opts?.center ? ` align="center" style="margin:0 auto;"` : ''
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"${tableAttrs}><tr><td ${tdStyle}><a href="${href}" target="_blank" style="${aStyle}">${label}</a></td></tr></table>`
@@ -375,7 +375,7 @@ function renderDispatchEmail(input: DispatchLayoutInput): string {
     ? `<div style="margin-top:10px;">${escapeHtml(input.footNote)}</div>`
     : ''
   const contactQr = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr>
-    <td valign="middle" style="font-family:'Microsoft YaHei',sans-serif;font-size:15px;line-height:1.9;color:${t.body};">
+    <td valign="middle" style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:15px;line-height:1.9;color:${t.body};">
       <div style="font-family:Consolas,monospace;font-size:13px;color:${t.dim};letter-spacing:3px;">${chrome.directLine}</div>
       <div style="margin-top:8px;">${chrome.contact(accent)}</div>
     </td>
@@ -387,11 +387,11 @@ function renderDispatchEmail(input: DispatchLayoutInput): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${t.pageBg}"><tr><td align="center" style="padding:24px 8px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${t.cardBg}" style="width:600px;max-width:600px;background:${t.cardBg};">
   <tr><td style="padding:28px 36px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:Consolas,'Courier New',monospace;font-size:14px;color:${t.dim};letter-spacing:2px;">IHUI-CORE<span style="color:${accent};">&nbsp;&nbsp;//&nbsp;&nbsp;${escapeHtml(input.tag)}</span></td><td width="64" align="right" valign="top"><img src="cid:${EMAIL_LOGO_CID}" width="56" height="56" alt="IHUI AI" style="display:block;border:1px solid ${t.hairline};"></td></tr></table></td></tr>
-  <tr><td style="padding:14px 36px 0;font-family:Impact,'Arial Black','Microsoft YaHei',sans-serif;font-size:64px;line-height:70px;font-weight:bold;color:${t.ink};letter-spacing:3px;">IHUI<span style="color:${accent};">.</span></td></tr>
+  <tr><td style="padding:14px 36px 0;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:64px;line-height:70px;font-weight:bold;color:${t.ink};letter-spacing:3px;">IHUI<span style="color:${accent};">.</span></td></tr>
   <tr><td style="padding:10px 36px 0;font-family:Consolas,monospace;font-size:14px;color:${t.dim};letter-spacing:5px;">${chrome.brandLine}</td></tr>
   <tr><td style="padding:16px 36px 0;"><div style="height:4px;background:${accent};font-size:0;line-height:0;">&nbsp;</div></td></tr>
   <tr><td style="padding:26px 36px 0;font-family:Consolas,monospace;font-size:14px;color:${accent};letter-spacing:3px;">[&nbsp;${escapeHtml(input.tag)}&nbsp;]</td></tr>
-  <tr><td style="padding:10px 36px 0;font-family:'Microsoft YaHei','SimHei',sans-serif;font-size:27px;font-weight:900;color:${t.ink};letter-spacing:2px;">${escapeHtml(input.title)}</td></tr>
+  <tr><td style="padding:10px 36px 0;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:27px;font-weight:900;color:${t.ink};letter-spacing:2px;">${escapeHtml(input.title)}</td></tr>
   <tr><td style="padding:20px 36px 4px;">${input.bodyHtml}</td></tr>
   ${button}
   <tr><td style="padding:26px 36px 30px;border-top:1px dashed ${t.hairline};">
@@ -404,7 +404,7 @@ function renderDispatchEmail(input: DispatchLayoutInput): string {
 
 // ================= 版式原子 =================
 
-const FONT_VALUE = `font-family:'Microsoft YaHei',sans-serif;font-size:19px;font-weight:bold;color:#F5F5F0;margin-top:7px;`
+const FONT_VALUE = `font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:19px;font-weight:bold;color:#F5F5F0;margin-top:7px;`
 
 /** 单个数据格(label 上 / value 下) */
 function cell(
@@ -430,12 +430,12 @@ function metaGrid(rows: string[], accent: string): string {
 
 /** 正文段落 */
 function para(text: string): string {
-  return `<div style="padding:0 0 20px;font-family:'Microsoft YaHei',sans-serif;font-size:18px;line-height:1.8;color:#C9C9C2;">${text}</div>`
+  return `<div style="padding:0 0 20px;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:18px;line-height:1.8;color:#C9C9C2;">${text}</div>`
 }
 
 /** 小注释块 */
 function note(text: string): string {
-  return `<div style="font-family:'Microsoft YaHei',sans-serif;font-size:15px;line-height:1.9;color:#C9C9C2;">${text}</div>`
+  return `<div style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:15px;line-height:1.9;color:#C9C9C2;">${text}</div>`
 }
 
 // ================= 类型化模板 =================
@@ -482,7 +482,7 @@ export function buildVerifyCodeCopyUrl(
 function inlineCopyButton(href: string): string {
   const t = DISPATCH_TOKENS
   const aStyle =
-    `display:inline-block;padding:9px 13px;font-family:'Microsoft YaHei','SimHei',sans-serif;` +
+    `display:inline-block;padding:9px 13px;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;` +
     `font-size:13px;line-height:13px;font-weight:bold;letter-spacing:1px;color:${t.accent};` +
     `text-decoration:none;white-space:nowrap;`
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${t.cardBg}" align="center" valign="middle" style="border:1px solid ${t.accent};border-radius:var(--radius-md);"><a href="${href}" target="_blank" style="${aStyle}">${escapeHtml('一键复制')}</a></td></tr></table>`
@@ -541,7 +541,7 @@ interface WelcomeEmailInput {
 /** 渲染注册欢迎邮件(含真实可点击控制台按钮) */
 export function renderWelcomeEmail(input: WelcomeEmailInput): DispatchEmail {
   const t = DISPATCH_TOKENS
-  const impactFont = `font-family:Impact,'Arial Black',sans-serif;font-size:26px;font-weight:bold;color:${t.ink};margin-top:4px;`
+  const impactFont = `font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:26px;font-weight:bold;color:${t.ink};margin-top:4px;`
   const body = `
     ${para(`欢迎入列,<b style="color:${t.ink};">${escapeHtml(input.nickname)}</b>。您的账号已创建,所有系统已就绪:`)}
     ${metaGrid(
@@ -644,7 +644,7 @@ export interface MaintenanceNoticeInput {
 /** 渲染系统维护通知 */
 export function renderMaintenanceNoticeEmail(input: MaintenanceNoticeInput): DispatchEmail {
   const t = DISPATCH_TOKENS
-  const impact = `font-family:Impact,'Arial Black',sans-serif;font-size:24px;font-weight:bold;color:${t.ink};margin-top:4px;`
+  const impact = `font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:24px;font-weight:bold;color:${t.ink};margin-top:4px;`
   const body = `
     ${para(`维护窗口内 <b style="color:${t.ink};">API 与控制台将出现短暂不可用</b>,对话与密钥调用请提前安排。`)}
     ${metaGrid(
@@ -703,15 +703,15 @@ export function renderChangelogEmail(input: {
       return `<tr><td style="padding:18px 0;${zebra}">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
           <td width="92" valign="top" style="font-family:Consolas,monospace;font-size:16px;font-weight:bold;color:${TAG_COLOR[item.tag]};letter-spacing:1px;">[${item.tag}]</td>
-          <td><div style="font-family:'Microsoft YaHei',sans-serif;font-size:20px;font-weight:900;color:${t.ink};">${escapeHtml(item.title)}</div>
-              <div style="font-family:'Microsoft YaHei',sans-serif;font-size:15px;color:${t.dim};margin-top:6px;">${escapeHtml(item.desc)}</div></td>
+          <td><div style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:20px;font-weight:900;color:${t.ink};">${escapeHtml(item.title)}</div>
+              <div style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:15px;color:${t.dim};margin-top:6px;">${escapeHtml(item.desc)}</div></td>
         </tr></table></td></tr>`
     })
     .join('')
   const origin = resolveWebOrigin()
   const body = `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>
-    <div style="padding:24px 0 6px;font-family:'Microsoft YaHei',sans-serif;font-size:16px;color:${t.body};">升级自动完成,无需任何操作。</div>`
+    <div style="padding:24px 0 6px;font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:16px;color:${t.body};">升级自动完成,无需任何操作。</div>`
   return {
     subject: `【智汇AI】v${input.version} 更新日志`,
     html: renderDispatchEmail({
@@ -742,9 +742,9 @@ export function renderLaunchEmail(input: LaunchEmailInput): DispatchEmail {
       const zebra = i % 2 === 1 ? `background:${t.cardBg};` : ''
       return `<tr><td style="padding:18px 0;${zebra}">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-          <td width="64" valign="top" style="font-family:Impact,'Arial Black',sans-serif;font-size:30px;font-weight:bold;color:${t.accent};">0${i + 1}</td>
-          <td><div style="font-family:'Microsoft YaHei',sans-serif;font-size:20px;font-weight:900;color:${t.ink};">${escapeHtml(f.title)}</div>
-              <div style="font-family:'Microsoft YaHei',sans-serif;font-size:15px;color:${t.dim};margin-top:6px;">${escapeHtml(f.desc)}</div></td>
+          <td width="64" valign="top" style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:30px;font-weight:bold;color:${t.accent};">0${i + 1}</td>
+          <td><div style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:20px;font-weight:900;color:${t.ink};">${escapeHtml(f.title)}</div>
+              <div style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:15px;color:${t.dim};margin-top:6px;">${escapeHtml(f.desc)}</div></td>
         </tr></table></td></tr>`
     })
     .join('')
@@ -920,7 +920,7 @@ export function renderLowBalanceEmail(input: LowBalanceEmailInput): DispatchEmai
   const t = DISPATCH_TOKENS
   const yuan = (input.costBalanceCents / 100).toFixed(2)
   const thresholdYuan = (input.thresholdCents / 100).toFixed(2)
-  const impact = `font-family:Impact,'Arial Black',sans-serif;font-size:26px;font-weight:bold;color:${t.danger};margin-top:4px;`
+  const impact = `font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:26px;font-weight:bold;color:${t.danger};margin-top:4px;`
   const mono = `font-family:Consolas,'Courier New',monospace;font-size:19px;font-weight:bold;color:${t.ink};margin-top:7px;`
   const body = `
     ${para(`您的 API Key <b style="color:${t.ink};">「${escapeHtml(input.keyName)}」</b> 余额已不足,为避免调用中断请尽快充值:`)}
@@ -967,7 +967,7 @@ export function renderNoticeEmail(input: NoticeEmailInput): DispatchEmail {
   const greeting = input.userName ? `${escapeHtml(input.userName)},` : ''
   const body = `
     ${para(`${greeting}您有一条新的系统通知:`)}
-    <div style="font-family:'Microsoft YaHei',sans-serif;font-size:17px;line-height:1.9;color:${t.ink};border:1px dashed ${t.accent};padding:18px 22px;margin:0 0 24px;">${multiLineHtml(input.content)}</div>`
+    <div style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:17px;line-height:1.9;color:${t.ink};border:1px dashed ${t.accent};padding:18px 22px;margin:0 0 24px;">${multiLineHtml(input.content)}</div>`
   return {
     subject: input.title,
     html: renderDispatchEmail({
@@ -995,7 +995,7 @@ interface PaymentReceiptEmailInput {
 /** 渲染支付成功收据(品牌绿喜庆版式 + Impact 金额大字) */
 export function renderPaymentReceiptEmail(input: PaymentReceiptEmailInput): DispatchEmail {
   const t = DISPATCH_TOKENS
-  const impact = `font-family:Impact,'Arial Black',sans-serif;font-size:26px;font-weight:bold;color:${t.accent};margin-top:4px;`
+  const impact = `font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:26px;font-weight:bold;color:${t.accent};margin-top:4px;`
   const mono = `font-family:Consolas,'Courier New',monospace;font-size:19px;font-weight:bold;color:${t.ink};margin-top:7px;`
   const productValue = `${escapeHtml(input.productTitle)}${input.quantity > 1 ? ` <span style="color:#8A8A85;">×${input.quantity}</span>` : ''}`
   const body = `
@@ -1007,7 +1007,7 @@ export function renderPaymentReceiptEmail(input: PaymentReceiptEmailInput): Disp
           cell('PAID_AT', escapeHtml(input.paidAt), t.accent, { valueStyle: mono }),
         ]),
         metaRow([
-          `<td colspan="2" style="border-top:1px dashed ${t.accent};padding:16px 22px;"><div style="font-family:Consolas,monospace;font-size:12px;color:#8A8A85;letter-spacing:3px;">PRODUCT</div><div style="font-family:'Microsoft YaHei',sans-serif;font-size:19px;font-weight:bold;color:${t.ink};margin-top:7px;">${productValue}</div></td>`,
+          `<td colspan="2" style="border-top:1px dashed ${t.accent};padding:16px 22px;"><div style="font-family:Consolas,monospace;font-size:12px;color:#8A8A85;letter-spacing:3px;">PRODUCT</div><div style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:19px;font-weight:bold;color:${t.ink};margin-top:7px;">${productValue}</div></td>`,
           cell('AMOUNT', `¥${escapeHtml(input.amountYuan)}`, t.accent, { valueStyle: impact }),
         ]),
         metaRow([
@@ -1064,12 +1064,12 @@ export function renderRefundResultEmail(input: RefundResultEmailInput): Dispatch
   const accent = ok ? t.accent : t.danger
   const tone = ok ? 'accent' : 'danger'
   const label = REFUND_STATUS_LABEL[input.status]
-  const impact = `font-family:Impact,'Arial Black',sans-serif;font-size:26px;font-weight:bold;color:${accent};margin-top:4px;`
+  const impact = `font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:26px;font-weight:bold;color:${accent};margin-top:4px;`
   const mono = `font-family:Consolas,'Courier New',monospace;font-size:19px;font-weight:bold;color:${t.ink};margin-top:7px;`
   const reasonRow = input.reason
     ? [
         metaRow([
-          `<td colspan="2" style="border-top:1px dashed ${accent};padding:16px 22px;"><div style="font-family:Consolas,monospace;font-size:12px;color:#8A8A85;letter-spacing:3px;">REASON</div><div style="font-family:'Microsoft YaHei',sans-serif;font-size:18px;line-height:1.8;color:${t.ink};margin-top:7px;">${escapeHtml(input.reason)}</div></td>`,
+          `<td colspan="2" style="border-top:1px dashed ${accent};padding:16px 22px;"><div style="font-family:Consolas,monospace;font-size:12px;color:#8A8A85;letter-spacing:3px;">REASON</div><div style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:18px;line-height:1.8;color:${t.ink};margin-top:7px;">${escapeHtml(input.reason)}</div></td>`,
         ]),
       ]
     : []
@@ -1143,12 +1143,12 @@ export function renderWithdrawalResultEmail(input: WithdrawalResultEmailInput): 
   const tone = ok ? 'accent' : 'danger'
   const statusText = ok ? '打款处理中' : '已驳回'
   const statusEn = ok ? 'PROCESSING' : 'REJECTED'
-  const impact = `font-family:Impact,'Arial Black',sans-serif;font-size:26px;font-weight:bold;color:${accent};margin-top:4px;`
+  const impact = `font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:26px;font-weight:bold;color:${accent};margin-top:4px;`
   const mono = `font-family:Consolas,'Courier New',monospace;font-size:19px;font-weight:bold;color:${t.ink};margin-top:7px;`
   const reasonRow = input.rejectReason
     ? [
         metaRow([
-          `<td colspan="2" style="border-top:1px dashed ${accent};padding:16px 22px;"><div style="font-family:Consolas,monospace;font-size:12px;color:#8A8A85;letter-spacing:3px;">REASON</div><div style="font-family:'Microsoft YaHei',sans-serif;font-size:18px;line-height:1.8;color:${t.ink};margin-top:7px;">${escapeHtml(input.rejectReason)}</div></td>`,
+          `<td colspan="2" style="border-top:1px dashed ${accent};padding:16px 22px;"><div style="font-family:Consolas,monospace;font-size:12px;color:#8A8A85;letter-spacing:3px;">REASON</div><div style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:18px;line-height:1.8;color:${t.ink};margin-top:7px;">${escapeHtml(input.rejectReason)}</div></td>`,
         ]),
       ]
     : []
@@ -1215,7 +1215,7 @@ interface RedeemSuccessEmailInput {
 /** 渲染兑换码成功通知(品牌绿喜庆版式 + Impact +token 大字) */
 export function renderRedeemSuccessEmail(input: RedeemSuccessEmailInput): DispatchEmail {
   const t = DISPATCH_TOKENS
-  const impact = `font-family:Impact,'Arial Black',sans-serif;font-size:26px;font-weight:bold;color:${t.accent};margin-top:4px;`
+  const impact = `font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:26px;font-weight:bold;color:${t.accent};margin-top:4px;`
   const mono = `font-family:Consolas,'Courier New',monospace;font-size:19px;font-weight:bold;color:${t.ink};margin-top:7px;`
   const balanceText =
     input.newTokenBalance === -1 ? '∞ 无限' : escapeHtml(String(input.newTokenBalance))
@@ -1330,7 +1330,7 @@ export function renderInvoiceResultEmail(input: InvoiceResultEmailInput): Dispat
   const accent = ok ? t.accent : t.danger
   const tone = ok ? 'accent' : 'danger'
   const statusText = ok ? '开具完成' : '未通过'
-  const impact = `font-family:Impact,'Arial Black',sans-serif;font-size:26px;font-weight:bold;color:${accent};margin-top:4px;`
+  const impact = `font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:26px;font-weight:bold;color:${accent};margin-top:4px;`
   const mono = `font-family:Consolas,'Courier New',monospace;font-size:19px;font-weight:bold;color:${t.ink};margin-top:7px;`
   const rows: string[] = [
     metaRow([
@@ -1362,7 +1362,7 @@ export function renderInvoiceResultEmail(input: InvoiceResultEmailInput): Dispat
   if (input.reason) {
     rows.push(
       metaRow([
-        `<td colspan="2" style="border-top:1px dashed ${accent};padding:16px 22px;"><div style="font-family:Consolas,monospace;font-size:12px;color:#8A8A85;letter-spacing:3px;">REASON</div><div style="font-family:'Microsoft YaHei',sans-serif;font-size:18px;line-height:1.8;color:${t.ink};margin-top:7px;">${escapeHtml(input.reason)}</div></td>`,
+        `<td colspan="2" style="border-top:1px dashed ${accent};padding:16px 22px;"><div style="font-family:Consolas,monospace;font-size:12px;color:#8A8A85;letter-spacing:3px;">REASON</div><div style="font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:18px;line-height:1.8;color:${t.ink};margin-top:7px;">${escapeHtml(input.reason)}</div></td>`,
       ]),
     )
   }
@@ -1415,7 +1415,7 @@ interface WalletRechargeEmailInput {
 /** 渲染钱包充值 API Key 成功通知(品牌绿,钱包扣款 + Key 到账) */
 export function renderWalletRechargeEmail(input: WalletRechargeEmailInput): DispatchEmail {
   const t = DISPATCH_TOKENS
-  const impact = `font-family:Impact,'Arial Black',sans-serif;font-size:26px;font-weight:bold;color:${t.accent};margin-top:4px;`
+  const impact = `font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;font-size:26px;font-weight:bold;color:${t.accent};margin-top:4px;`
   const mono = `font-family:Consolas,'Courier New',monospace;font-size:19px;font-weight:bold;color:${t.ink};margin-top:7px;`
   const balanceText =
     input.newTokenBalance === -1 ? '∞ 无限' : escapeHtml(String(input.newTokenBalance))

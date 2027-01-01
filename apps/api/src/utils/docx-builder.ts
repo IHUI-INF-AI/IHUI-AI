@@ -149,7 +149,7 @@ function run(text: string, options: RunOptions = {}): string {
   const size = options.size ?? 22
   const color = options.color ? `<w:color w:val="${normalizeColor(options.color, '333333')}"/>` : ''
   return (
-    `<w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/>` +
+    `<w:r><w:rPr><w:rFonts w:ascii="HarmonyOS Sans SC" w:hAnsi="HarmonyOS Sans SC" w:eastAsia="HarmonyOS Sans SC"/>` +
     `${options.bold ? '<w:b/>' : ''}${color}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/></w:rPr>` +
     `<w:t xml:space="preserve">${escapeXmlText(text)}</w:t></w:r>`
   )
@@ -253,7 +253,7 @@ function stylesXml(): string {
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
     '<w:docDefaults><w:rPrDefault><w:rPr>' +
-    '<w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/>' +
+    '<w:rFonts w:ascii="HarmonyOS Sans SC" w:hAnsi="HarmonyOS Sans SC" w:eastAsia="HarmonyOS Sans SC"/>' +
     '<w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault>' +
     '<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault>' +
     '</w:docDefaults>' +

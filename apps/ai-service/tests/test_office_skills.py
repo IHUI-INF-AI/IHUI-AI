@@ -3396,7 +3396,7 @@ async def test_word_edit_replace_text_and_add_table(office_dir: Path):
     assert new_table.style.name == "Table Grid"
     header_run = new_table.cell(0, 0).paragraphs[0].runs[0]
     assert header_run.font.bold is True
-    assert header_run.font.name == "微软雅黑"
+    assert header_run.font.name == "HarmonyOS Sans SC"
 
     before = path.read_bytes()
     failed = await office._word_edit(
@@ -3977,7 +3977,7 @@ async def test_ppt_edit_add_textbox_styles_and_validation(office_dir: Path):
     for paragraph in paragraphs:
         assert paragraph.alignment == PP_ALIGN.CENTER
         run = paragraph.runs[0]
-        assert run.font.name == "微软雅黑"
+        assert run.font.name == "HarmonyOS Sans SC"
         assert run.font.size == Pt(16)
         assert run.font.bold is True
         assert run.font.color.rgb == RGBColor(0xFF, 0x00, 0x00)

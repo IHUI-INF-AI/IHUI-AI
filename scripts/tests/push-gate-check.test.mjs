@@ -10,6 +10,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkPush, runPreReceive } from '../lib/push-gate-check.mjs'
+import { extractSection, sha256Of } from '../root-guard.mjs'
 
 function makeRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-push-gate-'))
@@ -970,6 +971,79 @@ test('服务端/静态 HTML 控件单源（push-gate 接收端）：绕过基座
     assert.equal(r5.ok, false)
     assert.match(r5.errors.join('\n'), /服务端\/静态 HTML 控件单源红线/)
     assert.match(r5.errors.join('\n'), /唯一真相源缺失/)
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
+
+test('根护栏：改受保护文件未同批重封清单 → 接收端拦截；同批重封 → 放行', async () => {
+  const repo = makeRepo()
+  try {
+    const md = '## 0. 全局铁律\n\n第一条\n\n## 1. 其它\n\n内容\n'
+    const baseFiles = {
+      'scripts/guardian-runner.mjs': 'export const runner = 1\n',
+      'scripts/data/judgement-libs.json': '{"libs":[]}\n',
+      'AGENTS.md': md,
+      'scripts/git-guardian.mjs': 'export const guardian = 1\n',
+    }
+    const manifestFor = (files) =>
+      JSON.stringify(
+        {
+          version: 1,
+          targets: [
+            {
+              id: 'guardian-runner',
+              path: 'scripts/guardian-runner.mjs',
+              mode: 'file',
+              sha256: sha256Of(files['scripts/guardian-runner.mjs']),
+            },
+            {
+              id: 'judgement-libs',
+              path: 'scripts/data/judgement-libs.json',
+              mode: 'file',
+              sha256: sha256Of(files['scripts/data/judgement-libs.json']),
+            },
+            {
+              id: 'agents-ironlaw',
+              path: 'AGENTS.md',
+              mode: 'section',
+              start: '## 0. 全局铁律',
+              sha256: sha256Of(extractSection(md, '## 0. 全局铁律')),
+            },
+            {
+              id: 'git-guardian',
+              path: 'scripts/git-guardian.mjs',
+              mode: 'file',
+              sha256: sha256Of(files['scripts/git-guardian.mjs']),
+            },
+          ],
+        },
+        null,
+        2,
+      )
+    const base = commitFiles(
+      repo,
+      { ...baseFiles, 'scripts/data/root-guard-manifest.json': manifestFor(baseFiles) },
+      'base: root-guard manifest sealed',
+    )
+    const bad = commitFiles(
+      repo,
+      { 'scripts/guardian-runner.mjs': 'export const runner = 2\n' },
+      'change guardian-runner without reseal',
+    )
+    const rBad = await checkPush({ cwd: repo.dir, oldrev: base, newrev: bad, ref: 'refs/heads/main' })
+    assert.equal(rBad.ok, false)
+    assert.match(rBad.errors.join('\n'), /根护栏清单不一致/)
+    assert.match(rBad.errors.join('\n'), /guardian-runner/)
+
+    const next = { ...baseFiles, 'scripts/guardian-runner.mjs': 'export const runner = 3\n' }
+    const good = commitFiles(
+      repo,
+      { ...next, 'scripts/data/root-guard-manifest.json': manifestFor(next) },
+      'change guardian-runner and reseal manifest',
+    )
+    const rGood = await checkPush({ cwd: repo.dir, oldrev: bad, newrev: good, ref: 'refs/heads/main' })
+    assert.equal(rGood.ok, true, rGood.errors.join('\n'))
   } finally {
     await cleanup(repo.dir)
   }

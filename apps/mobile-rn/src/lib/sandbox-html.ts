@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// @font-doc — 沙盒 HTML 是独立文档面，字体栈走系统兜底，不加载界面字体令牌
+// @font-doc — 沙盒 HTML 是独立离线文档面（CSP 仅 font-src data:），字体栈按项目约定 HarmonyOS Sans SC 优先
 
 import { rnLightTokens } from '@ihui/design-tokens'
 
@@ -8,7 +8,7 @@ import { rnLightTokens } from '@ihui/design-tokens'
 function wrapSandboxHtml(input: string): string {
   const csp =
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; font-src data:;">'
-  const baseStyle = `<style>html,body{margin:0;padding:16px;background:${rnLightTokens.surface.card};color:${rnLightTokens.text.primary};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.65;word-break:break-word}img{max-width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid ${rnLightTokens.line.container};padding:6px 8px}</style>`
+  const baseStyle = `<style>html,body{margin:0;padding:16px;background:${rnLightTokens.surface.card};color:${rnLightTokens.text.primary};font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.65;word-break:break-word}img{max-width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid ${rnLightTokens.line.container};padding:6px 8px}</style>`
   const headInjection = csp + baseStyle
   if (/<head[^>]*>/i.test(input)) {
     return input.replace(/<head[^>]*>/i, (m) => m + headInjection)
