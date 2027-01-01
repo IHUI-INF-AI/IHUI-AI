@@ -1683,6 +1683,22 @@ describe('relay-pool-model-health 被动信号接线', () => {
     expect(isModelDown('trae', model)).toBe(true)
   })
 
+  it('裸 404/HTML 错误页不算模型不存在:连续 2 次网关抖动也不误判 down', async () => {
+    providerRows = [{ providerCode: 'trae', configId: 7 }]
+    const gwRow = accountRow('acct-gw404', { id: 'acct-gw404' })
+    accountRows = [gwRow]
+    registerRelayAdapter(fakeAdapter({ providerCode: 'trae' }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<html><body>404 Not Found</body></html>', { status: 404 })),
+    )
+    const model = 'trae/gateway-blip'
+    await forwardToAccountPool(baseReq(model), model)
+    await clearAccountCooldown('acct-gw404')
+    await forwardToAccountPool(baseReq(model), model)
+    expect(isModelDown('trae', 'gateway-blip')).toBe(false)
+  })
+
   it('401 刷新后重试返回 400 模型不存在文本:两次也记 down(不因无状态码/正文漏报)', async () => {
     providerRows = [{ providerCode: 'trae', configId: 7 }]
     const retryRow = accountRow('acct-retry-nf', { refreshTokenEnc: 'enc:rt-retry-nf' })

@@ -50826,6 +50826,7 @@
     "dataValidationTitle": "Validate input for selected cells",
     "validationTypeLabel": "Validation type",
     "validationErrorStyleLabel": "Error level",
+    "validationAllowBlankLabel": "Allow blank",
     "validationErrorStyleStop": "Stop (block entry)",
     "validationErrorStyleWarning": "Warning (allow with warning)",
     "validationErrorStyleInformation": "Information (allow with note)",

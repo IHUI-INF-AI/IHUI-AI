@@ -721,7 +721,11 @@ export async function probePoolModelOnAccount(
     return { ok: true, kind: 'none' }
   } catch (err) {
     const step = errorToStep(0, err, adapter)
-    return { ok: false, kind: step.kind, error: step.error }
+    // 只有明确的模型不存在文本才归 not_found(决定复测节奏);裸 404/空响应体属于上游通道
+    // 临时不可判定,按 server 归类 5 分钟内重试,不能让网关抖动一直把模型按「不存在」长藏。
+    const kind =
+      step.kind === 'not_found' && !isModelNotFoundSignal(step.error ?? '') ? 'server' : step.kind
+    return { ok: false, kind, error: step.error }
   }
 }
 

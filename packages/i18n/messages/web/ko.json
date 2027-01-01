@@ -50825,6 +50825,7 @@
     "dataValidationTitle": "선택 셀에 입력 유효성 검사 설정",
     "validationTypeLabel": "유효성 검사 유형",
     "validationErrorStyleLabel": "오류 수준",
+    "validationAllowBlankLabel": "빈칸 허용",
     "validationErrorStyleStop": "중지(입력 거부)",
     "validationErrorStyleWarning": "경고(입력 허용·경고 표시)",
     "validationErrorStyleInformation": "정보(입력 허용·안내 표시)",

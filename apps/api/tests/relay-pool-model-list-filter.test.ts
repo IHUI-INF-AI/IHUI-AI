@@ -283,6 +283,34 @@ describe('listUserPoolModels 连通过滤', () => {
     expect(second.map((m) => m.id)).toEqual(['Doubao-A'])
   })
 
+  it('慢路径上游临时失败不写 10 分钟失败缓存:恢复后立即重新验证并恢复显示', async () => {
+    presetRows = [{ providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' }]
+    detailedResult = { ok: false }
+    const failed = await listUserPoolModels('u-slow-fail')
+    expect(failed).toEqual([])
+    expect(detailedCalls).toBe(1)
+    // 上游恢复:旧实现会把 ok=false 缓存 10 分钟,这里必须立刻重新探测并恢复显示
+    detailedResult = { ok: true, models: [{ id: 'Doubao-A', name: 'Doubao-A' }] }
+    const recovered = await listUserPoolModels('u-slow-fail')
+    expect(detailedCalls).toBe(2)
+    expect(recovered.map((m) => m.id)).toEqual(['Doubao-A'])
+    expect(recovered[0]!.verified).toBe(true)
+  })
+
+  it('慢路径上游临时取不到但共享清单仍新鲜:沿用共享证据,不把整家平台误隐藏', async () => {
+    accountRows = [poolAccount('acct-slow-shared')]
+    presetRows = [{ providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' }]
+    detailedResult = { ok: true, models: [{ id: 'Doubao-A', name: 'Doubao-A' }] }
+    await warmRelayPoolProviderCatalogCache()
+    expect(detailedCalls).toBe(1)
+    // 发送端慢路径这次上游取不到(超时/冷却),但共享缓存里的成功清单还没过期
+    detailedResult = { ok: false }
+    const rows = await listUserPoolModels('u-slow-shared', { refresh: true })
+    expect(detailedCalls).toBe(2)
+    expect(rows.map((m) => m.id)).toEqual(['Doubao-A'])
+    expect(rows[0]!.verified).toBe(true)
+  })
+
   it('fast 没有已验证缓存:fail-closed 不冒充健康,也不污染随后慢路径缓存', async () => {
     presetRows = [{ providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' }]
     detailedResult = { ok: true, models: [{ id: 'Doubao-A', name: 'Doubao-A' }] }
