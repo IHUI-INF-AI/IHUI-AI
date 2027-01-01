@@ -3105,9 +3105,9 @@ export function AISidePanel() {
             // 投影走唯一档位表 shadow-elevation-*(源 packages/design-tokens/src/elevation.ts
             // → tokens.css 的 --shadow-elevation-*),默认档 = lg,不再写 rgba 字面量
             'shadow-elevation-lg',
-            // 悬浮:靠「抬得更高 + 投影升一档(xl)+ 微放大」拉开层级。位移与缩放**读全站单源**
-            // globals.css 的 --lift-offset / --lift-scale(不写死 px),投影取 --shadow-elevation-xl
-            'hover:translate-y-[var(--lift-offset)] hover:scale-[var(--lift-scale)] hover:shadow-elevation-xl',
+            // 悬浮:靠「抬得更高 + 投影升一档(xl)+ 微放大」拉开层级。位移与缩放与投影统一走
+            // globals.css 的 .ui-chrome-hover-lift(读 --lift-offset / --lift-scale 与 --shadow-elevation-xl 单源)
+            'ui-chrome-hover-lift',
             // 按住拖拽:压回去且略缩,投影收紧到 md —— 明确「被手指抓住」的反馈
             'active:translate-y-0 active:scale-[0.96] active:shadow-elevation-md',
             // 手机:FAB 更大(56px 适合触屏),固定左下角(与桌面端浮窗默认位置一致)

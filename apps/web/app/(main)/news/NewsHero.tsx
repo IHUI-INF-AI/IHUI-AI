@@ -276,7 +276,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot }: Props) {
                     </span>
                     <HotSpark spark={topic.spark} />
                     <ArrowUpRight
-                      className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary sm:block"
+                      className="ui-icon-nudge hidden h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-all group-hover:text-primary sm:block"
                       aria-hidden
                     />
                   </Link>

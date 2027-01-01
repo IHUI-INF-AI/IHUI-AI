@@ -162,7 +162,7 @@ export function ModelPeersSection({ peers }: { peers: LeaderboardEntry[] }) {
                     </span>
                   </span>
                   <ArrowUpRight
-                    className="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 tablet:block"
+                    className="ui-icon-nudge hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform tablet:block"
                     aria-hidden
                   />
                 </Link>
