@@ -1030,6 +1030,17 @@ function compareSortText(a: string, b: string, descending: boolean): number {
   return descending ? -result : result
 }
 
+function columnLetterOf(col: number): string {
+  let n = col + 1
+  let out = ''
+  while (n > 0) {
+    const rest = (n - 1) % 26
+    out = String.fromCharCode(65 + rest) + out
+    n = Math.floor((n - 1) / 26)
+  }
+  return out
+}
+
 function saveLabel(ext: SpreadsheetEditExt, t: (key: string) => string): string {
   switch (ext) {
     case 'xls':
@@ -1160,6 +1171,11 @@ export function XlsxEditPanel({
   const [validationFormula1, setValidationFormula1] = React.useState('')
   const [validationFormula2, setValidationFormula2] = React.useState('')
   const [validationPrompt, setValidationPrompt] = React.useState('')
+  const [multiSortOpen, setMultiSortOpen] = React.useState(false)
+  const [multiSortPrimary, setMultiSortPrimary] = React.useState(0)
+  const [multiSortPrimaryDesc, setMultiSortPrimaryDesc] = React.useState(false)
+  const [multiSortSecondary, setMultiSortSecondary] = React.useState(-1)
+  const [multiSortSecondaryDesc, setMultiSortSecondaryDesc] = React.useState(false)
   const draggingRef = React.useRef(false)
   const editSessionRef = React.useRef<string | null>(null)
   const collabSendRef = React.useRef<
@@ -1403,6 +1419,9 @@ export function XlsxEditPanel({
   }, [ext, file, resetEditSession, updateHistory, updateWorkbookState])
 
   const activeSheet = activeSheetOf(workbookState)
+  const sortColumnCount = activeSheet
+    ? activeSheet.rows.reduce((max, row) => Math.max(max, row.length), 0)
+    : 0
   const rect = React.useMemo(
     () => rectOfSelection(selection, activeSheet),
     [activeSheet, selection],
@@ -2633,15 +2652,16 @@ export function XlsxEditPanel({
     }))
   }, [mutate, resetEditSession])
 
-  const sortActiveSelection = React.useCallback(
-    (descending: boolean) => {
+  const applySortByKeys = React.useCallback(
+    (keys: readonly { col: number; descending: boolean }[]): boolean => {
       const sheet = activeSheetOf(stateRef.current)
       const rectNow = rectOfSelection(selectionRef.current, sheet)
-      if (!sheet || !rectNow) {
+      const primary = keys[0]
+      if (!sheet || !rectNow || !primary) {
         toast.error(t('selectSortRange'))
-        return
+        return false
       }
-      const sortCol = rectNow.c1
+      const sortCol = primary.col
       let rowStart = rectNow.r1
       let rowEnd = rectNow.r2
       if (rowStart === rowEnd) {
@@ -2651,7 +2671,7 @@ export function XlsxEditPanel({
       }
       if (rowEnd <= rowStart) {
         toast.error(t('sortNoData'))
-        return
+        return false
       }
       const blocked = sheet.merges.some((merge) => {
         const start = parseCellRefAbs(merge.split(':')[0] ?? '')
@@ -2663,7 +2683,7 @@ export function XlsxEditPanel({
       })
       if (blocked) {
         toast.error(t('sortMerged'))
-        return
+        return false
       }
       resetEditSession()
       mutate((current) => ({
@@ -2671,13 +2691,17 @@ export function XlsxEditPanel({
         sheets: current.sheets.map((item) => {
           if (item.id !== sheet.id) return item
           const indexes = Array.from({ length: rowEnd - rowStart + 1 }, (_, i) => rowStart + i)
-          indexes.sort((a, b) =>
-            compareSortText(
-              item.raws[a]?.[sortCol] ?? '',
-              item.raws[b]?.[sortCol] ?? '',
-              descending,
-            ),
-          )
+          indexes.sort((a, b) => {
+            for (const key of keys) {
+              const diff = compareSortText(
+                item.raws[a]?.[key.col] ?? '',
+                item.raws[b]?.[key.col] ?? '',
+                key.descending,
+              )
+              if (diff !== 0) return diff
+            }
+            return 0
+          })
           const rows = [...item.rows]
           const raws = [...item.raws]
           for (let i = 0; i < indexes.length; i += 1) {
@@ -2702,8 +2726,19 @@ export function XlsxEditPanel({
           return { ...item, rows, raws, styles: nextStyles }
         }),
       }))
+      return true
     },
     [mutate, resetEditSession],
+  )
+
+  const sortActiveSelection = React.useCallback(
+    (descending: boolean) => {
+      const sheet = activeSheetOf(stateRef.current)
+      const rectNow = rectOfSelection(selectionRef.current, sheet)
+      const sortCol = rectNow?.c1 ?? 0
+      applySortByKeys([{ col: sortCol, descending }])
+    },
+    [applySortByKeys],
   )
 
   const findNext = React.useCallback(() => {
@@ -4160,6 +4195,20 @@ export function XlsxEditPanel({
               testId="xlsx-edit-sort-desc"
             >
               {t('sortDesc')}
+            </ToolButton>
+            <ToolButton
+              title={t('multiSortTitle')}
+              onClick={() => {
+                const rectNow = rectOfSelection(selectionRef.current, activeSheet)
+                setMultiSortPrimary(rectNow?.c1 ?? 0)
+                setMultiSortPrimaryDesc(false)
+                setMultiSortSecondary(-1)
+                setMultiSortSecondaryDesc(false)
+                setMultiSortOpen(true)
+              }}
+              testId="xlsx-edit-multi-sort"
+            >
+              {t('multiSort')}
             </ToolButton>
             <span className="mx-0.5 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
             <ToolButton
@@ -5625,6 +5674,91 @@ export function XlsxEditPanel({
                 variant="icon-muted"
                 aria-label={t('closeFind')}
                 onClick={() => setFindOpen(false)}
+                className="ml-auto"
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          ) : null}
+
+          {multiSortOpen ? (
+            <div
+              className="flex flex-wrap items-center gap-1.5 bg-muted-soft px-3 py-1.5 text-label"
+              data-testid="xlsx-edit-multi-sort-panel"
+            >
+              <span>{t('sortPrimaryLabel')}</span>
+              <NativeSelect
+                aria-label={t('sortPrimaryLabel')}
+                value={String(multiSortPrimary)}
+                onChange={(event) => {
+                  const next = Number(event.target.value)
+                  setMultiSortPrimary(next)
+                  if (multiSortSecondary === next) setMultiSortSecondary(-1)
+                }}
+                className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
+              >
+                {Array.from({ length: Math.max(1, sortColumnCount) }, (_, col) => (
+                  <option key={col} value={String(col)}>
+                    {t('sortColumnOption', { column: columnLetterOf(col) })}
+                  </option>
+                ))}
+              </NativeSelect>
+              <NativeSelect
+                aria-label={t('sortPrimaryOrderLabel')}
+                value={multiSortPrimaryDesc ? 'desc' : 'asc'}
+                onChange={(event) => setMultiSortPrimaryDesc(event.target.value === 'desc')}
+                className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
+              >
+                <option value="asc">{t('sortAsc')}</option>
+                <option value="desc">{t('sortDesc')}</option>
+              </NativeSelect>
+              <span>{t('sortSecondaryLabel')}</span>
+              <NativeSelect
+                aria-label={t('sortSecondaryLabel')}
+                value={String(multiSortSecondary)}
+                onChange={(event) => setMultiSortSecondary(Number(event.target.value))}
+                className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
+              >
+                <option value="-1">{t('sortSecondaryNone')}</option>
+                {Array.from({ length: Math.max(1, sortColumnCount) }, (_, col) => (
+                  <option key={col} value={String(col)} disabled={col === multiSortPrimary}>
+                    {t('sortColumnOption', { column: columnLetterOf(col) })}
+                  </option>
+                ))}
+              </NativeSelect>
+              {multiSortSecondary >= 0 ? (
+                <NativeSelect
+                  aria-label={t('sortSecondaryOrderLabel')}
+                  value={multiSortSecondaryDesc ? 'desc' : 'asc'}
+                  onChange={(event) => setMultiSortSecondaryDesc(event.target.value === 'desc')}
+                  className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
+                >
+                  <option value="asc">{t('sortAsc')}</option>
+                  <option value="desc">{t('sortDesc')}</option>
+                </NativeSelect>
+              ) : null}
+              <Button
+                size="sm"
+                type="button"
+                onClick={() => {
+                  const keys: { col: number; descending: boolean }[] = [
+                    { col: multiSortPrimary, descending: multiSortPrimaryDesc },
+                  ]
+                  if (multiSortSecondary >= 0) {
+                    keys.push({ col: multiSortSecondary, descending: multiSortSecondaryDesc })
+                  }
+                  if (applySortByKeys(keys)) setMultiSortOpen(false)
+                }}
+                data-testid="xlsx-edit-multi-sort-apply"
+              >
+                {t('sortApply')}
+              </Button>
+              <Button
+                size="icon-xs"
+                type="button"
+                variant="icon-muted"
+                aria-label={t('closeSort')}
+                onClick={() => setMultiSortOpen(false)}
                 className="ml-auto"
               >
                 <X className="h-3.5 w-3.5" />
