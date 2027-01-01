@@ -13,7 +13,7 @@ import { Calendar, Gift, Clock, ArrowRight, UserPlus } from 'lucide-react'
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
+import { Loading, Button, buttonVariants, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -76,7 +76,7 @@ export default function ActivitiesPage() {
         </div>
         <Link
           href="/invitations"
-          className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'gap-1 text-body text-muted-foreground')}
         >
           <UserPlus className="h-4 w-4" />
           {t('invitationsLink')}

@@ -15,7 +15,7 @@ import {
 } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { SubscriptionCopyIcon } from './NewsSubscriptionCards'
-import { Button } from '@ihui/ui-react'
+import { Button, buttonVariants } from '@ihui/ui-react'
 
 interface Props {
   channels: NewsFeedChannelDescriptor[]
@@ -98,7 +98,7 @@ export function NewsSubscriptionChannels({
                   href={full.path}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-caption font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'gap-1 rounded-lg text-caption text-muted-foreground')}
                 >
                   全文预览
                   <ExternalLink className="h-3 w-3" aria-hidden />

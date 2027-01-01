@@ -120,7 +120,7 @@ export function NewsFeedsOpmlHero({
           href="/api/news/feeds?format=markdown"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-caption font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'gap-1 rounded-lg text-caption text-muted-foreground')}
         >
           {t('opmlHero.mdCatalog')}
           <ExternalLink className="h-3 w-3" aria-hidden />

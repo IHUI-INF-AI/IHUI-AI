@@ -104,7 +104,7 @@ export function ModelPeersSection({ peers }: { peers: LeaderboardEntry[] }) {
         />
         <Link
           href="/news/leaderboard"
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-size-caption font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'shrink-0 gap-1 rounded-lg text-size-caption text-muted-foreground')}
         >
           {t('viewAll')}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

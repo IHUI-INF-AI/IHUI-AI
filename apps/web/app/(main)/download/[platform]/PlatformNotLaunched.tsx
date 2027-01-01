@@ -8,7 +8,8 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Globe, Package } from 'lucide-react'
 
-import { Button, Card } from '@ihui/ui-react'
+import { Button, buttonVariants, Card } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
 import { getLaunchedPlatforms } from '@/config/downloads.config'
 import { platformEntriesOf } from './platformEntries'
 
@@ -71,7 +72,7 @@ export function PlatformNotLaunched({ platformParam }: { platformParam: string }
               <Link
                 key={entry.platform}
                 href={`/download/${entry.platform}`}
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-none"
+                className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'gap-1.5 text-body text-muted-foreground')}
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{t(entry.labelKey)}</span>

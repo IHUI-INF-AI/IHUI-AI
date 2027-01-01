@@ -4,6 +4,8 @@
 'use client'
 
 import Link from 'next/link'
+import { buttonVariants } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { Gift } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
@@ -39,7 +41,7 @@ export function NewsFreeTokensDesk() {
       <div className="flex justify-center">
         <Link
           href="/free-ai"
-          className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-caption font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'gap-1 rounded-lg text-caption text-muted-foreground')}
         >
           {tf('heroTitle')}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

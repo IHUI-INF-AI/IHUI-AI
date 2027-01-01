@@ -166,7 +166,7 @@ export function NewsModelDeskView({
       <nav aria-label={t('breadcrumbAria')} className="-ml-2">
         <Link
           href="/news/leaderboard"
-          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-body-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'gap-1.5 rounded-lg text-body-sm text-muted-foreground')}
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
           {t('back')}
