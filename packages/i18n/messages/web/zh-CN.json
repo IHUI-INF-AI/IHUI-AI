@@ -50836,6 +50836,7 @@
     "dataValidationTitle": "为选中单元格设置输入验证",
     "validationTypeLabel": "验证类型",
     "validationErrorStyleLabel": "错误级别",
+        "validationAllowBlankLabel": "允许留空",
     "validationErrorStyleStop": "停止（拒绝录入）",
     "validationErrorStyleWarning": "警告（可录入并提示）",
     "validationErrorStyleInformation": "信息（可录入并提示）",
