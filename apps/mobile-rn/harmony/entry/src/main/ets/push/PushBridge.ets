@@ -50,6 +50,8 @@ export class PushBridge {
   private inFlightKey: string = '';
   private registeredKey: string = '';
   private rejectedKey: string = '';
+  /** 最近一次 sync 看到的 Push token，用于在 tokenUpdate 后清理旧 token 的登记。 */
+  private lastPushToken: string = '';
   /** 已主动注销的 auth_token：在 Cookie 轮换/重新登录前阻止定时同步把它重新登记回去。 */
   private suppressedToken: string = '';
   private unregisterBusy: boolean = false;
@@ -62,6 +64,8 @@ export class PushBridge {
   async sync(): Promise<void> {
     const pushToken = AppStorage.get<string>('ihui_push_token') ?? '';
     if (!pushToken) return;
+    const previousPushToken = this.lastPushToken;
+    this.lastPushToken = pushToken;
 
     let cookieHeader = '';
     try {
@@ -78,6 +82,10 @@ export class PushBridge {
     }
     // 出现新的有效会话 Cookie 后，允许下一次退出重新走注销。
     this.unregisterCompleted = false;
+    // Push Kit 换了新 token：用当前仍有效的会话注销旧 token 的服务器登记，避免设备表残留。
+    if (previousPushToken && previousPushToken !== pushToken) {
+      this.unregisterStaleToken(previousPushToken, authToken);
+    }
 
     const key = `${pushToken}:${authToken}`;
     if (key === this.registeredKey || key === this.rejectedKey || key === this.inFlightKey) return;
@@ -148,6 +156,39 @@ export class PushBridge {
       this.unregisterCompleted = true;
     });
     return 1;
+  }
+
+  /** 仅用于 token 更新后清理旧 token 的登记，失败不阻塞新 token 登记。 */
+  private unregisterStaleToken(token: string, authToken: string): void {
+    const request = http.createHttp();
+    try {
+      request.request(
+        `${API_BASE}/push/devices/unregister`,
+        {
+          method: http.RequestMethod.POST,
+          header: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${authToken}`,
+          },
+          extraData: JSON.stringify({ deviceToken: token }),
+          connectTimeout: 5_000,
+          readTimeout: 5_000,
+        },
+        (err: BusinessError, data: http.HttpResponse) => {
+          if (err) {
+            hilog.warn(DOMAIN, TAG, 'stale unregister failed: %{public}s', err.message);
+          } else if (data.responseCode >= 200 && data.responseCode < 300) {
+            hilog.info(DOMAIN, TAG, 'stale unregister ok code=%{public}d', data.responseCode);
+          } else {
+            hilog.info(DOMAIN, TAG, 'stale unregister code=%{public}d', data.responseCode);
+          }
+          request.destroy();
+        },
+      );
+    } catch (e) {
+      request.destroy();
+      hilog.warn(DOMAIN, TAG, 'stale unregister request failed');
+    }
   }
 
   private async runUnregister(): Promise<void> {

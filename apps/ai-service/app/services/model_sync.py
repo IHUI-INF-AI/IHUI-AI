@@ -280,8 +280,8 @@ _PROVIDER_CODE_TO_CFG_NAME: dict[str, str] = {
 # apps/ai-service/tests/test_relay_ownership_boundary.py)。直连厂商(其余全部)不受影响。
 RELAY_OWNED_PROVIDER_CODES: frozenset[str] = frozenset({
     "trae", "workbuddy", "codearts", "qoder", "codex", "opencode",
-    "minimax", "zcode", "loomy", "doubao", "lingma", "grokbot",
-    "raccoon", "cursor",
+    "minimax", "zcode", "loomy", "doubao", "grokbot",
+    "raccoon", "cursor", "qwenwork",
 })
 
 

@@ -706,17 +706,17 @@ describe('MasterCreatedAgentsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '全选当前 2 个' }))
     expect(screen.getByText('已选 2 个')).toBeTruthy()
     expect(
-      (screen.getByRole('checkbox', { name: '选择 内容策划助手' }) as HTMLInputElement).checked,
-    ).toBe(true)
+      screen.getByRole('checkbox', { name: '选择 内容策划助手' }).getAttribute('aria-checked'),
+    ).toBe('true')
     expect(
-      (screen.getByRole('checkbox', { name: '选择 数据复盘助手' }) as HTMLInputElement).checked,
-    ).toBe(true)
+      screen.getByRole('checkbox', { name: '选择 数据复盘助手' }).getAttribute('aria-checked'),
+    ).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: '取消全选当前' }))
     expect(screen.queryByText('已选 2 个')).toBeNull()
     expect(
-      (screen.getByRole('checkbox', { name: '选择 内容策划助手' }) as HTMLInputElement).checked,
-    ).toBe(false)
+      screen.getByRole('checkbox', { name: '选择 内容策划助手' }).getAttribute('aria-checked'),
+    ).toBe('false')
   })
 
   it('删除只需要屏中确认一次，不再要求用户输入英文标识', async () => {
@@ -779,6 +779,10 @@ describe('MasterCreatedAgentsPanel', () => {
     })
     const restoreButtons = await screen.findAllByRole('button', { name: /恢复/ })
     expect(restoreButtons.length).toBeGreaterThan(0)
+    // 回收站页签的总账要跟列表数量同口径，不能再拿在用的 /unified 总账出来摆。
+    const countLine = await screen.findByTestId('master-counts-line')
+    expect(countLine.textContent).toContain('回收站 1 个')
+    expect(countLine.textContent).not.toContain('共 3 个')
 
     fireEvent.click(restoreButtons[0]!)
     await waitFor(() => {
@@ -1020,7 +1024,9 @@ describe('MasterCreatedAgentsPanel', () => {
     await screen.findByText(/共 \d+ 个/)
     fireEvent.click(screen.getByRole('button', { name: '组织' }))
 
-    fireEvent.click(await screen.findByRole('button', { name: '查看内容策划助手的详情、派活或单聊' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: '查看内容策划助手的详情、派活或单聊' }),
+    )
     expect(await screen.findByRole('dialog', { name: '内容策划助手的履历' })).toBeTruthy()
   })
 
