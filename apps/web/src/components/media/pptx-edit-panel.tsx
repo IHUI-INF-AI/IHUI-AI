@@ -68,6 +68,7 @@ import {
   type PptxChartEdit,
   type PptxDeckSlide,
   type PptxEditorSeed,
+  type PptxShapeGroupOp,
   type PptxEditorReason,
   type PptxEditableChart,
   type PptxEditableImage,
@@ -887,6 +888,8 @@ export function PptxEditPanel({
   const t = useTranslations('pptxEdit')
   const [seed, setSeed] = React.useState<PptxEditorSeed | null>(null)
   const [layoutDrafts, setLayoutDrafts] = React.useState<Record<string, string>>({})
+  const [groupOpsDrafts, setGroupOpsDrafts] = React.useState<Record<string, PptxShapeGroupOp[]>>({})
+  const [groupSelectDrafts, setGroupSelectDrafts] = React.useState<Record<string, number[]>>({})
   const [originalBytes, setOriginalBytes] = React.useState<ArrayBuffer | null>(null)
   const [slides, setSlides] = React.useState<UiSlide[]>([])
   const [drafts, setDrafts] = React.useState<Record<string, string>>({})
@@ -1133,6 +1136,8 @@ export function PptxEditPanel({
     setNotesDrafts({})
     setBackgroundDrafts({})
     setLayoutDrafts({})
+    setGroupOpsDrafts({})
+    setGroupSelectDrafts({})
     setTransitionDrafts({})
     setHiddenDrafts({})
     setSlideSizeDraft(null)
@@ -1322,6 +1327,16 @@ export function PptxEditPanel({
     }
     return count
   }, [layoutDrafts, seed, slides])
+
+  const groupOpChanges = React.useMemo(() => {
+    if (!seed) return 0
+    let count = 0
+    for (const slide of slides) {
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      count += groupOpsDrafts[slide.key]?.length ?? 0
+    }
+    return count
+  }, [groupOpsDrafts, seed, slides])
 
   const contentChangedCount = React.useMemo(() => {
     let count = 0
@@ -1537,7 +1552,8 @@ export function PptxEditPanel({
     transitionChanges +
     hiddenChanges +
     slideSizeChanges +
-    layoutPathChanges
+    layoutPathChanges +
+    groupOpChanges
   const usesDeckPlan =
     slideSizeChanges > 0 ||
     textLinkChanges > 0 ||
@@ -1552,7 +1568,8 @@ export function PptxEditPanel({
     notesChanges > 0 ||
     backgroundChanges > 0 ||
     transitionChanges > 0 ||
-    hiddenChanges > 0
+    hiddenChanges > 0 ||
+    groupOpChanges > 0
 
   const slideTitleOf = (slide: UiSlide): string => {
     const first = slide.blocks[0]
@@ -2755,6 +2772,44 @@ export function PptxEditPanel({
     patchShapeDraft(shape, { box: next })
   }
 
+  const toggleGroupSelect = (slideKey: string, sourceIndex: number) => {
+    setGroupSelectDrafts((prev) => {
+      const list = [...(prev[slideKey] ?? [])]
+      const at = list.indexOf(sourceIndex)
+      if (at >= 0) list.splice(at, 1)
+      else list.push(sourceIndex)
+      const next = { ...prev }
+      if (list.length > 0) next[slideKey] = list
+      else delete next[slideKey]
+      return next
+    })
+  }
+
+  const clearGroupSelection = (slideKey: string) => {
+    setGroupSelectDrafts((prev) => {
+      if (!(slideKey in prev)) return prev
+      const next = { ...prev }
+      delete next[slideKey]
+      return next
+    })
+  }
+
+  const addGroupOp = (slideKey: string, op: PptxShapeGroupOp) => {
+    setGroupOpsDrafts((prev) => ({ ...prev, [slideKey]: [...(prev[slideKey] ?? []), op] }))
+    clearGroupSelection(slideKey)
+  }
+
+  const undoGroupOp = (slideKey: string) => {
+    setGroupOpsDrafts((prev) => {
+      const list = prev[slideKey] ?? []
+      if (list.length === 0) return prev
+      const next = { ...prev }
+      if (list.length <= 1) delete next[slideKey]
+      else next[slideKey] = list.slice(0, -1)
+      return next
+    })
+  }
+
   const distributeShapes = (axis: 'horizontal' | 'vertical') => {
     if (!active || active.shapes.length < 3) return
     const states = active.shapes.map((shape) => ({ shape, base: shapeStateOf(shape) }))
@@ -3641,6 +3696,7 @@ export function PptxEditPanel({
           }
         }
         const deletedShapeSources = deletedShapeSourcesOf(seed, slide)
+        const shapeGroupOps = groupOpsDrafts[slide.key] ?? []
         const currentNotes = notesDrafts[slide.key] ?? slide.notes ?? ''
         const baselineNotes = slide.notes ?? ''
         const notesValue =
@@ -3684,6 +3740,7 @@ export function PptxEditPanel({
           addedShapes.length +
           deletedShapeSources.length +
           shapeLayerMoves.length +
+          shapeGroupOps.length +
           (backgroundValue !== undefined ? 1 : 0) +
           (transitionValue !== undefined ? 1 : 0) +
           (hiddenValue !== undefined ? 1 : 0) +
@@ -3714,6 +3771,7 @@ export function PptxEditPanel({
           ...(addedShapes.length > 0 ? { addedShapes } : {}),
           ...(addedTables.length > 0 ? { addedTables } : {}),
           ...(shapeLayerMoves.length > 0 ? { shapeLayerMoves } : {}),
+          ...(shapeGroupOps.length > 0 ? { shapeGroupOps } : {}),
           ...(notesValue !== undefined ? { notes: notesValue } : {}),
         })
       }
@@ -3820,7 +3878,8 @@ export function PptxEditPanel({
       imageChanges === 0 &&
       notesChanges === 0 &&
       slideSizeChanges === 0 &&
-      layoutPathChanges === 0
+      layoutPathChanges === 0 &&
+      groupOpChanges === 0
     ) {
       toast.error(t('noChanges'))
       return false
@@ -5022,6 +5081,114 @@ export function PptxEditPanel({
                               </Button>
                             </div>
                           </div>
+                          {(() => {
+                            const pendingOps = groupOpsDrafts[active.key] ?? []
+                            const selected = groupSelectDrafts[active.key] ?? []
+                            const slideGroups =
+                              active.originIndex !== undefined
+                                ? (seed?.slides.find((item) => item.index === active.originIndex)
+                                    ?.groups ?? [])
+                                : []
+                            if (
+                              pendingOps.length === 0 &&
+                              selected.length === 0 &&
+                              slideGroups.length === 0
+                            ) {
+                              return null
+                            }
+                            return (
+                              <div className="flex flex-col gap-1.5 rounded-md bg-muted-soft px-2 py-1.5 text-size-badge">
+                                {pendingOps.length > 0 ? (
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-muted-foreground">
+                                      {t('shapeGroupPending', {
+                                        summary: pendingOps
+                                          .map((op) =>
+                                            op.kind === 'group'
+                                              ? t('shapeGroupPendingGroup', {
+                                                  count: op.sourceIndexes.length,
+                                                })
+                                              : t('shapeGroupPendingUngroup', {
+                                                  index: op.groupIndex + 1,
+                                                }),
+                                          )
+                                          .join('、'),
+                                      })}
+                                    </span>
+                                    <Button
+                                      variant="ghost"
+                                      size="xs"
+                                      onClick={() => undoGroupOp(active.key)}
+                                      data-testid="pptx-edit-shape-group-undo"
+                                    >
+                                      {t('shapeGroupUndo')}
+                                    </Button>
+                                  </div>
+                                ) : null}
+                                {slideGroups.length > 0 ? (
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-muted-foreground">
+                                      {t('shapeGroupsExisting')}
+                                    </span>
+                                    {slideGroups.map((group) => (
+                                      <Button
+                                        key={group.groupIndex}
+                                        variant="ghost"
+                                        size="xs"
+                                        onClick={() =>
+                                          addGroupOp(active.key, {
+                                            kind: 'ungroup',
+                                            groupIndex: group.groupIndex,
+                                          })
+                                        }
+                                        data-testid={
+                                          'pptx-edit-shape-ungroup-' +
+                                          activeNumber +
+                                          '-' +
+                                          group.groupIndex
+                                        }
+                                      >
+                                        {t('shapeUngroupNamed', {
+                                          name: group.name,
+                                          count: group.childCount,
+                                        })}
+                                      </Button>
+                                    ))}
+                                  </div>
+                                ) : null}
+                                {selected.length > 0 ? (
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-muted-foreground">
+                                      {t('shapeGroupSelectedCount', { count: selected.length })}
+                                    </span>
+                                    {selected.length >= 2 ? (
+                                      <Button
+                                        variant="outline"
+                                        size="xs"
+                                        onClick={() =>
+                                          addGroupOp(active.key, {
+                                            kind: 'group',
+                                            sourceIndexes: [...selected].sort((a, b) => a - b),
+                                          })
+                                        }
+                                        data-testid="pptx-edit-shape-group-apply"
+                                      >
+                                        {t('shapeGroupApply')}
+                                      </Button>
+                                    ) : null}
+                                    <Button
+                                      variant="ghost"
+                                      size="xs"
+                                      onClick={() => clearGroupSelection(active.key)}
+                                      data-testid="pptx-edit-shape-group-clear"
+                                    >
+                                      {t('shapeGroupClear')}
+                                    </Button>
+                                  </div>
+                                ) : null}
+                              </div>
+                            )
+                          })()}
                           {active.shapes.map((shape) => {
                             const state = shapeStateOf(shape)
                             const box = state.box
@@ -5098,6 +5265,25 @@ export function PptxEditPanel({
                                     ) : null}
                                   </div>
                                   <div className="flex shrink-0 items-center gap-1">
+                                    {!shape.added && active.originIndex !== undefined ? (
+                                      <Button
+                                        variant="ghost"
+                                        size="xs"
+                                        onClick={() => toggleGroupSelect(active.key, shape.sourceIndex)}
+                                        data-testid={
+                                          'pptx-edit-shape-group-toggle-' +
+                                          activeNumber +
+                                          '-' +
+                                          shape.sourceIndex
+                                        }
+                                      >
+                                        {(groupSelectDrafts[active.key] ?? []).includes(
+                                          shape.sourceIndex,
+                                        )
+                                          ? t('shapeGroupUnselect')
+                                          : t('shapeGroupSelect')}
+                                      </Button>
+                                    ) : null}
                                     {modified ? (
                                       <Button
                                         variant="ghost"

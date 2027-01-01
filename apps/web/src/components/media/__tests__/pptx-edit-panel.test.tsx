@@ -259,6 +259,18 @@ async function makeLayoutPptx(): Promise<ArrayBuffer> {
   return zip.generateAsync({ type: 'arraybuffer' })
 }
 
+
+function groupRectXml(id: number, name: string, x: number): string {
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="1000000"/><a:ext cx="1000000" cy="800000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:sp>`
+}
+
+async function makeShapeGroupPptx(): Promise<ArrayBuffer> {
+  const zip = await JSZip.loadAsync(await makePptx())
+  const xml = `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${groupRectXml(11, '矩形 1', 100000)}${groupRectXml(12, '矩形 2', 1500000)}</p:spTree></p:cSld></p:sld>`
+  zip.file('ppt/slides/slide1.xml', xml)
+  return zip.generateAsync({ type: 'arraybuffer' })
+}
+
 describe('PptxEditPanel 幻灯片结构编辑', () => {
   it('支持复制、上移、新增空白页、删除与保存导出', async () => {
     const bytes = await makePptx()
@@ -2019,6 +2031,60 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     const outZip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
     const rels = await outZip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')
     expect(rels).toContain('slideLayout2.xml')
+  })
+
+
+  it('支持选择多个基础形状组合并写回演示文稿，重新打开后可取消组合', async () => {
+    const bytes = await makeShapeGroupPptx()
+    const saved: { blob: Blob; name: string }[] = []
+    const first = render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="形状组合验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+    const toggle0 = await screen.findByTestId('pptx-edit-shape-group-toggle-1-0')
+    const toggle1 = screen.getByTestId('pptx-edit-shape-group-toggle-1-1')
+    fireEvent.click(toggle0)
+    fireEvent.click(toggle1)
+    fireEvent.click(await screen.findByTestId('pptx-edit-shape-group-apply'))
+    expect(screen.getByTestId('pptx-edit-shape-group-undo')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const groupedZip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
+    const groupedXml = await groupedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(groupedXml).toContain('<p:grpSp>')
+    first.unmount()
+
+    const savedBytes = await saved[0]!.blob.arrayBuffer()
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([savedBytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="形状组合验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+    fireEvent.click(await screen.findByTestId('pptx-edit-shape-ungroup-1-0'))
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(2))
+    const ungroupedZip = await JSZip.loadAsync(await saved[1]!.blob.arrayBuffer())
+    const ungroupedXml = await ungroupedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(ungroupedXml).not.toContain('<p:grpSp>')
   })
 
 })
