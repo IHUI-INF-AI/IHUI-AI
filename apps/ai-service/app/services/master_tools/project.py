@@ -1,3 +1,7 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 """总管智能体 · `project_ops` 工具（2026-12-27）。
 
 项目自开发、自维护、自部署统一入口：查看代码仓库/远端同步/工作区改动、最近提交、
@@ -179,14 +183,17 @@ class ProjectOpsTool:
         kwargs: dict[str, Any] = {}
         if sys.platform == "win32":
             kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        # 2027-01-02：超大脏工作树下 git status 可能长时间卡住；统一走免可选锁 + 短超时，
+        # 超时由调用方按「未判定」呈现，绝不把没扫到当成 0 个未提交改动。
+        timeout = 2.0 if args[:1] == ("status",) else 2.5
         try:
             proc = subprocess.run(
-                [git, "-C", str(self._root), *args],
+                [git, "--no-optional-locks", "-C", str(self._root), *args],
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=5,
+                timeout=timeout,
                 check=False,
                 **kwargs,
             )
@@ -207,8 +214,13 @@ class ProjectOpsTool:
         branch = self._git("rev-parse", "--abbrev-ref", "HEAD") or ""
         origin_main = self._git("rev-parse", "origin/main")
         subject = self._git("log", "-1", "--format=%s", head) or ""
-        status_raw = self._git("status", "--porcelain=v1", "-uno") or ""
-        dirty_lines = [line for line in status_raw.splitlines() if line.strip()]
+        status_raw = self._git("status", "--porcelain=v1", "-uno")
+        dirty_available = status_raw is not None
+        dirty_lines = (
+            [line for line in status_raw.splitlines() if line.strip()]
+            if dirty_available
+            else []
+        )
         recent_raw = self._git("log", "-5", "--format=%h %s", head) or ""
         ahead = behind = None
         if origin_main:
@@ -229,10 +241,13 @@ class ProjectOpsTool:
             "inSyncWithOriginMain": bool(origin_main and head == origin_main),
             "aheadOfOriginMain": ahead,
             "behindOriginMain": behind,
-            "dirtyCount": len(dirty_lines),
+            "dirtyAvailable": dirty_available,
+            "dirtyCount": len(dirty_lines) if dirty_available else None,
             "dirtySample": dirty_lines[:8],
             "recentCommits": [line for line in recent_raw.splitlines() if line.strip()][:5],
         }
+        if not dirty_available:
+            info["note"] = "工作区改动统计超时或读取失败，已跳过脏文件扫描（不影响分支、提交与健康信息）"
         return info
 
     def _deploy_log_lines(self, *, lines: int, keyword: str = "") -> dict[str, Any]:
@@ -302,10 +317,20 @@ class ProjectOpsTool:
             os.environ.get("API_INTERNAL_BASE_URL", "").strip()
             or "http://127.0.0.1:8802"
         ).rstrip("/")
+        # 2027-01-01：AI 服务默认端口是 8803（uvicorn 启动参数与 config.Settings.port），
+        # 此前误写成 8813（本地临时 Web 控制台端口）导致 health 恒报「智能服务」连接失败。
         return [
             ("接口服务", f"{api_base}/api/health"),
-            ("智能服务", os.environ.get("PROJECT_OPS_AI_HEALTH_URL", "").strip() or "http://127.0.0.1:8813/health"),
-            ("网页服务", os.environ.get("PROJECT_OPS_WEB_HEALTH_URL", "").strip() or "http://127.0.0.1:8801/robots.txt"),
+            (
+                "智能服务",
+                os.environ.get("PROJECT_OPS_AI_HEALTH_URL", "").strip()
+                or "http://127.0.0.1:8803/health",
+            ),
+            (
+                "网页服务",
+                os.environ.get("PROJECT_OPS_WEB_HEALTH_URL", "").strip()
+                or "http://127.0.0.1:8801/robots.txt",
+            ),
         ]
 
     async def _probe(self, client: httpx.AsyncClient, name: str, url: str) -> dict[str, Any]:
@@ -345,8 +370,12 @@ class ProjectOpsTool:
         if not deploy_dir.is_dir():
             return _fail("PROJECT_OPS_DEPLOY_UNAVAILABLE", "找不到自动部署目录，当前环境不支持触发部署")
         head = self._git("rev-parse", "HEAD") or ""
-        status_raw = self._git("status", "--porcelain=v1", "-uno") or ""
-        dirty_count = len([line for line in status_raw.splitlines() if line.strip()])
+        status_raw = self._git("status", "--porcelain=v1", "-uno")
+        dirty_count = (
+            len([line for line in status_raw.splitlines() if line.strip()])
+            if status_raw is not None
+            else None
+        )
         current = self._first_existing_json("ihui-deploy-window.json") or {}
         phase = str(current.get("phase") or "").strip().lower()
         result = str(current.get("result") or "").strip().lower()
@@ -374,7 +403,9 @@ class ProjectOpsTool:
                 pass
             return _fail("PROJECT_OPS_DEPLOY_WRITE_FAILED", f"写入部署触发标记失败: {exc}")
         warnings: list[str] = []
-        if dirty_count:
+        if dirty_count is None:
+            warnings.append("工作区改动统计超时，未能确认工作区是否干净；部署前的合并可能被未提交改动阻塞")
+        elif dirty_count:
             warnings.append(f"工作区有 {dirty_count} 个未提交改动，部署前的强推合并可能被阻塞")
         return {
             "ok": True,
@@ -434,9 +465,13 @@ class ProjectOpsTool:
         try:
             if action == "health":
                 return {"ok": True, "tool": TOOL_NAME, "action": "health", **(await self._health_info())}
-            repo = self._repo_info()
-            deploy = self._deploy_info()
-            health = await self._health_info()
+            # 2027-01-02：仓库读取（可能含大工作区 git 扫描）与三项健康探测并发执行；
+            # 仓库读取放线程池，避免同步 subprocess 阻塞事件循环，整单耗时取两者较慢值而非相加。
+            repo, deploy, health = await asyncio.gather(
+                asyncio.to_thread(self._repo_info),
+                asyncio.to_thread(self._deploy_info),
+                self._health_info(),
+            )
         except Exception as exc:  # noqa: BLE001 - 总管工具必须回结构化错误
             return _fail("PROJECT_OPS_STATUS_FAILED", f"读取项目状态失败: {str(exc)[:300]}")
         return {
@@ -450,3 +485,4 @@ class ProjectOpsTool:
 
 
 project_ops_tool = ProjectOpsTool()
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
