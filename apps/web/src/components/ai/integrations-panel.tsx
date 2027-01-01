@@ -284,12 +284,13 @@ export function IntegrationsPanel() {
         <div className="flex items-center justify-between">
           <span className="text-label font-medium">{t('forwardLog')}</span>
           <RowDeleteButton
-            variant="bare"
+            variant="ghost"
+            size="xs"
             type="button"
             data-testid="integrations-log-clear"
             onClick={clearLog}
             disabled={log.length === 0}
-            className="h-auto flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
+            className="text-size-badge text-muted-foreground transition-colors hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
             tone="default"
             iconClassName="h-3 w-3"
           >

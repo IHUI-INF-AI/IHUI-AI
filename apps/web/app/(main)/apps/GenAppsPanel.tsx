@@ -373,15 +373,15 @@ export function GenAppsPanel() {
                     </Link>
                   ) : null}
                   <RowDeleteButton
-                    variant="bare"
-                    size="sm"
+                    variant="ghost"
+                    size="xs"
                     type="button"
                     tone="default"
                     aria-label={t('deleteAppAria', { name: app.name })}
                     disabled={busyId === app.id}
                     loading={busyId === app.id}
                     onClick={() => void onDelete(app)}
-                    className=" ml-auto inline-flex items-center gap-1 rounded-md px-2 text-caption text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                    className="ml-auto text-caption text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                     iconClassName="h-3.5 w-3.5"
                   />
                 </div>

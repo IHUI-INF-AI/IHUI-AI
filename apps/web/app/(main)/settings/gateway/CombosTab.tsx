@@ -161,7 +161,7 @@ export function CombosTab() {
                           aria-label={`${t('delete')} ${c.name}`}
                           size="xs"
                           variant="ghost"
-                          className="shrink-0 px-2 text-label text-muted-foreground hover:text-red-600"
+                          className="shrink-0 text-label text-muted-foreground hover:text-red-600"
                           onClick={() => setDeleteTarget(c)}
                           tone="default"
                           iconClassName="h-3.5 w-3.5"

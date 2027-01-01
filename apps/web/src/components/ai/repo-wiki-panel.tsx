@@ -228,12 +228,13 @@ export function RepoWikiPanel() {
           {t('export')}
         </Button>
         <RowDeleteButton
-          variant="bare"
+          variant="outline"
+          size="xs"
           type="button"
           data-testid="wiki-clear"
           onClick={() => useRepoWikiStore.getState().clear()}
           disabled={cards.length === 0}
-          className="h-auto flex items-center justify-center gap-1 rounded-md border border-line-container px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
+          className="text-label text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
           tone="default"
           iconClassName="h-3 w-3"
         >
