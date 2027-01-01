@@ -64,6 +64,7 @@ import {
   splitModelCatalog,
 } from '@/utils/model-catalog'
 import { badgeBox } from '@ihui/ui-native'
+import './ModelList.css'
 import { ModelListSkeleton } from '@ihui/rn-app/features/model-list/ModelListSkeleton'
 
 export type ModelItem = LlmModel

@@ -36,12 +36,7 @@ const VIEWPORT_COLS_RE = /(?:min-\[\d+px\]|(?:^|[\s"'`])(?:sm|md|lg|xl|2xl)):gri
  * 豁免：文件相对路径 → { reason, until }
  * 只收「确实不该按容器算」的情形，且必须写到期日，到期复查。
  */
-const EXEMPT = {
-  'apps/web/app/(main)/models/ModelDetailDialog.tsx': {
-    reason: '详情弹窗自带固定宽度（max-w 系），列数跟弹窗走不跟面板走，属既定设计',
-    until: '2026-12-31',
-  },
-}
+const EXEMPT = {}
 
 /** R3：这些点必须是容器自适应（改了就直接红） */
 const MUST_BE_CONTAINER_GRID = [

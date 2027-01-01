@@ -1,0 +1,43 @@
+/*
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+*/
+
+/* ModelList 行盒与入场动画：从已下线的 pages/index/index.css 收回组件自身样式表，
+   供 list 变体（Agent 行 / 默认行 / 折叠区行）随组件加载，不再依赖页面级全局 CSS。 */
+.ai-chu-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: var(--spacing-4xl);
+  background: var(--color-card);
+  border: 4rpx solid var(--color-line-container);
+  margin: calc(var(--spacing-2xs) * 1.25) 0;
+  padding: 0 var(--spacing-md);
+}
+
+.ai-chu-row-active {
+  /* 豁免类别:选中行居中光晕(offset 0 0),是色令牌效果光非层级投影 */
+  /* 强调描边取 brandAccent 档(§4 描边不得取墨档;原 var(--color-foreground) 是近黑描边) */
+  border-color: var(--color-line-selected);
+  box-shadow: 0 0 10rpx var(--color-black-10);
+}
+
+@keyframes slideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(60rpx);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ai-slide-up {
+  opacity: 0;
+  transform: translateY(60rpx);
+  animation: slideUp 0.8s ease forwards;
+  will-change: transform, opacity;
+}
