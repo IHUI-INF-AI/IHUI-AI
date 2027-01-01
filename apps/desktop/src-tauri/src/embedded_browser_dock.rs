@@ -21167,6 +21167,17 @@ fn create_tab_locked(
     };
     let label = tab_label(id);
     let host_label = host_label(id);
+    // 2027-01-01(首屏更早可见):冷启动首条外链的缓存整窗预览不再等宿位 WindowBuilder
+    // 建完(高负载下 50~60ms)才贴出——拿到几何就立刻显示，宿位随后建好落位时
+    // raise_if_visible 会把它抬回最上层。同时把首文档预取提示提前登记，让 wry 建控制器
+    // 时就能拿到预取响应。没有缓存预览/第三方页面不进入此支。
+    let cold_direct_nav = crate::cold_external_boot_active() && !background && !prewarm;
+    if cold_direct_nav {
+        crate::cold_preview::show_for_cold_tab(app, rect, &url);
+        if let Some(wait) = crate::cold_prefetch::take_wry_hint(url.as_str()) {
+            wry::set_document_prefetch_hint(url.as_str().to_string(), wait);
+        }
+    }
     let container_spec = container_spec_by_id(app, &container);
     if let Some(old) = app.get_webview(&label) {
         let _ = old.close();
@@ -21200,7 +21211,12 @@ fn create_tab_locked(
         .position(0.0, 0.0)
         .inner_size(rect.width, rect.height)
         .build()
-        .map_err(|e| format!("创建右侧浏览器宿位失败: {e}"))?;
+        .map_err(|e| {
+            if cold_direct_nav {
+                crate::cold_preview::schedule_hide(0);
+            }
+            format!("创建右侧浏览器宿位失败: {e}")
+        })?;
     crate::startup_trace("dock-host-built");
     crate::startup_trace("dock-host-hwnd-before");
     #[cfg(target_os = "windows")]
@@ -21257,7 +21273,6 @@ fn create_tab_locked(
     // 2026-12-28(结构性冷启动):冷启动首条外链没有既有下载/页面状态可污染，直接把目标
     // 地址作为 Builder 首址并在 add_child 返回后不再二次 navigate——省掉 about:blank
     // 空文档整段加载 + 再导航一次的串行开销，页面在控制器创建期就开始取。
-    let cold_direct_nav = crate::cold_external_boot_active() && !background && !prewarm;
     let initial_url = if cold_direct_nav {
         url.clone()
     } else {
@@ -21408,6 +21423,21 @@ fn create_tab_locked(
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
             let url = payload.url().to_string();
             let app = app_load.clone();
+            // 2027-01-01(冷启动首屏并行接管·Started 触发版):目标页导航已提交后再挂主界面，
+            // 避免控制器尚未初始化时抢 WebView2 浏览器进程把外链页拖慢；双方加载并行，
+            // 预览盖到「主界面挂载完成 ∧ 目标页 Finished」再撤。无预览兜底不触发。
+            #[cfg(target_os = "windows")]
+            if matches!(payload.event(), PageLoadEvent::Started)
+                && !url.starts_with("about:blank")
+                && cold_direct_nav
+                && crate::cold_shell_plain_main_active()
+                && !crate::cold_shell_main_webview_attached()
+                && !crate::hidden_broker_boot_active()
+                && crate::cold_preview::show_overlay_active()
+            {
+                crate::startup_trace("cold-shell-main-attach-early-request");
+                let _ = crate::schedule_cold_shell_main_attach_deferred(&app, 0);
+            }
             // 三十五压（冷启动首屏优先）：外链首屏一画完（Finished）就把主窗子 webview 的
             // 挂载排到 80ms 后；此前主窗只保留纯原生窗，不再用固定 350ms 定时器抢在目标页
             // 请求/首帧之前建第二套控制器。是否真挂由 lib.rs 的截止时间原子门统一裁决。
@@ -21432,6 +21462,14 @@ fn create_tab_locked(
                     && !crate::hidden_broker_boot_active();
                 if pending_cold_main_attach {
                     crate::cold_preview::schedule_hide(2500);
+                } else if crate::cold_shell_plain_main_active()
+                    && crate::cold_shell_main_webview_attached()
+                    && !crate::hidden_broker_boot_active()
+                {
+                    // 2027-01-01(并行接管):主界面已提前挂载完成、只剩目标页还在加载时，
+                    // Finished 即真实首帧落定，留 60ms 让合成器上屏后立刻撤预览。
+                    crate::startup_trace("cold-preview-handoff-after-finished");
+                    crate::cold_preview::schedule_hide(60);
                 } else {
                     // 真实页首帧落定后再收起预览（给/WebView2 合成留出时间，避免交接黑闪）。
                     crate::cold_preview::schedule_hide(420);
@@ -21822,12 +21860,6 @@ fn create_tab_locked(
             .unwrap_or_default()
             .any();
     let mut deferred_container_calls: Option<Vec<(&'static str, String)>> = None;
-    if cold_direct_nav {
-        crate::cold_preview::show_for_cold_tab(app, rect, &url);
-        if let Some(wait) = crate::cold_prefetch::take_wry_hint(url.as_str()) {
-            wry::set_document_prefetch_hint(url.as_str().to_string(), wait);
-        }
-    }
     crate::startup_trace("dock-add-child-call");
     match host.add_child(
         builder,
@@ -25098,7 +25130,8 @@ fn complete_new_tab_activation(app: &AppHandle, activation: &ActivatedTab) -> Va
     // 还要稍后挂载，后台再同时建两枚空标签控制器会与首屏争主线程/WebView2。等主窗子 webview
     // 已挂载（或首屏早已稳定）后再补位；普通热链仍保持 60ms。
     let cold_first_tab_pending_attach = crate::cold_shell_plain_main_active()
-        && !crate::cold_shell_main_webview_attached()
+        && (!crate::cold_shell_main_webview_attached()
+            || !crate::cold_external_first_page_finished())
         && !crate::hidden_broker_boot_active();
     // 2026-12-31 首屏优先：冷启动首个外链的补位池推迟到 30s。原 6s 会在首标签控制器刚建完、
     // 目标页尚未首绘时就开始在后台线程连建 8 个预暖标签；每次 add_child 都抢主线程消息泵，
