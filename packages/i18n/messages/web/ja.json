@@ -49841,6 +49841,8 @@
     "acceptRevision": "この件を承諾",
     "rejectRevision": "この件を拒否",
     "downloadProcessed": "現在の稿をダウンロード",
+    "saveProcessed": "現在の文書として保存",
+    "saveProcessedSuccess": "現在の文書の新しいバージョンとして保存しました",
     "processedSuffix": "処理済み",
     "downloadSuccess": "「{name}」を作成しました",
     "applyFailed": "変更履歴を処理できませんでした。ファイル形式を確認してください。",

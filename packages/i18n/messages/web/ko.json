@@ -49841,6 +49841,8 @@
     "acceptRevision": "이 항목 수락",
     "rejectRevision": "이 항목 거부",
     "downloadProcessed": "현재본 다운로드",
+    "saveProcessed": "현재 문서로 저장",
+    "saveProcessedSuccess": "현재 문서의 새 버전으로 저장했습니다",
     "processedSuffix": "처리됨",
     "downloadSuccess": "「{name}」 파일을 만들었습니다",
     "applyFailed": "변경 내용을 처리하지 못했습니다. 파일 형식을 확인하세요.",

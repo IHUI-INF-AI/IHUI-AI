@@ -4869,6 +4869,13 @@ export function DocEditPanel({
         onClose={() => setReviewOpen(false)}
         file={file}
         name={name}
+        onSaveProcessed={
+          onSaved
+            ? (blob, fileName) => {
+                onSaved(blob, fileName)
+              }
+            : undefined
+        }
       />
     </div>
   )

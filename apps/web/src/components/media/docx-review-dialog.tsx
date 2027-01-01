@@ -36,6 +36,8 @@ interface DocxReviewDialogProps {
   readonly onClose: () => void
   readonly file: Blob
   readonly name: string
+  /** 提供后，审阅处理出的当前稿可直接写回当前文档（走编辑面板既有保存回调落版本链）。 */
+  readonly onSaveProcessed?: (blob: Blob, name: string) => void
 }
 
 function withSuffix(name: string, suffix: string): string {
@@ -58,7 +60,13 @@ function formatDate(value: string): string {
  * Word 审阅弹窗：列出待处理修订，支持全部接受/拒绝并导出；
  * 同时可选取另一份 Word 修订稿与当前文档比较，生成带修订标记的比较稿。
  */
-export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialogProps) {
+export function DocxReviewDialog({
+  open,
+  onClose,
+  file,
+  name,
+  onSaveProcessed,
+}: DocxReviewDialogProps) {
   const t = useTranslations('docxReview')
   const [summary, setSummary] = React.useState<DocxRevisionSummary | null>(null)
   // 逐条接受/拒绝后在内存中累积的当前稿与对应修订列表；未做任何逐条处理时为 null，
@@ -159,6 +167,14 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
     const outputName = withSuffix(name, t('processedSuffix'))
     downloadBlob(new Blob([copy], { type: DOCX_MIME }), outputName, { revokeDelayMs: 30_000 })
     toast.success(t('downloadSuccess', { name: outputName }))
+  }
+
+  const saveProcessedToDocument = (): void => {
+    if (!workingBytes || !onSaveProcessed) return
+    const copy = new Uint8Array(workingBytes.byteLength)
+    copy.set(workingBytes)
+    onSaveProcessed(new Blob([copy], { type: DOCX_MIME }), name)
+    toast.success(t('saveProcessedSuccess'))
   }
 
   const runCompare = async (selected: File): Promise<void> => {
@@ -365,6 +381,18 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                     >
                       <FileDiff className="h-3.5 w-3.5" />
                       {t('downloadProcessed')}
+                    </Button>
+                  ) : null}
+                  {workingBytes && onSaveProcessed ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      onClick={saveProcessedToDocument}
+                      data-testid="docx-review-save-processed"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      {t('saveProcessed')}
                     </Button>
                   ) : null}
                   <span className="text-size-badge text-muted-foreground">{t('applyHint')}</span>
