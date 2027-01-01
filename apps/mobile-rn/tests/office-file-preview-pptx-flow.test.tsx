@@ -17,6 +17,7 @@ import {
   createMindNoteDoc,
   serializeMindNote,
 } from '@ihui/shared/utils/mindnote-model'
+import { createBoardDoc, serializeBoard } from '@ihui/shared/utils/board-model'
 import { OfficeFilePreviewScreen } from '../src/screens/OfficeFilePreviewScreen'
 
 const FIXTURE_PPTX_BASE64 =
@@ -537,6 +538,38 @@ describe('OfficeFilePreviewScreen 思维笔记本地撤销重做', () => {
     expect(await screen.findByText('已保存为新版本')).toBeTruthy()
     const writeCall = vi.mocked(FileSystem.writeAsStringAsync).mock.calls.at(-1)
     expect(String(writeCall?.[1])).toContain('改后的第一项')
+  })
+})
+
+describe('OfficeFilePreviewScreen 画板本地撤销重做', () => {
+  it('修改画板名称后撤销/重做生效，保存写出重做后的名称', async () => {
+    routeParams.name = '验收画板.iboard'
+    const fixture = serializeBoard(createBoardDoc('验收画板'))
+    const fetchMock = vi.fn(async (input: unknown, init?: { method?: string }) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/versions')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      return { ok: true, status: 200, text: async () => fixture }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(createElement(OfficeFilePreviewScreen))
+    const nameInput = (await screen.findByPlaceholderText('画板名称')) as HTMLInputElement
+    fireEvent.change(nameInput, { target: { value: '改后的画板' } })
+    expect((screen.getByPlaceholderText('画板名称') as HTMLInputElement).value).toBe('改后的画板')
+
+    fireEvent.click(screen.getByText('撤销'))
+    expect((screen.getByPlaceholderText('画板名称') as HTMLInputElement).value).toBe('验收画板')
+
+    fireEvent.click(screen.getByText('重做'))
+    expect((screen.getByPlaceholderText('画板名称') as HTMLInputElement).value).toBe('改后的画板')
+
+    fireEvent.click(screen.getByText('保存'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('已保存为新版本')).toBeTruthy()
+    const writeCall = vi.mocked(FileSystem.writeAsStringAsync).mock.calls.at(-1)
+    expect(String(writeCall?.[1])).toContain('改后的画板')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
