@@ -884,6 +884,7 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         or _app_focus_goal(clean) is not None
         or _typing_goal(clean) is not None
         or _clipboard_goal(clean) is not None
+        or _media_key_goal(clean) is not None
     ):
         return True
     if "剪贴板" in clean:
@@ -1011,6 +1012,7 @@ def _needs_visual_action_observation(text: str) -> bool:
         or _app_focus_goal(clean) is not None
         or _typing_goal(clean) is not None
         or _clipboard_goal(clean) is not None
+        or _media_key_goal(clean) is not None
     ):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
@@ -5300,6 +5302,105 @@ def _clipboard_goal(goal: str) -> tuple[dict[str, Any], str | None] | None:
     return ({"action": "clipboard_get"}, None)
 
 
+_MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
+    "播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "继续播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "暂停播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "播放暂停": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "播放暂停键": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "播放/暂停": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "暂停/播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "播放或暂停": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "暂停音乐": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "暂停视频": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "play": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "pause playback": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "play pause": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "play/pause": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "下一首": ("MediaNextTrack", "好了，切到下一首了。"),
+    "下一曲": ("MediaNextTrack", "好了，切到下一首了。"),
+    "下一首歌": ("MediaNextTrack", "好了，切到下一首了。"),
+    "换下一首": ("MediaNextTrack", "好了，切到下一首了。"),
+    "切到下一首": ("MediaNextTrack", "好了，切到下一首了。"),
+    "下一首歌曲": ("MediaNextTrack", "好了，切到下一首了。"),
+    "next track": ("MediaNextTrack", "好了，切到下一首了。"),
+    "next song": ("MediaNextTrack", "好了，切到下一首了。"),
+    "上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "上一曲": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "上一首歌": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "换上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "切到上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "上一首歌曲": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "previous track": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "prev track": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "previous song": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "静音": ("VolumeMute", "好了，切换静音了。"),
+    "取消静音": ("VolumeMute", "好了，切换静音了。"),
+    "切换静音": ("VolumeMute", "好了，切换静音了。"),
+    "静音切换": ("VolumeMute", "好了，切换静音了。"),
+    "mute": ("VolumeMute", "好了，切换静音了。"),
+    "unmute": ("VolumeMute", "好了，切换静音了。"),
+    "toggle mute": ("VolumeMute", "好了，切换静音了。"),
+    "音量加": ("VolumeUp", "好了，音量加了一格。"),
+    "音量增大": ("VolumeUp", "好了，音量加了一格。"),
+    "增大音量": ("VolumeUp", "好了，音量加了一格。"),
+    "调大音量": ("VolumeUp", "好了，音量加了一格。"),
+    "把音量调大": ("VolumeUp", "好了，音量加了一格。"),
+    "音量调大": ("VolumeUp", "好了，音量加了一格。"),
+    "调高音量": ("VolumeUp", "好了，音量加了一格。"),
+    "提高音量": ("VolumeUp", "好了，音量加了一格。"),
+    "把声音调大": ("VolumeUp", "好了，音量加了一格。"),
+    "声音调大": ("VolumeUp", "好了，音量加了一格。"),
+    "大点声": ("VolumeUp", "好了，音量加了一格。"),
+    "大点声儿": ("VolumeUp", "好了，音量加了一格。"),
+    "大声点": ("VolumeUp", "好了，音量加了一格。"),
+    "声音大一点": ("VolumeUp", "好了，音量加了一格。"),
+    "音量大一点": ("VolumeUp", "好了，音量加了一格。"),
+    "volume up": ("VolumeUp", "好了，音量加了一格。"),
+    "louder": ("VolumeUp", "好了，音量加了一格。"),
+    "音量减": ("VolumeDown", "好了，音量减了一格。"),
+    "音量减小": ("VolumeDown", "好了，音量减了一格。"),
+    "减小音量": ("VolumeDown", "好了，音量减了一格。"),
+    "调小音量": ("VolumeDown", "好了，音量减了一格。"),
+    "把音量调小": ("VolumeDown", "好了，音量减了一格。"),
+    "音量调小": ("VolumeDown", "好了，音量减了一格。"),
+    "调低音量": ("VolumeDown", "好了，音量减了一格。"),
+    "降低音量": ("VolumeDown", "好了，音量减了一格。"),
+    "把声音调小": ("VolumeDown", "好了，音量减了一格。"),
+    "声音调小": ("VolumeDown", "好了，音量减了一格。"),
+    "小点声": ("VolumeDown", "好了，音量减了一格。"),
+    "小点声儿": ("VolumeDown", "好了，音量减了一格。"),
+    "小声点": ("VolumeDown", "好了，音量减了一格。"),
+    "声音小一点": ("VolumeDown", "好了，音量减了一格。"),
+    "音量小一点": ("VolumeDown", "好了，音量减了一格。"),
+    "volume down": ("VolumeDown", "好了，音量减了一格。"),
+    "quieter": ("VolumeDown", "好了，音量减了一格。"),
+}
+
+
+def _media_key_goal(goal: str) -> tuple[dict[str, Any], str] | None:
+    """识别媒体播放与系统音量口语口令,复用既有 keyboard_press 媒体键。"""
+    raw = _normalize_text(goal).strip().rstrip("。.!！?？,，;；~～")
+    if not raw or len(raw) > 40:
+        return None
+    if any(word in raw for word in ("怎么", "如何", "为什么", "为啥", "是什么", "什么意思", "是什么快捷键", "什么键")):
+        return None
+    if any(word in raw for word in ("别", "不要", "不用", "不准", "禁止")):
+        return None
+    if any(token in raw for token in ("然后", "接着", "随后", "并且")):
+        return None
+    text = re.sub(r"^(?:小方|豆包)[\s,，。.!！?？、;；:：~～]*", "", raw)
+    text = _strip_action_connectors(_strip_polite_prefixes(text)).strip()
+    text = text.rstrip("吧呗嘛呀啊哦～~").strip().lower()
+    if not text or len(text) > 32:
+        return None
+    alias = _MEDIA_KEY_ALIASES.get(text)
+    if alias is None:
+        return None
+    key, reply = alias
+    return ({"action": "keyboard_press", "key": key}, reply)
+
+
 def _mouse_position_anchor(goal: str) -> str | None:
     """识别“把鼠标移到屏幕中间/某角/某边”这类相对位置口令,返回锚点名或 None。
 
@@ -5878,6 +5979,18 @@ async def run_desktop_goal(
         if not (mouse_relative or mouse_anchor or mouse_wheel or mouse_anchor_drag or mouse_relative_drag)
         else None
     )
+    media_key = (
+        _media_key_goal(goal)
+        if not (
+            mouse_relative
+            or mouse_anchor
+            or mouse_wheel
+            or mouse_anchor_drag
+            or mouse_relative_drag
+            or clipboard_action
+        )
+        else None
+    )
     keyboard_shortcut = (
         _keyboard_shortcut_goal(goal)
         if not (
@@ -5887,6 +6000,7 @@ async def run_desktop_goal(
             or mouse_anchor_drag
             or mouse_relative_drag
             or clipboard_action
+            or media_key
         )
         else None
     )
@@ -5900,6 +6014,7 @@ async def run_desktop_goal(
             or mouse_relative_drag
             or keyboard_shortcut
             or clipboard_action
+            or media_key
         )
         else None
     )
@@ -5914,6 +6029,7 @@ async def run_desktop_goal(
             or keyboard_shortcut
             or window_action
             or clipboard_action
+            or media_key
         )
         else None
     )
@@ -5929,6 +6045,7 @@ async def run_desktop_goal(
             or window_action
             or app_focus
             or clipboard_action
+            or media_key
         )
         else None
     )
@@ -5943,6 +6060,7 @@ async def run_desktop_goal(
         and not app_focus
         and not typing_action
         and not clipboard_action
+        and not media_key
         and not observation
         and not incremental
         and looks_like_desktop_command(goal)
@@ -6009,6 +6127,19 @@ async def run_desktop_goal(
                 work = asyncio.create_task(
                     _run_mouse_relative_drag_goal(
                         mouse_relative_drag,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if media_key:
+                work = asyncio.create_task(
+                    _run_preset_desktop_goal(
+                        media_key,
                         user_id=user_id,
                         activity=activity,
                     )

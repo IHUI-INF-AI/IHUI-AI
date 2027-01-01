@@ -175,6 +175,11 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "剪贴板里有什么",
         "看看剪贴板里有什么",
         "把你好复制到剪贴板",
+        "大点声",
+        "小方，把音量调小",
+        "下一首",
+        "静音",
+        "播放/暂停",
         "把屏幕上的报错圈一下",
         "清除屏幕标注",
         "小方，帮我点一下蓝色的立即同步按钮",
@@ -1988,6 +1993,110 @@ def test_run_desktop_goal_clipboard_read_and_write_reuse_clipboard_ops(monkeypat
     assert reply == "好了，复制到剪贴板了。"
 
 
+def test_media_key_goal_parses_media_and_volume_phrases() -> None:
+    parse = voice_desktop_actions._media_key_goal
+    assert parse("大点声") == (
+        {"action": "keyboard_press", "key": "VolumeUp"},
+        "好了，音量加了一格。",
+    )
+    assert parse("小方，把音量调小吧") == (
+        {"action": "keyboard_press", "key": "VolumeDown"},
+        "好了，音量减了一格。",
+    )
+    assert parse("声音小一点") == (
+        {"action": "keyboard_press", "key": "VolumeDown"},
+        "好了，音量减了一格。",
+    )
+    assert parse("volume up") == (
+        {"action": "keyboard_press", "key": "VolumeUp"},
+        "好了，音量加了一格。",
+    )
+    assert parse("静音") == (
+        {"action": "keyboard_press", "key": "VolumeMute"},
+        "好了，切换静音了。",
+    )
+    assert parse("取消静音") == (
+        {"action": "keyboard_press", "key": "VolumeMute"},
+        "好了，切换静音了。",
+    )
+    assert parse("暂停播放") == (
+        {"action": "keyboard_press", "key": "MediaPlayPause"},
+        "好了，按了播放暂停键。",
+    )
+    assert parse("小方，播放暂停键") == (
+        {"action": "keyboard_press", "key": "MediaPlayPause"},
+        "好了，按了播放暂停键。",
+    )
+    assert parse("帮我下一首") == (
+        {"action": "keyboard_press", "key": "MediaNextTrack"},
+        "好了，切到下一首了。",
+    )
+    assert parse("切到上一首") == (
+        {"action": "keyboard_press", "key": "MediaPrevTrack"},
+        "好了，切回上一首了。",
+    )
+    for text in (
+        "暂停",
+        "暂停一下",
+        "别静音",
+        "不要调小音量",
+        "音量加到最大",
+        "音量调到50",
+        "调大音量怎么操作",
+        "下一首然后静音",
+        "静音是什么意思",
+        "播放音乐",
+    ):
+        assert parse(text) is None, text
+
+
+def test_run_desktop_goal_media_keys_reuse_keyboard_press(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("媒体/音量口令不应截屏、OCR 或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("大点声", user_id=_USER)
+    )
+    assert reply == "好了，音量加了一格。"
+    assert actions[-1] == {"action": "keyboard_press", "key": "VolumeUp"}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("小方，把音量调小", user_id=_USER)
+    )
+    assert reply == "好了，音量减了一格。"
+    assert actions[-1] == {"action": "keyboard_press", "key": "VolumeDown"}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("下一首", user_id=_USER)
+    )
+    assert reply == "好了，切到下一首了。"
+    assert actions[-1] == {"action": "keyboard_press", "key": "MediaNextTrack"}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("静音", user_id=_USER)
+    )
+    assert reply == "好了，切换静音了。"
+    assert actions[-1] == {"action": "keyboard_press", "key": "VolumeMute"}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("暂停播放", user_id=_USER)
+    )
+    assert reply == "好了，按了播放暂停键。"
+    assert actions[-1] == {"action": "keyboard_press", "key": "MediaPlayPause"}
+
+
 def test_run_desktop_goal_keyboard_shortcut_reuses_keyboard_actions(monkeypatch) -> None:
     from app.services import mcp_server
 
@@ -3298,6 +3407,12 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         # 剪贴板读写口令直接复用 clipboard_get / clipboard_set,不截屏 OCR。
         "看看剪贴板里有什么",
         "把你好复制到剪贴板",
+        # 媒体与系统音量口令复用 keyboard_press 媒体键,不截屏 OCR。
+        "大点声",
+        "小方，把音量调小",
+        "下一首",
+        "静音",
+        "播放/暂停",
         # 相对位置/相对位移鼠标移动已走确定性通道(读布局或直接相对位移,不截屏 OCR)。
         "把鼠标移到右上角",
         "把鼠标放到屏幕中间",
