@@ -223,6 +223,31 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "回到顶部",
         "上一页",
         "粘贴纯文本",
+        "最大化",
+        "最大化窗口",
+        "把窗口最大化",
+        "最小化",
+        "把窗口最小化",
+        "还原窗口",
+        "退出最大化",
+        "把窗口置顶",
+        "窗口置顶",
+        "取消置顶",
+        "别把窗口置顶了",
+        "显示桌面",
+        "窗口居中",
+        "把窗口靠左",
+        "把窗口贴到屏幕顶部",
+        "把窗口放到屏幕左上角",
+        "把窗口移到主屏",
+        "把窗口移到下一块屏幕",
+        "把窗口移到左边屏幕",
+        "把窗口移到第3块屏",
+        "把窗口向右移100像素",
+        "把窗口变宽100像素",
+        "把窗口高度增加50像素",
+        "把窗口宽度调到1000像素",
+        "关闭当前窗口",
     ):
         assert voice_desktop_actions.looks_like_desktop_command(text), text
 
@@ -952,6 +977,190 @@ def test_mouse_wheel_goal_parses_directions_and_notches() -> None:
     assert parse("屏幕中间向下滚") is None
 
 
+def test_window_move_goal_parses_current_window_actions() -> None:
+    parse = voice_desktop_actions._window_move_goal
+    assert parse("最大化") == (
+        {"action": "maximize_window"},
+        "好了，把当前窗口最大化了。",
+    )
+    assert parse("把窗口最大化一下") == (
+        {"action": "maximize_window"},
+        "好了，把当前窗口最大化了。",
+    )
+    assert parse("最大化当前窗口") == (
+        {"action": "maximize_window"},
+        "好了，把当前窗口最大化了。",
+    )
+    assert parse("最小化") == (
+        {"action": "minimize_window"},
+        "好了，把当前窗口最小化了。",
+    )
+    assert parse("把窗口最小化") == (
+        {"action": "minimize_window"},
+        "好了，把当前窗口最小化了。",
+    )
+    assert parse("把窗口缩到最小") == (
+        {"action": "minimize_window"},
+        "好了，把当前窗口最小化了。",
+    )
+    assert parse("还原窗口") == (
+        {"action": "restore_window"},
+        "好了，把窗口还原了。",
+    )
+    assert parse("退出最大化") == (
+        {"action": "restore_window"},
+        "好了，把窗口还原了。",
+    )
+    assert parse("取消最大化") == (
+        {"action": "restore_window"},
+        "好了，把窗口还原了。",
+    )
+    assert parse("把窗口置顶") == (
+        {"action": "topmost_window", "enabled": True},
+        "好了，把当前窗口置顶了。",
+    )
+    assert parse("窗口固定在最前面") == (
+        {"action": "topmost_window", "enabled": True},
+        "好了，把当前窗口置顶了。",
+    )
+    assert parse("取消置顶") == (
+        {"action": "topmost_window", "enabled": False},
+        "好了，取消置顶了。",
+    )
+    assert parse("别把窗口置顶了") == (
+        {"action": "topmost_window", "enabled": False},
+        "好了，取消置顶了。",
+    )
+    assert parse("显示桌面") == (
+        {"action": "show_desktop"},
+        "好了，回到桌面了。",
+    )
+    assert parse("最小化所有窗口") == (
+        {"action": "show_desktop"},
+        "好了，回到桌面了。",
+    )
+    assert parse("把窗口居中") == (
+        {"action": "move_window", "center": True},
+        "好了，把窗口居中了。",
+    )
+    assert parse("把当前窗口放到屏幕中间") == (
+        {"action": "move_window", "center": True},
+        "好了，把窗口居中了。",
+    )
+    assert parse("把窗口靠左") == (
+        {"action": "move_window", "anchor": "left"},
+        "好了，把窗口靠左了。",
+    )
+    assert parse("窗口靠右") == (
+        {"action": "move_window", "anchor": "right"},
+        "好了，把窗口靠右了。",
+    )
+    assert parse("把窗口贴到屏幕顶部") == (
+        {"action": "move_window", "anchor": "top"},
+        "好了，把窗口贴到屏幕顶部了。",
+    )
+    assert parse("把窗口放到屏幕左上角") == (
+        {"action": "move_window", "anchor": "top-left"},
+        "好了，把窗口贴到屏幕左上角了。",
+    )
+    assert parse("把窗口贴到屏幕右下角") == (
+        {"action": "move_window", "anchor": "bottom-right"},
+        "好了，把窗口贴到屏幕右下角了。",
+    )
+    assert parse("把窗口移到主屏") == (
+        {"action": "move_window", "monitor": "primary"},
+        "好了，把窗口移到主屏了。",
+    )
+    assert parse("把窗口移到下一块屏幕") == (
+        {"action": "move_window", "monitor": "next"},
+        "好了，把窗口移到下一块屏幕了。",
+    )
+    assert parse("把窗口移到上一块屏") == (
+        {"action": "move_window", "monitor": "prev"},
+        "好了，把窗口移到上一块屏幕了。",
+    )
+    assert parse("把窗口移到左边屏幕") == (
+        {"action": "move_window", "monitor": "left"},
+        "好了，把窗口移到左边的屏幕了。",
+    )
+    assert parse("把窗口放到右边显示器") == (
+        {"action": "move_window", "monitor": "right"},
+        "好了，把窗口移到右边的屏幕了。",
+    )
+    assert parse("把窗口移到第3块屏") == (
+        {"action": "move_window", "displayIndex": 2},
+        "好了，把窗口移到第3块屏了。",
+    )
+    assert parse("把窗口移到第二块屏") == (
+        {"action": "move_window", "displayIndex": 1},
+        "好了，把窗口移到第2块屏了。",
+    )
+    assert parse("把窗口向右移100像素") == (
+        {"action": "move_window", "dx": 100, "dy": 0},
+        "好了，把窗口往右移了100像素。",
+    )
+    assert parse("窗口向左挪50") == (
+        {"action": "move_window", "dx": -50, "dy": 0},
+        "好了，把窗口往左移了50像素。",
+    )
+    assert parse("把窗口向右移一点") == (
+        {"action": "move_window", "dx": 80, "dy": 0},
+        "好了，把窗口往右挪了一点。",
+    )
+    assert parse("把窗口往右下角移50像素") == (
+        {"action": "move_window", "dx": 50, "dy": 50},
+        "好了，把窗口往右下移了50像素。",
+    )
+    assert parse("把窗口变宽100像素") == (
+        {"action": "move_window", "dw": 100},
+        "好了，把窗口宽度增加了100像素。",
+    )
+    assert parse("把窗口变宽一点") == (
+        {"action": "move_window", "dw": 80},
+        "好了，把窗口宽度增加了80像素。",
+    )
+    assert parse("把窗口宽度减小50") == (
+        {"action": "move_window", "dw": -50},
+        "好了，把窗口宽度减小了50像素。",
+    )
+    assert parse("把窗口高度增加50像素") == (
+        {"action": "move_window", "dh": 50},
+        "好了，把窗口高度增加了50像素。",
+    )
+    assert parse("把窗口降低高度80像素") == (
+        {"action": "move_window", "dh": -80},
+        "好了，把窗口高度减小了80像素。",
+    )
+    assert parse("把窗口宽度调到1000像素") == (
+        {"action": "move_window", "width": 1000},
+        "好了，把窗口宽度调到1000像素了。",
+    )
+    assert parse("把窗口高度设为600像素") == (
+        {"action": "move_window", "height": 600},
+        "好了，把窗口高度调到600像素了。",
+    )
+    assert parse("关闭当前窗口") == (
+        {"action": "close_window"},
+        "好了，关掉当前窗口了。",
+    )
+    assert parse("把窗口关掉") == (
+        {"action": "close_window"},
+        "好了，关掉当前窗口了。",
+    )
+    assert parse("把记事本窗口最大化") is None
+    assert parse("把浏览器窗口最小化") is None
+    assert parse("把窗口最大化到屏幕右边") is None
+    assert parse("把窗口移到屏幕左边再最大化") is None
+    assert parse("把窗口最大化然后最小化") is None
+    assert parse("把窗口移到记事本旁边") is None
+    assert parse("把窗口宽度调到50像素") is None
+    assert parse("把窗口向右移0像素") is None
+    assert parse("把窗口向右移10001像素") is None
+    assert parse("最小化是什么意思") is None
+    assert parse("怎么把窗口最大化") is None
+    assert parse("窗口置顶是什么意思") is None
+
+
 def test_keyboard_shortcut_goal_parses_aliases_and_combos() -> None:
     parse = voice_desktop_actions._keyboard_shortcut_goal
     assert parse("复制") == (
@@ -1416,6 +1625,65 @@ def test_run_desktop_goal_mouse_wheel_uses_single_scroll_action(monkeypatch) -> 
     )
     assert reply == "好了，滚轮往上滚了一下。"
     assert actions[-1] == {"action": "mouse_scroll", "deltaX": 0, "deltaY": 1}
+
+
+def test_run_desktop_goal_window_actions_reuse_window_ops(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("纯当前窗口口令不应截屏或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口最大化", user_id=_USER)
+    )
+    assert reply == "好了，把当前窗口最大化了。"
+    assert actions[-1] == {"action": "maximize_window"}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口置顶", user_id=_USER)
+    )
+    assert reply == "好了，把当前窗口置顶了。"
+    assert actions[-1] == {"action": "topmost_window", "enabled": True}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口居中", user_id=_USER)
+    )
+    assert reply == "好了，把窗口居中了。"
+    assert actions[-1] == {"action": "move_window", "center": True}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口移到第3块屏", user_id=_USER)
+    )
+    assert reply == "好了，把窗口移到第3块屏了。"
+    assert actions[-1] == {"action": "move_window", "displayIndex": 2}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口向右移100像素", user_id=_USER)
+    )
+    assert reply == "好了，把窗口往右移了100像素。"
+    assert actions[-1] == {"action": "move_window", "dx": 100, "dy": 0}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口变宽100像素", user_id=_USER)
+    )
+    assert reply == "好了，把窗口宽度增加了100像素。"
+    assert actions[-1] == {"action": "move_window", "dw": 100}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("关闭当前窗口", user_id=_USER)
+    )
+    assert reply == "好了，关掉当前窗口了。"
+    assert actions[-1] == {"action": "close_window"}
 
 
 def test_run_desktop_goal_keyboard_shortcut_reuses_keyboard_actions(monkeypatch) -> None:
@@ -2835,6 +3103,30 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "上一页",
         "往上翻一页",
         "粘贴纯文本",
+        # 纯当前窗口口令直接复用既有窗口动作，不截屏 OCR。
+        "最大化",
+        "把窗口最大化",
+        "最小化",
+        "把窗口最小化",
+        "退出最大化",
+        "把窗口置顶",
+        "取消置顶",
+        "别把窗口置顶了",
+        "显示桌面",
+        "窗口居中",
+        "把当前窗口放到屏幕中间",
+        "把窗口靠左",
+        "把窗口贴到屏幕顶部",
+        "把窗口放到屏幕左上角",
+        "把窗口移到主屏",
+        "把窗口移到下一块屏幕",
+        "把窗口移到左边屏幕",
+        "把窗口移到第3块屏",
+        "把窗口向右移100像素",
+        "把窗口变宽100像素",
+        "把窗口高度增加50像素",
+        "把窗口宽度调到1000像素",
+        "关闭当前窗口",
     ):
         assert not voice_desktop_actions._needs_visual_action_observation(text), text
 
