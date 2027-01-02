@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import type { Filter } from './types'
@@ -30,18 +30,18 @@ export function AsksFilter({ search, setSearch, filter, setFilter }: Props) {
       />
       <div className="flex gap-1 rounded-lg bg-muted-soft p-1">
         {(['all', 'unresolved', 'resolved'] as Filter[]).map((f) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="3" padY="1.5"
             key={f}
             onClick={() => setFilter(f)}
             className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+              'text-body font-medium shadow-none hover:bg-transparent',
               filter === f
-                ? 'bg-background text-foreground shadow-elevation-sm'
+                ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {t(f === 'all' ? 'all' : f === 'resolved' ? 'resolved' : 'unresolved')}
-          </TapTarget>
+          </Button>
         ))}
       </div>
     </div>

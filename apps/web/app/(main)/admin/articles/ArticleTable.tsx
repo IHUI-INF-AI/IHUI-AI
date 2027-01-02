@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatLocalDateTime } from '@/lib/date-utils'
-import { Button, Edit, FileText, Plus, TapTarget } from '@ihui/ui-react'
+import { Button, Edit, FileText, Plus } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -146,18 +146,18 @@ export function ArticleTable(props: ArticleTableProps) {
         />
         <div className="flex gap-1 rounded-lg bg-muted-soft p-1">
           {(['all', 'draft', 'published'] as const).map((s) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="3" padY="1.5"
               key={s}
               onClick={() => setStatus(s)}
               className={cn(
-                'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                'text-body font-medium shadow-none hover:bg-transparent',
                 status === s
-                  ? 'bg-background text-foreground shadow-elevation-sm'
+                  ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {s === 'all' ? t('all') : s === 'draft' ? t('draft') : t('published')}
-            </TapTarget>
+            </Button>
           ))}
         </div>
         <Button onClick={onCreate} size="sm" className="ml-auto">

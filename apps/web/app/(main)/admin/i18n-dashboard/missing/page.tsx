@@ -14,7 +14,7 @@ import { ChevronRight } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Loading, Card, CardContent, TapTarget, StatusPill } from '@ihui/ui-react'
+import { Button, Loading, Card, CardContent, TapTarget, StatusPill } from '@ihui/ui-react'
 import { CHART_BLUE, CHART_AMBER, CHART_VIOLET, CHART_PINK } from '@ihui/design-tokens'
 import { AdminPageContainer, AdminPageTitle, Empty, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -111,7 +111,7 @@ export default function I18nMissingPage() {
 
         <div className="flex flex-wrap gap-1 rounded-lg bg-muted-soft p-1">
           {LOCALES.map((l) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="3" padY="1.5"
               key={l.value}
               type="button"
               onClick={() => {
@@ -119,14 +119,14 @@ export default function I18nMissingPage() {
                 setPage(1)
               }}
               className={cn(
-                'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                'text-body font-medium shadow-none hover:bg-transparent',
                 locale === l.value
-                  ? 'bg-background text-foreground shadow-elevation-sm'
+                  ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {l.label}
-            </TapTarget>
+            </Button>
           ))}
         </div>
 

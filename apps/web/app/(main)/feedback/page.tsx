@@ -16,7 +16,7 @@ import { dismissSubmissionJob, registerSubmissionJob } from '@ihui/shared/jobs/s
 import type { FeedbackItem, FeedbackType } from './types'
 import { FeedbackList } from './FeedbackList'
 import { FeedbackForm } from './FeedbackForm'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { createPrefixedClientId } from '@/lib/client-id'
 
@@ -152,19 +152,19 @@ export default function FeedbackPage() {
 
       <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted-soft p-1">
         {(['list', 'new'] as const).map((v) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="3" padY="1.5"
             key={v}
             type="button"
             onClick={() => setTab(v)}
             className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+              'text-body font-medium shadow-none hover:bg-transparent',
               tab === v
-                ? 'bg-background text-foreground shadow-elevation-sm'
+                ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {t(TAB_KEY[v] ?? 'tab_unknown')}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 

@@ -5,14 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import {
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-  TapTarget,
-} from '@ihui/ui-react'
+import { Button, Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TABS } from './helpers'
 import type { TabKey, SortKey } from './types'
@@ -37,18 +30,18 @@ export function SearchControls({ tab, setTab, sort, setSort }: Props) {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-nowrap gap-1 table-shell bg-muted-soft p-1">
         {TABS.map((tabItem) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="3" padY="1.5"
             key={tabItem.value}
             onClick={() => setTab(tabItem.value)}
             className={cn(
-              'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+              'shrink-0 whitespace-nowrap text-body font-medium shadow-none hover:bg-transparent',
               tab === tabItem.value
-                ? 'bg-background text-foreground shadow-elevation-sm'
+                ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {t(TAB_KEY[tabItem.labelKey] ?? `tabs.${tabItem.labelKey}`)}
-          </TapTarget>
+          </Button>
         ))}
       </div>
       <label className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-label text-muted-foreground">

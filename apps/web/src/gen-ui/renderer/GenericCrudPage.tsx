@@ -27,27 +27,7 @@ import { useTranslations } from 'next-intl'
 import { Pencil, Plus } from 'lucide-react'
 
 import {
-  Loading,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TapTarget,
-  StatusPill,
-} from '@ihui/ui-react'
+  Loading, Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, StatusPill } from '@ihui/ui-react'
 
 import { SearchInput } from '@ihui/ui-react/search-input'
 
@@ -466,34 +446,34 @@ export function GenericCrudPage({
             if (filter.kind === 'tabs') {
               return (
                 <div key={filter.key} className="flex flex-wrap gap-1 rounded-lg bg-muted-soft p-1">
-                  <TapTarget
+                  <Button variant="ghost" size="auto" padX="3" padY="1.5"
                     type="button"
                     onClick={() => setFilterState((prev) => ({ ...prev, [filter.key]: '' }))}
                     className={cn(
-                      'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                      'text-body font-medium shadow-none hover:bg-transparent',
                       !filterState[filter.key]
-                        ? 'bg-background text-foreground shadow-elevation-sm'
+                        ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
                     {filter.allLabel ?? t('genCrudPage.all')}
-                  </TapTarget>
+                  </Button>
                   {filter.options.map((option) => (
-                    <TapTarget
+                    <Button variant="ghost" size="auto" padX="3" padY="1.5"
                       key={option.value}
                       type="button"
                       onClick={() =>
                         setFilterState((prev) => ({ ...prev, [filter.key]: option.value }))
                       }
                       className={cn(
-                        'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                        'text-body font-medium shadow-none hover:bg-transparent',
                         filterState[filter.key] === option.value
-                          ? 'bg-background text-foreground shadow-elevation-sm'
+                          ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
                       {option.label}
-                    </TapTarget>
+                    </Button>
                   ))}
                 </div>
               )

@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { STATUS_TABS, TAB_LABEL_KEY } from './helpers'
 
@@ -33,18 +33,18 @@ export function RefundFilter({
     <>
       <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted-soft p-1">
         {STATUS_TABS.map((tb) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="3" padY="1.5"
             key={tb.value}
             onClick={() => onStatusChange(tb.value)}
             className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+              'text-body font-medium shadow-none hover:bg-transparent',
               status === tb.value
-                ? 'bg-background text-foreground shadow-elevation-sm'
+                ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {t(TAB_LABEL_KEY[tb.labelKey] ?? 'status_unknown')}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 

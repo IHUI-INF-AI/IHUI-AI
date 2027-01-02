@@ -19,7 +19,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
 import { AiAssistButton } from '@/components/ai/ai-assist'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import { createNumberFormatter } from '@/lib/format'
 
 type CouponStatus = 'unused' | 'used' | 'expired'
@@ -91,18 +91,18 @@ export default function MemberCouponsPage() {
         <>
           <div className="flex flex-nowrap gap-1 rounded-lg bg-muted-soft p-1">
             {TAB_VALUES.map((v) => (
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="3" padY="1.5"
                 key={v}
                 onClick={() => setTab(v)}
                 className={cn(
-                  'flex-1 rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                  'flex-1 text-body font-medium shadow-none hover:bg-transparent',
                   tab === v
-                    ? 'bg-background text-foreground shadow-elevation-sm'
+                    ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 <span className="whitespace-nowrap">{t(TAB_KEY[v] ?? `tab.${v}`)}</span>
-              </TapTarget>
+              </Button>
             ))}
           </div>
 
