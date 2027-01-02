@@ -164,12 +164,10 @@ function runtimeFromOfficialInstall(): TuringRuntime | null {
 }
 
 function resolveRuntime(): TuringRuntime {
-  if (cachedRuntime !== undefined) {
-    if (cachedRuntime) return cachedRuntime
-    throw new WorkbuddyDeviceTokenUnavailableError(
-      'WorkBuddy 设备令牌运行时缺失(Turing SDK worker 未找到)',
-    )
-  }
+  // 2027-01-02：禁止把“未找到”永久缓存为 null。运行时可能刚被修复/挂载，
+  // 旧实现一次失败后整个进程生命周期都抛“Turing SDK worker 未找到”，
+  // 即使文件已恢复也永远不重试；只缓存命中结果，未命中每次重新探测。
+  if (cachedRuntime) return cachedRuntime
   const envDir = process.env.WORKBUDDY_TURING_DIR?.trim()
   const dirs = [
     envDir,
@@ -185,12 +183,12 @@ function resolveRuntime(): TuringRuntime {
     if (found) break
   }
   if (!found) found = runtimeFromOfficialInstall()
-  cachedRuntime = found
   if (!found) {
     throw new WorkbuddyDeviceTokenUnavailableError(
       'WorkBuddy 设备令牌运行时缺失:未找到 turing_sdk.node 与官方 worker(检查 WORKBUDDY_TURING_DIR 或 runtime/workbuddy-turing)',
     )
   }
+  cachedRuntime = found
   return found
 }
 
