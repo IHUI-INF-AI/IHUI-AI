@@ -50,18 +50,14 @@
  * handler 名、`Image`/图标类标签的视觉反馈。
  *
  * 集成位置: scripts/guardian-runner.mjs 第 290 项(pre-commit blocking;staged 触发面 =
- *   apps/miniapp-taro/src/ + 本门脚本 + 本门台账)。
+ *   apps/miniapp-taro/src/ + 本门脚本)。
  *
  * 口径:
  *   全量档 = 审计报告(A1/A2 现读 0;A3/A4 只报数)。
  *   --staged = 只判暂存区触及的 miniapp 文件;A1/A2 绝对零容忍,A3/A4 advisory 不进退出码。
  *   --gate = 提交门形态(与 runner 的 --staged 组合使用,本身只表示"按提交门口径")。
- *   --self-test = 判据夹具(23 例;:active/祖先反馈/遮罩/冒泡护栏/非字面量 className 各带正反例,
- *                另含 A3 挂账三态)。
- *   台账 scripts/data/miniapp-interaction-allowlist.json:每条带
- *   owner/expires/evidence(文件:行)/rationale/count —— **到期即红**;缺字段即红;
- *   A3 条目的 expires 须 ≥ 2027-01-31。blocking 认领数少于现读 ⇒ 红;A3 少于现读 ⇒
- *   advisory(逐条点名"未挂账",不折退出码);多于现读 ⇒ advisory(清单腐烂)。
+ *   --self-test = 判据夹具(23 例;:active/祖先反馈/遮罩/冒泡护栏/非字面量 className 各带正反例,另含无台账直判)。
+ *   本门不设台账、名单或行内豁免:A1/A2 命中即判红,不读任何 allowlist 台账。
  *
  * 用法:node scripts/check-miniapp-interaction-hygiene.mjs [--gate|--staged] [--json] [--strict] [--self-test]
  * 退出码:0 全绿(advisory 不折;--strict 时折) · 1 blocking 违规/账本到期 · 2 取不到输入(未判定)
@@ -76,13 +72,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { maskComments } from './lib/code-mask.mjs'
 import { gitBinary } from './lib/face-reader.mjs'
 import { PORT_TYPE_DECLARATIONS } from './check-host-port-equivalence.mjs'
-import { todayStr } from './lib/today.mjs'
 import { makeCaseCollector } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
 const SRC_REL = 'apps/miniapp-taro/src'
-const LEDGER_REL = 'scripts/data/miniapp-interaction-allowlist.json'
 const SKIP_ENV = 'HUSKY_SKIP_MINIAPP_INTERACTION_HYGIENE'
 
 /** 与端口等价门同一份端口名(键即运行时 prop 名)。 */
@@ -547,81 +541,7 @@ function matchBrace(src, openIdx) {
   return -1
 }
 
-/** A3 台账(submitted 豁免)的最短挂账期:豁免不是销账,至少挂到该日再复核。 */
-const ADVISORY_MIN_EXPIRES = '2027-01-31'
-
-/**
- * 台账判序(纯函数):到期即红;认领数少于现读 ⇒ 红(新增未挂账);多于现读 ⇒ advisory(腐烂)。
- * A3(advisory 档)也接台账:差额不折退出码(与「A3 不进退出码」既有口径一致),但逐条点名;
- * 到期 / 缺字段 / 挂账期过短 仍红。
- * @param {Array<{rule:string,file:string}>} violations
- * @param {Array<{rule:string,file:string,count?:number,owner?:string,expires?:string,evidence?:string,rationale?:string}>} entries
- * @param {{today:string, advisories?:Array<{rule:string,file:string}>, scopeFiles?:Set<string>|null}} opts
- *        scopeFiles 非 null 时(提交门只扫暂存文件),只对射程内文件做认领配平;射程外条目只验形制与到期。
- */
-function judgeLedger(violations, entries, { today, advisories = [], scopeFiles = null }) {
-  const red = []
-  const advisory = []
-  const expired = []
-  const malformed = []
-  for (const e of entries) {
-    const label = `${e?.file || '?'} [${e?.rule || '?'}]`
-    const isAdvisoryRule = typeof e?.rule === 'string' && /^A3/.test(e.rule)
-    if (typeof e?.owner !== 'string' || !e.owner.trim()) malformed.push(`条目缺 owner:${label}`)
-    if (typeof e?.evidence !== 'string' || !e.evidence.trim()) malformed.push(`条目缺 evidence:${label}`)
-    if (typeof e?.rationale !== 'string' || !e.rationale.trim()) malformed.push(`条目缺 rationale:${label}`)
-    if (typeof e?.expires !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.expires))
-      malformed.push(`条目缺 expires(YYYY-MM-DD):${label}`)
-    else if (e.expires < today) expired.push(`${label} 于 ${e.expires} 到期`)
-    else if (isAdvisoryRule && e.expires < ADVISORY_MIN_EXPIRES)
-      malformed.push(`${label} 挂账期须 ≥ ${ADVISORY_MIN_EXPIRES}(现 ${e.expires})`)
-  }
-  const keyOf = (file, rule) => `${file}::${rule}`
-  const counts = new Map()
-  for (const v of violations) {
-    const k = keyOf(v.file, v.rule)
-    counts.set(k, (counts.get(k) || 0) + 1)
-  }
-  const advCounts = new Map()
-  for (const v of advisories) {
-    const k = keyOf(v.file, v.rule)
-    advCounts.set(k, (advCounts.get(k) || 0) + 1)
-  }
-  const quota = new Map()
-  for (const e of entries) {
-    if (typeof e?.file !== 'string' || typeof e?.rule !== 'string') {
-      malformed.push(`条目缺 file/rule:${JSON.stringify(e).slice(0, 80)}`)
-      continue
-    }
-    quota.set(keyOf(e.file, e.rule), {
-      count: Number.isInteger(e.count) ? e.count : 1,
-      advisory: /^A3/.test(e.rule),
-    })
-  }
-  for (const [k, n] of counts) {
-    const q = quota.get(k)
-    if (q?.advisory) {
-      advisory.push(`${k.replace('::', ' [')}] 规则归 advisory 档,却被登记为 blocking 条目`)
-      continue
-    }
-    const claimed = q ? q.count : 0
-    if (n > claimed) red.push(`${k.replace('::', ' [')}] 现读 ${n} 处,账本认领 ${claimed} 处`)
-  }
-  for (const [k, n] of advCounts) {
-    const claimed = quota.get(k)?.count || 0
-    if (n > claimed) advisory.push(`${k.replace('::', ' [')}] 现读 ${n} 处,账本认领 ${claimed} 处 ⇒ 未挂账`)
-  }
-  for (const [k, q] of quota) {
-    const file = k.slice(0, k.lastIndexOf('::'))
-    if (scopeFiles && !scopeFiles.has(file)) continue
-    const n = (q.advisory ? advCounts.get(k) : counts.get(k)) || 0
-    if (n < q.count) advisory.push(`${k.replace('::', ' [')}] 账本认领 ${q.count} 处,现读 ${n} 处 ⇒ 清单腐烂(复核后下调或删除)`)
-    if (n === 0) advisory.push(`${k.replace('::', ' [')}] 已不再命中 ⇒ 条目可销账`)
-  }
-  return { red, advisory, expired, malformed }
-}
-
-/** 对单个文件跑 A1/A2/A3/A4;返回 `{blocking, advisory, tags}`(不含台账判序)。 */
+/** 对单个文件跑 A1/A2/A3/A4;返回 `{blocking, advisory, tags}`。 */
 function scanSource(
   text,
   { portNames = ALL_PORT_NAMES, activeSelectors = new Map(), cssActiveSupported = CSS_ACTIVE_SUPPORTED } = {},
@@ -635,18 +555,7 @@ function scanSource(
   return { blocking: [...c.blocking, ...ports], advisory: [...c.advisory, ...modal], tags: nodes.length }
 }
 
-/** 台账读取:取不到/坏形状 ⇒ null(调用方按未判定 exit 2,不拿空表冒充"没有豁免")。 */
-function readLedger(path = join(REPO, LEDGER_REL)) {
-  if (!existsSync(path)) return null
-  try {
-    const raw = JSON.parse(readFileSync(path, 'utf8'))
-    return Array.isArray(raw.entries) ? raw.entries : null
-  } catch {
-    return null
-  }
-}
-
-/** 自检:每条判据至少一正一反,外加干净样本与台账到期。 */
+/** 自检:每条判据至少一正一反,外加干净样本。 */
 function runSelfTest() {
   const cases = []
   const ok = makeCaseCollector(cases)
@@ -699,20 +608,12 @@ function runSelfTest() {
     )
     expect(r.blocking.length === 0 && r.advisory.length === 0, `干净样本被报:${JSON.stringify(r)}`)
   })
-  ok('⑫ 台账:到期即红 + 认领差额双向点名 + 缺字段点名', () => {
-    const v = [
-      { file: 'a.tsx', rule: 'A1-empty-handler' },
-      { file: 'a.tsx', rule: 'A1-empty-handler' },
-    ]
-    const base = { owner: 'o', expires: '2099-01-01', evidence: 'e', rationale: 'r' }
-    const j = judgeLedger(v, [{ file: 'a.tsx', rule: 'A1-empty-handler', count: 1, ...base }], { today: '2026-11-03' })
-    expect(j.red.length === 1, '认领数少于现读未判红')
-    const expired = judgeLedger([], [{ file: 'b.tsx', rule: 'A1-empty-handler', count: 0, ...base, expires: '2020-01-01' }], {
-      today: '2026-11-03',
-    })
-    expect(expired.expired.length === 1, '到期未点名')
-    const malformed = judgeLedger([], [{ file: 'c.tsx', rule: 'A1-empty-handler' }], { today: '2026-11-03' })
-    expect(malformed.malformed.length === 4, `缺字段未点名(${malformed.malformed.length}/4)`)
+  ok('⑫ 本门不设台账:blocking 违规不存在豁免认领,命中即红', () => {
+    const r = scanOne('<View onClick={() => {}}>x</View>')
+    expect(
+      r.blocking.some((v) => v.rule === 'A1-empty-handler'),
+      'blocking 违规未被判红',
+    )
   })
   const activeCtx = { activeSelectors: new Map([['state-btn', 'components/x.css:87']]) }
   ok('⑬ :active 正例:样式表已声明 :active 且平台生效 ⇒ 不报', () => {
@@ -759,15 +660,10 @@ function runSelfTest() {
     expect(r.advisory.some((v) => v.rule === 'A3-no-feedback'), '字面量无反馈未判缺陷')
     expect(!r.advisory.some((v) => v.rule === 'A3-undetermined'), '字面量被误标盲区')
   })
-  ok('㉓ A3 台账:可挂账/未挂账点名/挂账期低于 2027-01-31 ⇒ 红', () => {
-    const adv = [{ file: 'a.tsx', rule: 'A3-no-feedback' }]
-    const base = { file: 'a.tsx', rule: 'A3-no-feedback', count: 1, owner: 'o', expires: '2027-06-30', evidence: 'a.tsx:1', rationale: 'r' }
-    const covered = judgeLedger([], [base], { today: '2026-11-03', advisories: adv })
-    expect(covered.red.length === 0 && covered.advisory.length === 0, '正确挂账仍被判红/腐')
-    const uncovered = judgeLedger([], [], { today: '2026-11-03', advisories: adv })
-    expect(uncovered.advisory.some((s) => s.includes('未挂账')), '未登记未点名')
-    const shortExpiry = judgeLedger([], [{ ...base, expires: '2026-12-31' }], { today: '2026-11-03', advisories: adv })
-    expect(shortExpiry.malformed.some((s) => s.includes('≥ 2027-01-31')), '挂账期过短未红')
+  ok('㉓ 本门不设台账:A3 advisory 不设挂账名单,仍旧只报数不进退出码', () => {
+    const r = scanOne('<View className="w-full" onClick={() => open(id)}>x</View>')
+    expect(r.advisory.some((v) => v.rule === 'A3-no-feedback'), 'A3 缺陷未报 advisory')
+    expect(r.blocking.length === 0, 'A3 侵入 blocking')
   })
 
   console.log('🧪 小程序交互卫生门自检')
@@ -837,18 +733,6 @@ async function run({ mode = 'full', json = false, strict = false } = {}) {
     for (const v of r.blocking) violations.push({ ...v, file: rel })
     for (const v of r.advisory) advisories.push({ ...v, file: rel })
   }
-  const entries = readLedger()
-  if (entries === null) {
-    console.error(`❌ 台账读不到或形状坏:${LEDGER_REL} ⇒ 未判定(不拿空表冒充"零豁免")`)
-    process.exit(2)
-  }
-  const ledger = judgeLedger(violations, entries, {
-    today: todayStr(),
-    advisories,
-    // 提交门只扫暂存文件:射程外条目只验形制/到期,不参与"清单腐烂"对账(否则每次提交刷几十条假腐)
-    scopeFiles: mode === 'staged' ? new Set(files) : null,
-  })
-  const blockingRed = [...ledger.red, ...ledger.expired, ...ledger.malformed]
   const byRule = (arr) => {
     const m = new Map()
     for (const v of arr) m.set(v.rule, (m.get(v.rule) || 0) + 1)
@@ -865,13 +749,6 @@ async function run({ mode = 'full', json = false, strict = false } = {}) {
           blockingByRule: byRule(violations),
           advisory: advisories.length,
           advisoryByRule: byRule(advisories),
-          ledger: {
-            entries: entries.length,
-            red: ledger.red,
-            expired: ledger.expired,
-            malformed: ledger.malformed,
-            stale: ledger.advisory,
-          },
         },
         null,
         2,
@@ -885,14 +762,11 @@ async function run({ mode = 'full', json = false, strict = false } = {}) {
     console.log(
       `  A2 空端口:${byRule(violations)['A2-empty-port'] || 0}(端口表已加载 ${PORT_NAMES.length} 名;取不到宿主应 exit 2,确证为空应删端口)`,
     )
-    console.log(`  台账:${entries.length} 条;到期 ${ledger.expired.length} / 认领差额 ${ledger.red.length} / 缺字段 ${ledger.malformed.length}`)
     for (const v of violations.slice(0, 20)) console.log(`   ✗ ${v.file}:${v.line} [${v.rule}] ${v.port || v.tag || ''} ${v.detail}`)
-    for (const line of blockingRed.slice(0, 20)) console.log(`   ✗ 台账:${line}`)
-    for (const line of ledger.advisory.slice(0, 10)) console.log(`   ⚠ 台账:${line}`)
     for (const v of advisories.slice(0, 10)) console.log(`   ⚠ ${v.file}:${v.line} [${v.rule}] ${v.tag} ${v.detail}`)
   }
 
-  process.exit(blockingRed.length > 0 || (strict && advisories.length > 0) ? 1 : 0)
+  process.exit(violations.length > 0 || (strict && advisories.length > 0) ? 1 : 0)
 }
 
 const argv = process.argv.slice(2)
@@ -931,17 +805,13 @@ export const __test__ = {
   isBackdrop,
   isCloseHandler,
   isBubbleGuard,
-  ADVISORY_MIN_EXPIRES,
   judgeClickable,
   judgePortAssignments,
   judgeModalMisuse,
-  judgeLedger,
   scanSource,
-  readLedger,
   runSelfTest,
   matchBrace,
   SRC_REL,
-  LEDGER_REL,
   SKIP_ENV,
   PORT_NAMES,
   ALL_PORT_NAMES,

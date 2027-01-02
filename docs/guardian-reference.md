@@ -3616,7 +3616,8 @@ LV2:五族(ab_test_tracker / meta_learner / federated_learner / memory_decay / u
      onPickFile 等端口回调被赋空实现 —— 端口与等价门同源,别造第二套黑名单。
   💡 A3/A4 只是 advisory(不进退出码):A3 = View/Text 挂 onClick 无 hoverClass/active 变体且非导航项
      (首读 174 处,不 blocking,理由见注册注释);A4 = Taro.showModal 无取消语义(单按钮提示)。
-     取证:node scripts/check-miniapp-interaction-hygiene.mjs --self-test(12 例,含变异自证)
+  💡 本门不设台账/名单:blocking 命中即判红,旧 miniapp-interaction-allowlist.json 已删除且不得回潮。
+     取证:node scripts/check-miniapp-interaction-hygiene.mjs --self-test(23 例,不设豁免台账)
      镜像:node --test scripts/tests/check-miniapp-interaction-hygiene.test.mjs
      应急放行:HUSKY_SKIP_MINIAPP_INTERACTION_HYGIENE=1 git commit ...(不推荐;跳过会留痕)
 ```

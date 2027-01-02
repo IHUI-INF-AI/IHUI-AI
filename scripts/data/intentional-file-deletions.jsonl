@@ -18454,3 +18454,4 @@
 {"path":"scripts/data/button-padding-auto-exemptions.json","reason":"按钮内边距审计改为零豁免直判，删除静态内边距空台账"}
 {"path":"scripts/data/button-dynamic-padding-exemptions.json","reason":"按钮内边距审计改为零豁免直判，删除动态内边距空台账"}
 {"path":"scripts/data/hover-lift-single-source-allowlist.json","reason":"浮起守门改为零豁免直判，删除空的具名豁免台账"}
+{"path":"scripts/data/miniapp-interaction-allowlist.json","reason":"小程序交互卫生门改为零豁免直判，删除空的allowlist台账"}

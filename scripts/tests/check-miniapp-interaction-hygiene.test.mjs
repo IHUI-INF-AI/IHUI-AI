@@ -10,7 +10,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { __test__ as G } from '../check-miniapp-interaction-hygiene.mjs'
@@ -66,25 +66,11 @@ test('T6 modal 判据:单按钮提示 ⇒ advisory;带取消语义 ⇒ 不报', 
   assert.equal(G.judgeModalMisuse('Taro.showModal({ title: "确认", success: (res) => { if (res.cancel) return } })').length, 0)
 })
 
-test('T7 台账:到期即红;缺 owner/evidence/expires/rationale 逐条点名', () => {
-  const expired = G.judgeLedger(
-    [],
-    [
-      {
-        file: 'a.tsx',
-        rule: 'A1-empty-handler',
-        count: 0,
-        owner: 'o',
-        expires: '2020-01-01',
-        evidence: 'e',
-        rationale: 'r',
-      },
-    ],
-    { today: '2026-11-03' },
-  )
-  assert.equal(expired.expired.length, 1)
-  const malformed = G.judgeLedger([], [{ file: 'a.tsx', rule: 'A1-empty-handler' }], { today: '2026-11-03' })
-  assert.equal(malformed.malformed.length, 4)
+test('T7 本门不设台账:源脚本不再导出 judgeLedger/readLedger/LEDGER_REL', () => {
+  assert.ok(!('judgeLedger' in G))
+  assert.ok(!('readLedger' in G))
+  assert.ok(!('LEDGER_REL' in G))
+  assert.ok(!SELF.includes('miniapp-interaction-allowlist.json'))
 })
 
 test('T8b 全屏遮罩判据:inset-none 与四边归零内联样式均按遮罩放行', () => {
@@ -101,47 +87,13 @@ test('T8b 全屏遮罩判据:inset-none 与四边归零内联样式均按遮罩�
   )
 })
 
-test('T8 台账计数配平:新增未挂账红 / 存量减少只 advisory(清单腐烂)', () => {
-  const v = [
-    { file: 'a.tsx', rule: 'A1-empty-handler' },
-    { file: 'a.tsx', rule: 'A1-empty-handler' },
-  ]
-  const over = G.judgeLedger(
-    v,
-    [
-      {
-        file: 'a.tsx',
-        rule: 'A1-empty-handler',
-        count: 1,
-        owner: 'o',
-        expires: '2099-01-01',
-        evidence: 'e',
-        rationale: 'r',
-      },
-    ],
-    { today: '2026-11-03' },
-  )
-  assert.equal(over.red.length, 1)
-  const under = G.judgeLedger(
-    [],
-    [
-      {
-        file: 'a.tsx',
-        rule: 'A1-empty-handler',
-        count: 3,
-        owner: 'o',
-        expires: '2099-01-01',
-        evidence: 'e',
-        rationale: 'r',
-      },
-    ],
-    { today: '2026-11-03' },
-  )
-  assert.equal(under.red.length, 0)
-  assert.ok(under.advisory.length >= 1)
+test('T8 blocking 违规无豁免通道:命中即判红', () => {
+  const r = G.scanSource('<View onClick={() => {}}>x</View>')
+  assert.ok(r.blocking.some((v) => v.rule === 'A1-empty-handler'))
+  assert.equal(r.advisory.length, 0)
 })
 
-test('T9 自检全绿(23 例:5 类误报判据各带正反例 + A3 台账)', () => {
+test('T9 自检全绿(23 例:误报判据正反例 + 无台账直判)', () => {
   assert.equal(G.runSelfTest(), 23)
 })
 
@@ -156,14 +108,11 @@ test('T10 接线对账:gate 290 已注册进 guardian-runner,blocking + staged �
   assert.match(SELF, /集成位置: .*guardian-runner\.mjs 第 290 项/)
 })
 
-test('T11 账本文件在仓且条目形制齐全(A3 豁免须 rationale + expires ≥ 2027-01-31)', () => {
-  const raw = JSON.parse(readFileSync(join(ROOT, 'scripts/data/miniapp-interaction-allowlist.json'), 'utf8'))
-  assert.ok(Array.isArray(raw.entries))
-  for (const e of raw.entries) {
-    assert.ok(e.owner && e.expires && e.evidence && e.rationale, `条目缺 owner/expires/evidence/rationale:${JSON.stringify(e)}`)
-    assert.match(e.expires, /^\d{4}-\d{2}-\d{2}$/)
-    if (/^A3/.test(e.rule)) assert.ok(e.expires >= G.ADVISORY_MIN_EXPIRES, `A3 挂账期过短:${JSON.stringify(e)}`)
-  }
+test('T11 空台账文件已删除且不得回潮', () => {
+  assert.ok(
+    !existsSync(join(ROOT, 'scripts/data/miniapp-interaction-allowlist.json')),
+    '空台账文件必须已删除',
+  )
 })
 
 test('T12 被审面口径:跳过 rn-compat 垫片与测试文件', () => {

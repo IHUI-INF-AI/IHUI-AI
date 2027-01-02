@@ -8719,7 +8719,7 @@ const pushGateChecks = [
   // (onNavigate/onToast/onPickFile 等被赋空实现,端口名与端口等价门同一份,不造第二套)
   // blocking;A3 无按压反馈 advisory 不进退出码(A3 现读 174 处,大量是命中区铺满的合法结构,
   // 静态判不出观感,判红就是拿误报逼人写冗余代码 ⇒ §12e);A4 showModal 纯提示误用 advisory。
-  // 台账 scripts/data/miniapp-interaction-allowlist.json 到期即红、认领差额双向点名。
+  // 本门不设台账/名单:blocking 命中即判红(旧 miniapp-interaction-allowlist.json 已删除且不得回潮)。
   // 首跑(2026-11-03):719 文件 / 8464 标签(847 个可点),blocking 0(A1/A2 现读 0,按 §12e 可直接 blocking)。
   {
     id: '290',
@@ -8731,7 +8731,6 @@ const pushGateChecks = [
     stagedTriggers: [
       'apps/miniapp-taro/src/',
       'scripts/check-miniapp-interaction-hygiene.mjs',
-      'scripts/data/miniapp-interaction-allowlist.json',
     ],
     skipEnv: 'HUSKY_SKIP_MINIAPP_INTERACTION_HYGIENE',
     onFailHint: [
@@ -8740,7 +8739,7 @@ const pushGateChecks = [
       '     onPickFile 等端口回调被赋空实现 —— 端口与等价门同源,别造第二套黑名单。',
       '  💡 A3/A4 只是 advisory(不进退出码):A3 = View/Text 挂 onClick 无 hoverClass/active 变体且非导航项',
       '     (首读 174 处,不 blocking,理由见注册注释);A4 = Taro.showModal 无取消语义(单按钮提示)。',
-      '     取证:node scripts/check-miniapp-interaction-hygiene.mjs --self-test(12 例,含变异自证)',
+      '     取证:node scripts/check-miniapp-interaction-hygiene.mjs --self-test(23 例,不设豁免台账)',
       '     镜像:node --test scripts/tests/check-miniapp-interaction-hygiene.test.mjs',
       '     应急放行:HUSKY_SKIP_MINIAPP_INTERACTION_HYGIENE=1 git commit ...(不推荐;跳过会留痕)',
     ].join('\n'),
