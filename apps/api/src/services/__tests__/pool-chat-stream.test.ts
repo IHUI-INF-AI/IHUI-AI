@@ -55,7 +55,10 @@ vi.mock('../relay-upstream-forwarder.js', () => ({
 vi.mock('../../utils/ai-service-fetch.js', () => ({
   aiServiceFetch: async (request: unknown, path: string) => {
     void request
-    if (path === '/api/mcp/tools') {
+    // 2027-01-02:号池通道的清单请求必须带 include_hidden_aliases=true —— ai-service 默认
+    // 隐藏旧别名(search_web 等),查找表不带就查不到 schema,模型看不到联网搜索工具。
+    if (path.startsWith('/api/mcp/tools')) {
+      const withHidden = path.includes('include_hidden_aliases=true')
       return new Response(
         JSON.stringify({
           tools: [
@@ -64,6 +67,15 @@ vi.mock('../../utils/ai-service-fetch.js', () => ({
               description: '查员工',
               inputSchema: { type: 'object', properties: {} },
             },
+            ...(withHidden
+              ? [
+                  {
+                    name: 'search_web',
+                    description: '联网搜索',
+                    inputSchema: { type: 'object', properties: {} },
+                  },
+                ]
+              : []),
           ],
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -188,6 +200,22 @@ describe('streamPoolChat', () => {
       true,
     )
     expect(secondMessages.some((m) => m.role === 'tool' && m.tool_call_id === 'call-1')).toBe(true)
+  })
+
+  it('隐藏别名查找:agentTools 里的 search_web 必须拿到 schema 并随转发下发给上游', async () => {
+    hoisted.forwardResults = [
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+    ]
+    hoisted.pipeLines = [['data: {"choices":[{"delta":{"content":"好"}}]}\n\n']]
+    const { reply, chunks } = makeReply()
+    await streamPoolChat(request, reply, {
+      model: 'workbuddy/hy4flash-free',
+      messages: [],
+      agentTools: ['search_web'],
+    })
+    const tools = (hoisted.forwardArgs[0]?.tools ?? []) as Array<{ function?: { name?: string } }>
+    expect(tools.some((t) => t.function?.name === 'search_web')).toBe(true)
+    expect(chunks.join('')).toContain('好')
   })
 
   it('工具轮正文不丢:落库内容是前轮说明 + 最终回答', async () => {

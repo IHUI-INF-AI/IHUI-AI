@@ -261,7 +261,12 @@ async function loadToolCatalog(request: FastifyRequest): Promise<ToolCatalogEntr
     return toolCatalogCache.tools
   }
   const auth = request.headers.authorization
-  const res = await aiServiceFetch(request, '/api/mcp/tools', {
+  // 2027-01-02:本清单在这里是**查找表**(按客户端请求的 agentTools 名字取 schema),
+  // 不是模型广告面。ai-service 默认把旧别名(search_web 等,见 _MODEL_HIDDEN_TOOL_ALIASES)
+  // 从清单里隐藏 ⇒ 前端网页搜索开关带的 `search_web` 查不到 schema 被静默丢掉,
+  // 模型只看到 orchestrate_agents,答"没有联网搜索工具"。带 include_hidden_aliases=true
+  // 取全量(与 ai-service 注释里"查找表调用点传 True"同一口径)。
+  const res = await aiServiceFetch(request, '/api/mcp/tools?include_hidden_aliases=true', {
     method: 'GET',
     headers: auth ? { Authorization: auth } : {},
     timeoutMs: 20_000,
