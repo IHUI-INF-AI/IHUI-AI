@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Zap, Building2, User, AlertTriangle, Lightbulb, ArrowUp, ArrowDown, Gauge } from 'lucide-react'
-import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Button, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { COMPANY_RELAYS, PERSONAL_RELAY_NOTE } from './api-relays'
 import { encodePrefill } from './vendor-platforms'
@@ -241,53 +241,43 @@ export function ApiRelaysSection() {
               placeholder={t('searchPlaceholder')}
             />
             <div className="flex flex-wrap gap-1">
-              <TapTarget
-                type="button"
+              <SelectableChip
+                variant="tinted"
+                size="sm"
+                selected={activeVendor === null}
                 onClick={() => setActiveVendor(null)}
-                className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
-                  activeVendor === null
-                    ? 'bg-cta text-cta-foreground'
-                    : 'bg-muted text-muted-foreground hover:bg-accent'
-                }`}
+                className="gap-0.5 px-1.5 py-0.5 text-size-badge"
               >
                 {t('allVendors')}
-              </TapTarget>
+              </SelectableChip>
               {allVendors.map((v) => (
-                <TapTarget
+                <SelectableChip
                   key={v}
-                  type="button"
+                  variant="tinted"
+                  size="sm"
+                  selected={activeVendor === v}
                   onClick={() => setActiveVendor((cur) => (cur === v ? null : v))}
-                  className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
-                    activeVendor === v
-                      ? 'bg-cta text-cta-foreground'
-                      : 'bg-muted text-muted-foreground hover:bg-accent'
-                  }`}
+                  className="gap-0.5 px-1.5 py-0.5 text-size-badge"
                 >
                   {v}
-                </TapTarget>
+                </SelectableChip>
               ))}
             </div>
             {/* 计费模式筛选 */}
             <div className="flex flex-wrap items-center gap-1">
               <span className="text-size-badge text-muted-foreground/70">{t('billingLabel')}:</span>
               {BILLING_FILTERS.map((f) => (
-                <TapTarget
+                <SelectableChip
                   key={f.key}
-                  type="button"
+                  variant="tinted"
+                  size="sm"
+                  selected={activeBilling === f.key}
                   onClick={() => setActiveBilling((cur) => (cur === f.key ? 'all' : f.key))}
-                  className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
-                    activeBilling === f.key
-                      ? 'bg-foreground text-background'
-                      : 'bg-muted text-muted-foreground hover:bg-accent'
-                  }`}
+                  className="gap-0.5 px-1.5 py-0.5 text-size-badge"
                 >
                   {t(f.labelKey)}
-                  <span
-                    className={`ml-1 tabular-nums ${activeBilling === f.key ? 'text-background/70' : 'text-muted-foreground/60'}`}
-                  >
-                    {billingCounts[f.key]}
-                  </span>
-                </TapTarget>
+                  <span className="ml-1 tabular-nums opacity-60">{billingCounts[f.key]}</span>
+                </SelectableChip>
               ))}
             </div>
             {/* 排序 */}

@@ -15,7 +15,7 @@ import { TEAM_KNOWLEDGE_KINDS } from '@ihui/types'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Archive, History, Pencil, Plus, Rocket, Search } from 'lucide-react'
-import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Button, Card, CardContent, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   listKnowledgeSpaceItems,
@@ -126,30 +126,26 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
           </Button>
           <div className="ml-auto flex items-center gap-1">
             {(['', ...KINDS] as const).map((k) => (
-              <TapTarget
+              <SelectableChip
                 key={k || 'kind-all'}
-                type="button"
+                variant="tinted"
+                selected={kindFilter === k}
                 onClick={() => setKindFilter(k)}
-                className={`rounded-md px-2 py-1 text-label ${
-                  kindFilter === k ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground'
-                }`}
+                className="px-2 py-1 text-label"
               >
                 {k ? t(`kind.${k}`) : t('kindAll')}
-              </TapTarget>
+              </SelectableChip>
             ))}
             {(['', ...STATUSES] as const).map((s) => (
-              <TapTarget
+              <SelectableChip
                 key={s || 'status-all'}
-                type="button"
+                variant="tinted"
+                selected={statusFilter === s}
                 onClick={() => setStatusFilter(s)}
-                className={`rounded-md px-2 py-1 text-label ${
-                  statusFilter === s
-                    ? 'bg-cta text-cta-foreground'
-                    : 'bg-muted text-muted-foreground'
-                }`}
+                className="px-2 py-1 text-label"
               >
                 {s ? t(`status.${s}`) : t('statusAll')}
-              </TapTarget>
+              </SelectableChip>
             ))}
           </div>
         </div>

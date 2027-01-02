@@ -17,7 +17,7 @@ import { TEAM_MEMORY_KINDS } from '@ihui/types'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Plus, RefreshCw, Search } from 'lucide-react'
-import { Loading, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
@@ -184,19 +184,18 @@ export default function TeamMemoryPage() {
         </Button>
         <div className="ml-auto flex items-center gap-2">
           {(['', ...KINDS] as const).map((k) => (
-            <TapTarget
+            <SelectableChip
               key={k || 'all'}
-              type="button"
+              variant="tinted"
+              selected={kindFilter === k}
               onClick={() => {
                 setKindFilter(k)
                 if (scopeId.trim()) void load(scopeId, k, keyword)
               }}
-              className={`rounded-md px-2 py-1 text-label ${
-                kindFilter === k ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground'
-              }`}
+              className="px-2 py-1 text-label"
             >
               {k ? t(`kind.${k}`) : t('kindAll')}
-            </TapTarget>
+            </SelectableChip>
           ))}
         </div>
       </div>

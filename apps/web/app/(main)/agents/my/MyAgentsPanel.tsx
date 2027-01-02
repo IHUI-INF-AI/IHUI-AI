@@ -14,7 +14,7 @@ import { ArrowLeft, Sparkles, Plus } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatYuan } from '@/lib/display-currency'
-import { Loading, Button, Card, CardContent, TapTarget, StatusPill } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, SelectableChip, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -112,18 +112,15 @@ export function MyAgentsPanel({ embedded = false }: { embedded?: boolean }) {
 
       <div className="flex flex-wrap gap-2">
         {STATUS_FILTERS.map((f) => (
-          <TapTarget
+          <SelectableChip
             key={f.value}
+            variant="tinted"
+            selected={status === f.value}
             onClick={() => setStatus(f.value)}
-            className={cn(
-              'rounded-md px-3 py-1 text-label font-medium transition-colors',
-              status === f.value
-                ? 'bg-cta text-cta-foreground'
-                : 'bg-muted text-muted-foreground hover:bg-accent',
-            )}
+            className="py-1 text-label font-medium"
           >
             {t(STATUS_FILTER_KEY[f.value] ?? 'statusFilters.unknown')}
-          </TapTarget>
+          </SelectableChip>
         ))}
       </div>
 

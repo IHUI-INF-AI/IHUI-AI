@@ -23,7 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  TapTarget,
+  SelectableChip,
   Textarea,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -247,18 +247,14 @@ function TagChip({
   label: string
 }) {
   return (
-    <TapTarget
-      type="button"
+    <SelectableChip
+      variant="tinted"
+      selected={active}
       onClick={onClick}
-      className={cn(
-        'whitespace-nowrap max-w-full truncate rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-        active
-          ? 'bg-cta text-cta-foreground'
-          : 'bg-muted text-muted-foreground hover:text-foreground',
-      )}
+      className="max-w-full truncate text-body font-medium"
     >
       {label}
-    </TapTarget>
+    </SelectableChip>
   )
 }
 
