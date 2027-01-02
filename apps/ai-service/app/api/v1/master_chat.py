@@ -1636,6 +1636,39 @@ def _email_alert_live_state(title: str, alert_source: str, alert_id: str) -> tup
             if rc == 1 or red:
                 return "active", f"生产依赖审计仍红（未豁免 critical/high {len(red)} 条）"
         return None
+    if "service-drift" in aid or "配置面" in t:
+        res = _run_recheck_node_script("scripts/security/check-service-baseline.mjs", ["--json"], timeout=30)
+        if res:
+            obj = _parse_recheck_json(res[1]) or {}
+            state = str(obj.get("state") or "")
+            added = obj.get("addedAll") or []
+            removed = obj.get("removedAll") or []
+            if state == "ok":
+                return "resolved", f"服务配置面现读 state=ok（{obj.get('reason') or '与基线一致'}）"
+            if state == "breach":
+                return "active", f"服务配置面现读 breach（新增 {len(added)} / 消失 {len(removed)}）"
+            if state:
+                return "active", f"服务配置面现读 {state}"
+        return None
+    if "PgSlowQuery" in t or "PgVerySlowQuery" in t or "PostgreSQL 查询延迟" in t:
+        try:
+            import urllib.parse
+            import urllib.request
+
+            query = urllib.parse.quote("max(pg_query_max_duration_seconds)")
+            url = f"http://127.0.0.1:8815/api/v1/query?query={query}"
+            with urllib.request.urlopen(url, timeout=6) as resp:  # noqa: S310 -- 只访问本机监控
+                payload = json.loads(resp.read().decode("utf-8", "ignore"))
+            results = ((payload or {}).get("data") or {}).get("result") or []
+            if results:
+                value = float(results[0]["value"][1])
+                threshold = 30.0 if "PgVerySlowQuery" in t else 5.0
+                if value <= threshold:
+                    return "resolved", f"Prometheus 现读最长活跃查询 {value:.2f}s ≤ 阈值 {threshold:.0f}s"
+                return "active", f"Prometheus 现读最长活跃查询 {value:.2f}s > 阈值 {threshold:.0f}s"
+        except Exception:  # noqa: BLE001 -- 监控读不到按未判定处理
+            pass
+        return None
     return None
 
 
@@ -1830,13 +1863,12 @@ async def _run_master_alert_triage(
             "如果只是排查、没有真正修好或证据不足，必须输出「处置结论：需人工确认」。"
         )
         early_email_state: tuple[str, str] | None = None
-        if not is_alertbridge:
-            try:
-                early_email_state = await asyncio.to_thread(
-                    _email_alert_live_state, title, alert_source, alert_id or alert_key
-                )
-            except Exception:  # noqa: BLE001 -- 现读复核失败继续走模型排查
-                early_email_state = None
+        try:
+            early_email_state = await asyncio.to_thread(
+                _email_alert_live_state, title, alert_source, alert_id or alert_key
+            )
+        except Exception:  # noqa: BLE001 -- 现读复核失败继续走模型排查
+            early_email_state = None
         if early_email_state and early_email_state[0] == "resolved":
             logger.info(
                 "[master-alert-triage] 邮箱告警现读复核已恢复，免模型直接收口 alert=%s evidence=%s",

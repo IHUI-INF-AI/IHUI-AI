@@ -3987,6 +3987,38 @@ def test_email_alert_live_state_reads_account_and_host_state(
     assert host and host[0] == "resolved" and "verdict=clean" in host[1]
 
 
+def test_email_alert_live_state_rechecks_service_baseline_and_slow_query(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api.v1 import master_chat as module
+
+    monkeypatch.setattr(
+        module,
+        "_run_recheck_node_script",
+        lambda *_a, **_k: (0, json.dumps({"state": "ok", "reason": "27 项与基线一致"})),
+    )
+    svc = module._email_alert_live_state(
+        "[IHUI 配置面] breach — 1 处新增/变更", "ihui/service-baseline", "service-drift-breach"
+    )
+    assert svc and svc[0] == "resolved" and "state=ok" in svc[1]
+
+    class _Resp:
+        def __enter__(self) -> "_Resp":
+            return self
+
+        def __exit__(self, *_a: Any) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return json.dumps({"data": {"result": [{"value": [0, "0.0"]}]}}).encode("utf-8")
+
+    import urllib.request
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_a, **_k: _Resp())
+    pg = module._email_alert_live_state("基础设施告警 — PgSlowQuery", "ihui-alertbridge", "")
+    assert pg and pg[0] == "resolved" and "≤ 阈值 5s" in pg[1]
+
+
 @pytest.mark.asyncio
 async def test_run_master_alert_triage_email_recheck_overrides_needs_human(
     monkeypatch: pytest.MonkeyPatch,

@@ -26,7 +26,7 @@
 import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { NSSM_EXE, runNssm } from '../lib/nssm-path.mjs'
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -47,6 +47,7 @@ const ROOT = REPO_ROOT
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const BASELINE = join(STATE_DIR, 'service-baseline.json')
 const LEDGER = join(STATE_DIR, 'service-drift.jsonl')
+const REMOVED_STREAK = join(STATE_DIR, 'service-drift-removed-streak.json')
 const NOTIFY = join(ROOT, 'apps', 'api', 'scripts', 'notify-deploy-failure.ts')
 const NSSM = NSSM_EXE
 
@@ -155,6 +156,28 @@ function writeBaseline(current) {
   writeFileSync(BASELINE, `${JSON.stringify(doc, null, 2)}\n`, 'utf8')
 }
 
+/**
+ * 删除项必须连续两轮同形才允许发信：蓝绿切换/服务重启瞬间 nssm 环境面可能短暂读空，
+ * 2027-01-02 21:04 实测两次检查相隔 0.3s，一次读少 IHUI_API_BG_STATE 就寄出严重误报，
+ * 下一轮立即恢复。单轮瞬时缺失只留痕，连续两轮仍少才认定防线被真实削掉。
+ */
+function removedPersisted(result) {
+  const removed = [...(result.removedAll || [])].map(String).sort()
+  if (!removed.length) {
+    try { unlinkSync(REMOVED_STREAK) } catch { /* 本来就没有待观察项 */ }
+    return false
+  }
+  let prev = null
+  try { prev = JSON.parse(readFileSync(REMOVED_STREAK, 'utf8')) } catch { prev = null }
+  const same = prev && Array.isArray(prev.removed) && JSON.stringify(prev.removed) === JSON.stringify(removed)
+  const count = same ? Number(prev.count || 0) + 1 : 1
+  try {
+    mkdirSync(STATE_DIR, { recursive: true })
+    writeFileSync(REMOVED_STREAK, `${JSON.stringify({ at: new Date().toISOString(), removed, count })}\n`, 'utf8')
+  } catch { /* 观察台账写失败不阻断判定；按未达连续门槛处理 */ }
+  return count >= 2
+}
+
 function sendAlert(result, remediation) {
   const tsx = join(ROOT, 'apps', 'api', 'node_modules', 'tsx', 'dist', 'cli.mjs')
   if (!existsSync(tsx) || !existsSync(NOTIFY)) {
@@ -175,7 +198,7 @@ function sendAlert(result, remediation) {
   try {
     const out = execFileSync(process.execPath,
       [tsx, NOTIFY,
-        '--subject', `[IHUI 配置面] ${result.state} — ${result.addedAll.length} 处新增/变更`,
+        '--subject', `[IHUI 配置面] ${result.state} — ${result.removedAll.length} 处消失`,
         '--severity', result.removedAll.length > 0 ? 'critical' : 'warning',
         '--source', 'ihui/service-baseline', '--environment', 'production',
         '--message', body,
@@ -220,6 +243,9 @@ function main() {
   const baseline = readBaseline()
   const result = judgeServiceDrift({ baseline, current })
   const remediation = remediationForService(result)
+  if (result.removedAll.length === 0) {
+    try { unlinkSync(REMOVED_STREAK) } catch { /* 无待观察项 */ }
+  }
   const observedPorts = current['__observed-ports'] ?? []
 
   mkdirSync(STATE_DIR, { recursive: true })
@@ -261,8 +287,15 @@ function main() {
    * 开发端口都会命中。把它按 critical 寄出去就是假报警。新增只进台账和 --json,
    * 由人按需查;删除(防守面被削)才立即到人。
    */
-  if (alert && result.state === SERVICE_STATE.BREACH && result.removedAll.length > 0) sendAlert(result, remediation)
-  else if (alert && result.state !== SERVICE_STATE.OK) console.error('   --alert:本轮未判定或仅新增项,只留痕,不寄信')
+  if (alert && result.state === SERVICE_STATE.BREACH && result.removedAll.length > 0) {
+    if (removedPersisted(result)) sendAlert(result, remediation)
+    else console.error('   --alert:删除项仅单轮出现，先观察不寄信（防蓝绿切换瞬时读空误报）')
+  } else if (alert && result.state !== SERVICE_STATE.OK) {
+    if (result.removedAll.length === 0) {
+      try { unlinkSync(REMOVED_STREAK) } catch { /* 无待观察项 */ }
+    }
+    console.error('   --alert:本轮未判定或仅新增项,只留痕,不寄信')
+  }
   if (alert) return 0
   if (result.state === SERVICE_STATE.OK) return 0
   if (result.state === SERVICE_STATE.BREACH) return 1
