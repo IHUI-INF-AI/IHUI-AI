@@ -9,12 +9,27 @@
  * 真正干活的是 Rust 侧 `net_accel.rs`（准备证书/WARP 身份 → 起内置内核与加速器 → 切系统代理），
  * 这里只负责调用与类型收口；普通浏览器里这些函数不会被调用（卡片本身不渲染）。
  */
+import { fetchApi } from './api'
 import { isTauriRuntime } from './api-base-url'
 import { DESKTOP_COMMANDS } from './desktop-commands'
 
-/** 手机 Clash Meta 永久订阅地址：服务端每 4 小时原子更新，路径固定不变 */
-export const NET_ACCEL_MOBILE_SUB_URL =
-  'https://fast.aizhs.top:8444/8k-a40950d7396c40e097d60c0f.yaml'
+/** 登录账号专属手机订阅地址（按 userId 固定派生，每 4 小时自动更新最新节点） */
+export interface NetAccelSubscription {
+  url: string
+  autoUpdateHours?: number
+  permanent?: boolean
+}
+
+/** 从登录态接口取当前账号专属的永久订阅地址；不是写死的公共地址。 */
+export async function getNetAccelSubscription(): Promise<NetAccelSubscription> {
+  const res = await fetchApi<NetAccelSubscription>('/net-accel/subscription', {
+    cache: 'no-store',
+  })
+  if (!res.success || !res.data?.url) {
+    throw new Error(res.success ? '订阅地址为空' : res.error || '获取个人订阅地址失败')
+  }
+  return res.data
+}
 
 export type NetAccelPhase = 'idle' | 'preparing' | 'starting' | 'running' | 'stopping' | 'error'
 

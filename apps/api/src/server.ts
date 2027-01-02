@@ -57,6 +57,7 @@ import {
 } from './utils/error-cause-chain.js'
 import { llmVerifyKeyRoutes } from './routes/llm-verify-key.js'
 import { downloadsRoutes } from './routes/downloads.js'
+import { netAccelSubscriptionRoutes } from './routes/net-accel-subscription.js'
 import { staticFontRoutes } from './routes/static-fonts.js'
 import { crashReportsRoutes } from './routes/crash-reports.js'
 import {
@@ -613,6 +614,8 @@ export async function buildServer(): Promise<FastifyInstance> {
 
   // 下载量统计(POST /api/downloads/track + GET /api/downloads/stats,2026-08-06 新增)
   server.register(downloadsRoutes, { prefix: '/api/downloads' })
+  // 网络加速 · 8K：登录用户专属永久订阅地址（按 userId 固定 token，每 4 小时自动换最新节点）
+  server.register(netAccelSubscriptionRoutes, { prefix: '/api/net-accel' })
   server.register(staticFontRoutes)
 
   // 崩溃上报(POST /api/crash-reports,匿名可上报,2026-08-06 新增打通崩溃率链路)

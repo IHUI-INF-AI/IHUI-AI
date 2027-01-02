@@ -26,10 +26,10 @@ vi.mock('@/lib/api-base-url', () => host)
 
 const accel = vi.hoisted(() => ({
   getNetAccelStatus: vi.fn(),
+  getNetAccelSubscription: vi.fn(),
   enableNetAccel: vi.fn(),
   disableNetAccel: vi.fn(),
   watchNetAccel8k: vi.fn(),
-  NET_ACCEL_MOBILE_SUB_URL: 'https://fast.aizhs.top:8444/8k-test.yaml',
   isNetAccelBusyPhase: (p?: string) => p === 'preparing' || p === 'starting' || p === 'stopping',
   isNetAccelWatchBusy: (p?: string) =>
     p === 'enabling' ||
@@ -122,6 +122,11 @@ function watch(patch: Partial<Record<string, unknown>> = {}) {
 beforeEach(() => {
   host.isTauriRuntime.mockReturnValue(true)
   accel.getNetAccelStatus.mockResolvedValue(status())
+  accel.getNetAccelSubscription.mockResolvedValue({
+    url: 'https://fast.aizhs.top:8444/8k-test.yaml',
+    autoUpdateHours: 4,
+    permanent: true,
+  })
   accel.enableNetAccel.mockResolvedValue(status({ enabled: true, running: true, phase: 'running' }))
   accel.disableNetAccel.mockResolvedValue(status())
 })
@@ -251,10 +256,12 @@ describe('NetAccelCard', () => {
       configurable: true,
     })
     render(<NetAccelCard />)
-    await waitFor(() => expect(screen.getByTestId('net-accel-mobile-sub-url')).toBeTruthy())
-    expect(screen.getByTestId('net-accel-mobile-sub-url').textContent).toBe(
-      'https://fast.aizhs.top:8444/8k-test.yaml',
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-mobile-sub-url').textContent).toBe(
+        'https://fast.aizhs.top:8444/8k-test.yaml',
+      ),
     )
+    expect(accel.getNetAccelSubscription).toHaveBeenCalled()
     fireEvent.click(screen.getByTestId('net-accel-copy-mobile-sub'))
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith('https://fast.aizhs.top:8444/8k-test.yaml'),
@@ -263,6 +270,48 @@ describe('NetAccelCard', () => {
       expect(screen.getByTestId('net-accel-copy-mobile-sub').textContent).toContain(
         'netAccel.mobileSubCopied',
       ),
+    )
+  })
+
+  it('个人专属订阅地址按当前登录账号接口返回，不同账号显示不同地址', async () => {
+    accel.getNetAccelSubscription.mockResolvedValueOnce({
+      url: 'https://fast.aizhs.top:8444/8k-personal-a.yaml',
+      autoUpdateHours: 4,
+      permanent: true,
+    })
+    const first = render(<NetAccelCard />)
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-mobile-sub-url').textContent).toBe(
+        'https://fast.aizhs.top:8444/8k-personal-a.yaml',
+      ),
+    )
+    first.unmount()
+    accel.getNetAccelSubscription.mockResolvedValueOnce({
+      url: 'https://fast.aizhs.top:8444/8k-personal-b.yaml',
+      autoUpdateHours: 4,
+      permanent: true,
+    })
+    render(<NetAccelCard />)
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-mobile-sub-url').textContent).toBe(
+        'https://fast.aizhs.top:8444/8k-personal-b.yaml',
+      ),
+    )
+  })
+
+  it('订阅地址获取失败时显示失败文案且禁用复制按钮', async () => {
+    accel.getNetAccelSubscription.mockRejectedValueOnce(new Error('网络不可用'))
+    render(<NetAccelCard />)
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-sub-error').textContent).toContain(
+        'netAccel.mobileSubLoadFailed',
+      ),
+    )
+    expect(screen.getByTestId('net-accel-mobile-sub-url').textContent).toBe(
+      'netAccel.mobileSubLoadFailed',
+    )
+    expect((screen.getByTestId('net-accel-copy-mobile-sub') as HTMLButtonElement).disabled).toBe(
+      true,
     )
   })
 
