@@ -2691,5 +2691,59 @@ async def test_qoder_campaign_presence_ignores_account_claim_status(monkeypatch)
     assert (ok2, has2) == (True, False)
 
 
+def test_spaced_network_retry_uses_short_backoff(monkeypatch):
+    """本机 DNS/连接瞬断走 10~20 分钟短退避,账号/业务失败仍走 120~240 分钟。"""
+    for key in (
+        "CHECKIN_SPACED_RETRY_MIN_MINUTES",
+        "CHECKIN_SPACED_RETRY_MAX_MINUTES",
+        "CHECKIN_SPACED_NETWORK_RETRY_MIN_MINUTES",
+        "CHECKIN_SPACED_NETWORK_RETRY_MAX_MINUTES",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    assert cs._spaced_retry_delay_minutes() == (120.0, 240.0)
+    assert cs._spaced_network_retry_delay_minutes() == (10.0, 20.0)
+    net_fail = {
+        "ok": False,
+        "http_status": None,
+        "message": "网络异常:CodeArts 运营活动接口不可达",
+    }
+    assert cs._is_transient_network_failure(net_fail) is True
+    assert cs._is_transient_network_failure(
+        {"ok": False, "http_status": 401, "message": "网络异常"}
+    ) is False
+    assert cs._is_transient_network_failure(
+        {"ok": False, "http_status": None, "message": "未配置 CodeArts 访问密钥"}
+    ) is False
+
+
+async def test_run_batch_records_last_result_for_spaced_retry(monkeypatch):
+    """_run_batch 回传单号失败明细,分散槽位才能区分网络瞬断与业务失败。"""
+
+    sched = cs.CheckinScheduler()
+    acc = _full_acc(7, "codearts-test")
+    acc["platform"] = "codearts"
+    fail = {
+        "ok": False,
+        "action": "checkin",
+        "http_status": None,
+        "message": "网络异常:CodeArts 运营活动接口不可达",
+        "classified_error": None,
+    }
+
+    async def _one(_acc: dict[str, Any]) -> dict[str, Any]:
+        return fail
+
+    async def _record(_aid: int, _res: dict[str, Any]) -> dict[str, Any]:
+        return {}
+
+    monkeypatch.setattr(sched, "checkin_one", _one)
+    monkeypatch.setattr(sched, "record_result", _record)
+    stats = await sched._run_batch([acc], {}, "分散槽位:test")
+    assert stats["failed"] == 1
+    assert stats["last_result"]["account_id"] == 7
+    assert stats["last_result"]["http_status"] is None
+    assert cs._is_transient_network_failure(stats["last_result"]) is True
+
+
 # [IHUI-AI-PROVENANCE-TAIL]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

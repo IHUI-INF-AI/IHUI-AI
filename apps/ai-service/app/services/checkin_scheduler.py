@@ -894,6 +894,41 @@ def _spaced_retry_delay_minutes() -> tuple[float, float]:
     return lo, max(lo, hi)
 
 
+def _spaced_network_retry_delay_minutes() -> tuple[float, float]:
+    """网络类瞬断的短退避:本机 DNS/连接抖动不是账号风控,不该等 2~4 小时。"""
+    lo_raw = os.environ.get("CHECKIN_SPACED_NETWORK_RETRY_MIN_MINUTES")
+    hi_raw = os.environ.get("CHECKIN_SPACED_NETWORK_RETRY_MAX_MINUTES")
+    try:
+        lo = max(1.0, float(lo_raw)) if lo_raw and lo_raw.strip() else 10.0
+    except ValueError:
+        lo = 10.0
+    try:
+        hi = float(hi_raw) if hi_raw and hi_raw.strip() else 20.0
+    except ValueError:
+        hi = 20.0
+    return lo, max(lo, hi)
+
+
+def _is_transient_network_failure(result: dict[str, Any] | None) -> bool:
+    """签到失败是否属于本机网络瞬断(而非账号/风控/业务失败)。"""
+    if not isinstance(result, dict) or result.get("ok"):
+        return False
+    if result.get("http_status") not in (None, 0):
+        return False
+    message = str(result.get("message") or "")
+    tokens = (
+        "网络异常",
+        "不可达",
+        "超时",
+        "timeout",
+        "Timeout",
+        "Connect",
+        "getaddrinfo",
+        "All connection attempts failed",
+    )
+    return any(token in message for token in tokens)
+
+
 # 同一平台同一手机号只保留一枚号(2026-12-08):
 # 号池同步(_sync_pool_state 的 enabled 分支)会把号池里活着的行重新置 enabled=true,
 # 3591/3644 这类 "#dup" 历史重复号因此每轮被复活,计划里当成两个号各签一次 ——
@@ -1924,6 +1959,7 @@ class CheckinScheduler:
                 "failed": 0,
                 "aborted": True,
                 "abort_reason": "batch_busy",
+                "last_result": None,
             }
         self._batch_running = True
         # 只在调度器真启用时落 marker:代码缺省 false(单测/裸跑),避免测试在
@@ -1943,6 +1979,7 @@ class CheckinScheduler:
             random.shuffle(shuffled)
             accounts = shuffled
             _seen_any = False
+            last_result: dict[str, Any] | None = None
             for acc in accounts:
                 cd_end = cooldowns.get(acc["id"])
                 if cd_end is not None and cd_end > now:
@@ -1979,6 +2016,15 @@ class CheckinScheduler:
                 _seen_any = True
                 try:
                     result = await self.checkin_one(acc)
+                    if isinstance(result, dict):
+                        last_result = {
+                            "account_id": acc["id"],
+                            "ok": bool(result.get("ok")),
+                            "action": result.get("action"),
+                            "http_status": result.get("http_status"),
+                            "message": result.get("message"),
+                            "classified_error": result.get("classified_error"),
+                        }
                     await self.record_result(acc["id"], result)
                     kind = classify_checkin_result(result)
                     if kind == "claimed":
@@ -2022,6 +2068,7 @@ class CheckinScheduler:
                 "failed": failed,
                 "aborted": aborted,
                 "abort_reason": abort_reason,
+                "last_result": last_result,
             }
         finally:
             if marker is not None:
@@ -2292,6 +2339,14 @@ class CheckinScheduler:
             )
         else:
             lo, hi = _spaced_retry_delay_minutes()
+            if _is_transient_network_failure(stats.get("last_result")):
+                lo, hi = _spaced_network_retry_delay_minutes()
+                logger.info(
+                    "[checkin_scheduler] %s 本轮属网络瞬断,按短退避 %.0f~%.0f 分钟重试",
+                    acc.get("name"),
+                    lo,
+                    hi,
+                )
             state.setdefault("next_try", {})[key] = (
                 datetime.now(UTC) + timedelta(minutes=random.uniform(lo, hi))
             ).isoformat()
