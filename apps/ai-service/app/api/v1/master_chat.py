@@ -1333,7 +1333,7 @@ def _classify_alert_triage_outcome(text: str) -> tuple[str, bool]:
         tail = raw[-1600:]
         if any(k in tail for k in _ALERT_TRIAGE_NEEDS_HUMAN_HINTS):
             return "needs_human", False
-        if any(k in tail for k in ("已修复", "修复完成", "已解决")):
+        if any(k in tail for k in ("已修复", "修复完成", "已解决", "并修复", "修复了", "修复：")):
             return "fixed", True
         if "已自愈" in tail:
             return "self_healed", True
@@ -1342,7 +1342,7 @@ def _classify_alert_triage_outcome(text: str) -> tuple[str, bool]:
         return "unknown", False
     if any(k in verdict for k in _ALERT_TRIAGE_NEEDS_HUMAN_HINTS):
         return "needs_human", False
-    if any(k in verdict for k in ("已修复", "修复完成", "已解决")):
+    if any(k in verdict for k in ("已修复", "修复完成", "已解决", "并修复", "修复了", "修复：")):
         return "fixed", True
     if "已自愈" in verdict:
         return "self_healed", True
