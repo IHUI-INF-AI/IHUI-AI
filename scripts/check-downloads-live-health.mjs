@@ -134,6 +134,21 @@ function judge({ doc, now, prev, retried = false, resolver = null }) {
       continue
     }
     if (src === 'snapshot') {
+      // 2027-01-02 收口:桌面端的底稿快照就是站点现行权威 feed(产品层 resolveDesktopRemote
+      // 在 GitHub 源滞后于站点 feed 时本来就按设计回落 snapshot;未认证 GitHub API 限流时
+      // 也只能给 snapshot)。旧判据把 desktop 的 snapshot 一律判红 ⇒ 实际下载版本/体积都健康
+      // 却每周提醒一次假红。这里改为:desktop snapshot 仍核版本号与安装包体积,两者齐备即放行
+      // (整体新鲜度 D1 照旧兜底);其它端 snapshot 仍然判红(上游腿断是真故障)。
+      if (spec.platform === 'desktop') {
+        if (spec.needVersion && !String(info.version ?? '').trim())
+          push('no-version', spec.platform, 'snapshot 但版本号为空')
+        if (spec.needAssetBytes) {
+          const bytes = Number(info.assets?.[0]?.sizeBytes ?? 0)
+          if (!Number.isFinite(bytes) || bytes <= 0)
+            push('no-asset-bytes', spec.platform, 'snapshot 且安装包体积读不到(0 B)')
+        }
+        continue
+      }
       push('end-snapshot', spec.platform, `取不到上游,这一格留着的是底稿旧值 reason=${info.reason ?? '(无)'}`)
       continue
     }

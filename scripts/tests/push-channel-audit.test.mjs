@@ -31,6 +31,8 @@ function harness(rc, extra = {}) {
   const r = auditPushChannel({
     now: Date.parse('2026-10-29T02:00:00.000Z'),
     intervalMs: 10 * 60 * 1000,
+    // 旧用例只验「判红动作/文案/去重」单轮面,持续阈值置 0 等价旧行为;新用例 P8 专门验持续门槛
+    sustainMs: extra.sustainMs ?? 0,
     tickFile,
     // 缺席档:给一个不存在的脚本;**在场档必须传 undefined** 才走生产默认值
     // (给 null 会绕开解构默认值,existsSync(null) 当场抛 —— 尺子先坏,结论就成了假红)。
@@ -141,6 +143,38 @@ test('P7 判据缺席 ⇒ 显式点名"本轮跳过,不记为已探测"(器物�
   assert.equal(h.r.ran, false)
   assert.ok(h.logs.some((l) => l.includes('判据不在位')))
   rmScratch(h.root)
+})
+
+test('P8 持续门槛:短暂领先/落后首轮只登记不喊人,连续持续满 30 分钟才发信;恢复后起点清零', () => {
+  const root = mkScratch('push-channel')
+  const tickFile = join(root, 'state', 'push-channel-last.json')
+  const mails = []
+  const base = Date.parse('2027-01-02T07:00:00.000Z')
+  const run = (nowMs, rc) =>
+    auditPushChannel({
+      now: nowMs,
+      intervalMs: 10 * 60 * 1000,
+      sustainMs: 30 * 60 * 1000,
+      tickFile,
+      logger: () => {},
+      notify: (name, detail) => mails.push({ name, detail }),
+      runner: () => ({ status: rc, out: rc === 1 ? '本地 HEAD: abc\n本次 commit 已阻止' : '', err: '' }),
+    })
+  const first = run(base, 1)
+  assert.equal(first.state, 'blocked')
+  assert.equal(first.notified, false)
+  assert.equal(mails.length, 0, '首次短暂阻塞不得发信(多会话在途积压是常态)')
+  run(base + 10 * 60 * 1000, 1)
+  assert.equal(mails.length, 0, '持续 10 分钟仍未达 30 分钟阈值不得发信')
+  run(base + 20 * 60 * 1000, 0)
+  run(base + 30 * 60 * 1000, 1)
+  assert.equal(mails.length, 0, '中途恢复后持续起点必须清零,再次阻塞从 0 起算')
+  run(base + 40 * 60 * 1000, 1)
+  run(base + 50 * 60 * 1000, 1)
+  run(base + 60 * 60 * 1000, 1)
+  assert.equal(mails.length, 1, '连续持续满 30 分钟必须交人通道')
+  assert.equal(mails[0].name, 'push-channel')
+  rmScratch(root)
 })
 
 let failed = 0

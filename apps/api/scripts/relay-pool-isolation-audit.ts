@@ -149,8 +149,13 @@ export function sameUidDim(
  *
  * codearts 2026-11-12 实测加入:本机无 codearts 回灌腿脚本、池内 codearts 永久号 rt 终点
  * 恒为空(上游华为云 CodeArts 不暴露 refresh 自然终点),同型固有。注意:codearts 池容量
- * 归零是另一个独立告警(号池容量哨兵 account_provider_zero_capacity),不受本白名单影响。 */
-const RT_EXPIRY_NOT_EXPOSED = new Set(['trae', 'qoder', 'workbuddy', 'minimax', 'codearts'])
+ * 归零是另一个独立告警(号池容量哨兵 account_provider_zero_capacity),不受本白名单影响。
+ *
+ * raccoon / qwenwork / cursor 2027-01-02 现读加入:check-pool-isolation 实测池内永久保活号
+ * 有 rt 但 refresh_expires_at 全为空 —— raccoon 走自建 cloud renew(只回写 access 票到期,
+ * 客户端不暴露 rt 自然终点)、qwenwork 回灌腿读客户端 refreshTokenExpiresAt 而客户端不给、
+ * cursor(google-oauth) 上游 OAuth 不发 refresh 过期时刻,三者同型固有盲区,记 info 而非每轮喊人。 */
+const RT_EXPIRY_NOT_EXPOSED = new Set(['trae', 'qoder', 'workbuddy', 'minimax', 'codearts', 'raccoon', 'qwenwork', 'cursor'])
 
 /** D4 rt 终点证据:永久保活号瞎 ⇒ 默认 breach;但「客户端根本不暴露 rt 终点」的 provider
  * (RT_EXPIRY_NOT_EXPOSED)属固有盲区,记 info(点名+接受),否则每轮刷一封无意义告警。

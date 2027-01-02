@@ -13434,11 +13434,17 @@ const WEB_RN_DIMS = [
  * 既不冒绿也不冒红(§0.3);健康不写行(§5b 惯例)。
  */
 const PUSH_CHANNEL_INTERVAL_MS = Number(process.env.IHUI_PUSH_CHANNEL_INTERVAL_MS || 10 * 60 * 1000)
+// 2027-01-02 立:多会话并行落地时「本地领先/短暂落后」在两次 push 之间是常态(几分钟),
+// 巡检 10 分钟一轮随机撞上就当故障喊人 ⇒ 2027-01-02 每周提醒误报一封 push-channel。
+// 只有阻塞状态**连续持续**达到该阈值(默认 30 分钟)才交人通道;首次/短暂抖动只登记。
+// 判据本身不降级(rc=1 仍返回 blocked),只改「持续多久才值得叫醒人」。
+const PUSH_CHANNEL_SUSTAIN_MS = Number(process.env.IHUI_PUSH_CHANNEL_SUSTAIN_MS || 30 * 60 * 1000)
 
 export function auditPushChannel(opts = {}) {
   const {
     now = Date.now(),
     intervalMs = PUSH_CHANNEL_INTERVAL_MS,
+    sustainMs = PUSH_CHANNEL_SUSTAIN_MS,
     tickFile = join(dirname(LOG), 'push-channel-last.json'),
     logger = log,
     notify = notifyGuardRed,
@@ -13449,16 +13455,22 @@ export function auditPushChannel(opts = {}) {
     logger('ℹ️ 推送通道巡检:判据不在位(scripts/check-push-sync.mjs)⇒ 本轮跳过,不记为已探测')
     return { ran: false, why: '判据不在位' }
   }
+  let prev = null
   try {
-    const prev = JSON.parse(readFileSync(tickFile, 'utf8'))
+    prev = JSON.parse(readFileSync(tickFile, 'utf8'))
     const last = Date.parse(String(prev.attemptAt ?? '').trim())
     if (Number.isFinite(last) && now - last < intervalMs) return { ran: false, why: '未到节流窗口' }
   } catch {
     /* 没跑过 */
   }
+  const prevBlockedSince = Date.parse(String(prev?.blockedSince ?? '').trim())
+  const keepBlocked =
+    Number.isFinite(prevBlockedSince) && prevBlockedSince <= now
+      ? { blockedSince: new Date(prevBlockedSince).toISOString(), blockedRounds: Number(prev?.blockedRounds) || 0 }
+      : {}
   try {
     mkdirSync(dirname(tickFile), { recursive: true })
-    writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
+    writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString(), ...keepBlocked }), 'utf8')
   } catch (e) {
     logger(
       `⚠️ 推送通道巡检:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`,
@@ -13507,8 +13519,40 @@ export function auditPushChannel(opts = {}) {
     )
     return { ran: true, ok: false, state: 'undetermined' }
   }
-  if (r.status === 0) return { ran: true, ok: true, state: 'ok' }
-  logger(`❌ 推送通道巡检:判据当场判阻塞 —— ${lastLine.slice(0, 200)}`)
+  if (r.status === 0) {
+    try {
+      writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
+    } catch {
+      /* 清持续起点失败最多让下次多等一窗,不影响判定 */
+    }
+    return { ran: true, ok: true, state: 'ok' }
+  }
+  if (r.status === 1) {
+    // 首次判阻塞先起算「持续起点」;连续持续满 sustainMs 才喊人(短暂在途积压不算故障)。
+    const blockedSince = Number.isFinite(prevBlockedSince) && prevBlockedSince <= now ? prevBlockedSince : now
+    const blockedRounds = (Number(prev?.blockedRounds) || 0) + 1
+    try {
+      writeFileSync(
+        tickFile,
+        JSON.stringify({
+          attemptAt: new Date(now).toISOString(),
+          blockedSince: new Date(blockedSince).toISOString(),
+          blockedRounds,
+        }),
+        'utf8',
+      )
+    } catch {
+      /* 写不进持续起点 ⇒ 按首轮处理,不冒红 */
+    }
+    if (sustainMs > 0 && now - blockedSince < sustainMs) {
+      logger(
+        `ℹ️ 推送通道巡检:判阻塞但仅持续 ${Math.round((now - blockedSince) / 60000)} 分钟 < 阈值 ${Math.round(
+          sustainMs / 60000,
+        )} 分钟(首发状态多为落地/推送在途)⇒ 本轮只登记不喊人:${lastLine.slice(0, 160)}`,
+      )
+      return { ran: true, ok: false, state: 'blocked', notified: false, blockedSince: new Date(blockedSince).toISOString() }
+    }
+    logger(`❌ 推送通道巡检:判据当场判阻塞 —— ${lastLine.slice(0, 200)}`)
   notify(
     'push-channel',
     `本地 main 的推送通道不健康(git-guardian 巡检实跑 scripts/check-push-sync.mjs,rc=1)。\n` +
@@ -13522,6 +13566,7 @@ export function auditPushChannel(opts = {}) {
     { logger, severity: 'warning', dedupKey: 'push-channel' },
   )
   return { ran: true, ok: false, state: 'blocked' }
+  }
 }
 
 export function auditWebRnParity(opts = {}) {
