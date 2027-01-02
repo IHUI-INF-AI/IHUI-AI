@@ -153,7 +153,12 @@ pub(crate) fn preload_for_url_async(url: &Url) {
     let _ = std::thread::Builder::new()
         .name("ihui-cold-preview-load".into())
         .spawn(move || {
-            if let Some(pre) = decode_cached_key(&key, true) {
+            // 2027-01-02(1.51.5 首屏预览再压):后台预解码时直接按当前屏幕可用区物理尺寸
+            // 做完 cover 裁切+双线性缩放并建好 DIB。此前主线程 show_for_cold_tab 遇到缓存图
+            // 与窗口尺寸不一致会同步做 Triangle 重采样（实测在 99% CPU 负载下占首屏 ~200ms）；
+            // 现在这一步与窗口/控制器创建并行在后台完成，主线程直接挂预建位图。
+            let target = work_area_target_size();
+            if let Some(pre) = decode_cached_key(&key, true, target) {
                 log::info!(
                     "[cold-preview] 预解码完成 {}x{} 用时 {}ms",
                     pre.width,
@@ -165,6 +170,96 @@ pub(crate) fn preload_for_url_async(url: &Url) {
                 }
             }
         });
+}
+
+#[cfg(target_os = "windows")]
+fn work_area_target_size() -> Option<(u32, u32)> {
+    use winapi::shared::windef::RECT;
+    use winapi::um::winuser::{SystemParametersInfoW, SPI_GETWORKAREA};
+    let mut rect: RECT = unsafe { std::mem::zeroed() };
+    let ok = unsafe {
+        SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut rect as *mut _ as *mut _, 0)
+    };
+    if ok == 0 {
+        return None;
+    }
+    let w = (rect.right - rect.left).max(0) as u32;
+    let h = (rect.bottom - rect.top).max(0) as u32;
+    if (320..=8192).contains(&w) && (240..=8192).contains(&h) {
+        Some((w, h))
+    } else {
+        None
+    }
+}
+
+/// 与 show_for_cold_tab 原 cover 裁切语义一致（等比铺满裁切、不拉伸），但用双线性采样
+/// 一次输出目标尺寸 RGBA，避免主线程再分配/裁剪/重采样。源尺寸与目标相同不走这里。
+#[cfg(target_os = "windows")]
+fn cover_resize_bilinear(
+    src: &[u8],
+    sw: u32,
+    sh: u32,
+    dw: u32,
+    dh: u32,
+) -> Option<Vec<u8>> {
+    if sw == 0 || sh == 0 || dw == 0 || dh == 0 {
+        return None;
+    }
+    let src_need = (sw as usize).checked_mul(sh as usize)?.checked_mul(4)?;
+    if src.len() < src_need {
+        return None;
+    }
+    let s_ar = sw as f64 / sh as f64;
+    let d_ar = dw as f64 / dh as f64;
+    let (cw, ch) = if s_ar > d_ar {
+        (sh as f64 * d_ar, sh as f64)
+    } else {
+        (sw as f64, sw as f64 / d_ar)
+    };
+    let cx = (sw as f64 - cw) / 2.0;
+    let cy = (sh as f64 - ch) / 2.0;
+    let sx_scale = cw / dw as f64;
+    let sy_scale = ch / dh as f64;
+    let max_x = (sw - 1) as f64;
+    let max_y = (sh - 1) as f64;
+    let mut xmap: Vec<(usize, usize, f32)> = Vec::with_capacity(dw as usize);
+    for x in 0..dw {
+        let fx = (cx + (x as f64 + 0.5) * sx_scale - 0.5).clamp(0.0, max_x);
+        let x0 = fx.floor() as usize;
+        let x1 = (x0 + 1).min((sw - 1) as usize);
+        xmap.push((x0, x1, (fx - x0 as f64) as f32));
+    }
+    let mut ymap: Vec<(usize, usize, f32)> = Vec::with_capacity(dh as usize);
+    for y in 0..dh {
+        let fy = (cy + (y as f64 + 0.5) * sy_scale - 0.5).clamp(0.0, max_y);
+        let y0 = fy.floor() as usize;
+        let y1 = (y0 + 1).min((sh - 1) as usize);
+        ymap.push((y0, y1, (fy - y0 as f64) as f32));
+    }
+    let src_row_bytes = sw as usize * 4;
+    let dst_row_bytes = dw as usize * 4;
+    let mut out = vec![0u8; dh as usize * dst_row_bytes];
+    for (y, &(y0, y1, ty)) in ymap.iter().enumerate() {
+        let r0 = &src[y0 * src_row_bytes..(y0 + 1) * src_row_bytes];
+        let r1 = &src[y1 * src_row_bytes..(y1 + 1) * src_row_bytes];
+        let orow = &mut out[y * dst_row_bytes..(y + 1) * dst_row_bytes];
+        for (x, &(x0, x1, tx)) in xmap.iter().enumerate() {
+            let i0 = x0 * 4;
+            let i1 = x1 * 4;
+            for c in 0..3 {
+                let p00 = r0[i0 + c] as f32;
+                let p01 = r0[i1 + c] as f32;
+                let p10 = r1[i0 + c] as f32;
+                let p11 = r1[i1 + c] as f32;
+                let top = p00 + (p01 - p00) * tx;
+                let bottom = p10 + (p11 - p10) * tx;
+                let v = top + (bottom - top) * ty;
+                orow[x * 4 + c] = v.round().clamp(0.0, 255.0) as u8;
+            }
+            orow[x * 4 + 3] = 255;
+        }
+    }
+    Some(out)
 }
 
 #[cfg(target_os = "windows")]
@@ -210,13 +305,13 @@ fn build_prebuilt_dib(width: u32, height: u32, rgba: &[u8]) -> Option<PrebuiltDi
     })
 }
 
-fn decode_cached_key(key: &str, prebuild_dib: bool) -> Option<Preloaded> {
+fn decode_cached_key(key: &str, prebuild_dib: bool, target_size: Option<(u32, u32)>) -> Option<Preloaded> {
     let start = std::time::Instant::now();
     let file = preview_file(key)?;
     let bytes = std::fs::read(&file).ok()?;
     let img = image::load_from_memory(&bytes).ok()?;
     let rgba = img.to_rgba8();
-    let (width, height) = (rgba.width(), rgba.height());
+    let (mut width, mut height) = (rgba.width(), rgba.height());
     if width == 0 || height == 0 || width > 8192 || height > 8192 {
         return None;
     }
@@ -224,6 +319,18 @@ fn decode_cached_key(key: &str, prebuild_dib: bool) -> Option<Preloaded> {
     for px in rgba.chunks_exact_mut(4) {
         px[3] = 255;
     }
+    #[cfg(target_os = "windows")]
+    if let Some((tw, th)) = target_size {
+        if (tw, th) != (width, height) {
+            if let Some(resized) = cover_resize_bilinear(&rgba, width, height, tw, th) {
+                rgba = resized;
+                width = tw;
+                height = th;
+            }
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = target_size;
     let decode_ms = start.elapsed().as_millis();
     #[cfg(target_os = "windows")]
     {
@@ -328,7 +435,7 @@ pub(crate) fn show_for_cold_tab(app: &AppHandle, rect: DockRect, url: &Url) {
     // 把首屏预览的等待上限锁死在一次 JPEG 解码（约 40ms），不让首屏继续空窗。
     let mut pre = match pre {
         Some(p) => p,
-        None => match decode_cached_key(&key, false) {
+        None => match decode_cached_key(&key, false, None) {
             Some(p) => {
                 log::info!(
                     "[cold-preview] 同步兜底解码 {}x{} 用时 {}ms",
