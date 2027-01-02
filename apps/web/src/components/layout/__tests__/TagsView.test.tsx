@@ -617,10 +617,8 @@ describe('TagsView 视觉守门', () => {
     ).toBe(true)
     expect(texts[0], '两个同名标签的完整文本必须不同').not.toBe(texts[1])
     expect(
-      docLinks.every((a) =>
-        (a.querySelector('span[title]')?.getAttribute('title') ?? '').includes('文档详情'),
-      ),
-      '标签标题应带完整 title 便于截断时悬停查看',
+      docLinks.every((a) => a.querySelector('[data-testid="tag-label-base"]') !== null),
+      '标签标题使用统一截断与悬停提示组件',
     ).toBe(true)
   })
 

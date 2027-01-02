@@ -174,7 +174,8 @@ describe('面板输入行是无框大字号(2026-12-19 第 12 轮)', () => {
   )
 
   it('字号 17、输入行独立样式键 panelInputArea,不再套浅灰输入井 panelWell', () => {
-    expect(src).toMatch(/const PANEL_INPUT_FONT_SIZE = 17\b/)
+    expect(src).toMatch(/const PANEL_ROW_HEIGHT = 44\b/)
+    expect(src).toMatch(/fontSize:\s*rnType\.titleLg\.size/)
     expect(src).toMatch(/panelInputArea\s*:/)
     expect(src).not.toMatch(/panelWell\s*:/)
     expect(src).not.toMatch(/styles\.panelWell/)
@@ -182,7 +183,7 @@ describe('面板输入行是无框大字号(2026-12-19 第 12 轮)', () => {
 
   it('Web 兜底样式对象不写死字号(排在 panelInput 之后,写死会把 17 压回 14)', () => {
     const start = src.indexOf('const WEB_INPUT_STYLE')
-    const end = src.indexOf('const WEB_VOICE_BUTTON_GEOMETRY')
+    const end = src.indexOf('export function SearchInput')
     expect(start).toBeGreaterThan(-1)
     expect(end).toBeGreaterThan(start)
     expect(src.slice(start, end)).not.toMatch(/fontSize\s*:/)

@@ -124,7 +124,7 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     expect(button.getAttribute('data-state')).toBe('closed')
     expect(button.getAttribute('data-auto-ready')).toBe('true')
     expect(button.getAttribute('aria-expanded')).toBe('false')
-    expect(button.className).toContain('xiaofang-entry')
+    expect(button.querySelector('.xiaofang-entry-bars')).not.toBeNull()
     expect(button.className).not.toContain('rounded-full')
     expect(button.querySelector('.xiaofang-launcher-halo')).toBeNull()
     expect(button.querySelector('.xiaofang-launcher-ping')).toBeNull()
@@ -329,7 +329,7 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     expect(button.getAttribute('aria-label')).toBe('打开小方')
     expect(button.getAttribute('data-state')).toBe('closed')
     expect(button.getAttribute('data-topbar-lead')).toBe('')
-    expect(button.className).toContain('xiaofang-entry')
+    expect(button.querySelector('.xiaofang-entry-bars')).not.toBeNull()
     expect(screen.queryByTestId('realtime-voice-dialog-mock')).toBeNull()
 
     fireEvent.click(button)

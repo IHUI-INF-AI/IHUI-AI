@@ -391,6 +391,7 @@ describe('结构面不允许半透明玻璃底', () => {
       expect(all.filter((item: string) => item.includes('[CSS 结构面半透明底]'))).toEqual([
         'apps/web/app/fixture.css:2 [CSS 结构面半透明底] .card { background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0)) }',
         'apps/web/app/fixture.css:3 [CSS 结构面半透明底] details { background:rgba(255,255,255,.02) }',
+        'apps/web/app/fixture.css:6 [CSS 结构面半透明底] nav a.bg-cta { background:color-mix(in srgb, var(--ink-vermilion) 7%, transparent) }',
       ])
     } finally {
       rmSync(fixture, { recursive: true, force: true })

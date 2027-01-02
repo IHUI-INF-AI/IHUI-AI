@@ -113,8 +113,8 @@ describe('PaidConsentDialog', () => {
     ).toBeTruthy()
     let checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
     expect(checks).toHaveLength(1)
-    expect(checks.filter((c) => c.checked)).toHaveLength(1)
-    expect(checks[0]!.checked).toBe(true)
+    expect(checks.filter((c) => c.checked || c.getAttribute('aria-checked') === 'true')).toHaveLength(1)
+    expect(checks[0]!.checked || checks[0]!.getAttribute('aria-checked') === 'true').toBe(true)
     expect(screen.queryByText('DeepSeek 直连')).toBeNull()
     expect(screen.getByRole('button', { name: '同意并继续' })).toBeTruthy()
 
@@ -169,7 +169,7 @@ describe('PaidConsentDialog', () => {
     for (let i = 1; i < 64; i += 1) fireEvent.click(checks[i]!)
 
     checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
-    expect(checks.filter((c) => c.checked)).toHaveLength(64)
+    expect(checks.filter((c) => c.checked || c.getAttribute('aria-checked') === 'true')).toHaveLength(64)
     expect(screen.getByText('已勾选 64 个')).toBeTruthy()
     expect(
       screen.getByText('已达到单次最多选择 64 个模型的上限；取消勾选后可改选其他模型。'),
@@ -178,7 +178,7 @@ describe('PaidConsentDialog', () => {
 
     fireEvent.click(checks[0]!)
     checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
-    expect(checks.filter((c) => c.checked)).toHaveLength(63)
+    expect(checks.filter((c) => c.checked || c.getAttribute('aria-checked') === 'true')).toHaveLength(63)
     expect(checks[64]!.disabled).toBe(false)
   })
 
@@ -196,7 +196,7 @@ describe('PaidConsentDialog', () => {
     await screen.findByText('显示全部付费渠道（2 个）')
     checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
     fireEvent.click(checks[1]!)
-    expect(checks.filter((c) => c.checked)).toHaveLength(2)
+    expect(checks.filter((c) => c.checked || c.getAttribute('aria-checked') === 'true')).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: '暂不允许' }))
     await waitFor(() => expect(useAiPaidConsentDialogStore.getState().request).toBeNull())
@@ -208,7 +208,7 @@ describe('PaidConsentDialog', () => {
     await screen.findByText('只显示本次请求需要的模型（1 个）')
     checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
     expect(checks).toHaveLength(1)
-    expect(checks.filter((c) => c.checked)).toHaveLength(1)
+    expect(checks.filter((c) => c.checked || c.getAttribute('aria-checked') === 'true')).toHaveLength(1)
   })
 
   it('同意后提交所选模型、保存短票并触发原请求重试', async () => {

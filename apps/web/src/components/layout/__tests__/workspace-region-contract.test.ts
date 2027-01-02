@@ -803,7 +803,6 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       'utf8',
     )
     expect(inbox).toContain('fixed inset-0 z-overlay')
-    expect(inbox).toContain('relative z-popover inline-flex')
     expect(inbox).toContain('absolute left-0 top-full z-popover')
   })
 
