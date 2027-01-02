@@ -1854,7 +1854,20 @@
       "watch8k": "Watch 8K online",
       "watchAgain": "Pick another node & watch 8K",
       "watchLoading": "Preparing 8K…",
-      "watchHint": "Auto-starts boost, picks a clean node, plays 8K in the built-in browser"
+      "watchHint": "Auto-starts boost, picks a clean node, plays 8K in the built-in browser",
+      "auto8kTitle": "8K auto optimization",
+      "auto8kRunning": "Active automatically: retrying verification and speed-testing 8K nodes in the background, then using the fastest one for YouTube/8K.",
+      "auto8kReady": "Ready automatically: {count} usable 8K nodes, currently using {node}.",
+      "auto8kFailed": "8K auto optimization did not finish yet: {reason} (network acceleration still works; it will retry automatically).",
+      "auto8kProgress": "Checked {done} nodes and found {clean} usable 8K nodes; switching to the best node automatically when done.",
+      "mobileSubTitle": "Use on phone (Clash Meta)",
+      "mobileSubHint": "Copy the permanent subscription URL below and add it in Clash Meta on your phone; the address never changes.",
+      "mobileSubCopy": "Copy",
+      "mobileSubCopied": "Copied",
+      "mobileSubCopyFailed": "Copy failed. Select the address and copy it manually.",
+      "mobileSubAutoUpdate": "Nodes refresh automatically every 4 hours. Enable auto-update for this profile in Clash Meta to keep using the latest working nodes (the server advertises a 4-hour update interval).",
+      "mobileSubNodes": "{count} nodes now",
+      "mobileSubUpdatedAt": "Updated {time}, {count} nodes now"
     },
     "devices": {
       "revokeConfirmTitle": "Confirm Revoke",

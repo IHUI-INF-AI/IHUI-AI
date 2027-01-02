@@ -12,6 +12,10 @@
 import { isTauriRuntime } from './api-base-url'
 import { DESKTOP_COMMANDS } from './desktop-commands'
 
+/** 手机 Clash Meta 永久订阅地址：服务端每 4 小时原子更新，路径固定不变 */
+export const NET_ACCEL_MOBILE_SUB_URL =
+  'https://fast.aizhs.top:8444/8k-a40950d7396c40e097d60c0f.yaml'
+
 export type NetAccelPhase = 'idle' | 'preparing' | 'starting' | 'running' | 'stopping' | 'error'
 
 export type NetAccel8kPhase =
@@ -24,6 +28,7 @@ export type NetAccel8kPhase =
   | 'tuning'
   | 'playing'
   | 'rotating'
+  | 'ready'
   | 'error'
 
 export interface NetAccel8kStatus {
@@ -65,6 +70,8 @@ export interface NetAccelStatus {
   nodesUpdatedAtMs?: number
   /** 当前生效的节点数量（自动更新名单优先） */
   nodesCount?: number
+  /** 桌面端新版本：总开关已自动完成 8K 干净节点优选（旧版没有该字段，保留旧按钮兜底） */
+  auto8k?: boolean
 }
 
 type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>

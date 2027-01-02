@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-net-accel-disable"
+description = "Enables the net_accel_disable command without any pre-configured scope."
+commands.allow = ["net_accel_disable"]
+
+[[permission]]
+identifier = "deny-net-accel-disable"
+description = "Denies the net_accel_disable command without any pre-configured scope."
+commands.deny = ["net_accel_disable"]

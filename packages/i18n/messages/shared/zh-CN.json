@@ -1854,7 +1854,20 @@
       "watch8k": "一键看 8K 在线视频",
       "watchAgain": "重新选节点看 8K",
       "watchLoading": "正在准备 8K…",
-      "watchHint": "自动开启加速、挑干净节点并在内置浏览器播 8K"
+      "watchHint": "自动开启加速、挑干净节点并在内置浏览器播 8K",
+      "auto8kTitle": "8K 自动优选",
+      "auto8kRunning": "已自动生效：正在后台自动重试验证、测速筛选 8K 节点并自动选最快节点，访问 YouTube/8K 时自动使用。",
+      "auto8kReady": "已自动就绪：{count} 个 8K 可用节点，当前自动使用 {node}。",
+      "auto8kFailed": "8K 自动优选暂时未完成：{reason}（不影响网络加速本身使用，系统会自动重试）",
+      "auto8kProgress": "已检测 {done} 个节点，筛出 {clean} 个 8K 可用节点；完成后自动切换最优节点。",
+      "mobileSubTitle": "手机使用（Clash Meta）",
+      "mobileSubHint": "复制下面的永久订阅地址，在手机 Clash Meta 里添加订阅即可使用；地址固定不变。",
+      "mobileSubCopy": "一键复制",
+      "mobileSubCopied": "已复制",
+      "mobileSubCopyFailed": "复制失败，请长按或手动选中地址复制",
+      "mobileSubAutoUpdate": "节点每 4 小时自动更新；在 Clash Meta 中开启「自动更新订阅」即可持续使用最新可用节点（服务端已返回 4 小时更新间隔）。",
+      "mobileSubNodes": "当前 {count} 个节点",
+      "mobileSubUpdatedAt": "最近更新 {time}，当前 {count} 个节点"
     },
     "devices": {
       "revokeConfirmTitle": "确认撤销",

@@ -1854,7 +1854,20 @@
       "watch8k": "一鍵看 8K 線上影片",
       "watchAgain": "重新選節點看 8K",
       "watchLoading": "正在準備 8K…",
-      "watchHint": "自動開啟加速、挑乾淨節點並在內建瀏覽器播 8K"
+      "watchHint": "自動開啟加速、挑乾淨節點並在內建瀏覽器播 8K",
+      "auto8kTitle": "8K 自動優選",
+      "auto8kRunning": "已自動生效：正在背景自動重試驗證、測速篩選 8K 節點並自動選最快節點，造訪 YouTube/8K 時自動使用。",
+      "auto8kReady": "已自動就緒：{count} 個 8K 可用節點，目前自動使用 {node}。",
+      "auto8kFailed": "8K 自動優選暫時未完成：{reason}（不影響網路加速本身使用，系統會自動重試）",
+      "auto8kProgress": "已檢測 {done} 個節點，篩出 {clean} 個 8K 可用節點；完成後自動切換最優節點。",
+      "mobileSubTitle": "手機使用（Clash Meta）",
+      "mobileSubHint": "複製下面的永久訂閱網址，在手機 Clash Meta 裡加入訂閱即可使用；網址固定不變。",
+      "mobileSubCopy": "一鍵複製",
+      "mobileSubCopied": "已複製",
+      "mobileSubCopyFailed": "複製失敗，請長按或手動選取網址複製",
+      "mobileSubAutoUpdate": "節點每 4 小時自動更新；在 Clash Meta 中開啟「自動更新訂閱」即可持續使用最新可用節點（伺服器已回傳 4 小時更新間隔）。",
+      "mobileSubNodes": "目前 {count} 個節點",
+      "mobileSubUpdatedAt": "最近更新 {time}，目前 {count} 個節點"
     },
     "devices": {
       "revokeConfirmTitle": "確認撤銷",

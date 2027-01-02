@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-net-accel-status"
+description = "Enables the net_accel_status command without any pre-configured scope."
+commands.allow = ["net_accel_status"]
+
+[[permission]]
+identifier = "deny-net-accel-status"
+description = "Denies the net_accel_status command without any pre-configured scope."
+commands.deny = ["net_accel_status"]

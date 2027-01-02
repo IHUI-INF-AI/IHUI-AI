@@ -20,6 +20,16 @@ https://:8444 {
 	# Caddy 要求同一 reverse_proxy 的上游协议一致，因此两路都走本机 TLS；
 	# 不再单点依赖公网边缘明文内部端口 8445（该端口仍供预热检查使用）。
 	# 本地边缘滚动重启时，连接被拒后同一请求内自动改走备源，避免 HTTP/3 短暂中断。
+	# 手机「网络加速·8K」永久订阅：Caddy 直接读磁盘 current.yaml，自动更新任务每 4 小时原子替换
+	handle /8k-a40950d7396c40e097d60c0f.yaml {
+		root * C:/ProgramData/ihui-net-accel/mobile-sub
+		rewrite * /current.yaml
+		header Cache-Control "no-store"
+		header profile-update-interval "4"
+		header Content-Disposition "inline; filename=ihui-8k.yaml"
+		file_server
+	}
+
 	handle {
 		reverse_proxy https://127.0.0.1:1443 https://192.168.1.37:8443 {
 			lb_policy first

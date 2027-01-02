@@ -61,7 +61,7 @@ try {
   PORTS = []
 }
 // WARP 免费身份对「单连接」限速约 2~3Mbps，但同一节点开多条并发连接可叠加；
-// 2×端口数通道把 25 个干净节点聚合成 >45Mbps，才够 4320p60 实时播放。
+// 2×加速池端口数通道把全部实测可用节点聚合起来，才够 4320p60 实时播放。
 const LANES = Math.max(PORTS.length * 2, 1)
 const ACTIVE_FILE = path.join(DATA, 'clean-ports.txt')
 let ACTIVE_PORTS = PORTS.slice()
@@ -86,8 +86,10 @@ function refreshActivePorts() {
 refreshActivePorts()
 setInterval(refreshActivePorts, 2000).unref?.()
 
-// clean-nodes.json：每个干净节点各自的 8K 视频/音轨签名直链（按视频 id + itag 匹配）。
-// 节点直链的 ip= 绑定本节点出口，跨节点复用会被 googlevideo 拒绝成 204/403/416。
+// clean-nodes.json：免验证入口解析出的 8K 视频/音轨签名直链（按 itag+clen+lmt 匹配）。
+// 2027-01 实测同一签名直链可跨 WARP 出口节点下载并返回 206，所以下载加速池
+// （clean-ports.txt）可以包含被 YouTube 验证拦过但下载很快的节点；这里保留入口直链
+// 一是用于识别本影院 8K 轨道键，二是在有对应端口直链时优先使用（没有则直接用入口直链）。
 const NODES_FILE = path.join(DATA, 'clean-nodes.json')
 let PORT_ALT = new Map()
 let ALT_KEYS = new Set()
@@ -542,9 +544,9 @@ function newUpstreamConn(port, host) {
 }
 
 // ---------- 普通 googlevideo 回退（非本影院 8K 视频，例如残留的 YouTube 标签） ----------
-// 这类请求与 clean-nodes 的「节点独立直链」对不上，绝不能塞进 8K 干净端口池轮询：
-// 跨出口 IP 的签名直链会被 googlevideo 回 204/403，把健康端口全部打进冷却。
-// 因此统一经内核 fallback 端口（♻️ 自动选择）原样透传，不再占 8K 通道。
+// 这类请求与 clean-nodes 的影院 8K 轨道键对不上，绝不能塞进 8K 影院加速池：
+// 普通标签跟随回退出口（🎯 8K 节点，未自动优选时回落自动选择）更稳，也不占用影院带宽。
+// 影院 8K 分块已按 clean-ports.txt 的下载加速池并行分发，两者互不干扰。
 function openRawTls(port, host) {
   return new Promise((resolve, reject) => {
     let settled = false
@@ -693,7 +695,8 @@ async function lane(lid) {
           curHost = f.host
           curPath = f.path
         } else if (e.altKey) {
-          // 优先用该端口自己节点解析出的同视频同 itag 直链（ip= 与本节点出口绑定）
+          // 本端口恰好也是免验证入口时优先用它自己的同轨道直链；其它下载加速节点
+          // 没有自己的直链就直接用入口直链（实测跨节点下载同样 206）。
           const am = PORT_ALT.get(port)
           const alt = am ? am.get(e.altKey) : null
           if (alt && (!alt.expire || now + 30 < alt.expire)) {

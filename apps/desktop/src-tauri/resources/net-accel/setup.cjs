@@ -541,14 +541,15 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
       proxy: nodeNames[i],
     })
   }
-  // 非 8K 影院（如用户自己开着的 YouTube 标签）的 googlevideo 请求走这条普通回退通道，
+  // 非 8K 影院（如用户自己开着的 YouTube 标签）的 googlevideo 请求走这条回退通道，
   // 不占用「按节点独立签名直链」的 8K 干净通路，避免跨 IP 403/204 把 8K 端口健康打坏。
+  // 回退出口优先使用自动优选出的最快干净节点；还没优选完成时该分组默认第一个是自动选择。
   listeners.push({
     name: 'googlevideo-fallback',
     type: 'http',
     port: FALLBACK_PORT,
     listen: '127.0.0.1',
-    proxy: '♻️ 自动选择',
+    proxy: '🎯 8K 节点',
   })
   // 2026-12-29 李总定规：豆包与字节系国内域名无论何时都直连（不走任何代理出口）。
   // 必须排在规则最前面——即使以后有人往前面加代理规则或配置了 UPSTREAM，豆包也不会被拐去境外。

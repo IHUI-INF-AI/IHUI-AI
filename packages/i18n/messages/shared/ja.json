@@ -1740,7 +1740,20 @@
       "watch8k": "8K オンライン動画をワンクリック再生",
       "watchAgain": "ノードを選び直して 8K を再生",
       "watchLoading": "8K を準備中…",
-      "watchHint": "加速を自動で有効にし、クリーンなノードを選んで内蔵ブラウザで 8K を再生します"
+      "watchHint": "加速を自動で有効にし、クリーンなノードを選んで内蔵ブラウザで 8K を再生します",
+      "auto8kTitle": "8K 自動最適化",
+      "auto8kRunning": "自動で有効：バックグラウンドで認証の再試行と 8K ノードの速度測定を行い、最速のノードを YouTube/8K に自動使用します。",
+      "auto8kReady": "自動で準備完了：利用可能な 8K ノード {count} 個、現在 {node} を自動使用中。",
+      "auto8kFailed": "8K 自動最適化はまだ完了していません：{reason}（ネットワーク加速自体は利用できます。自動で再試行します）",
+      "auto8kProgress": "{done} 個のノードを確認し、利用可能な 8K ノードを {clean} 個選出しました。完了後に最適なノードへ自動切替します。",
+      "mobileSubTitle": "スマホで使う（Clash Meta）",
+      "mobileSubHint": "下の固定購読 URL をコピーし、スマホの Clash Meta に購読を追加すると使えます。URL は変わりません。",
+      "mobileSubCopy": "コピー",
+      "mobileSubCopied": "コピー済み",
+      "mobileSubCopyFailed": "コピーに失敗しました。URL を選択して手動でコピーしてください。",
+      "mobileSubAutoUpdate": "ノードは 4 時間ごとに自動更新されます。Clash Meta でこの購読の自動更新を有効にすると、常に最新の利用可能なノードを使えます（サーバーは 4 時間の更新間隔を返します）。",
+      "mobileSubNodes": "現在 {count} ノード",
+      "mobileSubUpdatedAt": "最終更新 {time}、現在 {count} ノード"
     },
     "devices": {
       "revokeConfirmTitle": "解除の確認",

@@ -8,10 +8,11 @@
  *
  * 判据：
  *  1. 浏览器里什么都不渲染；
- *  2. 未开启点按钮 = 开启，状态跟随后端返回；
- *  3. 过渡态（preparing/starting）按钮禁用并显示「正在开启…」；
- *  4. 开启抛错要显示原因并复读真实状态；
- *  5. 平台不支持时给说明、开关禁用。
+ *  2. 总开关开启后自动展示 8K 优选状态，新版界面不再出现单独的「一键看 8K」按钮；
+ *  3. 8K 自动优选失败只提示，不影响主加速运行；
+ *  4. 程序卡片内展示手机永久订阅地址并支持一键复制；
+ *  5. 旧版桌面端没有 auto8k 能力位时保留旧按钮兜底；
+ *  6. 平台不支持时给说明、开关禁用。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type * as React from 'react'
@@ -28,6 +29,7 @@ const accel = vi.hoisted(() => ({
   enableNetAccel: vi.fn(),
   disableNetAccel: vi.fn(),
   watchNetAccel8k: vi.fn(),
+  NET_ACCEL_MOBILE_SUB_URL: 'https://fast.aizhs.top:8444/8k-test.yaml',
   isNetAccelBusyPhase: (p?: string) => p === 'preparing' || p === 'starting' || p === 'stopping',
   isNetAccelWatchBusy: (p?: string) =>
     p === 'enabling' ||
@@ -47,6 +49,7 @@ vi.mock('@ihui/ui-react', () => ({
   CardHeader: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   CardTitle: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   CardContent: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  Loading: () => <span data-testid="loading" />,
   Button: ({
     children,
     onClick,
@@ -89,6 +92,7 @@ function status(patch: Partial<Record<string, unknown>> = {}) {
     apiPort: 19090,
     accelPort: 18899,
     systemProxy: false,
+    auto8k: true,
     ...patch,
   }
 }
@@ -120,19 +124,6 @@ beforeEach(() => {
   accel.getNetAccelStatus.mockResolvedValue(status())
   accel.enableNetAccel.mockResolvedValue(status({ enabled: true, running: true, phase: 'running' }))
   accel.disableNetAccel.mockResolvedValue(status())
-  accel.watchNetAccel8k.mockResolvedValue(
-    status({
-      enabled: true,
-      running: true,
-      phase: 'running',
-      watch: watch({
-        active: true,
-        phase: 'probing',
-        message: '正在预检 40 个节点…',
-        cleanNodes: 12,
-      }),
-    }),
-  )
 })
 
 afterEach(() => {
@@ -178,66 +169,139 @@ describe('NetAccelCard', () => {
     render(<NetAccelCard />)
     await waitFor(() => expect(screen.getByText('netAccel.unsupported')).toBeTruthy())
     expect((screen.getByTestId('net-accel-toggle') as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.queryByTestId('net-accel-watch-panel')).toBeNull()
+    expect(screen.queryByTestId('net-accel-auto8k')).toBeNull()
+    expect(screen.queryByTestId('net-accel-mobile-sub')).toBeNull()
   })
 
-  it('一键看 8K：调用命令并显示节点预检进度', async () => {
+  it('总开关开启后自动展示 8K 优选状态，不再有单独控制按钮', async () => {
     render(<NetAccelCard />)
-    await waitFor(() => expect(screen.getByTestId('net-accel-watch-8k')).toBeTruthy())
-    fireEvent.click(screen.getByTestId('net-accel-watch-8k'))
-    await waitFor(() => expect(accel.watchNetAccel8k).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.getByTestId('net-accel-toggle')).toBeTruthy())
+    expect(screen.queryByTestId('net-accel-watch-8k')).toBeNull()
+    expect(screen.queryByTestId('net-accel-watch-panel')).toBeNull()
+    fireEvent.click(screen.getByTestId('net-accel-toggle'))
     await waitFor(() =>
-      expect(screen.getByTestId('net-accel-watch-status').textContent).toContain(
-        '正在预检 40 个节点',
+      expect(screen.getByTestId('net-accel-auto8k-status').textContent).toBe(
+        'netAccel.auto8kRunning',
       ),
     )
-    expect((screen.getByTestId('net-accel-watch-8k') as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByTestId('net-accel-watch-8k').textContent).toContain('netAccel.watchLoading')
+    expect(screen.queryByTestId('net-accel-watch-8k')).toBeNull()
   })
 
-  it('一键看 8K 播放中：显示实时状态并允许重新选节点', async () => {
+  it('8K 自动优选就绪：显示干净节点数量与自动选中节点', async () => {
+    accel.getNetAccelStatus.mockResolvedValue(
+      status({
+        enabled: true,
+        running: true,
+        phase: 'running',
+        watch: watch({ phase: 'ready', node: 'N07-abc', cleanNodes: 12, tried: 40, message: '' }),
+      }),
+    )
+    render(<NetAccelCard />)
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-auto8k-status').textContent).toBe(
+        'netAccel.auto8kReady',
+      ),
+    )
+    expect(screen.queryByTestId('net-accel-watch-8k')).toBeNull()
+  })
+
+  it('8K 自动优选探测中展示进度文案', async () => {
+    accel.getNetAccelStatus.mockResolvedValue(
+      status({
+        enabled: true,
+        running: true,
+        phase: 'running',
+        watch: watch({ active: true, phase: 'probing', tried: 12, cleanNodes: 3 }),
+      }),
+    )
+    render(<NetAccelCard />)
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-auto8k-status').textContent).toBe(
+        'netAccel.auto8kProgress',
+      ),
+    )
+    expect(screen.queryByTestId('net-accel-watch-8k')).toBeNull()
+  })
+
+  it('8K 自动优选失败只提示，不影响主开关运行状态', async () => {
     accel.getNetAccelStatus.mockResolvedValue(
       status({
         enabled: true,
         running: true,
         phase: 'running',
         watch: watch({
-          active: true,
-          phase: 'playing',
-          playing: true,
-          node: 'N07',
-          quality: 'highres',
-          width: 7680,
-          height: 4320,
-          droppedFrames: 1,
-          totalFrames: 420,
-          message: '8K 播放中：节点 N07 · 4320p · 7680×4320 · 丢帧 1',
+          phase: 'error',
+          message: '8K 自动优选暂时未完成：没有找到能直出 8K 的干净节点',
         }),
       }),
     )
     render(<NetAccelCard />)
     await waitFor(() =>
-      expect(screen.getByTestId('net-accel-watch-status').textContent).toContain('7680×4320'),
+      expect(screen.getByTestId('net-accel-auto8k-status').textContent).toBe(
+        'netAccel.auto8kFailed',
+      ),
     )
-    expect((screen.getByTestId('net-accel-watch-8k') as HTMLButtonElement).disabled).toBe(false)
-    expect(screen.getByTestId('net-accel-watch-8k').textContent).toContain('netAccel.watchAgain')
+    expect(screen.getByTestId('net-accel-state').textContent).toBe('netAccel.running')
   })
 
-  it('一键看 8K 失败：显示原因并允许重试', async () => {
+  it('程序内展示手机永久订阅地址，并支持一键复制', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+    render(<NetAccelCard />)
+    await waitFor(() => expect(screen.getByTestId('net-accel-mobile-sub-url')).toBeTruthy())
+    expect(screen.getByTestId('net-accel-mobile-sub-url').textContent).toBe(
+      'https://fast.aizhs.top:8444/8k-test.yaml',
+    )
+    fireEvent.click(screen.getByTestId('net-accel-copy-mobile-sub'))
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith('https://fast.aizhs.top:8444/8k-test.yaml'),
+    )
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-copy-mobile-sub').textContent).toContain(
+        'netAccel.mobileSubCopied',
+      ),
+    )
+  })
+
+  it('旧版桌面端没有自动优选能力时保留旧按钮兜底，不让旧客户端失去 8K 功能', async () => {
+    accel.getNetAccelStatus.mockResolvedValue(
+      status({ enabled: true, running: true, phase: 'running', auto8k: false }),
+    )
+    accel.watchNetAccel8k.mockResolvedValue(
+      status({
+        enabled: true,
+        running: true,
+        phase: 'running',
+        auto8k: false,
+        watch: watch({ active: true, phase: 'probing', message: '正在预检 40 个节点…' }),
+      }),
+    )
+    render(<NetAccelCard />)
+    await waitFor(() => expect(screen.getByTestId('net-accel-watch-8k')).toBeTruthy())
+    expect(screen.queryByTestId('net-accel-auto8k')).toBeNull()
+    fireEvent.click(screen.getByTestId('net-accel-watch-8k'))
+    await waitFor(() => expect(accel.watchNetAccel8k).toHaveBeenCalledTimes(1))
+  })
+
+  it('展示节点自动更新的数量与最近更新时间', async () => {
     accel.getNetAccelStatus.mockResolvedValue(
       status({
         enabled: true,
         running: true,
         phase: 'running',
-        watch: watch({ phase: 'error', message: '没有可用节点：40 个节点都被 YouTube 风控拦截' }),
+        nodesCount: 40,
+        nodesUpdatedAtMs: 1767312000000,
       }),
     )
     render(<NetAccelCard />)
     await waitFor(() =>
-      expect(screen.getByTestId('net-accel-watch-error').textContent).toContain('没有可用节点'),
+      expect(screen.getByTestId('net-accel-mobile-sub-meta').textContent).toContain(
+        'netAccel.mobileSubUpdatedAt',
+      ),
     )
-    expect((screen.getByTestId('net-accel-watch-8k') as HTMLButtonElement).disabled).toBe(false)
-    expect(screen.getByTestId('net-accel-watch-8k').textContent).toContain('netAccel.watch8k')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

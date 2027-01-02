@@ -151,6 +151,9 @@ pub struct NetAccelStatus {
     /// 当前生效的节点数量（自动更新名单优先，0 = 未读到）
     #[serde(default)]
     pub nodes_count: u32,
+    /// 新版本总开关已内置 8K 干净节点自动优选（Web 据此隐藏旧版单独的「一键看 8K」按钮）
+    #[serde(default)]
+    pub auto8k: bool,
 }
 
 impl NetAccelStatus {
@@ -168,6 +171,7 @@ impl NetAccelStatus {
             watch: NetAccel8kStatus::default(),
             nodes_updated_at_ms: 0,
             nodes_count: 0,
+            auto8k: true,
         }
     }
 }
@@ -1005,6 +1009,15 @@ fn spawn_nodes_refresh(app: &AppHandle, data: &Path) {
         };
         append_nodes_log(&data, &format!("[{}] 节点自动更新{line}", now_ms()));
         NODES_REFRESH_RUNNING.store(false, Ordering::SeqCst);
+        let refreshed = outcome
+            .as_ref()
+            .map(|v| v.get("ok").and_then(|x| x.as_bool()).unwrap_or(false)
+                && !v.get("skipped").and_then(|x| x.as_bool()).unwrap_or(false))
+            .unwrap_or(false);
+        if refreshed && state_enabled() && link_healthy() {
+            // 节点名单热切换后，8K 干净节点池也跟着重选，保证自动用上最新最快的节点。
+            spawn_auto_optimize_8k();
+        }
     });
 }
 
@@ -1073,10 +1086,27 @@ fn do_enable(app: &AppHandle) -> Result<(), String> {
     // 跨进程互斥（主进程 / 隐藏 broker 各有一条看门狗）：抢不到说明另一进程正在开/关，这里让路，
     // 由它收尾；看门狗下一轮复查 link_healthy() 通过就自然放行，不再两边各拉一份 mihomo 互抢端口。
     let Some(_op_gate) = win::op_gate_try(1500) else {
+        set_phase(
+            "preparing",
+            "另一个进程正在开启网络加速，等待其完成后会自动就绪…",
+        );
         return Ok(());
     };
     // 等闸期间链路已被（本轮或另一进程）拉起来：直接算成功，别推倒重来。
+    // 注意必须把本进程状态也同步成 running，否则界面会一直停在「正在开启」并且看不到自动 8K 状态。
     if link_healthy() && win::system_proxy_is_ours() {
+        write_enabled_marker(true);
+        set_phase(
+            "running",
+            format!("已启用：复用已有加速链路，出口 127.0.0.1:{MIXED_PORT}"),
+        );
+        write_state(|s| {
+            s.enabled = true;
+            s.running = true;
+        });
+        if !EXITING.load(Ordering::SeqCst) {
+            spawn_auto_optimize_8k();
+        }
         return Ok(());
     }
     let _guard = op_lock().lock().unwrap_or_else(|e| e.into_inner());
@@ -1236,6 +1266,10 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         "running",
         format!("已启用：{mode}，本机证书 {thumb}，出口 127.0.0.1:{MIXED_PORT}"),
     );
+    // 总开关一开，8K 节点优选自动在后台完成；界面不再单设「一键看 8K」按钮。
+    if !EXITING.load(Ordering::SeqCst) {
+        spawn_auto_optimize_8k();
+    }
     let _ = (mihomo_pid, accel_pid);
     Ok(())
 }
@@ -1285,6 +1319,7 @@ fn ensure_watchdog(app: &AppHandle) {
         let mut recoveries = 0u32;
         let mut give_up_until: Option<Instant> = None;
         let mut healthy_since: Option<Instant> = None;
+        let mut auto8k_retry_after: Option<Instant> = None;
         loop {
             std::thread::sleep(Duration::from_secs(4));
             let data = data_dir();
@@ -1308,6 +1343,16 @@ fn ensure_watchdog(app: &AppHandle) {
                     if !win::system_proxy_is_ours() {
                         let _ = win::enable_system_proxy(&data, MIXED_PORT);
                     }
+                    // 链路已被另一个进程拉起时，本进程状态可能还停在 preparing/error；
+                    // 以真实链路为准同步成 running，避免界面一直显示「正在开启」。
+                    let st = read_state();
+                    if st.phase != "running" || !st.running {
+                        write_enabled_marker(true);
+                        set_phase(
+                            "running",
+                            format!("已启用：加速链路已就绪，出口 127.0.0.1:{MIXED_PORT}"),
+                        );
+                    }
                     // 链路健康期间顺便检查「节点名单自动更新」：连续健康 45 秒、没在看 8K、
                     // 距上次成功更新超过 4 小时（或从未更新过/上次失败已过退避期）就后台跑一次。
                     let since = *healthy_since.get_or_insert_with(Instant::now);
@@ -1317,6 +1362,19 @@ fn ensure_watchdog(app: &AppHandle) {
                         && nodes_refresh_due(&data)
                     {
                         spawn_nodes_refresh(&app, &data);
+                    }
+                    // 8K 自动优选连续失败后不要一直卡在失败态：链路健康时每 10 分钟自动再试一次。
+                    let watch_now = watch_snapshot();
+                    if watch_now.phase == "ready" {
+                        auto8k_retry_after = None;
+                    } else if watch_now.phase == "error"
+                        && !watch_now.active
+                        && !NODES_REFRESH_RUNNING.load(Ordering::SeqCst)
+                        && auto8k_retry_after.map_or(true, |t| Instant::now() >= t)
+                    {
+                        auto8k_retry_after =
+                            Some(Instant::now() + Duration::from_secs(AUTO8K_ERROR_RETRY_SECS));
+                        spawn_auto_optimize_8k();
                     }
                     continue;
                 }
@@ -1640,22 +1698,28 @@ fn extract_node_names(proxies: &serde_json::Value) -> Vec<String> {
 /// 再带 `X-Goog-Visitor-Id` 请求 player API，可直接拿到 4320p 直链（含音轨直链）。
 const YT_VISIONOS_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
 
-fn visionos_player_body(video_id: &str) -> serde_json::Value {
+fn visionos_player_body(video_id: &str, visitor_data: Option<&str>) -> serde_json::Value {
+    let mut client = serde_json::json!({
+        "clientName": "VISIONOS",
+        "clientVersion": "1.02",
+        "deviceMake": "Apple",
+        "deviceModel": "RealityDevice17,1",
+        "userAgent": YT_VISIONOS_UA,
+        "osName": "visionOS",
+        "osVersion": "26.5.23O471",
+        "hl": "en",
+        "timeZone": "UTC",
+        "utcOffsetMinutes": 0
+    });
+    // 与 yt-dlp 一致：拿到访客标识后同时写进 client.context 与请求头/Cookie。
+    // 实测缺失 context.client.visitorData 时更容易一直触发“确认您不是机器人”。
+    if let Some(vd) = visitor_data.map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(obj) = client.as_object_mut() {
+            obj.insert("visitorData".to_string(), serde_json::Value::String(vd.to_string()));
+        }
+    }
     serde_json::json!({
-        "context": {
-            "client": {
-                "clientName": "VISIONOS",
-                "clientVersion": "1.02",
-                "deviceMake": "Apple",
-                "deviceModel": "RealityDevice17,1",
-                "userAgent": YT_VISIONOS_UA,
-                "osName": "visionOS",
-                "osVersion": "26.5.23O471",
-                "hl": "en",
-                "timeZone": "UTC",
-                "utcOffsetMinutes": 0
-            }
-        },
+        "context": { "client": client },
         "videoId": video_id,
         "contentCheckOk": true,
         "racyCheckOk": true,
@@ -1674,10 +1738,11 @@ fn slot_proxy_client(port: u16, timeout_secs: u64) -> Result<reqwest::Client, St
         .map_err(|e| format!("初始化节点探测客户端失败: {e}"))
 }
 
-async fn visionos_player_json(port: u16, video_id: &str) -> Option<serde_json::Value> {
+/// 一次完整的访客解析：先无访客标识请求拿 visitorData，再带完整标识重试一次。
+async fn visionos_player_json_once(port: u16, video_id: &str) -> Option<serde_json::Value> {
     let client = slot_proxy_client(port, 10).ok()?;
     let url = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false";
-    let body = visionos_player_body(video_id).to_string();
+    let body = visionos_player_body(video_id, None).to_string();
     let res = client
         .post(url)
         .header("Content-Type", "application/json")
@@ -1686,7 +1751,7 @@ async fn visionos_player_json(port: u16, video_id: &str) -> Option<serde_json::V
         .header("X-YouTube-Client-Name", "101")
         .header("X-YouTube-Client-Version", "1.02")
         .header("Accept-Language", "en-US,en;q=0.9")
-        .body(body.clone())
+        .body(body)
         .send()
         .await
         .ok()?;
@@ -1697,7 +1762,6 @@ async fn visionos_player_json(port: u16, video_id: &str) -> Option<serde_json::V
     if first.pointer("/playabilityStatus/status").and_then(|x| x.as_str()) == Some("OK") {
         return Some(first);
     }
-    // 首包只用来拿访客标识（与 yt-dlp 行为一致）；带 X-Goog-Visitor-Id + Cookie 再请求一次即可过风控
     let vd = first
         .pointer("/responseContext/visitorData")
         .and_then(|x| x.as_str())
@@ -1706,6 +1770,7 @@ async fn visionos_player_json(port: u16, video_id: &str) -> Option<serde_json::V
     if vd.is_empty() {
         return Some(first);
     }
+    let body2 = visionos_player_body(video_id, Some(&vd)).to_string();
     let res2 = client
         .post(url)
         .header("Content-Type", "application/json")
@@ -1721,7 +1786,7 @@ async fn visionos_player_json(port: u16, video_id: &str) -> Option<serde_json::V
             ),
         )
         .header("Accept-Language", "en-US,en;q=0.9")
-        .body(body)
+        .body(body2)
         .send()
         .await
         .ok()?;
@@ -1729,6 +1794,26 @@ async fn visionos_player_json(port: u16, video_id: &str) -> Option<serde_json::V
         return None;
     }
     serde_json::from_str(&res2.text().await.ok()?).ok()
+}
+
+/// 实测 YouTube 的“确认您不是机器人”风控会按请求随机触发：同一节点换全新访客标识
+/// 连续多试几次，原本被拦的节点有机会自动放行，完全不需要用户手动操作。
+const YT_PLAYER_ATTEMPTS: u32 = 3;
+
+async fn visionos_player_json(port: u16, video_id: &str) -> Option<serde_json::Value> {
+    let mut last_valid: Option<serde_json::Value> = None;
+    for attempt in 0..YT_PLAYER_ATTEMPTS {
+        if let Some(v) = visionos_player_json_once(port, video_id).await {
+            if pick_streams(&v).is_some() {
+                return Some(v);
+            }
+            last_valid = Some(v);
+        }
+        if attempt + 1 < YT_PLAYER_ATTEMPTS {
+            sleep_ms(180 + u64::from(attempt) * 180).await;
+        }
+    }
+    last_valid
 }
 
 #[derive(Debug, Clone)]
@@ -1860,14 +1945,20 @@ async fn extract_streams(port: u16, video_id: &str) -> Result<PlayerStreams, Str
     pick_streams(&v).ok_or_else(|| "该节点未返回 4320p 直链".to_string())
 }
 
-async fn measure_video_mbps(port: u16, url: &str) -> f64 {
-    let Ok(client) = slot_proxy_client(port, 9) else {
+async fn measure_video_bytes_mbps(
+    port: u16,
+    url: &str,
+    bytes: u64,
+    timeout_secs: u64,
+) -> f64 {
+    let Ok(client) = slot_proxy_client(port, timeout_secs) else {
         return 0.0;
     };
     let started = Instant::now();
+    let range = format!("bytes=0-{}", bytes.saturating_sub(1));
     let Ok(res) = client
         .get(url)
-        .header("Range", "bytes=0-1048575")
+        .header("Range", range)
         .header("Accept-Encoding", "identity")
         .send()
         .await
@@ -1877,11 +1968,20 @@ async fn measure_video_mbps(port: u16, url: &str) -> f64 {
     if !res.status().is_success() {
         return 0.0;
     }
-    let Ok(bytes) = res.bytes().await else {
+    let Ok(data) = res.bytes().await else {
         return 0.0;
     };
+    if data.is_empty() {
+        return 0.0;
+    }
     let secs = started.elapsed().as_secs_f64().max(0.05);
-    bytes.len() as f64 * 8.0 / 1_000_000.0 / secs
+    data.len() as f64 * 8.0 / 1_000_000.0 / secs
+}
+
+/// 下载加速池的测速：用 2MiB 分块减少 TLS/302 首包开销对排名的干扰（实测同一节点
+/// 首 1MiB 与随后 4MiB 的速度可差 3~5 倍，必须让快节点排到前面）。
+async fn measure_stream_node_mbps(port: u16, url: &str) -> f64 {
+    measure_video_bytes_mbps(port, url, 2 * 1024 * 1024, 12).await
 }
 
 async fn probe_node(port: u16, node: &str) -> Option<CleanNode> {
@@ -1892,20 +1992,13 @@ async fn probe_node(port: u16, node: &str) -> Option<CleanNode> {
         return None;
     }
     let latency_ms = started.elapsed().as_millis() as u64;
-    // 不仅看能不能解析 8K，还要真拉一段 1MiB 媒体块测吞吐：只按接口延迟排序会把
-    // 2Mbps 的龟速节点排到前面，8K 实时播放必卡（45Mbps 码率需要持续高带宽）。
-    let mbps = measure_video_mbps(port, &streams.video_url).await;
-    if mbps < 0.35 {
-        watch_log(&format!(
-            "probe skip slow/fail node={node} port={port} mbps={mbps:.2}"
-        ));
-        return None;
-    }
+    // 这个节点只负责「解析出 4320p 直链」；真正的媒体分块已拆到独立加速池按全部节点实测筛选，
+    // 所以这里不再下载测速，既避免重复占用带宽，也不会把「验证偶发慢但能过」的入口误删。
     Some(CleanNode {
         node: node.to_string(),
         port,
         latency_ms,
-        mbps,
+        mbps: 0.0,
         video_url: streams.video_url,
         audio_url: streams.audio_url,
     })
@@ -2201,6 +2294,21 @@ async fn sleep_ms(ms: u64) {
     tokio::time::sleep(Duration::from_millis(ms)).await;
 }
 
+/// 先写同目录临时文件再整体替换，避免加速器/内核读到半截文件；
+/// 写失败时旧文件保持原样（后台重选失败不能把正在用的干净节点清单删没）。
+fn write_text_atomic(path: &Path, text: &str) -> std::io::Result<()> {
+    // 临时文件名带进程号，避免主进程与隐藏 broker 同时写入时互踩同一个 .tmp。
+    let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+    std::fs::write(&tmp, text)?;
+    match std::fs::rename(&tmp, path) {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            Err(e)
+        }
+    }
+}
+
 async fn prepare_next_stream(
     api: &reqwest::Client,
     clean: &[CleanNode],
@@ -2256,6 +2364,390 @@ async fn prepare_next_stream(
     }
 }
 
+#[derive(Debug, Clone)]
+struct StreamNode {
+    node: String,
+    port: u16,
+    mbps: f64,
+}
+
+struct ProbeOutcome {
+    clean: Vec<CleanNode>,
+    stream_nodes: Vec<StreamNode>,
+    total: usize,
+}
+
+/// 两步自动优选：
+/// 1) 并发探测全部节点，自动重试拿到「能通过 YouTube 风控并直出 4320p」的干净入口（只用来解析直链）；
+/// 2) 用其中一个入口拿到的 4320p 直链，实测全部节点的媒体分块下载速度，选出真正的下载加速池。
+/// 实测同一签名直链跨节点下载可正常 206（包括被风控拦过的节点），因此不再浪费 28 个下载很快的节点。
+/// 结果写入 clean-ports.txt（下载加速池）/ clean-nodes.json（免验证入口直链）。
+/// 返回 None 表示探测期间任务被取消（关闭加速/应用退出/新任务接管）。
+async fn probe_clean_nodes(gen: u64) -> Result<Option<ProbeOutcome>, String> {
+    if !watch_alive(gen) {
+        return Ok(None);
+    }
+    // 取节点清单与一节点一端口映射
+    let data = data_dir();
+    let api = api_http()?;
+    let ports = read_slot_ports(&data)?;
+    let mut proxies = api_get_proxies(&api).await?;
+    let mut nodes = extract_node_names(&proxies);
+    if nodes.is_empty() {
+        // 老运行态可能还没热加载新分组：按当前磁盘配置强制重载一次
+        let yaml = data.join("mihomo.yaml");
+        if yaml.is_file() {
+            if let Ok(url) = reqwest::Url::parse(&format!(
+                "http://127.0.0.1:{API_PORT}/configs?force=true"
+            )) {
+                let body = serde_json::json!({ "path": yaml.to_string_lossy() }).to_string();
+                let _ = api
+                    .put(url)
+                    .header("Content-Type", "application/json")
+                    .body(body)
+                    .send()
+                    .await;
+                sleep_ms(800).await;
+                proxies = api_get_proxies(&api).await?;
+                nodes = extract_node_names(&proxies);
+            }
+        }
+    }
+    if nodes.is_empty() {
+        return Err("加速内核里没有 8K 节点分组，请先关闭再重新开启网络加速以升级配置".into());
+    }
+    let pairs: Vec<(u16, String)> = ports.into_iter().zip(nodes.into_iter()).collect();
+    let total = pairs.len();
+    if total == 0 {
+        return Err("没有可探测的 8K 节点通道".into());
+    }
+
+    // 第一步：并发探测所有节点（每个节点内部自动重试访客验证），筛出能解析 4320p 的免验证入口
+    watch_set_phase(
+        gen,
+        "probing",
+        format!("正在并发检测 {total} 个免费节点（自动重试验证 + 4320p 直链）…"),
+    );
+    let mut futs = FuturesUnordered::new();
+    for (port, node) in pairs.iter().cloned() {
+        futs.push(async move { probe_node(port, &node).await });
+    }
+    let mut done = 0usize;
+    let mut clean: Vec<CleanNode> = Vec::new();
+    while let Some(res) = futs.next().await {
+        if !watch_alive(gen) {
+            return Ok(None);
+        }
+        done += 1;
+        if let Some(c) = res {
+            // 只要拿到一个免验证入口就能解析 4320p 直链，立即停止其余探测并开测下载池，
+            // 不必等慢节点把重试用完，用户从开启加速到 8K 就绪的时间缩短一半以上。
+            watch_log(&format!(
+                "clean gateway found node={} port={} after {done}/{total}",
+                c.node, c.port
+            ));
+            clean.push(c);
+            break;
+        }
+        watch_set(|w| {
+            w.active = true;
+            w.phase = "probing".into();
+            w.tried = done as u32;
+            w.clean_nodes = 0;
+            w.message = format!(
+                "正在检测 {done}/{total} 个节点，自动重试寻找免验证的 8K 入口…"
+            );
+            w.updated_at_ms = now_ms();
+        });
+    }
+    drop(futs);
+    if !watch_alive(gen) {
+        return Ok(None);
+    }
+    clean.sort_by(|a, b| {
+        a.latency_ms
+            .cmp(&b.latency_ms)
+            .then_with(|| a.port.cmp(&b.port))
+    });
+    if clean.is_empty() {
+        return Err("本轮没有节点通过 YouTube 验证，请稍后重试（系统会自动再试）".into());
+    }
+
+    // 第二步：用干净入口解析出的 4320p 直链实测全部节点的下载速度，选出下载加速池。
+    // 实测同一签名直链经其它 WARP 节点下载仍返回 206（ip= 参数并不锁死出口），
+    // 所以下载池可以包含被 YouTube 风控拦过、但媒体下载很快的节点。
+    let test_url = clean[0].video_url.clone();
+    let mut stream_nodes: Vec<StreamNode> = Vec::new();
+    let mut stream_done = 0usize;
+    for chunk in pairs.chunks(10) {
+        if !watch_alive(gen) {
+            return Ok(None);
+        }
+        let mut sfuts = FuturesUnordered::new();
+        for (port, node) in chunk.iter().cloned() {
+            let url = test_url.clone();
+            sfuts.push(async move {
+                let mbps = measure_stream_node_mbps(port, &url).await;
+                (port, node, mbps)
+            });
+        }
+        while let Some((port, node, mbps)) = sfuts.next().await {
+            if !watch_alive(gen) {
+                return Ok(None);
+            }
+            stream_done += 1;
+            if mbps >= 0.35 {
+                stream_nodes.push(StreamNode { node, port, mbps });
+            }
+            watch_set(|w| {
+                w.active = true;
+                w.phase = "probing".into();
+                w.tried = stream_done as u32;
+                w.clean_nodes = stream_nodes.len() as u32;
+                w.message = format!(
+                    "正在实测 8K 下载加速节点 {stream_done}/{total}，已选出 {} 个可用节点…",
+                    stream_nodes.len()
+                );
+                w.updated_at_ms = now_ms();
+            });
+        }
+    }
+    if !watch_alive(gen) {
+        return Ok(None);
+    }
+    stream_nodes.sort_by(|a, b| {
+        b.mbps
+            .partial_cmp(&a.mbps)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.port.cmp(&b.port))
+    });
+    if stream_nodes.is_empty() {
+        // 极端情况下测速全被瞬时波动打挂：退回已验证的干净入口，至少保证 8K 可用
+        watch_log("stream speed probe empty, fallback to clean gateways");
+        stream_nodes = clean
+            .iter()
+            .map(|c| StreamNode {
+                node: c.node.clone(),
+                port: c.port,
+                mbps: 0.0,
+            })
+            .collect();
+    }
+    // 下载加速池（clean-ports.txt）写全部实测可用的节点，按速度从高到低；本地加速器用它并行预取分块。
+    let stream_ports = stream_nodes
+        .iter()
+        .map(|s| s.port.to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    // 免验证入口的直链仍按干净节点写 clean-nodes.json，让本地加速器识别本影院的 8K 轨道键。
+    let node_urls: Vec<serde_json::Value> = clean
+        .iter()
+        .map(|c| {
+            serde_json::json!({
+                "port": c.port,
+                "node": c.node,
+                "mbps": c.mbps,
+                "videoUrl": c.video_url,
+                "audioUrl": c.audio_url,
+            })
+        })
+        .collect();
+    let raw_nodes = serde_json::to_string_pretty(&node_urls)
+        .map_err(|e| format!("序列化 8K 干净节点清单失败：{e}"))?;
+    // 两份文件都先写临时文件再替换；本次探测失败时保留上一份仍可用的清单。
+    write_text_atomic(&data.join("clean-ports.txt"), &format!("{stream_ports}\n"))
+        .map_err(|e| format!("写入 8K 下载加速池失败：{e}"))?;
+    write_text_atomic(&data.join("clean-nodes.json"), &raw_nodes)
+        .map_err(|e| format!("写入 8K 干净节点清单失败：{e}"))?;
+    watch_log(&format!(
+        "probe done total={total} clean_gateways={} stream_nodes={} best_stream={} {:.1}Mbps best_gateway={} {}ms",
+        clean.len(),
+        stream_nodes.len(),
+        stream_nodes[0].node,
+        stream_nodes[0].mbps,
+        clean[0].node,
+        clean[0].latency_ms
+    ));
+    Ok(Some(ProbeOutcome {
+        clean,
+        stream_nodes,
+        total,
+    }))
+}
+
+/// 后台自动优选 8K 干净节点：总开关一开就自动跑，不需要用户再点任何按钮。
+/// 只做节点探测、优选和策略组切换；不打开播放器、不占用内置浏览器的标签页。
+async fn auto_optimize_8k_task(gen: u64) -> Result<(), String> {
+    let Some(ProbeOutcome {
+        clean,
+        stream_nodes,
+        total,
+    }) = probe_clean_nodes(gen).await?
+    else {
+        return Ok(());
+    };
+    if !watch_alive(gen) {
+        return Ok(());
+    }
+    let api = api_http()?;
+    let best = &clean[0];
+    let stream_count = stream_nodes.len();
+    let best_stream_mbps = stream_nodes.first().map(|s| s.mbps).unwrap_or(0.0);
+    switch_selector_soft(&api, GROUP_8K, &best.node).await;
+    switch_selector_soft(&api, GROUP_YT, GROUP_8K).await;
+    if !watch_alive(gen) {
+        return Ok(());
+    }
+    // 记住本次最优入口节点，下次开启/重启时先秒切到它，再后台复测最新节点，减少开头的等待空窗。
+    let cache = serde_json::json!({
+        "node": &best.node,
+        "mbps": best_stream_mbps,
+        "updatedAtMs": now_ms(),
+    });
+    if let Ok(raw) = serde_json::to_string_pretty(&cache) {
+        if let Err(e) = write_text_atomic(&data_dir().join("auto8k-best.json"), &raw) {
+            watch_log(&format!("auto optimize cache write failed: {e}"));
+        }
+    }
+    let node = best.node.clone();
+    let node_short = short_node(&node).to_string();
+    let gateway_count = clean.len();
+    let mbps = best_stream_mbps;
+    watch_set(|w| {
+        w.active = false;
+        w.phase = "ready".into();
+        w.message = format!(
+            "已自动优选 8K 入口 {node_short}（免验证入口 {gateway_count} 个，可用下载节点 {stream_count} 个，最高约 {mbps:.1} Mbps）"
+        );
+        w.node = node;
+        w.tried = total as u32;
+        w.clean_nodes = stream_count as u32;
+        w.playing = false;
+        w.width = 0;
+        w.height = 0;
+        w.quality.clear();
+    });
+    watch_log(&format!(
+        "auto optimize ready total={total} gateways={gateway_count} stream_nodes={stream_count} best={} best_stream={:.1}Mbps",
+        clean[0].node, mbps
+    ));
+    Ok(())
+}
+
+/// 开启/重启时先应用上一次的最优节点（只影响选择器，不跳过后续复测）；
+/// 缓存节点已失效时静默忽略，由后台探测选最新最优节点覆盖。
+async fn apply_cached_auto8k_best(gen: u64) -> bool {
+    if !watch_alive(gen) {
+        return false;
+    }
+    let path = data_dir().join("auto8k-best.json");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return false;
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return false;
+    };
+    let Some(node) = v
+        .get("node")
+        .and_then(|x| x.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    else {
+        return false;
+    };
+    let Ok(api) = api_http() else {
+        return false;
+    };
+    if api_put_selector(&api, GROUP_8K, node).await.is_err() {
+        return false;
+    }
+    let _ = api_put_selector(&api, GROUP_YT, GROUP_8K).await;
+    if watch_alive(gen) {
+        watch_set(|w| {
+            w.message = format!(
+                "已先应用上次最优节点，正在复测最新 8K 节点（{}）…",
+                short_node(node)
+            );
+        });
+        watch_log(&format!("auto optimize applied cached best node={node}"));
+    }
+    true
+}
+
+/// 8K 自动优选失败后的自动重试间隔（秒）：先快试一次，再退避一次，避免短暂抖动直接判失败。
+const AUTO8K_RETRY_DELAY_SECS: [u64; 2] = [15, 45];
+/// 多次重试仍失败后，看门狗每隔这么久（秒）在链路健康时再自动试一次，避免一整天都停在失败态。
+const AUTO8K_ERROR_RETRY_SECS: u64 = 600;
+
+/// 判断自动优选失败是否值得自动重试：配置缺失类问题重试也不会好，直接提示用户重新开启。
+fn is_auto8k_retryable(err: &str) -> bool {
+    !(err.contains("没有 8K 节点分组")
+        || err.contains("节点通道清单为空")
+        || err.contains("读取节点通道清单失败")
+        || err.contains("内核控制地址无效"))
+}
+
+/// 开启网络加速成功后自动拉起 8K 节点优选（后台线程，不阻塞启用流程）。
+/// 偶发失败会自动重试两次（15 秒、45 秒），仍失败才给出提示；期间不打断主链路。
+fn spawn_auto_optimize_8k() {
+    // 已有探测/播放守护在跑就不打断（例如旧版界面手动拉起的 8K 影院或本轮优选尚未结束）。
+    if watch_snapshot().active {
+        return;
+    }
+    let gen = WATCH_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    watch_set(|w| {
+        *w = NetAccel8kStatus {
+            active: true,
+            phase: "enabling".into(),
+            message: "正在后台自动启用 8K 节点优选…".into(),
+            ..NetAccel8kStatus::default()
+        };
+    });
+    tauri::async_runtime::spawn(async move {
+        let _ = apply_cached_auto8k_best(gen).await;
+        for attempt in 0..=AUTO8K_RETRY_DELAY_SECS.len() {
+            if !watch_alive(gen) {
+                return;
+            }
+            match auto_optimize_8k_task(gen).await {
+                Ok(()) => return,
+                Err(e) => {
+                    if !watch_alive(gen) {
+                        return;
+                    }
+                    if attempt < AUTO8K_RETRY_DELAY_SECS.len() && is_auto8k_retryable(&e) {
+                        let delay_secs = AUTO8K_RETRY_DELAY_SECS[attempt];
+                        watch_set(|w| {
+                            w.active = true;
+                            w.phase = "probing".into();
+                            w.message = format!(
+                                "8K 自动优选暂未成功（{e}），{delay_secs} 秒后自动重试…"
+                            );
+                            w.tried = 0;
+                            w.clean_nodes = 0;
+                            w.playing = false;
+                        });
+                        watch_log(&format!(
+                            "auto optimize retry in {delay_secs}s attempt={} err={e}",
+                            attempt + 1
+                        ));
+                        sleep_ms(delay_secs.saturating_mul(1000)).await;
+                        continue;
+                    }
+                    // 8K 优选失败不影响基础网络加速：只记录提示，主链路继续可用。
+                    watch_set(|w| {
+                        w.active = false;
+                        w.phase = "error".into();
+                        w.message = format!("8K 自动优选暂时未完成：{e}");
+                        w.playing = false;
+                    });
+                    return;
+                }
+            }
+        }
+    });
+}
+
 async fn watch_task(app: AppHandle, gen: u64) -> Result<(), String> {
     if !watch_alive(gen) {
         return Ok(());
@@ -2295,123 +2787,17 @@ async fn watch_task(app: AppHandle, gen: u64) -> Result<(), String> {
         return Ok(());
     }
 
-    // 2) 取节点清单与一节点一端口映射
-    let data = data_dir();
+    // 2-3) 两步自动优选：干净入口通过验证 + 全部节点实测选出下载加速池
+    let Some(ProbeOutcome {
+        clean,
+        stream_nodes,
+        total,
+    }) = probe_clean_nodes(gen).await?
+    else {
+        return Ok(());
+    };
+    let stream_count = stream_nodes.len();
     let api = api_http()?;
-    let ports = read_slot_ports(&data)?;
-    let mut proxies = api_get_proxies(&api).await?;
-    let mut nodes = extract_node_names(&proxies);
-    if nodes.is_empty() {
-        // 老运行态可能还没热加载新分组：按当前磁盘配置强制重载一次
-        let yaml = data.join("mihomo.yaml");
-        if yaml.is_file() {
-            if let Ok(mut url) = reqwest::Url::parse(&format!(
-                "http://127.0.0.1:{API_PORT}/configs?force=true"
-            )) {
-                let _ = &mut url;
-                let body = serde_json::json!({ "path": yaml.to_string_lossy() }).to_string();
-                let _ = api
-                    .put(url)
-                    .header("Content-Type", "application/json")
-                    .body(body)
-                    .send()
-                    .await;
-                sleep_ms(800).await;
-                proxies = api_get_proxies(&api).await?;
-                nodes = extract_node_names(&proxies);
-            }
-        }
-    }
-    if nodes.is_empty() {
-        return Err("加速内核里没有 8K 节点分组，请先关闭再重新开启网络加速以升级配置".into());
-    }
-    let pairs: Vec<(u16, String)> = ports
-        .into_iter()
-        .zip(nodes.into_iter())
-        .collect();
-    let total = pairs.len();
-    if total == 0 {
-        return Err("没有可探测的 8K 节点通道".into());
-    }
-
-    // 3) 并发探测所有节点：必须同时通过 YouTube 风控并返回 4320p 直链才算干净节点
-    watch_set_phase(
-        gen,
-        "probing",
-        format!("正在并发预检并测速 {total} 个免费节点（YouTube 风控 + 4320p 直链 + 媒体吞吐）…"),
-    );
-    let _ = std::fs::remove_file(data.join("clean-ports.txt"));
-    let _ = std::fs::remove_file(data.join("clean-nodes.json"));
-    let mut futs = FuturesUnordered::new();
-    for (port, node) in pairs.into_iter() {
-        futs.push(async move { probe_node(port, &node).await });
-    }
-    let mut done = 0usize;
-    let mut clean: Vec<CleanNode> = Vec::new();
-    while let Some(res) = futs.next().await {
-        if !watch_alive(gen) {
-            return Ok(());
-        }
-        done += 1;
-        if let Some(c) = res {
-            clean.push(c);
-        }
-        watch_set(|w| {
-            w.active = true;
-            w.phase = "probing".into();
-            w.tried = done as u32;
-            w.clean_nodes = clean.len() as u32;
-            w.message = format!(
-                "正在预检并测速免费节点 {done}/{total}，已筛出 {} 个 8K 干净节点…",
-                clean.len()
-            );
-            w.updated_at_ms = now_ms();
-        });
-    }
-    clean.sort_by(|a, b| {
-        b.mbps
-            .partial_cmp(&a.mbps)
-            .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| a.latency_ms.cmp(&b.latency_ms))
-            .then_with(|| a.port.cmp(&b.port))
-    });
-    if clean.is_empty() {
-        return Err("没有找到能直出 8K 且未被 YouTube 风控的免费节点，请稍后重试".into());
-    }
-    // 把测速通过的干净端口写给本地 8K 加速器：它只在这批端口上并行预取 1MiB 分块，
-    // 不再把请求派给其余被风控/超时的节点去撞 403/超时。
-    let clean_ports = clean
-        .iter()
-        .map(|c| c.port.to_string())
-        .collect::<Vec<_>>()
-        .join("\n");
-    let _ = std::fs::write(data.join("clean-ports.txt"), format!("{clean_ports}\n"));
-    // 每个免费节点解析 4320p 时拿到的是绑定本节点 WARP 出口 IP 的独立签名直链；
-    // 把所有干净节点各自的有效直链交给本地加速器，让它按「视频 id + itag」为每个通路
-    // 匹配自己的直链并行分块，避免拿 A 节点的直链去 B 节点撞 204/403/416。
-    let node_urls: Vec<serde_json::Value> = clean
-        .iter()
-        .map(|c| {
-            serde_json::json!({
-                "port": c.port,
-                "node": c.node,
-                "mbps": c.mbps,
-                "videoUrl": c.video_url,
-                "audioUrl": c.audio_url,
-            })
-        })
-        .collect();
-    if let Ok(raw) = serde_json::to_string_pretty(&node_urls) {
-        let _ = std::fs::write(data.join("clean-nodes.json"), raw);
-    }
-    watch_log(&format!(
-        "probe done total={total} clean={} best={} {:.1}Mbps {}ms",
-        clean.len(),
-        clean[0].node,
-        clean[0].mbps,
-        clean[0].latency_ms
-    ));
-
     // 4) 从最快的干净节点开始，解析 4320p 视频直链 + 音轨直链（解析失败的节点自动顺延）
     let mut tried: HashSet<String> = HashSet::new();
     let mut rotations = 0u32;
@@ -2627,7 +3013,7 @@ async fn watch_task(app: AppHandle, gen: u64) -> Result<(), String> {
             w.total_frames = total_frames;
             w.buffered_secs = buffered;
             w.playing = playing_now && is_8k;
-            w.clean_nodes = clean.len() as u32;
+            w.clean_nodes = stream_count as u32;
             w.tried = total as u32;
         });
 
