@@ -4730,6 +4730,18 @@ export function verdictOf(
     ...findings
       .filter((f) => waivers[f.name] && !waiverProblem(waivers[f.name]))
       .map((f) => f.name),
+    // 带"单侧档机读裁定账"(singleEndTiers 非空且豁免有效)的族即便本轮没产出几何分叉记录,
+    // 也算"扫过了" —— 与上方注释"豁免过的族仍算有记录"同义:数值差收敛为零、只剩单侧档
+    // 裁定账(由 single-end-tier-rulings 机读锁逐枚核档名/单侧性)的族,不该在收敛当天被
+    // counts 旧键判成腐烂;否则与机读锁"counts 必须 >0"互锁成死局(2027-01-03 两次互咬)。
+    // 只认带 singleEndTiers 的豁免 → 普通几何豁免收敛后仍按腐烂点名,不放松问责。
+    ...Object.keys(waivers).filter(
+      (n) =>
+        waivers[n] &&
+        !waiverProblem(waivers[n]) &&
+        Array.isArray(waivers[n].singleEndTiers) &&
+        waivers[n].singleEndTiers.length > 0,
+    ),
   ])
   const rot = [
     ...new Set([
