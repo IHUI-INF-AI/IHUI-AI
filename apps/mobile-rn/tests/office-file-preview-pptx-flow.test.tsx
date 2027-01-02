@@ -11,6 +11,7 @@ import { createElement, type ReactNode } from 'react'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as FileSystem from 'expo-file-system/legacy'
+import { extractDocxEditorSeed } from '@ihui/shared/utils/docx-revision'
 import { extractPptxEditorSeed } from '@ihui/shared/utils/pptx-revision'
 import {
   addMindNoteChild,
@@ -108,6 +109,14 @@ vi.mock('@ihui/api-client', () => ({
   getBaseUrl: () => 'https://api.test',
   getToken: () => 'token',
   subscribeUserBroadcast: () => ({ close: () => undefined }),
+  reviseOfficeDocument: vi.fn(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      code: 0,
+      data: { originalText: '你好世界\n第二段内容', revisedText: '您好，世界！\n第二段内容' },
+    }),
+  })),
 }))
 
 vi.mock('@ihui/ui-native', () => ({
@@ -791,5 +800,54 @@ describe('OfficeFilePreviewScreen 多维表格字段配置', () => {
     const field = saved.tables[0]?.fields.find((item) => item.name === '负责人')
     expect(field?.type).toBe('multi_select')
     expect(field?.options).toEqual(['甲方', '选项二', '乙方'])
+  })
+})
+
+
+describe('OfficeFilePreviewScreen Word AI 修订', () => {
+  const DOCX_BASE64 =
+    'UEsDBAoAAAAAAHAqIl5Rl+gEFAEAABQBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbDxUeXBlcyB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3BhY2thZ2UvMjAwNi9jb250ZW50LXR5cGVzIj48RGVmYXVsdCBFeHRlbnNpb249InhtbCIgQ29udGVudFR5cGU9ImFwcGxpY2F0aW9uL3htbCIvPjxPdmVycmlkZSBQYXJ0TmFtZT0iL3dvcmQvZG9jdW1lbnQueG1sIiBDb250ZW50VHlwZT0iYXBwbGljYXRpb24vdm5kLm9wZW54bWxmb3JtYXRzLW9mZmljZWRvY3VtZW50LndvcmRwcm9jZXNzaW5nbWwuZG9jdW1lbnQubWFpbit4bWwiLz48L1R5cGVzPlBLAwQKAAAAAABwKiJeAAAAAAAAAAAAAAAABQAAAHdvcmQvUEsDBAoAAAAAAHAqIl5m5KP/OwEAADsBAAARAAAAd29yZC9kb2N1bWVudC54bWw8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCIgc3RhbmRhbG9uZT0ieWVzIj8+PHc6ZG9jdW1lbnQgeG1sbnM6dz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3dvcmRwcm9jZXNzaW5nbWwvMjAwNi9tYWluIj48dzpib2R5Pjx3OnA+PHc6cj48dzp0PuS9oOWlveS4lueVjDwvdzp0PjwvdzpyPjwvdzpwPjx3OnA+PHc6cj48dzp0PuesrOS6jOauteWGheWuuTwvdzp0PjwvdzpyPjwvdzpwPjx3OnNlY3RQcj48dzpwZ1N6IHc6dz0iMTE5MDYiIHc6aD0iMTY4MzgiLz48L3c6c2VjdFByPjwvdzpib2R5Pjwvdzpkb2N1bWVudD5QSwECFAAKAAAAAABwKiJeUZfoBBQBAAAUAQAAEwAAAAAAAAAAAAAAAAAAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQIUAAoAAAAAAHAqIl4AAAAAAAAAAAAAAAAFAAAAAAAAAAAAEAAAAEUBAAB3b3JkL1BLAQIUAAoAAAAAAHAqIl5m5KP/OwEAADsBAAARAAAAAAAAAAAAAAAAAGgBAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAAAwADALMAAADSAgAAAAA='
+
+  it('整篇发起修订、逐处接受后应用到文档，并沿保存链路写回新版本', async () => {
+    routeParams.name = '修订测试.docx'
+    const originalBytes = base64ToUint8Array(DOCX_BASE64)
+    const fetchMock = vi.fn(async (input: unknown, init?: { method?: string }) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/versions')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      const copy = originalBytes.slice()
+      return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
+    })
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
+
+    await renderOfficeScreenInEditMode()
+    expect(await screen.findByDisplayValue('你好世界')).toBeTruthy()
+    fireEvent.click(screen.getByText('AI 修订'))
+    expect(await screen.findByText('AI 修订 · 整篇文档')).toBeTruthy()
+    fireEvent.click(screen.getByText('开始修订'))
+    expect(await screen.findByText('共 1 处修改')).toBeTruthy()
+    expect(screen.getByText('您好，世界！')).toBeTruthy()
+    fireEvent.click(screen.getByText('应用修订'))
+    expect(await screen.findByDisplayValue('您好，世界！')).toBeTruthy()
+    expect(screen.getByDisplayValue('第二段内容')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存'))
+    expect(await screen.findByText('已保存为新版本')).toBeTruthy()
+    const writeCall = vi.mocked(FileSystem.writeAsStringAsync).mock.calls.at(-1)
+    const savedBytes = base64ToUint8Array(String(writeCall?.[1]))
+    const seed = await extractDocxEditorSeed(savedBytes)
+    expect(seed.paragraphs).toEqual(expect.arrayContaining(['您好，世界！', '第二段内容']))
   })
 })

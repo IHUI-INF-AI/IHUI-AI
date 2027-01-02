@@ -26,7 +26,7 @@ import { PanResponder, ScrollView, Text, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import * as ImagePicker from '@/platform/image-picker'
 import { useRoute, type RouteProp } from '@react-navigation/native'
-import { getBaseUrl, getToken } from '@ihui/api-client'
+import { getBaseUrl, getToken, reviseOfficeDocument } from '@ihui/api-client'
 import { useRnOfficeCollabDocument } from '../hooks/use-office-collab-document'
 import { AppImage, Button, Input, Loading } from '@ihui/ui-native'
 import { ICON_SIZES, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
@@ -162,6 +162,7 @@ import {
   type DocxTableMerge,
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
+import { buildPartialContent, computeHunkDiff, type HunkDiff } from '@ihui/shared/utils/hunk-diff'
 import { type PptxChartData, type PptxChartEdit } from '@ihui/shared/utils/pptx-chart'
 import {
   extractPptxEditorSeed,
@@ -1141,6 +1142,17 @@ export function OfficeFilePreviewScreen() {
   const [bitableOptionDrafts, setBitableOptionDrafts] = useState<string[] | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [docxAiOpen, setDocxAiOpen] = useState(false)
+  const [docxAiScope, setDocxAiScope] = useState<number | null>(null)
+  const [docxAiInstruction, setDocxAiInstruction] = useState('')
+  const [docxAiLoading, setDocxAiLoading] = useState(false)
+  const [docxAiError, setDocxAiError] = useState('')
+  const [docxAiResult, setDocxAiResult] = useState<{
+    scope: number | null
+    originalText: string
+    diff: HunkDiff
+    accepted: Set<number>
+  } | null>(null)
   const [saveHint, setSaveHint] = useState('')
   const [saveError, setSaveError] = useState('')
 
@@ -1886,6 +1898,138 @@ export function OfficeFilePreviewScreen() {
     const current = docxRunEffectiveOf(run).fontSize ?? 12
     const next = Math.max(6, Math.min(96, Math.round(current + delta)))
     applyDocxRunEdit(run.paragraphIndex, run.runIndex, { fontSize: next })
+  }
+
+  const runDocxAiRevision = async (scope: number | null): Promise<void> => {
+    if (!officeBytes || !docxSeed || docxAiLoading) return
+    const instruction =
+      docxAiInstruction.trim() || '请在保持原意的前提下润色文字，修正错别字与标点。'
+    setDocxAiError('')
+    setDocxAiLoading(true)
+    try {
+      let payloadBytes: Uint8Array = officeBytes
+      if (scope !== null) {
+        const paragraphText = docxSeed.paragraphs[scope] ?? ''
+        if (!paragraphText.trim()) {
+          setDocxAiError('当前段落没有可修订的文字')
+          return
+        }
+        // 只把选中的这一段做成临时文档发给修订服务，结果只回写该段，不动其他段落。
+        const isolated = await patchDocxParagraphTexts(officeBytes, docxSeed.original, paragraphText)
+        if (!isolated.bytes) {
+          setDocxAiError('无法准备选中段落的修订内容')
+          return
+        }
+        payloadBytes = isolated.bytes
+      }
+      const dir = FileSystem.cacheDirectory
+      const uri = dir ? `${dir}ai-revise-${Date.now()}.docx` : ''
+      if (!uri) throw new Error('无法访问临时目录')
+      const buffer = payloadBytes.buffer.slice(
+        payloadBytes.byteOffset,
+        payloadBytes.byteOffset + payloadBytes.byteLength,
+      ) as ArrayBuffer
+      await FileSystem.writeAsStringAsync(uri, arrayBufferToBase64(buffer), {
+        encoding: FileSystem.EncodingType.Base64,
+      })
+      try {
+        const form = new FormData()
+        form.append('instruction', instruction)
+        form.append('file', {
+          uri,
+          name: 'revision.docx',
+          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        } as unknown as Blob)
+        const res = await reviseOfficeDocument(form, new AbortController().signal)
+        const payload = (await res.json().catch(() => null)) as {
+          code?: number
+          data?: { originalText?: string; revisedText?: string }
+          message?: string
+          error?: string
+        } | null
+        if (
+          !res.ok ||
+          !payload ||
+          payload.code !== 0 ||
+          typeof payload.data?.originalText !== 'string' ||
+          typeof payload.data?.revisedText !== 'string'
+        ) {
+          throw new Error(payload?.message || payload?.error || `修订服务返回异常（${res.status}）`)
+        }
+        const diff = computeHunkDiff(payload.data.originalText, payload.data.revisedText)
+        setDocxAiResult({
+          scope,
+          originalText: payload.data.originalText,
+          diff,
+          accepted: new Set(diff.hunks.map((hunk) => hunk.id)),
+        })
+      } finally {
+        try {
+          await FileSystem.deleteAsync(uri, { idempotent: true })
+        } catch {
+          // 临时文件清理失败不影响修订结果
+        }
+      }
+    } catch (e) {
+      setDocxAiError(e instanceof Error ? e.message : 'AI 修订失败，请稍后重试')
+    } finally {
+      setDocxAiLoading(false)
+    }
+  }
+
+  const toggleDocxAiHunk = (hunkId: number): void => {
+    setDocxAiResult((current) => {
+      if (!current) return current
+      const next = new Set(current.accepted)
+      if (next.has(hunkId)) next.delete(hunkId)
+      else next.add(hunkId)
+      return { ...current, accepted: next }
+    })
+  }
+
+  const applyDocxAiResult = (): void => {
+    if (!docxAiResult || !docxSeed) return
+    const merged = buildPartialContent(
+      docxAiResult.originalText,
+      docxAiResult.diff.hunks,
+      docxAiResult.accepted,
+    )
+    if (docxAiResult.scope === null) {
+      const lines = merged.split('\n')
+      if (lines.length !== docxSeed.paragraphs.length) {
+        setDocxAiError('修订结果与当前文档段落数量不一致，请改用逐段修订')
+        return
+      }
+      setDocxRunEdits(new Map())
+      setDocxSeed((current) => (current ? { ...current, paragraphs: lines } : current))
+    } else {
+      const index = docxAiResult.scope
+      const revised = merged.trim()
+      setDocxRunEdits((current) => {
+        let removed = false
+        const next = new Map(current)
+        for (const key of next.keys()) {
+          if (key.startsWith(`${index}:`)) {
+            next.delete(key)
+            removed = true
+          }
+        }
+        return removed ? next : current
+      })
+      setDocxSeed((current) =>
+        current
+          ? {
+              ...current,
+              paragraphs: current.paragraphs.map((item, i) => (i === index ? revised : item)),
+            }
+          : current,
+      )
+    }
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+    setDocxAiOpen(false)
+    setDocxAiResult(null)
   }
 
   const saveDocx = useCallback(async () => {
@@ -6508,7 +6652,139 @@ export function OfficeFilePreviewScreen() {
                 {saving ? '保存中…' : '保存'}
               </Text>
             </Button>
+            <Button
+              variant="ghost"
+              size="auto"
+              onPress={() => {
+                setDocxAiOpen((open) => !open)
+                setDocxAiScope(null)
+                setDocxAiResult(null)
+                setDocxAiError('')
+              }}
+            >
+              <Text className="text-sm text-primary">AI 修订</Text>
+            </Button>
           </View>
+          {docxAiOpen ? (
+            <View
+              testID="docx-ai-revise-panel"
+              className="gap-2 rounded-md border border-line-container p-2"
+            >
+              <Text className="text-xs text-muted-foreground">
+                {docxAiScope === null ? 'AI 修订 · 整篇文档' : `AI 修订 · 第 ${docxAiScope + 1} 段`}
+              </Text>
+              <Input
+                plain
+                className="rounded-md border border-line-container px-2 py-1 text-sm text-foreground"
+                value={docxAiInstruction}
+                placeholder="修订要求（如：更正式、精简）"
+                onChangeText={setDocxAiInstruction}
+              />
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="auto"
+                  disabled={docxAiLoading}
+                  onPress={() => {
+                    void runDocxAiRevision(docxAiScope)
+                  }}
+                >
+                  <Text className="text-sm text-primary">
+                    {docxAiLoading ? '修订中…' : '开始修订'}
+                  </Text>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="auto"
+                  onPress={() => {
+                    setDocxAiOpen(false)
+                    setDocxAiResult(null)
+                    setDocxAiError('')
+                  }}
+                >
+                  <Text className="text-sm text-muted-foreground">收起</Text>
+                </Button>
+                {docxAiResult ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="auto"
+                      onPress={() =>
+                        setDocxAiResult((current) =>
+                          current
+                            ? {
+                                ...current,
+                                accepted: new Set(current.diff.hunks.map((hunk) => hunk.id)),
+                              }
+                            : current,
+                        )
+                      }
+                    >
+                      <Text className="text-xs text-primary">全部接受</Text>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="auto"
+                      onPress={() =>
+                        setDocxAiResult((current) =>
+                          current ? { ...current, accepted: new Set<number>() } : current,
+                        )
+                      }
+                    >
+                      <Text className="text-xs text-primary">全部驳回</Text>
+                    </Button>
+                    <Button variant="ghost" size="auto" onPress={applyDocxAiResult}>
+                      <Text className="text-xs text-primary">应用修订</Text>
+                    </Button>
+                  </>
+                ) : null}
+              </View>
+              {docxAiError ? (
+                <Text className="text-xs text-muted-foreground">{docxAiError}</Text>
+              ) : null}
+              {docxAiResult ? (
+                <View className="gap-2">
+                  <Text className="text-xs text-muted-foreground">
+                    {docxAiResult.diff.hunks.length === 0
+                      ? '没有需要调整的内容'
+                      : `共 ${docxAiResult.diff.hunks.length} 处修改`}
+                  </Text>
+                  {docxAiResult.diff.hunks.map((hunk) => {
+                    const accepted = docxAiResult.accepted.has(hunk.id)
+                    const before = hunk.rows
+                      .filter((row) => row.oldLine)
+                      .map((row) => row.oldLine?.text ?? '')
+                      .join('\n')
+                    const after = hunk.rows
+                      .filter((row) => row.newLine)
+                      .map((row) => row.newLine?.text ?? '')
+                      .join('\n')
+                    return (
+                      <View
+                        key={hunk.id}
+                        testID={`docx-ai-revise-hunk-${hunk.id}`}
+                        className="gap-1 rounded-md border border-line-container p-2"
+                      >
+                        {before ? (
+                          <Text className="text-xs text-muted-foreground">{before}</Text>
+                        ) : null}
+                        {after ? <Text className="text-xs text-foreground">{after}</Text> : null}
+                        <Button
+                          variant="ghost"
+                          size="auto"
+                          onPress={() => toggleDocxAiHunk(hunk.id)}
+                        >
+                          <Text className="text-xs text-primary">
+                            {accepted ? '保留修改' : '驳回修改'}
+                          </Text>
+                        </Button>
+                      </View>
+                    )
+                  })}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
           <View className="flex-row items-center gap-1">
             <Input
               plain
@@ -6560,6 +6836,20 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   />
+                  <View className="flex-row">
+                    <Button
+                      variant="ghost"
+                      size="auto"
+                      onPress={() => {
+                        setDocxAiOpen(true)
+                        setDocxAiScope(paragraphIndex)
+                        setDocxAiResult(null)
+                        setDocxAiError('')
+                      }}
+                    >
+                      <Text className="text-xs text-primary">AI 修订本段</Text>
+                    </Button>
+                  </View>
                   <View className="flex-row flex-wrap items-center gap-1">
                     <Button
                       variant="ghost"
