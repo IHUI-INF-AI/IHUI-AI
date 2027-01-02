@@ -111,6 +111,29 @@ describe('xls（BIFF8）原地写回样式保留', () => {
     expect(shrunkBook.Sheets['汇总']?.['B2']?.s).toMatchObject({ patternType: 'solid', fgColor: { rgb: 'CCFFCC' } })
   })
 
+  it('同簿跨表公式原地写回并自动补齐 SUPBOOK/EXTERNSHEET 记录，保留原有样式', async () => {
+    const original = styledXls()
+    const beforeSignature = styleRecordSignature(original)
+    const output = await patchSheetJsWorkbook(original, 'xls', {
+      structure: { rename: [], add: ['目标'], delete: [] },
+      cells: [
+        { sheet: '目标', ref: 'A1', input: { kind: 'number', value: 7 } },
+        { sheet: '目标', ref: 'A2', input: { kind: 'number', value: 9 } },
+        { sheet: '数据', ref: 'C1', input: { kind: 'formula', value: '=目标!A1+1' } },
+        { sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=SUM(目标!A1:A2)' } },
+      ],
+      merges: [],
+    })
+    expect(output).not.toBeNull()
+    expect(styleRecordSignature(output!)).toBe(beforeSignature)
+    const book = XLSX.read(output!, { type: 'array', cellStyles: true })
+    expect(book.SheetNames).toEqual(['数据', '目标'])
+    expect(book.Sheets['数据']?.['C1']?.f).toBe('目标!A1+1')
+    expect(book.Sheets['数据']?.['C2']?.f).toBe('SUM(目标!A1:A2)')
+    expect(book.Sheets['目标']?.['A1']?.v).toBe(7)
+    expect(book.Sheets['目标']?.['A2']?.v).toBe(9)
+  })
+
   it('合并区域新增与取消原地写回，保留原有样式记录', async () => {
     const original = styledXls()
     const beforeSignature = styleRecordSignature(original)

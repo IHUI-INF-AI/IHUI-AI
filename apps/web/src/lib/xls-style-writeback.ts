@@ -9,10 +9,10 @@ import type * as XlsxTypes from 'xlsx'
  * 以及未改动的数据记录，避免表格库社区版整本重写时只输出默认字体与数字格式。
  *
  * 边界（命中即返回 null，由调用方回退到现有整本重写：数据正确，样式不保留）：
- *  - 跨表引用等需要额外 SUPBOOK/EXTERNSHEET 记录的复杂公式，或不在内置编号表中的函数；
+ *  - 不在内置编号表中的函数、数组常量/命名区域等复杂公式语法；
  *  - 文件不是 OLE2/BIFF8、工作簿流缺失或解析失败。
- * 已支持：单元格字符串/数字/布尔/清空/同表公式编辑、合并区域增删、工作表重命名/新增/删除，
- * 并保持原有字体、填充、边框、对齐、数字格式等样式记录与未改动数据不变。
+ * 已支持：单元格字符串/数字/布尔/清空/同表及跨表公式编辑（自动补齐 SUPBOOK/EXTERNSHEET）、
+ * 合并区域增删、工作表重命名/新增/删除，并保持原有字体、填充、边框、对齐、数字格式等样式记录与未改动数据不变。
  */
 
 interface CfbEntry {
@@ -84,6 +84,9 @@ const REC = {
   FORMULA: 0x0006,
   STRING: 0x0207,
   MERGECELLS: 0x00e5,
+  SUPBOOK: 0x01ae,
+  EXTERNSHEET: 0x0017,
+  SST: 0x00fc,
   INDEX: 0x020b,
   DBCELL: 0x00d7,
 } as const
@@ -292,15 +295,29 @@ const BIFF_BINARY_OPERATORS: Readonly<Record<string, number>> = {
   '<>': 0x0e,
 }
 
-/** 编译常规 Excel 公式（同表单元格/区域引用、常量、运算符与常见函数）为 BIFF8 rgce 令牌。 */
+const BIFF_SHEET_REF = /^(?:'((?:[^']|'')+)'|([A-Za-z0-9_\u4e00-\u9fff]+))!(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?/
+
+function parseRefParts(text: string): { row: number; col: number; colAbsolute: boolean; rowAbsolute: boolean } | null {
+  const match = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)$/.exec(text)
+  if (!match) return null
+  let col = 0
+  for (const char of match[2]!.toUpperCase()) col = col * 26 + (char.charCodeAt(0) - 64)
+  const row = Number(match[4]) - 1
+  if (col < 1 || col > 0x4000 || row < 0 || row > 0xffff) return null
+  return { row, col: col - 1, colAbsolute: match[1] === '$', rowAbsolute: match[3] === '$' }
+}
+
+/** 编译常规 Excel 公式（同表/跨表单元格与区域引用、常量、运算符与常见函数）为 BIFF8 rgce 令牌。 */
 class BiffFormulaCompiler {
   private readonly source: string
   private readonly output: number[] = []
+  private readonly resolveSheet: ((name: string) => number | undefined) | undefined
   private index = 0
 
-  constructor(formula: string) {
+  constructor(formula: string, resolveSheet?: (name: string) => number | undefined) {
     const trimmed = formula.trim()
     this.source = trimmed.startsWith('=') ? trimmed.slice(1).trim() : trimmed
+    this.resolveSheet = resolveSheet
   }
 
   compile(): Uint8Array | null {
@@ -465,7 +482,7 @@ class BiffFormulaCompiler {
     if (!match) return null
     const end = this.index + match[0].length
     const next = this.source[end] ?? ''
-    if (/[A-Za-z0-9_(]/.test(next)) return null
+    if (/[A-Za-z0-9_(!]/.test(next)) return null
     let col = 0
     for (const char of match[2]!.toUpperCase()) col = col * 26 + (char.charCodeAt(0) - 64)
     const row = Number(match[4]) - 1
@@ -482,6 +499,43 @@ class BiffFormulaCompiler {
 
   private parseCellOrArea(): boolean {
     this.skipSpaces()
+    const sheetMatch = this.source.slice(this.index).match(BIFF_SHEET_REF)
+    if (sheetMatch) {
+      const after = this.index + sheetMatch[0].length
+      const nextChar = this.source[after] ?? ''
+      if (/[A-Za-z0-9_(]/.test(nextChar)) throw new Error('bad sheet ref')
+      const sheetName = (sheetMatch[1] ? sheetMatch[1].replace(/''/g, "'") : sheetMatch[2]!).trim()
+      const resolveSheet = this.resolveSheet
+      if (!resolveSheet) throw new Error('sheet ref unsupported')
+      const ixti = resolveSheet(sheetName)
+      if (ixti === undefined) throw new Error('unknown sheet')
+      const startRef = parseRefParts(sheetMatch[3]!)
+      if (!startRef) throw new Error('bad sheet start ref')
+      this.index = after
+      if (sheetMatch[4]) {
+        const endRef = parseRefParts(sheetMatch[4])
+        if (!endRef) throw new Error('bad sheet end ref')
+        const areaStartRow = Math.min(startRef.row, endRef.row)
+        const areaEndRow = Math.max(startRef.row, endRef.row)
+        const areaStartCol = Math.min(startRef.col, endRef.col)
+        const areaEndCol = Math.max(startRef.col, endRef.col)
+        const startColWord = areaStartCol | (startRef.colAbsolute ? 0 : 0x4000) | (startRef.rowAbsolute ? 0 : 0x8000)
+        const endColWord = areaEndCol | (endRef.colAbsolute ? 0 : 0x4000) | (endRef.rowAbsolute ? 0 : 0x8000)
+        this.emitByte(0x3b)
+        this.emitU16(ixti)
+        this.emitU16(areaStartRow)
+        this.emitU16(areaEndRow)
+        this.emitU16(startColWord)
+        this.emitU16(endColWord)
+        return true
+      }
+      const colWord = startRef.col | (startRef.colAbsolute ? 0 : 0x4000) | (startRef.rowAbsolute ? 0 : 0x8000)
+      this.emitByte(0x3a)
+      this.emitU16(ixti)
+      this.emitU16(startRef.row)
+      this.emitU16(colWord)
+      return true
+    }
     const start = this.parseCellReference()
     if (!start) return false
     this.index += start.length
@@ -577,9 +631,14 @@ class BiffFormulaCompiler {
   }
 }
 
-function buildFormulaRecord(row: number, col: number, ixfe: number, formula: string): Uint8Array | null {
-  if (formula.includes('!')) return null
-  const tokens = new BiffFormulaCompiler(formula).compile()
+function buildFormulaRecord(
+  row: number,
+  col: number,
+  ixfe: number,
+  formula: string,
+  resolveSheet?: (name: string) => number | undefined,
+): Uint8Array | null {
+  const tokens = new BiffFormulaCompiler(formula, resolveSheet).compile()
   if (!tokens || tokens.length === 0 || tokens.length > 0xffff) return null
   const data = new Uint8Array(22 + tokens.length)
   writeU16(data, 0, row)
@@ -590,7 +649,7 @@ function buildFormulaRecord(row: number, col: number, ixfe: number, formula: str
   return data
 }
 
-function buildCellData(target: CellTarget, ixfe: number): Uint8Array | null {
+function buildCellData(target: CellTarget, ixfe: number, resolveSheet?: (name: string) => number | undefined): Uint8Array | null {
   switch (target.input.kind) {
     case 'empty':
       return buildBlankRecord(target.row, target.col, ixfe)
@@ -603,7 +662,7 @@ function buildCellData(target: CellTarget, ixfe: number): Uint8Array | null {
     case 'boolean':
       return buildBooleanRecord(target.row, target.col, ixfe, target.input.value)
     case 'formula':
-      return buildFormulaRecord(target.row, target.col, ixfe, target.input.value)
+      return buildFormulaRecord(target.row, target.col, ixfe, target.input.value, resolveSheet)
     default:
       return null
   }
@@ -698,12 +757,13 @@ function patchWorksheetRecords(
   records: readonly BiffRecord[],
   targets: ReadonlyMap<string, CellTarget>,
   mergeRefs: readonly string[] | undefined,
+  resolveSheet?: (name: string) => number | undefined,
 ): BiffRecord[] | null {
   const defaultIxfe = defaultCellStyle(records)
   const existingStyles = collectExistingStyles(records, targets)
   const replacements = new Map<string, Uint8Array>()
   for (const [key, target] of targets) {
-    const data = buildCellData(target, existingStyles.get(key) ?? defaultIxfe)
+    const data = buildCellData(target, existingStyles.get(key) ?? defaultIxfe, resolveSheet)
     if (!data) return null
     replacements.set(key, data)
   }
@@ -929,6 +989,53 @@ export async function patchXlsWorkbookInPlace(
     for (const name of targetsBySheet.keys()) if (!finalNames.has(name)) return null
     for (const name of mergeBySheet.keys()) if (!finalNames.has(name)) return null
 
+    const finalOrder: string[] = []
+    for (const bound of global.boundSheets) {
+      if (!deleteSet.has(bound.name)) finalOrder.push(renameMap.get(bound.name) ?? bound.name)
+    }
+    finalOrder.push(...addedNames)
+    const sheetIndexByName = new Map(finalOrder.map((name, index) => [name, index]))
+    let supBookOrdinal = 0
+    let internalSupBookOrdinal = -1
+    let internalSupBookRecordIndex = -1
+    for (let index = 0; index < globalRecords.length; index += 1) {
+      const record = globalRecords[index]!
+      if (record.type !== REC.SUPBOOK) continue
+      if (internalSupBookOrdinal < 0 && record.data.length >= 4 && u16(record.data, 2) === 0x0401) {
+        internalSupBookOrdinal = supBookOrdinal
+        internalSupBookRecordIndex = index
+      }
+      supBookOrdinal += 1
+    }
+    const supBookIndex = internalSupBookOrdinal >= 0 ? internalSupBookOrdinal : supBookOrdinal
+    let externSheetRecordIndex = -1
+    const externEntries: Array<{ supBook: number; first: number; last: number }> = []
+    for (let index = 0; index < globalRecords.length; index += 1) {
+      const record = globalRecords[index]!
+      if (record.type !== REC.EXTERNSHEET) continue
+      if (externSheetRecordIndex >= 0) return null
+      if (record.data.length < 2) return null
+      const count = u16(record.data, 0)
+      if (record.data.length !== 2 + count * 6) return null
+      for (let entry = 0; entry < count; entry += 1) {
+        const offset = 2 + entry * 6
+        externEntries.push({ supBook: u16(record.data, offset), first: u16(record.data, offset + 2), last: u16(record.data, offset + 4) })
+      }
+      externSheetRecordIndex = index
+    }
+    let crossSheetUsed = false
+    const resolveSheet = (name: string): number | undefined => {
+      const sheetIndex = sheetIndexByName.get(name)
+      if (sheetIndex === undefined) return undefined
+      let xti = externEntries.findIndex((entry) => entry.supBook === supBookIndex && entry.first === sheetIndex && entry.last === sheetIndex)
+      if (xti < 0) {
+        xti = externEntries.length
+        externEntries.push({ supBook: supBookIndex, first: sheetIndex, last: sheetIndex })
+      }
+      crossSheetUsed = true
+      return xti
+    }
+
     const existingSegments = new Map<string, Uint8Array>()
     for (let index = 0; index < bounds.length; index += 1) {
       const bound = bounds[index]!
@@ -950,7 +1057,7 @@ export async function patchXlsWorkbookInPlace(
       const records = parseRecords(segment, 0, segment.length)
       if (!records || records.length < 2 || records[0]!.type !== REC.BOF || records[0]!.data.length < 4) return null
       if (u16(records[0]!.data, 2) !== 0x0010) return null
-      const patched = patchWorksheetRecords(records, targets ?? new Map(), mergeRefs)
+      const patched = patchWorksheetRecords(records, targets ?? new Map(), mergeRefs, resolveSheet)
       return patched ? serializeRecords(patched) : null
     }
     for (const bound of global.boundSheets) {
@@ -968,54 +1075,43 @@ export async function patchXlsWorkbookInPlace(
       finalSheets.push({ name: addedName, grbit: 0, segment: patched })
     }
 
-    // 先按最终工作表清单重建全局区并写入新的 lbPlyPos，再把各工作表子流依序拼接。
-    const boundDataByName = new Map<string, Uint8Array>()
-    for (const sheet of finalSheets) {
-      const data = buildBoundSheetData(0, sheet.grbit, sheet.name)
-      if (!data) return null
-      boundDataByName.set(sheet.name, data)
+    // 先按最终工作表清单重建全局区（含跨表公式所需 SUPBOOK/EXTERNSHEET）并写入新的 lbPlyPos，再把各工作表子流依序拼接。
+    const encodeExternEntries = (): Uint8Array => {
+      const data = new Uint8Array(2 + externEntries.length * 6)
+      writeU16(data, 0, externEntries.length)
+      externEntries.forEach((entry, index) => {
+        const offset = 2 + index * 6
+        writeU16(data, offset, entry.supBook)
+        writeU16(data, offset + 2, entry.first)
+        writeU16(data, offset + 4, entry.last)
+      })
+      return data
     }
-    let globalLength = 0
-    let boundCursor = 0
-    for (const record of globalRecords) {
-      if (record.type === REC.BOUNDSHEET) {
-        const bound = global.boundSheets[boundCursor]
-        boundCursor += 1
-        if (bound && deleteSet.has(bound.name)) continue
-        const finalName = bound ? renameMap.get(bound.name) ?? bound.name : ''
-        const data = boundDataByName.get(finalName)
-        if (!data) return null
-        globalLength += 4 + data.length
-      } else {
-        globalLength += 4 + record.data.length
-      }
-    }
-    for (const addedName of addedNames) {
-      const data = boundDataByName.get(addedName)
-      if (!data) return null
-      globalLength += 4 + data.length
-    }
-
-    let position = globalLength
-    const sheetPositions = new Map<string, number>()
-    for (const sheet of finalSheets) {
-      sheetPositions.set(sheet.name, position)
-      position += sheet.segment.length
-    }
-
+    const structureChanged = deleteSet.size > 0 || renameMap.size > 0 || addedNames.length > 0
     const rebuiltGlobalRecords: BiffRecord[] = []
-    boundCursor = 0
+    let boundCursor = 0
     let lastBoundIndex = -1
-    for (const record of globalRecords) {
+    for (let index = 0; index < globalRecords.length; index += 1) {
+      const record = globalRecords[index]!
       if (record.type === REC.BOUNDSHEET) {
         const bound = global.boundSheets[boundCursor]
         boundCursor += 1
         if (bound && deleteSet.has(bound.name)) continue
         const finalName = bound ? renameMap.get(bound.name) ?? bound.name : ''
-        const data = buildBoundSheetData(sheetPositions.get(finalName) ?? 0, bound?.grbit ?? 0, finalName)
+        const data = buildBoundSheetData(0, bound?.grbit ?? 0, finalName)
         if (!data) return null
         rebuiltGlobalRecords.push({ type: REC.BOUNDSHEET, data })
         lastBoundIndex = rebuiltGlobalRecords.length - 1
+        continue
+      }
+      if (index === internalSupBookRecordIndex && (crossSheetUsed || structureChanged)) {
+        const data = record.data.slice()
+        writeU16(data, 0, finalOrder.length)
+        rebuiltGlobalRecords.push({ type: REC.SUPBOOK, data })
+        continue
+      }
+      if (index === externSheetRecordIndex && crossSheetUsed) {
+        rebuiltGlobalRecords.push({ type: REC.EXTERNSHEET, data: encodeExternEntries() })
         continue
       }
       rebuiltGlobalRecords.push(record)
@@ -1023,12 +1119,48 @@ export async function patchXlsWorkbookInPlace(
     if (lastBoundIndex < 0) return null
     const addedBoundRecords: BiffRecord[] = []
     for (const addedName of addedNames) {
-      const data = buildBoundSheetData(sheetPositions.get(addedName) ?? 0, 0, addedName)
+      const data = buildBoundSheetData(0, 0, addedName)
       if (!data) return null
       addedBoundRecords.push({ type: REC.BOUNDSHEET, data })
     }
     rebuiltGlobalRecords.splice(lastBoundIndex + 1, 0, ...addedBoundRecords)
-    const globalBytes = serializeRecords(rebuiltGlobalRecords)
+    const addedExternalRecords: BiffRecord[] = []
+    if (crossSheetUsed && internalSupBookRecordIndex < 0) {
+      const data = new Uint8Array(4)
+      writeU16(data, 0, finalOrder.length)
+      writeU16(data, 2, 0x0401)
+      addedExternalRecords.push({ type: REC.SUPBOOK, data })
+    }
+    if (crossSheetUsed && externSheetRecordIndex < 0) {
+      addedExternalRecords.push({ type: REC.EXTERNSHEET, data: encodeExternEntries() })
+    }
+    if (addedExternalRecords.length > 0) {
+      const sstIndex = rebuiltGlobalRecords.findIndex((record) => record.type === REC.SST)
+      const eofIndex = rebuiltGlobalRecords.findIndex((record) => record.type === REC.EOF)
+      const insertIndex = sstIndex >= 0 ? sstIndex : eofIndex >= 0 ? eofIndex : rebuiltGlobalRecords.length
+      rebuiltGlobalRecords.splice(insertIndex, 0, ...addedExternalRecords)
+    }
+
+    let globalLength = 0
+    for (const record of rebuiltGlobalRecords) globalLength += 4 + record.data.length
+    let position = globalLength
+    const sheetPositions = new Map<string, number>()
+    for (const sheet of finalSheets) {
+      sheetPositions.set(sheet.name, position)
+      position += sheet.segment.length
+    }
+    let finalBoundCursor = 0
+    const finalGlobalRecords = rebuiltGlobalRecords.map((record) => {
+      if (record.type !== REC.BOUNDSHEET) return record
+      const sheet = finalSheets[finalBoundCursor]
+      finalBoundCursor += 1
+      if (!sheet) return record
+      const data = buildBoundSheetData(sheetPositions.get(sheet.name) ?? 0, sheet.grbit, sheet.name)
+      if (!data) throw new Error('bound data failed')
+      return { type: REC.BOUNDSHEET, data }
+    })
+    if (finalBoundCursor !== finalSheets.length) return null
+    const globalBytes = serializeRecords(finalGlobalRecords)
     if (globalBytes.length !== globalLength) return null
 
     const newStream = new Uint8Array(position)
