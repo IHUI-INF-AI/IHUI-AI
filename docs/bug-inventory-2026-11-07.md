@@ -15,10 +15,10 @@
 | 项 | 值 |
 |---|---|
 | 审计条目总数 | 64 |
-| 实况判定「已修」 | **60** |
+| 实况判定「已修」 | **61** |
 | 「仍开」 | **2**（BUG-0018 / BUG-0021） |
 | 「未判定」 | **1**（BUG-0020） |
-| 「部分修复」 | **1**（BUG-0040） |
+| 「部分修复」 | **0**（BUG-0040 已于 2027-01-02 收口，见 §3） |
 | 本轮入库提交 | 13 枚（见 §3） |
 
 「已修」不放宽口径：要么代码层能指到修复点，要么对应门/测试实跑转绿。
@@ -92,7 +92,7 @@
 | BUG-0037 | P2 | 🔧 | 复现：`plugins-clone-retry` 单跑 4 failed / 7 passed，`ETIMEDOUT timeoutMs 200`。根因是断言 200ms 内子进程完成，而 Windows 冷启动本身就常超 200ms。阈值 200→1000 / 150→800-1000 / abort 400→1500，断言目标不变。并行跑两文件连续三次 **34 passed** |
 | BUG-0038 | P2 | ✅ | `avatar-spec-wiring` 7 例全绿；shared 两文件复跑 **32 passed (32)**（`a2c709819c`） |
 | BUG-0039 | P2 | ✅ | `bottom-action-bar-wiring` 的 13 vs 12 已查清真值：门计数几何 12 与 counts 对齐，小程序 token 内衬 C 事实移入口径外单独校验（`2d927c8a33`）。同一复跑 **32 passed (32)** |
-| BUG-0040 | P2 | ⚠ | **部分修复**。已新增 `execGitCappedAsync`（`execFile` + Promise，AbortSignal 走 `killProcessTree` 团灭进程树）并让 `execGitCloneWithRetry` 改走异步版，补 5 例覆盖（正常/timeout/maxBuffer/abort 杀树/预先取消），`tsc` 退出 0、38 passed。剩余：`cache.ts` 的 fetch/checkout 与 `update-plan.ts` 四处仍走同步版，110-120s 级网络档在 TUI 路径上仍会卡 |
+| BUG-0040 | P2 | ✅ | **已收口（2027-01-02）**。`git-runner.ts` 新增 `execGitCappedAsync`（`execFile` + Promise，AbortSignal 走 `killProcessTree` 团灭进程树），`execGitCloneWithRetry` 改走异步版；`cache.ts` 的 `fetch`/`checkout` 也改走 `execGitCappedAsync` 并透传 `signal`（`c8a91fe12e`）；`update-plan.ts` 重构后已不在仓内（全仓 `apps/cli/src` 现读无此文件、无同步 `execGitCapped` 调用残留）；`apps/cli` `tsc --noEmit` exit 0，相关 3 文件 47 项 + 30 项用例通过 |
 | BUG-0041 | P2 | ✅ | `auto_refresh.rs` 已改早退返回 `config.error`，`.expect` 只留在测试 |
 | BUG-0042 | P2 | ✅ | 全局配置层已加运行时类型校验，非法值回落默认并逐键点名（`a2b3b7f60b`） |
 | BUG-0043 | P2 | ✅ | 正常退出兜底已落地：`terminal.ts:264 process.once('exit', reapSessionsOnExit)` + `:319 ensureExitReaper()` + `spawn-isolated.ts:180 killProcessTreeSync`，正常 `process.exit` 走同步 `taskkill /T /F`。SIGTERM/`taskkill /F` 是 `TerminateProcess`，Node 侧无回调可跑，属 Windows 已知限制，已在源码登记，未造 workaround |
@@ -157,7 +157,7 @@
 - **0018**：需持钥方 ack，非 agent 可解
 - **0020**：需生产只读 DSN，环境不可得
 - **0021**：需人工逐条裁决 94/122 张表，不能自动化
-- **0040**：需改 `cache.ts` / `update-plan.ts`，超出本轮许可面
+- **0040**：需改 `cache.ts` / `update-plan.ts`，超出本轮许可面 → **2027-01-02 已收口**（`cache.ts` fetch/checkout 改异步 + 透传 signal，`c8a91fe12e`；`update-plan.ts` 重构后已不在仓内）
 
 ## 6. 为什么不再有「可分析的 bug」
 
@@ -172,5 +172,5 @@
 | BUG-0018 | 独立追认钥（19 枚待 ack） | 持钥方 |
 | BUG-0020 | 生产只读 DSN 落 `.ihui-agent/db-sync.local.json` | 有机器的隧道配置的人 |
 | BUG-0021 | 人工裁决 94 张「schema 有 snapshot 无」与 122 张「snapshot 有 schema 无」；再决定是重生成 snapshot 还是补幂等迁移 | 需 DBA 判断 |
-| BUG-0040 | 允许改 `apps/cli/src/plugins/cache.ts` 与 `update-plan.ts` | 下一轮 |
+| BUG-0040 | 已收口（2027-01-02）：`cache.ts` fetch/checkout 改异步 + 透传 signal（`c8a91fe12e`）；`update-plan.ts` 重构后已不在仓内 | — |
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
