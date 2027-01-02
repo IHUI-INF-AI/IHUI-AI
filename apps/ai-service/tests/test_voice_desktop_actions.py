@@ -12939,9 +12939,20 @@ def test_batch150_clipboard_media_app_annotation_typing_compound_and_looks() -> 
             "action": "keyboard_press",
             "key": "VolumeDown",
         }
-    assert media("太安静了") is None
-    assert media("声音关了") is None
-    assert media("恢复声音") is None
+    assert media("太安静了")[0] == {
+        "action": "keyboard_press",
+        "key": "VolumeUp",
+    }
+    assert media("声音关了")[0] == {
+        "action": "keyboard_press",
+        "key": "VolumeMute",
+    }
+    assert media("恢复声音") == (
+        {"action": "keyboard_press", "key": "VolumeMute"},
+        "好了，解除静音了。",
+    )
+    assert media("音量怎么调") is None
+    assert media("声音不太对劲") is None
 
     app = voice_desktop_actions._app_focus_goal
     for phrase, window in (
@@ -13362,6 +13373,267 @@ def test_batch150_run_desktop_goal_spoken_closure(monkeypatch) -> None:
                 {"action": "keyboard_type", "text": "世界"},
             ]
         },
+    )
+
+
+def test_batch151_media_clarification_and_typing_search() -> None:
+    """第151批：媒体状态口语、无方向滚轮澄清与搜索框键入前置词。"""
+    media = voice_desktop_actions._media_key_goal
+    looks = voice_desktop_actions.looks_like_desktop_command
+
+    for phrase in ("太安静了", "太安静", "太小声了"):
+        assert media(phrase) == (
+            {"action": "keyboard_press", "key": "VolumeUp"},
+            "好了，音量加了一格。",
+        )
+        assert looks(phrase) is True
+    for phrase in ("声音关了", "把声音关了", "把系统声音关掉"):
+        assert media(phrase) == (
+            {"action": "keyboard_press", "key": "VolumeMute"},
+            "好了，切换静音了。",
+        )
+        assert looks(phrase) is True
+    for phrase in ("恢复声音", "把声音打开", "打开声音", "声音打开", "声音开一下"):
+        assert media(phrase) == (
+            {"action": "keyboard_press", "key": "VolumeMute"},
+            "好了，解除静音了。",
+        )
+        assert looks(phrase) is True
+    assert media("音量怎么调") is None
+    assert media("声音不太对劲") is None
+
+    clarify = voice_desktop_actions._desktop_clarification_goal
+    expected_clarify = "你是想往上还是往下滚？说“往上滚两格”或者“往下滚两格”就行。"
+    for phrase in (
+        "轻轻拉一下页面",
+        "拉一下页面",
+        "把页面拉一下",
+        "页面动一下",
+        "页面滚一下",
+        "页面滑一下",
+        "帮我轻轻拉一下页面",
+        "帮我把页面轻轻拉一下",
+    ):
+        assert clarify(phrase) == expected_clarify
+        assert looks(phrase) is True
+        assert voice_desktop_actions._mouse_wheel_goal(phrase) is None
+        assert voice_desktop_actions._deterministic_screen_free_goal(phrase) is True
+        assert voice_desktop_actions._needs_visual_action_observation(phrase) is False
+    assert clarify("把网页轻轻往上拉一点") is None
+    assert voice_desktop_actions._mouse_wheel_goal("把网页轻轻往上拉一点") == (
+        0,
+        1,
+        "上",
+        1,
+    )
+    assert clarify("滚一下") is None
+    assert clarify("安静一点") is None
+    assert looks("打开空调") is False
+
+    typing = voice_desktop_actions._typing_goal
+    for phrase, text in (
+        ("搜索框里输入你好", "你好"),
+        ("往搜索框里输入你好", "你好"),
+        ("到搜索框里输入你好", "你好"),
+        ("在搜索框里打你好", "你好"),
+        ("搜索框里输入春天", "春天"),
+        ("帮我在搜索框里输入你好", "你好"),
+    ):
+        assert typing(phrase) == (
+            {"action": "keyboard_type", "text": text},
+            "好了，输入好了。",
+        )
+    assert typing("在搜索框输入春天") is None
+    assert typing("在输入框里输入你好") is None
+    assert typing("在搜索框里打印") is None
+
+
+def test_batch151_compound_repeated_keys_and_keyboard_aliases() -> None:
+    """第151批：键入后连续按同一键的复合口令不再把“按两次/连按三次”吞成正文。"""
+    compound = voice_desktop_actions._compound_desktop_steps
+
+    def typed_then_keys(count: int) -> list[dict]:
+        steps: list[dict] = [
+            {"action": "keyboard_type", "text": "你好", "delayMs": 150}
+        ]
+        for index in range(count):
+            step: dict = {"action": "keyboard_press", "key": "Enter"}
+            if index < count - 1:
+                step["delayMs"] = 150
+            steps.append(step)
+        return steps
+
+    for phrase in (
+        "输入你好后按两次回车",
+        "输入你好后按两下回车",
+        "输入你好按两次回车",
+        "输入你好然后按两下回车",
+        "输入你好完成后按两次回车",
+    ):
+        steps = compound(phrase)
+        assert steps == typed_then_keys(2)
+        assert all(
+            "按两" not in str(step.get("text") or "")
+            and "连按" not in str(step.get("text") or "")
+            for step in steps or []
+        )
+    for phrase in ("输入你好按三下回车", "输入你好然后连按三次回车"):
+        steps = compound(phrase)
+        assert steps == typed_then_keys(3)
+        assert all(
+            "按三" not in str(step.get("text") or "")
+            and "连按" not in str(step.get("text") or "")
+            for step in steps or []
+        )
+
+    expected_tab = [
+        {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+        {"action": "keyboard_press", "key": "Tab", "delayMs": 150},
+        {"action": "keyboard_press", "key": "Tab", "delayMs": 150},
+        {"action": "keyboard_type", "text": "世界"},
+    ]
+    assert compound("输入你好，然后按两下Tab，再输入世界") == expected_tab
+    assert compound("输入你好后按两次Tab输入世界") == expected_tab
+    assert compound("输入你好按Tab输入世界") == [
+        {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+        {"action": "keyboard_press", "key": "Tab", "delayMs": 150},
+        {"action": "keyboard_type", "text": "世界"},
+    ]
+    assert compound("输入你好按一下回车") == [
+        {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+        {"action": "keyboard_press", "key": "Enter"},
+    ]
+    assert compound("输入你好按四次回车") is None
+    assert compound("输入你好按四下回车") is None
+    assert compound("输入你好按四次Tab输入世界") is None
+    assert compound("连按四下回车") is None
+
+    shortcut = voice_desktop_actions._keyboard_shortcut_goal
+    for phrase in (
+        "撤销刚才那一步",
+        "撤销刚才那步",
+        "撤销刚才那一步操作",
+        "撤销刚才那步操作",
+    ):
+        assert shortcut(phrase) == (
+            {"action": "keyboard_hotkey", "keys": ["Ctrl", "Z"]},
+            "好了，撤销了。",
+        )
+    for phrase in (
+        "恢复刚才关掉的标签页",
+        "恢复刚才关的标签页",
+        "恢复刚才关闭的标签页",
+        "把刚才关掉的网页打开",
+        "把刚才关的网页打开",
+        "把刚才关闭的网页打开",
+        "重新打开刚才关掉的标签页",
+        "重新打开刚才关的标签页",
+        "重新打开刚才关闭的网页",
+        "重新打开刚才关掉的网页",
+        "重新打开刚关掉的标签页",
+        "重新打开刚关闭的标签页",
+        "重新打开刚关掉的网页",
+    ):
+        assert shortcut(phrase) == (
+            {"action": "keyboard_hotkey", "keys": ["Ctrl", "Shift", "T"]},
+            "好了，重新打开标签页了。",
+        )
+    assert voice_desktop_actions.looks_like_desktop_command("轻轻拉一下页面") is True
+    assert voice_desktop_actions.looks_like_desktop_command("撤销刚才那一步") is True
+    assert voice_desktop_actions.looks_like_desktop_command("恢复刚才关掉的标签页") is True
+
+
+def test_batch151_run_desktop_goal_spoken_closure(monkeypatch) -> None:
+    """第151批端到端：反问澄清不碰桌面工具，其余口语按既有确定性动作闭环。"""
+    from app.services import mcp_server
+
+    calls: list[tuple] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        calls.append(("act", dict(arguments)))
+        if "steps" in arguments:
+            return {
+                "ok": True,
+                "steps": [
+                    {
+                        "index": index,
+                        "action": step["action"],
+                        "ok": True,
+                        "result": {},
+                    }
+                    for index, step in enumerate(arguments["steps"], 1)
+                ],
+            }
+        return {"ok": True}
+
+    async def boom_planner(_arguments: dict) -> dict:
+        raise AssertionError("确定性口语不应交给快判规划模型")
+
+    async def boom_observe(_arguments: dict) -> dict:
+        raise AssertionError("确定性口语不应先读屏")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom_planner)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom_observe)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("轻轻拉一下页面", user_id=_USER)
+    )
+    assert reply == "你是想往上还是往下滚？说“往上滚两格”或者“往下滚两格”就行。"
+    assert calls == []
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("太安静了", user_id=_USER)
+    )
+    assert reply == "好了，音量加了一格。"
+    assert calls[-1] == (
+        "act",
+        {"action": "keyboard_press", "key": "VolumeUp"},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("恢复声音", user_id=_USER)
+    )
+    assert reply == "好了，解除静音了。"
+    assert calls[-1] == (
+        "act",
+        {"action": "keyboard_press", "key": "VolumeMute"},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("往搜索框里输入你好", user_id=_USER)
+    )
+    assert reply == "好了，输入好了。"
+    assert calls[-1] == (
+        "act",
+        {"action": "keyboard_type", "text": "你好"},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "输入你好然后连按三次回车", user_id=_USER
+        )
+    )
+    assert reply.startswith("好了")
+    assert calls[-1] == (
+        "act",
+        {
+            "steps": [
+                {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+                {"action": "keyboard_press", "key": "Enter", "delayMs": 150},
+                {"action": "keyboard_press", "key": "Enter", "delayMs": 150},
+                {"action": "keyboard_press", "key": "Enter"},
+            ]
+        },
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("恢复刚才关掉的标签页", user_id=_USER)
+    )
+    assert reply == "好了，重新打开标签页了。"
+    assert calls[-1] == (
+        "act",
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "Shift", "T"]},
     )
 
 
