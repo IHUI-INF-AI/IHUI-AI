@@ -7417,13 +7417,13 @@ fn draw_badge_text_with_gdiplus(buf: &mut [u8], canvas: u32, text: &str) -> bool
 }
 
 /// GDI+ 路径白字:HarmonyOS Sans SC Bold 子集 + 同色圆角描边,对齐侧栏 `font-semibold`(600);
-/// 内嵌字体失败时才回退 Segoe UI。
+/// 内嵌字体加载失败时返回 false 交给内部点阵兜底,绝不回退系统字体。
 /// 绘制范围收在红底内侧(扣掉外圈描边),多位数/999+ 超宽时按红底内宽等比缩小字号。
 #[cfg(target_os = "windows")]
 unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) -> bool {
     use windows::core::{w, PCWSTR};
     use windows::Win32::Graphics::GdiPlus::{
-        FillModeAlternate, FontStyleBold, FontStyleRegular, GdipAddPathString,
+        FillModeAlternate, FontStyleBold, GdipAddPathString,
         GdipCreateBitmapFromScan0, GdipCreateFontFamilyFromName, GdipCreatePath, GdipCreatePen1,
         GdipCreateSolidFill, GdipCreateStringFormat, GdipDeleteBrush, GdipDeleteFontFamily,
         GdipDeleteGraphics, GdipDeletePath, GdipDeletePen, GdipDeletePrivateFontCollection,
@@ -7466,37 +7466,20 @@ unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) 
         // 字形走矢量路径(GdipFillPath/GdipDrawPath),抗锯齿由 SmoothingMode 决定
         let _ = GdipSetSmoothingMode(graphics, SmoothingModeAntiAlias);
 
-        // 侧栏头像角标是 font-semibold(600):优先内嵌 HarmonyOS Sans SC Bold 子集
-        // (与侧栏 600 字重一致,仍保留同色描边);字体集合创建失败时才回退系统 Segoe UI。
-        let private_fonts_ready =
-            GdipNewPrivateFontCollection(&mut private_fonts) == Status(0)
-                && GdipPrivateAddMemoryFont(
-                    private_fonts,
-                    BADGE_FONT_BYTES.as_ptr() as *const std::ffi::c_void,
-                    BADGE_FONT_BYTES.len() as i32,
-                ) == Status(0);
-        let mut style = FontStyleBold;
-        let mut family_ok = private_fonts_ready
+        // 侧栏头像角标是 font-semibold(600):只使用内嵌 HarmonyOS Sans SC Bold 子集
+        // (与侧栏 600 字重一致,仍保留同色描边);加载失败返回 false 走内部点阵,绝不落系统字体。
+        let family_ok = GdipNewPrivateFontCollection(&mut private_fonts) == Status(0)
+            && GdipPrivateAddMemoryFont(
+                private_fonts,
+                BADGE_FONT_BYTES.as_ptr() as *const std::ffi::c_void,
+                BADGE_FONT_BYTES.len() as i32,
+            ) == Status(0)
             && GdipCreateFontFamilyFromName(w!("HarmonyOS Sans SC"), private_fonts, &mut family)
                 == Status(0);
         if !family_ok {
             family = std::ptr::null_mut();
-            style = FontStyleBold;
-            family_ok = GdipCreateFontFamilyFromName(
-                w!("Segoe UI"),
-                std::ptr::null_mut(),
-                &mut family,
-            ) == Status(0);
-            if !family_ok {
-                family = std::ptr::null_mut();
-                style = FontStyleRegular;
-                family_ok = GdipCreateFontFamilyFromName(
-                    w!("Segoe UI Semibold"),
-                    std::ptr::null_mut(),
-                    &mut family,
-                ) == Status(0);
-            }
         }
+        let style = FontStyleBold;
 
         if family_ok && GdipCreateStringFormat(0, 0, &mut format) == Status(0) {
             let _ = GdipSetStringFormatAlign(format, StringAlignmentCenter);
@@ -7970,7 +7953,7 @@ mod desktop_badge_tests {
 
     #[cfg(target_os = "windows")]
     #[test]
-    fn windows_上_gdiplus_系统字体渲染可用() {
+    fn windows_上_gdiplus_内嵌项目字体渲染可用() {
         // 红底上叠白字:必须真正走 GDI+ 成功(返回 true)且留下亮白像素,
         // 否则会静默回退点阵,侧边栏同款字体就没了。
         let mut buf = vec![0u8; 24 * 24 * 4];

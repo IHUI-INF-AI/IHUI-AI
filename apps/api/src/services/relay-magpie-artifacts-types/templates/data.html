@@ -128,7 +128,8 @@ document.getElementById("exportCsv").onclick = async () => {
   const dl = await window.claude?.use("downloads");
   if (dl && gridInst) await dl.save({ filename: "dashboard.csv", data: gridInst.toCSV() });
 };
-renderAll();
+const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+fontsReady.then(renderAll);
 (async () => {
   const db = await window.claude?.use("db");
   if (!db) return;

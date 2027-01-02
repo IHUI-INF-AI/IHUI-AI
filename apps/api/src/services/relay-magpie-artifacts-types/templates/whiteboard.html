@@ -153,8 +153,9 @@ async function renderMermaid() {
 }
 document.getElementById("mmdRun").onclick = renderMermaid;
 
-resize();
 (async () => {
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (_) {}
+  resize();
   db = await window.claude?.use("db");
   room = await window.claude?.use("room");
   if (db) {

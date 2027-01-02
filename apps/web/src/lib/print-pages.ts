@@ -4,19 +4,20 @@
 
 'use client'
 
-import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
+import {
+  IHUI_STATIC_FONT_STACK,
+  loadIhuiProjectFonts,
+} from '@ihui/shared/design/static-html-fonts'
 import { fetchRaw } from './api'
 import { loadPdfjs, pdfjsDocumentOptions } from './pdfjs'
 
 
-/** 打印画布写页码/演讲备注前等待项目字体加载完成,避免首帧回退成系统字体。 */
-async function awaitPrintFonts(): Promise<void> {
-  if (typeof document === 'undefined' || !document.fonts?.ready) return
-  try {
-    await document.fonts.ready
-  } catch {
-    // 字体加载失败时继续使用回退字体,不阻断打印
-  }
+/**
+ * 打印画布写页码/演讲备注前显式加载项目字重；加载不到项目字面直接抛错中止打印，
+ * 不静默回退系统字体。
+ */
+async function awaitPrintFonts(sampleText = ''): Promise<void> {
+  await loadIhuiProjectFonts(sampleText, ['400', '500', '600', '700'])
 }
 
 export type PrintPaper = 'A4' | 'A3' | 'Letter'
@@ -169,7 +170,7 @@ export async function stampPageNumbers(
 ): Promise<PrintPageImage[]> {
   if (mode === 'none' || pages.length === 0) return [...pages]
   if (typeof document === 'undefined') throw new Error('当前环境无法生成打印页码')
-  await awaitPrintFonts()
+  await awaitPrintFonts('第 1 页 / 共 1 页 0123456789')
   const total = pages.length
   const stamped: PrintPageImage[] = []
   for (let index = 0; index < pages.length; index += 1) {
@@ -288,10 +289,27 @@ function waitForFrame(): Promise<void> {
 
 async function waitForDocumentReady(doc: Document, timeoutMs = 5000): Promise<void> {
   const fontSet = (doc as Document & { fonts?: FontFaceSet }).fonts
+  if (fontSet?.load) {
+    const sample =
+      (doc.body?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 16000) ||
+      'IHUI AI 智汇AI 第 1 页'
+    const loaded = await Promise.all(
+      ['400', '500', '600', '700'].map((weight) =>
+        fontSet.load(`${weight} 16px ${IHUI_STATIC_FONT_STACK}`, sample),
+      ),
+    )
+    if (loaded.some((faces) => !faces || faces.length === 0)) {
+      throw new Error('项目字体未就绪，已中止打印以避免回退系统字体')
+    }
+  }
   if (fontSet?.ready)
     await Promise.race([
-      fontSet.ready.catch(() => undefined),
-      new Promise((r) => setTimeout(r, timeoutMs)),
+      fontSet.ready.catch((error: unknown) => {
+        throw error instanceof Error ? error : new Error('项目字体未就绪，已中止打印')
+      }),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('项目字体加载超时，已中止打印')), timeoutMs),
+      ),
     ])
   const images = Array.from(doc.images ?? [])
   await Promise.all(
@@ -317,7 +335,7 @@ export async function renderHtmlToPageImages(
   options: PrintPageRenderOptions,
 ): Promise<PrintPagesResult> {
   if (typeof document === 'undefined') throw new Error('当前环境无法生成打印页面')
-  await awaitPrintFonts()
+  await awaitPrintFonts(html.replace(/<[^>]+>/g, ' '))
   const maxPages = options.maxPages ?? MAX_PRINT_PAGES
   const { widthMm } = paperSizeMm(options.paper, options.orientation)
   const contentWidth = Math.max(320, Math.round(mmToCssPx(widthMm) - 72))
@@ -717,7 +735,12 @@ export async function renderSlideElementsToPageImages(
   options: SlidePageRenderOptions,
 ): Promise<PrintPagesResult> {
   if (elements.length === 0) throw new Error('没有可打印的幻灯片')
-  await awaitPrintFonts()
+  const sampleText = elements
+    .slice(0, 20)
+    .map((element) => element.textContent ?? '')
+    .join(' ')
+    .slice(0, 16000)
+  await awaitPrintFonts(`${options.includeNotes ? '备注 第 1 页' : ''} ${sampleText}`)
   const maxPages = options.maxPages ?? MAX_PRINT_PAGES
   if (elements.length > maxPages) throw new Error(`幻灯片超过 ${maxPages} 页，请先拆分文件`)
   const { default: html2canvas } = await import('html2canvas')

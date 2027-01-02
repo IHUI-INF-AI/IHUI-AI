@@ -61,6 +61,13 @@ describe('docx-builder', () => {
     expect(entries.get('[Content_Types].xml')).toContain(
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml',
     )
+    const stylesXml = entries.get('word/styles.xml') ?? ''
+    expect(stylesXml).toContain(
+      '<w:rFonts w:ascii="HarmonyOS Sans SC" w:hAnsi="HarmonyOS Sans SC" w:eastAsia="HarmonyOS Sans SC" w:cs="HarmonyOS Sans SC"/>',
+    )
+    expect(entries.get('word/document.xml') ?? '').toContain(
+      '<w:rFonts w:ascii="HarmonyOS Sans SC" w:hAnsi="HarmonyOS Sans SC" w:eastAsia="HarmonyOS Sans SC" w:cs="HarmonyOS Sans SC"/>',
+    )
   })
 
   it('正文进入 WordprocessingML,并转义 XML 特殊字符', () => {

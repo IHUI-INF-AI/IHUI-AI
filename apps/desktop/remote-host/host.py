@@ -435,8 +435,10 @@ r.attributes('-fullscreen', True)
 r.attributes('-topmost', True)
 r.overrideredirect(True)
 r.configure(bg='black')
-ui_font = 'HarmonyOS Sans SC' if font_loaded and 'HarmonyOS Sans SC' in tkfont.families(r) else 'Microsoft YaHei'
-tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=(ui_font, 28)).pack(expand=True)
+ui_font = 'HarmonyOS Sans SC' if font_loaded and 'HarmonyOS Sans SC' in tkfont.families(r) else ''
+# 隐私屏只允许项目 HarmonyOS 字体：字体未注册时仍铺满纯黑遮罩，但不回退系统字体渲染文字。
+if ui_font:
+    tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=(ui_font, 28)).pack(expand=True)
 r.mainloop()
 """
 

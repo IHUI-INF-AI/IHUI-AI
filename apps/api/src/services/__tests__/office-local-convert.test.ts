@@ -90,6 +90,23 @@ describe('office-local-convert 自研旧格式转换', () => {
       const book = XLSX.read(out!, { type: 'buffer' })
       expect(book.SheetNames, ext).toContain('数据')
       expect(book.Sheets['数据']?.['B2']?.v, ext).toBe(42)
+      const entries = unzipOfficeBuffer(out!)!
+      const stylesXml = entries.get('xl/styles.xml')?.toString('utf8') ?? ''
+      expect(stylesXml, ext).toContain('<name val="HarmonyOS Sans SC"/>')
+      expect(stylesXml, ext).not.toContain('Calibri')
+      const themeXml = entries.get('xl/theme/theme1.xml')?.toString('utf8') ?? ''
+      for (const fontTag of ['majorFont', 'minorFont'] as const) {
+        const block =
+          new RegExp(`<a:${fontTag}>([\\s\\S]*?)</a:${fontTag}>`).exec(themeXml)?.[1] ?? ''
+        expect(block, `${ext} ${fontTag}`).toContain('<a:latin typeface="HarmonyOS Sans SC"/>')
+        expect(block, `${ext} ${fontTag}`).toContain('<a:ea typeface="HarmonyOS Sans SC"/>')
+        expect(block, `${ext} ${fontTag}`).toContain('<a:cs typeface="HarmonyOS Sans SC"/>')
+        expect(block, `${ext} ${fontTag}`).toContain(
+          '<a:font script="Hans" typeface="HarmonyOS Sans SC"/>',
+        )
+        expect(block, `${ext} ${fontTag}`).not.toContain('Cambria')
+        expect(block, `${ext} ${fontTag}`).not.toContain('宋体')
+      }
     }
   })
 
@@ -100,11 +117,21 @@ describe('office-local-convert 自研旧格式转换', () => {
     )
     const out = await convertEditableCopyLocally(rtf, 'rtf')
     expect(out).toBeTruthy()
-    const xml = unzipOfficeBuffer(out!)!.get('word/document.xml')!.toString('utf8')
+    const entries = unzipOfficeBuffer(out!)!
+    const xml = entries.get('word/document.xml')!.toString('utf8')
     expect(xml).toContain('你好')
     expect(xml).toContain('<w:b/>')
     expect(xml).toContain('w:jc w:val="center"')
     expect(xml).toContain('Second paragraph')
+    expect(xml).toContain(
+      '<w:rFonts w:ascii="HarmonyOS Sans SC" w:hAnsi="HarmonyOS Sans SC" w:eastAsia="HarmonyOS Sans SC" w:cs="HarmonyOS Sans SC"/>',
+    )
+    expect(entries.get('word/styles.xml')?.toString('utf8') ?? '').toContain(
+      '<w:rFonts w:ascii="HarmonyOS Sans SC" w:hAnsi="HarmonyOS Sans SC" w:eastAsia="HarmonyOS Sans SC" w:cs="HarmonyOS Sans SC"/>',
+    )
+    expect(entries.get('word/_rels/document.xml.rels')?.toString('utf8') ?? '').toContain(
+      'Target="styles.xml"',
+    )
   })
 
   it('odt 解析正文段落生成 docx', async () => {
@@ -119,10 +146,14 @@ describe('office-local-convert 自研旧格式转换', () => {
     ])
     const out = await convertEditableCopyLocally(odt, 'odt')
     expect(out).toBeTruthy()
-    const xml = unzipOfficeBuffer(out!)!.get('word/document.xml')!.toString('utf8')
+    const entries = unzipOfficeBuffer(out!)!
+    const xml = entries.get('word/document.xml')!.toString('utf8')
     expect(xml).toContain('项目说明')
     expect(xml).toContain('第一段内容')
     expect(xml).toContain('单元格文字')
+    expect(xml).toContain('w:rFonts w:ascii="HarmonyOS Sans SC"')
+    expect(entries.has('word/styles.xml')).toBe(true)
+    expect(entries.has('word/_rels/document.xml.rels')).toBe(true)
   })
 
   it('odp 解析每页文字生成 pptx', async () => {
@@ -145,6 +176,20 @@ describe('office-local-convert 自研旧格式转换', () => {
       .join('\n')
     expect(slides).toContain('年度总结')
     expect(slides).toContain('下一步计划')
+    expect(slides).toContain('HarmonyOS Sans SC')
+    const themeXml = entries.get('ppt/theme/theme1.xml')?.toString('utf8') ?? ''
+    for (const fontTag of ['majorFont', 'minorFont'] as const) {
+      const block =
+        new RegExp(`<a:${fontTag}>([\\s\\S]*?)</a:${fontTag}>`).exec(themeXml)?.[1] ?? ''
+      expect(block, fontTag).toContain('<a:latin typeface="HarmonyOS Sans SC"/>')
+      expect(block, fontTag).toContain('<a:ea typeface="HarmonyOS Sans SC"/>')
+      expect(block, fontTag).toContain('<a:cs typeface="HarmonyOS Sans SC"/>')
+      expect(block, fontTag).toContain(
+        '<a:font script="Hans" typeface="HarmonyOS Sans SC"/>',
+      )
+      expect(block, fontTag).not.toContain('Calibri')
+      expect(block, fontTag).not.toContain('宋体')
+    }
   })
 
   it('anydoc 文档块转段落：标题加粗、行内加粗斜体、链接与表格文字保留', () => {

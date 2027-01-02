@@ -52,6 +52,7 @@ console.log('size:', result.buffer.length, 'bytes')
 console.log('header:', result.buffer.subarray(0, 8).toString('utf-8'))
 const textContent = result.buffer.toString('latin1')
 console.log('contains %%EOF:', textContent.includes('%%EOF'))
+console.log('contains HarmonyOS font:', textContent.includes('HarmonyOS_Sans_SC'))
 console.log('contains Helvetica font:', textContent.includes('Helvetica'))
 console.log('contains FlateDecode (compressed stream):', textContent.includes('FlateDecode'))
 console.log(
@@ -73,8 +74,13 @@ if (result.buffer.length < 1000) {
   process.exit(1)
 }
 
-if (!textContent.includes('Helvetica')) {
-  console.error('FAIL: PDF does not reference Helvetica font')
+if (!textContent.includes('HarmonyOS_Sans_SC')) {
+  console.error('FAIL: PDF does not embed HarmonyOS Sans SC font')
+  process.exit(1)
+}
+
+if (textContent.includes('Helvetica')) {
+  console.error('FAIL: PDF still references a system fallback font (Helvetica)')
   process.exit(1)
 }
 
@@ -84,6 +90,6 @@ if (!textContent.includes('FlateDecode')) {
 }
 
 console.log(
-  'PASS: PDF contains real content (stub=false, size > 1KB, has Helvetica + FlateDecode content stream)',
+  'PASS: PDF contains real content (stub=false, size > 1KB, embeds HarmonyOS Sans SC + FlateDecode content stream)',
 )
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

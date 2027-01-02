@@ -266,6 +266,7 @@ document.getElementById("exportWebm").onclick = async () => {
     const snap = db && await db.doc("project/main").get();
     if (snap && snap.exists && Array.isArray(snap.data?.layers)) { state = snap.data; easeSel.value = state.easing || "cubic"; }
   } catch (_) {}
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (_) {}
   renderSidebar(); renderTracks(); requestAnimationFrame(tick);
 })();
 </script>

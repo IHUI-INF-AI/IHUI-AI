@@ -31,7 +31,7 @@ function loadCoverFontCss(): Promise<string> {
           // 尝试下一个候选路径
         }
       }
-      return ''
+      throw new Error('资讯封面项目字库缺失：找不到 HarmonyOS SansSC Bold woff2，已中止生成以避免回退系统字体')
     })()
   }
   return coverFontCssPromise

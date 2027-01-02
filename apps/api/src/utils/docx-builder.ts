@@ -13,6 +13,9 @@
 import { escapeXmlText } from './xml-escape.js'
 import { Buffer } from 'node:buffer'
 
+/** 新建 DOCX 的唯一项目字体；run、docDefaults 与旧格式转换共用这一份。 */
+export const HARMONY_DOCX_FONT = 'HarmonyOS Sans SC'
+
 interface DocxSection {
   heading: string
   content: string
@@ -149,7 +152,7 @@ function run(text: string, options: RunOptions = {}): string {
   const size = options.size ?? 22
   const color = options.color ? `<w:color w:val="${normalizeColor(options.color, '333333')}"/>` : ''
   return (
-    `<w:r><w:rPr><w:rFonts w:ascii="HarmonyOS Sans SC" w:hAnsi="HarmonyOS Sans SC" w:eastAsia="HarmonyOS Sans SC"/>` +
+    `<w:r><w:rPr><w:rFonts w:ascii="${HARMONY_DOCX_FONT}" w:hAnsi="${HARMONY_DOCX_FONT}" w:eastAsia="${HARMONY_DOCX_FONT}" w:cs="${HARMONY_DOCX_FONT}"/>` +
     `${options.bold ? '<w:b/>' : ''}${color}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/></w:rPr>` +
     `<w:t xml:space="preserve">${escapeXmlText(text)}</w:t></w:r>`
   )
@@ -248,12 +251,13 @@ function blankDocumentXml(): string {
   )
 }
 
-function stylesXml(): string {
+/** 供旧格式 DOCX 转换复用同一 docDefaults 字体，不另写第二份 styles.xml。 */
+export function harmonyDocxStylesXml(): string {
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
     '<w:docDefaults><w:rPrDefault><w:rPr>' +
-    '<w:rFonts w:ascii="HarmonyOS Sans SC" w:hAnsi="HarmonyOS Sans SC" w:eastAsia="HarmonyOS Sans SC"/>' +
+    `<w:rFonts w:ascii="${HARMONY_DOCX_FONT}" w:hAnsi="${HARMONY_DOCX_FONT}" w:eastAsia="${HARMONY_DOCX_FONT}" w:cs="${HARMONY_DOCX_FONT}"/>` +
     '<w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault>' +
     '<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault>' +
     '</w:docDefaults>' +
@@ -311,7 +315,8 @@ function packageRelsXml(): string {
   )
 }
 
-function documentRelsXml(): string {
+/** 供旧格式 DOCX 转换复用同一 styles 关系声明。 */
+export function harmonyDocxDocumentRelsXml(): string {
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
@@ -327,8 +332,8 @@ function packDocx(document: string, title: string, generatedAt: Date): Buffer {
     { name: 'docProps/app.xml', data: Buffer.from(appXml(), 'utf8') },
     { name: 'docProps/core.xml', data: Buffer.from(coreXml(title, generatedAt), 'utf8') },
     { name: 'word/document.xml', data: Buffer.from(document, 'utf8') },
-    { name: 'word/styles.xml', data: Buffer.from(stylesXml(), 'utf8') },
-    { name: 'word/_rels/document.xml.rels', data: Buffer.from(documentRelsXml(), 'utf8') },
+    { name: 'word/styles.xml', data: Buffer.from(harmonyDocxStylesXml(), 'utf8') },
+    { name: 'word/_rels/document.xml.rels', data: Buffer.from(harmonyDocxDocumentRelsXml(), 'utf8') },
   ]
   return zipStore(entries, generatedAt)
 }

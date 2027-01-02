@@ -43,6 +43,11 @@ async function loadOgFonts(): Promise<
       }
     }
   }
+  if (fonts.length !== specs.length) {
+    throw new Error(
+      `Open Graph 项目字库缺失：需要 ${specs.length} 档，实际仅加载 ${fonts.length} 档（HarmonyOS Sans SC）`,
+    )
+  }
   return fonts
 }
 
@@ -58,7 +63,7 @@ export default async function Image() {
         justifyContent: 'center',
         padding: '80px',
         background: 'linear-gradient(135deg, #1E3A5F 0%, #6B21A8 100%)',
-        fontFamily: fonts.length ? "'HarmonyOS Sans SC', sans-serif" : 'sans-serif',
+        fontFamily: "'HarmonyOS Sans SC', sans-serif",
       }}
     >
       <div

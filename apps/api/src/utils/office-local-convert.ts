@@ -14,6 +14,13 @@
 import { deflateRawSync, inflateRawSync } from 'node:zlib'
 import * as XLSX from '@e965/xlsx'
 import PptxGenJS from 'pptxgenjs'
+import { HARMONY_PPTX_THEME_FONT, applyHarmonyPptxThemeFont } from '@ihui/shared/design/pptx-theme-fonts'
+import {
+  HARMONY_DOCX_FONT,
+  harmonyDocxDocumentRelsXml,
+  harmonyDocxStylesXml,
+} from './docx-builder.js'
+import { HARMONY_EXCEL_FONT_NAME } from './excel-font.js'
 
 export interface ZipEntryLike {
   readonly name: string
@@ -189,7 +196,9 @@ export interface SimpleParagraph {
 
 function buildRunXml(run: SimpleRun): string {
   if (!run.text) return ''
-  const props: string[] = []
+  const props: string[] = [
+    `<w:rFonts w:ascii="${HARMONY_DOCX_FONT}" w:hAnsi="${HARMONY_DOCX_FONT}" w:eastAsia="${HARMONY_DOCX_FONT}" w:cs="${HARMONY_DOCX_FONT}"/>`,
+  ]
   if (run.bold) props.push('<w:b/>')
   if (run.italic) props.push('<w:i/>')
   if (run.underline) props.push('<w:u w:val="single"/>')
@@ -198,9 +207,7 @@ function buildRunXml(run: SimpleRun): string {
     const half = Math.min(192, Math.max(2, Math.round(run.fontSize * 2)))
     props.push(`<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>`)
   }
-  const rPr = props.length > 0 ? `<w:rPr>${props.join('')}</w:rPr>` : ''
-  const parts = run.text.split('\n').map((part) => `<w:t xml:space="preserve">${escXml(part)}</w:t>`)
-  return `<w:r>${rPr}${parts.join('<w:br/>')}</w:r>`
+  return `<w:r><w:rPr>${props.join('')}</w:rPr>${run.text.split('\n').map((part) => `<w:t xml:space="preserve">${escXml(part)}</w:t>`).join('<w:br/>')}</w:r>`
 }
 
 export function buildSimpleDocx(paragraphs: ReadonlyArray<SimpleParagraph>): Buffer {
@@ -223,6 +230,7 @@ export function buildSimpleDocx(paragraphs: ReadonlyArray<SimpleParagraph>): Buf
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
     '<Default Extension="xml" ContentType="application/xml"/>' +
     '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
     '</Types>'
   const rootRels =
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -233,6 +241,8 @@ export function buildSimpleDocx(paragraphs: ReadonlyArray<SimpleParagraph>): Buf
     { name: '[Content_Types].xml', data: Buffer.from(contentTypes, 'utf8') },
     { name: '_rels/.rels', data: Buffer.from(rootRels, 'utf8') },
     { name: 'word/document.xml', data: Buffer.from(documentXml, 'utf8') },
+    { name: 'word/styles.xml', data: Buffer.from(harmonyDocxStylesXml(), 'utf8') },
+    { name: 'word/_rels/document.xml.rels', data: Buffer.from(harmonyDocxDocumentRelsXml(), 'utf8') },
   ])
 }
 
@@ -289,6 +299,32 @@ function convertMacroOoxml(input: Buffer, kind: 'docm' | 'xlsm' | 'pptm'): Buffe
   return zipOfficeEntries(kept)
 }
 
+/** SheetJS 写出的 xlsx 默认仍带 Calibri/Cambria 字体；只改字体槽，保留单元格数据与数字格式。 */
+function applyHarmonyXlsxFontPackage(input: Buffer): Buffer | null {
+  const entries = unzipOfficeBuffer(input)
+  if (!entries) return null
+  const styles = entries.get('xl/styles.xml')
+  if (styles) {
+    const xml = styles.toString('utf8')
+    const patched = xml.replace(/(<fonts\b[^>]*>[\s\S]*?<\/fonts>)/, (block) =>
+      block.replace(/<name\b[^>]*\bval="[^"]*"[^>]*\/>/g, `<name val="${HARMONY_EXCEL_FONT_NAME}"/>`),
+    )
+    if (patched !== xml) entries.set('xl/styles.xml', Buffer.from(patched, 'utf8'))
+  }
+  for (const [name, data] of entries) {
+    if (!/^xl\/theme\/theme\d+\.xml$/.test(name)) continue
+    const xml = data.toString('utf8')
+    const patched = xml
+      .replace(/<a:(latin|ea|cs)\b[^>]*\/>/g, `<a:$1 typeface="${HARMONY_EXCEL_FONT_NAME}"/>`)
+      .replace(/<a:font\b([^>]*\bscript="(?:Hans|Hant)"[^>]*)\/>/g, (_match, attrs: string) => {
+        const script = /\bscript="(Hans|Hant)"/.exec(attrs)?.[1] ?? 'Hans'
+        return `<a:font script="${script}" typeface="${HARMONY_EXCEL_FONT_NAME}"/>`
+      })
+    if (patched !== xml) entries.set(name, Buffer.from(patched, 'utf8'))
+  }
+  return zipOfficeEntries([...entries.entries()].map(([name, data]) => ({ name, data })))
+}
+
 function convertSpreadsheet(input: Buffer, ext: 'xls' | 'xlsb' | 'ods'): Buffer | null {
   if (ext === 'ods') {
     if (input.length < 4 || input[0] !== 0x50 || input[1] !== 0x4b) return null
@@ -313,7 +349,8 @@ function convertSpreadsheet(input: Buffer, ext: 'xls' | 'xlsb' | 'ods'): Buffer 
     const workbook = XLSX.read(input, { type: 'buffer', cellDates: false })
     if (!workbook || workbook.SheetNames.length === 0) return null
     const out = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }) as Buffer
-    return Buffer.isBuffer(out) && out.length > 0 ? out : null
+    if (!Buffer.isBuffer(out) || out.length === 0) return null
+    return applyHarmonyXlsxFontPackage(out)
   } catch {
     return null
   }
@@ -551,6 +588,28 @@ function convertOdt(input: Buffer): Buffer | null {
   return buildSimpleDocx(paragraphs)
 }
 
+/** 旧格式演示文稿转换共用的 PPTX 构建：文字显式指定项目字体，主题默认字体同步改为 HarmonyOS。 */
+async function buildSimplePptx(slides: readonly (readonly string[])[]): Promise<Buffer | null> {
+  const pptx = new PptxGenJS()
+  for (const lines of slides) {
+    const slide = pptx.addSlide()
+    slide.addText(lines.join('\n'), {
+      x: 0.5,
+      y: 0.5,
+      w: 9,
+      h: 6.5,
+      fontSize: 18,
+      color: '222222',
+      fontFace: HARMONY_PPTX_THEME_FONT,
+      valign: 'top',
+      fit: 'shrink',
+    })
+  }
+  const out = (await pptx.write({ outputType: 'nodebuffer' })) as Buffer | ArrayBuffer | Uint8Array
+  const raw = Buffer.isBuffer(out) ? out : Buffer.from(out instanceof ArrayBuffer ? new Uint8Array(out) : out)
+  return Buffer.from(await applyHarmonyPptxThemeFont(raw))
+}
+
 async function convertOdp(input: Buffer): Promise<Buffer | null> {
   const entries = unzipOfficeBuffer(input)
   const content = entries?.get('content.xml')?.toString('utf8')
@@ -569,22 +628,7 @@ async function convertOdp(input: Buffer): Promise<Buffer | null> {
     if (lines.length > 0) slides.push(lines)
   }
   if (slides.length === 0) return null
-  const pptx = new PptxGenJS()
-  for (const lines of slides) {
-    const slide = pptx.addSlide()
-    slide.addText(lines.join('\n'), {
-      x: 0.5,
-      y: 0.5,
-      w: 9,
-      h: 6.5,
-      fontSize: 18,
-      color: '222222',
-      valign: 'top',
-      fit: 'shrink',
-    })
-  }
-  const out = (await pptx.write({ outputType: 'nodebuffer' })) as Buffer | ArrayBuffer | Uint8Array
-  return Buffer.isBuffer(out) ? out : Buffer.from(out instanceof ArrayBuffer ? new Uint8Array(out) : out)
+  return buildSimplePptx(slides)
 }
 
 export interface AnydocInline {
@@ -701,22 +745,7 @@ async function convertLegacyPresentation(input: Buffer): Promise<Buffer | null> 
     }
     if (current.length > 0) slides.push(current)
     if (slides.length === 0) return null
-    const pptx = new PptxGenJS()
-    for (const lines of slides) {
-      const slide = pptx.addSlide()
-      slide.addText(lines.join('\n'), {
-        x: 0.5,
-        y: 0.5,
-        w: 9,
-        h: 6.5,
-        fontSize: 18,
-        color: '222222',
-        valign: 'top',
-        fit: 'shrink',
-      })
-    }
-    const out = (await pptx.write({ outputType: 'nodebuffer' })) as Buffer | ArrayBuffer | Uint8Array
-    return Buffer.isBuffer(out) ? out : Buffer.from(out instanceof ArrayBuffer ? new Uint8Array(out) : out)
+    return await buildSimplePptx(slides)
   } catch {
     return null
   }
