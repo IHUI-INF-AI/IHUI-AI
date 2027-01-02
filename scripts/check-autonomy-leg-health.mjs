@@ -304,6 +304,15 @@ function judgeRange(events, ticketRows) {
  *  A4 会在"票真的见底"时反报 ok(改发射端不改读数端的自伤,§0.6 词汇单源)。
  *  集合取 lib 那份,不在这里抄第二个数组。 */
 function judgeWhitelist(events, whitelist) {
+  // 2027-01-02 修:白名单零命中是"按需派发"的常态(dispatcher 只在有候选时才 spawn 写新轮次),
+  // 旧 no-whitelist-hit 行若无限期留在"近 3 轮"里,会让 A4 在无候选的日子里永久顶红误报。
+  // 只取近 24h 的新鲜轮次;老行或无 ts 的旧台账(单测夹具)保持原口径。
+  const WHITELIST_EVENT_FRESH_MS = 24 * 3600_000
+  const nowMs = Date.now()
+  events = events.filter((e) => {
+    const t = Date.parse(String(e?.ts ?? ''))
+    return !Number.isFinite(t) || nowMs - t <= WHITELIST_EVENT_FRESH_MS
+  })
   const stallSet = new Set(SUPPLY_STALL_ROUND_ACTIONS)
   const stalls = events.filter((e) => stallSet.has(String(e.action ?? '')))
   const hits = stalls.length
