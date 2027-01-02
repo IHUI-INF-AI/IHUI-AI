@@ -345,5 +345,33 @@ describe('image-gen generate route — POST /api/image-gen/generate', () => {
       }
     }
   })
+
+  it('pollinations 免费档限流(HTTP 402/429) → 回 429 + Retry-After 45,零落库、零扣费', async () => {
+    mockAuthed()
+    insertCalls.count = 0
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ status: 402, success: false, error: { code: 'FREE_LIMIT' } }), {
+        status: 402,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const res = await server.inject({
+        method: 'POST',
+        url: `${PREFIX}/image-gen/generate`,
+        payload: { prompt: '一只猫', model: 'pollinations/sana', size: '512x512' },
+      })
+      expect(res.statusCode).toBe(429)
+      expect(res.headers['retry-after']).toBe('45')
+      expect(res.json().message).toContain('45 秒')
+      expect(insertCalls.count).toBe(0)
+      expect(mockPaidAllowed).not.toHaveBeenCalled()
+      expect(mockEnsure).not.toHaveBeenCalled()
+      expect(mockCharge).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

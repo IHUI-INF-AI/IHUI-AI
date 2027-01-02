@@ -202,10 +202,21 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
           try {
             const resp = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(60_000) })
             const contentType = resp.headers.get('content-type') ?? ''
-            if (!resp.ok || !contentType.startsWith('image/')) {
+            if (!resp.ok) {
+              // 2027-01-02:免费档实测有「每 45 秒 1 张」的 IP 级限流(HTTP 402 / FREE_LIMIT),
+              // 明说原因并带 Retry-After,别让用户看到莫名 402 或误以为通道坏了。
+              if (resp.status === 402 || resp.status === 429) {
+                void reply.header('retry-after', '45')
+                return reply
+                  .status(429)
+                  .send(error(429, '免费图像通道当前较忙：每 45 秒可生成 1 张，请稍后再试'))
+              }
               return reply
                 .status(502)
                 .send(error(502, `图像生成失败: Pollinations HTTP ${resp.status}`))
+            }
+            if (!contentType.startsWith('image/')) {
+              return reply.status(502).send(error(502, `图像生成失败: Pollinations 返回非图像响应`))
             }
             const buf = Buffer.from(await resp.arrayBuffer())
             if (buf.length === 0) {
