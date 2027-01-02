@@ -33,6 +33,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from app.core.harmony_fonts import load_harmony_pil_font
+
 logger = logging.getLogger(__name__)
 
 CAPTCHA_BOX_SELECTOR = "#vc_captcha_box"
@@ -452,30 +454,14 @@ def build_semantic_sheet(tile_pngs: list[bytes], *, cell: int = 230) -> bytes:
         raise ValueError(f"语义验证码需要 9 张图,实际 {len(tile_pngs)}")
     from io import BytesIO
 
-    from PIL import ImageDraw, ImageFont
+    from PIL import ImageDraw
 
     gap = 8
     pad = 8
     size = cell * 3 + gap * 2 + pad * 2
     sheet = Image.new("RGB", (size, size), "white")
     draw = ImageDraw.Draw(sheet)
-    from pathlib import Path
-
-    here = Path(__file__).resolve()
-    font_candidates = [
-        here.parents[3] / "web" / "public" / "fonts" / "HarmonyOS_Sans_SC_Bold.ttf",
-        here.parents[4] / "apps" / "web" / "public" / "fonts" / "HarmonyOS_Sans_SC_Bold.ttf",
-        Path(r"C:\Windows\Fonts\arialbd.ttf"),
-        Path(r"C:\Windows\Fonts\simhei.ttf"),
-    ]
-    font = ImageFont.load_default()
-    for font_path in font_candidates:
-        try:
-            if font_path.exists():
-                font = ImageFont.truetype(str(font_path), 30)
-                break
-        except Exception:  # noqa: BLE001
-            continue
+    font = load_harmony_pil_font(30, "bold")
     for i, raw in enumerate(tile_pngs[:9]):
         tile = Image.open(BytesIO(raw)).convert("RGB").resize(
             (cell, cell), Image.Resampling.LANCZOS

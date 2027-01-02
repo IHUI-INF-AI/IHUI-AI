@@ -30,6 +30,8 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
+from app.core.harmony_fonts import load_harmony_pil_font
+
 logger = logging.getLogger(__name__)
 
 MAX_SCREEN_CONTEXT_CHARS = 700
@@ -2441,7 +2443,7 @@ def build_screen_mosaic(labelled_images: list[tuple[str, str]]) -> str | None:
             return None
         decoded.append((str(label), image))
     try:
-        from PIL import Image, ImageDraw, ImageFont
+        from PIL import Image, ImageDraw
 
         # 2/3/4 块用 2 列；5～9 块用 3 列；10～16 块用 4 列，避免多屏时缩得太小。
         cols = 2 if len(decoded) <= 4 else 3 if len(decoded) <= 9 else 4
@@ -2458,14 +2460,7 @@ def build_screen_mosaic(labelled_images: list[tuple[str, str]]) -> str | None:
         grid_h = rows * cell_h + _SCREEN_MOSAIC_GAP * (rows + 1)
         canvas = Image.new("RGB", (grid_w, grid_h), _SCREEN_MOSAIC_BG)
         draw = ImageDraw.Draw(canvas)
-        try:
-            font_candidates = [
-                Path(__file__).resolve().parents[3] / "web" / "public" / "fonts" / "HarmonyOS_Sans_SC_Bold.ttf",
-                Path("C:/Windows/Fonts/msyhbd.ttc"),
-            ]
-            font = ImageFont.truetype(str(next((p for p in font_candidates if p.is_file()), font_candidates[0])), 28)
-        except Exception:  # noqa: BLE001 - 非 Windows/缺字体时用内置字体
-            font = ImageFont.load_default()
+        font = load_harmony_pil_font(28, "bold")
         for index, (label, image) in enumerate(resized):
             row, col = divmod(index, cols)
             x = _SCREEN_MOSAIC_GAP + col * (cell_w + _SCREEN_MOSAIC_GAP)

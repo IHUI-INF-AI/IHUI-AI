@@ -20,23 +20,11 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from app.core.harmony_fonts import harmony_font_path, load_harmony_pil_font
+
 _IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 _VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi", ".webm"}
-_APP_FONTS_DIR = Path(__file__).resolve().parents[3] / "web" / "public" / "fonts"
-_SUBTITLE_FONT_FILES = (
-    "HarmonyOS_Sans_SC.ttf",
-    "HarmonyOS_Sans_SC_Medium.ttf",
-    "HarmonyOS_Sans_SC_Bold.ttf",
-)
-_FONT_CANDIDATES = (
-    str(_APP_FONTS_DIR / "HarmonyOS_Sans_SC.ttf"),
-    str(_APP_FONTS_DIR / "HarmonyOS_Sans_SC_Bold.ttf"),
-    r"C:\Windows\Fonts\msyh.ttc",
-    r"C:\Windows\Fonts\msyhbd.ttc",
-    r"C:\Windows\Fonts\simhei.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/System/Library/Fonts/PingFang.ttc",
-)
+_SUBTITLE_FONT_WEIGHTS = ("regular", "medium", "bold")
 
 
 def _ffmpeg_bin() -> str:
@@ -57,25 +45,18 @@ def _stage_subtitle_fonts(tmp: Path) -> Path:
 
     生产 Linux 被控/媒体机通常没有系统安装 Harmony 字体；只写 force_style=FontName 时
     libass 找不到字体就会回退成系统默认字体，烧录结果与项目字体不一致。
+    三档字库任一缺失都显式抛错，不跳过、不回退系统字体。
     """
     fonts_dir = tmp / "fonts"
     fonts_dir.mkdir(parents=True, exist_ok=True)
-    for name in _SUBTITLE_FONT_FILES:
-        src = _APP_FONTS_DIR / name
-        if src.is_file():
-            shutil.copy2(src, fonts_dir / name)
+    for weight in _SUBTITLE_FONT_WEIGHTS:
+        src = harmony_font_path(weight)
+        shutil.copy2(src, fonts_dir / src.name)
     return fonts_dir
 
 
 def _font(size: int) -> ImageFont.ImageFont:
-    for candidate in _FONT_CANDIDATES:
-        path = Path(candidate)
-        if path.is_file():
-            try:
-                return ImageFont.truetype(str(path), size=size)
-            except OSError:
-                continue
-    return ImageFont.load_default()
+    return load_harmony_pil_font(size, "regular")
 
 
 def _watermark(

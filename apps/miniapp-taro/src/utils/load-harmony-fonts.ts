@@ -12,7 +12,8 @@
  * - 全量 TTF 4MB+ 不能塞包,走项目已发布的三档 gb2312 woff2(Regular/Medium/Bold);
  * - 2027-01-02 实测 www 上 Regular 旧缓存命中的响应缺少 access-control-allow-origin
  *   (Medium/Bold 正常),统一带字库版本 query 换缓存键,保证三档跨域响应都带 CORS 头。
- * 失败静默:字体只是视觉统一,任何加载失败都不能影响小程序启动与功能。
+ * 失败显式处理(2027-01-02 收紧):三档字体任一加载失败都不静默以系统字体渲染页面,
+ * 由 ensureHarmonyFontsLoaded 弹出原生重试框；用户退出小程序前不挂载页面内容。
  */
 import Taro from '@tarojs/taro'
 
@@ -33,21 +34,71 @@ export const HARMONY_FONT_SOURCES = [
   },
 ] as const
 
-/** 仅在微信小程序(weapp)注册全局字面;H5 已由 index.html 的 @font-face 提供。 */
-export function loadHarmonyFonts(): void {
-  if (process.env.TARO_ENV !== 'weapp') return
-  if (typeof Taro.loadFontFace !== 'function') return
-  for (const font of HARMONY_FONT_SOURCES) {
+/** 加载单档字体；success/fail 与 Promise 两种回调形态都收敛成同一个结果。 */
+function loadHarmonyFont(weight: string, url: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    let settled = false
+    const settle = (error?: unknown) => {
+      if (settled) return
+      settled = true
+      if (error === undefined) resolve()
+      else reject(error instanceof Error ? error : new Error(String(error)))
+    }
     try {
-      void Taro.loadFontFace({
+      const pending = Taro.loadFontFace({
         global: true,
         family: HARMONY_FONT_FAMILY,
-        source: `url("${font.url}")`,
-        desc: { weight: font.weight, style: 'normal' },
-        fail: () => undefined,
-      }).catch(() => undefined)
-    } catch {
-      // 静默降级:旧基础库不支持或网络失败时保持系统字体栈。
+        source: `url("${url}")`,
+        desc: { weight, style: 'normal' },
+        success: () => settle(),
+        fail: (res) => settle(new Error(`字重 ${weight} 加载失败: ${res?.errMsg ?? 'unknown'}`)),
+      }) as Promise<unknown> | undefined
+      if (pending && typeof pending.then === 'function') {
+        pending.then(
+          () => settle(),
+          (error) => settle(error),
+        )
+      }
+    } catch (error) {
+      settle(error)
+    }
+  })
+}
+
+/** 仅在微信小程序(weapp)注册全局字面；H5 已由 index.html 的 @font-face 提供。 */
+export function loadHarmonyFonts(): Promise<void> {
+  if (process.env.TARO_ENV !== 'weapp') return Promise.resolve()
+  if (typeof Taro.loadFontFace !== 'function') {
+    return Promise.reject(new Error('当前基础库不支持 loadFontFace，无法加载项目字体'))
+  }
+  return Promise.all(
+    HARMONY_FONT_SOURCES.map((font) => loadHarmonyFont(font.weight, font.url)),
+  ).then(() => undefined)
+}
+
+/**
+ * 启动字体门：三档字体全部就绪才放行页面；失败弹原生重试框，不静默降级系统字体。
+ */
+export async function ensureHarmonyFontsLoaded(): Promise<void> {
+  if (process.env.TARO_ENV !== 'weapp') return
+  for (;;) {
+    try {
+      await loadHarmonyFonts()
+      return
+    } catch (error) {
+      console.error('[IHUI] 项目字体加载失败:', error)
+      const result = await Taro.showModal({
+        title: '字体加载失败',
+        content: '项目字体尚未加载完成，请检查网络后重试。',
+        confirmText: '重试',
+        cancelText: '退出',
+        showCancel: true,
+      })
+      if (result.confirm) continue
+      if (typeof Taro.exitMiniProgram === 'function') {
+        void Taro.exitMiniProgram()
+      }
+      throw error instanceof Error ? error : new Error(String(error))
     }
   }
 }

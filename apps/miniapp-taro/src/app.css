@@ -649,14 +649,43 @@ progress {
 
 /* ===== 统一字体栈 --font-sans (HarmonyOS Sans SC) =====
    H5 自托管 @font-face 由 src/index.html 注入；原生微信小程序启动时由 utils/load-harmony-fonts.ts
-   通过 wx.loadFontFace 注册 www.aizhs.top 的三档 HarmonyOS woff2，失败时静默降级系统中文栈。 */
+   通过 wx.loadFontFace 注册 www.aizhs.top 的三档 HarmonyOS woff2，任一失败弹原生重试框，
+   不静默以系统字体渲染页面。 */
+
+/* 字体门加载底：仅主题背景 + 无文字旋转指示，不把系统字体内容暴露出来 */
+.harmony-font-gate {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--color-background);
+}
+.harmony-font-gate::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 999px;
+  border: 2px solid var(--color-muted);
+  border-top-color: var(--color-foreground);
+  animation: harmony-font-gate-spin 0.9s linear infinite;
+}
+@keyframes harmony-font-gate-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* ===== 页面根节点(2026-09-03 两端一致性重构)=====
    历史遗留的 page 固定深色底与强制 !important 字体覆盖已删除(根治):
    - 背景与文字色由上方共享 base.css 绑定 var(--color-background/foreground),
      与 web 端完全同源,亮/暗主题可切换。
    - 字体统一走 --font-sans 栈(web 首选自托管 HarmonyOS Sans SC;原生小程序
-     经 wx.loadFontFace 加载线上 HarmonyOS woff2,失败才降级系统中文栈)。
+     经 wx.loadFontFace 加载线上 HarmonyOS woff2,三档全部就绪后才挂载页面)。
    - 主题根容器 .theme-root 供 src/lib/theme.ts 挂载 .dark 类(变量随子树继承)。 */
 .theme-root {
   min-height: 100vh;

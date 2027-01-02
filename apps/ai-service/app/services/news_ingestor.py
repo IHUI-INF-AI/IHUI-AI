@@ -38,6 +38,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from app.core.cn_time import CN_TZ as _CN_TZ
 from app.core.db_pool import get_shared_pool
+from app.core.harmony_fonts import load_harmony_pil_font
 
 logger = logging.getLogger(__name__)
 
@@ -301,30 +302,8 @@ def _default_cover_filename(category: str) -> str:
 
 
 def _load_font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    font_dir = Path(__file__).resolve().parents[3] / "web" / "public" / "fonts"
-    candidates = [
-        str(font_dir / ("HarmonyOS_Sans_SC_Bold.ttf" if bold else "HarmonyOS_Sans_SC.ttf")),
-        str(font_dir / "HarmonyOS_Sans_SC.ttf"),
-    ]
-    candidates += (
-        [r"C:\Windows\Fonts\msyhbd.ttc", r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\simhei.ttf"]
-        if bold
-        else [r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\simhei.ttf"]
-    )
-    candidates += [
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ]
-    for path in candidates:
-        if os.path.exists(path):
-            try:
-                return ImageFont.truetype(path, size=size, index=0)
-            except OSError:
-                continue
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        return ImageFont.load_default()
+    """统一加载项目 HarmonyOS Sans SC 字库；缺失即抛错，不回退系统字体或默认字体。"""
+    return load_harmony_pil_font(size, "bold" if bold else "regular")
 
 
 _WRAP_TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.\-_/'+]*|\s+|.", re.S)

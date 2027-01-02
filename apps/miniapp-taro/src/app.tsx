@@ -64,7 +64,7 @@ import { initCrashReport, reportCrash } from './utils/crash-report'
 import { startPageViewTracking, settlePageTime } from './utils/visit-tracker'
 import { registerAiAskOpener } from '@ihui/rn-app/components/ai-ask-bridge'
 import './app.css'
-import { loadHarmonyFonts } from './utils/load-harmony-fonts'
+import { ensureHarmonyFontsLoaded } from './utils/load-harmony-fonts'
 
 // 空态 AI 出口(门 337):共享屏(TeamScreen/ExamIntroScreen 等)的空态统一走全局桥,
 // 点一下跳 AI 聊天页并预填问题;各端只在这里注册一次,屏里不再各自拼跳转。
@@ -265,9 +265,6 @@ function ThemeInitHandler() {
 function SsoLaunchHandler() {
   const { t } = useI18n()
   useLaunch((options) => {
-    // 2027-01-01 恢复字体统一:改走证书与 CORS 正常的 https://www.aizhs.top/fonts/
-    // 三档 woff2,失败静默回退系统字体栈;旧 https://aizhs.top 的 TLS 问题见 helper 注释。
-    loadHarmonyFonts()
     initPrivacyGuard()
     // 2026-07-27 移除 showShareMenu:未认证 appId(wx27028e276ffdbc5d)调用报
     // "no permission",fail 回调无法抑制微信框架内部 thirdErrorReport 上报。
@@ -778,6 +775,23 @@ function CustomerServiceFloat({
 }
 
 function App({ children }: PropsWithChildren<unknown>) {
+  // 微信原生端三档项目字体全部注册成功前不挂载页面内容；失败走原生重试框，
+  // 不再把页面按系统字体放出来（H5 已由 index.html 的 @font-face 同步提供）。
+  const [fontsReady, setFontsReady] = useState(process.env.TARO_ENV !== 'weapp')
+  useEffect(() => {
+    if (fontsReady) return
+    let cancelled = false
+    void ensureHarmonyFontsLoaded()
+      .then(() => {
+        if (!cancelled) setFontsReady(true)
+      })
+      .catch(() => {
+        // ensureHarmonyFontsLoaded 已展示失败重试/退出提示；保持加载门，不渲染系统字体页面
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [fontsReady])
   installNavigationGuard()
   installTaroSilentFailureGuard()
   return (
@@ -790,7 +804,7 @@ function App({ children }: PropsWithChildren<unknown>) {
       <UserBroadcastHandler />
       <HostToastLayer />
       <AppUpdateRoot />
-      {children}
+      {fontsReady ? children : <View className="harmony-font-gate" />}
       <CustomerServiceFloat />
     </I18nProvider>
   )

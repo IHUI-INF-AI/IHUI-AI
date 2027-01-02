@@ -22,6 +22,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from app.core.harmony_fonts import load_harmony_pil_font
 from app.core.logging import get_logger
 
 from .anti_risk import human_pause
@@ -47,7 +48,7 @@ _DEFAULT_TITLE = "智汇AI社区发布链路验收"
 def _make_default_cover(title: str) -> str | None:
     """没有 cover_path 时生成一张品牌封面，避免百家号“请添加封面”拦截。"""
     try:
-        from PIL import Image, ImageDraw, ImageFont
+        from PIL import Image, ImageDraw
     except Exception:
         return None
     try:
@@ -61,22 +62,8 @@ def _make_default_cover(title: str) -> str | None:
             g = int(30 + (115 - 30) * ratio)
             b = int(58 + (232 - 58) * ratio)
             draw.line([(0, y), (width, y)], fill=(r, g, b))
-        font_dir = Path(__file__).resolve().parents[4] / "web" / "public" / "fonts"
-        font_candidates = [
-            font_dir / "HarmonyOS_Sans_SC_Bold.ttf",
-            font_dir / "HarmonyOS_Sans_SC.ttf",
-            Path(r"C:\Windows\Fonts\msyh.ttc"),
-            Path(r"C:\Windows\Fonts\simhei.ttf"),
-        ]
-        font_path = next((p for p in font_candidates if p.is_file()), font_candidates[0])
-        f_big: Any
-        f_small: Any
-        try:
-            f_big = ImageFont.truetype(str(font_path), 66)
-            f_small = ImageFont.truetype(str(font_path), 30)
-        except Exception:
-            f_big = ImageFont.load_default()
-            f_small = ImageFont.load_default()
+        f_big = load_harmony_pil_font(66, "bold")
+        f_small = load_harmony_pil_font(30, "bold")
         headline = "智汇AI社区"
         draw.text((72, 190), headline, font=f_big, fill="white")
         draw.text((76, 292), "IHUI-AI 发布系统 · 真实验收", font=f_small, fill="#dbeafe")

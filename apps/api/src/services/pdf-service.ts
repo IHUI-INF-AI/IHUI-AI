@@ -4,69 +4,47 @@ import { Writable, type WritableOptions } from 'node:stream';
 import { logger } from '../utils/logger.js';
 import { DOC_BG, DOC_BORDER, DOC_BRAND, DOC_BRAND_SOFT, DOC_TEXT_BODY, DOC_TEXT_STRONG } from '@ihui/design-tokens';
 
-// 中文字体探测(2026-08-01 立:修复 PDF 中文乱码,Helvetica 不含中文字符集)
-// 2027-01-01 统一项目字体:仓库内置 HarmonyOS Sans SC TTF 放首位,任何平台导出一致
-// 次选 Windows 仿宋/黑体、Linux wqy、Mac PingFang 作环境兜底
-// 全部不存在 → fallback Helvetica(英文,中文会显示方块,但至少不报错)
+// 项目统一字体(2027-01-02 收紧):PDF 只允许使用仓库内置 HarmonyOS Sans SC TTF。
+// 字库文件缺失或 pdfkit 注册失败时显式抛错，由调用方按导出失败处理；
+// 缺失内置字库时直接抛出导出错误，不换用任何系统或其他字体（会缺字、混排）。
 const assetFontPath = (name: string) =>
   fileURLToPath(new URL(`../assets/fonts/${name}`, import.meta.url))
 
-const CN_FONT_CANDIDATES = [
-  {
-    regular: assetFontPath('HarmonyOS_Sans_SC.ttf'),
-    bold: assetFontPath('HarmonyOS_Sans_SC_Bold.ttf'),
-    name: 'harmonyos',
-  },
-  {
-    regular: 'C:/Windows/Fonts/simfang.ttf',
-    bold: 'C:/Windows/Fonts/simhei.ttf',
-    name: 'cnsong',
-  },
-  {
-    regular: 'C:/Windows/Fonts/simhei.ttf',
-    bold: 'C:/Windows/Fonts/simhei.ttf',
-    name: 'cnhei',
-  },
-  {
-    regular: '/usr/share/fonts/truetype/wqy/wqy-microhei.ttc',
-    bold: '/usr/share/fonts/truetype/wqy/wqy-microhei.ttc',
-    name: 'wqy',
-  },
-  {
-    regular: '/System/Library/Fonts/PingFang.ttc',
-    bold: '/System/Library/Fonts/PingFang.ttc',
-    name: 'pingfang',
-  },
-]
+const HARMONY_PDF_FONT_NAME = 'harmonyos'
+const HARMONY_PDF_FONT_FILES = {
+  regular: assetFontPath('HarmonyOS_Sans_SC.ttf'),
+  bold: assetFontPath('HarmonyOS_Sans_SC_Bold.ttf'),
+} as const
 
-const cnFont = CN_FONT_CANDIDATES.find((f) => existsSync(f.regular) && existsSync(f.bold)) ?? null
+/**
+ * 严格校验项目字库存在；缺失时不静默换字体，直接抛错交给外层失败分支。
+ */
+function requireHarmonyPdfFonts(): void {
+  const missing = Object.values(HARMONY_PDF_FONT_FILES).filter((path) => !existsSync(path))
+  if (missing.length > 0) {
+    throw new Error(`项目内置 HarmonyOS Sans SC 字库缺失: ${missing.join(', ')}`)
+  }
+}
 
-/** 注册中文字体到 pdfkit 文档(注册后可用 doc.font(name) 切换)。 */
+/** 注册项目 HarmonyOS Sans SC 字体到 pdfkit 文档(注册后可用 doc.font(name) 切换)。 */
 function registerChineseFonts(doc: PDFDocumentLike): void {
-  if (!cnFont) return
+  requireHarmonyPdfFonts()
   // PDFDocumentLike 接口未声明 registerFont,用类型断言扩展
   const d = doc as PDFDocumentLike & {
     registerFont(name: string, path: string): void
   }
-  try {
-    d.registerFont(cnFont.name, cnFont.regular)
-    d.registerFont(`${cnFont.name}-bold`, cnFont.bold)
-  } catch (err) {
-    // ttc 字体注册失败时降级 Helvetica(中文会显示方块,但不阻塞导出)
-    logger.warn('[pdf-service] registerFont failed, fallback to Helvetica', {
-      err: (err as Error).message,
-    })
-  }
+  d.registerFont(HARMONY_PDF_FONT_NAME, HARMONY_PDF_FONT_FILES.regular)
+  d.registerFont(`${HARMONY_PDF_FONT_NAME}-bold`, HARMONY_PDF_FONT_FILES.bold)
 }
 
-/** 获取正文字体名(有中文字体用中文字体,否则 Helvetica)。 */
+/** 获取正文字体名(恒为已注册的项目 HarmonyOS Sans SC 字体名)。 */
 function bodyFont(): string {
-  return cnFont?.name ?? 'Helvetica'
+  return HARMONY_PDF_FONT_NAME
 }
 
-/** 获取粗体字体名(有中文字体用中文字体 bold,否则 Helvetica-Bold)。 */
+/** 获取粗体字体名(恒为已注册的项目 HarmonyOS Sans SC 粗体名)。 */
 function boldFont(): string {
-  return cnFont ? `${cnFont.name}-bold` : 'Helvetica-Bold'
+  return `${HARMONY_PDF_FONT_NAME}-bold`
 }
 
 /** 供其他专用 PDF 文档复用同一套中文字体探测与注册结果，避免各处重复挑字体。 */
@@ -172,14 +150,14 @@ export async function generateReportPDF(input: ReportPDFInput): Promise<PDFResul
       // 顶部品牌色横带(高 6pt,贯穿整宽)
       doc.rect(0, 800, 595, 42).fill(DOC_BRAND).fillColor(DOC_BG)
 
-      // 主标题(居中,微软雅黑 Bold 28pt)
+      // 主标题(居中, HarmonyOS Sans SC Bold 28pt)
       doc
         .fontSize(28)
         .font(boldFont())
         .fillColor(DOC_TEXT_STRONG)
         .text(input.title, 50, 320, { align: 'center', width: 495 } as never)
 
-      // 副标题(居中,微软雅黑 13pt 灰色)
+      // 副标题(居中, HarmonyOS Sans SC 13pt 灰色)
       if (input.subtitle) {
         doc
           .fontSize(13)
@@ -224,7 +202,7 @@ export async function generateReportPDF(input: ReportPDFInput): Promise<PDFResul
         // 左侧品牌色竖线(3pt 宽,与卡片同高)
         doc.rect(50, y - 8, 3, cardHeight).fill(DOC_BRAND)
 
-        // 章节标题(微软雅黑 Bold 14pt 品牌色)
+        // 章节标题(HarmonyOS Sans SC Bold 14pt 品牌色)
         doc
           .fontSize(14)
           .font(boldFont())
@@ -232,7 +210,7 @@ export async function generateReportPDF(input: ReportPDFInput): Promise<PDFResul
           .text(section.heading, 66, y, { width: 470 } as never)
         y += 26
 
-        // 章节内容(微软雅黑 11pt 深灰,行高 1.6)
+        // 章节内容(HarmonyOS Sans SC 11pt 深灰,行高 1.6)
         doc
           .fontSize(11)
           .font(bodyFont())

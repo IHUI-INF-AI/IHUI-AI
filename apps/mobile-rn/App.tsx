@@ -37,6 +37,7 @@ import { NetworkProvider, useNetwork } from './src/context/NetworkContext'
 import { LaunchRevealContext } from './src/context/LaunchRevealContext'
 import { OfflineBanner } from './src/components/OfflineBanner'
 import { LaunchScreen } from './src/components/LaunchScreen'
+import { FontLoadFailureScreen } from './src/components/FontLoadFailureScreen'
 import { DevErrorToast } from './src/components/DevErrorToast'
 import { UpdatePrompt } from './src/components/UpdatePrompt'
 import { registerAiAskOpener } from '@ihui/rn-app'
@@ -847,13 +848,12 @@ function AppContent({
 }
 
 /**
- * 字体门最长等待(ms):超过就按系统字体先开屏。
+ * 字体门超时(ms):只是把"仍在等"切换成"显式失败页",绝不按系统字体继续开屏。
  *
- * 为什么需要上限(2026-10-27 真机「点更新 → 灰屏一直不动」的根因):RN 下 `global.window` 存在,
- * expo-font 走 **运行时**加载分支;热更包首启时这枚 7.4MB 字体资产要走远端取用,取失败
- * (弱网 / 资产 CDN 不可达)⇒ loadAsync reject ⇒ 原写法只判 `!fontsLoaded` 就 return null,
- * 把「加载失败」也当成「还没加载完」⇒ 整棵树永不挂载:一块不动的灰屏,连更新检查入口都没有。
- * 现在:失败立即放行,未失败但久等不到也放行 —— 宁可字体不完美,不能打不开。
+ * 为什么需要上限:字体资产异常/远端不可达时不能永远停在无反馈等待;原实现超时后
+ * 以系统字体挂载业务树,会让整个 App 变成系统字体并可能在字体稍后加载成功时整页换字。
+ * 现在失败/超时都停在 FontLoadFailureScreen(重试会重载应用重新走字体加载),
+ * 业务界面只允许在项目 HarmonyOS Sans SC 三档字重全部就绪后挂载。
  */
 const FONT_GATE_TIMEOUT_MS = 6000
 
@@ -914,9 +914,30 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [fontsLoaded, fontError])
   useEffect(() => {
-    // 失败必须喊出来(§0.3 不静默降级):release 包里这行是唯一的现场线索
-    if (fontError) console.warn('[boot] 字体加载失败,以系统字体继续启动:', fontError)
+    // 失败必须喊出来(§0.3 不静默降级):release 包里这行是唯一的现场线索;
+    // 但只停在显式失败页等待重试，绝不把业务界面按系统字体放出来。
+    if (fontError) console.warn('[boot] 项目字体加载失败,保持字体失败页等待重试:', fontError)
   }, [fontError])
+  const handleFontRetry = useCallback(() => {
+    setFontGateExpired(false)
+    void (async () => {
+      try {
+        const Updates = await import('expo-updates')
+        if (typeof Updates.reloadAsync === 'function') {
+          await Updates.reloadAsync()
+          return
+        }
+      } catch {
+        // 非 Updates 运行环境（Expo Go / Web 预览）退回 RN 原生重载
+      }
+      try {
+        const { DevSettings } = await import('react-native')
+        DevSettings?.reload?.()
+      } catch {
+        // 无重载入口时保持失败页，等待下一次冷启动重试
+      }
+    })()
+  }, [])
   // ===== 首启隐私政策弹窗(对齐历史 App.vue onLaunch) =====
   // AsyncStorage 未记录已同意 → 强制展示(小米平台要求:不可绕过,同意后才能继续使用);
   // 同意后才挂载 AuthProvider/NetworkProvider/RootNavigator 并持久化记录。
@@ -969,7 +990,8 @@ export default function App() {
    * Web 预览仍跳过整道门:react-native-web 下 require(ttf) 返回资产 id 而非 URL,
    * expo-font 永远不 resolve,不能因此把 Web 卡在启动屏(:8806 白屏根因)。
    */
-  const fontReady = fontsLoaded || fontError || fontGateExpired || Platform.OS === 'web'
+  const fontReady = fontsLoaded || Platform.OS === 'web'
+  const fontLoadFailed = !fontReady && (Boolean(fontError) || fontGateExpired)
   /**
    * 地板从**挂载**起算:冷启动 JS 初始化本身就要 1s 左右,若从字体门通过起算,
    * 模拟器上品牌屏只剩零点几秒(1.4s 抓帧还是空白、1.7s 已经进隐私弹窗)。
@@ -1031,6 +1053,7 @@ export default function App() {
               <LaunchScreen fullBleed />
             </Animated.View>
           ) : null}
+          {fontLoadFailed ? <FontLoadFailureScreen onRetry={handleFontRetry} /> : null}
         </View>
       </ThemeProvider>
     </I18nProvider>
