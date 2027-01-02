@@ -1881,7 +1881,7 @@ async def list_accounts_by_platform(platform: str) -> list[dict[str, Any]]:
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            SELECT id, owner_user_id, name, device_map
+            SELECT id, owner_user_id, name, enabled, device_map
             FROM checkin_accounts
             WHERE platform = $1
             ORDER BY id
@@ -1903,6 +1903,7 @@ async def list_accounts_by_platform(platform: str) -> list[dict[str, Any]]:
                 "id": r["id"],
                 "owner_user_id": r["owner_user_id"],
                 "name": r["name"],
+                "enabled": bool(r["enabled"]),
                 "device_map": dict(dm),
             }
         )

@@ -91,8 +91,25 @@ def _effective_ttl_seconds(expires_in: Any) -> int | None:
     return min(declared, cap_seconds)
 
 
+def _iso_utc(dt: datetime | None) -> str | None:
+    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z") if dt else None
+
+
 def _expires_at(device_map: dict[str, Any]) -> datetime | None:
     raw = device_map.get("expires_at")
+    if isinstance(raw, bool) or raw is None:
+        return None
+    # 2027-01-02 实证:本机凭据同步腿写的是 epoch 秒(int),经纪人此前只认 ISO 串,
+    # 读到 int 一律返回 None ⇒ 被当成「没有到期时间、立刻要换票」每分钟空转。
+    # 两种口径都归一成 UTC datetime,避免跨腿写入格式差异触发误换票。
+    if isinstance(raw, (int, float)):
+        ts = float(raw)
+        if ts > 1e12:
+            ts /= 1000.0
+        try:
+            return datetime.fromtimestamp(ts, tz=UTC)
+        except (OverflowError, OSError, ValueError):
+            return None
     if not isinstance(raw, str) or not raw:
         return None
     try:
@@ -140,7 +157,7 @@ async def _load_rows() -> list[dict[str, Any]]:
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             "select id, name, enabled, device_map from checkin_accounts"
-            " where platform='minimax' order by id"
+            " where platform='minimax' and enabled = true order by id"
         )
     out: list[dict[str, Any]] = []
     for row in rows:
@@ -156,6 +173,128 @@ async def _load_rows() -> list[dict[str, Any]]:
             }
         )
     return out
+
+
+async def _sync_pool_cred(
+    conn: Any,
+    account_id: int,
+    dm: dict[str, Any],
+    token: str,
+    new_rt: str | None,
+    exp: datetime | None,
+) -> None:
+    """同事务把新票回写关联运营号池行，并抬高签到副本的 pool_cred_version。"""
+    pool_id = dm.get("pool_account_id")
+    if not isinstance(pool_id, str) or not pool_id:
+        return
+    try:
+        uuid.UUID(pool_id)
+    except ValueError:
+        logger.warning(
+            "[minimax-broker] 忽略非法 pool_account_id account_id=%s",
+            account_id,
+        )
+        return
+    exp_ms = int(exp.timestamp() * 1000) if exp else None
+    pool_row = await conn.fetchrow(
+        """
+        update ai_relay_account_pool
+           set token_enc=$2::text,
+               refresh_token_enc=coalesce($3::text, refresh_token_enc),
+               token_expires_at=coalesce($4::timestamptz, token_expires_at),
+               health_status='healthy',
+               temp_unschedulable=false,
+               last_error_message='',
+               last_refresh_at=now(),
+               cred_version=coalesce(cred_version, 0) + 1,
+               extra_metadata=(
+                 case
+                   when jsonb_typeof(extra_metadata) = 'object' then extra_metadata
+                   else '{}'::jsonb
+                 end
+                 || case
+                   when $5::bigint is not null then jsonb_build_object('expiresAtMs', $5::bigint)
+                   else '{}'::jsonb
+                 end
+               ) || '{"minimaxBrokerManaged": true}'::jsonb,
+               updated_at=now()
+         where id=$1::uuid
+        returning cred_version
+        """,
+        pool_id,
+        checkin_store._relay_encrypt(token),
+        checkin_store._relay_encrypt(new_rt) if isinstance(new_rt, str) and new_rt else None,
+        exp,
+        exp_ms,
+    )
+    if pool_row is not None:
+        # 同事务把签到副本的 pool_cred_version 抬到新代次:API 每 5 分钟
+        # 会按号池现值重推签到侧,没有这枚版本号时,读副本旧快照的
+        # 重推可能把 broker 刚换的新票覆盖回旧票(随后再换即 invalid_grant)。
+        await conn.execute(
+            """
+            update checkin_accounts
+               set device_map = device_map || jsonb_build_object(
+                     'pool_cred_version', $2::int
+                   )
+             where id=$1::int
+            """,
+            account_id,
+            int(pool_row["cred_version"]),
+        )
+
+
+async def adopt_credential(
+    account_id: int,
+    token: str,
+    refresh_token: str | None,
+    exp: datetime | None,
+    *,
+    server_exp: datetime | None = None,
+) -> bool:
+    """把本机客户端刚写入 auth.json 的新票同步进库（只收启用行，只同步更新鲜的票）。
+
+    2027-01-02 根治:开发机油箱里的停用 MiniMax 行被本机凭据同步腿写回旧票、
+    经纪人每分钟空转轮换，抢走生产同一 OAuth grant 的一次性 refresh_token，
+    生产刚导入的新票 2 分钟后即 401/invalid_grant。这里与 _apply 同事务写
+    签到副本与号池行，且只允许 enabled 行、且由调用方保证本地票更新鲜。
+    """
+    if not isinstance(token, str) or not token or exp is None:
+        return False
+    now = datetime.now(UTC)
+    payload: dict[str, Any] = {
+        "expires_at": _iso_utc(exp),
+        "server_expires_at": _iso_utc(server_exp or exp),
+        "last_local_sync_at": now.isoformat(),
+    }
+    if isinstance(refresh_token, str) and refresh_token:
+        payload["refresh_token"] = refresh_token
+    pool = await _get_shared_pool()
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            row = await conn.fetchrow(
+                """
+                update checkin_accounts
+                   set jwt_enc=$2::bytea,
+                       device_map = (coalesce(device_map, '{}'::jsonb) || $3::jsonb)
+                                    - 'reauth_needed' - 'reauth_rt'
+                                    - 'reauth_at' - 'reauth_source',
+                       updated_at=now()
+                 where id=$1::int and enabled = true
+                returning device_map
+                """,
+                account_id,
+                checkin_store._encrypt_jwt(token),
+                json.dumps(payload, ensure_ascii=False),
+            )
+            if row is None:
+                return False
+            await checkin_store.clear_open_cooldowns_conn(conn, account_id)
+            dm = row["device_map"] or {}
+            if isinstance(dm, str):
+                dm = json.loads(dm)
+            await _sync_pool_cred(conn, account_id, dm, token, refresh_token, exp)
+    return True
 
 
 async def _apply(account_id: int, body: dict[str, Any]) -> bool:
@@ -181,7 +320,7 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
                 """
                 update checkin_accounts
                    set jwt_enc=$2::bytea,
-                       device_map = (device_map || $3::jsonb)
+                       device_map = (coalesce(device_map, '{}'::jsonb) || $3::jsonb)
                                     - 'reauth_needed' - 'reauth_rt'
                                     - 'reauth_at' - 'reauth_source',
                        updated_at=now()
@@ -197,10 +336,8 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
                             if isinstance(new_rt, str) and new_rt
                             else {}
                         ),
-                        "expires_at": exp.isoformat().replace("+00:00", "Z") if exp else None,
-                        "server_expires_at": server_exp.isoformat().replace("+00:00", "Z")
-                        if server_exp
-                        else None,
+                        "expires_at": _iso_utc(exp),
+                        "server_expires_at": _iso_utc(server_exp),
                         "last_server_refresh_at": now.isoformat(),
                         "rotation_wal": True,
                     },
@@ -216,63 +353,14 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
                 dm = row["device_map"] or {}
                 if isinstance(dm, str):
                     dm = json.loads(dm)
-                pool_id = dm.get("pool_account_id")
-                if isinstance(pool_id, str) and pool_id:
-                    try:
-                        uuid.UUID(pool_id)
-                    except ValueError:
-                        logger.warning(
-                            "[minimax-broker] 忽略非法 pool_account_id account_id=%s",
-                            account_id,
-                        )
-                    else:
-                        exp_ms = int(exp.timestamp() * 1000) if exp else None
-                        pool_row = await conn.fetchrow(
-                            """
-                            update ai_relay_account_pool
-                               set token_enc=$2::text,
-                                   refresh_token_enc=coalesce($3::text, refresh_token_enc),
-                                   token_expires_at=coalesce($4::timestamptz, token_expires_at),
-                                   health_status='healthy',
-                                   temp_unschedulable=false,
-                                   last_error_message='',
-                                   last_refresh_at=now(),
-                                   cred_version=coalesce(cred_version, 0) + 1,
-                                   extra_metadata=(
-                                     case
-                                       when $5::bigint is not null then jsonb_set(
-                                         coalesce(extra_metadata, '{}'::jsonb),
-                                         '{expiresAtMs}', to_jsonb($5::bigint), true)
-                                       else coalesce(extra_metadata, '{}'::jsonb)
-                                     end
-                                   ) || '{"minimaxBrokerManaged": true}'::jsonb,
-                                   updated_at=now()
-                             where id=$1::uuid
-                            returning cred_version
-                            """,
-                            pool_id,
-                            checkin_store._relay_encrypt(token),
-                            checkin_store._relay_encrypt(new_rt)
-                            if isinstance(new_rt, str) and new_rt
-                            else None,
-                            exp,
-                            exp_ms,
-                        )
-                        if pool_row is not None:
-                            # 同事务把签到副本的 pool_cred_version 抬到新代次:API 每 5 分钟
-                            # 会按号池现值重推签到侧,没有这枚版本号时,读副本旧快照的
-                            # 重推可能把 broker 刚换的新票覆盖回旧票(随后再换即 invalid_grant)。
-                            await conn.execute(
-                                """
-                                update checkin_accounts
-                                   set device_map = device_map || jsonb_build_object(
-                                         'pool_cred_version', $2::int
-                                       )
-                                 where id=$1::int
-                                """,
-                                account_id,
-                                int(pool_row["cred_version"]),
-                            )
+                await _sync_pool_cred(
+                    conn,
+                    account_id,
+                    dm,
+                    token,
+                    new_rt if isinstance(new_rt, str) else None,
+                    exp,
+                )
     return True
 
 
@@ -343,6 +431,10 @@ async def rotate_due_tokens() -> dict[str, int]:
     ahead = timedelta(hours=_ahead_hours())
     now = datetime.now(UTC)
     for row in await _load_rows():
+        # 双保险:_load_rows 已在 SQL 里过滤 enabled;任何来源混入的停用行一律不换票。
+        if not row.get("enabled", False):
+            stats["skipped"] += 1
+            continue
         dm = row["device_map"]
         rt = dm.get("refresh_token")
         if not isinstance(rt, str) or not rt:

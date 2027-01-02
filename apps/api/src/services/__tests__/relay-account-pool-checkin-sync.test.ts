@@ -833,6 +833,8 @@ describe('markCheckinSyncPending / clearCheckinSyncPending', () => {
     expect(extra.__sql).toContain('jsonb_build_object')
     expect(extra.__sql).toContain("'checkinSync'")
     expect(extra.__sql).toContain('attempts')
+    // 2027-01-02:历史脏行 extra_metadata 是数组时,裸 jsonb || 会无限追加;必须先判对象再合并
+    expect(extra.__sql).toContain('jsonb_typeof')
     expect(extra.__vals).toContain('cred')
     expect(extra.__vals).toContain('网络错误: boom')
     expect(extra.__vals).toContain(null)
@@ -864,6 +866,8 @@ describe('markCheckinSyncPending / clearCheckinSyncPending', () => {
     // pending=false 是 SQL 字面量(非插值),断言落在模板文本
     expect(extra.__sql).toMatch(/'pending',\s*false/)
     expect(extra.__sql).toContain('attempts')
+    // 2027-01-02:非对象 extra_metadata 先归一成对象再合并,避免数组越写越长
+    expect(extra.__sql).toContain('jsonb_typeof')
   })
 })
 
