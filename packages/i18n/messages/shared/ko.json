@@ -445,6 +445,7 @@
     "stepsProgress": "단계 {completed} / {total}",
     "taskCurrent": "작업 {current} / {total}: {title}",
     "allTasksDone": "전체 {total}개 작업 완료, 답변을 정리하는 중",
+    "stepsScrollHint": "전체 {total}단계 · 스크롤하여 모두 보기",
     "stepDetails": "단계 상세",
     "waiting": "작업 시작을 기다리는 중",
     "toolIndexCodebase": "코드베이스 색인",

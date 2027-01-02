@@ -25,6 +25,7 @@ const { mockT, progress, chat } = vi.hoisted(() => {
     stepsProgress: '步骤 {completed} / {total}',
     taskCurrent: '第 {current} / {total} 个任务：{title}',
     allTasksDone: '全部 {total} 个任务已完成，正在整理回答',
+    stepsScrollHint: '共 {total} 步 · 上下滚动查看全部',
     stepDetails: '步骤详情',
     addedCount: '+{n}',
     removedCount: '-{n}',
@@ -435,6 +436,8 @@ describe('TaskStatusBar - 步骤详情形态(2027-01-02 对齐 Qoder 步骤列�
     expect(rows).toHaveLength(2)
     expect(rows[0]?.textContent).toContain('已完成')
     expect(rows[1]?.textContent).toContain('执行中')
+    // 步骤没超上限(8 步)不出滚动提示
+    expect(bar().querySelector('[data-testid="task-status-bar-scroll-hint"]')).toBeNull()
   })
 
   it('10 个任务:清单限高在内部滚动,当前步带 aria-current,有耗时就显示', () => {
@@ -459,5 +462,9 @@ describe('TaskStatusBar - 步骤详情形态(2027-01-02 对齐 Qoder 步骤列�
     const currentLi = rows[2]?.closest('li')
     expect(currentLi?.getAttribute('aria-current')).toBe('step')
     expect(rows[0]?.closest('li')?.getAttribute('aria-current')).toBeNull()
+    // 超过 8 行出「滚动查看全部」提示(否则展开只看 8 条会误以为只有这些)
+    expect(screen.getByTestId('task-status-bar-scroll-hint').textContent).toBe(
+      '共 10 步 · 上下滚动查看全部',
+    )
   })
 })

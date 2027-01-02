@@ -95,6 +95,14 @@
   color: var(--color-danger);
 }
 
+/* 滚动提示(步骤超过 8 行时):清单限高了,告诉用户里面还能滚 */
+.task-status-bar-scroll-hint {
+  display: block;
+  padding: 0 var(--spacing-sm-loose) var(--spacing-sm);
+  font-size: var(--text-caption);
+  color: var(--color-muted-foreground);
+}
+
 /* 运行态旋转(LineIcon 为 mask 渲染的 View,直接转节点) */
 @keyframes tsb-rotate {
   from {

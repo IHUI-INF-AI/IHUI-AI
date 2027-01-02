@@ -187,6 +187,12 @@ export function summarizeFileChanges(changes: readonly FileChangeStat[]): FileCh
 /** 状态条整体态势 */
 export type TaskStatusKind = 'running' | 'completed' | 'failed' | 'interrupted' | 'idle'
 
+/**
+ * 步骤清单展开后可见的行数上限(全端同一档:Web 192px / RN 220dp / 小程序 360rpx / 扩展 160px)。
+ * 超过它的清单会在内部滚动 —— 各端据此决定是否显示「滚动查看全部」提示,避免各端各写一个数字。
+ */
+export const TASK_STATUS_STEPS_VISIBLE_ROWS = 8
+
 /** 步骤标签里取"关键参数摘要"的入参键顺序(与 ai-service `_build_plan_snapshot` 逐字同序) */
 const STEP_LABEL_ARG_KEYS = ['command', 'query', 'path', 'file', 'url', 'pattern', 'name'] as const
 

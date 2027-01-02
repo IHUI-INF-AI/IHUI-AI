@@ -18,7 +18,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronUp, CircleDashed } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { humanizeToolText, deriveTaskStatusBar } from '@ihui/shared'
+import { humanizeToolText, deriveTaskStatusBar, TASK_STATUS_STEPS_VISIBLE_ROWS } from '@ihui/shared'
 import type { TaskStatusKind, TaskStatusStepView } from '@ihui/shared'
 import type { PlanStepStatus, ToolCall } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
@@ -217,6 +217,12 @@ export function TaskStatusBar({ planSteps, toolCalls, isStreaming }: TaskStatusB
             </View>
           </ScrollView>
         ) : null}
+        {/* 滚动提示:步骤超过可见行数上限(8 行)时告诉用户清单里还有没显示完的 */}
+        {open && view.stepTotal > TASK_STATUS_STEPS_VISIBLE_ROWS ? (
+          <Text style={styles.scrollHint}>
+            {t('taskStatus.stepsScrollHint', { total: view.stepTotal })}
+          </Text>
+        ) : null}
       </View>
     </View>
   )
@@ -248,6 +254,13 @@ const styles = StyleSheet.create({
   detail: { paddingLeft: rnSpacing.md, paddingBottom: rnSpacing.xs, gap: rnSpacing.xs },
   // 限高约 8 行(26dp × 8 ≈ 208):10 个任务时清单内部滚动,不把输入区顶出屏幕
   detailScroll: { maxHeight: 220 },
+  scrollHint: {
+    paddingLeft: rnSpacing.md,
+    paddingBottom: rnSpacing.xs,
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
+  },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
   stepTitle: {
     flex: 1,
