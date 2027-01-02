@@ -739,8 +739,8 @@ if (!process.env.HUSKY_SKIP_TOOLTIP_SINGLE_SOURCE) {
   } catch {
     console.error(
       '❌ Pre-commit 提示气泡单源守门失败:本次改动新增了第二套 Tooltip 实现/直连 Radix/手写气泡外观。' +
-        "统一从 '@ihui/ui-react/tooltip'(或 @/components/feedback)导入;自定位气泡复用 TOOLTIP_SURFACE_CLASS," +
-        '确属特例行内写 tooltip-exempt: <原因>。逐条出口见门脚本。',
+        "统一从 '@ihui/ui-react/tooltip'(或 @/components/feedback)导入;自定位气泡必须复用 TOOLTIP_SURFACE_CLASS," +
+        '不设行内/文件级豁免。逐条出口见门脚本。',
     )
     process.exit(1)
   }

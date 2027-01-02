@@ -20,7 +20,7 @@
  *      不得出现 @radix-ui/react-tooltip / TooltipPrimitive 第二套实现
  *   T2 Web/扩展生产代码不得直连 @radix-ui/react-tooltip(唯一实现只在 packages/ui-react)
  *   T3 手写提示气泡(role="tooltip",canonical 除外)必须复用 TOOLTIP_SURFACE_CLASS,
- *      否则必须写 `tooltip-exempt: <原因>` 豁免(仅允许非文字气泡等特例)
+ *      不设行内/文件级豁免
  *   T4 禁止在 apps/web、packages/ui-react、apps/extension 新增第二个 *tooltip* 组件文件
  *   T5 禁止在非唯一实现文件内再声明名为 Tooltip 的本地组件(典型:为绕开统一实现
  *      手写 function Tooltip(...) 的悬浮气泡;一律改用 @ihui/ui-react/tooltip)
@@ -38,7 +38,7 @@
  *      aria-label / aria-labelledby / accessibilityLabel / data-tooltip,
  *      或已包统一 <Tooltip>,或由支持 label 透传的共享组件(ActionButton/ToolbarButton/
  *      ToolButton)承担,或内层 img[alt] 提供替代文本;否则自动提示层拿不到文案,
- *      鼠标移入就没有提示窗或只落到泛化图标文案。确属特例在命中行写 `icon-label-exempt: <原因>`。
+ *      鼠标移入就没有提示窗或只落到泛化图标文案。不设行内/文件级豁免。
  *   T12 唯一实现外观治本锁(2026-12-31 李总「杜绝这种问题再发生 根治」):web 气泡必须保持
  *      ring-1 ring-inset 内描边(禁回潮 border)、shadow-none(禁外部投影)、16px→leading-4
  *      固定行高(气泡总高整数 28px)、无箭头/svg/overflow-hidden;RN 同源 shadow-none 映射 +
@@ -79,7 +79,6 @@ const ROLE_TOOLTIP_RE = /role\s*=\s*["']tooltip["']/
 const SURFACE_RE = /\bTOOLTIP_SURFACE_CLASS\b/
 const TOOLTIP_MOTION_RE = /\bTOOLTIP_(?:HOVER_)?MOTION_CLASS\b/
 const PORTAL_TOOLTIP_RE = /<PortalPanel[\s\S]*?role\s*=\s*["']tooltip["']/
-const EXEMPT_RE = /tooltip-exempt:\s*\S+/
 const SHIM_RE = /export\s*\{[^}]*\bTooltip\b[^}]*\}\s*from\s*['"]@ihui\/ui-react\/tooltip['"]/
 const INLINE_TOOLTIP_DECL_RE = /\b(?:function|const|let|var)\s+Tooltip\b/
 const CHART_TIP = 'apps/web/src/components/charts/ChartTip.tsx'
@@ -161,9 +160,9 @@ function handwrittenProblems(src, file) {
   if (file === CANONICAL || file === SHIM) return []
   const code = stripLineComments(src)
   if (!ROLE_TOOLTIP_RE.test(code)) return []
-  if (SURFACE_RE.test(code) || EXEMPT_RE.test(src)) return []
+  if (SURFACE_RE.test(code)) return []
   return [
-    '手写提示气泡未复用统一外观:改用 <Tooltip> 或复用 TOOLTIP_SURFACE_CLASS(@ihui/ui-react/tooltip);确属特例写 tooltip-exempt: <原因>',
+    '手写提示气泡未复用统一外观:改用 <Tooltip> 或复用 TOOLTIP_SURFACE_CLASS(@ihui/ui-react/tooltip);本门不设行内/文件级豁免',
   ]
 }
 
@@ -251,7 +250,6 @@ const T11_SELF_CONTAINED_TAGS = new Set([
   'IconLink',
 ])
 const T11_ROLE_TAGS = new Set(['button', 'link', 'menuitem', 'tab', 'checkbox', 'switch', 'radio'])
-const T11_ICON_LABEL_EXEMPT_RE = /\bicon-label-exempt:\s*\S+/
 const T11_PRECHECK_RE =
   /<(?:button|a|Link|IconLink|[A-Za-z0-9_.]*(?:Button|Btn|TapTarget|Pressable|IconAction|IconLink))(?=[\s/>])|\brole\s*=\s*["'](?:button|link|menuitem|tab|checkbox|switch|radio)["']/
 
@@ -434,7 +432,6 @@ function iconControlProblems(src, file = 'x.tsx') {
       }
     }
   }
-  const lines = src.split(/\r?\n/)
   const problems = []
   const visit = (node) => {
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -447,6 +444,9 @@ function iconControlProblems(src, file = 'x.tsx') {
         tag === 'Link' ||
         (/(?:Button|Btn|TapTarget|Pressable|IconAction|IconLink)$/.test(tag) &&
           /^[A-Za-z]/.test(tag))
+      // TapTarget asChild 只是把按压反馈透传给子节点,自身不产生交互语义;
+      // 真正的交互控件(span/Button 等)由遍历单独判定,避免把带 aria-label 的子控件误报成缺标签。
+      if (tag === 'TapTarget' && t11HasAttr(opening, 'asChild')) target = false
       if (!target && /^(div|span|li|section|article)$/.test(tag)) {
         const roleAttr = t11Attr(opening, 'role')
         if (
@@ -468,12 +468,9 @@ function iconControlProblems(src, file = 'x.tsx') {
             !t11AncestorHasLabel(node, sf)
           ) {
             const line = sf.getLineAndCharacterOfPosition(opening.getStart(sf)).line + 1
-            const ctx = `${lines[line - 2] ?? ''}\n${lines[line - 1] ?? ''}`
-            if (!T11_ICON_LABEL_EXEMPT_RE.test(ctx)) {
-              problems.push(
-                `${line}:<${tag}> 是纯图标控件但缺少可访问名/提示文案(补 aria-label="具体动作",或包 <Tooltip>,或交由支持 label 透传的组件)`,
-              )
-            }
+            problems.push(
+              `${line}:<${tag}> 是纯图标控件但缺少可访问名/提示文案(补 aria-label="具体动作",或包 <Tooltip>,或交由支持 label 透传的组件)`,
+            )
           }
         } else {
           const iconOnly = t11ElementIsIconOnly(node, sf, lucideSet)
@@ -484,12 +481,9 @@ function iconControlProblems(src, file = 'x.tsx') {
             !t11HasImageAlt(node, sf)
           ) {
             const line = sf.getLineAndCharacterOfPosition(opening.getStart(sf)).line + 1
-            const ctx = `${lines[line - 2] ?? ''}\n${lines[line - 1] ?? ''}`
-            if (!T11_ICON_LABEL_EXEMPT_RE.test(ctx)) {
-              problems.push(
-                `${line}:<${tag}> 是纯图标控件但缺少可访问名/提示文案(补 aria-label="具体动作",或包 <Tooltip>,或交由支持 label 透传的组件)`,
-              )
-            }
+            problems.push(
+              `${line}:<${tag}> 是纯图标控件但缺少可访问名/提示文案(补 aria-label="具体动作",或包 <Tooltip>,或交由支持 label 透传的组件)`,
+            )
           }
         }
       }
@@ -537,9 +531,9 @@ function selfTest() {
       ).length === 0,
     ],
     [
-      'T3 正例:特例豁免',
+      'T3 反例:旧 tooltip-exempt 标记不再放行',
       handwrittenProblems('<div role="tooltip" /> // tooltip-exempt: 图片卡预览', 'apps/web/x.tsx')
-        .length === 0,
+        .length > 0,
     ],
     [
       'T3 反例:另写一套外观',
@@ -678,6 +672,18 @@ function selfTest() {
       ).length === 0,
     ],
     [
+      'T11 正例:TapTarget asChild 透传子控件标签不误报',
+      iconControlProblems(
+        'import { X } from \'lucide-react\'\nconst x = <TapTarget asChild><span role="button" aria-label="关闭"><X /></span></TapTarget>',
+      ).length === 0,
+    ],
+    [
+      'T11 反例:旧 icon-label-exempt 标记不再放行',
+      iconControlProblems(
+        "import { Trash2 } from 'lucide-react'\n// icon-label-exempt: 旧特例\nconst x = <button><Trash2 /></button>",
+      ).length > 0,
+    ],
+    [
       'T11 反例:第三方 ScrollUpButton 纯图标无标签',
       iconControlProblems(
         "import { ChevronUp } from 'lucide-react'\nconst x = <SelectPrimitive.ScrollUpButton><ChevronUp /></SelectPrimitive.ScrollUpButton>",
@@ -769,7 +775,7 @@ function listCandidateFiles() {
       'grep',
       '-l',
       '-E',
-      'role[[:space:]]*=[[:space:]]*["\x27]tooltip["\x27]|@radix-ui/react-tooltip|TOOLTIP_SURFACE_CLASS|tooltip-exempt:|(function|const|let|var)[[:space:]]+Tooltip|TooltipContent|from[[:space:]]*[{][^}]*recharts|echarts-for-react',
+      'role[[:space:]]*=[[:space:]]*["\x27]tooltip["\x27]|@radix-ui/react-tooltip|TOOLTIP_SURFACE_CLASS|(function|const|let|var)[[:space:]]+Tooltip|TooltipContent|from[[:space:]]*[{][^}]*recharts|echarts-for-react',
       'HEAD',
       '--',
       ...SCAN_ROOTS,
@@ -919,7 +925,7 @@ for (const v of violations) {
 }
 if (REPORT) process.exit(0)
 console.error(
-  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>;T6 改用 ChartTip;T7 改用 EChart;T8 改用统一 <Tooltip> 包裹 SVG 图形;T9 复用 TOOLTIP_MOTION_CLASS / TOOLTIP_HOVER_MOTION_CLASS 或改走 PortalPanel;T10 删除 TooltipContent 上覆盖外观/排版的 className,只保留宽度、换行与对齐;T11 给纯图标控件补精确 aria-label(或包统一 <Tooltip> / 使用 label 透传组件 / 内层 img alt),特例行内写 icon-label-exempt: <原因>;T12 提示气泡外观不得回潮:web 保持 ring-1 ring-inset ring-line-container-strong + shadow-none + LINE_HEIGHT_CLASS[TOOLTIP_LINE_HEIGHT_PX](leading-4,总高整数 28px)+ 无箭头/无 svg/无 overflow-hidden;RN 保持 shadow-none 映射与 lineHeight: TOOLTIP_LINE_HEIGHT_PX',
+  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS(不设行内/文件级豁免);T6 改用 ChartTip;T7 改用 EChart;T8 改用统一 <Tooltip> 包裹 SVG 图形;T9 复用 TOOLTIP_MOTION_CLASS / TOOLTIP_HOVER_MOTION_CLASS 或改走 PortalPanel;T10 删除 TooltipContent 上覆盖外观/排版的 className,只保留宽度、换行与对齐;T11 给纯图标控件补精确 aria-label(或包统一 <Tooltip> / 使用 label 透传组件 / 内层 img alt,不设行内/文件级豁免);T12 提示气泡外观不得回潮:web 保持 ring-1 ring-inset ring-line-container-strong + shadow-none + LINE_HEIGHT_CLASS[TOOLTIP_LINE_HEIGHT_PX](leading-4,总高整数 28px)+ 无箭头/无 svg/无 overflow-hidden;RN 保持 shadow-none 映射与 lineHeight: TOOLTIP_LINE_HEIGHT_PX',
 )
 process.exit(1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

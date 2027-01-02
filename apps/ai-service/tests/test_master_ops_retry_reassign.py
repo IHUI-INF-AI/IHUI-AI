@@ -89,6 +89,33 @@ async def test_retry_without_reassign_keeps_original_definition() -> None:
 
 
 @pytest.mark.asyncio
+async def test_background_retry_marks_dispatch_async() -> None:
+    tool = _tool()
+    dispatch = AsyncMock(return_value={"runId": "run-2", "status": "queued"})
+    tool._dispatch = dispatch  # type: ignore[method-assign]
+
+    run = _failed_run({"mode": "single", "definitionId": "def-old", "goal": "出周报"})
+    result = await tool._retry_run(run, run_id="run-1", user_id="u-1", background=True)
+
+    payload = dispatch.await_args.args[0]  # type: ignore[union-attr]
+    assert payload["async"] is True
+    assert result["run"]["status"] == "queued"
+
+
+@pytest.mark.asyncio
+async def test_default_retry_keeps_snapshot_execution_mode() -> None:
+    tool = _tool()
+    dispatch = AsyncMock(return_value={"runId": "run-2"})
+    tool._dispatch = dispatch  # type: ignore[method-assign]
+
+    run = _failed_run({"mode": "single", "definitionId": "def-old", "goal": "出周报"})
+    await tool._retry_run(run, run_id="run-1", user_id="u-1")
+
+    payload = dispatch.await_args.args[0]  # type: ignore[union-attr]
+    assert "async" not in payload
+
+
+@pytest.mark.asyncio
 async def test_non_retryable_status_still_rejected() -> None:
     with pytest.raises(OpsToolError) as exc:
         await _tool()._retry_run(
