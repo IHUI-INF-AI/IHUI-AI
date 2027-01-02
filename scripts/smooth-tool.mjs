@@ -366,6 +366,25 @@ export function buildFromSource(log = () => {}) {
 }
 
 /**
+ * 纯函数：根据上游最新 release（`latest`，可为 null）挑出要安装的目标版本。
+ * 规则：latest 有本架构资产（带 SHA-256）且版本号 > manifest.version ⇒ 装 latest；否则装仓库内置版本。
+ * 返回 { target:{version,asset}, latestVersion, note }。
+ */
+export function pickTarget(manifest, arch, latest) {
+  const builtin = { version: manifest.version, asset: manifest.releaseAssets?.[arch] || null }
+  if (!latest) return { target: builtin, latestVersion: '', note: '' }
+  const a = latest.assets?.[arch]
+  if (a && compareVersions(latest.version, manifest.version) > 0) {
+    return {
+      target: { version: latest.version, asset: a },
+      latestVersion: latest.version,
+      note: `发现上游最新 v${latest.version}（仓库内置 v${manifest.version}），直接安装最新版`,
+    }
+  }
+  return { target: builtin, latestVersion: latest.version, note: '' }
+}
+
+/**
  * 一键启用（默认先查上游最新版，有新版就装新版；查询失败/离线回落仓库内置版本）。
  * 取二进制 → smooth --install → 轮询核验安装完成且进程在跑。
  */
@@ -386,15 +405,11 @@ export async function enable({
   let latestNote = ''
   if (!binary && !source && latest) {
     const rel = await fetchLatestRelease(manifest)
-    if (rel) {
-      latestVersion = rel.version
-      const a = rel.assets[sup.arch]
-      if (a && compareVersions(rel.version, manifest.version) > 0) {
-        target = { version: rel.version, asset: a }
-        latestNote = `发现上游最新 v${rel.version}（仓库内置 v${manifest.version}），直接安装最新版`
-        log(latestNote)
-      }
-    }
+    const picked = pickTarget(manifest, sup.arch, rel)
+    target = picked.target
+    latestVersion = picked.latestVersion
+    latestNote = picked.note
+    if (latestNote) log(latestNote)
   }
 
   let st = getStatus(manifest, env)

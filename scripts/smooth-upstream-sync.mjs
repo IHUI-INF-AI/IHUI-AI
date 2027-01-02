@@ -54,6 +54,11 @@ const MIRRORS = (
 
 const API = 'https://api.github.com'
 
+// 与仓库字节守门 scripts/check-file-size.mjs 的 BYTE_ADD_LIMIT 同口径：单文件 >2MB 不许入库。
+// 上游 docs/ 里的 README 大配图（实测 docs/images/banner.webp 3.6MB）不参与构建，同步时跳过；
+// 跳过项会记进 manifest.sourceExcludedFiles 并在摘要里报数。
+const MAX_VENDOR_FILE_BYTES = 2 * 1024 * 1024
+
 function apiHeaders() {
   const h = { 'User-Agent': 'ihui-smooth-upstream-sync', Accept: 'application/vnd.github+json' }
   if (process.env.GITHUB_TOKEN) h.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
@@ -110,12 +115,16 @@ async function tagCommit(repo, tag) {
   return ref.object.sha
 }
 
-/** 下载 tag 源码包 → 解压 → 逐文件对照 GitHub 目录树 blob sha（返回 {dir, files:[rel...], totalBlobs}）。 */
+/** 下载 tag 源码包 → 解压 → 逐文件对照 GitHub 目录树 blob sha（跳过 .github/ 与 >2MB 文档大图）。 */
 async function fetchAndVerifyTree(repo, tag) {
   const commit = await tagCommit(repo, tag)
   const tree = await getJson(`${API}/repos/${repo}/git/trees/${commit}?recursive=1`)
   if (tree.truncated) throw new Error('GitHub 目录树响应被截断，拒绝按不完整清单校验')
-  const blobs = (tree.tree || []).filter((e) => e.type === 'blob' && !e.path.startsWith('.github/'))
+  const allBlobs = (tree.tree || []).filter((e) => e.type === 'blob')
+  const skipOf = (b) => b.path.startsWith('.github/') || (b.size || 0) > MAX_VENDOR_FILE_BYTES
+  const skipped = allBlobs.filter(skipOf).map((b) => b.path)
+  const skippedSet = new Set(skipped)
+  const blobs = allBlobs.filter((b) => !skipOf(b))
   const want = new Map(blobs.map((b) => [b.path, b.sha]))
 
   const tar = downloadWithMirrors(`https://github.com/${repo}/archive/refs/tags/${tag}.tar.gz`)
@@ -131,31 +140,25 @@ async function fetchAndVerifyTree(repo, tag) {
   if (tops.length !== 1) throw new Error(`源码包顶层不是单目录: ${tops.join(', ')}`)
   const srcDir = path.join(extractDir, tops[0])
 
-  let checked = 0
   const seen = new Set()
   const walk = (dir, rel) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const r = rel ? `${rel}/${e.name}` : e.name
       if (e.isDirectory()) walk(path.join(dir, e.name), r)
-      else if (!r.startsWith('.github/')) {
+      else if (!skippedSet.has(r)) {
         const buf = fs.readFileSync(path.join(dir, e.name))
         if (want.get(r) !== gitBlobSha(buf)) throw new Error(`源码与官方目录树不一致: ${r}`)
         seen.add(r)
-        checked += 1
       }
     }
   }
   walk(srcDir, '')
   const missing = [...want.keys()].filter((p) => !seen.has(p))
   if (missing.length) throw new Error(`源码包缺文件: ${missing.slice(0, 5).join(', ')}`)
-  return {
-    srcDir,
-    files: [...seen].sort(),
-    totalBlobs: (tree.tree || []).filter((e) => e.type === 'blob').length,
-  }
+  return { srcDir, files: [...seen].sort(), totalBlobs: allBlobs.length, skipped }
 }
 
-function applySync({ manifest, latest, commit, srcDir, files }) {
+function applySync({ manifest, latest, commit, srcDir, files, skipped }) {
   // 1) 替换源码：删掉旧源码里已不在新清单的文件（保留我们自己的 VENDOR.md / manifest.json）
   const keep = new Set(['VENDOR.md', 'manifest.json'])
   const old = []
@@ -178,7 +181,7 @@ function applySync({ manifest, latest, commit, srcDir, files }) {
     fs.copyFileSync(path.join(srcDir, rel), dst)
   }
 
-  // 2) manifest.json（版本 / tag / commit / 发布件大小与 SHA-256）
+  // 2) manifest.json（版本 / tag / commit / 发布件大小与 SHA-256 / 未收录的上游文件）
   // parseLatestRelease 产出的 asset 形状（file/size/sha256/url）与 manifest.releaseAssets 完全同构。
   const next = {
     ...manifest,
@@ -186,6 +189,7 @@ function applySync({ manifest, latest, commit, srcDir, files }) {
     tag: latest.tag,
     commit,
     publishedAt: (latest.publishedAt || '').slice(0, 10) || manifest.publishedAt,
+    sourceExcludedFiles: skipped.filter((p) => !p.startsWith('.github/')),
     releaseAssets: {
       x64: latest.assets.x64 || manifest.releaseAssets.x64,
       arm64: latest.assets.arm64 || manifest.releaseAssets.arm64,
@@ -205,13 +209,14 @@ function applySync({ manifest, latest, commit, srcDir, files }) {
       (1024 * 1024)
     ).toFixed(2)
     const stamp = next.publishedAt
+    const rest = latest.totalBlobs - dirFiles
     const subst = [
       [/^\| 版本 \|.*$/m, `| 版本 | **${latest.tag}**（${stamp} 发布） |`],
       [/^\| 标签 \|.*$/m, `| 标签 | \`${latest.tag}\` → 提交 \`${commit}\` |`],
       [/\*\*\d+ 个文件，约 [\d.]+ MB\*\*/, `**${dirFiles} 个文件，约 ${dirMb} MB**`],
       [
-        /\*\*\d+\/\d+ 全部一致、0 差异\*\*（`tools\/smooth` 内 \d+ 个/,
-        `**${latest.totalBlobs}/${latest.totalBlobs} 全部一致、0 差异**（\`tools/smooth\` 内 ${dirFiles} 个`,
+        /\*\*\d+ 个文件全部一致、0 差异\*\*（该标签目录树共 \d+ 个 blob，另 \d+ 个即上述未收录项）/,
+        `**${dirFiles} 个文件全部一致、0 差异**（该标签目录树共 ${latest.totalBlobs} 个 blob，另 ${rest} 个即上述未收录项）`,
       ],
     ]
     for (const [re, to] of subst) {
@@ -262,9 +267,9 @@ export async function main(argv = process.argv.slice(2)) {
       return 0
     }
     const commit = await tagCommit(repo, latest.tag)
-    const { srcDir, files, totalBlobs } = await fetchAndVerifyTree(repo, latest.tag)
+    const { srcDir, files, totalBlobs, skipped } = await fetchAndVerifyTree(repo, latest.tag)
     latest.publishedAt = rel.published_at || ''
-    applySync({ manifest, latest: { ...latest, totalBlobs }, commit, srcDir, files })
+    applySync({ manifest, latest: { ...latest, totalBlobs }, commit, srcDir, files, skipped })
     fs.rmSync(path.dirname(srcDir), { recursive: true, force: true })
     say({
       ok: true,
@@ -275,7 +280,8 @@ export async function main(argv = process.argv.slice(2)) {
       to: latest.version,
       commit,
       files: files.length,
-      message: `已同步 Smooth v${latest.version}（${files.length} 个源码文件，逐文件校验 ${totalBlobs} blob）`,
+      skipped,
+      message: `已同步 Smooth v${latest.version}（收录 ${files.length} 个源码文件并逐文件校验通过；目录树共 ${totalBlobs} 个 blob，跳过 ${skipped.length} 个：.github/ 与 >2MB 大文件）`,
     })
     return 0
   } catch (e) {

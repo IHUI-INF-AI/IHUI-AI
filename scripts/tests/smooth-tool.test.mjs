@@ -6,12 +6,13 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
   compareVersions,
   detectArch,
   downloadUrls,
+  ensureAsset,
   fetchLatestRelease,
   fileMatches,
   loadManifest,
@@ -20,6 +21,7 @@ import {
   parseRegQueryValue,
   parseTasklistCsv,
   parseWindowsBuild,
+  pickTarget,
   platformSupport,
   releaseRepo,
 } from '../smooth-tool.mjs'
@@ -237,4 +239,70 @@ test('fetchLatestRelease：网络失败/超时一律 null（调用方回落内�
   assert.equal(await fetchLatestRelease(manifest, { fetchImpl: boom }), null)
   const notOk = async () => ({ ok: false, json: async () => ({}) })
   assert.equal(await fetchLatestRelease(manifest, { fetchImpl: notOk }), null)
+})
+
+test('pickTarget：上游有更新版才换目标，否则用仓库内置版本', () => {
+  const manifest = loadManifest()
+  const newer = {
+    version: '0.8.0',
+    assets: {
+      x64: { file: 'smooth.exe', size: 1, sha256: 'c'.repeat(64), url: 'https://e/smooth.exe' },
+    },
+  }
+  const p1 = pickTarget(manifest, 'x64', newer)
+  assert.equal(p1.target.version, '0.8.0')
+  assert.equal(p1.target.asset.url, 'https://e/smooth.exe')
+  assert.equal(p1.latestVersion, '0.8.0')
+  assert.ok(p1.note.includes('v0.8.0'))
+  // 同版本 / 更旧 / 没有本架构资产 / 查不到（离线）→ 一律回落仓库内置版本
+  for (const latest of [
+    { version: manifest.version, assets: newer.assets },
+    { version: '0.7.0', assets: newer.assets },
+    { version: '0.9.0', assets: {} },
+    null,
+  ]) {
+    const p = pickTarget(manifest, 'x64', latest)
+    assert.equal(p.target.version, manifest.version)
+    assert.equal(p.target.asset.sha256, manifest.releaseAssets.x64.sha256)
+    assert.equal(p.note, '')
+  }
+})
+
+test('ensureAsset 按 target 下载新版发布件：缓存文件名带版本、SHA-256 不符拒收', () => {
+  const manifest = loadManifest()
+  const version = `99.0.0-test${process.pid}`
+  const src = path.join(os.tmpdir(), `smooth-tool-src-${process.pid}.exe`)
+  const good = Buffer.from('smooth-newer-release-test-binary')
+  fs.writeFileSync(src, good)
+  const sha = crypto.createHash('sha256').update(good).digest('hex')
+  const env = { ...process.env, SMOOTH_DOWNLOAD_MIRRORS: '' }
+  const cacheFile = path.join(ROOT, '.cache', 'smooth', `smooth-${version}-x64.exe`)
+  try {
+    const target = {
+      version,
+      asset: { file: 'smooth.exe', size: good.length, sha256: sha, url: pathToFileURL(src).href },
+    }
+    const got = ensureAsset(manifest, 'x64', env, () => {}, target)
+    assert.equal(got.source, 'download')
+    assert.equal(got.verified, true)
+    assert.equal(got.binary, cacheFile)
+    assert.equal(fileMatches(cacheFile, target.asset), true)
+    // 摘要不符的目标资产：拒收并抛错，不会把坏文件落成缓存
+    const badFile = path.join(os.tmpdir(), `smooth-tool-src-bad-${process.pid}.exe`)
+    fs.writeFileSync(badFile, good)
+    const bad = {
+      version: `${version}-bad`,
+      asset: {
+        file: 'smooth.exe',
+        size: good.length,
+        sha256: '0'.repeat(64),
+        url: pathToFileURL(badFile).href,
+      },
+    }
+    assert.throws(() => ensureAsset(manifest, 'x64', env, () => {}, bad), /下载失败或校验不通过/)
+    fs.rmSync(badFile, { force: true })
+  } finally {
+    fs.rmSync(src, { force: true })
+    fs.rmSync(cacheFile, { force: true })
+  }
 })

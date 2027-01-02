@@ -17,12 +17,14 @@ Rust 编写、单文件 exe、无需管理员权限。本目录是 IHUI-AI 把 S
 
 ## 收录范围与完整性
 
-- 收录上游 v0.7.2 标签的**全部源码与文档**：`crates/`（204 个文件）、`Cargo.toml`、`Cargo.lock`、
-  `README.md`、`CHANGELOG.md`、`CONTRIBUTING.md`、`LICENSE`、`docs/`、`film/`、`rustfmt.toml`、
-  `.cargo/config.toml`、`.gitattributes`、`.gitignore`。共 **239 个文件，约 9.28 MB**。
-- 未收录 `.github/`（上游 CI 工作流，3 个文件，不参与构建）。
-- 完整性：解压后逐文件计算 git blob SHA-1，与 GitHub API 给出的 `v0.7.2` 目录树
-  **242/242 全部一致、0 差异**（`tools/smooth` 内 239 个即去掉 `.github/` 后的全部）。
+- 收录上游 v0.7.2 标签的源码与文档（略去不参与构建的 CI 配置与 README 大配图）：`crates/`（204 个文件）、
+  `Cargo.toml`、`Cargo.lock`、`README.md`、`CHANGELOG.md`、`CONTRIBUTING.md`、`LICENSE`、`docs/`、`film/`、
+  `rustfmt.toml`、`.cargo/config.toml`、`.gitattributes`、`.gitignore`。共 **238 个文件，约 5.70 MB**。
+- 未收录（不参与构建）：`.github/`（上游 CI 工作流，3 个文件）；`docs/images/banner.webp`（README 横幅配图，
+  3.6 MB，超仓库字节守门单文件 2 MB 上限，`scripts/smooth-upstream-sync.mjs` 同步时自动跳过并记入
+  `manifest.json` 的 `sourceExcludedFiles`）。
+- 完整性：解压后逐文件计算 git blob SHA-1，与 GitHub API 给出的 `v0.7.2` 目录树逐一比对，
+  **238 个文件全部一致、0 差异**（该标签目录树共 242 个 blob，另 4 个即上述未收录项）。
 - **本地未改动任何一行上游源码**（字节级一致）。项目侧的一键配置逻辑写在
   `scripts/smooth-tool.mjs`，不写进本目录，方便日后整目录替换升级。
 

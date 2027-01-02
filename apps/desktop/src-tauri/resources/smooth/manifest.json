@@ -23,5 +23,8 @@
       "sha256": "b8b26de7b309ca60e315c46f85b463b884fece59b80cfa0a398edd413011a4f4",
       "url": "https://github.com/fursonek/smooth/releases/download/v0.7.2/smooth-arm64.exe"
     }
-  }
+  },
+  "sourceExcludedFiles": [
+    "docs/images/banner.webp"
+  ]
 }
