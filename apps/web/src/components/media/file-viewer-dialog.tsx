@@ -1543,6 +1543,7 @@ export function FileViewerDialog({
               <MindNoteEditPanel
                 file={blob}
                 name={target.name}
+                collabFileId={target.fileId}
                 onClose={exitEditPanel}
                 onSaved={handleEditedSaved}
                 registerSaveHandle={registerEditSaveHandle}
@@ -1551,6 +1552,7 @@ export function FileViewerDialog({
               <BoardEditPanel
                 file={blob}
                 name={target.name}
+                collabFileId={target.fileId}
                 onClose={exitEditPanel}
                 onSaved={handleEditedSaved}
                 registerSaveHandle={registerEditSaveHandle}

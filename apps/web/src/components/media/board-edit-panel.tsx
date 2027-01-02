@@ -11,6 +11,9 @@ import { TapTarget, Button, Input, Loading, NativeSelect, StatusPill } from '@ih
 import { Tooltip } from '@/components/feedback'
 import { downloadBlob } from '@/lib/download'
 import { useBeforeUnloadGuard } from '@/hooks/use-before-unload-guard'
+import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
+import { toast } from '@/components/common'
+import { OfficeCollabPresence } from './office-collab-presence'
 import {
   addBoardConnector,
   addBoardElement,
@@ -37,6 +40,8 @@ interface BoardEditPanelProps {
   readonly onClose: () => void
   /** 保存成功后把编辑稿交给查看器刷新预览并写入版本链。 */
   readonly onSaved?: (blob: Blob, name: string) => void
+  /** 与其它编辑面板保持同一签名；传入文件 ID 时复用统一办公实时协同底座同步整份画板。 */
+  readonly collabFileId?: string
   /** 把未保存状态与保存能力交给查看器：退出编辑或关闭查看器前确认，避免丢改稿。 */
   readonly registerSaveHandle?: (
     handle: {
@@ -63,6 +68,7 @@ export function BoardEditPanel({
   name,
   onClose,
   onSaved,
+  collabFileId,
   registerSaveHandle,
 }: BoardEditPanelProps) {
   const t = useTranslations('docs.projectFiles')
@@ -80,6 +86,26 @@ export function BoardEditPanel({
   })
   const docRef = React.useRef<BoardDoc | null>(null)
   const dragRef = React.useRef<DragState | null>(null)
+
+  const handleRemoteFields = React.useCallback((fields: Record<string, unknown>) => {
+    const remote = fields.document
+    if (!remote || typeof remote !== 'object') return
+    const candidate = remote as BoardDoc
+    if (!Array.isArray(candidate.elements) || (candidate.connectors !== undefined && !Array.isArray(candidate.connectors))) return
+    docRef.current = candidate
+    setDoc(candidate)
+    setDirty(true)
+    setHistory({ past: [], future: [] })
+  }, [])
+
+  const collabFields = React.useMemo(() => ({ document: doc }), [doc])
+  const collab = useOfficeCollabDocument({
+    fileId: doc && collabFileId ? collabFileId : undefined,
+    scope: 'iboard',
+    fields: collabFields,
+    onRemoteFields: handleRemoteFields,
+    onConflict: () => toast.warning(t('collabConflict')),
+  })
 
   React.useEffect(() => {
     let cancelled = false
@@ -356,6 +382,11 @@ export function BoardEditPanel({
           <StatusPill className="bg-muted-soft text-foreground">{t('boardUnsaved')}</StatusPill>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
+          <OfficeCollabPresence
+            active={Boolean(doc && collabFileId)}
+            connected={collab.connected}
+            peers={collab.peers}
+          />
           <Tooltip content={`${t('boardUndo')} · Ctrl+Z`}>
             <span className="inline-flex">
               <Button
