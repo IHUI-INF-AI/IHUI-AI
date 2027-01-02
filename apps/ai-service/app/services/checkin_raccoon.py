@@ -579,6 +579,57 @@ async def _reload_available(
     return available if isinstance(available, int) and not isinstance(available, bool) else None
 
 
+async def _recheck_daily_claim_after_browser(
+    token: str,
+    baseline_available: int,
+    *,
+    timeout: float = DEFAULT_TIMEOUT,
+    client: httpx.AsyncClient | None = None,
+) -> dict[str, Any] | None:
+    """浏览器腿报未完成时复核权威面（2027-01-02 生产实测）。
+
+    小浣熊页面在部分账号/场景下会自行完成领取或领取后不再展示「领取积分」按钮；
+    页面侧找不到按钮不代表积分没到账。若 setting_info 已变成 claimed，以余额差量
+    记账（到账记 checkin，余额未变记 already），不得把已到账误报成 claim_required。
+    复核仍不可用/仍为 claimable 时返回 None，保留原失败结论交后续重试。
+    """
+    s_status, s_body = await _api_get(PATH_SETTING_INFO, token, timeout=timeout, client=client)
+    if s_status != 200:
+        return None
+    claim = parse_daily_point_claim(s_body if isinstance(s_body, dict) else None)
+    if not (
+        claim.get("available")
+        and claim.get("enabled") is True
+        and claim.get("status") == "claimed"
+    ):
+        return None
+    after_available = await _reload_available(token, timeout=timeout, client=client)
+    credits = after_available if after_available is not None else baseline_available
+    delta = max(0, credits - baseline_available) if after_available is not None else 0
+    if delta > 0:
+        return {
+            "ok": True,
+            "status": "checked",
+            "action": "checkin",
+            "credits_delta": delta,
+            "credits": credits,
+            "dailyClaim": claim,
+            "message": (
+                f"浏览器复核确认每日积分已领取 +{delta};"
+                f"可用 {baseline_available} → {credits}"
+            ),
+        }
+    return {
+        "ok": True,
+        "status": "already",
+        "action": "skip_already",
+        "credits_delta": 0,
+        "credits": credits,
+        "dailyClaim": claim,
+        "message": f"浏览器复核确认今日每日积分已领取;当前可用 {credits}",
+    }
+
+
 async def _raccoon_claim_daily_auto(
     token: str,
     *,
@@ -705,15 +756,18 @@ async def raccoon_checkin_account(
         if auto["status"] == "claimed":
             points = int(auto.get("granted_points") or 0)
             after_available = await _reload_available(token, timeout=timeout, client=client)
+            new_credits = (
+                after_available if after_available is not None else baseline["available"] + points
+            )
             result.update(
                 ok=True,
                 status="checked",
                 action="checkin",
                 credits_delta=points,
-                credits=after_available if after_available is not None else baseline["available"] + points,
+                credits=new_credits,
                 message=(
                     f"模拟人工领取每日积分成功 +{points};"
-                    f"可用 {baseline['available']} → {result['credits']}"
+                    f"可用 {baseline['available']} → {new_credits}"
                 ),
             )
             return result
@@ -725,6 +779,14 @@ async def raccoon_checkin_account(
                 credits_delta=0,
                 message=f"今日每日积分已领取;当前可用 {baseline['available']}",
             )
+            return result
+        # 浏览器报未完成时先复核权威领取态：页面自动领/他处已领导致按钮消失时，
+        # 实际积分已到账，必须按复核结果记账而不能误报失败。
+        recheck = await _recheck_daily_claim_after_browser(
+            token, baseline["available"], timeout=timeout, client=client
+        )
+        if recheck is not None:
+            result.update(recheck)
             return result
         detail = auto.get("message") or "模拟人工领取未完成"
         hint = (

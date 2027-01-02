@@ -143,17 +143,19 @@ describe('remote-quality-controller 自适应画质策略', () => {
 })
 
 describe('remote-quality-controller 档内自适应码率', () => {
-  it('连续两个低帧窗口才收缩码率，冷却期内不连续收缩', () => {
+  it('连续三个低帧窗口才收缩码率，单次网络停顿不误降档，冷却期内不连续收缩', () => {
     let state = createRemoteBitrateState(8)
     let out = evaluateRemoteBitrate(state, { fps: 40 }, 1000)
     expect(out.action).toBe('none')
     out = evaluateRemoteBitrate(out.state, { fps: 40 }, 2000)
+    expect(out.action).toBe('none')
+    out = evaluateRemoteBitrate(out.state, { fps: 40 }, 3000)
     expect(out.action).toBe('down')
     expect(out.capMbps).toBe(5.76)
-    expect(out.state.lastChangeAtMs).toBe(2000)
+    expect(out.state.lastChangeAtMs).toBe(3000)
     // 冷却期内继续低帧不收缩
     state = out.state
-    out = evaluateRemoteBitrate(state, { fps: 40 }, 3000)
+    out = evaluateRemoteBitrate(state, { fps: 40 }, 4000)
     expect(out.action).toBe('none')
     expect(out.capMbps).toBe(5.76)
   })
@@ -176,6 +178,7 @@ describe('remote-quality-controller 档内自适应码率', () => {
   it('恢复稳定后要连续四个健康窗口且过冷却期才逐级抬回，不超过原上限', () => {
     let state = evaluateRemoteBitrate(createRemoteBitrateState(8), { fps: 40 }, 1000).state
     state = evaluateRemoteBitrate(state, { fps: 40 }, 2000).state
+    state = evaluateRemoteBitrate(state, { fps: 40 }, 2500).state
     expect(state.capMbps).toBe(5.76)
     // 冷却期内 60 帧不抬
     for (const t of [3000, 4000, 5000, 6000, 7000, 8000, 9000]) {
@@ -184,7 +187,7 @@ describe('remote-quality-controller 档内自适应码率', () => {
       state = out.state
     }
     state = { ...state, lowStreak: 0, highStreak: 0 }
-    let t = 2000 + REMOTE_BITRATE_RECOVERY_COOLDOWN_MS
+    let t = 2500 + REMOTE_BITRATE_RECOVERY_COOLDOWN_MS
     let out = { action: 'none' as string, state, capMbps: state.capMbps }
     for (let i = 0; i < 4; i++) {
       out = evaluateRemoteBitrate(state, { fps: 60 }, t)
@@ -212,6 +215,9 @@ describe('remote-quality-controller 档内自适应码率', () => {
     expect(out.action).toBe('none')
     expect(out.state.lowStreak).toBe(1)
     out = evaluateRemoteBitrate(out.state, { fps: 0 }, 2000)
+    expect(out.action).toBe('none')
+    expect(out.state.lowStreak).toBe(2)
+    out = evaluateRemoteBitrate(out.state, { fps: 0 }, 3000)
     expect(out.action).toBe('down')
     expect(out.capMbps).toBe(5.76)
   })

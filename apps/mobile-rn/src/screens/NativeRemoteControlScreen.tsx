@@ -9,7 +9,7 @@ import { useCallback, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { NativeRemoteControlHud } from '../components/remote/NativeRemoteControlHud'
 import { NativeRemoteControlView } from '../components/remote/NativeRemoteControlView'
-import { WS_BASE_URL } from '../lib/config'
+import { resolveNativeRemoteWsBase } from '../lib/direct-ws'
 import { lockRemoteLandscape, restorePortraitOrientation } from '../lib/remote-orientation'
 import { tokens } from '../theme/active-tokens'
 
@@ -51,7 +51,7 @@ export function NativeRemoteControlScreen({
       <StatusBar hidden />
       <SharedNativeRemoteControlScreen
         deviceId={deviceId}
-        wsBaseUrl={WS_BASE_URL}
+        wsBaseUrl={resolveNativeRemoteWsBase}
         focused={focused}
         onOpenWebFallback={onOpenWebFallback}
         onExit={handleExit}

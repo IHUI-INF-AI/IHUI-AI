@@ -35,8 +35,11 @@ describe('loadHarmonyFonts', () => {
       }),
     )
     for (const font of HARMONY_FONT_SOURCES) {
-      expect(font.url.startsWith('https://www.aizhs.top/fonts/')).toBe(true)
-      expect(font.url.endsWith('.woff2')).toBe(true)
+      const parsed = new URL(font.url)
+      expect(parsed.origin).toBe('https://www.aizhs.top')
+      expect(parsed.pathname.startsWith('/fonts/')).toBe(true)
+      expect(parsed.pathname.endsWith('.woff2')).toBe(true)
+      expect(parsed.search).toBe('?v=20270102')
     }
   })
 

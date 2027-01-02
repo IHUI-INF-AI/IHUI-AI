@@ -224,6 +224,12 @@ export const REMOTE_BITRATE_DOWN_FACTOR = 0.72
 export const REMOTE_BITRATE_UP_FACTOR = 1.25
 /** 升档要求连续健康窗口数（配合 1 秒评估周期即 4 秒）。 */
 export const REMOTE_BITRATE_UPGRADE_STREAK = 4
+/**
+ * 档内 ABR 降码率要求连续低帧窗口数（3 秒）：公网链路偶发 1 秒收包停顿后，
+ * 下一个统计窗口仍可能因追赶补帧只有 30~45 帧，两窗口即降档会把 8Mbps 超清误降到 5.76Mbps；
+ * 真正的发送侧积压拥塞由 reduceRemoteBitrateNow 立即降档，不依赖这条慢路径。
+ */
+export const REMOTE_BITRATE_DOWNGRADE_STREAK = 3
 /** 降码率后至少稳定 12 秒才允许抬回，防止刚重建管线就再次升档造成来回抖动。 */
 export const REMOTE_BITRATE_RECOVERY_COOLDOWN_MS = 12000
 /**
@@ -318,7 +324,7 @@ export function evaluateRemoteBitrate(
     const lowStreak = state.lowStreak + 1
     const highStreak = 0
     if (
-      lowStreak >= REMOTE_QUALITY_DOWNGRADE_STREAK &&
+      lowStreak >= REMOTE_BITRATE_DOWNGRADE_STREAK &&
       state.capMbps > REMOTE_BITRATE_MIN_MBPS &&
       !cooling
     ) {

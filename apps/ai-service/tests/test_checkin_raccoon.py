@@ -395,6 +395,91 @@ class TestCheckinFlow:
         assert result["credits"] == 398
         assert result["dailyClaimAuto"]["status"] == "claimed"
         assert result["dailyClaimAuto"]["attempts"] == 1
+        assert "可用 98 → 398" in result["message"]
+        assert "98 → 98" not in result["message"]
+
+    @pytest.mark.asyncio
+    async def test_browser_button_missing_but_setting_claimed_and_balance_up_is_checked(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """浏览器没找到按钮但权威接口已 claimed 且余额 +300：复核后记真实到账，不误报失败。"""
+        from app.services import raccoon_daily_claim
+
+        async def _missing_button(token: str, *, timeout: float = 90.0) -> dict[str, Any]:
+            return {
+                "ok": False,
+                "status": "claim_required",
+                "error": "未找到页面「领取积分」按钮（可能未登录或今日展示异常）",
+            }
+
+        monkeypatch.setattr(raccoon_daily_claim, "claim_raccoon_daily_in_browser", _missing_button)
+        balance_calls = {"n": 0}
+        setting_calls = {"n": 0}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            path = request.url.path
+            if path == PATH_BALANCE:
+                balance_calls["n"] += 1
+                return httpx.Response(
+                    200, json=_balance(811 if balance_calls["n"] == 1 else 1111, 0)
+                )
+            if path == PATH_SETTING_INFO:
+                setting_calls["n"] += 1
+                status = "claimable" if setting_calls["n"] == 1 else "claimed"
+                return httpx.Response(200, json=_setting(status))
+            return httpx.Response(404, json={"code": 404, "message": "no route"})
+
+        result = await raccoon_checkin_account(
+            "rc-1", TOKEN, {"uid": "pu-1"}, client=make_client(handler)
+        )
+        assert result["ok"] is True
+        assert result["status"] == "checked"
+        assert result["action"] == "checkin"
+        assert result["credits_delta"] == 300
+        assert result["credits"] == 1111
+        assert result["dailyClaim"]["status"] == "claimed"
+        assert "浏览器复核确认每日积分已领取 +300" in result["message"]
+        assert "811 → 1111" in result["message"]
+        assert balance_calls["n"] == 2
+        assert setting_calls["n"] == 2
+
+    @pytest.mark.asyncio
+    async def test_browser_button_missing_but_setting_claimed_same_balance_is_already(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """浏览器没找到按钮但权威接口已 claimed、余额未变（别处已领）：记已签而不是失败。"""
+        from app.services import raccoon_daily_claim
+
+        async def _missing_button(token: str, *, timeout: float = 90.0) -> dict[str, Any]:
+            return {
+                "ok": False,
+                "status": "claim_required",
+                "error": "未找到页面「领取积分」按钮（可能未登录或今日展示异常）",
+            }
+
+        monkeypatch.setattr(raccoon_daily_claim, "claim_raccoon_daily_in_browser", _missing_button)
+        setting_calls = {"n": 0}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            path = request.url.path
+            if path == PATH_BALANCE:
+                return httpx.Response(200, json=_balance(1111, 0))
+            if path == PATH_SETTING_INFO:
+                setting_calls["n"] += 1
+                status = "claimable" if setting_calls["n"] == 1 else "claimed"
+                return httpx.Response(200, json=_setting(status))
+            return httpx.Response(404, json={"code": 404, "message": "no route"})
+
+        result = await raccoon_checkin_account(
+            "rc-1", TOKEN, {"uid": "pu-1"}, client=make_client(handler)
+        )
+        assert result["ok"] is True
+        assert result["status"] == "already"
+        assert result["action"] == "skip_already"
+        assert result["credits_delta"] == 0
+        assert result["credits"] == 1111
+        assert "浏览器复核确认今日每日积分已领取" in result["message"]
+        assert result["dailyClaimAuto"]["status"] == "claim_required"
 
     @pytest.mark.asyncio
     async def test_setting_claimed_message_is_explicit(self) -> None:

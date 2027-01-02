@@ -7,6 +7,7 @@ import {
   countDeveloperApiOperationsFromRoutes,
   isDeveloperApiPath,
   resetHomeOverviewCacheForTest,
+  warmHomeOverviewRouteCount,
 } from '../src/services/home-overview.js'
 import { aggregateRelayChannelStatus } from '../src/services/relay-channel-status.js'
 
@@ -67,5 +68,42 @@ describe('首页实时概览统计', () => {
 
   it('测试缓存重置可重复调用', () => {
     expect(() => resetHomeOverviewCacheForTest()).not.toThrow()
+  })
+
+  it('路由统计按 server 实例只遍历一次 printRoutes，后续缓存复用', () => {
+    resetHomeOverviewCacheForTest()
+    let calls = 0
+    const logs: Array<{ ms: number; operations: number }> = []
+    const server = {
+      printRoutes: () => {
+        calls += 1
+        return ['├── /v1/models (GET, HEAD)', '├── /v1/chat/completions (POST)'].join('\n')
+      },
+      log: {
+        info: (obj: Record<string, unknown>) => {
+          logs.push(obj as { ms: number; operations: number })
+        },
+      },
+    }
+    expect(warmHomeOverviewRouteCount(server)).toBe(2)
+    expect(warmHomeOverviewRouteCount(server)).toBe(2)
+    expect(calls).toBe(1)
+    expect(logs.every((entry) => entry.operations === 2)).toBe(true)
+    expect(logs.every((entry) => typeof entry.ms === 'number')).toBe(true)
+  })
+
+  it('reset 后重新计算路由统计', () => {
+    resetHomeOverviewCacheForTest()
+    let calls = 0
+    const server = {
+      printRoutes: () => {
+        calls += 1
+        return '├── /v1/models (GET)'
+      },
+    }
+    expect(warmHomeOverviewRouteCount(server)).toBe(1)
+    resetHomeOverviewCacheForTest()
+    expect(warmHomeOverviewRouteCount(server)).toBe(1)
+    expect(calls).toBe(2)
   })
 })

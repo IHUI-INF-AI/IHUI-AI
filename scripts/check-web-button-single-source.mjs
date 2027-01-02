@@ -22,8 +22,8 @@
  *        - size    `h-*` / `py-*` / `min-h-*`
  *     ⇒ 违规(自搓按钮外观)
  *
- *   合法放行:<Button>(组件本身)、纯结构性无 className、只挂 1-2 类(<Button> 承载不了的位置)、
- *   行内 `button-exempt: <原因>`(逐行生效,必须写原因;与 AGENTS §7 豁免口径一致)。
+ *   合法放行:<Button>(组件本身)、纯结构性无 className、只挂 1-2 类(<Button> 承载不了的位置);
+ *   不设行内豁免通道。
  *   注意:图标按钮(`grid h-8 w-8 rounded-md hover:bg-*`)会命中 3 类而判红 —— 这是**故意**的:
  *   统一出路是 `<Button size="icon" variant="ghost">`,不是每处自己写 `h-8 w-8`。
  *
@@ -44,10 +44,16 @@
 import { resolve } from 'node:path'
 import { hasFlag } from './lib/cli-args.mjs'
 import { pathToFileURL } from 'node:url'
-import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  listFaceFiles,
+  readWorktreeFile,
+  selectFace,
+  Undetermined,
+  faceTextMap,
+} from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { compareWithAnchor, countByFile } from './lib/ratchet-by-file.mjs'
-import { localDayKey } from './lib/today.mjs'
 import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
@@ -112,53 +118,6 @@ const BASE_EVIDENCE = /\bbuttonVariants\b/
  */
 const SEMANTIC_ROLE_RE =
   /\brole\s*=\s*["'](?:switch|tab|menuitem|menuitemcheckbox|menuitemradio|option|radio|checkbox|separator|slider|treeitem|combobox)["']/
-const EXEMPT_RE = /button-exempt:\s*(\S[^\n]*)?/
-/**
- * 整文件豁免(2026-12-12 立,同日被并发 merge 覆盖过一版,已重建)。
- *
- * 行内 `button-exempt:` 是**逐行生效**的(只认命中行与上一行),所以写在文件头的行内标记对
- * 远处的按钮根本不生效 —— remote 那两个文件 69 处就这样一直挂在存量里、从没被真正豁免。
- * 这条补的是文件级:`button-exempt-file: <原因> @<YYYY-MM-DD>`。
- *
- * 三个约束,少一个就退化成永久逃生舱(AGENTS §7 豁免必须验过才免且会到期):
- *   ① 必须写原因(≥8 字),空理由只按 `none` 处理;
- *   ② 必须写 `@期限`;**没写期限一律不算豁免**,不给人留"忘了写期限就永久生效"的口子;
- *   ③ 期限按本地日期比,过了当天即 `expired`,文件回到普通判定。
- * 返回三态:`none`(不豁免) / `active`(未到期,整文件放行) / `expired`(已到期,按普通文件判)。
- */
-const FILE_EXEMPT_RE = /button-exempt-file:/
-
-function fileExemptState(text) {
-  const head = text.slice(0, 4000) // 只认文件头,免得把正文里的说明当成豁免
-  const m = FILE_EXEMPT_RE.exec(head)
-  if (!m) return 'none'
-  // 正文取标记之后的一段(注释块常常是多行:第 1 行写原因,最后一行写 @期限),
-  // 只截 `[^\n]*` 会把期限漏在块尾、误判成"没写期限"⇒ 永远不豁免 —— 首版就是栽在这。
-  // 但也不能把标记后面的**代码**算进原因里:否则「只写了 @期限、没写原因」会被代码撑够字数、
-  // 逃过"必须写原因"这条(自测里就抓到过)。所以只取紧邻的连续注释行。
-  const tail = text.slice(m.index, m.index + 1200)
-  const blockLines = []
-  let first = true
-  for (const line of tail.split('\n')) {
-    const s = line.trim()
-    // 第一行从标记本体开始(不含行首的 `// `),必须无条件收下
-    if (first || s === '' || s.startsWith('//') || s.startsWith('*') || s.startsWith('/*')) {
-      blockLines.push(line)
-      first = false
-    } else break
-  }
-  const body = blockLines.join('\n')
-  const due = /@(\d{4})-(\d{2})-(\d{2})/.exec(body)
-  // 算原因长度前先把标记名本身摘掉 —— 否则「只写了 @期限」会被 `button-exempt-file:` 这 18 个
-  // 字符撑够字数、蒙混成"写了原因"(自测里正是这么抓到的)。
-  const reason = body
-    .replace(/button-exempt-file:/, '')
-    .replace(/@\d{4}-\d{2}-\d{2}/, '')
-    .replace(/[\s/·—-]+/g, '')
-  if (!due || reason.length < 8) return 'none'
-  const dueDay = `${due[1]}-${due[2]}-${due[3]}`
-  return dueDay >= localDayKey() ? 'active' : 'expired'
-}
 // 裸 `focus-visible:outline`(后不跟 `-`):经 cn() 被 tailwind-merge 吞掉,环永远画不出来。
 // 现读全仓 382 行 / 291 文件是这个写法(多为 input/textarea 的纯字符串 className,不经 cn 侥幸能用)。
 // 新写法只许 `outline-solid` / `outline-none` 等带 style 词的形态,或直接用 FOCUS_RING_CLASS / TapTarget。
@@ -168,7 +127,7 @@ const BARE_OUTLINE_RE = /\bfocus-visible:outline(?!-)/
 const ANCHOR_REV = { head: 'HEAD^', staged: 'HEAD', worktree: 'HEAD' }
 const FIX_HINT =
   '改用 `@ihui/ui-react` 的 <Button>(或 className={cn(buttonVariants({ variant, size }))});' +
-  ' 图标按钮用 <Button size="icon" variant="ghost">;确有结构性理由的行内写 `button-exempt: <原因>`。'
+  ' 图标按钮用 <Button size="icon" variant="ghost">;确需结构性例外时改造组件承载，不留行内豁免。'
 
 /**
  * 定向提示(2026-12-13 立):基座包里的裸 <button> 只有两种正当身份,
@@ -263,9 +222,9 @@ function lineAt(text, idx) {
 function scanTsx(rel, text, sink) {
   // 族根文件:裸 <button> 就是按钮本体,外观由它们定义(见 SELF_FILES 头注)
   if (SELF_FILE_RE.test(rel)) return
-  const rawLines = text.split('\n')
   const masked = maskComments(text)
-  if (masked.split('\n').length !== rawLines.length) throw new Error(`mask line drift ${rel}`)
+  if (masked.split('\n').length !== text.split('\n').length)
+    throw new Error(`mask line drift ${rel}`)
   const re = /<button\b/g
   let m
   while ((m = re.exec(masked))) {
@@ -279,8 +238,6 @@ function scanTsx(rel, text, sink) {
     const hit = Object.values(SHAPE_RULES).filter((r) => r.test(cls)).length
     if (hit < 3) continue
     const line = lineAt(masked, m.index)
-    if (EXEMPT_RE.test(rawLines[line - 1] ?? '') || EXEMPT_RE.test(rawLines[line - 2] ?? ''))
-      continue
     sink.push({
       file: rel,
       line,
@@ -297,14 +254,12 @@ function scanTsx(rel, text, sink) {
     while ((m = dynRe.exec(masked))) {
       if (/\bbuttonVariants\s*\(/.test(masked)) continue
       const line = lineAt(masked, m.index)
-      if (EXEMPT_RE.test(rawLines[line - 1] ?? '') || EXEMPT_RE.test(rawLines[line - 2] ?? ''))
-        continue
       sink.push({
         file: rel,
         line,
         kind: 'dynamicRawButton',
-        value: 'document.createElement(\'button\') 缺少 buttonVariants 共享基座',
-        hint: '动态创建的按钮请用 cn(buttonVariants({ variant: \'bare\', size: \'auto\' }), ...) 获取共享基座类名',
+        value: "document.createElement('button') 缺少 buttonVariants 共享基座",
+        hint: "动态创建的按钮请用 cn(buttonVariants({ variant: 'bare', size: 'auto' }), ...) 获取共享基座类名",
       })
     }
   }
@@ -339,7 +294,6 @@ const TAP_SHAPE = {
 const TAP_CARD_LIKE = /\b(?:p-[3-9]|p-1\d|text-left|w-full)\b/
 
 function scanTaptarget(rel, text, sink) {
-  const rawLines = text.split('\n')
   const masked = maskComments(text)
   const re = /<TapTarget\b/g
   let m
@@ -356,8 +310,6 @@ function scanTaptarget(rel, text, sink) {
     // 固定尺寸图标方块(h-8 w-8 且无 px)属图标按钮,不在此组
     if (/\bh-\d+\s+w-\d+\b/.test(cls)) continue
     const line = lineAt(masked, m.index)
-    if (EXEMPT_RE.test(rawLines[line - 1] ?? '') || EXEMPT_RE.test(rawLines[line - 2] ?? ''))
-      continue
     sink.push({ file: rel, line, kind: 'tapTargetAsButton', value: cls.trim().slice(0, 120) })
   }
 }
@@ -386,7 +338,10 @@ function scanIconButtonConsumer(rel, text, sink) {
       file: rel,
       line: lineAt(masked, m.index),
       kind: 'iconButtonConsumer',
-      value: masked.slice(m.index, Math.min(m.index + 44, masked.length)).split('\n')[0].trim(),
+      value: masked
+        .slice(m.index, Math.min(m.index + 44, masked.length))
+        .split('\n')[0]
+        .trim(),
     })
   }
 }
@@ -484,9 +439,6 @@ function owningVarName(lines, lineIndex) {
   return ''
 }
 
-/** 本仓已知内部走 `cn(variants({…, className}))` 的组件 —— 判据单一源,两处共用 */
-const KNOWN_CN_COMPONENT_RE = /^(Button|TapTarget|IconButton)$/
-
 /**
  * 常量是否被**已知 cn 组件**以 `className={CONST}` 接收(2026-12-12 补)。
  * `wrapperArgsHave` 只看 `cn(CONST)`,看不到 `<Button className={CONST}>` —— 而后者一样过 twMerge,
@@ -508,14 +460,12 @@ function cnComponentReceives(text, name) {
 }
 
 function scanBareOutline(rel, text, sink, suspectSink) {
-  const rawLines = text.split('\n')
   const masked = maskComments(text)
   const lines = masked.split('\n')
   const offsets = [0]
   for (let i = 0; i < lines.length - 1; i += 1) offsets.push(offsets[i] + lines[i].length + 1)
   for (let i = 0; i < lines.length; i += 1) {
     if (!BARE_OUTLINE_RE.test(lines[i])) continue
-    if (EXEMPT_RE.test(rawLines[i] ?? '') || EXEMPT_RE.test(rawLines[i - 1] ?? '')) continue
     const owner = ownerTagName(lines, i)
     // 只有**本仓已知内部走 cn(variants, className)** 的组件,才能断定传进去的 className 会过 twMerge。
     // 其它大驼峰组件(表格行、卡片壳等)静态看不出它内部是否用 cn —— 判红就是逼人改一段可能没坏的代码,
@@ -709,9 +659,9 @@ function selfTest() {
       want: 1,
     },
     {
-      name: '行内豁免 ⇒ 放行',
-      text: 'const A = () => (\n  // button-exempt: 画布内浮动工具条,须按画布坐标定位\n  <button className="px-2 py-1 rounded bg-card border" />\n)',
-      want: 0,
+      name: '旧行内豁免仍判违规',
+      text: 'const A = () => (\n  // 旧豁免标记: 画布内浮动工具条,须按画布坐标定位\n  <button className="px-2 py-1 rounded bg-card border" />\n)',
+      want: 1,
     },
     {
       name: 'Button 组件不算裸 button',
@@ -828,37 +778,7 @@ function selfTest() {
       )
     }
   }
-  // 文件级豁免的三态(2026-12-12 立):期限写在注释块最后一行也必须认出来 —— 首版只截
-  // 标记所在的单行,`@期限` 落在块尾就漏读、整文件永远不豁免,remote 那 69 处因此白挂了两轮。
-  const fileExemptCases = [
-    {
-      name: '文件级豁免:原因+块尾期限 ⇒ active',
-      text: '// button-exempt-file: 沉浸黑底视觉域,迁入 Button 会丢字重继承与浮层定位。\n//   复核期限 @2999-12-31\nconst a = 1',
-      want: 'active',
-    },
-    {
-      name: '文件级豁免:没有 @期限 ⇒ none(不给永久逃生舱)',
-      text: '// button-exempt-file: 沉浸黑底视觉域,迁入 Button 会丢字重继承与浮层定位。\nconst a = 1',
-      want: 'none',
-    },
-    {
-      name: '文件级豁免:期限已过 ⇒ expired',
-      text: '// button-exempt-file: 沉浸黑底视觉域,迁入 Button 会丢字重继承与浮层定位。@2020-01-01\nconst a = 1',
-      want: 'expired',
-    },
-    {
-      name: '文件级豁免:没写原因 ⇒ none',
-      text: '// button-exempt-file: @2999-12-31\nconst a = 1',
-      want: 'none',
-    },
-  ]
-  for (const c of fileExemptCases) {
-    const got = fileExemptState(c.text)
-    if (got !== c.want) {
-      bad += 1
-      console.error(`SELF_TEST=FAIL case=${c.name} want=${c.want} got=${got}`)
-    }
-  }
+
   for (const c of cases) {
     const sink = []
     scanTsx('self-test.tsx', c.text, sink)
@@ -904,9 +824,9 @@ function selfTest() {
       want: 0,
     },
     {
-      name: '行内豁免 ⇒ 放行',
-      text: '// button-exempt: 画布浮层工具条,须按画布坐标定位\n<TapTarget className="inline-flex px-2 py-1 rounded-md border bg-card">x</TapTarget>',
-      want: 0,
+      name: '旧行内豁免仍判违规',
+      text: '// 旧豁免标记: 画布浮层工具条,须按画布坐标定位\n<TapTarget className="inline-flex px-2 py-1 rounded-md border bg-card">x</TapTarget>',
+      want: 1,
     },
   ]
   for (const c of tapCases) {
@@ -1089,12 +1009,10 @@ function selfTest() {
   }
   if (bad) process.exit(1)
   console.log(
-    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + tapCases.length + iconCases.length + ratchet.length + crossCases.length + SELF_FILES.length + 2} cases;含 SELF_FILES 孤儿探针 ${SELF_FILES.length} 条 + 定向提示正反探针 2 条)`,
+    `SELF_TEST=PASS (${cases.length + outlineCases.length + tapCases.length + iconCases.length + ratchet.length + crossCases.length + SELF_FILES.length + 2} cases;含 SELF_FILES 孤儿探针 ${SELF_FILES.length} 条 + 定向提示正反探针 2 条)`,
   )
   process.exit(0)
 }
-
-
 
 function main() {
   const picked = selectFace({
@@ -1146,7 +1064,6 @@ function main() {
       unjudged.push(rel)
       continue
     }
-    if (fileExemptState(text) === 'active') continue // 整文件豁免(必须带 @期限,过期自动失效)
     scanTsx(rel, text, judged)
     scanBareOutline(rel, text, outlined, outlineSuspects)
     scanTaptarget(rel, text, tapAsButton)
@@ -1178,7 +1095,6 @@ function main() {
         unjudged.push(rel)
         continue
       }
-      if (fileExemptState(text) === 'active') continue
       scanBareOutline(rel, text, outlined, outlineSuspects)
     }
   }

@@ -4,7 +4,12 @@
 
 import { describe, expect, it } from 'vitest'
 import type { WebSocketLike } from '@ihui/api-client'
-import { createDirectWebSocketFactory, rewriteWsUrlToDirect } from '../direct-ws'
+import {
+  createDirectWebSocketFactory,
+  resolveDirectWsBase,
+  resolveNativeRemoteWsBase,
+  rewriteWsUrlToDirect,
+} from '../direct-ws'
 
 const PRIMARY = 'https://api.aizhs.top'
 const DIRECT = 'https://fast.aizhs.top:8443'
@@ -169,6 +174,23 @@ describe('国内 IPv6 直连优先 WebSocket', () => {
     sockets[0]!.fail()
     expect(sockets).toHaveLength(1)
     expect(events).toEqual([])
+  })
+
+  it('原生远控直连健康时走 fast，直连不可用或未配置时回落稳定主基址', () => {
+    expect(resolveDirectWsBase(PRIMARY, DIRECT, true)).toBe(DIRECT)
+    expect(resolveDirectWsBase(PRIMARY, DIRECT, false)).toBe(PRIMARY)
+    expect(resolveDirectWsBase(PRIMARY, '', true)).toBe(PRIMARY)
+  })
+
+  it('原生远控直连时优先走 8444 专用直连通道绕开公网边缘，直连不可用回落稳定主入口', () => {
+    const dedicated = 'wss://fast.aizhs.top:8444'
+    expect(resolveNativeRemoteWsBase('https://www.aizhs.top', dedicated, true)).toBe(dedicated)
+    expect(resolveNativeRemoteWsBase('https://www.aizhs.top', dedicated, false)).toBe(
+      'https://www.aizhs.top',
+    )
+    expect(resolveNativeRemoteWsBase('https://www.aizhs.top', '', true)).toBe(
+      'https://www.aizhs.top',
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

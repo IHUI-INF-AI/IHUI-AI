@@ -17,7 +17,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { WS_BASE_URL } from '../../lib/config'
+import { resolveNativeRemoteWsBase } from '../../lib/direct-ws'
 import { tokens } from '../../theme/active-tokens'
 
 /**
@@ -56,8 +56,8 @@ export type NativePreviewProps = {
 export const NativePreview =
   Platform.OS === 'android' ? requireNativeComponent<NativePreviewProps>('IHUIRemotePreview') : null
 
-function viewerWsBase(): string {
-  return WS_BASE_URL.replace(/\/+$/, '').replace(/^http/, 'ws')
+function viewerWsBase(base: string): string {
+  return base.replace(/\/+$/, '').replace(/^http/, 'ws')
 }
 
 export function RemotePreview({ deviceId, active }: { deviceId: string; active: boolean }) {
@@ -113,7 +113,7 @@ export function RemotePreview({ deviceId, active }: { deviceId: string; active: 
           return
         }
         const url =
-          `${viewerWsBase()}/ws/remote?role=viewer` +
+          `${viewerWsBase(resolveNativeRemoteWsBase())}/ws/remote?role=viewer` +
           `&token=${encodeURIComponent(ticket)}` +
           `&deviceId=${encodeURIComponent(deviceId)}`
         setPreviewUrl(url)
