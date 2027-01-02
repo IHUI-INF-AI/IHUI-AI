@@ -2691,6 +2691,38 @@ async def test_qoder_campaign_presence_ignores_account_claim_status(monkeypatch)
     assert (ok2, has2) == (True, False)
 
 
+@pytest.mark.asyncio
+async def test_qoder_activity_gate_uses_daily_checkin_when_campaigns_empty(monkeypatch):
+    """新每日签到体系下 campaigns 只剩 VIEW_DETAILS 时,不能把全部号误判为无活动。"""
+    from app.services import checkin_qoder as cq
+
+    async def fake_campaign(jwt, dm, **kw):
+        return True, False, "今日活动未下发"
+
+    probed: list[str] = []
+
+    async def fake_daily(jwt, dm, **kw):
+        probed.append(jwt)
+        if jwt == "j2":
+            return True, "CLAIMABLE", "每日签到状态=CLAIMABLE"
+        return True, "DISABLED", "每日签到未开放"
+
+    monkeypatch.setattr(cq, "qoder_campaign_presence", fake_campaign)
+    monkeypatch.setattr(cq, "qoder_daily_checkin_state", fake_daily)
+    acc1 = {"id": 1, "platform": "qoder", "jwt": "j1", "device_map": {}}
+    acc2 = {"id": 2, "platform": "qoder", "jwt": "j2", "device_map": {}}
+    live, why = await cs.CheckinScheduler()._qoder_activity_live(acc1, [acc1, acc2])
+    assert live is True and "CLAIMABLE" in why
+    assert probed == ["j1", "j2"]
+
+    async def fake_disabled(jwt, dm, **kw):
+        return True, "DISABLED", "每日签到未开放"
+
+    monkeypatch.setattr(cq, "qoder_daily_checkin_state", fake_disabled)
+    live2, why2 = await cs.CheckinScheduler()._qoder_activity_live(acc1, [acc1, acc2])
+    assert live2 is False and "2 个号" in why2
+
+
 def test_spaced_network_retry_uses_short_backoff(monkeypatch):
     """本机 DNS/连接瞬断走 10~20 分钟短退避,账号/业务失败仍走 120~240 分钟。"""
     for key in (

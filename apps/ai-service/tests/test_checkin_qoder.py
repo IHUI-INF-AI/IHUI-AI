@@ -419,6 +419,48 @@ class TestClaimableWindowDay:
         assert ok is True and checked_in is False and message == ""
 
 
+@pytest.mark.asyncio
+async def test_probe_daily_checkin_checked_today(monkeypatch):
+    """campaigns 无 CLAIM_BENEFIT 时,探针须补查官方每日签到专用接口。"""
+    now = time.time()
+    paths: list[str] = []
+
+    async def fake_api(
+        path, method="GET", token="", body=None, device_map=None, timeout=30.0, client=None
+    ):
+        paths.append(path)
+        if path == PATH_CAMPAIGNS:
+            return 200, {"campaigns": []}
+        if path == PATH_DAILY_CHECKIN_STATUS:
+            return 200, {
+                "status": "CLAIMED",
+                "lastClaimedAt": int(now),
+                "rewardCredits": 100,
+            }
+        return 404, {}
+
+    monkeypatch.setattr(qoder_mod, "_api_call", fake_api)
+    ok, checked_in, _credits, message = await qoder_probe_status("n", "tok", {})
+    assert ok is True and checked_in is True and "已签到" in message
+    assert PATH_DAILY_CHECKIN_STATUS in paths
+
+
+@pytest.mark.asyncio
+async def test_probe_daily_checkin_disabled_is_not_checked(monkeypatch):
+    async def fake_api(
+        path, method="GET", token="", body=None, device_map=None, timeout=30.0, client=None
+    ):
+        if path == PATH_CAMPAIGNS:
+            return 200, {"campaigns": []}
+        if path == PATH_DAILY_CHECKIN_STATUS:
+            return 200, {"status": "DISABLED", "rewardCredits": 100}
+        return 404, {}
+
+    monkeypatch.setattr(qoder_mod, "_api_call", fake_api)
+    ok, checked_in, credits, message = await qoder_probe_status("n", "tok", {})
+    assert (ok, checked_in, credits, message) == (True, False, None, "")
+
+
 class TestClassify:
     def test_contract(self):
         assert qoder_classify_error(401, None) == ("SessionDead", -1)
