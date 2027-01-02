@@ -3,11 +3,12 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
-use reqwest::Client;
 use rustls::pki_types::{
     CertificateDer, PrivateKeyDer, PrivatePkcs1KeyDer, PrivatePkcs8KeyDer, PrivateSec1KeyDer,
+    ServerName,
 };
 use std::collections::{HashMap, HashSet};
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -15,8 +16,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Mutex;
+use tokio_rustls::client::TlsStream;
 use tokio_rustls::rustls::ServerConfig;
-use tokio_rustls::TlsAcceptor;
+use tokio_rustls::{TlsAcceptor, TlsConnector};
 
 const BLOCK: u64 = 1024 * 1024;
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -210,35 +212,266 @@ struct State {
     port_alt: HashMap<u16, HashMap<String, AltInfo>>,
     alt_keys: HashSet<String>,
     final_url: HashMap<(u16, String), String>,
-    clients: HashMap<u16, Client>,
-    fallback_client: Option<Client>,
+    tls: TlsConnector,
     fallback_port: u16,
     passthrough_active: usize,
+    open_conns: Arc<AtomicUsize>,
     next_id: u64,
     in_flight: usize,
 }
 
-fn build_proxy_client(port: u16) -> Option<Client> {
-    let proxy = reqwest::Proxy::all(format!("http://127.0.0.1:{port}")).ok()?;
-    Client::builder()
-        .proxy(proxy)
-        .redirect(reqwest::redirect::Policy::none())
-        .http1_only()
-        .connect_timeout(Duration::from_secs(10))
-        .timeout(Duration::from_secs(22))
-        .pool_max_idle_per_host(4)
-        .pool_idle_timeout(Duration::from_secs(3))
-        .build()
-        .ok()
+fn build_upstream_tls() -> TlsConnector {
+    let mut roots = rustls::RootCertStore::empty();
+    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    let mut cfg = rustls::ClientConfig::builder()
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    cfg.alpn_protocols = vec![b"http/1.1".to_vec()];
+    TlsConnector::from(Arc::new(cfg))
 }
 
-fn get_client(st: &mut State, port: u16) -> Option<Client> {
-    if let Some(c) = st.clients.get(&port) {
-        return Some(c.clone());
+/// 经本地 mihomo 单节点 HTTP 端口 CONNECT 隧道后做 TLS 握手；返回可复用的上游加密连接。
+/// 自己管理连接与 16KiB 级读缓冲，不经过通用 HTTP 客户端的额外连接池/任务/大缓冲。
+async fn open_tls_tunnel(port: u16, host: &str, tls: &TlsConnector) -> Result<TlsStream<TcpStream>, String> {
+    let tcp = tokio::time::timeout(
+        Duration::from_secs(10),
+        TcpStream::connect(("127.0.0.1", port)),
+    )
+    .await
+    .map_err(|_| "connect timeout".to_string())?
+    .map_err(|e| e.to_string())?;
+    let _ = tcp.set_nodelay(true);
+    let mut tcp = tcp;
+    let req = format!("CONNECT {host}:443 HTTP/1.1\r\nHost: {host}:443\r\n\r\n");
+    tokio::time::timeout(Duration::from_secs(10), tcp.write_all(req.as_bytes()))
+        .await
+        .map_err(|_| "CONNECT write timeout".to_string())?
+        .map_err(|e| e.to_string())?;
+    let mut buf: Vec<u8> = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(pos) = find_sub(&buf, b"\r\n\r\n") {
+            let head = String::from_utf8_lossy(&buf[..pos]).to_string();
+            let code = head
+                .split_whitespace()
+                .nth(1)
+                .and_then(|x| x.parse::<u16>().ok())
+                .unwrap_or(0);
+            if code != 200 {
+                return Err(format!("CONNECT {code}"));
+            }
+            break;
+        }
+        if buf.len() > 16384 {
+            return Err("CONNECT header too large".into());
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err("CONNECT timeout".into());
+        }
+        let mut tmp = [0u8; 1024];
+        match tokio::time::timeout(left, tcp.read(&mut tmp)).await {
+            Err(_) => return Err("CONNECT timeout".into()),
+            Ok(Ok(0)) => return Err("CONNECT EOF".into()),
+            Ok(Ok(n)) => buf.extend_from_slice(&tmp[..n]),
+            Ok(Err(e)) => return Err(e.to_string()),
+        }
     }
-    let c = build_proxy_client(port)?;
-    st.clients.insert(port, c.clone());
-    Some(c)
+    let sn = ServerName::try_from(host.to_string()).map_err(|e| e.to_string())?;
+    let stream = tokio::time::timeout(Duration::from_secs(15), tls.connect(sn, tcp))
+        .await
+        .map_err(|_| "tls handshake timeout".to_string())?
+        .map_err(|e| e.to_string())?;
+    Ok(stream)
+}
+
+struct RespHead {
+    status: u16,
+    headers: HashMap<String, String>,
+}
+
+struct UpstreamConn {
+    port: u16,
+    host: String,
+    stream: TlsStream<TcpStream>,
+    buf: Vec<u8>,
+    dead: bool,
+}
+
+impl UpstreamConn {
+    async fn connect(port: u16, host: &str, tls: &TlsConnector) -> Result<Self, String> {
+        let stream = open_tls_tunnel(port, host, tls).await?;
+        Ok(UpstreamConn {
+            port,
+            host: host.to_string(),
+            stream,
+            buf: Vec::new(),
+            dead: false,
+        })
+    }
+
+    fn matches(&self, port: u16, host: &str) -> bool {
+        !self.dead && self.port == port && self.host == host
+    }
+
+    async fn read_head(&mut self, timeout_ms: u64) -> Result<Vec<u8>, String> {
+        let deadline = Instant::now() + Duration::from_millis(timeout_ms);
+        loop {
+            if let Some(pos) = find_sub(&self.buf, b"\r\n\r\n") {
+                let head = self.buf[..pos].to_vec();
+                self.buf.drain(..pos + 4);
+                return Ok(head);
+            }
+            if self.buf.len() > 65536 {
+                return Err("header too large".into());
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Err("timeout".into());
+            }
+            let mut tmp = [0u8; 4096];
+            match tokio::time::timeout(left, self.stream.read(&mut tmp)).await {
+                Err(_) => return Err("timeout".into()),
+                Ok(Ok(0)) => return Err("EOF".into()),
+                Ok(Ok(n)) => self.buf.extend_from_slice(&tmp[..n]),
+                Ok(Err(e)) => return Err(e.to_string()),
+            }
+        }
+    }
+
+    async fn request(
+        &mut self,
+        host: &str,
+        path: &str,
+        start: u64,
+        end: u64,
+    ) -> Result<RespHead, String> {
+        let req = format!(
+            "GET {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: {UA}\r\nAccept-Encoding: identity\r\nRange: bytes={start}-{end}\r\nConnection: keep-alive\r\n\r\n"
+        );
+        tokio::time::timeout(Duration::from_secs(15), self.stream.write_all(req.as_bytes()))
+            .await
+            .map_err(|_| "write timeout".to_string())?
+            .map_err(|e| e.to_string())?;
+        let head = self.read_head(15000).await?;
+        let (status_line, headers) = parse_headers(&head);
+        let status = status_line
+            .split_whitespace()
+            .nth(1)
+            .and_then(|x| x.parse::<u16>().ok())
+            .ok_or_else(|| "bad status line".to_string())?;
+        Ok(RespHead { status, headers })
+    }
+
+    /// 按 Content-Length 精确读取一个视频分块并边收边落盘，固定 16KiB 读缓冲，不缓存整块到内存。
+    async fn read_body_to_file(
+        &mut self,
+        head: &RespHead,
+        part: &Path,
+        live: &AtomicUsize,
+    ) -> Result<(u64, Option<u64>, String), String> {
+        let total = head
+            .headers
+            .get("content-range")
+            .and_then(|v| parse_cr_total(v));
+        let ctype = head
+            .headers
+            .get("content-type")
+            .cloned()
+            .unwrap_or_default();
+        let te = head
+            .headers
+            .get("transfer-encoding")
+            .map(|v| v.to_ascii_lowercase())
+            .unwrap_or_default();
+        let cl_opt = head
+            .headers
+            .get("content-length")
+            .and_then(|v| v.trim().parse::<u64>().ok());
+        let conn_close = head
+            .headers
+            .get("connection")
+            .map(|v| v.to_ascii_lowercase().contains("close"))
+            .unwrap_or(false);
+        if te.contains("chunked") || cl_opt.is_none() {
+            // 极少见：无 Content-Length 时读到连接结束，最多保留一个块
+            self.dead = true;
+            let mut data = std::mem::take(&mut self.buf);
+            let mut tmp = [0u8; 8192];
+            loop {
+                if data.len() as u64 > BLOCK + 64 {
+                    break;
+                }
+                match tokio::time::timeout(Duration::from_secs(15), self.stream.read(&mut tmp)).await {
+                    Err(_) => return Err("timeout".into()),
+                    Ok(Ok(0)) => break,
+                    Ok(Ok(n)) => data.extend_from_slice(&tmp[..n]),
+                    Ok(Err(e)) => return Err(e.to_string()),
+                }
+            }
+            let take = data.len().min((BLOCK + 64) as usize);
+            data.truncate(take);
+            std::fs::write(part, &data).map_err(|e| e.to_string())?;
+            return Ok((data.len() as u64, total, ctype));
+        }
+        let cl = cl_opt.unwrap_or(0);
+        if cl == 0 {
+            return Err("bad content-length".into());
+        }
+        let want = cl.min(BLOCK + 64);
+        if cl > want || conn_close {
+            self.dead = true;
+        }
+        let mut f = std::fs::File::create(part).map_err(|e| e.to_string())?;
+        let mut written: u64 = 0;
+        let initial = std::mem::take(&mut self.buf);
+        if !initial.is_empty() {
+            let take = (initial.len() as u64).min(want) as usize;
+            f.write_all(&initial[..take]).map_err(|e| e.to_string())?;
+            written += take as u64;
+            if initial.len() as u64 > want {
+                self.dead = true;
+            }
+        }
+        let mut tmp = [0u8; 16384];
+        while written < want {
+            if live.load(Ordering::Relaxed) == 0 {
+                drop(f);
+                let _ = std::fs::remove_file(part);
+                return Err("client gone".into());
+            }
+            let take = (want - written).min(tmp.len() as u64) as usize;
+            let n = match tokio::time::timeout(Duration::from_secs(15), self.stream.read(&mut tmp[..take])).await {
+                Err(_) => {
+                    drop(f);
+                    return Err("timeout".into());
+                }
+                Ok(Ok(0)) => {
+                    drop(f);
+                    return Err("EOF".into());
+                }
+                Ok(Ok(n)) => n,
+                Ok(Err(e)) => {
+                    drop(f);
+                    return Err(e.to_string());
+                }
+            };
+            if let Err(e) = f.write_all(&tmp[..n]) {
+                drop(f);
+                return Err(e.to_string());
+            }
+            written += n as u64;
+        }
+        let _ = f.flush();
+        drop(f);
+        Ok((written, total, ctype))
+    }
+}
+
+fn drop_lane_conn(conn: &mut Option<UpstreamConn>, open_conns: &AtomicUsize) {
+    if conn.take().is_some() {
+        open_conns.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 fn claim_lane_port(st: &mut State, lid: usize, tried: &HashSet<u16>) -> Option<u16> {
@@ -453,20 +686,6 @@ fn next_task(st: &mut State) -> Option<(String, u64)> {
     Some((url, idx))
 }
 
-enum FetchOutcome {
-    Redirect(String),
-    Block {
-        written: u64,
-        total: Option<u64>,
-        ctype: String,
-    },
-}
-
-enum FetchErr {
-    Status(u16),
-    Other(String),
-}
-
 fn parse_cr_total(raw: &str) -> Option<u64> {
     let slash = raw.rfind('/')?;
     let t = raw[slash + 1..].trim();
@@ -475,91 +694,6 @@ fn parse_cr_total(raw: &str) -> Option<u64> {
     } else {
         t.parse::<u64>().ok()
     }
-}
-
-async fn do_fetch(
-    client: &Client,
-    url: &str,
-    start: u64,
-    end: u64,
-    part: &Path,
-    live: &AtomicUsize,
-) -> Result<FetchOutcome, FetchErr> {
-    if live.load(Ordering::Relaxed) == 0 {
-        return Err(FetchErr::Other("client gone".into()));
-    }
-    let mut res = client
-        .get(url)
-        .header("Range", format!("bytes={start}-{end}"))
-        .header("Accept-Encoding", "identity")
-        .header("User-Agent", UA)
-        .send()
-        .await
-        .map_err(|e| FetchErr::Other(format!("send: {e}")))?;
-    let status = res.status().as_u16();
-    if matches!(status, 301 | 302 | 303 | 307) {
-        let loc = res
-            .headers()
-            .get("location")
-            .and_then(|v| v.to_str().ok())
-            .unwrap_or("")
-            .to_string();
-        let _ = res.bytes().await;
-        return Ok(FetchOutcome::Redirect(loc));
-    }
-    if status != 206 {
-        let _ = res.bytes().await;
-        return Err(FetchErr::Status(status));
-    }
-    let total = res
-        .headers()
-        .get("content-range")
-        .and_then(|v| v.to_str().ok())
-        .and_then(parse_cr_total);
-    let ctype = res
-        .headers()
-        .get("content-type")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_string();
-    let _ = std::fs::create_dir_all(part.parent().unwrap_or_else(|| Path::new(".")));
-    let mut f = match std::fs::File::create(part) {
-        Ok(f) => f,
-        Err(e) => return Err(FetchErr::Other(format!("create: {e}"))),
-    };
-    let mut written: u64 = 0;
-    loop {
-        if live.load(Ordering::Relaxed) == 0 {
-            drop(f);
-            let _ = std::fs::remove_file(part);
-            return Err(FetchErr::Other("client gone".into()));
-        }
-        match res.chunk().await {
-            Ok(Some(chunk)) => {
-                if !chunk.is_empty() {
-                    use std::io::Write as _;
-                    f.write_all(&chunk)
-                        .map_err(|e| FetchErr::Other(format!("write: {e}")))?;
-                    written += chunk.len() as u64;
-                }
-                if written > BLOCK + 64 {
-                    break;
-                }
-            }
-            Ok(None) => break,
-            Err(e) => return Err(FetchErr::Other(format!("chunk: {e}"))),
-        }
-    }
-    let _ = std::io::Write::flush(&mut f);
-    drop(f);
-    if written == 0 {
-        return Err(FetchErr::Other("empty body".into()));
-    }
-    Ok(FetchOutcome::Block {
-        written,
-        total,
-        ctype,
-    })
 }
 
 fn resolve_redirect(base: &str, loc: &str) -> String {
@@ -579,6 +713,8 @@ async fn process_task(
     lid: usize,
     url: String,
     idx: u64,
+    lane_conn: &mut Option<UpstreamConn>,
+    open_conns: &AtomicUsize,
 ) {
     let mut tried: HashSet<u16> = HashSet::new();
     let mut ok = false;
@@ -661,142 +797,191 @@ async fn process_task(
             };
             let entry_id = e.id;
             let live_counter = e.clients.clone();
-            let Some(client) = get_client(&mut st, port) else {
-                port_release(&mut st, port, false, false);
-                last_err = "client build failed".into();
-                continue;
-            };
-            (req_url, start, end, entry_id, client, live_counter)
+            let tls = st.tls.clone();
+            (req_url, start, end, entry_id, live_counter, tls)
         };
-        let (req_url, start, end, entry_id, client, live_counter) = prep;
+        let (req_url, start, end, entry_id, live_counter, tls) = prep;
+        let Ok(parsed) = url::Url::parse(&req_url) else {
+            let mut st = state.lock().await;
+            port_release(&mut st, port, false, false);
+            last_err = "bad url".into();
+            continue;
+        };
+        let Some(host) = parsed.host_str().map(|x| x.to_string()) else {
+            let mut st = state.lock().await;
+            port_release(&mut st, port, false, false);
+            last_err = "bad host".into();
+            continue;
+        };
+        let path = format!(
+            "{}{}",
+            parsed.path(),
+            parsed.query().map(|q| format!("?{q}")).unwrap_or_default()
+        );
+        let need_new = lane_conn
+            .as_ref()
+            .map(|c| !c.matches(port, &host))
+            .unwrap_or(true);
+        if need_new {
+            drop_lane_conn(lane_conn, open_conns);
+            match UpstreamConn::connect(port, &host, &tls).await {
+                Ok(c) => {
+                    *lane_conn = Some(c);
+                    open_conns.fetch_add(1, Ordering::SeqCst);
+                }
+                Err(e) => {
+                    last_err = e;
+                    let mut st = state.lock().await;
+                    port_release(&mut st, port, false, false);
+                    continue;
+                }
+            }
+        }
+        let head_res = {
+            let conn = lane_conn.as_mut().unwrap();
+            conn.request(&host, &path, start, end).await
+        };
+        let head = match head_res {
+            Ok(h) => h,
+            Err(e) => {
+                last_err = e;
+                drop_lane_conn(lane_conn, open_conns);
+                let mut st = state.lock().await;
+                port_release(&mut st, port, false, false);
+                continue;
+            }
+        };
+        let stt = head.status;
+        if matches!(stt, 301 | 302 | 303 | 307) {
+            let loc = head.headers.get("location").cloned().unwrap_or_default();
+            drop_lane_conn(lane_conn, open_conns);
+            let abs = resolve_redirect(&req_url, &loc);
+            let mut st = state.lock().await;
+            if !loc.is_empty() {
+                st.final_url.insert((port, url.clone()), abs);
+            }
+            port_release(&mut st, port, true, false);
+            continue;
+        }
+        if stt != 206 {
+            drop_lane_conn(lane_conn, open_conns);
+            let hard = matches!(stt, 403 | 407 | 502);
+            let drop_final = matches!(stt, 403 | 410);
+            let mut st = state.lock().await;
+            if drop_final {
+                st.final_url.remove(&(port, url.clone()));
+            }
+            port_release(&mut st, port, false, hard);
+            last_err = format!("status {stt}");
+            continue;
+        }
         let dir = entry_dir(&data, entry_id);
         let bin = dir.join(format!("{idx}.bin"));
         let part = dir.join(format!("{idx}.bin.part-{lid}-{attempt}-{}", std::process::id()));
-        let mk = std::fs::create_dir_all(&dir);
-        if mk.is_ok() {
-            match do_fetch(&client, &req_url, start, end, &part, &live_counter).await {
-                Ok(FetchOutcome::Redirect(loc)) => {
-                    let abs = resolve_redirect(&req_url, &loc);
-                    let mut st = state.lock().await;
-                    if !loc.is_empty() {
-                        st.final_url.insert((port, url.clone()), abs);
-                    }
-                    port_release(&mut st, port, true, false);
-                    continue;
-                }
-                Ok(FetchOutcome::Block {
-                    written,
-                    total,
-                    ctype,
-                }) => {
-                    let mut drop_files: Vec<PathBuf> = Vec::new();
-                    let mut done = false;
-                    {
-                        let mut st = state.lock().await;
-                        if let Some(e) = st.entries.get_mut(&url) {
-                            if e.dead {
-                                let _ = tokio::fs::remove_file(&part).await;
-                                e.claimed.remove(&idx);
-                                port_release(&mut st, port, true, false);
-                                ok = true;
-                                break;
-                            }
-                            let target = if e.blocks.contains_key(&idx) {
-                                None
-                            } else {
-                                Some(bin.clone())
-                            };
-                            if let Some(target) = target {
-                                match tokio::fs::rename(&part, &target).await {
-                                    Ok(_) => {}
-                                    Err(_) => {
-                                        let _ = tokio::fs::remove_file(&part).await;
-                                    }
-                                }
-                                e.blocks.insert(
-                                    idx,
-                                    BlockMeta {
-                                        path: target,
-                                        length: written,
-                                    },
-                                );
-                            } else {
-                                let _ = tokio::fs::remove_file(&part).await;
-                            }
-                            if let Some(t) = total {
-                                e.total = Some(t);
-                            }
-                            if !ctype.is_empty()
-                                && (ctype.contains("video")
-                                    || ctype.contains("audio")
-                                    || ctype.contains("mp4")
-                                    || ctype.contains("octet"))
-                            {
-                                e.ctype = ctype.clone();
-                            }
-                            e.claimed.remove(&idx);
-                            e.last = now_sec();
-                            let pb = e.play / BLOCK;
-                            let min_keep = pb.saturating_sub(8);
-                            let old: Vec<u64> = e
-                                .blocks
-                                .keys()
-                                .copied()
-                                .filter(|k| *k < min_keep)
-                                .collect();
-                            for k in old {
-                                if let Some(b) = e.blocks.remove(&k) {
-                                    if !b.path.as_os_str().is_empty() {
-                                        drop_files.push(b.path);
-                                    }
-                                }
-                            }
-                            done = true;
-                        } else {
-                            let _ = tokio::fs::remove_file(&part).await;
-                        }
-                        port_release(&mut st, port, true, false);
-                    }
-                    for p in drop_files {
-                        let _ = std::fs::remove_file(p);
-                    }
-                    if done {
-                        if idx % 32 == 0 {
-                            log_msg(
-                                &data,
-                                &format!(
-                                    "lane={} {} len={} port={} attempt={}",
-                                    lid, idx, written, port, attempt
-                                ),
-                            );
-                        }
-                        ok = true;
-                        break;
-                    }
-                }
-                Err(err) => {
-                    let _ = tokio::fs::remove_file(&part).await;
-                    let mut hard = false;
-                    let mut drop_final = false;
-                    match &err {
-                        FetchErr::Status(s) => {
-                            last_err = format!("status {s}");
-                            hard = matches!(s, 403 | 407 | 502);
-                            drop_final = matches!(s, 403 | 410);
-                        }
-                        FetchErr::Other(m) => last_err = m.clone(),
-                    }
-                    let mut st = state.lock().await;
-                    if drop_final {
-                        st.final_url.remove(&(port, url.clone()));
-                    }
-                    port_release(&mut st, port, false, hard);
-                }
-            }
-        } else {
+        if std::fs::create_dir_all(&dir).is_err() {
             let mut st = state.lock().await;
             port_release(&mut st, port, false, false);
             last_err = "mkdir failed".into();
+            continue;
+        }
+        let body_res = {
+            let conn = lane_conn.as_mut().unwrap();
+            conn.read_body_to_file(&head, &part, &live_counter).await
+        };
+        match body_res {
+            Ok((written, total, ctype)) => {
+                if lane_conn.as_ref().map(|c| c.dead).unwrap_or(true) {
+                    drop_lane_conn(lane_conn, open_conns);
+                }
+                let mut drop_files: Vec<PathBuf> = Vec::new();
+                let mut done = false;
+                {
+                    let mut st = state.lock().await;
+                    if let Some(e) = st.entries.get_mut(&url) {
+                        if e.dead {
+                            let _ = std::fs::remove_file(&part);
+                            e.claimed.remove(&idx);
+                            port_release(&mut st, port, true, false);
+                            ok = true;
+                            break;
+                        }
+                        let target = if e.blocks.contains_key(&idx) {
+                            None
+                        } else {
+                            Some(bin.clone())
+                        };
+                        if let Some(target) = target {
+                            if std::fs::rename(&part, &target).is_err() {
+                                let _ = std::fs::remove_file(&part);
+                            }
+                            e.blocks.insert(
+                                idx,
+                                BlockMeta {
+                                    path: target,
+                                    length: written,
+                                },
+                            );
+                        } else {
+                            let _ = std::fs::remove_file(&part);
+                        }
+                        if let Some(t) = total {
+                            e.total = Some(t);
+                        }
+                        if !ctype.is_empty()
+                            && (ctype.contains("video")
+                                || ctype.contains("audio")
+                                || ctype.contains("mp4")
+                                || ctype.contains("octet"))
+                        {
+                            e.ctype = ctype.clone();
+                        }
+                        e.claimed.remove(&idx);
+                        e.last = now_sec();
+                        let pb = e.play / BLOCK;
+                        let min_keep = pb.saturating_sub(8);
+                        let old: Vec<u64> = e
+                            .blocks
+                            .keys()
+                            .copied()
+                            .filter(|k| *k < min_keep)
+                            .collect();
+                        for k in old {
+                            if let Some(b) = e.blocks.remove(&k) {
+                                if !b.path.as_os_str().is_empty() {
+                                    drop_files.push(b.path);
+                                }
+                            }
+                        }
+                        done = true;
+                    } else {
+                        let _ = std::fs::remove_file(&part);
+                    }
+                    port_release(&mut st, port, true, false);
+                }
+                for p in drop_files {
+                    let _ = std::fs::remove_file(p);
+                }
+                if done {
+                    if idx % 32 == 0 {
+                        log_msg(
+                            &data,
+                            &format!(
+                                "lane={} {} len={} port={} attempt={}",
+                                lid, idx, written, port, attempt
+                            ),
+                        );
+                    }
+                    ok = true;
+                    break;
+                }
+            }
+            Err(e) => {
+                let _ = std::fs::remove_file(&part);
+                drop_lane_conn(lane_conn, open_conns);
+                let mut st = state.lock().await;
+                port_release(&mut st, port, false, false);
+                last_err = e;
+            }
         }
     }
     if !ok {
@@ -813,27 +998,41 @@ async fn process_task(
 }
 
 async fn lane(lid: usize, state: Arc<Mutex<State>>, data: PathBuf) {
+    let mut lane_conn: Option<UpstreamConn> = None;
+    let mut idle_since = 0f64;
+    let open_conns = {
+        let st = state.lock().await;
+        st.open_conns.clone()
+    };
     loop {
         let task = {
             let mut st = state.lock().await;
             next_task(&mut st)
         };
         let Some((url, idx)) = task else {
+            if lane_conn.is_some() {
+                if idle_since == 0.0 {
+                    idle_since = now_sec();
+                } else if now_sec() - idle_since > 3.0 {
+                    drop_lane_conn(&mut lane_conn, &open_conns);
+                    idle_since = 0.0;
+                }
+            }
             tokio::time::sleep(Duration::from_millis(40)).await;
             continue;
         };
+        idle_since = 0.0;
         {
             let mut st = state.lock().await;
             st.in_flight += 1;
         }
-        process_task(state.clone(), data.clone(), lid, url, idx).await;
+        process_task(state.clone(), data.clone(), lid, url, idx, &mut lane_conn, &open_conns).await;
         {
             let mut st = state.lock().await;
             st.in_flight = st.in_flight.saturating_sub(1);
         }
     }
 }
-
 fn parse_range(hdrs: &HashMap<String, String>, req_path: &str, total: u64) -> (u64, u64) {
     let mut rng = hdrs.get("range").cloned();
     if rng.is_none() {
@@ -1102,35 +1301,12 @@ async fn passthrough_video(
     hdrs: &HashMap<String, String>,
     method: &str,
 ) -> bool {
-    let client = {
-        let mut st = state.lock().await;
-        if st.fallback_client.is_none() {
-            st.fallback_client = build_proxy_client(st.fallback_port);
-        }
-        st.fallback_client.clone()
+    let (tls, port) = {
+        let st = state.lock().await;
+        (st.tls.clone(), st.fallback_port)
     };
-    let Some(client) = client else {
-        let _ = stream
-            .write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-            .await;
-        return false;
-    };
-    let url = format!("https://{hostname}{req_path}");
-    let mut req = client.request(
-        if method.eq_ignore_ascii_case("HEAD") {
-            reqwest::Method::HEAD
-        } else {
-            reqwest::Method::GET
-        },
-        &url,
-    );
-    for k in ["range", "if-range", "accept", "referer", "origin"] {
-        if let Some(v) = hdrs.get(k) {
-            req = req.header(k, v);
-        }
-    }
-    let mut res = match req.send().await {
-        Ok(r) => r,
+    let mut up = match open_tls_tunnel(port, hostname, &tls).await {
+        Ok(s) => s,
         Err(e) => {
             log_msg(data, &format!("passthrough connect fail {hostname}: {e}"));
             let _ = stream
@@ -1139,48 +1315,39 @@ async fn passthrough_video(
             return false;
         }
     };
-    let status = res.status();
-    let mut head = format!(
-        "HTTP/1.1 {} {}\r\n",
-        status.as_u16(),
-        status.canonical_reason().unwrap_or("")
+    let m = if method.eq_ignore_ascii_case("HEAD") { "HEAD" } else { "GET" };
+    let mut raw = format!(
+        "{m} {req_path} HTTP/1.1\r\nHost: {hostname}\r\nUser-Agent: {UA}\r\nAccept-Encoding: identity\r\nConnection: close\r\n"
     );
-    for k in [
-        "content-type",
-        "content-length",
-        "content-range",
-        "accept-ranges",
-        "location",
-        "etag",
-        "last-modified",
-    ] {
-        if let Some(v) = res.headers().get(k) {
-            if let Ok(vs) = v.to_str() {
-                head.push_str(&format!("{k}: {vs}\r\n"));
-            }
+    for k in ["range", "if-range", "accept", "referer", "origin"] {
+        if let Some(v) = hdrs.get(k) {
+            raw.push_str(&format!("{k}: {v}\r\n"));
         }
     }
-    head.push_str("Connection: close\r\n\r\n");
-    if stream.write_all(head.as_bytes()).await.is_err() {
+    raw.push_str("\r\n");
+    if tokio::time::timeout(Duration::from_secs(15), up.write_all(raw.as_bytes()))
+        .await
+        .is_err()
+    {
+        let _ = stream
+            .write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            .await;
         return false;
     }
-    if !method.eq_ignore_ascii_case("HEAD") {
-        loop {
-            match res.chunk().await {
-                Ok(Some(chunk)) => {
-                    if stream.write_all(&chunk).await.is_err() {
-                        break;
-                    }
+    let mut buf = [0u8; 16384];
+    loop {
+        match tokio::time::timeout(Duration::from_secs(30), up.read(&mut buf)).await {
+            Ok(Ok(n)) if n > 0 => {
+                if stream.write_all(&buf[..n]).await.is_err() {
+                    break;
                 }
-                Ok(None) => break,
-                Err(_) => break,
             }
+            _ => break,
         }
     }
     log_msg(data, &format!("passthrough {hostname} {method}"));
     false
 }
-
 async fn handle_client(
     tcp: TcpStream,
     state: Arc<Mutex<State>>,
@@ -1322,10 +1489,11 @@ fn parse_u16_arg(args: &HashMap<String, String>, key: &str, def: u16) -> u16 {
 }
 
 async fn idle_loop(state: Arc<Mutex<State>>, data: PathBuf) {
+    let mut was_idle = false;
     loop {
         tokio::time::sleep(Duration::from_secs(2)).await;
         let mut drop_dirs: Vec<PathBuf> = Vec::new();
-        let mut cleared = false;
+        let mut became_idle = false;
         {
             let mut st = state.lock().await;
             let now = now_sec();
@@ -1347,23 +1515,22 @@ async fn idle_loop(state: Arc<Mutex<State>>, data: PathBuf) {
                 .values()
                 .any(|e| e.clients.load(Ordering::Relaxed) > 0)
                 || st.passthrough_active > 0;
+            let open_conns = st.open_conns.load(Ordering::Relaxed);
+            let idle = !live && st.in_flight == 0 && open_conns == 0;
             if live {
                 let _ = std::fs::remove_file(data.join(".accel-idle"));
             }
-            if !live && st.in_flight == 0 && (!st.clients.is_empty() || st.fallback_client.is_some()) {
-                st.clients.clear();
-                st.fallback_client = None;
-                cleared = true;
-            }
-            if !live && st.in_flight == 0 && !data.join(".accel-idle").exists() {
+            if idle && !was_idle {
                 let _ = std::fs::write(data.join(".accel-idle"), format!("{}", now_sec()));
+                became_idle = true;
             }
+            was_idle = idle;
         }
         for d in drop_dirs {
             let _ = tokio::fs::remove_dir_all(d).await;
         }
-        if cleared {
-            log_msg(&data, "closed idle upstream clients");
+        if became_idle {
+            log_msg(&data, "closed idle upstream conns");
         }
     }
 }
@@ -1439,10 +1606,10 @@ async fn run_main() {
         port_alt: HashMap::new(),
         alt_keys: HashSet::new(),
         final_url: HashMap::new(),
-        clients: HashMap::new(),
-        fallback_client: None,
+        tls: build_upstream_tls(),
         fallback_port,
         passthrough_active: 0,
+        open_conns: Arc::new(AtomicUsize::new(0)),
         next_id: 0,
         in_flight: 0,
     };

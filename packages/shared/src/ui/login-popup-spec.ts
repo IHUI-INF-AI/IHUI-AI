@@ -91,15 +91,6 @@ export const LOGIN_POPUP_ROW_PADDING_X_PX = rnSpacing.md
 export const LOGIN_POPUP_BODY_FONT_PX = rnType.body.size
 
 /**
- * 小胶囊(立即升级/绑定)高度 24(规则3):RN UPGRADE_HEIGHT = 24 显式档;小程序胶囊无显式高
- * (`py-2` 撑出隐式 ~33)→ 取 RN 现档 24,小程序补同档(12px 文字在 24 盒内不裁切)。
- */
-export const LOGIN_POPUP_PILL_HEIGHT_PX = 24
-
-/** 小胶囊左右留白 10(规则2):小程序 `px-4` = 16 vs RN UPGRADE_PADDING_HORIZONTAL = 10 → 取 10。 */
-export const LOGIN_POPUP_PILL_PADDING_X_PX = rnSpacing['sm-loose']
-
-/**
  * 小胶囊文字字号 12(规则4+2):RN 现值 11 非档 → 就近吸附 12;小程序 `text-sm` = 14 → 取两端较小档 12。
  * 「立即升级」「绑定/重绑」共用。
  */
@@ -174,12 +165,6 @@ export const LOGIN_POPUP_CHECKBOX_SIZE_PX = rnSpacing.lg
 
 /** 勾选内勾号图形盒 12:两端共用(走唯一间距 token `rnSpacing.md`;16 盒内 12 不贴边)。 */
 export const LOGIN_POPUP_AGREEMENT_MARK_PX = rnSpacing.md
-
-/** 右上 × 关闭按钮盒 32:小程序的关闭是底部整宽文字按钮(承载形态差异,规则6),两档不得互抄。 */
-export const LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX = 32
-
-/** × 字形字号 18:落在既有字号档(12/14/18/24)上,无吸附(规则1,两端共用)。 */
-export const LOGIN_POPUP_CLOSE_ICON_FONT_PX = ICON_SIZES.lg
 
 /** × 关闭按钮距卡顶/右 8:RN 独有(抽屉头部区留白)。 */
 export const LOGIN_POPUP_CLOSE_INSET_PX = rnSpacing.sm

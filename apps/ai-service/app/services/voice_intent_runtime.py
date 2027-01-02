@@ -29,6 +29,33 @@ from . import voice_desktop_actions
 logger = logging.getLogger(__name__)
 
 DesktopActCallable = Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]
+WindowObserverCallable = Callable[[], Awaitable[Any]]
+
+
+def _extract_window_bounds(payload: Any) -> tuple[int, int, int, int] | None:
+    """从 active_window 回执或自定义观察结果里递归找 [x,y,width,height] 物理像素。"""
+    if isinstance(payload, dict):
+        raw = payload.get("bounds")
+        if isinstance(raw, (list, tuple)) and len(raw) == 4:
+            try:
+                x, y, width, height = (int(round(float(v))) for v in raw)
+            except (TypeError, ValueError):
+                x = y = width = height = 0
+            if width >= 100 and height >= 100 and width <= 10000 and height <= 10000:
+                return x, y, width, height
+        for value in payload.values():
+            found = _extract_window_bounds(value)
+            if found is not None:
+                return found
+        return None
+    if isinstance(payload, (list, tuple)) and len(payload) == 4 and not isinstance(payload[0], (dict, list)):
+        try:
+            x, y, width, height = (int(round(float(v))) for v in payload)
+        except (TypeError, ValueError):
+            return None
+        if width >= 100 and height >= 100 and width <= 10000 and height <= 10000:
+            return x, y, width, height
+    return None
 
 
 @dataclass(frozen=True)
@@ -94,10 +121,12 @@ class VoiceIntentRuntime:
         user_id: str,
         *,
         act: DesktopActCallable | None = None,
+        observe_window: WindowObserverCallable | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.user_id = user_id
         self._act = act
+        self._observe_window = observe_window
         self._clock = clock
         self._lock = asyncio.Lock()
         self.generation = 0
@@ -109,6 +138,8 @@ class VoiceIntentRuntime:
         self.sealed = False
         self.last_error: str | None = None
         self.events: list[dict[str, Any]] = []
+        self.verified_final_text: str | None = None
+        self._window_origin_bounds: tuple[int, int, int, int] | None = None
 
     async def _call_desktop_act(self, payload: dict[str, Any]) -> dict[str, Any]:
         if self._act is not None:
@@ -132,10 +163,16 @@ class VoiceIntentRuntime:
         self.sealed = False
         self.last_error = None
         self.events = []
+        self.verified_final_text = None
+        self._window_origin_bounds = None
         return self.generation
 
     def note_voiced(self, at: float | None = None) -> None:
         self.last_voiced_at = at if at is not None else self._clock()
+
+    def clear_verified_final_text(self) -> None:
+        """用户停顿后又继续说话:之前听到的“完整句”已过期,不能拿旧句直接提交。"""
+        self.verified_final_text = None
 
     def seal_for_commit(self) -> None:
         """提交已触发:不再接受新的分片意图,等最终转写统一结算。"""
@@ -146,15 +183,25 @@ class VoiceIntentRuntime:
         return self.spec is not None and self.status == "leading"
 
     @property
+    def has_verified_final_text(self) -> bool:
+        """说话过程中已经听到一条完整且与当前先行目标一致的可逆口令。"""
+        return self.has_active_spec and bool(self.verified_final_text)
+
+    @property
     def is_settled(self) -> bool:
         return self.status in ("idle", "committed", "rolled_back", "rollback_failed")
 
-    async def _apply_delta(
-        self, spec: IntentSpec, delta: dict[str, int]
-    ) -> tuple[bool, str]:
-        payload = spec.action_payload(delta)
-        if not payload:
-            return True, ""
+    def matches_final_text(self, text: str) -> bool:
+        """快速判断最终转写是否与本轮先行目标完全一致(供提前提交判据使用)。"""
+        if not self.has_active_spec or self.spec is None:
+            return False
+        parsed = voice_desktop_actions.reversible_desktop_intent(text, allow_partial=False)
+        if not parsed:
+            return False
+        target = IntentSpec.from_parsed(parsed)
+        return target.kind == self.spec.kind and target.values() == self.spec.values()
+
+    async def _invoke_desktop(self, payload: dict[str, Any]) -> tuple[bool, str]:
         try:
             result = await self._call_desktop_act(payload)
         except asyncio.CancelledError:
@@ -166,6 +213,43 @@ class VoiceIntentRuntime:
             return True, ""
         error = str(result.get("errorCode") or result.get("error") or "desktop_action_failed")
         return False, error
+
+    async def _apply_delta(
+        self, spec: IntentSpec, delta: dict[str, int]
+    ) -> tuple[bool, str]:
+        payload = spec.action_payload(delta)
+        if not payload:
+            return True, ""
+        return await self._invoke_desktop(payload)
+
+    async def _capture_window_origin(self) -> None:
+        """窗口类先行动作前记一次原始绝对位置/大小,回滚时按绝对坐标精确还原。
+
+        观察失败不影响先行;没有原始边界时回滚仍按四轴反向相对量兜底。
+        """
+        if self._window_origin_bounds is not None:
+            return
+        bounds: tuple[int, int, int, int] | None = None
+        if self._observe_window is not None:
+            try:
+                raw = await self._observe_window()
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - 观察失败走相对回滚兜底
+                raw = None
+            bounds = _extract_window_bounds(raw if isinstance(raw, dict) else {"bounds": raw})
+        elif self._act is None:
+            try:
+                result = await self._call_desktop_act({"action": "active_window"})
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - 观察失败走相对回滚兜底
+                result = {}
+            bounds = _extract_window_bounds(result)
+        else:
+            return
+        if bounds is not None:
+            self._window_origin_bounds = bounds
 
     @staticmethod
     def _event_motion(delta: dict[str, int]) -> dict[str, int]:
@@ -186,7 +270,37 @@ class VoiceIntentRuntime:
             return True
         spec = self.spec
         rollback = {axis: -value for axis, value in self.applied.items() if value}
-        ok, error = await self._apply_delta(spec, rollback)
+        now = self._clock()
+        if spec.kind == "window_move" and self._window_origin_bounds is not None:
+            x0, y0, w0, h0 = self._window_origin_bounds
+            ok_abs, err_abs = await self._invoke_desktop(
+                {"action": "move_window", "x": x0, "y": y0, "width": w0, "height": h0}
+            )
+            if ok_abs:
+                self.events.append(
+                    {
+                        "phase": "rollback",
+                        "kind": spec.kind,
+                        "dx": 0,
+                        "dy": 0,
+                        "absolute": {"x": x0, "y": y0, "width": w0, "height": h0},
+                        "at": now,
+                        "reason": reason,
+                    }
+                )
+                self.applied = {axis: 0 for axis in self.applied}
+                self._window_origin_bounds = None
+                return True
+            logger.debug("[voice-intent] 绝对窗口还原失败,回落相对反向: %s", err_abs)
+        ok = False
+        error = ""
+        # 回滚是安全收尾:瞬时失败/桥接抖动最多立即重试一次,仍失败才落 rollback_failed
+        for attempt in range(2):
+            ok, error = await self._apply_delta(spec, rollback)
+            if ok:
+                break
+            if attempt == 0:
+                await asyncio.sleep(0)
         now = self._clock()
         if ok:
             self.events.append(
@@ -199,6 +313,8 @@ class VoiceIntentRuntime:
                 }
             )
             self.applied = {axis: 0 for axis in self.applied}
+            if spec.kind == "window_move":
+                self._window_origin_bounds = None
             return True
         self.events.append(
             {
@@ -227,7 +343,16 @@ class VoiceIntentRuntime:
             target = IntentSpec.from_parsed(parsed)
             if not target.kind:
                 return False
+            previous_values = (
+                self.spec.values()
+                if self.spec is not None and self.spec.kind == target.kind
+                else None
+            )
+            if previous_values is not None and previous_values != target.values():
+                # 目标被修正(如 80→50):旧的完整句候选不再对应当前目标,作废重等
+                self.verified_final_text = None
             if self.spec is None or self.spec.kind != target.kind:
+                self.verified_final_text = None
                 if self.spec is not None and any(self.applied.values()):
                     if not await self._rollback_locked("kind_changed"):
                         self.status = "failed"
@@ -244,7 +369,11 @@ class VoiceIntentRuntime:
             }
             if not any(delta.values()):
                 self.status = "leading"
+                if not parsed.get("provisional"):
+                    self.verified_final_text = str(text).strip()
                 return True
+            if target.kind == "window_move":
+                await self._capture_window_origin()
             ok, error = await self._apply_delta(target, delta)
             if not ok:
                 self.status = "failed"
@@ -256,6 +385,8 @@ class VoiceIntentRuntime:
             if self.first_effect_at is None:
                 self.first_effect_at = now
             self.status = "leading"
+            if not parsed.get("provisional"):
+                self.verified_final_text = str(text).strip()
             self.events.append(
                 {
                     "phase": "speculative",
@@ -290,6 +421,8 @@ class VoiceIntentRuntime:
             "firstEffectAt": self.first_effect_at,
             "lastVoicedAt": self.last_voiced_at,
             "leadMs": lead_ms,
+            "verifiedFinal": bool(self.verified_final_text)
+            and self.status in ("leading", "committed"),
             "eventCount": len(self.events),
             "events": list(self.events),
         }
@@ -297,6 +430,9 @@ class VoiceIntentRuntime:
     async def resolve_final(self, text: str) -> dict[str, Any] | None:
         """拿最终转写结算:一致提交并复用回执,否则反向回滚后交回原链路。"""
         async with self._lock:
+            if self.status in ("rolled_back", "rollback_failed"):
+                # 已被 abort/断线收尾回滚过的轮次不再在这里重新执行,交回原链路
+                return None
             if self.spec is None:
                 if self.status in ("failed", "rollback_failed"):
                     self.status = "idle"

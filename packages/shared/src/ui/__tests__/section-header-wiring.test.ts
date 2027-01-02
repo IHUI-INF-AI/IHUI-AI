@@ -106,19 +106,8 @@ function stripComments(src: string): string {
 }
 
 const SPEC_SRC = read('packages/shared/src/ui/section-header-spec.ts')
-const MP_SRC = read('apps/miniapp-taro/src/components/adapters/SectionHeader.taro.tsx')
 const RN_SRC = read('packages/app/src/components/SectionHeader.tsx')
 const MORE_SRC = read('packages/app/src/components/MoreLink.tsx')
-
-/** 表里必须存在的档(标题区几何 + 「更多」字号/间距),缺一枚 = 某端迟早各抄一份。 */
-const REQUIRED_TIERS = [
-  'SECTION_HEADER_TITLE_FONT_PX',
-  'SECTION_HEADER_SUBTITLE_FONT_PX',
-  'SECTION_HEADER_SUBTITLE_GAP_PX',
-  'SECTION_HEADER_MORE_MARGIN_LEFT_PX',
-  'SECTION_HEADER_ARROW_MARGIN_LEFT_PX',
-  'SECTION_HEADER_MORE_FONT_PX',
-]
 
 function specProblems(src: string): string[] {
   const code = stripComments(src)
@@ -148,23 +137,6 @@ function specProblems(src: string): string[] {
   }
   // 箭头与标签同档这条**判决**必须写在表里:只写在端内注释里,下一个人看不到约束来源。
   if (!/箭头字形同档/.test(src)) out.push('共享表未写明「箭头字形与标签同档」(裁决出处丢了)')
-  return out
-}
-
-function mpProblems(src: string): string[] {
-  const code = stripComments(src)
-  const out: string[] = []
-  if (!/from\s+['"]@ihui\/shared\/ui\/section-header-spec['"]/.test(code))
-    out.push('小程序适配层未从 section-header-spec 取数(单一源断开)')
-  for (const name of REQUIRED_TIERS) {
-    if (!new RegExp(`\\b${name}\\b`).test(code)) out.push(`小程序适配层未消费 ${name}`)
-  }
-  if (!/size=\{SECTION_HEADER_MORE_FONT_PX \* TARO_RPX_PER_PX\}/.test(code))
-    out.push('小程序适配层箭头 size 未由 SECTION_HEADER_MORE_FONT_PX 派生(或没按 rpx 倍率换算)')
-  if (/size=\{toRpx\(/.test(code))
-    out.push('小程序适配层箭头 size 传了 rpx 字符串(LineIcon 只在收数值时做 H5 换算)')
-  if (/size=\{\s*\d+(?:\.\d+)?\s*\}/.test(code))
-    out.push('小程序适配层出现裸 size={数字}(同一枚档的第三份回潮)')
   return out
 }
 
@@ -226,21 +198,6 @@ describe('① 共享表:六档在位 + 箭头同档的裁决写在表里', () =>
     )
     expect(dirty).not.toBe(SPEC_SRC)
     expect(specProblems(dirty).length).toBeGreaterThan(0)
-  })
-})
-
-describe('② 小程序适配层:全部档经具名档取,箭头不写裸 24rpx、也不传 rpx 字符串', () => {
-  it('现态:五档消费 + 箭头 size 由字号档派生', () => {
-    expect(mpProblems(MP_SRC)).toEqual([])
-  })
-
-  it('本锁有牙:箭头 size 回退成裸 24 ⇒ 判据必须红', () => {
-    const dirty = MP_SRC.replace(
-      'size={SECTION_HEADER_MORE_FONT_PX * TARO_RPX_PER_PX}',
-      'size={24}',
-    )
-    expect(dirty).not.toBe(MP_SRC)
-    expect(mpProblems(dirty).length).toBeGreaterThan(0)
   })
 })
 

@@ -11,6 +11,7 @@ import {
   rnSpacing,
 } from '@ihui/design-tokens'
 import {
+  CHECKBOX_BORDER_WIDTH_PX,
   CHECKBOX_BOX_PX,
   CHECKBOX_HIT_SLOP_PX,
   CHECKBOX_MARK_PX,
@@ -71,7 +72,7 @@ export function Checkbox({
     height: boxSize,
     boxSizing: 'border-box' as const,
     borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
+    borderWidth: CHECKBOX_BORDER_WIDTH_PX,
     borderColor: checked ? 'transparent' : error ? tk.line.danger : tk.line.container,
     backgroundColor: checked ? activeColor : tk.surface.bg,
     alignItems: 'center' as const,
