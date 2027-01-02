@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import {
   buildSpreadsheetPrintHtml,
   DEFAULT_SPREADSHEET_PRINT_OPTIONS,
@@ -58,7 +59,7 @@ describe('表格打印文档生成', () => {
     })
     expect(html).toContain('@page{size:A4 landscape;margin:7mm;}')
     expect(html).toContain('data-ihui-fonts="v1"')
-    expect(html).toContain("font-family:'HarmonyOS Sans SC'")
+    expect(html).toContain(`font-family:${IHUI_STATIC_FONT_STACK};`)
     expect(html).toContain('class="sheet-table gridlines"')
     expect(html).toContain('预算 &lt;2026&gt;')
     expect(html).not.toContain('预算 <2026>')

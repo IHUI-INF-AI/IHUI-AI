@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 import { describe, expect, it } from 'vitest'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 import {
   addBoardConnector,
   addBoardElement,
@@ -109,7 +110,7 @@ describe('画板模型', () => {
     expect(svg).toContain('width="338" height="168"')
     expect(svg).toContain('<title>&lt;产品&amp;脑图&gt;</title>')
     expect(svg).toContain('@font-face')
-    expect(svg).toContain('HarmonyOS Sans SC')
+    expect(svg).toContain(`font-family="${IHUI_STATIC_FONT_STACK}"`)
     expect(svg).toContain('fill="#FEF3C7"')
     expect(svg).toContain('fill="#FFE4E6"')
     expect(svg).toContain('需求 &lt;A&gt;')
