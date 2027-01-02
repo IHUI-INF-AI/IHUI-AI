@@ -498,6 +498,9 @@ import { legacyLangchainRoutes } from './legacy-langchain.js'
 import { rewardedVideoAdRoutes } from './rewarded-video-ad.js'
 import { agentRuntimeRoutes } from './agent-runtime.js'
 import { repoWikiRoutes } from './repo-wiki.js'
+// 知识库 Wiki(2026-12-29 起 Web/RN 同批;路由/服务/api-client 三件都在库,唯独这里没注册 ⇒
+// /api/wiki/* 生产 404。与 team-memory 同型教训:路由自身测试自己 app.register 挂载,查不出"没注册"。
+import { wikiRoutes } from './wiki.js'
 // Knowledge Card:仓库级任务经验卡(2026-09-10 新增,2-1 项目知识引擎)
 import { knowledgeCardRoutes } from './knowledge-card.js'
 // D29 团队记忆面(2026-09-25 接):路由/服务/api-client 端点/web 页四件早在库,
@@ -1892,6 +1895,10 @@ export function registerRoutes(server: FastifyInstance) {
 
   // Repo Wiki:代码仓库→架构/模块知识库(遵循统一工程规范)
   server.register(repoWikiRoutes, { prefix: '/api/repo-wiki' })
+
+  // 知识库 Wiki(2026-12-29 第一刀,2027-01-02 补注册):路由内是 /spaces、/pages/:pageId 等,
+  // 挂此前缀后逐字等于 packages/api-client/src/endpoints/wiki.ts 的 fetchApi('/api/wiki/…') 路径。
+  server.register(wikiRoutes, { prefix: '/api/wiki' })
 
   // Knowledge Card:仓库级任务经验卡 CRUD + 检索(2026-09-10 立,2-1 项目知识引擎)
   server.register(knowledgeCardRoutes, { prefix: '/api/knowledge-cards' })
