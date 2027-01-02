@@ -91,12 +91,12 @@
 
 import { makeOkCasePusher } from './lib/selftest-registrant.mjs'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace, readContentsOf } from './lib/face-reader.mjs'
-import { mkScratch } from './lib/scratch-dir.mjs'
+import { mkScratch, scratchRoot } from './lib/scratch-dir.mjs'
 // G-322:「带值旗标吞值」判据全仓只许一份(§22c)。本门原有一份 `!val || val.startsWith('--')`
 // 的复制品,它只挡双划线 ⇒ `--root -x` 被当成合法目录,门跑到 `G:\...\-x` 上报「未判定」——
 // 用法错被读成取材面故障。单源 `requireFlagValue` 挡的是**任何**以 `-` 开头的 token,覆盖面更大。
@@ -243,6 +243,25 @@ function judgeSources({ root = ROOT, python, criterionSrc, cases }) {
     }
 
   let tmp = null
+  // 陈旧残留清扫(2027-01-02 立):本门每次运行会写一份 ~30MB 的 payload.json(全量 .py 源码 JSON);
+  // 进程被信号/超时杀掉时 Node 不跑 'exit' 事件 ⇒ finally 与 cleanupLiveScratch 都不执行,
+  // 实测 7 小时攒 36 个 = 1.07GB,把 Temp 体检推到 watch。本前缀只属本门、一轮只需 ~10s,
+  // 所以 30 分钟前的同名目录一定是已死的上轮留下的,本轮顺手回收(被占用就下轮再收)。
+  try {
+    const root = scratchRoot()
+    const cutoff = Date.now() - 30 * 60 * 1000
+    for (const e of readdirSync(root, { withFileTypes: true })) {
+      if (!e.isDirectory() || !e.name.startsWith('ihui-loaded-marks-')) continue
+      const p = path.join(root, e.name)
+      try {
+        if (statSync(p).mtimeMs < cutoff) rmSync(p, { recursive: true, force: true })
+      } catch {
+        /* 正被别的会话写入/占用 ⇒ 跳过，下轮再收 */
+      }
+    }
+  } catch {
+    /* 枚举不到草稿根只意味着本轮不收旧账，不影响判定 */
+  }
   try {
     tmp = mkScratch('ihui-loaded-marks-')
     const criterionPath = path.join(tmp, 'criterion.py')
