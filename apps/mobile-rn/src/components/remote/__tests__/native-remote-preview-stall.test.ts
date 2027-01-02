@@ -10,6 +10,10 @@ const source = readFileSync(
   resolve(process.cwd(), 'plugins/templates/remotehost/android/RemotePreviewView.kt'),
   'utf8',
 )
+const p2pSource = readFileSync(
+  resolve(process.cwd(), 'plugins/templates/remotehost/android/RemoteP2P.kt'),
+  'utf8',
+)
 const screenSource = readFileSync(
   resolve(
     process.cwd(),
@@ -529,6 +533,22 @@ describe('原生远控公网中继卡流恢复', () => {
       source.indexOf('override fun onMessage(webSocket: WebSocket, text: String)'),
     )
     expect(onOpen).toContain('highLatencyStreak = 0')
+  })
+
+  it('P2P 视频通道无序不重传、丢片跳帧补 IDR，解码器按开源低延迟方案择优与私有键降延迟', () => {
+    expect(p2pSource).toContain('ordered = false')
+    expect(p2pSource).toContain('maxRetransmits = 0')
+    expect(p2pSource).toContain('onP2PFrameGap')
+    expect(p2pSource).toContain('lastDeliveredFid')
+    expect(source).toContain('FEATURE_LowLatency')
+    expect(source).toContain('vdec-lowlatency')
+    expect(source).toContain('KEY_PRIORITY')
+    expect(source).toContain('LATENCY_HIGH_FRAMES = 6')
+    expect(source).toContain('LATENCY_LOW_FRAMES = 1')
+    expect(source).toContain('__keyframe_req')
+    // 解码完成立刻上屏，不再用应用层 parkNanos 60Hz 节拍攒出几十毫秒队列
+    expect(source).not.toContain('LockSupport.parkNanos')
+    expect(source).toContain('c.releaseOutputBuffer(outIdx, true)\n          onRendered()')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
