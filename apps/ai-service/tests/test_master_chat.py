@@ -1261,7 +1261,8 @@ async def test_resume_pending_alert_triages_restarts_unfinished_only(
     from app.api.v1 import master_chat as module
 
     now = datetime.now(UTC).replace(tzinfo=None)
-    old = now - timedelta(hours=module._ALERT_KEY_DEDUP_HOURS + 1)
+    old = now - timedelta(hours=module._ALERT_TRIAGE_STATE_RECOVERY_HOURS + 1)
+    within_window = now - timedelta(hours=72)
     payload = {
         "title": "部署失败",
         "text": "构建失败：测试未通过",
@@ -1289,6 +1290,12 @@ async def test_resume_pending_alert_triages_restarts_unfinished_only(
             "metadata": {"alertKey": "email:deploy-old"},
             "timestamp": old.isoformat(timespec="seconds"),
         },
+        {
+            "role": "alert_triage_pending",
+            "content": json.dumps(payload, ensure_ascii=False),
+            "metadata": {"alertKey": "email:deploy-3d"},
+            "timestamp": within_window.isoformat(timespec="seconds"),
+        },
     ]
     spawned: list[dict[str, Any]] = []
 
@@ -1307,9 +1314,10 @@ async def test_resume_pending_alert_triages_restarts_unfinished_only(
         resumed = await module.resume_pending_alert_triages()
     finally:
         module._ALERT_TRIAGE_RUNNING.discard("user-1:email:deploy-9")
+        module._ALERT_TRIAGE_RUNNING.discard("user-1:email:deploy-3d")
 
-    assert resumed == 1
-    assert [item["alert_key"] for item in spawned] == ["email:deploy-9"]
+    assert resumed == 2
+    assert [item["alert_key"] for item in spawned] == ["email:deploy-9", "email:deploy-3d"]
     assert spawned[0]["user_role"] == 1
     assert spawned[0]["severity"] == "critical"
     assert spawned[0]["alert_source"] == "ihui-deployloop"
