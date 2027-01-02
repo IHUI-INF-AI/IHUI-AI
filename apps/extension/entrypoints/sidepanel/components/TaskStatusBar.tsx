@@ -183,12 +183,14 @@ export function TaskStatusBar({
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button size="auto" variant="bare"
+              <Button size="auto" variant="ghost"
+                padX="2"
+                padY="1.5"
                 type="button"
                 onClick={() => setUserOpen(!open)}
                 aria-expanded={open}
                 aria-label={open ? t('taskStatus.collapseDetail') : t('taskStatus.expandDetail')}
-                className="gap-0 flex w-full cursor-pointer items-center gap-2 px-2 py-1.5 text-left"
+                className="gap-0 flex w-full cursor-pointer items-center gap-2 text-left hover:bg-transparent hover:text-foreground"
               >
                 <Glyph className={`h-3.5 w-3.5 shrink-0 ${glyphCls}`} aria-hidden />
                 <span className="min-w-0 flex-1 truncate text-xs font-medium" aria-live="polite">

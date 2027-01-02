@@ -18451,3 +18451,5 @@
 {"path":"scripts/data/ai-empty-state-allowlist.json","reason":"空态 AI 入口门禁彻底移除白名单机制,不再保留任何路径例外"}
 {"path": "apps/desktop/src-tauri/shell/fonts/HarmonyOS_SansSC_UIOverlay.subset.ttf", "reason": "BAR_JS 工具条改用桌面壳同一份完整 HarmonyOS Sans SC GB2312 woff2，移除此不再引用且只覆盖固定文案的旧子集字体"}
 {"path":"scripts/data/warm-border-exemptions.json","reason":"暖色描边守门改为不设豁免台账，删除空台账文件防止重新启用豁免通道"}
+{"path":"scripts/data/button-padding-auto-exemptions.json","reason":"按钮内边距审计改为零豁免直判，删除静态内边距空台账"}
+{"path":"scripts/data/button-dynamic-padding-exemptions.json","reason":"按钮内边距审计改为零豁免直判，删除动态内边距空台账"}

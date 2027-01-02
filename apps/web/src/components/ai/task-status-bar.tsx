@@ -200,13 +200,16 @@ export function TaskStatusBar() {
   return (
     <div className="mx-4 mb-2" data-testid="task-status-bar" data-kind={view.kind}>
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
         onClick={() => setUserOpen(!open)}
         aria-expanded={open}
         aria-label={open ? t('collapseDetail') : t('expandDetail')}
-        className={cn('group/stream-row w-full', STREAM_HEADER_ROW_CLASS)}
+        className={cn(
+          'group/stream-row w-full hover:bg-transparent hover:text-foreground',
+          STREAM_HEADER_ROW_CLASS,
+        )}
       >
         <StreamStatusIcon status={KIND_STREAM_STATUS[view.kind]} />
         <span
