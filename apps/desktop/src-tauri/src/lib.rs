@@ -913,6 +913,9 @@ fn quit_app(app: tauri::AppHandle) {
     // 2026-09-28:退出序列抽成 exit_application(),与托盘「退出」、「关闭窗口→退出」
     // (close_behavior=quit)、resolve_close_choice 共用同一份实现 —— 四处算同一件事,
     // 各写一遍必然漂移(兜底武装顺序就是其中最容易漂的一步)。
+    // 2027-01-02:先立即隐藏主窗,背景落盘/事件循环再忙也不让用户对着"点了没反应"的窗口等。
+    let _ = hide_main_window_for_close(&app);
+    startup_trace("close-hide-done");
     exit_application(&app);
 }
 
@@ -1018,6 +1021,7 @@ fn maybe_run_broker_successor_helper() -> bool {
 /// save_window_state 卡住了(store 访问 / 窗口几何取值 / 落盘都可能阻塞)。兜底写在会被卡住
 /// 的代码之后,等于没有兜底。
 fn exit_application(app: &tauri::AppHandle) {
+    startup_trace("close-exit-enter");
     arm_forced_exit(app, QUIT_FORCED_EXIT_GRACE_SECS);
     #[cfg(target_os = "windows")]
     spawn_standby_broker_after_exit(app);
@@ -1028,15 +1032,23 @@ fn exit_application(app: &tauri::AppHandle) {
     // 不消费退出请求也会强杀，不会留下退不掉的进程。
     let app_bg = app.clone();
     std::thread::spawn(move || {
+        startup_trace("close-exit-bg-start");
         // 2026-11-15 立(终端执行层 防孤儿):退出时清空全部终端会话,Windows 走 Job Object
         // TerminateJobObject 清整树,POSIX 走进程组 SIGTERM——不留无主子进程。
         app_bg
             .try_state::<terminal_session::TerminalManager>()
             .inspect(|mgr| mgr.kill_all());
+        startup_trace("close-exit-after-terminal");
         let _ = save_window_state(Some("main".to_string()), app_bg.clone());
+        startup_trace("close-exit-saved-main");
         let _ = save_window_state(Some("admin".to_string()), app_bg.clone());
+        startup_trace("close-exit-saved-admin");
         let app_main = app_bg.clone();
-        let _ = app_bg.run_on_main_thread(move || app_main.exit(0));
+        let _ = app_bg.run_on_main_thread(move || {
+            startup_trace("close-exit-app-exit-call");
+            app_main.exit(0);
+        });
+        startup_trace("close-exit-posted-main");
     });
 }
 
@@ -6521,13 +6533,28 @@ struct CloseGateState {
     generation: u64,
 }
 
-/// 等前端答复的上限:超过就按「有托盘→hide / 无托盘→quit」兜底,并喊一行 warn。
-/// 关窗询问的兜底时限。这条**不是**人的决策时间预算,而是"前端根本没接住这条事件"
-/// (webview 卡死 / 监听没注册)的机器故障兜底 —— 3s 会让正常Speed的用户点慢一点就被
-/// 兜底顶掉,而迟到的答复按 pending 已认领只能记一笔,用户视角是"弹框自己消失了、
-/// 我点什么用没有"(2026-09-28 真机走这一路时实测到的体感)。取 30s:仍然有界,
-/// 但人在 30 秒内不可能没注意到一个居中的模态。
-const CLOSE_ASK_TIMEOUT_MS: u64 = 30_000;
+/// 等前端确认接住询问的上限:超过就按「有托盘→hide / 无托盘→quit」原生兜底。
+///
+/// 这里只等「ack」而不是等用户作答:一旦前端 ack,看门狗立刻退出,弹窗开多久都由人决定。
+/// 1200ms 足够正常页面的同步事件往返;真正要消灭的是**前端没接住**的场景 ——
+/// 冷启动页面还没挂监听、重载窗口期、或 webview 卡死。旧口径 30s 会让用户点了关闭后
+/// 盯着毫无变化的窗口干等半分钟(李总实报"关闭都关不了"),现改为 1.2s 内直接原生兜底。
+const CLOSE_ASK_ACK_TIMEOUT_MS: u64 = 1_200;
+
+/// Ask 档前端没接住时的原生兜底:有托盘→立刻原生隐藏(可从托盘唤回),无托盘→退出。
+/// 与冷启动未就绪分支、看门狗超时分支共用,保证一次关闭只落一个终态。
+fn close_ask_native_fallback(app: &tauri::AppHandle, tray_present: bool) {
+    if tray_present {
+        apply_close_hide(app);
+        log::warn!("[desktop-prefs] 关窗询问未送达前端 ⇒ 原生兜底 hide");
+    } else {
+        let _ = hide_main_window_for_close(app);
+        startup_trace("close-hide-done");
+        spawn_close_events(app, vec!["desktop-before-close"]);
+        log::warn!("[desktop-prefs] 关窗询问未送达前端且托盘不在 ⇒ 原生兜底 quit");
+        exit_application(app);
+    }
+}
 
 fn lock_close_gate(gate: &CloseGate) -> std::sync::MutexGuard<'_, CloseGateState> {
     // 事件循环里绝不因为别人 panic 过就再 panic 一次(锁中毒取内值继续)。
@@ -6577,7 +6604,7 @@ fn submit_close_answer(app: &tauri::AppHandle, choice: &str) -> Option<u64> {
         log::warn!(
             "[desktop-prefs] 收到关窗答复 {choice},但已无挂起的询问(多半是 {}ms 超时兜底先落了);\
              仍按用户的选择执行,不再另判一次",
-            CLOSE_ASK_TIMEOUT_MS
+            CLOSE_ASK_ACK_TIMEOUT_MS
         );
         return None;
     }
@@ -6598,7 +6625,7 @@ fn submit_close_answer(app: &tauri::AppHandle, choice: &str) -> Option<u64> {
 fn spawn_close_ask_watchdog(app: tauri::AppHandle, generation: u64) {
     std::thread::spawn(move || {
         let gate = app.state::<CloseGate>();
-        let deadline = Instant::now() + Duration::from_millis(CLOSE_ASK_TIMEOUT_MS);
+        let deadline = Instant::now() + Duration::from_millis(CLOSE_ASK_ACK_TIMEOUT_MS);
         // Rust 1.97 起 wait_timeout_while 返回 Result(锁中毒在这一层给出);
         // 中毒时取内值继续判定 —— 事件循环里绝不因为别人 panic 过就把自己也 panic 掉。
         let waited = gate.answered.wait_timeout_while(
@@ -6625,15 +6652,11 @@ fn spawn_close_ask_watchdog(app: tauri::AppHandle, generation: u64) {
         // 与本仓「不得有静默无终态路径」同一条禁令:兜底要落,而且要说清为什么落。
         let tray_present = app.tray_by_id("main").is_some();
         log::warn!(
-            "[desktop-prefs] 关窗询问 {}ms 内前端未答复 ⇒ 兜底 {}(web 层没接住这条事件?)",
-            CLOSE_ASK_TIMEOUT_MS,
+            "[desktop-prefs] 关窗询问 {}ms 内前端未接住 ⇒ 原生兜底 {}(web 层没接住这条事件?)",
+            CLOSE_ASK_ACK_TIMEOUT_MS,
             if tray_present { "hide" } else { "quit" }
         );
-        if tray_present {
-            apply_close_hide(&app);
-        } else {
-            exit_application(&app);
-        }
+        close_ask_native_fallback(&app, tray_present);
     });
 }
 
@@ -6703,11 +6726,23 @@ pub(crate) fn hide_main_window(app: &tauri::AppHandle) -> bool {
     }
 }
 
+/// 关闭/隐藏路径专用:先隐藏主窗，再把冷启动预览浮窗也收起销毁。
+/// 预览窗是主窗 owner 的顶层 WS_POPUP，主窗隐藏时它可能仍留在屏幕上；
+/// 而且 DestroyWindow 必须回到创建它的主线程执行（看门狗兜底在后台线程），
+/// 所以统一经 run_on_main_thread 投递 hide_now。
+fn hide_main_window_for_close(app: &tauri::AppHandle) -> bool {
+    let hidden = hide_main_window(app);
+    let app_preview = app.clone();
+    let _ = app.run_on_main_thread(move || crate::cold_preview::hide_now());
+    hidden
+}
+
 /// 隐藏主窗口 + 持久化状态 —— 关闭按钮的关键路径只负责立刻隐藏；
 /// 窗口几何落盘(store.save 可能阻塞近 1 秒)挪到隐藏完成后的后台线程，
 /// 避免「点关闭先卡一秒才消失」。隐藏不改变窗口几何，后台读取到的仍是当前摆放。
 fn apply_close_hide(app: &tauri::AppHandle) {
-    let _ = hide_main_window(app);
+    let _ = hide_main_window_for_close(app);
+    startup_trace("close-hide-done");
     let app_handle = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         if let Err(e) = save_window_state(Some("main".to_string()), app_handle) {
@@ -6948,6 +6983,10 @@ fn resolve_close_choice(
         }
         "quit" => {
             submit_close_answer(&app, "quit");
+            // 点下弹窗里的退出后,先原生隐藏再走后台退出序列:落盘/事件循环再忙,
+            // 用户也不会看到"弹窗关了但主界面还僵在屏幕上不动"。
+            let _ = hide_main_window_for_close(&app);
+            startup_trace("close-hide-done");
             exit_application(&app);
             Ok(())
         }
@@ -11462,6 +11501,7 @@ fn inject_main_post_load_scripts<R: tauri::Runtime>(wv: &tauri::Webview<R>) {
             // 2026-09-28 之前这里是硬编码的"一律隐藏到托盘"。
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if label == "main" {
+                    startup_trace("close-requested-enter");
                     // 先无条件 prevent_close:前端慢/没接住时,窗口也绝不能在这次决策期间消失
                     // (2026-09-28 立;此前 hide 是硬编码的,新加"询问"这一档后这条顺序更要紧)。
                     api.prevent_close();
@@ -11483,20 +11523,34 @@ fn inject_main_post_load_scripts<R: tauri::Runtime>(wv: &tauri::Webview<R>) {
                         }
                         CloseDecision::Quit => {
                             // 退出也先隐藏，视觉反馈即时；草稿保存与窗口状态落盘都在后台线程。
-                            let _ = hide_main_window(&app);
+                            let _ = hide_main_window_for_close(&app);
+                            startup_trace("close-hide-done");
                             spawn_close_events(&app, vec!["desktop-before-close"]);
                             exit_application(&app);
                         }
                         CloseDecision::Ask => {
-                            // 顺序要紧:先挂账,**再** emit。反过来的话前端若在两者之间答完,
-                            // 挂账还没建立 ⇒ 答复被当成"无挂起",而随后建好的账会在 3s 后
-                            // 落一次兜底动作 —— 用户刚点的「取消」会被一次凭空 hide 顶掉。
-                            let generation = begin_close_ask(&app);
-                            spawn_close_events(
-                                &app,
-                                vec!["desktop-before-close", "desktop-close-requested"],
-                            );
-                            spawn_close_ask_watchdog(app.clone(), generation);
+                            if !MAIN_PAGE_READY.load(std::sync::atomic::Ordering::SeqCst) {
+                                // 2027-01-02(关窗卡死根治):冷启动期主文档还没加载完成,
+                                // 前端关闭询问监听根本还没挂上;旧逻辑照样 emit 一个没人接的事件
+                                // 再等 30s 看门狗,用户看到的是"点了关闭毫无反应、程序关不掉"。
+                                // 主文档未就绪时直接原生兜底隐藏;即使已就绪但监听未接住,
+                                // 看门狗也改成 1.2s 内原生兜底。
+                                log::warn!(
+                                    "[desktop-prefs] 关窗询问:主文档尚未加载完成(冷启动期) ⇒ 跳过询问直接原生兜底"
+                                );
+                                startup_trace("close-ask-skip-not-ready");
+                                close_ask_native_fallback(&app, tray_present);
+                            } else {
+                                // 顺序要紧:先挂账,**再** emit。反过来的话前端若在两者之间答完,
+                                // 挂账还没建立 ⇒ 答复被当成"无挂起",而随后建好的账会在 3s 后
+                                // 落一次兜底动作 —— 用户刚点的「取消」会被一次凭空 hide 顶掉。
+                                let generation = begin_close_ask(&app);
+                                spawn_close_events(
+                                    &app,
+                                    vec!["desktop-before-close", "desktop-close-requested"],
+                                );
+                                spawn_close_ask_watchdog(app.clone(), generation);
+                            }
                         }
                     }
                 } else if label == "admin" {

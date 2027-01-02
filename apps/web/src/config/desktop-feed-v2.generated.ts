@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.51.7",
+  "version": "1.51.8",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.51.7：外链纯冷启动交接再提速与抗卡顿——①撤预览后的营销页静置 CSS 与首屏错误边界自愈脚本不再在主线程同步执行，改由后台在交接完成后 160ms 静默装入，撤预览消息不再被堵；②主界面与停靠外链页无论谁先 Finished，最后一方就绪后都在主线程直接短延迟（24ms）销毁预览窗，不再绕「后台计时线程+回投主线程」一跳，也不再出现主界面先完成时白等 480ms 的偶发半秒停顿；实测 both-ready→hidden 稳定 30~31ms（1.51.5 基线 47~488ms），冷启动高负载下不再抖出半秒卡顿；同时保留 1.51.6 截屏识字 4K 小字/符号密集行逐字模板还原与 1.51.5 停靠页优先双页面并行加载、整窗缓存预览预缩放、首页关键子资源内存直供、关闭/退出移出主线程、更新器 16 线程并发刷盘、外链 IPv4 直连预取与网络加速·8K 全部优化。完全离线、零付费。",
+  "notes": "智汇AI 桌面端 1.51.8：关闭按钮与卡死彻底修复——①冷启动主页面尚未加载完成时点关闭，不再把询问事件发给还没挂监听的前端后干等 30 秒，直接原生兜底收进托盘（无托盘则直接退出），实测点击到窗口消失 0~72 毫秒；②主页面就绪后询问改为最多等 1.2 秒前端确认（实测毫秒级确认），等不到同样原生兜底，不会再出现点关闭毫无反应；③退出/隐藏一律先把主窗口和冷启动缓存预览浮窗一起藏掉再后台落盘，退出实测隐藏 21~28 毫秒、进程 325~527 毫秒内完全退出（原 1.51.7 实测隐藏 1.1 秒、退出 4.2 秒）；同时保留 1.51.7 外链冷启动交接 30 毫秒级撤预览与 1.51.6/1.51.5 的全部优化。完全离线、零付费。",
   "payload": {
-    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.51.7-windows-x86_64.zip",
-    "size": 275751758,
-    "sha256": "2c56b5a31586ebb36bf3711ab001070977c3475c7df81eac44e536b36252a3b1",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEdQRjRPL21vZVNJaS9uYnhEWHBBdTRaTWt4ZWZmWFUwK1pCdkx4aWlZekMyYjBjazJ3aGNMZktxbkMrc245RXZUalVEZGFWK2FuTVRITmpsSXdNNEFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODcyMjI1CWZpbGU6aWh1aS0xLjUxLjctd2luZG93cy14ODZfNjQuemlwCnZka2RZRmRtSzdHczdjZXBNNGhqUUNYK2hHNXR3d3NXdGVscjlxWXlHZ3ZmYzZ0a3NlMGMvaUpQaXFWNG5ad0VDUVNZVCtXTEJvZVJDKzQ4RXVJb0RRPT0K",
+    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.51.8-windows-x86_64.zip",
+    "size": 284279306,
+    "sha256": "378d34b65d8290f3dbc55d4e80398d0ec709fb995dd3e2663ede43562e4b89e8",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEFmcmdBZk05VXFoSnhKaVdvQnNuK3ZKWlhXWkNxMHN6TkljWGE4R3V1bkJMWklXSEwvL2VnVmt3dnJ2S2dxcnZ0MXRRWnRYenJjZEtrc2RPa0ZqYUFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODc2MTU0CWZpbGU6aWh1aS0xLjUxLjgtd2luZG93cy14ODZfNjQuemlwCk5YdDBCQSsrWXBhanBmRWJGNW5FckNTVC9sTDdEVWNWNlRvVzlEbGp2aFpINFNObCtzK05mTHd6akk5WEJPaHQ3YUF4WGhFeXJqUkFPb1pBWmxZS0FRPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
