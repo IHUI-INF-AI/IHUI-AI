@@ -1087,7 +1087,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
             return (
               <OptionChip
                 key={p.key}
-                role="tab"
+                role="radio"
                 selected={active}
                 variant="soft"
                 palette={{

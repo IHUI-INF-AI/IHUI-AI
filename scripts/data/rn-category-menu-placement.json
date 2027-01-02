@@ -263,6 +263,7 @@
     {
       "file": "packages/app/src/features/agent-teams/AgentTeamsScreen.tsx",
       "placements": [
+        "field",
         "field"
       ]
     },
