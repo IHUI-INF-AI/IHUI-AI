@@ -46,6 +46,8 @@ import {
   // 新会话先拿到服务端会话主键再开流(与 Web use-chat/send-message.ts 同链),否则首轮
   // metadata 无 conversationId,用户消息无法前置落库、助手回调也带不上会话。
   createConversation,
+  // 媒体轮不走 chatStream 回调落库：复用同一消息持久化接口，保证历史可回看。
+  sendMessage as persistChatMessage,
   // D77(2026-10-17):业务表单应答上行 —— 唯一装配/传输出口(buildFormResponseEvent +
   // postFormResponse 从 @ihui/api-client 导出,端内不另起传输层)。
   buildFormResponseEvent,
@@ -1494,6 +1496,29 @@ export default function ChatPage() {
             setThinking(true)
             const controller = new AbortController()
             abortRef.current = controller
+            // 媒体轮不走 chatStream 回调落库：与媒体执行并行建会话，结果出来后把
+            // 用户提问与带 Markdown 链接的助手结果写入服务端历史，刷新/换端可回看。
+            const roundSessionPromise = (async (): Promise<string> => {
+              let roundSessionId = sessionId
+              if (!siblingVersion && !roundSessionId) {
+                try {
+                  const created = await createConversation({
+                    model: selectedModelId || undefined,
+                  })
+                  if (created.success && created.data?.conversation?.id) {
+                    roundSessionId = created.data.conversation.id
+                    setSessionId(roundSessionId)
+                  }
+                } catch (e) {
+                  logger.warn(
+                    'pkg-ai/ai/chat',
+                    'media-new-conversation.create-failed',
+                    String((e as Error)?.message ?? e),
+                  )
+                }
+              }
+              return roundSessionId
+            })()
             const abortedOutcome: MediaChatOutcome = {
               status: 'error',
               toolName,
@@ -1554,6 +1579,15 @@ export default function ChatPage() {
                   }
                 }),
               )
+              const roundSessionId = await roundSessionPromise
+              if (roundSessionId) {
+                try {
+                  await persistChatMessage(roundSessionId, text, 'user')
+                  await persistChatMessage(roundSessionId, outcome.content, 'assistant')
+                } catch {
+                  // 历史落库失败不覆盖本轮界面结果
+                }
+              }
             } finally {
               detachAbort()
               const ownsTurn = abortRef.current === controller || abortRef.current === null

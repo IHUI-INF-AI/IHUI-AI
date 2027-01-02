@@ -113,6 +113,7 @@ import {
   postSessionGoal,
   rateChatMessage,
   resolveFileUrl,
+  sendMessage as persistChatMessage,
   setMessageFlags,
   steerChatStream,
   streamChat,
@@ -1936,6 +1937,23 @@ export function ChatScreen() {
         setStreamingAssistantId(mediaMsg.id)
         const controller = new AbortController()
         abortRef.current = controller
+        // 媒体轮不走 chatStream 回调落库：复用普通会话的建会话 + 消息持久化接口，
+        // 与媒体执行并行建会话，结果出来后把用户提问与带 Markdown 链接的助手结果写入历史。
+        const roundConversationPromise = (async (): Promise<string | null> => {
+          let roundConversationId = conversationId
+          if (!regenerateVersion && !roundConversationId) {
+            try {
+              const created = await createConversation({ model })
+              if (created.success && created.data?.conversation?.id) {
+                roundConversationId = created.data.conversation.id
+                setConversationId(roundConversationId)
+              }
+            } catch {
+              // 建会话失败不阻断本轮媒体生成
+            }
+          }
+          return roundConversationId
+        })()
         void executeMediaModelChat({
           text,
           model,
@@ -1943,7 +1961,7 @@ export function ChatScreen() {
           files: inputFiles,
           signal: controller.signal,
         })
-          .then((outcome) => {
+          .then(async (outcome) => {
             const media = outcome.result as {
               image_url?: unknown
               audio_url?: unknown
@@ -1977,6 +1995,14 @@ export function ChatScreen() {
                   : m,
               ),
             )
+            const roundConversationId = await roundConversationPromise
+            if (!roundConversationId) return
+            try {
+              await persistChatMessage(roundConversationId, text, 'user')
+              await persistChatMessage(roundConversationId, outcome.content, 'assistant')
+            } catch {
+              // 历史落库失败不覆盖本轮界面结果
+            }
           })
           .finally(() => {
             // 已被停止/换档或已开新一轮：旧媒体轮不得把新一轮的流式状态关掉。
