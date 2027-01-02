@@ -189,7 +189,7 @@ const rscPrefetchCache = new Map()
 
 // 2026-12-17 第六轮：公开页字体子集（2027-01-01 起默认关闭）。
 // 禁用原因：IHUI Public Sans 路线子集覆盖率不足，路由子集外字符大量回落到系统微软雅黑，
-// 导致同页字体混杂、全站不统一。现在默认使用设计令牌指定的 HarmonyOS Sans SC UI /
+// 导致同页字体混杂、全站不统一。现在默认使用设计令牌指定的 HarmonyOS Sans SC /
 // HarmonyOS Sans SC（core/rest + 全量 slices），仅显式设置 IHUI_LOCAL_EDGE_PUBLIC_FONTS=1 才启用旧方案。
 const PUBLIC_FONT_DIR = process.env.IHUI_LOCAL_EDGE_PUBLIC_FONT_DIR || join(HERE, 'public-edge', 'fonts')
 const PUBLIC_FONT_PREFIX = '/__edge/fonts/'
@@ -4103,7 +4103,7 @@ function sendBadGateway(res, err) {
     res.writeHead(502, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
   }
   if (!res.writableEnded) {
-    res.end(`<!doctype html><meta charset="utf-8"><title>本机加速器暂不可用</title><style>@font-face{font-family:'HarmonyOS Sans SC UI';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2) format('woff2');font-display:swap}body{font:15px/1.7 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;padding:32px}</style><body>本机加速器暂不可用：${String(err?.message || err)}</body>`)
+    res.end(`<!doctype html><meta charset="utf-8"><title>本机加速器暂不可用</title><style>@font-face{font-family:'HarmonyOS Sans SC';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Light.woff2) format('woff2');font-display:swap;font-weight:300}@font-face{font-family:'HarmonyOS Sans SC';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2) format('woff2');font-display:swap;font-weight:500}@font-face{font-family:'HarmonyOS Sans SC';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2) format('woff2');font-display:swap;font-weight:600 800}@font-face{font-family:'HarmonyOS Sans SC';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2) format('woff2');font-display:swap;font-weight:400}body{font:15px/1.7 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;padding:32px}</style><body>本机加速器暂不可用：${String(err?.message || err)}</body>`)
   }
 }
 

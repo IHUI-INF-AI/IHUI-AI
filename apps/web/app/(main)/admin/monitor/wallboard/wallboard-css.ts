@@ -4,8 +4,8 @@
 
 export const WALLBOARD_CSS = `
 .wb-root {
-  --wb-font-display: var(--font-sans, 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif);
-  --wb-font-num: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --wb-font-display: var(--font-sans, 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  --wb-font-num: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   /* 刻意不给底:大屏直接坐在工作区自己的背景上(机主 2026-10-20 定档:灰底 + 网格线是多余的一层壳)。 */
 }
 .wb-display { font-family: var(--wb-font-display); }

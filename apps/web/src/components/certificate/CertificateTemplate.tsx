@@ -289,7 +289,7 @@ function CertificateSeal({ size = 80, orgShort = 'IHUI' }: CertificateSealProps)
         strokeDasharray="2 2"
       />
       {/* 外圈文字(机构缩写,环绕) */}
-      <text fill="currentColor" fontSize={9} fontFamily="HarmonyOS Sans SC UI, HarmonyOS Sans SC, sans-serif" fontWeight="600" letterSpacing="2">
+      <text fill="currentColor" fontSize={9} fontFamily="HarmonyOS Sans SC, HarmonyOS Sans SC, sans-serif" fontWeight="600" letterSpacing="2">
         <textPath href="#seal-circle-path" startOffset="0%">
           {`★ ${orgShort} ★ OFFICIAL SEAL ★ ${orgShort} ★`}
         </textPath>

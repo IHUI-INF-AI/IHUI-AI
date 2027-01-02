@@ -8,7 +8,7 @@ import { WorkspacePortalScope } from '@ihui/ui-react'
 import { readPreferredLocale, type LocaleKey } from '@/lib/localized-meta'
 
 // 全站统一字体作用域：保留 .font-scope-marketing 类名供首页/聊天页复用，
-// 字体栈与根布局同源 --font-sans（HarmonyOS Sans SC UI / HarmonyOS Sans SC 全量 slices）。
+// 字体栈与根布局同源 --font-sans（HarmonyOS Sans SC / HarmonyOS Sans SC 全量 slices）。
 import './marketing-fonts.css'
 
 /**

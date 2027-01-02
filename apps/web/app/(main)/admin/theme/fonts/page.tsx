@@ -29,7 +29,6 @@ interface FontItem {
 
 const SYSTEM_FONTS = [
   'HarmonyOS Sans SC',
-  'HarmonyOS Sans SC UI',
 ]
 
 export default function FontsPage() {

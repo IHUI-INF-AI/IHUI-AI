@@ -380,7 +380,7 @@ GB2312 一级 3755 字缺 2178)。运行时动态中文(用户昵称、知识库
 | Medium(500) | `HarmonyOS_SansSC_Medium.gb2312-l1.woff2` | 源码扫描 ∪ GB2312 一级(5766 码位) | 582 KB | 强调/次级标题 |
 | Bold(600–700) | `HarmonyOS_SansSC_Bold.gb2312-l1.woff2` | 同上 | 585 KB | 标题;本家族官方无 Semibold 面,600 由该面代打(已在 `@font-face` 显式声明 `font-weight: 600 700`) |
 | Thin(100) / Light(300) | `HarmonyOS_SansSC_{Thin,Light}.subset.woff2` | 源码扫描窄档 | 373 / 375 KB | 全站几乎不用,不为它付体积 |
-| 营销首页专用 | `HarmonyOS_SansSC_home-subset-v1-{400,500,700}.woff2` | 首页去重字(更窄) | 69 / 70 / 70 KB | FEO 决策,见 `apps/web/app/(marketing)/marketing-fonts.css` |
+| 营销首页专用 | 已删除（2027-01-02 第55批） | 统一改用完整官方四档字库，不再保留窄子集 | — | 全项目字体统一收口，见 `apps/web/app/globals.css` / `apps/web/app/font-slices.css` |
 
 | 文件 | 用途 |
 |------|------|

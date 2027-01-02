@@ -26,7 +26,7 @@ function loadCoverFontCss(): Promise<string> {
       for (const file of candidates) {
         try {
           const buf = await readFile(file)
-          return `@font-face{font-family:'HarmonyOS Sans SC UI';src:url(data:font/woff2;base64,${buf.toString('base64')}) format('woff2');font-weight:600 900;font-style:normal;font-display:block}`
+          return `@font-face{font-family:'HarmonyOS Sans SC';src:url(data:font/woff2;base64,${buf.toString('base64')}) format('woff2');font-weight:600 900;font-style:normal;font-display:block}`
         } catch {
           // 尝试下一个候选路径
         }

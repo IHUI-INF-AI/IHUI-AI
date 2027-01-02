@@ -10,7 +10,7 @@ describe('设计器预览 iframe 统一 Harmony 字体', () => {
   it('片段 HTML 注入项目字体 @font-face 与基础字体栈，并带可剔除的注入标记', () => {
     const doc = buildSrcDoc('<p>中文</p>', false)
     expect(doc).toContain('data-ihui-injected="true" data-ihui-fonts="v1"')
-    expect(doc).toContain("font-family:'HarmonyOS Sans SC UI'")
+    expect(doc).toContain("font-family:'HarmonyOS Sans SC'")
     expect(doc).toContain('html,body{font-family:')
   })
 

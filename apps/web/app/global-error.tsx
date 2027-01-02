@@ -31,9 +31,9 @@ export default function GlobalError({
     <html lang="zh-CN">
       <head>
         <style>{`
-          @font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'); font-weight: 600 700; font-style: normal; font-display: swap; }
+          @font-face { font-family: 'HarmonyOS Sans SC'; src: url('/fonts/HarmonyOS_SansSC_Light.woff2') format('woff2'); font-weight:300; font-style: normal; font-display: swap; }@font-face { font-family: 'HarmonyOS Sans SC'; src: url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'HarmonyOS Sans SC'; src: url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'HarmonyOS Sans SC'; src: url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'); font-weight: 600 800; font-style: normal; font-display: swap; }
         `}</style>
       </head>
       <body>
@@ -48,7 +48,7 @@ export default function GlobalError({
             padding: '16px',
             textAlign: 'center',
             // 独立错误页不加载 globals，这里自托管同源 HarmonyOS 字库直接加载
-            fontFamily: "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+            fontFamily: "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif",
           }}
         >
           <AlertCircle size={48} color="var(--color-destructive)" />

@@ -219,7 +219,7 @@ export function AiCursorOverlay() {
               textAnchor="middle"
               fontSize="21"
               fontWeight="900"
-              fontFamily="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+              fontFamily="'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
               fill="#ffffff"
               stroke="#0c4a6e"
               strokeWidth="1.6"
