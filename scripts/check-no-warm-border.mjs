@@ -66,7 +66,7 @@
  *
  * 定级与棘轮(§12e):`--staged` 走差值棘轮,锚点 = 该文件 HEAD 自身命中数 ⇒ 只拦"本次把暖色描边
  * 加回来";全量档判 HEAD 面 ⇒ 只报数。升 blocking 的前置 = 存量归零,立项时三处修复已同笔落地。
- * 出口:具名到期台账 `scripts/data/warm-border-exemptions.json`(**无行内豁免**)。
+ * 出口:不设豁免台账或行内豁免(旧 `warm-border-exemptions.json` 已删除)。
  *
  * 退出码:0 = 通过 / 1 = BLOCK 级失败 / 2 = 无法判定。
  */
@@ -93,7 +93,6 @@ const SKIP_ENV = 'HUSKY_SKIP_WARM_BORDER'
 const rootFlag = requireFlagValue(process.argv.slice(2), '--root', { noun: '被审仓目录参数' })
 const rootArg = (rootFlag.value ?? '').trim()
 const root = rootArg !== '' ? resolve(rootArg) : join(dirname(fileURLToPath(import.meta.url)), '..')
-const EXEMPTIONS_REL = 'scripts/data/warm-border-exemptions.json'
 
 /** W1 射程:各端样式与组件源 */
 const STYLE_SCOPES = [
@@ -562,50 +561,6 @@ function colorsInputsOf(stylesRel) {
   return qualifier === 'values' ? [base] : [base, `${resRoot}/${qualifier}/colors.xml`]
 }
 
-/** 豁免台账形状判据:坏 ⇒ error(调用方必须 exit 2,不得当"无豁免"继续)。 */
-function loadExemptions(raw) {
-  if (typeof raw !== 'string') return { rows: [], error: '台账读不到' }
-  let parsed
-  try {
-    parsed = JSON.parse(raw.replace(/^﻿/, ''))
-  } catch (e) {
-    return { rows: [], error: `JSON 解析失败:${e.message}` }
-  }
-  if (!Array.isArray(parsed?.exemptions)) return { rows: [], error: '缺 exemptions 数组' }
-  return { rows: parsed.exemptions, error: null }
-}
-
-/** 命中所属判据族(W1-css/W1-tw/W1-rn 都算 W1)。 */
-function ruleFamily(rule) {
-  return String(rule).startsWith('W1') ? 'W1' : String(rule)
-}
-
-/**
- * 套具名到期台账。未到期 ⇒ 摘除;到期 / until 不可解析 ⇒ 回队列并点名(§0.7"验过才免"会到期)。
- * @param hits [{file, rule, ...}]
- */
-function applyExemptions(hits, rows, now = new Date()) {
-  const kept = []
-  const expiredOrBroken = []
-  for (const h of hits) {
-    const fam = ruleFamily(h.rule)
-    const row = rows.find((e) => e && e.file === h.file && (e.rule === '*' || e.rule === fam))
-    if (!row) {
-      kept.push(h)
-      continue
-    }
-    const until = new Date(row.until)
-    if (Number.isNaN(until.getTime())) {
-      kept.push(h)
-      expiredOrBroken.push({ row, reason: 'until 不可解析' })
-    } else if (until < now) {
-      kept.push(h)
-      expiredOrBroken.push({ row, reason: `已到期 ${row.until}` })
-    }
-  }
-  return { kept, expiredOrBroken }
-}
-
 /**
  * 差值棘轮:锚点 = 该文件 HEAD 自身命中数(§0.5)。只报"本次加回来的"那几处。
  * @param current Map<rel, hits[]> 被审面
@@ -991,30 +946,8 @@ function runSelfTest() {
     ok(ratchetDiff(cur, new Map()).length === 1, 'HEAD 无此文件 ⇒ 锚点 0,新文件带命中必红')
   }
 
-  // ── 组 8 豁免 ──
-  {
-    const rows = [
-      { file: 'a.css', rule: 'W1', until: '2099-01-01' },
-      { file: 'b.css', rule: 'W1', until: '2020-01-01' },
-      { file: 'c.css', rule: 'W1', until: 'not-a-date' },
-      { file: 'd.css', rule: '*', until: '2099-01-01' },
-    ]
-    const now = new Date('2026-10-20')
-    ok(applyExemptions([{ file: 'a.css', rule: 'W1-css' }], rows, now).kept.length === 0, '未到期具名豁免必须生效')
-    const r2 = applyExemptions([{ file: 'b.css', rule: 'W1-css' }], rows, now)
-    ok(r2.kept.length === 1 && r2.expiredOrBroken.length === 1, '已到期豁免必须回队列')
-    const r3 = applyExemptions([{ file: 'c.css', rule: 'W1-tw' }], rows, now)
-    ok(r3.kept.length === 1 && r3.expiredOrBroken.length === 1, 'until 不可解析 ⇒ 回队列,不静默放行')
-    ok(applyExemptions([{ file: 'd.css', rule: 'W3' }], rows, now).kept.length === 0, 'rule:"*" 覆盖全族')
-    ok(applyExemptions([{ file: 'e.css', rule: 'W1-css' }], rows, now).kept.length === 1, '未登记文件不得被豁免吃掉')
-    ok(applyExemptions([{ file: 'a.css', rule: 'W2' }], rows, now).kept.length === 1, 'W1 豁免不得串到 W2(不串门)')
-    ok(ruleFamily('W1-tw') === 'W1' && ruleFamily('W2') === 'W2', '族归一正确')
-  }
-  // 台账形状坏 ⇒ 拒绝判定
-  ok(loadExemptions('{ not json').error !== null, '坏 JSON 必须报 error')
-  ok(loadExemptions('{"foo":1}').error !== null, '缺 exemptions 数组必须报 error')
-  ok(loadExemptions('{"exemptions":[]}').error === null, '空台账是合法形态')
-  ok(loadExemptions(null).error !== null, '读不到台账必须报 error')
+  // ── 组 8 豁免:本门不设豁免台账或行内豁免,旧出口函数已移除 ──
+  ok(typeof loadExemptions === 'undefined' && typeof applyExemptions === 'undefined', '旧豁免出口必须已移除')
 
   // ── 组 10 prebuild 生成源判据(**集合级**:责任按声明认,不按文件数摊) ──
   {
@@ -1086,7 +1019,7 @@ function runSelfTest() {
     return 1
   }
   console.log(
-    '[SELF-TEST OK] 暖色描边守门判据自检通过(组:暖色尺 / W1 四轴(css·css-input·tw·rn)+ 输入容器 / 预筛 / 遮罩方向 / W2 / W3 / W5 accent-color / 生成源集合级 / 输入回落 / 棘轮 / 豁免 / 射程 / W4 可跟踪)',
+    '[SELF-TEST OK] 暖色描边守门判据自检通过(组:暖色尺 / W1 四轴(css·css-input·tw·rn)+ 输入容器 / 预筛 / 遮罩方向 / W2 / W3 / W5 accent-color / 生成源集合级 / 输入回落 / 棘轮 / 无豁免 / 射程 / W4 可跟踪)',
   )
   return 0
 }
@@ -1208,7 +1141,6 @@ HEAD 面实测 90 处)—— 那是语义档,判它等于 §12e 禁的恒红门�
     )
 
   let scanned
-  let exemptions
   try {
     const { texts, primary } = prefetch(face, only, revOid)
     if (primary.length === 0) {
@@ -1227,19 +1159,6 @@ HEAD 面实测 90 处)—— 那是语义档,判它等于 §12e 禁的恒红门�
       for (const rel of primary) {
         if (texts.get(rel) === null) throw new Undetermined(`${rel}: ${label} 取不到 —— 无法判定`)
       }
-    }
-    const exRel = EXEMPTIONS_REL
-    const exRaw = face === 'worktree' ? (existsSync(join(root, exRel)) ? readFileSync(join(root, exRel), 'utf8') : null) : texts.get(exRel) ?? (existsSync(join(root, exRel)) ? readFileSync(join(root, exRel), 'utf8') : null)
-    if (exRaw === null) {
-      // 台账不存在 = 没有豁免,合法;但存在而坏 ⇒ 拒绝判定
-      exemptions = []
-    } else {
-      const r = loadExemptions(exRaw)
-      if (r.error) {
-        console.error(`❌ 无法判定(exit 2):豁免台账 ${r.error}`)
-        return 2
-      }
-      exemptions = r.rows
     }
     // 审树档也按子集判:它只带落地器声明的那几条路径,证明不了"全集没有"(同 --staged 口径)。
     const flat = collectHits(primary, texts, { subset: face === 'staged' || face === 'rev' })
@@ -1262,8 +1181,7 @@ HEAD 面实测 90 处)—— 那是语义档,判它等于 §12e 禁的恒红门�
         flat.push(...auditPluginTrackable(pluginRels, ignoredMap))
       }
     }
-    const { kept, expiredOrBroken } = applyExemptions(flat, exemptions)
-    scanned = { kept, expiredOrBroken, candidateCount: primary.length }
+    scanned = { kept: flat, candidateCount: primary.length }
   } catch (e) {
     const msg = e instanceof Undetermined ? e.message : (e?.message ?? String(e))
     console.error(`❌ 无法判定(exit 2):${msg}`)
@@ -1271,12 +1189,11 @@ HEAD 面实测 90 处)—— 那是语义档,判它等于 §12e 禁的恒红门�
     return 2
   }
 
-  const { kept, expiredOrBroken, candidateCount } = scanned
+  const { kept, candidateCount } = scanned
   const undetermined = kept.filter((h) => UNDETERMINED_RE.test(h.rule))
   const actionable = kept.filter((h) => !UNDETERMINED_RE.test(h.rule))
   if (!asJson)
     console.log(`  射程:${candidateCount} 件;命中 ${actionable.length} 处 / 未判定 ${undetermined.length} 处`)
-  for (const e of expiredOrBroken) console.warn(`⚠️ 豁免失效回队列:${e.row.file}(${e.reason})`)
   for (const u of undetermined) console.warn(`⚠️ 未判定:${u.file}:${u.line} ${u.text}`)
 
   const byFile = new Map()
@@ -1338,7 +1255,7 @@ HEAD 面实测 90 处)—— 那是语义档,判它等于 §12e 禁的恒红门�
     }
     console.error('\n出路:描边只准取中性档(border.light/medium)或聚焦态墨档;')
     console.error('      原生强调色钉 @color/accent_ink,原生输入框背景保持透明件。')
-    console.error(`      确需保留 ⇒ 登记 ${EXEMPTIONS_REL}(file+rule+reason+ticket+until)。`)
+    console.error('      本门不设豁免台账或行内豁免:暖色描边没有例外通道。')
     return 1
   }
   if (!asJson) console.log('\n✅ 暖色描边守门通过(--staged 差值棘轮:无新增)')
@@ -1353,10 +1270,7 @@ function headAnchorCounts(files) {
   const { texts, primary } = prefetch('head', new Set(files))
   const out = new Map()
   const flat = collectHits(primary, texts, { subset: true })
-  const exRel = EXEMPTIONS_REL
-  const exRaw = texts.get(exRel) ?? (existsSync(join(root, exRel)) ? readFileSync(join(root, exRel), 'utf8') : null)
-  const rows = exRaw === null ? [] : (loadExemptions(exRaw).rows ?? [])
-  for (const h of applyExemptions(flat, rows).kept) {
+  for (const h of flat) {
     if (UNDETERMINED_RE.test(h.rule)) continue
     out.set(h.file, (out.get(h.file) ?? 0) + 1)
   }
@@ -1390,9 +1304,6 @@ export const __test__ = {
   isNeutralArgb,
   scanAndroidThemeText,
   colorsInputsOf,
-  loadExemptions,
-  ruleFamily,
-  applyExemptions,
   ratchetDiff,
   isInScope,
   judgeEmptyScope,

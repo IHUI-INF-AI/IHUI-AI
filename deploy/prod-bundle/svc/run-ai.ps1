@@ -52,7 +52,13 @@ $env:no_proxy = $env:NO_PROXY
 # 本机到 huggingface.co 直连不通 ⇒ 旧逻辑每次请求都加载失败,被兜成 stub=true 的假文本
 # (表现:能录音、能返回,但内容永远是错的)。改成指向机器级共享的预置模型目录,离线加载。
 # 目录缺失时 app/routers/voice_stt.py 会**显式报错**而不是静默回退假文本 —— 配了就必须生效。
-$env:WHISPER_MODEL_DIR = "D:\DevEnv\models\faster-whisper-small"
+# 2027-01-02:模型目录已随部署盘迁移(原 D:\DevEnv 硬编码会让 C:\DevEnv\models 下的真实模型
+# 被判不存在,而 .env 因进程变量优先无法覆盖)。这里不再写死旧盘,按仓库同级的 models 目录兜底;
+# 未设置时最终以 apps/ai-service/.env 的 WHISPER_MODEL_DIR 为准。
+if ([string]::IsNullOrWhiteSpace($env:WHISPER_MODEL_DIR)) {
+    $whisperCandidate = Join-Path (Split-Path $Root -Parent) 'models\faster-whisper-small'
+    if (Test-Path -LiteralPath $whisperCandidate) { $env:WHISPER_MODEL_DIR = $whisperCandidate }
+}
 # tiktoken 分词表本地缓存(2026-12-21 R62):服务以 SYSTEM 运行且出站代理 7897 时常不在,
 # tiktoken 每次找不到缓存都会同步走网络下载 cl100k_base;下载无超时会在事件循环线程里
 # 卡死整个 ai-service(实测全部 HTTP 挂起、/health 无响应)。预置到机器级缓存目录后离线加载。
