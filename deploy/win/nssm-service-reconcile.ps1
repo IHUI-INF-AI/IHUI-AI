@@ -270,7 +270,9 @@ $catalog = [ordered]@{}
     appExit = 'Restart'
     # 2027-01-02:dist 是生产构建(有 routes-d3d1daa6.mjs、没有 dev registry 要读的 dist/routes 目录)。
     # 不给 NODE_ENV=production 时 index.mjs 走 default 分支 createDevRegistry(dist/routes) ⇒ ENOENT 秒退 ⇒ nssm AppExit=Restart 节流把服务挂成 PAUSED。
-    env = @('NODE_ENV=production')
+    # 2027-01-02 安全收口:RSSHub 默认 LISTEN_INADDR_ANY=true 会监听 :: (全接口),被服务基线哨兵判为新增对外端口(breach)。
+    # 它是只给本机 API 用的内部服务 ⇒ 显式 LISTEN_INADDR_ANY=false 只绑 127.0.0.1(实测 listen=127.0.0.1:1200、http=200)。
+    env = @('NODE_ENV=production', 'LISTEN_INADDR_ANY=false')
   }
   $svc = 'IHUI-TMP-CHROME'
   $catalog[$svc] = @{
