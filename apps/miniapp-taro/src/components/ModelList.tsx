@@ -49,7 +49,7 @@ import type { ChatModelType } from '@ihui/types'
 // 位图当图标")打回并取代:两槽都是**状态徽章**(AGENTS §4:徽章/状态指示属 UI 图标位,禁以位图
 // 充当),而 RN 同一位本就是 TOP1/免费**文字徽章** ⇒ 三处位图槽全部换成与 RN 同形的文字徽章,
 // 几何一律经 @ihui/shared/ui/model-list-spec(MODEL_LIST_BADGE_* / MODEL_LIST_PRICE_BADGE_*),
-// 配色走 tokens 派生链(守门 93),圆角走档位表(守门 77)。本文件 icon-bitmap-exempt 随之退役。
+// 配色走 tokens 派生链(守门 93),圆角走档位表(守门 77)。本文件不再保留位图槽。
 import LineIcon from '@/components/LineIcon'
 import { useTheme } from '@/rn-compat/theme'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'

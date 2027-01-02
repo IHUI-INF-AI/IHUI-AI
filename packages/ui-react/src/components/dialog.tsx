@@ -57,8 +57,7 @@ const DialogContent = React.forwardRef<
      */
     hideCloseButton?: boolean
     /** 透传到 Radix Overlay 的附加 className(2026-10-17 立)。
-     *  仅用于极少数需要被 modal-overlay-watcher 豁免的全屏遮罩(如「关闭询问」弹窗),
-     *  普通弹窗不应使用,以免其遮罩不再等效压暗窗口控件。 */
+     *  用于遮罩的显示/层级/关闭动画等通用行为，不得用来给特定业务弹窗开后门。 */
     overlayClassName?: string
     /** 自定义 Portal 容器；工作表形态传入已有工作区卡片，让浮层绝对定位贴合卡片圆角与边距。 */
     portalContainer?: Element | null

@@ -125,7 +125,7 @@ import { favoriteConversation, unfavoriteConversation } from '@ihui/api-client'
 import { archiveConversation, unarchiveConversation, updateConversation } from '@ihui/api-client'
 // logo 取源:直接复用 web 的横版字标 SVG(react-native-svg-transformer 编译为组件),
 // 与 web ThemeLogo 共用同一份矢量源,避免 PNG 多倍图在 Android 资源表里的解析差异。
-import LOGO_WORDMARK_LIGHT from '../../assets/images/logo-wordmark.svg' // icon-bitmap-exempt: 品牌多色字标(web logo.svg 同源,非线形 UI 图标) until 2027-01-15
+import LOGO_WORDMARK_LIGHT from '../../assets/images/logo-wordmark.svg'
 import LOGO_WORDMARK_DARK from '../../assets/images/logo-wordmark-dark.svg'
 import {
   Avatar,
@@ -135,7 +135,7 @@ import {
   Checkbox,
   KeyboardAware,
   Tappable,
-} from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
+} from '@ihui/ui-native'
 import { SearchInput, TextField } from '@ihui/rn-app'
 // 多端一致聊天滚动淡出(2026-11-10,与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'

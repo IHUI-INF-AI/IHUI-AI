@@ -107,7 +107,7 @@ export function CloseChoiceDialog() {
         if (!next) answer('cancel')
       }}
     >
-      <DialogContent overlayClassName="wc-dim-exempt">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('desktopAskTitle')}</DialogTitle>
           <DialogDescription>{t('desktopAskBody')}</DialogDescription>

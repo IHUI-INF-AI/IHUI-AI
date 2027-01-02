@@ -994,7 +994,7 @@ export function GlobalTopBar() {
                   激活方向 duration-0 是硬约束:遮罩 open 态禁止 fade-in 是本项目既有 blocking 守门
                   (check-z-index-guard 第 4 项),压暗必须第一帧到位;取消方向保留统一时长与遮罩
                   fade-out 同步。pointer-events-none → 模态期间三按钮依然可点(未登录也能关窗)。
-                  关闭询问期间(wc-dim-exempt 已让 watcher 不激活压暗):此处再强制瞬时收起,
+                  关闭询问期间(顶栏按 desktop-close-ask 状态抑制压暗):此处再强制瞬时收起,
                   即便有残余 dim 态也禁掉取消方向的 1000ms 灰化淡出(用户可见闪灰的根因)。 */}
               <div
                 aria-hidden="true"

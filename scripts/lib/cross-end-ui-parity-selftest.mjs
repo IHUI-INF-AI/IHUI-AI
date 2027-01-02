@@ -1195,7 +1195,7 @@ export function runSelfTest() {
     })(),
   )
   t(
-    '㉙ IC:CDN 位图当 UI 图标必须计数;带原因的逐行豁免把它抵消(成对对照,证明豁免不是恒放)',
+    '㉙ IC:CDN 位图当 UI 图标必须计数;旧行内豁免注释不再抵消,品牌 logo 内容图不计数',
     (() => {
       const pairs = { pairs: [{ name: 'X', miniapp: 'm', rn: 'r' }] }
       const rnSrc = "import { Send } from 'lucide-react-native'\n"
@@ -1207,11 +1207,21 @@ export function runSelfTest() {
         m: 'const a = aizhsUrl("remote-images/send.png") // icon-bitmap-exempt: 多色品牌插画\n<LineIcon name="send" />\n',
         r: rnSrc,
       })
-      return bare.length === 1 && bare[0].bitmap === 1 && withEx.length === 0
+      const logo = iconAudit(pairs, {
+        m: 'const a = aizhsUrl("remote-images/choutilogo_h.png")\n',
+        r: rnSrc,
+      })
+      return (
+        bare.length === 1 &&
+        bare[0].bitmap === 1 &&
+        withEx.length === 1 &&
+        withEx[0].bitmap === 1 &&
+        logo.length === 0
+      )
     })(),
   )
   t(
-    '㉙b RN 侧位图载体必须同样计数(旧尺子只认小程序的 aizhsUrl 形态 ⇒ "RN 仍用位图"整型隐身)',
+    '㉙b RN 侧位图载体必须同样计数(旧尺子只认小程序的 aizhsUrl 形态 ⇒ "RN 仍用位图"整型隐身);旧豁免注释不再抵消',
     (() => {
       const pairs = { pairs: [{ name: 'X', miniapp: 'm', rn: 'r' }] }
       const mpVec = 'import LineIcon from "@/components/LineIcon"\n<LineIcon name="send" />\n'
@@ -1223,7 +1233,16 @@ export function runSelfTest() {
         m: mpVec,
         r: 'const ICON_SEND = `${cdnHost}/icons/send.png` // icon-bitmap-exempt: 多色插画\n',
       })
-      return rnBmp[0].rnBitmap === 1 && rnEx[0].rnBitmap === 0
+      const rnLogo = iconAudit(pairs, {
+        m: mpVec,
+        r: 'const LOGO = `${cdnHost}/images/brand-logo.png`\n<Image source={{ uri: LOGO }} />\n',
+      })
+      return (
+        rnBmp[0].rnBitmap === 1 &&
+        rnEx.length === 1 &&
+        rnEx[0].rnBitmap === 1 &&
+        rnLogo.length === 0
+      )
     })(),
   )
   t(
