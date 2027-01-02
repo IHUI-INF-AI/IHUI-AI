@@ -106,7 +106,7 @@
  *  ④ CSS **原生嵌套**的内层规则只按内层选择器配对聚焦对照(祖先前缀不参与基底比较),
  *     所以 `.a { .b { border } }` + `.a .b:focus {}` 会判成未配对 ⇒ 报红而不是漏报(方向是喊,不是静默)。
  *
- * 行内出口:`input-focus-exempt: <一句话原因>`(必须带原因,裸标记不生效 —— 与守门 102/131 同条)。
+ * 无行内或文件级豁免;旧 `input-focus-exempt` 标记已废除,不再放行描边输入。
  * 用法:node scripts/check-input-focus-feedback.mjs [--staged|--worktree|--strict|--json|--self-test]
  * 紧急跳过:HUSKY_SKIP_INPUT_FOCUS_FEEDBACK=1
  */
@@ -128,7 +128,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
 const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 const SELF_SKIP = 'HUSKY_SKIP_INPUT_FOCUS_FEEDBACK'
-const EXEMPT = /input-focus-exempt:\s*\S/
 /** 与 lib/jsx-scope 的 `MAX_TAG_SPAN_LINES` 同值;本门只用它写措辞,不另起一份窗口实现。 */
 const MAX_TAG_LINES = 40
 /**
@@ -636,12 +635,6 @@ function judgeJsx(rel, text, end) {
     const from = el.line - 1
     const to = el.attrEndLine
     const regionCode = codeLines.slice(from, to).join('\n')
-    // 豁免**逐行**判:把整段属性区并成一次测试时,`\s*\S` 会跨过换行去下一行借"原因",
-    // 于是裸标记(`input-focus-exempt:` 后面什么都没有)也放行 = 一个不需要理由的出口(自检 S9a)。
-    let exempted = false
-    for (let i = from; i <= to; i++) if (EXEMPT.test(rawLines[i] || '')) exempted = true
-    if (exempted) continue
-
     const resting = []
     const focusSide = []
     for (const t of el.classes || []) {
@@ -1575,22 +1568,22 @@ textarea {
     selectFace({ staged: false, worktree: false, def: 'head' }).face === 'head',
   )
 
-  // ── S9 行内豁免必须带原因 ──
+  // ── S9 旧行内豁免标记已废除:不再放行任何描边输入 ──
   ok(
-    'S9a 裸标记(input-focus-exempt:)不得放行',
+    'S9a 旧 input-focus-exempt 空标记不再放行',
     (() => {
       const r = J(MP, `<Input\n  // input-focus-exempt:\n  className="border border-border"\n/>`)
       return r.hits.length === 1
     })(),
   )
   ok(
-    'S9b 带原因的豁免标记放行',
+    'S9b 旧 input-focus-exempt 带原因也不再放行',
     (() => {
       const r = J(
         MP,
         `<Input\n  // input-focus-exempt: 只读展示框,永不聚焦\n  className="border border-border"\n/>`,
       )
-      return r.hits.length === 0
+      return r.hits.length === 1
     })(),
   )
 
@@ -1861,8 +1854,8 @@ function main() {
         )
     if (r.red.length > 40) console.log(`   …其余 ${r.red.length - 40} 个文件见 --json`)
     console.log(
-      '   出路:接入本端唯一实现 —— 小程序 useFieldFocus/FocusField、RN packages/app TextField、web focus-visible:border-*;\n' +
-        '         确属例外写 `input-focus-exempt: <原因>`(带原因)。',
+      '   出路:接入本端唯一实现 —— 小程序 useFieldFocus/FocusField、RN packages/app TextField、web focus-visible:border-*。\n' +
+        '         不提供行内或文件级豁免(旧 input-focus-exempt 标记已废除)。',
     )
   } else if (r.total) {
     console.log(
@@ -1936,7 +1929,6 @@ export const __test__ = {
   cssBaseSelector,
   cssModifierFamily,
   FOCUS_CODE,
-  EXEMPT,
   SELF_SKIP,
   INPUT_TAGS,
   SINGLE_IMPL,

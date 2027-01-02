@@ -4023,11 +4023,11 @@ _RELATIVE_MOUSE_SUBJECT_RE = re.compile(r"^(?:鼠标|光标|指针)(?:光标|指
 _RELATIVE_MOUSE_MOVE_RE = re.compile(
     r"^(?:再|先|稍微|稍微地)?(?:"
     r"(?:往|向|朝)(?P<screen>屏幕|显示器)?(?P<pre>右上角|右下角|左上角|左下角|右上|右下|左上|左下|右|左|上|下)(?:方向|方|边|面|侧)?"
-    r"|(?P<post>右|左|上|下)(?=移动|移|挪动|挪)"
+    r"|(?P<post>右|左|上|下)(?=移动|平移|移|挪动|挪)"
     r")(?P<tail>.*)$"
 )
 _RELATIVE_MOUSE_TAIL_RE = re.compile(
-    r"^(?:(?P<verb>移动|移|挪动|挪|动|走)(?:了)?(?:一下|一点点?|一些|一点儿?|点儿?|一挪动?|一移|一动|了挪|了动|了移)?)?"
+    r"^(?:(?P<verb>移动|平移|移|挪动|挪|动|走)(?:了)?(?:一下|一点点?|一些|一点儿?|点儿?|一挪动?|一移|一动|了挪|了动|了移)?)?"
     r"(?:(?P<amount>[0-9]+|[零〇一二两三四五六七八九十百千]+)(?:个)?(?:像素|px)?)?"
     r"(?P<fuzzy>一点点|一点|一些|一点儿?|点儿?|一下|一挪动?|一移|一动)?$",
     re.IGNORECASE,
@@ -4334,7 +4334,7 @@ def _parse_relative_mouse_vector(rest: str) -> tuple[int, int, str, bool] | None
 
 _SCROLL_DIRECTION_RE = re.compile(
     r"滚轮(?:向|往|朝)?(?P<wheel>[上下左右])(?:边|面|侧)?(?:滚动|滚)?"
-    r"|(?:向|往|朝)?(?P<pre>[上下左右])(?:边|面|侧)?(?:滚动|滚)"
+    r"|(?:向|往|朝)?(?P<pre>[上下左右])(?:边|面|侧)?(?:滑动|滑|推动|推|拨动|拨|滚动|滚)"
     r"|滚(?:向|往|朝)?(?P<post>[上下左右])(?:边|面|侧)?(?:去)?"
 )
 _SCROLL_LEFTOVER_NUMBER_RE = re.compile(
@@ -4632,7 +4632,11 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "focusaddressbar": (("Ctrl", "L"), "聚焦地址栏了"),
     "下载内容": (("Ctrl", "J"), "打开下载内容了"),
     "打开下载": (("Ctrl", "J"), "打开下载内容了"),
+    "打开下载页": (("Ctrl", "J"), "打开下载内容了"),
+    "下载页面": (("Ctrl", "J"), "打开下载内容了"),
     "查看下载": (("Ctrl", "J"), "打开下载内容了"),
+    "查看下载内容": (("Ctrl", "J"), "打开下载内容了"),
+    "打开下载内容": (("Ctrl", "J"), "打开下载内容了"),
     "downloads": (("Ctrl", "J"), "打开下载内容了"),
     "添加书签": (("Ctrl", "D"), "添加书签了"),
     "收藏当前页": (("Ctrl", "D"), "添加书签了"),
@@ -4665,12 +4669,19 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "关闭页面": (("Ctrl", "W"), "关闭当前页面了"),
     "关掉页面": (("Ctrl", "W"), "关闭当前页面了"),
     "关闭当前网页": (("Ctrl", "W"), "关闭当前页面了"),
+    "关闭这个网页": (("Ctrl", "W"), "关闭当前页面了"),
     "关闭网页": (("Ctrl", "W"), "关闭当前页面了"),
+    "关掉这个网页": (("Ctrl", "W"), "关闭当前页面了"),
     "关掉网页": (("Ctrl", "W"), "关闭当前页面了"),
     "关掉当前网页": (("Ctrl", "W"), "关闭当前页面了"),
     "历史记录": (("Ctrl", "H"), "打开历史记录了"),
+    "浏览器历史记录": (("Ctrl", "H"), "打开历史记录了"),
     "打开历史记录": (("Ctrl", "H"), "打开历史记录了"),
+    "打开浏览器历史记录": (("Ctrl", "H"), "打开历史记录了"),
     "查看历史记录": (("Ctrl", "H"), "打开历史记录了"),
+    "看看历史记录": (("Ctrl", "H"), "打开历史记录了"),
+    "查看浏览历史": (("Ctrl", "H"), "打开历史记录了"),
+    "打开浏览历史": (("Ctrl", "H"), "打开历史记录了"),
     "浏览历史": (("Ctrl", "H"), "打开历史记录了"),
     "history": (("Ctrl", "H"), "打开历史记录了"),
     "强制刷新": (("Ctrl", "Shift", "R"), "强制刷新了"),
@@ -5152,6 +5163,11 @@ def _keyboard_shortcut_goal(goal: str) -> tuple[dict[str, Any], str] | None:
         r"\1",
         compact,
     )
+    compact = re.sub(
+        r"^(?:输入一下|输入|敲一下|敲|打一下|打)(?=回车|换行|空格|退格|删除|esc|tab|方向键|上键|下键)",
+        "",
+        compact,
+    )
     if raw_compact in _KEYBOARD_LAST_TAB_ALIASES or compact in _KEYBOARD_LAST_TAB_ALIASES:
         return {
             "action": "keyboard_hotkey",
@@ -5271,6 +5287,10 @@ _WINDOW_SHOW_DESKTOP = frozenset(
         "最小化全部窗口",
         "把所有窗口最小化",
         "把全部窗口最小化",
+        "收起所有窗口",
+        "收起全部窗口",
+        "把所有窗口收起",
+        "把全部窗口收起",
     )
 )
 _WINDOW_SUBJECT_PATTERN = r"(?:当前|这个|现在这个|当前活动|活动|我的)?窗口"
@@ -5303,7 +5323,7 @@ _WINDOW_ANCHOR_OPTIONS: tuple[tuple[str, str, str], ...] = (
 _WINDOW_ANCHOR_RE = re.compile(
     r"^(?:把|将|让)?"
     + _WINDOW_SUBJECT_PATTERN
-    + r"(?:靠到|贴靠到|贴到|靠向|贴向|靠齐|对齐到|对齐|靠|贴靠|贴|放到|放在|摆到|摆在|"
+    + r"(?:靠到|贴靠到|贴到|靠向|贴向|靠齐|对齐到|对齐|靠|靠拢|居|贴靠|贴|放到|放在|摆到|摆在|"
     r"移到|移动到|挪到|挪动到|移至|停在|停到|弄到|拖到|搬到)"
     r"(?:屏幕|显示器)?"
     r"(?P<anchor>"
@@ -5315,7 +5335,8 @@ _WINDOW_MONITOR_RE = re.compile(
     + _WINDOW_SUBJECT_PATTERN
     + r"(?:移到|移动到|挪到|挪动到|放到|送到|弄到|拖到|搬到)"
     r"(?P<target>"
-    r"主屏幕|主显示屏|主显示器|主屏"
+    r"副屏幕|副显示器|副屏|另一块屏幕|另一块屏|另一块显示器|另一个屏幕|另一个显示器|另一台显示器|另一屏"
+    r"|主屏幕|主显示屏|主显示器|主屏"
     r"|下一块屏幕|下一块屏|下一块显示器|下一个显示器|下一台显示器|下一屏"
     r"|上一块屏幕|上一块屏|上一块显示器|上一个显示器|上一台显示器|上一屏"
     r"|(?:左边|左面|左侧|左方)(?:的)?(?:(?:那|这)(?:一)?(?:块|台|个))?(?:屏幕|显示器|屏)"
@@ -5532,6 +5553,11 @@ def _window_move_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     monitor_match = _WINDOW_MONITOR_RE.fullmatch(compact)
     if monitor_match:
         target = monitor_match.group("target")
+        if target.startswith(("副", "另一")):
+            return (
+                {"action": "move_window", "displayRole": "secondary"},
+                "好了，把窗口移到副屏了。",
+            )
         if target in ("主屏", "主屏幕", "主显示器", "主显示屏"):
             return (
                 {"action": "move_window", "monitor": "primary"},
@@ -5670,6 +5696,9 @@ _APP_LAUNCH_ALIASES: dict[str, str] = {
     "microsoft edge": "浏览器",
     "microsoftedge": "浏览器",
 }
+_APP_TO_FRONT_RE = re.compile(
+    r"^把(?P<name>.+?)(?:窗口|应用)?(?:切到|切换到|调到|提到|唤到|拉到)前台$"
+)
 _APP_ACTIVATE_PREFIXES = (
     "切换到窗口",
     "切到窗口",
@@ -5709,7 +5738,20 @@ _APP_NAME_BLOCK_WORDS = (
     "助记词",
 )
 _APP_ACTIVATE_BLOCK_NAMES = frozenset(
-    ("上一个", "下一个", "上一个窗口", "下一个窗口", "上一窗口", "下一窗口", "它", "这个", "那个")
+    (
+        "上一个",
+        "下一个",
+        "上一个窗口",
+        "下一个窗口",
+        "上一窗口",
+        "下一窗口",
+        "它",
+        "这个",
+        "那个",
+        "当前",
+        "当前窗口",
+        "现在",
+    )
 )
 
 
@@ -5766,7 +5808,7 @@ def _app_focus_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     lower = text.lower()
 
     name_raw: str | None = None
-    for prefix in ("打开", "启动", "运行", "开一下"):
+    for prefix in ("打开一下", "启动一下", "运行一下", "打开", "启动", "运行", "开一下"):
         if text.startswith(prefix) and len(text) > len(prefix):
             name_raw = text[len(prefix) :].strip()
             break
@@ -5790,10 +5832,14 @@ def _app_focus_goal(goal: str) -> tuple[dict[str, Any], str] | None:
             f"好了，打开{canonical}了。",
         )
 
-    for prefix in _APP_ACTIVATE_PREFIXES:
-        if text.startswith(prefix) and len(text) > len(prefix):
-            name_raw = text[len(prefix) :].strip()
-            break
+    front_match = _APP_TO_FRONT_RE.fullmatch(text)
+    if front_match is not None:
+        name_raw = front_match.group("name").strip()
+    if name_raw is None:
+        for prefix in _APP_ACTIVATE_PREFIXES:
+            if text.startswith(prefix) and len(text) > len(prefix):
+                name_raw = text[len(prefix) :].strip()
+                break
     if name_raw is None and lower.startswith("switch to "):
         name_raw = text[10:].strip()
     if name_raw is None and lower.startswith("activate "):
@@ -5900,7 +5946,7 @@ _CONTROL_CLICK_VERB_RE = re.compile(
     r"右键双击|右键三击|右键点击|右键单击|右键点|右键|"
     r"中键双击|中键三击|中键点击|中键单击|中键点|"
     r"左键双击|左键三击|左键点击|左键单击|左键点|"
-    r"双击|三击|点击|单击|右击|点一下|点开|点|按一下|按|连续点击|连点|选择|选中|选)"
+    r"双击|三击|点击|单击|右击|点一下|点下(?!面|方|边|头|部|层|排|列)|点开|点|按一下|按下(?!面|方|边|头|部|层|排|列)|按|连续点击|连点|选择|选中|选)"
 )
 _CONTROL_HOVER_RE = re.compile(
     r"^(?:把|将|让)?(?:鼠标|光标|指针)?"
@@ -5911,7 +5957,11 @@ _CONTROL_DRAG_RE = re.compile(
     r"^(?:把|将)?(?P<src>.+?)(?:拖放到|拖动到|拖拽到|拖拽至|拖进|拖入|拖到|拖至)(?P<dst>.+)$"
 )
 _CONTROL_DRAG_VERB_FIRST_RE = re.compile(
-    r"^(?:拖动|拖拽|拖)(?:一下)?(?P<src>.+?)(?:拖放到|拖动到|拖拽到|拖拽至|拖进|拖入|拖到|拖至|到|至|向|往)(?P<dst>.+)$"
+    r"^(?:拖动|拖拽|拖放|拖)(?:一下)?(?P<src>.+?)(?:拖放到|拖动到|拖拽到|拖拽至|拖进|拖入|拖到|拖至|到|至|向|往)(?P<dst>.+)$"
+)
+_CONTROL_DRAG_HOLD_RE = re.compile(
+    r"^(?:按住|按着|按下|用)(?:鼠标)?(?:(?:左键|右键|中键)(?:按住)?(?:拖动|拖拽|拖放|拖)?)?"
+    r"(?P<src>.+?)(?:拖放到|拖动到|拖拽到|拖拽至|拖进|拖入|拖到|拖至|到|至)(?P<dst>.+)$"
 )
 _CONTROL_ORDINAL_RE = re.compile(
     r"^第?\s*(?P<num>[0-9]{1,2}|[零〇一二两三四五六七八九十百]+)\s*(?:个|项|号)?\s*"
@@ -6037,7 +6087,8 @@ def _match_visible_control(
 
 def _control_drag_request(src_raw: str, dst_raw: str) -> dict[str, Any] | None:
     """把拖拽起点/终点原文收敛成统一 drag_label 意图,拒绝鼠标/窗口等非控件起点。"""
-    src = re.sub(r"[吧呗嘛啊呀哦哈]+$", "", src_raw.strip()).strip()
+    src = re.sub(r"^(?:把|将)", "", src_raw.strip()).strip()
+    src = re.sub(r"[吧呗嘛啊呀哦哈]+$", "", src).strip()
     dst = re.sub(r"[吧呗嘛啊呀哦哈]+$", "", dst_raw.strip()).strip()
     if (
         not src
@@ -6056,6 +6107,16 @@ def _control_action_request(goal: str) -> dict[str, Any] | None:
     clean = _clean_control_utterance(goal)
     if not clean:
         return None
+    early_drag_match = (
+        _CONTROL_DRAG_VERB_FIRST_RE.match(clean)
+        or _CONTROL_DRAG_HOLD_RE.match(clean)
+    )
+    if early_drag_match:
+        drag_request = _control_drag_request(
+            early_drag_match.group("src"), early_drag_match.group("dst")
+        )
+        if drag_request is not None:
+            return drag_request
     click_match = _CONTROL_CLICK_VERB_RE.match(clean)
     if click_match:
         verb = click_match.group("verb")
@@ -6118,7 +6179,11 @@ def _control_action_request(goal: str) -> dict[str, Any] | None:
         if ordinal is not None:
             return {"kind": "hover_index", "index": ordinal}
         return {"kind": "hover_label", "target": tail}
-    drag_match = _CONTROL_DRAG_VERB_FIRST_RE.match(clean) or _CONTROL_DRAG_RE.match(clean)
+    drag_match = (
+        _CONTROL_DRAG_VERB_FIRST_RE.match(clean)
+        or _CONTROL_DRAG_HOLD_RE.match(clean)
+        or _CONTROL_DRAG_RE.match(clean)
+    )
     if drag_match:
         drag_request = _control_drag_request(
             drag_match.group("src"), drag_match.group("dst")
@@ -6452,18 +6517,18 @@ _CLIPBOARD_EXPLAIN_HINTS = (
     "定义",
 )
 _CLIPBOARD_WRITE_FROM_RE = re.compile(
-    r"^(?:把|将)(?P<content>.+?)(?:复制|拷贝|放|放到|放进|写入|写到|存到|存进|存)"
+    r"^(?:把|将)(?P<content>.+?)(?:复制|拷贝|放|放到|放进|写进|写入|写到|存进|存入|存到|存)"
     r"(?:到|进|入|在)?(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
     r"(?:[:：](?P<tail>.+))?$"
 )
 _CLIPBOARD_WRITE_TO_RE = re.compile(
-    r"^(?:复制|拷贝|写入|写到|放进|放到|存进|存到)(?:一下)?"
+    r"^(?:复制|拷贝|写进|写入|写到|放进|放到|存进|存入|存到)(?:一下)?"
     r"(?:到|进|入|在)?(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
     r"[\s:：]*(?P<content>.+)$"
 )
 # 口语里动词在前、内容在中间的说法：“复制你好到剪贴板 / 拷贝一下这段内容进剪贴板”。
 _CLIPBOARD_WRITE_VERB_FIRST_RE = re.compile(
-    r"^(?:复制|拷贝|写入|写到)(?:一下)?(?!一下(?:到|进|入))(?P<content>.+?)(?:到|进|入)(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?$"
+    r"^(?:复制|拷贝|写进|写入|写到|存入)(?:一下)?(?!一下(?:到|进|入))(?P<content>.+?)(?:到|进|入)(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?$"
 )
 _CLIPBOARD_SENSITIVE_HINT_RE = re.compile(
     r"密码|口令|验证码|私钥|助记词|银行卡|信用卡|password|passwd|token|secret|bearer|api[_-]?key",
@@ -6537,6 +6602,9 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
     "开始播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
     "继续播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "继续播放音乐": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "继续播放视频": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "继续播放歌曲": ("MediaPlayPause", "好了，按了播放暂停键。"),
     "暂停播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
     "播放暂停": ("MediaPlayPause", "好了，按了播放暂停键。"),
     "播放暂停键": ("MediaPlayPause", "好了，按了播放暂停键。"),
@@ -6555,6 +6623,8 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "换下一首": ("MediaNextTrack", "好了，切到下一首了。"),
     "切到下一首": ("MediaNextTrack", "好了，切到下一首了。"),
     "切下一首": ("MediaNextTrack", "好了，切到下一首了。"),
+    "切到下一曲": ("MediaNextTrack", "好了，切到下一首了。"),
+    "换下一曲": ("MediaNextTrack", "好了，切到下一首了。"),
     "切下一曲": ("MediaNextTrack", "好了，切到下一首了。"),
     "下一首歌曲": ("MediaNextTrack", "好了，切到下一首了。"),
     "next track": ("MediaNextTrack", "好了，切到下一首了。"),
@@ -6565,6 +6635,10 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "换上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
     "切到上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
     "切上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "回到上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "切到上一曲": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "切上一曲": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "回到上一曲": ("MediaPrevTrack", "好了，切回上一首了。"),
     "上一首歌曲": ("MediaPrevTrack", "好了，切回上一首了。"),
     "previous track": ("MediaPrevTrack", "好了，切回上一首了。"),
     "prev track": ("MediaPrevTrack", "好了，切回上一首了。"),
@@ -6573,6 +6647,10 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "取消静音": ("VolumeMute", "好了，切换静音了。"),
     "切换静音": ("VolumeMute", "好了，切换静音了。"),
     "静音切换": ("VolumeMute", "好了，切换静音了。"),
+    "声音关掉": ("VolumeMute", "好了，切换静音了。"),
+    "关掉声音": ("VolumeMute", "好了，切换静音了。"),
+    "关闭声音": ("VolumeMute", "好了，切换静音了。"),
+    "把声音关掉": ("VolumeMute", "好了，切换静音了。"),
     "mute": ("VolumeMute", "好了，切换静音了。"),
     "unmute": ("VolumeMute", "好了，切换静音了。"),
     "toggle mute": ("VolumeMute", "好了，切换静音了。"),
@@ -6600,6 +6678,16 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "音量大点": ("VolumeUp", "好了，音量加了一格。"),
     "音量再大一点": ("VolumeUp", "好了，音量加了一格。"),
     "声音再大一点": ("VolumeUp", "好了，音量加了一格。"),
+    "调大一点音量": ("VolumeUp", "好了，音量加了一格。"),
+    "调大点音量": ("VolumeUp", "好了，音量加了一格。"),
+    "调大一些音量": ("VolumeUp", "好了，音量加了一格。"),
+    "调高一点音量": ("VolumeUp", "好了，音量加了一格。"),
+    "加大一点音量": ("VolumeUp", "好了，音量加了一格。"),
+    "提高一点音量": ("VolumeUp", "好了，音量加了一格。"),
+    "放大一点音量": ("VolumeUp", "好了，音量加了一格。"),
+    "调大一点声音": ("VolumeUp", "好了，音量加了一格。"),
+    "调高一点声音": ("VolumeUp", "好了，音量加了一格。"),
+    "加大一点声音": ("VolumeUp", "好了，音量加了一格。"),
     "volume up": ("VolumeUp", "好了，音量加了一格。"),
     "louder": ("VolumeUp", "好了，音量加了一格。"),
     "音量减": ("VolumeDown", "好了，音量减了一格。"),
@@ -6626,6 +6714,15 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "音量小点": ("VolumeDown", "好了，音量减了一格。"),
     "音量再小一点": ("VolumeDown", "好了，音量减了一格。"),
     "声音再小一点": ("VolumeDown", "好了，音量减了一格。"),
+    "调小一点音量": ("VolumeDown", "好了，音量减了一格。"),
+    "调小点音量": ("VolumeDown", "好了，音量减了一格。"),
+    "调低一点音量": ("VolumeDown", "好了，音量减了一格。"),
+    "降低一点音量": ("VolumeDown", "好了，音量减了一格。"),
+    "减小一点音量": ("VolumeDown", "好了，音量减了一格。"),
+    "调小一点声音": ("VolumeDown", "好了，音量减了一格。"),
+    "调低一点声音": ("VolumeDown", "好了，音量减了一格。"),
+    "降低一点声音": ("VolumeDown", "好了，音量减了一格。"),
+    "减小一点声音": ("VolumeDown", "好了，音量减了一格。"),
     "volume down": ("VolumeDown", "好了，音量减了一格。"),
     "quieter": ("VolumeDown", "好了，音量减了一格。"),
 }
@@ -6983,6 +7080,80 @@ async def _execute_direct_desktop_action(
     return desktop_failure_reply({})
 
 
+def _secondary_display_index(data: dict[str, Any]) -> int | None:
+    """从布局回执里取副屏下标;只有真实读到第二块屏才返回,单屏不瞎移。"""
+    raw_displays = data.get("displays")
+    if not isinstance(raw_displays, list):
+        return None
+    displays = [
+        (position, item)
+        for position, item in enumerate(raw_displays)
+        if isinstance(item, dict) and _display_work_rect(item) is not None
+    ]
+    if len(displays) < 2:
+        return None
+    selected_position, selected = next(
+        ((position, item) for position, item in displays if not item.get("primary")),
+        displays[1],
+    )
+    raw_index = selected.get("index")
+    if isinstance(raw_index, int) and not isinstance(raw_index, bool) and raw_index >= 0:
+        return raw_index
+    return selected_position
+
+
+async def _run_window_secondary_display_goal(
+    preset: tuple[dict[str, Any], str],
+    *,
+    user_id: str,
+    activity: Any,
+) -> str:
+    """把窗口移到副屏:先读本机布局解析非主屏下标,再复用既有 move_window。"""
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    action_payload, success_reply = preset
+    with security_principal_scope(user_id):
+        for attempt in range(2):
+            if activity is not None and activity.stop_requested:
+                return "好，停手了。"
+            try:
+                shot = await mcp_server._tool_desktop_observe(
+                    {"includeWindow": False, "timeout": 8000}
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - 读布局失败要落成人话,不能炸掉语音回合
+                logger.warning("[voice-desktop] 读取屏幕布局失败: %s", exc)
+                return "读取屏幕尺寸超时了，窗口先没动。"
+            if not isinstance(shot, dict) or not shot.get("ok"):
+                if (
+                    attempt == 0
+                    and isinstance(shot, dict)
+                    and str(shot.get("errorCode") or "").strip() == "USER_TAKEOVER"
+                ):
+                    should_retry, failure = await _resume_desktop_session_for_new_goal(user_id)
+                    if should_retry:
+                        continue
+                    if failure:
+                        return failure
+                return desktop_failure_reply(shot if isinstance(shot, dict) else {})
+            index = _secondary_display_index(_session_payload(shot))
+            if index is None:
+                return "当前只读到一块屏幕，没找到副屏，窗口先没动。"
+            payload = {
+                key: value for key, value in action_payload.items() if key != "displayRole"
+            }
+            payload["displayIndex"] = index
+            return await _execute_direct_desktop_action(
+                payload,
+                success_reply,
+                user_id=user_id,
+                activity=activity,
+            )
+        return desktop_failure_reply({})
+
+
 async def _run_preset_desktop_goal(
     preset: tuple[dict[str, Any], str],
     *,
@@ -6993,6 +7164,12 @@ async def _run_preset_desktop_goal(
     from .agent_security_prefs import security_principal_scope
 
     action_payload, success_reply = preset
+    if action_payload.get("displayRole") == "secondary":
+        return await _run_window_secondary_display_goal(
+            preset,
+            user_id=user_id,
+            activity=activity,
+        )
     with security_principal_scope(user_id):
         return await _execute_direct_desktop_action(
             action_payload,

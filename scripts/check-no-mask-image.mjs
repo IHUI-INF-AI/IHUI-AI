@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
  * 渐变遮罩守门 — 禁止 mask-image / -webkit-mask-image 渐变遮罩。
@@ -57,8 +56,8 @@ check-no-mask-image.mjs — 渐变遮罩守门(mask-image)
   node scripts/check-no-mask-image.mjs             全量扫描报告(exit 0)
   node scripts/check-no-mask-image.mjs --help      显示本帮助
 
-判定:源码中出现 mask-image / -webkit-mask-image / mask-image:(注释行豁免)即违规。
-豁免:命中行或其上 2 行内带「mask-fade-exempt: <≥8字原因>」(渐隐仅为增强、同组件已有显式出口的折叠区)。
+判定:源码中出现 mask-image / -webkit-mask-image / mask-image:(纯注释行不计)即违规。
+无行内或文件级豁免;旧 mask-fade-exempt 标记已废除,不再放行任何遮罩。
 `)
   process.exit(0)
 }
@@ -80,17 +79,12 @@ function isGradientMask(lines, idx) {
   return GRADIENT_RE.test(lines.slice(idx, idx + 3).join(' '))
 }
 
-/** 行内豁免:`mask-fade-exempt: <≥8字原因>`(2026-11-28 立族,机主拍板)
- *  适用位 = 渐隐只是"增强"、同组件已有显式出口(展开全文按钮/计数徽章/分页)的折叠区,
- *  非以遮罩**替代**显式 UI。命中行或其上 2 行内带标记即免(覆盖 maskImage + WebkitMaskImage 双行)。 */
-const EXEMPT_LINE_RE = /mask-fade-exempt:\s*(\S{8,})/
-
-function isExempt(lines, idx) {
+/** 纯注释行与行尾注释不计;只跳过说明性文本,不提供任何行内豁免出口。 */
+function isCommentOnly(lines, idx) {
   const trimmed = lines[idx].trim()
   if (/^\s*(\/\/|\/\*|\*|\{)/.test(trimmed)) return true
   const m = lines[idx].match(VIOLATION_RE)
-  if (m && lines[idx].slice(0, m.index).includes('//')) return true
-  return [idx - 2, idx - 1, idx].some((i) => i >= 0 && EXEMPT_LINE_RE.test(lines[i]))
+  return Boolean(m && lines[idx].slice(0, m.index).includes('//'))
 }
 
 /**
@@ -110,12 +104,8 @@ function gather(top, face) {
   return { texts, addedLines, skippedMissing, candidates }
 }
 
-console.log(
-  `${C.cyan}${C.bold}[渐变遮罩守门] 扫描 mask-image...${C.reset}`,
-)
-console.log(
-  `${C.dim}规则: AGENTS.md 第 4 节 — 禁止 mask-image 渐变遮罩,改用显式 UI 元素${C.reset}`,
-)
+console.log(`${C.cyan}${C.bold}[渐变遮罩守门] 扫描 mask-image...${C.reset}`)
+console.log(`${C.dim}规则: AGENTS.md 第 4 节 — 禁止 mask-image 渐变遮罩,改用显式 UI 元素${C.reset}`)
 const top = assertRepoRoot(ROOT, '渐变遮罩守门')
 const picked = selectFace({ staged: isStaged, worktree: isWorktree, def: 'head' })
 if (picked.error) {
@@ -148,11 +138,15 @@ const { texts, addedLines: addedLinesMap, skippedMissing } = gathered
 const files = [...texts.keys()]
 
 if (files.length === 0) {
-  console.log(`${C.green}✅ ${face === 'staged' ? '暂存区' : '被审面'}无含 mask-image 的源码变更,跳过${C.reset}`)
+  console.log(
+    `${C.green}✅ ${face === 'staged' ? '暂存区' : '被审面'}无含 mask-image 的源码变更,跳过${C.reset}`,
+  )
   process.exit(0)
 }
 if (skippedMissing.length > 0) {
-  console.log(`${C.yellow}⚠️  盘上缺文件跳过 ${skippedMissing.length} 个(并发席正在删):${skippedMissing.slice(0, 5).join(', ')}${C.reset}`)
+  console.log(
+    `${C.yellow}⚠️  盘上缺文件跳过 ${skippedMissing.length} 个(并发席正在删):${skippedMissing.slice(0, 5).join(', ')}${C.reset}`,
+  )
 }
 
 let totalViolations = 0
@@ -169,7 +163,7 @@ for (const rel of files) {
       const allowed = addedLinesMap.get(rel)
       if (!allowed || !allowed.has(lineNumber)) return
     }
-    if (isExempt(lines, idx)) return
+    if (isCommentOnly(lines, idx)) return
     const m = VIOLATION_RE.exec(line)
     if (m && isGradientMask(lines, idx)) {
       findings.push({
