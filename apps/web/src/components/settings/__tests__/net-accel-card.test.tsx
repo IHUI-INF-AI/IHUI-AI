@@ -303,5 +303,41 @@ describe('NetAccelCard', () => {
       ),
     )
   })
+
+  it('运行中展示实时最快网速、节点和实测时间，并提示约每 10 秒自动更新', async () => {
+    accel.getNetAccelStatus.mockResolvedValue(
+      status({
+        enabled: true,
+        running: true,
+        phase: 'running',
+        liveSpeedMbps: 128.6,
+        liveSpeedNode: 'N07-东京高速',
+        liveSpeedUpdatedAtMs: 1767348754000,
+      }),
+    )
+    render(<NetAccelCard />)
+    await waitFor(() => expect(screen.getByTestId('net-accel-live-speed')).toBeTruthy())
+    expect(screen.getByTestId('net-accel-live-speed-value').textContent).toBe(
+      'netAccel.liveSpeedValue',
+    )
+    expect(screen.getByTestId('net-accel-live-speed-node').textContent).toBe(
+      'netAccel.liveSpeedNode',
+    )
+    expect(screen.getByTestId('net-accel-live-speed').textContent).toContain(
+      'netAccel.liveSpeedHint',
+    )
+  })
+
+  it('实时网速尚未测出时展示正在实测提示', async () => {
+    accel.getNetAccelStatus.mockResolvedValue(
+      status({ enabled: true, running: true, phase: 'running' }),
+    )
+    render(<NetAccelCard />)
+    await waitFor(() => expect(screen.getByTestId('net-accel-live-speed')).toBeTruthy())
+    expect(screen.getByTestId('net-accel-live-speed-value').textContent).toBe(
+      'netAccel.liveSpeedMeasuring',
+    )
+    expect(screen.queryByTestId('net-accel-live-speed-node')).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
