@@ -29,11 +29,11 @@ vi.mock('@/hooks/use-toast', () => ({
   useToast: () => ({ success: successToastSpy, error: errorToastSpy }),
 }))
 // 样式基类出处件带重依赖,测试只消费字符串常量
-vi.mock('@/components/chat/message-list/message-item-parts', () => ({
+vi.mock('@/components/chat/message-shared/message-item-parts', () => ({
   ACTION_BTN_CLASS: 'action-btn-base',
 }))
 
-import { MessageFeedbackActions } from '@/components/chat/message-list/message-feedback-actions'
+import { MessageFeedbackActions } from '@/components/chat/message-shared/message-feedback-actions'
 
 beforeEach(() => {
   postSpy.mockReset()

@@ -12,7 +12,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { UserMessageBody } from '../message-list/user-message-body'
+import { UserMessageBody } from '../message-shared/user-message-body'
 
 const openPanel = vi.fn()
 vi.mock('@/stores/work-panel', () => ({

@@ -22,7 +22,7 @@ import {
   resolveCategoryInitialOpen,
   readFoldPolicyMode,
   writeFoldPolicyMode,
-} from '@/components/chat/message-list/fold-policy'
+} from '@/lib/fold-policy-mode'
 
 const light = { contentChars: 50, toolCallCount: 1, durationMs: 2_000 }
 

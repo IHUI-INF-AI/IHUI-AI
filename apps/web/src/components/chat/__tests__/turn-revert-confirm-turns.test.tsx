@@ -104,7 +104,7 @@ vi.mock('@/components/common', async (importOriginal) => {
   return { ...orig, toast: h.toast }
 })
 
-import { TurnChangesCard } from '@/components/chat/message-list/turn-changes-card'
+import { TurnChangesCard } from '@/components/chat/message-shared/turn-changes-card'
 import { useChatStore } from '@/stores/chat'
 
 const CONV = 'conv-turn-count-1'
