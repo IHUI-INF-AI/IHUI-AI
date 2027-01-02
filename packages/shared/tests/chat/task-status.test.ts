@@ -155,6 +155,38 @@ describe('deriveTaskStatusBar - 进度推导', () => {
     expect(view?.headline).toBe('改代码')
   })
 
+  it('currentStepIndex/Title 报「当前第几个任务、任务名」:有 in_progress 取它,否则取下一步待开始的', () => {
+    const running = deriveTaskStatusBar({ planSteps: steps, isStreaming: true })
+    expect(running?.currentStepIndex).toBe(2)
+    expect(running?.currentStepTitle).toBe('改代码')
+
+    // 计划刚建好、还没开始跑:下一步待开始的是第 1 个
+    const planned = steps.map((s) => ({ ...s, status: 'pending' as const }))
+    const waiting = deriveTaskStatusBar({ planSteps: planned, isStreaming: true })
+    expect(waiting?.currentStepIndex).toBe(1)
+    expect(waiting?.currentStepTitle).toBe('读代码')
+
+    // 前面有完成、下一步是 pending:序号 = 该 pending 步的 1 起下标
+    const midway = [
+      step({ step: '查资料', status: 'completed' }),
+      step({ step: '写报告', status: 'completed' }),
+      step({ step: '自检', status: 'pending' }),
+    ]
+    const next = deriveTaskStatusBar({ planSteps: midway, isStreaming: true })
+    expect(next?.currentStepIndex).toBe(3)
+    expect(next?.currentStepTitle).toBe('自检')
+  })
+
+  it('全部完成或没有步骤 → 没有当前任务(0 / 空串)', () => {
+    const done = steps.map((s) => ({ ...s, status: 'completed' as const }))
+    const view = deriveTaskStatusBar({ planSteps: done, isStreaming: true })
+    expect(view?.currentStepIndex).toBe(0)
+    expect(view?.currentStepTitle).toBe('')
+    const empty = deriveTaskStatusBar({ planSteps: [], isStreaming: true })
+    expect(empty?.currentStepIndex).toBe(0)
+    expect(empty?.currentStepTitle).toBe('')
+  })
+
   it('currentTaskLabel 优先于步骤标题作为主标题', () => {
     const view = deriveTaskStatusBar({
       planSteps: steps,

@@ -23,6 +23,7 @@ const { mockT, progress, chat } = vi.hoisted(() => {
   const map: Record<string, string> = {
     steps: '步骤 {current}/{total}',
     stepsProgress: '步骤 {completed} / {total}',
+    taskCurrent: '第 {current} / {total} 个任务：{title}',
     stepDetails: '步骤详情',
     addedCount: '+{n}',
     removedCount: '-{n}',
@@ -171,7 +172,7 @@ describe('TaskStatusBar - 数值与文案', () => {
   beforeEach(resetProgress)
   afterEach(cleanup)
 
-  it('渲染步骤计数与文件增删行', () => {
+  it('正在执行时摘要行报「第几个任务 + 任务名」,并带文件增删行', () => {
     progress.isStreaming = true
     progress.currentTask = { kind: 'tool', label: '调用 edit_file', toolName: 'edit_file' }
     progress.planSteps = [
@@ -193,18 +194,43 @@ describe('TaskStatusBar - 数值与文案', () => {
       },
     ]
     render(<TaskStatusBar />)
-    expect(screen.getByText('编辑文件')).toBeTruthy()
-    expect(screen.getByText('步骤 1 / 3')).toBeTruthy()
+    // 摘要行报当前第 2 / 3 个任务与任务名,不再拿「编辑文件」这种活动词顶替
+    expect(screen.getByText('第 2 / 3 个任务：改代码')).toBeTruthy()
+    expect(screen.queryByText('编辑文件')).toBeNull()
+    // 摘要行已带序号与总数,不再并排显示「步骤 1 / 3」完成度计数
+    expect(screen.queryByText('步骤 1 / 3')).toBeNull()
     expect(screen.getByText('1 个文件已修改')).toBeTruthy()
     expect(screen.getByText('+3')).toBeTruthy()
     expect(screen.getByText('-2')).toBeTruthy()
   })
 
-  it('拿不到 currentTask 文案时回落到步骤标题', () => {
+  it('计划了 10 个任务:摘要行随进度报「第 N / 10 个任务:任务名」', () => {
+    progress.isStreaming = true
+    progress.planSteps = Array.from({ length: 10 }, (_, i) =>
+      step({
+        id: `s${i + 1}`,
+        step: `任务${i + 1}`,
+        status: i < 2 ? 'completed' : i === 2 ? 'in_progress' : 'pending',
+      }),
+    )
+    render(<TaskStatusBar />)
+    expect(screen.getByText('第 3 / 10 个任务：任务3')).toBeTruthy()
+    expect(screen.queryByText(/^步骤 \d+ \/ \d+$/)).toBeNull()
+
+    // 全部跑完(收尾态)回到态势词 + 完成度计数,不再挂着「第 N 个任务」
+    progress.isStreaming = false
+    progress.planSteps = progress.planSteps.map((s) => ({ ...s, status: 'completed' as const }))
+    cleanup()
+    render(<TaskStatusBar />)
+    expect(screen.getByText('已完成')).toBeTruthy()
+    expect(screen.getByText('步骤 10 / 10')).toBeTruthy()
+  })
+
+  it('有步骤但拿不到 currentTask 文案时,摘要行仍报「第 N / M 个任务:标题」', () => {
     progress.isStreaming = true
     progress.planSteps = [step({ step: '唯一在跑的步骤', status: 'in_progress' })]
     render(<TaskStatusBar />)
-    expect(screen.getByText('唯一在跑的步骤')).toBeTruthy()
+    expect(screen.getByText('第 1 / 1 个任务：唯一在跑的步骤')).toBeTruthy()
   })
 
   it('工具码名显示为功能名而非英文代码名(如 read_file → 读取文件内容)', () => {
@@ -239,11 +265,15 @@ describe('TaskStatusBar - 展开与无障碍', () => {
     progress.planSteps = [step({ step: '第一步', status: 'in_progress' })]
     render(<TaskStatusBar />)
     const toggle = toggleButton()
+    const rows = (): NodeListOf<Element> =>
+      bar().querySelectorAll('[data-testid^="task-status-bar-step-"]')
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByText('第一步')).toBeTruthy()
+    // 摘要行报「第 1 / 1 个任务：第一步」,展开区列出步骤行
+    expect(screen.getByText('第 1 / 1 个任务：第一步')).toBeTruthy()
+    expect(rows()).toHaveLength(1)
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByText('第一步')).toBeNull()
+    expect(rows()).toHaveLength(0)
   })
 
   it('非流式默认收起,点击展开后列出全部步骤并切换 aria', () => {
@@ -293,7 +323,7 @@ describe('TaskStatusBar - 普通对话路径(回归,2026-09-21 双数据源修�
     ]
     render(<TaskStatusBar />)
     expect(bar().getAttribute('data-kind')).toBe('running')
-    expect(screen.getByText('步骤 1 / 2')).toBeTruthy()
+    expect(screen.getByText('第 2 / 2 个任务：改代码')).toBeTruthy()
     expect(screen.getByText('1 个文件已修改')).toBeTruthy()
     expect(screen.getByText('+3')).toBeTruthy()
   })
@@ -309,7 +339,7 @@ describe('TaskStatusBar - 普通对话路径(回归,2026-09-21 双数据源修�
       },
     ]
     render(<TaskStatusBar />)
-    expect(screen.getByText('会话级步骤')).toBeTruthy()
+    expect(screen.getByText('第 1 / 1 个任务：会话级步骤')).toBeTruthy()
     expect(screen.queryByText('旧消息步骤')).toBeNull()
   })
 
@@ -356,7 +386,9 @@ describe('TaskStatusBar - 步骤标题功能名化(humanizeToolText)', () => {
       step({ step: 'read_file: packages/types/package.json', status: 'in_progress' }),
     ]
     render(<TaskStatusBar />)
-    expect(screen.getByText('读取文件内容: packages/types/package.json')).toBeTruthy()
+    expect(
+      screen.getByText('第 1 / 1 个任务：读取文件内容: packages/types/package.json'),
+    ).toBeTruthy()
     expect(screen.queryByText(/read_file/)).toBeNull()
   })
 
@@ -364,7 +396,7 @@ describe('TaskStatusBar - 步骤标题功能名化(humanizeToolText)', () => {
     progress.isStreaming = true
     progress.planSteps = [step({ step: 'edit_file 修改配置', status: 'in_progress' })]
     render(<TaskStatusBar />)
-    expect(screen.getByText('编辑文件 修改配置')).toBeTruthy()
+    expect(screen.getByText('第 1 / 1 个任务：编辑文件 修改配置')).toBeTruthy()
   })
 })
 

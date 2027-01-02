@@ -459,6 +459,7 @@
     "idle": "空闲",
     "steps": "步骤 {current}/{total}",
     "stepsProgress": "步骤 {completed} / {total}",
+    "taskCurrent": "第 {current} / {total} 个任务：{title}",
     "stepDetails": "步骤详情",
     "waiting": "等待任务开始",
     "toolIndexCodebase": "索引代码库",

@@ -243,15 +243,28 @@ export function TaskStatusBar() {
         : view.kind === 'interrupted'
           ? t('statusSkipped')
           : ''
+  // 当前任务标题(2027-01-02 李总:「计划了 10 个任务,怎么知道 AI 现在进行到第几个、任务名是啥」):
+  // 流式执行中且当前有正在做(或下一步待开始)的步骤时,摘要行直接报「第 N / M 个任务:标题」——
+  // 序号与标题都取共享层 currentStepIndex/currentStepTitle,不在渲染层重算(各端同一口径)。
+  const currentTaskHeadline =
+    view.active && view.currentStepIndex > 0 && view.currentStepTitle
+      ? t('taskCurrent', {
+          current: view.currentStepIndex,
+          total: view.stepTotal,
+          title: humanizeToolText(view.currentStepTitle, t),
+        })
+      : ''
   const headline =
+    currentTaskHeadline ||
     activityLabel ||
     settledLabel ||
     (view.headline ? humanizeToolText(view.headline, t) : '') ||
     t('waiting')
   // 步骤计数走 Qoder 的完成度口径「步骤 {completed} / {total}」;无步骤时不渲染计数
-  // (否则流式中会出现"执行中 · 空闲"的矛盾文案)
+  // (否则流式中会出现"执行中 · 空闲"的矛盾文案);摘要行已报「第 N / M 个任务」时不再重复
+  // 计数,免得「第 4 / 10 个任务」和「步骤 3 / 10」并排摆出两个对不上的数。
   const stepText =
-    view.stepTotal > 0
+    !currentTaskHeadline && view.stepTotal > 0
       ? t('stepsProgress', { completed: view.stepCompleted, total: view.stepTotal })
       : ''
   const filesText = view.changedFiles > 0 ? t('filesChanged', { n: view.changedFiles }) : ''
