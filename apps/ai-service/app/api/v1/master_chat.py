@@ -409,6 +409,8 @@ _ALERT_KEY_DEDUP_HOURS = 24
 # 5 分钟间隔自动重试（最多 12 次，覆盖约 1 小时），模型恢复后继续把告警修完。
 _ALERT_TRIAGE_RESUME_INTERVAL_SECONDS = 300
 _ALERT_TRIAGE_MAX_RESUME_ATTEMPTS = 12
+# 与转交待补交队列保留期对齐：停机多日后恢复仍能接上未完成/延后的告警处置。
+_ALERT_TRIAGE_STATE_RECOVERY_HOURS = _ALERT_KEY_DEDUP_HOURS * 7
 _ALERT_TRIAGE_FAILURE_COUNTS: dict[str, int] = {}
 # 待处置状态落 Redis 会话（memory_store）：进程重启时恢复在途告警，避免部署/重启静默吞掉任务。
 _ALERT_TRIAGE_STATE_SESSION = "alert-triage-state"
@@ -1579,14 +1581,14 @@ async def resume_pending_alert_triages() -> int:
         }
     )
     now = datetime.now(UTC).replace(tzinfo=None)
-    cutoff_pending = now - timedelta(hours=_ALERT_KEY_DEDUP_HOURS)
-    # 额度用尽时延后的告警可能要等次日额度复位，保留 48 小时窗口。
-    cutoff_deferred = now - timedelta(hours=_ALERT_KEY_DEDUP_HOURS * 2)
+    cutoff_pending = now - timedelta(hours=_ALERT_TRIAGE_STATE_RECOVERY_HOURS)
+    # 额度用尽时延后的告警可能要等次日额度复位；停机多日恢复时同样保留 7 天补跑窗口。
+    cutoff_deferred = now - timedelta(hours=_ALERT_TRIAGE_STATE_RECOVERY_HOURS)
     resumed = 0
     for user_id in user_ids:
         try:
             rows = await memory_store.get(
-                _ALERT_TRIAGE_STATE_SESSION, limit=500, user_id=user_id
+                _ALERT_TRIAGE_STATE_SESSION, limit=2000, user_id=user_id
             )
         except Exception as exc:  # noqa: BLE001
             logger.warning("[master-alert-triage] 读取待恢复任务失败 user=%s: %s", user_id, exc)
@@ -1637,7 +1639,7 @@ async def resume_pending_alert_triages() -> int:
                 # 延后告警在真正轮到它处置时才占当天额度，避免超过每日上限。
                 if budget_remaining is None:
                     try:
-                        report_rows = await _load_report_rows(user_id, scan_limit=300)
+                        report_rows = await _load_report_rows(user_id, scan_limit=1000)
                         budget_remaining = _alert_triage_budget(report_rows)["remaining"]
                     except Exception as exc:  # noqa: BLE001
                         logger.warning(
@@ -2840,7 +2842,7 @@ async def master_chat_alert_ingest(
         else "auto-" + hashlib.sha1(f"{title}\n{text}".encode("utf-8", "ignore")).hexdigest()[:16]
     )
     try:
-        rows = await _load_report_rows(user_id, scan_limit=300)
+        rows = await _load_report_rows(user_id, scan_limit=1000)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(
             status_code=500, detail=f"总管值班汇报读取失败: {type(exc).__name__}"
