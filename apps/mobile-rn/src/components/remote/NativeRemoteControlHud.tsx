@@ -89,6 +89,8 @@ export function NativeRemoteControlHud({
   const toastTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const streaming = stats.state === 'streaming'
+  const direct = stats.link === 'p2p'
+  const linkLabel = direct ? '直连' : '中继'
   const latency =
     typeof stats.latencyMs === 'number' && stats.latencyMs >= 0 ? `${stats.latencyMs} ms` : '—'
 
@@ -222,7 +224,7 @@ export function NativeRemoteControlHud({
                 ? '正在等待电脑画面…'
                 : '正在连接电脑…'}
           </Text>
-          <Text style={styles.loadingHint}>公网中继 · 原生硬解</Text>
+          <Text style={styles.loadingHint}>{linkLabel} · 原生硬解</Text>
           {stats.state === 'error' ? (
             <View style={styles.retryRow}>
               <Button variant="overlay" size="default" onPress={onRetry}>
@@ -334,7 +336,7 @@ export function NativeRemoteControlHud({
                   />
                   <Text style={styles.statusText}>
                     {streaming
-                      ? `中继已连接 · 延迟 ${latency}`
+                      ? `${linkLabel}已连接 · 延迟 ${latency}`
                       : stats.state === 'error'
                         ? '连接中断'
                         : '连接中'}
@@ -500,7 +502,7 @@ export function NativeRemoteControlHud({
                   <View style={styles.grid3}>
                     <Metric label="延迟" value={latency} />
                     <Metric label="帧率" value={streaming ? `${stats.fps} fps` : '—'} />
-                    <Metric label="线路" value="中继" />
+                    <Metric label="线路" value={linkLabel} />
                   </View>
                   <View style={styles.infoCard}>
                     <InfoRow label="画质" value={NATIVE_QUALITY_PRESETS[quality].label} />
@@ -521,7 +523,9 @@ export function NativeRemoteControlHud({
                     />
                   </View>
                   <Text style={styles.hintText}>
-                    当前为手机原生远控画面，经公网中继传输，不经过网页界面。
+                    {direct
+                      ? '当前为手机原生远控画面，已建立点对点直连，不经过服务器中转。'
+                      : '当前为手机原生远控画面，经公网中继传输，不经过网页界面。'}
                   </Text>
                 </>
               ) : null}
