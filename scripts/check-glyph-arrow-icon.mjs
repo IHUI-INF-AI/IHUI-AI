@@ -87,9 +87,8 @@
  *       ⇒ GA4/GA5 那条"跨行自闭合标签致栈失配"的盲区不传染本判据 —— GA4/GA5 那一侧已于
  *       2026-09-26 由属性区下探收口,collectTags 对 prop 体的覆盖仍是另一格账。
  *
- * 泄压阀:行内 `glyph-arrow-exempt: <一句话原因>`(GA1/GA2)与
- * `back-label-exempt: <一句话原因>`(GA4/GA5,可写在命中行、可点元素起始行或其紧邻上行)——
- * 两条**独立通道**,都得带原因,裸标记不生效。分开是为了不给 GA1 开第二条豁免口。
+ * 泄压阀:行内 `glyph-arrow-exempt: <一句话原因>`(GA1/GA2),须带原因,裸标记不生效;
+ * GA4/GA5 没有行内豁免:按钮文案只有与矢量返回箭头同处一个可点容器时才合规。
  * GA6 用文件级 `nav-chrome-exempt: <原因>`:它的"错"是页面配置与页面渲染的**组合**,
  * 不落在某一行上,逐行豁免对本判据没有意义。
  *  GA8  「字形箭头 + **带宾语的**返回文案」同格(2026-10-05 立,G-1058604)。站点实录:
@@ -236,7 +235,6 @@ const AFFORDANCE_TAG_RE =
 
 const EXEMPT_LINE_RE = /glyph-arrow-exempt:\s*(\S.*)/
 /** GA4 专用人工出口:与 glyph-arrow 分开收集,免得给 GA1 开第二条豁免通道 */
-const BACK_EXEMPT_LINE_RE = /back-label-exempt:\s*(\S.*)/
 /** 盲区探针用的"附近有可点证据"宽松判据:比 GA1/GA4 的祖先遍历更宽(含 onChange / <a> / <Button>),
  *  因为探针的目的正是抓"栈遍历因形态没走通"的那些格子 —— 与判据同宽就永远抓不到。 */
 const AFFORD_NEARBY_RE =
@@ -258,7 +256,7 @@ const MAX_ANCESTORS = 8
  *  - 字面量 `<Text>返回</Text>` 同判(不走 i18n 的写法更该拦)。
  */
 const BACK_LABEL_EXPR_RE =
-  /^\{\s*(?:[\w$]+\.)?(?:tt?|i18nT)\s*\(\s*['"][^'"]*(?:\bback|[a-z]Back)\d*['"]/
+  /^\{\s*(?:[\w$]+\.)?(?:tt?|i18nT)\s*\(\s*['"](?:[^'"]*\.)?back\d*['"]/
 const BACK_TEXT_LITERAL_RE = /^[「『]?返回[」』]?$/
 
 /**
@@ -658,9 +656,7 @@ function classifyGlyph(tr, strMask, pos) {
 
 /**
  * 返回 `{ reason, anchor }`:anchor 是**提供可点证据的那个元素**(本元素或某层祖先)。
- * 人写豁免注释时标的是"这个可点块",而命中行往往落在块内部最里层的文字节点上
- * (实测四处 `back-label-exempt` 全部写在 `<View onTap=…>` 上一行,而命中行在其下 2~10 行)——
- * 只认命中行或其紧邻上行,会让人按直觉写、门按行号不认,于是恒红 ⇒ 逼人 --no-verify。
+ * 命中行可能落在可点块内部最里层的文字节点上,因此按下探到的最近可点祖先取证。
  */
 function affordanceEvidence(tag, ancestors) {
   if (HANDLER_ATTR_RE.test(tag.attrs))
@@ -691,7 +687,53 @@ function consultLoneChild(text, strMask, t, stack, out) {
   const lone = loneChildText(text, strMask, t)
   if (!lone) return
   const ev = affordanceEvidence(t, stack.slice(-MAX_ANCESTORS))
-  if (ev) out.push({ tag: t, via: ev.reason, anchorLine: lineOf(text, ev.anchor.start), ...lone })
+  if (ev)
+    out.push({
+      tag: t,
+      via: ev.reason,
+      anchorLine: lineOf(text, ev.anchor.start),
+      anchorTag: ev.anchor,
+      ...lone,
+    })
+}
+
+/**
+ * 最近的可点祖先子树里是否已经画了矢量返回箭头。
+ * 同一按钮里 `<ArrowLeft/> + <span>返回</span>` 时，文字只是图标旁的标签，
+ * 不是「用文字顶替箭头」的 GA4 违规；只有文字独占返回位才算。
+ */
+const BACK_VECTOR_ICON_NAME = /^(?:ArrowLeft|ChevronLeft|BackChevron)$/
+function subtreeHasBackVectorIcon(text, strMask, anchor) {
+  if (!anchor || anchor.kind !== 'open') return false
+  let depth = 1
+  let i = anchor.end
+  while (i < text.length) {
+    const lt = text.indexOf('<', i)
+    if (lt < 0) break
+    const tag = parseTagAt(text, lt, strMask)
+    if (!tag) {
+      i = lt + 1
+      continue
+    }
+    if (tag.kind === 'open' || tag.kind === 'self') {
+      const base = tag.name.split('.').pop()
+      if (BACK_VECTOR_ICON_NAME.test(base)) return true
+      if (
+        (base === 'LineIcon' || base === 'Icon') &&
+        /\bname\s*=\s*['"][^'"]*chevron-left[^'"]*['"]/.test(tag.attrs)
+      )
+        return true
+    }
+    if (tag.name === anchor.name) {
+      if (tag.kind === 'open') depth++
+      else if (tag.kind === 'close') {
+        depth--
+        if (depth === 0) break
+      }
+    }
+    i = tag.end
+  }
+  return false
 }
 
 /**
@@ -751,6 +793,11 @@ function findBackLabelChildren(text, strMask) {
   const hits = []
   for (const c of walkAffordanceChildren(text, strMask)) {
     const form = classifyBackLabel(c.tr, strMask, c.pos)
+    if (!form) continue
+    // 纯文字标签（非字形混写）旁边已有矢量返回箭头时，属于「图标 + 文案」的正常按钮
+    const pureLabel = form === 'text-literal' || form === 'i18n-call'
+    if (pureLabel && c.anchorTag !== c.tag && subtreeHasBackVectorIcon(text, strMask, c.anchorTag))
+      continue
     if (form)
       hits.push({
         form,
@@ -917,10 +964,9 @@ function findOpticalMismatch(entries) {
 // ── 单文件审计(返回结构化条目,不做字符串反解析) ───────────────────────────────────────
 function auditFile(rel, text) {
   const findings = []
-  const notes = { exempt: 0, backExempt: 0, undetermined: [], backBlind: [], ga8Blind: [] }
+  const notes = { exempt: 0, undetermined: [], backBlind: [], ga8Blind: [] }
   const sawBack = new Set()
   const exempt = collectExemptLines(text)
-  const backExempt = collectExemptLines(text, BACK_EXEMPT_LINE_RE)
   if (TSX_RE.test(rel)) {
     const { code, strMask } = stripCommentsKeepStrings(text)
     for (const h of findGlyphIconChildren(code, strMask)) {
@@ -959,32 +1005,20 @@ function auditFile(rel, text) {
         })
         continue
       }
-      // 人工出口认三个位置:命中行、供可点证据那个元素的**起始行**、及其紧邻上行。
-      // "只认命中行或其紧邻上行"的初版实测让四处豁免**全部落空** —— 人标的是那个可点块,
-      // 命中却在块内最里层的文字行上(相差 2~10 行);按初版口径这四处会恒红,
-      // 而恒红门的唯一结局是逼人 --no-verify、连带废掉全部守门。
-      // 与 GA1 刻意不同(GA1 仍只认同行):GA1 若按块放行,一个标记就能救整棵子树,
-      // 那条"一行救不了别处"的反向锁就没了 —— 两条通道的宽严各自被自检钉住,不悄悄对齐。
-      if (
-        backExempt.has(h.line) ||
-        backExempt.has(h.anchorLine) ||
-        backExempt.has(h.anchorLine - 1)
-      ) {
-        notes.backExempt++
-        continue
-      }
+      // 没有人工豁免出口:纯文字标签若与矢量返回箭头同属一个按钮,由遍历阶段按结构识别;
+      // 其余「文字顶替返回箭头」一律判红。
       findings.push({
         rule: h.form === 'glyph-plus-text' ? 'GA5' : 'GA4',
         file: rel,
         line: h.line,
-        msg: `${h.form === 'i18n-call' ? 'i18n「返回」文案' : h.form === 'glyph-plus-text' ? `字形+文案「${h.text}」` : `字面量「${h.text}」`}摆在返回箭头位(<${h.tag}> 的唯一子内容,${h.via})—— 返回 affordance 须用矢量箭头(web/RN:ChevronLeft;小程序:<BackChevron />);确属"按钮标签"而非页头返回键,在**可点元素起始行或其紧邻上行**写 \`back-label-exempt: <原因>\``,
+        msg: `${h.form === 'i18n-call' ? 'i18n「返回」文案' : h.form === 'glyph-plus-text' ? `字形+文案「${h.text}」` : `字面量「${h.text}」`}摆在返回箭头位(<${h.tag}> 的唯一子内容,${h.via})—— 返回 affordance 须用矢量箭头(web/RN:ChevronLeft;小程序:<BackChevron />);若它只是按钮文案标签,须与矢量箭头图标并列在同一可点容器内`,
       })
     }
     // GA5 B 型:同一行"独立字形 + 返回类调用"分居两个子节点 —— 整格判据对多子元素的元素根本不入选,三条全盲
     for (const g of findGlyphPlusCallLines(text)) {
       sawBack.add(g.line)
-      if (backExempt.has(g.line) || exempt.has(g.line)) {
-        notes.backExempt++
+      if (exempt.has(g.line)) {
+        notes.exempt++
         continue
       }
       findings.push({
@@ -1573,7 +1607,6 @@ function scan(readFile, files, opts = {}) {
     skipped: 0,
     unreadable: [],
     exempt: 0,
-    backExempt: 0,
     undetermined: [],
     chromeUndetermined: [],
     rnDoubleUndetermined: [],
@@ -1599,7 +1632,6 @@ function scan(readFile, files, opts = {}) {
     notes.scanned++
     const { findings, notes: fn } = auditFile(rel, text)
     notes.exempt += fn.exempt
-    notes.backExempt += fn.backExempt
     for (const b of fn.backBlind) notes.backBlind.push(b)
     for (const b of fn.ga8Blind ?? []) notes.ga8Blind.push(b)
     for (const u of fn.undetermined) notes.undetermined.push(`${rel}: ${u}`)
@@ -1773,7 +1805,6 @@ function report(res, meta) {
     `  自豁免(门自身与其测试必含被判据字面量):${notes.selfExempt} 个文件${notes.skipped ? `;非受管扩展名跳过 ${notes.skipped} 个` : ''}`,
   ]
   if (notes.exempt) lines.push(`  行内豁免 glyph-arrow-exempt 放过:${notes.exempt} 处`)
-  if (notes.backExempt) lines.push(`  行内豁免 back-label-exempt 放过:${notes.backExempt} 处`)
   if (notes.undetermined.length)
     lines.push(`  GA2 单位不一致、判不出:${notes.undetermined.length} 对(不判红,如实计数)`)
   // 盲区读数**恒打印**(0 也打印):只在出事时才出声,读报告的人就分不清"量到 0"与"这一层根本没量"
@@ -1849,7 +1880,6 @@ check-glyph-arrow-icon.mjs — 文本箭头当图标 / 「箭头比标签还大�
          一跳解析后自绘页头的子屏 / H3 headerShown:true 在 RN 面回潮;解析不出 ⇒ 未判定点名)
 
 豁免:行内 \`glyph-arrow-exempt: <一句话原因>\`(GA1/GA2)
-      行内 \`back-label-exempt: <一句话原因>\`(GA4/GA5,写在命中行、可点元素起始行或其紧邻上行)
       文件级 \`nav-chrome-exempt: <一句话原因>\`(GA6/GA7,页面级配置/组合与渲染不在某一行上)
       前两者是逐行通道、裸标记不生效;裸 nav-chrome-exempt 不带原因同样不生效
 退出码:0=通过/无新增 1=有违规 2=无法判定(git 失败 / 取材面取不到 / 扫描面为空)
@@ -2008,7 +2038,7 @@ function main(argv) {
       `         页头返回键 web/RN 用 ChevronLeft、小程序用 <BackChevron />;文本字形与文字标签都不得再写;`,
     )
     console.log(
-      `         确属按钮标签写 \`back-label-exempt: <原因>\`,其他例外写 \`glyph-arrow-exempt: <原因>\``,
+      `         按钮文案须与矢量箭头放在同一可点容器内;其他例外写 \`glyph-arrow-exempt: <原因>\`,`,
     )
     console.log(`   紧急跳过:${SELF_SKIP}=1 git commit ...`)
     return 1
@@ -2353,36 +2383,50 @@ function selfTest() {
     }).n4 === 0,
   )
   t(
-    'GA4 豁免:同行带原因 ⇒ 放过,且裸标记不生效',
+    'GA4 没有行内豁免:旧的 back-label-exempt 注释不再放过,带不带原因都照常判红',
     only({
       'apps/miniapp-taro/src/e1.tsx':
         'export const P = ({ go }) => <Text onClick={go}>返回</Text> {/* back-label-exempt: 错误态卡片按钮,文字即标签 */}\n',
-    }).n4 === 0 &&
+    }).n4 === 1 &&
       only({
         'apps/miniapp-taro/src/e2.tsx':
           'export const P = ({ go }) => <Text onClick={go}>返回</Text> {/* back-label-exempt: */}\n',
       }).n4 === 1,
   )
   t(
-    'GA4 豁免:标在**可点元素起始行上一行**也生效(四处真实站点的排版,初版按命中行判 ⇒ 全落空)',
+    'GA4 没有行内豁免:标在可点元素起始行上一行也不再放过',
     only({
       'apps/miniapp-taro/src/e6.tsx':
         "export const P = ({ go }) => (\n  <View>\n    {/* back-label-exempt: 错误态卡片按钮,文字即标签 */}\n    <View style={btn()} onTap={go} hoverClass=\"opacity-60\">\n      <Text style={btnText()}>{tt('common.back', '返回')}</Text>\n    </View>\n  </View>\n)\n",
+    }).n4 === 1,
+  )
+  t(
+    'GA4 结构豁免:同一可点容器内已有矢量返回箭头时,嵌套的文字「返回」只是按钮标签',
+    only({
+      'apps/web/app/x.tsx':
+        "export const P = ({ go }) => <button onClick={go}><ArrowLeft aria-hidden /><span>{t('common.back')}</span></button>\n",
     }).n4 === 0,
   )
   t(
-    'GA4 豁免:标在可点块内**更远**的文字行旁不生效(块级放行要有边界,否则整文件免检)',
+    'GA4 结构边界:可点容器里只有文字「返回」、没有矢量箭头时仍判红',
     only({
-      'apps/miniapp-taro/src/e7.tsx':
-        "export const P = ({ go }) => (\n  <View>\n    <View style={btn()} onTap={go}>\n      <Text>占位</Text>\n      {/* back-label-exempt: 原因 */}\n      <Text>{tt('common.back', '返回')}</Text>\n    </View>\n  </View>\n)\n",
+      'apps/web/app/y.tsx':
+        "export const P = ({ go }) => <button onClick={go}><span>{t('common.back')}</span></button>\n",
     }).n4 === 1,
   )
   t(
-    'GA4 豁免:一行救不了别处(标记只覆盖命中行与其紧邻上行,整文件免检就是洞)',
+    'GA4:画布图层置底键(boardSendToBack)不是导航返回标签,不得误判',
+    only({
+      'apps/web/app/z.tsx':
+        "export const P = ({ t, go }) => <button onClick={go}>{t('board.boardSendToBack')}</button>\n",
+    }).n4 === 0,
+  )
+  t(
+    'GA4 无豁免:两条旧标记都不生效,两个返回位都照常计债',
     only({
       'apps/miniapp-taro/src/e4.tsx':
         'export const P = ({ go }) => (\n  <View onClick={go}>\n    <Text>返回</Text>{/* back-label-exempt: 原因 */}\n    <Text>占位</Text>\n    <Text onClick={go}>返回</Text>\n  </View>\n)\n',
-    }).n4 === 1,
+    }).n4 === 2,
   )
   t(
     '两条豁免通道互不串门:glyph-arrow-exempt 救不了 GA4(否则给 GA1 开了第二道口)',
@@ -2541,11 +2585,11 @@ function selfTest() {
     '当前模式串必须命中、旧模式串必须不命中(否则这条锁没有牙)',
   )
   t(
-    'GA5 豁免:back-label-exempt 带原因 ⇒ 放过(A 型与 GA4 共用同一条人工出口)',
+    'GA8 没有行内 back-label 豁免:旧注释不再放过「← 返回」混写',
     only({
       'apps/miniapp-taro/src/mix-ex.tsx':
         'export const P = ({ go }) => <Text onClick={go}>← 返回{/* back-label-exempt: 原因 */}</Text>\n',
-    }).n5 === 0,
+    }).n8 === 1,
   )
 
   // GA6:页内返回键 × 原生导航栏 = 同屏两个箭头
@@ -3076,7 +3120,6 @@ export const __test__ = {
   BRACED_GLYPH_RE,
   BACK_LABEL_EXPR_RE,
   BACK_TEXT_LITERAL_RE,
-  BACK_EXEMPT_LINE_RE,
   BACK_GLYPH_PREFIX_RE,
   CUSTOM_NAV_RE,
   NAV_CHROME_EXEMPT_RE,

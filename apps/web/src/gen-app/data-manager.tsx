@@ -132,7 +132,6 @@ export function AppDataManager({
     return (
       <div className="font-[weight:inherit] p-8 text-body text-slate-500">
         {t('collectionNotFound')}
-        {/* back-label-exempt: 已配 ChevronLeft 矢量箭头,「返回」是按钮标签不是箭头替代 */}
         <Button
           type="button"
           variant="link"

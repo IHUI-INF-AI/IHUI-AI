@@ -44,7 +44,6 @@ test('§22c phase B:源脚本必须 export __test__ 且含核心判据(缺一项
     'BRACED_GLYPH_RE',
     'BACK_LABEL_EXPR_RE',
     'BACK_TEXT_LITERAL_RE',
-    'BACK_EXEMPT_LINE_RE',
     'classifyBackLabel',
     'findBackLabelChildren',
     'walkAffordanceChildren',
@@ -129,30 +128,29 @@ test('预筛必须是判据字面量的超集 —— 加了字形忘了加进预
     )
 })
 
-test('豁免原因不得由注释闭合符冒充(两条通道同口径;裸标记生效等于整行免检)', () => {
+test('豁免原因不得由注释闭合符冒充(裸标记生效等于整行免检)', () => {
   // 端到端走 auditFile,而不是只喂 collectExemptLines —— 证明的是"提交链里这一行真会被判"。
   const GA1_LINE = 'export const P = ({ go }) => <Text onClick={go}>›</Text> {'
   const GA4_LINE = 'export const P = ({ go }) => <Text onClick={go}>返回</Text> {'
   const close = '/* MARKER: */}\n' // JSX 注释容器:标记之后只剩 星号/斜杠/花括号
   const reasonClose = '/* MARKER: 与封面同源的指示符 */}\n'
-  const cases = [
-    { name: 'glyph-arrow-exempt', rule: 'GA1', line: GA1_LINE },
-    { name: 'back-label-exempt', rule: 'GA4', line: GA4_LINE },
-  ]
-  for (const c of cases) {
-    const bare = (c.line + close.replace('MARKER', c.name)).replace(/\s+$/, '')
-    const withReason = (c.line + reasonClose.replace('MARKER', c.name)).replace(/\s+$/, '')
-    const nOf = (src) =>
-      gate.auditFile('apps/miniapp-taro/src/t.tsx', src).findings.filter((f) => f.rule === c.rule)
-        .length
-    assert.equal(
-      nOf(c.line + '\n'),
-      1,
-      `${c.name}:阳性对照失效 —— 已知违规看不见,后面两条断言都无意义`,
-    )
-    assert.equal(nOf(bare), 1, `${c.name}:裸标记 + 注释闭合符被当成"带了原因"⇒ 整行免检`)
-    assert.equal(nOf(withReason), 0, `${c.name}:真原因必须放过,否则人工出口是空头承诺`)
-  }
+  const nOf = (src, rule) =>
+    gate.auditFile('apps/miniapp-taro/src/t.tsx', src).findings.filter((f) => f.rule === rule).length
+  const glyphBare = (GA1_LINE + close.replace('MARKER', 'glyph-arrow-exempt')).replace(/\s+$/, '')
+  const glyphReason = (GA1_LINE + reasonClose.replace('MARKER', 'glyph-arrow-exempt')).replace(
+    /\s+$/,
+    '',
+  )
+  assert.equal(nOf(GA1_LINE + '\n', 'GA1'), 1, 'glyph-arrow-exempt:阳性对照失效')
+  assert.equal(nOf(glyphBare, 'GA1'), 1, 'glyph-arrow-exempt:裸标记被当成带了原因')
+  assert.equal(nOf(glyphReason, 'GA1'), 0, 'glyph-arrow-exempt:真原因必须放过')
+  const backBare = (GA4_LINE + close.replace('MARKER', 'back-label-exempt')).replace(/\s+$/, '')
+  const backReason = (GA4_LINE + reasonClose.replace('MARKER', 'back-label-exempt')).replace(
+    /\s+$/,
+    '',
+  )
+  assert.equal(nOf(backBare, 'GA4'), 1, 'back-label-exempt 已取消,裸标记不得放过')
+  assert.equal(nOf(backReason, 'GA4'), 1, 'back-label-exempt 已取消,带原因也不得放过')
 })
 
 test('装车前置:未注册时本门必须不在 runner 里;一旦注册则必须 blocking + 声明 skipEnv', () => {
@@ -597,9 +595,9 @@ test('GA7 必须真挂在 scan() 上,且正反两例的输入逐字取自 HEAD �
   )
 })
 
-test('新增豁免族必须在守门 108 的存活期表里登记(否则它只报数不判红,等于无限期豁免)', () => {
+test('存量豁免族必须在守门 108 的存活期表里登记(否则它只报数不判红,等于无限期豁免)', () => {
   const expiry = readFileSync(join(ROOT, 'scripts', 'check-exemption-expiry.mjs'), 'utf8')
-  for (const fam of ['back-label-exempt', 'nav-chrome-exempt']) {
+  for (const fam of ['nav-chrome-exempt']) {
     assert.ok(
       new RegExp(`'${fam}':\\s*\\d+`).test(expiry),
       `${fam} 是本门的人工出口,却没在 108 的 FAMILY_LIFETIME_DAYS 登记 —— 未登记族只报数,豁免就永不过期`,
@@ -772,7 +770,7 @@ const showHead = (p) =>
   })
 const scanText = (p, text) => gate.scan(() => text, [p], { checkWiring: false })
 
-test('BUG-0030 绿臂:7 个 × 站点 GA1 归零 + 返回文案具名豁免生效', () => {
+test('BUG-0030 绿臂:7 个 × 站点 GA1 归零 + 返回文案有矢量箭头时不再误判', () => {
   for (const p of GA1_WEB_FILES) {
     const src = showHead(p)
     const r = scanText(p, src)
@@ -782,7 +780,7 @@ test('BUG-0030 绿臂:7 个 × 站点 GA1 归零 + 返回文案具名豁免生�
   assert.equal(scanText(BACK_WEB_FILE, learn).violations.ga4.length, 0, '「返回」仍被判为返回箭头位')
 })
 
-test('BUG-0030 红臂:图标回注旧字形/删除具名豁免 ⇒ 判据重新判红(不是哑了)', () => {
+test('BUG-0030 红臂:图标回注旧字形/删掉矢量返回箭头 ⇒ 判据重新判红(不是哑了)', () => {
   for (const p of GA1_WEB_FILES) {
     const src = showHead(p)
     const back = src.replace(/<X (?:className|size)=[^>]*aria-hidden="true" \/>/, '×')
@@ -792,10 +790,10 @@ test('BUG-0030 红臂:图标回注旧字形/删除具名豁免 ⇒ 判据重新�
       `${p} 回注 × 后仍不判红 ⇒ GA1 判据失明`,
     )
   }
-  // 剥掉整段 JSX 注释(只删标记文本会留下 `{/* `,把后续按钮整个吞成注释 ⇒ 假绿)
-  const learn = showHead(BACK_WEB_FILE).replace(/\{\/\*[^\n]*back-label-exempt:[^\n]*\*\/\}/g, '')
-  assert.notEqual(learn, showHead(BACK_WEB_FILE), '已找不到 back-label-exempt 注释锚点 ⇒ 红臂换锚点,别删')
+  // 删除同一按钮/链接里的矢量返回箭头,只剩文字「返回」⇒ 必须重新判红
+  const learn = showHead(BACK_WEB_FILE).replace(/<ArrowLeft className="h-4 w-4" \/>/g, '')
+  assert.notEqual(learn, showHead(BACK_WEB_FILE), '已找不到 ArrowLeft 图标锚点 ⇒ 红臂换锚点,别删')
   const r = scanText(BACK_WEB_FILE, learn).violations.ga4
-  assert.ok(r.length >= 2, `删掉具名豁免后「返回」未重新判红(实得 ${r.length}) ⇒ 豁免没有被门显式记账`)
+  assert.ok(r.length >= 2, `删掉矢量箭头后「返回」未重新判红(实得 ${r.length}) ⇒ GA4 结构判据失明`)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
