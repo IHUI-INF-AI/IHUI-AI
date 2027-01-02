@@ -20,12 +20,12 @@ import { gitRaw } from '../lib/face-reader.mjs'
 import { __test__ as gate } from '../check-exemption-expiry.mjs'
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'check-exemption-expiry.mjs')
-const KEY = 'a.ts::border-ink-exempt'
+const KEY = 'a.ts::arch-exempt'
 const TODAY = '2026-11-07'
 
 const entry = (line) => ({
   file: 'a.ts',
-  family: 'border-ink-exempt',
+  family: 'arch-exempt',
   line,
   attach: 'inline',
   expiry: null,
@@ -158,7 +158,7 @@ test('A6 E4 锚点取各父并集:上游用过的未登记族不算本次新引�
 // ---------------------------------------------------------------- 真临时仓(merge --no-commit)
 
 const bullet = (n) =>
-  Array.from({ length: n }, (_, i) => `export const x${i} = ${i} // border-ink-exempt: 存量${i}`).join('\n') +
+  Array.from({ length: n }, (_, i) => `export const x${i} = ${i} // arch-exempt: 存量${i}`).join('\n') +
   '\n'
 
 test('X1 真临时仓合并面:上游带来的既有豁免绿;合并里再加一条判红(修前 naive 会误判)', () => {
@@ -233,7 +233,7 @@ test('X1 真临时仓合并面:上游带来的既有豁免绿;合并里再加一
     assert.equal(first.red.length, 0, first.out)
 
     // ② 合并里真新增一条
-    writeFileSync(path.join(dir, 'a.ts'), `${bullet(3)}export const w = 9 // border-ink-exempt: 本次新增\n`, 'utf8')
+    writeFileSync(path.join(dir, 'a.ts'), `${bullet(3)}export const w = 9 // arch-exempt: 本次新增\n`, 'utf8')
     git(['add', 'a.ts'])
     const second = run()
     assert.equal(second.status, 1, second.out)

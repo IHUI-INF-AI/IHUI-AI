@@ -114,17 +114,6 @@ const FAMILY_LIFETIME_DAYS = {
   // 或删掉这条静默接受未知字段的入站面),不是结构性定性;到期只判红点名、绝不自动摘除。
   'inbound-strict-exempt': 30,
   /**
-   * 守门 83 R8(描边不得取墨档)的合法例外通道。取 **30 天**,与 `glyph-arrow-exempt` /
-   * `statusbar-exempt` 同档 —— 这一族的典型用法是**待偿**:该处确实要留一道墨色边,但要改成
-   * `border.*` / `brandAccent.*` 或干脆删掉(零消费者死件),所以短周期逼办。
-   * 2026-09-26 之前它一直是**未登记族**(走 90 天默认值)—— 不是没人用它,是它从没被策略化。
-   * 登记时 HEAD 面实有 4 处:2 处属零消费者死件(30 天等删除票),2 处属 Switch 新拟态定稿
-   * (框与 3px 硬投影同色才成立体感,改档即破定稿)—— 后者按 `back-label-exempt` 的同一道理
-   * 显式写 365 天:**结构性定性**给短周期,只会逼人删标记、删了又被 R8 判红,两道门互咬。
-   * 族值管"新增时建议多久",显式 `until` 管"这一处实际到什么时候"。
-   */
-  'border-ink-exempt': 30,
-  /**
    * 守门 131(RN 函数形态 style 被 cssInterop 吃掉)的合法例外通道。取 **30 天**,与
    * `glyph-arrow-exempt` / `statusbar-exempt` 同档 —— 它是**待偿的迁移债**(改回数组形态
    * 要顺带给按压反馈找落点,可能涉及组件结构),不是"结构性定性";写长周期会让人把
@@ -845,17 +834,17 @@ const TODAY = '2026-09-25'
  * 刻意不用圆角那两族做示例:它们已从登记表移除(票㊵),夹具里再写它们就等于把"这条通道还活着"
  * 教给每一个读自检的人。
  */
-const KEY = 'a.ts::border-ink-exempt'
+const KEY = 'a.ts::arch-exempt'
 const E = (o) => ({
   file: 'a.ts',
-  family: 'border-ink-exempt',
+  family: 'arch-exempt',
   line: 1,
   expiry: null,
   hasReason: true,
   ...o,
 })
-const F_INLINE = '  borderRadius: 17, // border-ink-exempt: 正圆(直径一半)'
-const F_PREV = '// border-ink-exempt: 图例微圆角\n{ borderRadius: 1 },'
+const F_INLINE = '  borderRadius: 17, // arch-exempt: 正圆(直径一半)'
+const F_PREV = '// arch-exempt: 图例微圆角\n{ borderRadius: 1 },'
 const F_GLYPH = '<Text>›</Text></View> // glyph-arrow-exempt: 与封面同源的指示符'
 const F_ALLOW = "s.textContent='*{c:x!important;/*!ihui-allow-important:压过外部页面*/}'"
 const F_THREE =
@@ -933,7 +922,7 @@ function selfTest() {
   // 日期解析:四类陷阱 + 方向
   ok(
     'P01 非法月(2026-13-01)不当成到期日',
-    e0('// border-ink-exempt: 原因 until 2026-13-01').expiry === null,
+    e0('// arch-exempt: 原因 until 2026-13-01').expiry === null,
   )
   ok('P02 标记**之前**的散文日期不得被读成本笔到期日', e0(F_PROSE, 'h.mjs').expiry === null)
   ok(
@@ -942,19 +931,19 @@ function selfTest() {
   )
   ok(
     'P04 prev-line 挂靠的标记也能带到期日',
-    e0('// border-ink-exempt: 正圆 until 2020-05-05\n{ borderRadius: 1 }').expiry === '2020-05-05',
+    e0('// arch-exempt: 正圆 until 2020-05-05\n{ borderRadius: 1 }').expiry === '2020-05-05',
   )
-  // 实测自伤:一条 `border-ink-exempt: … 2026-09-26 扩判据后暴露的既有定稿 … until 2027-09-26`
+  // 实测自伤:一条 `arch-exempt: … 2026-09-26 扩判据后暴露的既有定稿 … until 2027-09-26`
   // 被读成到期日 2026-09-26 ⇒ 次日整道 blocking 门恒红,而它拦的不是任何人的代码问题。
   ok(
     'P05 理由里自带事件日期时,显式 until 必须赢过"第一个日期"',
     e0(
-      '// border-ink-exempt: Switch 定稿,2026-09-26 扩判据后暴露的既有定稿而非新增违规 until 2027-09-26',
+      '// arch-exempt: Switch 定稿,2026-09-26 扩判据后暴露的既有定稿而非新增违规 until 2027-09-26',
     ).expiry === '2027-09-26',
   )
   ok(
     'P06 反向对照:没有 until 时仍取标记后的第一个日期(存量那一型行为不得变)',
-    e0('// border-ink-exempt: 定稿,2026-09-26 暴露的既有形态').expiry === '2026-09-26',
+    e0('// arch-exempt: 定稿,2026-09-26 暴露的既有形态').expiry === '2026-09-26',
   )
   ok(
     'P07 until 后面是坏日期 ⇒ 判"没有到期日"(宁让 E1 喊,不许偷偷退回理由里的日期)',
@@ -989,7 +978,7 @@ function selfTest() {
   ok('R03 到期日当天不算过期(边界)', redOf(detail([E({ expiry: TODAY })])) === '')
   ok('R04 明日到期不算过期', redOf(detail([E({ expiry: shiftDay(TODAY, 1) })])) === '')
   ok('R05 昨天到期算过期', redOf(detail([E({ expiry: shiftDay(TODAY, -1) })])) === 'E2')
-  const down = detail([], { 'z::border-ink-exempt': 5 })
+  const down = detail([], { 'z::arch-exempt': 5 })
   // 按 code 断言不锁 soft 总长:E5(G-666)起,构造面不传抑制锚点会多一条 S5(锚点缺失喊出),
   // 那是如实报数,不该让 S1 的断言跟着挂。
   ok(
@@ -999,9 +988,9 @@ function selfTest() {
   ok('R02 从 0 起的新豁免 ⇒ 红', redOf(detail([E()], { [KEY]: 0 })) === 'E1')
   // G01–G08 记账面 vs 工具面(scripts/**)。**六条成对**:每一格"不红"都必须由对面那一格"红"
   // 反向钉住 —— 否则"不红"完全可能只是判据失效(本仓最高频的那型假绿)。
-  const G_TXT = '// border-ink-exempt: 头像要纯圆'
-  const G_KEY_TOOL = 'scripts/check-demo.mjs::border-ink-exempt'
-  const G_KEY_APP = 'apps/demo/src/a.ts::border-ink-exempt'
+  const G_TXT = '// arch-exempt: 头像要纯圆'
+  const G_KEY_TOOL = 'scripts/check-demo.mjs::arch-exempt'
+  const G_KEY_APP = 'apps/demo/src/a.ts::arch-exempt'
   const gTool = es(G_TXT, 'scripts/check-demo.mjs')
   const gApp = es(G_TXT, 'apps/demo/src/a.ts')
   ok(
@@ -1210,7 +1199,7 @@ function selfTest() {
   )
   ok(
     'U02 基线里本轮未观测到的键计 staleKeys(不删、只喊)',
-    detail([], { 'gone.ts::border-ink-exempt': 2 }).totals.staleKeys === 1,
+    detail([], { 'gone.ts::arch-exempt': 2 }).totals.staleKeys === 1,
   )
   // U03–U08:E4「新豁免族必须同笔登记」从散文变成判据。**每一格"不红"都要有对面那一格"红"**
   // 反向钉住,否则"不红"完全可能只是判据失效(本仓最高频那型假绿)。
@@ -1223,7 +1212,7 @@ function selfTest() {
     expiry: '2099-12-31',
     toolFace: true,
   })
-  const uReg = E({ family: 'border-ink-exempt', file: 'apps/demo/src/a.ts', expiry: '2099-12-31' })
+  const uReg = E({ family: 'arch-exempt', file: 'apps/demo/src/a.ts', expiry: '2099-12-31' })
   const uScanTool = es(F_FUTURE, 'scripts/check-demo.mjs')
   const uScanApp = es(F_FUTURE, 'apps/demo/src/a.ts')
   ok(
@@ -1271,13 +1260,13 @@ function selfTest() {
       .undatedCounts.upMe === 1,
   )
   const mp = mergeBaseline(
-    { undatedCounts: { 'scripts/check-a.mjs::arch-exempt': 7, 'apps/x.ts::border-ink-exempt': 3 } },
+    { undatedCounts: { 'scripts/check-a.mjs::arch-exempt': 7, 'apps/x.ts::arch-exempt': 3 } },
     { undatedCounts: {} },
   )
   ok(
     'M03 工具面键不得留在账里(且只清它,别的面一条不动)',
     mp.next.undatedCounts['scripts/check-a.mjs::arch-exempt'] === undefined &&
-      mp.next.undatedCounts['apps/x.ts::border-ink-exempt'] === 3 &&
+      mp.next.undatedCounts['apps/x.ts::arch-exempt'] === 3 &&
       mp.purged.length === 1,
   )
   // M03b/M03c 成对:族从登记表移除 ⇒ 它那笔额度必须同时销掉;而**仍登记**的族一条都不许动。
@@ -1287,7 +1276,7 @@ function selfTest() {
     {
       undatedCounts: {
         'apps/x.ts::radius-exempt': 41,
-        'apps/y.ts::border-ink-exempt': 2,
+        'apps/y.ts::arch-exempt': 2,
       },
     },
     { undatedCounts: {} },
@@ -1300,7 +1289,7 @@ function selfTest() {
   )
   ok(
     'M03c 反向:仍登记的族一条不许动(清宽了就是把存量债一夜抹平)',
-    abol.next.undatedCounts['apps/y.ts::border-ink-exempt'] === 2,
+    abol.next.undatedCounts['apps/y.ts::arch-exempt'] === 2,
   )
   // M04:第二类账独立键空间 —— kind(eslint-disable/ts-ignore)不是豁免族名,不得被
   // undatedCounts 那一侧的族清除误清(清了 = 整本抑制账一夜抹平的自洽假绿)。
@@ -1357,7 +1346,7 @@ function endToEndCase() {
     // HEAD 面:一条**已过期**豁免 ⇒ E2 必红,且与基线无关
     writeFileSync(
       path.join(dir, 'a.ts'),
-      'export const x = 1 // border-ink-exempt: 真圆 until 2020-01-01\n',
+      'export const x = 1 // arch-exempt: 真圆 until 2020-01-01\n',
       'utf8',
     )
     git(['add', 'a.ts', BASELINE_REL])
@@ -1366,7 +1355,7 @@ function endToEndCase() {
     // 索引面:同一行改成未来日期 ⇒ 同一份判据必须给出不同结论(否则会红/绿不分)
     writeFileSync(
       path.join(dir, 'a.ts'),
-      'export const x = 1 // border-ink-exempt: 真圆 until 2099-12-31\n',
+      'export const x = 1 // arch-exempt: 真圆 until 2099-12-31\n',
       'utf8',
     )
     git(['add', 'a.ts'])

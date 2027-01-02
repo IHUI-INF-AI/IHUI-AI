@@ -50,7 +50,7 @@ const F_GROWN = `${F_UNDATED}w // ${ED} no-console -- 又压一处\n`
 /** 夹具:多出的那条**同行带 until** ⇒ 有到期豁免,不进观测面(③ 的观测面)。 */
 const F_DATED_EXIT = `${F_UNDATED}w // ${ED} no-console -- 等清理 until 2099-12-31\n`
 /** 夹具:只留一条(④ 存量减少面)。末行真豁免同时是 CLI 反假绿闸的入场券。 */
-const F_REDUCED = `x // ${EDNL} no-console\n// border-ink-exempt: 反假绿闸需要一条真豁免 until 2099-12-31\n`
+const F_REDUCED = `x // ${EDNL} no-console\n// arch-exempt: 反假绿闸需要一条真豁免 until 2099-12-31\n`
 /** 夹具:在减少面上回加一条(④ 回加面,只含被棘轮盯住的那一族)。 */
 const F_READD = `x // ${EDNL} no-console\nw // ${ED} no-console -- 回加一条\n`
 
@@ -192,10 +192,10 @@ test('G4 端到端:临时索引上四向全咬合 —— 新增无 until 必红�
         2,
       )}\n`,
     )
-    const V_STOCK = `x // ${EDNL} no-console\ny // ${ED} no-console -- 先压住\n// border-ink-exempt: 夹具 until 2099-12-31\n`
+    const V_STOCK = `x // ${EDNL} no-console\ny // ${ED} no-console -- 先压住\n// arch-exempt: 夹具 until 2099-12-31\n`
     const V_NEW = `${V_STOCK}w // ${ED} no-console -- 又压一处\n`
     const V_EXIT = `${V_STOCK}w // ${ED} no-console -- 等清理 until 2099-12-31\n`
-    const V_LESS = `x // ${EDNL} no-console\n// border-ink-exempt: 夹具 until 2099-12-31\n`
+    const V_LESS = `x // ${EDNL} no-console\n// arch-exempt: 夹具 until 2099-12-31\n`
     const put = (text) => writeFileSync(join(dir, 'a.ts'), text)
     put(V_STOCK)
     git(['add', 'a.ts'])
