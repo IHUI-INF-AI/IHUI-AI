@@ -20,7 +20,19 @@
  *   管理员身份解析与 ClawBot 通知共用 `notify-admin-clawbot.mjs` 的库连接口径。
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveAdminUser } from './notify-admin-clawbot.mjs'
@@ -29,9 +41,162 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const TARGET_CACHE = join(STATE_DIR, 'master-alert-target.json')
 const FORWARD_LOG = join(STATE_DIR, 'master-alert-forward.jsonl')
+const PENDING_DIR = join(STATE_DIR, 'master-alert-forward-pending')
+const PENDING_MAX_AGE_MS = 48 * 60 * 60 * 1000
+const PENDING_LOCK_STALE_MS = 10 * 60 * 1000
 const MINT_SCRIPT = join(ROOT, 'benchmarks', 'tool-use', 'mint_e2e_token.mjs')
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const STALE_MS = 30 * 60 * 1000
+
+function isRetryableHttpStatus(status) {
+  const n = Number(status)
+  if (!Number.isFinite(n) || n < 400) return true
+  return !(n >= 400 && n < 500 && n !== 408 && n !== 429)
+}
+
+function pendingFilePath(payload, dir = PENDING_DIR) {
+  const seed = String(payload?.alert_id || `${payload?.title || ''}\n${payload?.text || ''}`)
+  const key = createHash('sha1').update(seed).digest('hex').slice(0, 24)
+  return join(dir, `pending-${key}.json`)
+}
+
+/** 一小时重试仍失败：把载荷落到持久待补转交目录，等后台定期补转，不再彻底丢失。 */
+export function savePendingPayload(payload, rawEnqueuedAt, error, dir = PENDING_DIR) {
+  try {
+    mkdirSync(dir, { recursive: true })
+    const file = pendingFilePath(payload, dir)
+    let prev = null
+    try {
+      prev = JSON.parse(readFileSync(file, 'utf8'))
+    } catch {
+      prev = null
+    }
+    const nowIso = new Date().toISOString()
+    const record = {
+      payload,
+      enqueuedAt: rawEnqueuedAt || nowIso,
+      firstFailedAt: prev?.firstFailedAt || nowIso,
+      lastFailedAt: nowIso,
+      attempts: (Number(prev?.attempts) || 0) + 1,
+      lastError: redactSecrets(String(error || '')).slice(0, 240),
+    }
+    const tmp = `${file}.tmp`
+    writeFileSync(tmp, `${JSON.stringify(record, null, 2)}\n`, 'utf8')
+    renameSync(tmp, file)
+    return file
+  } catch {
+    return null
+  }
+}
+
+function tryAcquirePendingLock(file) {
+  const lock = `${file}.lock`
+  try {
+    if (existsSync(lock)) {
+      const st = statSync(lock)
+      if (Date.now() - st.mtimeMs > PENDING_LOCK_STALE_MS) {
+        try {
+          unlinkSync(lock)
+        } catch {
+          /* 另一个进程刚删掉锁也正常 */
+        }
+      }
+    }
+    const fd = openSync(lock, 'wx')
+    closeSync(fd)
+    return lock
+  } catch {
+    return null
+  }
+}
+
+/** 补转持久队列里的失败载荷：成功/重复/永久拒绝都删文件，可重试失败保留并更新次数。 */
+export async function drainPendingForwards(env = process.env, opts = {}) {
+  const dir = opts.pendingDir || PENDING_DIR
+  if (!existsSync(dir)) return 0
+  let files = []
+  try {
+    files = readdirSync(dir).filter((name) => name.endsWith('.json')).sort()
+  } catch {
+    return 0
+  }
+  let sent = 0
+  for (const name of files) {
+    const file = join(dir, name)
+    const lock = tryAcquirePendingLock(file)
+    if (!lock) continue
+    try {
+      const st = statSync(file)
+      if (opts.minAgeMs && Date.now() - st.mtimeMs < Number(opts.minAgeMs)) continue
+      let meta
+      try {
+        meta = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+      } catch {
+        continue
+      }
+      const payload = meta?.payload
+      if (!payload || typeof payload !== 'object') {
+        unlinkSync(file)
+        continue
+      }
+      const firstMs = Date.parse(String(meta?.firstFailedAt || meta?.enqueuedAt || ''))
+      if (Number.isFinite(firstMs) && Date.now() - firstMs > PENDING_MAX_AGE_MS) {
+        unlinkSync(file)
+        if (opts.logFile !== null) {
+          appendForwardLog(
+            { ...summarizeForLog(payload), status: 'expired', reason: 'pending_too_old' },
+            opts.logFile || FORWARD_LOG,
+          )
+        }
+        continue
+      }
+      let result
+      try {
+        const target = opts.target || resolveAlertTarget(env)
+        const token = opts.token || mintBearerToken(target, { ttlSec: 600 })
+        result = await sendAlertIngest(payload, {
+          endpoint: opts.endpoint || resolveIngestEndpoint(env),
+          token,
+          retries: opts.retries ?? 0,
+          fetchImpl: opts.fetchImpl,
+          sleep: opts.sleep,
+        })
+      } catch (e) {
+        result = { status: 'failed', error: redactSecrets(String(e?.message || e)).slice(0, 240) }
+      }
+      if (result.status === 'failed' && isRetryableHttpStatus(result.httpStatus)) {
+        meta.attempts = (Number(meta.attempts) || 0) + 1
+        meta.lastFailedAt = new Date().toISOString()
+        meta.lastError = String(result.error || '').slice(0, 240)
+        const tmp = `${file}.tmp`
+        writeFileSync(tmp, `${JSON.stringify(meta, null, 2)}\n`, 'utf8')
+        renameSync(tmp, file)
+        continue
+      }
+      try {
+        unlinkSync(file)
+      } catch {
+        /* 文件已删或下一轮再处理 */
+      }
+      if (opts.logFile !== null) {
+        appendForwardLog(
+          { ...summarizeForLog(payload), ...result, recoveredFromPending: true },
+          opts.logFile || FORWARD_LOG,
+        )
+      }
+      if (result.status !== 'failed') sent += 1
+    } catch {
+      /* 单个文件处理异常不拖垮其它待补转交 */
+    } finally {
+      try {
+        unlinkSync(lock)
+      } catch {
+        /* 锁已删 */
+      }
+    }
+  }
+  return sent
+}
 
 export function resolveIngestEndpoint(env = process.env) {
   const base = String(env.IHUI_AI_SERVICE_URL || env.AI_SERVICE_URL || 'http://127.0.0.1:8803')
@@ -253,7 +418,14 @@ export async function sendAlertIngest(payload, opts = {}) {
 }
 
 function parseArgs(argv) {
-  const out = { payloadFile: '', dryRun: false, probeAuth: false, selfTest: false, help: false }
+  const out = {
+    payloadFile: '',
+    dryRun: false,
+    probeAuth: false,
+    selfTest: false,
+    drainPending: false,
+    help: false,
+  }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
     if (a === '--payload-file') {
@@ -264,6 +436,7 @@ function parseArgs(argv) {
     } else if (a === '--dry-run') out.dryRun = true
     else if (a === '--probe-auth') out.probeAuth = true
     else if (a === '--self-test') out.selfTest = true
+    else if (a === '--drain-pending') out.drainPending = true
     else if (a === '--help' || a === '-h') out.help = true
     else throw new Error(`不认识参数 ${a}`)
   }
@@ -396,6 +569,47 @@ async function runSelfTest() {
   })
   check('总管服务瞬间不可达会自动重试', attempts === 2 && retried.status === 'accepted')
 
+  const fs = await import('node:fs')
+  const os = await import('node:os')
+  const pathMod = await import('node:path')
+  const tmpDir = fs.mkdtempSync(pathMod.join(os.tmpdir(), 'ihui-forward-pending-'))
+  try {
+    const pendingFile = savePendingPayload(p, '2027-01-02T00:00:00.000Z', 'timeout', tmpDir)
+    check('失败的转交载荷会持久落盘', Boolean(pendingFile) && fs.existsSync(pendingFile))
+    let pendingAttempts = 0
+    const drained = await drainPendingForwards(
+      {},
+      {
+        pendingDir: tmpDir,
+        logFile: pathMod.join(tmpDir, 'forward-log.jsonl'),
+        target: { userId: '00000000-0000-4000-8000-000000000001', roleId: 1 },
+        token: 'unit-test-token',
+        endpoint: 'http://127.0.0.1:8803/api/v1/ai/master/chat/alerts/ingest',
+        sleep: async () => {},
+        retries: 0,
+        fetchImpl: async () => {
+          pendingAttempts += 1
+          return {
+            status: 200,
+            text: async () =>
+              JSON.stringify({
+                code: 0,
+                data: { accepted: true, autoHandled: true, alertKey: 'email:pg-backup-1' },
+              }),
+          }
+        },
+      },
+    )
+    check(
+      '待补转交队列能自动补转并清理已成功载荷',
+      drained === 1 &&
+        pendingAttempts === 1 &&
+        fs.readdirSync(tmpDir).filter((f) => f.endsWith('.json')).length === 0,
+    )
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+
   const bad = cases.filter((c) => !c.ok)
   for (const c of cases) console.log(`${c.ok ? 'ok' : 'FAIL'} - ${c.name}`)
   console.log(
@@ -415,8 +629,13 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   if (args.selfTest) return runSelfTest()
   if (args.help) {
     console.log(
-      '用法: node scripts/forward-alert-to-master.mjs --payload-file <json> [--dry-run] | --probe-auth | --self-test',
+      '用法: node scripts/forward-alert-to-master.mjs --payload-file <json> [--dry-run] | --drain-pending | --probe-auth | --self-test',
     )
+    return 0
+  }
+  if (args.drainPending) {
+    const sent = await drainPendingForwards(env, { minAgeMs: 30000 })
+    console.log(`[master-alert-forward] 待补转交队列已补转 ${sent} 条`)
     return 0
   }
   if (args.probeAuth) {
@@ -492,7 +711,13 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   }
   appendForwardLog({ ...logMeta, ...result })
   if (result.status === 'failed') {
-    console.error(`[master-alert-forward] 转交失败: ${result.error || '未知原因'}`)
+    let pendingSaved = null
+    if (isRetryableHttpStatus(result.httpStatus)) {
+      pendingSaved = savePendingPayload(payload, rawPayload.enqueuedAt, result.error)
+    }
+    console.error(
+      `[master-alert-forward] 转交失败: ${result.error || '未知原因'}${pendingSaved ? '（已留存待补转交）' : ''}`,
+    )
     return 1
   }
   console.log(
