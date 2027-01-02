@@ -13,6 +13,14 @@ import { describe, expect, it, vi } from 'vitest'
 import type { MasterRequest } from '../master-chat-types'
 import { useMasterMemory } from '../use-master-memory'
 
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((res) => {
+    resolve = res
+  })
+  return { promise, resolve }
+}
+
 describe('useMasterMemory 补修', () => {
   it('同 scope 的引擎与旧库分组独立，忘记引擎条目不会误删旧库分组', async () => {
     const calls: Array<{ url: string; method: string }> = []
@@ -109,6 +117,111 @@ describe('useMasterMemory 补修', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.groups).toHaveLength(1)
     expect(result.current.error).toBe('引擎记忆读取失败')
+  })
+
+  it('并发刷新时晚到的旧响应不覆盖较新的记忆列表', async () => {
+    const staleLayers = deferred<unknown>()
+    let layerCalls = 0
+    const request = vi.fn(async (url: string) => {
+      if (url === '/api/memory/layers?limit=100') {
+        layerCalls++
+        if (layerCalls === 1) {
+          return {
+            success: true,
+            data: {
+              layers: [
+                {
+                  key: 'semantic',
+                  label: '语义记忆',
+                  total: 1,
+                  items: [{ id: 'base', text: '初始' }],
+                },
+              ],
+            },
+          }
+        }
+        if (layerCalls === 2) return staleLayers.promise
+        return {
+          success: true,
+          data: {
+            layers: [
+              {
+                key: 'semantic',
+                label: '语义记忆',
+                total: 1,
+                items: [{ id: 'fresh', text: '新数据' }],
+              },
+            ],
+          },
+        }
+      }
+      if (url === '/api/memory') return { success: true, data: { entries: [] } }
+      return { success: true, data: {} }
+    })
+
+    const { result } = renderHook(() => useMasterMemory(request as unknown as MasterRequest))
+    await waitFor(() => expect(result.current.groups).toHaveLength(1))
+    expect(result.current.groups[0]?.items[0]?.text).toBe('初始')
+
+    let firstRefresh: Promise<void> | undefined
+    await act(async () => {
+      firstRefresh = result.current.refresh()
+      await result.current.refresh()
+    })
+    expect(result.current.groups[0]?.items[0]?.text).toBe('新数据')
+
+    await act(async () => {
+      staleLayers.resolve({
+        success: true,
+        data: {
+          layers: [
+            {
+              key: 'semantic',
+              label: '语义记忆',
+              total: 1,
+              items: [{ id: 'stale', text: '旧数据' }],
+            },
+          ],
+        },
+      })
+      await firstRefresh
+    })
+    expect(result.current.groups[0]?.items[0]?.text).toBe('新数据')
+  })
+
+  it('改写回执未带 noise 字段时保留原空话标记', async () => {
+    const request = vi.fn(async (url: string, init?: { method?: string }) => {
+      if (url === '/api/memory/layers?limit=100') {
+        return {
+          success: true,
+          data: {
+            layers: [
+              {
+                key: 'semantic',
+                label: '语义记忆',
+                total: 1,
+                items: [{ id: 's1', text: '旧内容', noise: true }],
+              },
+            ],
+          },
+        }
+      }
+      if (url === '/api/memory') return { success: true, data: { entries: [] } }
+      if (url.startsWith('/api/memory/layers/semantic/s1') && init?.method === 'PATCH') {
+        return { success: true, data: {} }
+      }
+      return { success: true, data: {} }
+    })
+
+    const { result } = renderHook(() => useMasterMemory(request as unknown as MasterRequest))
+    await waitFor(() => expect(result.current.groups).toHaveLength(1))
+    let ok = false
+    await act(async () => {
+      ok = await result.current.update('semantic', 's1', '新内容')
+    })
+    expect(ok).toBe(true)
+    expect(result.current.groups[0]?.items[0]?.text).toBe('新内容')
+    expect(result.current.groups[0]?.items[0]?.noise).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

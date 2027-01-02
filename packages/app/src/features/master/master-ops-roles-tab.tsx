@@ -42,6 +42,7 @@ export function MasterOpsRolesTab({
   const [recommendedTasks, setRecommendedTasks] = useState('')
   const [formBusy, setFormBusy] = useState(false)
   const [formError, setFormError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   const resetForm = () => {
@@ -57,11 +58,13 @@ export function MasterOpsRolesTab({
 
   const openCreate = () => {
     resetForm()
+    setActionError('')
     setFormOpen(true)
   }
 
   const openEdit = (row: (typeof hook.items)[number]) => {
     setFormError('')
+    setActionError('')
     setEditingId(row.id)
     setRole(row.role)
     setDisplayName(row.displayName)
@@ -222,8 +225,9 @@ export function MasterOpsRolesTab({
                   return
                 }
                 setConfirmDeleteId(null)
+                setActionError('')
                 const result = await hook.remove(item.id)
-                if (!result.ok) setFormError(result.message)
+                if (!result.ok) setActionError(result.message)
               }}
               accessibilityLabel={
                 confirmDeleteId === item.id
@@ -240,7 +244,7 @@ export function MasterOpsRolesTab({
           </View>
         </View>
       ))}
-      {formError && !formOpen ? <Text style={styles.sheetHint}>{formError}</Text> : null}
+      {actionError ? <Text style={styles.sheetHint}>{actionError}</Text> : null}
       <Button
         variant="outline"
         size="xs"

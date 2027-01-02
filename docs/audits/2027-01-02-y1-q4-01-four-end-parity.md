@@ -47,6 +47,13 @@
   - 工作台智能体：关联调度/删除失败的错误在表单关闭时也能在列表下方看到。
   - 定义注册表：切换“可用/回收站”时用请求序号丢弃晚到的旧响应，避免旧视图覆盖当前页签数据。
   - 五语言词条追加 `master.opsHub.projects.{dirty,dirtyUnavailable,truncated}`、`master.memory.{legacyLabel,legacyHint}`。
+- **三轮深度审计补修（2027-01-02）**：
+  - 列表刷新防倒灌：`useMasterMemory`、`useMasterWorkspaceAgents`、`useMasterCustomRoles`、`useMasterProjects`、`useMasterTodos`、`useMasterRuns` 统一加请求序号守卫，晚到的旧刷新响应直接丢弃，不再覆盖较新的列表数据；`loadBrief` 与智能体 `loadDetail` 增加独立序号，并发读取两个项目/两个智能体详情时旧响应不会串到当前项目或当前表单。
+  - 智能体详情加载：新增 `detailBusyId`，加载期间禁用编辑按钮并显示“加载中…”，`loadDetail` 开始前清旧错误；失败时在列表处显示错误。
+  - 定义注册表切视图竞态：克隆/恢复请求期间切到“可用/回收站”时，用最新视图的 `refresh` 回调重取列表，不再把新克隆的可用定义塞进回收站列表；克隆在可用视图即时插入，回收站视图不再混入可用条目；操作进行中禁用视图切换、刷新与其它条目按钮。
+  - 记忆改写回执：仅当服务端明确返回布尔 `noise` 时更新标记，回执缺省该字段时保留原标记，不再误清空。
+  - 工作台智能体/自定义角色：列表动作错误（接调度、删除）改为独立 `actionError`，表单打开时也固定显示在列表下方，不再被表单错误区遮住。
+  - 新增回归测试 7 条：并发项目档案、克隆切视图、可用视图克隆、详情并发加载、运行列表晚到旧响应各 1 条，记忆并发刷新与 `noise` 缺省保留各 1 条；`master-ops-q4-01.test.ts` 同步修正“回收站克隆不应插入回收站列表”的断言。
 
 ## 真实页面与接口证据
 
@@ -63,11 +70,11 @@
 
 ## 验证与回归
 
-- packages/app 总管相关 7 个测试文件：**32/32 通过**（含本轮新增 `master-memory-hook-audit.test.ts` 3 条、`master-ops-projects-audit.test.ts` 2 条，以及原有的 `master-ops-q4-01.test.ts`、`master-memory-sheet-search.test.tsx`、`master-memory-persona.test.ts`、`MasterAgentCreateSheet.test.tsx`、`master-more-all-entries.test.tsx`）。
+- packages/app 总管相关 7 个测试文件：**39/39 通过**（二轮后为 32/32，三轮新增 7 条回归：`master-memory-hook-audit.test.ts` 5 条、`master-ops-projects-audit.test.ts` 7 条，另含原有的 `master-ops-q4-01.test.ts`、`master-memory-sheet-search.test.tsx`、`master-memory-persona.test.ts`、`MasterAgentCreateSheet.test.tsx`、`master-more-all-entries.test.tsx`）。
 - apps/api `master-runs-proxy.test.ts`：**8/8 通过**。
-- apps/ai-service `pytest tests/test_master_projects_api.py tests/test_master_runs.py -q`：**8 passed**。
-- 类型检查：packages/app `tsc --noEmit` 仍为全仓存量错误、`features/master` 相关 0 行（二轮补修后复跑确认）；apps/api `tsc --noEmit`（`NODE_OPTIONS=--max-old-space-size=8192`）此前 38 行存量错误、相关文件 0 行。
-- 水印：本次新增/修改的 31 个源文件 `node scripts/watermark.mjs verify --worktree` 全部覆盖（`master-i18n.tsx` 已补注水印）。
+- apps/ai-service `pytest tests/test_master_projects_api.py tests/test_master_runs.py -q`：**8 passed**；`pytest tests/test_project_ops_tool.py tests/test_master_projects_api.py -q`：**22 passed**。
+- 类型检查：packages/app `tsc --noEmit` 仍为全仓存量错误、`features/master` 相关 0 行（三轮补修后复跑确认）；apps/api `tsc --noEmit`（`NODE_OPTIONS=--max-old-space-size=8192`）此前 38 行存量错误、相关文件 0 行。
+- 水印：本次新增/修改的 31 个源文件 `node scripts/watermark.mjs verify --worktree` 全部覆盖（`master-i18n.tsx` 已补注水印）；三轮补修的 8 个文件 `prettier --check` 与 `watermark.mjs verify --worktree` 全部通过。
 - 未执行有副作用操作：未真实派发运行、未真实删除/改名智能体或对话。`project_ops.status` 在本地巨大脏工作树曾因多条 git 命令累计超 30s，已修复并补 2 条单测：`_git()` 加 `--no-optional-locks`（status 超时 2s、其他查询 2.5s），`_repo_info()` 区分超时与 0 脏改动（新增 `dirtyAvailable`，超时时 `dirtyCount=None`、`dirtySample=[]` 并附 `note` 说明），`handle()` 的 status 改为与部署信息、服务健康并发读取；本地巨大脏工作树实测 `handle({'action':'status'})` 耗时 **1.07s**，`pytest tests/test_project_ops_tool.py tests/test_master_projects_api.py -q` **22 passed**。
 
 ## 已知边界
