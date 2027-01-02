@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils'
 import { Loading, Button } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { toast } from '@/components/common'
+import { Tooltip } from '@/components/feedback'
 import { isTauri, workspaceAuthorizeRoot, workspacePickRoot } from '@/lib/tauri-bridge'
 import { createTauriWorkspaceHandle } from '@/lib/tauri-workspace-handle'
 import {
@@ -455,35 +456,38 @@ export function WorkspaceSelector() {
         {/* 2027-01-02 对标 Qoder / Trae:入口从「无文字图标钮」改为带文字的 ghost 按钮
             (与底栏模型选择器同一套 Button variant="ghost" size="sm" 形态):
             未绑定 FolderPlus +「选择项目文件夹」,已绑定 Folder +「项目文件夹」+ 下箭头 */}
-        <DropdownMenuTrigger asChild>
-          <Button
-            size="sm"
-            padX="2"
-            variant="ghost"
-            aria-label={triggerLabel}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            className={cn(
-              'inline-flex min-w-0 shrink-0 items-center gap-1 rounded-md text-label font-medium',
-              'data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
-            )}
-            onClick={() => {
-              // 点击触发器 = 用户手势:顺手恢复句柄授权,避免刷新后必须重选目录
-              const ws = useAiPanelStore.getState().activeWorkspace
-              if (ws) ensureHandlePermission(ws.path)
-            }}
-          >
-            {hasActive ? (
-              <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-            ) : (
-              <FolderPlus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            )}
-            <span className="max-w-28 truncate">
-              {hasActive ? t('projectFolder') : t('addWorkspace')}
-            </span>
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          </Button>
-        </DropdownMenuTrigger>
+        {/* 2026-12-30:悬停提示走全站统一 Tooltip 气泡(此前没有统一气泡,靠全局自动提示层兜底) */}
+        <Tooltip content={triggerLabel}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="sm"
+              padX="2"
+              variant="ghost"
+              aria-label={triggerLabel}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              className={cn(
+                'inline-flex min-w-0 shrink-0 items-center gap-1 rounded-md text-label font-medium',
+                'data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
+              )}
+              onClick={() => {
+                // 点击触发器 = 用户手势:顺手恢复句柄授权,避免刷新后必须重选目录
+                const ws = useAiPanelStore.getState().activeWorkspace
+                if (ws) ensureHandlePermission(ws.path)
+              }}
+            >
+              {hasActive ? (
+                <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+              ) : (
+                <FolderPlus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              )}
+              <span className="max-w-28 truncate">
+                {hasActive ? t('projectFolder') : t('addWorkspace')}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+        </Tooltip>
         <DropdownMenuContent
           align="center"
           sideOffset={6}
