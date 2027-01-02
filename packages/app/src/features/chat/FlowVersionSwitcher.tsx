@@ -153,7 +153,7 @@ function createStyles(tk: AppThemeTokens) {
       // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.standard) 叠加数值上限
       maxHeight: undefined,
       backgroundColor: tk.surface.card,
-      borderColor: tk.line.divider, // stroke-exempt: 版本切换弹层边界，属浮层非静息卡面
+      borderColor: tk.line.divider,
     },
     sheetTitle: {
       fontSize: rnType.bodySm.size,

@@ -107,11 +107,11 @@ const styles = StyleSheet.create({
     left: rnSpacing.none,
     borderRadius: RADIUS,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: rnCssLight.white35, // stroke-exempt: 黑金品牌按钮装饰描边
+    borderColor: rnCssLight.white35,
   },
   frameGold: {},
   frameObsidian: {
-    borderColor: withAlpha(GOLD, 0.68), // stroke-exempt: 黑金品牌按钮装饰描边
+    borderColor: withAlpha(GOLD, 0.68),
   },
   // 基座自带 items-center / justify-center,行内布局交给这层满宽 row 承担,
   // 不跟 className 抢 justifyContent(NativeWind 会把 className 排在 style 之后)。
@@ -164,12 +164,12 @@ const styles = StyleSheet.create({
   iconTileGold: {
     backgroundColor: INK,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(GOLD, 0.36), // stroke-exempt: 黑金品牌按钮装饰描边
+    borderColor: withAlpha(GOLD, 0.36),
   },
   iconTileObsidian: {
     backgroundColor: GOLD,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: rnCssLight.white35, // stroke-exempt: 黑金品牌按钮装饰描边
+    borderColor: rnCssLight.white35,
   },
   title: {
     flex: 1,
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   },
   arrowTileObsidian: {
     backgroundColor: rnCssLight.white12,
-    borderColor: withAlpha(GOLD, 0.44), // stroke-exempt: 黑金品牌按钮装饰描边
+    borderColor: withAlpha(GOLD, 0.44),
   },
 })
 

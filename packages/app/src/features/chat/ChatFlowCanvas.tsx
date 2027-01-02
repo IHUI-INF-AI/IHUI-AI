@@ -219,7 +219,7 @@ function kindTone(
 ): { fg: string; bg: string; lineBorder: string } {
   switch (kind) {
     case 'user':
-      return { fg: tk.brand.ctaForeground, bg: tk.brand.cta, lineBorder: tk.brand.cta } // stroke-exempt: 用户节点品牌实底同色描边
+      return { fg: tk.brand.ctaForeground, bg: tk.brand.cta, lineBorder: tk.brand.cta }
     case 'error':
       return { fg: tk.error.onBg, bg: tk.error.bg, lineBorder: tk.error.text }
     case 'pending':
@@ -331,7 +331,7 @@ function FlowNodeBody({
                   {
                     backgroundColor: tk.surface.card,
                     borderColor: tk.line.divider,
-                    borderWidth: STROKE_WIDTH.base, // stroke-exempt: 错误原始明细代码区块描边
+                    borderWidth: STROKE_WIDTH.base,
                   },
                 ]}
               >
@@ -517,7 +517,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
                 {
                   backgroundColor: tk.surface.card,
                   borderColor: tk.line.divider,
-                  borderWidth: STROKE_WIDTH.base, // stroke-exempt: 搜索命中高亮提示框描边
+                  borderWidth: STROKE_WIDTH.base,
                 },
               ]}
             >
@@ -1316,7 +1316,7 @@ export function ChatFlowCanvas({
               {
                 backgroundColor: tk.surface.card,
                 borderColor: tk.line.divider,
-                borderWidth: STROKE_WIDTH.base, // stroke-exempt: 画布搜索导航浮层卡片描边
+                borderWidth: STROKE_WIDTH.base,
               },
             ]}
           >
@@ -1437,7 +1437,7 @@ export function ChatFlowCanvas({
                 {
                   backgroundColor: tk.surface.card,
                   borderColor: tk.line.container,
-                  borderWidth: STROKE_WIDTH.base, // stroke-exempt: 画布空态引导浮层卡片描边
+                  borderWidth: STROKE_WIDTH.base,
                 },
               ]}
             >

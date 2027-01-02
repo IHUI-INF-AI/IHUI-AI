@@ -423,7 +423,7 @@ export function Sheet({
             borderTopLeftRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
             borderTopRightRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
             borderWidth: STROKE_WIDTH.base,
-            borderColor: tk.line.container, // stroke-exempt: 底部弹层上沿边界，属浮层非静息卡面
+            borderColor: tk.line.container,
             paddingBottom: bottomInset,
             transform: [{ translateY }],
           },

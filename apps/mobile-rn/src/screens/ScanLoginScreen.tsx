@@ -12,22 +12,13 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { parseQrLoginTicket } from '@ihui/shared'
 import { confirmQrLogin } from '@ihui/api-client'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnCssLight,
-} from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import {
-  Button,
-  openAppSettings,
-} from '@ihui/ui-native'
+import { Button, openAppSettings } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -272,7 +263,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     textShadowColor: rnCssLight.black75,
-    textShadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] / 2},
+    textShadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] / 2 },
     textShadowRadius: 3,
   },
   scanFrame: {
@@ -284,13 +275,33 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: rnSpacing['2xs'] * 13,
     height: rnSpacing['2xs'] * 13,
-    borderColor: CAMERA_TEXT, // stroke-exempt: 相机取景框装饰线(固定白线,非主题语义描边)
+    borderColor: CAMERA_TEXT,
     borderWidth: STROKE_WIDTH.emphasis,
   },
-  cornerTL: { top: rnSpacing.none, left: rnSpacing.none, borderRightWidth: 0, borderBottomWidth: 0 },
-  cornerTR: { top: rnSpacing.none, right: rnSpacing.none, borderLeftWidth: 0, borderBottomWidth: 0 },
-  cornerBL: { bottom: rnSpacing.none, left: rnSpacing.none, borderRightWidth: 0, borderTopWidth: 0 },
-  cornerBR: { bottom: rnSpacing.none, right: rnSpacing.none, borderLeftWidth: 0, borderTopWidth: 0 },
+  cornerTL: {
+    top: rnSpacing.none,
+    left: rnSpacing.none,
+    borderRightWidth: 0,
+    borderBottomWidth: 0,
+  },
+  cornerTR: {
+    top: rnSpacing.none,
+    right: rnSpacing.none,
+    borderLeftWidth: 0,
+    borderBottomWidth: 0,
+  },
+  cornerBL: {
+    bottom: rnSpacing.none,
+    left: rnSpacing.none,
+    borderRightWidth: 0,
+    borderTopWidth: 0,
+  },
+  cornerBR: {
+    bottom: rnSpacing.none,
+    right: rnSpacing.none,
+    borderLeftWidth: 0,
+    borderTopWidth: 0,
+  },
   bottomBar: {
     width: '100%',
     alignItems: 'center',
@@ -303,12 +314,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     opacity: 0.92,
     textShadowColor: rnCssLight.black75,
-    textShadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] / 2},
+    textShadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] / 2 },
     textShadowRadius: 3,
   },
   // 相机取景层反色取消钮:半透明黑底/白描边走共享 Button overlay 变体,这里只留横向内距
-  cancelButton: {
-  },
+  cancelButton: {},
   cancelButtonText: {
     color: CAMERA_TEXT,
     fontSize: rnType.body.size,

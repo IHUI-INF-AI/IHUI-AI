@@ -3,8 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// stroke-exempt-file: PPTX 演示文稿形状原始描边(还原演示文件数据,非宿主 UI 描边)
-
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
@@ -637,7 +635,7 @@ function ShapeHit({
       <TapTarget
         type="button"
         aria-label={label}
-        className="absolute z-20 rounded-none border-0 border-transparent bg-transparent p-0 transition-colors hover:bg-primary/10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+        className="absolute z-20 rounded-none border-0 border-transparent bg-transparent p-0 transition-colors hover:bg-primary/10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-line-focus"
         style={{
           left: `${shape.x * 100}%`,
           top: `${shape.y * 100}%`,
@@ -1666,7 +1664,7 @@ export function PptxPreview({
                       {slideshowStage}
                     </div>
                     <div
-                      className="shrink-0 rounded-lg border border-white/15 bg-neutral-900 p-3"
+                      className="shrink-0 rounded-lg bg-neutral-900 p-3"
                       data-testid="pptx-presenter-next"
                     >
                       <p className="mb-2 text-size-caption text-white/60">
@@ -1686,7 +1684,7 @@ export function PptxPreview({
                       )}
                     </div>
                   </div>
-                  <aside className="flex w-[min(20rem,54%)] min-w-0 shrink-0 flex-col gap-3 overflow-auto rounded-lg border border-white/15 bg-neutral-900 p-4">
+                  <aside className="flex w-[min(20rem,54%)] min-w-0 shrink-0 flex-col gap-3 overflow-auto rounded-lg bg-neutral-900 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span
                         data-testid="pptx-presenter-counter"

@@ -81,7 +81,7 @@ export function useWallboardChartOptions({
       tooltip: {
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
-        borderColor: chartAxis(isDark), // stroke-exempt: 图表坐标轴配置(数据可视化,非 UI 容器描边)
+        borderColor: chartAxis(isDark),
         textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: { type: 'category', data: labels, ...AXIS(isDark), boundaryGap: false },
@@ -267,7 +267,7 @@ export function useWallboardChartOptions({
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
         backgroundColor: chartBg(isDark),
-        borderColor: chartAxis(isDark), // stroke-exempt: 图表坐标轴配置(数据可视化,非 UI 容器描边)
+        borderColor: chartAxis(isDark),
         textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
         valueFormatter: (v) => `${v}%`,
       },
@@ -327,7 +327,7 @@ export function useWallboardChartOptions({
       tooltip: {
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
-        borderColor: chartAxis(isDark), // stroke-exempt: 图表坐标轴配置(数据可视化,非 UI 容器描边)
+        borderColor: chartAxis(isDark),
         textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: {
@@ -387,7 +387,7 @@ export function useWallboardChartOptions({
       tooltip: {
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
-        borderColor: chartAxis(isDark), // stroke-exempt: 图表坐标轴配置(数据可视化,非 UI 容器描边)
+        borderColor: chartAxis(isDark),
         textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: { type: 'category', data: hours, ...AXIS(isDark) },
@@ -433,7 +433,7 @@ export function useWallboardChartOptions({
       tooltip: {
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
-        borderColor: chartAxis(isDark), // stroke-exempt: 图表坐标轴配置(数据可视化,非 UI 容器描边)
+        borderColor: chartAxis(isDark),
         textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       legend: {
@@ -474,7 +474,7 @@ export function useWallboardChartOptions({
       grid: { left: 8, right: 40, top: 6, bottom: 6, containLabel: true },
       tooltip: {
         backgroundColor: chartBg(isDark),
-        borderColor: chartAxis(isDark), // stroke-exempt: 图表坐标轴配置(数据可视化,非 UI 容器描边)
+        borderColor: chartAxis(isDark),
         textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: {
@@ -535,7 +535,7 @@ export function useWallboardChartOptions({
       tooltip: {
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
-        borderColor: chartAxis(isDark), // stroke-exempt: 图表坐标轴配置(数据可视化,非 UI 容器描边)
+        borderColor: chartAxis(isDark),
         textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: {
@@ -578,7 +578,7 @@ export function useWallboardChartOptions({
       tooltip: {
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
-        borderColor: chartAxis(isDark), // stroke-exempt: 图表坐标轴配置(数据可视化,非 UI 容器描边)
+        borderColor: chartAxis(isDark),
         textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: {
@@ -614,7 +614,7 @@ export function useWallboardChartOptions({
       tooltip: {
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
-        borderColor: chartAxis(isDark), // stroke-exempt: 图表坐标轴配置(数据可视化,非 UI 容器描边)
+        borderColor: chartAxis(isDark),
         textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: { type: 'category', data: labels, ...AXIS(isDark), boundaryGap: false },

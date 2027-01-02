@@ -173,12 +173,7 @@ export function ChildDetailView({
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Button
-          variant="icon-muted"
-          size="icon-xs"
-          aria-label={t('backAria')}
-          onClick={onBack}
-        >
+        <Button variant="icon-muted" size="icon-xs" aria-label={t('backAria')} onClick={onBack}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex items-center gap-3">
@@ -280,32 +275,31 @@ function CoursesView({ childId }: { childId: string }) {
             </CardHeader>
             <CardContent className="space-y-2">
               {dayCourses.map((c) => (
-                <div
-                  key={c.id}
-                  className="rounded-lg border-l-2 bg-card px-3 py-2"
-                  style={{
-                    borderLeftColor:
-                      c.color ??
-                      CHART_BLUE /* stroke-exempt: 课程分类色条(数据驱动内容色,非主题语义描边) */,
-                  }}
-                >
-                  <p className="text-body font-medium">{c.courseName}</p>
-                  <div className="mt-1 space-y-0.5 text-label text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {c.startTime} - {c.endTime}
+                <div key={c.id} className="flex gap-2 rounded-lg bg-card px-3 py-2">
+                  <span
+                    aria-hidden
+                    className="w-0.5 shrink-0 self-stretch rounded-xs"
+                    style={{ backgroundColor: c.color ?? CHART_BLUE }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body font-medium">{c.courseName}</p>
+                    <div className="mt-1 space-y-0.5 text-label text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {c.startTime} - {c.endTime}
+                      </div>
+                      {c.teacher && (
+                        <div className="flex items-center gap-1">
+                          <span>{c.teacher}</span>
+                        </div>
+                      )}
+                      {c.classroom && (
+                        <div className="flex items-center gap-1">
+                          <MapPin className="h-3 w-3" />
+                          {c.classroom}
+                        </div>
+                      )}
                     </div>
-                    {c.teacher && (
-                      <div className="flex items-center gap-1">
-                        <span>{c.teacher}</span>
-                      </div>
-                    )}
-                    {c.classroom && (
-                      <div className="flex items-center gap-1">
-                        <MapPin className="h-3 w-3" />
-                        {c.classroom}
-                      </div>
-                    )}
                   </div>
                 </div>
               ))}

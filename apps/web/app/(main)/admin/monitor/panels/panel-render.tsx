@@ -102,7 +102,11 @@ function fmtDuration(v: number): string {
   return `${(v / 86400).toFixed(1)}d`
 }
 
-function fmtValue(v: number | null | undefined, unit: string | undefined, boolText: BoolText): string {
+function fmtValue(
+  v: number | null | undefined,
+  unit: string | undefined,
+  boolText: BoolText,
+): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '—'
   switch (unit) {
     case 'percent':
@@ -199,7 +203,7 @@ function baseTimeOption(
     tooltip: {
       trigger: 'axis',
       backgroundColor: colors.tooltipBg,
-      borderColor: colors.tooltipBorder, // stroke-exempt: 图表提示框配置(数据可视化,非 UI 容器描边)
+      borderColor: colors.tooltipBorder,
       textStyle: { color: colors.tooltipText, fontSize: TYPE_STEPS.caption.size },
       valueFormatter: (v) => fmtValue(typeof v === 'number' ? v : Number(v), unit, boolText),
     },
@@ -257,7 +261,9 @@ function PanelCard({
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="h-3 w-[3px] shrink-0 rounded-xs bg-info" />
-          <h3 className="truncate text-size-body-sm font-medium text-foreground">{localizeMonitorLabel(panel.title)}</h3>
+          <h3 className="truncate text-size-body-sm font-medium text-foreground">
+            {localizeMonitorLabel(panel.title)}
+          </h3>
         </div>
         {errs.length > 0 && (
           <Tooltip content={errs.join('; ')}>
@@ -540,9 +546,10 @@ function PieBody({
           tooltip: {
             trigger: 'item',
             backgroundColor: colors.tooltipBg,
-            borderColor: colors.tooltipBorder, // stroke-exempt: 图表提示框配置(数据可视化,非 UI 容器描边)
+            borderColor: colors.tooltipBorder,
             textStyle: { color: colors.tooltipText, fontSize: TYPE_STEPS.caption.size },
-            valueFormatter: (v) => fmtValue(typeof v === 'number' ? v : Number(v), panel.unit, boolText),
+            valueFormatter: (v) =>
+              fmtValue(typeof v === 'number' ? v : Number(v), panel.unit, boolText),
           },
           legend: {
             orient: 'vertical',

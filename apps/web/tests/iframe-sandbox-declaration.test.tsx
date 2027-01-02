@@ -82,7 +82,6 @@ describe('运行时:消费端真实渲染出的 sandbox', () => {
     expect(sandboxTokens(el)).toEqual([])
     expect((el as Element).getAttribute('sandbox')).toBe(STRICT)
   })
-
 })
 
 /* ── ② 源码审计:每一处宽档必须带理由 ───────────────────────────────────────── */
@@ -156,8 +155,7 @@ function collectSandboxLiterals(file: string): SandboxLiteral[] {
 
 /**
  * 声明的合法落点:命中行本身,或往上直到 `<iframe` 开标签为止的任意一行。
- * 与守门 102 的 `back-label-exempt` 同一取向 —— 人按直觉把标记写在块上就得生效,
- * 只认同行会产出"标了却不算"的恒红。理由必须非空(裸标记不放行)。
+ * 按直觉把声明写在块上就应生效,只认同行会产出"标了却不算"的恒红。理由必须非空(裸标记不放行)。
  */
 function hasRelaxDeclaration(lines: string[], hitIndex: number): boolean {
   for (let i = hitIndex; i >= 0; i -= 1) {

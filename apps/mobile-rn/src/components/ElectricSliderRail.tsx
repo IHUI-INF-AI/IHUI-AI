@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.chip,
     overflow: 'hidden',
     borderWidth: STROKE_WIDTH.base,
-    borderColor: ELECTRIC_RAIL_PALETTE.railBorder, // stroke-exempt: 电气轨道彩色装饰描边
+    borderColor: ELECTRIC_RAIL_PALETTE.railBorder,
     backgroundColor: ELECTRIC_RAIL_PALETTE.railSurface,
   },
   gloss: {
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
     borderRadius: NODE_INSET,
     backgroundColor: ELECTRIC_RAIL_PALETTE.nodeFill,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: ELECTRIC_RAIL_PALETTE.nodeBorder, // stroke-exempt: 电气滑轨节点装饰描边
+    borderColor: ELECTRIC_RAIL_PALETTE.nodeBorder,
     shadowColor: ELECTRIC_RAIL_PALETTE.nodeShadow,
     // 豁免类别：电气滑轨节点效果光,不是层级投影
     shadowOpacity: 0.9,
@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     backgroundColor: ELECTRIC_RAIL_PALETTE.knobFill,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: ELECTRIC_RAIL_PALETTE.knobBorder, // stroke-exempt: 电气滑轨旋钮装饰描边
+    borderColor: ELECTRIC_RAIL_PALETTE.knobBorder,
     shadowColor: ELECTRIC_RAIL_PALETTE.knobShadow,
     // 豁免类别：电气滑轨旋钮效果光,不是层级投影
     shadowOpacity: 0.5,

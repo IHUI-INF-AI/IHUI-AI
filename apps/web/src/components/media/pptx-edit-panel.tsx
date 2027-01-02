@@ -266,7 +266,7 @@ const DEFAULT_TABLE_CELL_STYLE: PptxTableCellStyle = {
   align: 'left',
   fill: null,
   borderWidthPt: null,
-  borderColor: null, // stroke-exempt: 文档表格单元格内容边框默认值
+  borderColor: null,
 }
 
 const CELL_BORDER_WIDTH_OPTIONS: readonly { readonly value: string; readonly labelKey: string }[] =
@@ -596,7 +596,10 @@ function sameChartData(a: PptxChartData, b: PptxChartData): boolean {
   return true
 }
 
-const PPTX_ANIMATION_EFFECT_OPTIONS: readonly { readonly value: PptxTimelineEffect; readonly labelKey: string }[] = [
+const PPTX_ANIMATION_EFFECT_OPTIONS: readonly {
+  readonly value: PptxTimelineEffect
+  readonly labelKey: string
+}[] = [
   { value: 'appear', labelKey: 'animationEffectAppear' },
   { value: 'fade', labelKey: 'animationEffectFade' },
   { value: 'flyIn', labelKey: 'animationEffectFlyIn' },
@@ -610,7 +613,10 @@ const PPTX_ANIMATION_EFFECT_OPTIONS: readonly { readonly value: PptxTimelineEffe
   { value: 'path', labelKey: 'animationEffectPath' },
 ]
 
-const PPTX_ANIMATION_TRIGGER_OPTIONS: readonly { readonly value: PptxTimelineTrigger; readonly labelKey: string }[] = [
+const PPTX_ANIMATION_TRIGGER_OPTIONS: readonly {
+  readonly value: PptxTimelineTrigger
+  readonly labelKey: string
+}[] = [
   { value: 'onClick', labelKey: 'animationTriggerOnClick' },
   { value: 'withPrevious', labelKey: 'animationTriggerWithPrevious' },
   { value: 'afterPrevious', labelKey: 'animationTriggerAfterPrevious' },
@@ -1287,9 +1293,17 @@ export function PptxEditPanel({
     animationDrafts[active.key] !== undefined &&
     !sameAnimations(animationDrafts[active.key]!, activeSeedAnimations)
   const activeAnimationSupported =
-    active !== null && !active.blank && active.copyOfIndex === undefined && active.originIndex !== undefined
+    active !== null &&
+    !active.blank &&
+    active.copyOfIndex === undefined &&
+    active.originIndex !== undefined
   const animationTargets = React.useMemo(() => {
-    if (!active || active.blank || active.copyOfIndex !== undefined || active.originIndex === undefined)
+    if (
+      !active ||
+      active.blank ||
+      active.copyOfIndex !== undefined ||
+      active.originIndex === undefined
+    )
       return [] as { readonly sourceIndex: number; readonly label: string }[]
     const seen = new Set<number>()
     const list: { readonly sourceIndex: number; readonly label: string }[] = []
@@ -1318,9 +1332,7 @@ export function PptxEditPanel({
   const updateAnimation = (index: number, patch: Partial<PptxTimelineAnimation>): void => {
     if (!active || !activeAnimationSupported) return
     const base = animationsOfSlide(active)
-    const next = base.map((item, itemIndex) =>
-      itemIndex === index ? { ...item, ...patch } : item,
-    )
+    const next = base.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item))
     setAnimationDrafts((prev) => ({ ...prev, [active.key]: next }))
   }
 
@@ -1513,7 +1525,8 @@ export function PptxEditPanel({
     for (const slide of slides) {
       const draft = animationDrafts[slide.key]
       if (draft === undefined) continue
-      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined)
+        continue
       if (slide.originIndex === undefined) continue
       const base = seed.slides.find((item) => item.index === slide.originIndex)?.animations ?? []
       if (!sameAnimations(draft, base)) count += 1
@@ -1524,7 +1537,8 @@ export function PptxEditPanel({
   const autoFitChanges = React.useMemo(() => {
     let count = 0
     for (const slide of slides) {
-      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined)
+        continue
       for (const block of slide.blocks) {
         if (block.added) continue
         const draft = autoFitDrafts[block.id]
@@ -3644,7 +3658,8 @@ export function PptxEditPanel({
     const animationEdits: { slideIndex: number; animations: readonly PptxTimelineAnimation[] }[] =
       []
     for (const slide of slides) {
-      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined)
+        continue
       const draft = animationDrafts[slide.key]
       if (draft === undefined) continue
       const base = seed.slides.find((item) => item.index === slide.originIndex)?.animations ?? []
@@ -3656,12 +3671,10 @@ export function PptxEditPanel({
       animationEdits.map((item) => [item.slideIndex, item.animations] as const),
     )
     const autoFitEdits: { slideIndex: number; sourceIndex: number; autoFit: PptxTextAutoFit }[] = []
-    const autoFitBySlideKey = new Map<
-      string,
-      { sourceIndex: number; autoFit: PptxTextAutoFit }[]
-    >()
+    const autoFitBySlideKey = new Map<string, { sourceIndex: number; autoFit: PptxTextAutoFit }[]>()
     for (const slide of slides) {
-      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined)
+        continue
       const list: { sourceIndex: number; autoFit: PptxTextAutoFit }[] = []
       for (const block of slide.blocks) {
         if (block.added) continue
@@ -7398,7 +7411,7 @@ export function PptxEditPanel({
                                       if (raw === '') {
                                         setCellStyle(selectedCell, {
                                           borderWidthPt: null,
-                                          borderColor: null, // stroke-exempt: 文档表格单元格内容边框默认值
+                                          borderColor: null,
                                         })
                                         return
                                       }
@@ -7431,7 +7444,7 @@ export function PptxEditPanel({
                                     )}
                                     onChange={(event) =>
                                       setCellStyle(selectedCell, {
-                                        borderColor: event.target.value.toUpperCase(), // stroke-exempt: 文档表格单元格内容边框颜色
+                                        borderColor: event.target.value.toUpperCase(),
                                         borderWidthPt:
                                           selectedCellStyle.borderWidthPt &&
                                           selectedCellStyle.borderWidthPt > 0

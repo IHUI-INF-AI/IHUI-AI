@@ -93,7 +93,7 @@ export function Checkbox({
           marginTop: -rnSpacing['2xs'],
           borderRightWidth: STROKE_WIDTH.emphasis,
           borderBottomWidth: STROKE_WIDTH.emphasis,
-          borderColor: markColor, // stroke-exempt: 勾号折线图形颜色随 checkColor 动态传入,非容器描边
+          borderColor: markColor,
           transform: [{ rotate: '45deg' }],
         }}
       />

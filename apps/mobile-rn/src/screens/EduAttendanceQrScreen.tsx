@@ -31,10 +31,7 @@ import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
 import { getTokens, CategoryMenu, EmptyState, ErrorState, PageShell } from '@ihui/rn-app'
-import {
-  Button,
-  openAppSettings,
-} from '@ihui/ui-native'
+import { Button, openAppSettings } from '@ihui/ui-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -448,8 +445,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.caption.lineHeight,
       textAlign: 'center',
     },
-    refreshBtn: {
-    },
+    refreshBtn: {},
     refreshBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
@@ -512,21 +508,44 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       textAlign: 'center',
       ...CAMERA_SHADOW,
     },
-    scanFrame: { width: rnSpacing['2xs'] * 110, height: rnSpacing['2xs'] * 110, position: 'relative' },
+    scanFrame: {
+      width: rnSpacing['2xs'] * 110,
+      height: rnSpacing['2xs'] * 110,
+      position: 'relative',
+    },
     corner: {
       position: 'absolute',
       width: rnSpacing['2xs'] * 13,
       height: rnSpacing['2xs'] * 13,
-      borderColor: CAMERA_TEXT, // stroke-exempt: 相机取景框装饰线(固定白线,非主题语义描边)
+      borderColor: CAMERA_TEXT,
       borderWidth: STROKE_WIDTH.emphasis,
     },
-    cornerTL: { top: rnSpacing.none, left: rnSpacing.none, borderRightWidth: 0, borderBottomWidth: 0 },
-    cornerTR: { top: rnSpacing.none, right: rnSpacing.none, borderLeftWidth: 0, borderBottomWidth: 0 },
-    cornerBL: { bottom: rnSpacing.none, left: rnSpacing.none, borderRightWidth: 0, borderTopWidth: 0 },
-    cornerBR: { bottom: rnSpacing.none, right: rnSpacing.none, borderLeftWidth: 0, borderTopWidth: 0 },
-    // 相机取景层反色取消钮:半透明黑底/白描边走共享 Button overlay 变体,这里只留横向内距
-    camCancel: {
+    cornerTL: {
+      top: rnSpacing.none,
+      left: rnSpacing.none,
+      borderRightWidth: 0,
+      borderBottomWidth: 0,
     },
+    cornerTR: {
+      top: rnSpacing.none,
+      right: rnSpacing.none,
+      borderLeftWidth: 0,
+      borderBottomWidth: 0,
+    },
+    cornerBL: {
+      bottom: rnSpacing.none,
+      left: rnSpacing.none,
+      borderRightWidth: 0,
+      borderTopWidth: 0,
+    },
+    cornerBR: {
+      bottom: rnSpacing.none,
+      right: rnSpacing.none,
+      borderLeftWidth: 0,
+      borderTopWidth: 0,
+    },
+    // 相机取景层反色取消钮:半透明黑底/白描边走共享 Button overlay 变体,这里只留横向内距
+    camCancel: {},
     camCancelText: {
       color: CAMERA_TEXT,
       fontSize: rnType.body.size,
@@ -541,7 +560,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
 const CAMERA_TEXT = rnCssLight.white98
 const CAMERA_SHADOW = {
   textShadowColor: rnCssLight.black75,
-  textShadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] / 2},
+  textShadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] / 2 },
   textShadowRadius: 3,
 }
 

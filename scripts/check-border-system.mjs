@@ -35,13 +35,13 @@
  *       都必须含 7 个 line 键;多出未登记键或回潮第二套 stroke 表同样判红;
  *       stroke.ts 必须导出三档宽度与小程序 rpx 换算。
  *   R6  所有线型一律禁叠 /N:要更淡用 divider,不要调透明度;要边界取原值。
- *   R7  豁免必须带理由且可审计:行内 stroke-exempt: <理由> / border-width-exempt: <理由>,
- *       文件级 stroke-exempt-file: <理由>;无理由豁免一律判红。
+ *   R7  描边豁免机制已废除:旧行内 stroke-exempt / border-width-exempt 与文件级 stroke-exempt-file 不再生效,
+ *       任何残留一律判红;文档/图表/主题色板/装饰几何改由 AST 结构识别,不靠注释或文件白名单放行。
  *   R8  区域容器禁四边描边(L1 区域容器 / L2 卡片无框,全部 7 线型):结构标签(div/section/
  *       article/aside/header/footer/main/nav/form/fieldset/ul/ol/dl/figure/details)的 className 同时出现
  *       「四边 border + 任意 border-line-<role>」即判区域框违规(含无圆角/无内边距/虚线框)。
  *       浮层(absolute/fixed/bg-popover)、交互控件(tabIndex/contentEditable/cursor-pointer/hover·focus
- *       边框/ring-line/扩展 role)、加载 Spinner(animate-spin)、条件分支描边与带 stroke-exempt: <理由> 的豁免除外。
+ *       边框/ring-line/扩展 role)、加载 Spinner(animate-spin)、条件分支描边除外。
  *       合规出路 = `<Section>`(L1 区域唯一载体:透明无框,或 surface="muted" 给底不给线;
  *       两端薄壳 ui-react/section.tsx、rn-app/Section.tsx,几何单源 @ihui/shared/ui/section-spec)。
  *       差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
@@ -54,12 +54,11 @@
  *       .shell-page-fallback 基础规则禁止出现非零 border 声明(静态壳靠圆角/底色/间距分层,不画四边描边)。
  *   R11 RN 静息卡面禁描边(2026-12-18 立,全部 7 线型):RN 样式对象同时含 backgroundColor 为 surface.card、
  *       borderWidth: STROKE_WIDTH.* 与静态 borderColor(*.line.<role>)即判手写卡面回潮;
- *       浮层/弹层/停靠条/可点击控件/选择态(条件 borderColor)/带 stroke-exempt: <理由> 的显式豁免除外。
+ *       浮层/弹层/停靠条/可点击控件/选择态(条件 borderColor)除外。
  *       差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
  *   R13 页面层手写输入控件禁自带描边(2026-12-18 立;2026-12-19 起解析局部/导入常量与 cn/模板表达式类名):页面/业务层裸 <input>/<textarea>/<select>
  *       的 className 同时带 border 与 border-line-* ⇒ 绕过共享 Input/InputShell 自绘边框。
- *       checkbox/radio/file/hidden/range/color/submit 等非文本控件、sr-only、border-0、带
- *       stroke-exempt: <理由> 的显式豁免除外。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
+ *       checkbox/radio/file/hidden/range/color/submit 等非文本控件、sr-only、border-0 除外。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
  *   R14 7 线型封闭词表(2026-12-19 李总拍板):7 线型是终态,不扩也不砍;任何未知
  *       --color-line-<role> / tokens.line.<key> / 非 border·ring·outline 的 *-line-<role>
  *       工具类(bg/text/divide/fill/stroke 等)以及 token-registry 多出的线型条目一律判红。
@@ -143,11 +142,50 @@ if (process.argv.includes('--self-test')) {
   expect('未知 RN token', unknownLineRoleHits('borderColor: tk.line.ghost'), ['line.ghost'])
   expect('未知 tone token', unknownLineRoleHits('borderColor: tone.line.ghost'), ['line.ghost'])
   expect('outline 不误报', unknownLineRoleHits('outline-line-focus'), [])
+  expect(
+    '旧描边豁免标记识别',
+    /(?:stroke-exempt(?:-file)?|border-width-exempt)\s*:/.test(
+      'borderColor: x // stroke-exempt: old',
+    ),
+    true,
+  )
+  expect(
+    '图表配置结构识别',
+    nonHostLineSet(
+      'chart.ts',
+      `const o = {\n  tooltip: { borderColor: colors.tooltipBorder },\n  xAxis: {},\n}`,
+    ).has(2),
+    true,
+  )
+  expect(
+    '主题色板数据识别',
+    nonHostLineSet(
+      'theme.ts',
+      `const p = {\n  bgColor: '#fff',\n  textColor: '#111',\n  borderColor: '#eee',\n}`,
+    ).has(4),
+    true,
+  )
+  expect(
+    '宿主 UI 主题样式不被结构跳过',
+    nonHostLineSet(
+      'ui.tsx',
+      `const s = {\n  backgroundColor: tk.surface.card,\n  borderColor: tk.line.divider,\n}`,
+    ).size,
+    0,
+  )
+  expect(
+    '独立文档模板识别',
+    nonHostLineSet(
+      'doc.ts',
+      `const css = \`\n${'x'.repeat(401)}\n.card{border:1px solid #000}\n\``,
+    ).has(3),
+    true,
+  )
   if (fail.length) {
     console.error(`[check-border-system] self-test 失败:\n  ${fail.join('\n  ')}`)
     process.exit(1)
   }
-  console.log('[check-border-system] ✅ self-test 6/6 通过(7 线型封闭词表)')
+  console.log('[check-border-system] ✅ self-test 11/11 通过(7 线型封闭词表 + 结构识别)')
   process.exit(0)
 }
 
@@ -225,6 +263,8 @@ const STRUCTURAL_OUTLINE = new Set([
   'outline-2',
   'outline-transparent',
 ])
+/** 旧描边豁免标记已废除:出现即判红且绝不产生跳过效果。 */
+const OLD_EXEMPT_RE = /(?:stroke-exempt(?:-file)?|border-width-exempt)\s*:/
 const INLINE_VALUE_ALLOW =
   /STROKE_WIDTH|stroke|Stroke|masterGoldLine|VIP_GOLD|wrapFocusInk|FOCUS_INK_BORDER|inputBorder|primaryColor|transparent|currentColor|none|inherit|string\b|number\b|ColorValue|^\s*$/
 
@@ -396,12 +436,6 @@ function isVerifiedSpecWidth(value, aliases) {
 
 const violations = []
 const add = makeViolationPusher(violations)
-const hasReason = (s, marker) => {
-  const m = new RegExp(`${marker}\\s*:\\s*(.+)$`).exec(s)
-  if (!m) return false
-  const reason = m[1].replace(/\*\/.*$/, '').trim()
-  return reason.length >= 6
-}
 function stripComments(src, css) {
   const out = []
   let i = 0
@@ -474,7 +508,193 @@ function stripComments(src, css) {
   return out.join('')
 }
 
-function checkCssValue(ruleHint, file, no, prop, value, exemptWidth) {
+/**
+ * 非宿主界面描边结构识别(2026-12-31 第121批):不靠注释/文件白名单,按 AST 语义证据
+ * 区分「文档内联样式 / 图表配置 / 主题色板数据 / 内容配色对象 / 几何图形 / 品牌装饰皮」。
+ * 这些结构内的 border 属性不属于宿主 UI 容器描边,不套 7 线型词汇;其余宿主 UI 一律照判。
+ */
+function nonHostLineSet(rel, src) {
+  const out = new Set()
+  if (!/\.(?:tsx?|jsx?)$/.test(rel)) return out
+  let sf
+  try {
+    const kind = /\.(?:tsx|jsx)$/.test(rel) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+    sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, kind)
+  } catch {
+    return out
+  }
+  const lineOf = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1
+  const markNode = (node) => {
+    if (!node) return
+    for (let l = lineOf(node.getStart(sf)); l <= lineOf(node.getEnd()); l++) out.add(l)
+  }
+  const unwrap = (n) => {
+    let cur = n
+    while (
+      cur &&
+      (ts.isParenthesizedExpression(cur) ||
+        ts.isAsExpression(cur) ||
+        (typeof ts.isSatisfiesExpression === 'function' && ts.isSatisfiesExpression(cur)))
+    ) {
+      cur = cur.expression
+    }
+    return cur
+  }
+  const propKey = (name) => {
+    if (!name) return null
+    if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name))
+      return name.text
+    return null
+  }
+  const propMap = (node) => {
+    const map = new Map()
+    for (const p of node.properties) {
+      if (!ts.isPropertyAssignment(p)) continue
+      const k = propKey(p.name)
+      if (k) map.set(k, p)
+    }
+    return map
+  }
+  const rootIdent = (n) => {
+    const cur = unwrap(n)
+    if (!cur) return null
+    if (ts.isIdentifier(cur)) return cur.text
+    if (ts.isPropertyAccessExpression(cur)) return rootIdent(cur.expression)
+    return null
+  }
+  const collectBorderProps = (node) => {
+    const list = []
+    const walk = (n) => {
+      if (ts.isPropertyAssignment(n) && propKey(n.name) === 'borderColor') list.push(n)
+      ts.forEachChild(n, walk)
+    }
+    ts.forEachChild(node, walk)
+    return list
+  }
+  const GENERIC_TOKEN_ROOTS = new Set([
+    'tk',
+    'tokens',
+    'rnTokens',
+    'rnLightTokens',
+    'rnDarkTokens',
+    'theme',
+  ])
+  const visit = (node) => {
+    if (ts.isTemplateExpression(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      const text = node.getText(sf)
+      if (
+        text.length > 400 &&
+        /<!DOCTYPE|<style\b|--rp-|\bstyle="|(?:^|\n)\s*\.[a-z][\w-]*\s*\{/.test(text)
+      ) {
+        markNode(node)
+        return
+      }
+    }
+    if (ts.isObjectLiteralExpression(node)) {
+      const props = propMap(node)
+      // ECharts 等数据可视化配置对象(tooltip + 坐标轴/系列):非 UI 容器描边
+      if (
+        props.has('tooltip') &&
+        (props.has('xAxis') || props.has('yAxis') || props.has('series'))
+      ) {
+        markNode(node)
+        return
+      }
+      // 文档/表格单元格数据模型(borderWidthPt 伴随 borderColor)
+      if (props.has('borderWidthPt') && props.has('borderColor')) {
+        markNode(props.get('borderColor'))
+      }
+      // 主题色板配置数据对象(baseColor/accentColor/bgColor/textColor/borderColor)
+      let paletteKeys = 0
+      for (const k of props.keys()) {
+        if (/^(?:base|accent|bg|text|border)Color$/.test(k)) paletteKeys++
+      }
+      if (paletteKeys >= 2) {
+        markNode(node)
+        return
+      }
+      const bc = props.get('borderColor')
+      if (bc) {
+        // 同一配色对象的背景/前景/描边同源(主题实时预览、PPTX 形状色调、滑轨插画色板)
+        const bcRoot = rootIdent(bc.initializer)
+        if (bcRoot && !GENERIC_TOKEN_ROOTS.has(bcRoot)) {
+          let sameRoot = false
+          for (const k of ['backgroundColor', 'color']) {
+            const sibling = props.get(k)
+            if (sibling && rootIdent(sibling.initializer) === bcRoot) sameRoot = true
+          }
+          if (sameRoot) {
+            markNode(bc)
+            if (props.has('borderWidth')) markNode(props.get('borderWidth'))
+          }
+        }
+        // 品牌暖金徽章/装饰皮:描边与底色同取会员金色 token
+        const btxt = bc.initializer.getText(sf)
+        const bg = props.get('backgroundColor')
+        const bgtxt = bg ? bg.initializer.getText(sf) : ''
+        if (/(?:vip\.gold|\bGOLD\b)/.test(btxt) && /(?:vip\.gold|\bGOLD\b)/.test(bgtxt)) {
+          markNode(bc)
+        }
+        // 相机取景框:固定浅色强调线 + hero 圆角且无底色(非主题语义描边)
+        if (props.has('borderWidth') && !props.has('backgroundColor')) {
+          const b = btxt.trim()
+          const w = props.get('borderWidth').initializer.getText(sf)
+          const r = props.has('borderRadius')
+            ? props.get('borderRadius').initializer.getText(sf)
+            : ''
+          if (
+            /^(?:tokens\.surface\.light|CAMERA_TEXT)$/.test(b) &&
+            /STROKE_WIDTH\.emphasis/.test(w) &&
+            /rnRadiusFor\.hero/.test(r)
+          ) {
+            markNode(bc)
+            markNode(props.get('borderWidth'))
+          }
+        }
+      }
+      // 加载弧几何:透明上边框 + borderRadius 形成的 spinner 圆环
+      const btc = props.get('borderTopColor')
+      if (btc && /^['"]transparent['"]$/.test(btc.initializer.getText(sf).trim())) {
+        markNode(props.get('borderColor'))
+        markNode(props.get('borderWidth'))
+      }
+      // 勾选/对勾折线图形:右 + 下边框旋转 45° 绘制
+      if (
+        props.has('borderRightWidth') &&
+        props.has('borderBottomWidth') &&
+        props.has('transform')
+      ) {
+        markNode(props.get('borderColor'))
+      }
+      // 相机取景框四角样式表:只标记 corner/cornerTL/TR/BL/BR 子样式,不跳过整张样式表
+      const cornerKeys = [...props.keys()].filter((k) => /^corner(?:TL|TR|BL|BR)?$/.test(k))
+      if (cornerKeys.length >= 2) {
+        for (const k of cornerKeys) {
+          const p = props.get(k)
+          if (!p) continue
+          markNode(p)
+          const child = unwrap(p.initializer)
+          if (ts.isObjectLiteralExpression(child)) {
+            for (const cp of propMap(child).values()) {
+              const ck = propKey(cp.name)
+              if (ck === 'borderColor' || ck === 'borderWidth') markNode(cp)
+            }
+          }
+        }
+      }
+      // 品牌变体皮(Gold/Obsidian 双档):标记该皮内的装饰描边
+      const keys = [...props.keys()]
+      if (keys.some((k) => /Gold$/.test(k)) && keys.some((k) => /Obsidian$/.test(k))) {
+        for (const p of collectBorderProps(node)) markNode(p)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return out
+}
+
+function checkCssValue(ruleHint, file, no, prop, value) {
   const v = value.trim()
   if (!v) return
   // var() 只允许 stroke 角色
@@ -510,7 +730,6 @@ function checkCssValue(ruleHint, file, no, prop, value, exemptWidth) {
       }
     }
   }
-  if (exemptWidth) return
   const widthTokens = []
   if (prop === 'border-width' || prop.endsWith('-width')) widthTokens.push(...v.split(/\s+/))
   else if (prop === 'border' || /^border-(?:top|right|bottom|left|inline|block)$/.test(prop)) {
@@ -906,23 +1125,7 @@ if (isStaged) {
   }
 }
 
-// 文件级豁免:读整份源码看头部/任意位置是否声明 stroke-exempt-file 且带 ≥6 字理由
-const fileExemptCache = new Map()
-function isFileExempt(rel) {
-  if (fileExemptCache.has(rel)) return fileExemptCache.get(rel)
-  const src = readBlob(rel)
-  let exempt = false
-  if (src) {
-    for (const raw of src.split(/\r?\n/)) {
-      if (hasReason(raw, 'stroke-exempt-file')) {
-        exempt = true
-        break
-      }
-    }
-  }
-  fileExemptCache.set(rel, exempt)
-  return exempt
-}
+// 描边豁免机制已废除(第121批):旧文件级/行内标记不再跳过任何扫描。
 
 // 按文件聚合源码(索引面需要读完整 blob 才能做多行注释剥离)
 const filesToScan = [...new Set(lines.map((l) => l.file))]
@@ -949,7 +1152,6 @@ for (const l of lines) {
 }
 
 for (const file of filesToScan) {
-  if (isFileExempt(file)) continue
   const isCss = /\.(css|scss)$/.test(file)
   const isTs = !isCss
   const fullSrc = isStaged ? readBlob(file) : null
@@ -963,23 +1165,17 @@ for (const file of filesToScan) {
   const cleanLines = stripComments(rawSrc, isCss).split(/\r?\n/)
   const rawLines = rawSrc.split(/\r?\n/)
   const specAliases = isTs ? localSpecAliases(rawSrc) : new Map()
+  const nonHostLines = isTs ? nonHostLineSet(file, rawSrc) : new Set()
   for (const { no, text: raw } of entries) {
-    if (hasReason(raw, 'stroke-exempt-file')) {
-      add('R7', file, no, '文件级豁免 stroke-exempt-file 只能放文件头声明,不得散落正文')
-      continue
+    if (OLD_EXEMPT_RE.test(raw)) {
+      add(
+        'R7',
+        file,
+        no,
+        '描边豁免机制已废除:旧标记 stroke-exempt / border-width-exempt / stroke-exempt-file 不再生效且不得残留',
+      )
     }
-    if (hasReason(raw, 'stroke-exempt') || hasReason(raw, 'border-width-exempt')) {
-      // 豁免标记必须落在非注释代码行或同行注释;裸标记无理由已不满足 hasReason
-      if (hasReason(raw, 'stroke-exempt')) continue
-    }
-    if (/stroke-exempt\s*:/.test(raw) && !hasReason(raw, 'stroke-exempt')) {
-      add('R7', file, no, 'stroke-exempt 缺少 ≥6 字理由')
-      continue
-    }
-    const exemptWidth = hasReason(raw, 'border-width-exempt')
-    if (/border-width-exempt\s*:/.test(raw) && !exemptWidth) {
-      add('R7', file, no, 'border-width-exempt 缺少 ≥6 字理由')
-    }
+    if (nonHostLines.has(no)) continue
     const line = (cleanLines[no - 1] ?? '').trim()
     if (!line) continue
     for (const hit of unknownLineRoleHits(line)) {
@@ -1007,10 +1203,11 @@ for (const file of filesToScan) {
         if (/[,;}]$/.test(next)) break
       }
     }
-    const inlineRaw = rawLines.slice(no - 1, inlineEndNo).join('\n')
-    const inlineExemptColor =
-      hasReason(raw, 'stroke-exempt') || hasReason(inlineRaw, 'stroke-exempt')
-    const inlineExemptWidth = exemptWidth || hasReason(inlineRaw, 'border-width-exempt')
+    if (inlineEndNo > no)
+      inlineLine = cleanLines
+        .slice(no - 1, inlineEndNo)
+        .join(' ')
+        .trim()
 
     // R2 · 历史变量名已全量清零(仅 token-registry 历史元数据注释不参与扫描;tokens.css 也不再保留兼容别名)
     if (file !== 'packages/design-tokens/src/token-registry.ts' && LEGACY_VAR.test(line)) {
@@ -1031,41 +1228,39 @@ for (const file of filesToScan) {
     for (const m of line.matchAll(CSS_DECL)) {
       const prop = m[1]
       const value = m[2]
-      checkCssValue(file, file, no, prop, value, exemptWidth)
+      checkCssValue(file, file, no, prop, value)
     }
 
     if (isTs) {
       // 内联 camelCase 颜色
-      if (!inlineExemptColor)
-        for (const m of inlineLine.matchAll(COLOR_PROP)) {
-          const prop = m[1]
-          const value = m[2].trim()
-          if (!value) continue
-          if (/^(?:string|number|ColorValue)\b/.test(value)) continue
+      for (const m of inlineLine.matchAll(COLOR_PROP)) {
+        const prop = m[1]
+        const value = m[2].trim()
+        if (!value) continue
+        if (/^(?:string|number|ColorValue)\b/.test(value)) continue
+        if (/^\s*(?:null|undefined)\s*$/.test(value)) continue
+        if (/#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|oklch)\s*\(|var\(\s*--color-(?!line-)/i.test(value)) {
+          if (!INLINE_VALUE_ALLOW.test(value) && !/var\(\s*--color-line-/.test(value)) {
+            add('R3', file, no, `${prop} 内联原始色值/非线型变量: ${value.slice(0, 70)}`)
+          }
+        } else {
+          const strLit = /^['"]([^'"]+)['"]$/.exec(value)
           if (
-            /#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|oklch)\s*\(|var\(\s*--color-(?!line-)/i.test(value)
+            strLit &&
+            !/^(?:transparent|currentColor|none|inherit)$/.test(strLit[1]) &&
+            !/^var\(--color-line-/.test(strLit[1])
           ) {
-            if (!INLINE_VALUE_ALLOW.test(value) && !/var\(\s*--color-line-/.test(value)) {
-              add('R3', file, no, `${prop} 内联原始色值/非线型变量: ${value.slice(0, 70)}`)
-            }
-          } else {
-            const strLit = /^['"]([^'"]+)['"]$/.exec(value)
-            if (
-              strLit &&
-              !/^(?:transparent|currentColor|none|inherit)$/.test(strLit[1]) &&
-              !/^var\(--color-line-/.test(strLit[1])
-            ) {
-              add('R3', file, no, `${prop} 静态色值不在线型白名单: ${strLit[1]}`)
-            } else if (!INLINE_VALUE_ALLOW.test(value) && !/line/i.test(value)) {
-              add('R3', file, no, `${prop} 值未体现 line 线型: ${value.slice(0, 70)}`)
-            }
+            add('R3', file, no, `${prop} 静态色值不在线型白名单: ${strLit[1]}`)
+          } else if (!INLINE_VALUE_ALLOW.test(value) && !/line/i.test(value)) {
+            add('R3', file, no, `${prop} 值未体现 line 线型: ${value.slice(0, 70)}`)
           }
         }
+      }
       // 内联宽度
       for (const m of inlineLine.matchAll(WIDTH_PROP)) {
         const prop = m[1]
         const value = m[2].trim()
-        if (!value || inlineExemptWidth) continue
+        if (!value) continue
         if (/^(?:string|number|number\s*\|\s*string|D\b|S\b)/.test(value)) continue
         if (/STROKE_WIDTH|SCROLL_JUMP_BORDER_WIDTH_PX|INPUT_AREA_SHELL_BORDER_PX/.test(value))
           continue
@@ -1078,7 +1273,7 @@ for (const file of filesToScan) {
         if (/^-?\d/.test(value) || /^['"]/.test(value)) {
           add('R4', file, no, `${prop} 宽度不在三档 token: ${value.slice(0, 60)}`)
         } else {
-          add('R4', file, no, `${prop} 动态宽度未声明豁免/未走 STROKE_WIDTH: ${value.slice(0, 60)}`)
+          add('R4', file, no, `${prop} 动态宽度/几何宽度未走 STROKE_WIDTH: ${value.slice(0, 60)}`)
         }
       }
     }
@@ -1096,14 +1291,15 @@ for (const file of filesToScan) {
         /(?<![A-Za-z0-9_/.$-])(!?(?:[A-Za-z0-9_\-\[\]&=>~*+.%#]+:)*!?(?:border|ring|outline)(?:-\[[^\]\s]+\]|-[A-Za-z0-9#./%_-]+)?)(?![A-Za-z0-9_-])/g
       for (const m of classText.matchAll(TOKEN_RE)) {
         const tok = m[1]
+        // 任意后代选择器变体([&_blockquote]:border-… 等)作用于嵌入/渲染内容而非宿主 UI 描边
+        if (tok.startsWith('[')) continue
         // 跳过 JS 对象键/属性尾部冒号(如 border: / borderColor:)
         const after = classText.slice(m.index + tok.length)
         if (after.startsWith(':')) continue
         if (!/^[A-Za-z0-9_\[\]&=>~*+.%#/-]/.test(after.charAt(0) || ' ')) {
           /* token 结束 */
         }
-        if (/^[A-Za-z0-9_-]$/.test(after.charAt(0) || '')) continue
-        // 跳过明显的函数/标识符片段与注释残留
+        if (/^[A-Za-z0-9_-]$/.test(after.charAt(0) || '')) continue // 跳过明显的函数/标识符片段与注释残留
         if (/^border(?:Width|Color|Style|Radius|Collapse|Spacing)/.test(tok)) continue
         if (
           /^border-(?:color|width|style|radius|image|collapse|spacing|block|inline)(?:-|$)/.test(
@@ -1196,7 +1392,6 @@ function r8FramesOf(rel, src) {
   } catch {
     return frames
   }
-  const srcLines = src.split(/\r?\n/)
   const visit = (node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(sf)
@@ -1243,12 +1438,8 @@ function r8FramesOf(rel, src) {
               ts.forEachChild(n, scanCond)
             }
             scanCond(clsExpr)
-            let exempt = false
             const line0 = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line
-            const near = [srcLines[line0 - 1] ?? '', srcLines[line0] ?? '', openText].join('\n')
-            const em = /stroke-exempt\s*:\s*([^\n]*)/.exec(near)
-            if (em && em[1].replace(/\*\/|\}|-->|\s+$/g, '').trim().length >= 6) exempt = true
-            if (!keep && !condBorder && !exempt) {
+            if (!keep && !condBorder) {
               frames.push({ line: line0 + 1, tag })
             }
           }
@@ -1264,7 +1455,6 @@ function r8FramesOf(rel, src) {
 const r8Current = []
 for (const rel of filesToScan) {
   if (/\.(?:css|scss)$/.test(rel)) continue
-  if (isFileExempt(rel)) continue
   const src = readBlob(rel)
   if (!src) continue
   const frames = r8FramesOf(rel, src)
@@ -1295,7 +1485,7 @@ if (r8Current.length) {
         'R8',
         rel,
         frames[0].line,
-        `区域容器四边描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};区域容器禁画四边描边——区域用 <Section>(ui-react / rn-app,透明无框或 surface="muted" 极浅底;spec 见 @ihui/shared/ui/section-spec),需要断开只画单条 border-line-divider,状态容器改浅底色 + 图标/文字色,浮层/控件走 stroke-exempt: <理由>`,
+        `区域容器四边描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};区域容器禁画四边描边——区域用 <Section>(ui-react / rn-app,透明无框或 surface="muted" 极浅底;spec 见 @ihui/shared/ui/section-spec),需要断开只画单条 border-line-divider,状态容器改浅底色 + 图标/文字色,浮层/控件按交互角色结构识别`,
       )
     }
   }
@@ -1386,7 +1576,6 @@ function r9FramesOf(rel, src) {
 const r9Current = []
 for (const rel of filesToScan) {
   if (!/\.(?:tsx|jsx)$/.test(rel)) continue
-  if (isFileExempt(rel)) continue
   const src = readBlob(rel)
   if (!src) continue
   const frames = r9FramesOf(rel, src)
@@ -1429,7 +1618,6 @@ const R10_SHELL_RULES = [
   { rel: 'apps/web/src/styles/surfaces.css', sel: '.shell-page-fallback' },
 ]
 for (const { rel, sel } of R10_SHELL_RULES) {
-  if (isFileExempt(rel)) continue
   const src = readBlob(rel)
   if (!src) continue
   const escaped = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -1456,36 +1644,6 @@ for (const { rel, sel } of R10_SHELL_RULES) {
 
 // R11 · RN 静息卡面禁描边(2026-12-18 立;三层模型:7 角色均不许写成静息卡面边框;差值棘轮:锚点 = 该文件 HEAD 违规数)
 const R11_RN_ROOTS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
-// 浮层/弹层/停靠条/共享弹窗表面组件：L3 允许描边;键名豁免只认已审计的控件/选择/停靠角色
-const R11_FILE_ALLOW = new Set([
-  'apps/mobile-rn/src/theme/bar-surface.ts',
-  'apps/mobile-rn/src/theme/modal-surface.ts',
-  'apps/mobile-rn/src/components/NotificationPanel.tsx',
-  'apps/mobile-rn/src/components/PrivacyPolicyModal.tsx',
-  'apps/mobile-rn/src/components/LoginPopUp.tsx',
-  'apps/mobile-rn/src/components/AgentList.tsx',
-  'apps/mobile-rn/src/components/SearchOverlay.tsx',
-  'apps/mobile-rn/src/components/update-card-styles.ts',
-  'apps/mobile-rn/src/components/canvas/CanvasNodeCard.tsx',
-  'packages/app/src/components/category/CategoryMenu.tsx',
-  'packages/ui-native/src/button-appearance.ts',
-  'packages/ui-native/src/modal-panel.tsx',
-])
-const R11_KEY_ALLOW = new Set([
-  'selectionBar',
-  'questionDock',
-  'agreementModalCard',
-  'identityCard',
-  'editProfileInput',
-  'chip',
-  'add',
-  'nationBox',
-  'agentVarInput',
-  'archivedDot',
-  'genderItem',
-  'modalCard',
-  'posCell',
-])
 
 function r11OwnerOf(node) {
   let p = node.parent
@@ -1505,7 +1663,6 @@ function r11OwnerOf(node) {
 
 function r11FramesOf(rel, src) {
   const frames = []
-  if (R11_FILE_ALLOW.has(rel)) return frames
   if (!/borderWidth\s*:\s*STROKE_WIDTH\./.test(src)) return frames
   if (!/surface\.card\b/.test(src)) return frames
   const kind = /\.tsx$/.test(rel) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
@@ -1515,7 +1672,6 @@ function r11FramesOf(rel, src) {
   } catch {
     return frames
   }
-  const srcLines = src.split(/\r?\n/)
   const visit = (node) => {
     if (ts.isObjectLiteralExpression(node)) {
       const props = new Map()
@@ -1541,19 +1697,11 @@ function r11FramesOf(rel, src) {
           !/[?:]|\|\||&&/.test(bc)
         ) {
           const owner = r11OwnerOf(node)
-          if (!owner || owner.kind !== 'prop' || !R11_KEY_ALLOW.has(owner.name)) {
-            const line0 = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line
-            const near = [srcLines[line0 - 1] ?? '', srcLines[line0] ?? '', node.getText(sf)].join(
-              '\n',
-            )
-            const em = /stroke-exempt\s*:\s*([^\n]*)/.exec(near)
-            const exempt = em && em[1].replace(/\*\/|\}|-->|\s+$/g, '').trim().length >= 6
-            if (!exempt)
-              frames.push({
-                line: line0 + 1,
-                owner: owner ? `${owner.kind}:${owner.name}` : 'inline',
-              })
-          }
+          const line0 = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line
+          frames.push({
+            line: line0 + 1,
+            owner: owner ? `${owner.kind}:${owner.name}` : 'inline',
+          })
         }
       }
     }
@@ -1567,7 +1715,6 @@ const r11Current = []
 for (const rel of filesToScan) {
   if (!R11_RN_ROOTS.some((root) => rel === root || rel.startsWith(`${root}/`))) continue
   if (!/\.(?:tsx|ts)$/.test(rel)) continue
-  if (isFileExempt(rel)) continue
   const src = readBlob(rel)
   if (!src) continue
   const frames = r11FramesOf(rel, src)
@@ -1598,7 +1745,7 @@ if (r11Current.length) {
         'R11',
         rel,
         frames[0].line,
-        `RN 静息卡面描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};静息卡面用无框 cardSurface(状态容器改浅底色),浮层/控件请走结构豁免或 stroke-exempt: <理由>`,
+        `RN 静息卡面描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};静息卡面用无框 cardSurface(状态容器改浅底色),浮层/控件按交互角色结构识别`,
       )
     }
   }
@@ -1760,7 +1907,6 @@ function r13FramesOf(rel, src) {
   } catch {
     return frames
   }
-  const srcLines = src.split(/\r?\n/)
   const visit = (node) => {
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
       const open = ts.isJsxElement(node) ? node.openingElement : node
@@ -1784,14 +1930,7 @@ function r13FramesOf(rel, src) {
           toks.some((t) => /border-line-/.test(t))
         if (drawsOwnFrame) {
           const line0 = sf.getLineAndCharacterOfPosition(open.getStart(sf)).line
-          const near = [
-            srcLines[line0 - 1] ?? '',
-            srcLines[line0] ?? '',
-            srcLines[line0 + 1] ?? '',
-          ].join('\n')
-          const em = /stroke-exempt\s*:\s*([^\n]*)/.exec(near)
-          const exempt = em && em[1].replace(/\*\/|\}|-->|\s+$/g, '').trim().length >= 6
-          if (!exempt) frames.push({ line: line0 + 1, tag })
+          frames.push({ line: line0 + 1, tag })
         }
       }
       if (ts.isJsxElement(node)) {
@@ -1809,7 +1948,6 @@ const r13Current = []
 for (const rel of filesToScan) {
   if (!PAGE_LAYER.test(rel)) continue
   if (!/\.(?:tsx|jsx)$/.test(rel)) continue
-  if (isFileExempt(rel)) continue
   const src = readBlob(rel)
   if (!src) continue
   const frames = r13FramesOf(rel, src)
@@ -1840,7 +1978,7 @@ if (r13Current.length) {
         'R13',
         rel,
         frames[0].line,
-        `页面层手写输入控件自带描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};请改用 @ihui/ui-react 的 Input/Textarea(外层由 InputShell 托管描边),确需自绘请加 stroke-exempt: <理由>`,
+        `页面层手写输入控件自带描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};请改用 @ihui/ui-react 的 Input/Textarea(外层由 InputShell 托管描边)`,
       )
     }
   }
@@ -1848,7 +1986,7 @@ if (r13Current.length) {
 
 if (violations.length === 0) {
   console.log(
-    `[check-border-system] ✅ 描边体系 ${LINE_ROLES.length} 个线型(封闭词表) + 三档宽度白名单通过(${isStaged ? '索引面' : '工作树'})`,
+    `[check-border-system] ✅ 描边体系 ${LINE_ROLES.length} 个线型(封闭词表) + 三档宽度封闭词表通过(${isStaged ? '索引面' : '工作树'})`,
   )
   process.exit(0)
 }

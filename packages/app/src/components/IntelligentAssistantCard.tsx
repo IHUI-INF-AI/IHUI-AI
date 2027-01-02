@@ -334,7 +334,7 @@ function makeStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.xs,
       backgroundColor: solidTintHex(tk.vip.gold, 0.16, cardBase),
       borderWidth: STROKE_WIDTH.base,
-      borderColor: withAlpha(tk.vip.goldEnd, 0.42), // stroke-exempt: 暖金助手卡品牌装饰描边
+      borderColor: withAlpha(tk.vip.goldEnd, 0.42),
     },
     badgeText: {
       ...badgeTextStyle,
@@ -366,7 +366,7 @@ function makeStyles(tk: ReturnType<typeof getTokens>) {
       borderRadius: rnRadiusFor.panel,
       backgroundColor: solidTintHex(tk.vip.gold, 0.1, cardBase),
       borderWidth: STROKE_WIDTH.base,
-      borderColor: withAlpha(tk.vip.goldEnd, 0.32), // stroke-exempt: 暖金助手卡品牌装饰描边
+      borderColor: withAlpha(tk.vip.goldEnd, 0.32),
     },
     balanceCopy: {
       flex: 1,

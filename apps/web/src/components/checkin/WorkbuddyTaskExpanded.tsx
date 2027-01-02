@@ -263,7 +263,6 @@ export function WorkbuddyTaskExpanded({ wbAccounts }: { wbAccounts: TaskPanelAcc
           )}
         </div>
       ) : (
-        // stroke-exempt: 自动巡检状态条,描边色由 WB_SWEEP_TONE_CLASS 状态映射给出
         <div
           className={`mt-2 rounded-md border border-line-container px-2 py-1.5 text-size-caption ${WB_SWEEP_TONE_CLASS[sweepView.tone]}`}
           data-testid="wb-task-sweep-status"

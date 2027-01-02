@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     height: rnSpacing['2xs'] * 120,
     borderRadius: rnRadiusFor.hero,
     borderWidth: STROKE_WIDTH.emphasis,
-    borderColor: tokens.surface.light, // stroke-exempt: 相机取景框装饰白线(固定白线,非主题语义描边)
+    borderColor: tokens.surface.light,
   },
   cta: { minWidth: rnSpacing['2xs'] * 95 },
 })

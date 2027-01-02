@@ -53,7 +53,6 @@ export function FloatingBanner({
       )}
       style={anchor === 'workspace' ? undefined : FLOATING_BANNER_ANCHOR_STYLE}
     >
-      {/* stroke-exempt: 覆盖式悬浮提示卡（浮层，非流内区域容器） */}
       <div className={cn(FLOATING_BANNER_SURFACE_CLASS, className)} {...props}>
         {children}
       </div>
