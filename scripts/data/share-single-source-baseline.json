@@ -48,6 +48,11 @@
       "id": "S9",
       "label": "分享链接使用当前页面完整地址",
       "fix": "对外分享/复制链接统一用 '@ihui/shared/share' 的 buildSiteShareUrl('/path') 或 SITE_ORIGIN,不要用 window.location.href / location.href"
+    },
+    {
+      "id": "S10",
+      "label": "已废除的分享豁免标记",
+      "fix": "删除 share-single-source-exempt 标记;全仓不提供行内或文件级豁免,分享动作与图标统一走 ShareButton/ShareGlyph/shareOnWeb/useShare"
     }
   ],
   "totals": {
@@ -59,7 +64,8 @@
     "S6": 0,
     "S7": 0,
     "S8": 0,
-    "S9": 0
+    "S9": 0,
+    "S10": 0
   },
   "files": {
     "S1": {},
@@ -70,6 +76,7 @@
     "S6": {},
     "S7": {},
     "S8": {},
-    "S9": {}
+    "S9": {},
+    "S10": {}
   }
 }

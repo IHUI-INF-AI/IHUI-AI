@@ -718,7 +718,7 @@ if (!process.env.HUSKY_SKIP_SEARCH_INPUT_SINGLE_SOURCE) {
     console.error(
       '❌ Pre-commit 搜索框单源守门失败:本次改动新增了第二套搜索框实现/手写搜索框/非统一出口。' +
         "Web/扩展只允许 import { SearchInput } from '@ihui/ui-react/search-input'(包内深出口,转出唯一共享实现 packages/app/src/components/SearchInput.tsx);" +
-        '确需豁免行内写 search-box-exempt: <原因>。逐条出口见门脚本 RULES.fix。',
+        '不提供行内或文件级豁免(旧 search-box-exempt 标记已废除)。逐条出口见门脚本 RULES.fix。',
     )
     process.exit(1)
   }
@@ -808,7 +808,7 @@ if (!process.env.HUSKY_SKIP_SHARE_SINGLE_SOURCE) {
     console.error(
       '❌ Pre-commit 分享单一真相源守门失败:本次改动新增了第二套分享按钮/图标或旁路分享调用。' +
         '分享按钮统一用 <ShareButton>,只读/菜单图标用 <ShareGlyph>;RN 走 useShare()/share(),Web 走 shareOnWeb();' +
-        '微信/系统分享底层只允许在 share-service 内调用。确属特例写 share-single-source-exempt: <原因>。',
+        '微信/系统分享底层只允许在 share-service 内调用。不提供行内或文件级豁免(旧 share-single-source-exempt 标记已废除)。',
     )
     process.exit(1)
   }
@@ -2849,6 +2849,7 @@ if (process.env.HUSKY_SKIP_TOGGLE_ICON_SEMANTICS !== '1') {
     console.error(
       '        或复用 @/components/common/pin-toggle-icon 的 <PinToggleIcon pressed={...}/>',
     )
+    console.error('   不提供行内豁免:旧 toggle-icon-exempt 标记出现即判红')
     console.error('   自检: node scripts/check-toggle-icon-semantics.mjs --self-test')
     console.error('   紧急跳过:HUSKY_SKIP_TOGGLE_ICON_SEMANTICS=1 git commit ...')
     process.exit(1)

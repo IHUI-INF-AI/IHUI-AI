@@ -36,7 +36,7 @@ test('正确形态:状态式真值支画开启态图标', () => {
   assert.equal(hit('<button aria-pressed={on}>{on ? <Star /> : <StarOff />}</button>').length, 0)
 })
 
-test('豁免:菜单项(role=menuitem)与带可见文字的动作按钮', () => {
+test('范围外:菜单项(role=menuitem)与带可见文字的动作按钮', () => {
   assert.equal(hit('<button role="menuitem">{pinned ? <PinOff /> : <Pin />}</button>').length, 0)
   assert.equal(
     hit('<button aria-pressed={reveal}>{reveal ? <EyeOff /> : <Eye />}<span>隐藏</span></button>')
@@ -45,7 +45,7 @@ test('豁免:菜单项(role=menuitem)与带可见文字的动作按钮', () => {
   )
 })
 
-test('豁免:关闭态族图标(静音/关麦)本身即状态', () => {
+test('范围外:关闭态族图标(静音/关麦)本身即状态', () => {
   assert.equal(hit('<button aria-pressed={muted}>{muted ? <VolumeX /> : <Volume2 />}</button>').length, 0)
   assert.equal(
     hit('<button aria-pressed={off}>{off ? <MicOff /> : <Mic />}</button>').length,
@@ -57,15 +57,21 @@ test('不在射程:aria-expanded 展开收起控件(侧栏搜索的 X)', () => {
   assert.equal(hit('<button aria-expanded={open}>{open ? <X /> : <Search />}</button>').length, 0)
 })
 
-test('豁免:行内 toggle-icon-exempt 必须带原因', () => {
+test('旧行内豁免已废除:标记本身判红且不跳过违规判据', () => {
   assert.equal(
     hit('<button aria-pressed={p}>{/* toggle-icon-exempt: 外部设计稿 */}{p ? <PinOff /> : <Pin />}</button>')
       .length,
-    0,
+    2,
   )
-  // 只写标记不写原因 ⇒ 不算豁免
+  // 只写标记不写原因:标记仍判红,违规判据照常命中
   assert.equal(
     hit('<button aria-pressed={p}>{/* toggle-icon-exempt: */}{p ? <PinOff /> : <Pin />}</button>')
+      .length,
+    2,
+  )
+  // 正确图标旁的旧标记同样判红
+  assert.equal(
+    hit('<button aria-pressed={p}>{/* toggle-icon-exempt */}{p ? <Pin /> : <PinOff />}</button>')
       .length,
     1,
   )
@@ -84,7 +90,7 @@ test('判据名单锁:含解除族、不含关闭态族', () => {
 test('有可见文字判定不会被 className 的 {cn(...)} 误伤', () => {
   const withCn =
     "<button aria-pressed={p} className={cn('a', p && 'b')}>{p ? <PinOff /> : <Pin />}</button>"
-  assert.equal(hit(withCn).length, 1, 'cn(...) 不是可见文字,不得整段豁免')
+  assert.equal(hit(withCn).length, 1, 'cn(...) 不是可见文字,不得跳过判据')
   const withText =
     "<button aria-pressed={p} className={cn('a', p && 'b')}>{p ? <PinOff /> : <Pin />}<span>置顶</span></button>"
   assert.equal(hit(withText).length, 0, '有 <span> 文字 ⇒ 动作式合法')

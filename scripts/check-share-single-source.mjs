@@ -25,9 +25,9 @@
  *      (统一用 packages/shared/src/share/share-core.ts 的 SITE_ORIGIN / buildSiteShareUrl)
  *   S8 不得用 window.location.origin 拼对外分享链接(统一用 SITE_ORIGIN,防当前域名/localhost 泄漏)
  *   S9 Web 对外分享/复制链接不得直接取 window.location.href(统一用 buildSiteShareUrl / SITE_ORIGIN)
+ *   S10 已废除的 `share-single-source-exempt` 旧豁免标记:出现即红,标记不再免除任何判据
  *
- * 豁免:文件内出现 `share-single-source-exempt: <原因>` 即整文件免(原因至少 4 字);
- * 测试文件不判。
+ * 无行内或文件级豁免;测试文件不判。
  *
  * 取材纪律(§0 规则 4):全量判 HEAD blob、--staged 判索引 blob、--worktree 仅人工;
  * 取不到一律 exit 2 显式未判定,不冒绿。
@@ -97,6 +97,11 @@ const RULES = [
     label: '分享链接使用当前页面完整地址',
     fix: "对外分享/复制链接统一用 '@ihui/shared/share' 的 buildSiteShareUrl('/path') 或 SITE_ORIGIN,不要用 window.location.href / location.href",
   },
+  {
+    id: 'S10',
+    label: '已废除的分享豁免标记',
+    fix: '删除 share-single-source-exempt 标记;全仓不提供行内或文件级豁免,分享动作与图标统一走 ShareButton/ShareGlyph/shareOnWeb/useShare',
+  },
 ]
 
 /** 扫描根:仍在使用的 Web / 扩展 / RN / 共享层(小程序已退役,不在此列)。 */
@@ -121,7 +126,7 @@ const SHARE_ICON_FILES = new Set([
   'packages/ui-react/src/components/share-button.tsx',
 ])
 
-const EXEMPT_RE = /share-single-source-exempt:\s*(\S.{3,})/
+const RETIRED_EXEMPT_RE = /\bshare-single-source-exempt\b/g
 const CODE_RE = /\.(tsx?|jsx?)$/
 
 function isRnOrShared(p) {
@@ -178,7 +183,7 @@ function countRe(text, re) {
 /** 判据单源:返回 { S1: n, ... } */
 function countShareViolations(text, file) {
   const out = Object.fromEntries(RULES.map((r) => [r.id, 0]))
-  if (EXEMPT_RE.test(text)) return out
+  out.S10 = (text.match(RETIRED_EXEMPT_RE) ?? []).length
   const code = hideComments(text)
 
   // S1 Web 直调系统分享(唯一出口 apps/web/src/lib/share.ts)
@@ -456,7 +461,13 @@ function selfTest() {
       text: '/* share-single-source-exempt: 兼容旧原生分享桥接 */\nawait navigator.share({})',
       file: 'apps/web/app/x.tsx',
       id: 'S1',
-      want: 0,
+      want: 1,
+    },
+    {
+      text: '/* share-single-source-exempt: 旧标记 */\nexport const A = 1',
+      file: 'apps/web/app/x.tsx',
+      id: 'S10',
+      want: 1,
     },
     {
       text: 'await shareOnWeb({ title, url: window.location.href })',

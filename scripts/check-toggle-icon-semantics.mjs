@@ -27,7 +27,7 @@
  *     "静音/关麦"本身就是当前状态,真值支用它们是对的;
  *   - `aria-expanded` 的展开/收起控件(侧栏搜索的 X)—— 面板自身可见,不属常驻开关语义。
  *
- * 豁免:行内 `toggle-icon-exempt: <原因>`(必须带原因,进守门 108 存活期表)。
+ * 无行内或文件级豁免;旧 `toggle-icon-exempt` 标记已废除,出现即判红。
  *
  * 用法:
  *   node scripts/check-toggle-icon-semantics.mjs --staged    pre-commit(命中即 exit 1)
@@ -78,6 +78,8 @@ const ACTION_OFF_ICONS = [
 ]
 
 const ACTION_OFF_RE = new RegExp(`^(${ACTION_OFF_ICONS.join('|')})$`)
+/** 已废除的旧豁免标记:不再免除判据,且标记本身即红。 */
+const RETIRED_EXEMPT_RE = /\btoggle-icon-exempt\b/
 
 const SKIP_ENV = 'HUSKY_SKIP_TOGGLE_ICON_SEMANTICS'
 
@@ -104,7 +106,7 @@ check-toggle-icon-semantics.mjs — toggle 图标语义守门(常驻开关禁用
   关闭态族图标(VolumeX、MicOff、VideoOff、CameraOff、Unlock) /
   aria-expanded 的展开收起控件
 
-豁免:行内注释 toggle-icon-exempt: <原因>
+无行内豁免:按语义改为状态式图标,或改用带可见文字的动作按钮
 
 紧急跳过:${SKIP_ENV}=1 git commit ...
 `
@@ -211,8 +213,12 @@ function findViolations(src) {
     idx = end + 9
     const line = src.slice(0, start).split('\n').length
 
-    // 豁免标记必须带原因:冒号后至少要有一个非空白、非注释终结符的字符。
-    if (/toggle-icon-exempt:\s*[^\s*/]/.test(fragment)) continue
+    if (RETIRED_EXEMPT_RE.test(fragment)) {
+      hits.push({
+        line,
+        message: '已废除的 toggle-icon-exempt 豁免标记:改为状态式图标或带可见文字按钮',
+      })
+    }
     if (/role=\{?["']menuitem["']\}?/.test(fragment)) continue
 
     // 常驻开关:aria-pressed 真值态;或 data-state 的 on/off 双态。
@@ -308,9 +314,14 @@ function selfTest() {
       expectHits: 0,
     },
     {
-      name: '绿:行内豁免',
+      name: '病:旧行内豁免已废除,标记判红且不跳过违规判据',
       src: '<button aria-pressed={pinned}>{/* toggle-icon-exempt: 外部设计稿要求 */}{pinned ? <PinOff /> : <Pin />}</button>',
-      expectHits: 0,
+      expectHits: 2,
+    },
+    {
+      name: '病:旧豁免标记单独出现也判红',
+      src: '<button aria-pressed={pinned}>{/* toggle-icon-exempt */}{pinned ? <Pin /> : <PinOff />}</button>',
+      expectHits: 1,
     },
   ]
   let failed = 0
@@ -387,7 +398,9 @@ function main() {
     total += hits.length
     for (const h of hits) {
       reported.push(
-        `  ${rel}:${h.line}  ${h.cond || 'data-state'} ? <${h.trueIcon}/> : <${h.falseIcon}/>`,
+        h.message
+          ? `  ${rel}:${h.line}  ${h.message}`
+          : `  ${rel}:${h.line}  ${h.cond || 'data-state'} ? <${h.trueIcon}/> : <${h.falseIcon}/>`,
       )
     }
   }

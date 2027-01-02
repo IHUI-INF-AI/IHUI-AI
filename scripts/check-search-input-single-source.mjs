@@ -24,9 +24,9 @@
  *   S4 Web/扩展不得用表单 <Input> + 搜索图标/搜索占位文案另拼搜索框
  *   S5 RN/共享层不得用 <Input>/<TextField>/<InputInline>/<TextInput> + 搜索语义另拼搜索框
  *   S6 RN/共享层的 SearchInput 只能从 @ihui/rn-app 或共享组件目录导入(禁止另开第二出口)
+ *   S7 已废除的 `search-box-exempt` 旧豁免标记:出现即红,标记不再免除任何判据
  *
- * 豁免:文件内出现 `search-box-exempt: <原因>` 即整文件免(与表单单源门同口径);
- * 多行输入(textarea/multiline)不是搜索框,不判。
+ * 无行内或文件级豁免;多行输入(textarea/multiline)不是搜索框,不判。
  *
  * 取材纪律(§0 规则 4):全量判 HEAD blob、--staged 判索引 blob、--worktree 仅人工;
  * 取不到一律 exit 2 显式未判定,不冒绿。
@@ -88,6 +88,11 @@ const RULES = [
     label: 'RN/共享屏搜索框非统一出口',
     fix: "只允许从 '@ihui/rn-app' 或共享组件目录导入 SearchInput,禁止另开第二出口",
   },
+  {
+    id: 'S7',
+    label: '已废除的搜索框豁免标记',
+    fix: '删除 search-box-exempt 标记;全仓不提供行内或文件级豁免,按对应规则改用唯一 SearchInput 实现',
+  },
 ]
 
 /** 扫描根:仍在使用的 Web / 扩展 / 共享层 / RN。小程序已退役,不在此列。 */
@@ -106,7 +111,7 @@ const ALLOWED_IMPL_FILES = new Set([
   'packages/ui-react/src/components/search-input.tsx',
 ])
 
-const EXEMPT_RE = /search-box-exempt:\s*\S+/
+const RETIRED_EXEMPT_RE = /\bsearch-box-exempt\b/g
 const CODE_RE = /\.(tsx?|jsx?)$/
 
 
@@ -231,8 +236,8 @@ function isPureReExportShell(body) {
 }
 
 function countSearchBox(rawText, file) {
-  const out = { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0, S6: 0 }
-  if (EXEMPT_RE.test(rawText)) return out
+  const out = { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0, S6: 0, S7: 0 }
+  out.S7 = (rawText.match(RETIRED_EXEMPT_RE) ?? []).length
 
   const body = hideComments(rawText)
 
@@ -413,7 +418,13 @@ function selfTest() {
       text: '/* search-box-exempt: 需要原生搜索语义测试夹具 */\n<input type="search" />',
       file: 'apps/web/src/x.tsx',
       id: 'S2',
-      want: 0,
+      want: 1,
+    },
+    {
+      text: '/* search-box-exempt: 旧标记 */\nexport { SearchInput } from "@ihui/ui-react"',
+      file: 'apps/web/src/x.tsx',
+      id: 'S7',
+      want: 1,
     },
     {
       text: 'import { Search } from "lucide-react"\nexport const A = () => <div><Search /><Input placeholder="搜索成员" /></div>',
@@ -557,7 +568,7 @@ function main() {
     process.exit(0)
   }
 
-  console.error(`❌ 新增 ${added.length} 处搜索框第二实现/手写搜索框:`)
+  console.error(`❌ 新增 ${added.length} 处搜索框第二实现/手写搜索框/已废除豁免标记:`)
   for (const a of added) {
     console.error(`  ${a.rule.id} ${a.file}  ${a.before} → ${a.now}`)
     console.error(`     ${a.rule.fix}`)
