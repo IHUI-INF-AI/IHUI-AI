@@ -21,22 +21,7 @@ import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data'
 import {
-  Loading,
-  Button,
-  Label,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  TapTarget,
-  StatusPill,
-} from '@ihui/ui-react'
+  Loading, Button, Label, Select, SelectTrigger, SelectContent, SelectItem, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, StatusPill } from '@ihui/ui-react'
 
 import { createCurrencyFormatter } from '@/lib/format'
 
@@ -221,21 +206,21 @@ export default function AdminInvoiceApplicationsPage() {
 
       <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted-soft p-1">
         {STATUS_TABS.map((tb) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="3" padY="1.5"
             key={tb.value}
             onClick={() => {
               setStatus(tb.value)
               setPage(1)
             }}
             className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+              'text-body font-medium shadow-none hover:bg-transparent',
               status === tb.value
-                ? 'bg-background text-foreground shadow-elevation-sm'
+                ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {t(tb.labelKey)}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 

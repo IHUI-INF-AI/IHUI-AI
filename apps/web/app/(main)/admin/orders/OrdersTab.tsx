@@ -19,34 +19,10 @@ import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import {
-  type EduOrder,
-  type PageData,
-  api,
-  PAGE_SIZE,
-  ORDER_STATUS_CFG,
-  ORDER_STATUS_KEY,
-  ORDER_TAB_LABEL_KEY,
-  ORDER_TYPE_KEY,
-} from './types'
+  type EduOrder, type PageData, api, PAGE_SIZE, ORDER_STATUS_CFG, ORDER_STATUS_KEY, ORDER_TAB_LABEL_KEY, ORDER_TYPE_KEY, } from './types'
 import { DataTable, type Column } from '@/components/data'
 import {
-  Loading,
-  Button,
-  Input,
-  Label,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  TapTarget,
-  StatusPill,
-} from '@ihui/ui-react'
+  Loading, Button, Input, Label, Select, SelectTrigger, SelectContent, SelectItem, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, StatusPill } from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const inputSm = 'h-8 text-xs'
@@ -390,21 +366,21 @@ export function OrdersTab({
 
       <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted-soft p-1">
         {ORDER_STATUS_TABS.map((tb) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="3" padY="1.5"
             key={tb.value}
             onClick={() => {
               setStatus(tb.value)
               setPage(1)
             }}
             className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+              'text-body font-medium shadow-none hover:bg-transparent',
               status === tb.value
-                ? 'bg-background text-foreground shadow-elevation-sm'
+                ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {t(ORDER_TAB_LABEL_KEY[tb.labelKey] ?? 'status_unknown')}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 

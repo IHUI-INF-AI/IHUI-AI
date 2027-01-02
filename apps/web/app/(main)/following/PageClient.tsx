@@ -16,7 +16,7 @@ import { AuthGatePrompt, LogPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 
 interface FollowUser {
   id: string
@@ -135,20 +135,20 @@ function FollowingContent() {
 
       <div className="flex flex-wrap gap-1 rounded-lg bg-muted-soft p-1">
         {(['following', 'followers'] as const).map((value) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="3" padY="1.5"
             key={value}
             onClick={() => {
               setTab(value)
               setPage(1)
             }}
-            className={`rounded-md px-3 py-1.5 text-body font-medium transition-colors ${
+            className={`text-body font-medium shadow-none hover:bg-transparent ${
               tab === value
-                ? 'bg-background text-foreground shadow-elevation-sm'
+                ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             {t(TAB_KEY[value] ?? 'tabs.unknown')}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 
