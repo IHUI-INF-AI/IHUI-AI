@@ -1,0 +1,4 @@
+# The C runtime goes into the program. Without this it asks for VCRUNTIME140.dll, which a fresh Windows does not have.
+# A RUSTFLAGS variable replaces these flags, so it has to name them too.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-Ctarget-feature=+crt-static"]

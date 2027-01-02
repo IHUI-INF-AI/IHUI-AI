@@ -292,6 +292,9 @@ const ALLOWED_DIRS = new Set([
   // rescue/,不再询问」)。它是规定动作的产物,不是临时垃圾;门不认识它时会在 --staged 面
   // 判"未跟踪且归属无从判定"⇒ 整个批量 exit 2 未判定,把与本提交无关的提交一并挡住。
   'rescue',
+  // 2027-01-02 显式审批:第三方开源工具原件区(Smooth 桌面任务栏 v0.7.2 源码,GPL-3.0 分层保留,
+  // 见 tools/smooth/VENDOR.md;由 scripts/smooth-tool.mjs 一键配置启用,不是临时产物)。
+  'tools',
 ])
 
 /** 合法隐藏文件(.env / .gitignore 等) */

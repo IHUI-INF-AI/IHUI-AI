@@ -33,6 +33,10 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "net_accel_enable",
     "net_accel_disable",
     "net_accel_watch_8k",
+    // 2027-01-02:「Smooth 桌面任务栏」内置桌面工具(状态/一键启用/一键停用;上游 GPL-3.0 源码在 tools/smooth/)。
+    "smooth_tool_status",
+    "smooth_tool_enable",
+    "smooth_tool_disable",
     "open_browser_pip_window",
     "close_browser_pip_window",
     "handover_browser_pip_window",
@@ -40,6 +44,12 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "remote_transport_connect",
     "remote_transport_disconnect",
     "remote_transport_status",
+    // 2027-01-02:补齐清单漂移——web 注册表与壳侧 generate_handler 都已有、桥清单漏登的 4 条
+    // （remote_host_engine_status/ensure/stop 内置 Python 被控端 + update_v2_disable_broker_autostart）。
+    "remote_host_engine_status",
+    "remote_host_engine_ensure",
+    "remote_host_engine_stop",
+    "update_v2_disable_broker_autostart",
     "set_tray_always_visible",
     "set_caption_button_theme",
     "set_caption_buttons_suppressed",
@@ -132,7 +142,8 @@ mod tests {
         // 2026-12-27:并到 41 项(补 net_accel_watch_8k 一键看 8K 在线视频)。
         // 2026-12-30:并到 42 项(补 relay_pool_login_local 号池账号写入本机客户端)。
         // 2026-12-31:并到 45 项(补 update_v2_defer_auto_restart；之前清单已扩到 44 项但摘要常量未同步，本轮按真实清单校准)。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "d83b91e3");
+        // 2027-01-02:并到 53 项(补 smooth_tool_status/enable/disable 三条「Smooth 桌面任务栏」内置工具命令)。
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "8ea66206");
     }
 
     #[test]

@@ -1997,6 +1997,21 @@
       "liveSpeedNotStable": "低於 8K 穩定線（區間下限需 ≥50 Mbps）",
       "liveSpeedAccumulating": "正在累積真實樣本（{count}/3）"
     },
+    "smoothTool": {
+      "title": "Smooth 桌面工作列",
+      "hint": "點一下開關，這台電腦會用 Smooth（Windows 11 開源外殼，GPL-3.0）替換工作列：一條玻璃島工作列 + 一顆膠囊面板（音樂、計時、通知、剪貼簿、開始功能表、Alt+Tab）。點「一鍵啟用」自動裝好並啟動；停用立刻還原 Windows 原生工作列，不用另裝任何軟體。",
+      "enable": "一鍵啟用",
+      "disable": "一鍵停用",
+      "enabling": "正在啟用…",
+      "disabling": "正在停用…",
+      "running": "已啟用",
+      "stopped": "未啟用",
+      "refresh": "重新整理狀態",
+      "unsupported": "目前系統不支援（僅 Windows 11 桌面端提供）。",
+      "versionLabel": "版本 {version}",
+      "autostartOn": "開機自啟已開",
+      "bundledMissing": "隨包缺少 Smooth 元件，請重新安裝用戶端。"
+    },
     "devices": {
       "revokeConfirmTitle": "確認撤銷",
       "revokeConfirmContent": "要撤銷裝置 {name} 的存取權限嗎?",

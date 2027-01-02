@@ -1883,6 +1883,21 @@
       "liveSpeedNotStable": "8K 안정선 미달(범위 하한 ≥50 Mbps 필요)",
       "liveSpeedAccumulating": "실측 샘플 수집 중({count}/3)"
     },
+    "smoothTool": {
+      "title": "Smooth 데스크톱 작업 표시줄",
+      "hint": "스위치를 켜면 이 PC의 작업 표시줄이 Smooth(Windows 11용 오픈소스 셸, GPL-3.0)로 바뀝니다. 유리 아일랜드 바 하나와 음악·타이머·알림·클립보드·시작 메뉴·Alt+Tab을 담은 알약 하나. 한 번의 클릭으로 설치하고 실행하며, 끄면 Windows 기본 작업 표시줄로 즉시 돌아옵니다.",
+      "enable": "원클릭 사용",
+      "disable": "사용 중지",
+      "enabling": "사용 설정 중…",
+      "disabling": "중지 중…",
+      "running": "사용 중",
+      "stopped": "미사용",
+      "refresh": "상태 새로고침",
+      "unsupported": "이 시스템에서는 지원하지 않습니다(Windows 11 데스크톱 전용).",
+      "versionLabel": "버전 {version}",
+      "autostartOn": "시작 시 자동 실행",
+      "bundledMissing": "포함된 Smooth 구성 요소가 없습니다. 클라이언트를 다시 설치하세요."
+    },
     "devices": {
       "revokeConfirmTitle": "해제 확인",
       "revokeConfirmContent": "기기 {name}의 접근 권한을 해제할까요?",

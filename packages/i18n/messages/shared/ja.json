@@ -1883,6 +1883,21 @@
       "liveSpeedNotStable": "8K 安定ライン未満（範囲下限が ≥50 Mbps 必要）",
       "liveSpeedAccumulating": "実測サンプルを収集中（{count}/3）"
     },
+    "smoothTool": {
+      "title": "Smooth デスクトップ タスクバー",
+      "hint": "スイッチを入れると、この PC のタスクバーが Smooth（Windows 11 向けオープンソースシェル、GPL-3.0）に切り替わります。ガラス製のアイランドバーと、音楽・タイマー・通知・クリップボード・スタート・Alt+Tab をまとめたピルが1つ。ワンクリックでインストールして起動し、オフにすると Windows 標準のタスクバーにすぐ戻ります。",
+      "enable": "ワンクリックで有効化",
+      "disable": "無効化",
+      "enabling": "有効化中…",
+      "disabling": "無効化中…",
+      "running": "有効",
+      "stopped": "無効",
+      "refresh": "状態を更新",
+      "unsupported": "このシステムでは利用できません（Windows 11 デスクトップ版のみ）。",
+      "versionLabel": "バージョン {version}",
+      "autostartOn": "スタートアップ有効",
+      "bundledMissing": "同梱の Smooth コンポーネントがありません。クライアントを再インストールしてください。"
+    },
     "devices": {
       "revokeConfirmTitle": "解除の確認",
       "revokeConfirmContent": "デバイス {name} のアクセスを解除しますか?",

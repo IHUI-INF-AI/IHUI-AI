@@ -47,6 +47,7 @@ import { SidebarCard } from './SidebarCard'
 import { MiniappQrCard } from './MiniappQrCard'
 import { DesktopSettingsCard } from './DesktopSettingsCard'
 import { NetAccelCard } from '@/components/settings/net-accel-card'
+import { SmoothToolCard } from '@/components/settings/smooth-tool-card'
 import { SUB_PAGES, SUB_PAGE_GROUP_KEYS } from './helpers'
 import { useSidebarCollapsed } from '@/hooks/use-sidebar-collapsed'
 
@@ -118,6 +119,8 @@ export default function SettingsPage() {
               <div className="min-w-0 space-y-3 min-[1600px]:col-span-7">
                 {/* 2026-12-26「网络加速 · 8K」：桌面端独占（浏览器里卡片自己不渲染） */}
                 <NetAccelCard />
+                {/* 2027-01-02「Smooth 桌面任务栏」：桌面端独占，一键启用/停用开源 Windows 11 外壳（浏览器里不渲染） */}
+                <SmoothToolCard />
                 <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
                   <LanguageCard t={t} locale={preference} onSelect={switchLocale} />
                   <SidebarCard t={t} collapsed={collapsed} onToggle={setCollapsed} />

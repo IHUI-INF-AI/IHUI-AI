@@ -1997,6 +1997,21 @@
       "liveSpeedNotStable": "低于 8K 稳定线（区间下限需 ≥50 Mbps）",
       "liveSpeedAccumulating": "正在积累真实样本（{count}/3）"
     },
+    "smoothTool": {
+      "title": "Smooth 桌面任务栏",
+      "hint": "点一下开关，这台电脑会用 Smooth（Windows 11 开源外壳，GPL-3.0）替换任务栏：一条玻璃岛任务栏 + 一颗胶囊面板（音乐、计时、通知、剪贴板、开始菜单、Alt+Tab）。点「一键启用」自动装好并启动；停用立刻还原 Windows 原生任务栏，不用另装任何软件。",
+      "enable": "一键启用",
+      "disable": "一键停用",
+      "enabling": "正在启用…",
+      "disabling": "正在停用…",
+      "running": "已启用",
+      "stopped": "未启用",
+      "refresh": "刷新状态",
+      "unsupported": "当前系统不支持（仅 Windows 11 桌面端提供）。",
+      "versionLabel": "版本 {version}",
+      "autostartOn": "开机自启已开",
+      "bundledMissing": "随包缺少 Smooth 组件，请重新安装客户端。"
+    },
     "devices": {
       "revokeConfirmTitle": "确认撤销",
       "revokeConfirmContent": "确定要撤销设备 {name} 的访问权限吗?",

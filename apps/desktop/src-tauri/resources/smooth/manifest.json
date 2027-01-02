@@ -1,0 +1,27 @@
+{
+  "name": "smooth",
+  "displayName": "Smooth",
+  "description": "A shell for Windows 11: a floating bar of glass islands, and one pill that grows into whatever you need.",
+  "version": "0.7.2",
+  "tag": "v0.7.2",
+  "commit": "ab01cff09f4b0603bb0640538bc5282001fb2d7b",
+  "upstream": "https://github.com/fursonek/smooth",
+  "license": "GPL-3.0-only",
+  "publishedAt": "2027-01-01",
+  "minWindowsBuild": 22000,
+  "sourceDir": "tools/smooth",
+  "releaseAssets": {
+    "x64": {
+      "file": "smooth.exe",
+      "size": 4219904,
+      "sha256": "7e2b1bdf2098604b84ed1573706a169a05842d00cf5a40618e82515b2d23c74c",
+      "url": "https://github.com/fursonek/smooth/releases/download/v0.7.2/smooth.exe"
+    },
+    "arm64": {
+      "file": "smooth-arm64.exe",
+      "size": 3795456,
+      "sha256": "b8b26de7b309ca60e315c46f85b463b884fece59b80cfa0a398edd413011a4f4",
+      "url": "https://github.com/fursonek/smooth/releases/download/v0.7.2/smooth-arm64.exe"
+    }
+  }
+}

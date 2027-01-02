@@ -1,0 +1,11 @@
+[package]
+name = "smooth-shapes"
+description = "Colours, palettes taken from a wallpaper, and rectangles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+serde.workspace = true

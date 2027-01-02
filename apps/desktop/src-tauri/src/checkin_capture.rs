@@ -2148,7 +2148,7 @@ fn reset_layer_registry() -> ResetLayerReport {
 
 /// 注册表直调小工具(windows 原生 API,不依赖 reg.exe —— 后者在部分环境被安全策略挡)。
 #[cfg(windows)]
-mod regutil {
+pub(crate) mod regutil {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{

@@ -39,6 +39,12 @@ export const DESKTOP_COMMANDS = {
   netAccelDisable: 'net_accel_disable',
   /** 一键看 8K 在线视频：自动选干净节点并打开内置 8K 影院播放器(owner: desktop-net-accel) */
   netAccelWatch8k: 'net_accel_watch_8k',
+  /** 读取「Smooth 桌面任务栏」内置工具状态(owner: desktop-smooth-tool) */
+  smoothToolStatus: 'smooth_tool_status',
+  /** 一键启用「Smooth 桌面任务栏」(owner: desktop-smooth-tool) */
+  smoothToolEnable: 'smooth_tool_enable',
+  /** 一键停用「Smooth 桌面任务栏」并还原 Windows 原生任务栏(owner: desktop-smooth-tool) */
+  smoothToolDisable: 'smooth_tool_disable',
   /** 打开浏览器画中画窗口(owner: tauri-bridge) */
   openBrowserPipWindow: 'open_browser_pip_window',
   /** 关闭浏览器画中画窗口(owner: tauri-bridge) */

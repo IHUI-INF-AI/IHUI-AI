@@ -48,7 +48,9 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 // 动作与关窗询问已接住应答;绕开 tao 对 visible:false 主窗的隐藏缺陷),预算 42→44。
 // 2026-12-31:增 set_caption_buttons_suppressed(模态/全屏遮罩压顶时收起原生窗控三键,
 // 遮罩关闭恢复;同一窗控主题桥的窄命令,只带 bool);并入当时注册表现有 45 枚 → 预算 46。
-const BRIDGE_BUDGET = 46
+// 2027-01-02:增 smooth_tool_status / smooth_tool_enable / smooth_tool_disable(「Smooth 桌面任务栏」内置桌面工具),
+// 并补齐桥清单漏登的 4 条(remote_host_engine_* 与 update_v2_disable_broker_autostart),注册=53。
+const BRIDGE_BUDGET = 53
 
 function gitGrepLines(pattern, paths) {
   try {

@@ -82,6 +82,7 @@ mod desktop_watch_daemon;
 // 2026-12-26 立:「网络加速 · 8K」本机托管（免费 WARP 身份 + 免费节点 + 本地加速器，
 // 随桌面端分发，用户点一次开关即可；关/退出自动还原系统代理）。
 mod net_accel;
+mod smooth_tool;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
 // 的帧/任务条/检查点/phase;与 embedded_browser 的本地浏览器小窗分属两条产品线)。
 mod browser_pip_window;
@@ -13606,6 +13607,10 @@ fn schedule_normal_main_preview_capture(app: &tauri::AppHandle, page_url: &str) 
     net_accel::net_accel_enable,
     net_accel::net_accel_disable,
     net_accel::net_accel_watch_8k,
+    // 2027-01-02 立:「Smooth 桌面任务栏」内置桌面工具（设置页客户端卡片 → 状态 / 一键启用 / 一键停用）。
+    smooth_tool::smooth_tool_status,
+    smooth_tool::smooth_tool_enable,
+    smooth_tool::smooth_tool_disable,
     // 2026-12-31 立:微信式快捷键截屏覆盖层(只授权本机 desktop-screenshot-* 窗口,远程页不直达)。
     desktop_screenshot_overlay::screenshot_overlay_open,
     desktop_screenshot_overlay::screenshot_overlay_init,

@@ -1997,6 +1997,21 @@
       "liveSpeedNotStable": "Below the 8K stability line (lower bound must be ≥50 Mbps)",
       "liveSpeedAccumulating": "Collecting real samples ({count}/3)"
     },
+    "smoothTool": {
+      "title": "Smooth desktop taskbar",
+      "hint": "Flip the switch to replace this PC’s taskbar with Smooth (an open-source Windows 11 shell, GPL-3.0): a floating glass island bar plus one pill for music, timers, notifications, clipboard, Start and Alt+Tab. One click installs and starts it; turn it off to get the native Windows taskbar back — nothing else to install.",
+      "enable": "Enable now",
+      "disable": "Disable",
+      "enabling": "Enabling…",
+      "disabling": "Disabling…",
+      "running": "Enabled",
+      "stopped": "Disabled",
+      "refresh": "Refresh status",
+      "unsupported": "Not supported on this system (Windows 11 desktop only).",
+      "versionLabel": "Version {version}",
+      "autostartOn": "Starts with Windows",
+      "bundledMissing": "The Smooth component is missing from this build. Please reinstall the client."
+    },
     "devices": {
       "revokeConfirmTitle": "Confirm Revoke",
       "revokeConfirmContent": "Revoke access for device {name}?",

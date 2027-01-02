@@ -5,7 +5,7 @@
   "identifier": "com.ihui.desktop",
   "build": {
     "beforeDevCommand": "node ../../scripts/desktop-before-dev.mjs",
-    "beforeBuildCommand": "node ../../scripts/desktop-cli-bundle.mjs && node ../../scripts/desktop-net-accel-bundle.mjs && node ../../scripts/desktop-launcher-build.mjs && node ../../scripts/desktop-installer-assets.mjs && node ../../scripts/desktop-remote-host-bundle.mjs && node ../../scripts/check-desktop-icons.mjs --icons-dir=src-tauri/icons",
+    "beforeBuildCommand": "node ../../scripts/desktop-cli-bundle.mjs && node ../../scripts/desktop-net-accel-bundle.mjs && node ../../scripts/desktop-smooth-bundle.mjs && node ../../scripts/desktop-launcher-build.mjs && node ../../scripts/desktop-installer-assets.mjs && node ../../scripts/desktop-remote-host-bundle.mjs && node ../../scripts/check-desktop-icons.mjs --icons-dir=src-tauri/icons",
     "devUrl": "http://localhost:8801",
     "frontendDist": "shell"
   },
@@ -69,6 +69,7 @@
       "bundle-remote-host": "remote-host",
       "wallboard": "wallboard",
       "resources/net-accel": "net-accel",
+      "resources/smooth": "smooth",
       "resources/file-icons": "file-icons"
     },
     "icon": [

@@ -1,0 +1,15 @@
+[package]
+name = "smooth-platform"
+description = "Everything the shell asks of Windows, one module per feature"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+smooth-core.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+windows-collections.workspace = true
+windows-future.workspace = true

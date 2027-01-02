@@ -1,0 +1,18 @@
+[package]
+name = "smooth-core"
+description = "Configuration, layout and logic of the Smooth shell, free of OS code"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+smooth-shapes.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+miniz_oxide.workspace = true
+
+[build-dependencies]
+miniz_oxide.workspace = true

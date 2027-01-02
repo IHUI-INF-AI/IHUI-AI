@@ -1,0 +1,8 @@
+# Smooth 桌面任务栏（上游 GPL-3.0-only，源码原件在 tools/smooth/）
+# manifest.json 随仓库跟踪：版本 / 提交 / 各架构发布件大小与 SHA-256 的唯一真相源。
+# smooth.exe 是二进制（约 4.2 MB），根 .gitignore 的 `*.exe` 已忽略；打包前由
+# scripts/desktop-smooth-bundle.mjs 按 manifest.json 校验后备好（--check 只验不下载）。
+smooth.exe
+smooth-arm64.exe
+*.part
+*.log
