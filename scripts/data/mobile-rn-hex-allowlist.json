@@ -2,15 +2,6 @@
   "note": "RN 侧硬编码 hex 的显式白名单(2026-11-02 立,跨端对齐 Phase 2「色值归零」)。判据在 scripts/check-mobile-rn-style-parity.mjs:命中本表 file+value 且未到期、reason≥20 字、evidence≥8 字 ⇒ 放行并计入 allowed;未登记/过期/形态坏 ⇒ 照旧 BLOCK。本表是「带到期日的债」,不是永久豁免;到期项必须重新报红。为什么这些值不进 design-tokens:主题 token 会随明暗翻面或没有同值档,塞进去会改变现网视觉或制造假语义。",
   "entries": [
     {
-      "component": "ModelList",
-      "value": "#f5b301",
-      "file": "apps/mobile-rn/src/components/ModelList.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-03-27",
-      "reason": "排名第一徽章金牌底色,design-tokens 无同值金色档;复刻 Uniapp rankone 的既有视觉,新增 token 需产品先定语义",
-      "evidence": "ModelList.tsx:65 RANK_GOLD_BG"
-    },
-    {
       "component": "LoginScreen",
       "value": "#000000",
       "file": "apps/mobile-rn/src/screens/LoginScreen.tsx",
@@ -36,15 +27,6 @@
       "expires": "2027-03-27",
       "reason": "相机预览层文字恒白;注释已明确不取主题 token,否则暗色主题会翻黑叠在暗相机上不可读",
       "evidence": "ScanLoginScreen.tsx:202 CAMERA_TEXT"
-    },
-    {
-      "component": "PdfToolsHubScreen",
-      "value": "#888888",
-      "file": "packages/app/src/features/tools/pdf/PdfToolsHubScreen.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-03-27",
-      "reason": "PDF 水印默认颜色,是交给 PDF 生成器的用户可改参数;design-tokens 的 text.* 无同值档,替换会改变默认水印视觉",
-      "evidence": "PdfToolsHubScreen.tsx:196 wmColor 默认值"
     },
     {
       "component": "provider-colors",
@@ -128,15 +110,6 @@
       "evidence": "LiveVideoWebView.tsx:25 html background"
     },
     {
-      "component": "master-screen-chrome",
-      "value": "#d9534f",
-      "file": "packages/app/src/features/master/master-screen-chrome.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "代理删除操作的危险红沿用既有操作语义色，tokens.danger 无同值档，替色会削弱危险提示",
-      "evidence": "master-screen-chrome.tsx:14 AGENT_DELETE_COLOR"
-    },
-    {
       "component": "launch-palette",
       "value": "#f2eee7",
       "file": "apps/mobile-rn/src/theme/launch-palette.ts",
@@ -198,15 +171,6 @@
       "expires": "2027-03-27",
       "reason": "轮播数字角标恒纯白:压在 black50 遮罩上,亮暗两档都必须白;取 surface.onBrand/brand.foreground 暗档会翻黑糊进遮罩",
       "evidence": "Carousel.tsx:167 白色角标文字 color"
-    },
-    {
-      "component": "qr-surface",
-      "value": "#ffffff",
-      "file": "packages/app/src/features/_shared/qr-surface.ts",
-      "owner": "rn-ui",
-      "expires": "2027-12-31",
-      "reason": "二维码恒白底单一真相源：暗色主题下二维码透明底会透出深色页面底并丢失扫码对比度，必须固定纯白且不随主题翻转",
-      "evidence": "qr-surface.ts:5 QR_SURFACE_COLOR"
     }
   ]
 }
