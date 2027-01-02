@@ -3,7 +3,8 @@ import type { Tool } from '../tools/index.js';
 import { createRouteTool, type RouteParamSpec, type RouteToolSpec } from '../tools/route-tools.js';
 import { ROUTING_IDENTITY_KEYS, type CapabilityDataClass } from '@ihui/types';
 import { diagnostic } from './manifest-scan.js';
-import { permissionGrantOf } from './permission-names.js';import { DECLARED_METHODS, accessOfMethod, declaredAccessOf, pathParamNamesOf, stricterAccess, toRouteParams, type DeclaredMethod } from './interface-params.js';
+import { permissionGrantOf } from './permission-names.js';
+import { DECLARED_METHODS, accessOfMethod, declaredAccessOf, pathParamNamesOf, stricterAccess, toRouteParams, type DeclaredMethod } from './interface-params.js';
 
 import type { PluginDiagnostic } from './types.js';
 

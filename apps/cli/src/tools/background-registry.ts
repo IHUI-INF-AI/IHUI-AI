@@ -25,7 +25,8 @@ import { cleanupWorktree } from './worktree.js';
 import { recordHeartbeat, recordTaskSettle, recordTaskStart, type LedgerRecordedTerminal } from './background-ledger.js';
 // 终态播报正文走语言包(AGENTS §30「后台进程的状态词汇是一等契约」+ 守门 70 的硬编码中文棘轮):
 // 新增一档 = 同枚补齐五语言,而不是给文件加豁免或调基线。
-import { t } from '../i18n/index.js';import { BACKGROUND_TERMINATION_VOCAB, backgroundTerminationRowOf, type BackgroundResumeStance, type BackgroundTerminationVocabRow } from '@ihui/types';
+import { t } from '../i18n/index.js';
+import { BACKGROUND_TERMINATION_VOCAB, backgroundTerminationRowOf, type BackgroundResumeStance, type BackgroundTerminationVocabRow } from '@ihui/types';
 
 // G-816001:分支代际计数器(G-632,零依赖模块)—— 条目代戳的章与唤醒入队面的比对判据
 // 都只出自这里,不在本文件重写第二份"当前分支代"。

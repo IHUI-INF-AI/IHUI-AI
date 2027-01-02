@@ -4,7 +4,8 @@ import { errorCodeOrUnknown as fsErrorCode } from '@ihui/shared/utils/error-code
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Tool, ToolResult } from './index.js';
-import { runPreToolCall, runPostToolCall } from '../hooks/index.js';import { CodeGraphIndex, IndexManager, loadCache, saveCache, getDefaultCachePath } from '../codegraph/index.js';
+import { runPreToolCall, runPostToolCall } from '../hooks/index.js';
+import { CodeGraphIndex, IndexManager, loadCache, saveCache, getDefaultCachePath } from '../codegraph/index.js';
 import { assertWorkspaceIndexBudget, resolveWorkspaceIndexMode } from '../codegraph/workspace-index.js';
 
 

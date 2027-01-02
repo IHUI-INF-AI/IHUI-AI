@@ -11,7 +11,8 @@ import { assertSafeFetchUrl, formatSsrfRejection, type SelfHostedTrust } from '@
 import { sanitizeEvidenceText } from '@ihui/shared/utils/redact';
 import { loadMcpConfig, listProjectMcpConfigSources, type McpServer, type McpStdioFraming } from '../commands/mcp-config.js';
 import { asRecord, isRecord } from '../util/json.js';
-import { createStdioFrameDecoder, encodeContentLength, encodeNdjson } from './mcp-stdio-framing.js';import { openMcpOnToolHost, shouldUseToolHostForMcp } from '../sandbox/tool-host.js';
+import { createStdioFrameDecoder, encodeContentLength, encodeNdjson } from './mcp-stdio-framing.js';
+import { openMcpOnToolHost, shouldUseToolHostForMcp } from '../sandbox/tool-host.js';
 
 // G-690:进程树回收的**制造者**已经存在于 util/spawn-isolated.ts(机制 + export 都在那里,
 // 且它的注释就点名了"调用端配合条件:detached 只在 Unix 侧有意义")。
@@ -26,7 +27,8 @@ import { readCliPackage } from '../util/pkg-version.js';
 import type { Tool, ToolResult, ToolContext, ToolParameter, ToolContentBlock } from './index.js';
 import { getCredential, isExpired, setCredential } from './mcp-credentials.js';
 import { startOAuthFlow, refreshAccessToken, startEnterpriseManagedOAuthFlow, startClientCredentialsOAuthFlow, type OAuthConfig } from './mcp-oauth.js';
-import { discoverAuthorizationServer, resolveClientRegistration } from './mcp-auth-discovery.js';import { fetchMcpServerCard, pickMcpServerCardRemote, type McpServerCard } from './mcp-server-card.js';
+import { discoverAuthorizationServer, resolveClientRegistration } from './mcp-auth-discovery.js';
+import { fetchMcpServerCard, pickMcpServerCardRemote, type McpServerCard } from './mcp-server-card.js';
 import { createMcpSkillTools, parseMcpSkillsCapability, type McpSkillsCapability } from './mcp-skills.js';
 
 

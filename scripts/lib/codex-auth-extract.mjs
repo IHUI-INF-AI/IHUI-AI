@@ -34,7 +34,7 @@ import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
  *  - CODEX_HOME_MISSING  解析不出 Codex 根目录(无 CODEX_HOME/USERPROFILE/HOME)
  */
 /** 解析 Codex 根目录:CODEX_HOME 优先,兜底 %USERPROFILE%\.codex(再兜 $HOME/.codex)。 */
-function resolveCodexHome(env = process.env) {
+export function resolveCodexHome(env = process.env) {
   if (cstr(env.CODEX_HOME)) return path.resolve(cstr(env.CODEX_HOME))
   if (cstr(env.USERPROFILE)) return path.join(cstr(env.USERPROFILE), '.codex')
   if (cstr(env.HOME)) return path.join(cstr(env.HOME), '.codex')

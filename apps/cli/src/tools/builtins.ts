@@ -15,7 +15,8 @@ import { evaluateFileAccess, toAclPath, announceGuardUnjudged } from '../sandbox
 // 第六十一轮:图像生成入口(底层走既有 /v1/images/generations,这里只补模型看得见的那一层)
 import { image_generate } from './image-tools.js';
 import { markPostToolCallDeferred, runDeferredPostToolCall } from '../hooks/index.js';
-import { highlightCode } from '../highlight.js';import { registerTask, registerFailedTask, getTask, listTasks, getTaskOutput, waitForTask, killTask, formatSettledTaskNotification } from './background-registry.js';
+import { highlightCode } from '../highlight.js';
+import { registerTask, registerFailedTask, getTask, listTasks, getTaskOutput, waitForTask, killTask, formatSettledTaskNotification } from './background-registry.js';
 
 import { projectTaskRoster, formatTaskRoster } from './task-roster-projection.js';
 import type { Tool, ToolContext, ToolResult } from './index.js';
@@ -28,12 +29,14 @@ import { todo_read, todo_write } from './todo-write.js';
 import { ask_user_question } from './ask-user.js';
 import { gateCommandExecution, describeCommandBlock } from './command-safety.js';
 import { tryParseJson, isRecord } from '../util/json.js';
-import { withMissingFileSuggestion } from '../util/file-suggest.js';import { FILE_UNCHANGED_STUB, createReadFileStateKey, getReadFileStateMap, isCachedReadFresh } from './read-file-state.js';
+import { withMissingFileSuggestion } from '../util/file-suggest.js';
+import { FILE_UNCHANGED_STUB, createReadFileStateKey, getReadFileStateMap, isCachedReadFresh } from './read-file-state.js';
 import { backfillFromCatCommand, getBashReadStateHint, markStalePreviouslyRead } from './bash-read-file-state.js';
 import { EMPTY_FILE_REMINDER, READ_MAX_OUTPUT_TOKENS, buildOffsetBeyondEofReminder, buildReadOutputTooManyTokensMessage, createTokenCapPartialView, estimateReadTokens } from './read-text-budget.js';
 
 import { MAX_LINE_SCAN_BYTES, readLineWindow } from './line-window-reader.js';
-import { resolveRipgrepBin, RG_PATH_ENV } from './ripgrep-bin.js';import { terminal_open, terminal_send, terminal_read, terminal_resize, terminal_close } from './terminal.js';
+import { resolveRipgrepBin, RG_PATH_ENV } from './ripgrep-bin.js';
+import { terminal_open, terminal_send, terminal_read, terminal_resize, terminal_close } from './terminal.js';
 
 const MAX_READ_LINES = 500;
 const MAX_GREP_RESULTS = 50;

@@ -7,7 +7,8 @@ import { errorCodeOrUnknown as sessionReadCode } from '@ihui/shared/utils/error-
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import * as os from 'node:os';import { SESSION_FORMAT_CURRENT_VERSION, createSessionFormatRegistry } from '@ihui/agent-sdk';
+import * as os from 'node:os';
+import { SESSION_FORMAT_CURRENT_VERSION, createSessionFormatRegistry } from '@ihui/agent-sdk';
 
 import { repairMessages, type RepairableMessage, type ChatMessage } from '@ihui/types';
 import { tryParseJson, isRecord } from '../util/json.js';

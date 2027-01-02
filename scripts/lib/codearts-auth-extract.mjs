@@ -92,7 +92,7 @@ export function readAesKeyFromLocalState(localStatePath, opts = {}) {
 }
 
 /** Electron safeStorage 密文(v10 + nonce12 + ct + tag16)→ 会话 JSON 对象。 */
-function decryptSafeStorageBlob(blob, aesKey) {
+export function decryptSafeStorageBlob(blob, aesKey) {
   if (!Buffer.isBuffer(blob) || blob.length < 3 + 12 + 16 || blob.subarray(0, 3).toString('ascii') !== 'v10') {
     throw Object.assign(new Error('会话密文非 v10 形(未判定)'), { code: 'CODEARTS_BAD_BLOB' })
   }
@@ -109,7 +109,9 @@ function decryptSafeStorageBlob(blob, aesKey) {
  * 只读打开 state.vscdb 并抽 huaweicloud.authentication 的秘密行 → 密文字节数组。
  * 主库打不开(桌面持锁等)退 .backup 兜底;都取不到 ⇒ throw 未判定。
  */
-function readSecretBlobsFromVscdb(roamingDir) {
+export function readSecretBlobsFromVscdb(roamingDir) {
+  // 导出给 local-login.mjs 的 loadExtract 门面（extract.readSecretBlobsFromVscdb）复用同一份读取实现。
+
   const { DatabaseSync } = require('node:sqlite')
   const candidates = [path.join(roamingDir, VSCDB_REL), path.join(roamingDir, VSCDB_REL) + '.backup']
   let lastErr = null
@@ -152,7 +154,7 @@ function readSecretBlobsFromVscdb(roamingDir) {
 }
 
 /** 候选数据目录:优先 $env:APPDATA\codearts-agent,兜底扫本机各用户 profile(IHUI_CODEARTS_SCAN_USERS=0 可关)。 */
-function candidateRoamingDirs(env) {
+export function candidateRoamingDirs(env) {
   const e = env ?? process.env
   const bases = []
   if (e.APPDATA) bases.push(e.APPDATA)
