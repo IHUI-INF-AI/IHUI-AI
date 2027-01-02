@@ -346,16 +346,35 @@ function writeConfirm(row) {
   writeFileSync(CONFIRM, `${JSON.stringify(row)}\n`, 'utf8')
 }
 
-function confirmSchedulerBreach(result) {
+/** 失效任务的「运行指纹」:`任务名@lastRun`。同一枚 Last Result 被短周期轮询反复看到时指纹不变 ⇒ 不算第二次确认。 */
+function failureRunStamp(result, tasks = []) {
+  const names = new Set(result?.breaches || [])
+  return (tasks || [])
+    .filter((b) => names.has(b.name))
+    .map((b) => `${b.name}@${String(b.lastRun || '')}`)
+    .sort()
+    .join('|')
+}
+
+function confirmSchedulerBreach(result, tasks = []) {
   const sig = [...result.breaches].sort().join('|')
+  const stamp = failureRunStamp(result, tasks)
   const prev = readConfirm()
-  const count = prev && prev.sig === sig ? Number(prev.count || 0) + 1 : 1
-  writeConfirm({ sig, count, at: new Date().toISOString(), names: [...result.breaches].sort() })
+  let count = 1
+  if (prev && prev.sig === sig) {
+    // 2027-01-02:同一枚 Last Result 被短周期体检反复轮询到不算「第二次确认」。
+    // 低频任务(如半小时/一小时一跑)单次失败后 Last Result 会一直停在 1，
+    // 旧口径按轮询次数累加会在任务还没重试前就 confirmed 发信(实测 MobileSub 单次刷新失败被放大成误报)。
+    // 新口径:只有任务真的又跑了一次(lastRun 前进)且仍失败才累加;同一次失败保持 count 不增。
+    const sameRun = typeof prev.stamp === 'string' && prev.stamp === stamp
+    count = sameRun ? Number(prev.count || 1) : Number(prev.count || 0) + 1
+  }
+  writeConfirm({ sig, count, at: new Date().toISOString(), names: [...result.breaches].sort(), stamp })
   return { sig, count, confirmed: count >= 2 }
 }
 
 function resetSchedulerConfirm() {
-  writeConfirm({ sig: '', count: 0, at: new Date().toISOString(), names: [] })
+  writeConfirm({ sig: '', count: 0, at: new Date().toISOString(), names: [], stamp: '' })
 }
 
 /**
@@ -565,7 +584,7 @@ function main() {
     }
   }
 
-  const confirm = result.state === SCHEDULER_STATE.BREACH ? confirmSchedulerBreach(result) : null
+  const confirm = result.state === SCHEDULER_STATE.BREACH ? confirmSchedulerBreach(result, base) : null
   if (result.state === SCHEDULER_STATE.OK) resetSchedulerConfirm()
 
   appendLedger({
