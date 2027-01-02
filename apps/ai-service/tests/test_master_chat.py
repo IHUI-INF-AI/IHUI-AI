@@ -3868,6 +3868,10 @@ async def test_run_master_alert_triage_rejects_garbage_without_verdict(
             seen_kwargs.get("chain_budget_seconds")
             == module._ALERT_TRIAGE_CHAIN_BUDGET_SECONDS
         )
+        assert (
+            seen_kwargs.get("fallback_attempt_timeout_seconds")
+            == module._ALERT_TRIAGE_FALLBACK_TIMEOUT_SECONDS
+        )
     finally:
         module._ALERT_TRIAGE_FAILURE_COUNTS.pop(key, None)
         module._ALERT_TRIAGE_RUNNING.discard(key)

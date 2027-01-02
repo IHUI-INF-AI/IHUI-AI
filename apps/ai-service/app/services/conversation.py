@@ -2899,6 +2899,7 @@ class ConversationService:
         persist_user_message: bool = True,
         kind_guard_prompt: str | None = None,
         chain_budget_seconds: float | None = None,
+        fallback_attempt_timeout_seconds: float | None = None,
     ) -> ConversationResult:
         """完整对话流程:intent → tool select → LLM → tool exec → response。
 
@@ -3013,6 +3014,12 @@ class ConversationService:
                 else (model_chain_deadline if chain_enabled else 0.0)
             )
             needs_tools = bool(call_kwargs.get("tools"))
+            attempt_timeout_override = (
+                float(fallback_attempt_timeout_seconds)
+                if fallback_attempt_timeout_seconds is not None
+                and float(fallback_attempt_timeout_seconds) > 0
+                else None
+            )
 
             def _mark_unhealthy(m: str) -> None:
                 if chain_enabled:
@@ -3082,7 +3089,11 @@ class ConversationService:
                             "error_message": "降级候选总预算已用尽",
                         }
                         break
-                    attempt_timeout = _model_fallback_attempt_timeout_seconds()
+                    attempt_timeout = (
+                        attempt_timeout_override
+                        if attempt_timeout_override is not None
+                        else _model_fallback_attempt_timeout_seconds()
+                    )
                     # 剩余总预算比单次上限还短时，这次超时是被整链预算截断的，
                     # 不能拿它给模型记健康黑账（否则健康候选会被误冷却 90 秒）。
                     budget_limited = remaining < attempt_timeout - 0.01
@@ -3186,9 +3197,13 @@ class ConversationService:
                 return await _call_auto()
             primary_budget_limited = False
             attempt_timeout = _model_attempt_timeout_seconds()
+            if attempt_timeout_override is not None:
+                attempt_timeout = max(attempt_timeout, attempt_timeout_override)
             try:
                 if skip_gateway_fallback:
                     attempt_timeout = _model_attempt_timeout_seconds()
+                    if attempt_timeout_override is not None:
+                        attempt_timeout = max(attempt_timeout, attempt_timeout_override)
                     if chain_enabled:
                         remaining = chain_deadline - time.monotonic()
                         if remaining <= 1.0:
