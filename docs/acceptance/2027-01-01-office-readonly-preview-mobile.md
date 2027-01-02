@@ -2,7 +2,7 @@
 # 交付报告：RN 办公只读预览验收 —— DOCX/PPTX/XLSX 缩放·翻页·查找·全屏（Android 15 模拟器实测）
 
 - 日期：2027-01-01
-- 任务：现场修复（12 项收尾清单第 12 项「安卓真机验收与收尾」；真机 USB 调试不可用，改在开发机 Android 15 模拟器 emulator-5554 验收）
+- 任务：现场修复（12 项收尾清单第 12 项「安卓真机验收与收尾」；本轮在开发机 Android 15 模拟器 emulator-5554 验收；真机 JLG-AN00 复验已于 2027-01-02 补齐，见 docs/acceptance/2027-01-02-office-readonly-preview-real-device.md）
 - 变更范围：本报告 + 12 张实测截图资产（docs/acceptance/assets/）；被验代码为本日已落 origin/main 的 RN 只读预览层、共享缩放规则与预览入口修复（提交 b9c364eced / 9ee21cd75a / 207902d1fe）
 - 是否新增用户可见页面或功能：否（本轮是给既有只读预览能力补验收证据）
 
@@ -18,7 +18,7 @@
 - PPTX：`项目路演.pptx` 共 4 页，缩放条左侧出现「上一页 1/4 下一页」；点「下一页」→ 2/4（问题与机会）；点「跳页」输入 3 → 跳转 → 3/4（解决方案）；缩放条与 DOCX 同款。
 - XLSX：`预算表验收.xlsx` 正常渲染（绿表头 + 合计行）；缩放条同款，预设 整页=100%、1:1=124%、适宽=100%；从只读预览点「编辑」照常进入原电子表格编辑页（保存等能力原样，未被改动）。
 - 单测（前序轮次已跑）：`apps/mobile-rn` 三套 33/33 通过（office-readonly-preview / office-preview-core / office-file-preview-pptx-flow）、`packages/app` 预览入口 3 例 + editable-copy 6 例 9/9 通过、tsc 0 错。
-- 已知限制：真机（JLG-AN00）USB 调试关闭且无线调试未开，本轮在模拟器上验收；双指捏合手势未在模拟器上模拟（按钮/预设路径全验）。
+- 已知限制：本轮在模拟器上验收（真机 JLG-AN00 已于 2027-01-02 补验，见 docs/acceptance/2027-01-02-office-readonly-preview-real-device.md）；双指捏合手势未在模拟器上模拟（按钮/预设路径全验）。
 
 ## 实测截图（docs/acceptance/assets/）
 
@@ -43,5 +43,5 @@
 
 ## 后续工作
 
-- 真机（JLG-AN00）USB 调试被关闭，本轮在开发机 Android 15 模拟器上完成验收；待真机 USB 调试开启后可复跑同一清单。
+- 真机（JLG-AN00）已可连（开发机 USB adb），2027-01-02 已按同一清单完成真机复验并出报告（docs/acceptance/2027-01-02-office-readonly-preview-real-device.md）。
 - 官方 1.49.3 整包 bundle 里预览入口仍是旧正则（`\.(imind|iboard|ibase)$`），下次发版需带上 207902d1fe；当前验证用的是基于 1.49.2 的补丁包。
