@@ -173,6 +173,12 @@ function Stop-GrayProcess {
     }
     Write-GrayLog "停止 $What(pid=$pidValue)"
     & taskkill /PID $pidValue /T /F 2>&1 | Out-Null
+    # 等进程真正退出再返回：此前 taskkill 后只凭固定 800ms 就起新实例，旧实例未释放端口时
+    # 新实例 EADDRINUSE 立即退出，而旧实例尚在监听让 Test-GrayPort 误判「新实例已在位」⇒ 假 up。
+    for ($i = 0; $i -lt 20; $i++) {
+        if (-not (Get-Process -Id $pidValue -ErrorAction SilentlyContinue)) { break }
+        Start-Sleep -Milliseconds 250
+    }
     Remove-Item -LiteralPath $PidFile -Force -ErrorAction SilentlyContinue
     return $true
 }
@@ -232,7 +238,16 @@ function Start-GrayCanary {
         }
         Write-GrayLog "灰度实例在位但产物不对或在位记录缺失(记录='$served' 当前 $GrayDist='$artifact')⇒ 先停旧实例再起,绝不让上一轮的构建冒充本轮候选"
         Stop-GrayProcess -PidFile $CanaryPidFile -What '灰度实例' | Out-Null
-        Start-Sleep -Milliseconds 800
+        # 等端口真正释放再起新实例，避免旧实例还在监听时新实例 EADDRINUSE 秒退、
+        # 而端口探针把旧实例误读成「新实例已在位」的假 up。
+        for ($w = 0; $w -lt 40; $w++) {
+            if (-not (Test-GrayPort -Port $CanaryPort)) { break }
+            Start-Sleep -Milliseconds 250
+        }
+        if (Test-GrayPort -Port $CanaryPort) {
+            Write-GrayLog "FAIL  旧灰度实例停止后端口 $CanaryPort 仍被占用 ⇒ 不启动新实例(避免 EADDRINUSE 假 up)"
+            return $false
+        }
     }
     $cmd = Get-GrayCanaryCommand
     if (-not $cmd) { return $false }
@@ -247,13 +262,15 @@ function Start-GrayCanary {
     Set-Content -LiteralPath $CanaryPidFile -Value $proc.Id -NoNewline
     for ($i = 0; $i -lt 30; $i++) {
         Start-Sleep -Milliseconds 500
+        # 先确认新进程还活着，再看端口：否则新实例已 EADDRINUSE 退出时，旧实例残留监听会把
+        # 端口探针喂成「已在位」，写下新 buildId 的假 up 记录。
+        if ($proc.HasExited) { break }
         if (Test-GrayPort -Port $CanaryPort) {
             $bId = Get-GrayArtifactBuildId
             if ($bId) { Set-Content -LiteralPath $GrayBuildFile -Value $bId -NoNewline }
             Write-GrayLog "灰度实例已在位(端口 $CanaryPort,pid=$($proc.Id),产物=$GrayDist buildId=$bId)"
             return $true
         }
-        if ($proc.HasExited) { break }
     }
     Write-GrayLog "FAIL  灰度实例起不来(端口 $CanaryPort 无监听)⇒ 灰度不放量(看 $errLog)"
     return $false
