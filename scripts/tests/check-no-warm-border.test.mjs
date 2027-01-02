@@ -21,7 +21,7 @@
 import { execFileSync } from 'node:child_process'
 import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { __test__ as G } from '../check-no-warm-border.mjs'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
 import { resolveGitBin } from '../lib/gitdir.mjs'
@@ -132,18 +132,13 @@ t('M8 射程闸双向:样式文件在射程、生成物与测试夹具不在、b
   if (G.STYLE_SCOPES.length < 6) throw new Error(`射程目录枚举塌了(实得 ${G.STYLE_SCOPES.length})`)
 })
 
-t('M9 豁免不串门、会到期;台账形状坏 ⇒ 拒绝判定', () => {
-  const rows = [
-    { file: 'a.css', rule: 'W1', until: '2099-01-01', reason: 'x', ticket: 'G-1' },
-    { file: 'b.css', rule: 'W1', until: '2020-01-01', reason: 'x', ticket: 'G-2' },
-  ]
-  const now = new Date('2026-10-20')
-  if (G.applyExemptions([{ file: 'a.css', rule: 'W1-css' }], rows, now).kept.length !== 0) throw new Error('未到期豁免没生效')
-  if (G.applyExemptions([{ file: 'a.css', rule: 'W2' }], rows, now).kept.length !== 1) throw new Error('W1 豁免串到了 W2')
-  const r = G.applyExemptions([{ file: 'b.css', rule: 'W1-tw' }], rows, now)
-  if (r.kept.length !== 1 || r.expiredOrBroken.length !== 1) throw new Error('到期豁免没回队列(豁免不会到期=没有豁免)')
-  if (G.loadExemptions('{"exemptions":[]}').error !== null) throw new Error('空台账被当成坏台账')
-  if (G.loadExemptions('nope').error === null) throw new Error('坏台账未报 error ⇒ 会被当"无豁免"继续判绿')
+t('M9 不设豁免台账或行内豁免:旧出口已移除且空台账文件已删除', () => {
+  if (G.applyExemptions !== undefined || G.loadExemptions !== undefined || G.ruleFamily !== undefined) {
+    throw new Error('旧豁免出口必须已移除,不得留可被重新启用的机制')
+  }
+  if (existsSync(join(ROOT, 'scripts/data/warm-border-exemptions.json'))) {
+    throw new Error('旧暖色描边豁免台账文件必须已删除')
+  }
 })
 
 t('M10 装车成套:注册条目在 HEAD 或索引面上在位,且 blocking+skipEnv 成套', () => {
@@ -175,7 +170,7 @@ t('M11 源脚本自身语法可解析 + 判据未被复制进门体之外的第�
   const testSrc = readFileSync(join(HERE, 'check-no-warm-border.test.mjs'), 'utf8')
   // 用拼接出来的正则查"重新定义判据"这一形态 —— 若写成 includes('function isWarmRgb')
   // 这类字面量,本档自己就含该串,锁会咬到自己(实测踩过)。
-  for (const name of ['isWarmRgb', 'scanAndroidThemeText', 'warmFocusClassOf', 'applyExemptions', 'ratchetDiff']) {
+  for (const name of ['isWarmRgb', 'scanAndroidThemeText', 'warmFocusClassOf', 'ratchetDiff']) {
     const defRe = new RegExp('^(?:export\\s+)?function\\s+' + name + '\\b|^(?:const|let)\\s+' + name + '\\s*=', 'm')
     if (defRe.test(testSrc)) throw new Error(`镜像档里重新定义了判据:${name}(§22c 必然漂移)`)
   }
@@ -248,10 +243,16 @@ t('M16 --root 换仓三态(G-929):显式指定被审仓 ⇒ 真判;目录不存�
   // ⇒ 落地器 fail-closed 拒绝 ⇒ object-space-land 镜像套件 26 例整批红。
   // 本档钉死"换仓不失明"与"缺省行为不变"两件事各有一枚对照。
   const GIT = resolveGitBin() || 'git'
+  // 临时仓夹具必须与调用方的审计 GIT_DIR/GIT_WORK_TREE 隔离,否则 git -C temp 会写进真实仓。
+  const cleanGitEnv = { ...process.env }
+  delete cleanGitEnv.GIT_DIR
+  delete cleanGitEnv.GIT_WORK_TREE
+  delete cleanGitEnv.GIT_INDEX_FILE
   const run = (args) => {
     try {
       execFileSync(process.execPath, [join(ROOT, 'scripts', 'check-no-warm-border.mjs'), ...args], {
         encoding: 'utf8',
+        env: cleanGitEnv,
         stdio: ['ignore', 'pipe', 'pipe'],
         timeout: 120000,
       })
@@ -263,6 +264,7 @@ t('M16 --root 换仓三态(G-929):显式指定被审仓 ⇒ 真判;目录不存�
   const git = (dir, args) =>
     execFileSync(GIT, ['-c', 'safe.directory=*', '-c', 'user.email=t@e2e.local', '-c', 'user.name=e2e', '-c', 'core.autocrlf=false', '-C', dir, ...args], {
       encoding: 'utf8',
+      env: cleanGitEnv,
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 120000,
     })
