@@ -66,6 +66,14 @@ pub const SLOT_BASE: u16 = 45500;
 const WANT_IDS: u32 = 12;
 /// 至少要有这么多身份才允许启用
 const MIN_IDS: u32 = 6;
+/// 节点名单自动更新间隔：4 小时一次（免费公开节点寿命短，定期从免费公开源换最新最快的 40 个）
+const NODES_REFRESH_INTERVAL_MS: u64 = 4 * 3600 * 1000;
+/// 链路要连续健康这么久（秒）才触发自动更新，避免刚开启/刚恢复就抢带宽影响上网
+const NODES_REFRESH_MIN_HEALTHY_SECS: u64 = 45;
+/// 自动更新失败后的退避时间（秒）：期间不重试，等下一轮
+const NODES_REFRESH_RETRY_SECS: u64 = 15 * 60;
+/// 自动更新脚本整个流程的超时（秒）：拉源 + 实测 300~400 个候选 + 热重载留足余量
+const NODES_REFRESH_TIMEOUT_SECS: u64 = 360;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -137,6 +145,12 @@ pub struct NetAccelStatus {
     pub system_proxy: bool,
     /// 一键看 8K 在线视频的守护状态
     pub watch: NetAccel8kStatus,
+    /// 节点名单自动更新：最近一次成功更新时间（毫秒时间戳；0 = 还没自动更新过，用的随包名单）
+    #[serde(default)]
+    pub nodes_updated_at_ms: u64,
+    /// 当前生效的节点数量（自动更新名单优先，0 = 未读到）
+    #[serde(default)]
+    pub nodes_count: u32,
 }
 
 impl NetAccelStatus {
@@ -152,6 +166,8 @@ impl NetAccelStatus {
             accel_port: ACCEL_PORT,
             system_proxy: false,
             watch: NetAccel8kStatus::default(),
+            nodes_updated_at_ms: 0,
+            nodes_count: 0,
         }
     }
 }
@@ -369,6 +385,61 @@ static EXITING: AtomicBool = AtomicBool::new(false);
 static WATCHDOG_STARTED: AtomicBool = AtomicBool::new(false);
 /// 正在执行开启/自动恢复流程（do_enable 持锁期间为 true），看门狗此时不插手，避免重复拉起。
 static ENABLE_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
+/// 正在后台执行「节点名单自动更新」（同一进程只允许一个更新线程）。
+static NODES_REFRESH_RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// 节点名单自动更新：距上次失败（或被另一进程抢跑让路）后，下一次允许再试的时间点。
+fn nodes_refresh_retry_slot() -> &'static Mutex<Option<std::time::Instant>> {
+    static SLOT: OnceLock<Mutex<Option<std::time::Instant>>> = OnceLock::new();
+    SLOT.get_or_init(|| Mutex::new(None))
+}
+
+/// 解析 nodes-refresh-meta.json：返回（最近成功更新时间毫秒时间戳，节点数）。
+fn parse_nodes_meta(text: &str) -> (u64, u32) {
+    let v = match serde_json::from_str::<serde_json::Value>(text) {
+        Ok(v) => v,
+        Err(_) => return (0, 0),
+    };
+    let updated = v.get("updatedAt").and_then(|x| x.as_u64()).unwrap_or(0);
+    let count = v.get("nodesCount").and_then(|x| x.as_u64()).unwrap_or(0);
+    if updated == 0 || count == 0 {
+        return (0, 0);
+    }
+    (updated, count.min(u32::MAX as u64) as u32)
+}
+
+/// 读数据目录里的节点更新信息：优先 nodes-refresh-meta.json（成功更新后写入）；
+/// 没有时若已有人放了 nodes-live.json 就报它的节点数（时间戳记 0）。
+fn read_nodes_meta(data: &Path) -> (u64, u32) {
+    let text = std::fs::read_to_string(data.join("nodes-refresh-meta.json")).unwrap_or_default();
+    let (ts, count) = parse_nodes_meta(&text);
+    if count > 0 {
+        return (ts, count);
+    }
+    let live = std::fs::read_to_string(data.join("nodes-live.json")).unwrap_or_default();
+    if let Ok(serde_json::Value::Array(a)) = serde_json::from_str::<serde_json::Value>(&live) {
+        if !a.is_empty() {
+            return (0, a.len().min(u32::MAX as usize) as u32);
+        }
+    }
+    (0, 0)
+}
+
+/// 该不该自动更新节点名单：从未成功更新过 → 马上该更新；更新过 → 超过间隔再更新；
+/// 失败退避期内 → 不试。
+#[cfg(windows)]
+fn nodes_refresh_due(data: &Path) -> bool {
+    if let Some(until) = *nodes_refresh_retry_slot().lock().unwrap_or_else(|e| e.into_inner()) {
+        if std::time::Instant::now() < until {
+            return false;
+        }
+    }
+    let (updated, count) = read_nodes_meta(data);
+    if updated == 0 || count == 0 {
+        return true;
+    }
+    now_ms().saturating_sub(updated) >= NODES_REFRESH_INTERVAL_MS
+}
 
 fn write_enabled_marker(enabled: bool) {
     let _ = std::fs::write(
@@ -795,6 +866,148 @@ fn run_setup(app: &AppHandle, data: &Path, res: &Path, tun: bool) -> Result<serd
     Ok(result.unwrap_or(serde_json::Value::Null))
 }
 
+/// 追加一行「节点自动更新」摘要到 nodes-refresh.log（不弹窗、只落文件）。
+#[cfg(windows)]
+fn append_nodes_log(data: &Path, line: &str) {
+    use std::io::Write;
+    let path = data.join("nodes-refresh.log");
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        let _ = writeln!(f, "{line}");
+    }
+}
+
+/// 调 nodes-refresh.cjs：从免费公开源拉节点 → 临时内核实测延迟 → 选前 40 个写 nodes-live.json →
+/// setup.cjs 重生成配置 → 正式内核热重载；脚本内部任何一步失败都会自动回滚旧名单。
+#[cfg(windows)]
+fn run_nodes_refresh(app: &AppHandle, data: &Path, res: &Path) -> Result<serde_json::Value, String> {
+    let node = find_node(Some(app)).ok_or_else(|| "没找到内置 Node 运行时".to_string())?;
+    let script = res.join("nodes-refresh.cjs");
+    if !script.is_file() {
+        return Err(format!("缺少节点自动更新脚本 {}", script.display()));
+    }
+    let out_path = data.join("nodes-refresh.out.log");
+    let out = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(true)
+        .open(&out_path)
+        .map_err(|e| format!("打开节点更新日志失败: {e}"))?;
+    let err = out.try_clone().map_err(|e| format!("复制日志句柄失败: {e}"))?;
+    let mut cmd = hidden_command(&node);
+    cmd.arg(&script)
+        .arg("--data")
+        .arg(data)
+        .arg("--res")
+        .arg(res)
+        .arg("--node")
+        .arg(&node)
+        .arg("--proxy")
+        .arg(format!("http://127.0.0.1:{MIXED_PORT}"))
+        .arg("--api")
+        .arg(format!("http://127.0.0.1:{API_PORT}"))
+        .arg("--accel-port")
+        .arg(ACCEL_PORT.to_string())
+        .arg("--slot-base")
+        .arg(SLOT_BASE.to_string())
+        .arg("--api-port")
+        .arg(API_PORT.to_string())
+        .arg("--mixed-port")
+        .arg(MIXED_PORT.to_string())
+        .arg("--fallback-port")
+        .arg(FALLBACK_PORT.to_string())
+        .arg("--want-ids")
+        .arg(WANT_IDS.to_string())
+        .arg("--min-ids")
+        .arg(MIN_IDS.to_string())
+        .arg("--tun")
+        .arg(if win::is_elevated() { "true" } else { "false" })
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(out))
+        .stderr(Stdio::from(err));
+    let mut child: Child = cmd.spawn().map_err(|e| format!("启动节点更新脚本失败: {e}"))?;
+    let start = Instant::now();
+    let mut status = None;
+    while start.elapsed() < Duration::from_secs(NODES_REFRESH_TIMEOUT_SECS) {
+        match child.try_wait() {
+            Ok(Some(st)) => {
+                status = Some(st);
+                break;
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(500)),
+            Err(e) => return Err(format!("等待节点更新脚本失败: {e}")),
+        }
+    }
+    if status.is_none() {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err("节点自动更新超时（6 分钟），已中止本次更新".into());
+    }
+    let text = std::fs::read_to_string(&out_path).unwrap_or_default();
+    let result = setup_result_line(&text);
+    let ok = result
+        .as_ref()
+        .and_then(|v| v.get("ok"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    if !ok {
+        let detail = result
+            .as_ref()
+            .and_then(|v| v.get("error"))
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| {
+                text.lines()
+                    .last()
+                    .unwrap_or("节点更新脚本没有返回结果")
+                    .chars()
+                    .take(200)
+                    .collect()
+            });
+        return Err(detail);
+    }
+    Ok(result.unwrap_or(serde_json::Value::Null))
+}
+
+/// 后台线程跑一次节点自动更新（不阻塞看门狗）；成功/失败都记 nodes-refresh.log 并安排下次时间。
+#[cfg(windows)]
+fn spawn_nodes_refresh(app: &AppHandle, data: &Path) {
+    if NODES_REFRESH_RUNNING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    let data = data.to_path_buf();
+    std::thread::spawn(move || {
+        let outcome = match resource_dir(&app) {
+            Some(res) => run_nodes_refresh(&app, &data, &res),
+            None => Err("安装包缺少 net-accel 资源目录".to_string()),
+        };
+        let line = match &outcome {
+            Ok(v) => {
+                let skipped = v.get("skipped").and_then(|x| x.as_bool()).unwrap_or(false);
+                if skipped {
+                    // 另一个进程（主进程/隐藏 broker）正在更新，稍后再看
+                    *nodes_refresh_retry_slot().lock().unwrap_or_else(|e| e.into_inner()) =
+                        Some(std::time::Instant::now() + Duration::from_secs(90));
+                    "跳过：另一个进程正在更新节点名单".to_string()
+                } else {
+                    *nodes_refresh_retry_slot().lock().unwrap_or_else(|e| e.into_inner()) = None;
+                    let nodes = v.get("nodes").and_then(|x| x.as_u64()).unwrap_or(0);
+                    let avg = v.get("avgDelay").and_then(|x| x.as_u64()).unwrap_or(0);
+                    let kept = v.get("keptPrev").and_then(|x| x.as_u64()).unwrap_or(0);
+                    format!("成功：{nodes} 个节点，平均延迟 {avg}ms，保留旧节点 {kept} 个")
+                }
+            }
+            Err(e) => {
+                *nodes_refresh_retry_slot().lock().unwrap_or_else(|e| e.into_inner()) =
+                    Some(std::time::Instant::now() + Duration::from_secs(NODES_REFRESH_RETRY_SECS));
+                format!("失败（{} 分钟后重试）：{e}", NODES_REFRESH_RETRY_SECS / 60)
+            }
+        };
+        append_nodes_log(&data, &format!("[{}] 节点自动更新{line}", now_ms()));
+        NODES_REFRESH_RUNNING.store(false, Ordering::SeqCst);
+    });
+}
+
 /// 把随包的数据库文件拷进数据目录（mihomo 启动要读；缺了会自己联网下载，离线机器就起不来）
 /// 同时同步 wintun.dll（TUN 虚拟网卡驱动，mihomo 从数据目录/-d 加载）与分流规则集 ruleset/*.list。
 fn ensure_data_assets(res: &Path, data: &Path) {
@@ -1071,6 +1284,7 @@ fn ensure_watchdog(app: &AppHandle) {
         let mut window_start = Instant::now();
         let mut recoveries = 0u32;
         let mut give_up_until: Option<Instant> = None;
+        let mut healthy_since: Option<Instant> = None;
         loop {
             std::thread::sleep(Duration::from_secs(4));
             let data = data_dir();
@@ -1078,10 +1292,12 @@ fn ensure_watchdog(app: &AppHandle) {
             if enabled {
                 if ENABLE_IN_FLIGHT.load(Ordering::SeqCst) {
                     // 开启/恢复流程正在执行（prepare/start），由执行线程负责收尾
+                    healthy_since = None;
                     continue;
                 }
                 if let Some(until) = give_up_until {
                     if Instant::now() < until {
+                        healthy_since = None;
                         continue;
                     }
                     give_up_until = None;
@@ -1092,8 +1308,19 @@ fn ensure_watchdog(app: &AppHandle) {
                     if !win::system_proxy_is_ours() {
                         let _ = win::enable_system_proxy(&data, MIXED_PORT);
                     }
+                    // 链路健康期间顺便检查「节点名单自动更新」：连续健康 45 秒、没在看 8K、
+                    // 距上次成功更新超过 4 小时（或从未更新过/上次失败已过退避期）就后台跑一次。
+                    let since = *healthy_since.get_or_insert_with(Instant::now);
+                    if !NODES_REFRESH_RUNNING.load(Ordering::SeqCst)
+                        && since.elapsed() >= Duration::from_secs(NODES_REFRESH_MIN_HEALTHY_SECS)
+                        && !watch_snapshot().active
+                        && nodes_refresh_due(&data)
+                    {
+                        spawn_nodes_refresh(&app, &data);
+                    }
                     continue;
                 }
+                healthy_since = None;
                 if window_start.elapsed() > Duration::from_secs(180) {
                     window_start = Instant::now();
                     recoveries = 0;
@@ -1127,6 +1354,7 @@ fn ensure_watchdog(app: &AppHandle) {
             } else if win::system_proxy_is_ours() && !link_healthy() {
                 // 兜底清理：已经不在开启态却还指着我们的死端口，把系统代理撤下来
                 win::restore_system_proxy(&data);
+                healthy_since = None;
             }
         }
     });
@@ -1188,6 +1416,9 @@ pub fn net_accel_status() -> NetAccelStatus {
     }
     s.enabled = state_enabled();
     s.watch = watch_snapshot();
+    let (nodes_updated_at_ms, nodes_count) = read_nodes_meta(&data_dir());
+    s.nodes_updated_at_ms = nodes_updated_at_ms;
+    s.nodes_count = nodes_count;
     s
 }
 
@@ -2731,7 +2962,7 @@ fn _unused(_: &mut Command) {}
 
 #[cfg(test)]
 mod tests {
-    use super::setup_result_line;
+    use super::{parse_nodes_meta, setup_result_line};
 
     #[test]
     fn setup_result_line_takes_last_result_json() {
@@ -2740,6 +2971,16 @@ mod tests {
         assert_eq!(v.get("ok").and_then(|x| x.as_bool()), Some(true));
         assert_eq!(v.get("thumbprint").and_then(|x| x.as_str()), Some("ABC"));
         assert!(setup_result_line("no result here").is_none());
+    }
+
+    #[test]
+    fn parse_nodes_meta_reads_updated_at_and_count() {
+        let text = r#"{"updatedAt":1767312000000,"nodesCount":40,"avgDelayMs":402,"nodes":[]}"#;
+        assert_eq!(parse_nodes_meta(text), (1767312000000, 40));
+        // 缺字段 / 坏 JSON / 0 节点一律按「没更新过」处理
+        assert_eq!(parse_nodes_meta("{}"), (0, 0));
+        assert_eq!(parse_nodes_meta("not json"), (0, 0));
+        assert_eq!(parse_nodes_meta(r#"{"updatedAt":123,"nodesCount":0}"#), (0, 0));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

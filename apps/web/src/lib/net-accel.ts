@@ -61,6 +61,10 @@ export interface NetAccelStatus {
   systemProxy: boolean
   /** 一键看 8K 在线视频守护状态（老版本桌面端可能没有） */
   watch?: NetAccel8kStatus
+  /** 节点名单自动更新：最近一次成功更新时间（毫秒时间戳；0/缺省 = 还没自动更新过，用随包名单） */
+  nodesUpdatedAtMs?: number
+  /** 当前生效的节点数量（自动更新名单优先） */
+  nodesCount?: number
 }
 
 type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>

@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.50.9",
+  "version": "1.51.2",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.50.9：关闭按钮彻底修好——关闭/退出链里发往前端的草稿保存广播、退出时的终端清理与窗口状态落盘全部移出主线程，点 X 只做原生隐藏立即生效，不再出现窗口假死、点关闭没反应、关得特别慢或二次唤回无响应；截屏识字（OCR）继续提升——修复 4K 小字号相邻括号被识别成 0，新增字形模板视觉复核，超宽截图自动裁掉空白边距，4K 压力基准 38/38；保留 1.50.7 更新包解压 16 线程并发刷盘（机械盘更新大幅提速）、1.50.6 外链纯冷启动 IPv4 直连预取、1.50.5 网络加速·8K 与 MASQUE SNI 修复等全部优化。完全离线、零付费。",
+  "notes": "智汇AI 桌面端 1.51.2：网络加速·8K 免费节点名单现在会自动更新——每 4 小时从 6 个免费公开源拉最新节点，用本机免费 WARP 身份逐个实测延迟，自动挑出最快最稳的 40 个并热切换生效，旧的好节点只要还快就继续保留，全程零付费、零操作，失败自动回滚旧名单不影响上网；同时带上 1.50.9 的关闭按钮秒关、截屏识字复核与网络加速·8K 的 MASQUE SNI 修复。",
   "payload": {
-    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.50.9-windows-x86_64.zip",
-    "size": 275703146,
-    "sha256": "2ca74faa62f45bbcf21c11c5ae40bedbceb17ae6504c9a64293d5e9c6913365c",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcFBxYW5PcUtFb0JXaVVrSzZXMEtpbUVJb3laTmJTZFg3dDZWOE9DK2Erd2dyWGpxN2VBam41Zzhnanc2ZW9VcHhjMEo1U2IzNWdsWGVTRVFEZTU0a3dBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODMyNTIwCWZpbGU6aWh1aS0xLjUwLjktd2luZG93cy14ODZfNjQuemlwCnNxdjRRU1BrZitSQURzQjhNakhRODdqRkpZR2hlcXJ4aFJ5SDR5U3I0TWl3QTBuT2hxNG8rWXJGUVBtbHdpRzFxemFLNzF6T3M3cHVZNFY4SGVSWUR3PT0K",
+    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.51.2-windows-x86_64.zip",
+    "size": 275736081,
+    "sha256": "85d8c06c47c052eab15a2d23a4f130a34a71775105809950b4503f9e4de5d4ee",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEFmOTVWazR5S0xtdjFkSUtKb2lnaG1TaUh4TmsyVjR0aUQ4SUlkQUo0S2JDRXl1Qm9Dakg5UjNlbFlwVXBZSkpFTkdGbnM0VHNhUHN0dzFteklOVHdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODU1OTQ3CWZpbGU6aWh1aS0xLjUxLjItd2luZG93cy14ODZfNjQuemlwCkwwMXAwK1dZQVplSUVhZ29FbkE0bUdsbktNMjJnU0YwQ2dEb2kraTk3Qy9LRTByb0Z1a0pjNXN6TzV4ZUlIN3JRYlJGd1BhczQ1NzRwOGlGNXBlSkJRPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
