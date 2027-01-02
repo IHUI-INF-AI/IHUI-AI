@@ -121,7 +121,9 @@ async def test_retry_run_without_reassign_sends_bare_retry(monkeypatch: pytest.M
     result = await module.retry_run("run-1", _request(), None)
 
     assert result["data"]["newRunId"] == "run-2"
-    assert tool.calls == [({"action": "run_retry", "runId": "run-1"}, "user-1", 0)]
+    assert tool.calls == [
+        ({"action": "run_retry", "runId": "run-1", "background": True}, "user-1", 0)
+    ]
 
 
 @pytest.mark.asyncio
@@ -137,7 +139,16 @@ async def test_retry_run_with_reassign_passes_trimmed_target(monkeypatch: pytest
 
     assert result["code"] == 0
     assert tool.calls == [
-        ({"action": "run_retry", "runId": "run-9", "reassignTo": "分析员"}, "user-1", 0)
+        (
+            {
+                "action": "run_retry",
+                "runId": "run-9",
+                "background": True,
+                "reassignTo": "分析员",
+            },
+            "user-1",
+            0,
+        )
     ]
 
 

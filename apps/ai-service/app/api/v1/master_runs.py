@@ -148,8 +148,12 @@ async def talk_run(
 async def retry_run(
     run_id: str, request: Request, body: RunRetryRequest | None = None
 ) -> dict[str, Any]:
-    """失败/取消/超时运行的原样重试；与 agent_ops.run_retry 同一条快照重放语义。"""
-    extra: dict[str, Any] = {}
+    """失败/取消/超时运行的原样重试；与 agent_ops.run_retry 同一条快照重放语义。
+
+    HTTP 控制面一律 background=True：立刻返回 queued runId，后台 task 继续跑；
+    旧 run 快照可能没有 async 标志，同步跑完整循环会被网关 8 秒截成 504。
+    """
+    extra: dict[str, Any] = {"background": True}
     reassign_to = (body.reassignTo or "").strip() if body else ""
     if reassign_to:
         extra["reassignTo"] = reassign_to
