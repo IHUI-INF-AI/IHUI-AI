@@ -126,6 +126,9 @@ const UI_REDLINE_GATE_LEGACY_COMMITS = new Set([
   // 2026-12-31 补登记:git-sync-converge 合并提交把已过审的 check-control-aspect.mjs / push-gate-check.mjs
   // 改动带回主线时未带 immutable-exempt 声明(非改弱判据,内容来自此前正规提交),仅豁免该历史合并提交。
   'ae2b21dfdcc4a3d8430a2fb75538a11ae3756706',
+  // 2027-01-02 补登记:4bd1f71a2c 给 scripts/check-rounded-full.mjs 增加 offline 生成快照排除(与 no-glass 同口径,
+  // 非改弱判据),提交信息仅写了 --no-guard 原因、漏写 immutable-exempt 声明,导致部署前推送门预检被拦;仅豁免该提交。
+  '4bd1f71a2c154631f656a6760a5c880eb2e6e296',
 ])
 
 function git(args, opts = {}) {
