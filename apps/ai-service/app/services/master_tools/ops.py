@@ -479,7 +479,7 @@ _ACTION_ARGS: dict[str, frozenset[str]] = {
     "run_resume": frozenset({"runId"}),
     "run_stop": frozenset({"runId"}),
     "run_cancel": frozenset({"runId"}),
-    "run_retry": frozenset({"runId", "reassignTo"}),
+    "run_retry": frozenset({"runId", "reassignTo", "background"}),
     "health": frozenset(),
 }
 # 2026-12-28 实测：用户要「失败的运行列表」时，弱模型常误选 run_summary，
@@ -1875,6 +1875,7 @@ class AgentOpsTool:
                 user_role=user_role,
                 master_session_id=master_session_id,
                 reassign_to=str(payload.get("reassignTo") or "").strip() or None,
+                background=_truthy(payload.get("background")),
             )
 
         if not session_id:
@@ -2593,11 +2594,16 @@ class AgentOpsTool:
         user_role: int = 0,
         master_session_id: str | None = None,
         reassign_to: str | None = None,
+        background: bool = False,
     ) -> dict[str, Any]:
         """按创建 run 时保存的 dispatch 快照重建一次新 run；旧 run 不改状态。
 
         `reassign_to` 是「换人重跑」：只换执行者，目标与参数原样沿用。多参与者
         模式下换谁是有歧义的，直接拒绝而不是猜。
+
+        `background=True` 只给 HTTP 控制面用：重试接口必须立刻返回 queued，由后台
+        task 执行。旧快照可能没有 async 标志，同步 await 整个智能体循环会让网关
+        8 秒超时，前端以为失败但后台仍在跑，用户再点一次就会重复派发。
         """
         status = str(run.get("status") or "") if isinstance(run, dict) else ""
         if status not in {"failed", "canceled", "timeout"}:
@@ -2627,6 +2633,8 @@ class AgentOpsTool:
             if key not in ("action", "runId") and value is not None
         }
         retry_payload["action"] = "dispatch"
+        if background:
+            retry_payload["async"] = True
 
         reassigned_to: str | None = None
         if reassign_to:

@@ -26,6 +26,12 @@ const LONG_RUNNING_UPSTREAM_PATTERNS = Object.freeze([
   /^\/api\/master\/chat\/stream$/,
   /^\/api\/master\/chat\/[^/]+\/chat\/stream$/,
   /^\/api\/master\/agents\/[^/]+\/chat\/stream$/,
+  // 运行重试接口已改为后台排队立刻返回；仍按长耗时登记兜底冷启动/依赖慢的场景，
+  // 避免旧快照或服务抖动时被 8 秒截成 504，前端误以为失败而重复点重试。
+  /^\/api\/master\/runs\/[^/]+\/retry$/,
+  // 运行重试接口已改为后台排队立刻返回；仍按长耗时登记兜底冷启动/依赖慢的场景，
+  // 避免旧快照或服务抖动时被 8 秒截成 504，前端误以为失败而重复点重试。
+  /^\/api\/master\/runs\/[^/]+\/retry$/,
   // 办公 AI 需要完整模型生成耗时(演示大纲/表格分析/演讲稿/单页改写/会议纪要等),
   // 默认 8s 响应头超时会在模型正常生成时截成 504，与 API 侧 120s 模型预算对齐到 180s。
   /^\/api\/office\/(?:analyze|review|revise|transform|formula|slides|sheet-insights|speaker-notes|slide-rewrite|minutes)(?:\/|$)/,
