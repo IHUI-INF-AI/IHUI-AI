@@ -26,7 +26,7 @@ export function BankCardScreen() {
   const load = useCallback(async () => {
     setError('')
     try {
-      const res = await fetchApi<BankCardItem[]>('/wallet/bank-cards')
+      const res = await fetchApi<BankCardItem[]>('/api/zhihui-value/bank-cards')
       if (!res.success) throw new Error()
       setItems(res.data ?? [])
     } catch {
@@ -45,7 +45,7 @@ export function BankCardScreen() {
 
   const addCard = useCallback(
     async (input: BankCardInput) => {
-      const res = await fetchApi<BankCardItem>('/wallet/bank-cards', {
+      const res = await fetchApi<BankCardItem>('/api/zhihui-value/bank-cards', {
         method: 'POST',
         body: JSON.stringify(input),
       })
@@ -57,7 +57,7 @@ export function BankCardScreen() {
 
   const deleteCard = useCallback(
     async (id: string) => {
-      const res = await fetchApi<null>(`/wallet/bank-cards/${encodeURIComponent(id)}`, {
+      const res = await fetchApi<null>(`/api/zhihui-value/bank-cards/${encodeURIComponent(id)}`, {
         method: 'DELETE',
       })
       if (!res.success) throw new Error(res.error)
@@ -69,7 +69,7 @@ export function BankCardScreen() {
   const setDefaultCard = useCallback(
     async (id: string) => {
       const res = await fetchApi<null>(
-        `/wallet/bank-cards/${encodeURIComponent(id)}/default`,
+        `/api/zhihui-value/bank-cards/${encodeURIComponent(id)}/default`,
         { method: 'PATCH' },
       )
       if (!res.success) throw new Error(res.error)

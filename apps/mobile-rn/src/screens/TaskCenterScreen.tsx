@@ -35,7 +35,7 @@ export function TaskCenterScreen() {
       if (refresh) setRefreshing(true)
       else setLoading(true)
       setError('')
-      const resp = await fetchApi<{ list: TaskCenterItem[] }>('/points/tasks', {
+      const resp = await fetchApi<{ list: TaskCenterItem[] }>('/api/zhihui-value/tasks', {
         params: { type: activeTab },
       })
       if (!resp.success) {
@@ -57,7 +57,7 @@ export function TaskCenterScreen() {
 
   const handleClaim = async (task: TaskCenterItem) => {
     setClaimingId(task.id)
-    const resp = await fetchApi<unknown>(`/points/tasks/${task.id}/claim`, { method: 'POST' })
+    const resp = await fetchApi<unknown>(`/api/zhihui-value/tasks/${task.id}/claim`, { method: 'POST' })
     setClaimingId(null)
     if (resp.success) {
       appAlert(t('taskCenter.claimed'), `+${task.reward}`)
