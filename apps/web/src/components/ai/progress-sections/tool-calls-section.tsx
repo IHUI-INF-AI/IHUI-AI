@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { Wrench, FileText, Search, FileEdit, Terminal, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 // b76-13 票7(2026-09-30 立):消费侧集合裁尾唯一出口 —— 裁尾与"少列了多少"原子产出,
@@ -506,21 +506,16 @@ export const ToolCallsSection = React.memo(function ToolCallsSection({
               const count = statusCounts[f]
               if (f !== 'all' && count === 0) return null
               return (
-                <TapTarget
+                <Button variant="ghost" size="auto" padX="1" padY="0.5"
                   key={f}
                   type="button"
                   onClick={() => setStatusFilter(f)}
                   aria-pressed={statusFilter === f}
-                  className={cn(
-                    'rounded-md px-1 py-0.5 text-size-caption transition-colors',
-                    statusFilter === f
-                      ? 'bg-muted-soft text-primary'
-                      : 'text-muted-foreground/60 hover:bg-accent/40 hover:text-foreground',
-                  )}
+                  className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-caption transition-colors', statusFilter === f ? 'bg-muted-soft text-primary' : 'text-muted-foreground/60 hover:bg-accent/40 hover:text-foreground', ))}
                   data-testid={`tool-filter-${f}`}
                 >
                   {t(STATUS_FILTER_TKEY[f])} {count}
-                </TapTarget>
+                </Button>
               )
             })}
           </div>

@@ -9,7 +9,7 @@ import * as React from 'react'
 import { History, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import type { CheckpointScope } from '@/api/checkpoint-api'
@@ -62,20 +62,15 @@ export function CheckpointHistoryPanel({
                 ['both', t('scopeBoth')],
               ] as Array<[CheckpointScope, string]>
             ).map(([s, label]) => (
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="2" padY="0.5"
                 key={s}
                 type="button"
                 data-testid={`checkpoint-scope-${s}`}
                 onClick={() => setScope(s)}
-                className={cn(
-                  'px-2 py-0.5 text-label transition-colors',
-                  scope === s
-                    ? 'bg-cta text-cta-foreground'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                )}
+                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( ' .5 text-label transition-colors', scope === s ? 'bg-cta text-cta-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground', ))}
               >
                 {label}
-              </TapTarget>
+              </Button>
             ))}
           </div>
         </div>

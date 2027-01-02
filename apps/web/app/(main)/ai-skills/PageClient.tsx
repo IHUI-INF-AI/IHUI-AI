@@ -26,7 +26,7 @@ import {
 } from '@ihui/api-client/endpoints/ai-skills'
 import { Badge } from '@/components/data'
 import { Tooltip } from '@/components/feedback'
-import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, TapTarget, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, Textarea } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 
@@ -216,19 +216,14 @@ export default function AiSkillsPageClient() {
               { key: 'coming', label: t('tabComingSoon') },
             ] as const
           ).map((tab) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="3" padY="1.5"
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key as TabKey)}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-label font-medium transition-colors',
-                activeTab === tab.key
-                  ? 'bg-accent text-accent-foreground'
-                  : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
-              )}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label font-medium transition-colors', activeTab === tab.key ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground', ))}
             >
               {tab.label}
-            </TapTarget>
+            </Button>
           ))}
         </div>
         <SearchInput
@@ -246,21 +241,16 @@ export default function AiSkillsPageClient() {
               { key: 'hot', label: t('sortHot') },
             ] as const
           ).map((opt) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2.5" padY="1.5"
               key={opt.key}
               type="button"
               onClick={() => setSortKey(opt.key)}
               aria-pressed={sortKey === opt.key}
               data-testid={`skills-sort-${opt.key}`}
-              className={cn(
-                'rounded-md px-2.5 py-1.5 text-label font-medium transition-colors',
-                sortKey === opt.key
-                  ? 'bg-accent text-accent-foreground'
-                  : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
-              )}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label font-medium transition-colors', sortKey === opt.key ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground', ))}
             >
               {opt.label}
-            </TapTarget>
+            </Button>
           ))}
         </div>
       </div>

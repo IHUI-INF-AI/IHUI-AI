@@ -32,7 +32,6 @@ import {
   DialogTitle,
   DialogFooter,
   Input,
-  TapTarget,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -137,16 +136,16 @@ export function SyncHistoryTimeline() {
 
   return (
     <div>
-      <TapTarget
+      <Button variant="ghost" size="auto" padX="1" padY="1"
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 rounded-md px-1 py-1 text-label text-muted-foreground transition-colors hover:text-foreground"
+        className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal flex items-center gap-1.5 rounded-md text-label text-muted-foreground transition-colors hover:text-foreground"
         aria-expanded={open}
       >
         <History className="h-3.5 w-3.5" />
         <span>{tm('history')}</span>
         <ChevronRight className={`h-3 w-3 transition-transform ${open ? 'rotate-90' : ''}`} />
-      </TapTarget>
+      </Button>
       {open && (
         <div className="relative ml-2 mt-2 space-y-2 pl-4">
           {/* 时间轴线(absolute span,非单边 border) */}

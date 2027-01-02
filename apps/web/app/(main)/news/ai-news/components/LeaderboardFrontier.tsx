@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CHART_BLUE, CHART_ORANGE, TYPE_STEPS } from '@ihui/design-tokens'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -96,19 +96,15 @@ export function LeaderboardFrontier({ entries, onSelect }: Props) {
         </div>
         <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted-soft p-0.5">
           {METRICS.map((item) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2.5" padY="1"
               key={item}
               type="button"
               aria-pressed={metric === item}
               onClick={() => setMetric(item)}
-              className={
-                metric === item
-                  ? 'rounded-md bg-cta px-2.5 py-1 text-caption font-medium text-cta-foreground'
-                  : 'rounded-md px-2.5 py-1 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground'
-              }
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + ( metric === item ? 'rounded-md bg-cta text-caption font-medium text-cta-foreground' : 'rounded-md text-caption font-medium text-muted-foreground transition-colors hover:text-foreground' )}
             >
               {metricLabels[item] ?? item}
-            </TapTarget>
+            </Button>
           ))}
         </div>
       </div>

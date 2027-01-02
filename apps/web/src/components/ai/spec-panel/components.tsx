@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { SCOPE_OPTIONS, TAB_OPTIONS } from './constants'
 import type { SpecPanelApi } from './useSpecPanel'
-import { Loading, Button, TapTarget, NativeSelect, Input, StatusPill } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect, Input, StatusPill } from '@ihui/ui-react'
 
 export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -28,21 +28,15 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
           const Icon = opt.icon
           return (
             <Tooltip key={opt.type} content={t(opt.label)}>
-              <TapTarget
+              <Button variant="ghost" size="xs" padX="2"
                 type="button"
                 onClick={() => p.setScopeType(opt.type)}
                 aria-pressed={isActive}
-                className={cn(
-                  'flex h-7 items-center gap-1 px-2 text-label font-medium transition-colors',
-                  idx < SCOPE_OPTIONS.length - 1 && 'border-line-container',
-                  isActive
-                    ? 'bg-cta text-cta-foreground'
-                    : 'bg-muted text-muted-foreground hover:bg-muted/80',
-                )}
+                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'flex items-center gap-1 text-label font-medium transition-colors', idx < SCOPE_OPTIONS.length - 1 && 'border-line-container', isActive ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80', ))}
               >
                 <Icon className="h-3 w-3" />
                 <span>{t(opt.label)}</span>
-              </TapTarget>
+              </Button>
             </Tooltip>
           )
         })}
@@ -55,7 +49,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
           placeholder={
             p.scopeType === 'file' ? t('scopeFilePlaceholder') : t('scopeDirPlaceholder')
           }
-          className="h-7 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
+          className="flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
         />
       )}
       <Button

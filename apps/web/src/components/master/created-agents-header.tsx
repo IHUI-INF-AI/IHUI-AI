@@ -14,7 +14,7 @@ import Link from 'next/link'
 import { ArrowRight, Plus, RefreshCw, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
@@ -42,19 +42,15 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   { key: 'all', label: t('tabAll') },
                 ] as const
               ).map((tab) => (
-                <TapTarget
+                <Button variant="ghost" size="auto" padX="2" padY="1"
                   key={tab.key}
                   type="button"
                   onClick={() => switchCreatedAgentsView(ctx, tab.key)}
                   aria-pressed={ctx.view === tab.key}
-                  className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-size-caption transition ${
-                    ctx.view === tab.key
-                      ? 'bg-master-soft-3 text-master-ink'
-                      : 'text-master-ink-subtle hover:text-master-ink'
-                  }`}
+                  className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`shrink-0 whitespace-nowrap rounded-md text-size-caption transition ${ ctx.view === tab.key ? 'bg-master-soft-3 text-master-ink' : 'text-master-ink-subtle hover:text-master-ink' }`)}
                 >
                   {tab.label}
-                </TapTarget>
+                </Button>
               ))}
             </div>
           </div>
@@ -195,14 +191,14 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               onSubmitted={() => ctx.setJustCreated(null)}
               className="text-size-label"
             />
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2" padY="1"
               type="button"
               aria-label={t('closeCreated')}
               onClick={() => ctx.setJustCreated(null)}
-              className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
             >
               {t('later')}
-            </TapTarget>
+            </Button>
           </div>
         </div>
       )}

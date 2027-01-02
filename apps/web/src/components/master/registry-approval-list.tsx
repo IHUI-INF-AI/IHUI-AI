@@ -20,7 +20,7 @@ import {
   formatMoment,
   impactSummary,
 } from './registry-console-shared'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
   const t = useTranslations('registryConsole')
@@ -56,19 +56,15 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                 </span>
               )}
             </Button>
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2.5" padY="1.5"
               type="button"
               role="tab"
               aria-selected={ctx.approvalTab === 'history'}
               onClick={() => ctx.switchApprovalTab('history')}
-              className={`rounded-md px-2.5 py-1.5 text-size-caption transition ${
-                ctx.approvalTab === 'history'
-                  ? 'bg-master-soft-3 text-master-ink-muted'
-                  : 'text-master-ink-subtle hover:bg-master-canvas'
-              }`}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md text-size-caption transition ${ ctx.approvalTab === 'history' ? 'bg-master-soft-3 text-master-ink-muted' : 'text-master-ink-subtle hover:bg-master-canvas' }`)}
             >
               {t('tabHistory')}
-            </TapTarget>
+            </Button>
           </div>
           <Button size="default"
             variant="outline"

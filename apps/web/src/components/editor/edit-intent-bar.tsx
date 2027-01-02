@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { editIntentLineOf, type EditorEditIntentPrediction } from './use-edit-intent'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 
 /**
@@ -86,19 +86,14 @@ export function EditIntentBar({
         <span className="min-w-0 flex-1 truncate text-muted-foreground">
           {t('predictiveEditChanges', { count: prediction.actions.length })}
         </span>
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
           type="button"
           onClick={() => onApplySelected(selected)}
           disabled={selected.length === 0}
-          className={cn(
-            'shrink-0 rounded-md px-1.5 py-0.5 transition-colors',
-            selected.length === 0
-              ? 'cursor-not-allowed text-muted-foreground/50'
-              : 'text-primary hover:bg-accent',
-          )}
+          className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'shrink-0 rounded-md .5 transition-colors', selected.length === 0 ? 'cursor-not-allowed text-muted-foreground/50' : 'text-primary hover:bg-accent', ))}
         >
           {t('predictiveEditApplySelected')}
-        </TapTarget>
+        </Button>
         <Button
           variant="icon-muted"
           size="icon-xs"

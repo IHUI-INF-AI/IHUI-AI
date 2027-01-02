@@ -20,7 +20,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  TapTarget,
   SelectableChip,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -145,18 +144,13 @@ export default function AdminLogsPage() {
           </div>
           <div className="flex items-center gap-1 rounded-md bg-muted-soft p-0.5">
             {STATS_DAYS_OPTS.map((d) => (
-              <TapTarget
+              <Button type="button" variant="ghost" size="auto" padX="2.5" padY="1"
                 key={d}
                 onClick={() => setStatsDays(d)}
-                className={cn(
-                  'rounded-md px-2.5 py-1 text-label font-medium transition-colors',
-                  statsDays === d
-                    ? 'bg-background text-foreground shadow-elevation-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
+                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label font-medium transition-colors', statsDays === d ? 'bg-background text-foreground shadow-elevation-sm' : 'text-muted-foreground hover:text-foreground', ))}
               >
                 {t('days', { count: d })}
-              </TapTarget>
+              </Button>
             ))}
           </div>
         </div>

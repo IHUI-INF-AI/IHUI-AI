@@ -26,7 +26,7 @@ import {
   type HeatmapThresholds,
   type HeatmapViewMode,
 } from '@ihui/shared/chat/element-pack'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /** 语义色档 → 样式(判定层只给语义,端内只做这一处样式映射) */
 const TONE_CLASS: Record<string, string> = {
@@ -96,20 +96,17 @@ export function CreditsHeatmapCard({
         <span className="text-label font-medium text-muted-foreground">{t('title')}</span>
         <div className="ml-auto flex gap-1" role="tablist" aria-label={t('title')}>
           {HEATMAP_VIEW_MODES.map((m) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
               key={m}
               type="button"
               role="tab"
               aria-selected={mode === m}
               data-heatmap-tab={m}
               onClick={() => setMode(m)}
-              className={cn(
-                'rounded-md px-1.5 py-0.5 text-size-caption transition-colors',
-                mode === m ? 'bg-muted-soft text-primary' : 'text-muted-foreground hover:bg-muted',
-              )}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-caption transition-colors', mode === m ? 'bg-muted-soft text-primary' : 'text-muted-foreground hover:bg-muted', ))}
             >
               {t(m === 'heatmap' ? 'tab.heatmap' : 'tab.sessions')}
-            </TapTarget>
+            </Button>
           ))}
         </div>
       </div>
@@ -120,7 +117,7 @@ export function CreditsHeatmapCard({
             {dayEntries.map(([key, count]) => {
               const bucket = heatmapBucket(count, thresholds)
               return (
-                <TapTarget
+                <Button variant="ghost" size="auto" padX="1"
                   key={key}
                   type="button"
                   data-heatmap-day={key}
@@ -128,13 +125,10 @@ export function CreditsHeatmapCard({
                   // §4 禁用原生提示窗:不得用 title,读屏走 aria-label
                   aria-label={t('dayTitle', { date: key })}
                   onClick={() => setSelectedDay((prev) => (prev === key ? null : key))}
-                  className={cn(
-                    'h-6 min-w-6 rounded-md px-1 text-size-badge tabular-nums transition-colors hover:opacity-75',
-                    TONE_CLASS[heatmapBucketTone(bucket)],
-                  )}
+                  className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'h-6 min-w-6 rounded-md text-size-badge tabular-nums transition-colors hover:opacity-75', TONE_CLASS[heatmapBucketTone(bucket)], ))}
                 >
                   {count}
-                </TapTarget>
+                </Button>
               )
             })}
           </div>

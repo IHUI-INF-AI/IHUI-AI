@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { useDebugStore, type ConsoleLog } from '@/stores/debug'
 import { cn } from '@/lib/utils'
 import { ChevronRight, Terminal } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /** Debug Console:可折叠,按 level 着色渲染日志行 */
 export function DebugConsoleSection() {
@@ -20,14 +20,14 @@ export function DebugConsoleSection() {
 
   return (
     <>
-      <TapTarget
+      <Button type="button" variant="ghost" size="auto" padX="2" padY="1"
         onClick={() => setShowConsole(!showConsole)}
-        className="flex items-center gap-1 px-2 py-1 text-label font-medium text-muted-foreground hover:bg-muted/30"
+        className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal flex items-center gap-1 text-label font-medium text-muted-foreground hover:bg-muted/30"
       >
         {showConsole ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
         <Terminal className="h-3 w-3" />
         <span>{t('debug.debugConsole')}</span>
-      </TapTarget>
+      </Button>
       {showConsole && (
         <div className="max-h-32 overflow-auto bg-background p-1.5 ihui-code-mono text-size-caption">
           {consoleLogs.length === 0 ? (

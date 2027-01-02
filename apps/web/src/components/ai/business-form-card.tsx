@@ -22,7 +22,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
-import { Button, Input, Label, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, Input, Label, Textarea } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import type { FormResponseStatus } from '@/stores/business-forms'
@@ -231,23 +231,23 @@ export function BusinessFormCard({
           ))}
           {fold.foldNeeded ? (
             attendeesExpanded ? (
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
                 type="button"
-                className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground/70 hover:text-foreground"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-[11px] text-muted-foreground/70 hover:text-foreground"
                 data-attendees-collapse=""
                 onClick={() => setAttendeesExpanded(false)}
               >
                 {t(fold.collapseKey)}
-              </TapTarget>
+              </Button>
             ) : (
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
                 type="button"
-                className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground/70 hover:text-foreground"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-[11px] text-muted-foreground/70 hover:text-foreground"
                 data-attendees-expand=""
                 onClick={() => setAttendeesExpanded(true)}
               >
                 {t(fold.expandKey, { count: fold.overflowCount })}
-              </TapTarget>
+              </Button>
             )
           ) : null}
         </div>

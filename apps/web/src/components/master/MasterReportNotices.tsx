@@ -12,7 +12,7 @@
 import { useTranslations } from 'next-intl'
 
 import { reportBatchSkipReasonLabel } from '@ihui/shared/master'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import type { BatchReceiptState } from './master-report-inbox-model'
 import type { useMasterReportBatch } from './use-master-report-batch'
 import type { useMasterReportInbox } from './use-master-report-inbox'
@@ -35,14 +35,14 @@ function MasterReportReceiptCard({
         <span className="min-w-0 flex-1 break-words font-medium leading-5 text-master-ink">
           {`${title} · ${receipt.summary}`}
         </span>
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="1"
           type="button"
           onClick={onDismiss}
           aria-label={dismissLabel}
-          className="shrink-0 rounded-md px-1 text-master-ink-faint transition-colors hover:text-master-ink"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal shrink-0 rounded-md text-master-ink-faint transition-colors hover:text-master-ink"
         >
           {t('collapse')}
-        </TapTarget>
+        </Button>
       </div>
       <ul className="mt-1 max-h-28 space-y-0.5 overflow-y-auto">
         {receipt.items.map((line, index) => (

@@ -575,19 +575,14 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
       {/* Tab 栏 */}
       <div className="flex items-center gap-0.5 overflow-x-auto rounded-md bg-muted-soft p-0.5">
         {TABS.map((tab) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="2" padY="1"
             key={tab.key}
             type="button"
             onClick={() => setActiveTab(tab.key)}
-            className={cn(
-              'shrink-0 rounded-md px-2 py-1 text-size-caption transition-colors',
-              activeTab === tab.key
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'shrink-0 rounded-md text-size-caption transition-colors', activeTab === tab.key ? 'bg-background text-foreground shadow-elevation-sm' : 'text-muted-foreground hover:text-foreground', ))}
           >
             {t(tab.labelKey)}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 

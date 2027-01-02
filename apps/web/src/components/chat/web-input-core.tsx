@@ -311,14 +311,14 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
             <span aria-live="polite" className="min-w-0 flex-1 truncate">
               {t('predictiveEditHint')}
             </span>
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
               type="button"
               aria-label={t('predictiveEditApply')}
               onClick={applyPrediction}
-              className="shrink-0 rounded-md px-1.5 py-0.5 text-primary transition-colors hover:bg-accent"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal shrink-0 rounded-md .5 text-primary transition-colors hover:bg-accent"
             >
               {t('predictiveEditApply')}
-            </TapTarget>
+            </Button>
           </div>
         ) : null}
         <Textarea

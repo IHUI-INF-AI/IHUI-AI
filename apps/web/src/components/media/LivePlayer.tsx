@@ -262,14 +262,14 @@ export function LivePlayer({
           {/* 2026-10-12 恢复:2cb99226b4 死键清理误删了 G-856 ③ 的重试出口(键 a11y.previewRetryAction
               五语言俱在,见 git show 2cb99226b4 的 LivePlayer diff)——失败终态重新摆出手动重试,
               点击换 attempt 走 effect 重挂载,与上方注释意图一致。 */}
-          <TapTarget
+          <Button variant="ghost" size="auto"
             type="button"
             onClick={() => setAttempt((n) => n + 1)}
             aria-label={t('previewRetryAction')}
-            className="rounded-md p-1 text-label underline hover:bg-white/20"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md p-1 text-label underline hover:bg-white/20"
           >
             {t('previewRetryAction')}
-          </TapTarget>
+          </Button>
         </div>
       )}
 

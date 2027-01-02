@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowLeft, LayoutTemplate, Sparkles } from 'lucide-react'
 
-import { Loading, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Button, Loading, Card, CardContent } from '@ihui/ui-react'
 import { formatDateTimeFields } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -122,30 +122,20 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
 
       {categories.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          <TapTarget
+          <Button type="button" variant="ghost" size="auto" padX="3" padY="1"
             onClick={() => setActiveCat('all')}
-            className={cn(
-              'rounded-md px-3 py-1 text-label font-medium transition-colors',
-              activeCat === 'all'
-                ? 'bg-cta text-cta-foreground'
-                : 'bg-muted text-muted-foreground hover:bg-accent',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label font-medium transition-colors', activeCat === 'all' ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground hover:bg-accent', ))}
           >
             {tc('all')}
-          </TapTarget>
+          </Button>
           {categories.map((c) => (
-            <TapTarget
+            <Button type="button" variant="ghost" size="auto" padX="3" padY="1"
               key={c.id}
               onClick={() => setActiveCat(c.id)}
-              className={cn(
-                'rounded-md px-3 py-1 text-label font-medium transition-colors',
-                activeCat === c.id
-                  ? 'bg-cta text-cta-foreground'
-                  : 'bg-muted text-muted-foreground hover:bg-accent',
-              )}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label font-medium transition-colors', activeCat === c.id ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground hover:bg-accent', ))}
             >
               {c.name}
-            </TapTarget>
+            </Button>
           ))}
         </div>
       )}

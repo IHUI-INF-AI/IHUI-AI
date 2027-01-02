@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { DiffHunk } from '@/lib/hunk-diff'
 import { computeHunkDiff } from '@/lib/hunk-diff'
-import { Loading, TapTarget, Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 
 /**
@@ -78,22 +78,16 @@ export function HunkHeader({
       <span className="shrink-0 tabular-nums text-green-500">+{hunk.added}</span>
       <span className="shrink-0 tabular-nums text-red-500">-{hunk.removed}</span>
       {/* D88:暂存 / 取消暂存 按钮(staged 后切换为还原) */}
-      <TapTarget
+      <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
         type="button"
         onClick={staged ? onUnstage : onStage}
         disabled={disabled}
         aria-label={staged ? t('diffHunk.unstageHunk') : t('diffHunk.stageHunk')}
-        className={cn(
-          'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
-          staged
-            ? 'text-amber-500 hover:bg-amber-500/15'
-            : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground',
-          'disabled:cursor-not-allowed disabled:opacity-50',
-        )}
+        className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'shrink-0 rounded-md .5 text-size-badge transition-colors', staged ? 'text-amber-500 hover:bg-amber-500/15' : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground', 'disabled:cursor-not-allowed disabled:opacity-50', ))}
         data-testid={`diff-hunk-stage-${hunk.id}`}
       >
         {staged ? t('diffHunk.unstageHunk') : t('diffHunk.stageHunk')}
-      </TapTarget>
+      </Button>
       <span
         className={cn(
           'ml-auto inline-flex shrink-0 items-center gap-1',

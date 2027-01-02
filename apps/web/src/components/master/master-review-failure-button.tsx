@@ -18,7 +18,7 @@ import { ChevronRight } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'
 import { agentDisplayName } from '@ihui/shared'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { failureBriefPrompt, isFailureRun } from './master-failure-brief'
@@ -68,15 +68,15 @@ export function MasterReviewFailureButton({ run, onDone, className }: MasterRevi
 
   return (
     <div className={`flex justify-end ${className ?? ''}`}>
-      <TapTarget
+      <Button variant="ghost" size="auto"
         type="button"
         onClick={review}
         aria-label={t('aria', { name: agentName })}
-        className="inline-flex items-center gap-0.5 text-size-caption text-master-gold transition hover:opacity-80"
+        className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-0.5 text-size-caption text-master-gold transition hover:opacity-80"
       >
         {t('button')}
         <ChevronRight className="h-3 w-3" aria-hidden />
-      </TapTarget>
+      </Button>
     </div>
   )
 }

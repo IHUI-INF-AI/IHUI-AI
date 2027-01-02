@@ -25,7 +25,7 @@ import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { refreshMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
-import { Button, CountBadge, TapTarget } from '@ihui/ui-react'
+import { Button, CountBadge } from '@ihui/ui-react'
 import { DIGEST_PROMPT } from './master-pulse-helpers'
 
 export function MasterPulseHeader({
@@ -72,27 +72,27 @@ export function MasterPulseHeader({
           ) : guest ? (
             <TooltipProvider>
               <Tooltip content={t('guestTip')}>
-                <TapTarget
+                <Button variant="ghost" size="auto"
                   type="button"
                   onClick={() => openLoginDialogOnce('/master')}
                   aria-label={t('guestTip')}
-                  className="cursor-pointer text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
+                  className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal cursor-pointer text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
                 >
                   {t('guestBadge')}
-                </TapTarget>
+                </Button>
               </Tooltip>
             </TooltipProvider>
           ) : unavailable ? (
             <TooltipProvider>
               <Tooltip content={t('unavailableTip')}>
-                <TapTarget
+                <Button variant="ghost" size="auto"
                   type="button"
                   onClick={refreshMasterRunPulse}
                   aria-label={t('retryPulseAria')}
-                  className="cursor-pointer text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
+                  className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal cursor-pointer text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
                 >
                   {t('unsynced')}
-                </TapTarget>
+                </Button>
               </Tooltip>
             </TooltipProvider>
           ) : null}

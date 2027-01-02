@@ -265,18 +265,13 @@ export function FileExplorer() {
     <div className="flex w-[min(14rem,38%)] min-w-0 shrink-0 flex-col bg-muted-soft">
       <div className="flex items-center gap-1 px-2 py-1.5">
         {(['files', 'outline', 'timeline'] as SubTab[]).map((tab) => (
-          <TapTarget
+          <Button type="button" variant="ghost" size="auto" padX="2" padY="0.5"
             key={tab}
             onClick={() => setSubTab(tab)}
-            className={cn(
-              'rounded-md px-2 py-0.5 text-label transition-colors duration-150',
-              subTab === tab
-                ? 'bg-muted text-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-label transition-colors duration-150', subTab === tab ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground', ))}
           >
             {tabLabel(tab)}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 
@@ -406,15 +401,15 @@ export function FileExplorer() {
                         >
                           {t('fileExplorer.confirm')}
                         </Button>
-                        <TapTarget
+                        <Button type="button" variant="ghost" size="auto" padX="1.5" padY="0.5"
                           onClick={(e) => {
                             e.stopPropagation()
                             setDeletingNode(null)
                           }}
-                          className="rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-muted"
+                          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-label text-muted-foreground hover:bg-muted"
                         >
                           {t('fileExplorer.cancel')}
-                        </TapTarget>
+                        </Button>
                       </div>
                     ) : (
                       <span className="truncate">{highlightMatch(node.name, search)}</span>

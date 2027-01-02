@@ -20,7 +20,7 @@ import {
   normalizeMasterStarterRole,
   type MasterStarterRole,
 } from '@ihui/shared'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 import { MASTER_FOCUS_RING } from './master-form-fields'
 
@@ -102,20 +102,16 @@ export function MasterStarterRoleTabs({
         {MASTER_STARTER_ROLES.map((option) => {
           const active = option === role
           return (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2" padY="0.5"
               key={option}
               type="button"
               data-testid={`master-starter-role-${option}`}
               aria-pressed={active}
               onClick={() => onChange(option)}
-              className={`rounded px-2 py-0.5 text-size-caption transition ${MASTER_FOCUS_RING} ${
-                active
-                  ? 'bg-master-soft-3 text-master-ink'
-                  : 'text-master-ink-muted hover:text-master-ink'
-              }`}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded .5 text-size-caption transition ${MASTER_FOCUS_RING} ${ active ? 'bg-master-soft-3 text-master-ink' : 'text-master-ink-muted hover:text-master-ink' }`)}
             >
               {t(MASTER_STARTER_ROLE_LABEL_KEYS[option])}
-            </TapTarget>
+            </Button>
           )
         })}
       </div>

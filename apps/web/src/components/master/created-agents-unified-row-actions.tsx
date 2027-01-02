@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { ExternalLink, Eye } from '@/components/icons/lucide-safe'
 
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import {
   MASTER_BUTTON_PADDING_CLASSES,
   MasterButton,
@@ -236,13 +236,13 @@ export function UnifiedRowActions({
         /* 明细没取到时不罗列「可做」——给一个真能重试的入口，取到后本行自动换成操作按钮。 */
         <span className="inline-flex flex-wrap items-center gap-1.5">
           {t('detailMissing')}
-          <TapTarget
+          <Button variant="ghost" size="auto"
             type="button"
             onClick={() => void ctx.loadUnified(false)}
-            className="underline underline-offset-2 transition hover:text-master-ink"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal underline underline-offset-2 transition hover:text-master-ink"
           >
             {t('retry')}
-          </TapTarget>
+          </Button>
         </span>
       )}
     </div>

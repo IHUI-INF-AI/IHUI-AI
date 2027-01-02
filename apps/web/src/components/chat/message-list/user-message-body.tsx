@@ -34,7 +34,7 @@ import { maskSecretsForDisplay } from '@ihui/shared/utils/redact'
 import { openImageSource } from '@/lib/open-image-source'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 interface UserMessageBodyProps {
   content: string
@@ -89,16 +89,16 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
       ) : null}
 
       {hasSecrets && secretMaskLabels ? (
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="2" padY="1"
           type="button"
           data-testid="user-message-secret-toggle"
           aria-pressed={secretsRevealed}
           onClick={() => setSecretsRevealed((value) => !value)}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label leading-none text-muted-foreground hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-md text-label leading-none text-muted-foreground hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         >
           {secretsRevealed ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
           <span>{secretsRevealed ? secretMaskLabels.hide : secretMaskLabels.show}</span>
-        </TapTarget>
+        </Button>
       ) : null}
 
       {parts.quote ? (

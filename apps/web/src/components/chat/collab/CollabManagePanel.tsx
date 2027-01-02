@@ -20,7 +20,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loading, Button, TapTarget, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect } from '@ihui/ui-react'
 import { ChevronRight, Mic, Users } from 'lucide-react'
 import {
   subscribeUserBroadcast,
@@ -161,9 +161,9 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
 
   return (
     <div className="text-label" data-testid="collab-manage-panel">
-      <TapTarget
+      <Button variant="ghost" size="auto" padX="1" padY="0.5"
         type="button"
-        className="flex items-center gap-1 rounded px-1 py-0.5 text-muted-foreground hover:text-foreground"
+        className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal flex items-center gap-1 rounded .5 text-muted-foreground hover:text-foreground"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
@@ -173,7 +173,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
           <ChevronRight className="h-3.5 w-3.5" aria-hidden />
         )}
         {t('manageTitle')}
-      </TapTarget>
+      </Button>
 
       {open && (
         <div className="mt-1 w-72 rounded-md bg-muted-soft p-2">

@@ -29,7 +29,7 @@ import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
 import { CompanyPageCatalog } from './company-page-catalog'
 import { useCompanyAccess } from './company-access'
-import { SelectableChip, TapTarget, Button, StatusPill } from '@ihui/ui-react'
+import { SelectableChip, Button, StatusPill } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 interface Entry {
   dept: (typeof COMPANY_DEPARTMENTS)[number]
@@ -173,34 +173,26 @@ export function CapabilityLibrary() {
         aria-label={t('viewAria')}
         className="flex w-fit gap-1 rounded-lg bg-card p-1"
       >
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="3" padY="1.5"
           type="button"
           role="tab"
           aria-selected={view === 'capabilities'}
           onClick={() => setView('capabilities')}
-          className={`rounded-md px-3 py-1.5 text-label transition-colors ${
-            view === 'capabilities'
-              ? 'bg-cta text-cta-foreground'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
+          className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md text-label transition-colors ${ view === 'capabilities' ? 'bg-cta text-cta-foreground' : 'text-muted-foreground hover:text-foreground' }`)}
         >
           {t('byCapability')}
           <span className="ml-1 tabular-nums opacity-80">{uniqueAccessible.length}</span>
-        </TapTarget>
-        <TapTarget
+        </Button>
+        <Button variant="ghost" size="auto" padX="3" padY="1.5"
           type="button"
           role="tab"
           aria-selected={view === 'pages'}
           onClick={() => setView('pages')}
-          className={`rounded-md px-3 py-1.5 text-label transition-colors ${
-            view === 'pages'
-              ? 'bg-cta text-cta-foreground'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
+          className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md text-label transition-colors ${ view === 'pages' ? 'bg-cta text-cta-foreground' : 'text-muted-foreground hover:text-foreground' }`)}
         >
           {t('allPages')}
           <span className="ml-1 tabular-nums opacity-80">{COMPANY_USER_PAGE_TOTAL}</span>
-        </TapTarget>
+        </Button>
       </div>
 
       <section aria-label={t('filterAria')} className="flex gap-2 overflow-x-auto pb-1">

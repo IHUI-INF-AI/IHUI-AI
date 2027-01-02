@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Modal } from './Modal'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /**
  * 全站唯一确认弹窗（2026-12-13 收敛）。
@@ -87,17 +87,14 @@ export function ConfirmDialog({
               {resolvedCancel}
             </Button>
           )}
-          <TapTarget
+          <Button type="button" variant="ghost" size="xs" padX="3"
             onClick={onConfirm}
             disabled={loading}
             data-testid="confirm-button"
-            className={cn(
-              'h-7 rounded-md px-3 text-label font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50',
-              danger ? 'bg-destructive' : 'bg-primary',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50', danger ? 'bg-destructive' : 'bg-primary', ))}
           >
             {loading ? resolvedLoading : resolvedConfirm}
-          </TapTarget>
+          </Button>
         </>
       }
     >

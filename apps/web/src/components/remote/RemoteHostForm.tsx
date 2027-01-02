@@ -18,7 +18,7 @@ import { Server, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { RemoteAuthMethod, RemoteHost } from './remote-hosts'
-import { Loading, Button, TapTarget, Textarea, Input } from '@ihui/ui-react'
+import { Loading, Button, Textarea, Input } from '@ihui/ui-react'
 
 const INPUT_CLS =
   'h-9 w-full rounded-md border border-line-container bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none'
@@ -129,19 +129,14 @@ export function RemoteHostForm({
             ['linux', 'Linux'],
           ] as const
         ).map(([v, label]) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="3" padY="1.5"
             key={v}
             type="button"
             onClick={() => onPatch({ os: v })}
-            className={cn(
-              'font-[weight:inherit] flex-1 rounded-md px-3 py-1.5 text-label transition-colors',
-              (draft.os ?? 'windows') === v
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'font-[weight:inherit] flex-1 rounded-md text-label transition-colors', (draft.os ?? 'windows') === v ? 'bg-background text-foreground shadow-elevation-sm' : 'text-muted-foreground hover:text-foreground', ))}
           >
             {label}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 
@@ -153,19 +148,14 @@ export function RemoteHostForm({
             ['privateKey', t('authPrivateKey')],
           ] as const
         ).map(([m, label]) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="3" padY="1.5"
             key={m}
             type="button"
             onClick={() => onPatch({ authMethod: m as RemoteAuthMethod })}
-            className={cn(
-              'font-[weight:inherit] flex-1 rounded-md px-3 py-1.5 text-label transition-colors',
-              draft.authMethod === m
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'font-[weight:inherit] flex-1 rounded-md text-label transition-colors', draft.authMethod === m ? 'bg-background text-foreground shadow-elevation-sm' : 'text-muted-foreground hover:text-foreground', ))}
           >
             {label}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 

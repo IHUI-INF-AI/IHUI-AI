@@ -21,7 +21,7 @@ import {
 import { RegistryTabs } from '@/components/registry/RegistryTabs'
 import { RegistryItemCard } from '@/components/registry/RegistryItemCard'
 import { SyncLogPanel } from '@/components/registry/SyncLogPanel'
-import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type {
   RegistrySortKey,
@@ -143,19 +143,14 @@ export default function RegistryPage() {
         <RegistryTabs value={sort} onChange={handleSortChange} />
         <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
           {FILTERS.map((f) => (
-            <TapTarget
+            <Button type="button" variant="ghost" size="auto" padX="3" padY="1"
               key={f.key}
               onClick={() => handleFilterChange(f.key)}
               aria-pressed={filter === f.key}
-              className={cn(
-                'rounded-md px-3 py-1 text-body font-medium transition-colors',
-                filter === f.key
-                  ? 'bg-background text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-body font-medium transition-colors', filter === f.key ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground', ))}
             >
               {f.key === 'all' ? t('all') : FILTER_LABELS[f.key]}
-            </TapTarget>
+            </Button>
           ))}
         </div>
       </div>

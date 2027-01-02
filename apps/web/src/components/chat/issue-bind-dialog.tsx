@@ -282,22 +282,17 @@ export function IssueBindDialog({
         <div className="space-y-2">
           <div className="flex gap-1" role="radiogroup" aria-label={t('bindIssue')}>
             {PROVIDERS.map((p) => (
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="2" padY="1"
                 key={p}
                 type="button"
                 role="radio"
                 aria-checked={provider === p}
                 onClick={() => setProvider(p)}
                 data-testid={`issue-provider-${p}`}
-                className={cn(
-                  'rounded-md px-2 py-1 text-label transition-colors',
-                  provider === p
-                    ? 'bg-muted-soft font-medium text-primary'
-                    : 'text-muted-foreground hover:bg-muted',
-                )}
+                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label transition-colors', provider === p ? 'bg-muted-soft font-medium text-primary' : 'text-muted-foreground hover:bg-muted', ))}
               >
                 {p === 'github' ? 'GitHub' : 'Linear'}
-              </TapTarget>
+              </Button>
             ))}
           </div>
           <div className="flex gap-1.5">

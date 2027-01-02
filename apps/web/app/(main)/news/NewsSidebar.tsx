@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Pin } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import type { NewsCategoryOption, NewsListArticle } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { fmtDate } from './helpers'
@@ -39,21 +39,16 @@ export function NewsCategoryBar({
       {options.map((option) => {
         const active = categoryId === option.id
         return (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="3" padY="1.5"
             key={option.id}
             type="button"
             role="tab"
             aria-selected={active}
             onClick={() => onCategoryChange(option.id)}
-            className={cn(
-              'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-body-sm transition-colors',
-              active
-                ? 'bg-foreground font-medium text-background shadow-elevation-sm'
-                : 'text-muted-foreground hover:bg-card hover:text-foreground',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'shrink-0 whitespace-nowrap rounded-lg text-body-sm transition-colors', active ? 'bg-foreground font-medium text-background shadow-elevation-sm' : 'text-muted-foreground hover:bg-card hover:text-foreground', ))}
           >
             {option.label}
-          </TapTarget>
+          </Button>
         )
       })}
     </div>

@@ -209,18 +209,14 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
 
         <div className="flex shrink-0 items-center gap-1.5 px-4 py-2">
           {(['all', 'text', 'office'] as ExtFilter[]).map((key) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2" padY="0.5"
               key={key}
               type="button"
               onClick={() => setExt(key)}
-              className={`font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors ${
-                ext === key
-                  ? 'bg-foreground text-background'
-                  : 'text-muted-foreground hover:bg-muted'
-              }`}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`font-[weight:inherit] rounded-md .5 text-label transition-colors ${ ext === key ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted' }`)}
             >
               {t(`filter_${key}` as 'filter_all')}
-            </TapTarget>
+            </Button>
           ))}
           <span className="font-[weight:inherit] ml-auto text-label text-muted-foreground">
             {busy ? t('loading') : `${total}`}
