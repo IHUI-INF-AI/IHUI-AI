@@ -18451,4 +18451,3 @@
 {"path":"apps/api/src/services/relay-magpie-artifacts-libs/space-grotesk.woff2","reason":"Magpie离线字体统一为HarmonyOS Sans SC并保留旧家族名别名，旧Inter/DM Sans/Space Grotesk字体文件已无引用"}
 {"path":"scripts/data/ai-empty-state-allowlist.json","reason":"空态 AI 入口门禁彻底移除白名单机制,不再保留任何路径例外"}
 {"path": "apps/desktop/src-tauri/shell/fonts/HarmonyOS_SansSC_UIOverlay.subset.ttf", "reason": "BAR_JS 工具条改用桌面壳同一份完整 HarmonyOS Sans SC GB2312 woff2，移除此不再引用且只覆盖固定文案的旧子集字体"}
-{"path":"apps/web/src/lib/__tests__/office-sample-matrix.test.ts","reason":"该旧办公样本矩阵测试已被新覆盖率用例替代删除，保留新测试"}
