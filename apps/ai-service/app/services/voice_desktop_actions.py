@@ -781,22 +781,48 @@ _CONTROL_TARGET_ROLE_SUFFIX_RE = re.compile(
 )
 _CONTROL_TARGET_DEMO_PREFIX_RE = re.compile(r"^(?:这个|那个|这一个|那一个|这一项|那一项)\s*")
 _CONTROL_TARGET_DEMO_SUFFIX_RE = re.compile(r"(?:这个|那个|这一个|那一个|这一项|那一项)$")
-_CONTROL_TARGET_LOCATION_WITH_SCOPE_RE = re.compile(
-    r"^(?:屏幕|页面|窗口|界面)(?:的)?"
-    r"(?:左上角|右上角|左下角|右下角|正中间|正中|最中间|最中心|中间|中心|左边|右边|上边|下边|顶部|底部|"
-    r"最左边|最右边|最上边|最下边|最左侧|最右侧|最上方|最下方)的?"
+# 角落/正中类位置词本身足够明确，口语省略“的/那个”时也可安全剥离；
+# 侧边类位置词（左边/上面/底部等）可能出现在控件名里（如“左边栏设置”），必须带明确边界词。
+_CONTROL_TARGET_LOCATION_CORNER = r"(?:左上角|右上角|左下角|右下角|正中间|正中|最中间|最中心)"
+_CONTROL_TARGET_LOCATION_SIDE = (
+    r"(?:最上面|最下面|最左边|最右边|最左侧|最右侧|最左面|最右面|最上方|最下方|"
+    r"上面|下面|左面|右面|上方|下方|中间|中心|左边|右边|上边|下边|顶部|底部)"
 )
-# “桌面右边栏设置”这类名词不能被当成“位置修饰+控件”，桌面范围必须带明确边界词。
+_CONTROL_TARGET_LOCATION_TAIL_OPTIONAL = r"(?:的|那个|这个|那一个|这一个)?"
+_CONTROL_TARGET_LOCATION_TAIL_REQUIRED = r"(?:的|那个|这个|那一个|这一个)"
+_CONTROL_TARGET_LOCATION_SCOPE = (
+    r"(?:当前|整个|我的)?(?:[A-Za-z0-9\u4e00-\u9fff]{1,12})?(?:屏幕|页面|窗口|界面)(?:上|里|中)?(?:的)?"
+)
+_CONTROL_TARGET_LOCATION_WITH_SCOPE_RE = re.compile(
+    r"^(?:"
+    + _CONTROL_TARGET_LOCATION_SCOPE
+    + _CONTROL_TARGET_LOCATION_CORNER
+    + _CONTROL_TARGET_LOCATION_TAIL_OPTIONAL
+    + r"|"
+    + _CONTROL_TARGET_LOCATION_SCOPE
+    + _CONTROL_TARGET_LOCATION_SIDE
+    + _CONTROL_TARGET_LOCATION_TAIL_REQUIRED
+    + r")"
+)
+# “桌面右边栏设置”这类名词不能被当成“位置修饰+控件”，桌面范围的侧边词必须带明确边界词；
+# 角落/正中类（如“桌面右上角保存按钮”）可省略边界词。
 _CONTROL_TARGET_LOCATION_DESKTOP_RE = re.compile(
-    r"^桌面(?:的)?"
-    r"(?:左上角|右上角|左下角|右下角|正中间|正中|最中间|最中心|中间|中心|左边|右边|上边|下边|顶部|底部|"
-    r"最左边|最右边|最上边|最下边|最左侧|最右侧|最上方|最下方)"
-    r"(?:的|那个|这个|那一个|这一个)"
+    r"^(?:当前|整个|我的)?桌面(?:的)?(?:"
+    + _CONTROL_TARGET_LOCATION_CORNER
+    + _CONTROL_TARGET_LOCATION_TAIL_OPTIONAL
+    + r"|"
+    + _CONTROL_TARGET_LOCATION_SIDE
+    + _CONTROL_TARGET_LOCATION_TAIL_REQUIRED
+    + r")"
 )
 _CONTROL_TARGET_LOCATION_BARE_RE = re.compile(
-    r"^(?:左上角|右上角|左下角|右下角|正中间|正中|最中间|最中心|中间|中心|左边|右边|上边|下边|顶部|底部|"
-    r"最左边|最右边|最上边|最下边|最左侧|最右侧|最上方|最下方)"
-    r"(?:的|那个|这个|那一个|这一个)"
+    r"^(?:"
+    + _CONTROL_TARGET_LOCATION_CORNER
+    + _CONTROL_TARGET_LOCATION_TAIL_OPTIONAL
+    + r"|"
+    + _CONTROL_TARGET_LOCATION_SIDE
+    + _CONTROL_TARGET_LOCATION_TAIL_REQUIRED
+    + r")"
 )
 
 
@@ -830,7 +856,7 @@ def _control_target_candidates(target: str) -> list[str]:
     without_location = _CONTROL_TARGET_LOCATION_WITH_SCOPE_RE.sub("", clean).strip()
     without_location = _CONTROL_TARGET_LOCATION_DESKTOP_RE.sub("", without_location).strip()
     without_location = _CONTROL_TARGET_LOCATION_BARE_RE.sub("", without_location).strip()
-    if without_location and without_location != clean:
+    if without_location and len(without_location) >= 2 and without_location != clean:
         add_variants(without_location)
     return candidates
 

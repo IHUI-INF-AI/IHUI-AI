@@ -9308,6 +9308,56 @@ def test_location_prefixed_control_targets_match_uia_and_ocr() -> None:
     )
 
 
+def test_location_prefixed_control_targets_support_spoken_variants() -> None:
+    """口语省略“的/那个”、带窗口/应用限定和“上面/下面”等位置词也能收敛到真实标签。"""
+    candidates = voice_desktop_actions._control_target_candidates
+    assert "保存" in candidates("左上角保存按钮")
+    assert "关闭" in candidates("右上角关闭按钮")
+    assert "保存" in candidates("最上面那个保存按钮")
+    assert "确定" in candidates("下面的确定按钮")
+    assert "导出" in candidates("屏幕上面那个导出按钮")
+    assert "关闭" in candidates("浏览器窗口右上角的关闭按钮")
+    assert "保存" in candidates("记事本窗口左上角的保存按钮")
+    assert "保存" in candidates("桌面右上角保存按钮")
+    assert "导出" in candidates("屏幕上右上角那个导出按钮")
+    # 位置词后只剩单个字时不当成控件名误删；侧边类仍不能被控件名误触发。
+    assert "标" not in candidates("左上角标")
+    assert candidates("左边栏设置") == ["左边栏设置"]
+    assert candidates("桌面右边栏设置") == ["桌面右边栏设置"]
+
+    observation = (
+        "前台窗口：「记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「保存」；2:按钮「关闭」；3:按钮「确定」；4:按钮「导出」"
+    )
+    assert voice_desktop_actions._control_action_goal("点左上角保存按钮", observation) == (
+        {"action": "click_label", "label": "保存"},
+        "好了，点了「保存」。",
+    )
+    assert voice_desktop_actions._control_action_goal(
+        "点浏览器窗口右上角的关闭按钮", observation
+    ) == ({"action": "click_label", "label": "关闭"}, "好了，点了「关闭」。")
+    assert voice_desktop_actions._control_action_goal(
+        "点最上面那个保存按钮", observation
+    ) == ({"action": "click_label", "label": "保存"}, "好了，点了「保存」。")
+    assert voice_desktop_actions._control_action_goal("点下面的确定按钮", observation) == (
+        {"action": "click_label", "label": "确定"},
+        "好了，点了「确定」。",
+    )
+
+    lines = [
+        (10.0, 10.0, 110.0, 50.0, "保存"),
+        (210.0, 10.0, 310.0, 50.0, "关闭"),
+        (410.0, 10.0, 510.0, 50.0, "确定"),
+        (610.0, 10.0, 710.0, 50.0, "导出"),
+    ]
+    assert voice_desktop_actions._match_ocr_control_target("左上角保存按钮", lines) == lines[0]
+    assert (
+        voice_desktop_actions._match_ocr_control_target("浏览器窗口右上角的关闭按钮", lines)
+        == lines[1]
+    )
+    assert voice_desktop_actions._match_ocr_control_target("最上面那个导出按钮", lines) == lines[3]
+
+
 
 
 
