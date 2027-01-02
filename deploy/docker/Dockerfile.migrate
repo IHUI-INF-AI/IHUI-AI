@@ -31,6 +31,7 @@ COPY scripts/lib/cli-args.mjs scripts/lib/
 COPY scripts/lib/pwsh-bin.mjs scripts/lib/
 COPY scripts/lib/script-utils.mjs scripts/lib/
 COPY scripts/lib/selftest-registrant.mjs scripts/lib/
+COPY scripts/lib ./scripts/lib
 COPY tsconfig.base.json ./
 COPY packages/database/package.json ./packages/database/
 COPY packages/eslint-config/package.json ./packages/eslint-config/

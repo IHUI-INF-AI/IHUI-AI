@@ -1359,9 +1359,20 @@ async function collectMigrate() {
   }
 }
 
-async function collectExtension() {
+async function collectExtension(sessions) {
   const base = { id: 'extension', category: 'ios', name: '浏览器扩展（Chrome Web Store）' }
-  return unjudged(base, 'Chrome Web Store 仅提供后台上传，未接入发布凭据与实时回读接口，不猜测是否已上架')
+  const r = await probeStoreSession(sessions, 'chrome-web-store', 'https://chromewebstore.google.com/devconsole')
+  if (r.missing) return unjudged(base, 'Chrome Web Store 开发者后台网页会话不存在，无法读取扩展上架状态')
+  if (r.error) return unjudged(base, `Chrome Web Store 开发者后台请求失败：${r.error}`)
+  if ((r.status >= 300 && r.status < 400 && /accounts\.google\.com|accounts\.google\./i.test(r.location)) || /Sign in|Choose an account/i.test(r.html.slice(0, 1500))) {
+    return makeChannel({
+      ...base,
+      version: null,
+      status: 'blocked',
+      detail: 'Chrome Web Store 开发者后台登录态已过期（跳转 Google 登录页），且未配置可自动续期的发布凭据',
+    })
+  }
+  return unjudged(base, `Chrome Web Store 开发者后台返回 HTTP ${r.status}，但尚未接入扩展列表解析`)
 }
 
 async function collectCli() {
@@ -1786,35 +1797,147 @@ async function collectGooglePlay() {
   }
 }
 
+async function probeStoreSession(sessions, key, url) {
+  const store = sessions?.[key]
+  if (!store?.cookies?.length) return { missing: true }
+  try {
+    const r = await fetchWithTimeout(
+      url,
+      {
+        headers: {
+          cookie: cookieHeaderFor(store, url),
+          'user-agent': 'Mozilla/5.0 Chrome/131.0',
+          accept: 'text/html,application/xhtml+xml',
+        },
+        redirect: 'manual',
+      },
+      15000,
+    )
+    const location = String(r.headers.get('location') || '')
+    let html = ''
+    try {
+      html = await r.text()
+    } catch {
+      html = ''
+    }
+    return { status: r.status, location, html }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+async function collectBaiduMiniapp(sessions) {
+  const base = { id: 'baidu-miniapp', category: 'miniapp', name: '百度智能小程序' }
+  const store = sessions?.['baidu-miniapp']
+  if (!store?.cookies?.length) return unjudged(base, '百度开发者后台网页会话不存在，无法读取应用列表')
+  const url = 'https://smartprogram.baidu.com/biz/app/listByUser'
+  try {
+    const r = await fetchWithTimeout(
+      url,
+      {
+        headers: {
+          cookie: cookieHeaderFor(store, url),
+          referer: 'https://smartprogram.baidu.com/developer/applist.html',
+          'user-agent': 'Mozilla/5.0 Chrome/131.0',
+          'x-requested-with': 'XMLHttpRequest',
+          accept: 'application/json',
+        },
+      },
+      15000,
+    )
+    if (!r.ok) return unjudged(base, `百度应用列表接口返回 HTTP ${r.status}`)
+    const j = await r.json()
+    if (Number(j?.errno) !== 0) return unjudged(base, `百度应用列表接口返回 errno=${j?.errno ?? '?'} ${String(j?.errMsg || '').slice(0, 80)}`)
+    const apps = Array.isArray(j?.data?.appList) ? j.data.appList : []
+    if (!apps.length) {
+      return makeChannel({
+        ...base,
+        version: null,
+        status: 'blocked',
+        detail: '百度开发者后台接口实时返回 appList=null：当前登录账号名下没有已创建的小程序，需先创建并提交应用',
+      })
+    }
+    const app = apps[0]
+    const version = String(app?.version || app?.latestVersion || app?.onlineVersion || app?.versionInfo?.version || '').trim() || null
+    const rawState = String(app?.auditStatus ?? app?.status ?? app?.onlineStatus ?? app?.state ?? '')
+    if (/online|published|上线|已发布/i.test(rawState)) {
+      return makeChannel({ ...base, version, status: 'online', detail: `百度智能小程序已上线：${String(app?.name || app?.appName || '应用')} · state=${rawState}` })
+    }
+    if (/audit|review|审核/i.test(rawState)) {
+      return makeChannel({ ...base, version, status: 'reviewing', detail: `百度智能小程序审核中：${String(app?.name || app?.appName || '应用')} · state=${rawState}` })
+    }
+    return unjudged(base, `百度应用列表返回 ${apps.length} 个应用，但未识别状态字段（state=${rawState || '空'}）`, { version })
+  } catch (e) {
+    return unjudged(base, `百度应用列表请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectMeizu(sessions) {
+  const base = { id: 'meizu', category: 'android', name: '魅族应用商店' }
+  const r = await probeStoreSession(sessions, 'meizu', 'https://open.flyme.cn/user/auth/ResultStep?type=2&enterpriseType=52&bizCode=102')
+  if (r.missing) return makeChannel({ ...base, version: null, status: 'blocked', detail: '魅族开放平台会话不存在，无法读取企业认证与应用审核状态' })
+  if (r.error) return unjudged(base, `魅族开放平台请求失败：${r.error}`)
+  if (r.status >= 300 && r.status < 400) {
+    let host = ''
+    try {
+      host = new URL(r.location).hostname
+    } catch {}
+    return makeChannel({ ...base, version: null, status: 'blocked', detail: `魅族开放平台登录态已过期（HTTP ${r.status} → ${host || '登录页'}），无法读取企业认证结果` })
+  }
+  if (/审核通过|已通过|认证成功/.test(r.html)) return unjudged(base, '魅族企业认证页显示已通过，但尚未接入应用版本审核状态接口')
+  return makeChannel({ ...base, version: null, status: 'blocked', detail: `魅族企业认证尚未通过或页面无有效结果（HTTP ${r.status}）` })
+}
+
+async function collectSamsung(sessions) {
+  const base = { id: 'samsung', category: 'android', name: '三星 Galaxy Store' }
+  const root = secretsRoot()
+  const file = root ? join(root, 'samsung-galaxy-store-credentials.json') : ''
+  let creds = null
+  try {
+    if (file && existsSync(file)) creds = JSON.parse(readFileSync(file, 'utf8'))
+  } catch {
+    creds = null
+  }
+  if (!creds) return unjudged(base, '三星服务账号凭据文件不存在或无法解析')
+  const contentId = creds.contentId ?? creds.content_id ?? null
+  if (!contentId) {
+    return makeChannel({
+      ...base,
+      version: null,
+      status: 'blocked',
+      detail: '三星服务账号已配置，但 contentId 为空：Seller Portal 尚未创建应用，无法提交或查询审核状态',
+    })
+  }
+  return unjudged(base, `三星 contentId=${contentId} 已配置，但应用状态探测尚未接入`)
+}
+
+async function collectAppStoreIos(sessions) {
+  const base = { id: 'app-store-ios', category: 'ios', name: 'Apple App Store' }
+  const r = await probeStoreSession(sessions, 'app-store-connect', 'https://appstoreconnect.apple.com/apps')
+  if (r.missing) return unjudged(base, 'App Store Connect 网页会话不存在，无法读取应用/构建状态')
+  if (r.error) return unjudged(base, `App Store Connect 请求失败：${r.error}`)
+  if ((r.status >= 300 && r.status < 400) || /sign in|apple id/i.test(r.html.slice(0, 2000))) {
+    return makeChannel({
+      ...base,
+      version: null,
+      status: 'blocked',
+      detail: `App Store Connect 登录态已过期（HTTP ${r.status} → ${r.location ? r.location.split('?')[0] : '登录页'}），无法读取应用与构建状态`,
+    })
+  }
+  return unjudged(base, `App Store Connect 返回 HTTP ${r.status}，但未接入应用数据解析`)
+}
+
 /* ------------------------------ 无实时接口/未接入 ------------------------------ */
 
 function staticChannels() {
   return [
-    makeChannel({
-      id: 'baidu-miniapp',
-      category: 'miniapp',
-      name: '百度智能小程序',
-      version: null,
-      status: 'blocked',
-      detail: '百度智能小程序个人主体限制，未提交；如需上架需企业主体重新接入',
-      source: 'manual',
-    }),
-    makeChannel({
-      id: 'meizu',
-      category: 'android',
-      name: '魅族应用商店',
-      version: null,
-      status: 'blocked',
-      detail: '缺少魅族开放平台 clientId/secret，尚未提交',
-      source: 'manual',
-    }),
     makeChannel({
       id: 'nubia',
       category: 'android',
       name: '中兴/努比亚应用商店',
       version: null,
       status: 'blocked',
-      detail: '官方仅提供网页后台，开发者账号未在册，尚未提交',
+      detail: '官方仅网页后台，当前无已登录会话与在册开发者账号，尚未提交',
       source: 'manual',
     }),
     makeChannel({
@@ -1823,16 +1946,7 @@ function staticChannels() {
       name: '应用汇',
       version: null,
       status: 'blocked',
-      detail: '官方仅提供网页后台，开发者账号未在册，尚未提交',
-      source: 'manual',
-    }),
-    makeChannel({
-      id: 'samsung',
-      category: 'android',
-      name: '三星 Galaxy Store',
-      version: null,
-      status: 'blocked',
-      detail: '三星开发者后台登录态过期，尚未提交',
+      detail: '官方仅网页后台，当前无已登录会话与在册开发者账号，尚未提交',
       source: 'manual',
     }),
     makeChannel({
@@ -1842,15 +1956,6 @@ function staticChannels() {
       version: '1.46.8',
       status: 'reviewing',
       detail: '已通过官方邮件通道提交 1.46.8，等待回复；无实时回执接口',
-      source: 'manual',
-    }),
-    makeChannel({
-      id: 'app-store-ios',
-      category: 'ios',
-      name: 'Apple App Store',
-      version: null,
-      status: 'blocked',
-      detail: '未配置苹果开发者凭据，尚未提交 iOS 版本',
       source: 'manual',
     }),
   ]
@@ -1890,17 +1995,20 @@ async function collectAll() {
     ['xiaomi', () => collectXiaomi(sessions)],
     ['360', () => collect360(sessions)],
     ['wechat-miniapp', () => collectWechatMiniapp(sessions)],
+    ['baidu-miniapp', () => collectBaiduMiniapp(sessions)],
     ['alipay-miniapp', () => collectAlipayMiniapp(sessions)],
     ['douyin-miniapp', () => collectDouyinMiniapp(sessions)],
     ['kuaishou-miniapp', () => collectKuaishouMiniapp(sessions)],
     ['google-play', collectGooglePlay],
+    ['meizu', () => collectMeizu(sessions)],
+    ['samsung', () => collectSamsung(sessions)],
     ['android-site', collectAndroidSite],
     ['desktop', collectDesktop],
     ['web', collectPublicWeb],
     ['api', collectPublicApi],
     ['ai-service', collectPublicAi],
     ['migrate', collectMigrate],
-    ['extension', collectExtension],
+    ['extension', () => collectExtension(sessions)],
     ['cli', collectCli],
     ['cli-winget', collectCliWinget],
     ['cli-scoop', collectCliScoop],
@@ -1911,6 +2019,7 @@ async function collectAll() {
     ['sdk-pypi', collectSdkPypi],
     ['sdk-maven', collectSdkMaven],
     ['sdk-nuget', collectSdkNuget],
+    ['app-store-ios', () => collectAppStoreIos(sessions)],
   ]
   const results = await Promise.allSettled(
     collectors.map(async ([id, fn]) => {
