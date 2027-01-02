@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2027-01-02T14:04:24.466Z",
+  "sealedAt": "2027-01-02T14:05:34.466Z",
   "sealedBy": "root-guard --seal",
-  "reason": "2027-01-02 收口非阻塞项：反馈闭环观察类/部署恢复自动闭环，同步重封 git-guardian 哈希",
+  "reason": "守护代码过期告警改走温和自重启自愈，仅重启失败才通知，重封清单",
   "targets": [
     {
       "id": "guardian-runner",
