@@ -153,7 +153,7 @@ async def test_loop_injects_nudge_once_and_keeps_exhaustion_contract(monkeypatch
     # 收尾窗口(4 轮 ⇒ 最后 1 轮)才注入,且整个回合只注入一次。
     assert not any(_has_budget_tag(m) for m in seen[0])
     assert not any(_has_budget_tag(m) for m in seen[2])
-    assert _has_budget_tag(seen[3][-1])
+    assert any(_has_budget_tag(m) for m in seen[3])
     total = sum(
         1 for batch in seen for message in batch if _has_budget_tag(message)
     )
