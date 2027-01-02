@@ -783,11 +783,18 @@ _CONTROL_TARGET_DEMO_PREFIX_RE = re.compile(r"^(?:这个|那个|这一个|那一
 _CONTROL_TARGET_DEMO_SUFFIX_RE = re.compile(r"(?:这个|那个|这一个|那一个|这一项|那一项)$")
 _CONTROL_TARGET_LOCATION_WITH_SCOPE_RE = re.compile(
     r"^(?:屏幕|页面|窗口|界面)(?:的)?"
-    r"(?:左上角|右上角|左下角|右下角|正中间|中间|中心|左边|右边|上边|下边|顶部|底部|"
+    r"(?:左上角|右上角|左下角|右下角|正中间|正中|最中间|最中心|中间|中心|左边|右边|上边|下边|顶部|底部|"
     r"最左边|最右边|最上边|最下边|最左侧|最右侧|最上方|最下方)的?"
 )
+# “桌面右边栏设置”这类名词不能被当成“位置修饰+控件”，桌面范围必须带明确边界词。
+_CONTROL_TARGET_LOCATION_DESKTOP_RE = re.compile(
+    r"^桌面(?:的)?"
+    r"(?:左上角|右上角|左下角|右下角|正中间|正中|最中间|最中心|中间|中心|左边|右边|上边|下边|顶部|底部|"
+    r"最左边|最右边|最上边|最下边|最左侧|最右侧|最上方|最下方)"
+    r"(?:的|那个|这个|那一个|这一个)"
+)
 _CONTROL_TARGET_LOCATION_BARE_RE = re.compile(
-    r"^(?:左上角|右上角|左下角|右下角|正中间|中间|中心|左边|右边|上边|下边|顶部|底部|"
+    r"^(?:左上角|右上角|左下角|右下角|正中间|正中|最中间|最中心|中间|中心|左边|右边|上边|下边|顶部|底部|"
     r"最左边|最右边|最上边|最下边|最左侧|最右侧|最上方|最下方)"
     r"(?:的|那个|这个|那一个|这一个)"
 )
@@ -821,6 +828,7 @@ def _control_target_candidates(target: str) -> list[str]:
 
     add_variants(clean)
     without_location = _CONTROL_TARGET_LOCATION_WITH_SCOPE_RE.sub("", clean).strip()
+    without_location = _CONTROL_TARGET_LOCATION_DESKTOP_RE.sub("", without_location).strip()
     without_location = _CONTROL_TARGET_LOCATION_BARE_RE.sub("", without_location).strip()
     if without_location and without_location != clean:
         add_variants(without_location)

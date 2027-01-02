@@ -9254,8 +9254,17 @@ def test_location_prefixed_control_targets_match_uia_and_ocr() -> None:
         "屏幕右上角那个蓝色的导出按钮"
     )
     assert "归档" in voice_desktop_actions._control_target_candidates("右下角的归档")
+    assert "保存" in voice_desktop_actions._control_target_candidates("桌面右上角的保存按钮")
+    assert "导出" in voice_desktop_actions._control_target_candidates(
+        "屏幕最中间那个导出按钮"
+    )
+    assert "归档" in voice_desktop_actions._control_target_candidates("最中间的归档")
+    assert "保存" in voice_desktop_actions._control_target_candidates("正中那个保存")
     # “左边栏设置”不是位置修饰 + 控件，不能误删成“栏设置”。
     assert voice_desktop_actions._control_target_candidates("左边栏设置") == ["左边栏设置"]
+    # 桌面范围也不能把“桌面右边栏设置”误删成“栏设置”。
+    assert voice_desktop_actions._control_target_candidates("桌面右边栏设置") == ["桌面右边栏设置"]
+    assert "桌面图标" in voice_desktop_actions._control_target_candidates("桌面图标")
 
     observation = (
         "前台窗口：「记事本」（应用：记事本）\n"
@@ -9268,6 +9277,10 @@ def test_location_prefixed_control_targets_match_uia_and_ocr() -> None:
     assert voice_desktop_actions._control_action_goal("双击右下角的归档按钮", observation) == (
         {"action": "click_label", "label": "归档", "count": 2},
         "好了，双击了「归档」。",
+    )
+    assert voice_desktop_actions._control_action_goal("点桌面右上角的保存按钮", observation) == (
+        {"action": "click_label", "label": "保存"},
+        "好了，点了「保存」。",
     )
     lines = [
         (10.0, 10.0, 110.0, 50.0, "保存"),
@@ -9285,6 +9298,14 @@ def test_location_prefixed_control_targets_match_uia_and_ocr() -> None:
         == lines[1]
     )
     assert voice_desktop_actions._match_ocr_control_target("右下角的归档", lines) == lines[2]
+    assert (
+        voice_desktop_actions._match_ocr_control_target("桌面右上角的保存按钮", lines)
+        == lines[0]
+    )
+    assert (
+        voice_desktop_actions._match_ocr_control_target("屏幕最中间那个导出按钮", lines)
+        == lines[1]
+    )
 
 
 
