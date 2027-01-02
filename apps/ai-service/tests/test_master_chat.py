@@ -4019,6 +4019,50 @@ def test_email_alert_live_state_rechecks_service_baseline_and_slow_query(
     assert pg and pg[0] == "resolved" and "≤ 阈值 5s" in pg[1]
 
 
+def test_email_alert_live_state_rechecks_orphan_guard_and_store_session(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.api.v1 import master_chat as module
+
+    def fake_node(script: str, *_a: Any, **_k: Any) -> tuple[int, str]:
+        if script.endswith("check-orphan-deletion-refs.mjs"):
+            return 0, json.dumps({"hits": []})
+        if script.endswith("check-immutable-guard.mjs"):
+            return 0, json.dumps({"state": "clean", "breaches": []})
+        return 1, ""
+
+    state = tmp_path / ".ihui-agent" / "state"
+    state.mkdir(parents=True)
+    (state / "store-session-alert.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "providers": {
+                    "samsung": {"down": False},
+                    "wechat-mp": {"down": False},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(module, "_run_recheck_node_script", fake_node)
+    monkeypatch.setattr(module, "_alert_triage_project_root", lambda: str(tmp_path))
+
+    orphan = module._email_alert_live_state(
+        "【git-guardian】孤儿删除引用巡检命中", "git-guardian", "orphan-deletion-refs"
+    )
+    imm = module._email_alert_live_state(
+        "判据面护栏巡检判红", "git-guardian", "immutable-guard"
+    )
+    store = module._email_alert_live_state(
+        "商店会话掉线（2 家）", "ihui/store-session-watch", "store-session-down"
+    )
+    assert orphan and orphan[0] == "resolved" and "hits=0" in orphan[1]
+    assert imm and imm[0] == "resolved" and "clean" in imm[1]
+    assert store and store[0] == "resolved" and "掉线 0 家" in store[1]
+    assert module._ALERT_TRIAGE_DAILY_LIMIT >= 500
+
+
 @pytest.mark.asyncio
 async def test_run_master_alert_triage_email_recheck_overrides_needs_human(
     monkeypatch: pytest.MonkeyPatch,
