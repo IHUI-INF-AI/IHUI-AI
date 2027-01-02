@@ -4,6 +4,8 @@
 
 import { evaluateXlsxFormula, type XlsxComputedValue } from './xlsx-revision'
 
+export type { XlsxComputedValue }
+
 /**
  * 表格编辑模型的公式重算引擎（共享单一实现，2027-01-02）。
  *

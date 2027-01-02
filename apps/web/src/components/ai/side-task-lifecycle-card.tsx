@@ -35,7 +35,6 @@ import {
   type SideTaskAction,
   type SideTaskTone,
 } from '@ihui/shared/chat/side-task-lifecycle'
-import { TapTarget } from '@ihui/ui-react'
 
 /** 语义色档 → 样式(判定层只给语义,端内只做这一处样式映射) */
 const TONE_CLASS: Record<SideTaskTone, string> = {

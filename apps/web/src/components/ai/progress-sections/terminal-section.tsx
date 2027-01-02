@@ -11,7 +11,7 @@ import { postTerminalInput } from '@ihui/api-client'
 // b76-13 票7(2026-09-30 立):消费侧集合裁尾唯一出口 —— 裁尾与"少列了多少"原子产出,
 // 淘汰的条数必须渲染成「N more」露出,不许静默截断(判据见 scripts/check-list-cap-honesty.mjs)。
 import { tailWithOmittedCount } from '@ihui/api-client/client'
-import { Button, Input, TapTarget } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { FoldableSection } from './foldable-section'
 import { CopyButton } from './copy-button'
 import { useChatStore, type TerminalInteractionState } from '@/stores/chat'
