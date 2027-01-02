@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { rnSpacing } from '@ihui/design-tokens'
 import { Button, Input } from '@ihui/ui-native'
 import { FieldError } from '../../components/FieldError'
+import { useAppColorScheme } from '../../theme/color-scheme'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
@@ -51,6 +52,7 @@ export function MasterRunRecoveryActions({
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [errorText, setErrorText] = useState('')
+  const colorScheme = useAppColorScheme()
   const styles = useMemo(
     () =>
       StyleSheet.create({
@@ -193,7 +195,7 @@ export function MasterRunRecoveryActions({
           {notice}
         </Text>
       ) : null}
-      <FieldError message={errorText} testID={testID ? `${testID}-error` : undefined} />
+      <FieldError message={errorText} colorScheme={colorScheme} testID={testID ? `${testID}-error` : undefined} />
       {editing ? (
         <View style={styles.editor}>
           <Input
