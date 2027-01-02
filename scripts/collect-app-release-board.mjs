@@ -1070,6 +1070,7 @@ async function collectKuaishouMiniapp(sessions) {
 }
 
 /* --------------------------- 桌面端/服务/开发者发布轨道 --------------------------- */
+// 看板分类白名单只有 miniapp/android/harmony/ios 四个槽位；非移动端统一归入 ios（前端“其他平台”分组），渠道身份由 id 与 name 区分。
 
 const PUBLIC_SITE_URL = (process.env.IHUI_PUBLIC_SITE_URL || 'https://www.aizhs.top').replace(/\/+$/, '')
 const PUBLIC_API_URL = (process.env.IHUI_PUBLIC_API_URL || 'https://api.aizhs.top').replace(/\/+$/, '')
@@ -1078,7 +1079,7 @@ const GITHUB_API_REPO = 'IHUI-INF-AI/IHUI-AI'
 const GITHUB_HEADERS = { 'user-agent': 'ihui-release-board', accept: 'application/vnd.github+json' }
 
 async function collectDesktop() {
-  const base = { id: 'desktop', category: 'desktop', name: '桌面端（自动更新源）' }
+  const base = { id: 'desktop', category: 'ios', name: '桌面端（自动更新源）' }
   try {
     const r = await fetchWithTimeout(
       `${PUBLIC_SITE_URL}/desktop-feed.json`,
@@ -1103,7 +1104,7 @@ async function collectDesktop() {
 }
 
 async function collectPublicWeb() {
-  const base = { id: 'web', category: 'service', name: '网页版（生产站点）' }
+  const base = { id: 'web', category: 'ios', name: '网页版（生产站点）' }
   try {
     const r = await fetchWithTimeout(
       `${PUBLIC_SITE_URL}/`,
@@ -1125,7 +1126,7 @@ async function collectPublicWeb() {
 }
 
 async function collectPublicApi() {
-  const base = { id: 'api', category: 'service', name: '接口服务（API）' }
+  const base = { id: 'api', category: 'ios', name: '接口服务（API）' }
   try {
     const r = await fetchWithTimeout(
       `${PUBLIC_API_URL}/api/health/ready`,
@@ -1156,7 +1157,7 @@ async function collectPublicApi() {
 }
 
 async function collectPublicAi() {
-  const base = { id: 'ai-service', category: 'service', name: 'AI 服务' }
+  const base = { id: 'ai-service', category: 'ios', name: 'AI 服务' }
   try {
     const r = await fetchWithTimeout(
       `${PUBLIC_AI_URL}/health`,
@@ -1180,12 +1181,12 @@ async function collectPublicAi() {
 }
 
 async function collectExtension() {
-  const base = { id: 'extension', category: 'extension', name: '浏览器扩展（Chrome Web Store）' }
+  const base = { id: 'extension', category: 'ios', name: '浏览器扩展（Chrome Web Store）' }
   return unjudged(base, 'Chrome Web Store 仅提供后台上传，未接入发布凭据与实时回读接口，不猜测是否已上架')
 }
 
 async function collectCli() {
-  const base = { id: 'cli', category: 'cli', name: '命令行工具 CLI（npm + 二进制）' }
+  const base = { id: 'cli', category: 'ios', name: '命令行工具 CLI（npm + 二进制）' }
   try {
     const r = await fetchWithTimeout(
       'https://registry.npmjs.org/ihui-cli/latest',
@@ -1225,7 +1226,7 @@ async function collectCli() {
 }
 
 async function collectSdkNpm() {
-  const base = { id: 'sdk-npm', category: 'sdk', name: 'TS SDK（npm）' }
+  const base = { id: 'sdk-npm', category: 'ios', name: 'TS SDK（npm）' }
   try {
     const r = await fetchWithTimeout(
       'https://registry.npmjs.org/@ihui-ai%2Fsdk/latest',
@@ -1246,7 +1247,7 @@ async function collectSdkNpm() {
 }
 
 async function collectSdkGo() {
-  const base = { id: 'sdk-go', category: 'sdk', name: 'Go SDK' }
+  const base = { id: 'sdk-go', category: 'ios', name: 'Go SDK' }
   try {
     const r = await fetchWithTimeout(
       `https://api.github.com/repos/${GITHUB_API_REPO}/git/matching-refs/tags/packages%2Fsdk%2Fgo%2Fv`,
@@ -1278,7 +1279,7 @@ async function collectSdkGo() {
 }
 
 async function collectSdkPypi() {
-  const base = { id: 'sdk-pypi', category: 'sdk', name: 'Python SDK（PyPI）' }
+  const base = { id: 'sdk-pypi', category: 'ios', name: 'Python SDK（PyPI）' }
   try {
     const r = await fetchWithTimeout(
       'https://pypi.org/pypi/ihui-ai/json',
@@ -1304,7 +1305,7 @@ async function collectSdkPypi() {
 }
 
 async function collectSdkMaven() {
-  const base = { id: 'sdk-maven', category: 'sdk', name: 'Java SDK（Maven Central）' }
+  const base = { id: 'sdk-maven', category: 'ios', name: 'Java SDK（Maven Central）' }
   try {
     const r = await fetchWithTimeout(
       'https://repo1.maven.org/maven2/com/ihui/ihui-ai-java/maven-metadata.xml',
@@ -1330,7 +1331,7 @@ async function collectSdkMaven() {
 }
 
 async function collectSdkNuget() {
-  const base = { id: 'sdk-nuget', category: 'sdk', name: '.NET SDK（NuGet）' }
+  const base = { id: 'sdk-nuget', category: 'ios', name: '.NET SDK（NuGet）' }
   try {
     const r = await fetchWithTimeout(
       'https://api.nuget.org/v3-flatcontainer/ihui.ai/index.json',
@@ -1441,17 +1442,17 @@ async function collectAll() {
   const fallbackBase = (id) =>
     ({
       harmony: { id, category: 'harmony', name: '华为应用市场（鸿蒙）' },
-      desktop: { id, category: 'desktop', name: '桌面端（自动更新源）' },
-      web: { id, category: 'service', name: '网页版（生产站点）' },
-      api: { id, category: 'service', name: '接口服务（API）' },
-      'ai-service': { id, category: 'service', name: 'AI 服务' },
-      extension: { id, category: 'extension', name: '浏览器扩展（Chrome Web Store）' },
-      cli: { id, category: 'cli', name: '命令行工具 CLI（npm + 二进制）' },
-      'sdk-npm': { id, category: 'sdk', name: 'TS SDK（npm）' },
-      'sdk-go': { id, category: 'sdk', name: 'Go SDK' },
-      'sdk-pypi': { id, category: 'sdk', name: 'Python SDK（PyPI）' },
-      'sdk-maven': { id, category: 'sdk', name: 'Java SDK（Maven Central）' },
-      'sdk-nuget': { id, category: 'sdk', name: '.NET SDK（NuGet）' },
+      desktop: { id, category: 'ios', name: '桌面端（自动更新源）' },
+      web: { id, category: 'ios', name: '网页版（生产站点）' },
+      api: { id, category: 'ios', name: '接口服务（API）' },
+      'ai-service': { id, category: 'ios', name: 'AI 服务' },
+      extension: { id, category: 'ios', name: '浏览器扩展（Chrome Web Store）' },
+      cli: { id, category: 'ios', name: '命令行工具 CLI（npm + 二进制）' },
+      'sdk-npm': { id, category: 'ios', name: 'TS SDK（npm）' },
+      'sdk-go': { id, category: 'ios', name: 'Go SDK' },
+      'sdk-pypi': { id, category: 'ios', name: 'Python SDK（PyPI）' },
+      'sdk-maven': { id, category: 'ios', name: 'Java SDK（Maven Central）' },
+      'sdk-nuget': { id, category: 'ios', name: '.NET SDK（NuGet）' },
     })[id] || { id, category: 'android', name: id }
   const collectors = [
     ['huawei', collectHuawei],
