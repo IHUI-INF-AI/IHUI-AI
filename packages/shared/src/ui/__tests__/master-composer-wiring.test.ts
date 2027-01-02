@@ -38,7 +38,9 @@ const WEB_PICKER = 'apps/web/src/components/master/master-tier-picker.tsx'
 const RN_PICKER = 'apps/mobile-rn/src/components/chat/MasterTierPicker.tsx'
 const RN_INPUT = 'apps/mobile-rn/src/components/InputArea.tsx'
 const WEB_INPUT_CORE = 'apps/web/src/components/chat/web-input-core.tsx'
-const WEB_MESSAGE_INPUT = 'apps/web/src/components/chat/message-input.tsx'
+const WEB_MESSAGE_INPUT = 'apps/web/src/components/chat/composer-frame.tsx'
+const RN_FIELD = 'packages/app/src/components/TextField.tsx'
+const SHARED_COMPOSER = 'packages/app/src/components/MasterComposer.tsx'
 
 describe('master composer shared spec', () => {
   it('把 Web 基准的正文、手柄、工具条与档位面板几何收成一份', () => {
@@ -136,17 +138,21 @@ describe('master tier picker single implementation', () => {
 
 describe('RN composer follows the shared Web-baseline spec', () => {
   const src = stripComments(read(RN_INPUT))
+  const field = stripComments(read(RN_FIELD))
+  const sharedComposer = stripComments(read(SHARED_COMPOSER))
 
   it('文本区不再在 web 外层留白之外再叠一层内边距', () => {
     expect(src).toContain("from '@ihui/shared/ui/master-composer-spec'")
     expect(src).toContain('paddingHorizontal: MASTER_COMPOSER_SPEC.input.wrapperPadX')
     expect(src).toContain('paddingTop: MASTER_COMPOSER_SPEC.input.wrapperPadTop')
-    expect(src).toContain('paddingLeft: MASTER_COMPOSER_SPEC.input.padLeft')
-    expect(src).toContain('paddingRight: MASTER_COMPOSER_SPEC.input.padRight')
-    expect(src).toContain('paddingTop: MASTER_COMPOSER_SPEC.input.padTop')
-    expect(src).toContain('paddingBottom: MASTER_COMPOSER_SPEC.input.padBottom')
-    expect(src).toContain('lineHeight: MASTER_COMPOSER_SPEC.input.lineHeight')
     expect(src).toContain('MASTER_COMPOSER_SPEC.input.placeholderOpacity')
+    expect(src).toContain('composer')
+    expect(field).toContain("from '@ihui/shared/ui/master-composer-spec'")
+    expect(field).toContain('paddingLeft: MASTER_COMPOSER_SPEC.input.padLeft')
+    expect(field).toContain('paddingRight: MASTER_COMPOSER_SPEC.input.padRight')
+    expect(field).toContain('paddingTop: MASTER_COMPOSER_SPEC.input.padTop')
+    expect(field).toContain('paddingBottom: MASTER_COMPOSER_SPEC.input.padBottom')
+    expect(field).toContain('lineHeight: MASTER_COMPOSER_SPEC.input.lineHeight')
   })
 
   it('手柄、工具条、外壳都从共享 spec 取数', () => {
@@ -167,7 +173,7 @@ describe('RN composer follows the shared Web-baseline spec', () => {
     expect(src).toContain('MASTER_COMPOSER_SPEC.handle.dragStep')
     expect(src).toContain('MASTER_COMPOSER_SPEC.input.maxHeight')
     expect(src).toContain('clearInTextRow')
-    expect(src).toContain('MASTER_COMPOSER_SPEC.input.clearButton')
+    expect(sharedComposer).toContain('SPEC.input.clearButton')
     expect(src).toContain('MASTER_COMPOSER_SPEC.input.counterRight')
     expect(src).toContain('streamingControllable')
     expect(src).toContain('streamingControllable ? stopButtonNode : sendButtonNode')
@@ -240,16 +246,19 @@ describe('master composer single implementation (Web + RN)', () => {
 
   it('RN 宿主是共享薄壳，Web 宿主走 Web 原生输入卡且不引 RN 包', () => {
     const web = stripComments(read(WEB_COMPOSER))
+    const core = stripComments(read(WEB_INPUT_CORE))
+    const enterPolicy = stripComments(read('apps/web/src/components/chat/enter-submit-policy.ts'))
     const rn = stripComments(read(RN_SLOT))
     expect(web).not.toContain('@ihui/rn-app')
     expect(web).not.toContain('react-native')
-    expect(web).toContain("from '@ihui/shared/chat/enter-submit'")
-    expect(web).toContain('shouldSubmitOnEnter')
-    expect(web).toContain('<textarea')
-    expect(web).toContain('data-testid="master-composer-send"')
-    expect(web).toContain('data-testid="master-composer-stop"')
+    expect(web).toContain('<WebInputCore')
+    expect(web).toContain('sendTestId="master-composer-send"')
+    expect(web).toContain('stopTestId="master-composer-stop"')
     expect(web).not.toContain('master-composer-interrupt')
     expect(web).toContain('onQueueFollowUp')
+    expect(core).toContain('<Textarea')
+    expect(core).toContain('shouldSubmitOnEnter')
+    expect(enterPolicy).toContain("from '@ihui/shared/chat/enter-submit'")
     expect(rn).toContain("from '@ihui/rn-app/components/MasterComposer'")
     expect(rn).toContain('<MasterComposer')
     expect(rn).not.toContain("from '../InputArea'")
@@ -301,8 +310,8 @@ describe('master chat protocol single implementation (Web + RN)', () => {
       read('apps/web/src/components/master/master-chat-panel-model.ts'),
     )
     expect(webModel).toContain("from '@ihui/shared/master/chat'")
-    expect(webModel).toContain('buildMasterChatBodyShared')
-    expect(webModel).toContain('toMasterToolCallsShared')
+    expect(webModel).toContain('buildMasterChatBody')
+    expect(webModel).toContain('toMasterToolCalls')
     const webReader = stripComments(
       read('apps/web/src/components/master/master-chat-stream-reader.ts'),
     )

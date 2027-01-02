@@ -289,8 +289,8 @@ describe('⑤ 导出面不回退', () => {
 
   it('本锁有牙:web 壳删掉 TabsContent ⇒ 导出面判据必须红', () => {
     const dirty = WEB_SRC.replace(
-      /export\s*\{\s*Tabs, TabsList, TabsTrigger, TabsContent\s*\}/,
-      'export { Tabs, TabsList, TabsTrigger }',
+      'export { TabsList, TabsTrigger, TabsContent }',
+      'export { TabsList, TabsTrigger }',
     )
     expect(dirty).not.toBe(WEB_SRC)
     expect(exportProblems(dirty, WEB_PARTS).length).toBeGreaterThan(0)

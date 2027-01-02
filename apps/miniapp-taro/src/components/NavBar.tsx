@@ -36,9 +36,9 @@ import {
   NAVBAR_SUBTITLE_MARGIN_TOP_PX,
   NAVBAR_TITLE_FONT_PX,
   NAVBAR_TITLE_MAX_WIDTH_PX,
+  navbarActionBoxStyle,
   navbarTitleSwitchWidth,
 } from '@ihui/shared/ui/navbar-spec'
-
 
 import { NavBarCore, type NavBarCoreBoxProps, type NavBarCoreTextProps } from '@ihui/shared/ui'
 
@@ -345,7 +345,7 @@ export default function NavBar({
             ))}
             <Button
               size="icon"
-            variant="ghost"
+              variant="ghost"
               ariaRole="button"
               ariaLabel={tt('a11y.menu', '菜单')}
               onClick={onMenuClick}
@@ -432,10 +432,10 @@ export default function NavBar({
             {showFeedback ? (
               <Button
                 size="icon"
-            variant="ghost"
+                variant="ghost"
                 ariaRole="button"
                 ariaLabel={tt('setting.feedback', '意见反馈')}
-                  onClick={onFeedbackClick}
+                onClick={onFeedbackClick}
                 hoverClass="opacity-60"
               >
                 <LineIcon
@@ -448,7 +448,7 @@ export default function NavBar({
             {showFenLei ? (
               <Button
                 size="icon"
-              variant="ghost"
+                variant="ghost"
                 ariaRole="button"
                 ariaLabel={tt('a11y.menu', '菜单')}
                 onClick={onFenLeiClick}
@@ -464,7 +464,7 @@ export default function NavBar({
             {showSearch ? (
               <Button
                 size="icon"
-              variant="ghost"
+                variant="ghost"
                 ariaRole="button"
                 ariaLabel={tt('common.search', '搜索')}
                 onClick={onSearchClick}
@@ -591,6 +591,7 @@ export default function NavBar({
               variant="ghost"
               ariaRole="button"
               ariaLabel={rightText}
+              style={navbarActionBoxStyle(toUnit)}
               onClick={onRightClick}
               hoverClass="opacity-60"
             >

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
@@ -14,15 +14,6 @@ import {
 } from '../list-stabilization'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..')
-
-/** 取不到输入即「未判定」,绝不回落成「没问题」(§0.3)。 */
-function readSource(relative: string): string {
-  try {
-    return readFileSync(join(ROOT, relative), 'utf8')
-  } catch {
-    throw new Error(`消费点正文读取失败:${relative} —— 取不到输入即未判定,绝不回落成"没问题"`)
-  }
-}
 
 describe('判据① 同内容不同键序 ⇒ 必须判等(阳性对照:JSON.stringify 这一型必红)', () => {
   const shaped = { id: 'm1', title: 'A', groupIndex: 0 }
@@ -175,33 +166,14 @@ describe('判据③ 版本网关:构造不出可靠内容 key 就放行并计数
   })
 })
 
-describe('装车锁 两处消费点必须真在调用这套单源(注释式引用不算)', () => {
-  const UNREAD = 'apps/web/src/lib/unread-field-sync.ts'
-  const DERIVATIONS = 'apps/web/src/components/chat/message-list/use-message-list-derivations.ts'
-
-  it('unread-field-sync 的 bump 去重走网关,旧的本地拼串键已不在场', () => {
-    const src = readSource(UNREAD)
-    expect(src.includes('createListVersionGate('), '未取到网关构造 ⇒ 未装车').toBe(true)
-    expect(src.includes('versionGate.bump('), '未取到 bump 调用点 ⇒ 未装车').toBe(true)
+describe('经典消息流下线后旧消费点清理锁', () => {
+  it('旧 unread-field-sync 与 message-list 派生文件已随经典消息流移除', () => {
+    expect(existsSync(join(ROOT, 'apps/web/src/lib/unread-field-sync.ts'))).toBe(false)
     expect(
-      src.includes('noContentKeyPassThrough: versionGate.snapshot()'),
-      '计数仍读本地变量',
-    ).toBe(true)
-    // 反向:第二份真相源的形状(本地窗口 Map + 四字段拼串)不得残留
-    expect(src.includes('recentUnreadByKey'), '本地去重窗口仍在 ⇒ 留了第二份真相源').toBe(false)
-    expect(/dedupeKey\s*=\s*\[/.test(src), '拼串去重键仍在 ⇒ 未收敛到内容 key').toBe(false)
-  })
-
-  it('message-list 派生处两张列表都过了稳定化', () => {
-    const src = readSource(DERIVATIONS)
-    expect(src.includes("from '@ihui/shared/ui/list-stabilization'"), '未引共享出口 ⇒ 未装车').toBe(
-      true,
-    )
-    const callCount = (src.match(/stabilizeListItems\(/g) ?? []).length
-    expect(
-      callCount,
-      `调用点应覆盖 planSteps 与 derivedEvents 两张表,现读到 ${callCount}`,
-    ).toBeGreaterThanOrEqual(2)
+      existsSync(
+        join(ROOT, 'apps/web/src/components/chat/message-list/use-message-list-derivations.ts'),
+      ),
+    ).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

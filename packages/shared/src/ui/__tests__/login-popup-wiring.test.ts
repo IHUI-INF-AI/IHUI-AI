@@ -83,18 +83,14 @@ type LegName = (typeof LEGS)[number]['name']
  * ③ 现状两端都在用的档**必须全部登记**(漏登记 ⇒ 红灯,不许静默少测)。
  */
 const CROSS_END_TIERS = [
-  'LOGIN_POPUP_AGREEMENT_FONT_PX',
-  'LOGIN_POPUP_AGREEMENT_GAP_PX',
   'LOGIN_POPUP_AGREEMENT_MARK_PX',
   'LOGIN_POPUP_AVATAR_BOX_PX',
   'LOGIN_POPUP_AVATAR_HINT_GAP_PX',
   'LOGIN_POPUP_BODY_FONT_PX',
-  'LOGIN_POPUP_BUTTON_FONT_PX',
   'LOGIN_POPUP_CARD_PADDING_BOTTOM_PX',
   'LOGIN_POPUP_CARD_PADDING_X_PX',
   'LOGIN_POPUP_CHANGE_HINT_FONT_PX',
   'LOGIN_POPUP_CHECKBOX_SIZE_PX',
-  'LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX',
   'LOGIN_POPUP_CLOSE_INSET_PX',
   'LOGIN_POPUP_DESC_MARGIN_BOTTOM_PX',
   'LOGIN_POPUP_DRAG_BAR_HEIGHT_PX',
@@ -107,8 +103,6 @@ const CROSS_END_TIERS = [
   'LOGIN_POPUP_ICON_GLYPH_FONT_PX',
   'LOGIN_POPUP_NOTE_FONT_PX',
   'LOGIN_POPUP_NOTE_MARGIN_TOP_PX',
-  'LOGIN_POPUP_PILL_FONT_PX',
-  'LOGIN_POPUP_PILL_PADDING_X_PX',
   'LOGIN_POPUP_ROW_HEIGHT_PX',
   'LOGIN_POPUP_ROW_PADDING_X_PX',
   'LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX',
@@ -143,16 +137,28 @@ const SINGLE_END_TIERS: ReadonlyArray<{
   why: string
 }> = [
   {
-    tier: 'LOGIN_POPUP_CLOSE_ICON_FONT_PX',
-    owner: 'miniapp-taro',
+    tier: 'LOGIN_POPUP_AGREEMENT_FONT_PX',
+    owner: 'mobile-rn',
     kind: 'A',
-    why: '2026-12-22 RN 关闭位已收编共享 CloseButton(32 盒/24 矢量图标),不再单独取字形字号档;小程序仍保留原关闭字形档',
+    why: '小程序端按钮/协议行已改用共享 Button 与 text-label 样式，不再直接读取该档；RN 端仍保留该档取数点，属平台结构差异',
   },
   {
-    tier: 'LOGIN_POPUP_PILL_HEIGHT_PX',
-    owner: 'miniapp-taro',
+    tier: 'LOGIN_POPUP_AGREEMENT_GAP_PX',
+    owner: 'mobile-rn',
     kind: 'A',
-    why: '2026-12-22 RN 升级/绑定按钮已收编共享 Button,高度由共享按钮档决定;小程序仍以本档显式定高',
+    why: '小程序端按钮/协议行已改用共享 Button 与 text-label 样式，不再直接读取该档；RN 端仍保留该档取数点，属平台结构差异',
+  },
+  {
+    tier: 'LOGIN_POPUP_BUTTON_FONT_PX',
+    owner: 'mobile-rn',
+    kind: 'A',
+    why: '小程序端按钮/协议行已改用共享 Button 与 text-label 样式，不再直接读取该档；RN 端仍保留该档取数点，属平台结构差异',
+  },
+  {
+    tier: 'LOGIN_POPUP_PILL_FONT_PX',
+    owner: 'mobile-rn',
+    kind: 'A',
+    why: '小程序端按钮/协议行已改用共享 Button 与 text-label 样式，不再直接读取该档；RN 端仍保留该档取数点，属平台结构差异',
   },
 ]
 
@@ -377,7 +383,11 @@ const TIER_VALUES = specTierValues()
  */
 function taroRpxPerPx(): number {
   const rpxSrc = readFileSync(join(ROOT, 'apps/miniapp-taro/src/utils/rpx.ts'), 'utf8')
-  if (!/export\s+function\s+toUnit\s*\(\s*px:\s*number\s*\):\s*string\s*\{\s*return\s+rpx\(px\s*\*\s*TARO_RPX_PER_PX\)\s*\}/.test(rpxSrc)) {
+  if (
+    !/export\s+function\s+toUnit\s*\(\s*px:\s*number\s*\):\s*string\s*\{\s*return\s+rpx\(px\s*\*\s*TARO_RPX_PER_PX\)\s*\}/.test(
+      rpxSrc,
+    )
+  ) {
     throw new Error('小程序端 toUnit 不再是 rpx(px * TARO_RPX_PER_PX)⇒ 本测试的换算前提已失效')
   }
   const geo = readFileSync(join(ROOT, 'packages/design-tokens/src/geometry.js'), 'utf8')
@@ -1056,9 +1066,19 @@ describe('LoginPopUp 跨端档位一致性(O02 票④)', () => {
     const idx = css.indexOf('.login-input')
     expect(idx, 'app.css 缺少 .login-input').toBeGreaterThan(-1)
     const body = css.slice(idx, css.indexOf('}', idx) + 1)
-    const hit = body.match(/height:\s*(\d+(?:\.\d+)?)rpx/)
-    expect(hit, '.login-input 缺少 rpx 高度').not.toBeNull()
-    expect(Number(hit![1]) / RPX_PER_PX).toBe(44)
+    expect(body, '.login-input 不得再写第二份 rpx 高度').not.toMatch(/height:\s*\d+(?:\.\d+)?rpx/)
+    const mini = stripComments(
+      readFileSync(join(ROOT, 'apps/miniapp-taro/src/components/LoginPopUp.tsx'), 'utf8'),
+    )
+    const heightHits = [
+      ...mini.matchAll(
+        /className="login-input"[\s\S]{0,220}?height:\s*toUnit\(LOGIN_POPUP_ROW_HEIGHT_PX\)/g,
+      ),
+    ]
+    expect(
+      heightHits.length,
+      'login-input 未走 LOGIN_POPUP_ROW_HEIGHT_PX 共享档',
+    ).toBeGreaterThanOrEqual(3)
   })
 
   it('⑭ 本锁有牙:旧 40 档不得回到 spec 或 app.css', () => {

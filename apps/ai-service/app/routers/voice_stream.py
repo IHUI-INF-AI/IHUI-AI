@@ -1199,11 +1199,25 @@ _PRE_STT_SLACK_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 600 // 1000  # 快照后最�
 # 意图先行运行时 V0(2027-01-02):说话过程中按节拍对增长中的音频做分片转写,
 # 够早识别出可逆口令(相对鼠标移动/滚轮)就立即先行动作,最终转写一致则直接提交、
 # 不一致或变成普通聊天则回滚。单轮最多 6 次分片(约每 150~200ms 一次,覆盖 2 秒内说清的口令),
-# 已有先行动作就停止分片,避免跟段尾预转写抢推理锁。
+# 已有先行动作就停止分片(避免在句尾和段尾预转写抢同一把 SenseVoice 推理锁);
+# 若触发先行的那一片本身已是完整可逆口令,运行时会记住它,静音后可免预转写直接提交。
 _SPEC_PARTIAL_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 650 // 1000
 _SPEC_PARTIAL_GROWTH_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 150 // 1000
 _SPEC_PARTIAL_INTERVAL_S = 0.18
 _SPEC_PARTIAL_MAX_CALLS = 6
+# 完整句候选只在其快照之后最多再补 350ms 音频时可信:再多说明用户又说了新内容
+# (如“然后点击”),此时改走段尾预转写拿整句,避免拿旧完整句误提交.
+_SPEC_VERIFIED_TAIL_TOLERANCE_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 350 // 1000
+# 本轮已先行执行且整句预转写与先行目标完全一致时,桌控快提交可从 200ms 提前到
+# 120ms(20ms 帧第 6 帧):预转写已在静音第一帧起跑,约 100ms 余量给 SenseVoice;
+# 仍保留 6 帧确认,不把还没说完的复合句在 100ms 内误切断。
+_SPEC_FAST_COMMIT_SILENCE_MS = max(
+    UPLINK_FRAME_MS,
+    min(
+        _FAST_DESKTOP_COMMIT_SILENCE_MS,
+        int(os.environ.get("VOICE_SPEC_FAST_COMMIT_SILENCE_MS") or "120"),
+    ),
+)
 # 单次转写的等待上限(2026-12-03 现场):预转写的线程取消不掉,提交时若它还在
 # 跑,主路径要么排队等锁、要么被拖到十几秒。5 秒是"正常 0.1~0.4 秒"的十几倍余量,
 # 到点还没出字说明撞上病态排队,退回预转写结果比让用户对着沉默强。
@@ -1240,6 +1254,27 @@ def _pre_stt_fast_desktop_ready(pre: tuple[bytes, asyncio.Task[str]] | None) -> 
     try:
         return bool(voice_desktop_actions.is_complete_desktop_command(text))
     except Exception:  # noqa: BLE001 - 判据异常时退回普通断句
+        return False
+
+
+def _pre_stt_spec_matched_ready(
+    pre: tuple[bytes, asyncio.Task[str]] | None, intent_runtime: Any
+) -> bool:
+    """预转写已完成且最终转写与已先行目标完全一致 → 允许更早的投机快提交。"""
+    if pre is None or intent_runtime is None:
+        return False
+    _snap, task = pre
+    if not task.done() or task.cancelled():
+        return False
+    try:
+        text = (task.result() or "").strip()
+    except Exception:  # noqa: BLE001 - 失败就退回普通提交阈值
+        return False
+    if not text:
+        return False
+    try:
+        return bool(intent_runtime.matches_final_text(text))
+    except Exception:  # noqa: BLE001 - 判据异常不提前提交
         return False
 
 
@@ -2044,7 +2079,18 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     spec_partial_started_at = 0.0
     spec_partial_last_len = 0
     spec_partial_calls = 0
+    spec_verified_snapshot_len = 0
     spec_utterance_open = False
+
+    def _verified_spec_candidate() -> str | None:
+        """当前仍新鲜可信的“说话中已听到完整句”候选;后续音频过多则作废。"""
+        if intent_runtime is None or not intent_runtime.has_verified_final_text:
+            return None
+        if spec_verified_snapshot_len <= 0:
+            return None
+        if len(buffer) - spec_verified_snapshot_len > _SPEC_VERIFIED_TAIL_TOLERANCE_BYTES:
+            return None
+        return intent_runtime.verified_final_text
 
     async def _abort_spec(reason: str) -> None:
         """取消未结算的先行意图并回滚未提交动作(已提交的不再反悔)。"""
@@ -2064,7 +2110,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     def _begin_spec_utterance() -> None:
         """开口第一帧:开新一轮意图账本,上一轮状态/旧分片结果作废。"""
         nonlocal spec_partial_task, spec_partial_started_at, spec_partial_last_len
-        nonlocal spec_partial_calls, spec_utterance_open
+        nonlocal spec_partial_calls, spec_verified_snapshot_len, spec_utterance_open
         if intent_runtime is None:
             return
         if spec_partial_task is not None and not spec_partial_task.done():
@@ -2073,6 +2119,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         spec_partial_started_at = 0.0
         spec_partial_last_len = 0
         spec_partial_calls = 0
+        spec_verified_snapshot_len = 0
         spec_utterance_open = True
         intent_runtime.begin_utterance()
 
@@ -2111,8 +2158,12 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         generation = intent_runtime.generation
 
         async def _partial_worker(
-            *, _generation: int = generation, _wav: bytes = wav
+            *,
+            _generation: int = generation,
+            _wav: bytes = wav,
+            _snap_len: int = len(snap),
         ) -> None:
+            nonlocal spec_verified_snapshot_len
             try:
                 text = (
                     await asyncio.wait_for(
@@ -2137,6 +2188,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                         _generation,
                         text[:30],
                     )
+                if intent_runtime.has_verified_final_text:
+                    spec_verified_snapshot_len = _snap_len
             except asyncio.CancelledError:
                 raise
             except Exception:  # noqa: BLE001 - 先行动作异常交回正常回合
@@ -2199,6 +2252,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         pre: tuple[bytes, asyncio.Task[str]] | None = None,
         *,
         typed_text: str | None = None,
+        spec_transcript: str | None = None,
     ) -> None:
         """一次发言:WAV → STT → 引擎 → 分句 TTS 逐段下发;typed_text 非空时跳过 STT。"""
         turn_task = asyncio.current_task()
@@ -2228,11 +2282,16 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 return
         elif not pcm:
             return
+        elif spec_transcript:
+            # 说话中已由分片转写听到与先行目标一致的完整句:直接作为最终转写,
+            # 不再等段尾预转写/整段重转(静音 120ms 一到即可提交出声)。
+            transcript = spec_transcript.strip()
+            stt_hit = True
 
         # 先看能不能复用边说边转写的结果(2026-12-03):命中就不用再编码 WAV、
         # 不用再排一次模型。判据是"commit 音频 = 快照 + 最多 600ms 尾巴",
         # 多出来的只会是尾部静音,对文本没有影响。
-        if not is_text_turn and pre is not None:
+        if not is_text_turn and not stt_hit and pre is not None:
             snap, task = pre
             if pcm.startswith(snap) and (len(pcm) - len(snap)) <= _PRE_STT_SLACK_BYTES:
                 try:
@@ -2736,11 +2795,16 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 frame_ms = _pcm_frame_ms(pcm)
                 level = _rms(pcm)
                 if level >= VOICED_RMS_THRESHOLD:
+                    had_silence = silent_ms > 0
                     silent_ms = 0
                     utterance_has_voice = True
                     if intent_runtime is not None and turn is None:
                         if not spec_utterance_open:
                             _begin_spec_utterance()
+                        if had_silence:
+                            # 停顿后又继续说话:之前听到的完整句候选已过期
+                            intent_runtime.clear_verified_final_text()
+                            spec_verified_snapshot_len = 0
                         intent_runtime.note_voiced()
                     # 用户又开口了:上一段静音期的预转写快照已经过期(少了新说出的
                     # 内容),立刻作废,避免下一次提交复用旧快照把新说的字吞掉。
@@ -2778,6 +2842,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                         and buffer
                         and silent_ms >= pre_stt_silence_ms
                         and turn is None
+                        and _verified_spec_candidate() is None
                     ):
                         _start_pre_stt()
                 if (
@@ -2791,8 +2856,16 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                             silent_ms >= _FAST_DESKTOP_COMMIT_SILENCE_MS
                             and _pre_stt_fast_desktop_ready(pre_stt)
                         )
+                        or (
+                            silent_ms >= _SPEC_FAST_COMMIT_SILENCE_MS
+                            and (
+                                _pre_stt_spec_matched_ready(pre_stt, intent_runtime)
+                                or _verified_spec_candidate() is not None
+                            )
+                        )
                     )
                 ):
+                    spec_transcript = _verified_spec_candidate()
                     pcm_all = bytes(buffer)
                     buffer.clear()
                     silent_ms = 0
@@ -2802,10 +2875,18 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     spec_utterance_open = False
                     grabbed = pre_stt
                     pre_stt = None
+                    if spec_transcript is not None and grabbed is not None:
+                        # 已有完整句候选:段尾预转写用不上,取消未完成任务省 CPU/推理锁
+                        _residual_snap, residual_task = grabbed
+                        if not residual_task.done():
+                            residual_task.cancel()
+                        grabbed = None
                     if len(pcm_all) <= _MAX_UTTERANCE_BYTES:
                         turn_audio_started = False
                         barge_voiced_ms = 0
-                        turn = asyncio.ensure_future(_run_turn(pcm_all, grabbed))
+                        turn = asyncio.ensure_future(
+                            _run_turn(pcm_all, grabbed, spec_transcript=spec_transcript)
+                        )
                     else:
                         await _abort_spec("utterance_too_long")
                     continue
@@ -2907,6 +2988,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 if turn is not None and not turn.done():
                     await _cancel_turn()
                     await conn.text({"type": "interrupted", "reason": "commit"})
+                spec_transcript = _verified_spec_candidate()
                 pcm_all = bytes(buffer)
                 buffer.clear()
                 silent_ms = 0
@@ -2918,8 +3000,15 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 spec_utterance_open = False
                 grabbed = pre_stt
                 pre_stt = None
+                if spec_transcript is not None and grabbed is not None:
+                    residual_task = grabbed[1]
+                    if not residual_task.done():
+                        residual_task.cancel()
+                    grabbed = None
                 if pcm_all:
-                    turn = asyncio.ensure_future(_run_turn(pcm_all, grabbed))
+                    turn = asyncio.ensure_future(
+                        _run_turn(pcm_all, grabbed, spec_transcript=spec_transcript)
+                    )
                 else:
                     await _abort_spec("empty_commit")
                 continue
@@ -3159,8 +3248,11 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 detached_pending = True
         if not detached_pending:
             await _cancel_turn()
+            await _abort_spec("connection_closed")
+        elif spec_partial_task is not None and not spec_partial_task.done():
+            # 断线重连载走的回合由原 _run_turn 继续结算先行意图,这里只停本地分片任务
+            spec_partial_task.cancel()
         _cancel_pre_stt()
-        await _abort_spec("connection_closed")
         if thread_id and not detached_pending:
             entry = _VOICE_CUSTOM_INSTRUCTIONS.get(thread_id)
             if entry and entry[0] == session_id:
