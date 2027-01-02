@@ -256,41 +256,45 @@ fn cover_resize_bilinear(
     let sy_scale = ch / dh as f64;
     let max_x = (sw - 1) as f64;
     let max_y = (sh - 1) as f64;
-    let mut xmap: Vec<(usize, usize, f32)> = Vec::with_capacity(dw as usize);
-    for x in 0..dw {
-        let fx = (cx + (x as f64 + 0.5) * sx_scale - 0.5).clamp(0.0, max_x);
-        let x0 = fx.floor() as usize;
-        let x1 = (x0 + 1).min((sw - 1) as usize);
-        xmap.push((x0, x1, (fx - x0 as f64) as f32));
-    }
-    let mut ymap: Vec<(usize, usize, f32)> = Vec::with_capacity(dh as usize);
-    for y in 0..dh {
+    let src_row_bytes = sw as usize * 4;
+    let dst_row_bytes = dw as usize * 4;
+    // 1.52.8: 定点 8-bit 双线性（0..256 权重）替代逐通道 f32 插值，同一视觉语义下
+    // 内层循环全整数、无浮点转换，首次启动解码缩放再省一半 CPU 时间。
+    let xmap: Vec<(usize, usize, u32)> = (0..dw)
+        .map(|x| {
+            let fx = (cx + (x as f64 + 0.5) * sx_scale - 0.5).clamp(0.0, max_x);
+            let x0 = fx.floor() as usize;
+            let x1 = (x0 + 1).min((sw - 1) as usize);
+            (x0 * 4, x1 * 4, ((fx - x0 as f64) * 256.0).round() as u32)
+        })
+        .collect();
+    let mut out = vec![0u8; dh as usize * dst_row_bytes];
+    for y in 0..dh as usize {
         let fy = (cy + (y as f64 + 0.5) * sy_scale - 0.5).clamp(0.0, max_y);
         let y0 = fy.floor() as usize;
         let y1 = (y0 + 1).min((sh - 1) as usize);
-        ymap.push((y0, y1, (fy - y0 as f64) as f32));
-    }
-    let src_row_bytes = sw as usize * 4;
-    let dst_row_bytes = dw as usize * 4;
-    let mut out = vec![0u8; dh as usize * dst_row_bytes];
-    for (y, &(y0, y1, ty)) in ymap.iter().enumerate() {
+        let wy = ((fy - y0 as f64) * 256.0).round() as u32;
         let r0 = &src[y0 * src_row_bytes..(y0 + 1) * src_row_bytes];
         let r1 = &src[y1 * src_row_bytes..(y1 + 1) * src_row_bytes];
         let orow = &mut out[y * dst_row_bytes..(y + 1) * dst_row_bytes];
-        for (x, &(x0, x1, tx)) in xmap.iter().enumerate() {
-            let i0 = x0 * 4;
-            let i1 = x1 * 4;
+        let wy0 = 256 - wy;
+        for (x, &(i0, i1, wx)) in xmap.iter().enumerate() {
+            let wx0 = 256 - wx;
+            let w00 = wx0 * wy0;
+            let w01 = wx * wy0;
+            let w10 = wx0 * wy;
+            let w11 = wx * wy;
+            let o = x * 4;
             for c in 0..3 {
-                let p00 = r0[i0 + c] as f32;
-                let p01 = r0[i1 + c] as f32;
-                let p10 = r1[i0 + c] as f32;
-                let p11 = r1[i1 + c] as f32;
-                let top = p00 + (p01 - p00) * tx;
-                let bottom = p10 + (p11 - p10) * tx;
-                let v = top + (bottom - top) * ty;
-                orow[x * 4 + c] = v.round().clamp(0.0, 255.0) as u8;
+                let v = (r0[i0 + c] as u32 * w00
+                    + r0[i1 + c] as u32 * w01
+                    + r1[i0 + c] as u32 * w10
+                    + r1[i1 + c] as u32 * w11
+                    + 32768)
+                    >> 16;
+                orow[o + c] = v as u8;
             }
-            orow[x * 4 + 3] = 255;
+            orow[o + 3] = 255;
         }
     }
     Some(out)
@@ -350,9 +354,8 @@ fn decode_cached_key(key: &str, prebuild_dib: bool, target_size: Option<(u32, u3
         return None;
     }
     let mut rgba = rgba.into_raw();
-    for px in rgba.chunks_exact_mut(4) {
-        px[3] = 255;
-    }
+    // JPEG 解码输出 alpha 恒为 255；DIB 构建时也会统一写 255，去掉整幅 4.6M 像素
+    // 的 alpha 复写循环（后台预解码少一遍全图内存写，首屏预览更早就绪）。
     #[cfg(target_os = "windows")]
     if let Some((tw, th)) = target_size {
         if (tw, th) != (width, height) {

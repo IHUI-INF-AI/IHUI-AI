@@ -109,6 +109,28 @@ pub type ResourcePrefetchWait = Box<dyn FnOnce() -> Option<ResourcePrefetchHint>
 thread_local! {
   static DOC_PREFETCH_HINT: RefCell<Option<(String, PrefetchWait)>> = const { RefCell::new(None) };
   static RESOURCE_PREFETCH_HINT: RefCell<Option<(String, ResourcePrefetchWait)>> = const { RefCell::new(None) };
+  /// 2027-01-02(1.52.8 冷启动极限): 主界面子 WebView2 的控制器预启动缓存。
+  /// 主线程在纯原生窗亮窗后立刻发起 `CreateCoreWebView2ControllerWithOptions`（异步，
+  /// 返回即走），把 ~400~550ms 的浏览器/渲染器初始化与原生三键、首屏预览绘制重叠；
+  /// 随后 `new_in_hwnd` 认领同一 parent 下的容器窗与未完成回调，直接等待结果并复用。
+  static PRESTARTED_CONTROLLER: RefCell<Option<PrestartedController>> = const { RefCell::new(None) };
+}
+
+struct PrestartedController {
+  parent: HWND,
+  container: HWND,
+  env: ICoreWebView2Environment,
+  rx: mpsc::Receiver<Result<ICoreWebView2Controller>>,
+}
+
+/// 预启动主界面子 WebView2 控制器：要求调用线程与随后 wry `add_child` 同一 UI 线程。
+pub fn prewarm_controller_for_child_window(
+  parent_hwnd: isize,
+  data_directory: Option<PathBuf>,
+  additional_browser_args: Option<String>,
+) -> bool {
+  let parent = HWND(parent_hwnd as *mut std::ffi::c_void);
+  unsafe { InnerWebView::prewarm_controller_for_child_window(parent, data_directory, additional_browser_args) }
 }
 
 /// 为下一次 wry 建窗登记「只预取子资源」提示：仅当新 WebView 首航 URL 与登记 URL
@@ -241,6 +263,113 @@ impl InnerWebView {
     Self::new_in_hwnd(parent, attributes, pl_attrs, true)
   }
 
+  /// 2027-01-02(1.52.8): 把主界面子 WebView2 控制器创建提前到纯原生窗亮窗后立刻发起，
+  /// 异步调用返回后由原生三键/首屏预览绘制与浏览器初始化重叠；后续 `new_in_hwnd` 认领同一
+  /// parent 下的容器窗、环境和未完成回调，直接等待并复用控制器。
+  pub(crate) unsafe fn prewarm_controller_for_child_window(
+    parent: HWND,
+    data_directory: Option<PathBuf>,
+    additional_browser_args: Option<String>,
+  ) -> bool {
+    wry_trace("prestart-enter");
+    let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+    let mut attrs = WebViewAttributes::default();
+    // 1.52.8: 预热容器必须是「可见的极小窗」而不是隐藏窗：WebView2 对隐藏控制器会把
+    // 渲染器/脚本引擎推迟到显形后才初始化，实测控制器回调从 ~400ms 拖到 ~568ms、
+    // 首个初始化脚本再拖到 ~147ms；给一个 8x8 可见小窗（在首屏预览覆盖前不可察觉）
+    // 让渲染器立刻全速启动，之后 wry 接管再铺满主窗。
+    attrs.visible = true;
+    attrs.bounds = Some(Rect {
+      position: dpi::LogicalPosition::new(0.0, 0.0).into(),
+      size: dpi::LogicalSize::new(8.0, 8.0).into(),
+    });
+    let hwnd = match Self::create_container_hwnd(parent, &attrs, true) {
+      Ok(h) => h,
+      Err(_) => return false,
+    };
+    wry_trace("prestart-container");
+
+    let data_directory = data_directory.map(|p| HSTRING::from(p.to_string_lossy().to_string()));
+    let additional_browser_args = additional_browser_args.unwrap_or_else(|| {
+      String::from("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection")
+    });
+    let (etx, erx) = mpsc::channel();
+    let options = CoreWebView2EnvironmentOptions::default();
+    let initiated = unsafe {
+      options.set_additional_browser_arguments(additional_browser_args);
+      options.set_are_browser_extensions_enabled(false);
+      let lcid = GetUserDefaultUILanguage();
+      let mut lang = [0; MAX_LOCALE_NAME as usize];
+      LCIDToLocaleName(lcid as u32, Some(&mut lang), LOCALE_ALLOW_NEUTRAL_NAMES);
+      options.set_language(String::from_utf16_lossy(&lang));
+      options.set_scroll_bar_style(COREWEBVIEW2_SCROLLBAR_STYLE_DEFAULT);
+      CreateCoreWebView2EnvironmentWithOptions(
+        PCWSTR::null(),
+        &data_directory.unwrap_or_default(),
+        &ICoreWebView2EnvironmentOptions::from(options),
+        &CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(
+          move |error_code, environment| {
+            let result: std::result::Result<ICoreWebView2Environment, Error> = (|| {
+              error_code?;
+              environment.ok_or_else(|| windows::core::Error::from(E_POINTER).into())
+            })();
+            etx.send(result)
+              .map_err(|_| windows::core::Error::from(E_UNEXPECTED))
+          },
+        )),
+      )
+    };
+    if initiated.is_err() {
+      wry_trace("prestart-env-issue-fail");
+      return false;
+    }
+    let env = match webview2_com::wait_with_pump(erx) {
+      Ok(Ok(env)) => env,
+      _ => {
+        wry_trace("prestart-env-fail");
+        return false;
+      }
+    };
+    wry_trace("prestart-env");
+    let Ok(env10) = env.cast::<ICoreWebView2Environment10>() else {
+      return false;
+    };
+    let Ok(controller_opts) = env10.CreateCoreWebView2ControllerOptions() else {
+      return false;
+    };
+    if controller_opts.SetIsInPrivateModeEnabled(false).is_err() {
+      return false;
+    }
+    let (tx, rx) = mpsc::channel();
+    let handler = CreateCoreWebView2ControllerCompletedHandler::create(Box::new(
+      move |error_code, controller| {
+        let result: Result<ICoreWebView2Controller> = (|| {
+          error_code?;
+          controller.ok_or_else(|| windows::core::Error::from(E_POINTER).into())
+        })();
+        tx.send(result)
+          .map_err(|_| windows::core::Error::from(E_UNEXPECTED))
+      },
+    ));
+    if env10
+      .CreateCoreWebView2ControllerWithOptions(hwnd, &controller_opts, &handler)
+      .is_err()
+    {
+      wry_trace("prestart-controller-issue-fail");
+      return false;
+    }
+    wry_trace("prestart-controller-issued");
+    PRESTARTED_CONTROLLER.with(|slot| {
+      *slot.borrow_mut() = Some(PrestartedController {
+        parent,
+        container: hwnd,
+        env,
+        rx,
+      });
+    });
+    true
+  }
+
   #[inline]
   fn new_in_hwnd(
     parent: HWND,
@@ -251,32 +380,75 @@ impl InnerWebView {
     wry_trace("start");
     let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
 
-    let hwnd = Self::create_container_hwnd(parent, &attributes, is_child)?;
-    wry_trace("container-hwnd");
-
+    let prestarted = PRESTARTED_CONTROLLER.with(|slot| {
+      let mut slot = slot.borrow_mut();
+      if slot.as_ref().map(|p| p.parent == parent).unwrap_or(false) {
+        slot.take()
+      } else {
+        None
+      }
+    });
     let drop_handler = attributes.drag_drop_handler.take();
     let bounds = attributes.bounds;
+    let prestarted_show = attributes.visible;
+
+    let (hwnd, env, controller, prestarted_used) = if let Some(p) = prestarted {
+      wry_trace("prestarted-take");
+      let PrestartedController {
+        container,
+        env,
+        rx,
+        ..
+      } = p;
+      match webview2_com::wait_with_pump(rx) {
+        Ok(Ok(controller)) => {
+          wry_trace("prestarted-controller-ready");
+          (container, env, controller, true)
+        }
+        _ => {
+          wry_trace("prestarted-controller-fail");
+          let hwnd = Self::create_container_hwnd(parent, &attributes, is_child)?;
+          let env = Self::create_environment(&attributes, pl_attrs.clone())?;
+          let controller = Self::create_controller(
+            hwnd,
+            &env,
+            attributes.incognito,
+            if attributes.transparent {
+              Some((0, 0, 0, 0))
+            } else {
+              attributes.background_color
+            },
+          )?;
+          (hwnd, env, controller, false)
+        }
+      }
+    } else {
+      let hwnd = Self::create_container_hwnd(parent, &attributes, is_child)?;
+      wry_trace("container-hwnd");
+
+      let background_color = if attributes.transparent {
+        Some((0, 0, 0, 0))
+      } else {
+        attributes.background_color
+      };
+
+      wry_trace("env-before");
+      let env = if let Some(env) = &pl_attrs.environment {
+        env.clone()
+      } else {
+        Self::create_environment(&attributes, pl_attrs.clone())?
+      };
+      wry_trace("env-after");
+      let controller =
+        Self::create_controller(hwnd, &env, attributes.incognito, background_color)?;
+      wry_trace("controller-after");
+      (hwnd, env, controller, false)
+    };
 
     let id = attributes
       .id
       .map(|id| id.to_string())
       .unwrap_or_else(|| (hwnd.0 as isize).to_string());
-
-    let background_color = if attributes.transparent {
-      Some((0, 0, 0, 0))
-    } else {
-      attributes.background_color
-    };
-
-    wry_trace("env-before");
-    let env = if let Some(env) = &pl_attrs.environment {
-      env.clone()
-    } else {
-      Self::create_environment(&attributes, pl_attrs.clone())?
-    };
-    wry_trace("env-after");
-    let controller = Self::create_controller(hwnd, &env, attributes.incognito, background_color)?;
-    wry_trace("controller-after");
     let webview = Self::init_webview(
       parent,
       hwnd,
@@ -314,6 +486,11 @@ impl InnerWebView {
       w.set_bounds(bounds.unwrap_or_default())?;
     } else {
       w.resize_to_parent()?;
+    }
+    if prestarted_used && prestarted_show {
+      unsafe {
+        let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+      }
     }
 
     Ok(w)
