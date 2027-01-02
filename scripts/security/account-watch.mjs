@@ -74,17 +74,22 @@ function collectPs() {
     '  if ($in -and $s.Trim()) { [void]$members.Add($s.Trim()) }',
     '}',
     '$keys = New-Object System.Collections.ArrayList',
+    '$unreadable = New-Object System.Collections.ArrayList',
     `foreach ($p in @(${KEY_FILES.map((f) => `'${f.replace(/'/g, "''")}'`).join(',')})) {`,
     '  if (Test-Path $p) {',
-    "    Get-Content $p | Where-Object { $_ -and $_ -notmatch '^\\s*#' } | ForEach-Object {",
-    "      $norm = ($_ -replace '\\s+',' ').Trim()",
-    '      $sha = [System.Security.Cryptography.SHA256]::Create().ComputeHash([System.Text.Encoding]::UTF8.GetBytes($norm))',
-    "      $fp = (-join ($sha | ForEach-Object { $_.ToString('x2') })).Substring(0,16)",
-    '      [void]$keys.Add("$p|$fp")',
+    '    try {',
+    "      Get-Content $p -ErrorAction Stop | Where-Object { $_ -and $_ -notmatch '^\\s*#' } | ForEach-Object {",
+    "        $norm = ($_ -replace '\\s+',' ').Trim()",
+    '        $sha = [System.Security.Cryptography.SHA256]::Create().ComputeHash([System.Text.Encoding]::UTF8.GetBytes($norm))',
+    "        $fp = (-join ($sha | ForEach-Object { $_.ToString('x2') })).Substring(0,16)",
+    '        [void]$keys.Add("$p|$fp")',
+    '      }',
+    '    } catch {',
+    '      [void]$unreadable.Add($p)',
     '    }',
     '  }',
     '}',
-    "@{ 'local-user' = $users; 'admin-group' = $members.ToArray(); 'ssh-key' = $keys.ToArray() } | ConvertTo-Json -Compress -Depth 4",
+    "@{ 'local-user' = $users; 'admin-group' = $members.ToArray(); 'ssh-key' = $keys.ToArray(); 'ssh-unreadable' = $unreadable.ToArray() } | ConvertTo-Json -Compress -Depth 4",
   ]
   return parts.join('; ')
 }
@@ -97,9 +102,16 @@ function collect() {
   const last = String(out).trim().split(/\r?\n/).filter(Boolean).pop()
   const parsed = JSON.parse(last)
   /* ConvertTo-Json 对单元素会退化成字符串而不是数组 —— 统一成数组。 */
-  for (const id of ['local-user', 'admin-group', 'ssh-key']) {
+  for (const id of ['local-user', 'admin-group', 'ssh-key', 'ssh-unreadable']) {
     if (!Array.isArray(parsed[id])) parsed[id] = parsed[id] === null || parsed[id] === undefined ? [] : [parsed[id]]
   }
+  /* 读不到 ≠ 没有:以非提权身份跑时 administrators_authorized_keys 是 ACL 拒绝(Get-Content Access denied),
+     旧写法静默得空数组 ⇒ 同一格在低权限跑成「ssh-key 0 枚」、高权限跑成「多出 2 枚 ⇒ breach」,
+     基线若在低权限下建立就把真实公钥漏记。取不到整轮抛给上层落 undetermined,不记绿也不冒红。 */
+  if (parsed['ssh-unreadable'].length > 0) {
+    throw new Error(`ssh 授权文件不可读(权限不足,本轮不判定): ${parsed['ssh-unreadable'].join('、')}`)
+  }
+  delete parsed['ssh-unreadable']
   return parsed
 }
 
