@@ -5,14 +5,15 @@
 // env-egress-probe.mjs — 出口探测（2026-12-16 补回仓库；2027-01-02 修复默认探测目标与超时）
 // 用途：确认本机到公网/自家域名的出口是否通、耗时多少，给运维排障与巡检用。
 // 用法：node scripts/env-egress-probe.mjs [url ...]
-//   缺省探测：https://ipv4.icanhazip.com（看出口公网 IP）与 https://api.aizhs.top/api/health
-//   为什么不探 api.ipify.org：该域名对本机恒 ECONNRESET（见 scripts/check-egress-ip-drift.mjs 同源备注），
-//   旧默认目标必然失败 ⇒ 任务每轮 exit 1 ⇒ 调度体检每天一封「失效」误报。
+//   缺省只探生产自有域名健康接口 https://api.aizhs.top/api/health（唯一判定任务成败的目标）。
+//   不再把公网出口 IP 查询站算进缺省成败：api.ipify.org 对本机恒 ECONNRESET（见 check-egress-ip-drift 备注），
+//   ipv4.icanhazip.com 也实测 20 秒超时随机失败 ⇒ 任一外站抖动都会让计划任务 exit 1，
+//   调度体检随之报「任务失效」误报；要查出口 IP 请显式传 URL（或看 check-egress-ip-drift）。
 //   超时 20 秒：api.aizhs.top 经公网边缘回源实测 7~15 秒，原 8 秒超时会随机判失败。
 // 退出码：全部通 0；任一不通 1；无网络/参数错 2。
 // 兼容计划任务沿用的开关参数(--json 等),只把真正像 URL 的参数当作探测目标
 const urls = process.argv.slice(2).filter((a) => !a.startsWith('--'))
-const targets = urls.length ? urls : ['https://ipv4.icanhazip.com', 'https://api.aizhs.top/api/health']
+const targets = urls.length ? urls : ['https://api.aizhs.top/api/health']
 const PROBE_TIMEOUT_MS = Math.max(1000, Number(process.env.IHUI_EGRESS_PROBE_TIMEOUT_MS) || 20000)
 
 // 本机 hosts 把 www/api.aizhs.top 指到 127.0.0.1 的本机边缘(自签证书);
@@ -56,7 +57,11 @@ async function probe(url) {
 let failed = 0
 for (const url of targets) {
   let r = await probe(url)
-  if (!r.ok) r = await probe(url) // 瞬时抖动重试一次；两轮都不通才计失败，避免单次抖动变成调度失效
+  // 瞬时抖动(边缘回源/部署切流重启)重试到最多 3 次，每次隔 1.5 秒；全部不通才计失败
+  for (let attempt = 2; !r.ok && attempt <= 3; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    r = await probe(url)
+  }
   if (!r.ok) failed += 1
   console.log(`${r.ok ? 'OK  ' : 'FAIL'} ${String(r.status).padEnd(3)} ${String(r.ms).padStart(5)}ms  ${r.url}  ${r.body}`)
 }

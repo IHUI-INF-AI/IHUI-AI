@@ -7,8 +7,9 @@
  *
  * 立因：env-egress-probe 的旧默认目标 api.ipify.org 对本机恒 ECONNRESET，
  * 加上 8 秒超时让 api.aizhs.top 经公网回源经常超时 ⇒ 计划任务每轮 exit 1
- * ⇒ 调度体检每天发一封「任务失效」误报。2027-01-02 已把默认目标换成可达
- * 端点并放宽超时、增加单次重试；本锁钉死这些默认值不得回退。
+ * ⇒ 调度体检每天发一封「任务失效」误报；换成 icanhazip 后该外站又实测 20 秒超时。
+ * 最终口径：缺省只把自家生产健康接口算作任务成败（外站 IP 查询不参与），超时放宽到 20 秒并做 3 次退避重试；
+ * 本锁钉死这些默认值不得回退。
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -16,13 +17,13 @@ import test from 'node:test'
 
 const src = readFileSync(new URL('../env-egress-probe.mjs', import.meta.url), 'utf8')
 
-test('默认探测目标不得回退到本机不可达的 api.ipify.org', () => {
+test('缺省成败目标只能是自家生产健康接口，不得把第三方出口 IP 站算进任务失败', () => {
   const m = src.match(/const targets\s*=\s*urls\.length\s*\?\s*urls\s*:\s*\[([^\]]*)\]/)
   assert.ok(m, '应保留「未传参时使用默认目标数组」的写法')
   const defaults = m[1]
   assert.doesNotMatch(defaults, /api\.ipify\.org/, '旧默认目标 api.ipify.org 对本机恒失败，禁止回潮')
-  assert.match(defaults, /https:\/\/ipv4\.icanhazip\.com/, '默认出口 IP 探测应使用可达的 icanhazip')
-  assert.match(defaults, /https:\/\/api\.aizhs\.top\/api\/health/, '默认应探测自有域名健康接口')
+  assert.doesNotMatch(defaults, /icanhazip/, '第三方 IP 查询站抖动会冒充生产故障（实测 20 秒超时），不得进缺省成败目标')
+  assert.match(defaults, /^'https:\/\/api\.aizhs\.top\/api\/health'$|^"https:\/\/api\.aizhs\.top\/api\/health"$/, '缺省应只探测自家生产健康接口')
 })
 
 test('探测超时默认不得低于 15 秒且保留环境变量可调', () => {
@@ -31,7 +32,8 @@ test('探测超时默认不得低于 15 秒且保留环境变量可调', () => {
   assert.ok(Number(m[1]) >= 15000, `默认超时 ${m[1]}ms 低于 15 秒，公网回源 7~15 秒时会随机判失败`)
 })
 
-test('单次探测失败必须重试一次，避免瞬时抖动变成调度失效', () => {
-  assert.match(src, /let r = await probe\(url\)\s*\r?\n\s*if \(!r\.ok\) r = await probe\(url\)/)
+test('单次探测失败必须间隔重试到最多 3 次，避免瞬时抖动变成调度失效', () => {
+  assert.match(src, /for \(let attempt = 2; !r\.ok && attempt <= 3; attempt\+\+\)/)
+  assert.match(src, /setTimeout\(resolve, 1500\)/)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
