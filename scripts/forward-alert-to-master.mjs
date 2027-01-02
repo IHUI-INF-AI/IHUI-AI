@@ -208,7 +208,11 @@ export async function sendAlertIngest(payload, opts = {}) {
   const endpoint = opts.endpoint || resolveIngestEndpoint()
   const token = opts.token || mintBearerToken(opts.target)
   const fetchImpl = opts.fetchImpl || fetch
-  const retries = Math.max(0, Number(opts.retries ?? 2))
+  // 2026-01-02：转交是在邮件送达后独立后台进程里跑的，AI 服务滚动重启/短暂不可达时
+  // 原先只重试 2 次（约 4 秒）就放弃，历史上有 2 条告警转交失败后彻底丢失。这里把默认
+  // 重试拉长到约 3.5 分钟（逐次退避），覆盖常规部署重启窗口；仍硬性跳过 401/403/4xx。
+  const retries = Math.max(0, Number(opts.retries ?? 7))
+  const retryDelaysMs = [1000, 3000, 10000, 20000, 30000, 30000, 30000, 30000]
   const sleep = opts.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)))
   let lastResult = { status: 'failed', error: '未发送' }
   for (let attempt = 0; attempt <= retries; attempt += 1) {
@@ -236,7 +240,9 @@ export async function sendAlertIngest(payload, opts = {}) {
     } catch (e) {
       lastResult = { status: 'failed', error: redactSecrets(String(e?.message || e)).slice(0, 200) }
     }
-    if (attempt < retries) await sleep(attempt === 0 ? 1000 : 3000)
+    if (attempt < retries) {
+      await sleep(retryDelaysMs[Math.min(attempt, retryDelaysMs.length - 1)])
+    }
   }
   return lastResult
 }
