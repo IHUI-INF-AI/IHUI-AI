@@ -5276,6 +5276,41 @@ function enumerateEditorBlockMatches(
   })
 }
 
+interface EditorGlobalNode {
+  readonly node: Text
+  readonly start: number
+  readonly end: number
+}
+
+function enumerateEditorGlobalMatches(
+  doc: Document,
+  search: string,
+  matchCase: boolean,
+): { readonly nodes: EditorGlobalNode[]; readonly matches: readonly EditorTextMatch[] } {
+  const blocks = enumerateEditorBlockMatches(doc, search, matchCase)
+  const nodes: EditorGlobalNode[] = []
+  let combined = ''
+  for (const block of blocks) {
+    for (const item of block.nodes) {
+      const start = combined.length
+      combined += item.node.data
+      nodes.push({ node: item.node, start, end: combined.length })
+    }
+  }
+  const needle = matchCase ? search : search.toLocaleLowerCase()
+  if (!needle) return { nodes, matches: [] }
+  const haystack = matchCase ? combined : combined.toLocaleLowerCase()
+  const matches: EditorTextMatch[] = []
+  let from = 0
+  while (from <= haystack.length - needle.length) {
+    const index = haystack.indexOf(needle, from)
+    if (index < 0) break
+    matches.push({ start: index, length: search.length })
+    from = index + needle.length
+  }
+  return { nodes, matches }
+}
+
 /** 解析编辑器 HTML；环境不提供 DOMParser 时返回 null，调用方按空结果处理。 */
 function parseEditorDocument(html: string): Document | null {
   if (typeof DOMParser === 'undefined') return null
@@ -5296,20 +5331,12 @@ export function countDocxEditorMatches(
   search: string,
   options: { readonly matchCase?: boolean } = {},
 ): number {
-  const matchCase = options.matchCase === true
   if (!search) return 0
   const doc = parseEditorDocument(html)
   if (!doc) return 0
-  return enumerateEditorBlockMatches(doc, search, matchCase).reduce(
-    (sum, block) => sum + block.matches.length,
-    0,
-  )
+  return enumerateEditorGlobalMatches(doc, search, options.matchCase === true).matches.length
 }
 
-/**
- * 在文档编辑器 HTML 中跨内联样式节点查找并全部替换文本。
- * 按块级段落逐段处理，不跨段落匹配；替换文本继承匹配起始处的字符样式。
- */
 export function replaceDocxEditorText(
   html: string,
   search: string,
@@ -5319,42 +5346,34 @@ export function replaceDocxEditorText(
   if (!search) return { html, count: 0 }
   const doc = parseEditorDocument(html)
   if (!doc) return { html, count: 0 }
-  const matchCase = options.matchCase === true
-  const blocks = enumerateEditorBlockMatches(doc, search, matchCase)
-  let total = 0
-
-  for (const { nodes, matches } of blocks) {
-    if (nodes.length === 0 || matches.length === 0) continue
-    total += matches.length
-
-    for (let matchIndex = matches.length - 1; matchIndex >= 0; matchIndex -= 1) {
-      const start = matches[matchIndex]!.start
-      const end = start + search.length - 1
-      const startIndex = nodes.findIndex(
-        (item) => item.start <= start && start < item.start + item.originalLength,
-      )
-      const endIndex = nodes.findIndex(
-        (item) => item.start <= end && end < item.start + item.originalLength,
-      )
-      if (startIndex < 0 || endIndex < 0) continue
-      const startItem = nodes[startIndex]!
-      const endItem = nodes[endIndex]!
-      const startOffset = start - startItem.start
-      const endOffset = end - endItem.start
-      if (startIndex === endIndex) {
-        const data = startItem.node.data
-        startItem.node.data = data.slice(0, startOffset) + replacement + data.slice(endOffset + 1)
-        continue
-      }
-      startItem.node.data = startItem.node.data.slice(0, startOffset) + replacement
-      endItem.node.data = endItem.node.data.slice(endOffset + 1)
-      for (let index = startIndex + 1; index < endIndex; index += 1) {
-        nodes[index]!.node.data = ''
-      }
+  const { nodes, matches } = enumerateEditorGlobalMatches(doc, search, options.matchCase === true)
+  if (nodes.length === 0 || matches.length === 0) return { html, count: 0 }
+  const locate = (offset: number): { index: number; offset: number } => {
+    for (let index = 0; index < nodes.length; index += 1) {
+      const item = nodes[index]!
+      if (offset >= item.start && offset < item.end) return { index, offset: offset - item.start }
+    }
+    const lastIndex = nodes.length - 1
+    return { index: lastIndex, offset: (nodes[lastIndex]?.node.data.length ?? 1) - 1 }
+  }
+  for (let matchIndex = matches.length - 1; matchIndex >= 0; matchIndex -= 1) {
+    const match = matches[matchIndex]!
+    const start = locate(match.start)
+    const end = locate(match.start + match.length - 1)
+    const startNode = nodes[start.index]!.node
+    const endNode = nodes[end.index]!.node
+    if (start.index === end.index) {
+      const data = startNode.data
+      startNode.data = data.slice(0, start.offset) + replacement + data.slice(end.offset + 1)
+      continue
+    }
+    startNode.data = startNode.data.slice(0, start.offset) + replacement
+    endNode.data = endNode.data.slice(end.offset + 1)
+    for (let index = start.index + 1; index < end.index; index += 1) {
+      nodes[index]!.node.data = ''
     }
   }
-
-  return total > 0 ? { html: doc.body.innerHTML, count: total } : { html, count: 0 }
+  return { html: doc.body.innerHTML, count: matches.length }
 }
 
 export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[] {
