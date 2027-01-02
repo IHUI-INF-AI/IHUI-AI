@@ -866,7 +866,6 @@
 {"path":"apps/web/public/fonts/HarmonyOS_SansSC_Bold.subset.woff2","reason":"HEAD 删除历史重建:该路径在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件(2026-12-26 回潮治理后重建)","until":null}
 {"path":"apps/web/public/fonts/HarmonyOS_SansSC_Medium.subset.woff2","reason":"HEAD 删除历史重建:该路径在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件(2026-12-26 回潮治理后重建)","until":null}
 {"path":"apps/web/public/fonts/HarmonyOS_SansSC_Regular.subset.woff2","reason":"HEAD 删除历史重建:该路径在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件(2026-12-26 回潮治理后重建)","until":null}
-{"path":"apps/web/public/fonts/slices/HarmonyOS_SansSC_Regular-10.woff2","reason":"HEAD 删除历史重建:该路径在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件(2026-12-26 回潮治理后重建)","until":null}
 {"path":"apps/web/public/footer/platforms/android.svg","reason":"HEAD 删除历史重建:该路径在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件(2026-12-26 回潮治理后重建)","until":null}
 {"path":"apps/web/public/footer/platforms/cli.svg","reason":"HEAD 删除历史重建:该路径在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件(2026-12-26 回潮治理后重建)","until":null}
 {"path":"apps/web/public/footer/platforms/desktop.svg","reason":"HEAD 删除历史重建:该路径在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件(2026-12-26 回潮治理后重建)","until":null}

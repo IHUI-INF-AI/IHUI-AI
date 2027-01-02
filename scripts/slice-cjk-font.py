@@ -28,7 +28,6 @@ import json
 import subprocess
 import sys
 from collections import Counter
-from io import BytesIO
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
@@ -39,13 +38,14 @@ FONTS = WEB / "public" / "fonts"
 OUT_DIR = FONTS / "slices"
 CSS_PATH = WEB / "app" / "font-slices.css"
 MANIFEST_PATH = ROOT / "scripts" / "data" / "font-slices-manifest.json"
-PYFTSUBSET = Path(sys.executable).with_name("Scripts") / "pyftsubset.exe"
+PYFTSUBSET = Path(sys.executable).parent / "pyftsubset.exe"
 
-# 字重面 → 源文件名。1500/900 不在全站常用档,不为它们付体积。
+# 字重面 → 源 TTF 文件名。直接切完整 TTF：fontTools 读取 29k 码位的 WOFF2 解压极慢(单次实测 90s)，
+# TTF 原始轮廓同源且可秒级切片；线上原始 WOFF2 与完整 TTF 同源同步发布。1500/900 不在全站常用档,不为它们付体积。
 FACES = [
-    ("Regular", "HarmonyOS_SansSC_Regular.gb2312-l12.woff2", "400"),
-    ("Medium", "HarmonyOS_SansSC_Medium.gb2312-l1.woff2", "500"),
-    ("Bold", "HarmonyOS_SansSC_Bold.gb2312-l1.woff2", "600 800"),
+    ("Regular", "HarmonyOS_Sans_SC.ttf", "400"),
+    ("Medium", "HarmonyOS_Sans_SC_Medium.ttf", "500"),
+    ("Bold", "HarmonyOS_Sans_SC_Bold.ttf", "600 800"),
 ]
 
 # 分片规模:前几片覆盖高频字,后面几何增长 —— 常用页只落在前 3~5 片。
@@ -103,7 +103,7 @@ def corpus_frequency() -> Counter:
 
 
 def face_chars(src: Path) -> set[str]:
-    font = TTFont(BytesIO(src.read_bytes()), lazy=True)
+    font = TTFont(str(src), lazy=True)
     cmap = font.getBestCmap()
     chars = {chr(cp) for cp in cmap if 0x20 <= cp <= 0xFFFF}
     font.close()
@@ -182,9 +182,10 @@ def main() -> int:
                 f"--output-file={dst}",
                 "--flavor=woff2",
                 f"--unicodes={unicodes}",
-                "--layout-features=*",
-                "--name-IDs=*",
-                "--name-languages=*",
+                # 只保留 kern：完整字库上 --layout-features=* 的闭包会拖到分钟级/片；
+                # 汉字无连字需求，kern 保留西文/数字字距，3500 字实测 3.6s/片。
+                "--layout-features=kern",
+                "--name-IDs=1,2,3,4,6",
                 "--notdef-glyph",
                 "--notdef-outline",
                 "--recommended-glyphs",
