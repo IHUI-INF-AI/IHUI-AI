@@ -1383,7 +1383,7 @@ test('ES-5 接线锁:两维都必须真接在 main 上,且都不参与退出码(
   const src = rawSource()
   assert.match(src, /meta\.envShape = judgeEnvShape\(/, '判据造好没装车 = 没有(§0.9);上一轮正是断在这一格')
   assert.match(src, /meta\.bootStart = judgeBootStart\(/, '同上:D5 必须接在 main,而不是只住在自检档里')
-  const fn = src.slice(src.indexOf('export function computeExitCode'), src.indexOf('// ---------------------------------------------------------------------------\n// CLI 参数'))
+  const fn = src.slice(src.indexOf('function computeExitCode'), src.indexOf('// ---------------------------------------------------------------------------\n// CLI 参数'))
   assert.ok(fn, '取到 computeExitCode 函数体')
   assert.doesNotMatch(fn, /envShape|bootStart/, 'env/开机自启两维判的是机器现状 ⇒ 结构上不得进退出码')
 })

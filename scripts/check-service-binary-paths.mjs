@@ -96,7 +96,7 @@ import path from 'node:path'
 import { hostname } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitFaceEscapesToRepo, isAllowedScratchRoot, mkScratch, rmScratch } from './lib/scratch-dir.mjs'
-import { NSSM_EXE } from './lib/nssm-path.mjs'
+import { NSSM_EXE, decodeNssm } from './lib/nssm-path.mjs'
 
 /** 解释器候选(合并自对侧):装了 PS7 优先它(AGENTS §27),in-box 兜底。
  *  ⚠ 本机 2026-09-28 现读 $PSVersionTable:**两者都是 7.6.2**,所以这条不是"两套引擎取其一",
@@ -158,19 +158,11 @@ const unmeasured = (reason) => ({ kind: 'unmeasured', reason: String(reason ?? '
 // ---------------------------------------------------------------------------
 
 /**
- * nssm 输出解码。实测 stdout 是**无 BOM 的 UTF-16LE**(NUL 占比 ~0.5);不假设一定有 BOM,
+ * nssm 输出解码(真相源已下沉到 lib/nssm-path.mjs,此处 re-export 保既有 import 兼容;禁再抄第二份)。
+ * 实测 stdout 是**无 BOM 的 UTF-16LE**(NUL 占比 ~0.5);不假设一定有 BOM,
  * 按 NUL 密度识别,识别不了退回 utf8 并如实标 encoding。
  */
-export function decodeNssm(buf) {
-  const b = Buffer.isBuffer(buf) ? buf : Buffer.alloc(0)
-  if (b.length === 0) return { encoding: 'empty', text: '' }
-  let nul = 0
-  for (const byte of b) if (byte === 0) nul++
-  const ratio = nul / b.length
-  if (b[0] === 0xff && b[1] === 0xfe) return { encoding: 'utf16le', text: b.toString('utf16le').replace(/^\uFEFF/, '') }
-  if (ratio >= 0.25 && b.length % 2 === 0) return { encoding: 'utf16le', text: b.toString('utf16le') }
-  return { encoding: 'utf8', text: b.toString('utf8') }
-}
+export { decodeNssm }
 
 /**
  * 把一次 nssm get 的原始结果折叠成一个维度。

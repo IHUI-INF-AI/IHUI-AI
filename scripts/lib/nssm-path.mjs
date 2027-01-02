@@ -21,21 +21,30 @@ export function resolveNssmExe(env = process.env) {
 export const NSSM_EXE = resolveNssmExe()
 
 /**
- * 解码 nssm.exe 的输出字节。
+ * 解码 nssm.exe 的输出字节(全仓唯一实现;2027-01-02 从 check-service-binary-paths.mjs 迁入此处,
+ * 那边 re-export 保兼容 —— 原先"禁抄第二份"的约定不变,只是真相源下沉到本模块)。
  *
  * 实测(2027-01-02,nssm 2.24 win64,Windows 管道):`nssm get <svc> AppEnvironmentExtra`
  * 输出的是 **UTF-16LE**(无 BOM,首字节形如 `49 00 48 00` = "I\0H\0")。按 utf8 直读会得到
  * 「I\0H\0U\0I\0_…」这种夹 NUL 的键名 —— 键名与基线/CRITICAL_ENV 全对不上,于是
  * 「关键防线开关缺失」成了永不消失的假 breach(service-drift.jsonl 自 2026-12-16 起 2600+ 轮全红)。
- * 判别:有 UTF-16 BOM,或前 256 字节里出现 NUL(ASCII 字符在 UTF-16LE 里的高字节恒为 0)⇒ 按 utf16le 解,否则 utf8。
+ *
+ * @returns {{encoding:'empty'|'utf16le'|'utf8', text:string}}
  */
+export function decodeNssm(buf) {
+  const b = Buffer.isBuffer(buf) ? buf : Buffer.alloc(0)
+  if (b.length === 0) return { encoding: 'empty', text: '' }
+  let nul = 0
+  for (const byte of b) if (byte === 0) nul++
+  const ratio = nul / b.length
+  if (b[0] === 0xff && b[1] === 0xfe) return { encoding: 'utf16le', text: b.toString('utf16le').replace(/^\uFEFF/, '') }
+  if (ratio >= 0.25 && b.length % 2 === 0) return { encoding: 'utf16le', text: b.toString('utf16le') }
+  return { encoding: 'utf8', text: b.toString('utf8') }
+}
+
+/** 只要解码后的文本。 */
 export function decodeNssmOutput(buf) {
-  const b = Buffer.isBuffer(buf) ? buf : Buffer.from(String(buf ?? ''), 'utf8')
-  if (b.length >= 2 && b[0] === 0xff && b[1] === 0xfe) return b.subarray(2).toString('utf16le')
-  if (b.length >= 2 && b[0] === 0xfe && b[1] === 0xff) return Buffer.from(b.subarray(2)).swap16().toString('utf16le')
-  const n = Math.min(b.length, 256)
-  for (let i = 0; i < n; i++) if (b[i] === 0) return b.toString('utf16le')
-  return b.toString('utf8')
+  return decodeNssm(buf).text
 }
 
 /** 同步小睡(重试退避用,不引第三方依赖)。 */
