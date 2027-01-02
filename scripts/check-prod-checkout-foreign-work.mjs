@@ -116,8 +116,11 @@ const REG_SERVICES_KEY = 'HKLM\\SYSTEM\\CurrentControlSet\\Services'
  *  (逗号分隔)当次现读补充,不改代码就能把新载体纳进射程。 */
 const SERVICE_NAME_TOKEN = 'IHUI'
 const EXTRA_SERVICE_NAMES_ENV = 'IHUI_PROD_SERVICE_NAMES'
-/** 一次巡检最多读这么几枚服务键(超出如实登记 `svc-capped`,不静默截断判定面)。 */
-const MAX_SERVICES_SURVEYED = 24
+/** 一次巡检最多读这么几枚服务键(超出如实登记 `svc-capped`,不静默截断判定面)。
+ *  2027-01-02 实测本机名字带 IHUI 的服务已有 38 枚(蓝绿对、看门狗、监控导出器…),旧上限 24
+ *  让本巡检长期 `undet=svc-capped(38>24)` ⇒ 一直是「未判定」(guardian 记「连续 23736 分钟
+ *  取不到结论」)。上限提到 64 留出增长余量;按 0.8s/枚估算 38 枚约 32s,守护侧超时 120s 够用。 */
+const MAX_SERVICES_SURVEYED = 64
 /** 向上找"最近带 .git 的祖先"的层数上限(防一路逃到盘根把别人的目录当签出)。 */
 const ROOT_WALK_UP = 12
 /** ROOT 由脚本自身位置推导(守门 70:共享工作区 cwd 不可靠)。 */
