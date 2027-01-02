@@ -3740,7 +3740,7 @@ export function DocEditPanel({
                     value={newTableRows}
                     onChange={(event) => setNewTableRows(event.target.value)}
                     data-testid="doc-edit-new-table-rows"
-                    className="h-7 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
+                    className="h-7 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 </label>
                 <label className="flex items-center gap-1 text-muted-foreground">
@@ -3752,7 +3752,7 @@ export function DocEditPanel({
                     value={newTableCols}
                     onChange={(event) => setNewTableCols(event.target.value)}
                     data-testid="doc-edit-new-table-cols"
-                    className="h-7 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
+                    className="h-7 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 </label>
                 <Button
