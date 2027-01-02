@@ -242,27 +242,35 @@ export function MarkdownLink({
     const ext = (fileName.match(/\.([^.]+)$/)?.[1] ?? '').toLowerCase()
 
     return (
-      <TapTarget asChild><a
-        href={hrefStr}
-        target="_blank"
-        rel="noopener noreferrer"
-        download={fileName}
-        className="my-0 flex items-center gap-2 rounded-md border border-line-container bg-streamed-container-bg px-3 py-2 text-body transition-colors hover:bg-streamed-container-bg-hover"
-        onClick={(e) => {
-          // D76 残余②:正文产物链接反向聚焦。仅当消息流里有同锚点产物卡时接管
-          // (preventDefault + ihui:focus-artifact);无卡保持原下载行为不改语义。
-          // 修饰键/中键点击交还浏览器(与新标签页/另存为惯例一致)。
-          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
-          if (tryFocusArtifactFromLink(hrefStr)) e.preventDefault()
-        }}
+      <Button
+        asChild
+        variant="outline"
+        size="auto"
+        padX="3"
+        padY="2"
+        className="my-0 flex justify-start gap-2 bg-streamed-container-bg text-body shadow-none hover:bg-streamed-container-bg-hover hover:text-foreground"
       >
-        <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="truncate">{fileName}</span>
-        <span className="ml-auto shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge uppercase text-muted-foreground">
-          {ext}
-        </span>
-        <Download className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-      </a></TapTarget>
+        <a
+          href={hrefStr}
+          target="_blank"
+          rel="noopener noreferrer"
+          download={fileName}
+          onClick={(e) => {
+            // D76 残余②:正文产物链接反向聚焦。仅当消息流里有同锚点产物卡时接管
+            // (preventDefault + ihui:focus-artifact);无卡保持原下载行为不改语义。
+            // 修饰键/中键点击交还浏览器(与新标签页/另存为惯例一致)。
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
+            if (tryFocusArtifactFromLink(hrefStr)) e.preventDefault()
+          }}
+        >
+          <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="truncate">{fileName}</span>
+          <span className="ml-auto shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge uppercase text-muted-foreground">
+            {ext}
+          </span>
+          <Download className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+        </a>
+      </Button>
     )
   }
 

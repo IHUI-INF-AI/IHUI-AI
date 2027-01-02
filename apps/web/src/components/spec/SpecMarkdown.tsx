@@ -7,7 +7,7 @@
 import * as React from 'react'
 import type { SpecSection } from '@ihui/shared/spec/index'
 import { useTranslations } from 'next-intl'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 interface SpecMarkdownProps {
   sections: SpecSection[]
@@ -34,16 +34,21 @@ export function SpecMarkdown({ sections, markdown }: SpecMarkdownProps) {
       {sections.length > 0 && (
         <nav className="flex flex-wrap gap-1.5">
           {sections.map((s, i) => (
-            <TapTarget asChild key={i}><a
+            <Button
+              asChild
               key={i}
-              href={`#spec-section-${i}`}
-              onClick={() => setActive(i)}
-              className={`font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors hover:bg-accent ${
+              variant="ghost"
+              size="auto"
+              padX="2"
+              padY="0.5"
+              className={`hover:text-current text-inherit gap-0 justify-start whitespace-normal font-[weight:inherit] text-label shadow-none transition-colors hover:bg-accent ${
                 active === i ? 'bg-accent text-foreground' : 'text-muted-foreground'
               }`}
             >
-              {s.title}
-            </a></TapTarget>
+              <a href={`#spec-section-${i}`} onClick={() => setActive(i)}>
+                {s.title}
+              </a>
+            </Button>
           ))}
         </nav>
       )}

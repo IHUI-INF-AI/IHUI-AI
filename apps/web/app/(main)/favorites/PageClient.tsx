@@ -214,21 +214,29 @@ export default function FavoritesPageClient() {
         {SECTIONS.map(({ value, labelKey, Icon }) => {
           const active = activeSection === value
           return (
-            <Link
+            <Button
+              asChild
               key={value}
-              href={value === 'general' ? '/favorites' : `/favorites?tab=${value}`}
-              scroll={false}
-              aria-current={active ? 'page' : undefined}
+              variant="ghost"
+              size="auto"
+              padX="3"
+              padY="1.5"
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                'hover:bg-transparent hover:text-current text-inherit gap-1.5 justify-start whitespace-normal font-normal text-body font-medium shadow-none',
                 active
-                  ? 'bg-background text-foreground shadow-elevation-sm'
+                  ? 'bg-background text-foreground shadow-elevation-sm hover:bg-background'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              <Icon className="h-4 w-4" />
-              {t(labelKey)}
-            </Link>
+              <Link
+                href={value === 'general' ? '/favorites' : `/favorites?tab=${value}`}
+                scroll={false}
+                aria-current={active ? 'page' : undefined}
+              >
+                <Icon className="h-4 w-4" />
+                {t(labelKey)}
+              </Link>
+            </Button>
           )
         })}
       </nav>
