@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2027-01-02T12:05:23.933Z",
+  "sealedAt": "2027-01-02T12:15:35.597Z",
   "sealedBy": "root-guard --seal",
-  "reason": "2027-01-02 修小程序FONT结论识别/清理不存在服务条目/i18n离线包阈值按实测增长调整",
+  "reason": "2027-01-02 格式对账22空头豁免支持并补agent-teams聚合导出",
   "targets": [
     {
       "id": "guardian-runner",

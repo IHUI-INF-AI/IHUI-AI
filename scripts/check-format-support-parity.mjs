@@ -507,10 +507,15 @@ function readWaiverLedger(root = ROOT) {
   try {
     const parsed = JSON.parse(raw)
     const entries = Array.isArray(parsed?.entries) ? parsed.entries : null
-    if (!entries) return { entries: [], error: `${WAIVER_LEDGER_FILE} 无 entries 数组 ⇒ 不豁免` }
-    return { entries, error: null, schema: parsed?.schema ?? '无 schema 键' }
+    if (!entries) return { entries: [], hollowEntries: [], error: `${WAIVER_LEDGER_FILE} 无 entries 数组 ⇒ 不豁免` }
+    return {
+      entries,
+      hollowEntries: Array.isArray(parsed?.hollowEntries) ? parsed.hollowEntries : [],
+      error: null,
+      schema: parsed?.schema ?? '无 schema 键',
+    }
   } catch (e) {
-    return { entries: [], error: `${WAIVER_LEDGER_FILE} JSON 坏:${e?.message ?? e}` }
+    return { entries: [], hollowEntries: [], error: `${WAIVER_LEDGER_FILE} JSON 坏:${e?.message ?? e}` }
   }
 }
 
@@ -564,8 +569,18 @@ function runChecks(face, root = ROOT) {
   const buckets = buildBuckets(registry.exts, faceReads, familyOf)
   const ledger = readWaiverLedger(root)
   const waiver = applyWaivers(buckets.unregistered, ledger.entries)
-  // ③ 的有效集 = 原始命中集剔掉具名豁免(豁免必须能改判,否则等于没装这道台账)
-  const v = verdict({ ...buckets, unregistered: waiver.unregistered }, registry.exts.length, waiver)
+  // 2027-01-02:② 空头(登记了但无同族处理面)也支持具名豁免;同走 applyWaivers 的到期/缺键/腐烂校验,不另写一套。
+  const hollowWaiver = applyWaivers(buckets.hollow, ledger.hollowEntries ?? [])
+  const waiverIssues = {
+    staleWaivers: [...waiver.staleWaivers, ...hollowWaiver.staleWaivers],
+    malformed: [...waiver.malformed, ...hollowWaiver.malformed],
+  }
+  // ③ 的有效集 = 原始命中集剔掉具名豁免(豁免必须能改判,否则等于没装这道台账);② 同理
+  const v = verdict(
+    { ...buckets, hollow: hollowWaiver.unregistered, unregistered: waiver.unregistered },
+    registry.exts.length,
+    waiverIssues,
+  )
   const unknownFamily = registry.exts.filter((e) => familyOf.get(e) === 'unknown')
   return {
     face,
@@ -579,6 +594,8 @@ function runChecks(face, root = ROOT) {
     faceReads,
     buckets,
     waiver,
+    hollowWaiver,
+    waiverIssues,
     waiverLedgerError: ledger.error,
     unknownFamily,
     unmapped,
@@ -606,7 +623,9 @@ function printReport(result) {
     const list =
       key === 'unregistered'
         ? (result.waiver?.unregistered ?? result.buckets?.[key] ?? [])
-        : (result.buckets?.[key] ?? [])
+        : key === 'hollow'
+          ? (result.hollowWaiver?.unregistered ?? result.buckets?.[key] ?? [])
+          : (result.buckets?.[key] ?? [])
     console.log(`${key} → ${list.length} 个 → ${list.join(', ') || '无'}`)
     if (key === 'hollow')
       for (const e of list)
@@ -614,6 +633,11 @@ function printReport(result) {
     if (key === 'unregistered' && result.buckets?.unregisteredHits)
       for (const e of list)
         console.log(`  · ${e} 命中面:${result.buckets.unregisteredHits[e]}(上传白名单不收此档)`)
+  }
+  if (result.hollowWaiver?.waived?.length) {
+    console.log(`② 具名豁免生效 ${result.hollowWaiver.waived.length} 条(台账 ${WAIVER_LEDGER_FILE}):`)
+    for (const w of result.hollowWaiver.waived)
+      console.log(`  ✓ ${w.ext} owner=${w.owner} expires=${w.expires} 理由:${w.reason}`)
   }
   if (result.waiver?.waived?.length) {
     console.log(`③ 具名豁免生效 ${result.waiver.waived.length} 条(台账 ${WAIVER_LEDGER_FILE}):`)
