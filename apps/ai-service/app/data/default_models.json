@@ -1438,6 +1438,96 @@
       "_note": "2027-01-02:零成本公开图像通道,image.pollinations.ai/models 实测只列 sana 且 512x512 实测返回 image/jpeg;用于上游付费/失效时仍保留可用出图档。"
     },
     {
+      "id": "ihui_local_media/piper-zh-huayan-tts",
+      "name": "Piper 华研中文语音合成（本地离线）",
+      "provider": "ihui_local_media",
+      "context_length": 0,
+      "input_price": 0,
+      "caps": {
+        "supports_stream_usage": false,
+        "supports_tools": false,
+        "supports_vision": false,
+        "max_context": 0,
+        "protocol": "local_tts"
+      },
+      "tags": [
+        "tts"
+      ],
+      "_note": "2027-01-02:生产机本地 Piper ONNX 中文声线(piper/onnxruntime),零 key、零网络、零费用;健康探活核对模型文件与依赖在位。"
+    },
+    {
+      "id": "ihui_local_media/edge-xiaoxiao-tts",
+      "name": "微软晓晓中文语音合成（免费声线）",
+      "provider": "ihui_local_media",
+      "context_length": 0,
+      "input_price": 0,
+      "caps": {
+        "supports_stream_usage": false,
+        "supports_tools": false,
+        "supports_vision": false,
+        "max_context": 0,
+        "protocol": "free_tts"
+      },
+      "tags": [
+        "tts"
+      ],
+      "_note": "2027-01-02:免费 edge-tts 中文声线 zh-CN-XiaoxiaoNeural,无需 key;健康探活只读拉取微软声线清单核对在册,不发起合成请求。"
+    },
+    {
+      "id": "ihui_local_media/sensevoice-small-asr",
+      "name": "SenseVoice Small 中文语音识别（本地离线）",
+      "provider": "ihui_local_media",
+      "context_length": 0,
+      "input_price": 0,
+      "caps": {
+        "supports_stream_usage": false,
+        "supports_tools": false,
+        "supports_vision": false,
+        "max_context": 0,
+        "protocol": "local_asr"
+      },
+      "tags": [
+        "asr"
+      ],
+      "_note": "2027-01-02:生产机本地 sherpa-onnx SenseVoiceSmall int8 模型,零 key、零网络、零费用;健康探活核对 sherpa-onnx 依赖与模型/tokens 文件在位。"
+    },
+    {
+      "id": "ihui_local_media/rapidocr-zh",
+      "name": "RapidOCR 中文文字识别（本地离线）",
+      "provider": "ihui_local_media",
+      "context_length": 0,
+      "input_price": 0,
+      "caps": {
+        "supports_stream_usage": false,
+        "supports_tools": false,
+        "supports_vision": false,
+        "max_context": 0,
+        "protocol": "local_ocr"
+      },
+      "tags": [
+        "ocr"
+      ],
+      "_note": "2027-01-02:生产机本地 RapidOCR onnxruntime 引擎(模型随包,中英文),零 key、零网络、零费用;健康探活真实初始化本地引擎。"
+    },
+    {
+      "id": "ihui_local_media/agnes-video-local",
+      "name": "本地图文成片视频（零成本离线渲染）",
+      "provider": "ihui_local_media",
+      "context_length": 0,
+      "input_price": 0,
+      "caps": {
+        "supports_stream_usage": false,
+        "supports_tools": false,
+        "supports_vision": false,
+        "max_context": 0,
+        "protocol": "local_video"
+      },
+      "tags": [
+        "video"
+      ],
+      "_note": "2027-01-02:免费视频上游 Agnes 2.5-flash 实测 503 video_queue_full,付费档余额不足;本机用 OpenCV+Pillow+中文字体离线渲染 MP4(文字动态字幕卡 / 首帧图缓慢推镜),零网络零费用;健康探活真实打开 MP4 编码器写帧校验。"
+    },
+    {
       "id": "if/kimi-k2-thinking",
       "name": "Kimi K2 Thinking (Qoder AI unlimited free)",
       "provider": "qoder",

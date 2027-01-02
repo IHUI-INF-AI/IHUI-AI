@@ -848,6 +848,114 @@ def _gemini_metadata_ok(text: str) -> bool:
     )
 
 
+_LOCAL_MEDIA_PROVIDER = "ihui_local_media"
+
+
+async def _probe_local_media_model(
+    model_id: str,
+    category: str,
+    started: float,
+) -> ProbeOutcome | None:
+    """本地零成本媒体模型的真机就绪探活(2027-01-02 立)。
+
+    这些模型不经过任何外部厂商、也不需要 API key,不能拿"平台健康 + 目录在册"
+    冒充模型健康;逐档核对本机真实依赖、模型文件与编码器(全部零推理开销,
+    不发起付费请求、不消耗外部额度):
+
+    - piper-zh-huayan-tts: 本地 Piper ONNX 模型文件 + piper/onnxruntime 包在位
+    - edge-xiaoxiao-tts: 微软免费 edge-tts 声线清单只读接口可达且含目标声线
+    - sensevoice-small-asr: 本地 SenseVoiceSmall 模型与 tokens 在位 + sherpa-onnx 可导入
+    - rapidocr-zh: 本地 RapidOCR 引擎能真实初始化(模型随包)
+    - agnes-video-local: 本机 OpenCV/PIL/中文字体与 H.264/MP4 编码器可真实开写
+    """
+    lowered = (model_id or "").strip().lower()
+    bare = lowered.rsplit("/", 1)[-1]
+    if not lowered.startswith(f"{_LOCAL_MEDIA_PROVIDER}/") and bare not in {
+        "piper-zh-huayan-tts",
+        "edge-xiaoxiao-tts",
+        "sensevoice-small-asr",
+        "rapidocr-zh",
+        "agnes-video-local",
+    }:
+        return None
+
+    def _ok() -> ProbeOutcome:
+        return _modality_ok(200, started)
+
+    def _fail(message: str) -> ProbeOutcome:
+        return _modality_fail(0, "", started, force_model_level=True, message=message)
+
+    def _has_module(name: str) -> bool:
+        import importlib.util
+
+        return importlib.util.find_spec(name) is not None
+
+    try:
+        if bare == "piper-zh-huayan-tts":
+            from ..core import tts_piper
+
+            if not tts_piper.available():
+                return _fail("本地 Piper 中文语音模型文件缺失(PIPER_MODEL_PATH 指向的文件不存在)")
+            if not _has_module("piper") or not _has_module("onnxruntime"):
+                return _fail("本地 Piper 语音合成依赖缺失(需要 piper 与 onnxruntime)")
+            return _ok()
+
+        if bare == "edge-xiaoxiao-tts":
+            if not _has_module("edge_tts"):
+                return _fail("免费 edge-tts 语音合成依赖缺失")
+            import edge_tts
+
+            try:
+                voices = await asyncio.wait_for(edge_tts.list_voices(), timeout=6.0)
+            except asyncio.TimeoutError:
+                return _fail("微软免费语音声线清单探测超时(6s)")
+            names = {
+                str(item.get("ShortName") or "")
+                for item in (voices or [])
+                if isinstance(item, dict)
+            }
+            if "zh-CN-XiaoxiaoNeural" in names:
+                return _ok()
+            return _fail("微软免费语音声线清单未包含 zh-CN-XiaoxiaoNeural")
+
+        if bare == "sensevoice-small-asr":
+            if not _has_module("sherpa_onnx"):
+                return _fail("本地语音识别依赖缺失(sherpa-onnx)")
+            from ..routers import voice_stt
+
+            configured = getattr(voice_stt, "_sensevoice_configured", None)
+            if not callable(configured) or not configured():
+                return _fail("本地 SenseVoiceSmall 模型文件或开关未就绪(SENSEVOICE_*)")
+            return _ok()
+
+        if bare == "rapidocr-zh":
+            from .sag2_lexical import ocr_text
+
+            if not _has_module("rapidocr_onnxruntime"):
+                return _fail("本地 OCR 依赖缺失(rapidocr-onnxruntime)")
+            try:
+                engine, reason = await asyncio.wait_for(
+                    asyncio.to_thread(ocr_text._get_rapid), timeout=20.0
+                )
+            except asyncio.TimeoutError:
+                return _fail("本地 RapidOCR 引擎初始化超时(20s)")
+            if engine is None:
+                return _fail(f"本地 RapidOCR 引擎未就绪: {reason or '未知原因'}")
+            return _ok()
+
+        if bare == "agnes-video-local":
+            from . import local_video
+
+            ready, reason = await asyncio.to_thread(local_video.available)
+            if ready:
+                return _ok()
+            return _fail(f"本地视频渲染引擎未就绪: {reason or '未知原因'}")
+    except Exception as e:  # noqa: BLE001 - 探活异常必须判失败并留因,不能抛上去
+        return _fail(f"本地媒体探活异常: {type(e).__name__}: {e}")
+
+    return _fail(f"本地媒体模型未登记探活: {model_id or category}")
+
+
 async def _probe_non_chat_model(
     model_id: str,
     provider_hint: str,
@@ -855,6 +963,9 @@ async def _probe_non_chat_model(
 ) -> ProbeOutcome:
     """非对话模型模型级探活入口:只按真实协议发零计费请求,不再直接返回健康。"""
     started = time.monotonic()
+    local_outcome = await _probe_local_media_model(model_id, category, started)
+    if local_outcome is not None:
+        return local_outcome
     target = _build_probe_target(model_id, provider_hint)
     if target is None:
         return _modality_fail(

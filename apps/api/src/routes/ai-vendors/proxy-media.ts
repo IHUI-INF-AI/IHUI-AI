@@ -6,8 +6,13 @@
  * 多媒体生成代理子路由:Suno(5 端点)+ Sora2(4 端点)。
  */
 import { z } from 'zod'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { success, error } from '../../utils/response.js'
 import { buildSchema } from '../../utils/swagger.js'
+import { aiServiceFetch } from '../../utils/ai-service-fetch.js'
+import { publicUploadsDir } from '../../utils/upload-paths.js'
 import {
   requireAuth,
   callVendor,
@@ -345,6 +350,48 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
       // 目录 id 带 provider 前缀(`agnes/agnes-video-2.5-flash`),上游只认裸名 ⇒ 先取裸名,
       // 否则 isV25 判假会走 v2.0 参数版(宽/高)并把 `agnes/` 前缀送去上游(404 model_not_found)。
       const model = bareMediaModelId(rest.model) || 'agnes-video-2.5-flash'
+      // 2027-01-02:本地零成本图文成片档(离线 OpenCV/Pillow 渲染 MP4)。免费 Agnes 2.5-flash
+      // 实测持续 503 video_queue_full、付费档余额不足,该档不调用任何外部厂商,也不扣积分。
+      if (model === 'agnes-video-local') {
+        try {
+          const resp = await aiServiceFetch(request, '/api/video/local', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: rest.prompt ?? '',
+              duration: Math.max(1, Math.min(15, rest.duration ?? 5)),
+              image,
+            }),
+            timeoutMs: 45_000,
+          })
+          const payload = (await resp.json().catch(() => null)) as {
+            data?: { video_base64?: string; filename?: string }
+            detail?: string
+          } | null
+          const videoBase64 = payload?.data?.video_base64 ?? ''
+          if (!resp.ok || !videoBase64) {
+            return reply
+              .status(503)
+              .send(error(503, payload?.detail || '本地视频渲染服务暂时不可用'))
+          }
+          const uploadDir = publicUploadsDir()
+          if (!existsSync(uploadDir)) mkdirSync(uploadDir, { recursive: true })
+          const fileId = `local-video-${Date.now()}-${randomUUID().slice(0, 8)}.mp4`
+          writeFileSync(join(uploadDir, fileId), Buffer.from(videoBase64, 'base64'))
+          const videoUrl = `/uploads/${fileId}`
+          const task = createTask(request.userId!, 'agnes', 'video', {
+            video_url: videoUrl,
+            local_video: true,
+            filename: payload?.data?.filename ?? fileId,
+          })
+          task.status = 'succeeded'
+          return reply.send(success({ taskId: task.taskId, status: task.status, raw: task.result }))
+        } catch (e) {
+          return reply
+            .status(503)
+            .send(error(503, `本地视频渲染失败: ${e instanceof Error ? e.message : String(e)}`))
+        }
+      }
       // 2.5 系列(现存):mode 必填(缺省按有无 image 补 text/image),size 仅 720P(缺省 720P),
       // 不收 width/height/num_frames/frame_rate
       // v2.0 分支保留仅为显式传旧模型时透传原参数(上游已 503,不做业务拦截)
@@ -389,9 +436,9 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
           channel.key,
         )
         if (data === null) {
-        await releaseMediaPointsHold(request)
-        return
-      }
+          await releaseMediaPointsHold(request)
+          return
+        }
         const task = createTask(request.userId!, 'agnes', 'video', data)
         recordUsage(request.userId!, 'agnes')
         // 任务已在上游创建成功(失败分支在上方已 return)才扣分,referenceId=任务 id ⇒ 幂等。
@@ -430,7 +477,17 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(404).send(error(404, '任务不存在'))
       }
       // 从创建响应提取上游 ID:创建响应形如 {id: "task_*", video_id: "video_*", status: "queued"}
-      const raw = (task.result ?? {}) as { video_id?: string; id?: string }
+      const raw = (task.result ?? {}) as {
+        video_id?: string
+        id?: string
+        local_video?: boolean
+        video_url?: string
+      }
+      if (raw.local_video && raw.video_url) {
+        return reply.send(
+          success({ ...task, status: 'succeeded', result: { video_url: raw.video_url } }),
+        )
+      }
       const upstreamId = raw.video_id || raw.id || ''
       const channel = resolveAgnesVideoChannel()
       if (!channel) {

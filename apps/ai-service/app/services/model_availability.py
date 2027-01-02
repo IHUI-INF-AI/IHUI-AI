@@ -149,6 +149,9 @@ _MODEL_PREFIX_TO_PROVIDER: list[tuple[str, str]] = [
     ("alibaba-intl/", "alibaba_intl"),
     # === 免费 zero_cost provider(无需 key)===
     ("pollinations/", "pollinations"),
+    # 2027-01-02:本机零成本媒体模型(TTS/ASR/OCR/本地视频),不走上游 key 探测;
+    # 模型级是否真就绪由 model_health._probe_local_media_model 实测依赖/模型/编码器决定。
+    ("ihui_local_media/", "ihui_local_media"),
     ("llm7/", "llm7"),
     ("aihorde/", "aihorde"),
     # === Vercel AI Gateway ===
@@ -1235,6 +1238,10 @@ class ModelAvailabilityService:
                 code = candidate
         if not code:
             return False  # 未知 provider,不显示
+        # 2027-01-02:本机零成本媒体 provider 不依赖外部 key 或厂商健康表;
+        # 放行到模型级健康白名单,必须由 _probe_local_media_model 实测 healthy 才进目录。
+        if code == "ihui_local_media":
+            return True
 
         # 2026-10-26 永久退役厂商的模型一律不显示(名单与同步面/面板面同源)。
         # 不能只靠「没健康记录 ⇒ 宽松显示」那条默认:退役厂商本就不 ping,
