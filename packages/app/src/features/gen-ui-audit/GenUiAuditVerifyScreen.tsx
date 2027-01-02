@@ -365,7 +365,7 @@ const createStyles = (tk: AppThemeTokens) =>
       color: tk.text.primary,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
     },
     codeBlock: {
       marginTop: rnSpacing.xs,

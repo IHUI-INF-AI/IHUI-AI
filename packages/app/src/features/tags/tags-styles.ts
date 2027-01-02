@@ -169,7 +169,7 @@ export function createTagsStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
     },
     resourceDate: {
       fontSize: rnType.caption.size,

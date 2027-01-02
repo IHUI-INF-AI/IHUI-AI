@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   cardContent: {
     fontSize: rnType.label.size,
     lineHeight: rnType.bodySm.lineHeight,
-    fontFamily: RN_FONT_FAMILIES.mono,
+    fontFamily: RN_FONT_FAMILIES.sans,
     color: tokens.text.secondary,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
