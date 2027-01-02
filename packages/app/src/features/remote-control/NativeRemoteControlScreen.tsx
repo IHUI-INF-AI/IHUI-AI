@@ -455,7 +455,9 @@ export function NativeRemoteControlScreen({
         previewUrl,
         streamWidth: preset.width,
         streamBitrateMbps: bitrateMbps,
-        streamFps: preset.fps,
+        // 原生端优先 90 帧：原生视图会按屏幕实际刷新率自动回落 60（只支持 60Hz 的机型保持 60 帧）。
+        // Web 与共享档位数据仍保持原 60 帧基线不变。
+        streamFps: 90,
         touchMode,
         command,
         onPreviewStats: onStats,

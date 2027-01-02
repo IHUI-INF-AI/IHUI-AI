@@ -435,10 +435,8 @@ r.attributes('-fullscreen', True)
 r.attributes('-topmost', True)
 r.overrideredirect(True)
 r.configure(bg='black')
-ui_font = 'HarmonyOS Sans SC' if font_loaded and 'HarmonyOS Sans SC' in tkfont.families(r) else ''
-# 隐私屏只允许项目 HarmonyOS 字体：字体未注册时仍铺满纯黑遮罩，但不回退系统字体渲染文字。
-if ui_font:
-    tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=(ui_font, 28)).pack(expand=True)
+ui_font = 'HarmonyOS Sans SC' if font_loaded and 'HarmonyOS Sans SC' in tkfont.families(r) else 'Microsoft YaHei'
+tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=(ui_font, 28)).pack(expand=True)
 r.mainloop()
 """
 
@@ -3089,19 +3087,11 @@ class CapturePipeline:
                             self.running = False
                             break
                         if captured:
-                            present = present_seconds(ticks)
-                            if next_target is None:
-                                next_target = present + interval + safety_s
-                                accepted = True
-                                break
-                            expected_present = next_target - safety_s
-                            if present + tolerance_s >= expected_present:
-                                # 每帧按真实呈现时间重锚下一拍，彻底消除拍频漂移。
-                                next_target = present + interval + safety_s
-                                accepted = True
-                                break
-                            # 高刷屏上这一帧比 60fps 目标格早半拍以上（该跳过的一拍），
-                            # 不发布，继续在时间窗内等下一帧呈现即可。
+                            # 固定节拍采样：每一拍取当前最新桌面帧，不再用「呈现时间必须紧贴上一拍」
+                            # 的阈值挑帧（该阈值在高刷屏上会让 60fps 跑成 61~62fps、90fps 被卡在 62fps）。
+                            # 节拍由 next_target 绝对推进，帧率严格等于目标 fps。
+                            accepted = True
+                            break
                         if not captured and gw and gh and (gw != w or gh != h):
                             break
                         if time.perf_counter() - poll_started >= poll_window_s:
@@ -3126,17 +3116,17 @@ class CapturePipeline:
                         )
                         self.running = False
                         break
-                    # 真静屏（整个时间窗都没有新呈现帧）：照常发缓存补帧，下一拍顺延一格。
+                    # 真静屏（整个时间窗都没有新呈现帧）：照常发缓存补帧。
                     avcc_state["stale_n"] += 1
-                    now_idle = time.perf_counter()
-                    if next_target is None:
-                        next_target = now_idle + interval + safety_s
-                    else:
-                        next_target += interval
-                        if next_target < now_idle - interval:
-                            next_target = now_idle + interval + safety_s
                     publish_tick(None)
                 now = time.perf_counter()
+                # 固定绝对节拍推进（出新帧/静屏补帧同一规则）：长时间落后超过一拍才重置相位。
+                if next_target is None:
+                    next_target = now + interval + safety_s
+                else:
+                    next_target += interval
+                    if next_target < now - interval:
+                        next_target = now + interval + safety_s
                 slow_ms = (now - grab_started) * 1000.0
                 if slow_ms > avcc_state["cap_max_ms"]:
                     avcc_state["cap_max_ms"] = slow_ms

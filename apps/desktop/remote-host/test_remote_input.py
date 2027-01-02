@@ -433,10 +433,11 @@ class CaptureZeroCopyTests(unittest.TestCase):
 
     def test_capture_late_frame_does_not_catch_up_with_burst(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
-        # 每帧按真实呈现时间重锚下一拍；错过后只在下一拍顺延一格，不连追补发突刺。
-        self.assertIn("next_target = present + interval + safety_s", source)
+        # 固定绝对节拍推进（支持 60/90 等目标帧率），落后超过一拍才重置相位，不连追补发突刺。
+        self.assertNotIn("next_target = present + interval + safety_s", source)
+        self.assertIn("next_target = now + interval + safety_s", source)
         self.assertIn("next_target += interval", source)
-        self.assertIn("if next_target < now_idle - interval:", source)
+        self.assertIn("if next_target < now - interval:", source)
         self.assertNotIn("next_tick = now", source)
         self.assertNotIn("elif now - next_tick > interval * 2:", source)
 

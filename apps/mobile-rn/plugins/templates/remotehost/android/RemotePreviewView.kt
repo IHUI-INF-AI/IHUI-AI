@@ -62,6 +62,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   companion object {
     private const val TAG = "IHUIRemotePreview"
     private const val TARGET_FPS = 60
+    // 原生远控支持 90 帧：手机屏幕支持的刷新率含 90Hz 时自动以 90 帧运行（60Hz 屏回落 60 帧）。
+    private const val MAX_STREAM_FPS = 90
     private const val PREVIEW_WIDTH = 640
     private const val PREVIEW_BITRATE_MBPS = 2.5
     private const val FALLBACK_WIDTH = 1280
@@ -264,6 +266,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Volatile private var lastLatencyMs = -1
   @Volatile private var latencySeq = 0
   @Volatile private var highLatencyStreak = 0
+  @Volatile private var highRefreshChecked = false
+  @Volatile private var highRefreshOk = false
   // 切档/等被控端重建管线、被控端离线期间为 true：旧解码线程每秒的 streaming(0) 不能把
   // 共享屏刚设的 waiting 又翻回 streaming（否则 HUD 冻帧冒充已连接、ABR 预热也被提前启动）。
   @Volatile private var awaitingReady = false
@@ -557,7 +561,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
     // 本连接 onOpen 还没发出首条 start：交给 onOpen 用最新参数发，不能再清队列/重置等待。
     if (sentFps < 0) return@Runnable
-    val sameShape = sentFps == streamFps && sentWidth == streamWidth &&
+    val sameShape = sentFps == effectiveStreamFps() && sentWidth == streamWidth &&
       sentMonitor == streamMonitor && sentInteractive == interactive &&
       sentViewHeight == currentViewHeight()
     val bitrateChanged = sentBitrate > 0.0 && kotlin.math.abs(sentBitrate - streamBitrateMbps) > 0.001
@@ -660,10 +664,39 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   }
 
   fun setStreamFps(value: Int) {
-    val next = value.coerceIn(15, 60)
+    val next = value.coerceIn(15, MAX_STREAM_FPS)
     if (streamFps == next) return
     streamFps = next
     scheduleRestart()
+  }
+
+  /** 手机屏幕是否支持 90Hz 刷新：只支持 60Hz 的机型自动按 60 帧起流，不空转 90 帧。 */
+  private fun supportsHighRefresh(): Boolean {
+    if (highRefreshChecked) return highRefreshOk
+    var ok = false
+    try {
+      val d = display ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) reactCtx.display else null
+      if (d != null) {
+        for (m in d.supportedModes) {
+          if (m.refreshRate >= 89f) {
+            ok = true
+            break
+          }
+        }
+      }
+    } catch (_: Throwable) {
+      ok = false
+    }
+    highRefreshOk = ok
+    highRefreshChecked = true
+    return ok
+  }
+
+  /** 实际生效的目标帧率：全屏交互模式优先 90 帧，屏幕不支持则回落 60；预览小窗固定 60。 */
+  private fun effectiveStreamFps(): Int {
+    val requested = streamFps.coerceIn(15, MAX_STREAM_FPS)
+    if (!interactive) return TARGET_FPS
+    return if (requested > TARGET_FPS && !supportsHighRefresh()) TARGET_FPS else requested
   }
 
   fun setStreamMonitor(value: Int) {
@@ -1395,7 +1428,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Synchronized
   private fun sendStart(webSocket: WebSocket, rebuild: Boolean = false) {
     try {
-      val fps = streamFps
+      val fps = effectiveStreamFps()
       val bitrate = streamBitrateMbps
       val width = streamWidth
       val monitor = streamMonitor
@@ -1644,7 +1677,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           }
         }
         if (!wantKeyframe) {
-          nextPtsUs += 16_667L
+          nextPtsUs += (1_000_000L / effectiveStreamFps().coerceAtLeast(1))
           // 只做一次整帧字节拷贝，负载偏移 9 由 Frame.offset 记录，避免每帧多分配/复制 16KB 负载。
           // 等关键帧期间、后台无画面表面期间、队列溢出丢弃的帧都在分配之前直接返回。
           queue.addLast(Frame(bytes.toByteArray(), 9, key, nextPtsUs))
@@ -1763,10 +1796,11 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val w = if (width > 0) width else FALLBACK_WIDTH
     val h = if (height > 0) height else FALLBACK_HEIGHT
     val mime = MediaFormat.MIMETYPE_VIDEO_AVC
+    val codecFps = effectiveStreamFps()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       try {
-        // 告诉合成器这条流是 60fps，避免 120Hz 屏/动态刷新率把节奏拉花
-        surf.setFrameRate(TARGET_FPS.toFloat(), Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+        // 告诉合成器这条流的真实帧率（60/90fps）：90 帧时系统切到 90Hz 显示模式，上屏等待减半。
+        surf.setFrameRate(codecFps.toFloat(), Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
       } catch (_: Throwable) {
         // 个别 ROM 不支持 setFrameRate，忽略
       }
@@ -1776,7 +1810,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       val format = MediaFormat.createVideoFormat(mime, w, h)
       format.setByteBuffer("csd-0", ByteBuffer.wrap(withStartCode(sps)))
       format.setByteBuffer("csd-1", ByteBuffer.wrap(withStartCode(pps)))
-      format.setInteger(MediaFormat.KEY_FRAME_RATE, TARGET_FPS)
+      format.setInteger(MediaFormat.KEY_FRAME_RATE, codecFps)
       // 原画 1080P 满屏细节的 IDR 可能超过 2MB，给解码器 4MB 输入缓冲，避免关键帧被反复拒收。
       format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 4 * 1024 * 1024)
       if (aggressive) {
@@ -1973,8 +2007,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       val elapsed = now - windowStart
       if (elapsed < 1000) return
       val rawFps = ((framesInWindow.toLong() * 1000L) / elapsed).toInt()
-      // 源流是 60fps，追赶突发放帧时瞬时渲染数可能超过 60；角标只报有效流帧率，封顶 60。
-      val fps = rawFps.coerceIn(0, TARGET_FPS)
+      // 源流是 60/90fps，追赶突发放帧时瞬时渲染数可能超过目标；角标只报有效流帧率，封顶目标帧率。
+      val maxFps = effectiveStreamFps()
+      val fps = rawFps.coerceIn(0, maxFps)
       var pending = 0
       var rxCount = 0
       var rxGap = 0L

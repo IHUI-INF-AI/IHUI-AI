@@ -558,6 +558,13 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(source).not.toContain('drain(c, 0)')
     expect(source.match(/drain\(c, 6_000\)/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
     expect(source).toContain('THREAD_PRIORITY_URGENT_DISPLAY')
+    // 90 帧档：支持 90Hz 的手机自动 90 帧（60Hz 屏自动回落 60 帧），解码器/显示帧率跟随目标帧率
+    expect(source).toContain('MAX_STREAM_FPS = 90')
+    expect(source).toContain('effectiveStreamFps()')
+    expect(source).toContain('supportsHighRefresh()')
+    expect(source).toContain('surf.setFrameRate(codecFps.toFloat()')
+    expect(source).not.toContain('nextPtsUs += 16_667L')
+    expect(screenSource).toContain('streamFps: 90')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
