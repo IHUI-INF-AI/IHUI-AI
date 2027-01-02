@@ -675,7 +675,9 @@ def _recovery_summary_prompt(prompt: str, evidence: str, *, style: str) -> str:
         "1. 故障判断（真实故障 / 已自愈 / 误报 / 证据不足）；\n"
         "2. 已经做了什么处置（没做就明确写未做）；\n"
         "3. 验证结果；\n"
-        "4. 是否仍需用户确认或后续动作。\n"
+        "4. 是否仍需用户确认或后续动作；\n"
+        "5. 最后单独一行只输出四选一之一（不要复述整段选项、不要附加其他文字）：\n"
+        "处置结论：已修复｜处置结论：已自愈｜处置结论：误报｜处置结论：需人工确认。\n"
         "只陈述工具回执里有证据的事实，禁止编造；证据不足就明确写出缺口。"
     )
 
@@ -1175,21 +1177,29 @@ async def _run_master_bounded_tool_task(
             last_error = str(first_data.get("final_response") or "空回复")[:300]
     except Exception as error:  # noqa: BLE001 -- 第一通道失败后还有自动路由重试
         last_error = str(error)[:300]
-    if (
-        recover_conclusion
-        and first_data.get("tool_calls")
-        and (not final_text or _is_tool_receipt_fallback(final_text))
-    ):
-        recovered = await _recover_master_conclusion(
-            user_id=user_id,
-            prompt=prompt,
-            system_prompt=system_prompt,
-            data=first_data,
-            user_role=user_role,
-            log_tag=log_tag,
-        )
-        if recovered:
-            final_text = recovered
+    if recover_conclusion and first_data.get("tool_calls"):
+        needs_conclusion_recovery = not final_text or _is_tool_receipt_fallback(final_text)
+        if not needs_conclusion_recovery:
+            # 2027-01-02：模型已跑过真实工具，但首轮只吐了过渡语/半截话没有四选一结论时，
+            # 旧条件只认“空文本/工具回执兜底”，导致拿着已经取得的工具证据直接判 unknown 重试；
+            # 这里同样补一轮无工具结论总结，把已有证据落成正式汇报。
+            try:
+                needs_conclusion_recovery = (
+                    _classify_alert_triage_outcome(final_text)[0] == "unknown"
+                )
+            except Exception:  # noqa: BLE001
+                needs_conclusion_recovery = False
+        if needs_conclusion_recovery:
+            recovered = await _recover_master_conclusion(
+                user_id=user_id,
+                prompt=prompt,
+                system_prompt=system_prompt,
+                data=first_data,
+                user_role=user_role,
+                log_tag=log_tag,
+            )
+            if recovered:
+                final_text = recovered
     if (not final_text or _is_tool_receipt_fallback(final_text)) and tool_summary:
         final_text = tool_summary
     if not final_text:
@@ -1507,6 +1517,11 @@ async def _run_master_alert_triage(
             # 旧逻辑会把这种垃圾当处置结果写报告并把状态标 done，导致真实告警不再重试。
             # 没有明确处置结论就视为本轮不可用，保留 pending 等下一轮模型/扫描重跑；
             # 真执行过工具的回执兜底文本仍保留，写成待人工确认报告而不是丢弃证据。
+            logger.warning(
+                "[master-alert-triage] 结论缺失/无法识别 alert=%s 输出片段=%r",
+                alert_key,
+                (final_text or "")[-400:],
+            )
             raise RuntimeError("总管告警处置未返回明确结论，保留待重试")
         _ALERT_TRIAGE_FAILURE_COUNTS.pop(run_key, None)
         duration_ms = max(0, int((time.monotonic() - started_monotonic) * 1000))
