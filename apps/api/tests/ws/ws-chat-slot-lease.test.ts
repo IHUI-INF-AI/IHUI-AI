@@ -135,6 +135,19 @@ vi.mock('../../src/plugins/ws-helpers.js', () => {
     WS_CLOSE: { TOO_MANY_CONNECTIONS: 4005, RATE_LIMITED: 4002 },
     WsUserConnectionLimiter: WsUserConnectionLimiterStub,
     WsRateLimiter: WsRateLimiterStub,
+    // ws-chat.ts 还从 ws-helpers 引入了这三个:只 mock 鉴权/限流会漏掉它们,
+    // 调用点会在 vitest 里抛 "No export is defined on the mock" 的未处理拒绝,
+    // 让用例「看起来过了」却是在异常路径上通过的(槽位只剩 finally 兜底)。
+    isSocketClosedOrClosing: (socket: { readyState?: number }): boolean =>
+      typeof socket.readyState === 'number' && socket.readyState >= 2,
+    sendWsJson: (socket: { send: (s: string) => void }, payload: unknown): void => {
+      try {
+        socket.send(JSON.stringify(payload))
+      } catch {
+        /* 连接已关闭 */
+      }
+    },
+    touchActivity: (): void => {},
     // 保持"鉴权是异步的"这一形态:租约窗口就是从一次 await 之后开始的
     wsAuth: async (_socket: unknown, token?: string): Promise<string | null> =>
       token === 'valid' ? 'u-1' : null,

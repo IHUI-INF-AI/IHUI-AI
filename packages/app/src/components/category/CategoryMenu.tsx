@@ -382,7 +382,7 @@ export function CategoryMenu({
             ) : null}
             <Animated.View style={{ transform: [{ rotate }] }}>
               <ChevronDown
-                size={ICON_SIZES.sm}
+                size={ICON_SIZES.md}
                 color={activated ? tk.line.selected : tk.text.secondary}
               />
             </Animated.View>

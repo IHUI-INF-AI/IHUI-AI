@@ -5,7 +5,7 @@
 /**
  * 「AI 总管」的记忆抽屉（2026-12-11 补；2026-12-31 Q4-01 扩成可写/可改/可忘）。
  *
- * 与 Web 驾驶舱读同一个接口：`GET /api/memory/layers`（引擎四层单一数据源）。
+ * 与 Web 驾驶舱读同一组接口：`GET /api/memory/layers`（引擎四层）+ `GET /api/memory`（旧库兜底）。
  * 新增/改写/忘记由宿主注入回调（use-master-memory 写/改/删同一份接口），屏上不直接碰网络。
  */
 import { useState } from 'react'
@@ -52,7 +52,7 @@ export function MasterMemorySheet({
   onRefresh?: () => void
   onWrite?: (text: string) => Promise<boolean>
   onUpdate?: (layer: string, id: string, text: string) => Promise<boolean>
-  onForget?: (layer: string, id: string) => Promise<boolean>
+  onForget?: (layer: string | undefined, scope: string, id: string) => Promise<boolean>
   titleLabel?: string
   emptyLabel?: string
 }) {
@@ -68,7 +68,8 @@ export function MasterMemorySheet({
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
   const [forgetTarget, setForgetTarget] = useState<{
     groupKey: string
-    layer: string
+    layer?: string
+    scope: string
     id: string
     state: 'pending' | 'busy'
   } | null>(null)
@@ -218,7 +219,7 @@ export function MasterMemorySheet({
                         key={item.id}
                         style={{ marginBottom: rnSpacing.xs, gap: rnSpacing['2xs'] }}
                       >
-                        {editing && onUpdate ? (
+                        {editing && group.layer && onUpdate ? (
                           <View
                             style={{
                               flexDirection: 'row',
@@ -237,7 +238,7 @@ export function MasterMemorySheet({
                               size="xs"
                               disabled={actionBusy || !editText.trim()}
                               onPress={async () => {
-                                if (!onUpdate) return
+                                if (!onUpdate || !group.layer) return
                                 const ok = await onUpdate(group.layer, item.id, editText)
                                 if (ok) {
                                   setEditingId('')
@@ -286,7 +287,7 @@ export function MasterMemorySheet({
                             >
                               {item.text}
                             </Text>
-                            {onUpdate ? (
+                            {onUpdate && group.layer ? (
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -309,6 +310,7 @@ export function MasterMemorySheet({
                                   setForgetTarget({
                                     groupKey: group.key,
                                     layer: group.layer,
+                                    scope: group.scope,
                                     id: item.id,
                                     state: 'pending',
                                   })
@@ -337,7 +339,7 @@ export function MasterMemorySheet({
                                   if (!onForget || !forgetTarget) return
                                   const target = forgetTarget
                                   setForgetTarget({ ...target, state: 'busy' })
-                                  const ok = await onForget(target.layer, target.id)
+                                  const ok = await onForget(target.layer, target.scope, target.id)
                                   setForgetTarget(ok ? null : { ...target, state: 'pending' })
                                 }}
                                 accessibilityLabel={t('master.memory.forgetButton')}

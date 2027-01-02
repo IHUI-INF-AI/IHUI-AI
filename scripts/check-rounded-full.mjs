@@ -168,11 +168,25 @@ const relPaths = files
  */
 const isTestPath = (p) =>
   /(^|\/)(tests?|__tests__|e2e)(\/|$)/.test(p) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(p)
+/**
+ * 离线兜底页快照不是产品源码:apps/desktop/src-tauri/offline/** 是 Tailwind 编译后的
+ * 构建生成物(offline/source/shell.css、offline/index.html)。2027-01-01 刷新快照后,
+ * 编译产物原样带出 `.rounded-full{border-radius:2147483647px}` 与
+ * `.\!rounded-full{border-radius:2147483647px!important}` 的工具类定义,被本门
+ * 当成"容器胶囊"误报 1 处(行 1:1 整份 minified CSS 是一行,尺子量不到盒形)。
+ * 与 no-glass-scan / check-no-divider 对 offline 快照的豁免口径一致:扫描面排除并如实报数。
+ */
+const isGeneratedSnapshotPath = (p) => p.startsWith('apps/desktop/src-tauri/offline/')
 const keptRel = []
 let skippedTestFiles = 0
+let skippedSnapshotFiles = 0
 for (const p of relPaths) {
   if (isTestPath(p)) {
     skippedTestFiles++
+    continue
+  }
+  if (isGeneratedSnapshotPath(p)) {
+    skippedSnapshotFiles++
     continue
   }
   keptRel.push(p)
@@ -539,6 +553,7 @@ console.log(`  扫描文件: ${files.length} 个`)
 console.log(`  违规数:   ${totalViolations} 处`)
 console.log(
   `${C.dim}  已排除:   测试/规范面 ${skippedTestFiles} 个文件(门在测试里的反向断言不是界面有胶囊)、` +
+    `离线兜底生成快照 ${skippedSnapshotFiles} 个文件(构建产物不是产品源码)、` +
     `构建/取证副本目录见 lib/exclude-dirs${C.reset}`,
 )
 console.log('')

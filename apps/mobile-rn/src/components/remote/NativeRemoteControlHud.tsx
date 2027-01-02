@@ -227,7 +227,7 @@ export function NativeRemoteControlHud({
             <View style={styles.retryRow}>
               <Button variant="overlay" size="default" onPress={onRetry}>
                 <View style={styles.hudButtonContent}>
-                  <RotateCw size={ICON_SIZES.sm} color={HUD_TEXT} />
+                  <RotateCw size={ICON_SIZES.md} color={HUD_TEXT} />
                   <Text style={styles.retryText}>立即重试</Text>
                 </View>
               </Button>

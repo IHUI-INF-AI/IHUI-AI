@@ -370,7 +370,9 @@ const java17Checks = [
     "server.delete('/circles/dynamic/comment'",
   ] },
   { file: 'apps/api/src/routes/user.ts', endpoints: [
-    "server.get('/user/integral'",
+    // 旧 Java `/user/integral`(用户积分)不再保留同名端点:积分口径已统一并入
+    // 智汇值账户,现行活端点是 gamification.ts 的 GET /levels/current(见下方
+    // 「用户积分现行端点」检查)。这里钉现役 4 个 /user/* 端点,不要求复活零消费旧地址。
     "server.get('/user/login-history'",
     "server.get('/user/security-score'",
     "server.get('/user/info'",
@@ -405,6 +407,20 @@ for (const { file, endpoints } of java17Checks) {
     return true;
   });
 }
+
+// 旧 Java `/user/integral` 的现行落点:积分已并入智汇值账户(见 gamification.ts
+// GET /levels/current 注释「当前用户等级信息 + 下一等级进度 + 智汇值账户摘要」,
+// web/miniapp 的积分余额均打该端点)。钉住活端点存在,防止被静默删掉后无人发现;
+// 不要求复活零消费的旧地址(旧地址零保留红线)。
+check('用户积分现行端点 (gamification.ts 含 /levels/current)', () => {
+  const p = path.join(ROOT, 'apps/api/src/routes/gamification.ts');
+  if (!existsSync(p)) throw new Error('未找到 apps/api/src/routes/gamification.ts');
+  const text = readFileSync(p, 'utf-8');
+  if (!hasRoute(text, "server.get('/levels/current'")) {
+    throw new Error("gamification.ts 缺端点: server.get('/levels/current'");
+  }
+  return true;
+});
 
 // 5. 路径别名 redirect 必须在 routes/index.ts 中
 console.log(`\n${C.cyan}[5/7] 路径别名重定向${C.reset}`);

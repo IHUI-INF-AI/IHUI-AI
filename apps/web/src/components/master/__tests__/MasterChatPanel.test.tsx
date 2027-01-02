@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { mergeMessages } from '@ihui/i18n/loader'
+import { getMasterStarterPromptItems } from '@ihui/shared'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TooltipProvider } from '@radix-ui/react-tooltip'
@@ -171,6 +172,18 @@ const messages = mergeMessages(sharedMessages as never, webMessages as never) as
 import { MasterChatPanel } from '../MasterChatPanel'
 import type { MasterChatPageContext } from '../master-chat-panel-types'
 import { useAuthStore } from '@/stores/auth'
+
+// 空态开口示例（2027-01-01 Y1-Q3-03 起）已收敛到共享词库，按角色与时段取三条；
+// 期望值从同一份单源推导，不写死某一句旧文案（旧断言停在“盯竞品”，换代后不再是真判据）。
+const starterLookup = (key: string): string => {
+  const node = key
+    .split('.')
+    .reduce<unknown>(
+      (acc, part) => (acc as Record<string, unknown> | undefined)?.[part],
+      sharedMessages,
+    )
+  return typeof node === 'string' ? node : key
+}
 
 beforeEach(() => {
   // 游客态已由「历史对话 / 值班汇报 / 工作台」单独收口；这些主流程用例按已登录用户渲染。
@@ -419,18 +432,17 @@ describe('MasterChatPanel', () => {
     )
 
     renderPanel()
-    // 开屏例句已收敛为共享词库三句:点一下就走同一条发送链路。
+    // 开屏例句来自共享词库（按角色与时段取三条，默认角色开发者）：点一下走同一条发送链路。
     // 按钮只露 2-3 字短标签，无障碍名/悬停提示仍是完整提示词，发出去的也是完整那句话。
-    const competitorButton = screen.getByRole('button', {
-      name: '帮我建一个每天盯竞品更新的智能体',
-    })
-    expect(competitorButton.textContent).toBe('盯竞品')
-    expect(competitorButton.getAttribute('data-tooltip')).toBe('帮我建一个每天盯竞品更新的智能体')
-    fireEvent.click(competitorButton)
+    const firstStarter = getMasterStarterPromptItems(starterLookup, { role: 'developer' })[0]!
+    const firstButton = screen.getByRole('button', { name: firstStarter.prompt })
+    expect(firstButton.textContent).toBe(firstStarter.label)
+    expect(firstButton.getAttribute('data-tooltip')).toBe(firstStarter.prompt)
+    fireEvent.click(firstButton)
 
     await screen.findByText('好的')
     const body = calls.filter((call) => call.url.includes('/api/master/chat'))[0]?.body
-    expect(body).toMatchObject({ message: '帮我建一个每天盯竞品更新的智能体' })
+    expect(body).toMatchObject({ message: firstStarter.prompt })
   })
 
   it('minimalWelcome 时不重复渲染今日总账与开口示例，只留精简欢迎与能力地图', () => {
@@ -440,8 +452,9 @@ describe('MasterChatPanel', () => {
     )
     renderPanel(undefined, undefined, true, true)
 
+    const firstStarter = getMasterStarterPromptItems(starterLookup, { role: 'developer' })[0]!
     expect(screen.queryByTestId('master-today-pending')).toBeNull()
-    expect(screen.queryByRole('button', { name: '帮我建一个每天盯竞品更新的智能体' })).toBeNull()
+    expect(screen.queryByRole('button', { name: firstStarter.prompt })).toBeNull()
     expect(screen.getByTestId('master-capability-map')).toBeTruthy()
   })
 

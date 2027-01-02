@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { mergeMessages } from '@ihui/i18n/loader'
+import { ICON_BUTTON_SIZES } from '@ihui/design-tokens'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -107,19 +108,19 @@ describe('WebMasterComposer（跨端共享 MasterComposer 的 Web 薄壳）', ()
     expect(onSend).toHaveBeenCalledWith('你好总管', undefined)
   })
 
-  it('发送与停止按钮与主对话输入统一走 24×24 紧凑档、14px 图标', () => {
+  it('发送与停止按钮走共享图标按钮 icon-xs 档（28×28，图标 16px，不另写尺寸）', () => {
     renderComposer()
     const send = screen.getByTestId('master-composer-send')
-    expect(send.className).toContain('h-6')
-    expect(send.className).toContain('w-6')
-    expect(send.className).toContain('[&_svg]:size-3.5')
+    // 尺寸判据只认共享 token（ICON_BUTTON_SIZES.xs.box = h-7 w-7），不写死旧像素值
+    expect(send.className).toContain(ICON_BUTTON_SIZES.xs.box)
+    // 图标尺寸由 Button 基座的 [&_svg]:size-4 统一决定，图标自身不得再带 h-3.5
+    expect(send.className).toContain('[&_svg]:size-4')
     expect(send.querySelector('svg')?.getAttribute('class') ?? '').not.toContain('h-3.5')
     cleanup()
     renderComposer({ isStreaming: true })
     const stop = screen.getByTestId('master-composer-stop')
-    expect(stop.className).toContain('h-6')
-    expect(stop.className).toContain('w-6')
-    expect(stop.className).toContain('[&_svg]:size-3.5')
+    expect(stop.className).toContain(ICON_BUTTON_SIZES.xs.box)
+    expect(stop.className).toContain('[&_svg]:size-4')
     expect(stop.querySelector('svg')?.getAttribute('class') ?? '').not.toContain('h-3.5')
   })
 
