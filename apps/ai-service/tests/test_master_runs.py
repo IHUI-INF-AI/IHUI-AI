@@ -13,7 +13,7 @@ from fastapi import HTTPException
 from starlette.requests import Request
 
 from app.api.v1 import master_runs as module
-from app.api.v1.master_runs import RunTalkRequest
+from app.api.v1.master_runs import RunRetryRequest, RunTalkRequest
 
 
 class _FakeTool:
@@ -107,3 +107,60 @@ async def test_tool_error_maps_to_http_status(monkeypatch: pytest.MonkeyPatch) -
         "message": "只有 paused 才能续跑",
     }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+@pytest.mark.asyncio
+async def test_retry_run_without_reassign_sends_bare_retry(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake_principal(_request: Request) -> str:
+        return "user-1"
+
+    tool = _FakeTool({"ok": True, "data": {"outcome": "requeued", "newRunId": "run-2"}})
+    monkeypatch.setattr(module, "require_request_user_id", fake_principal)
+    monkeypatch.setattr(module, "agent_ops_tool", tool)
+
+    result = await module.retry_run("run-1", _request(), None)
+
+    assert result["data"]["newRunId"] == "run-2"
+    assert tool.calls == [({"action": "run_retry", "runId": "run-1"}, "user-1", 0)]
+
+
+@pytest.mark.asyncio
+async def test_retry_run_with_reassign_passes_trimmed_target(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake_principal(_request: Request) -> str:
+        return "user-1"
+
+    tool = _FakeTool({"ok": True, "data": {"outcome": "requeued", "runStatus": "running"}})
+    monkeypatch.setattr(module, "require_request_user_id", fake_principal)
+    monkeypatch.setattr(module, "agent_ops_tool", tool)
+
+    result = await module.retry_run("run-9", _request(), RunRetryRequest(reassignTo="  分析员  "))
+
+    assert result["code"] == 0
+    assert tool.calls == [
+        ({"action": "run_retry", "runId": "run-9", "reassignTo": "分析员"}, "user-1", 0)
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("error_code", "expected_status"),
+    [
+        ("AGENT_RUN_NOT_FOUND", 404),
+        ("AGENT_DEFINITION_NOT_FOUND", 404),
+        ("AGENT_DISPATCH_INPUT_MISSING", 400),
+        ("RUN_RETRY_SNAPSHOT_MISSING", 409),
+    ],
+)
+async def test_retry_run_maps_error_codes(
+    monkeypatch: pytest.MonkeyPatch, error_code: str, expected_status: int
+) -> None:
+    async def fake_principal(_request: Request) -> str:
+        return "user-1"
+
+    tool = _FakeTool({"ok": False, "error": {"code": error_code, "message": "不行"}})
+    monkeypatch.setattr(module, "require_request_user_id", fake_principal)
+    monkeypatch.setattr(module, "agent_ops_tool", tool)
+
+    with pytest.raises(HTTPException) as excinfo:
+        await module.retry_run("run-1", _request(), None)
+    assert excinfo.value.status_code == expected_status

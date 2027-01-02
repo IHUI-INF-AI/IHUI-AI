@@ -30948,7 +30948,16 @@
     "none": "None",
     "statsLoadFailed": "Failed to load usage stats",
     "refreshRetryHint": "Click refresh to retry",
-    "dispatchStatsLoadFailed": "Failed to load statistics"
+    "dispatchStatsLoadFailed": "Failed to load statistics",
+    "handoffDesc": "Deliver a real artifact path to a team agent, optionally with a SHA-256 checksum to detect changes.",
+    "handoffNoAgents": "No agents in this team yet. Add one before handing off.",
+    "handoffPathPlaceholder": "Artifact path, e.g. docs/report.pdf",
+    "handoffShaInvalid": "SHA-256 checksum must be 64 hex characters.",
+    "handoffShaPlaceholder": "SHA-256 checksum (optional, 64 hex chars)",
+    "handoffSubmit": "Hand off artifact",
+    "handoffSubmitting": "Handing off…",
+    "handoffSuccess": "Artifact handed off. The receipt is in team messages.",
+    "handoffTitle": "Hand off an artifact"
   },
   "checkin": {
     "title": "Check-in Assistant",
@@ -44373,7 +44382,21 @@
     "teamsStatActive": "Active teams",
     "teamsStatMembers": "Members",
     "teamsStatDissolved": "Dissolved",
-    "teamsCoordinate": "Have Master coordinate"
+    "teamsCoordinate": "Have Master coordinate",
+    "teamsHandoffDesc": "Hand a server-side artifact to an agent on the team. Its digest and path stay in Team Inbox.",
+    "teamsHandoffFailed": "Artifact handoff failed",
+    "teamsHandoffNoAgents": "Add an agent to the team before handing off artifacts.",
+    "teamsHandoffPathAria": "Artifact path",
+    "teamsHandoffPathPlaceholder": "Artifact path (full path on the server)",
+    "teamsHandoffRecipientAria": "Choose the agent receiving the artifact",
+    "teamsHandoffRecipientPlaceholder": "Hand to…",
+    "teamsHandoffShaAria": "Artifact SHA-256 digest",
+    "teamsHandoffShaInvalid": "Digest must be 64 hex characters, or leave it blank for the server to compute.",
+    "teamsHandoffShaPlaceholder": "SHA-256 digest (optional; computed by server)",
+    "teamsHandoffSubmit": "Hand off artifact",
+    "teamsHandoffSubmitting": "Handing off…",
+    "teamsHandoffSuccess": "Artifact handed off. The receipt is in Team Inbox.",
+    "teamsHandoffTitle": "Hand off an artifact"
   },
   "agentBrief": {
     "statusSucceeded": "Done",
@@ -45208,7 +45231,8 @@
     "fieldTools": "Available tools",
     "fieldUpdated": "Last updated",
     "historyVersions": "Version history",
-    "noVersions": "No versions yet"
+    "noVersions": "No versions yet",
+    "navTools": "Tool packs"
   },
   "agentEditor": {
     "viewAgent": "View agent",
@@ -45604,7 +45628,11 @@
     "errorSessionMissing": "This task is not linked to a live session; it may have already ended.",
     "errorIdRequired": "Enter a task ID first.",
     "errorMessageRequired": "Write a message before sending.",
-    "defaultMasterName": "Supervisor"
+    "defaultMasterName": "Supervisor",
+    "errorDefinitionNotFound": "Agent not found. Check the name and try again.",
+    "errorNotRetryable": "This task cannot be retried in its current state",
+    "errorReassignUnsupported": "This kind of task does not support reassigning",
+    "errorRetrySnapshotMissing": "The original task snapshot is gone, so it cannot be retried as-is"
   },
   "masterOrg": {
     "defaultMasterName": "Supervisor",
@@ -45798,7 +45826,13 @@
     "talkPlaceholder": "Add a quick note, e.g. skip the styling for now and wire up the API",
     "talkSend": "Send",
     "noticeTalk": "Message delivered; it will see it in the next round",
-    "pauseUnsupportedHint": "This kind of task cannot pause; send a note to steer it or stop it directly"
+    "pauseUnsupportedHint": "This kind of task cannot pause; send a note to steer it or stop it directly",
+    "reassignCancel": "Cancel",
+    "reassignPlaceholder": "Agent name or ID to take over",
+    "reassignSubmit": "Reassign and retry",
+    "retryFailed": "Retry failed. Try again later.",
+    "retrySuccess": "Re-dispatched",
+    "retrying": "Retrying…"
   },
   "masterChatSend": {
     "waiting": "{base} (waited {span})…",
@@ -51719,5 +51753,44 @@
       "elicitation": "More info",
       "confirm": "To confirm"
     }
+  },
+  "masterToolPack": {
+    "callAction": "Call tool",
+    "callArgsPlaceholder": "Arguments JSON, e.g. {}",
+    "callCancel": "Cancel",
+    "callConfirm": "Confirm call",
+    "callConfirmDesc": "Call tool \"{tool}\"? Arguments are sent to the backend as-is.",
+    "callDesc": "Enter a tool name and a JSON object of arguments; the master tool layer runs it after you confirm.",
+    "callFailed": "Call failed",
+    "callInvalidJson": "Arguments must be a JSON object",
+    "callNoTool": "Enter a tool name first",
+    "callRunning": "Calling…",
+    "callTitle": "Call a tool",
+    "callToolPlaceholder": "Tool name, e.g. memory.list",
+    "closeAria": "Close tool packs",
+    "loadFailed": "Failed to load tool packs",
+    "loading": "Loading…",
+    "packCount": "{count} tools",
+    "packsEmpty": "No tool packs available yet",
+    "packsTitle": "Tool pack catalog",
+    "refresh": "Refresh",
+    "resultTitle": "Result",
+    "schemaClose": "Collapse",
+    "schemaEmpty": "Click a tool pack or a search result to view its input schema.",
+    "schemaFailed": "Failed to load schema",
+    "schemaTitle": "Input schema",
+    "searchAction": "Search",
+    "searchEmpty": "No matching tools",
+    "searchEmptyQuery": "Enter keywords first",
+    "searchFailed": "Search failed",
+    "searchPlaceholder": "Enter keywords, e.g. memory, file, project",
+    "searchResults": "{count} tools found",
+    "searchTitle": "Search tools",
+    "searchTruncated": "Results truncated",
+    "searching": "Searching…",
+    "subtitle": "Browse, search, inspect schemas, and call tools in the master tool packs directly. Calls ask for confirmation first.",
+    "title": "Tool packs",
+    "totalCount": "{count} tools total",
+    "viewSchema": "View schema"
   }
 }

@@ -1,0 +1,472 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 总管工具包面板（2027-01-02 Y1-Q4-01 补）。
+ *
+ * 把原先只能在总管对话里触发的 tool_pack 四个动作做进 Web 控制台原生页签：
+ * 列出工具包、搜索工具、查看入参结构、填 JSON 参数并二次确认后调用。
+ */
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { RefreshCw, Search, Wrench, X } from 'lucide-react'
+
+import { Button } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
+import {
+  callMasterToolPack,
+  prettyToolPackJson,
+  toolPackErrorText,
+  type ToolPackCallResult,
+  type ToolPackListResult,
+  type ToolPackSchemaResult,
+  type ToolPackSearchResult,
+  type ToolPackToolSchema,
+} from './master-tool-pack'
+
+function schemaText(schema: ToolPackToolSchema | undefined): string {
+  if (!schema) return ''
+  return prettyToolPackJson({
+    name: schema.name,
+    description: schema.description,
+    input_schema: schema.input_schema ?? {},
+  })
+}
+
+export function MasterToolPackPanel({
+  onClose,
+  className,
+}: {
+  onClose?: () => void
+  className?: string
+}) {
+  const t = useTranslations('masterToolPack')
+  const [packs, setPacks] = React.useState<Array<{ name: string; count: number; tools: string[] }>>(
+    [],
+  )
+  const [totalCount, setTotalCount] = React.useState<number | null>(null)
+  const [listLoading, setListLoading] = React.useState(true)
+  const [listError, setListError] = React.useState('')
+  const [query, setQuery] = React.useState('')
+  const [searching, setSearching] = React.useState(false)
+  const [searchError, setSearchError] = React.useState('')
+  const [searchResult, setSearchResult] = React.useState<ToolPackSearchResult | null>(null)
+  const [schemaLoading, setSchemaLoading] = React.useState(false)
+  const [schemaError, setSchemaError] = React.useState('')
+  const [schemaResult, setSchemaResult] = React.useState<ToolPackSchemaResult | null>(null)
+  const [callTool, setCallTool] = React.useState('')
+  const [callArgs, setCallArgs] = React.useState('{}')
+  const [callConfirming, setCallConfirming] = React.useState(false)
+  const [callRunning, setCallRunning] = React.useState(false)
+  const [callError, setCallError] = React.useState('')
+  const [callResult, setCallResult] = React.useState<ToolPackCallResult | null>(null)
+
+  const loadList = React.useCallback(async () => {
+    setListLoading(true)
+    setListError('')
+    try {
+      const result = await callMasterToolPack<ToolPackListResult>({ action: 'list' })
+      const entries = Object.entries(result.packs ?? {}).map(([name, info]) => ({
+        name,
+        count: Number(info?.count ?? 0),
+        tools: Array.isArray(info?.tools) ? info.tools : [],
+      }))
+      setPacks(entries)
+      setTotalCount(typeof result.all?.count === 'number' ? result.all.count : null)
+    } catch (cause) {
+      setListError(toolPackErrorText(cause, t('loadFailed')))
+    } finally {
+      setListLoading(false)
+    }
+  }, [t])
+
+  React.useEffect(() => {
+    void loadList()
+  }, [loadList])
+
+  const runSearch = async () => {
+    const text = query.trim()
+    if (!text || searching) return
+    setSearching(true)
+    setSearchError('')
+    try {
+      const result = await callMasterToolPack<ToolPackSearchResult>({
+        action: 'search',
+        query: text,
+      })
+      setSearchResult(result)
+    } catch (cause) {
+      setSearchError(toolPackErrorText(cause, t('searchFailed')))
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  const loadSchema = async (input: { pack?: string; tool?: string }) => {
+    setSchemaLoading(true)
+    setSchemaError('')
+    try {
+      const result = await callMasterToolPack<ToolPackSchemaResult>({ action: 'schema', ...input })
+      setSchemaResult(result)
+    } catch (cause) {
+      setSchemaError(toolPackErrorText(cause, t('schemaFailed')))
+    } finally {
+      setSchemaLoading(false)
+    }
+  }
+
+  const prepareCall = () => {
+    const tool = callTool.trim()
+    if (!tool) {
+      setCallError(t('callNoTool'))
+      return
+    }
+    let parsed: unknown
+    try {
+      parsed = callArgs.trim() ? JSON.parse(callArgs) : {}
+    } catch {
+      setCallError(t('callInvalidJson'))
+      return
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      setCallError(t('callInvalidJson'))
+      return
+    }
+    setCallError('')
+    setCallConfirming(true)
+  }
+
+  const executeCall = async () => {
+    const tool = callTool.trim()
+    if (!tool || callRunning) return
+    let parsed: Record<string, unknown>
+    try {
+      parsed = callArgs.trim() ? (JSON.parse(callArgs) as Record<string, unknown>) : {}
+    } catch {
+      setCallConfirming(false)
+      setCallError(t('callInvalidJson'))
+      return
+    }
+    setCallRunning(true)
+    setCallError('')
+    try {
+      const result = await callMasterToolPack<ToolPackCallResult>({
+        action: 'call',
+        tool,
+        arguments: parsed,
+      })
+      setCallResult(result)
+      setCallConfirming(false)
+    } catch (cause) {
+      setCallError(toolPackErrorText(cause, t('callFailed')))
+    } finally {
+      setCallRunning(false)
+    }
+  }
+
+  return (
+    <div className={cn('flex h-full min-h-0 flex-col bg-master-surface', className)}>
+      <div className="flex h-10 shrink-0 items-center justify-between px-3">
+        <span className="inline-flex items-center gap-1.5 text-body font-medium">
+          <Wrench className="h-4 w-4 text-master-ink-muted" aria-hidden />
+          {t('title')}
+        </span>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="xs"
+            type="button"
+            onClick={() => void loadList()}
+            className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          >
+            <RefreshCw className={cn('h-3 w-3', listLoading && 'animate-spin')} aria-hidden />
+            {t('refresh')}
+          </Button>
+          {onClose ? (
+            <Button
+              variant="bare"
+              size="icon-xs"
+              type="button"
+              onClick={onClose}
+              aria-label={t('closeAria')}
+              className="flex text-master-ink-muted hover:bg-master-soft"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-4">
+        <p className="text-size-label text-master-ink-muted">{t('subtitle')}</p>
+
+        <section
+          className="rounded-lg border border-line-divider bg-master-surface p-3"
+          data-testid="master-tool-pack-list"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-size-label font-medium text-master-ink">
+              {t('packsTitle')}
+              {totalCount !== null ? (
+                <span className="ml-1.5 font-normal text-master-ink-subtle">
+                  {t('totalCount', { count: totalCount })}
+                </span>
+              ) : null}
+            </h3>
+          </div>
+          {listLoading && packs.length === 0 ? (
+            <p className="text-size-label text-master-ink-subtle">{t('loading')}</p>
+          ) : listError ? (
+            <p className="text-size-label text-master-red" role="alert">
+              {listError}
+            </p>
+          ) : packs.length === 0 ? (
+            <p className="text-size-label text-master-ink-subtle">{t('packsEmpty')}</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {packs.map((pack) => (
+                <li
+                  key={pack.name}
+                  className="flex items-center gap-2 rounded-md bg-master-soft/50 px-2 py-1.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-size-label font-medium text-master-ink">
+                      {pack.name}
+                    </div>
+                    <div className="truncate text-size-caption text-master-ink-subtle">
+                      {t('packCount', { count: pack.count })}
+                      {pack.tools.length > 0 ? ` · ${pack.tools.slice(0, 6).join(', ')}` : ''}
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    type="button"
+                    disabled={schemaLoading}
+                    onClick={() => void loadSchema({ pack: pack.name })}
+                  >
+                    {t('viewSchema')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section
+          className="rounded-lg border border-line-divider bg-master-surface p-3"
+          data-testid="master-tool-pack-search"
+        >
+          <h3 className="mb-2 text-size-label font-medium text-master-ink">{t('searchTitle')}</h3>
+          <div className="flex items-center gap-1.5">
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') void runSearch()
+              }}
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchPlaceholder')}
+              data-testid="master-tool-pack-search-input"
+              className="h-8 min-w-0 flex-1 rounded-md border border-line-divider bg-master-surface px-2 text-size-label text-master-ink outline-none focus:border-master-ink"
+            />
+            <Button
+              variant="outline"
+              size="xs"
+              type="button"
+              disabled={searching || !query.trim()}
+              onClick={() => void runSearch()}
+              className="gap-1"
+              data-testid="master-tool-pack-search-submit"
+            >
+              <Search className="h-3 w-3" aria-hidden />
+              {searching ? t('searching') : t('searchAction')}
+            </Button>
+          </div>
+          {searchError ? (
+            <p className="mt-2 text-size-label text-master-red" role="alert">
+              {searchError}
+            </p>
+          ) : null}
+          {searchResult ? (
+            <div className="mt-2 space-y-1.5">
+              <p className="text-size-caption text-master-ink-subtle">
+                {t('searchResults', {
+                  count: searchResult.total ?? searchResult.tools?.length ?? 0,
+                })}
+                {searchResult.truncated ? ` · ${t('searchTruncated')}` : ''}
+              </p>
+              {(searchResult.tools ?? []).length === 0 ? (
+                <p className="text-size-label text-master-ink-subtle">{t('searchEmpty')}</p>
+              ) : (
+                <ul className="space-y-1">
+                  {(searchResult.tools ?? []).map((tool) => (
+                    <li key={tool.tool}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCallTool(tool.tool)
+                          void loadSchema({ tool: tool.tool })
+                        }}
+                        className="w-full rounded-md px-2 py-1.5 text-left hover:bg-master-soft"
+                      >
+                        <div className="text-size-label font-medium text-master-ink">
+                          {tool.tool}
+                        </div>
+                        {tool.description ? (
+                          <div className="line-clamp-2 text-size-caption text-master-ink-subtle">
+                            {tool.description}
+                          </div>
+                        ) : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
+        </section>
+
+        <section
+          className="rounded-lg border border-line-divider bg-master-surface p-3"
+          data-testid="master-tool-pack-schema"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-size-label font-medium text-master-ink">{t('schemaTitle')}</h3>
+            {schemaResult ? (
+              <Button variant="ghost" size="xs" type="button" onClick={() => setSchemaResult(null)}>
+                {t('schemaClose')}
+              </Button>
+            ) : null}
+          </div>
+          {schemaLoading ? (
+            <p className="text-size-label text-master-ink-subtle">{t('loading')}</p>
+          ) : schemaError ? (
+            <p className="text-size-label text-master-red" role="alert">
+              {schemaError}
+            </p>
+          ) : !schemaResult ? (
+            <p className="text-size-label text-master-ink-subtle">{t('schemaEmpty')}</p>
+          ) : schemaResult.tool ? (
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-master-soft/60 p-2 text-size-caption text-master-ink">
+              {schemaText(schemaResult.tool)}
+            </pre>
+          ) : (
+            <ul className="space-y-1">
+              {(schemaResult.tools ?? []).map((tool, index) => (
+                <li key={tool.name ?? index} className="rounded-md bg-master-soft/40 p-2">
+                  <button
+                    type="button"
+                    className="mb-1 text-left text-size-label font-medium text-master-ink hover:underline"
+                    onClick={() => {
+                      if (tool.name) {
+                        setCallTool(tool.name)
+                        void loadSchema({ tool: tool.name })
+                      }
+                    }}
+                  >
+                    {tool.name}
+                  </button>
+                  <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all text-size-caption text-master-ink-muted">
+                    {schemaText(tool)}
+                  </pre>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section
+          className="rounded-lg border border-line-divider bg-master-surface p-3"
+          data-testid="master-tool-pack-call"
+        >
+          <h3 className="text-size-label font-medium text-master-ink">{t('callTitle')}</h3>
+          <p className="mb-2 mt-1 text-size-caption text-master-ink-subtle">{t('callDesc')}</p>
+          <div className="space-y-2">
+            <input
+              value={callTool}
+              onChange={(event) => setCallTool(event.target.value)}
+              placeholder={t('callToolPlaceholder')}
+              aria-label={t('callToolPlaceholder')}
+              data-testid="master-tool-pack-call-tool"
+              className="h-8 w-full rounded-md border border-line-divider bg-master-surface px-2 text-size-label text-master-ink outline-none focus:border-master-ink"
+            />
+            <textarea
+              value={callArgs}
+              onChange={(event) => setCallArgs(event.target.value)}
+              placeholder={t('callArgsPlaceholder')}
+              aria-label={t('callArgsPlaceholder')}
+              rows={4}
+              data-testid="master-tool-pack-call-args"
+              className="w-full rounded-md border border-line-divider bg-master-surface p-2 font-mono text-size-caption text-master-ink outline-none focus:border-master-ink"
+            />
+            {callError ? (
+              <p className="text-size-label text-master-red" role="alert">
+                {callError}
+              </p>
+            ) : null}
+            {callConfirming ? (
+              <div
+                className="rounded-md border border-master-gold/40 bg-master-gold-soft p-2"
+                data-testid="master-tool-pack-call-confirm"
+              >
+                <p className="text-size-label text-master-ink">
+                  {t('callConfirmDesc', { tool: callTool.trim() })}
+                </p>
+                <div className="mt-2 flex items-center gap-1.5">
+                  <Button
+                    size="xs"
+                    type="button"
+                    disabled={callRunning}
+                    onClick={() => void executeCall()}
+                    data-testid="master-tool-pack-call-confirm-yes"
+                  >
+                    {callRunning ? t('callRunning') : t('callConfirm')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    type="button"
+                    disabled={callRunning}
+                    onClick={() => setCallConfirming(false)}
+                  >
+                    {t('callCancel')}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                size="xs"
+                type="button"
+                disabled={callRunning}
+                onClick={prepareCall}
+                data-testid="master-tool-pack-call-submit"
+              >
+                {t('callAction')}
+              </Button>
+            )}
+          </div>
+          {callResult ? (
+            <div className="mt-3">
+              <div className="mb-1 text-size-caption font-medium text-master-ink-muted">
+                {t('resultTitle')}
+              </div>
+              <pre
+                className="max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-md bg-master-soft/60 p-2 text-size-caption text-master-ink"
+                data-testid="master-tool-pack-call-result"
+              >
+                {prettyToolPackJson(callResult)}
+              </pre>
+            </div>
+          ) : null}
+        </section>
+      </div>
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -74,6 +74,11 @@ export interface AgentTeamsApi {
   ): Promise<{
     discussion?: { state?: string; reason?: string; agents?: number; rounds?: number }
   }>
+  /** 产物转交：把真实产物路径（可带 SHA-256 校验）投递给队内智能体。 */
+  handoffTeam(
+    id: string,
+    input: { artifactPath: string; sha256?: string; toMember: string; idempotencyKey: string },
+  ): Promise<unknown>
   listAgents(): Promise<AgentTeamsAgentOption[]>
 }
 
@@ -107,6 +112,7 @@ export function useAgentTeams(api: AgentTeamsApi, t: TFunction): AgentTeamsScree
   const [adding, setAdding] = useState(false)
   const [dispatching, setDispatching] = useState(false)
   const [discussing, setDiscussing] = useState(false)
+  const [handingOff, setHandingOff] = useState(false)
   const [dissolving, setDissolving] = useState(false)
   const [readingAll, setReadingAll] = useState(false)
   const [confirmDissolve, setConfirmDissolve] = useState(false)
@@ -390,6 +396,31 @@ export function useAgentTeams(api: AgentTeamsApi, t: TFunction): AgentTeamsScree
     [api, discussing, refreshInbox, t],
   )
 
+  const handleHandoff = useCallback(
+    async (artifactPath: string, toMemberId: string, sha256?: string) => {
+      const id = selectedIdRef.current
+      if (!id || handingOff) return
+      setHandingOff(true)
+      setNotice(null)
+      try {
+        await api.handoffTeam(id, {
+          artifactPath,
+          ...(sha256 ? { sha256 } : {}),
+          toMember: toMemberId,
+          idempotencyKey: makeIdempotencyKey('handoff'),
+        })
+        if (!aliveRef.current) return
+        setNotice(t('agentTeams.handoffSuccess'))
+        await refreshInbox()
+      } catch (err) {
+        if (aliveRef.current) setError(describeError(err))
+      } finally {
+        if (aliveRef.current) setHandingOff(false)
+      }
+    },
+    [api, handingOff, refreshInbox, t],
+  )
+
   const handleMarkAllRead = useCallback(async () => {
     const id = selectedIdRef.current
     if (!id || readingAll) return
@@ -509,6 +540,9 @@ export function useAgentTeams(api: AgentTeamsApi, t: TFunction): AgentTeamsScree
     onDispatch: (text, toMemberId) => void handleDispatch(text, toMemberId),
     discussing,
     onDiscuss: (text) => void handleDiscuss(text),
+    handingOff,
+    onHandoff: (artifactPath, toMemberId, sha256) =>
+      void handleHandoff(artifactPath, toMemberId, sha256),
     dissolving,
     onDissolve: () => void handleDissolve(),
   }

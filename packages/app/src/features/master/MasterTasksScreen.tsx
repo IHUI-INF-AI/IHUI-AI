@@ -87,6 +87,8 @@ interface MasterTasksScreenProps {
   onTalkRun?: (runId: string, message: string) => Promise<void> | void
   /** 失败任务的三种恢复入口：宿主接住后带一句人话回总管对话。不传不渲染。 */
   onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind, revisedGoal?: string) => void
+  onRetryRun?: (runId: string, reassignTo?: string) => Promise<void>
+  onRetried?: () => void
   testID?: string
 }
 
@@ -116,6 +118,8 @@ export function MasterTasksScreen({
   onControlRun,
   onTalkRun,
   onFollowupRun,
+  onRetryRun,
+  onRetried,
   testID,
 }: MasterTasksScreenProps) {
   const tk = getTokens(colorScheme)
@@ -168,6 +172,8 @@ export function MasterTasksScreen({
       talkError={talkError}
       onTalk={onTalkRun ? talk : undefined}
       onFollowupRun={onFollowupRun}
+      onRetryRun={onRetryRun}
+      onRetried={onRetried}
       onSelectRun={onSelectRun}
       onInspect={onInspect}
       onControlRun={onControlRun}

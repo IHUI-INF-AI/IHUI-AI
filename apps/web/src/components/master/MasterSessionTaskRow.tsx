@@ -36,6 +36,9 @@ interface MasterSessionTaskRowProps {
   onToggleLogs: (runId: string) => void
   onTalk: (runId: string, message: string) => Promise<boolean>
   onFollowup: (kind: RunFollowupKind, run: MasterRunView, revisedGoal?: string) => void
+  /** 原样重试 / 换人重跑成功后刷新列表。 */
+  onRetried?: () => void | Promise<void>
+  describeRetryError?: (error: unknown) => string
 }
 
 export function MasterSessionTaskRow({
@@ -47,6 +50,8 @@ export function MasterSessionTaskRow({
   onToggleLogs,
   onTalk,
   onFollowup,
+  onRetried,
+  describeRetryError,
 }: MasterSessionTaskRowProps) {
   const t = useTranslations('masterSessionTasks')
   const statusT = useTranslations('masterRunLabels')
@@ -196,7 +201,16 @@ export function MasterSessionTaskRow({
               modifyPlaceholder: t('modifyPlaceholder'),
               modifySubmit: t('modifySubmit'),
               modifyCancel: t('modifyCancel'),
+              retrying: t('retrying'),
+              retrySuccess: t('retrySuccess'),
+              retryFailed: t('retryFailed'),
+              reassignPlaceholder: t('reassignPlaceholder'),
+              reassignSubmit: t('reassignSubmit'),
+              reassignCancel: t('reassignCancel'),
             }}
+            runId={run.id}
+            onRetried={onRetried}
+            describeRetryError={describeRetryError}
             onFollowup={(kind, revisedGoal) => onFollowup(kind, run, revisedGoal)}
           />
         )}

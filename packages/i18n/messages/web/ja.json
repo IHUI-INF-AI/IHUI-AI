@@ -30953,7 +30953,16 @@
     "none": "なし",
     "statsLoadFailed": "使用量統計の読み込みに失敗しました",
     "refreshRetryHint": "更新をクリックして再試行",
-    "dispatchStatsLoadFailed": "統計データの読み込みに失敗しました"
+    "dispatchStatsLoadFailed": "統計データの読み込みに失敗しました",
+    "handoffDesc": "実際の成果物パスをチーム内エージェントに届けます。SHA-256 チェックサムで改変検知もできます。",
+    "handoffNoAgents": "チームにエージェントがいません。先に追加してください。",
+    "handoffPathPlaceholder": "成果物パス（例：docs/report.pdf）",
+    "handoffShaInvalid": "SHA-256 チェックサムは 64 桁の 16 進数で入力してください。",
+    "handoffShaPlaceholder": "SHA-256 チェックサム（任意、64 桁の 16 進数）",
+    "handoffSubmit": "成果物を引き渡す",
+    "handoffSubmitting": "引き渡し中…",
+    "handoffSuccess": "成果物を引き渡しました。受領はチームメッセージで確認できます。",
+    "handoffTitle": "成果物を引き渡す"
   },
   "checkin": {
     "title": "チェックインアシスタント",
@@ -44378,7 +44387,21 @@
     "teamsStatActive": "進行中チーム",
     "teamsStatMembers": "在籍メンバー",
     "teamsStatDissolved": "解散済み",
-    "teamsCoordinate": "マスターに一括調整させる"
+    "teamsCoordinate": "マスターに一括調整させる",
+    "teamsHandoffDesc": "サーバー上の成果物をチームのエージェントに渡します。ダイジェストとパスはチーム受信箱に残ります。",
+    "teamsHandoffFailed": "成果物の引き継ぎに失敗しました",
+    "teamsHandoffNoAgents": "成果物を引き継ぐ前にエージェントをチームへ追加してください。",
+    "teamsHandoffPathAria": "成果物のパス",
+    "teamsHandoffPathPlaceholder": "成果物のパス（サーバー上の完全パス）",
+    "teamsHandoffRecipientAria": "成果物を受け取るエージェントを選択",
+    "teamsHandoffRecipientPlaceholder": "引き継ぎ先…",
+    "teamsHandoffShaAria": "成果物の SHA-256 ダイジェスト",
+    "teamsHandoffShaInvalid": "ダイジェストは 64 桁の 16 進数か、空欄にしてください。",
+    "teamsHandoffShaPlaceholder": "SHA-256 ダイジェスト（空欄ならサーバー側で計算）",
+    "teamsHandoffSubmit": "成果物を引き継ぐ",
+    "teamsHandoffSubmitting": "引き継ぎ中…",
+    "teamsHandoffSuccess": "成果物を引き継ぎました。受領記録はチーム受信箱にあります。",
+    "teamsHandoffTitle": "成果物を引き継ぐ"
   },
   "agentBrief": {
     "statusSucceeded": "完了",
@@ -45213,7 +45236,8 @@
     "fieldTools": "利用可能なツール",
     "fieldUpdated": "最終更新",
     "historyVersions": "バージョン履歴",
-    "noVersions": "バージョンはありません"
+    "noVersions": "バージョンはありません",
+    "navTools": "ツールパック"
   },
   "agentEditor": {
     "viewAgent": "エージェントを表示",
@@ -45609,7 +45633,11 @@
     "errorSessionMissing": "このタスクは実行中のセッションに関連付いていません。すでに終了した可能性があります。",
     "errorIdRequired": "先にタスク番号を入力してください。",
     "errorMessageRequired": "送信する前にひとこと入力してください。",
-    "defaultMasterName": "スーパーバイザー"
+    "defaultMasterName": "スーパーバイザー",
+    "errorDefinitionNotFound": "エージェントが見つかりません。名前を確認してください",
+    "errorNotRetryable": "このタスクは現在の状態では再試行できません",
+    "errorReassignUnsupported": "この種類のタスクは担当変更に対応していません",
+    "errorRetrySnapshotMissing": "元のタスクスナップショットがないため、そのまま再試行できません"
   },
   "masterOrg": {
     "defaultMasterName": "スーパーバイザー",
@@ -45803,7 +45831,13 @@
     "talkPlaceholder": "ひとこと補足（例：まずスタイルは触らず、API を繋いで）",
     "talkSend": "送信",
     "noticeTalk": "伝えました。次のラウンドで反映されます",
-    "pauseUnsupportedHint": "このタスクは一時停止できません。ひとこと補足して方向を調整するか、直接停止できます"
+    "pauseUnsupportedHint": "このタスクは一時停止できません。ひとこと補足して方向を調整するか、直接停止できます",
+    "reassignCancel": "キャンセル",
+    "reassignPlaceholder": "引き継ぐエージェント名または ID",
+    "reassignSubmit": "担当を変えて再実行",
+    "retryFailed": "再試行に失敗しました。後でもう一度お試しください",
+    "retrySuccess": "再ディスパッチしました",
+    "retrying": "再試行中…"
   },
   "masterChatSend": {
     "waiting": "{base}（{span} 待機中）…",
@@ -51724,5 +51758,44 @@
       "elicitation": "追加情報",
       "confirm": "確認待ち"
     }
+  },
+  "masterToolPack": {
+    "callAction": "ツールを呼び出す",
+    "callArgsPlaceholder": "引数 JSON（例：{}）",
+    "callCancel": "キャンセル",
+    "callConfirm": "呼び出しを確認",
+    "callConfirmDesc": "ツール「{tool}」を呼び出しますか？引数はそのままバックエンドへ送られます。",
+    "callDesc": "ツール名と JSON オブジェクトの引数を入力し、確認後にマスターのツール層が実行します。",
+    "callFailed": "呼び出しに失敗しました",
+    "callInvalidJson": "引数は JSON オブジェクトでなければなりません",
+    "callNoTool": "先にツール名を入力してください",
+    "callRunning": "呼び出し中…",
+    "callTitle": "ツールを呼び出す",
+    "callToolPlaceholder": "ツール名（例：memory.list）",
+    "closeAria": "ツールパックを閉じる",
+    "loadFailed": "ツールパック一覧の読み込みに失敗しました",
+    "loading": "読み込み中…",
+    "packCount": "{count} ツール",
+    "packsEmpty": "利用できるツールパックがまだありません",
+    "packsTitle": "ツールパック一覧",
+    "refresh": "更新",
+    "resultTitle": "実行結果",
+    "schemaClose": "閉じる",
+    "schemaEmpty": "ツールパックまたは検索結果のツールをクリックすると入力スキーマを表示します。",
+    "schemaFailed": "スキーマの読み込みに失敗しました",
+    "schemaTitle": "入力スキーマ",
+    "searchAction": "検索",
+    "searchEmpty": "一致するツールがありません",
+    "searchEmptyQuery": "先にキーワードを入力してください",
+    "searchFailed": "検索に失敗しました",
+    "searchPlaceholder": "キーワードを入力（例：memory、file、project）",
+    "searchResults": "{count} 件見つかりました",
+    "searchTitle": "ツール検索",
+    "searchTruncated": "結果は省略されています",
+    "searching": "検索中…",
+    "subtitle": "マスターのツールパックを直接閲覧・検索・入力スキーマ確認・呼び出しできます。呼び出し前に引数を確認します。",
+    "title": "ツールパック",
+    "totalCount": "全 {count} ツール",
+    "viewSchema": "スキーマを表示"
   }
 }

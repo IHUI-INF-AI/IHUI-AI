@@ -46,6 +46,8 @@ export function MasterTaskCard({
   talkError,
   onTalk,
   onFollowupRun,
+  onRetryRun,
+  onRetried,
   onSelectRun,
   onInspect,
   onControlRun,
@@ -67,6 +69,9 @@ export function MasterTaskCard({
   onTalk?: (runId: string, message: string) => Promise<boolean>
   /** 2026-12-16：失败任务给「原样重试 / 换人重跑 / 改要求」三条恢复路（与 Web 同文案）。 */
   onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind, revisedGoal?: string) => void
+  /** 直接重试/换人重跑：走 `/api/master/runs/:id/retry` 控制面。 */
+  onRetryRun?: (runId: string, reassignTo?: string) => Promise<void>
+  onRetried?: () => void
   onSelectRun?: (run: MasterRunView) => void
   onInspect?: (run: MasterRunView) => void
   onControlRun?: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void> | void
@@ -186,17 +191,23 @@ export function MasterTaskCard({
         </View>
       ) : null}
 
-      {onFollowupRun && !active && run.status !== 'blocked' ? (
+      {(onFollowupRun || onRetryRun) && !active && run.status !== 'blocked' ? (
         <View style={styles.followupRow}>
-          {run.status === 'failed' && onFollowupRun ? (
+          {run.status === 'failed' && (onFollowupRun || onRetryRun) ? (
             <MasterRunRecoveryActions
               t={t}
               tk={tk}
               initialGoal={run.goal || run.definitionName || ''}
-              onFollowup={(kind, revisedGoal) =>
-                revisedGoal === undefined
-                  ? onFollowupRun(run, kind)
-                  : onFollowupRun(run, kind, revisedGoal)
+              runId={run.id}
+              onRetryRun={onRetryRun}
+              onRetried={onRetried}
+              onFollowup={
+                onFollowupRun
+                  ? (kind, revisedGoal) => {
+                      if (revisedGoal === undefined) onFollowupRun(run, kind)
+                      else onFollowupRun(run, kind, revisedGoal)
+                    }
+                  : undefined
               }
               testID={`master-task-recovery-${run.id}`}
             />

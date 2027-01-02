@@ -28,6 +28,13 @@ const TEXTS: Record<string, string> = {
   'masterTasks.modifyPlaceholder': '写清新的要求',
   'masterTasks.modifySubmit': '按新要求重跑',
   'masterTasks.modifyCancel': '取消',
+  'masterTasks.retrying': '正在重试…',
+  'masterTasks.retrySuccess': '已重新派出',
+  'masterTasks.retryFailed': '重试没成功，稍后再试',
+  'masterTasks.reassignPlaceholder': '填接手智能体名称或 ID',
+  'masterTasks.reassignSubmit': '换人重跑',
+  'masterTasks.reassignCancel': '取消',
+  'masterTasks.errorNotRetryable': '这类任务不能原样重试，换个人重跑或改要求再试',
   'masterTasks.hierarchyClear': '清除记录',
   'masterTasks.clearBusy': '正在清除…',
   'masterTasks.locale': 'zh',
@@ -199,6 +206,54 @@ describe('MasterTasksScreen 急停', () => {
       'modify',
       '只检查登录接口的鉴权分支',
     )
+  })
+
+  it('宿主注入 onRetryRun 后，原样重试与换人重跑直接走控制面，改要求仍交回宿主', async () => {
+    const onRetryRun = vi.fn(async () => undefined)
+    const onRetried = vi.fn()
+    const onFollowupRun = vi.fn()
+    render(
+      <MasterTasksScreen
+        t={t}
+        colorScheme={LIGHT_SCHEME}
+        runs={[run('failed')]}
+        onRetryRun={onRetryRun}
+        onRetried={onRetried}
+        onFollowupRun={onFollowupRun}
+        showStats={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '原样重试' }))
+    await waitFor(() => expect(onRetryRun).toHaveBeenCalledWith('run-1', undefined))
+    await waitFor(() => expect(onRetried).toHaveBeenCalled())
+    expect(screen.getByText('已重新派出')).toBeTruthy()
+    expect(onFollowupRun).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: '换人重跑' }))
+    const input = screen.getByPlaceholderText('填接手智能体名称或 ID') as HTMLInputElement
+    fireEvent.change(input, { target: { value: ' 分析员 ' } })
+    fireEvent.click(screen.getByTestId('master-task-recovery-run-1-reassign-submit'))
+    await waitFor(() => expect(onRetryRun).toHaveBeenLastCalledWith('run-1', '分析员'))
+    expect(onFollowupRun).not.toHaveBeenCalled()
+  })
+
+  it('控制面拒绝原样重试时把错误码翻成人话，不显示原始错误', async () => {
+    const onRetryRun = vi.fn(async () => {
+      throw new Error('AGENT_RUN_NOT_RETRYABLE: run-1')
+    })
+    render(
+      <MasterTasksScreen
+        t={t}
+        colorScheme={LIGHT_SCHEME}
+        runs={[run('failed')]}
+        onRetryRun={onRetryRun}
+        showStats={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '原样重试' }))
+    expect(await screen.findByText('这类任务不能原样重试，换个人重跑或改要求再试')).toBeTruthy()
   })
 
   it('宿主没接恢复入口时不画三选一，失败卡保持只读', () => {

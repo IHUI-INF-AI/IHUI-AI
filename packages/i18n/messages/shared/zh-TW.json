@@ -6313,7 +6313,17 @@
     "lastRunning": "正在跑",
     "lastQueued": "排隊中",
     "lastPaused": "已暫停",
-    "lastBlocked": "等確認"
+    "lastBlocked": "等確認",
+    "errorDefinitionNotFound": "找不到這個智慧體，檢查名稱後再試",
+    "errorNotRetryable": "這條任務目前狀態不能重試",
+    "errorReassignUnsupported": "這類任務不支援換人重跑",
+    "errorRetrySnapshotMissing": "原任務快照不在了，沒法原樣重試",
+    "reassignCancel": "取消",
+    "reassignPlaceholder": "填接手智慧體名稱或 ID",
+    "reassignSubmit": "換人重跑",
+    "retryFailed": "重試沒有成功，稍後再試",
+    "retrySuccess": "已重新派出",
+    "retrying": "正在重試…"
   },
   "masterAgents": {
     "create": "新建"
@@ -8919,7 +8929,8 @@
         "projects": "專案與維運",
         "todos": "公司待辦",
         "runs": "運行",
-        "registry": "定義"
+        "registry": "定義",
+        "tools": "工具包"
       },
       "agents": {
         "description": "描述（可選）",
@@ -9042,6 +9053,41 @@
         "emptyActive": "名下還沒有可克隆的定義",
         "emptyDeleted": "回收站裡沒有可恢復的定義",
         "unnamed": "未命名定義"
+      },
+      "tools": {
+        "argsLabel": "參數 JSON",
+        "argsPlaceholder": "例如 {}",
+        "callAction": "呼叫工具",
+        "callDesc": "填工具名和 JSON 物件參數，確認後由總管工具面執行。",
+        "callDone": "呼叫完成，結果在下面。",
+        "callFailed": "呼叫失敗",
+        "callTitle": "呼叫工具",
+        "calling": "呼叫中…",
+        "cancel": "取消",
+        "confirmCall": "確認呼叫",
+        "confirmHint": "確認呼叫工具「{tool}」？參數會原樣傳給後端。",
+        "hint": "直接查看、搜尋、查結構和呼叫總管工具包裡的工具；呼叫前會二次確認參數。",
+        "invalidJson": "參數必須是 JSON 物件",
+        "packCount": "{count} 個工具",
+        "packsEmpty": "還沒有可用的工具包",
+        "queryRequired": "先輸入搜尋關鍵詞",
+        "resultTitle": "呼叫結果",
+        "schemaEmpty": "點工具包或搜尋結果裡的工具，就能在這裡看入參結構。",
+        "schemaFailed": "入參結構載入失敗",
+        "schemaTitle": "入參結構",
+        "searchAction": "搜尋",
+        "searchFailed": "搜尋失敗",
+        "searchLabel": "搜尋關鍵詞",
+        "searchPlaceholder": "例如 memory、file、project",
+        "searchResults": "找到 {count} 個工具",
+        "searchTitle": "搜尋工具",
+        "searchTruncated": "結果已截斷",
+        "searching": "搜尋中…",
+        "toolLabel": "工具名",
+        "toolPlaceholder": "例如 memory.list",
+        "toolRequired": "先填寫工具名",
+        "totalCount": "共 {count} 個工具",
+        "viewSchema": "查看結構"
       }
     }
   },

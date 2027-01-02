@@ -487,6 +487,14 @@ export function MasterScreen() {
         )
         navigation.setParams({ prefill: text, prefillToken: Date.now() })
       }}
+      onRetryRun={async (runId, reassignTo) => {
+        const target = (reassignTo ?? '').trim()
+        const res = await request(`/api/master/runs/${encodeURIComponent(runId)}/retry`, {
+          method: 'POST',
+          ...(target ? { body: JSON.stringify({ reassignTo: target }) } : {}),
+        })
+        if (!res.success) throw new Error(res.message || res.error || 'RETRY_FAILED')
+      }}
       onOpenHealth={() => navigation.navigate('MasterHealth')}
       healthLabel={t('masterHealth.title')}
       healthCriticalCount={healthCriticalCount}

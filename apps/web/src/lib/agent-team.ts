@@ -209,3 +209,23 @@ export function markAllTeamInboxRead(id: string): Promise<{ marked: number }> {
   return request(`/api/agent-teams/${encodeURIComponent(id)}/inbox/read-all`, { method: 'POST' })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 产物转交（2026-01-02 补原生入口）：POST /api/agent-teams/:id/handoffs。
+ * 发件人省略时由后端按当前登录人补齐；sha256 省略时后端对同一文件现算并写进回执。
+ */
+export function handoffAgentTeam(
+  id: string,
+  input: {
+    artifactPath: string
+    toMember: { memberKind: 'agent' | 'human'; memberId: string }
+    sha256?: string
+    fromMember?: { memberKind: 'agent' | 'human'; memberId: string }
+    idempotencyKey: string
+  },
+): Promise<AgentTeamInboxEntry> {
+  return request(`/api/agent-teams/${encodeURIComponent(id)}/handoffs`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}

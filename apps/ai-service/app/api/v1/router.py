@@ -26,6 +26,7 @@ from . import (
     master_remote,
     master_runs,
     master_schedule,
+    master_tool_pack,
     rag,
     sag2_lexical,
 )
@@ -49,6 +50,9 @@ api_v1_router.include_router(master_confirmations.router, prefix="/ai/master", t
 # 总管项目档案 HTTP 面（2026-12-19）：/ai/master/projects 列表与 /projects/brief 只读档案，
 # 供驾驶舱「项目档案 / 项目切换」；白名单与摘要实现全在 master_tools/memory.py。
 api_v1_router.include_router(master_projects.router, prefix="/ai/master", tags=["v1-master-projects"])
+# 总管工具包显式 HTTP 面（2027-01-02 Y1-Q4-01 补）：list/search/schema/call 四动作与
+# master_tool_pack 工具同一实现，供 Web 控制台与移动端工作台原生入口调用。
+api_v1_router.include_router(master_tool_pack.router, prefix="/ai/master", tags=["v1-master-tool-pack"])
 # 云端执行器入口（2026-12-03）：只有 CLOUD_EXECUTOR_ENABLED=true 才执行，内部票主体鉴权
 api_v1_router.include_router(master_remote.router, prefix="/ai/master", tags=["v1-master-remote"])
 api_v1_router.include_router(agent.router, prefix="/ai", tags=["v1-agent"])

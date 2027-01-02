@@ -19,7 +19,10 @@ import type {
 } from '@ihui/shared'
 import { openAiAsk } from '@ihui/shared/utils/ai-ask-bridge'
 
+import { useTranslations } from 'next-intl'
+
 import { MASTER_FOCUS_RING } from './master-form-fields'
+import { describeRunControlError } from './master-run-control'
 import { useWebMasterTasks } from './use-web-master-tasks'
 import { WebMasterTaskCard } from './web-master-task-card'
 import { WebMasterTasksHierarchy } from './web-master-tasks-hierarchy'
@@ -86,6 +89,7 @@ export function WebMasterTasksPanel({
   onFollowupRun,
   testID,
 }: WebMasterTasksPanelProps) {
+  const controlT = useTranslations('masterRunControl')
   const model = useWebMasterTasks({
     t,
     runs,
@@ -122,6 +126,8 @@ export function WebMasterTasksPanel({
       onTalk={model.talk}
       onToggle={(target) => void model.toggle(target)}
       onFollowupRun={onFollowupRun}
+      onRetried={onRefresh}
+      describeRetryError={(error) => describeRunControlError(error, controlT).text}
       onInspect={onInspect}
       onSelectRun={onSelectRun}
     />

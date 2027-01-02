@@ -7,27 +7,25 @@
 /**
  * 总管记忆面板的数据与动作（2026-12-18 从 MasterMemoryPanel.tsx 拆出）。
  *
- * 同时读两个源（引擎四层 `/api/memory/layers` + 早期 Redis 库 `/api/memory`），
- * 负责加载、搜索、逐组展开、单条忘记、空话清理、评测来源清理。
+ * 单一数据源：引擎四层 `/api/memory/layers`（2027-01-02 收口）。
+ * 旧版 `/api/memory` 不再混读：总管对话只写引擎层，混读只会把空旧库或过期条目混进同一张列表。
+ * 负责加载、搜索、逐组展开、单条忘记、改写、空话清理、评测来源清理。
  */
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
-  deleteMemoryEntry,
   deleteMemoryLayerItem,
   getMemoryLayers,
-  listMemoryEntries,
   purgeInternalMemories,
   updateMemoryLayerItem,
-  type MemoryEntry,
   type MemoryLayerItem,
   type MemoryLayerKey,
 } from '@ihui/api-client'
 
 import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
-import { legacyGroupsOf, type ForgetTarget, type PanelGroup } from './master-memory-model'
+import type { ForgetTarget, PanelGroup } from './master-memory-model'
 import { logMasterOperation } from './master-audit-log'
 
 export function useMasterMemory(autoLoad: boolean) {
@@ -45,7 +43,7 @@ export function useMasterMemory(autoLoad: boolean) {
   const [forgetTarget, setForgetTarget] = useState<ForgetTarget | null>(null)
   const [forgetBusy, setForgetBusy] = useState(false)
   const [forgetError, setForgetError] = useState<string | null>(null)
-  // 改写单条：只对引擎四层开放（旧版 Redis 条目没有改写接口），保存期间防连点。
+  // 改写单条：引擎四层全部开放，保存期间防连点。
   const [editTarget, setEditTarget] = useState<ForgetTarget | null>(null)
   const [editBusy, setEditBusy] = useState(false)
   const [editError, setEditError] = useState<string | null>(null)
@@ -72,13 +70,8 @@ export function useMasterMemory(autoLoad: boolean) {
     setLoading(true)
     setError(null)
     try {
-      const [pgRes, legacyRes] = await Promise.all([
-        // 一次多拉一些：默认 60 条会让后 100 多条记忆落在分页之外，搜索也搜不到
-        getMemoryLayers({ limit: 100 }),
-        // 旧库是附加源：它失败不影响引擎四层展示。
-        listMemoryEntries<{ entries: MemoryEntry[] }>().catch(() => null),
-      ])
-
+      // 一次多拉一些：默认 60 条会让后 100 多条记忆落在分页之外，搜索也搜不到
+      const pgRes = await getMemoryLayers({ limit: 100 })
       const pgGroups: PanelGroup[] = pgRes.success
         ? (pgRes.data?.layers ?? []).map((layer) => ({
             key: `pg:${layer.key}`,
@@ -87,19 +80,10 @@ export function useMasterMemory(autoLoad: boolean) {
             hint: layer.hint,
             total: layer.total,
             items: layer.items,
-            source: 'pg' as const,
           }))
         : []
 
-      const legacyEntries =
-        legacyRes && legacyRes.success
-          ? ((legacyRes.data as { entries?: MemoryEntry[] } | undefined)?.entries ?? [])
-          : []
-
-      setGroups([
-        ...pgGroups,
-        ...legacyGroupsOf(Array.isArray(legacyEntries) ? legacyEntries : [], tRef.current),
-      ])
+      setGroups(pgGroups)
       setNoiseCount(
         pgRes.success && typeof pgRes.data?.noiseCount === 'number' ? pgRes.data.noiseCount : 0,
       )
@@ -159,13 +143,7 @@ export function useMasterMemory(autoLoad: boolean) {
     setForgetBusy(true)
     setForgetError(null)
     try {
-      const res =
-        target.group.source === 'redis'
-          ? await deleteMemoryEntry(
-              target.item.id,
-              target.group.scope ? { scope: target.group.scope } : {},
-            )
-          : await deleteMemoryLayerItem(target.group.layer as MemoryLayerKey, target.item.id)
+      const res = await deleteMemoryLayerItem(target.group.layer, target.item.id)
       if (!res.success) {
         setForgetError(res.error || tRef.current('deleteFailedFallback'))
         return
@@ -241,11 +219,9 @@ export function useMasterMemory(autoLoad: boolean) {
   const sweepTargets = useMemo(
     () =>
       groups.flatMap((group) =>
-        group.source === 'pg' && group.layer
-          ? group.items
-              .filter((item) => item.noise)
-              .map((item) => ({ layer: group.layer as MemoryLayerKey, id: item.id }))
-          : [],
+        group.items
+          .filter((item) => item.noise)
+          .map((item) => ({ layer: group.layer as MemoryLayerKey, id: item.id })),
       ),
     [groups],
   )

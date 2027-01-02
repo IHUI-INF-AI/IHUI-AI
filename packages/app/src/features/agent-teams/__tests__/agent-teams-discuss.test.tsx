@@ -60,6 +60,8 @@ function makeProps(overrides: Partial<AgentTeamsScreenProps> = {}): AgentTeamsSc
     onDispatch: vi.fn(),
     discussing: false,
     onDiscuss: vi.fn(),
+    handingOff: false,
+    onHandoff: vi.fn(),
     dissolving: false,
     onDissolve: vi.fn(),
     ...overrides,

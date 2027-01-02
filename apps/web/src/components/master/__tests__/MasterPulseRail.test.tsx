@@ -42,6 +42,11 @@ vi.mock('@/hooks/use-master-run-pulse', () => ({
   refreshMasterRunPulse: vi.fn(),
 }))
 vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: vi.fn() }))
+const retryRunMock = vi.hoisted(() => vi.fn(async () => ({ outcome: 'requeued' })))
+vi.mock('../master-run-control', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../master-run-control')>()),
+  retryMasterRun: retryRunMock,
+}))
 
 import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
@@ -585,7 +590,7 @@ describe('MasterPulseRail 运营入口（2026-12-18）', () => {
   })
 })
 
-describe('MasterPulseRail 失败行三选一（2026-12-27）', () => {
+describe('MasterPulseRail 失败行三选一（2026-12-27，2027-01-02 直连控制面）', () => {
   const failedRun = {
     id: 'run-fail-9',
     definitionName: '测试执行',
@@ -606,6 +611,9 @@ describe('MasterPulseRail 失败行三选一（2026-12-27）', () => {
   }
 
   beforeEach(() => {
+    vi.mocked(refreshMasterRunPulse).mockClear()
+    retryRunMock.mockReset()
+    retryRunMock.mockResolvedValue({ outcome: 'requeued' })
     useMasterFollowupStore.setState({ pending: null })
     useAiPanelStore.setState({ masterMode: false })
     vi.mocked(useMasterRunPulse).mockReturnValue({
@@ -625,28 +633,38 @@ describe('MasterPulseRail 失败行三选一（2026-12-27）', () => {
     expect(screen.getAllByTestId('master-recent-run-recovery')).toHaveLength(1)
   })
 
-  it('点哪一枚都把同一句人话放进总管队列并打开总管面板', () => {
+  it('原样重试直接 POST 控制面并刷新运行账本，不再只往总管输入框塞话', async () => {
     render(<MasterPulseRail />)
 
     fireEvent.click(screen.getByRole('button', { name: '原样重试' }))
-    let pending = useMasterFollowupStore.getState().pending ?? ''
-    expect(pending).toContain('原样重试同一目标')
-    expect(pending).toContain('把接口接上')
-    expect(pending).toContain('超时')
-    expect(useAiPanelStore.getState().masterMode).toBe(true)
+    await waitFor(() => expect(retryRunMock).toHaveBeenCalledWith('run-fail-9', undefined))
+    await waitFor(() => expect(refreshMasterRunPulse).toHaveBeenCalled())
+    expect(useAiPanelStore.getState().masterMode).toBe(false)
+    expect(useMasterFollowupStore.getState().pending ?? '').toBe('')
+  })
+
+  it('换人重跑展开内联表单，填接手智能体后直接调控制面', async () => {
+    render(<MasterPulseRail />)
 
     fireEvent.click(screen.getByRole('button', { name: '换人重跑' }))
-    pending = useMasterFollowupStore.getState().pending ?? ''
-    expect(pending).toContain('reassignTo')
+    const input = screen.getByTestId('master-recovery-reassign-input') as HTMLInputElement
+    fireEvent.change(input, { target: { value: '分析员' } })
+    fireEvent.click(screen.getByTestId('master-recovery-reassign-submit'))
+    await waitFor(() => expect(retryRunMock).toHaveBeenCalledWith('run-fail-9', '分析员'))
+    await waitFor(() => expect(refreshMasterRunPulse).toHaveBeenCalled())
+  })
+
+  it('改要求仍把新要求交回总管队列并打开总管面板', () => {
+    render(<MasterPulseRail />)
 
     fireEvent.click(screen.getByRole('button', { name: '改要求' }))
     const input = screen.getByPlaceholderText('写清新的要求') as HTMLInputElement
     expect(input.value).toBe('把接口接上')
     fireEvent.change(input, { target: { value: '只把登录接口接上，先不接订单' } })
     fireEvent.click(screen.getByRole('button', { name: '按新要求重跑' }))
-    pending = useMasterFollowupStore.getState().pending ?? ''
+    const pending = useMasterFollowupStore.getState().pending ?? ''
     expect(pending).toContain('只把登录接口接上，先不接订单')
     expect(pending).toContain('我改了要求')
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

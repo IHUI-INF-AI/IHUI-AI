@@ -111,6 +111,9 @@ export interface AgentTeamsScreenProps {
   /** 全队两轮研讨：把输入框里的任务交给队内所有智能体接力完成 */
   discussing: boolean
   onDiscuss: (text: string) => void
+  /** 产物转交（真实文件路径 + 可选 SHA-256） */
+  handingOff: boolean
+  onHandoff: (artifactPath: string, toMemberId: string, sha256?: string) => void
 
   dissolving: boolean
   onDissolve: () => void
@@ -154,6 +157,8 @@ export function AgentTeamsScreen({
   onDispatch,
   discussing,
   onDiscuss,
+  handingOff,
+  onHandoff,
   dissolving,
   onDissolve,
   onCoordinateMaster,
@@ -165,6 +170,10 @@ export function AgentTeamsScreen({
   const [dispatchText, setDispatchText] = useState('')
   const [dispatchTo, setDispatchTo] = useState('')
   const [addOpen, setAddOpen] = useState(false)
+  const [handoffPath, setHandoffPath] = useState('')
+  const [handoffSha, setHandoffSha] = useState('')
+  const [handoffTo, setHandoffTo] = useState('')
+  const [handoffError, setHandoffError] = useState('')
   // 两处裸 TextInput 的聚焦描边(G-978007 普查锁):只换边框颜色,几何不变。
 
   const selected = teams.find((team) => team.id === selectedTeamId) ?? null
@@ -173,6 +182,7 @@ export function AgentTeamsScreen({
   const overviewDissolved = teams.length - activeTeams.length
   const dispatchTargets = members.filter((member) => member.memberKind === 'agent')
   const effectiveDispatchTo = dispatchTo || dispatchTargets[0]?.memberId || ''
+  const effectiveHandoffTo = handoffTo || dispatchTargets[0]?.memberId || ''
 
   const submitCreate = () => {
     const name = createName.trim()
@@ -186,6 +196,20 @@ export function AgentTeamsScreen({
     if (!text || !effectiveDispatchTo || dispatching || discussing) return
     onDispatch(text, effectiveDispatchTo)
     setDispatchText('')
+  }
+
+  const submitHandoff = () => {
+    const path = handoffPath.trim()
+    const sha = handoffSha.trim()
+    if (!path || !effectiveHandoffTo || handingOff) return
+    if (sha && !/^[a-fA-F0-9]{64}$/.test(sha)) {
+      setHandoffError(t('agentTeams.handoffShaInvalid'))
+      return
+    }
+    setHandoffError('')
+    onHandoff(path, effectiveHandoffTo, sha || undefined)
+    setHandoffPath('')
+    setHandoffSha('')
   }
 
   const submitDiscuss = () => {
@@ -284,6 +308,51 @@ export function AgentTeamsScreen({
               )}
             </View>
           ))}
+
+          <View style={styles.dispatchCard} testID="agent-teams-handoff-card">
+            <Text style={styles.sectionTitle}>{t('agentTeams.handoffTitle')}</Text>
+            <Text style={styles.metaText}>{t('agentTeams.handoffDesc')}</Text>
+            {dispatchTargets.length === 0 ? (
+              <Text style={styles.metaText}>{t('agentTeams.handoffNoAgents')}</Text>
+            ) : (
+              <>
+                <CategoryMenu
+                  items={dispatchTargets.map((member) => ({
+                    id: member.memberId,
+                    label: member.label,
+                  }))}
+                  selectedId={effectiveHandoffTo}
+                  onSelect={setHandoffTo}
+                  colorScheme={colorScheme}
+                  testID="agent-teams-handoff-recipient"
+                />
+                <Input
+                  value={handoffPath}
+                  onChangeText={setHandoffPath}
+                  placeholder={t('agentTeams.handoffPathPlaceholder')}
+                  accessibilityLabel={t('agentTeams.handoffPathPlaceholder')}
+                  testID="agent-teams-handoff-path"
+                />
+                <Input
+                  value={handoffSha}
+                  onChangeText={setHandoffSha}
+                  placeholder={t('agentTeams.handoffShaPlaceholder')}
+                  accessibilityLabel={t('agentTeams.handoffShaPlaceholder')}
+                  autoCapitalize="none"
+                  testID="agent-teams-handoff-sha"
+                />
+                {handoffError ? <Text style={styles.dangerTag}>{handoffError}</Text> : null}
+                <Button
+                  variant="default"
+                  disabled={handingOff || !handoffPath.trim()}
+                  onPress={submitHandoff}
+                  testID="agent-teams-handoff-submit"
+                >
+                  {handingOff ? t('agentTeams.handoffSubmitting') : t('agentTeams.handoffSubmit')}
+                </Button>
+              </>
+            )}
+          </View>
 
           <View style={styles.sectionRow}>
             <Text style={styles.sectionTitle}>{t('agentTeamBoard.inbox')}</Text>

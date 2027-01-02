@@ -200,6 +200,7 @@ export function useSessionTasks(sessionId?: string) {
     logs,
     notice,
     openLogsFor,
+    refresh: load,
     runs,
     setExpanded,
     talk,

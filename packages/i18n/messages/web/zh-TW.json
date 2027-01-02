@@ -30963,7 +30963,16 @@
     "none": "無",
     "statsLoadFailed": "用量統計載入失敗",
     "refreshRetryHint": "點擊重新整理重試",
-    "dispatchStatsLoadFailed": "統計資料載入失敗"
+    "dispatchStatsLoadFailed": "統計資料載入失敗",
+    "handoffDesc": "把真實產物路徑投遞給隊內智慧體，可附 SHA-256 校驗防止內容被改動。",
+    "handoffNoAgents": "隊裡還沒有智慧體，先拉一個進來再轉交。",
+    "handoffPathPlaceholder": "產物路徑，例如 docs/report.pdf",
+    "handoffShaInvalid": "SHA-256 校驗值必須是 64 位十六進位字元。",
+    "handoffShaPlaceholder": "SHA-256 校驗值（可選，64 位十六進位）",
+    "handoffSubmit": "轉交產物",
+    "handoffSubmitting": "轉交中…",
+    "handoffSuccess": "產物已轉交，隊內訊息裡可以查看回執。",
+    "handoffTitle": "轉交產物"
   },
   "checkin": {
     "title": "簽到助手",
@@ -44388,7 +44397,21 @@
     "teamsStatActive": "進行中團隊",
     "teamsStatMembers": "在隊成員",
     "teamsStatDissolved": "已解散",
-    "teamsCoordinate": "讓總管統一協調"
+    "teamsCoordinate": "讓總管統一協調",
+    "teamsHandoffDesc": "把伺服器上的一份產物交給團隊裡的智慧體，摘要和路徑會留在團隊通訊裡。",
+    "teamsHandoffFailed": "轉交產物失敗",
+    "teamsHandoffNoAgents": "先把智慧體拉進團隊，才能轉交產物。",
+    "teamsHandoffPathAria": "產物路徑",
+    "teamsHandoffPathPlaceholder": "產物路徑（伺服器上的完整路徑）",
+    "teamsHandoffRecipientAria": "選擇接手產物的智慧體",
+    "teamsHandoffRecipientPlaceholder": "交給誰…",
+    "teamsHandoffShaAria": "產物 SHA-256 摘要",
+    "teamsHandoffShaInvalid": "摘要必須是 64 位十六進位，或留空由後端現算。",
+    "teamsHandoffShaPlaceholder": "SHA-256 摘要（可留空，後端現算）",
+    "teamsHandoffSubmit": "轉交產物",
+    "teamsHandoffSubmitting": "轉交中…",
+    "teamsHandoffSuccess": "產物已轉交，回執在團隊通訊裡。",
+    "teamsHandoffTitle": "轉交產物"
   },
   "agentBrief": {
     "statusSucceeded": "完成",
@@ -45223,7 +45246,8 @@
     "fieldTools": "可用工具",
     "fieldUpdated": "最近更新",
     "historyVersions": "歷史版本",
-    "noVersions": "暫無版本"
+    "noVersions": "暫無版本",
+    "navTools": "工具包"
   },
   "agentEditor": {
     "viewAgent": "查看智能體",
@@ -45619,7 +45643,11 @@
     "errorSessionMissing": "這條任務沒有關聯到正在跑的會話，可能已經結束了。",
     "errorIdRequired": "先填上任務編號。",
     "errorMessageRequired": "先寫一句話再發出去。",
-    "defaultMasterName": "總管"
+    "defaultMasterName": "總管",
+    "errorDefinitionNotFound": "找不到這個智慧體，檢查名稱後再試",
+    "errorNotRetryable": "這條任務目前狀態不能重試",
+    "errorReassignUnsupported": "這類任務不支援換人重跑",
+    "errorRetrySnapshotMissing": "原任務快照不在了，沒法原樣重試"
   },
   "masterOrg": {
     "defaultMasterName": "總管",
@@ -45813,7 +45841,13 @@
     "talkPlaceholder": "補一句話，比如：先別改樣式，把接口接上",
     "talkSend": "發出去",
     "noticeTalk": "話已經帶到了，下一輪它會看到",
-    "pauseUnsupportedHint": "這類任務不能暫停，可補一句話調方向或直接停止"
+    "pauseUnsupportedHint": "這類任務不能暫停，可補一句話調方向或直接停止",
+    "reassignCancel": "取消",
+    "reassignPlaceholder": "填接手智慧體名稱或 ID",
+    "reassignSubmit": "換人重跑",
+    "retryFailed": "重試沒有成功，稍後再試",
+    "retrySuccess": "已重新派出",
+    "retrying": "正在重試…"
   },
   "masterChatSend": {
     "waiting": "{base}（已等 {span}）…",
@@ -51734,5 +51768,44 @@
       "elicitation": "補充資訊",
       "confirm": "待確認"
     }
+  },
+  "masterToolPack": {
+    "callAction": "呼叫工具",
+    "callArgsPlaceholder": "參數 JSON，例如 {}",
+    "callCancel": "取消",
+    "callConfirm": "確認呼叫",
+    "callConfirmDesc": "確認呼叫工具「{tool}」？參數會原樣傳給後端。",
+    "callDesc": "填寫工具名和 JSON 物件參數，確認後由總管工具面執行。",
+    "callFailed": "呼叫失敗",
+    "callInvalidJson": "參數必須是 JSON 物件",
+    "callNoTool": "先填寫工具名",
+    "callRunning": "呼叫中…",
+    "callTitle": "呼叫工具",
+    "callToolPlaceholder": "工具名，例如 memory.list",
+    "closeAria": "關閉工具包",
+    "loadFailed": "工具包清單載入失敗",
+    "loading": "載入中…",
+    "packCount": "{count} 個工具",
+    "packsEmpty": "還沒有可用的工具包",
+    "packsTitle": "工具包目錄",
+    "refresh": "重新整理",
+    "resultTitle": "呼叫結果",
+    "schemaClose": "收起",
+    "schemaEmpty": "點擊工具包或搜尋結果裡的工具查看入參結構。",
+    "schemaFailed": "入參結構載入失敗",
+    "schemaTitle": "入參結構",
+    "searchAction": "搜尋",
+    "searchEmpty": "沒有符合的工具",
+    "searchEmptyQuery": "先輸入關鍵詞",
+    "searchFailed": "搜尋失敗",
+    "searchPlaceholder": "輸入關鍵詞，例如 memory、file、project",
+    "searchResults": "找到 {count} 個工具",
+    "searchTitle": "搜尋工具",
+    "searchTruncated": "結果已截斷",
+    "searching": "搜尋中…",
+    "subtitle": "直接查看、搜尋、查結構和呼叫總管工具包裡的工具；呼叫前會二次確認參數。",
+    "title": "工具包",
+    "totalCount": "共 {count} 個工具",
+    "viewSchema": "查看結構"
   }
 }

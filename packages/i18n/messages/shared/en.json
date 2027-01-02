@@ -6313,7 +6313,17 @@
     "lastRunning": "Running now",
     "lastQueued": "Queued",
     "lastPaused": "Paused",
-    "lastBlocked": "Awaiting confirmation"
+    "lastBlocked": "Awaiting confirmation",
+    "errorDefinitionNotFound": "Agent not found. Check the name and try again.",
+    "errorNotRetryable": "This task cannot be retried in its current state",
+    "errorReassignUnsupported": "This kind of task does not support reassigning",
+    "errorRetrySnapshotMissing": "The original task snapshot is gone, so it cannot be retried as-is",
+    "reassignCancel": "Cancel",
+    "reassignPlaceholder": "Agent name or ID to take over",
+    "reassignSubmit": "Reassign and retry",
+    "retryFailed": "Retry failed. Try again later.",
+    "retrySuccess": "Re-dispatched",
+    "retrying": "Retrying…"
   },
   "masterAgents": {
     "create": "New"
@@ -8919,7 +8929,8 @@
         "projects": "Projects & ops",
         "todos": "Company todos",
         "runs": "Runs",
-        "registry": "Definitions"
+        "registry": "Definitions",
+        "tools": "Tools"
       },
       "agents": {
         "description": "Description (optional)",
@@ -9042,6 +9053,41 @@
         "emptyActive": "No definitions available to clone",
         "emptyDeleted": "No definitions to restore",
         "unnamed": "Untitled definition"
+      },
+      "tools": {
+        "argsLabel": "Arguments JSON",
+        "argsPlaceholder": "e.g. {}",
+        "callAction": "Call tool",
+        "callDesc": "Enter a tool name and a JSON object of arguments; the master tool layer runs it after you confirm.",
+        "callDone": "Call finished. The result is shown below.",
+        "callFailed": "Call failed",
+        "callTitle": "Call a tool",
+        "calling": "Calling…",
+        "cancel": "Cancel",
+        "confirmCall": "Confirm call",
+        "confirmHint": "Call tool \"{tool}\"? Arguments are sent to the backend as-is.",
+        "hint": "Browse, search, inspect schemas, and call tools in the master tool packs directly. Calls ask for confirmation first.",
+        "invalidJson": "Arguments must be a JSON object",
+        "packCount": "{count} tools",
+        "packsEmpty": "No tool packs available yet",
+        "queryRequired": "Enter search keywords first",
+        "resultTitle": "Result",
+        "schemaEmpty": "Pick a tool pack or a search result to view its input schema here.",
+        "schemaFailed": "Failed to load schema",
+        "schemaTitle": "Input schema",
+        "searchAction": "Search",
+        "searchFailed": "Search failed",
+        "searchLabel": "Search keywords",
+        "searchPlaceholder": "e.g. memory, file, project",
+        "searchResults": "{count} tools found",
+        "searchTitle": "Search tools",
+        "searchTruncated": "Results truncated",
+        "searching": "Searching…",
+        "toolLabel": "Tool name",
+        "toolPlaceholder": "e.g. memory.list",
+        "toolRequired": "Enter a tool name first",
+        "totalCount": "{count} tools total",
+        "viewSchema": "View schema"
       }
     }
   },

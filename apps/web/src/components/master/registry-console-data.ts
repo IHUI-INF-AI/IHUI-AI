@@ -16,6 +16,7 @@ import {
   Store,
   UserPlus,
   UsersRound,
+  Wrench,
 } from 'lucide-react'
 
 import type { MasterConsoleNavItem } from './MasterConsoleNav'
@@ -126,6 +127,7 @@ export function useRegistryConsole({
     { key: 'artifacts', label: t('navArtifacts'), icon: PackageOpen },
     { key: 'tasks', label: t('navTasks'), icon: Activity },
     { key: 'collab', label: t('navCollab'), icon: UsersRound },
+    { key: 'tools', label: t('navTools'), icon: Wrench },
     // 2026-12-18：运营四屏并入同一条页签——从「我的任务」看失败到「体检」查惯犯
     // 再到「经营账本」看成本，原地切换，不必关掉抽屉重开。
     { key: 'health', label: t('navHealth'), icon: Stethoscope, separatorBefore: true },

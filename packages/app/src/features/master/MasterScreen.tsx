@@ -105,6 +105,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     onOpenTasks,
     onOpenApprovals,
     onFollowupRun,
+    onRetryRun,
     onDelegateToMaster,
     delegateLabel,
   } = props
@@ -298,6 +299,13 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               ? (run, kind, revisedGoal) => {
                   setActivityOpen(false)
                   onFollowupRun(run, kind, revisedGoal)
+                }
+              : undefined
+          }
+          onRetryRun={
+            onRetryRun
+              ? async (runId, reassignTo) => {
+                  await onRetryRun(runId, reassignTo)
                 }
               : undefined
           }

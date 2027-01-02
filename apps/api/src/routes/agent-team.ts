@@ -44,9 +44,14 @@ const sendInboxBody = z.object({
 })
 
 const handoffBody = z.object({
-  artifactPath: z.string().min(1).max(1024),
-  sha256: z.string().regex(/^[a-fA-F0-9]{64}$/, 'sha256 必须是 64 位十六进制'),
-  fromMember: memberRefSchema,
+  artifactPath: z.string().trim().min(1).max(1024),
+  /** UI 看不到服务器本机文件时省略，由服务端对同一文件现算摘要并写回回执。 */
+  sha256: z
+    .string()
+    .regex(/^[a-fA-F0-9]{64}$/, 'sha256 必须是 64 位十六进制')
+    .optional(),
+  /** 省略时默认当前登录人；显式指定时才允许代交，且必须是团队在册成员。 */
+  fromMember: memberRefSchema.optional(),
   toMember: memberRefSchema,
   idempotencyKey: z.string().min(1).max(128),
 })
@@ -376,7 +381,14 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
     try {
       const { id } = idParam.parse(request.params)
       const body = handoffBody.parse(request.body)
-      return reply.send(success(await service.handoff(request.userId, id, body)))
+      return reply.send(
+        success(
+          await service.handoff(request.userId, id, {
+            ...body,
+            fromMember: body.fromMember ?? { memberKind: 'human', memberId: request.userId },
+          }),
+        ),
+      )
     } catch (e) {
       return fail(reply, e)
     }

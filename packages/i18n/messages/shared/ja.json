@@ -6313,7 +6313,17 @@
     "lastRunning": "実行中",
     "lastQueued": "待機中",
     "lastPaused": "一時停止",
-    "lastBlocked": "確認待ち"
+    "lastBlocked": "確認待ち",
+    "errorDefinitionNotFound": "エージェントが見つかりません。名前を確認してください",
+    "errorNotRetryable": "このタスクは現在の状態では再試行できません",
+    "errorReassignUnsupported": "この種類のタスクは担当変更に対応していません",
+    "errorRetrySnapshotMissing": "元のタスクスナップショットがないため、そのまま再試行できません",
+    "reassignCancel": "キャンセル",
+    "reassignPlaceholder": "引き継ぐエージェント名または ID",
+    "reassignSubmit": "担当を変えて再実行",
+    "retryFailed": "再試行に失敗しました。後でもう一度お試しください",
+    "retrySuccess": "再ディスパッチしました",
+    "retrying": "再試行中…"
   },
   "masterAgents": {
     "create": "新規"
@@ -8919,7 +8929,8 @@
         "projects": "プロジェクトと運用",
         "todos": "会社のタスク",
         "runs": "実行",
-        "registry": "定義"
+        "registry": "定義",
+        "tools": "ツール"
       },
       "agents": {
         "description": "説明（任意）",
@@ -9042,6 +9053,41 @@
         "emptyActive": "クローンできる定義はまだありません",
         "emptyDeleted": "ゴミ箱に復元できる定義はありません",
         "unnamed": "無名定義"
+      },
+      "tools": {
+        "argsLabel": "引数 JSON",
+        "argsPlaceholder": "例：{}",
+        "callAction": "ツールを呼び出す",
+        "callDesc": "ツール名と JSON オブジェクトの引数を入力し、確認後にマスターのツール層が実行します。",
+        "callDone": "呼び出しが完了しました。結果は下に表示されます。",
+        "callFailed": "呼び出しに失敗しました",
+        "callTitle": "ツールを呼び出す",
+        "calling": "呼び出し中…",
+        "cancel": "キャンセル",
+        "confirmCall": "呼び出しを確認",
+        "confirmHint": "ツール「{tool}」を呼び出しますか？引数はそのままバックエンドへ送られます。",
+        "hint": "マスターのツールパックを直接閲覧・検索・入力スキーマ確認・呼び出しできます。呼び出し前に引数を確認します。",
+        "invalidJson": "引数は JSON オブジェクトでなければなりません",
+        "packCount": "{count} ツール",
+        "packsEmpty": "利用できるツールパックがまだありません",
+        "queryRequired": "先に検索キーワードを入力してください",
+        "resultTitle": "実行結果",
+        "schemaEmpty": "ツールパックまたは検索結果のツールを選ぶと、ここに入力スキーマを表示します。",
+        "schemaFailed": "スキーマの読み込みに失敗しました",
+        "schemaTitle": "入力スキーマ",
+        "searchAction": "検索",
+        "searchFailed": "検索に失敗しました",
+        "searchLabel": "検索キーワード",
+        "searchPlaceholder": "例：memory、file、project",
+        "searchResults": "{count} 件見つかりました",
+        "searchTitle": "ツール検索",
+        "searchTruncated": "結果は省略されています",
+        "searching": "検索中…",
+        "toolLabel": "ツール名",
+        "toolPlaceholder": "例：memory.list",
+        "toolRequired": "先にツール名を入力してください",
+        "totalCount": "全 {count} ツール",
+        "viewSchema": "スキーマを表示"
       }
     }
   },

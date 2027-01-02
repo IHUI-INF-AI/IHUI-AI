@@ -79,6 +79,10 @@ const ERROR_KEYS: Record<string, string> = {
   AGENT_RUN_SESSION_MISSING: 'errorSessionMissing',
   AGENT_RUN_ID_REQUIRED: 'errorIdRequired',
   AGENT_MESSAGE_REQUIRED: 'errorMessageRequired',
+  AGENT_RUN_NOT_RETRYABLE: 'errorNotRetryable',
+  AGENT_RETRY_SNAPSHOT_MISSING: 'errorRetrySnapshotMissing',
+  AGENT_REASSIGN_UNSUPPORTED: 'errorReassignUnsupported',
+  AGENT_DEFINITION_NOT_FOUND: 'errorDefinitionNotFound',
 }
 
 export function describeRunControlError(
@@ -121,3 +125,25 @@ export async function controlMasterRun(
   return payload.data
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/** 原样重试 / 换人重跑失败运行：与 pause/resume 同一条控制面，失败仍抛 `错误码: 原因`。 */
+export async function retryMasterRun(
+  runId: string,
+  reassignTo?: string,
+): Promise<RunControlResult> {
+  const target = (reassignTo ?? '').trim()
+  const payload = await fetchApi<RunControlResult>(
+    `/api/master/runs/${encodeURIComponent(runId)}/retry`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: target ? JSON.stringify({ reassignTo: target }) : undefined,
+    },
+  )
+  if (!payload.success || !payload.data) {
+    const code = (payload.success ? undefined : payload.errorCode) || 'RETRY_FAILED'
+    const text = (payload.success ? undefined : payload.error) || 'RETRY_FAILED'
+    throw new Error(`${code}: ${text}`)
+  }
+  return payload.data
+}

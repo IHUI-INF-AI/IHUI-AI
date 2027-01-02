@@ -36,6 +36,7 @@ import type { MasterRunView } from './master-types'
 import { masterStatusLabelKey } from './master-run-label-keys'
 import { ACTIVE_STATUSES, titleOf, useSessionTasks } from './session-tasks-feed'
 import { MasterSessionTaskRow } from './MasterSessionTaskRow'
+import { describeRunControlError } from './master-run-control'
 
 interface MasterSessionTasksProps {
   /** 当前总管会话；为空（还没建会话）时不占位置。 */
@@ -47,6 +48,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
   const t = useTranslations('masterSessionTasks')
   const statusT = useTranslations('masterRunLabels')
   const followupTextT = useTranslations()
+  const tControl = useTranslations('masterRunControl')
   const {
     busy,
     control,
@@ -54,6 +56,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
     logs,
     notice,
     openLogsFor,
+    refresh,
     runs,
     setExpanded,
     talk,
@@ -128,6 +131,8 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
               onToggleLogs={(runId) => void toggleLogs(runId)}
               onTalk={talk}
               onFollowup={followup}
+              onRetried={() => void refresh()}
+              describeRetryError={(error) => describeRunControlError(error, tControl).text}
             />
           ))}
           {runs.length > 8 ? (

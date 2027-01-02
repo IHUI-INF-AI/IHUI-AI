@@ -5,8 +5,8 @@
 /**
  * 「AI 总管」工作台抽屉（2026-12-31 Q4-01）。
  *
- * 六个页签收拢此前只能通过对话调用的能力：工作台智能体、自定义角色、项目与运维、
- * 公司待办、运行、定义注册表。数据与动作都在各页签自己的 hook 内，壳子只负责切页与关闭。
+ * 七个页签收拢此前只能通过对话调用的能力：工作台智能体、自定义角色、项目与运维、
+ * 公司待办、运行、定义注册表、工具包（list/search/schema/call）。数据与动作都在各页签自己的 hook 内，壳子只负责切页与关闭。
  */
 import { useState } from 'react'
 import { Text, View } from 'react-native'
@@ -22,9 +22,10 @@ import { MasterOpsProjectsTab } from './master-ops-projects-tab'
 import { MasterOpsTodosTab } from './master-ops-todos-tab'
 import { MasterOpsRunsTab } from './master-ops-runs-tab'
 import { MasterOpsRegistryTab } from './master-ops-registry-tab'
+import { MasterOpsToolsTab } from './master-ops-tools-tab'
 
 type Styles = ReturnType<typeof createMasterStyles>
-type TabKey = 'agents' | 'roles' | 'projects' | 'todos' | 'runs' | 'registry'
+type TabKey = 'agents' | 'roles' | 'projects' | 'todos' | 'runs' | 'registry' | 'tools'
 
 export function MasterOpsHubSheet({
   visible,
@@ -49,6 +50,7 @@ export function MasterOpsHubSheet({
     { key: 'todos', label: t('master.opsHub.tabs.todos') },
     { key: 'runs', label: t('master.opsHub.tabs.runs') },
     { key: 'registry', label: t('master.opsHub.tabs.registry') },
+    { key: 'tools', label: t('master.opsHub.tabs.tools') },
   ]
   return (
     <>
@@ -92,6 +94,7 @@ export function MasterOpsHubSheet({
           {tab === 'todos' ? <MasterOpsTodosTab request={request} styles={styles} /> : null}
           {tab === 'runs' ? <MasterOpsRunsTab request={request} styles={styles} /> : null}
           {tab === 'registry' ? <MasterOpsRegistryTab request={request} styles={styles} /> : null}
+          {tab === 'tools' ? <MasterOpsToolsTab request={request} styles={styles} /> : null}
         </View>
       </View>
     </>

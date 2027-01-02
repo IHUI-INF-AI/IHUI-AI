@@ -43,6 +43,8 @@ export interface WebMasterTaskCardProps {
   onTalk: (runId: string, message: string) => Promise<boolean>
   onToggle: (run: MasterRunView) => void
   onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind, revisedGoal?: string) => void
+  onRetried?: () => void | Promise<void>
+  describeRetryError?: (error: unknown) => string
   onInspect?: (run: MasterRunView) => void
   onSelectRun?: (run: MasterRunView) => void
 }
@@ -67,6 +69,8 @@ export function WebMasterTaskCard({
   onTalk,
   onToggle,
   onFollowupRun,
+  onRetried,
+  describeRetryError,
   onInspect,
   onSelectRun,
 }: WebMasterTaskCardProps) {
@@ -165,7 +169,16 @@ export function WebMasterTaskCard({
                 modifyPlaceholder: t('masterTasks.modifyPlaceholder'),
                 modifySubmit: t('masterTasks.modifySubmit'),
                 modifyCancel: t('masterTasks.modifyCancel'),
+                retrying: t('masterTasks.retrying'),
+                retrySuccess: t('masterTasks.retrySuccess'),
+                retryFailed: t('masterTasks.retryFailed'),
+                reassignPlaceholder: t('masterTasks.reassignPlaceholder'),
+                reassignSubmit: t('masterTasks.reassignSubmit'),
+                reassignCancel: t('masterTasks.reassignCancel'),
               }}
+              runId={run.id}
+              onRetried={onRetried}
+              describeRetryError={describeRetryError}
               onFollowup={(kind, revisedGoal) => onFollowupRun(run, kind, revisedGoal)}
             />
           </div>

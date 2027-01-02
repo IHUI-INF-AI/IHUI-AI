@@ -8,7 +8,7 @@
 export type MasterOpsView = 'health' | 'ledger' | 'expand' | 'monetize'
 
 export type ConsoleView =
-  'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals' | 'collab' | MasterOpsView
+  'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals' | 'collab' | 'tools' | MasterOpsView
 
 export const REGISTRY_DELETE_OVERLAY_ID = 'master-registry-delete-dialog'
 

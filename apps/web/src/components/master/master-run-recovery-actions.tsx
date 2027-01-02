@@ -9,12 +9,13 @@
  *
  * 对话内任务坞（MasterSessionTaskRow，悬浮窗同源）与驾驶舱动态栏「最近运行」
  * （MasterPulseRecentRuns）摆同一组按钮、同一份文案键（masterSessionTasks.retry / reassign / modify）；
- * 点哪一枚都由调用方走同一条路：buildRunFollowupText 生成那句人话，交给总管队列去办。
- * 「改要求」不另开弹窗：原地把原目标变成可编辑输入框，提交时把新要求一并交给总管。
+ * 直接模式（传入 runId）：原样重试 / 换人重跑直接 POST `/api/master/runs/{id}/retry`，
+ * 成功后回调宿主刷新列表；「改要求」与未传 runId 的旧调用仍走 followup 交给总管。
  */
 
 import { useState } from 'react'
 import { Button, Input } from '@ihui/ui-react'
+import { retryMasterRun } from './master-run-control'
 
 /** 与 RunFollowupKind 里三种恢复动作同口径（复盘 recap 不进这排按钮）。 */
 export type MasterRunRecoveryKind = 'retry' | 'reassign' | 'modify'
@@ -26,6 +27,12 @@ export interface MasterRunRecoveryLabels {
   modifyPlaceholder: string
   modifySubmit: string
   modifyCancel: string
+  retrying?: string
+  retrySuccess?: string
+  retryFailed?: string
+  reassignPlaceholder?: string
+  reassignSubmit?: string
+  reassignCancel?: string
 }
 
 // 与任务坞里原三枚按钮逐字同款：改样式只改这一处，两处入口不再各写一份。
@@ -36,16 +43,28 @@ export function MasterRunRecoveryActions({
   initialGoal = '',
   labels,
   onFollowup,
+  runId,
+  onRetried,
+  describeRetryError,
 }: {
   /** 「改要求」编辑器的初始内容（原任务目标）。 */
   initialGoal?: string
   /** 由宿主按各自词表传入，避免组件依赖 next-intl 上下文（Web 任务卡用紧凑词表）。 */
   labels: MasterRunRecoveryLabels
   onFollowup: (kind: MasterRunRecoveryKind, revisedGoal?: string) => void
+  /** 传入后原样重试 / 换人重跑直接调控制面，不再只预填总管输入框。 */
+  runId?: string
+  onRetried?: () => void | Promise<void>
+  describeRetryError?: (error: unknown) => string
 }) {
-  const t = (key: keyof MasterRunRecoveryLabels) => labels[key]
+  const t = (key: keyof MasterRunRecoveryLabels) => labels[key] ?? ''
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(initialGoal)
+  const [reassigning, setReassigning] = useState(false)
+  const [reassignTo, setReassignTo] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [errorText, setErrorText] = useState('')
 
   const openModify = () => {
     setDraft(initialGoal)
@@ -59,40 +78,149 @@ export function MasterRunRecoveryActions({
     setEditing(false)
   }
 
+  const executeRetry = async (reassignTarget?: string) => {
+    if (!runId || busy) return
+    setBusy(true)
+    setNotice('')
+    setErrorText('')
+    try {
+      await retryMasterRun(runId, reassignTarget)
+      setReassigning(false)
+      setReassignTo('')
+      setNotice(t('retrySuccess') || '已重新派出')
+      await onRetried?.()
+    } catch (error) {
+      setErrorText(describeRetryError?.(error) || t('retryFailed') || '重试失败')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const clickRetry = () => {
+    if (runId) {
+      void executeRetry()
+      return
+    }
+    onFollowup('retry')
+  }
+
+  const clickReassign = () => {
+    if (!runId) {
+      onFollowup('reassign')
+      return
+    }
+    setErrorText('')
+    setNotice('')
+    setReassigning((value) => !value)
+  }
+
+  const submitReassign = () => {
+    const target = reassignTo.trim()
+    if (!target) return
+    void executeRetry(target)
+  }
+
   return (
     <>
       <Button
         variant="outline"
-        type="button"
-        onClick={() => onFollowup('retry')}
         padX="1.5"
         padY="0.5"
+        type="button"
+        data-testid="master-recovery-retry"
+        disabled={busy}
+        onClick={clickRetry}
         className={RECOVERY_BUTTON_CLASS}
       >
-        {t('retry')}
+        {busy && runId ? t('retrying') || t('retry') : t('retry')}
       </Button>
       <Button
         variant="outline"
-        type="button"
-        onClick={() => onFollowup('reassign')}
         padX="1.5"
         padY="0.5"
+        type="button"
+        data-testid="master-recovery-reassign"
+        disabled={busy}
+        aria-expanded={reassigning}
+        onClick={clickReassign}
         className={RECOVERY_BUTTON_CLASS}
       >
         {t('reassign')}
       </Button>
       <Button
         variant="outline"
+        padX="1.5"
+        padY="0.5"
         type="button"
         data-testid="master-recovery-modify"
         aria-expanded={editing}
         onClick={openModify}
-        padX="1.5"
-        padY="0.5"
         className={RECOVERY_BUTTON_CLASS}
       >
         {t('modify')}
       </Button>
+      {reassigning && runId ? (
+        <form
+          className="flex w-full items-center gap-1 pt-1"
+          onSubmit={(event) => {
+            event.preventDefault()
+            submitReassign()
+          }}
+        >
+          <Input
+            value={reassignTo}
+            onChange={(event) => setReassignTo(event.target.value)}
+            placeholder={t('reassignPlaceholder') || '填写接手智能体名称或 ID'}
+            aria-label={t('reassignPlaceholder') || '接手智能体'}
+            data-testid="master-recovery-reassign-input"
+            className="min-w-0 flex-1"
+          />
+          <Button
+            variant="outline"
+            padX="1.5"
+            padY="0.5"
+            type="submit"
+            disabled={busy || reassignTo.trim() === ''}
+            data-testid="master-recovery-reassign-submit"
+            className={RECOVERY_BUTTON_CLASS}
+          >
+            {t('reassignSubmit') || '换人重跑'}
+          </Button>
+          <Button
+            variant="outline"
+            padX="1.5"
+            padY="0.5"
+            type="button"
+            data-testid="master-recovery-reassign-cancel"
+            disabled={busy}
+            onClick={() => {
+              setReassigning(false)
+              setReassignTo('')
+            }}
+            className={RECOVERY_BUTTON_CLASS}
+          >
+            {t('reassignCancel') || '取消'}
+          </Button>
+        </form>
+      ) : null}
+      {notice ? (
+        <span
+          role="status"
+          data-testid="master-recovery-notice"
+          className="text-size-badge text-master-ink-muted"
+        >
+          {notice}
+        </span>
+      ) : null}
+      {errorText ? (
+        <span
+          role="alert"
+          data-testid="master-recovery-error"
+          className="text-size-badge text-master-red"
+        >
+          {errorText}
+        </span>
+      ) : null}
       {editing ? (
         <form
           className="flex w-full items-center gap-1 pt-1"
@@ -111,22 +239,22 @@ export function MasterRunRecoveryActions({
           />
           <Button
             variant="outline"
+            padX="1.5"
+            padY="0.5"
             type="submit"
             disabled={draft.trim() === ''}
             data-testid="master-recovery-modify-submit"
-            padX="1.5"
-            padY="0.5"
             className={RECOVERY_BUTTON_CLASS}
           >
             {t('modifySubmit')}
           </Button>
           <Button
             variant="outline"
+            padX="1.5"
+            padY="0.5"
             type="button"
             data-testid="master-recovery-modify-cancel"
             onClick={() => setEditing(false)}
-            padX="1.5"
-            padY="0.5"
             className={RECOVERY_BUTTON_CLASS}
           >
             {t('modifyCancel')}

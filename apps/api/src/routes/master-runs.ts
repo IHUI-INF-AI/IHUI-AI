@@ -28,7 +28,7 @@ import { error, success } from '../utils/response.js'
 import { buildForwardHeaders } from '../utils/master-forward-headers.js'
 
 /** 与 ai-service `master_runs.py` 的端点逐字对齐；pause/resume/stop/talk/cancel 多一个都会在源头 404。 */
-const ALLOWED_ACTIONS = new Set(['pause', 'resume', 'stop', 'talk', 'cancel'])
+const ALLOWED_ACTIONS = new Set(['pause', 'resume', 'stop', 'talk', 'cancel', 'retry'])
 const UPSTREAM_RUNS_PATH = '/api/v1/ai/master/runs'
 /** runId 由 agent_ops 账本生成，形态是字母数字下划线短横；只做防拼接的最小校验。 */
 const RUN_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
@@ -203,8 +203,25 @@ export const masterRunsRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send({ code: 400, message: '任务编号不合法', data: null })
     }
 
-    // 只有 talk 需要请求体；pause/resume/stop/cancel 不要凭空造一个空 body 给上游。
-    const body = action === 'talk' ? JSON.stringify(request.body ?? {}) : undefined
+    // talk 透传中途提示正文；retry 只透传白名单里的可选 reassignTo；其余动作不带请求体。
+    let body: string | undefined
+    if (action === 'talk') {
+      body = JSON.stringify(request.body ?? {})
+    } else if (action === 'retry') {
+      const parsed = z
+        .object({ reassignTo: z.string().trim().min(1).max(128).optional() })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        return reply.status(400).send({
+          code: 400,
+          message: parsed.error.issues[0]?.message ?? '重试参数不合法',
+          data: null,
+        })
+      }
+      body = parsed.data.reassignTo
+        ? JSON.stringify({ reassignTo: parsed.data.reassignTo })
+        : undefined
+    }
     return forwardRunRequest(
       request,
       reply,

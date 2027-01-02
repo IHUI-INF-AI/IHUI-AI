@@ -32,6 +32,7 @@ const TEST_TEXT: Record<string, string> = {
   'agentTeams.nothingUnread': '没有需要标的未读。',
   'agentTeams.me': '我',
   'agentTeams.discussionSummary': '全队研讨汇总',
+  'agentTeams.handoffSuccess': '产物已转交，回执在团队通讯里。',
 }
 
 const testT: TFunction = (key, values) =>
@@ -102,6 +103,7 @@ function makeApi(overrides: Partial<AgentTeamsApi> = {}): AgentTeamsApi {
     discussTeam: vi.fn(async () => ({
       discussion: { state: 'pending', agents: 2, rounds: 2 },
     })),
+    handoffTeam: vi.fn(async () => ({})),
     listAgents: vi.fn(async () => [
       { id: 'agent-1', label: '增长策划' },
       { id: 'agent-2', label: '文案写手' },
@@ -281,6 +283,35 @@ describe('useAgentTeams 共享状态层', () => {
       setIntervalSpy.mockRestore()
       clearIntervalSpy.mockRestore()
     }
+  })
+
+  it('产物转交调用 handoffTeam 并刷新团队通讯，成功给出回执提示', async () => {
+    const api = makeApi()
+    const { result } = renderHook(() => useAgentTeams(api, testT))
+
+    await waitFor(() => expect(result.current.teams).toHaveLength(1))
+    act(() => {
+      result.current.onSelectTeam('team-1')
+    })
+    await waitFor(() => expect(result.current.entries).toHaveLength(1))
+    const inboxCallsBefore = vi.mocked(api.listInbox).mock.calls.length
+
+    await act(async () => {
+      result.current.onHandoff('reports/final.md', 'agent-1', 'a'.repeat(64))
+      await Promise.resolve()
+    })
+
+    expect(api.handoffTeam).toHaveBeenCalledWith(
+      'team-1',
+      expect.objectContaining({
+        artifactPath: 'reports/final.md',
+        sha256: 'a'.repeat(64),
+        toMember: 'agent-1',
+        idempotencyKey: expect.stringContaining('handoff'),
+      }),
+    )
+    await waitFor(() => expect(result.current.notice).toBe('产物已转交，回执在团队通讯里。'))
+    expect(vi.mocked(api.listInbox).mock.calls.length).toBeGreaterThan(inboxCallsBefore)
   })
 
   it('解散需要二次确认，第一次只提示、第二次才真正调用接口', async () => {

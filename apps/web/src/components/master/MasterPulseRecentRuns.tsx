@@ -21,6 +21,7 @@ import { Button, TapTarget } from '@ihui/ui-react'
 import { runAgentLabel, statusText, timeText } from './master-pulse-helpers'
 import { MasterRunErrorNotice } from './master-run-error'
 import { MasterRunRecoveryActions } from './master-run-recovery-actions'
+import { describeRunControlError } from './master-run-control'
 import { askMaster } from './MasterQuickAsk'
 import type { MasterPulseRailProps } from './use-master-pulse-rail'
 
@@ -41,6 +42,7 @@ export function MasterPulseRecentRuns({
 }) {
   const t = useTranslations('masterPulse')
   const followT = useTranslations('masterSessionTasks')
+  const controlT = useTranslations('masterRunControl')
   const followupTextT = useTranslations()
   /**
    * 失败行三选一（2026-12-27 补）：恢复文案与任务页 / 会话任务坞 / 手机端任务屏共用
@@ -221,7 +223,16 @@ export function MasterPulseRecentRuns({
                         modifyPlaceholder: followT('modifyPlaceholder'),
                         modifySubmit: followT('modifySubmit'),
                         modifyCancel: followT('modifyCancel'),
+                        retrying: followT('retrying'),
+                        retrySuccess: followT('retrySuccess'),
+                        retryFailed: followT('retryFailed'),
+                        reassignPlaceholder: followT('reassignPlaceholder'),
+                        reassignSubmit: followT('reassignSubmit'),
+                        reassignCancel: followT('reassignCancel'),
                       }}
+                      runId={run.id}
+                      onRetried={() => refreshMasterRunPulse()}
+                      describeRetryError={(error) => describeRunControlError(error, controlT).text}
                       onFollowup={(kind, revisedGoal) => followup(kind, run, revisedGoal)}
                     />
                   </div>

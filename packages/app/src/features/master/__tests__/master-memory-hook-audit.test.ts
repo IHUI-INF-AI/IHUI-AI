@@ -22,7 +22,7 @@ function deferred<T>() {
 }
 
 describe('useMasterMemory 补修', () => {
-  it('同 scope 的引擎与旧库分组独立，忘记引擎条目不会误删旧库分组', async () => {
+  it('只读引擎四层单一源，不再混读旧库 /api/memory；忘记按层+id 删除', async () => {
     const calls: Array<{ url: string; method: string }> = []
     const request = vi.fn(async (url: string, init?: { method?: string }) => {
       const method = init?.method ?? 'GET'
@@ -39,12 +39,15 @@ describe('useMasterMemory 补修', () => {
                 total: 1,
                 items: [{ id: 'e1', text: '引擎画像' }],
               },
+              {
+                key: 'semantic',
+                label: '语义记忆',
+                total: 1,
+                items: [{ id: 's1', text: '长期事实' }],
+              },
             ],
           },
         }
-      }
-      if (url === '/api/memory') {
-        return { success: true, data: { entries: [{ id: 'l1', text: '旧库画像', scope: 'user' }] } }
       }
       if (method === 'DELETE') return { success: true, data: {} }
       return { success: true, data: {} }
@@ -52,16 +55,19 @@ describe('useMasterMemory 补修', () => {
 
     const { result } = renderHook(() => useMasterMemory(request as unknown as MasterRequest))
     await waitFor(() => expect(result.current.groups).toHaveLength(2))
-    expect(result.current.groups.map((group) => group.key)).toEqual(['engine:user', 'legacy:user'])
+    expect(result.current.groups.map((group) => group.key)).toEqual([
+      'engine:user',
+      'engine:semantic',
+    ])
+    expect(calls.some((call) => call.url === '/api/memory')).toBe(false)
 
     let ok = false
     await act(async () => {
-      ok = await result.current.forget('user', 'user', 'e1')
+      ok = await result.current.forget('user', 'e1')
     })
     expect(ok).toBe(true)
     expect(calls).toContainEqual({ url: '/api/memory/layers/user/e1', method: 'DELETE' })
-    expect(result.current.groups.map((group) => group.key)).toEqual(['legacy:user'])
-    expect(result.current.groups[0]?.items.map((item) => item.id)).toEqual(['l1'])
+    expect(result.current.groups.map((group) => group.key)).toEqual(['engine:semantic'])
   })
 
   it('改写返回 noise=false 时清除旧空话标记', async () => {
@@ -81,7 +87,6 @@ describe('useMasterMemory 补修', () => {
           },
         }
       }
-      if (url === '/api/memory') return { success: true, data: { entries: [] } }
       if (url.startsWith('/api/memory/layers/semantic/s1') && init?.method === 'PATCH') {
         return { success: true, data: { noise: false } }
       }
@@ -102,20 +107,17 @@ describe('useMasterMemory 补修', () => {
     expect(item?.noise).toBe(false)
   })
 
-  it('引擎层失败但旧库有数据时仍显示错误', async () => {
+  it('引擎层失败时显示错误，不用别的来源冒充有数据', async () => {
     const request = vi.fn(async (url: string) => {
       if (url === '/api/memory/layers?limit=100') {
         return { success: false, message: '引擎记忆读取失败' }
-      }
-      if (url === '/api/memory') {
-        return { success: true, data: { entries: [{ id: 'l1', text: '旧库画像', scope: 'user' }] } }
       }
       return { success: true, data: {} }
     })
 
     const { result } = renderHook(() => useMasterMemory(request as unknown as MasterRequest))
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.groups).toHaveLength(1)
+    expect(result.current.groups).toHaveLength(0)
     expect(result.current.error).toBe('引擎记忆读取失败')
   })
 
@@ -155,7 +157,6 @@ describe('useMasterMemory 补修', () => {
           },
         }
       }
-      if (url === '/api/memory') return { success: true, data: { entries: [] } }
       return { success: true, data: {} }
     })
 
@@ -206,7 +207,6 @@ describe('useMasterMemory 补修', () => {
           },
         }
       }
-      if (url === '/api/memory') return { success: true, data: { entries: [] } }
       if (url.startsWith('/api/memory/layers/semantic/s1') && init?.method === 'PATCH') {
         return { success: true, data: {} }
       }

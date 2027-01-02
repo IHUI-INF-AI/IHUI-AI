@@ -19,7 +19,7 @@
 import { Brain, LogIn, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { CountBadge, Loading, Button } from '@ihui/ui-react'
+import { CountBadge, Loading, Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -50,11 +50,11 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
         </div>
         {m.guest ? null : (
           <Button
-            variant="icon-muted"
+            variant="bare"
             size="icon-xs"
             type="button"
             onClick={() => void m.load()}
-            className="flex"
+            className="flex text-master-ink-muted hover:bg-master-soft"
             aria-label={t('refreshAria')}
           >
             {m.loading ? (
@@ -69,7 +69,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
       {m.guest ? (
         <div className="rounded-lg bg-master-soft px-3 py-2.5">
           <p className="text-size-label leading-5 text-master-ink-muted">{t('guestDesc')}</p>
-          <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2">
+          <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2 gap-1">
             <LogIn className="h-3 w-3" aria-hidden />
             {t('guestAction')}
           </Button>
@@ -117,38 +117,38 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           ) : null}
 
           {m.internalCount > 0 ? (
-            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-muted-soft px-2 py-1.5">
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-master-soft/60 px-2 py-1.5">
               <span className="min-w-0 text-size-caption leading-snug text-master-ink-muted">
                 {t('internalWarn', { count: m.internalCount })}
               </span>
-              <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
+              <TapTarget
                 type="button"
-                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal shrink-0 rounded-md .5 text-size-badge font-medium text-master-ink-muted hover:bg-master-soft"
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium text-master-ink-muted hover:bg-master-soft"
                 onClick={() => {
                   m.setPurgeError(null)
                   m.setPurgeOpen(true)
                 }}
               >
                 {t('clearBtn')}
-              </Button>
+              </TapTarget>
             </div>
           ) : null}
 
           {m.noiseCount > 0 ? (
-            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-muted-soft px-2 py-1.5">
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-master-soft/60 px-2 py-1.5">
               <span className="min-w-0 text-size-caption leading-snug text-master-ink-muted">
                 {t('noiseWarn', { loaded: m.loaded, count: m.noiseCount })}
               </span>
-              <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
+              <TapTarget
                 type="button"
-                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal shrink-0 rounded-md .5 text-size-badge font-medium text-master-ink-muted hover:bg-master-soft"
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium text-master-ink-muted hover:bg-master-soft"
                 onClick={() => {
                   m.setSweepError(null)
                   m.setSweepOpen(true)
                 }}
               >
                 {t('clearBtn')}
-              </Button>
+              </TapTarget>
             </div>
           ) : null}
 
@@ -165,7 +165,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
               </p>
             ) : null}
             {m.sortedGroups.map((group) => (
-              <div key={group.key} className="rounded-lg bg-muted-soft p-2">
+              <div key={group.key} className="rounded-lg bg-master-soft/60 p-2">
                 <div className="mb-0.5 flex items-baseline justify-between gap-2">
                   <span className="text-size-label font-medium text-master-ink">{group.label}</span>
                   <span className="shrink-0 text-size-badge tabular-nums text-master-ink-subtle">
@@ -197,14 +197,10 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
                               m.setForgetTarget({ group, item })
                               m.setForgetError(null)
                             }}
-                            onEdit={
-                              group.source === 'pg'
-                                ? () => {
-                                    m.setEditTarget({ group, item })
-                                    m.setEditError(null)
-                                  }
-                                : undefined
-                            }
+                            onEdit={() => {
+                              m.setEditTarget({ group, item })
+                              m.setEditError(null)
+                            }}
                             onCancelEdit={() => {
                               m.setEditTarget(null)
                               m.setEditError(null)
@@ -216,13 +212,13 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
                   </ul>
                 )}
                 {group.items.length > perGroupLimit && !m.expanded[group.key] ? (
-                  <Button variant="ghost" size="auto" padX="1" padY="0.5"
+                  <TapTarget
                     type="button"
-                    className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal mt-1 rounded-md .5 text-size-badge font-medium text-master-ink-muted hover:bg-master-soft"
+                    className="mt-1 rounded-md px-1 py-0.5 text-size-badge font-medium text-master-ink-muted hover:bg-master-soft"
                     onClick={() => m.setExpanded((prev) => ({ ...prev, [group.key]: true }))}
                   >
                     {t('expandRest', { count: group.items.length - perGroupLimit })}
-                  </Button>
+                  </TapTarget>
                 ) : null}
               </div>
             ))}

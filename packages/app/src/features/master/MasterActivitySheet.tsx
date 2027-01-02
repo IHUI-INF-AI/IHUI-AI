@@ -39,6 +39,8 @@ export function MasterActivitySheet({
   onOpenTasks,
   onOpenApprovals,
   onFollowupRun,
+  onRetryRun,
+  onRetried,
 }: {
   open: boolean
   onClose: () => void
@@ -49,6 +51,8 @@ export function MasterActivitySheet({
   onOpenApprovals?: () => void
   /** 失败行三选一（原样重试 / 换人重跑 / 改要求），与 Web 活动面板同口径。 */
   onFollowupRun?: (run: MasterPulseRunItem, kind: RunFollowupKind, revisedGoal?: string) => void
+  onRetryRun?: (runId: string, reassignTo?: string) => Promise<void>
+  onRetried?: () => void
 }) {
   const t = useMasterT()
   const ownStyles = useMemo(() => createMasterActivitySheetStyles(tk), [tk])
@@ -106,7 +110,7 @@ export function MasterActivitySheet({
       </>
     )
     const runKey = run.id ?? `${variant}-${index}`
-    if (variant === 'failed' && onFollowupRun) {
+    if (variant === 'failed' && (onFollowupRun || onRetryRun)) {
       return (
         <View key={runKey} style={ownStyles.row} testID={`master-activity-run-${runKey}`}>
           {onOpenTasks ? (
@@ -124,7 +128,10 @@ export function MasterActivitySheet({
             t={t}
             tk={tk}
             initialGoal={run.goal ?? run.definitionName ?? ''}
-            onFollowup={(kind, revisedGoal) => onFollowupRun(run, kind, revisedGoal)}
+            runId={run.id}
+            onRetryRun={onRetryRun}
+            onRetried={onRetried}
+            onFollowup={(kind, revisedGoal) => onFollowupRun?.(run, kind, revisedGoal)}
             testID={`master-activity-recovery-${runKey}`}
           />
         </View>

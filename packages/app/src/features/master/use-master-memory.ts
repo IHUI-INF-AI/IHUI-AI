@@ -5,9 +5,8 @@
 /**
  * 「AI 总管」记忆的取数层（2026-12-11）。
  *
- * 只做两件事：打 `GET /api/memory`、把条目按 scope 折成屏能直接画的分组。
- * 分组的顺序按条数从多到少 —— 记忆多的那一类，通常就是这位用户最在意的那一类。
- * 与 Web 的 MasterMemoryPanel 用同一个端点、同一套 scope 中文名，两端口径不漂移。
+ * 单一数据源：`GET /api/memory/layers`（2027-01-02 收口，与 Web MasterMemoryPanel 同源）。
+ * 旧版 `/api/memory` 不再混读：总管只往引擎四层写，混读会把过期或空旧库混进同一张列表。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MasterRequest } from './master-chat-types'
@@ -15,7 +14,6 @@ import type { MasterMemoryGroup, MasterMemoryLayer } from './master-screen-types
 import type { TFunction } from '../../types'
 import { resolveMasterT, useMasterT } from './master-i18n'
 
-type MemoryRow = { id?: string; text?: string; scope?: string }
 type LayerItemRow = { id?: string; text?: string; noise?: boolean }
 type LayerPayload = {
   layers?: Array<{
@@ -37,29 +35,6 @@ const SCOPE_LABEL_KEYS: Record<string, string> = {
   user: 'master.memory.scope.user',
   project: 'master.memory.scope.project',
   global: 'master.memory.scope.global',
-}
-
-/** 把接口条目折成分组；未知 scope 也留一组，不静默丢条目。 */
-export function groupMemoryRows(rows: MemoryRow[], t?: TFunction): MasterMemoryGroup[] {
-  const tr = resolveMasterT(t)
-  const buckets = new Map<string, MasterMemoryGroup>()
-  rows.forEach((row, index) => {
-    const text = (row.text ?? '').trim()
-    if (!text) return
-    const scope = (row.scope ?? '').trim() || 'global'
-    const scopeLabel = SCOPE_LABEL_KEYS[scope] ? tr(SCOPE_LABEL_KEYS[scope]) : scope
-    const group = buckets.get(scope) ?? {
-      key: `legacy:${scope}`,
-      scope,
-      label: tr('master.memory.legacyLabel', { label: scopeLabel }),
-      hint: tr('master.memory.legacyHint'),
-      source: 'legacy',
-      items: [],
-    }
-    group.items.push({ id: row.id ?? `${scope}-${index}`, text })
-    buckets.set(scope, group)
-  })
-  return [...buckets.values()].sort((a, b) => b.items.length - a.items.length)
 }
 
 /** 按关键词筛记忆：命中条目原文或分组名即保留；某组被筛空就整组收起。 */
@@ -89,7 +64,6 @@ export function engineGroupsFromLayers(
       key: `engine:${layerKey}`,
       scope: layerKey,
       layer: layerKey,
-      source: 'engine',
       label: (layer.label ?? '').trim() || (labelKey ? tr(labelKey) : layerKey),
       hint: String(layer.hint ?? '').trim(),
       total: typeof layer.total === 'number' ? layer.total : items.length,
@@ -135,28 +109,19 @@ export function useMasterMemory(request?: MasterRequest) {
     setLoading(true)
     setError('')
     try {
-      const [layersRes, legacyRes] = await Promise.all([
-        request<LayerPayload>('/api/memory/layers?limit=100', { method: 'GET' }).catch(() => null),
-        request<{ entries?: MemoryRow[] }>('/api/memory', { method: 'GET' }).catch(() => null),
-      ])
+      const layersRes = await request<LayerPayload>('/api/memory/layers?limit=100', {
+        method: 'GET',
+      }).catch(() => null)
       if (seq !== refreshSeq.current) return
       const engineGroups =
         layersRes?.success && layersRes.data && Array.isArray(layersRes.data.layers)
           ? engineGroupsFromLayers(layersRes.data.layers, tRef.current)
           : []
-      const legacyGroups =
-        legacyRes?.success && legacyRes.data && Array.isArray(legacyRes.data.entries)
-          ? groupMemoryRows(legacyRes.data.entries, tRef.current)
-          : []
-      setGroups([...engineGroups, ...legacyGroups])
+      setGroups(engineGroups)
       if (layersRes && !layersRes.success) {
         setError(layersRes.message || tRef.current('master.memory.loadFailedShort'))
       } else if (!layersRes) {
-        setError(
-          legacyRes
-            ? tRef.current('master.memory.loadFailedShort')
-            : tRef.current('master.memory.loadNetwork'),
-        )
+        setError(tRef.current('master.memory.loadNetwork'))
       }
     } catch {
       if (seq === refreshSeq.current) setError(tRef.current('master.memory.loadNetwork'))
@@ -247,19 +212,14 @@ export function useMasterMemory(request?: MasterRequest) {
   )
 
   const forget = useCallback(
-    async (layer: string | undefined, scope: string, id: string): Promise<boolean> => {
+    async (layer: string, id: string): Promise<boolean> => {
       if (!request) return false
       setActionBusy(true)
       setActionError('')
       try {
         const res = await request(
-          layer
-            ? `/api/memory/layers/${encodeURIComponent(layer)}/${encodeURIComponent(id)}`
-            : `/api/memory/${encodeURIComponent(id)}`,
-          {
-            method: 'DELETE',
-            ...(layer ? {} : { params: { scope } }),
-          },
+          `/api/memory/layers/${encodeURIComponent(layer)}/${encodeURIComponent(id)}`,
+          { method: 'DELETE' },
         )
         if (!res.success) {
           setActionError(res.message || tRef.current('master.memory.forgetFailed'))
@@ -268,9 +228,7 @@ export function useMasterMemory(request?: MasterRequest) {
         setGroups((prev) =>
           prev
             .map((group) => {
-              const groupMatches = layer
-                ? group.layer === layer
-                : group.source === 'legacy' && !group.layer && group.scope === scope
+              const groupMatches = group.layer === layer
               if (!groupMatches || !group.items.some((item) => item.id === id)) return group
               return {
                 ...group,

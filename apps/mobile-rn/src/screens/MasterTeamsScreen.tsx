@@ -119,6 +119,13 @@ const rnAgentTeamsApi: AgentTeamsApi = {
         body: JSON.stringify({ text: input.text, idempotencyKey: input.idempotencyKey }),
       }),
     ),
+  handoffTeam: (id, input) =>
+    unwrap(
+      fetchApi<unknown>(`/api/agent-teams/${encodeURIComponent(id)}/handoffs`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    ),
   listAgents: async (): Promise<AgentTeamsAgentOption[]> => {
     const payload = await unwrap(
       fetchApi<{ items?: AgentDefinitionLite[] }>('/api/agent-registry/definitions', {

@@ -24,6 +24,7 @@ import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { MasterPendingQueue } from './MasterPendingQueue'
 import { MasterRunRecoveryActions } from './master-run-recovery-actions'
+import { describeRunControlError } from './master-run-control'
 import type { RunFollowupKind } from '@/stores/master-followup'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { masterStatusLabelKey } from './master-run-label-keys'
@@ -103,6 +104,7 @@ export function MasterActivityPanel({
   const tPulse = useTranslations('masterPulse')
   const tRun = useTranslations('masterRunLabels')
   const tFollow = useTranslations('masterSessionTasks')
+  const tControl = useTranslations('masterRunControl')
 
   const activeRuns = React.useMemo(
     () => pulse.items.filter((run) => isActiveRunStatus(run.status)).slice(0, 6),
@@ -252,7 +254,16 @@ export function MasterActivityPanel({
               modifyPlaceholder: tFollow('modifyPlaceholder'),
               modifySubmit: tFollow('modifySubmit'),
               modifyCancel: tFollow('modifyCancel'),
+              retrying: tFollow('retrying'),
+              retrySuccess: tFollow('retrySuccess'),
+              retryFailed: tFollow('retryFailed'),
+              reassignPlaceholder: tFollow('reassignPlaceholder'),
+              reassignSubmit: tFollow('reassignSubmit'),
+              reassignCancel: tFollow('reassignCancel'),
             }}
+            runId={run.id}
+            onRetried={() => onRefresh?.()}
+            describeRetryError={(error) => describeRunControlError(error, tControl).text}
             onFollowup={(kind, revisedGoal) => onFollowupRun(run, kind, revisedGoal)}
           />
         </div>

@@ -30963,7 +30963,16 @@
     "none": "无",
     "statsLoadFailed": "用量统计加载失败",
     "refreshRetryHint": "点击刷新重试",
-    "dispatchStatsLoadFailed": "统计数据加载失败"
+    "dispatchStatsLoadFailed": "统计数据加载失败",
+    "handoffDesc": "把真实产物路径投递给队内智能体，可附 SHA-256 校验防止内容被改动。",
+    "handoffNoAgents": "队里还没有智能体，先拉一个进来再转交。",
+    "handoffPathPlaceholder": "产物路径，例如 docs/report.pdf",
+    "handoffShaInvalid": "SHA-256 校验值必须是 64 位十六进制字符。",
+    "handoffShaPlaceholder": "SHA-256 校验值（可选，64 位十六进制）",
+    "handoffSubmit": "转交产物",
+    "handoffSubmitting": "转交中…",
+    "handoffSuccess": "产物已转交，队内消息里可以查看回执。",
+    "handoffTitle": "转交产物"
   },
   "checkin": {
     "title": "签到助手",
@@ -44388,7 +44397,21 @@
     "teamsStatActive": "进行中团队",
     "teamsStatMembers": "在队成员",
     "teamsStatDissolved": "已解散",
-    "teamsCoordinate": "让总管统一协调"
+    "teamsCoordinate": "让总管统一协调",
+    "teamsHandoffDesc": "把服务器上的一份产物交给团队里的智能体，摘要和路径会留在团队通讯里。",
+    "teamsHandoffFailed": "转交产物失败",
+    "teamsHandoffNoAgents": "先把智能体拉进团队，才能转交产物。",
+    "teamsHandoffPathAria": "产物路径",
+    "teamsHandoffPathPlaceholder": "产物路径（服务器上的完整路径）",
+    "teamsHandoffRecipientAria": "选择接手产物的智能体",
+    "teamsHandoffRecipientPlaceholder": "交给谁…",
+    "teamsHandoffShaAria": "产物 SHA-256 摘要",
+    "teamsHandoffShaInvalid": "摘要必须是 64 位十六进制，或留空由后端现算。",
+    "teamsHandoffShaPlaceholder": "SHA-256 摘要（可留空，后端现算）",
+    "teamsHandoffSubmit": "转交产物",
+    "teamsHandoffSubmitting": "转交中…",
+    "teamsHandoffSuccess": "产物已转交，回执在团队通讯里。",
+    "teamsHandoffTitle": "转交产物"
   },
   "agentBrief": {
     "statusSucceeded": "完成",
@@ -45223,7 +45246,8 @@
     "fieldTools": "可用工具",
     "fieldUpdated": "最近更新",
     "historyVersions": "历史版本",
-    "noVersions": "暂无版本"
+    "noVersions": "暂无版本",
+    "navTools": "工具包"
   },
   "agentEditor": {
     "viewAgent": "查看智能体",
@@ -45619,7 +45643,11 @@
     "errorSessionMissing": "这条任务没有关联到正在跑的会话，可能已经结束了。",
     "errorIdRequired": "先填上任务编号。",
     "errorMessageRequired": "先写一句话再发出去。",
-    "defaultMasterName": "总管"
+    "defaultMasterName": "总管",
+    "errorDefinitionNotFound": "没找到这个智能体，检查名称后再试",
+    "errorNotRetryable": "这条任务当前状态不能重试",
+    "errorReassignUnsupported": "这类任务不支持换人重跑",
+    "errorRetrySnapshotMissing": "原任务快照不在了，没法原样重试"
   },
   "masterOrg": {
     "defaultMasterName": "总管",
@@ -45813,7 +45841,13 @@
     "talkPlaceholder": "补一句话，比如：先别改样式，把接口接上",
     "talkSend": "发出去",
     "noticeTalk": "话已经带到了，下一轮它会看到",
-    "pauseUnsupportedHint": "这类任务不能暂停，可补一句话调方向或直接停止"
+    "pauseUnsupportedHint": "这类任务不能暂停，可补一句话调方向或直接停止",
+    "reassignCancel": "取消",
+    "reassignPlaceholder": "填接手智能体名称或 ID",
+    "reassignSubmit": "换人重跑",
+    "retryFailed": "重试没成功，稍后再试",
+    "retrySuccess": "已重新派出",
+    "retrying": "正在重试…"
   },
   "masterChatSend": {
     "waiting": "{base}（已等 {span}）…",
@@ -51734,5 +51768,44 @@
       "elicitation": "补充信息",
       "confirm": "待确认"
     }
+  },
+  "masterToolPack": {
+    "callAction": "调用工具",
+    "callArgsPlaceholder": "参数 JSON，例如 {}",
+    "callCancel": "取消",
+    "callConfirm": "确认调用",
+    "callConfirmDesc": "确认调用工具「{tool}」？参数会原样传给后端。",
+    "callDesc": "填写工具名和 JSON 对象参数，确认后由总管工具面执行。",
+    "callFailed": "调用失败",
+    "callInvalidJson": "参数必须是 JSON 对象",
+    "callNoTool": "先填写工具名",
+    "callRunning": "调用中…",
+    "callTitle": "调用工具",
+    "callToolPlaceholder": "工具名，例如 memory.list",
+    "closeAria": "关闭工具包",
+    "loadFailed": "工具包列表加载失败",
+    "loading": "加载中…",
+    "packCount": "{count} 个工具",
+    "packsEmpty": "还没有可用的工具包",
+    "packsTitle": "工具包目录",
+    "refresh": "刷新",
+    "resultTitle": "调用结果",
+    "schemaClose": "收起",
+    "schemaEmpty": "点击工具包或搜索结果里的工具查看入参结构。",
+    "schemaFailed": "入参结构加载失败",
+    "schemaTitle": "入参结构",
+    "searchAction": "搜索",
+    "searchEmpty": "没有匹配的工具",
+    "searchEmptyQuery": "先输入关键词",
+    "searchFailed": "搜索失败",
+    "searchPlaceholder": "输入关键词，例如 memory、file、project",
+    "searchResults": "找到 {count} 个工具",
+    "searchTitle": "搜索工具",
+    "searchTruncated": "结果已截断",
+    "searching": "搜索中…",
+    "subtitle": "直接查看、搜索、查结构和调用总管工具包里的工具；调用前会二次确认参数。",
+    "title": "工具包",
+    "totalCount": "共 {count} 个工具",
+    "viewSchema": "查看结构"
   }
 }

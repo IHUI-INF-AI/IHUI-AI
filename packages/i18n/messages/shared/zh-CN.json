@@ -6313,7 +6313,17 @@
     "lastRunning": "正在跑",
     "lastQueued": "排队中",
     "lastPaused": "已暂停",
-    "lastBlocked": "等确认"
+    "lastBlocked": "等确认",
+    "errorDefinitionNotFound": "没找到这个智能体，检查名称后再试",
+    "errorNotRetryable": "这条任务当前状态不能重试",
+    "errorReassignUnsupported": "这类任务不支持换人重跑",
+    "errorRetrySnapshotMissing": "原任务快照不在了，没法原样重试",
+    "reassignCancel": "取消",
+    "reassignPlaceholder": "填接手智能体名称或 ID",
+    "reassignSubmit": "换人重跑",
+    "retryFailed": "重试没成功，稍后再试",
+    "retrySuccess": "已重新派出",
+    "retrying": "正在重试…"
   },
   "masterAgents": {
     "create": "新建"
@@ -8919,7 +8929,8 @@
         "projects": "项目与运维",
         "todos": "公司待办",
         "runs": "运行",
-        "registry": "定义"
+        "registry": "定义",
+        "tools": "工具包"
       },
       "agents": {
         "description": "描述（可选）",
@@ -9042,6 +9053,41 @@
         "emptyActive": "名下还没有可克隆的定义",
         "emptyDeleted": "回收站里没有可恢复的定义",
         "unnamed": "未命名定义"
+      },
+      "tools": {
+        "argsLabel": "参数 JSON",
+        "argsPlaceholder": "例如 {}",
+        "callAction": "调用工具",
+        "callDesc": "填工具名和 JSON 对象参数，确认后由总管工具面执行。",
+        "callDone": "调用完成，结果在下面。",
+        "callFailed": "调用失败",
+        "callTitle": "调用工具",
+        "calling": "调用中…",
+        "cancel": "取消",
+        "confirmCall": "确认调用",
+        "confirmHint": "确认调用工具「{tool}」？参数会原样传给后端。",
+        "hint": "直接查看、搜索、查结构和调用总管工具包里的工具；调用前会二次确认参数。",
+        "invalidJson": "参数必须是 JSON 对象",
+        "packCount": "{count} 个工具",
+        "packsEmpty": "还没有可用的工具包",
+        "queryRequired": "先输入搜索关键词",
+        "resultTitle": "调用结果",
+        "schemaEmpty": "点工具包或搜索结果里的工具，就能在这里看入参结构。",
+        "schemaFailed": "入参结构加载失败",
+        "schemaTitle": "入参结构",
+        "searchAction": "搜索",
+        "searchFailed": "搜索失败",
+        "searchLabel": "搜索关键词",
+        "searchPlaceholder": "例如 memory、file、project",
+        "searchResults": "找到 {count} 个工具",
+        "searchTitle": "搜索工具",
+        "searchTruncated": "结果已截断",
+        "searching": "搜索中…",
+        "toolLabel": "工具名",
+        "toolPlaceholder": "例如 memory.list",
+        "toolRequired": "先填写工具名",
+        "totalCount": "共 {count} 个工具",
+        "viewSchema": "查看结构"
       }
     }
   },

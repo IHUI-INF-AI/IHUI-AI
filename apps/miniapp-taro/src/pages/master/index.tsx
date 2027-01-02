@@ -448,6 +448,14 @@ export default function MasterPage() {
           )
           Taro.eventCenter.trigger('master:prefill', { draft: text, token: Date.now() })
         }}
+        onRetryRun={async (runId, reassignTo) => {
+          const target = (reassignTo ?? '').trim()
+          const res = await request(`/api/master/runs/${encodeURIComponent(runId)}/retry`, {
+            method: 'POST',
+            ...(target ? { body: JSON.stringify({ reassignTo: target }) } : {}),
+          })
+          if (!res.success) throw new Error(res.message || res.error || 'RETRY_FAILED')
+        }}
         onOpenHealth={() => void Taro.navigateTo({ url: '/pkg-mirror/master-health/index' })}
         healthCriticalCount={healthCriticalCount}
         onOpenOrg={() => void Taro.navigateTo({ url: '/pkg-mirror/master-org/index' })}

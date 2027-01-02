@@ -6313,7 +6313,17 @@
     "lastRunning": "지금 실행 중",
     "lastQueued": "대기 중",
     "lastPaused": "일시 중지",
-    "lastBlocked": "확인 대기"
+    "lastBlocked": "확인 대기",
+    "errorDefinitionNotFound": "에이전트를 찾지 못했습니다. 이름을 확인하세요.",
+    "errorNotRetryable": "현재 상태에서는 이 작업을 다시 시도할 수 없습니다",
+    "errorReassignUnsupported": "이 유형의 작업은 담당자 변경을 지원하지 않습니다",
+    "errorRetrySnapshotMissing": "원본 작업 스냅샷이 없어 그대로 다시 시도할 수 없습니다",
+    "reassignCancel": "취소",
+    "reassignPlaceholder": "인계할 에이전트 이름 또는 ID",
+    "reassignSubmit": "담당 변경 후 다시 실행",
+    "retryFailed": "다시 시도하지 못했습니다. 잠시 후 다시 시도하세요.",
+    "retrySuccess": "다시 배정했습니다",
+    "retrying": "다시 시도 중…"
   },
   "masterAgents": {
     "create": "새로 만들기"
@@ -8919,7 +8929,8 @@
         "projects": "프로젝트 및 운영",
         "todos": "회사 할 일",
         "runs": "실행",
-        "registry": "정의"
+        "registry": "정의",
+        "tools": "도구"
       },
       "agents": {
         "description": "설명(선택)",
@@ -9042,6 +9053,41 @@
         "emptyActive": "복제할 수 있는 정의가 없습니다",
         "emptyDeleted": "휴지통에 복원할 정의가 없습니다",
         "unnamed": "이름 없는 정의"
+      },
+      "tools": {
+        "argsLabel": "인자 JSON",
+        "argsPlaceholder": "예: {}",
+        "callAction": "도구 호출",
+        "callDesc": "도구 이름과 JSON 객체 인자를 입력하면 확인 후 마스터 도구 계층이 실행합니다.",
+        "callDone": "호출이 끝났습니다. 결과는 아래에 표시됩니다.",
+        "callFailed": "호출 실패",
+        "callTitle": "도구 호출",
+        "calling": "호출 중…",
+        "cancel": "취소",
+        "confirmCall": "호출 확인",
+        "confirmHint": "도구 \"{tool}\"을(를) 호출할까요? 인자는 그대로 백엔드로 전달됩니다.",
+        "hint": "마스터 도구 팩의 도구를 직접 보고 검색하고 입력 스키마를 확인한 뒤 호출할 수 있습니다. 호출 전에 인자를 한 번 더 확인합니다.",
+        "invalidJson": "인자는 JSON 객체여야 합니다",
+        "packCount": "{count}개 도구",
+        "packsEmpty": "아직 사용할 수 있는 도구 팩이 없습니다",
+        "queryRequired": "검색 키워드를 먼저 입력하세요",
+        "resultTitle": "호출 결과",
+        "schemaEmpty": "도구 팩이나 검색 결과의 도구를 선택하면 여기에 입력 스키마가 표시됩니다.",
+        "schemaFailed": "스키마를 불러오지 못했습니다",
+        "schemaTitle": "입력 스키마",
+        "searchAction": "검색",
+        "searchFailed": "검색 실패",
+        "searchLabel": "검색 키워드",
+        "searchPlaceholder": "예: memory, file, project",
+        "searchResults": "{count}개 도구 찾음",
+        "searchTitle": "도구 검색",
+        "searchTruncated": "결과가 잘렸습니다",
+        "searching": "검색 중…",
+        "toolLabel": "도구 이름",
+        "toolPlaceholder": "예: memory.list",
+        "toolRequired": "도구 이름을 먼저 입력하세요",
+        "totalCount": "총 {count}개 도구",
+        "viewSchema": "스키마 보기"
       }
     }
   },

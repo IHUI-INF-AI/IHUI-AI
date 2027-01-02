@@ -8,7 +8,7 @@
 
 ## 结论
 
-移动端补齐总管工具面的原生入口，完成「我的智能体」抽屉页头「工作台」入口与共享工作台六页签、记忆写入/修改/忘记、会话改名。口径沿用 `docs/audits/2026-12-30-总管能力面总审计.md` B2：**移动端直接入口 60/92（65.2%）→ 86/92（93.5%）**，半入口 2 个（`run_retry`、`handoff`，均为预填后由用户点发送），仅对话 4 个（`tool_pack`，按设计只能由总管按需检索调用）。Web / 桌面悬浮窗 / RN / 小程序共用同一套 `packages/app` 共享屏与接口，“悬浮窗 420×640 纯对话壳”仍按设计减法，不复制主窗口导航。
+移动端补齐总管工具面的原生入口，完成「我的智能体」抽屉页头「工作台」入口与共享工作台七页签、记忆写入/修改/忘记、会话改名，并在第四轮收口会把最后四个边界（`run_retry`、`handoff`、`tool_pack`、记忆单源）全部做成原生直接能力。口径沿用 `docs/audits/2026-12-30-总管能力面总审计.md` B2：**移动端直接入口 60/92（65.2%）→ 92/92（100%）**，半入口 0 个，仅对话 0 个。Web / 桌面悬浮窗 / RN / 小程序共用同一套 `packages/app` 共享屏与接口，“悬浮窗 420×640 纯对话壳”仍按设计减法，不复制主窗口导航。
 
 ## 缺口关闭对账
 
@@ -20,19 +20,19 @@
 | `master_memory`（5） | 1 → 5 | 记忆抽屉新增写入 / 修改 / 忘记确认；`project_brief` 由项目与运维页签读取展示 |
 | `company_ops`（17） | 14 → 17 | 公司待办页签：清单 / 认领 / 结清或忽略（均需确认） |
 | `agent_registry`（12） | 10 → 12 | 定义注册表页签：克隆 / 回收站恢复（可在可用与回收站间切换） |
-| `agent_ops`（20） | 15 → 19 | 运行页签：派发 / 查看产物 / 取消（二次确认）；会话历史行支持改名 |
+| `agent_ops`（20） | 15 → 20 | 运行页签：派发 / 查看产物 / 取消（二次确认）；会话历史行支持改名；失败卡原样重试 / 换人重跑直连 `POST /api/master/runs/:id/retry` 控制面 |
 | `master_schedule`（5） | 5 → 5 | 既有定时屏不变 |
 | `master_undo`（2） | 2 → 2 | 既有撤回条不变 |
-| `agent_teams`（14） | 13 → 13 | 既有共享团队屏不变；`handoff` 保持半入口 |
-| `tool_pack`（4） | 0 → 0 | 按设计仅对话 |
+| `agent_teams`（14） | 13 → 14 | 团队详情新增产物转交卡（选收件人 / 产物路径 / 可选摘要），直连 `POST /api/agent-teams/:id/handoffs`；旧「让总管统一协调」保留 |
+| `tool_pack`（4） | 0 → 4 | 新增原生工具包面板：目录 list / 搜索 search / 参数结构 schema / 二次确认调用 call（Web 控制台「工具包」页签 + RN/小程序工作台「工具包」页签） |
 
-合计：直接入口 86（12+19+13+5+4+5+5+17+4+2），半入口 2，仅对话 4，分母 92；另外 `create_artifact` 继续由对话产物面板承载，不计入 92 个动作。
+合计：直接入口 92（12+20+14+5+4+5+5+17+4+2+4），半入口 0，仅对话 0，分母 92；另外 `create_artifact` 继续由对话产物面板承载，不计入 92 个动作。
 
 ## 实现要点
 
 - **入口**：`MasterAgentsSheet` 页头增加「工作台」按钮（`master.opsHub.entry`），由 `master-screen-overlays.tsx` 打开共享组件 `MasterOpsHubSheet`；RN 与小程序宿主共享同一 overlays，天然同批获得入口。
-- **共享工作台**：`MasterOpsHubSheet.tsx` 六页签 —— 工作台智能体（`master-ops-agents-tab.tsx`）、自定义角色（`master-ops-roles-tab.tsx`）、项目与运维（`master-ops-projects-tab.tsx`）、公司待办（`master-ops-todos-tab.tsx`）、运行（`master-ops-runs-tab.tsx`）、定义注册表（`master-ops-registry-tab.tsx`），取数集中在 `use-master-ops.ts`，表单与结果展示复用 `master-ops-field.tsx`。
-- **记忆写改忘**：`use-master-memory.ts` 接入 `/api/memory/layers` 四个引擎层，并向 `master-screen-memory-sheet.tsx` 暴露 `write / update / forget`；仍保留旧 `/api/memory` 分组兼容，引擎层与旧库分组使用 `engine:` / `legacy:` 来源前缀 key 与“旧版 · …”标签，同 scope 并存时不再冲突。
+- **共享工作台**：`MasterOpsHubSheet.tsx` 七页签 —— 工作台智能体（`master-ops-agents-tab.tsx`）、自定义角色（`master-ops-roles-tab.tsx`）、项目与运维（`master-ops-projects-tab.tsx`）、公司待办（`master-ops-todos-tab.tsx`）、运行（`master-ops-runs-tab.tsx`）、定义注册表（`master-ops-registry-tab.tsx`）、工具包（`master-ops-tools-tab.tsx`，list / search / schema / call），取数集中在 `use-master-ops.ts` / `use-master-tools.ts`，表单与结果展示复用 `master-ops-field.tsx`。
+- **记忆写改忘（单源）**：Web 与 RN 的 `use-master-memory.ts` 只读写 `/api/memory/layers` 引擎四层（semantic / episodic / procedural / user），写入、修改、忘记都走这一套接口；砍掉旧 `/api/memory` 混读、旧库分组与 `engine:` / `legacy:` 兼容标签，列表只认引擎层单一源。
 - **会话改名**：`master-chat-feed.ts` 新增 `renameSessionById`（PATCH `/chat/sessions/:sid`，body `{title}`），`use-master-chat.ts` 更新会话列表标题；`MasterSessionRow` 增加行内编辑、保存/取消与错误提示；RN 总管、RN 单聊、小程序总管、小程序单聊四个宿主均注入 `onRenameSession`。
 - **后端/API/AI 服务补齐**：
   - `apps/api/src/services/workspace-agent-link-service.ts` 新增 `syncLinkedDefinitionFromWorkspaceAgent`；`apps/api/src/routes/agents.ts` 的 `POST /agents` 支持 description/prompt/model，`PUT /agents/:agentId` 支持 `agentPrompt/agentModel` 并同步已绑定调度定义（失败仅记 warn）。
@@ -54,6 +54,13 @@
   - 记忆改写回执：仅当服务端明确返回布尔 `noise` 时更新标记，回执缺省该字段时保留原标记，不再误清空。
   - 工作台智能体/自定义角色：列表动作错误（接调度、删除）改为独立 `actionError`，表单打开时也固定显示在列表下方，不再被表单错误区遮住。
   - 新增回归测试 7 条：并发项目档案、克隆切视图、可用视图克隆、详情并发加载、运行列表晚到旧响应各 1 条，记忆并发刷新与 `noise` 缺省保留各 1 条；`master-ops-q4-01.test.ts` 同步修正“回收站克隆不应插入回收站列表”的断言。
+
+- **四轮收口：剩余四个边界全部原生化（2027-01-02）**：
+  - `run_retry` 原生直连：ai-service `POST /ai/master/runs/{run_id}/retry` 增加 `RunRetryRequest(reassignTo?: str)`；Node `POST /api/master/runs/:id/retry` 白名单放行 `retry` 并校验 `reassignTo`（trim 1..128）。Web `MasterRunRecoveryActions` 传入 `runId` 后「原样重试」直接调用控制面、「换人重跑」展开内联表单提交并通知宿主刷新，失败用 `describeRunControlError` 显示人话；无 `runId` 的旧调用仍保留原 followup 行为。RN 共享组件支持可选 `onRetryRun`，宿主已注入直连回调；修复任务卡只有 `onRetryRun` 时恢复按钮不可见的边界（外层条件改为 `onFollowupRun || onRetryRun`，无 `onFollowup` 时隐藏「改要求」）。RN 错误码映射到 `masterTasks.error*` 人话。小程序宿主同样注入 `onRetryRun`。
+  - `handoff` 原生转交：Node `POST /api/agent-teams/:id/handoffs` 的 `sha256` 改为可选（非空才做 409 完整性校验，回执仍写入服务端实算摘要），`fromMember` 省略时默认当前登录人；内部路由仍必填 `sha256`。Web 新增 `handoffAgentTeam` 封装与 `MasterTeamHandoffCard`（收件人下拉、产物路径、可选摘要、非法摘要本地禁用提交、幂等键 `handoff_${createClientId()}`），接入团队详情；RN `AgentTeamsApi.handoffTeam` + hook `handleHandoff` + 团队屏转交卡，宿主 `MasterTeamsScreen` 已注入真实 API；小程序壳同源继承。
+  - `tool_pack` 原生工具包：ai-service 新增 `app/api/v1/master_tool_pack.py`（`POST /ai/master/tool-pack`，白名单动作 list / search / schema / call，参数校验与错误码映射）；Node 新增 `routes/master-tool-pack.ts`（透传身份、白名单与 1..100 limit 截断，上游不可达 502）。Web 新增 `callMasterToolPack` 与 `MasterToolPackPanel`（目录 / 搜索 / 参数结构 / 二次确认调用并展示结果），注册进「工具包」控制台页签；RN 新增 `useMasterToolPack` 与 `MasterOpsToolsTab`，接入工作台第七页签 `tools`。
+  - 记忆单源：Web `use-master-memory.ts` 与 RN `use-master-memory.ts` 只调用 `/api/memory/layers`（GET/POST/PATCH/DELETE），删除旧 `/api/memory` 混读、旧库分组与 `engine:` / `legacy:` 键控；`master-memory-model.ts` 与 `master-screen-types.ts` 的 `layer` 改为必填，忘记确认按 `(layer, id)` 双参调用。
+  - 回归：Web `MasterMemoryPanel.test.tsx`、`MasterPulseRail.test.tsx`、`MasterSessionTasks.test.tsx`、`WebMasterTasksPanel.recap.test.tsx`、`MasterToolPackPanel.test.tsx`、`master-team-handoff.test.tsx` 全过（后两文件 6 条、`MasterSessionTasks` 12 条、`WebMasterTasksPanel.recap` 4 条）；API `master-runs-proxy.test.ts`、`master-tool-pack-proxy.test.ts`、`agent-team-handoff.test.ts` 共 **21 passed**；ai-service `pytest tests/test_master_runs.py tests/test_master_tool_pack.py -q` **35 passed**；RN `packages/app` 11 个测试文件 **53 passed**（含 `master-ops-tools.test.ts`、`MasterTasksScreen.control.test.tsx`、`use-agent-teams.test.tsx`）。
 
 ## 真实页面与接口证据
 
@@ -79,7 +86,8 @@
 
 ## 已知边界
 
-- `run_retry`、`handoff` 保持“预填到总管输入框、由用户点发送”的半入口，不计入直接入口；`tool_pack` 按设计仅由总管按需检索调用，不在手机端造第二套工具包 UI。
-- 记忆抽屉同时显示引擎四层与旧 `/api/memory` 分组；本轮已将引擎层与旧库分组分开键控并标注“旧版 · …”，同 scope 并存时不再冲突或误删，旧库分组仅作为兼容数据源保留，不改旧接口。
+- 动作入口边界：移动端 **92 / 92 个动作已有原生直接入口（100%）**，半入口 0，仅对话 0；`run_retry`、`handoff`、`tool_pack` 均已原生化，`create_artifact` 仍由对话产物面板承载。
+- 记忆数据源：记忆抽屉只显示引擎四层单一源（`/api/memory/layers`），不再混读旧 `/api/memory` 分组，也不保留旧库分组兼容标签；旧库历史数据由后端独立兼容，不在前端混排。
+- 悬浮窗继续按 420×640 纯对话壳设计减法（只装语音、状态条、撤回条与对话），不复制主窗口导航。
 - 线上发布：已随主线经生产机 `IHUI-DEPLOYLOOP` 自动部署并经远程实测核验。2027-01-02 09:34:56 生产 HEAD 到 `24b065f6040a2e54267f33b3e17766e039131eca`，`git merge-base --is-ancestor bde3a1791c1a8709fbbcc3f88caac7bf5c782fc5 HEAD` 退出码 0（本轮 `project_ops.status` 修复与 Q4-01 合并在祖先链内）；09:39 实测 `POST http://127.0.0.1:8802/api/master/projects/ops {"action":"status"}` HTTP 200、耗时 1.961s（正值另一次蓝绿切换窗口；09:27 同接口为 0.432s）、`dirtyAvailable=true`、`dirtyCount=76`；`POST /api/master/runs/11111111-1111-4111-8111-111111111111/cancel` 返回 HTTP 404、0.325s、`detail.code=AGENT_RUN_NOT_FOUND`；蓝绿状态文件 09:38:46 切到 active=blue，三服务健康均为 ok。部署循环仍在持续跟随主线，其他会话在飞改动与全仓存量门禁不属于本次修复范围。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

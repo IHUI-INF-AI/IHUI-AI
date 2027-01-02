@@ -95,6 +95,21 @@ function MasterTasksShell() {
         if (!res.success) throw new Error(res.error)
         await load()
       }}
+      // 2027-01-02：原样重试 / 换人重跑直接走 `/api/master/runs/:id/retry` 控制面。
+      onRetryRun={async (runId, reassignTo) => {
+        const target = (reassignTo ?? '').trim()
+        const res = await fetchApi(`${BASE_URL}/master/runs/${encodeURIComponent(runId)}/retry`, {
+          method: 'POST',
+          ...(target
+            ? {
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reassignTo: target }),
+              }
+            : {}),
+        })
+        if (!res.success) throw new Error(`${res.error || 'RETRY_FAILED'}: ${res.error || ''}`)
+        await load()
+      }}
       // 与 Web / RN 对齐：失败任务的三条恢复路与已结束任务的复盘，
       // 用同一句按当前语言生成的话带回总管页预填，不自动发送。
       onFollowupRun={(run, kind, revisedGoal) => {

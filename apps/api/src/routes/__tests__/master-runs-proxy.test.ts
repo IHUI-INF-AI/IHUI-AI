@@ -172,6 +172,51 @@ describe('POST /api/master/runs/:runId/:action', () => {
     await app.close()
   })
 
+  it('retry 原样重试不传 body，换人重跑只透传 trim 后的 reassignTo', async () => {
+    const calls: FetchCall[] = []
+    vi.stubGlobal('fetch', async (url: string, init: FetchCall['init']) => {
+      calls.push({ url, init })
+      return new Response(
+        JSON.stringify({ code: 0, message: 'ok', data: { outcome: 'requeued' } }),
+        { status: 200 },
+      )
+    })
+    const app = await buildApp()
+    const plain = await app.inject({ method: 'POST', url: '/api/master/runs/run-9/retry' })
+    expect(plain.statusCode).toBe(200)
+    expect(calls[0]!.url.endsWith('/api/v1/ai/master/runs/run-9/retry')).toBe(true)
+    expect(calls[0]!.init.body).toBeUndefined()
+
+    const reassigned = await app.inject({
+      method: 'POST',
+      url: '/api/master/runs/run-9/retry',
+      payload: { reassignTo: '  分析员  ', extra: 'ignored' },
+    })
+    expect(reassigned.statusCode).toBe(200)
+    expect(JSON.parse(calls[1]!.init.body ?? '{}')).toEqual({ reassignTo: '分析员' })
+    await app.close()
+  })
+
+  it('retry 的 reassignTo 空白或超长时 400 且不打上游', async () => {
+    const calls: FetchCall[] = []
+    stubFetch(calls, new Response('{}', { status: 200 }))
+    const app = await buildApp()
+    const blank = await app.inject({
+      method: 'POST',
+      url: '/api/master/runs/run-9/retry',
+      payload: { reassignTo: '   ' },
+    })
+    expect(blank.statusCode).toBe(400)
+    const tooLong = await app.inject({
+      method: 'POST',
+      url: '/api/master/runs/run-9/retry',
+      payload: { reassignTo: 'a'.repeat(129) },
+    })
+    expect(tooLong.statusCode).toBe(400)
+    expect(calls).toHaveLength(0)
+    await app.close()
+  })
+
   it('上游不可达时返回 502 而不是挂住', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('fetch failed')

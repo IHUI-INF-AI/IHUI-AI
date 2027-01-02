@@ -231,6 +231,24 @@ export function MasterTasksScreen() {
         if (!res.success) throw new Error(res.error)
         await load()
       }}
+      // 2027-01-02：原样重试 / 换人重跑直接走 `/api/master/runs/:id/retry` 控制面，不再只预填总管输入框。
+      onRetryRun={async (runId, reassignTo) => {
+        const target = (reassignTo ?? '').trim()
+        const res = await fetchApi(
+          `${WEB_BASE_URL}/api/master/runs/${encodeURIComponent(runId)}/retry`,
+          {
+            method: 'POST',
+            ...(target
+              ? {
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ reassignTo: target }),
+                }
+              : {}),
+          },
+        )
+        if (!res.success) throw new Error(`${res.error || 'RETRY_FAILED'}: ${res.error || ''}`)
+        await load()
+      }}
       // 2026-12-16：失败任务卡给「原样重试 / 换人重跑 / 改要求」三条恢复路——
       // 与 Web 共用 buildRunFollowupText 生成的同一句人话，带进总管对话框预填，
       // 不自动发送（手机上让人看清再点发送，避免误触直接派单）。

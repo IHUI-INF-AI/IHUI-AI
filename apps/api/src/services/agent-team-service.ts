@@ -73,7 +73,8 @@ interface SendInboxInput {
 
 interface HandoffInput {
   artifactPath: string
-  sha256: string
+  /** 省略时由服务端对同一文件现算 sha256（UI 无法读服务器本机文件，不能强迫手填）。 */
+  sha256?: string
   fromMember: AgentTeamMemberRef
   toMember: AgentTeamMemberRef
   idempotencyKey: string
@@ -469,9 +470,10 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
         })
       }
       const actualSha256 = createHash('sha256').update(content).digest('hex')
-      if (actualSha256 !== input.sha256.toLowerCase()) {
+      const expectedSha256 = (input.sha256 ?? '').trim().toLowerCase()
+      if (expectedSha256 && actualSha256 !== expectedSha256) {
         throw new AgentTeamError(409, 'ARTIFACT_SHA256_MISMATCH', '产物完整性校验失败', {
-          expectedSha256: input.sha256.toLowerCase(),
+          expectedSha256,
           actualSha256,
         })
       }

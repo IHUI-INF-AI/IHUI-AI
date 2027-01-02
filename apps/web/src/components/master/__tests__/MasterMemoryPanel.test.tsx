@@ -42,8 +42,6 @@ vi.mock('@ihui/api-client', () => ({
   getMemoryLayers: vi.fn(),
   updateMemoryLayerItem: vi.fn(),
   deleteMemoryLayerItem: vi.fn(),
-  listMemoryEntries: vi.fn(),
-  deleteMemoryEntry: vi.fn(),
   purgeInternalMemories: vi.fn(),
 }))
 
@@ -56,10 +54,8 @@ vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: vi.fn() }))
 
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import {
-  deleteMemoryEntry,
   deleteMemoryLayerItem,
   getMemoryLayers,
-  listMemoryEntries,
   purgeInternalMemories,
   updateMemoryLayerItem,
 } from '@ihui/api-client'
@@ -70,10 +66,6 @@ const mockDelete = deleteMemoryLayerItem as unknown as {
   mockResolvedValue: (value: unknown) => void
 }
 const mockUpdate = updateMemoryLayerItem as unknown as {
-  mockResolvedValue: (value: unknown) => void
-}
-const mockLegacy = listMemoryEntries as unknown as { mockResolvedValue: (value: unknown) => void }
-const mockLegacyDelete = deleteMemoryEntry as unknown as {
   mockResolvedValue: (value: unknown) => void
 }
 const mockPurge = purgeInternalMemories as unknown as {
@@ -131,8 +123,6 @@ function payload() {
 
 beforeEach(() => {
   authState.loggedIn = true
-  // 旧库默认空：只有显式设置的用例才有 Redis 条目
-  mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
 })
 
 afterEach(() => {
@@ -304,18 +294,6 @@ describe('MasterMemoryPanel（真实记忆层）', () => {
     )
   })
 
-  it('旧库 Redis 条目没有改写入口，只保留忘记', async () => {
-    mockLoad.mockResolvedValue(payload())
-    mockLegacy.mockResolvedValue({
-      success: true,
-      data: { entries: [{ id: 'r1', scope: 'user', text: '用户称呼为李总（旧库）' }] },
-    })
-    render(<MasterMemoryPanel />)
-    expect(await screen.findByText('用户称呼为李总（旧库）')).toBeTruthy()
-    expect(screen.queryByLabelText('改写这条记忆：用户称呼为李总（旧库）')).toBeNull()
-    expect(screen.getByLabelText('忘记这条记忆：用户称呼为李总（旧库）')).toBeTruthy()
-  })
-
   // ── 空话治理（2026-12-13）：不是记忆的内容不许冒充记忆 ──
 
   it('空话有独立警示条与标记，只按空话 id 清理', async () => {
@@ -336,34 +314,13 @@ describe('MasterMemoryPanel（真实记忆层）', () => {
     })
   })
 
-  // ── 旧库保留（2026-12-13）：换源不等于丢记忆 ──
-
-  it('旧库 Redis 记忆按作用域成组展示，删除走旧接口并带 scope', async () => {
+  it('记忆只认引擎四层单一源，不再从旧接口读取或删除旧库条目', async () => {
     mockLoad.mockResolvedValue(payload())
-    mockLegacy.mockResolvedValue({
-      success: true,
-      data: { entries: [{ id: 'r1', scope: 'user', text: '用户称呼为李总（旧库）' }] },
-    })
-    mockLegacyDelete.mockResolvedValue({ success: true, data: { id: 'r1', deleted: true } })
     render(<MasterMemoryPanel />)
 
-    expect(await screen.findByText('旧版 · 用户画像')).toBeTruthy()
-    fireEvent.click(
-      await screen.findByLabelText('忘记这条记忆：用户称呼为李总（旧库）', undefined, {
-        timeout: 5000,
-      }),
-    )
-    expect(screen.getByText('忘记这条旧版 · 用户画像？')).toBeTruthy()
-    fireEvent.click(screen.getByText('确认忘记'))
-
-    await waitFor(() => {
-      expect(deleteMemoryEntry).toHaveBeenCalledWith('r1', { scope: 'user' })
-    })
-    await waitFor(() => {
-      expect(screen.queryByText('用户称呼为李总（旧库）')).toBeNull()
-    })
-    // 引擎侧条目不受影响
-    expect(screen.getByText('用户称呼为李总')).toBeTruthy()
+    expect(await screen.findByText('用户是李春川')).toBeTruthy()
+    expect(screen.queryByText('旧版 · 用户画像')).toBeNull()
+    expect(screen.queryByText('用户称呼为李总（旧库）')).toBeNull()
   })
 })
 
@@ -408,12 +365,10 @@ describe('搜索与展开', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockDelete.mockResolvedValue({ success: true, data: { id: 'x', layer: 'semantic' } })
-    mockLegacyDelete.mockResolvedValue({ success: true, data: { id: 'r', deleted: true } })
   })
 
   it('关键词搜索只留下命中的那几条', async () => {
     mockLoad.mockResolvedValue(bigPayload())
-    mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
     render(<MasterMemoryPanel />)
 
     await waitFor(() => expect(screen.getByText('第 0 条普通记忆')).toBeTruthy())
@@ -425,7 +380,6 @@ describe('搜索与展开', () => {
 
   it('展开剩余：13 条默认只露 8 条，点开后能看到第 13 条', async () => {
     mockLoad.mockResolvedValue(bigPayload())
-    mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
     render(<MasterMemoryPanel />)
 
     await waitFor(() => expect(screen.getByText('第 0 条普通记忆')).toBeTruthy())
@@ -490,7 +444,6 @@ describe('记忆来源与评测清理', () => {
 
   it('真对话来源显示「来自《标题》」并可点开原对话', async () => {
     mockLoad.mockResolvedValue(sourcePayload())
-    mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
     render(<MasterMemoryPanel />)
 
     const link = await screen.findByLabelText('打开记忆来源对话：语言偏好确认')
@@ -501,7 +454,6 @@ describe('记忆来源与评测清理', () => {
 
   it('评测来源标「评测自检」，来源不可考的不显示来源行', async () => {
     mockLoad.mockResolvedValue(sourcePayload())
-    mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
     render(<MasterMemoryPanel />)
 
     await waitFor(() => expect(screen.getByText('测试用例编出来的薪酬事实')).toBeTruthy())
@@ -512,7 +464,6 @@ describe('记忆来源与评测清理', () => {
 
   it('面板提示有多少条是跑分写进来的，并可确认后走清理接口', async () => {
     mockLoad.mockResolvedValue(sourcePayload())
-    mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
     render(<MasterMemoryPanel />)
 
     await waitFor(() =>

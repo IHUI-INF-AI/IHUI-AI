@@ -6,9 +6,15 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
+from fastapi import HTTPException
+from starlette.requests import Request
 
 from app.agents.master_profile import MASTER_TOOL_NAMES
+from app.api.v1 import master_tool_pack as route_module
+from app.api.v1.master_tool_pack import ToolPackBody
 from app.services.master_tools.tool_pack import PACKS, master_tool_pack
 
 
@@ -373,3 +379,101 @@ async def test_search_ranks_bridge_entry_tools_above_longtail(
     assert "ais_endpoints_search" in names
     assert "ais_endpoint_call" in names
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+class _FakePack:
+    def __init__(self, reply: dict[str, Any]) -> None:
+        self.reply = reply
+        self.calls: list[dict[str, Any]] = []
+
+    async def handle(self, arguments: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
+        self.calls.append({"arguments": arguments, **kwargs})
+        return self.reply
+
+
+def _http_request() -> Request:
+    req = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/tool-pack"})
+    req.state.role_id = 1
+    return req
+
+
+@pytest.mark.asyncio
+async def test_http_tool_pack_passes_whitelisted_fields_and_principal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def fake_principal(_request: Request) -> str:
+        return "user-1"
+
+    fake = _FakePack({"ok": True, "packs": {}, "total": 0})
+    monkeypatch.setattr(route_module, "require_request_user_id", fake_principal)
+    monkeypatch.setattr(route_module, "resolve_request_role_id", lambda _r: 1)
+    monkeypatch.setattr(route_module, "master_tool_pack", fake)
+
+    body = ToolPackBody(
+        action=" schema ",
+        pack="code",
+        tool="run_command",
+        limit=10,
+        sessionId=" s-1 ",
+        masterSessionId="m-2",
+        user_id="forged",
+    )
+    result = await route_module.run_master_tool_pack(_http_request(), body)
+
+    assert result["code"] == 0
+    assert result["data"]["ok"] is True
+    call = fake.calls[0]
+    assert call["user_id"] == "user-1"
+    assert call["user_role"] == 1
+    assert call["session_id"] == "s-1"
+    assert call["master_session_id"] == "m-2"
+    assert call["arguments"] == {
+        "action": "schema",
+        "pack": "code",
+        "tool": "run_command",
+        "limit": 10,
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("error_code", "expected_status"),
+    [
+        ("TOOL_PACK_USER_REQUIRED", 401),
+        ("TOOL_PACK_ADMIN_REQUIRED", 403),
+        ("TOOL_PACK_TOOL_NOT_ALLOWED", 403),
+        ("TOOL_PACK_TOOL_NOT_FOUND", 404),
+        ("TOOL_PACK_CALL_FAILED", 502),
+        ("TOOL_PACK_PACK_UNKNOWN", 400),
+    ],
+)
+async def test_http_tool_pack_maps_errors_to_status(
+    monkeypatch: pytest.MonkeyPatch, error_code: str, expected_status: int
+) -> None:
+    async def fake_principal(_request: Request) -> str:
+        return "user-1"
+
+    monkeypatch.setattr(route_module, "require_request_user_id", fake_principal)
+    monkeypatch.setattr(route_module, "resolve_request_role_id", lambda _r: 0)
+    monkeypatch.setattr(
+        route_module,
+        "master_tool_pack",
+        _FakePack(
+            {
+                "ok": False,
+                "error": {
+                    "code": error_code,
+                    "message": "失败原因",
+                    "details": {"tool": "x"},
+                },
+            }
+        ),
+    )
+
+    with pytest.raises(HTTPException) as excinfo:
+        await route_module.run_master_tool_pack(
+            _http_request(), ToolPackBody(action="call", tool="x")
+        )
+    assert excinfo.value.status_code == expected_status
+    assert excinfo.value.detail["code"] == error_code
+    assert excinfo.value.detail["details"] == {"tool": "x"}

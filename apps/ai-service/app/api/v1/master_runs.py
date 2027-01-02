@@ -39,6 +39,12 @@ class RunTalkRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=8000)
 
 
+class RunRetryRequest(BaseModel):
+    """失败/取消/超时运行的原样重试；可选 reassignTo 只对单智能体运行生效。"""
+
+    reassignTo: str | None = Field(default=None, max_length=128)
+
+
 class RunDispatchRequest(BaseModel):
     """手机工作台派发单个智能体（Q4-01 直连入口，等价 agent_ops.dispatch single）。"""
 
@@ -48,9 +54,9 @@ class RunDispatchRequest(BaseModel):
 
 
 def _status_for_error(code: str) -> int:
-    if code in {"AGENT_RUN_ID_REQUIRED", "AGENT_RUN_SESSION_MISSING"}:
+    if code in {"AGENT_RUN_ID_REQUIRED", "AGENT_RUN_SESSION_MISSING", "AGENT_DISPATCH_INPUT_MISSING"}:
         return 400
-    if code == "AGENT_RUN_NOT_FOUND":
+    if code in {"AGENT_RUN_NOT_FOUND", "AGENT_DEFINITION_NOT_FOUND", "AGENT_NOT_FOUND", "NOT_FOUND"}:
         return 404
     if code == "STORAGE_UNAVAILABLE":
         return 503
@@ -136,6 +142,18 @@ async def talk_run(
     return await _handle_run_action(
         request, run_id, "run_talk", {"message": body.message}
     )
+
+
+@router.post("/runs/{run_id}/retry")
+async def retry_run(
+    run_id: str, request: Request, body: RunRetryRequest | None = None
+) -> dict[str, Any]:
+    """失败/取消/超时运行的原样重试；与 agent_ops.run_retry 同一条快照重放语义。"""
+    extra: dict[str, Any] = {}
+    reassign_to = (body.reassignTo or "").strip() if body else ""
+    if reassign_to:
+        extra["reassignTo"] = reassign_to
+    return await _handle_run_action(request, run_id, "run_retry", extra)
 
 
 @router.post("/runs/{run_id}/stop")

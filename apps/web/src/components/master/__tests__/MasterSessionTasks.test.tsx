@@ -228,12 +228,19 @@ describe('MasterSessionTasks', () => {
     await waitFor(() => expect(container.firstChild).toBeNull())
   })
 
-  it('失败的条目给「原样重试 / 换人重跑 / 改要求」三选一，点哪条都进总管队列', async () => {
+  it('失败的条目给「原样重试 / 换人重跑 / 改要求」三选一：前两条直连控制面，改要求进总管队列', async () => {
     useMasterFollowupStore.setState({ pending: null })
+    const calls: Array<{ url: string; method: string; body: string }> = []
     vi.stubGlobal(
       'fetch',
-      vi.fn(() =>
-        Promise.resolve(
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        const method = String(init?.method ?? 'GET').toUpperCase()
+        calls.push({ url, method, body: typeof init?.body === 'string' ? init.body : '' })
+        if (url.includes('/retry')) {
+          return Promise.resolve(jsonResponse({ outcome: 'requeued', runStatus: 'running' }))
+        }
+        return Promise.resolve(
           jsonResponse({
             items: [
               run({
@@ -244,8 +251,8 @@ describe('MasterSessionTasks', () => {
               }),
             ],
           }),
-        ),
-      ),
+        )
+      }),
     )
 
     render(<MasterSessionTasks sessionId="session-abc" />)
@@ -257,21 +264,31 @@ describe('MasterSessionTasks', () => {
     expect(screen.getByRole('button', { name: '改要求' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '原样重试' }))
-    let pending = useMasterFollowupStore.getState().pending ?? ''
-    expect(pending).toContain('原样重试同一目标')
-    expect(pending).toContain('把接口接上')
-    expect(pending).toContain('超时')
+    await waitFor(() =>
+      expect(calls.some((call) => call.url.includes('/api/master/runs/run-fail-1/retry') && call.method === 'POST')).toBe(true),
+    )
 
+    await waitFor(() =>
+      expect((screen.getByTestId('master-recovery-reassign') as HTMLButtonElement).disabled).toBe(false),
+    )
     fireEvent.click(screen.getByRole('button', { name: '换人重跑' }))
-    pending = useMasterFollowupStore.getState().pending ?? ''
-    expect(pending).toContain('reassignTo')
+    const input = screen.getByTestId('master-recovery-reassign-input') as HTMLInputElement
+    fireEvent.change(input, { target: { value: '分析员' } })
+    fireEvent.click(screen.getByTestId('master-recovery-reassign-submit'))
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (call) => call.url.includes('/retry') && call.body.includes('"reassignTo":"分析员"'),
+        ),
+      ).toBe(true),
+    )
 
     fireEvent.click(screen.getByRole('button', { name: '改要求' }))
-    const input = screen.getByPlaceholderText('写清新的要求') as HTMLInputElement
-    expect(input.value).toBe('把接口接上')
-    fireEvent.change(input, { target: { value: '只把登录接口接上，先不接订单' } })
+    const modifyInput = screen.getByPlaceholderText('写清新的要求') as HTMLInputElement
+    expect(modifyInput.value).toBe('把接口接上')
+    fireEvent.change(modifyInput, { target: { value: '只把登录接口接上，先不接订单' } })
     fireEvent.click(screen.getByRole('button', { name: '按新要求重跑' }))
-    pending = useMasterFollowupStore.getState().pending ?? ''
+    const pending = useMasterFollowupStore.getState().pending ?? ''
     expect(pending).toContain('只把登录接口接上，先不接订单')
     expect(pending).toContain('我改了要求')
   })

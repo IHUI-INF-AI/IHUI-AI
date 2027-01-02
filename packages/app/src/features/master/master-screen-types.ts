@@ -109,15 +109,14 @@ export interface MasterAgentSummary {
 export type MasterMemoryLayer = 'semantic' | 'episodic' | 'procedural' | 'user'
 
 export interface MasterMemoryGroup {
-  /** 渲染与状态键，带来源前缀（engine:/legacy:）；引擎层与旧库同 scope 并存时也不冲突。 */
+  /** 渲染与状态键，带来源前缀（engine:）。 */
   key: string
   scope: string
-  /** 引擎四层来源（新增/改写/忘记都按这个 layer 落到对应表）；旧 Redis 分组没有。 */
-  layer?: MasterMemoryLayer
+  /** 引擎四层键（新增/改写/忘记都按这个 layer 落到对应表）。 */
+  layer: MasterMemoryLayer
   label: string
   hint?: string
   total?: number
-  source?: 'engine' | 'legacy'
   items: Array<{ id: string; text: string; noise?: boolean }>
 }
 
@@ -332,6 +331,8 @@ export interface SharedMasterScreenProps {
   onOpenApprovals?: () => void
   /** 活动明细失败行的三选一（原样重试 / 换人重跑 / 改要求）；不注入则失败行只读。 */
   onFollowupRun?: (run: MasterPulseRunItem, kind: RunFollowupKind, revisedGoal?: string) => void
+  /** 失败任务直接重试/换人重跑：走 `/api/master/runs/:id/retry` 控制面。 */
+  onRetryRun?: (runId: string, reassignTo?: string) => Promise<void> | void
   approvalsLabel?: string
   /** 待确认条数；>0 时显示在按钮上，0 或未传不显示数字。 */
   approvalsCount?: number
@@ -475,7 +476,7 @@ export interface SharedMasterScreenProps {
     /** 2026-12-31 Q4-01：手机端补齐 master_memory 写/改/忘，与 Web 驾驶舱同源接口。 */
     onWrite?: (text: string) => Promise<boolean>
     onUpdate?: (layer: string, id: string, text: string) => Promise<boolean>
-    onForget?: (layer: string | undefined, scope: string, id: string) => Promise<boolean>
+    onForget?: (layer: string, id: string) => Promise<boolean>
     actionBusy?: boolean
     actionError?: string
   }

@@ -52,11 +52,11 @@ vi.mock('@ihui/ui-native', async (importOriginal) => {
 })
 
 import { MasterMemorySheet } from '../master-screen-memory-sheet'
-import { groupMemoryRows } from '../use-master-memory'
+import { engineGroupsFromLayers } from '../use-master-memory'
 
 const tk = getRnTokens('light')
 
-function renderSheet(groups: ReturnType<typeof groupMemoryRows>) {
+function renderSheet(groups: ReturnType<typeof engineGroupsFromLayers>) {
   return render(
     <MasterMemorySheet
       open
@@ -68,10 +68,16 @@ function renderSheet(groups: ReturnType<typeof groupMemoryRows>) {
   )
 }
 
-const groups = groupMemoryRows([
-  { id: 'a', text: '周报写三段：进展、风险、下一步', scope: 'working' },
-  { id: 'b', text: '每周五下午发周报', scope: 'working' },
-  { id: 'c', text: '喜欢先看结论再看细节', scope: 'user' },
+const groups = engineGroupsFromLayers([
+  {
+    key: 'semantic',
+    label: '语义记忆',
+    items: [
+      { id: 'a', text: '周报写三段：进展、风险、下一步' },
+      { id: 'b', text: '每周五下午发周报' },
+    ],
+  },
+  { key: 'user', label: '用户画像', items: [{ id: 'c', text: '喜欢先看结论再看细节' }] },
 ])
 
 describe('MasterMemorySheet 搜索', () => {

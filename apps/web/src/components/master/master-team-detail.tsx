@@ -9,6 +9,7 @@ import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { MasterTeamInboxCard } from './master-team-inbox-card'
+import { MasterTeamHandoffCard } from './master-team-handoff-card'
 import { MasterTeamMembersCard } from './master-team-members-card'
 import type { MasterTeamsController } from './use-master-teams'
 
@@ -45,6 +46,7 @@ export function MasterTeamDetail({
 
       <div className="flex flex-col gap-3 px-4 pb-5 sm:px-6">
         <MasterTeamMembersCard team={team} />
+        <MasterTeamHandoffCard team={team} />
         <MasterTeamInboxCard team={team} />
 
         {error && (
