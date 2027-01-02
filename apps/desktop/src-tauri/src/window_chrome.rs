@@ -757,6 +757,60 @@ pub fn native_controls_active(_label: &str) -> bool {
     false
 }
 
+/// 取当前 label 对应的原生窗控 overlay 句柄（0=尚未创建）。供冷启动紧急关闭监视线程读矩形。
+#[cfg(target_os = "windows")]
+pub fn caption_overlay_hwnd(label: &str) -> isize {
+    overlay_slot(label).load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// 对原生窗控 overlay 做 DWM cloak（不可见合成）开关。冷启动主线程被 WebView2 创建
+/// 堵住时，紧急关闭线程用它让三键层立刻从屏幕上消失；下一次显示前须解除。
+#[cfg(target_os = "windows")]
+pub fn set_caption_overlay_cloak(label: &str, on: bool) {
+    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
+    let raw = overlay_slot(label).load(std::sync::atomic::Ordering::Relaxed);
+    if raw == 0 {
+        return;
+    }
+    let hwnd = HWND(raw as *mut core::ffi::c_void);
+    let value: i32 = if on { 1 } else { 0 };
+    unsafe {
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_CLOAK,
+            &value as *const i32 as *const core::ffi::c_void,
+            std::mem::size_of::<i32>() as u32,
+        );
+    }
+}
+
+/// 把原生窗控 overlay 抬到非置顶 Z 序最前（用于冷启动全窗缓存预览盖住窗控后抬回最前）。
+/// 实测两个同属主窗的拥有者弹窗之间 SetWindowPos(hWndInsertAfter=兄弟预览窗) 无效
+/// （EnumWindows 仍预览在前），必须 HWND_TOP 才生效；overlay 仍是非置顶层，
+/// 主窗退后时随属主一起退后，不会变成全系统置顶。
+#[cfg(target_os = "windows")]
+pub fn raise_caption_overlay_above(label: &str, _below: isize) {
+    let raw = overlay_slot(label).load(std::sync::atomic::Ordering::Relaxed);
+    if raw == 0 {
+        return;
+    }
+    let overlay = HWND(raw as *mut core::ffi::c_void);
+    if !unsafe { IsWindowVisible(overlay).as_bool() } {
+        return;
+    }
+    unsafe {
+        let _ = SetWindowPos(
+            overlay,
+            Some(windows::Win32::UI::WindowsAndMessaging::HWND_TOP),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        );
+    }
+}
+
 /// 几何/最大化态变化后重定位并重绘(供 tauri 事件兜底,subclass 已实时处理大部分)。
 #[cfg(target_os = "windows")]
 pub fn refresh_native_caption_buttons<W: CaptionWindowOps>(window: &W) {

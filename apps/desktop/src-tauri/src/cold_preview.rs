@@ -397,6 +397,28 @@ pub(crate) fn save_screenshot(url: &Url, jpeg: &[u8]) -> bool {
     true
 }
 
+/// 2027-01-02(1.51.9):全窗缓存预览是独立拥有者弹窗，天然压在 owner 的 Tauri 窗口之上；
+/// 它只是一张 Static 位图，对鼠标点击没有任何处理 ⇒ 用户点预览图上画着的关闭按钮时，
+/// 点击被这张静态位图吞掉，主窗/原生窗控根本收不到，表现就是「关闭按钮点了没反应」。
+/// 用 subclass 对所有命中测试回 HTTRANSPARENT：同一线程里的鼠标消息会继续往下发给
+/// 下面的原生窗控 overlay（先抬到预览之上）或主窗，预览只负责看、绝不拦输入。
+#[cfg(target_os = "windows")]
+unsafe extern "system" fn preview_mouse_passthrough_subclass(
+    hwnd: windows::Win32::Foundation::HWND,
+    msg: u32,
+    wparam: windows::Win32::Foundation::WPARAM,
+    lparam: windows::Win32::Foundation::LPARAM,
+    _id: usize,
+    _ref_data: usize,
+) -> windows::Win32::Foundation::LRESULT {
+    if msg == windows::Win32::UI::WindowsAndMessaging::WM_NCHITTEST {
+        return windows::Win32::Foundation::LRESULT(
+            windows::Win32::UI::WindowsAndMessaging::HTTRANSPARENT as isize,
+        );
+    }
+    windows::Win32::UI::Shell::DefSubclassProc(hwnd, msg, wparam, lparam)
+}
+
 /// 冷启动首条外链挂停靠 WebView2 之前调用：纯原生主窗一出现就把缓存预览贴到停靠
 /// 内容区，随后由 `raise_if_visible` 在宿位落位后再抬到最上层，真实页面 Finished
 /// 后由 `schedule_hide` 收起销毁。
@@ -408,6 +430,7 @@ pub(crate) fn show_for_cold_tab(app: &AppHandle, rect: DockRect, url: &Url) {
         BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ,
     };
     use windows::Win32::UI::HiDpi::GetDpiForWindow;
+    use windows::Win32::UI::Shell::SetWindowSubclass;
     use windows::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, GetClientRect, IsWindowVisible, SendMessageW, SetWindowPos, ShowWindow,
         HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, WS_EX_NOACTIVATE,
@@ -628,16 +651,34 @@ pub(crate) fn show_for_cold_tab(app: &AppHandle, rect: DockRect, url: &Url) {
     if old.0 != 0 {
         let _ = unsafe { DeleteObject(HGDIOBJ(old.0 as *mut core::ffi::c_void)) };
     }
+    // 1.51.9:预览只负责显示，所有鼠标命中透传给下面的原生窗控/主窗（见函数注释）。
+    let _ = unsafe {
+        SetWindowSubclass(
+            hwnd,
+            Some(preview_mouse_passthrough_subclass),
+            0xC01D,
+            0,
+        )
+    };
     // 停靠容器统一 12 CSS 像素圆角；预览窗与真实宿位同一圆角边界，接管时不出现直角跳变。
     let radius = (12.0 * scale).round().max(0.0) as i32;
     let region = unsafe { windows::Win32::Graphics::Gdi::CreateRoundRectRgn(0, 0, w + 1, h + 1, radius * 2, radius * 2) };
     if !region.is_invalid() {
         let _ = unsafe { SetWindowRgn(hwnd, Some(region), true) };
     }
+    // 1.51.9:如果原生三键 overlay 已经先建好，就把预览直接插在 overlay 之下显示
+    // （实测 SetWindowPos 的 hWndInsertAfter=overlay 能让同属主弹窗排在它下面），
+    // 避免「先 HWND_TOP 亮预览、几十毫秒后再把 overlay 抬回来」那一下点击仍被预览吞掉。
+    let ov_raw = crate::window_chrome::caption_overlay_hwnd("main");
+    let insert_after = if ov_raw != 0 {
+        windows::Win32::Foundation::HWND(ov_raw as *mut core::ffi::c_void)
+    } else {
+        HWND_TOP
+    };
     let _ = unsafe {
         SetWindowPos(
             hwnd,
-            Some(HWND_TOP),
+            Some(insert_after),
             origin.x + x,
             origin.y + y,
             w,
@@ -647,6 +688,9 @@ pub(crate) fn show_for_cold_tab(app: &AppHandle, rect: DockRect, url: &Url) {
     };
     // 静态控件默认窗口底色是白色，显示后立刻同步重绘一次，避免首帧闪白。
     let _ = unsafe { UpdateWindow(hwnd) };
+    // 1.51.9:预览窗刚被抬到最上层，会把先建好的原生三键压在下面；立刻把窗控插回预览之上，
+    // 保证全窗缓存预览期间右上角关闭按钮仍然可见、可点、有 hover 反馈。
+    crate::window_chrome::raise_caption_overlay_above("main", hwnd.0 as isize);
     let main_hwnd_isize = main_hwnd.0 as isize;
     let _ = main_hwnd_isize;
     let mut slot = match OVERLAY.lock() {
@@ -687,10 +731,16 @@ pub(crate) fn raise_if_visible() {
     let Some(raw) = hwnd_isize else { return };
     let hwnd = HWND(raw as *mut core::ffi::c_void);
     if unsafe { IsWindow(Some(hwnd)).as_bool() } {
+        let ov_raw = crate::window_chrome::caption_overlay_hwnd("main");
+        let insert_after = if ov_raw != 0 {
+            HWND(ov_raw as *mut core::ffi::c_void)
+        } else {
+            HWND_TOP
+        };
         let _ = unsafe {
             SetWindowPos(
                 hwnd,
-                Some(HWND_TOP),
+                Some(insert_after),
                 0,
                 0,
                 0,
@@ -698,6 +748,9 @@ pub(crate) fn raise_if_visible() {
                 SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
             )
         };
+        // 预览每抬一次都会压过原生三键 overlay，必须同步把 overlay 插回预览之上，
+        // 否则停靠宿位落位抬高预览之后，右上角关闭按钮又被位图盖住、点不到。
+        crate::window_chrome::raise_caption_overlay_above("main", raw);
     }
 }
 
@@ -829,6 +882,29 @@ pub(crate) fn hide_now() {
 
 #[cfg(not(target_os = "windows"))]
 pub(crate) fn hide_now() {}
+
+/// 冷启动紧急关闭：对当前全窗缓存预览做 DWM cloak 开关（跨线程安全，不依赖主线程消息泵）。
+#[cfg(target_os = "windows")]
+pub(crate) fn set_current_preview_cloak(on: bool) {
+    use windows::Win32::Foundation::HWND;
+    let raw = OVERLAY
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|s| s.hwnd))
+        .unwrap_or(0);
+    if raw == 0 {
+        return;
+    }
+    let value: i32 = if on { 1 } else { 0 };
+    unsafe {
+        let _ = windows::Win32::Graphics::Dwm::DwmSetWindowAttribute(
+            HWND(raw as *mut core::ffi::c_void),
+            windows::Win32::Graphics::Dwm::DWMWA_CLOAK,
+            &value as *const i32 as *const core::ffi::c_void,
+            std::mem::size_of::<i32>() as u32,
+        );
+    }
+}
 
 #[cfg(target_os = "windows")]
 pub(crate) fn show_overlay_active() -> bool {

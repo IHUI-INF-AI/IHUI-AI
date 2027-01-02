@@ -1022,6 +1022,8 @@ fn maybe_run_broker_successor_helper() -> bool {
 /// 的代码之后,等于没有兜底。
 fn exit_application(app: &tauri::AppHandle) {
     startup_trace("close-exit-enter");
+    #[cfg(target_os = "windows")]
+    uncloak_cold_close_if_needed(false);
     arm_forced_exit(app, QUIT_FORCED_EXIT_GRACE_SECS);
     #[cfg(target_os = "windows")]
     spawn_standby_broker_after_exit(app);
@@ -6726,12 +6728,170 @@ pub(crate) fn hide_main_window(app: &tauri::AppHandle) -> bool {
     }
 }
 
+/// 2027-01-02(1.51.9 冷启动关闭即时响应):冷启动两段式路径里停靠/主界面两个 WebView2
+/// 控制器都在主线程同步创建，各堵 0.5~1.3s；这段时间原生关闭按钮的窗口过程也排在主线程
+/// 消息队列里，用户点了关闭要等整段创建结束才处理，实测点下到窗口消失 1.1s 左右，
+/// 体感就是「关闭按钮卡、点了没反应」。这里起一个独立监视线程（不依赖主线程消息泵）：
+/// 鼠标在原生关闭按钮上完成一次按下+抬起 → 立刻 DWM cloak 主窗/三键层/缓存预览
+/// （DWM 直接合成，窗口瞬间从屏幕消失），再 PostMessage(WM_CLOSE) 交给主线程走正常
+/// 关闭去向；主线程处理时解除 cloak（隐藏状态下解除不会闪回，托盘唤回也正常）。
+#[cfg(target_os = "windows")]
+static COLD_CLOSE_WATCH_ARMED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+#[cfg(target_os = "windows")]
+static COLD_CLOSE_CLOAKED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// 解除冷启动紧急关闭的 DWM cloak；`uncloak_preview=true` 时连缓存预览一起恢复
+/// （托盘路径里预览随后由 hide_now 销毁，不能提前解除否则会闪回；仅兜底/弹窗路径才恢复预览）。
+#[cfg(target_os = "windows")]
+fn uncloak_cold_close_if_needed(uncloak_preview: bool) {
+    use std::sync::atomic::Ordering;
+    if !COLD_CLOSE_CLOAKED.swap(false, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(main) = main_window_hwnd() {
+        let _ = unsafe { set_dwm_cloak_raw(main, false) };
+    }
+    crate::window_chrome::set_caption_overlay_cloak("main", false);
+    if uncloak_preview {
+        crate::cold_preview::set_current_preview_cloak(false);
+    }
+    startup_trace("cold-close-uncloak");
+}
+
+/// 紧急关闭线程命中后执行：cloak 三个可见窗 → 投递 WM_CLOSE → 最多等 5s 让主线程处理；
+/// 超时仍未处理则撤销 cloak 恢复窗口（绝不把窗口永久留在不可见状态）。
+#[cfg(target_os = "windows")]
+fn cold_close_emergency_fire(main_raw: isize) {
+    use std::sync::atomic::Ordering;
+    let main = windows::Win32::Foundation::HWND(main_raw as *mut core::ffi::c_void);
+    if !unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(main).as_bool() } {
+        return;
+    }
+    if COLD_CLOSE_CLOAKED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let main_ok = unsafe { set_dwm_cloak_raw(main, true) };
+    crate::window_chrome::set_caption_overlay_cloak("main", true);
+    crate::cold_preview::set_current_preview_cloak(true);
+    startup_trace(if main_ok {
+        "cold-close-emergency-cloak"
+    } else {
+        "cold-close-emergency-cloak-unavailable"
+    });
+    unsafe {
+        let _ = windows::Win32::UI::WindowsAndMessaging::PostMessageW(
+            Some(main),
+            windows::Win32::UI::WindowsAndMessaging::WM_CLOSE,
+            windows::Win32::Foundation::WPARAM(0),
+            windows::Win32::Foundation::LPARAM(0),
+        );
+    }
+    for _ in 0..500 {
+        if !COLD_CLOSE_CLOAKED.load(Ordering::SeqCst) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    if COLD_CLOSE_CLOAKED.swap(false, Ordering::SeqCst) {
+        let _ = unsafe { set_dwm_cloak_raw(main, false) };
+        crate::window_chrome::set_caption_overlay_cloak("main", false);
+        crate::cold_preview::set_current_preview_cloak(false);
+        startup_trace("cold-close-emergency-cloak-timeout-restore");
+    }
+}
+
+/// 启动冷启动关闭监视线程（全进程只起一次；主界面就绪或窗口已隐藏后自行退出）。
+#[cfg(target_os = "windows")]
+fn spawn_cold_close_emergency_watch() {
+    use std::sync::atomic::Ordering;
+    if COLD_CLOSE_WATCH_ARMED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let _ = std::thread::Builder::new()
+        .name("ihui-cold-close-watch".into())
+        .spawn(|| {
+            use windows::Win32::Foundation::{HWND, POINT, RECT};
+            use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+            use windows::Win32::UI::WindowsAndMessaging::{
+                GetAncestor, GetCursorPos, GetWindowRect, IsWindowVisible, WindowFromPoint, GA_ROOT,
+            };
+            let mut down_inside = false;
+            while !MAIN_PAGE_READY.load(Ordering::SeqCst) {
+                if COLD_CLOSE_CLOAKED.load(Ordering::SeqCst) {
+                    break;
+                }
+                let Some(main) = main_window_hwnd() else {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                    continue;
+                };
+                if !unsafe { IsWindowVisible(main).as_bool() } {
+                    break;
+                }
+                let ov_raw = crate::window_chrome::caption_overlay_hwnd("main");
+                if ov_raw == 0 {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                    continue;
+                }
+                let ov = HWND(ov_raw as *mut core::ffi::c_void);
+                if !unsafe { IsWindowVisible(ov).as_bool() } {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                    continue;
+                }
+                let mut rc = RECT::default();
+                let mut pt = POINT::default();
+                let ok = unsafe {
+                    GetWindowRect(ov, &mut rc).is_ok() && GetCursorPos(&mut pt).is_ok()
+                };
+                if !ok {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                    continue;
+                }
+                let w = (rc.right - rc.left).max(1);
+                let in_close = pt.x >= rc.right - w / 3 + 2
+                    && pt.x <= rc.right - 2
+                    && pt.y >= rc.top + 2
+                    && pt.y <= rc.bottom - 2;
+                let hit_ov = if in_close {
+                    let hit = unsafe { WindowFromPoint(pt) };
+                    let root = unsafe { GetAncestor(hit, GA_ROOT) };
+                    !hit.0.is_null() && (hit == ov || root == ov)
+                } else {
+                    false
+                };
+                let ks = unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } as u16;
+                let is_down = (ks & 0x8000) != 0;
+                let pressed_since = (ks & 0x0001) != 0;
+                let mut fire = false;
+                if is_down {
+                    if !down_inside && hit_ov {
+                        down_inside = true;
+                    }
+                } else {
+                    if hit_ov && (down_inside || pressed_since) {
+                        fire = true;
+                    }
+                    down_inside = false;
+                }
+                if fire {
+                    startup_trace("cold-close-emergency-hit");
+                    cold_close_emergency_fire(main.0 as isize);
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        });
+}
+
 /// 关闭/隐藏路径专用:先隐藏主窗，再把冷启动预览浮窗也收起销毁。
 /// 预览窗是主窗 owner 的顶层 WS_POPUP，主窗隐藏时它可能仍留在屏幕上；
 /// 而且 DestroyWindow 必须回到创建它的主线程执行（看门狗兜底在后台线程），
 /// 所以统一经 run_on_main_thread 投递 hide_now。
 fn hide_main_window_for_close(app: &tauri::AppHandle) -> bool {
     let hidden = hide_main_window(app);
+    #[cfg(target_os = "windows")]
+    uncloak_cold_close_if_needed(false);
     let app_preview = app.clone();
     let _ = app.run_on_main_thread(move || crate::cold_preview::hide_now());
     hidden
@@ -8459,11 +8619,21 @@ fn init_cold_shell_main_window(
     borderless_main::strip_resize_frame_window(&window);
     fit_native_window_to_work_area(&window);
     STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
+    COLD_SHELL_PLAIN_MAIN.store(true, std::sync::atomic::Ordering::SeqCst);
+    // 2027-01-02(1.51.9 关闭按钮冷启动即时可点):纯原生壳亮窗后立刻建原生三键，
+    // 不能等 1~2 秒后主 WebView2 挂载完才建。旧路径在 setup 里用 get_webview_window("main")
+    // 找 main，而两段式冷启动此时只有纯 Window，找不到就跳过；这段时间全窗被缓存预览
+    // Static 盖住，用户点右上角关闭其实点在静态预览上 ⇒ 毫无反应。
+    // 注意必须先 show 再 enable：建 overlay 时 owner 已可见就直接 ShowWindow(overlay)，
+    // 若在 show 前 enable 会走 WM_SHOWWINDOW 里同步建+绘 overlay，实测把亮窗拖慢约 0.5s。
     let _ = window.show();
     let _ = window.set_focus();
-    COLD_SHELL_PLAIN_MAIN.store(true, std::sync::atomic::Ordering::SeqCst);
     startup_trace("cold-shell-plain-window-shown");
-    log::info!("[cold-boot] 两段式主窗第一段就绪:纯原生 Window 已亮窗(尚无 WebView2)");
+    startup_trace("cold-shell-caption-early-start");
+    window_chrome::enable_native_caption_buttons(&window);
+    startup_trace("cold-shell-caption-early-done");
+    spawn_cold_close_emergency_watch();
+    log::info!("[cold-boot] 两段式主窗第一段就绪:纯原生 Window 已亮窗(尚无 WebView2)，原生窗控已先行就绪");
     Ok(())
 }
 
@@ -11501,10 +11671,27 @@ fn inject_main_post_load_scripts<R: tauri::Runtime>(wv: &tauri::Webview<R>) {
             // 2026-09-28 之前这里是硬编码的"一律隐藏到托盘"。
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if label == "main" {
+                    // 1.51.9:冷启动紧急关闭线程 cloak+投递 WM_CLOSE 后，排队中的真实鼠标
+                    // 抬起还会让原生窗控再投递一次 WM_CLOSE;第一次已把窗口隐藏时第二次直接忽略，
+                    // 避免重复 hide/重复事件，防止隐藏后再次触发询问弹窗。
+                    #[cfg(target_os = "windows")]
+                    if let Ok(hwnd) = window.hwnd() {
+                        if !unsafe {
+                            windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(hwnd).as_bool()
+                        } {
+                            api.prevent_close();
+                            startup_trace("close-requested-ignore-hidden");
+                            return;
+                        }
+                    }
                     startup_trace("close-requested-enter");
                     // 先无条件 prevent_close:前端慢/没接住时,窗口也绝不能在这次决策期间消失
                     // (2026-09-28 立;此前 hide 是硬编码的,新加"询问"这一档后这条顺序更要紧)。
                     api.prevent_close();
+                    // 紧急关闭线程若已 cloak 主窗，这里同步解除（同一条消息处理中随后隐藏，
+                    // 不产生可见闪回；同时保证托盘唤回时窗口不带残留 cloak）。
+                    #[cfg(target_os = "windows")]
+                    uncloak_cold_close_if_needed(false);
                     // 关闭这一刻的窗口几何由各去向落盘：隐藏走 apply_close_hide（隐藏后后台落盘），
                     // 退出走 exit_application（已自带同步落盘），询问则在用户选定去向后由对应路径落盘。
                     // 这里不再同步写盘，避免 store.save 阻塞导致关闭按钮点下去近一秒才隐藏。
@@ -11541,6 +11728,10 @@ fn inject_main_post_load_scripts<R: tauri::Runtime>(wv: &tauri::Webview<R>) {
                                 startup_trace("close-ask-skip-not-ready");
                                 close_ask_native_fallback(&app, tray_present);
                             } else {
+                                // 极端竞态：紧急关闭线程刚 cloak、主线程处理时主文档恰好就绪走询问。
+                                // 询问弹窗需要主窗可见，把缓存预览的 cloak 一并解除。
+                                #[cfg(target_os = "windows")]
+                                crate::cold_preview::set_current_preview_cloak(false);
                                 // 顺序要紧:先挂账,**再** emit。反过来的话前端若在两者之间答完,
                                 // 挂账还没建立 ⇒ 答复被当成"无挂起",而随后建好的账会在 3s 后
                                 // 落一次兜底动作 —— 用户刚点的「取消」会被一次凭空 hide 顶掉。
