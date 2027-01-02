@@ -63,6 +63,11 @@ import {
   patchDocxRichParagraphs,
   replaceDocxEditorText,
   type DocxEditableTable,
+  type DocxHeaderFooterAlignment,
+  type DocxHeaderFooterParagraph,
+  type DocxHeaderFooterRun,
+  type DocxSectionHeaderFooter,
+  type DocxSectionHeaderFooterPatch,
   type DocxImageCrop,
   type DocxImagePatch,
   type DocxImageSizeEdit,
@@ -126,6 +131,7 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   lineNumbering: null,
   watermark: '',
   columns: 1,
+  sections: [],
 }
 
 const TABLE_SHADE_OPTIONS = [
@@ -668,6 +674,7 @@ export function DocEditPanel({
   const [sectionCount, setSectionCount] = React.useState(1)
   const [insertSectionBreak, setInsertSectionBreak] = React.useState(false)
   const [sectionBreakParagraph, setSectionBreakParagraph] = React.useState(1)
+  const [activeSectionIndex, setActiveSectionIndex] = React.useState(0)
   const [extras, setExtras] = React.useState<DocxExtras>({
     comments: [],
     footnotes: [],
@@ -1906,6 +1913,7 @@ export function DocEditPanel({
       backgroundColor?: string | null
       pageBorders?: DocxPageLayout['pageBorders']
       sectionBreakAfterParagraph?: number
+      sectionHeadersFooters?: DocxSectionHeaderFooterPatch[]
     } = {}
     if (pageLayout.paper !== originalPageLayout.paper && pageLayout.paper !== 'custom') {
       patch.paper = pageLayout.paper
@@ -1987,6 +1995,41 @@ export function DocEditPanel({
       const paragraph = Math.max(1, Math.floor(sectionBreakParagraph) || 1)
       patch.sectionBreakAfterParagraph = paragraph
     }
+    const sectionSlotKeys = [
+      'header',
+      'footer',
+      'firstHeader',
+      'firstFooter',
+      'evenHeader',
+      'evenFooter',
+    ] as const
+    const sectionPatches: DocxSectionHeaderFooterPatch[] = []
+    for (let index = 0; index < pageLayout.sections.length; index += 1) {
+      const edited = pageLayout.sections[index]
+      if (!edited) continue
+      const original = originalPageLayout.sections[index]
+      const entry: {
+        sectionIndex: number
+        header?: readonly DocxHeaderFooterParagraph[] | null
+        footer?: readonly DocxHeaderFooterParagraph[] | null
+        firstHeader?: readonly DocxHeaderFooterParagraph[] | null
+        firstFooter?: readonly DocxHeaderFooterParagraph[] | null
+        evenHeader?: readonly DocxHeaderFooterParagraph[] | null
+        evenFooter?: readonly DocxHeaderFooterParagraph[] | null
+      } = { sectionIndex: index }
+      for (const field of sectionSlotKeys) {
+        const editedLinked = edited.linkedToPrevious[field]
+        const originalLinked = original?.linkedToPrevious[field] ?? false
+        const changed = JSON.stringify(edited[field]) !== JSON.stringify(original?.[field] ?? [])
+        if (editedLinked && !originalLinked && index > 0) {
+          entry[field] = null
+        } else if (!editedLinked && (originalLinked || changed)) {
+          entry[field] = edited[field]
+        }
+      }
+      if (Object.keys(entry).length > 1) sectionPatches.push(entry)
+    }
+    if (sectionPatches.length > 0) patch.sectionHeadersFooters = sectionPatches
     return Object.keys(patch).length > 0 ? patch : undefined
   }, [insertSectionBreak, originalPageLayout, pageLayout, sectionBreakParagraph])
 
@@ -2521,6 +2564,372 @@ export function DocEditPanel({
     }
   }
 
+  type HeaderFooterSlotField =
+    'header' | 'footer' | 'firstHeader' | 'firstFooter' | 'evenHeader' | 'evenFooter'
+
+  const plainTextOfHeaderFooter = (paragraphs: readonly DocxHeaderFooterParagraph[]): string =>
+    paragraphs
+      .map((paragraph) => paragraph.runs.map((run) => run.text).join(''))
+      .join('\n')
+      .trim()
+
+  function nextParagraphsFromPlain(text: string): DocxHeaderFooterParagraph[] {
+    return text.split('\n').map((line) => ({ runs: line ? [{ text: line }] : [] }))
+  }
+
+  const setFlatHeaderFooterText = (field: HeaderFooterSlotField, text: string) => {
+    setPageLayout((prev) => {
+      const nextParagraphs: DocxHeaderFooterParagraph[] = text ? nextParagraphsFromPlain(text) : []
+      const lastIndex = prev.sections.length - 1
+      const sections =
+        lastIndex >= 0
+          ? prev.sections.map((section, index) =>
+              index === lastIndex
+                ? {
+                    ...section,
+                    [field]: nextParagraphs,
+                    linkedToPrevious: { ...section.linkedToPrevious, [field]: false },
+                  }
+                : section,
+            )
+          : prev.sections
+      return { ...prev, [field]: text, sections }
+    })
+  }
+
+  const updateSectionSlotParagraphs = (
+    sectionIndex: number,
+    field: HeaderFooterSlotField,
+    updater: (
+      paragraphs: readonly DocxHeaderFooterParagraph[],
+    ) => readonly DocxHeaderFooterParagraph[],
+  ) => {
+    setPageLayout((prev) => {
+      const target = prev.sections[sectionIndex]
+      if (!target) return prev
+      const paragraphs = updater(target[field])
+      const sections = prev.sections.map((section, index) =>
+        index === sectionIndex
+          ? {
+              ...section,
+              [field]: paragraphs,
+              linkedToPrevious: { ...section.linkedToPrevious, [field]: false },
+            }
+          : section,
+      )
+      if (sectionIndex !== prev.sections.length - 1) return { ...prev, sections }
+      const plain = plainTextOfHeaderFooter(paragraphs)
+      return {
+        ...prev,
+        sections,
+        header: field === 'header' ? plain : prev.header,
+        footer: field === 'footer' ? plain : prev.footer,
+        firstHeader: field === 'firstHeader' ? plain : prev.firstHeader,
+        firstFooter: field === 'firstFooter' ? plain : prev.firstFooter,
+        evenHeader: field === 'evenHeader' ? plain : prev.evenHeader,
+        evenFooter: field === 'evenFooter' ? plain : prev.evenFooter,
+      }
+    })
+  }
+
+  const updateSectionSlotRun = (
+    sectionIndex: number,
+    field: HeaderFooterSlotField,
+    paragraphIndex: number,
+    runIndex: number,
+    updater: (run: DocxHeaderFooterRun) => DocxHeaderFooterRun,
+  ) => {
+    updateSectionSlotParagraphs(sectionIndex, field, (current) =>
+      current.map((paragraph, index) =>
+        index === paragraphIndex
+          ? {
+              ...paragraph,
+              runs: paragraph.runs.map((run, idx) => (idx === runIndex ? updater(run) : run)),
+            }
+          : paragraph,
+      ),
+    )
+  }
+
+  const setSectionSlotLinked = (
+    sectionIndex: number,
+    field: HeaderFooterSlotField,
+    linked: boolean,
+  ) => {
+    setPageLayout((prev) => ({
+      ...prev,
+      sections: prev.sections.map((section, index) =>
+        index === sectionIndex
+          ? {
+              ...section,
+              linkedToPrevious: { ...section.linkedToPrevious, [field]: linked },
+            }
+          : section,
+      ),
+    }))
+  }
+
+  const activeSectionIndexSafe =
+    pageLayout.sections.length > 0
+      ? Math.min(activeSectionIndex, pageLayout.sections.length - 1)
+      : 0
+  const activeSection = pageLayout.sections[activeSectionIndexSafe]
+  const visibleSectionSlots: readonly {
+    readonly field: HeaderFooterSlotField
+    readonly label: string
+  }[] = [
+    { field: 'header', label: t('sectionHeaderDefault') },
+    { field: 'footer', label: t('sectionFooterDefault') },
+    ...(pageLayout.differentFirstPage
+      ? [
+          { field: 'firstHeader' as const, label: t('firstHeader') },
+          { field: 'firstFooter' as const, label: t('firstFooter') },
+        ]
+      : []),
+    ...(pageLayout.differentOddEvenPages
+      ? [
+          { field: 'evenHeader' as const, label: t('evenHeader') },
+          { field: 'evenFooter' as const, label: t('evenFooter') },
+        ]
+      : []),
+  ]
+
+  const renderSectionSlotEditor = (
+    slot: { readonly field: HeaderFooterSlotField; readonly label: string },
+    section: DocxSectionHeaderFooter,
+  ) => {
+    const sectionIndex = activeSectionIndexSafe
+    const field = slot.field
+    const linked = section.linkedToPrevious[field]
+    const paragraphs = section[field]
+    const slotTestId = `doc-edit-section-${sectionIndex}-${field}`
+    const updateParagraphs = (
+      updater: (
+        current: readonly DocxHeaderFooterParagraph[],
+      ) => readonly DocxHeaderFooterParagraph[],
+    ) => updateSectionSlotParagraphs(sectionIndex, field, updater)
+    const updateRun = (
+      paragraphIndex: number,
+      runIndex: number,
+      updater: (run: DocxHeaderFooterRun) => DocxHeaderFooterRun,
+    ) => updateSectionSlotRun(sectionIndex, field, paragraphIndex, runIndex, updater)
+    const formatToggle = (
+      paragraphIndex: number,
+      runIndex: number,
+      run: DocxHeaderFooterRun,
+      key: 'bold' | 'italic' | 'underline',
+      label: string,
+    ) => (
+      <Button
+        type="button"
+        variant={run[key] ? 'default' : 'outline'}
+        size="sm"
+        aria-pressed={run[key] === true}
+        onClick={() =>
+          updateRun(paragraphIndex, runIndex, (current) => ({
+            ...current,
+            [key]: current[key] ? undefined : true,
+          }))
+        }
+        data-testid={`${slotTestId}-p${paragraphIndex}-r${runIndex}-${key}`}
+      >
+        {label}
+      </Button>
+    )
+    return (
+      <div key={field} className="rounded-md bg-muted-soft p-2" data-testid={`${slotTestId}-panel`}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-size-badge font-medium text-foreground">{slot.label}</span>
+          {sectionIndex > 0 ? (
+            <Checkbox
+              checked={linked}
+              onChange={(checked) => setSectionSlotLinked(sectionIndex, field, checked)}
+              data-testid={`${slotTestId}-link`}
+              label={t('linkToPrevious')}
+              className="h-7"
+            />
+          ) : null}
+          {linked ? (
+            <span className="text-size-badge text-muted-foreground">
+              {t('linkedToPreviousHint')}
+            </span>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => updateParagraphs((current) => [...current, { runs: [{ text: '' }] }])}
+              data-testid={`${slotTestId}-add-paragraph`}
+            >
+              {t('addParagraph')}
+            </Button>
+          )}
+        </div>
+        {!linked ? (
+          paragraphs.length === 0 ? (
+            <p className="mt-2 text-size-badge text-muted-foreground">{t('noSectionParagraphs')}</p>
+          ) : (
+            <div className="mt-2 flex flex-col gap-2">
+              {paragraphs.map((paragraph, paragraphIndex) => (
+                <div
+                  key={paragraphIndex}
+                  className="rounded-md border border-line-container bg-background p-2"
+                  data-testid={`${slotTestId}-paragraph-${paragraphIndex}`}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="flex items-center gap-1 text-size-badge text-muted-foreground">
+                      {t('paragraphAlignment')}
+                      <NativeSelect
+                        value={paragraph.alignment ?? 'center'}
+                        onChange={(event) =>
+                          updateParagraphs((current) =>
+                            current.map((item, index) =>
+                              index === paragraphIndex
+                                ? {
+                                    ...item,
+                                    alignment: event.target.value as DocxHeaderFooterAlignment,
+                                  }
+                                : item,
+                            ),
+                          )
+                        }
+                        data-testid={`${slotTestId}-p${paragraphIndex}-alignment`}
+                        className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
+                      >
+                        <option value="left">{t('alignLeft')}</option>
+                        <option value="center">{t('alignCenter')}</option>
+                        <option value="right">{t('alignRight')}</option>
+                      </NativeSelect>
+                    </label>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        updateParagraphs((current) =>
+                          current.map((item, index) =>
+                            index === paragraphIndex
+                              ? { ...item, runs: [...item.runs, { text: '' }] }
+                              : item,
+                          ),
+                        )
+                      }
+                      data-testid={`${slotTestId}-p${paragraphIndex}-add-run`}
+                    >
+                      {t('addRun')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        updateParagraphs((current) =>
+                          current.filter((_, index) => index !== paragraphIndex),
+                        )
+                      }
+                      data-testid={`${slotTestId}-p${paragraphIndex}-remove`}
+                    >
+                      {t('removeParagraph')}
+                    </Button>
+                  </div>
+                  <div className="mt-2 flex flex-col gap-1">
+                    {paragraph.runs.map((run, runIndex) => (
+                      <div
+                        key={runIndex}
+                        className="flex flex-wrap items-center gap-1"
+                        data-testid={`${slotTestId}-p${paragraphIndex}-run-${runIndex}`}
+                      >
+                        <Input
+                          value={run.text}
+                          onChange={(event) =>
+                            updateRun(paragraphIndex, runIndex, (current) => ({
+                              ...current,
+                              text: event.target.value,
+                            }))
+                          }
+                          placeholder={t('runTextPlaceholder')}
+                          data-testid={`${slotTestId}-p${paragraphIndex}-r${runIndex}-text`}
+                          className="h-7 min-w-32 flex-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                        />
+                        {formatToggle(paragraphIndex, runIndex, run, 'bold', t('boldFormat'))}
+                        {formatToggle(paragraphIndex, runIndex, run, 'italic', t('italicFormat'))}
+                        {formatToggle(
+                          paragraphIndex,
+                          runIndex,
+                          run,
+                          'underline',
+                          t('underlineFormat'),
+                        )}
+                        <Input
+                          type="number"
+                          min={0.5}
+                          max={72}
+                          step={0.5}
+                          value={run.fontSize ?? ''}
+                          placeholder={t('fontSizeLabel')}
+                          aria-label={t('fontSizeLabel')}
+                          onChange={(event) => {
+                            const raw = event.target.value.trim()
+                            if (raw === '') {
+                              updateRun(paragraphIndex, runIndex, (current) => ({
+                                ...current,
+                                fontSize: undefined,
+                              }))
+                              return
+                            }
+                            const parsed = Number(raw)
+                            if (!Number.isFinite(parsed) || parsed < 0.5 || parsed > 72) return
+                            updateRun(paragraphIndex, runIndex, (current) => ({
+                              ...current,
+                              fontSize: parsed,
+                            }))
+                          }}
+                          data-testid={`${slotTestId}-p${paragraphIndex}-r${runIndex}-size`}
+                          className="h-7 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                        />
+                        <Input
+                          type="color"
+                          value={`#${run.color ?? '666666'}`}
+                          onChange={(event) =>
+                            updateRun(paragraphIndex, runIndex, (current) => ({
+                              ...current,
+                              color: event.target.value.slice(1).toUpperCase(),
+                            }))
+                          }
+                          aria-label={t('fontColorLabel')}
+                          data-testid={`${slotTestId}-p${paragraphIndex}-r${runIndex}-color`}
+                          className="inline-block h-6 w-8 cursor-pointer rounded-md border border-line-container bg-background p-0 shadow-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                        />
+                        {paragraph.runs.length > 1 ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              updateParagraphs((current) =>
+                                current.map((item, index) =>
+                                  index === paragraphIndex
+                                    ? {
+                                        ...item,
+                                        runs: item.runs.filter((_, idx) => idx !== runIndex),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                            data-testid={`${slotTestId}-p${paragraphIndex}-r${runIndex}-remove`}
+                          >
+                            {t('removeRun')}
+                          </Button>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        ) : null}
+      </div>
+    )
+  }
+
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 根容器监听编辑器级快捷键(Ctrl+Z/Y/S 等)，具体交互由内部控件处理，容器本身无需交互 role。
     <div
@@ -2993,9 +3402,7 @@ export function DocEditPanel({
                   <Input
                     type="text"
                     value={pageLayout.header}
-                    onChange={(event) =>
-                      setPageLayout((prev) => ({ ...prev, header: event.target.value }))
-                    }
+                    onChange={(event) => setFlatHeaderFooterText('header', event.target.value)}
                     placeholder={t('headerPlaceholder')}
                     data-testid="doc-edit-header-text"
                     className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
@@ -3006,9 +3413,7 @@ export function DocEditPanel({
                   <Input
                     type="text"
                     value={pageLayout.footer}
-                    onChange={(event) =>
-                      setPageLayout((prev) => ({ ...prev, footer: event.target.value }))
-                    }
+                    onChange={(event) => setFlatHeaderFooterText('footer', event.target.value)}
                     placeholder={t('footerPlaceholder')}
                     data-testid="doc-edit-footer-text"
                     className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
@@ -3105,7 +3510,7 @@ export function DocEditPanel({
                     <Input
                       value={pageLayout.firstHeader}
                       onChange={(event) =>
-                        setPageLayout((prev) => ({ ...prev, firstHeader: event.target.value }))
+                        setFlatHeaderFooterText('firstHeader', event.target.value)
                       }
                       data-testid="doc-edit-first-header"
                       className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
@@ -3116,7 +3521,7 @@ export function DocEditPanel({
                     <Input
                       value={pageLayout.firstFooter}
                       onChange={(event) =>
-                        setPageLayout((prev) => ({ ...prev, firstFooter: event.target.value }))
+                        setFlatHeaderFooterText('firstFooter', event.target.value)
                       }
                       data-testid="doc-edit-first-footer"
                       className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
@@ -3145,7 +3550,7 @@ export function DocEditPanel({
                     <Input
                       value={pageLayout.evenHeader}
                       onChange={(event) =>
-                        setPageLayout((prev) => ({ ...prev, evenHeader: event.target.value }))
+                        setFlatHeaderFooterText('evenHeader', event.target.value)
                       }
                       data-testid="doc-edit-even-header"
                       className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
@@ -3156,7 +3561,7 @@ export function DocEditPanel({
                     <Input
                       value={pageLayout.evenFooter}
                       onChange={(event) =>
-                        setPageLayout((prev) => ({ ...prev, evenFooter: event.target.value }))
+                        setFlatHeaderFooterText('evenFooter', event.target.value)
                       }
                       data-testid="doc-edit-even-footer"
                       className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
@@ -3275,6 +3680,40 @@ export function DocEditPanel({
                       />
                     </label>
                   </>
+                ) : null}
+              </div>
+              <div className="mt-4 pt-1" data-testid="doc-edit-section-header-footer">
+                <div className="flex flex-wrap items-center gap-2 text-label text-foreground">
+                  <span className="font-medium">{t('sectionHeaderFooter')}</span>
+                  {pageLayout.sections.length > 0 ? (
+                    <label className="flex items-center gap-1 text-size-badge text-muted-foreground">
+                      {t('sectionSelectLabel')}
+                      <NativeSelect
+                        value={activeSectionIndexSafe}
+                        onChange={(event) => setActiveSectionIndex(Number(event.target.value))}
+                        data-testid="doc-edit-section-select"
+                        className="h-8 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
+                      >
+                        {pageLayout.sections.map((section) => (
+                          <option key={section.index} value={section.index}>
+                            {t('sectionNumberLabel', { index: section.index + 1 })}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </label>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-size-badge text-muted-foreground">
+                  {t('sectionHeaderFooterHint')}
+                </p>
+                {activeSection ? (
+                  <div className="mt-2 flex flex-col gap-3">
+                    {visibleSectionSlots.map((slot) => (
+                      <React.Fragment key={slot.field}>
+                        {renderSectionSlotEditor(slot, activeSection)}
+                      </React.Fragment>
+                    ))}
+                  </div>
                 ) : null}
               </div>
               <p className="mt-2 text-size-badge text-muted-foreground">{t('pageHint')}</p>
@@ -3399,7 +3838,8 @@ export function DocEditPanel({
                     const rangeRight = rangeActive
                       ? Math.max(tableRangeSelect.anchorCol, tableRangeSelect.focusCol) + 1
                       : -1
-                    const rangeHasMultiple = rangeActive && (rangeBottom - rangeTop > 1 || rangeRight - rangeLeft > 1)
+                    const rangeHasMultiple =
+                      rangeActive && (rangeBottom - rangeTop > 1 || rangeRight - rangeLeft > 1)
                     const activeStyle = activeHere
                       ? (cellStyles[activeTableCell.rowIndex]?.[activeTableCell.colIndex] ?? null)
                       : null
@@ -4012,141 +4452,143 @@ export function DocEditPanel({
                                       colIndex >= rangeLeft &&
                                       colIndex < rangeRight
                                     return (
-                                      <TapTarget asChild key={colIndex}><td
-                                        key={colIndex}
-                                        rowSpan={merge?.rowSpan}
-                                        colSpan={merge?.colSpan}
-                                        onMouseDown={(event) => {
-                                          if (!rangeActive) return
-                                          event.preventDefault()
-                                          setTableRangeSelect({
-                                            tableIndex: table.sourceIndex,
-                                            anchorRow: rowIndex,
-                                            anchorCol: colIndex,
-                                            focusRow: rowIndex,
-                                            focusCol: colIndex,
-                                            dragging: true,
-                                          })
-                                        }}
-                                        onMouseEnter={() => {
-                                          if (!rangeActive) return
-                                          setTableRangeSelect((prev) =>
-                                            prev &&
-                                            prev.tableIndex === table.sourceIndex &&
-                                            prev.dragging
-                                              ? {
-                                                  ...prev,
-                                                  focusRow: rowIndex,
-                                                  focusCol: colIndex,
-                                                }
-                                              : prev,
-                                          )
-                                        }}
-                                        onMouseUp={() => {
-                                          if (!rangeActive) return
-                                          setTableRangeSelect((prev) =>
-                                            prev && prev.tableIndex === table.sourceIndex
-                                              ? { ...prev, dragging: false }
-                                              : prev,
-                                          )
-                                        }}
-                                        className={`border border-line-container p-0 align-top${rangeIn ? ' bg-muted-soft' : ''}`}
-                                        style={
-                                          cellStyle?.shade ||
-                                          cellStyle?.vertical ||
-                                          cellStyle?.borders
-                                            ? {
-                                                ...(cellStyle?.shade
-                                                  ? { backgroundColor: `#${cellStyle.shade}` }
-                                                  : {}),
-                                                ...(cellStyle?.vertical
-                                                  ? { verticalAlign: cellStyle.vertical }
-                                                  : {}),
-                                                ...(cellStyle?.borders
-                                                  ? {
-                                                      borderTopStyle: cellStyle.borders.top
-                                                        ? 'solid'
-                                                        : 'none',
-                                                      borderRightStyle: cellStyle.borders.right
-                                                        ? 'solid'
-                                                        : 'none',
-                                                      borderBottomStyle: cellStyle.borders.bottom
-                                                        ? 'solid'
-                                                        : 'none',
-                                                      borderLeftStyle: cellStyle.borders.left
-                                                        ? 'solid'
-                                                        : 'none',
-                                                      borderTopColor: cellStyle.borders.top
-                                                        ? DOC_TABLE_CELL_BORDER_LINE_COLOR
-                                                        : undefined,
-                                                      borderRightColor: cellStyle.borders.right
-                                                        ? DOC_TABLE_CELL_BORDER_LINE_COLOR
-                                                        : undefined,
-                                                      borderBottomColor: cellStyle.borders.bottom
-                                                        ? DOC_TABLE_CELL_BORDER_LINE_COLOR
-                                                        : undefined,
-                                                      borderLeftColor: cellStyle.borders.left
-                                                        ? DOC_TABLE_CELL_BORDER_LINE_COLOR
-                                                        : undefined,
-                                                    }
-                                                  : {}),
-                                              }
-                                            : undefined
-                                        }
-                                      >
-                                        <Textarea
-                                          value={cell}
-                                          rows={1}
-                                          readOnly={rangeActive}
-                                          onFocus={() =>
-                                            setActiveTableCell({
+                                      <TapTarget asChild key={colIndex}>
+                                        <td
+                                          key={colIndex}
+                                          rowSpan={merge?.rowSpan}
+                                          colSpan={merge?.colSpan}
+                                          onMouseDown={(event) => {
+                                            if (!rangeActive) return
+                                            event.preventDefault()
+                                            setTableRangeSelect({
                                               tableIndex: table.sourceIndex,
-                                              rowIndex,
-                                              colIndex,
+                                              anchorRow: rowIndex,
+                                              anchorCol: colIndex,
+                                              focusRow: rowIndex,
+                                              focusCol: colIndex,
+                                              dragging: true,
                                             })
-                                          }
-                                          onClick={() =>
-                                            setActiveTableCell({
-                                              tableIndex: table.sourceIndex,
-                                              rowIndex,
-                                              colIndex,
-                                            })
-                                          }
-                                          onChange={(event) =>
-                                            updateTableCell(
-                                              table,
-                                              rowIndex,
-                                              colIndex,
-                                              event.target.value,
-                                            )
-                                          }
-                                          aria-label={t('cellAria', {
-                                            table: tableIndex + 1,
-                                            row: rowIndex + 1,
-                                            col: colIndex + 1,
-                                          })}
-                                          data-testid={`doc-edit-table-cell-${table.sourceIndex}-${rowIndex}-${colIndex}`}
-                                          style={{
-                                            textAlign: cellStyle?.align ?? undefined,
-                                            fontWeight: cellStyle?.bold ? 700 : undefined,
-                                            fontStyle: cellStyle?.italic ? 'italic' : undefined,
-                                            textDecorationLine:
-                                              [
-                                                cellStyle?.underline ? 'underline' : '',
-                                                cellStyle?.strike ? 'line-through' : '',
-                                              ]
-                                                .filter(Boolean)
-                                                .join(' ') || undefined,
-                                            fontSize: cellStyle?.fontSize
-                                              ? `${cellStyle.fontSize}pt`
-                                              : undefined,
-                                            color: cellStyle?.color
-                                              ? `#${cellStyle.color}`
-                                              : undefined,
                                           }}
-                                          className="block min-h-8 w-full min-w-[96px] resize-y border-0 bg-transparent px-2 py-1 text-label text-foreground shadow-none outline-none focus:bg-muted/40"
-                                        />
-                                      </td></TapTarget>
+                                          onMouseEnter={() => {
+                                            if (!rangeActive) return
+                                            setTableRangeSelect((prev) =>
+                                              prev &&
+                                              prev.tableIndex === table.sourceIndex &&
+                                              prev.dragging
+                                                ? {
+                                                    ...prev,
+                                                    focusRow: rowIndex,
+                                                    focusCol: colIndex,
+                                                  }
+                                                : prev,
+                                            )
+                                          }}
+                                          onMouseUp={() => {
+                                            if (!rangeActive) return
+                                            setTableRangeSelect((prev) =>
+                                              prev && prev.tableIndex === table.sourceIndex
+                                                ? { ...prev, dragging: false }
+                                                : prev,
+                                            )
+                                          }}
+                                          className={`border border-line-container p-0 align-top${rangeIn ? ' bg-muted-soft' : ''}`}
+                                          style={
+                                            cellStyle?.shade ||
+                                            cellStyle?.vertical ||
+                                            cellStyle?.borders
+                                              ? {
+                                                  ...(cellStyle?.shade
+                                                    ? { backgroundColor: `#${cellStyle.shade}` }
+                                                    : {}),
+                                                  ...(cellStyle?.vertical
+                                                    ? { verticalAlign: cellStyle.vertical }
+                                                    : {}),
+                                                  ...(cellStyle?.borders
+                                                    ? {
+                                                        borderTopStyle: cellStyle.borders.top
+                                                          ? 'solid'
+                                                          : 'none',
+                                                        borderRightStyle: cellStyle.borders.right
+                                                          ? 'solid'
+                                                          : 'none',
+                                                        borderBottomStyle: cellStyle.borders.bottom
+                                                          ? 'solid'
+                                                          : 'none',
+                                                        borderLeftStyle: cellStyle.borders.left
+                                                          ? 'solid'
+                                                          : 'none',
+                                                        borderTopColor: cellStyle.borders.top
+                                                          ? DOC_TABLE_CELL_BORDER_LINE_COLOR
+                                                          : undefined,
+                                                        borderRightColor: cellStyle.borders.right
+                                                          ? DOC_TABLE_CELL_BORDER_LINE_COLOR
+                                                          : undefined,
+                                                        borderBottomColor: cellStyle.borders.bottom
+                                                          ? DOC_TABLE_CELL_BORDER_LINE_COLOR
+                                                          : undefined,
+                                                        borderLeftColor: cellStyle.borders.left
+                                                          ? DOC_TABLE_CELL_BORDER_LINE_COLOR
+                                                          : undefined,
+                                                      }
+                                                    : {}),
+                                                }
+                                              : undefined
+                                          }
+                                        >
+                                          <Textarea
+                                            value={cell}
+                                            rows={1}
+                                            readOnly={rangeActive}
+                                            onFocus={() =>
+                                              setActiveTableCell({
+                                                tableIndex: table.sourceIndex,
+                                                rowIndex,
+                                                colIndex,
+                                              })
+                                            }
+                                            onClick={() =>
+                                              setActiveTableCell({
+                                                tableIndex: table.sourceIndex,
+                                                rowIndex,
+                                                colIndex,
+                                              })
+                                            }
+                                            onChange={(event) =>
+                                              updateTableCell(
+                                                table,
+                                                rowIndex,
+                                                colIndex,
+                                                event.target.value,
+                                              )
+                                            }
+                                            aria-label={t('cellAria', {
+                                              table: tableIndex + 1,
+                                              row: rowIndex + 1,
+                                              col: colIndex + 1,
+                                            })}
+                                            data-testid={`doc-edit-table-cell-${table.sourceIndex}-${rowIndex}-${colIndex}`}
+                                            style={{
+                                              textAlign: cellStyle?.align ?? undefined,
+                                              fontWeight: cellStyle?.bold ? 700 : undefined,
+                                              fontStyle: cellStyle?.italic ? 'italic' : undefined,
+                                              textDecorationLine:
+                                                [
+                                                  cellStyle?.underline ? 'underline' : '',
+                                                  cellStyle?.strike ? 'line-through' : '',
+                                                ]
+                                                  .filter(Boolean)
+                                                  .join(' ') || undefined,
+                                              fontSize: cellStyle?.fontSize
+                                                ? `${cellStyle.fontSize}pt`
+                                                : undefined,
+                                              color: cellStyle?.color
+                                                ? `#${cellStyle.color}`
+                                                : undefined,
+                                            }}
+                                            className="block min-h-8 w-full min-w-[96px] resize-y border-0 bg-transparent px-2 py-1 text-label text-foreground shadow-none outline-none focus:bg-muted/40"
+                                          />
+                                        </td>
+                                      </TapTarget>
                                     )
                                   })}
                                   <td className="border border-line-container bg-muted-soft p-1 align-middle">

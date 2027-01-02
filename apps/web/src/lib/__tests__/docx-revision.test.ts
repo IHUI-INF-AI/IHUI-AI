@@ -1399,7 +1399,17 @@ describe('docx 页面设置与页眉页脚写回', () => {
   it('提取默认页面设置，并在不改正文时写入纸张、方向、边距与页眉页脚', async () => {
     const bytes = await makeDocx(['第一段', '第二段'])
     const initial = await extractDocxEditorSeed(bytes)
-    expect(initial.pageLayout).toEqual({
+    const { sections: initialSections, ...initialLayout } = initial.pageLayout
+    expect(initialSections).toHaveLength(1)
+    expect(initialSections?.[0]?.linkedToPrevious).toEqual({
+      header: false,
+      footer: false,
+      firstHeader: false,
+      firstFooter: false,
+      evenHeader: false,
+      evenFooter: false,
+    })
+    expect(initialLayout).toEqual({
       paper: 'A4',
       orientation: 'portrait',
       margin: 'normal',
@@ -1463,7 +1473,14 @@ describe('docx 页面设置与页眉页脚写回', () => {
     expect(types).toContain('wordprocessingml.footer+xml')
 
     const after = await extractDocxEditorSeed(patched.bytes!)
-    expect(after.pageLayout).toEqual({
+    const { sections: afterSections, ...afterLayout } = after.pageLayout
+    expect(afterSections?.[0]?.header).toEqual([
+      {
+        alignment: 'center',
+        runs: [{ text: '合同 & 附件 <2026>', fontSize: 9, color: '666666' }],
+      },
+    ])
+    expect(afterLayout).toEqual({
       paper: 'A3',
       orientation: 'landscape',
       margin: 'narrow',
@@ -1528,7 +1545,14 @@ describe('docx 页面设置与页眉页脚写回', () => {
     expect(footerXml).toContain('<w:fldSimple w:instr=" PAGE ">')
     expect(footerXml).toContain('内部资料')
     const afterStyled = await extractDocxEditorSeed(styled.bytes!)
-    expect(afterStyled.pageLayout).toEqual({
+    const { sections: styledSections, ...styledLayout } = afterStyled.pageLayout
+    expect(styledSections?.[0]?.footer).toEqual([
+      {
+        alignment: 'center',
+        runs: [{ text: '内部资料', fontSize: 9, color: '666666' }],
+      },
+    ])
+    expect(styledLayout).toEqual({
       paper: 'A4',
       orientation: 'portrait',
       margin: 'normal',
@@ -2581,7 +2605,9 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     const bytes = await makeDocx(['第一段', '第二段', '第三段'])
     const seed = await extractDocxEditorSeed(bytes)
     expect(seed.paragraphAligns).toEqual(['left', 'left', 'left'])
-    const center = await patchDocxParagraphAlignments(bytes, [{ paragraphIndex: 1, align: 'center' }])
+    const center = await patchDocxParagraphAlignments(bytes, [
+      { paragraphIndex: 1, align: 'center' },
+    ])
     expect(center.bytes).toBeTruthy()
     expect(center.changedParagraphs).toBe(1)
     const rightAndBoth = await patchDocxParagraphAlignments(center.bytes!, [
@@ -2658,10 +2684,7 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     expect(patched.bytes).toBeTruthy()
     expect(patched.changedParagraphs).toBe(2)
     const seed = await extractDocxEditorSeed(patched.bytes!)
-    expect(seed.paragraphTextStyles).toEqual([
-      { fontSize: 18, color: 'FF0000' },
-      { fontSize: 14 },
-    ])
+    expect(seed.paragraphTextStyles).toEqual([{ fontSize: 18, color: 'FF0000' }, { fontSize: 14 }])
     expect(seed.paragraphMarks[0]).toEqual({ bold: true, italic: false, underline: false })
     const clearedColor = await patchDocxParagraphTextStyles(patched.bytes!, [
       { paragraphIndex: 0, color: null },
@@ -2693,10 +2716,7 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     ])
     expect(patched.bytes).toBeTruthy()
     const seed = await extractDocxEditorSeed(patched.bytes!)
-    expect(seed.paragraphTextStyles).toEqual([
-      { fontFamily: '微软雅黑' },
-      { fontFamily: 'Arial' },
-    ])
+    expect(seed.paragraphTextStyles).toEqual([{ fontFamily: '微软雅黑' }, { fontFamily: 'Arial' }])
     expect(seed.paragraphMarks[0]).toEqual({ bold: true, italic: false, underline: false })
     const cleared = await patchDocxParagraphTextStyles(patched.bytes!, [
       { paragraphIndex: 0, fontFamily: null },
@@ -2797,11 +2817,16 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     const seed = await extractDocxEditorSeed(bytes)
     const table = seed.tables[0]!
     const rows = table.rows.map((row) => [...row])
-    const borders = { top: true, right: true, bottom: true, left: true, insideH: true, insideV: true }
+    const borders = {
+      top: true,
+      right: true,
+      bottom: true,
+      left: true,
+      insideH: true,
+      insideV: true,
+    }
     const patched = await patchDocxTables(bytes, {
-      tables: [
-        { tableIndex: table.sourceIndex, rows, tableBorders: borders, cellPadding: 180 },
-      ],
+      tables: [{ tableIndex: table.sourceIndex, rows, tableBorders: borders, cellPadding: 180 }],
     })
     expect(patched.bytes).toBeTruthy()
     const round = await extractDocxEditorSeed(patched.bytes!)
@@ -2879,7 +2904,11 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     expect(seed.reason).toBeUndefined()
     expect(seed.bodyParagraphIndexes).toEqual([0])
     expect(seed.paragraphs[0]!.runs.map((run) => run.text)).toEqual(['第一段内容', '补充文字'])
-    expect(seed.paragraphs[0]!.runs[1]).toMatchObject({ paragraphIndex: 0, runIndex: 1, fontSize: 10 })
+    expect(seed.paragraphs[0]!.runs[1]).toMatchObject({
+      paragraphIndex: 0,
+      runIndex: 1,
+      fontSize: 10,
+    })
     const patched = await patchDocxRichTextRuns(bytes, [
       {
         paragraphIndex: 0,
@@ -2927,9 +2956,10 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     expect((xml.match(/<w:tr>/g) ?? []).length).toBe(2)
     expect((xml.match(/<w:tc>/g) ?? []).length).toBe(6)
     expect((xml.match(/<w:gridCol/g) ?? []).length).toBe(3)
-    expect(xml.indexOf('<w:tbl>')).toBeLessThan(xml.lastIndexOf('<w:sectPr') > 0 ? xml.lastIndexOf('<w:sectPr') : xml.length)
+    expect(xml.indexOf('<w:tbl>')).toBeLessThan(
+      xml.lastIndexOf('<w:sectPr') > 0 ? xml.lastIndexOf('<w:sectPr') : xml.length,
+    )
   })
-
 
   it('支持跨相邻段落查找计数与全部替换', async () => {
     const { countDocxEditorMatches, replaceDocxEditorText } = await import('../docx-revision')
@@ -2941,7 +2971,249 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     expect(result.html).not.toContain('结尾')
     expect(result.html).not.toContain('第二段开头')
   })
+})
 
+describe('docx 按节页眉页脚富格式', () => {
+  const HEADER_XML =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:p><w:pPr><w:jc w:val="right"/></w:pPr>' +
+    '<w:r><w:rPr><w:b/><w:sz w:val="32"/><w:color w:val="FF0000"/></w:rPr><w:t>年度</w:t></w:r>' +
+    '<w:r><w:rPr><w:i/><w:u w:val="single"/><w:sz w:val="20"/></w:rPr><w:t>报告</w:t></w:r>' +
+    '</w:p>' +
+    '<w:p><w:r><w:t>第二段页眉</w:t></w:r></w:p>' +
+    '</w:hdr>'
+
+  const makeSectionedDocx = async (): Promise<Uint8Array> => {
+    const zip = new JSZip()
+    zip.file(
+      'word/document.xml',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
+        '<w:p><w:pPr><w:sectPr>' +
+        '<w:headerReference w:type="default" r:id="rIdHeader1"/>' +
+        '<w:footerReference w:type="default" r:id="rIdFooter1"/>' +
+        '<w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:pPr>' +
+        '<w:r><w:t>第一节正文</w:t></w:r></w:p>' +
+        '<w:p><w:r><w:t>第二节正文</w:t></w:r></w:p>' +
+        '<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter2"/>' +
+        '<w:pgSz w:w="11906" w:h="16838"/></w:sectPr>' +
+        '</w:body></w:document>',
+    )
+    zip.file('word/header1.xml', HEADER_XML)
+    zip.file(
+      'word/footer1.xml',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+        '<w:p><w:r><w:t>第一节页脚</w:t></w:r></w:p></w:ftr>',
+    )
+    zip.file(
+      'word/footer2.xml',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+        '<w:p><w:r><w:t>第二节页脚</w:t></w:r></w:p></w:ftr>',
+    )
+    zip.file(
+      'word/_rels/document.xml.rels',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rIdHeader1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>' +
+        '<Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' +
+        '<Relationship Id="rIdFooter2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/>' +
+        '</Relationships>',
+    )
+    zip.file(
+      '[Content_Types].xml',
+      '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+        '</Types>',
+    )
+    return zip.generateAsync({ type: 'uint8array' })
+  }
+
+  it('解析全部节的页眉页脚引用、链接前节语义与段落/字符级富格式', async () => {
+    const bytes = await makeSectionedDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.reason).toBeUndefined()
+    const sections = seed.pageLayout.sections
+    expect(sections).toHaveLength(2)
+
+    const first = sections[0]!
+    expect(first.index).toBe(0)
+    expect(first.linkedToPrevious).toEqual({
+      header: false,
+      footer: false,
+      firstHeader: false,
+      firstFooter: false,
+      evenHeader: false,
+      evenFooter: false,
+    })
+    expect(first.header).toEqual([
+      {
+        alignment: 'right',
+        runs: [
+          { text: '年度', bold: true, fontSize: 16, color: 'FF0000' },
+          { text: '报告', italic: true, underline: true, fontSize: 10 },
+        ],
+      },
+      { runs: [{ text: '第二段页眉' }] },
+    ])
+    expect(first.footer).toEqual([{ runs: [{ text: '第一节页脚' }] }])
+
+    const second = sections[1]!
+    expect(second.index).toBe(1)
+    expect(second.linkedToPrevious).toEqual({
+      header: true,
+      footer: false,
+      firstHeader: true,
+      firstFooter: true,
+      evenHeader: true,
+      evenFooter: true,
+    })
+    // 未声明 headerReference 的节继承前一节内容；自己的页脚独立。
+    expect(second.header).toEqual(first.header)
+    expect(second.footer).toEqual([{ runs: [{ text: '第二节页脚' }] }])
+    // 顶层字段沿用最后一节的生效内容。
+    expect(seed.pageLayout.header).toBe('年度报告\n第二段页眉')
+    expect(seed.pageLayout.footer).toBe('第二节页脚')
+  })
+
+  it('按节写回富格式页眉并保持其他节与链接前节语义', async () => {
+    const bytes = await makeSectionedDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const patched = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      {
+        sectionHeadersFooters: [
+          {
+            sectionIndex: 0,
+            header: [
+              {
+                alignment: 'left',
+                runs: [
+                  {
+                    text: '机密',
+                    bold: true,
+                    italic: true,
+                    underline: true,
+                    fontSize: 18,
+                    color: '00AA55',
+                  },
+                  { text: '文件', fontSize: 12, color: '333333' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    )
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedPageLayout).toBe(true)
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    // 第一节引用被更新，第二节仍沿用“无 headerReference = 继承前一节”。
+    const headerRefs = xml.match(/<w:headerReference\b[^>]*>/g) ?? []
+    expect(headerRefs).toHaveLength(1)
+    const headerPartNames = Object.keys(zip.files).filter((name) =>
+      /^word\/header\d+\.xml$/.test(name),
+    )
+    const headerParts = await Promise.all(
+      headerPartNames.map((name) => zip.file(name)!.async('string')),
+    )
+    const rewritten = headerParts.find((part) => part.includes('机密') && part.includes('文件'))
+    expect(rewritten).toBeTruthy()
+    expect(rewritten).toContain('<w:b/>')
+    expect(rewritten).toContain('<w:i/>')
+    expect(rewritten).toContain('<w:u w:val="single"/>')
+    expect(rewritten).toContain('<w:sz w:val="36"/>')
+    expect(rewritten).toContain('<w:color w:val="00AA55"/>')
+    expect(rewritten).toContain('<w:jc w:val="left"/>')
+
+    const after = await extractDocxEditorSeed(patched.bytes!)
+    expect(after.pageLayout.sections[0]!.header).toEqual([
+      {
+        alignment: 'left',
+        runs: [
+          {
+            text: '机密',
+            bold: true,
+            italic: true,
+            underline: true,
+            fontSize: 18,
+            color: '00AA55',
+          },
+          { text: '文件', fontSize: 12, color: '333333' },
+        ],
+      },
+    ])
+    expect(after.pageLayout.sections[1]!.linkedToPrevious.header).toBe(true)
+    expect(after.pageLayout.sections[1]!.header).toEqual(after.pageLayout.sections[0]!.header)
+    expect(after.pageLayout.sections[0]!.footer).toEqual([{ runs: [{ text: '第一节页脚' }] }])
+    expect(after.pageLayout.sections[1]!.footer).toEqual([{ runs: [{ text: '第二节页脚' }] }])
+  })
+
+  it('传 null 取消本节引用恢复链接前节并清理不再使用的部件，非法富格式拒绝写回', async () => {
+    const bytes = await makeSectionedDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const unlinked = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { sectionHeadersFooters: [{ sectionIndex: 0, header: null, footer: null }] },
+    )
+    expect(unlinked.bytes).toBeTruthy()
+    const afterUnlink = await extractDocxEditorSeed(unlinked.bytes!)
+    // 第一节不再有独立引用 → 变为空内容；第二节原本也继承，仍为空。
+    expect(afterUnlink.pageLayout.sections[0]!.linkedToPrevious.header).toBe(false)
+    expect(afterUnlink.pageLayout.sections[0]!.header).toEqual([])
+    expect(afterUnlink.pageLayout.sections[1]!.linkedToPrevious.header).toBe(true)
+    expect(afterUnlink.pageLayout.sections[1]!.header).toEqual([])
+    const zip = await JSZip.loadAsync(unlinked.bytes!)
+    expect(
+      Object.keys(zip.files).filter((name) => /^word\/header\d+\.xml$/.test(name)),
+    ).toHaveLength(0)
+    expect(
+      Object.keys(zip.files).filter((name) => /^word\/footer\d+\.xml$/.test(name)),
+    ).toHaveLength(1)
+
+    const invalid = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      {
+        sectionHeadersFooters: [
+          { sectionIndex: 0, header: [{ runs: [{ text: '坏颜色', color: 'ZZZZZZ' }] }] },
+        ],
+      },
+    )
+    expect(invalid.bytes).toBeNull()
+    expect(invalid.reason).toBe('xml-failed')
+
+    const outOfRange = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      {
+        sectionHeadersFooters: [{ sectionIndex: 9, header: [{ runs: [{ text: '越界' }] }] }],
+      },
+    )
+    expect(outOfRange.bytes).toBeNull()
+    expect(outOfRange.reason).toBe('xml-failed')
+  })
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

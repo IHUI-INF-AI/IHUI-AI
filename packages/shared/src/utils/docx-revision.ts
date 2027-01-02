@@ -213,7 +213,8 @@ export interface DocxTablePatch {
 
 function buildBlankDocxTableXml(rows: number, cols: number): string {
   const grid = Array.from({ length: cols }, () => '<w:gridCol w:w="2400"/>').join('')
-  const cell = '<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr><w:p><w:r><w:t xml:space="preserve"></w:t></w:r></w:p></w:tc>'
+  const cell =
+    '<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr><w:p><w:r><w:t xml:space="preserve"></w:t></w:r></w:p></w:tc>'
   const body = Array.from({ length: rows }, () => `<w:tr>${cell.repeat(cols)}</w:tr>`).join('')
   return (
     '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>' +
@@ -345,6 +346,65 @@ export interface DocxLineNumbering {
   readonly start: number
 }
 
+/** 页眉页脚片段字符级格式；未传的格式沿用段落默认样式。 */
+export interface DocxHeaderFooterRun {
+  readonly text: string
+  readonly bold?: boolean
+  readonly italic?: boolean
+  readonly underline?: boolean
+  /** 字号（磅，0.5-72，可带半磅）。 */
+  readonly fontSize?: number
+  /** 文字颜色（六位十六进制）；不传表示沿用默认颜色。 */
+  readonly color?: string
+}
+
+/** 页眉页脚段落对齐方式。 */
+export type DocxHeaderFooterAlignment = 'left' | 'center' | 'right'
+
+/** 页眉页脚中的一个段落（段落级对齐 + 若干富格式片段）。 */
+export interface DocxHeaderFooterParagraph {
+  readonly runs: readonly DocxHeaderFooterRun[]
+  /** 不传表示沿用原段落默认对齐（新建时居中）。 */
+  readonly alignment?: DocxHeaderFooterAlignment
+}
+
+/** 节级页眉页脚槽位引用类型。 */
+export type DocxHeaderFooterSlotType = 'default' | 'first' | 'even'
+
+/** 单节页眉页脚（已解析链接前节的生效内容）。 */
+export interface DocxSectionHeaderFooter {
+  /** 节序号（从 0 开始，按文档中出现顺序）。 */
+  readonly index: number
+  /** 本节各槽位未声明引用、沿用前一节（链接前节）；第一节无前节时恒为 false。 */
+  readonly linkedToPrevious: Readonly<
+    Record<
+      'header' | 'footer' | 'firstHeader' | 'firstFooter' | 'evenHeader' | 'evenFooter',
+      boolean
+    >
+  >
+  readonly header: readonly DocxHeaderFooterParagraph[]
+  readonly footer: readonly DocxHeaderFooterParagraph[]
+  readonly firstHeader: readonly DocxHeaderFooterParagraph[]
+  readonly firstFooter: readonly DocxHeaderFooterParagraph[]
+  readonly evenHeader: readonly DocxHeaderFooterParagraph[]
+  readonly evenFooter: readonly DocxHeaderFooterParagraph[]
+  /** 生效页脚是否带自动页码域。 */
+  readonly pageNumber: boolean
+  /** 生效页眉的斜向文字水印。 */
+  readonly watermark: string
+}
+
+/** 按节页眉页脚补丁：传数组表示写入本节独立内容，传 null 表示删除本节引用（链接前节）。 */
+export interface DocxSectionHeaderFooterPatch {
+  readonly sectionIndex: number
+  readonly header?: readonly DocxHeaderFooterParagraph[] | null
+  readonly footer?: readonly DocxHeaderFooterParagraph[] | null
+  readonly firstHeader?: readonly DocxHeaderFooterParagraph[] | null
+  readonly firstFooter?: readonly DocxHeaderFooterParagraph[] | null
+  readonly evenHeader?: readonly DocxHeaderFooterParagraph[] | null
+  readonly evenFooter?: readonly DocxHeaderFooterParagraph[] | null
+}
+
 /** 文档页面设置与页眉页脚；custom 表示保留原文档自定义值。 */
 export interface DocxPageLayout {
   readonly paper: DocxPaperSize | 'custom'
@@ -392,6 +452,8 @@ export interface DocxPageLayout {
   readonly watermark: string
   /** 正文分栏数；默认单栏。 */
   readonly columns: DocxPageColumns
+  /** 全部节的页眉页脚（含链接前节语义与段落/字符级富格式）。 */
+  readonly sections: readonly DocxSectionHeaderFooter[]
 }
 
 /** 页面设置补丁；未传的字段保持原文档不变。页眉/页脚传空字符串表示移除。 */
@@ -442,6 +504,8 @@ export interface DocxPageLayoutPatch {
   readonly sectionBreakAfterParagraph?: number
   readonly watermark?: string
   readonly columns?: DocxPageColumns
+  /** 按节修改页眉页脚（富格式）；只传需要改的节，未传的节保持原样。 */
+  readonly sectionHeadersFooters?: readonly DocxSectionHeaderFooterPatch[]
 }
 
 interface ParagraphNode {
@@ -3140,9 +3204,7 @@ function applyDocxParagraphRunMark(
   enabled: boolean,
   extra = '',
 ): string {
-  return transformDocxParagraphRunRPr(paragraphXml, (base) =>
-    applyMark(base, tag, enabled, extra),
-  )
+  return transformDocxParagraphRunRPr(paragraphXml, (base) => applyMark(base, tag, enabled, extra))
 }
 
 /**
@@ -3616,6 +3678,7 @@ const EMPTY_DOCX_PAGE_LAYOUT: DocxPageLayout = {
   lineNumbering: null,
   watermark: '',
   columns: 1,
+  sections: [],
 }
 
 interface DocxSectPrNode {
@@ -3641,20 +3704,100 @@ function docxReferenceTag(xml: string, kind: 'header' | 'footer', type = 'defaul
   return null
 }
 
-function docxHeaderFooterText(xml: string): string {
+/**
+ * 解析页眉页脚部件 XML 为「段落 + 富格式片段」模型。
+ * 自动页码域（w:fldSimple）由 pageNumber 单独表达，不进入文本片段。
+ */
+function docxHeaderFooterParagraphsFromXml(xml: string): DocxHeaderFooterParagraph[] {
+  if (!xml) return []
   const withoutFields = xml.replace(/<w:fldSimple\b[^>]*>[\s\S]*?<\/w:fldSimple>/g, '')
-  const paragraphs = withoutFields.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g) ?? []
-  const lines = paragraphs.map((paragraph) => {
-    const text = paragraph.match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g) ?? []
-    return text
-      .map((token) =>
-        decodeHtmlEntities(token.replace(/^<w:t\b[^>]*>/, '').replace(/<\/w:t>$/, '')),
-      )
-      .join('')
-  })
-  while (lines.length > 1 && lines[lines.length - 1]?.trim() === '') lines.pop()
-  while (lines.length > 1 && lines[0]?.trim() === '') lines.shift()
-  return lines.join('\n').trim()
+  const paragraphsXml = withoutFields.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g) ?? []
+  const parsed: DocxHeaderFooterParagraph[] = []
+  for (const paragraphXml of paragraphsXml) {
+    const pPr = /<w:pPr\b[^>]*>[\s\S]*?<\/w:pPr>/.exec(paragraphXml)?.[0] ?? ''
+    const jcVal = /<w:jc\b[^>]*w:val="([^"]+)"/.exec(pPr)?.[1]?.toLowerCase() ?? ''
+    const alignment: DocxHeaderFooterAlignment | undefined =
+      jcVal === 'center'
+        ? 'center'
+        : jcVal === 'right' || jcVal === 'end'
+          ? 'right'
+          : jcVal === 'left' || jcVal === 'start'
+            ? 'left'
+            : undefined
+    const body = pPr ? paragraphXml.replace(pPr, '') : paragraphXml
+    const runs: DocxHeaderFooterRun[] = []
+    const runRe = /<w:r\b[^>]*>[\s\S]*?<\/w:r>/g
+    let runMatch: RegExpExecArray | null
+    while ((runMatch = runRe.exec(body)) !== null) {
+      const runXml = runMatch[0]
+      const rPr = /<w:rPr\b[^>]*>[\s\S]*?<\/w:rPr>/.exec(runXml)?.[0] ?? ''
+      const flagOn = (name: string): boolean => {
+        const tag = new RegExp(`<w:${name}\\b[^>]*/?>`).exec(rPr)?.[0]
+        if (!tag) return false
+        const val = xmlAttr(tag, 'w:val')?.toLowerCase()
+        return val !== '0' && val !== 'false' && val !== 'off' && val !== 'none'
+      }
+      const bold = flagOn('b')
+      const italic = flagOn('i')
+      const underline = flagOn('u')
+      const szTag = /<w:sz\b[^>]*\/?>/.exec(rPr)?.[0]
+      const szHalf = szTag ? Number(xmlAttr(szTag, 'w:val') ?? '') : Number.NaN
+      const fontSize =
+        Number.isFinite(szHalf) && szHalf >= 1 && szHalf <= 144 ? szHalf / 2 : undefined
+      const colorTag = /<w:color\b[^>]*\/?>/.exec(rPr)?.[0]
+      const colorRaw = (colorTag ? xmlAttr(colorTag, 'w:val') ?? '' : '').toUpperCase()
+      const color = /^[0-9A-F]{6}$/.test(colorRaw) ? colorRaw : undefined
+      let text = ''
+      const tokenRe = /<w:t\b[^>]*>([\s\S]*?)<\/w:t>|<w:br\b[^>]*\/?>|<w:tab\b[^>]*\/?>/g
+      let tokenMatch: RegExpExecArray | null
+      while ((tokenMatch = tokenRe.exec(runXml)) !== null) {
+        if (tokenMatch[1] !== undefined) text += decodeHtmlEntities(tokenMatch[1])
+        else if (tokenMatch[0].startsWith('<w:br')) text += '\n'
+        else text += '\t'
+      }
+      if (!text) continue
+      const previous = runs[runs.length - 1]
+      if (
+        previous &&
+        previous.bold === bold &&
+        previous.italic === italic &&
+        previous.underline === underline &&
+        previous.fontSize === fontSize &&
+        previous.color === color
+      ) {
+        runs[runs.length - 1] = { ...previous, text: previous.text + text }
+        continue
+      }
+      runs.push({
+        text,
+        ...(bold ? { bold: true } : {}),
+        ...(italic ? { italic: true } : {}),
+        ...(underline ? { underline: true } : {}),
+        ...(fontSize !== undefined ? { fontSize } : {}),
+        ...(color ? { color } : {}),
+      })
+    }
+    while (runs.length > 0 && runs[runs.length - 1]!.text.trim() === '') runs.pop()
+    parsed.push({ runs, ...(alignment ? { alignment } : {}) })
+  }
+  const isBlank = (paragraph: DocxHeaderFooterParagraph): boolean =>
+    paragraph.runs.every((run) => run.text.trim().length === 0)
+  while (parsed.length > 1 && isBlank(parsed[parsed.length - 1]!)) parsed.pop()
+  while (parsed.length > 1 && isBlank(parsed[0]!)) parsed.shift()
+  if (parsed.length === 1 && parsed[0]!.runs.length === 0) return []
+  return parsed
+}
+
+/** 富格式段落降为纯文本：段落换行拼接并去掉首尾空白。 */
+function docxHeaderFooterPlainText(paragraphs: readonly DocxHeaderFooterParagraph[]): string {
+  return paragraphs
+    .map((paragraph) => paragraph.runs.map((run) => run.text).join(''))
+    .join('\n')
+    .trim()
+}
+
+function docxHeaderFooterText(xml: string): string {
+  return docxHeaderFooterPlainText(docxHeaderFooterParagraphsFromXml(xml))
 }
 
 function docxHeaderFooterHasPageNumber(xml: string | undefined): boolean {
@@ -3893,27 +4036,90 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     Number.isInteger(rawPageNumberStart) && rawPageNumberStart >= 1 && rawPageNumberStart <= 9999
       ? rawPageNumberStart
       : null
-  const headerRef = docxReferenceTag(sect, 'header')
-  const footerRef = docxReferenceTag(sect, 'footer')
-  const headerRid = headerRef ? xmlAttr(headerRef, 'r:id') : undefined
-  const footerRid = footerRef ? xmlAttr(footerRef, 'r:id') : undefined
-  const firstHeaderRef = docxReferenceTag(sect, 'header', 'first')
-  const firstFooterRef = docxReferenceTag(sect, 'footer', 'first')
-  const firstHeaderRid = firstHeaderRef ? xmlAttr(firstHeaderRef, 'r:id') : undefined
-  const firstFooterRid = firstFooterRef ? xmlAttr(firstFooterRef, 'r:id') : undefined
-  const evenHeaderRef = docxReferenceTag(sect, 'header', 'even')
-  const evenFooterRef = docxReferenceTag(sect, 'footer', 'even')
-  const evenHeaderRid = evenHeaderRef ? xmlAttr(evenHeaderRef, 'r:id') : undefined
-  const evenFooterRid = evenFooterRef ? xmlAttr(evenFooterRef, 'r:id') : undefined
-  const [headerPart, footerPart, firstHeaderPart, firstFooterPart, evenHeaderPart, evenFooterPart] =
-    await Promise.all([
-      readDocxHeaderFooterPart(zip, headerRid, rels, 'header'),
-      readDocxHeaderFooterPart(zip, footerRid, rels, 'footer'),
-      readDocxHeaderFooterPart(zip, firstHeaderRid, rels, 'header'),
-      readDocxHeaderFooterPart(zip, firstFooterRid, rels, 'footer'),
-      readDocxHeaderFooterPart(zip, evenHeaderRid, rels, 'header'),
-      readDocxHeaderFooterPart(zip, evenFooterRid, rels, 'footer'),
-    ])
+  const partCache = new Map<string, Promise<DocxHeaderFooterPartInfo>>()
+  const readPartByRid = (
+    rid: string | undefined,
+    kind: 'header' | 'footer',
+  ): Promise<DocxHeaderFooterPartInfo> => {
+    const key = `${kind}:${rid ?? ''}`
+    let pending = partCache.get(key)
+    if (!pending) {
+      pending = readDocxHeaderFooterPart(zip, rid, rels, kind)
+      partCache.set(key, pending)
+    }
+    return pending
+  }
+  const slotDefs: readonly {
+    readonly key: 'header' | 'footer' | 'firstHeader' | 'firstFooter' | 'evenHeader' | 'evenFooter'
+    readonly kind: 'header' | 'footer'
+    readonly type: 'default' | 'first' | 'even'
+  }[] = [
+    { key: 'header', kind: 'header', type: 'default' },
+    { key: 'footer', kind: 'footer', type: 'default' },
+    { key: 'firstHeader', kind: 'header', type: 'first' },
+    { key: 'firstFooter', kind: 'footer', type: 'first' },
+    { key: 'evenHeader', kind: 'header', type: 'even' },
+    { key: 'evenFooter', kind: 'footer', type: 'even' },
+  ]
+  const allSects = docxSectPrNodes(xml)
+  const sections: DocxSectionHeaderFooter[] = []
+  for (let index = 0; index < allSects.length; index += 1) {
+    const sectXml = allSects[index]!.xml
+    const prev = sections[index - 1]
+    const paragraphsBySlot: Record<
+      'header' | 'footer' | 'firstHeader' | 'firstFooter' | 'evenHeader' | 'evenFooter',
+      readonly DocxHeaderFooterParagraph[]
+    > = {
+      header: [],
+      footer: [],
+      firstHeader: [],
+      firstFooter: [],
+      evenHeader: [],
+      evenFooter: [],
+    }
+    const linked: Record<
+      'header' | 'footer' | 'firstHeader' | 'firstFooter' | 'evenHeader' | 'evenFooter',
+      boolean
+    > = {
+      header: false,
+      footer: false,
+      firstHeader: false,
+      firstFooter: false,
+      evenHeader: false,
+      evenFooter: false,
+    }
+    let pageNumber = false
+    let watermark = ''
+    for (const def of slotDefs) {
+      const ref = docxReferenceTag(sectXml, def.kind, def.type)
+      const rid = ref ? xmlAttr(ref, 'r:id') : undefined
+      if (!rid && prev) {
+        linked[def.key] = true
+        paragraphsBySlot[def.key] = prev[def.key]
+        if (def.key === 'footer') pageNumber = prev.pageNumber
+        if (def.key === 'header') watermark = prev.watermark
+        continue
+      }
+      if (!rid) continue
+      const part = await readPartByRid(rid, def.kind)
+      paragraphsBySlot[def.key] = docxHeaderFooterParagraphsFromXml(part.xml)
+      if (def.key === 'footer') pageNumber = part.pageNumber
+      if (def.key === 'header') watermark = part.watermark
+    }
+    sections.push({
+      index,
+      linkedToPrevious: linked,
+      header: paragraphsBySlot.header,
+      footer: paragraphsBySlot.footer,
+      firstHeader: paragraphsBySlot.firstHeader,
+      firstFooter: paragraphsBySlot.firstFooter,
+      evenHeader: paragraphsBySlot.evenHeader,
+      evenFooter: paragraphsBySlot.evenFooter,
+      pageNumber,
+      watermark,
+    })
+  }
+  const lastSection = sections.at(-1)
   let settingsXml = ''
   try {
     settingsXml = (await zip.file('word/settings.xml')?.async('string')) ?? ''
@@ -3934,31 +4140,95 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     margins,
     backgroundColor,
     pageBorders,
-    header: headerPart.text,
-    footer: footerPart.text,
-    pageNumber: footerPart.pageNumber,
+    header: lastSection ? docxHeaderFooterPlainText(lastSection.header) : '',
+    footer: lastSection ? docxHeaderFooterPlainText(lastSection.footer) : '',
+    pageNumber: lastSection?.pageNumber ?? false,
     pageNumberFormat,
     pageNumberStart,
     differentFirstPage: /<w:titlePg\b/.test(sect),
-    firstHeader: firstHeaderPart.text,
-    firstFooter: firstFooterPart.text,
+    firstHeader: lastSection ? docxHeaderFooterPlainText(lastSection.firstHeader) : '',
+    firstFooter: lastSection ? docxHeaderFooterPlainText(lastSection.firstFooter) : '',
     differentOddEvenPages: docxSettingFlagEnabled(settingsXml, 'evenAndOddHeaders'),
-    evenHeader: evenHeaderPart.text,
-    evenFooter: evenFooterPart.text,
+    evenHeader: lastSection ? docxHeaderFooterPlainText(lastSection.evenHeader) : '',
+    evenFooter: lastSection ? docxHeaderFooterPlainText(lastSection.evenFooter) : '',
     verticalAlignment,
     mirrorMargins: docxSettingFlagEnabled(settingsXml, 'mirrorMargins'),
     gutter,
     headerDistance,
     footerDistance,
     lineNumbering,
-    watermark: headerPart.watermark,
+    watermark: lastSection?.watermark ?? '',
     columns: docxColumnsOf(sect),
+    sections,
   }
 }
 
 interface DocxHeaderFooterOptions {
   readonly pageNumber?: boolean
   readonly watermark?: string
+  /** 富格式段落；传入时优先于纯文本 text 构建正文。 */
+  readonly paragraphs?: readonly DocxHeaderFooterParagraph[]
+}
+
+const DOCX_HEADER_FOOTER_DEFAULT_PPR = '<w:pPr><w:jc w:val="center"/></w:pPr>'
+const DOCX_HEADER_FOOTER_DEFAULT_RPR =
+  '<w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="666666"/></w:rPr>'
+
+function docxHeaderFooterRunXml(run: DocxHeaderFooterRun, baseRPr: string): string {
+  const baseSizeTag = /<w:sz\b[^>]*\/?>/.exec(baseRPr)?.[0]
+  const baseSize = baseSizeTag ? Number(xmlAttr(baseSizeTag, 'w:val') ?? '') : Number.NaN
+  const sizeHalf =
+    run.fontSize !== undefined
+      ? Math.round(run.fontSize * 2)
+      : Number.isFinite(baseSize) && baseSize > 0
+        ? baseSize
+        : 18
+  const baseColorTag = /<w:color\b[^>]*\/?>/.exec(baseRPr)?.[0]
+  const baseColorRaw = baseColorTag ? (xmlAttr(baseColorTag, 'w:val') ?? '').toUpperCase() : ''
+  const color = run.color
+    ? run.color.toUpperCase()
+    : /^[0-9A-F]{6}$/.test(baseColorRaw)
+      ? baseColorRaw
+      : '666666'
+  let rPr = '<w:rPr>'
+  if (run.bold) rPr += '<w:b/><w:bCs/>'
+  if (run.italic) rPr += '<w:i/><w:iCs/>'
+  if (run.underline) rPr += '<w:u w:val="single"/>'
+  rPr += `<w:sz w:val="${sizeHalf}"/><w:szCs w:val="${sizeHalf}"/><w:color w:val="${color}"/></w:rPr>`
+  const content = run.text
+    .split('\n')
+    .map(
+      (line, index) =>
+        `${index > 0 ? '<w:br/>' : ''}<w:t xml:space="preserve">${escapeHtml(line)}</w:t>`,
+    )
+    .join('')
+  return `<w:r>${rPr}${content}</w:r>`
+}
+
+function buildHeaderFooterRichBody(
+  kind: 'header' | 'footer',
+  paragraphs: readonly DocxHeaderFooterParagraph[],
+  options: DocxHeaderFooterOptions | undefined,
+  rPr: string,
+): { readonly pPr: string; readonly body: string } {
+  const withPageNumber = kind === 'footer' && options?.pageNumber === true
+  const watermark =
+    kind === 'header' && options?.watermark ? docxWatermarkParagraphXml(options.watermark) : ''
+  const list: readonly DocxHeaderFooterParagraph[] =
+    paragraphs.length > 0 ? paragraphs : [{ runs: [] }]
+  let body = ''
+  list.forEach((paragraph, index) => {
+    const alignment = paragraph.alignment ?? 'center'
+    const paragraphPPr = `<w:pPr><w:jc w:val="${alignment}"/></w:pPr>`
+    let runsXml = paragraph.runs.map((run) => docxHeaderFooterRunXml(run, rPr)).join('')
+    if (index === list.length - 1 && withPageNumber) {
+      if (runsXml) runsXml += '<w:r><w:t xml:space="preserve"> </w:t></w:r>'
+      runsXml += `<w:fldSimple w:instr=" PAGE "><w:r>${rPr}<w:t>1</w:t></w:r></w:fldSimple>`
+    }
+    body += `<w:p>${paragraphPPr}${runsXml}</w:p>`
+  })
+  const firstAlignment = list[0]?.alignment ?? 'center'
+  return { pPr: `<w:pPr><w:jc w:val="${firstAlignment}"/></w:pPr>`, body: `${body}${watermark}` }
 }
 
 function docxWatermarkParagraphXml(text: string): string {
@@ -3985,9 +4255,12 @@ function buildHeaderFooterParagraphBody(
   kind: 'header' | 'footer',
   text: string,
   options?: DocxHeaderFooterOptions,
-  pPr = '<w:pPr><w:jc w:val="center"/></w:pPr>',
-  rPr = '<w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="666666"/></w:rPr>',
+  pPr = DOCX_HEADER_FOOTER_DEFAULT_PPR,
+  rPr = DOCX_HEADER_FOOTER_DEFAULT_RPR,
 ): { readonly pPr: string; readonly body: string } {
+  if (options?.paragraphs !== undefined) {
+    return buildHeaderFooterRichBody(kind, options.paragraphs, options, rPr)
+  }
   const pieces = text.split('\n').map((line) => escapeHtml(line))
   const runContent = pieces
     .map((piece, index) => `${index > 0 ? '<w:br/>' : ''}<w:t xml:space="preserve">${piece}</w:t>`)
@@ -4033,12 +4306,12 @@ function rewriteHeaderFooterPartXml(
   const firstParagraph = /<w:p\b[^>]*>[\s\S]*?<\/w:p>/.exec(existingXml)?.[0]
   const pPr = firstParagraph
     ? (/<w:pPr\b[^>]*>[\s\S]*?<\/w:pPr>/.exec(firstParagraph)?.[0] ??
-      '<w:pPr><w:jc w:val="center"/></w:pPr>')
-    : '<w:pPr><w:jc w:val="center"/></w:pPr>'
+      DOCX_HEADER_FOOTER_DEFAULT_PPR)
+    : DOCX_HEADER_FOOTER_DEFAULT_PPR
   const rPr = firstParagraph
     ? (/<w:rPr\b[^>]*>[\s\S]*?<\/w:rPr>/.exec(firstParagraph)?.[0] ??
-      '<w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="666666"/></w:rPr>')
-    : '<w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="666666"/></w:rPr>'
+      DOCX_HEADER_FOOTER_DEFAULT_RPR)
+    : DOCX_HEADER_FOOTER_DEFAULT_RPR
   const { body } = buildHeaderFooterParagraphBody(kind, text, options, pPr, rPr)
   let nextOpen = open
   if (!nextOpen.includes('xmlns:v=')) {
@@ -4129,6 +4402,52 @@ async function loadDocumentRelationships(zip: JSZip): Promise<string> {
   }
 }
 
+function isValidDocxHeaderFooterParagraphs(
+  value: unknown,
+): value is readonly DocxHeaderFooterParagraph[] {
+  if (!Array.isArray(value) || value.length > 64) return false
+  let total = 0
+  return value.every((paragraph) => {
+    if (!paragraph || typeof paragraph !== 'object') return false
+    const candidate = paragraph as { runs?: unknown; alignment?: unknown }
+    if (
+      candidate.alignment !== undefined &&
+      candidate.alignment !== 'left' &&
+      candidate.alignment !== 'center' &&
+      candidate.alignment !== 'right'
+    ) {
+      return false
+    }
+    if (!Array.isArray(candidate.runs) || candidate.runs.length > 256) return false
+    return candidate.runs.every((run) => {
+      if (!run || typeof run !== 'object') return false
+      const item = run as Record<string, unknown>
+      if (typeof item.text !== 'string' || item.text.length > 4000) return false
+      total += item.text.length
+      if (total > 60000) return false
+      for (const flag of ['bold', 'italic', 'underline']) {
+        if (item[flag] !== undefined && typeof item[flag] !== 'boolean') return false
+      }
+      if (
+        item.fontSize !== undefined &&
+        (typeof item.fontSize !== 'number' ||
+          !Number.isFinite(item.fontSize) ||
+          item.fontSize < 0.5 ||
+          item.fontSize > 72)
+      ) {
+        return false
+      }
+      if (
+        item.color !== undefined &&
+        (typeof item.color !== 'string' || !/^[0-9A-Fa-f]{6}$/.test(item.color))
+      ) {
+        return false
+      }
+      return true
+    })
+  })
+}
+
 async function patchDocxPageLayout(
   data: Uint8Array,
   patch: DocxPageLayoutPatch,
@@ -4180,6 +4499,8 @@ async function patchDocxPageLayout(
     patch.footerDistance !== undefined
   const hasLineNumberingChange = patch.lineNumbering !== undefined
   const hasSectionBreakInsert = patch.sectionBreakAfterParagraph !== undefined
+  const hasSectionHeadersFootersChange =
+    patch.sectionHeadersFooters !== undefined && patch.sectionHeadersFooters.length > 0
   const hasColumnsChange = patch.columns !== undefined
   const hasBackgroundChange = patch.backgroundColor !== undefined
   const hasPageBordersChange = patch.pageBorders !== undefined
@@ -4218,7 +4539,8 @@ async function patchDocxPageLayout(
     !hasEvenHeaderChange &&
     !hasEvenFooterChange &&
     !hasMirrorMarginsChange &&
-    !hasSectionBreakInsert
+    !hasSectionBreakInsert &&
+    !hasSectionHeadersFootersChange
   ) {
     return { bytes: null }
   }
@@ -4319,6 +4641,35 @@ async function patchDocxPageLayout(
     !DOCX_VERTICAL_ALIGNMENTS.includes(patch.verticalAlignment)
   ) {
     return { bytes: null, reason: 'xml-failed' }
+  }
+  if (patch.sectionHeadersFooters !== undefined) {
+    if (!Array.isArray(patch.sectionHeadersFooters) || patch.sectionHeadersFooters.length > 64) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+    for (const entry of patch.sectionHeadersFooters) {
+      if (
+        !entry ||
+        typeof entry !== 'object' ||
+        !Number.isInteger(entry.sectionIndex) ||
+        entry.sectionIndex < 0
+      ) {
+        return { bytes: null, reason: 'xml-failed' }
+      }
+      for (const key of [
+        'header',
+        'footer',
+        'firstHeader',
+        'firstFooter',
+        'evenHeader',
+        'evenFooter',
+      ] as const) {
+        const value = entry[key]
+        if (value === undefined || value === null) continue
+        if (!isValidDocxHeaderFooterParagraphs(value)) {
+          return { bytes: null, reason: 'xml-failed' }
+        }
+      }
+    }
   }
 
   const originalRelsXml = await loadDocumentRelationships(zip)
@@ -4865,6 +5216,105 @@ async function patchDocxPageLayout(
       inner +
       '</w:sectPr>' +
       rebuiltXml.slice(node.index + node.xml.length)
+  }
+
+  if (hasSectionHeadersFootersChange && patch.sectionHeadersFooters) {
+    const sectionSlotDefs: readonly {
+      readonly field:
+        | 'header'
+        | 'footer'
+        | 'firstHeader'
+        | 'firstFooter'
+        | 'evenHeader'
+        | 'evenFooter'
+      readonly kind: 'header' | 'footer'
+      readonly type: 'default' | 'first' | 'even'
+    }[] = [
+      { field: 'header', kind: 'header', type: 'default' },
+      { field: 'footer', kind: 'footer', type: 'default' },
+      { field: 'firstHeader', kind: 'header', type: 'first' },
+      { field: 'firstFooter', kind: 'footer', type: 'first' },
+      { field: 'evenHeader', kind: 'header', type: 'even' },
+      { field: 'evenFooter', kind: 'footer', type: 'even' },
+    ]
+    const removeReferenceTag = (
+      sectXml: string,
+      kind: 'header' | 'footer',
+      type: 'default' | 'first' | 'even',
+    ): string =>
+      sectXml.replace(
+        new RegExp(`<w:${kind}Reference\\b[^>]*w:type="${type}"[^>]*/>`, 'g'),
+        '',
+      )
+    const ridUsedInOtherSections = (rid: string, exceptIndex: number): boolean => {
+      const nodes = docxSectPrNodes(rebuiltXml)
+      return nodes.some(
+        (item, idx) => idx !== exceptIndex && new RegExp(`r:id="${rid}"`).test(item.xml),
+      )
+    }
+    const orderedPatches = [...patch.sectionHeadersFooters].sort(
+      (left, right) => right.sectionIndex - left.sectionIndex,
+    )
+    for (const entry of orderedPatches) {
+      const nodes = docxSectPrNodes(rebuiltXml)
+      const node = nodes[entry.sectionIndex]
+      if (!node) return { bytes: null, reason: 'xml-failed' }
+      let sectXml = node.xml
+      for (const slot of sectionSlotDefs) {
+        const value = entry[slot.field]
+        if (value === undefined) continue
+        const ref = docxReferenceTag(sectXml, slot.kind, slot.type)
+        const currentRid = ref ? xmlAttr(ref, 'r:id') : undefined
+        if (value === null) {
+          if (ref) sectXml = removeReferenceTag(sectXml, slot.kind, slot.type)
+          if (
+            currentRid &&
+            !sectXml.includes(`r:id="${currentRid}"`) &&
+            !ridUsedInOtherSections(currentRid, entry.sectionIndex)
+          ) {
+            removePartRelationship(currentRid, undefined)
+          }
+          continue
+        }
+        const ensured = ensureRelationship(slot.kind, currentRid)
+        const existingXml = ensured.created
+          ? undefined
+          : await existingPartXml(ensured.rid, slot.kind)
+        const plainText = docxHeaderFooterPlainText(value)
+        const options: DocxHeaderFooterOptions = {
+          paragraphs: value,
+          pageNumber:
+            slot.kind === 'footer' && existingXml
+              ? docxHeaderFooterHasPageNumber(existingXml)
+              : false,
+          watermark:
+            slot.kind === 'header' && slot.type === 'default' && existingXml
+              ? docxHeaderFooterWatermark(existingXml)
+              : undefined,
+        }
+        zip.file(
+          ensured.path,
+          rewriteHeaderFooterPartXml(existingXml, slot.kind, plainText, options),
+        )
+        if (ensured.rid !== currentRid) {
+          sectXml = removeReferenceTag(sectXml, slot.kind, slot.type)
+          const openMatch = /^<w:sectPr\b[^>]*>/.exec(sectXml)
+          if (!openMatch) return { bytes: null, reason: 'xml-failed' }
+          const inner = sectXml.slice(
+            openMatch[0].length,
+            sectXml.length - '</w:sectPr>'.length,
+          )
+          const nextInner = insertSectPrReference(
+            inner,
+            slot.kind,
+            `<w:${slot.kind}Reference w:type="${slot.type}" r:id="${ensured.rid}"/>`,
+          )
+          sectXml = `${openMatch[0]}${nextInner}</w:sectPr>`
+        }
+      }
+      rebuiltXml =
+        rebuiltXml.slice(0, node.index) + sectXml + rebuiltXml.slice(node.index + node.xml.length)
+    }
   }
 
   if (hasBackgroundChange) {
@@ -6129,7 +6579,8 @@ export interface DocxRichTextRunEdit {
   readonly highlight?: string | null
 }
 
-export type DocxRichTextPatchReason = DocxPatchReason | 'paragraph-missing' | 'run-missing' | 'invalid-style'
+export type DocxRichTextPatchReason =
+  DocxPatchReason | 'paragraph-missing' | 'run-missing' | 'invalid-style'
 
 export interface DocxRichTextPatchResult {
   readonly bytes: Uint8Array | null
@@ -6142,8 +6593,7 @@ function docxTextRunInfoOf(
   runXml: string,
 ): Omit<DocxRichTextRunInfo, 'runIndex'> {
   const rPr = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(runXml)?.[1] ?? ''
-  const fontRaw =
-    /w:eastAsia="([^"]*)"/.exec(rPr)?.[1] ?? /w:ascii="([^"]*)"/.exec(rPr)?.[1] ?? ''
+  const fontRaw = /w:eastAsia="([^"]*)"/.exec(rPr)?.[1] ?? /w:ascii="([^"]*)"/.exec(rPr)?.[1] ?? ''
   const fontSizeRaw = /<w:sz\b[^>]*w:val="([0-9.]+)"/.exec(rPr)?.[1]
   const fontSize = fontSizeRaw ? Number(fontSizeRaw) / 2 : undefined
   const color = normalizeColor(/<w:color\b[^>]*w:val="([^"]*)"/.exec(rPr)?.[1])
@@ -6279,7 +6729,11 @@ export async function patchDocxRichTextRuns(
       highlight = normalizeColor(highlight)
       if (!highlight) return { bytes: null, reason: 'invalid-style' }
     }
-    normalizedEdits.push({ ...edit, ...(color !== undefined ? { color } : {}), ...(highlight !== undefined ? { highlight } : {}) })
+    normalizedEdits.push({
+      ...edit,
+      ...(color !== undefined ? { color } : {}),
+      ...(highlight !== undefined ? { highlight } : {}),
+    })
   }
   const loaded = await loadDocumentXml(data)
   if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
