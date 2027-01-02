@@ -95,8 +95,26 @@ pub struct PrefetchedDocument {
 
 pub type PrefetchWait = Box<dyn FnOnce() -> Option<PrefetchedDocument> + Send>;
 
+/// 只预取首屏关键子资源（脚本/样式/字体/首屏图片）、不替换首文档的提示：
+/// 首文档仍由 WebView 带着登录 Cookie 向服务器要最新个性化 HTML，只有精确匹配的子资源
+/// 才从内存回包（主界面首页走这一路，绝不拿匿名 HTML 顶替登录态页面）。
+pub struct ResourcePrefetchHint {
+  pub url: String,
+  pub resource_urls: Vec<String>,
+  pub resource_cache: std::sync::Arc<PrefetchResourceCache>,
+}
+
+pub type ResourcePrefetchWait = Box<dyn FnOnce() -> Option<ResourcePrefetchHint> + Send>;
+
 thread_local! {
   static DOC_PREFETCH_HINT: RefCell<Option<(String, PrefetchWait)>> = const { RefCell::new(None) };
+  static RESOURCE_PREFETCH_HINT: RefCell<Option<(String, ResourcePrefetchWait)>> = const { RefCell::new(None) };
+}
+
+/// 为下一次 wry 建窗登记「只预取子资源」提示：仅当新 WebView 首航 URL 与登记 URL
+/// 完全一致时挂精确 URL 过滤器，从内存池回包子资源；首文档不拦截。
+pub fn set_resource_prefetch_hint(url: String, wait: ResourcePrefetchWait) {
+  RESOURCE_PREFETCH_HINT.with(|h| *h.borrow_mut() = Some((url, wait)));
 }
 
 /// 为下一次 wry 建窗登记文档预取提示：URL 匹配时在 Navigate 前最多等待 wait 回执，
@@ -552,6 +570,7 @@ impl InnerWebView {
   ) -> Result<ICoreWebView2> {
     wry_trace("init-enter");
     let prefetch_hint = DOC_PREFETCH_HINT.with(|h| h.borrow_mut().take());
+    let resource_prefetch_hint = RESOURCE_PREFETCH_HINT.with(|h| h.borrow_mut().take());
     let webview = unsafe { controller.CoreWebView2()? };
     wry_trace("corewebview");
 
@@ -670,6 +689,22 @@ impl InnerWebView {
                 }
                 Err(e) => {
                   log_prefetch_fail(&e.to_string());
+                }
+              }
+            }
+          }
+        }
+      }
+      if let Some((hint_url, wait)) = resource_prefetch_hint {
+        if hint_url == url {
+          if let Some(hint) = wait() {
+            if hint.url == url {
+              match unsafe { Self::attach_resource_prefetch(&webview, env, hint) } {
+                Ok(()) => {
+                  wry_trace("resource-prefetch-attached");
+                }
+                Err(e) => {
+                  wry_trace_detail("resource-prefetch-attach-fail", &e.to_string());
                 }
               }
             }
@@ -839,6 +874,84 @@ impl InnerWebView {
             )?;
             args.SetResponse(&response)?;
             wry_trace("prefetch-resource-served");
+          }
+        }
+        Ok(())
+      })),
+      &mut token,
+    )?;
+    Ok(())
+  }
+
+  /// 只挂关键子资源的精确 URL 过滤器并从共享池内存回包；不拦截首文档，登录态/个性化
+  /// 首屏仍由 WebView 向服务器请求。窗口 10 秒，超时/刷新自动回落网络。
+  #[inline]
+  unsafe fn attach_resource_prefetch(
+    webview: &ICoreWebView2,
+    env: &ICoreWebView2Environment,
+    hint: ResourcePrefetchHint,
+  ) -> Result<()> {
+    for res_url in &hint.resource_urls {
+      let filter = HSTRING::from(res_url.as_str());
+      let registered = match webview.cast::<ICoreWebView2_22>() {
+        Ok(webview_22) => webview_22
+          .AddWebResourceRequestedFilterWithRequestSourceKinds(
+            &filter,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+            COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
+          )
+          .is_ok(),
+        Err(_) => false,
+      };
+      if !registered {
+        let _ = webview.AddWebResourceRequestedFilter(
+          &filter,
+          COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+        );
+      }
+    }
+    let attached_at = std::time::Instant::now();
+    let resource_cache = hint.resource_cache;
+    let env = env.clone();
+    let mut token = EventRegistrationToken::default();
+    webview.add_WebResourceRequested(
+      &WebResourceRequestedEventHandler::create(Box::new(move |_sender, args| {
+        let Some(args) = args else { return Ok(()) };
+        let req = match args.Request() {
+          Ok(r) => r,
+          Err(e) => {
+            wry_trace_detail("resource-prefetch-req-err", &e.to_string());
+            return Ok(());
+          }
+        };
+        let mut raw_uri = PWSTR::null();
+        if req.Uri(&mut raw_uri).is_err() {
+          return Ok(());
+        }
+        let uri = take_pwstr(raw_uri);
+        if attached_at.elapsed() < std::time::Duration::from_secs(10) {
+          if let Some(res) = resource_cache.get(&uri) {
+            let mut stream = None;
+            if !res.body.is_empty() {
+              stream = SHCreateMemStream(Some(&res.body));
+            }
+            let res_reason = HSTRING::from(if res.reason.is_empty() {
+              "OK"
+            } else {
+              res.reason.as_str()
+            });
+            let mut res_headers = String::new();
+            for (k, v) in &res.headers {
+              let _ = writeln!(res_headers, "{k}: {v}");
+            }
+            let response = env.CreateWebResourceResponse(
+              stream.as_ref(),
+              res.status.clamp(100, 599) as i32,
+              &res_reason,
+              &HSTRING::from(res_headers),
+            )?;
+            args.SetResponse(&response)?;
+            wry_trace("resource-prefetch-served");
           }
         }
         Ok(())
