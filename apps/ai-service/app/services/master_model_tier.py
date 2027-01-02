@@ -66,9 +66,11 @@ MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
     "glm-5.4",
     # 2027-01-02：免费号池大面积冷却时，前 11 个候选同轮全部失败（豆包/WorkBuddy/
     # Loomy/DeepSeek 超时或冷却，kimi/glm 401，raccoon/hy4flash 未配置渠道）⇒ 总管
-    # 自动处置告警没有可用模型可跑。Pollinations 免密钥兜底同日实测可正常返回
-    # tool_calls（`pollinations/openai-fast`），补进链尾做最后一条真正可用的腿。
-    "pollinations/openai-fast",
+    # 自动处置告警没有可用模型可跑。Pollinations Classic 免费档限制 messages+tools
+    # 合计 16,000 字符（总管人格 20k+，必 413），不能做总管兜底。
+    # 改为 OpenRouter 零定价模型（pricing prompt/completion=0，实测可发出工具调用），
+    # 放在链尾只做最后兜底，不抢主链日常流量；共享每日免费额度耗尽时返回 429 自然失败。
+    "openrouter/nvidia/nemotron-3.5-lightning:free",
 )
 # 2026-12-30：step-5 属平台付费模型，零付费口径下必定被 PaidChannelNotAuthorizedError
 # 拦截；留在降级链尾部只会把最后一条错误覆盖成「付费未授权」，掩盖前面真正的冷却原因。
