@@ -394,6 +394,7 @@ function parseRefParts(text: string): { row: number; col: number; colAbsolute: b
 class BiffFormulaCompiler {
   private readonly source: string
   private readonly output: number[] = []
+  private readonly extra: number[] = []
   private readonly resolveSheet: ((name: string) => number | undefined) | undefined
   private readonly resolveName: ((name: string) => number | undefined) | undefined
   private index = 0
@@ -435,6 +436,10 @@ class BiffFormulaCompiler {
 
   private emitU32(value: number): void {
     this.output.push(value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff)
+  }
+
+  getExtraData(): Uint8Array {
+    return Uint8Array.from(this.extra)
   }
 
   private matchOperator(operators: readonly string[]): string | null {
@@ -704,6 +709,79 @@ class BiffFormulaCompiler {
     return true
   }
 
+  private parseArrayConstant(): boolean {
+    if (this.source[this.index] !== '{') return false
+    this.index += 1
+    type ArrayValue = { kind: 'number'; value: number } | { kind: 'boolean'; value: boolean }
+    const rows: ArrayValue[][] = []
+    let current: ArrayValue[] = []
+    for (;;) {
+      this.skipSpaces()
+      let value: ArrayValue
+      if (this.source.startsWith('TRUE', this.index) && /^[,;}\s]/.test(this.source[this.index + 4] ?? '')) {
+        value = { kind: 'boolean', value: true }
+        this.index += 4
+      } else if (this.source.startsWith('FALSE', this.index) && /^[,;}\s]/.test(this.source[this.index + 5] ?? '')) {
+        value = { kind: 'boolean', value: false }
+        this.index += 5
+      } else {
+        let sign = 1
+        if (this.source[this.index] === '-') {
+          sign = -1
+          this.index += 1
+        } else if (this.source[this.index] === '+') {
+          this.index += 1
+        }
+        const match = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/.exec(this.source.slice(this.index))
+        if (!match) throw new Error('bad array value')
+        const numeric = Number(match[0]) * sign
+        if (!Number.isFinite(numeric)) throw new Error('bad array number')
+        value = { kind: 'number', value: numeric }
+        this.index += match[0].length
+      }
+      current.push(value)
+      this.skipSpaces()
+      const sep = this.source[this.index]
+      if (sep === ',') {
+        this.index += 1
+        continue
+      }
+      if (sep === ';') {
+        this.index += 1
+        rows.push(current)
+        current = []
+        continue
+      }
+      if (sep === '}') {
+        this.index += 1
+        rows.push(current)
+        break
+      }
+      throw new Error('bad array syntax')
+    }
+    if (rows.length === 0 || rows.length > 0x10000) throw new Error('bad array rows')
+    const cols = rows[0]!.length
+    if (cols === 0 || cols > 0x100) throw new Error('bad array cols')
+    for (const row of rows) if (row.length !== cols) throw new Error('ragged array')
+    this.extra.push(cols - 1, (rows.length - 1) & 0xff, ((rows.length - 1) >>> 8) & 0xff)
+    const f64 = new Uint8Array(8)
+    const view = new DataView(f64.buffer)
+    for (const row of rows) {
+      for (const item of row) {
+        if (item.kind === 'number') {
+          this.extra.push(0x01)
+          view.setFloat64(0, item.value, true)
+          for (const byte of f64) this.extra.push(byte)
+        } else {
+          this.extra.push(0x04, item.value ? 1 : 0, 0, 0, 0, 0, 0, 0, 0)
+        }
+      }
+    }
+    this.emitByte(0x20)
+    for (let i = 0; i < 7; i += 1) this.emitByte(0)
+    return true
+  }
+
   private parseNamedReference(): boolean {
     const match = /^[A-Za-z_\\\u4e00-\u9fff][A-Za-z0-9_.\\\u4e00-\u9fff]*/.exec(this.source.slice(this.index))
     if (!match) return false
@@ -734,6 +812,7 @@ class BiffFormulaCompiler {
     }
     if (this.parseString()) return
     if (this.parseNumber()) return
+    if (this.parseArrayConstant()) return
     if (this.parseCellOrArea()) return
     if (this.parseFunctionCall()) return
     if (this.parseNamedReference()) return
@@ -749,14 +828,17 @@ function buildFormulaRecord(
   resolveSheet?: (name: string) => number | undefined,
   resolveName?: (name: string) => number | undefined,
 ): Uint8Array | null {
-  const tokens = new BiffFormulaCompiler(formula, resolveSheet, resolveName).compile()
+  const compiler = new BiffFormulaCompiler(formula, resolveSheet, resolveName)
+  const tokens = compiler.compile()
   if (!tokens || tokens.length === 0 || tokens.length > 0xffff) return null
-  const data = new Uint8Array(22 + tokens.length)
+  const extra = compiler.getExtraData()
+  const data = new Uint8Array(22 + tokens.length + extra.length)
   writeU16(data, 0, row)
   writeU16(data, 2, col)
   writeU16(data, 4, ixfe)
   writeU16(data, 20, tokens.length)
   data.set(tokens, 22)
+  if (extra.length > 0) data.set(extra, 22 + tokens.length)
   return data
 }
 
