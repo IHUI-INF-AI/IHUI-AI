@@ -148,20 +148,21 @@ test('T3 遮罩实现只能有一份:必须 import lib/code-mask,不得在门里
     !/function maskCommentsAndStrings\s*\(/.test(src),
     '门里不得再抄一份遮罩实现 —— 两处实现必漂移是本仓记过最多次的失败型(守门 131/135 同条锁)',
   )
-  // 判据读遮罩面、豁免读原文:接反一侧就是"注释被判定违规"或"豁免通道被自己抹掉"
+  // 判据读遮罩面;行内豁免机制已彻底废除,不得再保留 exemptReason/原文豁免支路
   assert.match(src, /rnMasked: maskCommentsAndStrings\(/, '必须有遮罩面喂给判据(命中走这一面)')
-  assert.match(src, /const rawLines = rnText\.split/, '必须另留一份原文面(豁免标记写在注释里)')
-  assert.match(
-    src,
-    /if \(exemptReason\(l\)\) return true/,
-    '豁免必须拿原文行判 —— 遮罩之后就永远匹配不到,等于自己抹掉出口',
+  assert.ok(
+    !/function exemptReason|const EXEMPT =/.test(src),
+    '旧 double-header-exempt 行内豁免机制已废除,门体内不得保留豁免支路',
   )
 })
 
-test('T4 取材面形状锁:内容必须经 face-reader 的 catBatch,不得按磁盘/自派生 git 读', () => {
+test('T4 取材面形状锁:内容必须经共享面读取入口按面读,不得按磁盘/自派生 git 读', () => {
   const src = readFileSync(SRC, 'utf8')
   assert.ok(/from '\.\/lib\/face-reader\.mjs'/.test(src), '没引取材层')
-  assert.match(src, /catBatch\(ROOT,/, '引了层却不用它读内容 = 半接线(守门 118 提交档判红的那一型)')
+  assert.ok(
+    /makeRootFaceReader\(/.test(src) || /catBatch\(ROOT,/.test(src),
+    '引了层却不用它按面读内容 = 半接线(守门 118 提交档判红的那一型)',
+  )
   assert.ok(!/process\.cwd\(\)/.test(src), '不得用 cwd 定根(守门 70 的镜像测试 13/14 恒红那一型)')
   assert.ok(!/readFileSync\(\s*join\(\s*ROOT/.test(src), '不得用 ROOT 拼磁盘路径读被审内容')
   assert.ok(
@@ -244,26 +245,36 @@ test('T5 真仓 HEAD 对账 + 台账不得腐烂成第二份真相(阳性对照=
     assert.ok(!liveFiles.includes(`${f}.tsx`), `${f} 已走抑制通道,记成违规就是假阳`)
 })
 
-test('T6 抑制通道族必须登记进守门 108 的存活期表(30 天档)', () => {
+test('T6 行内豁免已废除,旧豁免族不得留在守门 108 的存活期表', () => {
   const src = readFileSync(EXPIRY, 'utf8')
-  assert.match(
+  assert.doesNotMatch(
     src,
     /'double-header-exempt':\s*30/,
-    'double-header-exempt 未进 FAMILY_LIFETIME_DAYS ⇒ 豁免只有出生没有死亡(待偿债不得取 365)',
+    'double-header-exempt 已废除,不得继续登记在 FAMILY_LIFETIME_DAYS',
   )
 })
 
-test('T7 端到端双向锁(私有索引注入,绝不碰共享索引/工作树):注入违规必红,只写进注释必绿,豁免出口必须真能用', () => {
-  const F = 'apps/mobile-rn/src/screens/WalletScreen.tsx' // HEAD 存量为 0 ⇒ 注入即"新增"
-  const src = gitAt(['show', `HEAD:${F}`])
-  const at = src.indexOf('<SharedWalletScreen')
+test('T7 端到端双向锁(私有索引注入,绝不碰共享索引/工作树):注入违规必红,只写进注释必绿,旧豁免标记不得放行', () => {
+  const F = 'apps/mobile-rn/src/screens/__probe__/DoubleHeaderProbe.tsx'
+  const src = [
+    "import { View } from 'react-native'",
+    "import { BankCardScreen as SharedBankCardScreen } from '@ihui/rn-app'",
+    'export default function Probe({ t, onBack }: { t: (k: string) => string; onBack: () => void }) {',
+    '  return (',
+    '    <View style={{ flex: 1 }}>',
+    '      <SharedBankCardScreen t={t} onBack={onBack} />',
+    '    </View>',
+    '  )',
+    '}',
+    '',
+  ].join('\n')
+  const at = src.indexOf('      <SharedBankCardScreen')
   assert.ok(at > 0, '夹具必须真渲染共享屏,否则本例是空跑(拿空夹具证有牙 = 没证)')
-  const importAt = src.indexOf('\n', src.indexOf('from ') + 1) + 1
-  const IMPORT = "import { NavBar } from '../components/NavBar'\n"
-  const NAV = '<NavBar title="探针" onBack={go} />'
+  const IMPORT = "import { NavBar } from '../../components/NavBar'\n"
+  const NAV = '<NavBar title="探针" onBack={onBack} />'
   /** @param mode 'real' 真代码 / 'comment' 只写进注释 / 'exempt' 真代码 + 带原因豁免 / 'bare' 真代码 + 裸标记 */
   const variant = (mode) => {
-    const head = src.slice(0, importAt) + IMPORT + src.slice(importAt, at)
+    const head = src.slice(0, at)
     if (mode === 'comment')
       return head + '      {/* 早先这里写 ' + NAV + ',后来挪走了 */}\n      ' + src.slice(at)
     const suffix =
@@ -272,7 +283,15 @@ test('T7 端到端双向锁(私有索引注入,绝不碰共享索引/工作树):
         : mode === 'bare'
           ? ' // double-header-exempt: '
           : ''
-    return head + '      ' + NAV + suffix + '\n' + src.slice(at)
+    return (
+      IMPORT +
+      head +
+      '      ' +
+      NAV +
+      suffix +
+      '\n' +
+      src.slice(at)
+    )
   }
   const dir = mkScratch('g-rndh-t7')
   try {
@@ -316,18 +335,18 @@ test('T7 端到端双向锁(私有索引注入,绝不碰共享索引/工作树):
     const b = runStaged()
     assert.equal(b.code, 0, `B 臂:注释形态不得判红,实得 ${b.code}\n${b.out.slice(0, 300)}`)
 
-    // C 臂:带原因的同行豁免 ⇒ 放行(出口必须真能用,否则"有出口"是假的)
+    // C 臂:旧 double-header-exempt 标记已废除,带原因也不得放行
     put(variant('exempt'))
     const c = runStaged()
-    assert.equal(c.code, 0, `C 臂:带原因豁免不得判红,实得 ${c.code}\n${c.out.slice(0, 300)}`)
+    assert.equal(c.code, 1, `C 臂:旧豁免标记不得免检,实得 ${c.code}\n${c.out.slice(0, 300)}`)
 
-    // D 臂:裸标记(冒号后只剩空白/注释闭合符)不得放行 —— 守门 102 记过的那一型
+    // D 臂:裸标记(冒号后只剩空白/注释闭合符)同样不得放行
     put(variant('bare'))
     const d = runStaged()
-    assert.equal(d.code, 1, `D 臂:无原因豁免不得放行,实得 ${d.code}`)
+    assert.equal(d.code, 1, `D 臂:裸标记不得放行,实得 ${d.code}`)
 
     // 反向对照:共享屏**不**自带页头时,同一处注入不得判红(否则门退化成"逢 NavBar 即红")
-    const shared = 'packages/app/src/features/wallet/WalletScreen.tsx'
+    const shared = 'packages/app/src/features/bank-card/BankCardScreen.tsx'
     const sharedSrc = gitAt(['show', `HEAD:${shared}`])
     const stripped = sharedSrc.replace(/<BackChevron[\s\S]*?\/>/, '<Text>x</Text>')
     assert.notEqual(stripped, sharedSrc, '夹具没能剥掉共享侧页头(本例失去意义)')

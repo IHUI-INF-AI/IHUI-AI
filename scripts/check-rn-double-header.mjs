@@ -46,7 +46,7 @@
  * 判据面**先剥注释与字符串**(等长遮罩,行号不变 —— 本门按位置向前回溯 `return`,删字符会错位):
  *   遮罩实现只有 `scripts/lib/code-mask.mjs` 一份,不得留本地副本(守门 131/135 因两处实现
  *   漂移各吃过一次亏,镜像测试有"任一门不得留第二份"的锁)。理由实测:本仓已两次发生
- *   "门把自己解释自己的注释判成违规"。豁免标记写在注释里,所以**豁免判原文、命中判遮罩面**。
+ *   "门把自己解释自己的注释判成违规"。无行内或文件级豁免;旧 `double-header-exempt` 标记已废除。
  *
  * 口径同 70/77/83/98/101/103/118:全量判 **HEAD blob**、`--staged` 判**索引 blob**、
  * `--worktree` 仅人工逃生舱、两面旗同给 exit 2、任一面取不到 ⇒ **exit 2 无法判定**且不回落另一面;
@@ -79,21 +79,6 @@ const GIT_TIMEOUT = 120000
 const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 const SKIP_ENV = 'HUSKY_SKIP_RN_DOUBLE_HEADER'
 const BASELINE_REL = 'scripts/rn-double-header-baseline.json'
-const EXEMPT = /double-header-exempt:\s*(.*)$/
-const EXEMPT_CLOSER = /^[\s*/{}-]+$/
-/**
- * 豁免**必须带真原因**。裸标记(或只写一个注释闭合序列)不算 ——
- * 守门 102 记过同一型:标记后面只跟注释的闭合符时,那行曾被读成"带了原因",于是一行免检。
- * (AGENTS §守门速查同条另记了一次同款自咬:注释里原样写出那两个字符会先把注释自己关掉。)
- */
-function exemptReason(line) {
-  const m = EXEMPT.exec(line || '')
-  if (!m) return false
-  const reason = m[1]
-  // 空原因(冒号后什么都不剩)与"只剩注释闭合符"都不算理由
-  return reason.trim() !== '' && !EXEMPT_CLOSER.test(reason)
-}
-const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/
 
 /** RN 侧发起面:只有 mobile-rn 会同时拿到 NavBar 与共享屏(包装器形态),故整包扫 .tsx/.jsx */
 const RN_ROOT = 'apps/mobile-rn/src'
@@ -457,7 +442,7 @@ function evaluateChannels({ attrs, spreads, rnMasked, sharedMasked }) {
 
 /**
  * DH2 单文件审计(纯函数,不碰 git —— 取材面由调用方决定,所以正反例都能构造)。
- * @param rnText 原文(NavBar 绑定与豁免标记走原文)
+ * @param rnText 原文(NavBar 绑定走原文)
  * @param rnMasked 遮罩面(命中判据走这一面)
  * @param symbolIndex buildSymbolIndex 的产物(共享侧,同面同轮)
  */
@@ -465,23 +450,6 @@ function auditRnFile({ file, rnText, rnMasked, symbolIndex }) {
   const hits = []
   const undetermined = []
   const usedChannels = new Set()
-  let exempted = 0
-  const rawLines = rnText.split('\n')
-  /**
-   * 行内出口 `double-header-exempt: <原因>` —— **必须带原因**(裸标记不放行,守门 102 同一条收紧)。
-   * 认两处落点:NavBar 渲染行、共享屏调用行,以及它们各自的紧邻上一行(纯注释行)。
-   * 豁免判**原文**(标记就写在注释里,遮罩之后永远匹配不到 —— 那等于把出口自己抹掉)。
-   */
-  const exemptAt = (pos) => {
-    const ln = lineOf(rnMasked, pos)
-    for (const i of [ln - 1, ln - 2]) {
-      const l = rawLines[i]
-      if (l === undefined) continue
-      if (i === ln - 2 && !COMMENT_LINE.test(l)) continue
-      if (exemptReason(l)) return true
-    }
-    return false
-  }
   const nav = parseNavBarBindings(rnText)
   const navNames = new Set([...nav.names])
   if ((!navNames.size || nav.unparsed) && tagPresent(rnMasked, 'NavBar')) {
@@ -496,7 +464,7 @@ function auditRnFile({ file, rnText, rnMasked, symbolIndex }) {
     while ((m = RE.exec(rnMasked))) navPositions.push({ name: n, pos: m.index })
   }
   if (!navPositions.length)
-    return { hits, undetermined, exempted, usedChannels, navRendered: false }
+    return { hits, undetermined, usedChannels, navRendered: false }
   const guards = navPositions.map((p) => ({ ...p, guard: renderGuard(rnMasked, p.pos) }))
   const plain = guards.filter((g) => g.guard === 'plain')
   for (const g of guards.filter((x) => x.guard !== 'plain')) {
@@ -505,13 +473,7 @@ function auditRnFile({ file, rnText, rnMasked, symbolIndex }) {
       reason: `NavBar 渲染点${g.guard === 'guarded' ? '是条件分支' : '归属判不出'}(${g.name})`,
     })
   }
-  const live = plain.filter((g) => {
-    if (!exemptAt(g.pos)) return true
-    exempted++
-    return false
-  })
-  if (!live.length || !plain.length)
-    return { hits, undetermined, exempted, usedChannels, navRendered: true }
+  if (!plain.length) return { hits, undetermined, usedChannels, navRendered: true }
 
   const shared = parseSharedImports(rnText)
   for (const imp of shared) {
@@ -549,35 +511,32 @@ function auditRnFile({ file, rnText, rnMasked, symbolIndex }) {
     for (const n of [...ev.suppressed, ...ev.noop.map((x) => x.name)]) usedChannels.add(n)
     const base = {
       file,
-      navTag: live[0].name,
+      navTag: plain[0].name,
       symbol: imp.symbol,
       alias: imp.alias,
       sharedFile: headed[0].rel,
     }
     if (ev.noop.length) {
-      if (exemptAt(site.pos)) {
-        exempted++
-        continue
-      }
       for (const n of ev.noop) hits.push({ ...base, channel: n.name, reason: n.reason })
       continue
     }
     if (ev.suppressed.length) continue // 抑制通道声明且被读 ⇒ 单层页头,合规
-    if (exemptAt(site.pos)) {
-      exempted++
-      continue
-    }
     hits.push({
       ...base,
       channel: null,
       reason: site.spreads.length ? 'double-header-via-spread' : 'double-header',
     })
   }
-  return { hits, undetermined, exempted, usedChannels, navRendered: true }
+  return { hits, undetermined, usedChannels, navRendered: true }
 }
 
 function listFacePaths(face, prefix) {
-  return listFacePathsFor(ROOT, face, { timeout: GIT_TIMEOUT })
+  // --staged 判的是整份索引(不是"本次暂存差异的路径清单"):目录枚举取索引路径表,
+  // 内容仍由 readFace(..., 'staged') 按索引 blob 读;RN 侧是否收窄到本次改动文件由 collect 决定。
+  return listFacePathsFor(ROOT, face === 'staged' ? 'worktree' : face, {
+    timeout: GIT_TIMEOUT,
+    paths: prefix ? [prefix] : undefined,
+  })
 }
 
 /**
@@ -624,7 +583,13 @@ function collect(face, onlyRn) {
       hits: [],
       files: [],
       unreadable: [],
+      scanned: 0,
+      scannedAll: 0,
+      narrowed: false,
       sharedFiles: 0,
+      channelsUsedAtSites: [],
+      channelsDeclared: [],
+      channelsHonored: [],
     }
   const rnAll = listFacePaths(face, RN_ROOT).filter((p) => SRC_EXT.test(p))
   let narrowed = null
@@ -649,7 +614,6 @@ function collect(face, onlyRn) {
   const hits = []
   const undeterminedAll = []
   const channelsSeen = new Set()
-  let exemptedAll = 0
   for (const p of rnFiles) {
     const t = rnTexts.get(p)
     if (typeof t !== 'string') continue
@@ -657,7 +621,6 @@ function collect(face, onlyRn) {
     const r = auditRnFile({ file: p, rnText: t, rnMasked: maskCommentsAndStrings(t), symbolIndex })
     hits.push(...r.hits)
     undeterminedAll.push(...r.undetermined)
-    exemptedAll += r.exempted
     for (const c of r.usedChannels) channelsSeen.add(c)
   }
   // DH1 的输入:通道族在**共享侧**是否仍"声明且被读"(与调用点是否用它们无关)
@@ -675,7 +638,6 @@ function collect(face, onlyRn) {
   return {
     hits,
     undeterminedAll,
-    exempted: exemptedAll,
     unreadable,
     files: rnFiles,
     scanned: rnFiles.length,
@@ -736,7 +698,6 @@ function analyze(face, opts = {}) {
     narrowedToStaged: cur.narrowed,
     faceFileCount: cur.scannedAll,
     undetermined: cur.undeterminedAll,
-    exempted: cur.exempted,
     violations: cur.hits,
     stock: head.hits,
     red,
@@ -906,25 +867,10 @@ export default function S() {
     })(),
   )
   ok(
-    '豁免带原因 ⇒ 放行并计数(不得静默)',
-    (() => {
-      const r = audit(WRAP_EXEMPT)
-      return r.hits.length === 0 && r.exempted === 1
-    })(),
+    '旧 double-header-exempt 标记已废除:带原因也不得放行',
+    audit(WRAP_EXEMPT).hits.length === 1,
   )
-  ok('豁免裸标记(冒号后无原因)不得放行', audit(WRAP_EXEMPT_BARE).hits.length === 1)
-  ok(
-    '豁免"冒号后只剩空白"同样不得放行(空原因不是原因)',
-    !exemptReason('x // double-header-exempt:   '),
-  )
-  ok(
-    '豁免只剩注释闭合符不得放行(守门 102 记过的那一型)',
-    !exemptReason('x // double-header-exempt: */'),
-  )
-  ok(
-    '豁免带真原因必须放行(出口不能是假装有)',
-    exemptReason('x // double-header-exempt: 抽屉入口只在这条上'),
-  )
+  ok('旧 double-header-exempt 裸标记同样不得放行', audit(WRAP_EXEMPT_BARE).hits.length === 1)
   ok(
     '反向对照:共享屏自带页头而 RN 侧不加 NavBar ⇒ 合规(本仓 160+ 屏的主体形态)',
     audit(WRAP_NO_NAVBAR).hits.length === 0,
@@ -1145,11 +1091,11 @@ function main() {
       '   出路(按实测,别走错):给共享屏补/接页头抑制通道并在调用点传入 —— ' +
         '删共享页头会让 160+ 以它为唯一页头的屏失去返回键,删包装器 NavBar 会让 Settings/Profile 失去抽屉唯一入口、' +
         '并让共享侧 loading 分支(实测只有 spinner)失去唯一返回手段。\n' +
-        '         确属例外写 `double-header-exempt: <原因>`(带原因;已进守门 108 存活期表,30 天)。',
+        '         不提供行内或文件级豁免(旧 double-header-exempt 标记已废除)。',
     )
   } else {
     console.log(
-      `✅ DH2 无新增。存量 ${r.total} 处 / ${r.filesWithHits} 文件按"HEAD 自身存量"棘轮只报数(现值看这一行,别引用文档里的旧数);带原因豁免 ${r.exempted} 处`,
+      `✅ DH2 无新增。存量 ${r.total} 处 / ${r.filesWithHits} 文件按"HEAD 自身存量"棘轮只报数(现值看这一行,别引用文档里的旧数)`,
     )
   }
   if (ledger.stock && ledger.stock.length !== r.stock.length)
@@ -1178,7 +1124,6 @@ export const __test__ = {
   decideBlind,
   decideRed,
   evaluateChannels,
-  exemptReason,
   isChannelName,
   parseNavBarBindings,
   parseSharedImports,
@@ -1189,6 +1134,5 @@ export const __test__ = {
   selfHeader,
   EXTRA_CHANNELS,
   SHARED_PKG,
-  EXEMPT,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -76,22 +76,25 @@ test('T2 反向对照:runner 里没有本门时,T1 那种"已装车"结论不得
   )
 })
 
-test('T3 豁免族必须登记进守门 108 的存活期表(否则豁免只有出生没有死亡)', () => {
+test('T3 行内豁免已废除,旧豁免族不得留在守门 108 的存活期表', () => {
   const src = readFileSync(EXPIRY, 'utf8')
   assert.ok(
-    /'interop-style-exempt':\s*30/.test(src),
-    'interop-style-exempt 未进 FAMILY_LIFETIME_DAYS',
+    !/'interop-style-exempt':\s*30/.test(src),
+    'interop-style-exempt 已废除,不得继续登记在 FAMILY_LIFETIME_DAYS',
   )
-  assert.ok(
-    gate.EXEMPT.test('x // interop-style-exempt: 原因'),
-    '豁免标记形态与门 108 登记的不是同一条',
-  )
+  assert.equal('EXEMPT' in gate, false, '门体内不得保留行内豁免正则出口')
 })
 
-test('T4 形状锁:取材必须经 face-reader,不得回磁盘直读内容(门 118 那一型)', () => {
+test('T4 形状锁:取材必须经共享面读取入口,不得回磁盘直读内容(门 118 那一型)', () => {
   const src = readFileSync(SRC, 'utf8')
-  assert.ok(src.includes("from './lib/face-reader.mjs'"), '没引取材层')
-  assert.ok(/readFaceShared\(|readFace\(|catBatch\(/.test(src), '内容必须经统一面读取入口按面读(引了层却自己 git show = 半接线)')
+  assert.ok(
+    src.includes("from './lib/scan-utils.mjs'") || src.includes("from './lib/face-reader.mjs'"),
+    '没引共享取材层',
+  )
+  assert.ok(
+    /makeRootFaceReader\(|readFaceShared\(|readFace\(|catBatch\(/.test(src),
+    '内容必须经统一面读取入口按面读(引了层却自己 git show = 半接线)',
+  )
   assert.ok(!/readFileSync\(\s*join\(\s*ROOT/.test(src), '不得用 ROOT 拼磁盘路径读被审内容')
 })
 
@@ -137,14 +140,16 @@ test('T6 注册表必须现读,且内置兜底清单是它的子集(清单腐烂
   assert.ok(!derived.has('Modal'), '现读注册表里出现了 Modal:包已改版,兜底表与判据都要跟着重导')
 })
 
-test('T7 双向对照:注册组件命中、自定义组件放过,无原因豁免不生效', () => {
+test('T7 双向对照:注册组件命中、自定义组件放过,旧行内豁免不再生效', () => {
   const REG = new Set(['Pressable'])
   const hit = `  <Pressable\n    style={({ pressed }) => [a, pressed && b]}\n  />`
   assert.equal(gate.findFnStyleHits(hit, REG).hits.length, 1)
   const own = hit.replace('<Pressable', '<MyCard')
   assert.equal(gate.findFnStyleHits(own, REG).hits.length, 0, '自定义组件收函数形态是它自己的契约')
   const bare = `  <Pressable\n    // interop-style-exempt:\n    style={({ pressed }) => [a, pressed && b]}\n  />`
-  assert.equal(gate.findFnStyleHits(bare, REG).hits.length, 1, '裸标记(不带原因)不得放行')
+  assert.equal(gate.findFnStyleHits(bare, REG).hits.length, 1, '旧标记(不带原因)不得放行')
+  const reasoned = `  <Pressable\n    // interop-style-exempt: 旧理由\n    style={({ pressed }) => [a, pressed && b]}\n  />`
+  assert.equal(gate.findFnStyleHits(reasoned, REG).hits.length, 1, '旧标记(带原因)同样不得放行')
   const arr = '  <Pressable style={[a, b]} />'
   assert.equal(gate.findFnStyleHits(arr, REG).hits.length, 0, '数组形态放过')
 })
@@ -165,7 +170,7 @@ test('T9 --self-test 端到端 exit 0', () => {
  * T11 —— F2(helper 调用型函数形态)的行为正反对照(§22c:判据全走 gate 出口,本文件零复制)。
  * 立因:F1 只认箭头字面量,`style={pressFeedback(...)}` 整族逃逸,该形态曾铺到 249 处而门一路报绿。
  */
-test('T11 F2 正反成对:名单内调用命中 / 数组·对象引用·Tappable·带原因豁免放过', () => {
+test('T11 F2 正反成对:名单内调用命中 / 数组·对象引用·Tappable·旧标记不得放行', () => {
   const REG = new Set(['Pressable', 'View', 'Text'])
   const H = gate.FN_STYLE_HELPERS
   assert.ok(Array.isArray(H) && H.includes('pressFeedback'), '名单必须是数据且首枚族含 pressFeedback')
@@ -183,9 +188,9 @@ test('T11 F2 正反成对:名单内调用命中 / 数组·对象引用·Tappable
   const own = `  <MyCard style={${callee}(styles.card)} />`
   assert.equal(gate.findHelperFnStyleHits(own, REG, H).hits.length, 0, '非注册组件是其自身契约(同 F1 口径)')
   const exempted = `  <Pressable style={${callee}(styles.card)} /> // interop-style-exempt: 探针带原因`
-  assert.equal(gate.findHelperFnStyleHits(exempted, REG, H).hits.length, 0, '带原因豁免放行')
+  assert.equal(gate.findHelperFnStyleHits(exempted, REG, H).hits.length, 1, '旧标记不得放行')
   const bare = `  <Pressable style={${callee}(styles.card)} // interop-style-exempt:\n  />`
-  assert.equal(gate.findHelperFnStyleHits(bare, REG, H).hits.length, 1, '裸标记不带原因不得放行')
+  assert.equal(gate.findHelperFnStyleHits(bare, REG, H).hits.length, 1, '旧标记(不带原因)同样不得放行')
   const unknown = '  <Pressable style={someOtherHelper(x)} />'
   assert.equal(gate.findHelperFnStyleHits(unknown, REG, H).hits.length, 0, '名单外调用不判(入名单须先证明返回函数形态)')
   const noList = gate.findHelperFnStyleHits(hit, REG, [])
@@ -194,7 +199,7 @@ test('T11 F2 正反成对:名单内调用命中 / 数组·对象引用·Tappable
 })
 
 /** T12 —— F2 的委托形状锁:主流程必须真调 findHelperFnStyleHits,且 exit 消费 redF2。 */
-test('T12 F2 委托形状锁:analyze 调用判据函数、退出码含 redF2、豁免走原文面', () => {
+test('T12 F2 委托形状锁:analyze 调用判据函数、退出码含 redF2、旧豁免机制已清除', () => {
   const src = readFileSync(SRC, 'utf8')
   assert.match(
     src,
@@ -211,10 +216,11 @@ test('T12 F2 委托形状锁:analyze 调用判据函数、退出码含 redF2、�
     /unreadable\.length \|\| emptyScan \|\| !helpersUsable/,
     '名单为空/非法必须顶出 exit 2 未判定,不得记绿也不得冒红(§0.3)',
   )
+  assert.ok(!/EXEMPT\.test\(/.test(src), '行内豁免机制已废除,F2 不得再保留豁免支路')
   assert.match(
     src,
-    /findHelperFnStyleHits\([\s\S]*?EXEMPT\.test\(line\)[\s\S]*?latestJsxTagBefore\(code, i\)/,
-    'F2 的豁免必须拿原文判、归属必须走遮罩面(与 F1 同源;接反即豁免通道死/注释误判回潮)',
+    /findHelperFnStyleHits\([\s\S]*?latestJsxTagBefore\(code, i\)/,
+    'F2 归属必须走遮罩面(注释里的形态不得判红)',
   )
 })
 
@@ -223,8 +229,19 @@ test('T12 F2 委托形状锁:analyze 调用判据函数、退出码含 redF2、�
  * 注入名单内调用 ⇒ staged 面必红;同一形态只写进注释 ⇒ 必绿。行为对照覆盖"定义了没接线"。
  */
 test('T13 F2 端到端:staged 注入名单调用必红 / 注释提及必绿', () => {
-  const F = 'packages/app/src/components/MoreLink.tsx' // 该文件 HEAD 面 F1/F2 存量为 0 ⇒ 注入即"新增"
-  const src = readFileSync(join(REPO, F), 'utf8')
+  const F = 'packages/app/src/components/__probe__/InteropProbe.tsx'
+  const src = [
+    "import { Pressable, StyleSheet, Text } from 'react-native'",
+    'export function Probe() {',
+    '  return (',
+    '    <Pressable style={styles.root}>',
+    '      <Text>x</Text>',
+    '    </Pressable>',
+    '  )',
+    '}',
+    'const styles = StyleSheet.create({ root: {}, hit: {} })',
+    '',
+  ].join('\n')
   const at = src.indexOf('<Pressable')
   assert.ok(at >= 0, '夹具必须真有 <Pressable,否则本例是空跑')
   const insertAt = at + '<Pressable'.length
@@ -295,8 +312,19 @@ test('T13 F2 端到端:staged 注入名单调用必红 / 注释提及必绿', ()
  * 又能让门看见我放进去的 blob(§12d 旁路同型)。
  */
 test('T10 遮罩双向对照:真代码违规必红 / 同一形态写进注释必绿 / 两面不得互串', () => {
-  const F = 'packages/app/src/components/MoreLink.tsx' // 该文件 HEAD 存量为 0 ⇒ 注入即"新增"
-  const src = readFileSync(join(REPO, F), 'utf8')
+  const F = 'packages/app/src/components/__probe__/InteropProbe.tsx'
+  const src = [
+    "import { Pressable, StyleSheet, Text } from 'react-native'",
+    'export function Probe() {',
+    '  return (',
+    '    <Pressable style={styles.root}>',
+    '      <Text>x</Text>',
+    '    </Pressable>',
+    '  )',
+    '}',
+    'const styles = StyleSheet.create({ root: {}, hit: {} })',
+    '',
+  ].join('\n')
   const at = src.indexOf('<Pressable')
   assert.ok(at >= 0, '夹具必须真有 <Pressable,否则本例是空跑(拿空夹具证有牙=没证)')
   const insertAt = at + '<Pressable'.length
@@ -351,19 +379,16 @@ test('T10 遮罩双向对照:真代码违规必红 / 同一形态写进注释必
     const b = runStaged()
     assert.equal(b.code, 0, `B 臂:注释形态不得判红,实得 ${b.code}\n${b.out.slice(0, 260)}`)
 
-    // C 臂反向锁:遮罩函数一旦被"顺手"接错面(判据与豁免都读遮罩面),豁免通道就死了 ——
-    // 这条是源码形状锁,行为对照覆盖不到它(两侧行为在 B 臂上长得一样)。
-    const gate = readFileSync(join(REPO, 'scripts', 'check-rn-interop-fn-style.mjs'), 'utf8')
-    // 四条锚点各自独立(不用一条含 `\n` 的正则 —— 正则字面量里的 \n 是换行**字符**,
-    // 而要匹配的是源码里的"反斜杠 + n"两个字符,写错就是恒不匹配)
-    assert.match(gate, /const raw = text\.split\(/, '必须留一份原文面')
-    assert.match(gate, /const code = maskCommentsAndStrings\(text\)\.split\(/, '必须另有一份遮罩面')
-    assert.match(gate, /RE\.test\(code\[i\]/, '命中判据必须走遮罩面(走原文=注释里的形态又会被判红)')
+    // C 臂:旧行内豁免机制已彻底清除,门体不得再留 EXEMPT 判据
+    const gateSrc = readFileSync(join(REPO, 'scripts', 'check-rn-interop-fn-style.mjs'), 'utf8')
+    assert.match(gateSrc, /const raw = text\.split\(/, '必须留一份原文面')
     assert.match(
-      gate,
-      /EXEMPT\.test\(line\)/,
-      '豁免必须拿原文判(EXEMPT 标记就写在注释里,遮罩之后就永远匹配不到 ⇒ 豁免通道被自己抹掉)',
+      gateSrc,
+      /const code = maskCommentsAndStrings\(text\)\.split/,
+      '必须另有一份遮罩面',
     )
+    assert.match(gateSrc, /RE\.test\(code\[i\]/, '命中判据必须走遮罩面(走原文=注释里的形态又会被判红)')
+    assert.ok(!/EXEMPT\.test\(/.test(gateSrc), '行内豁免机制已废除,不得保留豁免判据')
   } finally {
     rmScratch(dir)
   }
@@ -375,7 +400,7 @@ test('T10 遮罩双向对照:真代码违规必红 / 同一形态写进注释必
  * 让聊天主按钮的整份内联样式从来没生效过,而 F1 的内联正则(要求 `style={` 后面就是箭头)
  * 对它全盲 —— 没有 F3,下一次同样写法照样静默上线。
  */
-test('T13 F3 正反成对:起名函数当 style 命中 / 对象·StyleSheet·Tappable·重绑·带原因豁免放过', () => {
+test('T13 F3 正反成对:起名函数当 style 命中 / 对象·StyleSheet·Tappable·重绑·旧标记不得放行', () => {
   const REG = new Set(['Pressable', 'View', 'Text'])
   const named = [
     'const style = ({ pressed }: { pressed: boolean }): StyleProp<ViewStyle> => [',
@@ -408,7 +433,7 @@ test('T13 F3 正反成对:起名函数当 style 命中 / 对象·StyleSheet·Tap
   const rebound = 'let style = (p) => [a]\nstyle = styles.card\n<Pressable style={style} />'
   assert.equal(gate.findNamedFnStyleHits(rebound, REG).hits.length, 0, '同名重绑成非函数 ⇒ 不确定就不报')
   const exempted = 'const style = (p) => [a]\n<Pressable style={style} /> // interop-style-exempt: 探针带原因'
-  assert.equal(gate.findNamedFnStyleHits(exempted, REG).hits.length, 0, '带原因豁免放行')
+  assert.equal(gate.findNamedFnStyleHits(exempted, REG).hits.length, 1, '旧标记不得放行')
   const noTag = 'const style = (p) => [a]\n  style={style}'
   const u = gate.findNamedFnStyleHits(noTag, REG)
   assert.equal(u.hits.length, 0)

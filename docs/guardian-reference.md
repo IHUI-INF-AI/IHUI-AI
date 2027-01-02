@@ -2116,7 +2116,7 @@
 修法只有一条:给共享屏补页头抑制通道(hideHeader / renderHeader / nestedInScrollView)并在调用点传入 —— 与 SquareScreen/ShareScreen/AgentScreen 既有先例同形。
 禁止删任意一层:共享页头是 163 个消费点的唯一页头;包装器 NavBar 在 Settings/Profile 上承载 SideMenu 抽屉唯一入口。
 删包装器还会让 loading 态失去唯一返回手段(实测 packages/app/src/features/course-detail 的 loading 分支只有 spinner)。
-行内出口 double-header-exempt: <原因>(须带原因,已挂守门 108 的 30 天到期档)。
+不提供行内或文件级豁免(旧 double-header-exempt 标记已废除)。
 
 ```
 

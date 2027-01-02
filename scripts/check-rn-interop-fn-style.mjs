@@ -47,7 +47,7 @@
  * 棘轮锚点 = **该文件在 HEAD 自身的 F1 数 / F2 数**(与 77/83/98/102/113 同族):存量只报数、新增才判红。
  * 这一型存量有 119 处 / 59 文件(2026-09-26 实测),当场判红就是一台与任何提交都无关的恒红门,
  * 唯一结局是逼人绕过钩子、连带废掉全部守门(§12e 那条本仓最高反面教训)。
- * 行内出口:`interop-style-exempt: <一句话原因>`(须带原因;已登记进守门 108 存活期表,30 天)。
+ * 无行内或文件级豁免;旧 `interop-style-exempt` 标记已废除,不再放行任何函数形态 style。
  *
  * 口径同 70/77/83/98/101/103/118:全量判 **HEAD blob**、`--staged` 判**索引 blob**、
  * `--worktree` 仅人工逃生舱、两面旗同给 exit 2、任一面取不到 ⇒ **exit 2 无法判定**(不冒红也不记绿)。
@@ -69,10 +69,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
 const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 const SKIP_ENV = 'HUSKY_SKIP_RN_INTEROP_FN_STYLE'
-/** 豁免必须**带原因**:裸标记(冒号后什么都没有)不算豁免 —— 与守门 102 对 `glyph-arrow-exempt`
- *  的同一条收紧(裸标记 + 注释闭合符曾被读成"带了原因",于是一行免检)。 */
-const EXEMPT = /interop-style-exempt:\s*\S/
-const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/
 const SCAN_ROOTS = ['apps/mobile-rn/src', 'packages/app/src']
 const SCAN_EXT = /\.(tsx|ts)$/
 /** 只在 JSX 里出现,故只扫这两类文件面 */
@@ -178,8 +174,6 @@ function findFnStyleHits(text, registry) {
     const line = raw[i]
     RE.lastIndex = 0
     if (!RE.test(code[i] ?? '')) continue
-    if (EXEMPT.test(line) || (i > 0 && COMMENT_LINE.test(raw[i - 1]) && EXEMPT.test(raw[i - 1])))
-      continue
     const tag = latestJsxTagBefore(code, i)
     if (!tag) {
       undetermined.push({ line: i + 1, reason: '回溯不到 JSX 开标签(不猜,只报数)' })
@@ -206,7 +200,7 @@ function latestJsxTagBefore(codeLines, i) {
  * 只看**被调用名**(点链取末段)是否命中名单 ⇒ `style={pressFeedback(styles.row)}`、
  * `style={ns.pressFeedback(...)}` 都算;`style={[a, b]}` / `style={styles.a}` /
  * `style={someOtherHelper(x)}` 都不算。箭头字面量归 F1 管,两档互不重复计。
- * 名单为空/非法 ⇒ 整档落「未判定」,不静默放行(§0.3)。归属与豁免口径与 F1 完全同源。
+ * 名单为空/非法 ⇒ 整档落「未判定」,不静默放行(§0.3)。归属与豁免口径与 F1 完全同源,不提供任何行内豁免。
  */
 function findHelperFnStyleHits(text, registry, helpers) {
   const hits = []
@@ -226,8 +220,6 @@ function findHelperFnStyleHits(text, registry, helpers) {
     if (!m) continue
     const callee = m[1].split('.').pop()
     if (!helpers.includes(callee)) continue
-    if (EXEMPT.test(line) || (i > 0 && COMMENT_LINE.test(raw[i - 1]) && EXEMPT.test(raw[i - 1])))
-      continue
     const tag = latestJsxTagBefore(code, i)
     if (!tag) {
       undetermined.push({ line: i + 1, reason: 'F2 回溯不到 JSX 开标签(不猜,只报数)' })
@@ -249,7 +241,7 @@ function findHelperFnStyleHits(text, registry, helpers) {
  * 逐字同一条(非数组声明 ⇒ `assignToTarget(props, { ...函数 })` ⇒ `style={{}}`,连原样式一起丢)。
  *
  * 判据只在"绑定确实在本文件、且确实是函数"时成立:认不出来源形态 ⇒ 不报(宁漏不误),
- * 对象字面量 / 数组 / `styles.X` / StyleSheet 结果一律放过。归属与行内豁免口径与 F1/F2 同源。
+ * 对象字面量 / 数组 / `styles.X` / StyleSheet 结果一律放过。归属口径与 F1/F2 同源,不提供任何行内豁免。
  */
 function findNamedFnStyleHits(text, registry) {
   const hits = []
@@ -283,8 +275,6 @@ function findNamedFnStyleHits(text, registry) {
     const ident = m[1]
     // 必须是"本文件里确实绑成了函数";同名又被重绑成非函数形态 ⇒ 形态不确定,不报
     if (!fnBound.has(ident) || otherBound.has(ident)) continue
-    if (EXEMPT.test(line) || (i > 0 && COMMENT_LINE.test(raw[i - 1]) && EXEMPT.test(raw[i - 1])))
-      continue
     const tag = latestJsxTagBefore(code, i)
     if (!tag) {
       undetermined.push({ line: i + 1, reason: 'F3 回溯不到 JSX 开标签(不猜,只报数)' })
@@ -453,21 +443,17 @@ function runSelfTest() {
   // interop-style-exempt: 这里刻意用函数形态,组件不经过 cssInterop
   style={({ pressed }) => [styles.card, pressed && styles.pressed]}
 >`
-  ok('豁免:紧邻上一行是纯注释行且带原因 ⇒ 放行', findFnStyleHits(t3, REG).hits.length === 0)
+  ok('旧行内豁免标记已废除:带原因也不得放行', findFnStyleHits(t3, REG).hits.length === 1)
   const t4 = `
-<Pressable style={({ pressed }) => [a, pressed && b]} // 没带原因的标记不算 interop-style-exempt
+<Pressable style={({ pressed }) => [a, pressed && b]} // 标记不再生效 interop-style-exempt
 `
-  ok('无原因不生效', findFnStyleHits(t4, new Set(['Pressable'])).hits.length === 1)
-  /**
-   * 裸标记(冒号后什么都没有)也**不得**放行 —— 守门 102 记过同一型:一行"看起来带了豁免"
-   * 就把整处免检,等于给这扇门开了一个不需要理由的出口。
-   */
+  ok('旧标记不再放行(无原因)', findFnStyleHits(t4, new Set(['Pressable'])).hits.length === 1)
   const t4b = `
 <Pressable
   // interop-style-exempt:
   style={({ pressed }) => [a, pressed && b]}
 >`
-  ok('裸标记(冒号后无原因)不得放行', findFnStyleHits(t4b, new Set(['Pressable'])).hits.length === 1)
+  ok('旧标记不再放行(裸标记)', findFnStyleHits(t4b, new Set(['Pressable'])).hits.length === 1)
   const t5 = `<View style={[styles.a]} />`
   ok('数组形态放过(数组不受 interop 影响)', findFnStyleHits(t5, REG).hits.length === 0)
   /**
@@ -559,15 +545,15 @@ function runSelfTest() {
     findHelperFnStyleHits('<Pressable style={someOtherHelper(x)} />', REG, H).hits.length === 0,
   )
   ok(
-    'F2 放过:带原因的行内豁免(与 F1 同一豁免族)',
+    'F2 旧行内豁免标记已废除:带原因也不得放行',
     findHelperFnStyleHits(
       '<Pressable style={pressFeedback(styles.card)} /> // interop-style-exempt: 该处不经 cssInterop',
       REG,
       H,
-    ).hits.length === 0,
+    ).hits.length === 1,
   )
   ok(
-    'F2 放过:裸标记不带原因不得放行(同 F1 的收紧)',
+    'F2 旧标记不带原因同样不得放行',
     findHelperFnStyleHits(
       '<Pressable style={pressFeedback(styles.card)} // interop-style-exempt:\n/>',
       REG,
@@ -687,11 +673,11 @@ function runSelfTest() {
     ).hits.length === 0,
   )
   ok(
-    'F3 放过:带原因的行内豁免(interop-style-exempt,与 F1/F2 同一豁免族)',
+    'F3 旧行内豁免标记已废除:带原因也不得放行',
     findNamedFnStyleHits(
       'const style = (p) => [a]\n// interop-style-exempt: 该组件不经 cssInterop\n<Pressable style={style} />',
       REG,
-    ).hits.length === 0,
+    ).hits.length === 1,
   )
   ok(
     'F3 回溯不到开标签 ⇒ 计未判定(三档同一条"看不见归属不静默丢命中")',
@@ -775,7 +761,7 @@ function main() {
     for (const x of r.red) console.log(`   ${x.file} 现 ${x.n} 处 > HEAD ${x.cap} 处`)
     console.log(
       `   出路:style 改数组形态,按压反馈走 Pressable 的 children 渲染函数(见 PROJECT_PLAN「O83 登记④」);\n` +
-        `         确属例外写 \`interop-style-exempt: <原因>\`(带原因,已进守门 108 存活期表)。`,
+        `         不提供行内或文件级豁免(旧 interop-style-exempt 标记已废除)。`,
     )
   } else {
     console.log(
@@ -792,7 +778,7 @@ function main() {
       console.log(`   ${x.file} 现 ${x.n} 处 > HEAD ${x.cap} 处(helper 调用产函数形态 style)`)
     console.log(
       `   出路:按压反馈改用 Tappable(packages/ui-native/src/tappable.tsx,pressed 态内部持有、` +
-        `交数组形态);确属例外写 \`interop-style-exempt: <原因>\`(与 F1 同一豁免族,守门 108 已登记)。`,
+        `交数组形态);不提供行内或文件级豁免(旧 interop-style-exempt 标记已废除)。`,
     )
   } else if (r.helperListSize > 0) {
     console.log(
@@ -805,7 +791,7 @@ function main() {
       console.log(`   ${x.file} 现 ${x.n} 处 > HEAD ${x.cap} 处(命名函数当 style 传进注册组件)`)
     console.log(
       '   出路:把函数解绑成数组形态交给 Tappable(`<Tappable style={A} pressedStyle={B}>`);' +
-        '`interop-style-exempt: <原因>` 与 F1/F2 同一豁免族。',
+        '不提供行内或文件级豁免(旧 interop-style-exempt 标记已废除)。',
     )
   } else {
     console.log(
@@ -834,6 +820,5 @@ export const __test__ = {
   analyze,
   FALLBACK_REGISTRY,
   SCAN_ROOTS,
-  EXEMPT,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
