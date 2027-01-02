@@ -2182,14 +2182,19 @@ class CheckinScheduler:
                 )
         return state
 
-    async def _qoder_activity_live(self, acc: dict[str, Any]) -> tuple[bool, str]:
-        """Qoder 活动下发门(2026-12-08):平台级只读判定,一个探针覆盖全部号。
+    async def _qoder_activity_live(
+        self, acc: dict[str, Any], peers: list[dict[str, Any]] | None = None
+    ) -> tuple[bool, str]:
+        """Qoder 活动下发门:平台级只读判定,一个探针覆盖全部号。
 
-        与 qoder_probe_status 的分工:那条按账号回答「这个号领没领」(CLAIMED 属
-        账号级),一个已领号的结果不能替其他号拍板;这里只看「今天这一轮活动存
-        不存在」(CLAIM_BENEFIT 活动 startAt 落在今日自然日)。缓存
-        CHECKIN_QODER_ACTIVITY_TTL_MINUTES(默认 60)分钟;探针自身异常按「有活动」
-        放行,不让探针故障挡住正常签到。
+        判据有两条,任一成立即放行:
+        1. campaigns 里有今日 CLAIM_BENEFIT 活动(旧活动体系);
+        2. 官方每日签到专用接口 `/sash/api/v1/me/daily-check-in/status`
+           对任一待签号返回 CLAIMABLE 或今日 CLAIMED(新活动体系)。
+        旧实现只看 campaigns:新体系上线后 campaigns 只剩 VIEW_DETAILS,
+        会把全部 Qoder 号误判为「今日活动未下发」而永远进不到 daily-check-in
+        领取主路。缓存 CHECKIN_QODER_ACTIVITY_TTL_MINUTES(默认 60)分钟;
+        探针自身异常仍按「有活动」放行,不让探针故障挡住正常签到。
         """
         ttl = _qoder_activity_ttl_minutes()
         now = datetime.now(UTC)
@@ -2210,8 +2215,35 @@ class CheckinScheduler:
             return True, f"探针异常:{e}"
         if not ok:
             return True, why
-        self._qoder_activity_cache = {"at": now, "live": has_campaign, "why": why}
-        return has_campaign, why
+        if has_campaign:
+            self._qoder_activity_cache = {"at": now, "live": True, "why": why}
+            return True, why
+        answered = 0
+        last_why = ""
+        candidates = [acc] + [
+            p for p in (peers or []) if p.get("id") != acc.get("id")
+        ]
+        for cand in candidates:
+            try:
+                d_ok, d_state, d_why = await checkin_qoder.qoder_daily_checkin_state(
+                    str(cand.get("jwt") or ""), dict(cand.get("device_map") or {})
+                )
+            except Exception as e:  # noqa: BLE001 - 单号探针异常不拖垮整轮
+                logger.warning("[checkin_scheduler] Qoder 每日签到状态探针异常(跳过): %s", e)
+                continue
+            if not d_ok:
+                last_why = d_why
+                continue
+            answered += 1
+            if d_state in ("CLAIMABLE", "CLAIMED_TODAY"):
+                why2 = f"{why};官方每日签到:{d_state}"
+                self._qoder_activity_cache = {"at": now, "live": True, "why": why2}
+                return True, why2
+        if answered == 0:
+            return True, last_why or why
+        why2 = f"{why}(已逐号核官方每日签到 {answered} 个号均无可领/今日已签)"
+        self._qoder_activity_cache = {"at": now, "live": False, "why": why2}
+        return False, why2
 
     async def _spaced_tick(self) -> None:
         """分散签到 tick:每个 tick 最多签 1 个号,全局两次签到开始间隔 ≥10 分钟。
@@ -2314,7 +2346,15 @@ class CheckinScheduler:
             return
         slot, acc, key = best
         if acc.get("platform") == "qoder":
-            live, why = await self._qoder_activity_live(acc)
+            qoder_peers = [
+                by_id[int(k)]
+                for k in slots
+                if str(k).isdigit()
+                and int(k) in by_id
+                and by_id[int(k)].get("platform") == "qoder"
+                and not done.get(str(k))
+            ]
+            live, why = await self._qoder_activity_live(acc, qoder_peers)
             if not live:
                 # 平台今日没下发活动:所有 qoder 未完成号整体推到 TTL 后复探,
                 # 不消耗尝试次数、不逐号打 claim —— 16 个号各打一遍全记失败,

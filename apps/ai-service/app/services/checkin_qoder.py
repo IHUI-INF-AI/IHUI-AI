@@ -464,6 +464,41 @@ def _daily_checked_in_today(payload: dict[str, Any], now: float) -> bool:
     return _cn_date(ts) == _cn_date(now)
 
 
+async def qoder_daily_checkin_state(
+    jwt: str,
+    device_map: dict[str, Any],
+    *,
+    timeout: float = DEFAULT_TIMEOUT,
+    client: httpx.AsyncClient | None = None,
+) -> tuple[bool, str, str]:
+    """只读查官方每日签到专用接口,返回 (ok, state, why)。
+
+    state 归一:CLAIMABLE / CLAIMED_TODAY / CLAIMED_STALE / DISABLED /
+    原始大写状态或空串。供主签到流程之外的探针与调度门复用,不会发 claim。
+    """
+    if not jwt:
+        return False, "", "未配置 token"
+    status, raw = await _api_call(
+        PATH_DAILY_CHECKIN_STATUS, "GET", token=jwt, device_map=device_map,
+        timeout=timeout, client=client,
+    )
+    if status in (0, -1):
+        return False, "", "网络异常"
+    if status != 200 or not isinstance(raw, dict):
+        return False, "", f"每日签到状态查询失败 HTTP {status}"
+    daily = _daily_payload(raw)
+    if not isinstance(daily, dict) or not daily.get("status"):
+        return False, "", "每日签到状态响应缺 status"
+    state = str(daily.get("status") or "").upper()
+    if state == "CLAIMED":
+        if _daily_checked_in_today(daily, time.time()):
+            return True, "CLAIMED_TODAY", "今日已签到"
+        return True, "CLAIMED_STALE", "每日签到状态为已领但不在今日"
+    if state == "DISABLED":
+        return True, "DISABLED", "每日签到未开放(status=DISABLED,免费体验版无领取资格)"
+    return True, state, f"每日签到状态={state}"
+
+
 async def qoder_probe_status(
     name: str,
     jwt: str,
@@ -499,6 +534,14 @@ async def qoder_probe_status(
     claimable, already_claimed = _claimable_campaigns(campaigns, time.time())
     if already_claimed and not claimable:
         return True, True, None, "今日已领取"
+    if not claimable:
+        # 活动列表为空/无 CLAIM_BENEFIT 时补查官方每日签到专用接口,避免
+        # 已通过专用接口签到的号被用户可见状态误报成「未签」。
+        d_ok, d_state, _d_why = await qoder_daily_checkin_state(
+            jwt, device_map, timeout=timeout, client=client
+        )
+        if d_ok and d_state == "CLAIMED_TODAY":
+            return True, True, None, "今日已签到"
     return True, False, None, ""
 
 
