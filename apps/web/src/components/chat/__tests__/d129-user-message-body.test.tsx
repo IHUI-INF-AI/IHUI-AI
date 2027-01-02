@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { UserMessageBody } from '../message-list/user-message-body'
+import { UserMessageBody } from '../message-shared/user-message-body'
 
 const openPanel = vi.fn()
 /** 本文件所在目录:源码级锁要按它算相对路径(不靠 cwd —— 守门 70 的镜像测试就死在靠 cwd 上)。 */
@@ -111,7 +111,7 @@ describe('D129 用户气泡:四类拍平形态都不显示成源码', () => {
 describe('D129 边界锁:用户气泡走助手侧同一渲染件,但危险项必须关着', () => {
   it('组件源码必须 import MarkdownStream(与助手侧同一渲染件,2026-10-01 拍板),且仍走共享拆分出口', () => {
     const src = readFileSync(
-      join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'message-list', 'user-message-body.tsx'),
+      join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'message-shared', 'user-message-body.tsx'),
       'utf8',
     )
     expect(src).toMatch(/MarkdownStream/)

@@ -31,7 +31,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ReviewFindingsCard,
   type ReviewFinding,
-} from '@/components/chat/message-list/review-findings-card'
+} from '@/components/chat/message-shared/review-findings-card'
 import { isReviewSelectionReady, toReviewSlashText } from '@/components/chat/review-context'
 import { planReviewSend } from '@/components/chat/review-target-send'
 import { buildReviewTargetPrompt, parseReviewTargetArgs } from '@/hooks/use-chat/slash-commands'

@@ -21,7 +21,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 
 import { useChatStore } from '../chat'
-import { hookFailureRecordsFromMeta } from '@/components/chat/message-list/hook-failure-card'
+import { hookFailureRecordsFromMeta } from '@/components/chat/message-shared/hook-failure-card'
 
 const MSG_ID = 'm-hook-1'
 

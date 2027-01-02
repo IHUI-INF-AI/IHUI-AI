@@ -76,15 +76,18 @@ function settleRetainedView(v: TaskStatusBarViewModel): TaskStatusBarViewModel {
   const failed = steps.some((step) => step.status === 'failed')
   const completed = steps.filter((step) => step.status === 'completed').length
   const total = steps.length
-  // 收尾态势必须如实:有 failed 归失败;全部 completed 才算已完成;还有跳过/未跑完的步归部分完成
-  // (2027-01-02 v5:此前一律归一成 completed,「步骤 9 / 10」也会挂绿勾写「已完成」,误导用户)。
-  const kind = failed
-    ? 'failed'
-    : total > 0 && completed === total
+  // 收尾态势必须如实且不把中间步骤失败放大成整轮失败(2027-01-02 深修):
+  // 全部 completed 才算已完成;跑完一部分(哪怕个别跳过/失败)归部分完成;一步没成且有 failed 才归失败。
+  const kind =
+    total > 0 && completed === total
       ? 'completed'
-      : total > 0
+      : total > 0 && completed > 0
         ? 'partial'
-        : 'completed'
+        : failed
+          ? 'failed'
+          : total > 0
+            ? 'partial'
+            : 'completed'
   return {
     ...v,
     kind,
