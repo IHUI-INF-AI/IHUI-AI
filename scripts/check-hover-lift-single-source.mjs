@@ -8,8 +8,7 @@
  *
  * 判的是什么:`apps/web/**` 与 `packages/ui-react/**` 的 ts/tsx 里,任何
  * `hover:`/`group-hover:`/`sm:hover:` 等 hover 变体后面跟着 `translate-y-*` 或 `shadow*`
- * 的 Tailwind 类字面量。豁免只走具名台账(`scripts/data/hover-lift-single-source-allowlist.json`,
- * 带 reason ≥10 字与 until 到期),台账口径照 §0.7:到期 ⇒ 红、登记数 > 被审面命中数 ⇒ 清单腐烂红。
+ * 的 Tailwind 类字面量。本门不设行内豁免或豁免台账,命中即判红。
  *
  * 为什么这一格必须是机器闸(2026-11-03 立):
  * 容器浮起的全站唯一数值源在 `apps/web/app/globals.css` 的 `--lift-*`(2026-10-22 定档,
@@ -28,8 +27,8 @@
  *   ③ 判字面量 ⇒ 遮注释(`maskComments`),**不遮字符串**(类的家就在字符串里)。
  *
  * 取材面纪律照 §0.4:默认判 HEAD blob,`--staged` 判索引 blob,`--worktree` 仅人工逃生舱;
- * 清单与内容同面同轮(./lib/face-scan.mjs),取不到不回落另一个面。存量 2026-11-03 清扫当次
- * HEAD 现读 = 0(非台账条目)⇒ 按 §12e 可直接 blocking,非恒红门。
+ * 清单与内容同面同轮(./lib/face-scan.mjs),取不到不回落另一个面。存量清扫后现读 = 0,
+ * 没有例外清单 ⇒ 按 §12e 直接 blocking,非恒红门。
  *
  * 用法:
  *   node scripts/check-hover-lift-single-source.mjs            # 全量(HEAD)
@@ -50,8 +49,6 @@ import { withExcludes } from './lib/exclude-dirs.mjs'
 import { Undetermined, assertRepoRoot, selectFace } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { readSources, sourceCandidates } from './lib/face-scan.mjs'
-import { readAllowlistLedger } from './lib/allowlist-ledger.mjs'
-const readAllowlist = (top) => readAllowlistLedger(top, LEDGER_REL)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -67,8 +64,6 @@ const TAILWIND_SEG = String.raw`[a-zA-Z0-9:/.\[\]_%-]*`
 const R_TRANSLATE_Y = new RegExp(`hover:${TAILWIND_SEG}-?translate-y${TAILWIND_SEG}`, 'g')
 /** 同族形态,接 shadow 族(shadow-lg / shadow-primary/30 / hover:shadow-*)。 */
 const R_SHADOW = new RegExp(`hover:${TAILWIND_SEG}shadow${TAILWIND_SEG}`, 'g')
-
-const LEDGER_REL = 'scripts/data/hover-lift-single-source-allowlist.json'
 
 /**
  * 单文件判据(纯函数:进源码文本,遮注释后扫两条 regex;返回按出现顺序的命中)。
@@ -91,46 +86,6 @@ function judgeLiftLiterals(text) {
   return violations
 }
 
-/**
- * 台账判序(与豁免族同一条规矩,§0.7):
- *   ① 台账取不到/形状坏 ⇒ 未判定(既不记绿也不冒红);
- *   ② 条目 `until` 已到期 ⇒ 腐烂红;
- *   ③ 条目所在文件的实际命中数**少于**登记的豁免数 ⇒ 清单腐烂红(豁免不再命中);
- *   ④ 超出豁免数的每一枚散写 ⇒ 违规红;
- *   ⑤ 登记了台账而该文件在扫描集中零命中 ⇒ 清单腐烂红(同 ③,防"豁免比判据活得久")。
- */
-function judgeAgainstAllowlist(perFile, entries, { today }) {
-  const expired = []
-  const stale = []
-  const violations = []
-  const exemptByFile = new Map()
-  for (const e of entries) {
-    if (typeof e.file !== 'string' || !Number.isInteger(e.liftCalls) || e.liftCalls < 1) {
-      return { malformed: `条目形状坏:${JSON.stringify(e).slice(0, 120)}` }
-    }
-    if (typeof e.reason !== 'string' || e.reason.trim().length < 10) {
-      return { malformed: `条目 ${e.file} 的 reason 缺失或短于 10 字` }
-    }
-    if (typeof e.until !== 'string') return { malformed: `条目 ${e.file} 缺 until(豁免必须会到期)` }
-    if (e.until < today) expired.push(`${e.file} 于 ${e.until} 到期`)
-    exemptByFile.set(e.file, (exemptByFile.get(e.file) ?? 0) + e.liftCalls)
-  }
-  for (const [rel, hits] of perFile) {
-    const exempt = expired.some((x) => x.startsWith(`${rel} `)) ? 0 : (exemptByFile.get(rel) ?? 0)
-    if (hits.length > exempt) {
-      for (const h of hits.slice(exempt)) {
-        violations.push(`${rel}:${h.line} [${h.dim}] ${h.snippet}`)
-      }
-    } else if (hits.length < exempt) {
-      stale.push(`${rel} 登记豁免 ${exempt} 枚,被审面只命中 ${hits.length} 枚 ⇒ 清单腐烂`)
-    }
-  }
-  for (const rel of exemptByFile.keys()) {
-    if (!perFile.has(rel)) stale.push(`${rel} 登记了豁免,但被审面该文件一枚散写都没有 ⇒ 清单腐烂`)
-  }
-  return { expired, stale, violations, malformed: null }
-}
-
 async function run({ staged, worktree, selfTest = false } = {}) {
   if (selfTest) return selfTestRun()
   const top = assertRepoRoot(ROOT, '容器 hover 浮起单一数值源守门')
@@ -143,15 +98,6 @@ async function run({ staged, worktree, selfTest = false } = {}) {
   const faceLabel =
     face === 'staged' ? '索引 blob' : face === 'worktree' ? '工作树(人工逃生舱)' : 'HEAD blob'
 
-  let allowlist
-  try {
-    allowlist = readAllowlist(top)
-  } catch (e) {
-    console.log(`${C.yellow}⚠️  未判定:豁免台账取不到 ⇒ ${e?.message ?? e}${C.reset}`)
-    return 2
-  }
-  const today = new Date().toISOString().slice(0, 10)
-
   const listed = sourceCandidates(top, face, {
     prefilterRe: PREFILTER_RE,
     pathspecs: SCAN_GLOBS,
@@ -160,26 +106,16 @@ async function run({ staged, worktree, selfTest = false } = {}) {
   const { texts, skippedMissing } = readSources(top, face, listed)
   const files = listed.filter((rel) => texts.has(rel))
 
-  const perFile = new Map()
+  const violations = []
   let hitTotal = 0
   for (const rel of files) {
     const hits = judgeLiftLiterals(texts.get(rel))
-    if (hits.length > 0) {
-      perFile.set(rel, hits)
-      hitTotal += hits.length
-    }
+    hitTotal += hits.length
+    for (const h of hits) violations.push(`${rel}:${h.line} [${h.dim}] ${h.snippet}`)
   }
 
-  const verdict = judgeAgainstAllowlist(perFile, allowlist.entries, { today })
-  if (verdict.malformed) {
-    console.log(`${C.yellow}⚠️  未判定:豁免台账 ${verdict.malformed}${C.reset}`)
-    return 2
-  }
-
-  const rot = [...verdict.expired.map((x) => `到期:${x}`), ...verdict.stale]
-  for (const v of verdict.violations)
+  for (const v of violations)
     console.log(`${C.red}❌ 浮起散写(数值源应走 --lift-*):${v}${C.reset}`)
-  for (const r of rot) console.log(`${C.red}❌ 豁免台账腐烂/到期:${r}${C.reset}`)
   if (skippedMissing.length > 0) {
     console.log(
       `${C.yellow}   · 工作树档跳过盘上缺失文件 ${skippedMissing.length} 个(机器态,不是业务结论):${skippedMissing.join(', ')}${C.reset}`,
@@ -188,11 +124,10 @@ async function run({ staged, worktree, selfTest = false } = {}) {
 
   console.log(
     `容器 hover 浮起单一数值源守门结论:面=${faceLabel} 扫描 ${files.length} 文件 | ` +
-      `散写命中 ${hitTotal} 枚 | 台账豁免 ${allowlist.entries.reduce((s, e) => s + e.liftCalls, 0)} 枚 | ` +
-      `违规 ${verdict.violations.length} 枚 | 台账腐烂 ${rot.length} 枚` +
-      (verdict.violations.length === 0 && rot.length === 0 ? ' ⇒ 通过' : ' ⇒ 红'),
+      `散写命中 ${hitTotal} 枚 | 违规 ${violations.length} 枚` +
+      (violations.length === 0 ? ' ⇒ 通过' : ' ⇒ 红'),
   )
-  return verdict.violations.length === 0 && rot.length === 0 ? 0 : 1
+  return violations.length === 0 ? 0 : 1
 }
 
 /**
@@ -255,76 +190,9 @@ const keep = true
     judgeLiftLiterals(axisSwap).length === 0,
   )
 
-  const perFile = new Map([
-    ['a.tsx', [{ line: 3, dim: 'shadow', snippet: 'x' }]],
-    ['c.tsx', [{ line: 9, dim: 'translate-y', snippet: 'z' }]],
-  ])
-  const entries = [
-    {
-      file: 'a.tsx',
-      liftCalls: 1,
-      reason: '按钮档 CTA 浮起是交互层级,不是容器',
-      until: '2099-01-01',
-    },
-  ]
-  const v = judgeAgainstAllowlist(perFile, entries, { today: '2026-11-03' })
   ok(
-    '⑪ 台账命中且份数配平 ⇒ 该文件零违规',
-    v.violations.every((x) => !x.startsWith('a.tsx')),
-  )
-  ok(
-    '⑫ 未登记的散写文件 ⇒ 判红点名',
-    v.violations.length === 1 && v.violations[0].startsWith('c.tsx'),
-  )
-
-  const perFilePlus = new Map([
-    [
-      'a.tsx',
-      [
-        { line: 3, dim: 'shadow', snippet: 'x' },
-        { line: 7, dim: 'shadow', snippet: 'y' },
-      ],
-    ],
-  ])
-  ok(
-    '⑬ 变异:同档多出一枚未登记散写 ⇒ 判红',
-    judgeAgainstAllowlist(perFilePlus, entries, { today: '2026-11-03' }).violations.length === 1,
-  )
-
-  ok(
-    '⑭ 变异:豁免不再命中 ⇒ 清单腐烂',
-    judgeAgainstAllowlist(new Map([['a.tsx', []]]), entries, { today: '2026-11-03' }).stale
-      .length >= 1,
-  )
-  ok(
-    '⑮ 登记文件整体不在扫描集 ⇒ 也算清单腐烂(豁免不许比判据活得久)',
-    judgeAgainstAllowlist(new Map(), entries, { today: '2026-11-03' }).stale.length === 1,
-  )
-  ok(
-    '⑯ 到期条目 ⇒ 顶红(exempt 归零)',
-    judgeAgainstAllowlist(perFile, [{ ...entries[0], until: '2020-01-01' }], {
-      today: '2026-11-03',
-    }).expired.length === 1,
-  )
-  ok(
-    '⑰ 缺 until ⇒ 未判定(malformed)',
-    !!judgeAgainstAllowlist(
-      perFile,
-      [{ file: 'a.tsx', liftCalls: 1, reason: '足够长的原因说明文字' }],
-      {
-        today: '2026-11-03',
-      },
-    ).malformed,
-  )
-  ok(
-    '⑱ reason 短于 10 字 ⇒ 未判定(malformed)',
-    !!judgeAgainstAllowlist(
-      perFile,
-      [{ file: 'a.tsx', liftCalls: 1, reason: '太短', until: '2099-01-01' }],
-      {
-        today: '2026-11-03',
-      },
-    ).malformed,
+    '⑪ 本门不设豁免:带 hover-lift-exempt 旧标记的散写仍判红',
+    judgeLiftLiterals(`const c = "hover:shadow-xl" // hover-lift-exempt: 旧标记`).length === 1,
   )
 
   let rc = 0
@@ -357,12 +225,10 @@ if (isDirectRun) {
 }
 
 export const __test__ = {
-  LEDGER_REL,
   PREFILTER_RE,
   R_SHADOW,
   R_TRANSLATE_Y,
   SCAN_GLOBS,
-  judgeAgainstAllowlist,
   judgeLiftLiterals,
   selfTestRun,
 }

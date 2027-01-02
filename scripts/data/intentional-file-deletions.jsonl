@@ -18453,3 +18453,4 @@
 {"path":"scripts/data/warm-border-exemptions.json","reason":"暖色描边守门改为不设豁免台账，删除空台账文件防止重新启用豁免通道"}
 {"path":"scripts/data/button-padding-auto-exemptions.json","reason":"按钮内边距审计改为零豁免直判，删除静态内边距空台账"}
 {"path":"scripts/data/button-dynamic-padding-exemptions.json","reason":"按钮内边距审计改为零豁免直判，删除动态内边距空台账"}
+{"path":"scripts/data/hover-lift-single-source-allowlist.json","reason":"浮起守门改为零豁免直判，删除空的具名豁免台账"}

@@ -10,7 +10,7 @@
  * 纪律(§22c):判据一律从源脚本 `__test__` import,**不在此复制任何 regex**;
  * 本文件钉的是"判据有没有牙 + 接线有没有装实",不是"代码跑得动":
  *   ① 判据三形态(命中/放行/注释遮罩)用真函数跑夹具;
- *   ② 台账四态(配平/超出/腐烂/到期)用同一份 judgeAgainstAllowlist;
+ *   ② 本门不设豁免台账或行内豁免,旧标记不再放行;
  *   ③ 形状锁:runner 注册条目 blocking+skipEnv 成套、script 文件真实存在;
  *   ④ 形状锁:globals.css 的浮起数值源仍单点(`--lift-scale` 只允许出现在该文件);
  *   ⑤ 反向牙:摘掉判据的 hover 语义段,同串文本必须翻零(证明尺子指在语义段上)。
@@ -29,14 +29,14 @@ const ROOT = dirname(dirname(HERE))
 test('① 判据导出的键齐备(改名即红:镜像与门体天然同尺的前提)', () => {
   for (const key of [
     'judgeLiftLiterals',
-    'judgeAgainstAllowlist',
     'R_TRANSLATE_Y',
     'R_SHADOW',
-    'LEDGER_REL',
     'SCAN_GLOBS',
   ]) {
     assert.ok(key in GATE, `__test__ 缺键:${key}`)
   }
+  assert.ok(!('judgeAgainstAllowlist' in GATE), '__test__ 不得再导出豁免台账判序')
+  assert.ok(!('LEDGER_REL' in GATE), '__test__ 不得再导出豁免台账路径')
 })
 
 test('② 命中形态:group-hover/变体链/色档逐一按枚计,静态与 scale 族放行', () => {
@@ -61,56 +61,23 @@ test('④ 变异(反向牙):摘掉 hover 语义段后同串必须翻零', () => 
   assert.equal(GATE.judgeLiftLiterals(stray.replaceAll('hover:', 'base-')).length, 0)
 })
 
-test('⑤ 台账:超出登记数判红、少于登记数判腐烂,两侧都不许静默', () => {
-  const entries = [
-    {
-      file: 'a.tsx',
-      liftCalls: 2,
-      reason: '豁免理由足够长的一句话说明',
-      until: '2099-01-01',
-    },
-  ]
-  const mk = (n) =>
-    new Map([
-      [
-        'a.tsx',
-        Array.from({ length: n }, (_, i) => ({ line: i + 1, dim: 'shadow', snippet: 's' })),
-      ],
-    ])
-  const v1 = GATE.judgeAgainstAllowlist(mk(2), entries, { today: '2026-11-03' })
-  assert.equal(v1.violations.length, 0)
-  assert.equal(v1.stale.length, 0)
-  const v2 = GATE.judgeAgainstAllowlist(mk(3), entries, { today: '2026-11-03' })
-  assert.equal(v2.violations.length, 1)
-  const v3 = GATE.judgeAgainstAllowlist(mk(1), entries, { today: '2026-11-03' })
-  assert.equal(v3.stale.length, 1)
+test('⑤ 本门不设豁免:旧 hover-lift-exempt 行内标记不再放行散写', () => {
+  const hit = GATE.judgeLiftLiterals(
+    `const c = "hover:shadow-xl" // hover-lift-exempt: 足够长的旧豁免原因`,
+  )
+  assert.equal(hit.length, 1)
 })
 
-test('⑥ 台账:到期条目 exempt 归零、缺 until/短 reason 一律 malformed(不允许当没豁免)', () => {
-  const perFile = new Map([['a.tsx', [{ line: 3, dim: 'shadow', snippet: 'x' }]]])
-  const vExp = GATE.judgeAgainstAllowlist(
-    perFile,
-    [{ file: 'a.tsx', liftCalls: 1, reason: '足够长度的豁免原因说明', until: '2020-01-01' }],
-    { today: '2026-11-03' },
+test('⑥ 本门不设豁免台账:源脚本不再引用 allowlist 读取器,空台账文件已删除', () => {
+  const gate = readFileSync(join(ROOT, 'scripts', 'check-hover-lift-single-source.mjs'), 'utf8')
+  assert.ok(!gate.includes('hover-lift-single-source-allowlist.json'))
+  assert.ok(!gate.includes('readAllowlistLedger'))
+  assert.ok(
+    !existsSync(
+      join(ROOT, 'scripts', 'data', 'hover-lift-single-source-allowlist.json'),
+    ),
+    '豁免台账文件必须已删除(不得回潮)',
   )
-  assert.equal(vExp.expired.length, 1)
-  assert.ok(!('malformed' in vExp) || !vExp.malformed)
-  const bad1 = GATE.judgeAgainstAllowlist(
-    perFile,
-    [{ file: 'a.tsx', liftCalls: 1, reason: '足够长度的豁免原因说明' }],
-    {
-      today: '2026-11-03',
-    },
-  )
-  assert.ok(bad1.malformed)
-  const bad2 = GATE.judgeAgainstAllowlist(
-    perFile,
-    [{ file: 'a.tsx', liftCalls: 1, reason: '短', until: '2099-01-01' }],
-    {
-      today: '2026-11-03',
-    },
-  )
-  assert.ok(bad2.malformed)
 })
 
 test('⑦ 形状锁:runner 注册条目 blocking+skipEnv 成套且 script 文件在位(号位现读=287;与同批 props 门撞 285 后由落地腿顺延)', () => {
@@ -139,9 +106,5 @@ test('⑧ 形状锁:浮起数值源仍单点(--lift-scale 只在 globals.css 声
   const css = readFileSync(join(ROOT, 'apps', 'web', 'app', 'globals.css'), 'utf8')
   const decls = css.match(/--lift-scale:/g) || []
   assert.equal(decls.length, 1, '--lift-scale 声明必须全仓恰一枚(单一真相源漂开即红)')
-  assert.ok(
-    existsSync(join(ROOT, 'scripts', 'data', GATE.LEDGER_REL.split('/').pop())),
-    '豁免台账必须与门同批在位',
-  )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
