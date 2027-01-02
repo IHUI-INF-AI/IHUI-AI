@@ -904,7 +904,9 @@ async def _dispatch_non_chat_probe(
             )
         return _modality_fail(status, text, started)
 
-    if code == "qwen":
+    if code == "qwen" and category in ("embedding", "rerank"):
+        # 只对向量/重排走缺参校验探活;图像/语音等其它分类不能拿 /embeddings 的
+        # 400 校验错冒充健康,统一落到后面的 /models 在册核验。 
         if category == "rerank":
             parsed = urlsplit(base)
             host = parsed.hostname or ""

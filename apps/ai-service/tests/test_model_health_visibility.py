@@ -325,6 +325,29 @@ def test_non_chat_protocol_probe_detects_auth_and_missing_models(monkeypatch) ->
     assert svc._states[swift].reason == "auth"
 
 
+def test_qwen_non_embedding_model_skips_embedding_probe(monkeypatch) -> None:
+    """通义语音/图像等非向量模型不能走 /embeddings 缺参校验冒充健康。"""
+    svc = _service()
+    svc.observe_catalog(
+        [{"id": "qwen3.7-omni-tts", "provider": "qwen", "category": "tts"}]
+    )
+    sent: list[tuple[str, str, dict | None]] = []
+
+    async def fake_send(target, method, url, body=None, extra_headers=None):
+        sent.append((method, url, body))
+        assert "/chat/completions" not in url
+        assert not url.endswith("/embeddings")
+        assert method == "GET" and url.endswith("/compatible-mode/v1/models")
+        return 200, '{"data":[{"id":"qwen3.7-omni-tts"}]}'
+
+    monkeypatch.setattr(mh, "_build_probe_target", _fake_non_chat_target)
+    monkeypatch.setattr(mh, "_send_modality_request", fake_send)
+
+    outcome = asyncio.run(svc._probe_model("qwen3.7-omni-tts", "qwen"))
+    assert outcome.ok is True, outcome
+    assert len(sent) == 1
+
+
 def test_status_counts_only_current_catalog_states() -> None:
     """刷新状态里的 healthy/down/pending/unknown 只统计当前候选目录,不混入隐藏旧状态。"""
     svc = _service()
