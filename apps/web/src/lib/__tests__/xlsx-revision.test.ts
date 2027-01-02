@@ -1228,7 +1228,7 @@ describe('extractXlsxEditorSeed', () => {
 
 describe('xlsx 公式重算引擎', () => {
   it('求值运算符、内置函数、跨表引用与错误值', () => {
-    const cells: Record<string, number | string> = {
+    const cells: Record<string, number | string | boolean> = {
       A1: 10,
       A2: 20,
       A3: 30,

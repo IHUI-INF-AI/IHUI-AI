@@ -119,8 +119,8 @@ export interface PptxTableCellStyle {
   readonly underline: boolean
   /** 是否带删除线。 */
   readonly strike?: boolean
-  /** 文本高亮底色；未设置表示无高亮。 */
-  readonly highlight?: string
+  /** 文本高亮底色；null 或空字符串表示清除高亮，未设置表示沿用。 */
+  readonly highlight?: string | null
   /** 字体名称。 */
   readonly fontFamily?: string
   /** 字符间距（磅）；正数为加宽，负数为紧缩。 */

@@ -62,7 +62,7 @@ vi.mock('next-intl', async () => {
 
 import { XlsxEditPanel } from '../xlsx-edit-panel'
 
-async function makeWorkbook(): Promise<Uint8Array> {
+async function makeWorkbook(): Promise<Uint8Array<ArrayBuffer>> {
   const zip = new JSZip()
   zip.file(
     '[Content_Types].xml',
@@ -84,7 +84,7 @@ async function makeWorkbook(): Promise<Uint8Array> {
     'xl/worksheets/sheet1.xml',
     `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:B2"/><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>月份</t></is></c><c r="B1" t="inlineStr"><is><t>销量</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>一月</t></is></c><c r="B2"><v>100</v></c></row></sheetData></worksheet>`,
   )
-  return zip.generateAsync({ type: 'uint8array' })
+  return (await zip.generateAsync({ type: 'uint8array' })) as unknown as Uint8Array<ArrayBuffer>
 }
 
 describe('XlsxEditPanel 多人实时协同', () => {

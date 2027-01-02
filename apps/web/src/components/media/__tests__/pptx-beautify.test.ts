@@ -90,7 +90,7 @@ describe('演示模板与一键美化纯函数', () => {
     expect(header.color).toBe('#FFFFFF')
     expect(header.bold).toBe(true)
     expect(header.borderWidthPt).toBe(0.75)
-    expect(header.borderColor).toBe(theme.border)
+    expect(header.borderColor).toBe(theme.lineColor)
     expect(header.fontFamily).toBe('HarmonyOS Sans SC')
 
     const even = beautifyCellStyle(baseCell, 1, theme)

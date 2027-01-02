@@ -49,7 +49,7 @@ function p(text: string): string {
   return `<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`
 }
 
-async function makeDocx(body: string): Promise<Uint8Array> {
+async function makeDocx(body: string): Promise<Uint8Array<ArrayBuffer>> {
   const zip = new JSZip()
   zip.file(
     '[Content_Types].xml',
@@ -63,7 +63,7 @@ async function makeDocx(body: string): Promise<Uint8Array> {
     'word/document.xml',
     `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr/></w:body></w:document>`,
   )
-  return zip.generateAsync({ type: 'uint8array' })
+  return (await zip.generateAsync({ type: 'uint8array' })) as unknown as Uint8Array<ArrayBuffer>
 }
 
 async function docXml(blob: Blob): Promise<string> {
@@ -89,8 +89,8 @@ describe('DocxReviewDialog', () => {
     expect(screen.getByText('旧文')).toBeTruthy()
     fireEvent.click(screen.getByTestId('docx-review-accept-all'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
-    const blob = downloadBlobMock.mock.calls[0][0] as Blob
-    expect(downloadBlobMock.mock.calls[0][1]).toBe('合同-已接受修订.docx')
+    const blob = downloadBlobMock.mock.calls[0]![0] as Blob
+    expect(downloadBlobMock.mock.calls[0]![1]).toBe('合同-已接受修订.docx')
     const xml = await docXml(blob)
     expect(xml).toContain('新增')
     expect(xml).not.toContain('旧文')
@@ -118,8 +118,8 @@ describe('DocxReviewDialog', () => {
     await waitFor(() => expect(screen.queryByText('甲')).toBeNull())
     fireEvent.click(screen.getByTestId('docx-review-save-processed'))
     await waitFor(() => expect(onSaveProcessed).toHaveBeenCalledTimes(1))
-    expect(onSaveProcessed.mock.calls[0][1]).toBe('合同.docx')
-    const xml = await docXml(onSaveProcessed.mock.calls[0][0] as Blob)
+    expect(onSaveProcessed.mock.calls[0]![1]).toBe('合同.docx')
+    const xml = await docXml(onSaveProcessed.mock.calls[0]![0] as Blob)
     expect(xml).toContain('甲')
     expect(xml).toContain('乙')
     expect(xml).not.toContain('<w:ins')
@@ -146,8 +146,8 @@ describe('DocxReviewDialog', () => {
     // 下载当前处理稿：已接受的甲保留，未处理的乙仍以修订形式留在稿中
     fireEvent.click(screen.getByTestId('docx-review-download-processed'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
-    expect(downloadBlobMock.mock.calls[0][1]).toBe('合同-已处理.docx')
-    const xml = await docXml(downloadBlobMock.mock.calls[0][0] as Blob)
+    expect(downloadBlobMock.mock.calls[0]![1]).toBe('合同-已处理.docx')
+    const xml = await docXml(downloadBlobMock.mock.calls[0]![0] as Blob)
     expect(xml).toContain('甲')
     expect(xml).toContain('乙')
   })
@@ -168,8 +168,8 @@ describe('DocxReviewDialog', () => {
     )
     fireEvent.click(screen.getByTestId('docx-review-download-compare'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
-    const blob = downloadBlobMock.mock.calls[0][0] as Blob
-    expect(downloadBlobMock.mock.calls[0][1]).toBe('方案-比较稿.docx')
+    const blob = downloadBlobMock.mock.calls[0]![0] as Blob
+    expect(downloadBlobMock.mock.calls[0]![1]).toBe('方案-比较稿.docx')
     const xml = await docXml(blob)
     expect(xml).toContain('<w:ins')
     expect(xml).toContain('<w:delText>旧内容</w:delText>')

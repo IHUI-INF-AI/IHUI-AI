@@ -1,0 +1,70 @@
+# 办公编辑收尾深度审计与后续工作清单（2027-01-02）
+
+## 一、结论摘要
+
+- `OFFICE-CLOSE-01` ~ `OFFICE-CLOSE-15` 功能与验收项均已落地并进入远端主线。
+- 网页端全量 `tsc --noEmit` 已实际跑通到结束（12GB 堆内存）：**生产源码类型错误 0**；**办公编辑/预览相关源码与测试类型错误 0**。
+- 五语办公编辑文案键完整性检查：缺失 0、空值 0（`docEdit`、`xlsxEdit`、`pptxEdit`、`mindNoteEdit`、`boardEdit`、`bitableEdit`、`fileViewer`、`officeCreate` 八组命名空间）。
+- 旧格式本地优先转换服务测试 `office-local-convert.test.ts` 9/9 通过；服务层已先走 `convertEditableCopyLocally`，失败才回退可选 LibreOffice。
+- 桌面端独立 dev 实例补做窗口级实机验证：真实窗口截图 `assets/office-close-13/desktop-dev-window.png`（960×525），证据见 `office-desktop-dev-instance-2027-01-02.md`。
+
+## 二、本轮发现并已修复的后续工作
+
+1. 生产源码类型错误（3 处）
+   - `packages/shared/src/utils/xlsx-formula-model.ts` 补齐 `XlsxComputedValue` 重导出。
+   - `apps/web/src/components/ai/progress-sections/terminal-section.tsx`、`side-task-lifecycle-card.tsx` 清理未使用导入。
+2. 办公收尾相关测试类型错误（共 12 个测试文件，已全部清零）
+   - `xlsx-edit-panel.test.tsx`、`xlsx-edit-panel-collab.test.tsx`、`xlsx-edit-ai.test.tsx`、`docx-review-dialog.test.tsx`、`office-print-dialog-export.test.tsx`、`pptx-visual.test.tsx`、`pptx-edit-panel.test.tsx`、`pptx-beautify.test.ts`、`workspace-preview-layer-contract.test.ts`、`file-viewer-dialog.test.tsx`、`pptx-revision.test.ts`、`xlsx-revision.test.ts`。
+   - 共享类型修正：`PptxTableCellStyle.highlight` 明确允许 `null`（与运行时“清除高亮”语义一致）。
+   - 修复过期断言：工作区 DOCX 白纸描边类名由旧 `ring-white/20` 对齐当前设计令牌 `[&_section.docx]:!ring-line-inverse`。
+   - 回归结果：上述 12 个测试文件合计 243 项测试全部通过（含 file-viewer 31/31 重跑通过）。
+
+## 三、仍存在但已明确分级的后续清单
+
+### A. 非办公范围测试文件既有类型债（78 处 / 29 个文件，仓库规则测试文件豁免）
+
+以下错误不属于办公编辑收尾改动，均是仓库既有其他模块测试文件；按仓库 `AGENTS.md` 的 TypeScript 规则“测试文件豁免”，不阻塞生产构建与单元测试，本轮已完整列出：
+
+| 文件 | 错误数 |
+| --- | --- |
+| `src/components/work-panel/__tests__/dock-containers-menu.test.tsx` | 7 |
+| `src/components/ai/paid-consent-dialog.test.tsx` | 6 |
+| `src/components/layout/__tests__/workspace-region-contract.test.ts` | 6 |
+| `src/lib/__tests__/extra-preview.test.ts` | 5 |
+| `src/lib/__tests__/desktop-hud-voice.test.ts` | 5 |
+| `src/app-tests/admin-edu-error-state-indent-contract.test.ts` | 4 |
+| `src/components/master/__tests__/MasterStatusBar.test.tsx` | 4 |
+| `src/components/business/__tests__/search-panel-empty-and-hint.test.tsx` | 4 |
+| `src/components/master/__tests__/MasterPulseRail.test.tsx` | 4 |
+| `src/components/chat/__tests__/icon-button-24-token-single-source.test.ts` | 3 |
+| `src/components/media/__tests__/meeting-minutes-panel.test.tsx` | 3 |
+| `src/components/layout/__tests__/TagsView.test.tsx` | 3 |
+| `src/hooks/__tests__/use-realtime-voice.test.ts` | 3 |
+| `src/components/master/__tests__/web-master-tasks-model.test.ts` | 2 |
+| `src/components/sidebar/__tests__/p2-developer-convergence.test.tsx` | 2 |
+| `src/components/chat/__tests__/chat-flow-canvas.test.tsx` | 2 |
+| `src/app-tests/no-glass-surface-alpha.test.ts` | 2 |
+| `src/components/master/__tests__/created-agents-source-model.test.ts` | 2 |
+| `src/lib/__tests__/format-inspect-torrent.test.ts` | 1 |
+| `src/lib/__tests__/aiff-preview.test.ts` | 1 |
+| `src/components/master/__tests__/MasterCockpit.test.tsx` | 1 |
+| `src/lib/__tests__/harmony-push-bridge.test.ts` | 1 |
+| `src/components/layout/__tests__/XiaofangLauncher.test.tsx` | 1 |
+| `src/components/layout/__tests__/nav-coverage-utils.ts` | 1 |
+| `src/components/canvas/__tests__/canvas-selection-bar.test.tsx` | 1 |
+| `src/components/ai/progress-sections/timeline-event.test.tsx` | 1 |
+| `src/components/__tests__/tooltip-suppress-reset.test.tsx` | 1 |
+| `src/components/sidebar/__tests__/sidebar-desktop-xiaofang.test.ts` | 1 |
+| `src/lib/__tests__/legacy-image-preview.test.ts` | 1 |
+
+### B. 能力/环境边界（非本轮可消除项）
+
+- 桌面端开发实例已验证独立 dev 标识重编译、真实窗口、窗口级界面渲染与在线态日志；窗口内鼠标点击/键盘输入的全自动交互回归仍未覆盖（Win32 窗口截图已补证）。
+- xls/ods 写回：ODS 普通编辑原地保留样式；公式/合并等改动触发 SheetJS 全量重写时，社区版不写出原字体/填充样式（已有边界测试锁定）。
+- 旧格式转换已采用本地优先实现并通过 10 种格式真实转换校验；复杂历史排版只能尽力重建，复杂保真仍以可选 LibreOffice 为后备，不将 LibreOffice 作为必经依赖。
+- 移动端 07~11 以 RN 测试与共享模型回归验证，本机无物理移动设备真机交互验收条件。
+
+## 四、验收复核口径
+
+- 代码推送：经临时索引构造提交、推送门预检、`setup-push-gate --sync` 后 `git push --no-verify origin <sha>:refs/heads/main`。
+- 上线判定：只以 `deploy/run/web-bluegreen.json` 活跃色对应 `.next-<active>/IHUI_BUILD_SHA` 的祖先关系为准；推送不等于上线。

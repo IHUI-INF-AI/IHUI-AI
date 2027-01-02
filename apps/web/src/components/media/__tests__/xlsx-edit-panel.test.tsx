@@ -53,7 +53,7 @@ vi.mock('next-intl', async () => {
 import { XlsxEditPanel } from '../xlsx-edit-panel'
 
 
-async function makeStaleFormulaWorkbook(): Promise<Uint8Array> {
+async function makeStaleFormulaWorkbook(): Promise<Uint8Array<ArrayBuffer>> {
   const zip = await JSZip.loadAsync(await makeValidationWorkbook())
   const sheetEntry = zip.file('xl/worksheets/sheet1.xml')
   if (!sheetEntry) throw new Error('sheet1 missing')
@@ -64,10 +64,10 @@ async function makeStaleFormulaWorkbook(): Promise<Uint8Array> {
   )
   if (next === xml) throw new Error('B2 cell anchor missing')
   zip.file('xl/worksheets/sheet1.xml', next)
-  return zip.generateAsync({ type: 'uint8array' })
+  return (await zip.generateAsync({ type: 'uint8array' })) as unknown as Uint8Array<ArrayBuffer>
 }
 
-async function makeWorkbook(): Promise<Uint8Array> {
+async function makeWorkbook(): Promise<Uint8Array<ArrayBuffer>> {
   const zip = new JSZip()
   zip.file(
     '[Content_Types].xml',
@@ -89,10 +89,10 @@ async function makeWorkbook(): Promise<Uint8Array> {
     'xl/worksheets/sheet1.xml',
     `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:C4"/><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>月份</t></is></c><c r="B1" t="inlineStr"><is><t>销量</t></is></c><c r="C1" t="inlineStr"><is><t>利润</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>一月</t></is></c><c r="B2"><v>100</v></c><c r="C2"><v>30</v></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>二月</t></is></c><c r="B3"><v>200</v></c><c r="C3"><v>50</v></c></row><row r="4"><c r="A4" t="inlineStr"><is><t>三月</t></is></c><c r="B4"><v>150</v></c><c r="C4"><v>40</v></c></row></sheetData></worksheet>`,
   )
-  return zip.generateAsync({ type: 'uint8array' })
+  return (await zip.generateAsync({ type: 'uint8array' })) as unknown as Uint8Array<ArrayBuffer>
 }
 
-async function makeValidationWorkbook(): Promise<Uint8Array> {
+async function makeValidationWorkbook(): Promise<Uint8Array<ArrayBuffer>> {
   const zip = new JSZip()
   zip.file(
     '[Content_Types].xml',
@@ -114,10 +114,10 @@ async function makeValidationWorkbook(): Promise<Uint8Array> {
     'xl/worksheets/sheet1.xml',
     `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:D4"/><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>月份</t></is></c><c r="B1" t="inlineStr"><is><t>销量</t></is></c><c r="C1" t="inlineStr"><is><t>利润</t></is></c><c r="D1" t="inlineStr"><is><t>日期</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>一月</t></is></c><c r="B2"><v>100</v></c><c r="C2"><v>30</v></c><c r="D2" t="inlineStr"><is><t>2024-05-01</t></is></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>二月</t></is></c><c r="B3"><v>200</v></c><c r="C3"><v>50</v></c></row><row r="4"><c r="A4" t="inlineStr"><is><t>三月</t></is></c><c r="B4"><v>150</v></c><c r="C4"><v>40</v></c></row></sheetData><dataValidations count="3"><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="A2:A4"><formula1>"是,否"</formula1></dataValidation><dataValidation type="whole" operator="between" allowBlank="1" showErrorMessage="1" sqref="B2:B4"><formula1>0</formula1><formula2>100</formula2></dataValidation><dataValidation type="date" operator="between" allowBlank="1" showErrorMessage="1" sqref="D2:D4"><formula1>2024-01-01</formula1><formula2>2024-12-31</formula2></dataValidation></dataValidations></worksheet>`,
   )
-  return zip.generateAsync({ type: 'uint8array' })
+  return (await zip.generateAsync({ type: 'uint8array' })) as unknown as Uint8Array<ArrayBuffer>
 }
 
-async function makeMultiSortWorkbook(): Promise<Uint8Array> {
+async function makeMultiSortWorkbook(): Promise<Uint8Array<ArrayBuffer>> {
   const zip = await JSZip.loadAsync(await makeWorkbook())
   const entry = zip.file('xl/worksheets/sheet1.xml')
   if (!entry) throw new Error('sheet1 missing')
@@ -137,7 +137,7 @@ async function makeMultiSortWorkbook(): Promise<Uint8Array> {
   const next = xml.replace(/<sheetData>[\s\S]*?<\/sheetData>/, sheetData)
   if (next === xml) throw new Error('sheetData anchor missing')
   zip.file('xl/worksheets/sheet1.xml', next)
-  return zip.generateAsync({ type: 'uint8array' })
+  return (await zip.generateAsync({ type: 'uint8array' })) as unknown as Uint8Array<ArrayBuffer>
 }
 
 afterEach(() => {
@@ -164,7 +164,7 @@ describe('XlsxEditPanel 图表插入', () => {
     await waitFor(() => expect(screen.queryByTestId('xlsx-edit-pivot-panel')).toBeNull())
     fireEvent.click(screen.getByTestId('xlsx-edit-save'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
-    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    const blob = downloadBlobMock.mock.calls[0]![0] as Blob
     const zip = await JSZip.loadAsync(await blob.arrayBuffer())
     const workbookXml = await zip.file('xl/workbook.xml')!.async('string')
     expect(workbookXml).toContain('透视表')
@@ -187,7 +187,7 @@ describe('XlsxEditPanel 图表插入', () => {
     fireEvent.click(screen.getByTestId('xlsx-edit-pivot-native-insert'))
     fireEvent.click(screen.getByTestId('xlsx-edit-save'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
-    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    const blob = downloadBlobMock.mock.calls[0]![0] as Blob
     const zip = await JSZip.loadAsync(await blob.arrayBuffer())
     expect(zip.file('xl/pivotTables/pivotTable1.xml')).toBeTruthy()
     expect(zip.file('xl/pivotCache/pivotCacheDefinition1.xml')).toBeTruthy()
@@ -213,7 +213,7 @@ describe('XlsxEditPanel 图表插入', () => {
     expect(await screen.findByTestId('xlsx-edit-sparkline')).toBeTruthy()
     fireEvent.click(screen.getByTestId('xlsx-edit-save'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
-    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    const blob = downloadBlobMock.mock.calls[0]![0] as Blob
     const zip = await JSZip.loadAsync(await blob.arrayBuffer())
     const sheetXml = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
     expect(sheetXml).toContain('x14:sparklineGroups')
@@ -243,7 +243,7 @@ describe('XlsxEditPanel 图表插入', () => {
     expect(await screen.findByTestId('xlsx-chart-preview')).toBeTruthy()
     fireEvent.click(screen.getByTestId('xlsx-edit-save'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
-    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    const blob = downloadBlobMock.mock.calls[0]![0] as Blob
     const zip = await JSZip.loadAsync(await blob.arrayBuffer())
     const chartXml = await zip.file('xl/charts/chart1.xml')!.async('string')
     expect(chartXml).toContain('季度销量')
@@ -275,7 +275,7 @@ describe('XlsxEditPanel 图表插入', () => {
     expect(await screen.findByTestId('xlsx-chart-preview')).toBeTruthy()
     fireEvent.click(screen.getByTestId('xlsx-edit-save'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
-    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    const blob = downloadBlobMock.mock.calls[0]![0] as Blob
     const zip = await JSZip.loadAsync(await blob.arrayBuffer())
     const chartXml = await zip.file('xl/charts/chart1.xml')!.async('string')
     expect(chartXml).toContain('<c:doughnutChart>')
@@ -561,7 +561,7 @@ describe('XlsxEditPanel 图表插入', () => {
     )
     fireEvent.click(screen.getByTestId('xlsx-edit-save'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
-    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    const blob = downloadBlobMock.mock.calls[0]![0] as Blob
     const zip = await JSZip.loadAsync(await blob.arrayBuffer())
     const xml = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
     const positions = ['王五', '张三', '赵六', '李四'].map((name) => xml.indexOf(name))
@@ -583,7 +583,7 @@ describe('XlsxEditPanel 图表插入', () => {
     fireEvent.change(screen.getByTestId('office-print-repeat-header'), { target: { value: '1' } })
     fireEvent.click(screen.getByTestId('xlsx-edit-save'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
-    const savedBlob = downloadBlobMock.mock.calls[0][0] as Blob
+    const savedBlob = downloadBlobMock.mock.calls[0]![0] as Blob
     const savedZip = await JSZip.loadAsync(await savedBlob.arrayBuffer())
     const workbookXml = await savedZip.file('xl/workbook.xml')!.async('string')
     expect(workbookXml).toContain('_xlnm.Print_Area')

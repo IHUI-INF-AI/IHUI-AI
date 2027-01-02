@@ -380,8 +380,8 @@ describe('FileViewerDialog', () => {
     )
     vi.mocked(fetchApi)
       .mockResolvedValueOnce({ success: true, data: { list: [] } })
-      .mockResolvedValueOnce({ success: false, error: { code: 'CONFLICT', message: '版本冲突' } })
-      .mockResolvedValueOnce({ success: false, error: { code: 'CONFLICT', message: '版本冲突' } })
+      .mockResolvedValueOnce({ success: false, error: { code: 'CONFLICT', message: '版本冲突' } } as unknown as Awaited<ReturnType<typeof fetchApi>>)
+      .mockResolvedValueOnce({ success: false, error: { code: 'CONFLICT', message: '版本冲突' } } as unknown as Awaited<ReturnType<typeof fetchApi>>)
       .mockResolvedValueOnce({ success: true, data: { version: { version: 7 } } })
 
     render(
@@ -466,7 +466,7 @@ describe('FileViewerDialog', () => {
     vi.mocked(fetchApi).mockResolvedValue({
       success: false,
       error: { code: 'CONFLICT', message: '版本冲突' },
-    })
+    } as unknown as Awaited<ReturnType<typeof fetchApi>>)
 
     render(
       <FileViewerDialog
@@ -526,7 +526,7 @@ describe('FileViewerDialog', () => {
     expect(cls).toContain('[&_section.docx]:!bg-white')
     expect(cls).toContain('[&_section.docx]:!rounded-md')
     expect(cls).toContain('[&_section.docx]:!shadow-elevation-xl')
-    expect(cls).toContain('ring-white/20')
+    expect(cls).toContain('[&_section.docx]:!ring-line-inverse')
     expect(cls).toContain('[&_[data-testid=docx-body]]:!min-h-[calc(100dvh_-_102px)]')
     expect(cls).toContain('[&_[data-testid=docx-body]]:!justify-center')
     expect(cls).toContain('[&_[data-testid=docx-body]]:!pb-16')
@@ -956,7 +956,7 @@ describe('FileViewerDialog', () => {
     expect(saveButton.getAttribute('data-skip-download')).toBe('true')
     fireEvent.click(saveButton)
     await waitFor(() => expect(saveLocal).toHaveBeenCalledTimes(1))
-    expect(saveLocal.mock.calls[0][0]).toBeInstanceOf(Blob)
+    expect(saveLocal.mock.calls[0]![0]).toBeInstanceOf(Blob)
   })
 
   it('编辑面板有未保存修改时退出编辑先确认，取消后留在编辑面板', async () => {

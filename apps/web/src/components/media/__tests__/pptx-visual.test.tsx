@@ -787,8 +787,8 @@ describe('parsePptxVisual', () => {
     expect(buttons).toHaveLength(2)
     fireEvent.click(buttons[1]!)
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalledTimes(1))
-    expect(downloadBlobMock.mock.calls[0][1]).toBe('方案-第2页.png')
-    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    expect(downloadBlobMock.mock.calls[0]![1]).toBe('方案-第2页.png')
+    const blob = downloadBlobMock.mock.calls[0]![0] as Blob
     expect(blob.type).toBe('image/png')
     expect(html2canvasMock).toHaveBeenCalledTimes(1)
   })
@@ -804,8 +804,8 @@ describe('parsePptxVisual', () => {
     await screen.findByTestId('pptx-visual-deck')
     fireEvent.click(screen.getByTestId('pptx-export-pdf'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalledTimes(1))
-    expect(downloadBlobMock.mock.calls[0][1]).toBe('方案.pdf')
-    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    expect(downloadBlobMock.mock.calls[0]![1]).toBe('方案.pdf')
+    const blob = downloadBlobMock.mock.calls[0]![0] as Blob
     expect(blob.type).toBe('application/pdf')
     const bytes = new Uint8Array(await blob.arrayBuffer())
     const text = new TextDecoder('latin1').decode(bytes)
@@ -827,8 +827,8 @@ describe('parsePptxVisual', () => {
     await screen.findAllByTestId('pptx-export-slide-image')
     fireEvent.click(screen.getByTestId('pptx-export-all-images'))
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalledTimes(1))
-    expect(downloadBlobMock.mock.calls[0][1]).toBe('方案-全部图片.zip')
-    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    expect(downloadBlobMock.mock.calls[0]![1]).toBe('方案-全部图片.zip')
+    const blob = downloadBlobMock.mock.calls[0]![0] as Blob
     const zip = await JSZip.loadAsync(await blob.arrayBuffer())
     const names = Object.keys(zip.files).filter((name) => name.endsWith('.png'))
     expect(names.sort()).toEqual(['第1页.png', '第2页.png'])

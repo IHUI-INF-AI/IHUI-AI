@@ -5,7 +5,11 @@
 import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
 import { parsePptx, parsePptxVisual } from '@/components/media/pptx-visual-parser'
-import { extractPptxEditorSeed, patchPptxEdits, patchPptxText } from '../pptx-revision'
+import { extractPptxEditorSeed, patchPptxEdits, patchPptxText, type PptxTableCellStyle } from '../pptx-revision'
+
+function bytesBuffer(bytes: Uint8Array): ArrayBuffer {
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+}
 
 function textShapeXml(id: number, name: string, text: string, size = 2000): string {
   return `<p:sp>
@@ -582,7 +586,7 @@ describe('pptx-revision', () => {
     expect(slideXml).toContain('marL="342900"')
     expect(slideXml).toContain('indent="-342900"')
 
-    const cleared = await patchPptxEdits(result.bytes!, {
+    const cleared = await patchPptxEdits(bytesBuffer(result.bytes!), {
       textEdits: [{ slideIndex: 1, sourceIndex: 0, text: '旧标题', style: { bullet: 'none' } }],
     })
     expect(cleared.reason).toBeUndefined()
@@ -610,7 +614,7 @@ describe('pptx-revision', () => {
     const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
     expect(slideXml).toContain('anchor="ctr"')
 
-    const bottom = await patchPptxEdits(centered.bytes!, {
+    const bottom = await patchPptxEdits(bytesBuffer(centered.bytes!), {
       textEdits: [
         { slideIndex: 1, sourceIndex: 0, text: '旧标题', style: { verticalAlign: 'bottom' } },
       ],
@@ -619,7 +623,7 @@ describe('pptx-revision', () => {
     const bottomTitle = bottomDeck.slides[0]?.shapes[0]
     expect(bottomTitle?.kind === 'text' && bottomTitle.alignY).toBe('bottom')
 
-    const top = await patchPptxEdits(bottom.bytes!, {
+    const top = await patchPptxEdits(bytesBuffer(bottom.bytes!), {
       textEdits: [
         { slideIndex: 1, sourceIndex: 0, text: '旧标题', style: { verticalAlign: 'top' } },
       ],
@@ -1838,7 +1842,7 @@ describe('pptx-revision', () => {
       'https://example.com/pic?a=1&b=2',
     )
 
-    const cleared = await patchPptxEdits(linked.bytes!, {
+    const cleared = await patchPptxEdits(bytesBuffer(linked.bytes!), {
       deck: [
         {
           kind: 'keep',
@@ -2171,7 +2175,7 @@ describe('pptx-revision', () => {
       ],
     })
     expect(flipped.reason).toBeUndefined()
-    const unflipped = await patchPptxEdits(flipped.bytes!, {
+    const unflipped = await patchPptxEdits(bytesBuffer(flipped.bytes!), {
       deck: [
         {
           kind: 'keep',
@@ -2200,7 +2204,7 @@ describe('pptx-revision', () => {
       ],
     })
     expect(withEnds.reason).toBeUndefined()
-    const clearedEnds = await patchPptxEdits(withEnds.bytes!, {
+    const clearedEnds = await patchPptxEdits(bytesBuffer(withEnds.bytes!), {
       deck: [
         {
           kind: 'keep',
@@ -2241,7 +2245,7 @@ describe('pptx-revision', () => {
     const linkedShape = linkedDeck.slides[0]?.shapes.find((shape) => shape.name === '椭圆色块')
     expect(linkedShape?.hyperlink).toBe('https://example.com/a?x=1&y=2')
 
-    const cleared = await patchPptxEdits(linked.bytes!, {
+    const cleared = await patchPptxEdits(bytesBuffer(linked.bytes!), {
       deck: [
         {
           kind: 'keep',
@@ -2320,7 +2324,7 @@ describe('pptx-revision', () => {
       'https://example.com/text?a=1&b=2',
     )
 
-    const updated = await patchPptxEdits(linked.bytes!, {
+    const updated = await patchPptxEdits(bytesBuffer(linked.bytes!), {
       textEdits: [
         {
           slideIndex: 1,
@@ -2336,7 +2340,7 @@ describe('pptx-revision', () => {
       'mailto:hello@example.com',
     )
 
-    const cleared = await patchPptxEdits(updated.bytes!, {
+    const cleared = await patchPptxEdits(bytesBuffer(updated.bytes!), {
       deck: [
         {
           kind: 'keep',
@@ -2394,7 +2398,7 @@ describe('pptx-revision', () => {
     expect(gradientSlide).toContain('<a:gradFill rotWithShape="1">')
     expect(gradientSlide).toContain('<a:lin ang="2700000" scaled="1"/>')
 
-    const solidResult = await patchPptxEdits(gradientResult.bytes!, {
+    const solidResult = await patchPptxEdits(bytesBuffer(gradientResult.bytes!), {
       deck: [
         {
           kind: 'keep',
@@ -2428,7 +2432,7 @@ describe('pptx-revision', () => {
     )
     expect(shadowShape?.kind === 'shape' && shadowShape.shadow).toBe(true)
 
-    const withoutShadow = await patchPptxEdits(withShadow.bytes!, {
+    const withoutShadow = await patchPptxEdits(bytesBuffer(withShadow.bytes!), {
       deck: [{ kind: 'keep', sourceIndex: 1, shapeEdits: [{ sourceIndex: 1, shadow: false }] }],
     })
     expect(withoutShadow.reason).toBeUndefined()

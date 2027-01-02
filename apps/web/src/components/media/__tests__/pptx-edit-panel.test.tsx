@@ -848,7 +848,7 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     if (tableShape?.kind !== 'table') return
     expect(tableShape.rows).toHaveLength(3)
     expect(tableShape.rows[0]).toHaveLength(3)
-    expect(tableShape.cellTexts[0]?.[0]).toBe('新表格内容')
+    expect(tableShape.cellTexts?.[0]?.[0]).toBe('新表格内容')
   })
 
   it('支持为新增表格设置外部超链接并写回编辑稿', async () => {

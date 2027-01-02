@@ -75,8 +75,8 @@ describe('OfficePrintDialog 导出 PDF', () => {
       await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false))
       fireEvent.click(button)
       await waitFor(() => expect(downloadBlobMock).toHaveBeenCalledTimes(1))
-      expect(downloadBlobMock.mock.calls[0][1]).toBe('合同.pdf')
-      const blob = downloadBlobMock.mock.calls[0][0] as Blob
+      expect(downloadBlobMock.mock.calls[0]![1]).toBe('合同.pdf')
+      const blob = downloadBlobMock.mock.calls[0]![0] as Blob
       expect(blob.type).toBe('application/pdf')
       const bytes = new Uint8Array(await blob.arrayBuffer())
       const text = new TextDecoder('latin1').decode(bytes)
