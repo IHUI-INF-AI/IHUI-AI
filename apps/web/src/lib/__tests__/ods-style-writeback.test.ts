@@ -5,11 +5,12 @@ import { describe, expect, it } from 'vitest'
 import { patchSheetJsWorkbook } from '../spreadsheet-workbook'
 
 const ODS_CONTENT = `<?xml version="1.0" encoding="UTF-8"?>
-<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2">
+<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" office:version="1.2">
 <office:automatic-styles>
 <style:style style:name="co1" style:family="table-column"><style:table-column-properties fo:break-before="auto" style:column-width="2.5cm"/></style:style>
 <style:style style:name="ro1" style:family="table-row"><style:table-row-properties style:row-height="0.6cm"/></style:style>
-<style:style style:name="ce1" style:family="table-cell" style:parent-style-name="Default"><style:table-cell-properties fo:background-color="#ffff00"/><style:text-properties fo:font-weight="bold" fo:color="#ff0000" fo:font-size="14pt"/></style:style>
+<number:number-style style:name="N1"><number:number number:decimal-places="2" number:min-integer-digits="1"/></number:number-style>
+<style:style style:name="ce1" style:family="table-cell" style:parent-style-name="Default"><style:table-cell-properties fo:background-color="#ffff00" fo:border="1pt solid #000000" style:vertical-align="middle"/><style:paragraph-properties fo:text-align="center"/><style:text-properties fo:font-weight="bold" fo:color="#ff0000" fo:font-size="14pt" style:data-style-name="N1"/></style:style>
 <style:style style:name="ce2" style:family="table-cell" style:parent-style-name="Default"><style:text-properties fo:font-style="italic"/></style:style>
 </office:automatic-styles>
 <office:body><office:spreadsheet><table:table table:name="数据">
@@ -53,9 +54,17 @@ describe('ods/xls 写回样式保留', () => {
     })
     expect(output).not.toBeNull()
     const content = await readOdsContent(output!)
-    // 自动样式定义（粗体红字黄底、斜体、列宽、行高）原样保留
+    // 自动样式定义（粗体红字、字号、黄底、边框、对齐、数字格式、斜体、列宽、行高）原样保留
     expect(content).toContain('style:name="ce1"')
     expect(content).toContain('fo:font-weight="bold"')
+    expect(content).toContain('fo:color="#ff0000"')
+    expect(content).toContain('fo:font-size="14pt"')
+    expect(content).toContain('fo:background-color="#ffff00"')
+    expect(content).toContain('fo:border="1pt solid #000000"')
+    expect(content).toContain('style:vertical-align="middle"')
+    expect(content).toContain('fo:text-align="center"')
+    expect(content).toContain('style:name="N1"')
+    expect(content).toContain('style:data-style-name="N1"')
     expect(content).toContain('style:name="ce2"')
     expect(content).toContain('style:name="co1"')
     expect(content).toContain('style:name="ro1"')
