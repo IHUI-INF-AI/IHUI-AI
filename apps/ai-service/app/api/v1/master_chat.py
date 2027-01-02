@@ -1481,6 +1481,11 @@ async def _run_master_alert_triage(
             "部署类告警必须优先用 `project_ops` 的 `deploy_logs` 动作读日志尾部（可传 lines=80、keyword=\"部署完成\" 等筛选），"
             "并用 `project_ops` 的 `status` 看当前/最近部署窗口与结果，例如："
             "`{\"action\":\"deploy_logs\",\"lines\":80}`；不要调用与告警无关的智能体清单或智能体详情工具。"
+            "对于部署失败类告警（告警来源含 deploy 或标题含“部署失败”）：判断依据是 `project_ops action=status` 返回的"
+            "部署窗口信息，特别是 `window.reason` 中“覆盖上一窗口 result=success”这类上一已结束窗口结果，以及当前服务健康；"
+            "如果最近已关闭的部署窗口结果是 success 且当前服务健康、没有新的失败窗口，就说明告警对应的故障已随最新部署恢复，"
+            "应写“故障判断：已自愈”并输出最后一行 `处置结论：已自愈`；不要因为恰好又有一个新部署窗口正在进行 build/restart "
+            "就判证据不足或需人工确认。只有最近已关闭窗口 result=failed/error 或服务健康异常时才判为真实故障/需人工确认。"
             "不要只调一次 health 就结束，至少核对与告警直接相关的日志、状态文件、最近提交或服务/进程状态中的证据。"
             "本机是 Windows，不要用 ps aux/grep 这类 Linux 命令；run_command 白名单只有 git、dir、type、find、"
             "rg、grep、head、tail、cat、ls、node、python、where 等简单命令，禁止使用 tasklist、Get-Process、"
@@ -1518,6 +1523,29 @@ async def _run_master_alert_triage(
         if len(final_text) > 3500:
             final_text = f"{final_text[:3500]}…"
         outcome, resolved = _classify_alert_triage_outcome(final_text)
+        if (
+            outcome == "needs_human"
+            and ("部署" in (title or "") or "deploy" in (alert_source or "").lower())
+            and any(
+                marker in (final_text or "")
+                for marker in (
+                    "正在进行",
+                    "进行中",
+                    "还未完成",
+                    "尚未结束",
+                    "还没有最终结果",
+                    "restart 阶段",
+                    "build 阶段",
+                    "预热阶段",
+                    "灰度阶段",
+                )
+            )
+        ):
+            logger.warning(
+                "[master-alert-triage] 部署窗口仍在进行中，保留待重试 alert=%s",
+                alert_key,
+            )
+            raise RuntimeError("部署窗口仍在进行中，保留待重试")
         if outcome == "unknown" and not _is_tool_receipt_fallback(final_text):
             # 2027-01-02：降级模型偶尔只吐一句会话客套/外文碎片（无工具、无四选一结论），
             # 旧逻辑会把这种垃圾当处置结果写报告并把状态标 done，导致真实告警不再重试。
