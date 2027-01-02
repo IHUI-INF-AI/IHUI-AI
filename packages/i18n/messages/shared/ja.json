@@ -56,7 +56,16 @@
     "dissolve": "チームを解散",
     "dissolving": "解散中…",
     "memberCount": "{count} 名",
-    "refresh": "更新"
+    "refresh": "更新",
+    "handoffTitle": "成果物を引き渡す",
+    "handoffDesc": "実際の成果物パスをチーム内エージェントに届けます。SHA-256 チェックサムで改変検知もできます。",
+    "handoffNoAgents": "チームにエージェントがいません。先に追加してください。",
+    "handoffPathPlaceholder": "成果物パス（例：docs/report.pdf）",
+    "handoffShaPlaceholder": "SHA-256 チェックサム（任意、64 桁の 16 進数）",
+    "handoffSubmit": "成果物を引き渡す",
+    "handoffSubmitting": "引き渡し中…",
+    "handoffSuccess": "成果物を引き渡しました。受領はチームメッセージで確認できます。",
+    "handoffShaInvalid": "SHA-256 チェックサムは 64 桁の 16 進数で入力してください。"
   },
   "knowledgePlanet": {
     "title": "知識プラネット",

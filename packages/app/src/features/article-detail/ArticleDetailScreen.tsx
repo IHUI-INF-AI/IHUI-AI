@@ -8,15 +8,11 @@ import { Heart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ArticleDetailScreenProps } from '../../types'
 
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
+import { cleanNewsMarkdownLine, sanitizeNewsArticleContent } from '@ihui/shared/news'
 import { PageShell } from '../../components/PageShell'
+import { htmlToParagraphs } from '../agreement/agreement-type'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { cardSurface } from '@ihui/ui-native'
@@ -40,6 +36,18 @@ export function ArticleDetailScreen({
 }: ArticleDetailScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  // 文章正文可能来自资讯聚合源，带 HTML 标签/隐藏注释；先脱敏再按段落渲染，避免把源码直接显示给读者。
+  const sanitizedContent = useMemo(
+    () => sanitizeNewsArticleContent(item?.content ?? ''),
+    [item?.content],
+  )
+  const contentParagraphs = useMemo(
+    () =>
+      sanitizedContent
+        ? htmlToParagraphs(sanitizedContent).map(cleanNewsMarkdownLine).filter(Boolean)
+        : [],
+    [sanitizedContent],
+  )
   // 分享正文交给宿主(小程序端在页面级注册转发/朋友圈卡;RN 端无宿主 ⇒ no-op)
   usePublishShareIntent({ title: item?.title, imageUrl: item?.cover })
 
@@ -93,7 +101,19 @@ export function ArticleDetailScreen({
             </Text>
           </View>
         </View>
-        <Text style={styles.content}>{item.content}</Text>
+        {contentParagraphs.length > 0 ? (
+          <View style={styles.paragraphs}>
+            {contentParagraphs.map((paragraph, index) => (
+              <Text key={`${index}-${paragraph.slice(0, 12)}`} style={styles.content} selectable>
+                {paragraph}
+              </Text>
+            ))}
+          </View>
+        ) : (
+          <Text style={styles.content} selectable>
+            {sanitizedContent}
+          </Text>
+        )}
       </ScrollView>
     </PageShell>
   )
@@ -137,6 +157,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
+    },
+    paragraphs: {
+      gap: rnSpacing.sm,
     },
     content: {
       fontSize: rnType.title.size,

@@ -207,7 +207,7 @@ export function AgentTeamsScreen({
     const sha = handoffSha.trim()
     if (!path || !effectiveHandoffTo || handingOff) return
     if (sha && !/^[a-fA-F0-9]{64}$/.test(sha)) {
-      setHandoffError(t('agentTeams.handoffShaInvalid'))
+      setHandoffError(t('agentTeamBoard.handoffShaInvalid'))
       return
     }
     setHandoffError('')
@@ -320,10 +320,10 @@ export function AgentTeamsScreen({
           ))}
 
           <View style={styles.dispatchCard} testID="agent-teams-handoff-card">
-            <Text style={styles.sectionTitle}>{t('agentTeams.handoffTitle')}</Text>
-            <Text style={styles.metaText}>{t('agentTeams.handoffDesc')}</Text>
+            <Text style={styles.sectionTitle}>{t('agentTeamBoard.handoffTitle')}</Text>
+            <Text style={styles.metaText}>{t('agentTeamBoard.handoffDesc')}</Text>
             {dispatchTargets.length === 0 ? (
-              <Text style={styles.metaText}>{t('agentTeams.handoffNoAgents')}</Text>
+              <Text style={styles.metaText}>{t('agentTeamBoard.handoffNoAgents')}</Text>
             ) : (
               <>
                 <CategoryMenu
@@ -340,16 +340,16 @@ export function AgentTeamsScreen({
                   value={handoffPath}
                   onChangeText={setHandoffPath}
                   editable={!handingOff}
-                  placeholder={t('agentTeams.handoffPathPlaceholder')}
-                  accessibilityLabel={t('agentTeams.handoffPathPlaceholder')}
+                  placeholder={t('agentTeamBoard.handoffPathPlaceholder')}
+                  accessibilityLabel={t('agentTeamBoard.handoffPathPlaceholder')}
                   testID="agent-teams-handoff-path"
                 />
                 <Input
                   value={handoffSha}
                   onChangeText={setHandoffSha}
                   editable={!handingOff}
-                  placeholder={t('agentTeams.handoffShaPlaceholder')}
-                  accessibilityLabel={t('agentTeams.handoffShaPlaceholder')}
+                  placeholder={t('agentTeamBoard.handoffShaPlaceholder')}
+                  accessibilityLabel={t('agentTeamBoard.handoffShaPlaceholder')}
                   autoCapitalize="none"
                   testID="agent-teams-handoff-sha"
                 />
@@ -360,7 +360,9 @@ export function AgentTeamsScreen({
                   onPress={() => void submitHandoff()}
                   testID="agent-teams-handoff-submit"
                 >
-                  {handingOff ? t('agentTeams.handoffSubmitting') : t('agentTeams.handoffSubmit')}
+                  {handingOff
+                    ? t('agentTeamBoard.handoffSubmitting')
+                    : t('agentTeamBoard.handoffSubmit')}
                 </Button>
               </>
             )}

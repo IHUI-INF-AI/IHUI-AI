@@ -24,7 +24,8 @@ const TEST_TEXT: Record<string, string> = {
   'agentTeams.discussFailed': '全队研讨没有启动：{reason}',
   'agentTeams.discussSkippedFallback': '这次没有启动全队研讨。',
   'agentTeams.discussNoticeAll': '已交给全队智能体，回复会自动出现在团队通讯里。',
-  'agentTeams.discussNoticeRounds': '已交给全队智能体，自动 {rounds} 轮研讨，回复会自动出现在团队通讯里。',
+  'agentTeams.discussNoticeRounds':
+    '已交给全队智能体，自动 {rounds} 轮研讨，回复会自动出现在团队通讯里。',
   'agentTeams.discussNoticeAgents': '已交给全队 {count} 个智能体，回复会自动出现在团队通讯里。',
   'agentTeams.discussNoticeAgentsRounds':
     '已交给全队 {count} 个智能体，自动 {rounds} 轮研讨，回复会自动出现在团队通讯里。',
@@ -32,7 +33,7 @@ const TEST_TEXT: Record<string, string> = {
   'agentTeams.nothingUnread': '没有需要标的未读。',
   'agentTeams.me': '我',
   'agentTeams.discussionSummary': '全队研讨汇总',
-  'agentTeams.handoffSuccess': '产物已转交，回执在团队通讯里。',
+  'agentTeamBoard.handoffSuccess': '产物已转交，回执在团队通讯里。',
 }
 
 const testT: TFunction = (key, values) =>

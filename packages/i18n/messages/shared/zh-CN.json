@@ -56,7 +56,16 @@
     "dissolve": "解散团队",
     "dissolving": "正在解散…",
     "memberCount": "{count} 名成员",
-    "refresh": "刷新"
+    "refresh": "刷新",
+    "handoffTitle": "转交产物",
+    "handoffDesc": "把真实产物路径投递给队内智能体，可附 SHA-256 校验防止内容被改动。",
+    "handoffNoAgents": "队里还没有智能体，先拉一个进来再转交。",
+    "handoffPathPlaceholder": "产物路径，例如 docs/report.pdf",
+    "handoffShaPlaceholder": "SHA-256 校验值（可选，64 位十六进制）",
+    "handoffSubmit": "转交产物",
+    "handoffSubmitting": "转交中…",
+    "handoffSuccess": "产物已转交，队内消息里可以查看回执。",
+    "handoffShaInvalid": "SHA-256 校验值必须是 64 位十六进制字符。"
   },
   "knowledgePlanet": {
     "title": "知识星球",

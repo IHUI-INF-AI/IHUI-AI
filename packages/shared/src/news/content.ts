@@ -60,3 +60,15 @@ export function sanitizeNewsArticlePlainText(html: string): string {
     .replace(/\s+/g, ' ')
     .trim()
 }
+
+/**
+ * 去掉正文行首的 markdown 标题井号 / 项目符号 / 有序序号，保留句内文本不动。
+ * RN 端无 markdown/HTML 渲染器，资讯详情与文章详情共用这一份清洗口径。
+ */
+export function cleanNewsMarkdownLine(line: string): string {
+  return line
+    .replace(/^\s*#{1,6}\s+/, '')
+    .replace(/^\s*[-*•]\s+/, '')
+    .replace(/^\s*\d+[.)]\s+/, '')
+    .trim()
+}
