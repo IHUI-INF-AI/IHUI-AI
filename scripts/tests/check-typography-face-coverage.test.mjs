@@ -15,6 +15,8 @@ import { __test__ as T } from '../check-typography-face-coverage.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const globalsCss = readFileSync(join(ROOT, 'apps/web/app/globals.css'), 'utf8')
+const fontSlicesCss = readFileSync(join(ROOT, 'apps/web/app/font-slices.css'), 'utf8')
+const faceCss = `${globalsCss}\n${fontSlicesCss}`
 const tokensCss = readFileSync(join(ROOT, 'packages/design-tokens/src/styles/tokens.css'), 'utf8')
 const typoSrc = readFileSync(join(ROOT, 'packages/design-tokens/src/typography.ts'), 'utf8')
 const manifest = readFileSync(join(ROOT, 'scripts/data/font-subset-manifest.json'), 'utf8')
@@ -30,7 +32,7 @@ test('字重区间解析:normal/bold/单值/区间/auto', () => {
 })
 
 test('真仓三臂全绿(现状自证)', () => {
-  const faces = T.parseFontFaces(globalsCss)
+  const faces = T.parseFontFaces(faceCss)
   const requested = T.collectRequestedWeights(typoSrc, tokensCss)
   assert.deepEqual(requested, [300, 400, 500, 600, 700, 800])
   assert.deepEqual(T.findUncoveredWeights(faces, T.BRAND_FAMILY, requested), [])
@@ -40,11 +42,11 @@ test('真仓三臂全绿(现状自证)', () => {
 })
 
 test('变异夹具:把 Bold 面收回 700 单点 ⇒ 600/800 必判未覆盖', () => {
-  const mutated = globalsCss.replaceAll(
-    "@font-face {\n  font-family: 'HarmonyOS Sans SC UI';\n  font-weight: 600 800;",
-    "@font-face {\n  font-family: 'HarmonyOS Sans SC UI';\n  font-weight: 700;",
+  const mutated = fontSlicesCss.replaceAll(
+    "@font-face {\n  font-family: 'HarmonyOS Sans SC';\n  font-weight: 600 800;",
+    "@font-face {\n  font-family: 'HarmonyOS Sans SC';\n  font-weight: 700;",
   )
-  assert.notEqual(mutated, globalsCss, '变异未命中,夹具失效')
+  assert.notEqual(mutated, fontSlicesCss, '变异未命中,夹具失效')
   const faces = T.parseFontFaces(mutated)
   assert.deepEqual(T.findUncoveredWeights(faces, T.BRAND_FAMILY, [600, 800]), [600, 800])
 })
@@ -106,8 +108,8 @@ test('manifest 缺档 ⇒ 判"未判定"措辞而非折成 0', () => {
 })
 
 test('字体文件引用清单 ⇒ 全部落在 apps/web/public/fonts 下且非空', () => {
-  const rels = T.referencedFontPaths(T.parseFontFaces(globalsCss))
-  assert.ok(rels.length >= 5)
+  const rels = T.referencedFontPaths(T.parseFontFaces(faceCss))
+  assert.ok(rels.length >= 60)
   for (const rel of rels) {
     assert.match(rel, /^apps\/web\/public\/fonts\/.+\.woff2$/)
     assert.ok(readFileSync(join(ROOT, rel)).length > 1000, `${rel} 体积异常`)
@@ -116,7 +118,7 @@ test('字体文件引用清单 ⇒ 全部落在 apps/web/public/fonts 下且非�
 
 test('judge 端到端:现状无 findings,注入缺失文件即有一条', () => {
   const ok = T.judge({
-    globalsCss,
+    globalsCss: faceCss,
     tokensCss,
     typoSrc,
     manifestText: manifest,
@@ -125,7 +127,7 @@ test('judge 端到端:现状无 findings,注入缺失文件即有一条', () => 
   })
   assert.deepEqual(ok.findings, [])
   const bad = T.judge({
-    globalsCss,
+    globalsCss: faceCss,
     tokensCss,
     typoSrc,
     manifestText: manifest,

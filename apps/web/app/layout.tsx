@@ -550,24 +550,31 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             }),
           }}
         />
-        {/* 2026-12-13 首屏字体预加载：CSS 解析前就开始拉三档核心片，减少首屏换字闪烁与延迟。 */}
+        {/* 2027-01-02 首屏字体预加载：CSS 解析前预取四档首片(数字/拉丁/标点，每片约 16–17KB)，减少首屏换字闪烁。 */}
         <link
           rel="preload"
-          href="/fonts/HarmonyOS_SansSC_Regular.core.woff2"
+          href="/fonts/slices/HarmonyOS_SansSC_Light-00.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
         />
         <link
           rel="preload"
-          href="/fonts/HarmonyOS_SansSC_Medium.core.woff2"
+          href="/fonts/slices/HarmonyOS_SansSC_Regular-00.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
         />
         <link
           rel="preload"
-          href="/fonts/HarmonyOS_SansSC_Bold.core.woff2"
+          href="/fonts/slices/HarmonyOS_SansSC_Medium-00.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/slices/HarmonyOS_SansSC_Bold-00.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"

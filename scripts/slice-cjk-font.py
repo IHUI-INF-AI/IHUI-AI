@@ -14,7 +14,7 @@
 浏览器只下载页面真正用到的汉字所在的分片(Chrome 对 @font-face + unicode-range 的标准行为),
 字形与源文件逐字一致(切片只是取子集,不重绘、不改字重),因此不会出现「同一行两种字面」。
 
-输入:apps/web/public/fonts/HarmonyOS_SansSC_{Regular,Medium,Bold}.*.woff2(已存在的线上文件,不删)
+输入:apps/web/public/fonts/HarmonyOS_Sans_SC{,_Light,_Medium,_Bold}.ttf(官方完整字库,29063 码位/20902 汉字,不删)
 输出:
   apps/web/public/fonts/slices/<Weight>-NN.woff2      分片(仅新增,不动原文件)
   apps/web/app/font-slices.css                        分片 @font-face 声明(由 layout.tsx 引入)
@@ -43,6 +43,7 @@ PYFTSUBSET = Path(sys.executable).parent / "pyftsubset.exe"
 # 字重面 → 源 TTF 文件名。直接切完整 TTF：fontTools 读取 29k 码位的 WOFF2 解压极慢(单次实测 90s)，
 # TTF 原始轮廓同源且可秒级切片；线上原始 WOFF2 与完整 TTF 同源同步发布。1500/900 不在全站常用档,不为它们付体积。
 FACES = [
+    ("Light", "HarmonyOS_Sans_SC_Light.ttf", "300"),
     ("Regular", "HarmonyOS_Sans_SC.ttf", "400"),
     ("Medium", "HarmonyOS_Sans_SC_Medium.ttf", "500"),
     ("Bold", "HarmonyOS_Sans_SC_Bold.ttf", "600 800"),

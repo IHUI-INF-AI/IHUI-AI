@@ -451,7 +451,7 @@ const FONT_ENTRIES: ReadonlyArray<TokenEntry> = [
     type: 'font',
     // 与 styles/tokens.css 的 --font-sans 逐字同源(§22c 单一真相源)。
     defaultValue:
-      "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', " +
+      "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', " +
       "'Source Han Sans SC', 'Hiragino Sans GB', ui-sans-serif, system-ui, -apple-system, " +
       "BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, " +
       "'Apple Color Emoji', 'Segoe UI Emoji'",
@@ -460,7 +460,7 @@ const FONT_ENTRIES: ReadonlyArray<TokenEntry> = [
     name: '--font-sans-sc',
     type: 'font',
     defaultValue:
-      "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', " +
+      "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', " +
       "'Source Han Sans SC', 'Hiragino Sans GB', system-ui, -apple-system, sans-serif",
   },
 ]

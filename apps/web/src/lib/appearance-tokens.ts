@@ -12,7 +12,7 @@
  */
 
 export const FONT_STACKS = {
-  sans: "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, sans-serif",
+  sans: "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, sans-serif",
   serif:
     "'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, Georgia, 'Times New Roman', serif",
   mono: "ui-monospace, 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace",

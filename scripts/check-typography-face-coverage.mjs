@@ -49,7 +49,7 @@ const MANIFEST_REL = 'scripts/data/font-subset-manifest.json'
 const BASELINE_REL = 'scripts/data/typography-face-baseline.json'
 const RELS = [GLOBALS_REL, FONT_SLICES_REL, TOKENS_REL, TYPO_REL, MANIFEST_REL, BASELINE_REL]
 
-const BRAND_FAMILY = 'HarmonyOS Sans SC UI'
+const BRAND_FAMILY = 'HarmonyOS Sans SC'
 /** 中文现代黑体族白名单(衬线/宋体一律不算) */
 const CJK_SANS_FAMILIES = [
   'PingFang SC',
@@ -262,8 +262,8 @@ function judge({ globalsCss, tokensCss, typoSrc, manifestText, baselineText, mis
 function runSelfTest() {
   const fails = []
   const css = [
-    "@font-face { font-family: 'HarmonyOS Sans SC UI'; font-weight: 400; src: url('/fonts/a.woff2'); }",
-    "@font-face { font-family: 'HarmonyOS Sans SC UI'; font-weight: 600 700; src: url('/fonts/b.woff2'); }",
+    "@font-face { font-family: 'HarmonyOS Sans SC'; font-weight: 400; src: url('/fonts/a.woff2'); }",
+    "@font-face { font-family: 'HarmonyOS Sans SC'; font-weight: 600 700; src: url('/fonts/b.woff2'); }",
     "@font-face { font-family: 'EDIX'; font-weight: 400 700; src: url('/fonts/c.woff2'); }",
   ].join('\n')
   const faces = parseFontFaces(css)
@@ -381,7 +381,7 @@ async function main() {
   for (const f of findings) console.log(`  · ${f}`)
   console.log(
     '  💡 出路:重跑宽子集 `python scripts/subset-fonts.py --src-dir <官方 HarmonyOS_Sans_SC TTF 目录>`' +
-      '(含缺字哨兵),再同步 globals.css 的 @font-face;基线只经 --update-baseline 写。',
+      '(含缺字哨兵),再同步 font-slices.css 的 @font-face;基线只经 --update-baseline 写。',
   )
   return 1
 }
