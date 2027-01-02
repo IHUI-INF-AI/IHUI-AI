@@ -1287,6 +1287,70 @@ def _alert_triage_result_title(title: str) -> str:
     return f"总管告警处置 · {_report_base_title(title)}"[:120]
 
 
+def _alert_triage_project_root() -> str:
+    """总管告警处置提示词里的项目根目录（工具默认 cwd 可能是 apps/ai-service）。"""
+    try:
+        root = Path(__file__).resolve().parents[5]
+        if root.exists():
+            return str(root)
+    except Exception:  # noqa: BLE001 -- 路径推断失败时退回部署路径
+        pass
+    return r"C:\DevEnv\ihui-prod"
+
+
+_ALERT_TRIAGE_OUTCOME_RE = re.compile(
+    r"(?:处置结论|处置状态|处理结论)\s*[:：]\s*([^\n\r]{1,40})"
+)
+_ALERT_TRIAGE_NEEDS_HUMAN_HINTS = (
+    "需人工",
+    "待人工",
+    "待确认",
+    "请用户确认",
+    "等用户确认",
+    "需要用户确认",
+    "未解决",
+    "未修复",
+    "未做任何修复",
+    "未做任何处置",
+    "证据不足",
+    "无法判定",
+    "无法确认",
+    "尚未定性",
+)
+
+
+def _classify_alert_triage_outcome(text: str) -> tuple[str, bool]:
+    """把总管回复归类为处置结论；只有真正有结论才算闭环。
+
+    2026-01-02：此前只要模型返回任意文字就写「已处置（completed）」，历史报告里
+    出现大量「证据不足、未做任何修复」也被标成完成。这里要求明确结论，缺失或
+    带待确认/证据不足等措辞时标记为 needs_human，报告标题也如实写「待确认」。
+    """
+    raw = (text or "").strip()
+    matches = _ALERT_TRIAGE_OUTCOME_RE.findall(raw)
+    verdict = matches[-1].strip() if matches else ""
+    if not verdict:
+        tail = raw[-1600:]
+        if any(k in tail for k in _ALERT_TRIAGE_NEEDS_HUMAN_HINTS):
+            return "needs_human", False
+        if any(k in tail for k in ("已修复", "修复完成", "已解决")):
+            return "fixed", True
+        if "已自愈" in tail:
+            return "self_healed", True
+        if "误报" in tail:
+            return "false_positive", True
+        return "unknown", False
+    if any(k in verdict for k in _ALERT_TRIAGE_NEEDS_HUMAN_HINTS):
+        return "needs_human", False
+    if any(k in verdict for k in ("已修复", "修复完成", "已解决")):
+        return "fixed", True
+    if "已自愈" in verdict:
+        return "self_healed", True
+    if "误报" in verdict:
+        return "false_positive", True
+    return "unknown", False
+
+
 def _spawn_master_alert_triage(
     *,
     user_id: str,
@@ -1338,6 +1402,9 @@ async def _run_master_alert_triage(
     try:
         prompt = (
             "你是总管。刚收到一条已真实发送到运维邮箱的生产告警，现在由你自动接手排查并尽量解决。\n\n"
+            f"项目根目录：{_alert_triage_project_root()}（本机是 Windows）。工具进程的默认工作目录可能是 "
+            "apps\\ai-service，不是仓库根；读写项目文件、查 .ihui-agent\\state 下的状态文件、执行命令时，"
+            "必须传绝对路径（例如 read_file 的 path、run_command 的 cwd 传项目根目录），不要用相对路径找。\n\n"
             f"告警标题：{title or '生产告警'}\n"
             f"告警来源：{alert_source or 'alert-email'}\n"
             f"严重级别：{severity or 'warning'}\n"
@@ -1349,25 +1416,30 @@ async def _run_master_alert_triage(
             "2. 先核对当前状态（日志、状态文件、定时任务/服务健康、最近提交等），判断是真实故障、"
             "已自愈还是误报，避免只凭告警文字下结论。你可以用 `tool_pack`（action=call，pack=code）"
             "调用 read_file、list_files、file_search、run_command、git_operations 读取日志/状态文件、"
-            "查 git 提交与进程/服务状态；也可以用 agent_ops 派活。不要只调一次 health 就结束，至少核对"
-            "与告警直接相关的日志、状态文件、最近提交或服务/进程状态中的证据。本机是 Windows，"
-            "不要用 ps aux/grep 这类 Linux 命令；run_command 白名单只有 git、dir、type、find、rg、"
-            "grep、head、tail、cat、ls、node、python、where 等简单命令，禁止使用 tasklist、"
-            "Get-Process、Get-Service、sc 等不在白名单的命令。需要查进程或服务状态时，改用 read_file "
-            "读取 .ihui-agent/state 下的状态文件或日志，或用 agent_ops 的 health 动作。"
-            "执行命令时不要用管道（|）、重定向、分号或 && 拼接（会被安全限制拦截）；若某条命令被拦截或"
-            "工具报错，立即改用 read_file、list_files、file_search、git_operations 或不含管道重定向的"
-            "单条白名单命令继续查证，不要因一次工具失败就放弃。读取日志/状态文件、查 git 提交、查进程或"
-            "服务状态都是低风险只读操作，无需问用户是否继续，直接连续查证直到取得证据；只有确实缺少"
-            "权限或工具不可用时，才在汇报里写明具体原因。不要在汇报里用“要不要继续”“需要我继续吗”"
+            "查 git 提交与进程/服务状态；也可以用 project_ops 查项目状态/服务健康/部署日志，或用 agent_ops 派活。"
+            "不要只调一次 health 就结束，至少核对与告警直接相关的日志、状态文件、最近提交或服务/进程状态中的证据。"
+            "本机是 Windows，不要用 ps aux/grep 这类 Linux 命令；run_command 白名单只有 git、dir、type、find、"
+            "rg、grep、head、tail、cat、ls、node、python、where 等简单命令，禁止使用 tasklist、Get-Process、"
+            "Get-Service、sc 等不在白名单的命令。需要查进程或服务状态时，改用 read_file 读取状态文件或日志，"
+            "或用 project_ops / agent_ops 的 health 动作。执行命令时不要用管道（|）、重定向、分号或 && 拼接"
+            "（会被安全限制拦截）；若某条命令被拦截或工具报错，立即改用 read_file、list_files、file_search、"
+            "git_operations 或不含管道重定向的单条白名单命令继续查证，不要因一次工具失败就放弃。读取日志/状态"
+            "文件、查 git 提交、查进程或服务状态都是低风险只读操作，无需问用户是否继续，直接连续查证直到取得证据；"
+            "只有确实缺少权限或工具不可用时，才在汇报里写明具体原因。不要在汇报里用“要不要继续”“需要我继续吗”"
             "代替结论；只要还有可用只读工具就必须继续查完再汇报。\n"
-            "3. 如果是明确、低风险且可逆的问题，直接调用可用工具修好并自检；"
-            "修复要落到根因并遵守项目既有规范，不要为了消音而简单关掉告警或放宽检查。\n"
-            "4. 遇到删除、改权限/密钥、付款、重启高风险服务、改域名解析/系统启动项等不可逆或高风险"
+            "3. 如果是明确、低风险且可逆的问题，直接调用可用工具修好并自检；修复要落到根因并遵守项目既有规范，"
+            "不要为了消音而简单关掉告警或放宽检查。修改代码只改工作区并运行自检，不要自行发布上线。\n"
+            "4. 遇到删除、改权限/密钥、付款、重启高风险服务、发布上线、改域名解析/系统启动项等不可逆或高风险"
             "操作，只说明方案与风险并等用户确认，不要擅自执行。\n"
             "5. 不要把告警再转发成邮件，不要触发新的告警邮件，不要创建会无限互相触发的自动任务。\n"
             f"约束：最多 {_ALERT_TRIAGE_MAX_ITERATIONS} 轮工具调用。完成后用简洁中文汇报："
-            "故障判断（真实/已自愈/误报）、已经做了什么、验证结果、是否仍需用户确认。"
+            "故障判断（真实故障/已自愈/误报/证据不足）、已经做了什么、验证结果、是否仍需用户确认；"
+            "并在最后单独一行严格输出以下四选一（不要附加其他文字）：\n"
+            "处置结论：已修复\n"
+            "处置结论：已自愈\n"
+            "处置结论：误报\n"
+            "处置结论：需人工确认\n"
+            "如果只是排查、没有真正修好或证据不足，必须输出「处置结论：需人工确认」。"
         )
         final_text = await _run_master_bounded_tool_task(
             user_id=user_id,
@@ -1383,11 +1455,21 @@ async def _run_master_alert_triage(
         if len(final_text) > 3500:
             final_text = f"{final_text[:3500]}…"
         _ALERT_TRIAGE_FAILURE_COUNTS.pop(run_key, None)
+        outcome, resolved = _classify_alert_triage_outcome(final_text)
         duration_ms = max(0, int((time.monotonic() - started_monotonic) * 1000))
+        if resolved:
+            report_title = result_title
+            report_text = f"总管已自动接手并处置这条告警（completed）。\n\n{final_text}"
+        else:
+            report_title = f"总管告警待确认 · {_report_base_title(title)}"[:120]
+            report_text = (
+                "总管自动排查了这条告警，暂未确认处置闭环（需人工确认）。\n\n"
+                f"{final_text}"
+            )
         await notify_master(
             user_id=user_id,
-            text=f"总管已自动接手并处置这条告警（completed）。\n\n{final_text}",
-            title=result_title,
+            text=report_text,
+            title=report_title,
             source="master_alert_triage",
             metadata={
                 "alertKey": alert_key,
@@ -1396,6 +1478,9 @@ async def _run_master_alert_triage(
                 "severity": severity,
                 "ok": True,
                 "autoHandled": True,
+                "resolved": resolved,
+                "outcome": outcome,
+                "needsHuman": not resolved,
                 "durationMs": duration_ms,
             },
             push_im=False,
