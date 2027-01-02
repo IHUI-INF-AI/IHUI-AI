@@ -30,7 +30,7 @@ const reqFile = path.join(srcDir, 'requirements-bundle.txt')
 const checkOnly = process.argv.includes('--check')
 const isWindows = process.platform === 'win32'
 const ENTRY_FILES = ['host.py', 'power.py', 'cred_store.py', 'heartbeat_bus.py', 'ocr_worker.py']
-const FONT_FILES = ['HarmonyOS_Sans_SC.ttf']
+const FONT_FILES = ['HarmonyOS_Sans_SC.ttf', 'HarmonyOS_Sans_SC_Bold.ttf', 'HarmonyOS_Sans_SC_Medium.ttf']
 const fontSourceDir = path.join(root, 'apps', 'web', 'public', 'fonts')
 const OCR_MODELS = [
   {
@@ -275,7 +275,7 @@ function smokeTest() {
     'import numpy, cv2, av, aiortc, websockets, mss, psutil',
     'import cred_store, power, heartbeat_bus, onnxruntime',
     'import rapidocr',
-    'from pathlib import Path; from PIL import ImageFont; ImageFont.truetype(str(Path("fonts")/"HarmonyOS_Sans_SC.ttf"), 38)',
+    'from pathlib import Path; from PIL import ImageFont; [ImageFont.truetype(str(Path("fonts")/n), 38) for n in ("HarmonyOS_Sans_SC.ttf", "HarmonyOS_Sans_SC_Bold.ttf", "HarmonyOS_Sans_SC_Medium.ttf")]',
     'print("bundle-python-ok", sys.version.split()[0], cv2.__version__, onnxruntime.__version__, rapidocr.__file__)',
   ].join('; ')
   const res = spawnSync(py, ['-c', code], {

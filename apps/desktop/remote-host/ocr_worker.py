@@ -161,7 +161,25 @@ def _effective_ink_h(ink_h, text):
 # ---- exact visual font calibration (identify the rendered font/size, then
 # ---- predict how many space advances a measured blank gap contains) --------
 _WIN_FONTS = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+_OCR_FONT_DIRS = (
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts"),
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fonts"),
+)
+
+def _ocr_font_path(name):
+    for d in _OCR_FONT_DIRS:
+        p = os.path.abspath(os.path.join(d, name))
+        if os.path.isfile(p):
+            return p
+    return os.path.join(_WIN_FONTS, name)
+
+_HARMONY_SC = _ocr_font_path("HarmonyOS_Sans_SC.ttf")
+_HARMONY_SC_BD = _ocr_font_path("HarmonyOS_Sans_SC_Bold.ttf")
+_HARMONY_SC_MD = _ocr_font_path("HarmonyOS_Sans_SC_Medium.ttf")
 _EXACT_FONT_LAT = (
+    ("harmonyos", _HARMONY_SC, 0),
+    ("harmonyosbd", _HARMONY_SC_BD, 0),
+    ("harmonyosmd", _HARMONY_SC_MD, 0),
     ("arial", os.path.join(_WIN_FONTS, "arial.ttf"), 0),
     ("calibri", os.path.join(_WIN_FONTS, "calibri.ttf"), 0),
     ("consola", os.path.join(_WIN_FONTS, "consola.ttf"), 0),
@@ -176,6 +194,9 @@ _EXACT_FONT_LAT = (
     ("verdanab", os.path.join(_WIN_FONTS, "verdanab.ttf"), 0),
 )
 _EXACT_FONT_CJK = (
+    ("harmonyos", _HARMONY_SC, 0),
+    ("harmonyosbd", _HARMONY_SC_BD, 0),
+    ("harmonyosmd", _HARMONY_SC_MD, 0),
     ("msyh", os.path.join(_WIN_FONTS, "msyh.ttc"), 0),
     ("msyh1", os.path.join(_WIN_FONTS, "msyh.ttc"), 1),
     ("msyhbd", os.path.join(_WIN_FONTS, "msyhbd.ttc"), 0),
@@ -777,17 +798,17 @@ def _sym_ink_metric(fontcal, ch):
     try:
         size = int(fontcal.get("size") or 12)
         adv = float(f.getlength(ch))
-        pad = max(4, size * 2)
-        cw = int(adv) + pad * 2 + 4; chh = size * 3 + pad
-        im = Image.new("L", (cw, chh), 250)
-        d = ImageDraw.Draw(im)
-        d.text((pad, pad), ch, font=f, fill=25)
+        bb = f.getbbox(ch)
+        w = max(1, bb[2] - bb[0]); h = max(1, bb[3] - bb[1])
+        im = Image.new("L", (w + 12, h + 12), 255)
+        ImageDraw.Draw(im).text((6 - bb[0], 6 - bb[1]), ch, font=f, fill=0)
         arr = np.asarray(im)
         ys, xs = np.where(arr < 230)
         if len(xs) == 0:
             v = (adv, 0.0, adv)
         else:
-            v = (adv, float(xs.min() - pad), float(xs.max() + 1 - pad))
+            pen_x = 6 - bb[0]
+            v = (adv, float(xs.min() - pen_x), float(xs.max() + 1 - pen_x))
     except Exception:
         v = (float(f.getlength(ch)) if f is not None else 0.0, 0.0, float(f.getlength(ch)) if f is not None else 0.0)
     _SYM_INK_METRIC[key] = v
@@ -1116,6 +1137,12 @@ def _visual_repair_symbol_runs(text, chars, img, bb, fontcal):
 _EXACT_LAYOUT_ALPHA = list("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
 _EXACT_LAYOUT_ALPHA += list("（）【】《》，。；：！？、“”‘’")
 _EXACT_ALT_CHARS = {
+    "一": ("—",),
+    "—": ("一",),
+    "0": ("9", "8", "6", "(", ")", "[", "]", "{", "}"),
+    "9": ("0",),
+    "8": ("0", "9", "6"),
+    "6": ("8", "0"),
     "<": ("《", "〈"), "《": ("<", "〈"), "〈": ("<", "《"),
     ">": ("》", "〉"), "》": (">", "〉"), "〉": (">", "》"),
     "[": ("{", "【"), "{": ("[", "【"), "【": ("[", "{"),
@@ -1124,7 +1151,12 @@ _EXACT_ALT_CHARS = {
     ".": (",", "。", "，"), ",": (".", "，", "。"),
     "。": (".", ",", "，"), "，": (",", "。", "."),
     ":": (";", "："), ";": (":", "；"),
+    "·": ("(", ")", "[", "]", "{", "}"),
 }
+_PUNCT_OVERLAP_MAP = str.maketrans({
+    "：": ":", "，": ",", "；": ";", "。": ".",
+    "（": "(", "）": ")", "！": "!", "？": "?", "、": ",",
+})
 
 def _exact_layout_tpl(fontcal, ch):
     try:
@@ -1159,6 +1191,23 @@ def _exact_layout_best_pos(gray, fontcal, ch, x_min, x_max, y0, y1, min_score=0.
     else:
         lx, ly = ml
     return (xa + lx, ya + ly, tw, th, float(best))
+
+def _pick_exact_win(wins):
+    """Choose a template hit while stopping a 1px sub-template like ".".
+
+    A tiny dot/period template can fit one pixel inside a real comma/fullstop
+    and score a fraction higher.  Only prefer a larger template when it really
+    covers much more ink and its score is within 0.01 of the best one.
+    """
+    best_sc = max(r[4] for r, _ in wins)
+    top = [(r, ch) for r, ch in wins if r[4] >= best_sc - 0.01]
+    by_score = max(top, key=lambda z: (z[0][4], -z[0][0]))
+    by_area = max(top, key=lambda z: (z[0][2] * z[0][3], z[0][4], -z[0][0]))
+    small_area = max(1, by_score[0][2] * by_score[0][3])
+    big_area = by_area[0][2] * by_area[0][3]
+    if big_area >= 1.8 * small_area and by_area[0][4] >= best_sc - 0.01:
+        return by_area
+    return by_score
 
 def _exact_layout_center_pos(gray, fontcal, ch, center, rad, px1, y0, y1, min_score=0.94):
     T = _exact_layout_tpl(fontcal, ch)
@@ -1258,10 +1307,13 @@ def _visual_exact_layout(text, chars, img, bb, fontcal):
                 base = float(pleft) - float(ma[1]) + float(ma[0])
                 cands = [(orig_ch, 0.94)]
                 for ac in _EXACT_ALT_CHARS.get(orig_ch, ()):
-                    cands.append((ac, 0.97))
+                    if ac == orig_ch:
+                        continue
+                    alt_ms = 0.99 if (orig_ch == "一" or orig_ch.isdigit() or orig_ch in "—") else 0.97
+                    cands.append((ac, alt_ms))
                 best_any = None
                 for nsp in range(9):
-                    best_win = None
+                    wins = []
                     for cch, ms in cands:
                         mbc = _sym_ink_metric(fontcal, cch)
                         if mbc is None:
@@ -1270,10 +1322,10 @@ def _visual_exact_layout(text, chars, img, bb, fontcal):
                         r = _exact_layout_center_pos(agray, fontcal, cch, center, max(2.0, size * 0.26), px1, y0, y1, min_score=ms)
                         if r is None or (r[0] < px1 and r[4] < 0.9985):
                             continue
-                        key = (-r[4], r[0])
-                        if best_win is None or key < best_win[0]:
-                            best_win = (key, cch, r)
-                    if best_win is not None:
+                        wins.append((r, cch))
+                    if wins:
+                        r, cch = _pick_exact_win(wins)
+                        best_win = (None, cch, r)
                         early_thr = 0.974 if best_win[1] in "()[]{}<>" else 0.985
                         if best_win[2][4] >= early_thr:
                             ch_use = best_win[1]; bp = best_win[2]
@@ -1336,7 +1388,7 @@ def _visual_exact_layout(text, chars, img, bb, fontcal):
                     if len(cols) == 0:
                         break
                     xa0 = rx0 + int(cols.min())
-                    best = None
+                    res_cands = []
                     for cand in _EXACT_LAYOUT_ALPHA:
                         T = _exact_layout_tpl(fontcal, cand)
                         if T is None:
@@ -1365,12 +1417,12 @@ def _visual_exact_layout(text, chars, img, bb, fontcal):
                             act_h = int(arows[-1] - arows[0] + 1)
                             if act_h > tpl_h + max(2, int(round(size * 0.2))):
                                 continue
-                        key = (-r[4], r[0])
-                        if best is None or key < best[0]:
-                            best = (key, cand, r)
-                    if best is None:
+                        if cand == "—" and r[4] < 0.99:
+                            continue
+                        res_cands.append((r, cand))
+                    if not res_cands:
                         break
-                    _, cand, r = best
+                    r, cand = _pick_exact_win(res_cands)
                     gx = r[0]; tw = r[2]
                     if gx + tw - 1 > rx1:
                         break
@@ -1394,10 +1446,15 @@ def _visual_exact_layout(text, chars, img, bb, fontcal):
                 gapL = xa0 - got[k - 1][2] - 1
                 gapR = got[k + 1][1] - xb0 - 1
                 pc = got[k - 1][0]; nc = got[k + 1][0]
-                bestc = None
+                # Keep the visually matched glyph unless another candidate is
+                # strictly cheaper: allowing up to 2 spaces makes ASCII and
+                # full-width punctuation tie (e.g. "）" vs ")" before "、").
+                bestc = (_gap_cost(pc, ch0, gapL) + _gap_cost(ch0, nc, gapR), ch0)
                 for cand in grp:
+                    if cand == ch0:
+                        continue
                     c = _gap_cost(pc, cand, gapL) + _gap_cost(cand, nc, gapR)
-                    if bestc is None or c < bestc[0] - 1e-6:
+                    if c < bestc[0] - 1e-6:
                         bestc = (c, cand)
                 if bestc is not None and bestc[1] != ch0:
                     got[k] = (bestc[1], xa0, xb0)
@@ -1411,7 +1468,7 @@ def _visual_exact_layout(text, chars, img, bb, fontcal):
                     n = 0
                 else:
                     n = int(np.floor((gap - g0) / sp + 0.49))
-                    n = max(0, min(4, n))
+                    n = max(0, min(8, n))
                 out.append(" " * n)
             out.append(ch)
         return "".join(out)
@@ -2312,8 +2369,10 @@ def recognize(engine, raw):
             if prev_raw is not None and it["bb"][0] < prev_raw["bb"][2] - 1.0:
                 ptxt = prev_raw["t"].strip(); itxt = it["t"].strip()
                 k = 0
+                pnorm = ptxt.translate(_PUNCT_OVERLAP_MAP)
+                inorm = itxt.translate(_PUNCT_OVERLAP_MAP)
                 for kk in range(1, min(len(ptxt), len(itxt), 8) + 1):
-                    if itxt[:kk] == ptxt[-kk:]:
+                    if inorm[:kk] == pnorm[-kk:]:
                         k = kk
                 if k > 0:
                     rem = itxt[k:].lstrip()
