@@ -135,6 +135,9 @@ const SERVICE_BASELINE_PATH = path.resolve(path.dirname(fileURLToPath(import.met
  *  `stopped` 这一档(PAUSED 是挂起 ≠ 停着,照旧红)、台账/状态文件读不到就不豁免、豁免带 reviewBy 会到期。 */
 const EXPECTED_STOPPED_REL = 'scripts/data/expected-stopped-services.json'
 export const EXPECTED_STOPPED_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'data', 'expected-stopped-services.json')
+/** 仓库根(由本脚本位置推导):台账里蓝绿族的 stateFile 允许写成仓内相对路径,解析一律以它为基准,
+ *  不再写死 D:/DevEnv/... 这类旧盘绝对路径(换盘即失效 ⇒ 两族永久"未判定")。 */
+const REPO_ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PS_TIMEOUT_MS = Number(process.env.IHUI_SERVICE_ENUM_TIMEOUT_MS) || 120_000
 const NSSM_TIMEOUT_MS = 5_000
 const TCP_TIMEOUT_MS = 1_500
@@ -1112,6 +1115,8 @@ export function loadExpectedStopped({ readText = readFileSync, exists = existsSy
   for (const fam of blueGreenFamiliesOf(raw)) {
     const family = typeof fam?.family === 'string' && fam.family.trim() ? fam.family.trim() : '(未命名族)'
     const stateFile = typeof fam?.stateFile === 'string' ? fam.stateFile.trim() : ''
+    // 相对路径一律按仓库根解析(旧台账写死 D:/DevEnv/... 的绝对路径,换盘后 exists 永远为假 ⇒ 两族永久未判定)。
+    const statePath = stateFile && !path.isAbsolute(stateFile) ? path.resolve(REPO_ROOT_DIR, stateFile) : stateFile
     const colors = fam?.colors && typeof fam.colors === 'object' ? fam.colors : {}
     const colorNames = Object.entries(colors)
       .map(([c, spec]) => `${c}=${typeof spec?.service === 'string' ? spec.service.trim() : '(缺 service)'}`)
@@ -1121,30 +1126,30 @@ export function loadExpectedStopped({ readText = readFileSync, exists = existsSy
     if (!Number.isFinite(due) || due <= nowMs) {
       const why = `reviewBy 缺失或已过期(${fam?.reviewBy ?? '空'})`
       out.notes.push(`蓝绿族 ${family}:${why} ⇒ 本族本轮不豁免任何色`)
-      out.families.push({ family, state: 'expired', active: null, stateFile, colors: colorNames, why })
+      out.families.push({ family, state: 'expired', active: null, stateFile: statePath, colors: colorNames, why })
       continue
     }
 
     let active = null
     let why = ''
     if (!stateFile) why = '族里没有 stateFile ⇒ 无从问起活跃色'
-    else if (!exists(stateFile)) why = `状态文件不在位(${stateFile})`
+    else if (!exists(statePath)) why = `状态文件不在位(${statePath})`
     else {
       try {
-        const s = JSON.parse(String(readText(stateFile, 'utf8')))
+        const s = JSON.parse(String(readText(statePath, 'utf8')))
         active = s?.active === 'blue' || s?.active === 'green' ? s.active : null
-        if (!active) why = `状态文件里的 active 不是 blue/green(${stateFile}:${JSON.stringify(s?.active ?? null)})`
+        if (!active) why = `状态文件里的 active 不是 blue/green(${statePath}:${JSON.stringify(s?.active ?? null)})`
       } catch (e) {
-        why = `状态文件不可解析(${stateFile}):${e?.message ?? e}`
+        why = `状态文件不可解析(${statePath}):${e?.message ?? e}`
       }
     }
     if (!active) {
       // 未判定:本族一条都不豁免。绝不退回"默认色"猜 —— 猜错的一侧正是"活跃色其实停着而我把它免了"。
       out.notes.push(`蓝绿族 ${family}:未判定 —— ${why} ⇒ 本族本轮不豁免任何色(冷备色停着与活跃色停着在这一轮同形,由人先看状态文件)`)
-      out.families.push({ family, state: 'undetermined', active: null, stateFile, colors: colorNames, why })
+      out.families.push({ family, state: 'undetermined', active: null, stateFile: statePath, colors: colorNames, why })
       continue
     }
-    out.families.push({ family, state: 'measured', active, stateFile, colors: colorNames, why: null })
+    out.families.push({ family, state: 'measured', active, stateFile: statePath, colors: colorNames, why: null })
     const cutover = typeof fam?.cutoverStep === 'string' && fam.cutoverStep.trim() ? fam.cutoverStep.trim() : `${family} 蓝绿切换器的『停旧色』步`
     for (const [color, spec] of Object.entries(colors)) {
       const svc = typeof spec?.service === 'string' ? spec.service.trim() : ''

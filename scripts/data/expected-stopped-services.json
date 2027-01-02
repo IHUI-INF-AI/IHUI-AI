@@ -101,7 +101,7 @@
     "families": [
       {
         "family": "api",
-        "stateFile": "D:/DevEnv/ihui-prod/deploy/run/api-bluegreen.json",
+        "stateFile": "deploy/run/api-bluegreen.json",
         "cutoverStep": "deploy/win/ihui-api-bluegreen.ps1 第 6 步『停旧色』(经 deploy/win/ihui-api-bluegreen.mjs)",
         "reviewBy": "2027-04-01",
         "envPortKey": "PORT",
@@ -141,7 +141,7 @@
       },
       {
         "family": "web",
-        "stateFile": "D:/DevEnv/ihui-prod/deploy/run/web-bluegreen.json",
+        "stateFile": "deploy/run/web-bluegreen.json",
         "cutoverStep": "deploy/win/ihui-deploy.ps1 的 web 蓝绿段经 deploy/win/ihui-api-bluegreen.mjs 第 6 步『停旧色』",
         "reviewBy": "2027-04-01",
         "envPortKey": "IHUI_WEB_PORT",
