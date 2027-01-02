@@ -129,9 +129,7 @@
  *     `(backgroundColor|borderColor): *.brand.cta` 计入自己的计数面,再算一次就是同一笔债
  *     两道门各计、两份基线互相顶掉(R7 与 R1/R4 同一条理由)。
  *     出路唯一两条(都是项目已有档):中性 `border.light` / `border.medium`,强调
- *     `brandAccent.light` / `brandAccent.deep`;确需保留时同行写 `border-ink-exempt: <原因>`,
- *     **必须带原因且逐行生效** —— 上一行算豁免的前提是它是纯注释行,否则代码行行尾的标记
- *     会把下一行一起救掉(自检 M7 就是这条抓出来的)。
+ *     `brandAccent.light` / `brandAccent.deep`;没有豁免出口,存量只按基线只减不增。
  *     类名面走 git grep -P 预筛,失效时退回全量并在报告里亮 `prefallback` 旗标:
  *     `-P` 的模式串含 `(?!`,一旦被 shell 历史展开成 `\!` 会让 git 直接 fatal,
  *     若把 stderr 吞掉,这台尺子就永久"零命中"而报告全绿(本会话实测被骗过一次)。
@@ -325,7 +323,6 @@ const R8_CSS_BORDER = /\bborder[a-z-]*\s*:\s*[^;\n]*var\(\s*--color-(?:primary|f
  *  不改这条,预筛会先把带 `border-t-primary` 的文件筛掉,门对新形态照样全盲(§4 圆角门记过同型)。 */
 const R8_CLASS_GREP_PATTERN =
   '(border(-[xysteblr])?|ring)-(primary|foreground)|border[a-z-]*:[^;]*var\\(\\s*--color-(primary|foreground)\\s*\\)'
-const R8_EXEMPT = /border-ink-exempt:/
 /**
  * 聚焦书写位(2026-09-30 立,AGENTS §4「描边不得取墨档」的**唯一合法例外位**)。
  * 用户定的两句话是同一件事的两半:「静态描边没有纯黑色」+「输入框激活态要纯白纯黑」——
@@ -461,7 +458,6 @@ function findR8ClassHits(lines) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     if (R8_COMMENT_LINE.test(line)) continue
-    if (R8_EXEMPT.test(line)) continue
     const hits = [...line.matchAll(R8_CLASS_BORDER)].filter(
       (h) => !classTokenAtFocus(line, h[0], h.index),
     )
@@ -482,21 +478,13 @@ function findR8ClassHits(lines) {
 
 /**
  * R8 RN style 面:逐行找 `border*: … <墨档>`。返回描述串数组(与 findR1Violations 同形态)。
- * 豁免与类名面同一条出口 `border-ink-exempt: <原因>`,同行或紧邻上行均可(多行 style 对象
- * 的注释常写在属性上方 —— 与 R5 同取向)。
+ * 没有豁免出口:命中即计债,存量由基线只减不增。
  */
 function findR8Violations(lines) {
   const out = []
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     if (R8_COMMENT_LINE.test(line)) continue
-    // 上一行算豁免的前提是它是**纯注释行**:否则"代码行行尾带豁免注释"会把下一行一起救掉
-    // (自检 M7 就是这条抓出来的 —— 一行标记救了两处债,等于豁免外溢)
-    if (
-      R8_EXEMPT.test(line) ||
-      (i > 0 && R8_COMMENT_LINE.test(lines[i - 1]) && R8_EXEMPT.test(lines[i - 1]))
-    )
-      continue
     const m = line.match(R8_RN_BORDER)
     if (m && !rnLineIsFocusGuard(lines, i)) out.push(`L${i + 1} 描边取墨档 ${m[1]}:${line.trim()}`)
   }
@@ -2002,7 +1990,7 @@ function run(options) {
     console.error(
       '   ⚠️ brand.cta 作描边**不由本条判**(它是"主实底"档,与同色填充并用作描边时语义是加厚),该形态归 R3 计数面。',
     )
-    console.error('   确属保留时:同行写 `border-ink-exempt: <一句话原因>`(必须带原因)。')
+    console.error('   R8 没有行内豁免出口;存量只按基线只减不增。')
     console.error('   单独复验:node scripts/check-brand-foreground.mjs --staged')
   }
 
@@ -3123,20 +3111,20 @@ function selfTest() {
     findR8Violations(['    // borderColor: tk.brand.DEFAULT 是旧写法,已废']).length === 0,
     'R8-M6 注释行不得计债',
   )
-  // (M7) 豁免出口:必须带原因、只救本行
+  // (M7) 没有行内豁免出口:写着旧豁免注释的行也必须照常计债,不得外溢或自免
   assert(
     findR8Violations([
       '    chip: { borderColor: tk.brand.DEFAULT }, // border-ink-exempt: 压在图上',
       '    chip2: { borderColor: tk.brand.DEFAULT },',
-    ]).length === 1,
-    'R8-M7 豁免只救本行,不得外溢',
+    ]).length === 2,
+    'R8-M7 旧豁免注释不再生效,两行都必须计债',
   )
   assert(
     findR8Violations([
       '    // border-ink-exempt: 整块都是刻意的墨色描边',
       '    chip: { borderColor: tk.brand.DEFAULT },',
-    ]).length === 0,
-    'R8-M7b 紧邻上行豁免必须生效(多行 style 对象注释常写在属性上方)',
+    ]).length === 1,
+    'R8-M7b 紧邻上行的旧豁免注释不再生效,代码行必须计债',
   )
   // (M8) 类名面:满不透明判、染色档与近名键不判
   assert(
@@ -3516,7 +3504,6 @@ export const __test__ = {
   BASELINE_R8_KEY,
   R8_RN_BORDER,
   R8_CLASS_BORDER,
-  R8_EXEMPT,
   R8_INK_TIER,
   // §22c:判据正则本体也导出 —— 镜像测试用"旧版只认 DEFAULT 的正则 vs 现版"做变异对照,
   // 证明 cta 夹具的红/绿确实挂在扩面上(仅导出函数无法证伪"判据被改回只认 DEFAULT")。

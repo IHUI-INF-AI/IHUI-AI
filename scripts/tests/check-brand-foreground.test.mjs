@@ -1011,7 +1011,7 @@ test('R8 类名面:满不透明判、染色与近名键不判、注释不判、�
     '    chip: { borderColor: tk.brand.DEFAULT }, // border-ink-exempt: 压在图上',
     '    chip2: { borderColor: tk.brand.DEFAULT },',
   ]
-  assert.equal(gate.findR8Violations(two).length, 1, '一行标记只救它自己那一处')
+  assert.equal(gate.findR8Violations(two).length, 2, '旧豁免注释不再生效,两行都必须计债')
 })
 
 test('R8 预筛完备性:真仓每一条应计行所在文件都必须在预筛结果里(非抽样)', () => {
