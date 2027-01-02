@@ -211,6 +211,21 @@ describe('ods/xls 写回样式保留', () => {
     expect(content).toContain('table:number-columns-spanned="3"')
     expect(content).toContain('covered-table-cell')
 
+    const coveredEdit = await patchSheetJsWorkbook(output!, 'ods', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [{ sheet: '数据', ref: 'B1', input: { kind: 'string', value: '合并标题' } }],
+      merges: [],
+    })
+    expect(coveredEdit).not.toBeNull()
+    const coveredContent = await readOdsContent(coveredEdit!)
+    expect(coveredContent).toContain('#ff0000')
+    expect(coveredContent).toContain('fo:font-weight="bold"')
+    expect(coveredContent).toMatch(/<table:table-cell[^>]*table:style-name="ce1"[^>]*office:value-type="string"[^>]*>.*?合并标题/s)
+    expect(coveredContent).toContain('table:number-columns-spanned="3"')
+    const coveredBook = await readSpreadsheetWorkbook(coveredEdit!, 'ods')
+    expect(coveredBook.Sheets['数据']?.['A1']?.v).toBe('合并标题')
+    expect((coveredBook.Sheets['数据']?.['!merges'] ?? []).length).toBe(1)
+
     const unmerged = await patchSheetJsWorkbook(output!, 'ods', {
       structure: { rename: [], add: [], delete: [] },
       cells: [{ sheet: '数据', ref: 'B1', input: { kind: 'string', value: '恢复' } }],

@@ -125,6 +125,39 @@ function ensureCell(row: Element, colIndex: number, doc: Document, create: boole
   return created
 }
 
+/** 查找覆盖指定单元格的合并区域左上角锚点，用于把被覆盖单元格的编辑落到合并主单元格并保留样式。 */
+function findOdsMergeAnchor(table: Element, targetRow: number, targetCol: number): Element | null {
+  let rowIndex = 0
+  for (const row of Array.from(table.children)) {
+    if (row.localName !== 'table-row') continue
+    const rowRepeat = repeatedCount(row, 'number-rows-repeated')
+    for (let rowOffset = 0; rowOffset < rowRepeat; rowOffset += 1) {
+      const logicalRow = rowIndex + rowOffset
+      let colIndex = 0
+      for (const cell of Array.from(row.children)) {
+        const local = cell.localName
+        if (local !== 'table-cell' && local !== 'covered-table-cell') continue
+        const colRepeat = repeatedCount(cell, 'number-columns-repeated')
+        if (local === 'table-cell') {
+          const colSpan = Math.max(1, Number(cell.getAttributeNS(TABLE_NS, 'number-columns-spanned') ?? '1') || 1)
+          const rowSpan = Math.max(1, Number(cell.getAttributeNS(TABLE_NS, 'number-rows-spanned') ?? '1') || 1)
+          if (
+            targetRow >= logicalRow &&
+            targetRow < logicalRow + rowSpan &&
+            targetCol >= colIndex &&
+            targetCol < colIndex + colSpan
+          ) {
+            return cell
+          }
+        }
+        colIndex += colRepeat
+      }
+    }
+    rowIndex += rowRepeat
+  }
+  return null
+}
+
 function clearCellValue(cell: Element): void {
   const attributes: ReadonlyArray<readonly [string, string]> = [
     [OFFICE_NS, 'value-type'],
@@ -437,10 +470,11 @@ export async function patchOdsWorkbookInPlace(
       if (!table || !position) return null
       const row = ensureRow(table, position.row, doc)
       if (!row) return null
-      const cell = ensureCell(row, position.col, doc, edit.input.kind !== 'empty')
+      let cell = ensureCell(row, position.col, doc, edit.input.kind !== 'empty')
       if (!cell) {
         if (edit.input.kind === 'empty') continue
-        return null
+        cell = findOdsMergeAnchor(table, position.row, position.col)
+        if (!cell) return null
       }
       if (!applyCellInput(cell, edit.input, doc)) return null
     }
