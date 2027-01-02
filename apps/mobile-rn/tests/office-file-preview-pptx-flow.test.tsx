@@ -12,6 +12,7 @@ import { describe, expect, it, vi, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as FileSystem from 'expo-file-system/legacy'
 import { extractDocxEditorSeed } from '@ihui/shared/utils/docx-revision'
+import { reviseOfficeDocument } from '@ihui/api-client'
 import { extractPptxEditorSeed } from '@ihui/shared/utils/pptx-revision'
 import {
   addMindNoteChild,
@@ -849,5 +850,49 @@ describe('OfficeFilePreviewScreen Word AI 修订', () => {
     const savedBytes = base64ToUint8Array(String(writeCall?.[1]))
     const seed = await extractDocxEditorSeed(savedBytes)
     expect(seed.paragraphs).toEqual(expect.arrayContaining(['您好，世界！', '第二段内容']))
+  })
+
+  it('按段发起修订只回写选中段落，其余段落保持不变', async () => {
+    routeParams.name = '修订测试.docx'
+    vi.mocked(reviseOfficeDocument).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        code: 0,
+        data: { originalText: '第二段内容', revisedText: '第二段已润色' },
+      }),
+    } as unknown as Response)
+    const originalBytes = base64ToUint8Array(DOCX_BASE64)
+    const fetchMock = vi.fn(async (input: unknown, init?: { method?: string }) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/versions')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      const copy = originalBytes.slice()
+      return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
+    })
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
+
+    await renderOfficeScreenInEditMode()
+    expect(await screen.findByDisplayValue('你好世界')).toBeTruthy()
+    fireEvent.click(screen.getAllByText('AI 修订本段')[1]!)
+    expect(await screen.findByText('AI 修订 · 第 2 段')).toBeTruthy()
+    fireEvent.click(screen.getByText('开始修订'))
+    expect(await screen.findByText('共 1 处修改')).toBeTruthy()
+    expect(screen.getByText('第二段已润色')).toBeTruthy()
+    fireEvent.click(screen.getByText('应用修订'))
+    expect(await screen.findByDisplayValue('第二段已润色')).toBeTruthy()
+    expect(screen.getByDisplayValue('你好世界')).toBeTruthy()
   })
 })
