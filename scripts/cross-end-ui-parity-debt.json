@@ -253,7 +253,7 @@
     }
   ],
   "webRn": {
-    "recordedAt": "2027-01-02T12:00:01.958Z",
+    "recordedAt": "2027-01-02T12:06:01.994Z",
     "state": "judged",
     "dimensions": ["widthHeight", "padding", "spacing", "radius", "fontSize"],
     "uncoveredKeys": [],
