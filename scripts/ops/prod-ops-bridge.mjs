@@ -20,7 +20,7 @@ import {
 import { createHash } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { NSSM_EXE } from '../lib/nssm-path.mjs'
+import { NSSM_EXE, decodeNssmOutput } from '../lib/nssm-path.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_FROM_SCRIPT = resolve(HERE, '..', '..')
@@ -74,21 +74,23 @@ function linkInfo(path) {
 }
 
 function run(exe, args, opts = {}) {
+  const dec = (b) => decodeNssmOutput(Buffer.isBuffer(b) ? b : Buffer.from(String(b ?? ''), 'utf8')).trim()
   try {
+    // nssm 的 status/get 输出是 UTF-16LE(字母间夹 NUL):按 utf8 读会让 /SERVICE_|RUNNING/ 永假 ⇒ 服务被判 not-found 跳过修复。
     const out = execFileSync(exe, args, {
-      encoding: 'utf8',
+      encoding: 'buffer',
       timeout: opts.timeout ?? 30_000,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
       cwd: opts.cwd,
     })
-    return { ok: true, code: 0, out: String(out || '').trim(), err: '' }
+    return { ok: true, code: 0, out: dec(out), err: '' }
   } catch (e) {
     return {
       ok: false,
       code: typeof e?.status === 'number' ? e.status : -1,
-      out: String(e?.stdout || '').trim(),
-      err: String(e?.stderr || e?.message || e).trim().slice(0, 800),
+      out: dec(e?.stdout),
+      err: (dec(e?.stderr) || String(e?.message || e)).trim().slice(0, 800),
     }
   }
 }

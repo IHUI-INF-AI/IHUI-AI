@@ -13,7 +13,7 @@
 //         每次重启后冷却 150 秒。单实例锁：已有存活实例则直接退出。
 import { execFile } from 'node:child_process';
 import { sleep } from '../lib/sleep.mjs'
-import { NSSM_EXE } from '../lib/nssm-path.mjs'
+import { NSSM_EXE, decodeNssmOutput } from '../lib/nssm-path.mjs'
 import fs from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -91,9 +91,11 @@ async function probe(url, ms) {
 }
 
 function nssm(args) {
+  // nssm status 输出是 UTF-16LE(每个字母夹 NUL):原样 String(stdout) 会让 /RUNNING/ 永假 ⇒ tunnelFail 持续累加、
+  // 每轮都判「隧道没起来」并反复 start Cloudflared;PENDING 防误杀同样失效。统一走 decodeNssmOutput。
   return new Promise((resolve) => {
-    execFile(NSSM, args, { timeout: 60000 }, (err, stdout) =>
-      resolve({ ok: !err, out: String(stdout || '').trim() }),
+    execFile(NSSM, args, { timeout: 60000, encoding: 'buffer' }, (err, stdout) =>
+      resolve({ ok: !err, out: decodeNssmOutput(Buffer.isBuffer(stdout) ? stdout : Buffer.from(stdout ?? '')).trim() }),
     );
   });
 }
