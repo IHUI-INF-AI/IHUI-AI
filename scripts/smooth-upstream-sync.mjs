@@ -54,9 +54,15 @@ const MIRRORS = (
 
 const API = 'https://api.github.com'
 
+// 不收录的上游目录（均不参与 Rust 构建）：
+//   .github/ —— 上游 CI 工作流；
+//   film/    —— 上游宣传片制作工具包（Python 脚本 + 一段录制模板 HTML，该 HTML 会被仓库 UI 红线
+//               守门判为「分割线」并硬拦推送，实测 film/win/w.html:14）。
+const SKIP_PREFIXES = ['.github/', 'film/']
+
 // 与仓库字节守门 scripts/check-file-size.mjs 的 BYTE_ADD_LIMIT 同口径：单文件 >2MB 不许入库。
 // 上游 docs/ 里的 README 大配图（实测 docs/images/banner.webp 3.6MB）不参与构建，同步时跳过；
-// 跳过项会记进 manifest.sourceExcludedFiles 并在摘要里报数。
+// 跳过项会记进 manifest.sourceExcludedDirs / sourceExcludedFiles 并在摘要里报数。
 const MAX_VENDOR_FILE_BYTES = 2 * 1024 * 1024
 
 function apiHeaders() {
@@ -121,7 +127,8 @@ async function fetchAndVerifyTree(repo, tag) {
   const tree = await getJson(`${API}/repos/${repo}/git/trees/${commit}?recursive=1`)
   if (tree.truncated) throw new Error('GitHub 目录树响应被截断，拒绝按不完整清单校验')
   const allBlobs = (tree.tree || []).filter((e) => e.type === 'blob')
-  const skipOf = (b) => b.path.startsWith('.github/') || (b.size || 0) > MAX_VENDOR_FILE_BYTES
+  const skipOf = (b) =>
+    SKIP_PREFIXES.some((pre) => b.path.startsWith(pre)) || (b.size || 0) > MAX_VENDOR_FILE_BYTES
   const skipped = allBlobs.filter(skipOf).map((b) => b.path)
   const skippedSet = new Set(skipped)
   const blobs = allBlobs.filter((b) => !skipOf(b))
@@ -158,6 +165,18 @@ async function fetchAndVerifyTree(repo, tag) {
   return { srcDir, files: [...seen].sort(), totalBlobs: allBlobs.length, skipped }
 }
 
+/** 与仓库 Prettier 保持一致：短到能放进一行的字符串数组收成单行（如 ["a", "b"]），避免格式守门报漂移。 */
+export function compactShortStringArrays(text) {
+  return text.replace(/\[\n((?:\s+"(?:[^"\\]|\\.)*",?\n)+)\s+\]/g, (m, body) => {
+    const items = body
+      .split('\n')
+      .map((s) => s.trim().replace(/,$/, ''))
+      .filter(Boolean)
+    const one = `[${items.join(', ')}]`
+    return one.length <= 70 ? one : m
+  })
+}
+
 function applySync({ manifest, latest, commit, srcDir, files, skipped }) {
   // 1) 替换源码：删掉旧源码里已不在新清单的文件（保留我们自己的 VENDOR.md / manifest.json）
   const keep = new Set(['VENDOR.md', 'manifest.json'])
@@ -189,13 +208,14 @@ function applySync({ manifest, latest, commit, srcDir, files, skipped }) {
     tag: latest.tag,
     commit,
     publishedAt: (latest.publishedAt || '').slice(0, 10) || manifest.publishedAt,
-    sourceExcludedFiles: skipped.filter((p) => !p.startsWith('.github/')),
+    sourceExcludedDirs: SKIP_PREFIXES,
+    sourceExcludedFiles: skipped.filter((p) => !SKIP_PREFIXES.some((pre) => p.startsWith(pre))),
     releaseAssets: {
       x64: latest.assets.x64 || manifest.releaseAssets.x64,
       arm64: latest.assets.arm64 || manifest.releaseAssets.arm64,
     },
   }
-  const json = `${JSON.stringify(next, null, 2)}\n`
+  const json = `${compactShortStringArrays(JSON.stringify(next, null, 2))}\n`
   fs.writeFileSync(MANIFEST_PATH, json)
   fs.mkdirSync(path.dirname(RES_MANIFEST), { recursive: true })
   fs.writeFileSync(RES_MANIFEST, json)
@@ -281,7 +301,7 @@ export async function main(argv = process.argv.slice(2)) {
       commit,
       files: files.length,
       skipped,
-      message: `已同步 Smooth v${latest.version}（收录 ${files.length} 个源码文件并逐文件校验通过；目录树共 ${totalBlobs} 个 blob，跳过 ${skipped.length} 个：.github/ 与 >2MB 大文件）`,
+      message: `已同步 Smooth v${latest.version}（收录 ${files.length} 个源码文件并逐文件校验通过；目录树共 ${totalBlobs} 个 blob，跳过 ${skipped.length} 个：不收录目录与 >2MB 大文件）`,
     })
     return 0
   } catch (e) {
