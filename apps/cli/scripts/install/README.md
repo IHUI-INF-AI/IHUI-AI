@@ -50,8 +50,8 @@ Formula 见 [`brew.rb`](./brew.rb)。
 ## 4. Scoop(Windows)
 
 ```powershell
-scoop bucket add ihui https://github.com/ihui/scoop-bucket
-scoop install ihui-ai
+scoop bucket add ihui https://github.com/IHUI-INF-AI/scoop-bucket
+scoop install ihui
 ```
 
 Manifest 见 [`scoop.json`](./scoop.json)。
@@ -135,7 +135,7 @@ ihui                 # 进入交互式 REPL
 npm uninstall -g ihui-cli        # npm
 pnpm remove -g ihui-cli          # pnpm
 brew uninstall ihui-ai            # Homebrew
-scoop uninstall ihui-ai           # Scoop
+scoop uninstall ihui              # Scoop
 choco uninstall ihui-ai           # Chocolatey
 nix profile remove ihui-ai       # Nix
 docker rmi ihui-ai                # Docker(镜像)

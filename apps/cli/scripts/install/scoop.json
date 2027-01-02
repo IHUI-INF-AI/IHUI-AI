@@ -1,23 +1,19 @@
 {
-  "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
-  "version": "1.0.0",
-  "description": "IHUI AI Coding Agent CLI — 对齐统一规范
-  "homepage": "https://aizhs.top",
-  "license": "MIT",
-  "notes": "安装后运行 ihui 启动。如未加入 PATH,请确保 npm 全局 bin 在 PATH(npm prefix -g)。",
-  "depends": "nodejs-lts",
-  "url": "https://registry.npmjs.org/ihui-cli/-/cli-1.0.0.tgz",
-  "hash": "",
-  "post_install": [
-    "npm install -g \"$dir\\package.tgz\" 2>$null",
-    "if (Test-Path \"$dir\\package\") { Copy-Item \"$dir\\package\\*\" \"$dir\" -Recurse -Force }"
-  ],
-  "bin": "ihui.cmd",
-  "checkver": {
-    "url": "https://registry.npmjs.org/ihui-cli",
-    "jsonpath": "$.['dist-tags'].latest"
-  },
-  "autoupdate": {
-    "url": "https://registry.npmjs.org/ihui-cli/-/cli-$version.tgz"
-  }
+    "version": "1.0.0",
+    "description": "IHUI AI Coding Agent CLI",
+    "homepage": "https://github.com/IHUI-INF-AI/IHUI-AI",
+    "license": "Apache-2.0",
+    "depends": "nodejs-lts",
+    "url": "https://registry.npmjs.org/ihui-cli/-/ihui-cli-1.0.0.tgz",
+    "hash": "1ce14e7acbf1cf8d11e7e26e2ec6267f27007da111bbb0c19a7a2899e9487f2e",
+    "extract_dir": "package",
+    "post_install": "Set-Content -Path \"$dir\\ihui.cmd\" -Value \"@echo off`r`nnode `\"$dir\\dist\\index.js`\" %*\" -Encoding Ascii",
+    "bin": "ihui.cmd",
+    "checkver": {
+        "url": "https://registry.npmjs.org/ihui-cli/latest",
+        "jsonpath": "$.version"
+    },
+    "autoupdate": {
+        "url": "https://registry.npmjs.org/ihui-cli/-/ihui-cli-$version.tgz"
+    }
 }

@@ -1543,6 +1543,23 @@ async function collectCliScoop() {
           detail: `Scoop 官方主桶 PR #${pr.number} 已提交，等待仓库审核合并：${pr.url}`,
         })
       }
+      const custom = await fetchWithRetry(
+        'https://raw.githubusercontent.com/IHUI-INF-AI/scoop-bucket/main/bucket/ihui.json',
+        { headers: { 'user-agent': 'ihui-release-board', accept: 'application/json' } },
+        15000,
+      )
+      if (custom.ok) {
+        const cj = await custom.json()
+        const customVersion = String(cj?.version || '').trim()
+        if (/^\d+\.\d+\.\d+/.test(customVersion)) {
+          return makeChannel({
+            ...base,
+            version: customVersion,
+            status: 'online',
+            detail: `Scoop bucket IHUI-INF-AI/scoop-bucket 已发布 v${customVersion}（scoop bucket add ihui https://github.com/IHUI-INF-AI/scoop-bucket && scoop install ihui）`,
+          })
+        }
+      }
       return makeChannel({ ...base, version: null, status: 'blocked', detail: '尚未发布：Scoop 官方主桶未找到 ihui.json（返回 404）' })
     }
     if (!r.ok) return unjudged(base, `Scoop 主桶清单返回 HTTP ${r.status}`)
@@ -2075,6 +2092,20 @@ async function collectNubia() {
 
 async function collectAppchina() {
   const base = { id: 'appchina', category: 'android', name: '应用汇' }
+  // 开发者中心登录会话在浏览器内存态，且企业开发者认证审核期无应用可读；允许用人工实读证据短期兜底（72h 过期）。
+  try {
+    const obs = JSON.parse(readFileSync(join(ROOT, 'appchina-observation.json'), 'utf8'))
+    const age = Date.now() - Date.parse(obs.checkedAt || '')
+    if (obs?.account === '19944894487' && Number.isFinite(age) && age >= 0 && age < 72 * 3600e3) {
+      return makeChannel({
+        ...base,
+        version: obs.version || null,
+        status: obs.status || 'reviewing',
+        detail: obs.detail || '企业开发者认证审核中，等待应用汇审核',
+        source: 'observation',
+      })
+    }
+  } catch {}
   try {
     const r = await fetchWithRetry(
       'https://dev.appchina.com/dev/index',
