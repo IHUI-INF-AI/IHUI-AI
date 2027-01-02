@@ -110,6 +110,7 @@ function runtimeFromOfficialInstall(): TuringRuntime | null {
   if (process.platform !== 'win32') return null
   const roots = [
     'C:\\workbuddy\\versions',
+    'C:\\HRSoftstore\\Install\\WorkBuddy\\versions',
     path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'WorkBuddy', 'versions'),
   ].filter(Boolean)
   for (const root of roots) {
@@ -125,7 +126,20 @@ function runtimeFromOfficialInstall(): TuringRuntime | null {
     }
     for (const version of versions) {
       const unpacked = path.join(root, version, 'resources', 'app.asar.unpacked')
-      const workerPath = path.join(unpacked, 'cli', 'dist', 'turing-device-token-worker.js')
+      const officialWorker = path.join(unpacked, 'cli', 'dist', 'turing-device-token-worker.js')
+      // 2027-01-02：官方安装包 5.13.x 只在 app.asar.unpacked 放了原生 addon，未解包旧 worker；
+      // 用仓库内受版本管理的同协议 worker 直接调用官方原生 SDK，不再因 host 包结构差异找不到运行时。
+      const repoWorker = path.join(
+        REPO_ROOT_FROM_MODULE,
+        'scripts',
+        'workbuddy-turing',
+        'wb-turing-worker.js',
+      )
+      const workerPath = fileExists(officialWorker)
+        ? officialWorker
+        : fileExists(repoWorker)
+          ? repoWorker
+          : ''
       const addonPath = path.join(
         unpacked,
         'native',
@@ -134,7 +148,7 @@ function runtimeFromOfficialInstall(): TuringRuntime | null {
         'Release',
         'turing_sdk.node',
       )
-      if (fileExists(workerPath) && fileExists(addonPath)) {
+      if (workerPath && fileExists(addonPath)) {
         return {
           workerPath,
           addonPath,
@@ -160,6 +174,8 @@ function resolveRuntime(): TuringRuntime {
   const dirs = [
     envDir,
     path.join(REPO_ROOT_FROM_MODULE, 'runtime', 'workbuddy-turing'),
+    // 2027-01-02：与仓库平级的持久运行时根（部署清理/工作树收敛不会扫掉这里）。
+    path.join(REPO_ROOT_FROM_MODULE, '..', 'runtimes', 'workbuddy-turing'),
     path.resolve(process.cwd(), 'runtime', 'workbuddy-turing'),
     path.resolve(process.cwd(), '..', '..', 'runtime', 'workbuddy-turing'),
   ].filter((d): d is string => Boolean(d))
