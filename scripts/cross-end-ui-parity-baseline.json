@@ -1,44 +1,11 @@
 {
-  "counts": {
-    "ModelConfigDialog": 3
-  },
+  "counts": {},
   "radiusCounts": {},
   "elementRadiusCounts": {},
   "webCounts": {},
   "webRadiusCounts": {},
   "webElementRadiusCounts": {},
-  "waivers": {
-    "ModelConfigDialog": {
-      "reason": "RN 端模型配置弹窗已收编共享 Button/OptionChip 与 lucide 矢量图标，三枚仅小程序保留的图形尺寸与选择器布局规格属平台结构差异，登记待后续统一",
-      "until": "2027-03-31",
-      "singleEndTiers": [
-        {
-          "tier": "MODEL_CONFIG_BLOCK_GLYPH_PX",
-          "side": "miniapp",
-          "kind": "element-absent",
-          "element": "小程序模型配置弹窗块级图标尺寸",
-          "reason": "RN 端块级图标统一走共享组件内固定 lucide 图标档，不再读取该独立档；小程序仍按 Taro rpx 换算渲染，属承载结构差异",
-          "until": "2027-03-31"
-        },
-        {
-          "tier": "MODEL_CONFIG_INLINE_GLYPH_PX",
-          "side": "miniapp",
-          "kind": "element-absent",
-          "element": "小程序模型配置弹窗行内小图标尺寸",
-          "reason": "RN 端行内图标已由共享组件与 lucide 图标档统一承接，不再单列该内联档；小程序保留 rpx 换算取数，属平台结构差异",
-          "until": "2027-03-31"
-        },
-        {
-          "tier": "MODEL_CONFIG_SELECTER_SPEC",
-          "side": "miniapp",
-          "kind": "mechanism-variant",
-          "element": "小程序模型配置弹窗模型选择器布局规格",
-          "reason": "小程序模型选择器仍读取该结构规格对象做 rpx 布局；RN 端改用共享 OptionChip/Sheet 组合，不再消费该对象，属平台承载差异",
-          "until": "2027-03-31"
-        }
-      ]
-    }
-  },
+  "waivers": {},
   "webWaivers": {},
   "ledgerVersion": "2026-12-31 全端统一：小程序 FloatBox 改名 GlobalFloatBox 与 RN 对齐、RN ModelConfigDialog 补齐 onResetAll 后，旧「同名不同物/未接线」两条裁决与配对拒绝记录一并撤销，当前只保留零存量配对审计。",
   "pairingRejects": {},

@@ -19,10 +19,10 @@
   "pairedCtaNotVisibleToRule": {
     "addedBy": "本会话 2026-09-24",
     "why": "§4 成对主 CTA,但配对形态在规则视野外(兄弟命名不匹配 / 前景走 JSX prop)。不为此放宽规则,否则\"同一 StyleSheet 内无配对的白卡片\"会一起被放过 —— 那才是 R3 真正要拦的东西。",
-    "sites": {
-      "apps/mobile-rn/src/components/FloatingActionButton.tsx": "fabCircle 底 × fabIcon 字(命名非兄弟对,规则按 X↔XText 配不上);两处都在同一 StyleSheet.create 内"
-    },
-    "howToRetire": "把前景改成与底色同块或兄弟键(chip 组件内部把 color 落到 style),再下调本表"
+    "sites": {},
+    "howToRetire": "把前景改成与底色同块或兄弟键(chip 组件内部把 color 落到 style),再下调本表",
+    "retiredAt": "2027-01-03",
+    "retiredNote": "apps/mobile-rn/src/components/FloatingActionButton.tsx 已随组件统一收编删除(全仓 0 引用),本表销账;该形态如复现由 R3 判据拦新增"
   },
   "ctaFillRenameLedger": {
     "migratedFrom": "brand.ctaFill(2026-09-24 删除,AGENTS §4 品牌 CTA 与 web 同源)",
