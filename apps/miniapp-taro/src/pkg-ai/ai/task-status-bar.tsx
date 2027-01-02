@@ -158,7 +158,7 @@ export default function TaskStatusBar({ cards, isStreaming }: TaskStatusBarProps
             className={view.active ? 'tsb-spin' : undefined}
           />
           <Text className="task-status-bar-headline">
-            {view.headline || t('taskStatus.waiting')}
+            {localizeToolText(view.headline, t) || t('taskStatus.waiting')}
           </Text>
           <Text className="task-status-bar-meta">
             {view.stepTotal > 0
@@ -191,7 +191,8 @@ export default function TaskStatusBar({ cards, isStreaming }: TaskStatusBarProps
                   color={STEP_COLOR[step.status]}
                   className={step.status === 'in_progress' ? 'tsb-spin' : undefined}
                 />
-                <Text className="task-status-step-title">{step.title}</Text>
+                {/* 步骤标题可能由工具调用折算(码名: 参数摘要),与 planSteps 快照同一套本地化 */}
+                <Text className="task-status-step-title">{localizeToolText(step.title, t)}</Text>
                 <Text className="task-status-step-state">{t(STEP_STATUS_KEY[step.status])}</Text>
               </View>
             ))}

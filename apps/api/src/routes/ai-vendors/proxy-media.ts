@@ -401,65 +401,67 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
       // 2027-01-02:本地零成本图文成片档(离线 OpenCV/Pillow 渲染 MP4)。免费 Agnes 2.5-flash
       // 实测持续 503 video_queue_full、付费档余额不足,该档不调用任何外部厂商,也不扣积分。
       if (model === "agnes-video-local") {
-        try {
-          const resp = await aiServiceFetch(request, "/api/video/local", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              prompt: rest.prompt ?? "",
-              duration: Math.max(1, Math.min(15, rest.duration ?? 5)),
-              width: Math.max(320, Math.min(1920, rest.width ?? 1280)),
-              height: Math.max(240, Math.min(1080, rest.height ?? 720)),
-              image,
-            }),
-            timeoutMs: 45_000,
-          });
-          const payload = (await resp.json().catch(() => null)) as {
-            data?: { video_base64?: string; filename?: string };
-            detail?: string;
-          } | null;
-          const videoBase64 = payload?.data?.video_base64 ?? "";
-          if (!resp.ok || !videoBase64) {
-            return reply
-              .status(503)
-              .send(
-                error(503, payload?.detail || "本地视频渲染服务暂时不可用"),
-              );
-          }
-          const uploadDir = publicUploadsDir();
-          if (!existsSync(uploadDir)) mkdirSync(uploadDir, { recursive: true });
-          const fileId = `local-video-${Date.now()}-${randomUUID().slice(0, 8)}.mp4`;
-          writeFileSync(
-            join(uploadDir, fileId),
-            Buffer.from(videoBase64, "base64"),
-          );
-          const videoUrl = `/uploads/${fileId}`;
-          // 保持非终态:taskStore 对 succeeded/failed 会立即删除,前端创建任务后固定轮询
-          // /agnes/video/tasks/:taskId 取 video_url;此处若置 succeeded 会让查询返回 404。
-          const task = createTask(request.userId!, "agnes", "video", {
-            video_url: videoUrl,
-            local_video: true,
-            filename: payload?.data?.filename ?? fileId,
-          });
-          task.status = "running";
-          task.updatedAt = Date.now();
-          return reply.send(
-            success({
-              taskId: task.taskId,
-              status: task.status,
-              raw: task.result,
-            }),
-          );
-        } catch (e) {
-          return reply
-            .status(503)
-            .send(
-              error(
-                503,
-                `本地视频渲染失败: ${e instanceof Error ? e.message : String(e)}`,
-              ),
+        // 异步渲染:本地 5s 720p 成片可能超过前置网关超时,同步等待会 504。
+        // 先建任务立即返回,后台调用 ai-service;前端按既有节奏轮询任务查询取 video_url。
+        const localBody = JSON.stringify({
+          prompt: rest.prompt ?? "",
+          duration: Math.max(1, Math.min(15, rest.duration ?? 5)),
+          width: Math.max(320, Math.min(1920, rest.width ?? 1280)),
+          height: Math.max(240, Math.min(1080, rest.height ?? 720)),
+          image,
+        });
+        const task = createTask(request.userId!, "agnes", "video", {
+          local_video: true,
+          pending: true,
+        });
+        task.status = "running";
+        task.updatedAt = Date.now();
+        void (async () => {
+          try {
+            const resp = await aiServiceFetch(null, "/api/video/local", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: localBody,
+              timeoutMs: 45_000,
+            });
+            const payload = (await resp.json().catch(() => null)) as {
+              data?: { video_base64?: string; filename?: string };
+              detail?: string;
+            } | null;
+            const videoBase64 = payload?.data?.video_base64 ?? "";
+            if (!resp.ok || !videoBase64) {
+              throw new Error(payload?.detail || "本地视频渲染服务暂时不可用");
+            }
+            const uploadDir = publicUploadsDir();
+            if (!existsSync(uploadDir))
+              mkdirSync(uploadDir, { recursive: true });
+            const fileId = `local-video-${Date.now()}-${randomUUID().slice(0, 8)}.mp4`;
+            writeFileSync(
+              join(uploadDir, fileId),
+              Buffer.from(videoBase64, "base64"),
             );
-        }
+            task.result = {
+              video_url: `/uploads/${fileId}`,
+              local_video: true,
+              filename: payload?.data?.filename ?? fileId,
+            };
+            task.updatedAt = Date.now();
+          } catch (e) {
+            task.result = {
+              local_video: true,
+              failed: true,
+              error: `本地视频渲染失败: ${e instanceof Error ? e.message : String(e)}`,
+            };
+            task.updatedAt = Date.now();
+          }
+        })();
+        return reply.send(
+          success({
+            taskId: task.taskId,
+            status: task.status,
+            raw: task.result,
+          }),
+        );
       }
       // 2.5 系列(现存):mode 必填(缺省按有无 image 补 text/image),size 仅 720P(缺省 720P),
       // 不收 width/height/num_frames/frame_rate
@@ -573,13 +575,34 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
         id?: string;
         local_video?: boolean;
         video_url?: string;
+        failed?: boolean;
+        error?: string;
       };
-      if (raw.local_video && raw.video_url) {
+      if (raw.local_video) {
+        if (raw.video_url) {
+          return reply.send(
+            success({
+              ...task,
+              status: "succeeded",
+              result: { video_url: raw.video_url },
+            }),
+          );
+        }
+        if (raw.failed) {
+          return reply.send(
+            success({
+              ...task,
+              status: "failed",
+              error: raw.error || "本地视频渲染失败",
+              result: { error: raw.error || "本地视频渲染失败" },
+            }),
+          );
+        }
         return reply.send(
           success({
             ...task,
-            status: "succeeded",
-            result: { video_url: raw.video_url },
+            status: "running",
+            result: { status: "running" },
           }),
         );
       }

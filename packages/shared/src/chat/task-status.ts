@@ -187,6 +187,67 @@ export function summarizeFileChanges(changes: readonly FileChangeStat[]): FileCh
 /** 状态条整体态势 */
 export type TaskStatusKind = 'running' | 'completed' | 'failed' | 'interrupted' | 'idle'
 
+/** 步骤标签里取"关键参数摘要"的入参键顺序(与 ai-service `_build_plan_snapshot` 逐字同序) */
+const STEP_LABEL_ARG_KEYS = ['command', 'query', 'path', 'file', 'url', 'pattern', 'name'] as const
+
+function toolCallStepLabel(toolName: string, args: Record<string, unknown> | undefined): string {
+  if (args) {
+    for (const key of STEP_LABEL_ARG_KEYS) {
+      const value = args[key]
+      if (typeof value === 'string' && value.trim() !== '') {
+        return `${toolName}: ${value.trim().slice(0, 80)}`
+      }
+    }
+  }
+  return toolName
+}
+
+/** 工具调用状态 → 步骤状态(与 plan_updated 的三态口径一致) */
+function toolCallStepStatus(call: ToolCall): PlanStepStatus {
+  switch (call.status) {
+    case 'running':
+      return 'in_progress'
+    case 'success':
+      return 'completed'
+    case 'error':
+      return 'failed'
+    case 'cancelled':
+      return 'skipped'
+    // 历史回放的号池 toolCalls 没带 status(落库形只有 id/name/args/result/isError):
+    // 有结果即已跑完,isError 判失败 —— 不能当 pending 永远挂着。
+    default:
+      return call.isError ? 'failed' : 'completed'
+  }
+}
+
+/**
+ * 消息级 toolCalls → 步骤清单(PlanStep[])。
+ *
+ * 号池通道(api 的 pool-chat-stream)只发 tool-call-start / tool-result,不发 plan_updated,
+ * 只认 planSteps 会让步骤区永远是空的。这里把每次工具调用折成一步,标题与 ai-service
+ * `_build_plan_snapshot` 逐字同形(`工具码名: 关键参数摘要`),渲染层既有 `humanizeToolText`
+ * 会把码名换成各端本地化功能名 —— 不另造第二套措辞、也不新增文案键。
+ *
+ * planSteps 非空时由调用方优先用权威快照(本函数只在无 plan_updated 的链路兜底)。
+ */
+export function planStepsFromToolCalls(toolCalls: readonly ToolCall[] | undefined): PlanStep[] {
+  if (!toolCalls || toolCalls.length === 0) return []
+  const out: PlanStep[] = []
+  toolCalls.forEach((call, index) => {
+    const step: PlanStep = {
+      id: call.id || `step-${index}`,
+      step: toolCallStepLabel(call.toolName, call.args),
+      status: toolCallStepStatus(call),
+    }
+    if (call.status === 'error' || call.isError) step.error = true
+    if (typeof call.durationMs === 'number' && call.durationMs >= 0) {
+      step.durationMs = call.durationMs
+    }
+    out.push(step)
+  })
+  return out
+}
+
 /** 状态条里的单个步骤视图项 */
 export interface TaskStatusStepView {
   id: string
@@ -243,7 +304,10 @@ function firstStepInStatus(steps: readonly PlanStep[], status: PlanStepStatus): 
  * 执行中。渲染层据此整体不挂载节点,保证空闲时输入框上方零视觉噪音。
  */
 export function deriveTaskStatusBar(input: TaskStatusBarInput): TaskStatusBarViewModel | null {
-  const steps = input.planSteps
+  // 步骤来源:plan_updated 权威快照优先;没有快照的链路(号池通道只有 tool-call-start /
+  // tool-result)从本轮工具调用折算步骤 —— 两种链路都能长出 Qoder 式「步骤 x / y」。
+  const steps: readonly PlanStep[] =
+    input.planSteps.length > 0 ? input.planSteps : planStepsFromToolCalls(input.toolCalls)
   const fileChanges = input.fileChanges ?? computeFileChanges(input.toolCalls)
   const summary = summarizeFileChanges(fileChanges)
   const total = steps.length
