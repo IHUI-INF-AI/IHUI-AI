@@ -2745,5 +2745,40 @@ async def test_run_batch_records_last_result_for_spaced_retry(monkeypatch):
     assert cs._is_transient_network_failure(stats["last_result"]) is True
 
 
+async def test_spaced_plan_reconciles_manual_checkin_into_done(monkeypatch):
+    """已入计划后手动签到成功,下轮对账必须标 done 并清 next_try,不再重复打接口。"""
+    sched = cs.CheckinScheduler()
+    now = datetime(2027, 1, 2, 14, 40, tzinfo=cs._CN_TZ)
+    state = {
+        "day": "2027-01-02",
+        "slots": {"3573": "2027-01-02T09:22:00+08:00"},
+        "attempts": {"3573": 2},
+        "next_try": {"3573": "2027-01-02T15:46:00+08:00"},
+        "done": {},
+        "last_start_at": None,
+    }
+
+    async def _load(_label: str) -> tuple[list[dict[str, Any]], dict[int, datetime]]:
+        return [_full_acc(3573, "minimax:cn")], {}
+
+    async def _records(_since: datetime) -> list[dict[str, Any]]:
+        return [
+            {
+                "account_id": 3573,
+                "ok": True,
+                "action": "skip_already",
+                "created_at": datetime(2027, 1, 2, 13, 38, tzinfo=cs._CN_TZ),
+            }
+        ]
+
+    monkeypatch.setattr(cs, "_load_spaced_state", lambda: state)
+    monkeypatch.setattr(cs, "_save_spaced_state", lambda _s: None)
+    monkeypatch.setattr(sched, "_load_accounts_and_cooldowns", _load)
+    monkeypatch.setattr(cs.checkin_store, "list_records_since", _records)
+    out = await sched._ensure_spaced_plan(now)
+    assert out["done"]["3573"]["result"] == "already_today"
+    assert "3573" not in (out.get("next_try") or {})
+
+
 # [IHUI-AI-PROVENANCE-TAIL]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

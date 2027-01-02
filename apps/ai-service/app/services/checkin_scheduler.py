@@ -2147,6 +2147,39 @@ class CheckinScheduler:
                     if str(acc["id"]) in plan
                 ),
             )
+        # 已入计划但之后被手动签到/其它路径结算的号回填 done:
+        # 只在补排新号时查记录不够 —— 3573 在 13:38 手动签到成功后仍挂着
+        # 15:46 的 next_try,到点会再打一次幂等接口。每轮对未完成槽位对账,
+        # 已有今日 ok 即标完成并清掉 pending 重试。
+        slots = state.get("slots") or {}
+        done_map = state.setdefault("done", {})
+        pending_keys = [
+            str(acc["id"])
+            for acc in accounts
+            if str(acc["id"]) in slots and not done_map.get(str(acc["id"]))
+        ]
+        if pending_keys:
+            cn_today = now.astimezone(_CN_TZ).date()
+            try:
+                records = await checkin_store.list_records_since(_cn_day_start(cn_today))
+                settled = {
+                    r["account_id"] for r in records if _settled_today(r, cn_today)
+                }
+            except Exception as e:  # noqa: BLE001 - 读记录失败时照旧按计划走,不阻断
+                settled = set()
+                logger.warning("[checkin_scheduler] 分散槽位对账读今日记录失败: %s", e)
+            newly = 0
+            for key in pending_keys:
+                if int(key) in settled:
+                    done_map[key] = {"at": now.isoformat(), "result": "already_today"}
+                    (state.get("next_try") or {}).pop(key, None)
+                    newly += 1
+            if newly:
+                _save_spaced_state(state)
+                logger.info(
+                    "[checkin_scheduler] 分散槽位对账回填 %d 个今日已结算号(不再重复打接口)",
+                    newly,
+                )
         return state
 
     async def _qoder_activity_live(self, acc: dict[str, Any]) -> tuple[bool, str]:
