@@ -234,8 +234,8 @@ function assertHomeSpec() {
  *   RULE-3c 页头:PageHeader.host 的 paddingHorizontal 必须写 `rnSpacingFor.pagePadX`,
  *            NavBar 侧槽必须走 `NAVBAR_SIDE_PADDING_PX`。
  *
- * 豁免:页面显式 `<PageShell|PageFrame gutter={0}>`(全宽/沉浸页,页面自己管留白)。
- *       行内 `page-gutter-exempt: <原因>` 亦放行,原因必填。
+ * 显式全宽/沉浸页:通过 `<PageShell|PageFrame gutter={0}>` 明确声明页面自己管留白。
+ * 不提供行内豁免标记;未显式声明的页面一律按骨架 gutter 判。
  *
  * 边界:本判据只认"挂骨架的页"。不用骨架的独立实现不在射程内(它们没有骨架给的 gutter,
  * 水平留白必须自己写),不得把本门当"全仓所有页留白都已收口"。
@@ -259,7 +259,6 @@ function assertPageGutter() {
     if (!/<Glass(?:Page|Screen)\b/.test(source)) continue
     // 显式全宽页:页面自己管留白,本判据不接管
     if (/<Glass(?:Page|Screen)\b[^>]*\bgutter=\{\s*0\s*\}/.test(source)) continue
-    if (/page-gutter-exempt:/.test(raw)) continue
 
     const keys = new Map()
     // 只取 PageShell/PageFrame 标签**自身**属性区里的 style(不含 `<`/`>`),
@@ -294,7 +293,7 @@ function assertPageGutter() {
       if (value === null) continue
       const line =
         `${rel} [${rule}] ${key} 带水平留白 ${value}:页面留白已由 PageFrame.gutter 统一承担` +
-        `(全宽页请显式传 gutter={0},或行内写 page-gutter-exempt: <原因>)`
+        `(全宽页请显式传 gutter={0})`
       // 3a 是页根容器(View,在 ScrollView 外面)与 gutter 真叠加 ⇒ 双重留白,必须阻断;
       // 3b 是主滚动体的旧值,PageFrame 把 gutter 追加在 contentContainerStyle 末尾会
       // 覆盖它 ⇒ 视觉上是死代码,只作清理提示(warn),避免几十个存量屏一次判红成恒红门。

@@ -18,58 +18,52 @@
  *   L2 卡片/面板/弹层/表单块 = surface.card
  *   L3 卡片内次级条/输入框 = surface.inputBg;小块标签/头像底 = surface.muted
  *
- * 判据:
+ * 判据(全零豁免,不提供行内或文件级豁免口子):
  *   R1(blocking)`backgroundColor: *.surface.light` —— 硬编码浅色容器,两态恒亮,
- *      深色下融进页底。确属控件(开关滑块/分段抬起滑块/页头高光线)才可用行内
- *      `surface-light-exempt: <原因>` 豁免,作用域 = 所在 style 块。
- *      悬浮控件不在 R1 射程内:`position: 'absolute'` 的块是压在图片/地图/画布上的浮层,
- *      本来就该在两态都读得出(不是"页面里的一块区域"),用页底色反而会糊进底图。
+ *      深色下融进页底。悬浮控件(绝对定位)、半透明玻璃材质与二维码恒亮底按结构放行;
+ *      不再提供行内豁免。
  *   R2(blocking)`backgroundColor: *.surface.bg` 落在 card/panel/box/sheet 等卡片键上 ——
  *      与页底同色 = 卡片不可见。存量已归零(2026-12-10),升 blocking 防回潮。
  *   R3(blocking)页面级根容器(`flex: 1` + root 型键)底色只许 `surface.bg` / `transparent` /
  *      不写底色(由导航器 sceneStyle 铺)。整页刷成 card/muted 会让"整屏变成一张卡"。
  *      全屏黑底(视频播放 / 扫码 / 图片标注,gray.black / surface.dark)与遮罩层 overlay.*
- *      直接放行;页底取自局部变量时行内写 `page-bg-exempt: <原因>` 豁免。
+ *      按结构放行;不再接受局部变量借口。
  *   R4(blocking)大块区域容器(region 型键 + padding + 圆角 + 无固定高度)禁 `surface.muted`
  *      / `surface.inputBg` —— muted 在亮档比卡暗(下沉)、暗档比卡亮(浮起),同一令牌两主题
- *      语义相反,铺在大块上就是"有些块浮起、有些块下沉"的不一致。确需保留(工具栏槽 / 图位
- *      占位底)行内写 `region-bg-exempt: <原因>` 豁免。
+ *      语义相反,铺在大块上就是"有些块浮起、有些块下沉"的不一致。
  *   R5(blocking)输入框族键(input / searchInput / commentInput / editorInput / textarea …)
  *      底色必须是 `surface.inputBg` —— 用 `surface.bg` 在暗档会比输入框档更暗、与卡片糊在一起,
- *      输入框就"消失"了。确需随卡片同底时行内写 `input-bg-exempt: <原因>` 豁免。
+ *      输入框就"消失"了。
  *   R6(blocking)区域/行容器禁铺 `surface.bg` —— 页底只属于页面根,内层刷页底色就是在卡片里
- *      打一块同色洞。页面根形状(flex:1 且无内边距)与全屏画布写 `region-bg-exempt` 放行。
+ *      打一块同色洞。页面根形状按结构放行。
  *   R7(blocking)描边只许七线型 `tokens.line.*`,`tk.border.light` / `tk.border.medium` 旧族零容忍
  *      —— 2026-12-14 全仓一次性收编(543 处 / 246 文件),立判据防回潮。旧族值与角色档不同源
  *      (亮档 0.16 vs 0.18、暗档 0.20 vs 0.22),两套并存即两套观感,故不给豁免口子。
  *   R8(blocking)className 风格的 Tailwind 屏/组件禁写调色板工具类(bg-gray-100 / border-neutral-200 /
  *      text-red-600 / bg-white 等)作容器底/描边/状态字色,必须走语义令牌类;带 `/NN` 透明档的
- *      遮罩浮层(bg-black/40)放行,图片上的白点浮层写 `palette-bg-exempt: <原因>` 豁免。
+ *      遮罩浮层(bg-black/40)按结构放行。
  *   R9(blocking)后缀区域容器(Row/Wrap/Body/Content/Area/Section/Block/Group/Inner 结尾)禁铺
  *      `surface.card`(仅限「无圆角、无固定高度」的满宽平铺形状)—— 2026-12-17 立,ConversationHistory
  *      的 searchRow/importRow/noticeRow/filterRow、StudyIndex 的 searchBar/scrollTitleWrap 等通栏白带
  *      即从此词缝漏出。同日二次扩面:Bar/Header/Footer/Toolbar/Strip/Banner 结尾同判(上一轮把
  *      searchBar 自测写成 0 例,StudyIndex.searchBar / topic-detail header 通栏白带因此留存)。
- *      带圆角的卡片、固定高条、弹层内体(popup/sheet/modal 前缀)、停靠底栏(chrome 条)与
- *      `region-bg-exempt: <原因>` 放行。
+ *      带圆角的卡片、固定高条、弹层内体(popup/sheet/modal 前缀)按结构放行。
  *   R10(blocking)卡片内次级块(Object Content/Prompt/Code/Url/Field 结尾 + 内边距或圆角)禁铺
  *      `surface.bg` —— 四层契约 L3 要走 `surface.inputBg`;铺页底色是在卡片里打一块灰洞。
  *   R11(blocking)弹层/面板键(Popup/Modal/Dialog/Sheet 结尾)禁铺 `surface.bg` —— 弹层一律
  *      `surface.card`,铺页底会与页底同色、浮不出来。
  *   R12(blocking)className 卡片禁叠静息描边 —— `bg-card` 同串再写 `border border-line-container/strong`
  *      即回归「卡片四边框」旧观感(2026-12-17 定档:静息卡片无描边,靠底色+圆角+间距分层)。
- *      交互控件/浮层确有描边需求时行内写 `card-border-exempt: <原因>`。
  *   R13(blocking)className 大块容器禁铺 `bg-muted` 实底 —— 四层契约 L1 区域容器透明,
- *      `bg-muted` 只许小块标签/头像底(px-2 py-0.5 档);确需保留写 `region-bg-exempt: <原因>`。
+ *      `bg-muted` 只许小块标签/头像底(px-2 py-0.5 档)。
  *   R14(blocking)NativeWind 屏的水平留白统一走 `rnSpacingFor.pagePadX`(8dp),className 禁写
- *      `mx-4` / `px-4`(16dp)与页面内容容器错位;确需特例写 `page-gutter-exempt: <原因>`。
+ *      `mx-4` / `px-4`(16dp)与页面内容容器错位。
  *   R15(blocking)嵌套同底色(2026-12-19 立):沿 JSX 祖先链找最近一个真正上色的面,
- *      内层再铺同档 card / muted(卡里套同色卡、muted 里套 muted)导致边界消失即红;
- *      行内写 `nested-surface-exempt: <原因>` 豁免(如 Android elevation 投影外框)。
+ *      内层再铺同档 card / muted(卡里套同色卡、muted 里套 muted)导致边界消失即红。
  *   R16(blocking)cardSurface 卡片叠静息描边(2026-12-20 立):`...cardSurface(...)` 已承诺
  *      无描边/无投影,块内再写非零 `borderWidth` 会因缺 borderColor 落到平台默认黑框,
- *      与其余静息卡片不一致;需要强调的交互卡/浮卡改用 cardSurfaceRaised 或写
- *      `card-border-exempt: <原因>`。
+ *      与其余静息卡片不一致;需要强调的交互卡/浮卡改用 cardSurfaceRaised。
+ *   R17(blocking)已废除的旧行内/文件级豁免标记一旦出现即判红,且不跳过其余判据扫描。
  *
  * 用法:
  *   node scripts/check-rn-surface-layers.mjs            # 判仓库
@@ -102,7 +96,6 @@ const TOKEN = '(?:tk|tokens|tone|_tk|baseTokens|lightTokens|darkTokens|theme|t)'
  */
 const LIGHT_BG_RE = new RegExp(`backgroundColor\\s*:\\s*[^,;}\\n]*\\.surface\\.light\\b`)
 const BG_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.bg\\b`)
-const WAIVER_RE = /surface-light-exempt\s*:/
 /** R1 放行:半透明玻璃材质(`withAlpha(<亮色>, 0.9)` 包一层,页头/浮层不是实底容器) */
 const GLASS_ALPHA_RE = /withAlpha\([^)]*\.surface\.light\b/
 /** R1 放行:二维码恒亮底 —— 必须取**亮色板**书面白(rnLightTokens/lightTokens/baseTokens),
@@ -111,8 +104,6 @@ const QR_FIXED_LIGHT_RE = /(?:rnLightTokens|lightTokens|baseTokens)\.surface\.li
 const QR_KEY_RE = /qr/i
 /** 悬浮控件判据:绝对定位块压在图片/地图/画布上,不是页面里的"区域",不归 R1 管 */
 const FLOATING_RE = /position\s*:\s*['"]absolute['"]/
-/** R3 豁免:页底取自局部变量(门静态看不到变量值,由作者自证等于 surface.bg) */
-const PAGE_BG_OK_RE = /page-bg-exempt\s*:/
 /** R3 白名单:遮罩层天然不是页底色 */
 const OVERLAY_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.overlay\\.`)
 /** R3 白名单:全屏黑底(gray.black / surface.dark)本身就不可能等于页底色,直接放行 */
@@ -121,8 +112,6 @@ const FULLBLACK_RE = new RegExp(
 )
 /** R3 白名单:web 桩件目录(编译替身,不是产品界面) */
 const STUB_PATH_RE = /src\/lib\/web-stubs\//
-/** R4 豁免:区域容器确需铺灰底(工具栏槽 / 图位占位底) */
-const REGION_BG_OK_RE = /region-bg-exempt\s*:/
 /** R5 输入框族键:枚举表 + 后缀兜底(input/textarea/field 结尾,新起名不再漏判) */
 const INPUT_KEY_RE =
   /^(input|searchInput|chatInput|messageInput|commentInput|editorInput|textInput|textarea|field|nameInput|titleInput|codeInput|descInput|promptInput|replyInput)$/
@@ -136,8 +125,6 @@ const INPUT_FONT_RE = /fontSize\s*:/
 const INPUT_WRONG_BG_RE = new RegExp(
   `backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.(bg|muted|card)\\b`,
 )
-/** R5 豁免:输入框确需随卡片同底 */
-const INPUT_BG_OK_RE = /input-bg-exempt\s*:/
 /** R7 描边旧族:2026-12-14 已零残留,再出现即回潮(值也不同源,不容辩) */
 const LEGACY_STROKE_RE =
   /\b(?:tk|tokens|tone|theme|baseTokens|lightTokens|darkTokens|t)\.border\.(?:light|medium)\b/
@@ -150,11 +137,13 @@ const LEGACY_STROKE_RE =
  * 与 tokens 语义档不是同源值,亮暗两态对不上,一屏内并存多套底色。
  * 判据:源码行(剥掉行尾注释,跳过纯注释行)里出现无透明档的调色板 bg-/border-/text- 工具类即红。
  * 压在图片/视频上的半透明遮罩(bg-black/40、bg-white/15)带 `/NN` 透明档,不是实底容器,放行。
- * 行内或紧邻上一行写 `palette-bg-exempt: <原因>` 豁免。
+ * 不再提供行内或文件级豁免;旧标记由 R17 直接判红。
  */
 const PALETTE_UTIL_RE =
   /(?<![\w-])(?:dark:)?(?:bg|border|text)-(?:neutral|gray|slate|zinc|stone|white|black|orange|amber|red|emerald|green|blue|sky|indigo|violet|purple|pink|rose)(?:-\d{2,3})?(?![\w-])/g
-const PALETTE_EXEMPT_RE = /palette-bg-exempt\s*:/
+/** R17:已废除的旧豁免标记总表,出现即判红(不跳过其余判据)。 */
+const RETIRED_EXEMPT_RE =
+  /\b(?:surface-light-exempt|page-bg-exempt|region-bg-exempt|input-bg-exempt|palette-bg-exempt|palette-exempt-file|card-border-exempt|page-gutter-exempt|nested-surface-exempt)\b/
 
 /** 页面级根容器键 */
 const ROOT_KEY_RE =
@@ -186,7 +175,7 @@ const REGION_SUFFIX_RE =
 /** R9 条类区域键(2026-12-17 二次扩面):Bar/Header/Footer/Toolbar/Strip/Banner 结尾的键。
  *  立因:上一轮误以为 searchBar 已被 R9 覆盖(自测还把 searchBar 写成 0 例),实测 StudyIndex.searchBar、
  *  topic-detail header 仍在刷通栏白带 —— 词缝就在后缀表只写了 Row 没写 Bar/Header/Footer。
- *  停靠底栏/弹窗内条/全屏画布工具条确需随卡面时,块内写 region-bg-exempt: <原因>(与 R4/R9 同一豁免)。 */
+ *  停靠底栏/弹窗内条/全屏画布工具条按四层契约改结构,不提供行内豁免。 */
 const REGION_BAR_SUFFIX_RE = /(bar|header|footer|toolbar|strip|banner)$/i
 /** R11 弹层键:弹层/面板一律 surface.card,铺页底色 = 与页底同色的"假弹层" */
 const OVERLAY_KEY_SUFFIX_RE = /(popup|modal|dialog|sheet)$/i
@@ -197,7 +186,6 @@ const REGION_SUFFIX_EXEMPT_CTX_RE = /(popup|sheet|modal|dialog|card|panel)/i
 /** 任意圆角键(borderTopLeftRadius / borderBottomLeftRadius …)都算卡片形状 */
 const ANY_RADIUS_RE =
   /border(?:TopLeft|TopRight|BottomLeft|BottomRight|StartStart|StartEnd|EndStart|EndEnd)?Radius\s*:/
-/** R9 豁免:区域条确需铺卡面(弹层内条 / 表单块内条) */
 /** 卡片类键:落在这些键上的 surface.bg = 与页底同色卡片
  *  枚举表之外再按后缀兜底(Card/Sheet/Panel/Box 结尾即卡片族),避免"新起个名字就漏判";
  *  不含 Item/Tile 后缀那些是列表行与小件,不是卡片面。 */
@@ -281,10 +269,9 @@ function extractInlineStyleObjects(src) {
  * 四层契约里 card 与 muted 是相邻两层,同一个面内再铺同档底色 ⇒ 边界直接消失
  * (卡里再套一张同色卡、muted 块里再套 muted 块),看着就像"容器没边界/脏了一坨"。
  * 判据:沿 JSX 祖先链找最近一个真正上色的面(transparent 不遮住更外层,不重置),
- * 内层若铺了与最近祖先相同的 card/muted 即红;行内写 `nested-surface-exempt: <原因>` 豁免。
+ * 内层若铺了与最近祖先相同的 card/muted 即红。
  * 只认静态可判的 StyleSheet / 内联对象 / 三元分支;未知动态色按非令牌面截断,不猜。
  */
-const NESTED_SURFACE_WAIVER_RE = /nested-surface-exempt\s*:/
 const NESTED_BASE_CARD_COMPONENTS = new Set(['BottomPops', 'Card'])
 const SURFACE_CLASSES = ['card', 'muted', 'bg', 'input', 'other', 'transparent']
 
@@ -410,7 +397,6 @@ function judgeNestedSurfaces(src, relPath = '') {
   }
   collectPlainStyleObjects(sf)
 
-  const lines = src.split('\n')
   function walk(node, nearest, inAbsolute) {
     let nextNearest = nearest
     let nextAbsolute = inAbsolute
@@ -463,11 +449,7 @@ function judgeNestedSurfaces(src, relPath = '') {
         [...ownPainted].some((c) => (c === 'card' || c === 'muted') && nearest.has(c))
       ) {
         const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
-        const windowText = lines
-          .slice(Math.max(0, line - 4), Math.min(lines.length, line + 3))
-          .join('\n')
-        const waived = NESTED_SURFACE_WAIVER_RE.test(windowText)
-        if (!waived && !nextAbsolute) {
+        if (!nextAbsolute) {
           const same = [...ownPainted].find((c) => nearest.has(c))
           findings.push({
             line,
@@ -493,14 +475,12 @@ function judgeSource(src, relPath = '') {
   const warn = []
   const isStub = STUB_PATH_RE.test(relPath)
   for (const block of extractStyleBlocks(src)) {
-    // 豁免标记允许写在样式块内,或紧邻样式键上一行(单行样式的注释位)
-    const waived = WAIVER_RE.test(block.text) || WAIVER_RE.test(block.prefix || '')
     // 悬浮控件(绝对定位浮层)不是"页面里的区域",不归 R1 管
     const floating = FLOATING_RE.test(block.text)
     // 半透明玻璃材质 / 二维码恒亮底:两者都不是"随主题刷的实底容器",按放行处理
     const glassAlpha = GLASS_ALPHA_RE.test(block.text)
     const qrFixedLight = QR_KEY_RE.test(block.key) && QR_FIXED_LIGHT_RE.test(block.text)
-    if (LIGHT_BG_RE.test(block.text) && !waived && !floating && !glassAlpha && !qrFixedLight) {
+    if (LIGHT_BG_RE.test(block.text) && !floating && !glassAlpha && !qrFixedLight) {
       blocking.push({
         line: block.line,
         key: block.key,
@@ -528,17 +508,14 @@ function judgeSource(src, relPath = '') {
       INPUT_PAD_RE.test(block.text) &&
       INPUT_FONT_RE.test(block.text)
     if (isInputKey && isInputShape && INPUT_WRONG_BG_RE.test(block.text)) {
-      const okInput = INPUT_BG_OK_RE.test(block.text) || INPUT_BG_OK_RE.test(block.prefix || '')
-      if (!okInput) {
-        blocking.push({
-          line: block.line,
-          key: block.key,
-          rule: 'R5',
-          detail: '输入框用非输入档底色(bg/muted/card),暗档与卡片糊在一起或两主题反语义',
-        })
-      }
+      blocking.push({
+        line: block.line,
+        key: block.key,
+        rule: 'R5',
+        detail: '输入框用非输入档底色(bg/muted/card),暗档与卡片糊在一起或两主题反语义',
+      })
     }
-    // R3:页面级根容器只许 bg / transparent / 不写底色;全屏黑与局部变量页底需显式豁免
+    // R3:页面级根容器只许 bg / transparent / 不写底色
     if (!isStub && ROOT_KEY_RE.test(block.key) && /flex\s*:\s*1\b/.test(block.text)) {
       const painted = /backgroundColor\s*:/.test(block.text)
       const isBg =
@@ -546,8 +523,7 @@ function judgeSource(src, relPath = '') {
         /backgroundColor\s*:\s*['"]transparent['"]/.test(block.text) ||
         OVERLAY_RE.test(block.text) ||
         FULLBLACK_RE.test(block.text)
-      const waivedR3 = PAGE_BG_OK_RE.test(block.text) || PAGE_BG_OK_RE.test(block.prefix || '')
-      if (painted && !isBg && !waivedR3) {
+      if (painted && !isBg) {
         blocking.push({
           line: block.line,
           key: block.key,
@@ -560,8 +536,7 @@ function judgeSource(src, relPath = '') {
     if (REGION_KEY_RE.test(block.key) && MUTED_BG_RE.test(block.text)) {
       const small = FIXED_HEIGHT_RE.test(block.text)
       const regional = PAD_RE.test(block.text) && RADIUS_RE.test(block.text)
-      const ok = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
-      if (regional && !small && !ok) {
+      if (regional && !small) {
         blocking.push({
           line: block.line,
           key: block.key,
@@ -575,15 +550,10 @@ function judgeSource(src, relPath = '') {
     // 内层容器刷 surface.bg 后,亮档在白色卡片里打出一块灰洞、暗档在深卡里打出一块亮洞,
     // 同一页里就出现「有的块浮起、有的块下沉」;它和 R2(卡片键用页底色)是同一病灶的两个面,
     // R2 只认卡片键,row/body/list 这些容器此前全从词缝里逃逸。
-    // 页面根形状(flex:1 且无内边距)不判;全屏画布/视频页确需铺底时行内写 region-bg-exempt: <原因>。
+    // 页面根形状(flex:1 且无内边距)不判。
     if (!isStub && INNER_REGION_KEY_RE.test(block.key) && BG_BG_RE.test(block.text)) {
       const pageRootLike = /flex\s*:\s*1\b/.test(block.text) && !PAD_RE.test(block.text)
-      const okR6 =
-        PAGE_BG_OK_RE.test(block.text) ||
-        PAGE_BG_OK_RE.test(block.prefix || '') ||
-        REGION_BG_OK_RE.test(block.text) ||
-        REGION_BG_OK_RE.test(block.prefix || '')
-      if (!floating && !pageRootLike && !okR6) {
+      if (!floating && !pageRootLike) {
         blocking.push({
           line: block.line,
           key: block.key,
@@ -602,12 +572,7 @@ function judgeSource(src, relPath = '') {
       const pageRootLike =
         (/flex\s*:\s*1\b/.test(block.text) || /flexGrow\s*:/.test(block.text)) &&
         !PAD_RE.test(block.text)
-      const okR6 =
-        PAGE_BG_OK_RE.test(block.text) ||
-        PAGE_BG_OK_RE.test(block.prefix || '') ||
-        REGION_BG_OK_RE.test(block.text) ||
-        REGION_BG_OK_RE.test(block.prefix || '')
-      if (!floating && !pageRootLike && !okR6) {
+      if (!floating && !pageRootLike) {
         blocking.push({
           line: block.line,
           key: block.key,
@@ -620,7 +585,7 @@ function judgeSource(src, relPath = '') {
     // 立因(李总 2026-12-17 实报):ConversationHistory 的 searchRow/importRow/noticeRow/filterRow、
     // StudyIndex 的 searchBar/scrollTitleWrap 等通栏行盒刷 surface.card,页底上横着几条白带;
     // 区域容器按四层契约应透明(靠间距分组),只有卡片/面板/弹层才铺 card 且必须带圆角。
-    // 弹层内体(popupBody 等)、带圆角的卡片、固定高条、浮层、带 region-bg-exempt 的显式豁免放行。
+    // 弹层内体(popupBody 等)、带圆角的卡片、固定高条、浮层按结构放行。
     if (
       !isStub &&
       REGION_SUFFIX_RE.test(block.key) &&
@@ -631,8 +596,7 @@ function judgeSource(src, relPath = '') {
         ANY_RADIUS_RE.test(block.text) ||
         FIXED_HEIGHT_RE.test(block.text) ||
         /minHeight\s*:\s*(?:[0-9]{1,3}\s*[,}]|rnControlHeight|rnp\()/.test(block.text)
-      const okR9 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
-      if (!floating && !shaped && !okR9) {
+      if (!floating && !shaped) {
         blocking.push({
           line: block.line,
           key: block.key,
@@ -653,8 +617,7 @@ function judgeSource(src, relPath = '') {
         ANY_RADIUS_RE.test(block.text) ||
         FIXED_HEIGHT_RE.test(block.text) ||
         /minHeight\s*:\s*(?:[0-9]{1,3}\s*[,}]|rnControlHeight|rnp\()/.test(block.text)
-      const okR9 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
-      if (!floating && !shaped && !okR9) {
+      if (!floating && !shaped) {
         blocking.push({
           line: block.line,
           key: block.key,
@@ -671,9 +634,8 @@ function judgeSource(src, relPath = '') {
       BG_BG_RE.test(block.text) &&
       (PAD_RE.test(block.text) || ANY_RADIUS_RE.test(block.text))
     ) {
-      const okR10 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
       const pageRootLike = /flex\s*:\s*1\b/.test(block.text) && !PAD_RE.test(block.text)
-      if (!floating && !okR10 && !pageRootLike) {
+      if (!floating && !pageRootLike) {
         blocking.push({
           line: block.line,
           key: block.key,
@@ -684,8 +646,7 @@ function judgeSource(src, relPath = '') {
     }
     // R11(2026-12-17 立):弹层/面板键铺页底色 —— 弹层一律 surface.card;铺 bg 会与页底同色、浮不出来。
     if (!isStub && OVERLAY_KEY_SUFFIX_RE.test(block.key) && BG_BG_RE.test(block.text)) {
-      const okR11 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
-      if (!floating && !okR11) {
+      if (!floating) {
         blocking.push({
           line: block.line,
           key: block.key,
@@ -700,16 +661,12 @@ function judgeSource(src, relPath = '') {
       const bw = bodyNoComments.match(/borderWidth\s*:\s*([^,\n}]+)/)
       const bwValue = bw ? bw[1].trim() : ''
       const hasPositiveBorder = bwValue.length > 0 && !/^0(?:\D|$)/.test(bwValue)
-      const okR16 =
-        /card-border-exempt\s*:/.test(block.text) ||
-        /card-border-exempt\s*:/.test(block.prefix || '')
-      if (/\.\.\.\s*cardSurface\s*\(/.test(bodyNoComments) && hasPositiveBorder && !okR16) {
+      if (/\.\.\.\s*cardSurface\s*\(/.test(bodyNoComments) && hasPositiveBorder) {
         blocking.push({
           line: block.line,
           key: block.key,
           rule: 'R16',
-          detail:
-            'cardSurface 静息卡片叠描边(改为无描边或 cardSurfaceRaised;特例写 card-border-exempt: 原因)',
+          detail: 'cardSurface 静息卡片叠描边(改为无描边或 cardSurfaceRaised)',
         })
       }
     }
@@ -718,11 +675,10 @@ function judgeSource(src, relPath = '') {
   // 内联 JSX style 的 R1 补扫(与 StyleSheet 块同一把尺):`style={{ ... surface.light }}` 也是容器底。
   // 浮层(absolute)/玻璃(withAlpha)/二维码恒亮底(亮色板)照旧放行。
   for (const block of extractInlineStyleObjects(src)) {
-    const waived = WAIVER_RE.test(block.text)
     const floating = FLOATING_RE.test(block.text)
     const glassAlpha = GLASS_ALPHA_RE.test(block.text)
     const fixedLight = QR_FIXED_LIGHT_RE.test(block.text)
-    if (LIGHT_BG_RE.test(block.text) && !waived && !floating && !glassAlpha && !fixedLight) {
+    if (LIGHT_BG_RE.test(block.text) && !floating && !glassAlpha && !fixedLight) {
       blocking.push({
         line: block.line,
         key: block.key,
@@ -752,15 +708,12 @@ function judgeSource(src, relPath = '') {
       const isContainer =
         INLINE_PAD_RE.test(ctx) && !INLINE_NO_PAD_RE.test(ctx) && INLINE_RADIUS_RE.test(ctx)
       if (isButton || !isContainer || FLOATING_RE.test(body)) continue
-      const ok = REGION_BG_OK_RE.test(body) || REGION_BG_OK_RE.test(prev1)
-      if (!ok) {
-        blocking.push({
-          line: i + 1,
-          key: '<inline>',
-          rule: 'R4',
-          detail: '内联区域块用 muted/inputBg 底(两主题语义相反)',
-        })
-      }
+      blocking.push({
+        line: i + 1,
+        key: '<inline>',
+        rule: 'R4',
+        detail: '内联区域块用 muted/inputBg 底(两主题语义相反)',
+      })
       continue
     }
 
@@ -774,15 +727,12 @@ function judgeSource(src, relPath = '') {
       if (isChipRef) continue
       const isCardRef = refs.some((r) => CARD_KEY_RE.test(r) || CARD_SUFFIX_RE.test(r))
       if (!isCardRef || FLOATING_RE.test(body)) continue
-      const ok = REGION_BG_OK_RE.test(body) || REGION_BG_OK_RE.test(prev1)
-      if (!ok) {
-        blocking.push({
-          line: i + 1,
-          key: '<inline-array>',
-          rule: 'R4',
-          detail: '卡片族引用内联铺 muted/inputBg 底(两主题语义相反)',
-        })
-      }
+      blocking.push({
+        line: i + 1,
+        key: '<inline-array>',
+        rule: 'R4',
+        detail: '卡片族引用内联铺 muted/inputBg 底(两主题语义相反)',
+      })
     }
   }
 
@@ -803,17 +753,13 @@ function judgeSource(src, relPath = '') {
       }
     }
     // R8:className 里的 Tailwind 调色板工具类(无透明档)零容忍。
-    // 文件级豁免:前 40 行头部注释内写 palette-exempt-file: <原因>(媒体浮层整文件适用)。
-    const paletteFileExempt = /palette-exempt-file\b/.test(srcLines.slice(0, 40).join('\n'))
-    for (let i = 0; i < srcLines.length && !paletteFileExempt; i++) {
+    for (let i = 0; i < srcLines.length; i++) {
       const raw = srcLines[i]
       const trimmed = raw.trim()
       if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue
       const slash = raw.indexOf('//')
       const code = slash >= 0 ? raw.slice(0, slash) : raw
       if (!/className|\bcn\(|\bclsx\(|['"`][^'"`]*(?:bg-|border-|text-)/.test(code)) continue
-      const windowText = srcLines.slice(Math.max(0, i - 5), i + 1).join('\n')
-      if (PALETTE_EXEMPT_RE.test(windowText)) continue
       const hits = []
       for (const m of code.matchAll(PALETTE_UTIL_RE)) {
         const end = m.index + m[0].length
@@ -830,7 +776,7 @@ function judgeSource(src, relPath = '') {
       }
     }
     // R12-R14(2026-12-18):className 通道的容器契约 —— 静息卡不描边 / 大块不铺灰底 / 水平留白对齐 pagePadX。
-    // 只扫含 className/cn() 的代码行,剥掉行尾注释;每条都留行内豁免通道。
+    // 只扫含 className/cn() 的代码行,剥掉行尾注释。
     for (let i = 0; i < srcLines.length; i++) {
       const raw = srcLines[i]
       const trimmed = raw.trim()
@@ -838,14 +784,13 @@ function judgeSource(src, relPath = '') {
       const slash = raw.indexOf('//')
       const code = slash >= 0 ? raw.slice(0, slash) : raw
       if (!/className|\bcn\(|\bclsx\(/.test(code)) continue
-      const windowText = srcLines.slice(Math.max(0, i - 2), i + 1).join('\n')
       const tokens = code.replace(/[`"']/g, ' ').split(/\s+/).filter(Boolean)
       const hasToken = (t) => tokens.includes(t)
       const hasCardBg = hasToken('bg-card')
       const hasCardBorder =
         hasToken('border') &&
         tokens.some((t) => /^border-line-(?:container|container-strong)$/.test(t))
-      if (hasCardBg && hasCardBorder && !/card-border-exempt\s*:/.test(windowText)) {
+      if (hasCardBg && hasCardBorder) {
         blocking.push({
           line: i + 1,
           key: '<class>',
@@ -856,7 +801,7 @@ function judgeSource(src, relPath = '') {
       const hasMuted = hasToken('bg-muted')
       const mutedLarge =
         hasToken('p-3') || hasToken('p-4') || (hasToken('px-3') && hasToken('py-2'))
-      if (hasMuted && mutedLarge && !/region-bg-exempt\s*:/.test(windowText)) {
+      if (hasMuted && mutedLarge) {
         blocking.push({
           line: i + 1,
           key: '<class>',
@@ -864,12 +809,23 @@ function judgeSource(src, relPath = '') {
           detail: 'className 大块容器铺 bg-muted 实底,区域容器应透明',
         })
       }
-      if ((hasToken('mx-4') || hasToken('px-4')) && !/page-gutter-exempt\s*:/.test(windowText)) {
+      if (hasToken('mx-4') || hasToken('px-4')) {
         blocking.push({
           line: i + 1,
           key: '<class>',
           rule: 'R14',
           detail: 'className 用了 16dp 水平留白(mx-4/px-4),与页面 pagePadX(8dp)错位',
+        })
+      }
+    }
+    // R17:已废除的旧豁免标记一旦出现即判红,不跳过其余判据扫描。
+    for (let i = 0; i < srcLines.length; i++) {
+      if (RETIRED_EXEMPT_RE.test(srcLines[i])) {
+        blocking.push({
+          line: i + 1,
+          key: '<exempt>',
+          rule: 'R17',
+          detail: '已废除的豁免标记不得回潮:按四层契约改结构或语义令牌,旧标记本身判红',
         })
       }
     }
@@ -886,7 +842,7 @@ function selfTest() {
   const cases = [
     ['card: { backgroundColor: tk.surface.light },', 1, 0],
     ['card: { backgroundColor: tk.surface.card },', 0, 0],
-    ['thumb: { backgroundColor: tk.surface.light }, // surface-light-exempt: 开关滑块', 0, 0],
+    ['thumb: { backgroundColor: tk.surface.light }, // surface-light-exempt: 开关滑块', 2, 0],
     ['card: { backgroundColor: tk.surface.bg },', 1, 0],
     ['container: { flex: 1, backgroundColor: tk.surface.bg },', 0, 0],
     [
@@ -902,7 +858,7 @@ function selfTest() {
     ['root: { flex: 1, backgroundColor: tk.surface.card }, // 整屏刷成卡色', 1, 0],
     [
       'container: { flex: 1, backgroundColor: pageBg }, // page-bg-exempt: pageBg = surface.bg',
-      0,
+      2,
       0,
     ],
     // R4:大块区域容器禁 muted/inputBg
@@ -913,7 +869,7 @@ function selfTest() {
     ],
     [
       'panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted }, // region-bg-exempt: 工具栏槽底',
-      0,
+      2,
       0,
     ],
     [
@@ -934,7 +890,7 @@ function selfTest() {
     ],
     [
       'input: { height: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg }, // input-bg-exempt: 与卡片同底',
-      0,
+      2,
       0,
     ],
     [
@@ -1018,7 +974,7 @@ function selfTest() {
     ['body: { flex: 1, backgroundColor: tokens.surface.bg },', 0, 0],
     [
       'row: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.bg /* region-bg-exempt: 全屏画布页 */ },',
-      0,
+      2,
       0,
     ],
     // R9(2026-12-17):后缀区域键的通栏行盒禁铺卡片底(无圆角即白带);圆角卡片/固定高条/弹层内体/显式豁免放行
@@ -1028,7 +984,7 @@ function selfTest() {
     ['header: { padding: rnSpacing.md, backgroundColor: tk.surface.card },', 1, 0],
     [
       'bottomBar: { padding: rnSpacing.md, backgroundColor: tk.surface.card /* region-bg-exempt: 停靠操作栏 */ },',
-      0,
+      2,
       0,
     ],
     [
@@ -1044,7 +1000,7 @@ function selfTest() {
     ['popupBody: { padding: rnSpacing.md, backgroundColor: tk.surface.card },', 0, 0],
     [
       'noticeRow: { padding: rnSpacing.md, backgroundColor: tk.surface.card /* region-bg-exempt: 弹层内条 */ },',
-      0,
+      2,
       0,
     ],
     // R10:卡片内次级块(Content/Prompt/Code/Url/Field 后缀)铺页底色 = 打灰洞
@@ -1091,24 +1047,25 @@ function selfTest() {
     ['<View className="bg-card border-line-container" />', 0, 0],
     ['<View className="bg-black/40" />', 0, 0],
     ['<View className="bg-white/15" />', 0, 0],
-    ['// palette-bg-exempt: 轮播指示点白点\n<View className="bg-white" />', 0, 0],
+    ['// palette-bg-exempt: 轮播指示点白点\n<View className="bg-white" />', 2, 0],
+    ['// palette-exempt-file: 媒体浮层整文件\n<View className="bg-white" />', 2, 0],
     ['// border-gray-200 注释里的类名不算用量\n<View className="bg-card" />', 0, 0],
     // R12-R14(2026-12-18):className 通道契约
     ['<View className="rounded-lg border border-line-container bg-card p-3" />', 1, 0],
     ['<View className="rounded-lg bg-card p-3" />', 0, 0],
     [
       '<View className="rounded-lg border border-line-container bg-card p-3" /> // card-border-exempt: 可选卡控件',
-      0,
+      2,
       0,
     ],
     ['<View className="rounded-md bg-muted p-3" />', 1, 0],
     ['<View className="mt-2 rounded-md bg-muted px-3 py-2" />', 1, 0],
     ['<View className="rounded-xs bg-muted px-2 py-0.5" />', 0, 0],
-    ['<View className="rounded-md bg-muted p-3" /> // region-bg-exempt: 工具槽', 0, 0],
+    ['<View className="rounded-md bg-muted p-3" /> // region-bg-exempt: 工具槽', 2, 0],
     ['<View className="mx-4 mb-3 rounded-lg bg-card p-3" />', 1, 0],
     ['<Text className="px-4 pb-2 text-xs">x</Text>', 1, 0],
     ['<View className="px-2 pb-2" style={{ paddingHorizontal: rnSpacingFor.pagePadX }} />', 0, 0],
-    ['<View className="px-4" /> // page-gutter-exempt: 全宽画布', 0, 0],
+    ['<View className="px-4" /> // page-gutter-exempt: 全宽画布', 2, 0],
     // R15(2026-12-19):嵌套同底色(最近绘底祖先 card/muted 同档)
     [
       'const x = (<View style={{ backgroundColor: tokens.surface.card }}><View style={{ backgroundColor: tokens.surface.card }} /></View>)',
@@ -1127,7 +1084,7 @@ function selfTest() {
     ],
     [
       'const x = (<View style={{ backgroundColor: tokens.surface.card }}><View style={{ backgroundColor: tokens.surface.card }} // nested-surface-exempt: 投影外框与裁剪内层同面\n /></View>)',
-      0,
+      2,
       0,
     ],
     [
@@ -1148,9 +1105,10 @@ function selfTest() {
     ],
     [
       'const styles = StyleSheet.create({\n  // card-border-exempt: 可选卡控件\n  card: {\n    ...cardSurface(tokens),\n    borderWidth: STROKE_WIDTH.hairline,\n  },\n})',
-      0,
+      2,
       0,
     ],
+    ['// surface-light-exempt: 旧标记单独出现也要判红\nconst x = 1', 1, 0],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {
@@ -1267,7 +1225,7 @@ function main() {
 
   if (blocking.length === 0) {
     console.log(
-      `[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类 / R9 区域容器铺卡片白带 / R10 卡片内次级块铺页底 / R11 弹层铺页底 / R12 className 静态卡描边 / R13 className 大块灰底 / R14 className 16dp 水平留白 / R15 嵌套同底色 / R16 cardSurface 静息卡描边;${files.length} 个文件)`,
+      `[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类 / R9 区域容器铺卡片白带 / R10 卡片内次级块铺页底 / R11 弹层铺页底 / R12 className 静态卡描边 / R13 className 大块灰底 / R14 className 16dp 水平留白 / R15 嵌套同底色 / R16 cardSurface 静息卡描边 / R17 旧豁免标记;${files.length} 个文件)`,
     )
   } else {
     console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)
