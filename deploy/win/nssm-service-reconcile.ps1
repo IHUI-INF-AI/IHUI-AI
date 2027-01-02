@@ -244,6 +244,9 @@ $catalog = [ordered]@{}
   $catalog[$svc] = @{
     start = 'Manual'; application = '${DEVENV_ROOT}\runtimes\node22-lts\node.exe'; appParameters = '--harmony-temporal ${DEVENV_ROOT}\tools\rsshub\RSSHub\dist\index.mjs'; appDirectory = '${DEVENV_ROOT}\tools\rsshub\RSSHub'
     appExit = 'Restart'
+    # 2027-01-02:dist 是生产构建(有 routes-d3d1daa6.mjs、没有 dev registry 要读的 dist/routes 目录)。
+    # 不给 NODE_ENV=production 时 index.mjs 走 default 分支 createDevRegistry(dist/routes) ⇒ ENOENT 秒退 ⇒ nssm AppExit=Restart 节流把服务挂成 PAUSED。
+    env = @('NODE_ENV=production')
   }
   $svc = 'IHUI-TMP-CHROME'
   $catalog[$svc] = @{
