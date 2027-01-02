@@ -94,36 +94,6 @@
       "reason": "nssm 目录 start=Manual(按需启动);隧道看门腿(scripts/ops/watch-tunnel.ps1)按需拉起,自 2026-12-17 安装起未启动过,停着是设计内。",
       "since": "2026-12-17",
       "reviewBy": "2027-04-01"
-    },
-    {
-      "name": "ihui-loki",
-      "reason": "监控栈组件(Loki 日志聚合);nssm 目录 start=Manual(按需启动),本机监控栈 2026-12-17 安装时即设为按需、从未拉起;需要看日志时手工 Start-Service,停着是设计内。",
-      "since": "2026-12-17",
-      "reviewBy": "2027-04-01"
-    },
-    {
-      "name": "ihui-pg-exporter",
-      "reason": "监控栈组件(PG exporter);nssm 目录 start=Manual(按需启动),自安装起未启动过,需要监控时手工 Start-Service,停着是设计内。",
-      "since": "2026-12-17",
-      "reviewBy": "2027-04-01"
-    },
-    {
-      "name": "ihui-prometheus",
-      "reason": "监控栈组件(Prometheus);nssm 目录 start=Manual(按需启动),自安装起未启动过,需要看板/抓取时手工 Start-Service,停着是设计内。",
-      "since": "2026-12-17",
-      "reviewBy": "2027-04-01"
-    },
-    {
-      "name": "ihui-redis-exporter",
-      "reason": "监控栈组件(Redis exporter);nssm 目录 start=Manual(按需启动),自安装起未启动过,需要监控时手工 Start-Service,停着是设计内。",
-      "since": "2026-12-17",
-      "reviewBy": "2027-04-01"
-    },
-    {
-      "name": "ihui-windows-exporter",
-      "reason": "监控栈组件(windows_exporter);nssm 目录 start=Manual(按需启动),自安装起未启动过,需要监控时手工 Start-Service,停着是设计内。",
-      "since": "2026-12-17",
-      "reviewBy": "2027-04-01"
     }
   ],
   "blueGreen": {

@@ -184,7 +184,7 @@ $catalog = [ordered]@{}
   }
   $svc = 'ihui-loki'
   $catalog[$svc] = @{
-    start = 'Manual'; application = '${DEVENV_ROOT}\monitor\loki\loki-windows-amd64.exe'; appParameters = '--config.file=${DEVENV_ROOT}\monitor\loki\loki-config.yml'; appDirectory = '${DEVENV_ROOT}\monitor\loki'
+    start = 'Auto'; application = '${DEVENV_ROOT}\monitor\loki\loki-windows-amd64.exe'; appParameters = '--config.file=${DEVENV_ROOT}\monitor\loki\loki-config.yml'; appDirectory = '${DEVENV_ROOT}\monitor\loki'
     appExit = 'Restart'
   }
   $svc = 'IHUI-MONITOR'
@@ -194,12 +194,12 @@ $catalog = [ordered]@{}
   }
   $svc = 'ihui-pg-exporter'
   $catalog[$svc] = @{
-    start = 'Manual'; application = '${DEVENV_ROOT}\monitor\bin\postgres_exporter.exe'; appParameters = '--web.listen-address=127.0.0.1:9187 --no-collector.wal --extend.query-path=${REPO_ROOT}\monitoring\postgres-exporter\queries.yml --no-collector.stat_user_tables --no-collector.database'; appDirectory = '${DEVENV_ROOT}\monitor\bin'
+    start = 'Auto'; application = '${DEVENV_ROOT}\monitor\bin\postgres_exporter.exe'; appParameters = '--web.listen-address=127.0.0.1:9187 --no-collector.wal --extend.query-path=${REPO_ROOT}\monitoring\postgres-exporter\queries.yml --no-collector.stat_user_tables --no-collector.database'; appDirectory = '${DEVENV_ROOT}\monitor\bin'
     appExit = 'Restart'
   }
   $svc = 'ihui-prometheus'
   $catalog[$svc] = @{
-    start = 'Manual'; application = '${DEVENV_ROOT}\monitor\prometheus\prometheus-3.14.0.windows-amd64\prometheus.exe'; appParameters = '--config.file=${DEVENV_ROOT}\monitor\prometheus\prometheus.yml --storage.tsdb.path=${DEVENV_ROOT}\monitor\prometheus\data --storage.tsdb.retention.time=30d --web.listen-address=127.0.0.1:8815 --web.enable-lifecycle'; appDirectory = '${DEVENV_ROOT}\monitor\prometheus\prometheus-3.14.0.windows-amd64'
+    start = 'Auto'; application = '${DEVENV_ROOT}\monitor\prometheus\prometheus-3.14.0.windows-amd64\prometheus.exe'; appParameters = '--config.file=${DEVENV_ROOT}\monitor\prometheus\prometheus.yml --storage.tsdb.path=${DEVENV_ROOT}\monitor\prometheus\data --storage.tsdb.retention.time=30d --web.listen-address=127.0.0.1:8815 --web.enable-lifecycle'; appDirectory = '${DEVENV_ROOT}\monitor\prometheus\prometheus-3.14.0.windows-amd64'
     appExit = 'Restart'
   }
   $svc = 'ihui-promtail'
@@ -237,7 +237,7 @@ $catalog = [ordered]@{}
   }
   $svc = 'ihui-redis-exporter'
   $catalog[$svc] = @{
-    start = 'Manual'; application = '${DEVENV_ROOT}\monitor\bin\redis_exporter.exe'; appParameters = '--redis.addr=localhost:8811 --redis.password= --web.listen-address=127.0.0.1:9121'; appDirectory = '${DEVENV_ROOT}\monitor\bin'
+    start = 'Auto'; application = '${DEVENV_ROOT}\monitor\bin\redis_exporter.exe'; appParameters = '--redis.addr=localhost:8811 --redis.password= --web.listen-address=127.0.0.1:9121'; appDirectory = '${DEVENV_ROOT}\monitor\bin'
     appExit = 'Restart'
   }
   $svc = 'IHUI-RSSHUB'
@@ -301,7 +301,7 @@ $catalog = [ordered]@{}
   }
   $svc = 'ihui-windows-exporter'
   $catalog[$svc] = @{
-    start = 'Manual'; application = '${DEVENV_ROOT}\monitor\bin\windows_exporter.exe'; appParameters = '--web.listen-address=127.0.0.1:9182 --web.config.file=${DEVENV_ROOT}\monitor\bin\web-config.yml'; appDirectory = '${DEVENV_ROOT}\monitor\bin'
+    start = 'Auto'; application = '${DEVENV_ROOT}\monitor\bin\windows_exporter.exe'; appParameters = '--web.listen-address=127.0.0.1:9182 --config.file=${DEVENV_ROOT}\monitor\bin\web-config.yml'; appDirectory = '${DEVENV_ROOT}\monitor\bin'
     appExit = 'Restart'
   }
   $svc = 'TaxSessionKeepalive'
