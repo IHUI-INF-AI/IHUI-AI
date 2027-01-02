@@ -35,5 +35,5 @@ export function collectRoutesUnder(webRoot: string, subDir: string): string[] {
 /** 从布局源码提取所有 'href: ...' 导航目标(只认字面量字符串)。 */
 export function extractNavHrefs(layoutPath: string): string[] {
   const source = readFileSync(layoutPath, 'utf8')
-  return Array.from(source.matchAll(/href:\s*'([^']+)'/g), (m) => m[1])
+  return Array.from(source.matchAll(/href:\s*'([^']+)'/g), (m) => m[1] ?? '')
 }

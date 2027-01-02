@@ -315,7 +315,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
           lines.forEach((line, i) => {
             const m = line.match(/className="([^"]*)"/)
             if (!m) return
-            const tokens = m[1].split(/\s+/)
+            const tokens = m[1]!.split(/\s+/)
             if (tokens.includes('fixed') && tokens.includes('relative')) {
               offenders.push(`${p.replace(REPO_ROOT, '')}:${i + 1}`)
             }
@@ -915,7 +915,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
   })
 
   it('㊽ 工作区外围层级令牌与剩余固定宽度收口(资讯菜单/文件工具栏/表格筛选/身份弹层/剧场页/产物页)', () => {
-    const read = (rel) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
+    const read = (rel: string) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
     expect(read('app/(main)/news/NewsDeskNav.tsx')).toContain('top-9 z-popover w-44')
     expect(read('src/components/media/PDFViewer.tsx')).toContain('right-2 top-2 z-popover flex')
     expect(read('src/components/publish/CookieHealthIndicator.tsx')).toContain(
@@ -973,7 +973,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
   })
 
   it('㊿ IDE/画布/EPUB 批量收口固定宽度与高度，并清掉残留 z-30/50', () => {
-    const read = (rel) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
+    const read = (rel: string) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
     expect(read('src/components/canvas/canvas-inspector.tsx')).toContain(
       'w-[min(272px,calc(100%-24px))]',
     )
@@ -1018,7 +1018,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
   })
 
   it('52 工作区快捷检索顶端留白与页面占位高度按容器收口，不再撑出整窗滚动', () => {
-    const read = (rel) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
+    const read = (rel: string) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
     expect(read('src/components/search/global-search-palette.tsx')).toContain(
       'bg-foreground/25 p-4 pt-[min(12vh,12%)]',
     )
@@ -1121,7 +1121,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
         'w-[min(14rem,38%)] min-w-0 shrink-0',
       ],
     ]) {
-      expect(readFileSync(join(REPO_ROOT, p), 'utf8')).toContain(text)
+      expect(readFileSync(join(REPO_ROOT, p!), 'utf8')).toContain(text!)
     }
   })
 
@@ -1418,7 +1418,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       ['apps/web/app/(main)/notifications/page.tsx', 'sticky bottom-3 z-sticky'],
     ]
     for (const [rel, text] of checks) {
-      expect(readFileSync(join(REPO_ROOT, rel), 'utf8')).toContain(text)
+      expect(readFileSync(join(REPO_ROOT, rel!), 'utf8')).toContain(text!)
     }
   })
 

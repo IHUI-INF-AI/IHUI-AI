@@ -93,7 +93,7 @@ describe('unregisterHarmonyPushBeforeLogout', () => {
       await vi.advanceTimersByTimeAsync(4500)
       await pending
       expect(calls.length).toBeGreaterThan(1)
-      expect(calls[calls.length - 1] - start).toBeGreaterThanOrEqual(3500)
+      expect(calls[calls.length - 1]! - start).toBeGreaterThanOrEqual(3500)
     } finally {
       vi.useRealTimers()
     }

@@ -151,7 +151,7 @@ describe('MeetingMinutesPanel', () => {
     expect(await screen.findByTestId('meeting-minutes-result')).toBeTruthy()
     const sttArg = (
       sttMock.mock.calls[0] as Array<{ filename?: string; language?: string; token?: string }>
-    )[0]
+    )[0]!
     expect(sttArg.filename).toBe('周会录音.m4a')
     expect(sttArg.language).toBe('')
     expect(sttArg.token).toBe('test-token')

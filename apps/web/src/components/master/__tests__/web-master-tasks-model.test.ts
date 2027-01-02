@@ -100,8 +100,8 @@ describe('web-master-tasks-model 纯函数', () => {
       'succeeded',
       'endedOther',
     ])
-    expect(groups[0].runs.map((r) => r.id)).toEqual(['a-1'])
-    expect(groups[1].runs.map((r) => r.id)).toEqual(['a-2'])
+    expect(groups[0]!.runs.map((r) => r.id)).toEqual(['a-1'])
+    expect(groups[1]!.runs.map((r) => r.id)).toEqual(['a-2'])
   })
 
   it('标题只取首行并截到 42 字', () => {

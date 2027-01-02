@@ -227,7 +227,7 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
 
     await new Promise((resolve) => setTimeout(resolve, 130))
     await waitFor(() => expect(h.peek).toHaveBeenCalledTimes(1))
-    const [rect, env] = h.peek.mock.calls[0]
+    const [rect, env] = h.peek.mock.calls[0]!
     expect(rect).toHaveProperty('width')
     expect(rect).toHaveProperty('height')
     expect(env.instant).toBe(false)
@@ -283,7 +283,7 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
 
     fireEvent.pointerEnter(button, { pointerType: 'mouse' })
     await waitFor(() => expect(h.peek).toHaveBeenCalledTimes(1), { timeout: 600 })
-    const [, env] = h.peek.mock.calls[0]
+    const [, env] = h.peek.mock.calls[0]!
     expect(env.instant).toBe(true)
     await waitFor(() =>
       expect(h.action).toHaveBeenCalledWith(expect.stringMatching(/^peek-start-instant:/)),

@@ -5,7 +5,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   CANVAS_STYLE_NODE_TYPE,

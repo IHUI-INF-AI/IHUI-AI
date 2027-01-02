@@ -17,8 +17,6 @@ function unifiedItem(
   over: Partial<UnifiedAgentItem> & { id: string; source: UnifiedAgentItem['source'] },
 ): UnifiedAgentItem {
   return {
-    id: over.id,
-    source: over.source,
     sourceLabel: over.source,
     name: over.id,
     displayName: over.id,

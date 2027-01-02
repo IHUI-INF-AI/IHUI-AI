@@ -104,8 +104,8 @@ describe('热门去重', () => {
 
 describe('底部提示只写按得动的键', () => {
   const labels = {
-    withNav: SEARCH_COMMON.searchPanelHintNav,
-    submitOnly: SEARCH_COMMON.searchPanelHintSubmit,
+    withNav: SEARCH_COMMON.searchPanelHintNav!,
+    submitOnly: SEARCH_COMMON.searchPanelHintSubmit!,
   }
   it('有词条时才提 ↑↓', () => {
     expect(panelHintFor(3, labels)).toContain('↑↓')

@@ -32,7 +32,7 @@ describe('createDesktopXiaofangMenuItems', () => {
     runDesktopHudAction.mockImplementationOnce(async () => false)
     const onError = vi.fn()
     const items = createDesktopXiaofangMenuItems(labels, { onError })
-    items[0].onSelect?.()
+    items[0]!.onSelect?.()
     await Promise.resolve()
     expect(onError).toHaveBeenCalledTimes(1)
   })

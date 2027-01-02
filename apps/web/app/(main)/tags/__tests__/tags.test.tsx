@@ -65,7 +65,7 @@ describe('标签广场原生页面', () => {
 
   it('加载中显示加载态，空数据展示空态文案', () => {
     mocks.query = { ...mocks.query, data: undefined, isLoading: true }
-    const { rerender } = render(React.createElement(TagsPage))
+    render(React.createElement(TagsPage))
     expect(screen.getByText('loading')).toBeTruthy()
 
     cleanup()

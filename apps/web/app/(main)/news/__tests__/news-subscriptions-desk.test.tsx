@@ -69,6 +69,7 @@ function sampleDirectory(): NewsFeedsDirectory {
       },
     ],
     streamCount: 2,
+    channelCount: 0,
     topicCount: 3,
     streams: [
       {
@@ -94,6 +95,7 @@ function sampleDirectory(): NewsFeedsDirectory {
         json: link('/api/news/feeds/daily.json', 'json'),
       },
     ],
+    channels: { count: 0, description: '频道流', items: [] },
     topics: {
       count: 3,
       description: '主题流',
@@ -133,6 +135,7 @@ function sampleDirectory(): NewsFeedsDirectory {
       streamCount: 2,
       topicCount: 3,
       outlineCount: 5,
+      channelCount: 5,
       description: 'OPML 2.0 全量订阅包',
     },
     legacyFeed: {

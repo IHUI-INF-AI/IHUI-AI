@@ -196,7 +196,6 @@ function getAttrs(opening: Node, sf: SourceFile): Map<string, string> {
 function classTextOf(
   attrs: Map<string, string>,
   constants: Map<string, string>,
-  sf: SourceFile,
 ): string {
   const raw = attrs.get('className') ?? attrs.get('class') ?? ''
   const expanded = expandClassText(raw, constants)

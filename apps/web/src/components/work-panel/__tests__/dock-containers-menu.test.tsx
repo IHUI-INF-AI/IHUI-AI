@@ -219,7 +219,7 @@ describe('DockContainersMenu 自有代理节点 IP', () => {
         proxyUsername: 'bob',
       })
     })
-    const savedPatch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0][1]
+    const savedPatch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0]![1]!
     expect('proxyPassword' in savedPatch).toBe(false)
   })
 
@@ -755,7 +755,7 @@ describe('DockContainersMenu 系统与网络指纹', () => {
         locale: 'zh-CN',
       })
     })
-    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0][1]
+    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0]![1]!
     expect('platform' in patch).toBe(false)
     expect('disableWebRtc' in patch).toBe(false)
     expect('connectionType' in patch).toBe(false)
@@ -1185,7 +1185,7 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     await waitFor(() => {
       expect(dockedBrowserContainerUpdate).toHaveBeenCalled()
     })
-    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0][1]
+    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0]![1]!
     expect('maxTouchPoints' in patch).toBe(false)
     expect('doNotTrack' in patch).toBe(false)
     expect('pluginsMode' in patch).toBe(false)
@@ -1289,7 +1289,7 @@ describe('DockContainersMenu 位置与状态指纹', () => {
     await waitFor(() => {
       expect(dockedBrowserContainerUpdate).toHaveBeenCalled()
     })
-    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0][1]
+    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0]![1]!
     expect(patch.geoLatitude).toBe('')
     expect(patch.geoLongitude).toBe('')
     expect(patch.batteryLevel).toBe('')
@@ -1451,7 +1451,7 @@ describe('DockContainersMenu 位置与状态指纹', () => {
     await waitFor(() => {
       expect(dockedBrowserContainerUpdate).toHaveBeenCalled()
     })
-    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0][1]
+    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0]![1]!
     expect('geoLatitude' in patch).toBe(false)
     expect('geoLongitude' in patch).toBe(false)
     expect('geoAccuracy' in patch).toBe(false)
@@ -1560,7 +1560,7 @@ describe('DockContainersMenu 图形与测量噪声', () => {
     await waitFor(() => {
       expect(dockedBrowserContainerUpdate).toHaveBeenCalled()
     })
-    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0][1]
+    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0]![1]!
     expect(patch.screenColorDepth).toBe('')
     expect(patch.canvasNoise).toBe(false)
     expect(patch.textMetricsNoise).toBe(false)
@@ -1588,7 +1588,7 @@ describe('DockContainersMenu 图形与测量噪声', () => {
     await waitFor(() => {
       expect(dockedBrowserContainerUpdate).toHaveBeenCalled()
     })
-    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0][1]
+    const patch = vi.mocked(dockedBrowserContainerUpdate).mock.calls[0]![1]!
     expect('screenColorDepth' in patch).toBe(false)
     expect('textMetricsNoise' in patch).toBe(false)
     expect('webglNoise' in patch).toBe(false)

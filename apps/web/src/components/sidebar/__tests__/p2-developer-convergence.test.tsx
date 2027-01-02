@@ -86,7 +86,6 @@ vi.mock('@ihui/api-client', async (importOriginal) => {
 import {
   NAV_GROUPS,
   DEVELOPER_HUB_ITEMS,
-  EDU_HUB_ITEMS,
   flattenNavItems,
 } from '@/components/sidebar/nav-data'
 import { filterNavItemsByRole, filterNavItemsByTier } from '@/components/sidebar/use-nav-visibility'
@@ -105,11 +104,6 @@ const sidebarStyleFilter = (
 
 const collectHrefs = (items: NavItem[]): string[] =>
   [...new Set(flattenNavItems(items).map((i) => i.href))].sort()
-
-function setPersona(user: FakeUser | null, hiddenTiers: NavAdvancedTier[]) {
-  fakeAuth.user = user
-  useNavVisibilityStore.setState({ hydrated: true, hiddenTiers })
-}
 
 beforeEach(() => {
   useNavVisibilityStore.setState({ hydrated: true, hiddenTiers: [] })

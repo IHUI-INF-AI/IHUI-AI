@@ -39,7 +39,7 @@ const state = vi.hoisted(() => ({
   pulse: {
     active: null as number | null,
     failed: null as number | null,
-    items: [],
+    items: [] as unknown[],
     unavailable: true,
   },
   pending: null as number | null,
