@@ -6,6 +6,9 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
+patchedDependencies:
+  domutils@4.1.2: patches/domutils@4.1.2.patch
+
 # ============== nodeLinker: isolated(2026-08-05 恢复)==============
 # 2026-08-05 曾切到 hoisted 解决 react-native-worklets CMake 路径过长问题,
 # 但 hoisted 模式下 pnpm 不创建 @ihui/* workspace 包符号链接到顶层 node_modules,
@@ -251,6 +254,9 @@ overrides:
   probe-image-size: 7.6.0
   # cheerio 1.2.0 依赖 parse5 ^7.3.0;实测 parse5 8.1.1 与 cheerio 加载/选择/序列化/XML 模式兼容
   parse5: 8.1.1
+  # 2027-01-02 生产依赖审计最后一项 high:domutils 4.1.2 修 removeSubsets DoS(早于 24h 供应链闸)。
+  # 4.x 仅删了 domhandler 旧版重导出,cheerio 1.2 仍引用;由 patches/domutils@4.1.2.patch 补回 6 个纯判断导出。
+  domutils: 4.1.2
   d3-array: ^3.2.0
   d3-shape: ^3.2.0
   jiti: 2.7.0
