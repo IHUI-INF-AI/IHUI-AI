@@ -781,10 +781,20 @@ _CONTROL_TARGET_ROLE_SUFFIX_RE = re.compile(
 )
 _CONTROL_TARGET_DEMO_PREFIX_RE = re.compile(r"^(?:这个|那个|这一个|那一个|这一项|那一项)\s*")
 _CONTROL_TARGET_DEMO_SUFFIX_RE = re.compile(r"(?:这个|那个|这一个|那一个|这一项|那一项)$")
+_CONTROL_TARGET_LOCATION_WITH_SCOPE_RE = re.compile(
+    r"^(?:屏幕|页面|窗口|界面)(?:的)?"
+    r"(?:左上角|右上角|左下角|右下角|正中间|中间|中心|左边|右边|上边|下边|顶部|底部|"
+    r"最左边|最右边|最上边|最下边|最左侧|最右侧|最上方|最下方)的?"
+)
+_CONTROL_TARGET_LOCATION_BARE_RE = re.compile(
+    r"^(?:左上角|右上角|左下角|右下角|正中间|中间|中心|左边|右边|上边|下边|顶部|底部|"
+    r"最左边|最右边|最上边|最下边|最左侧|最右侧|最上方|最下方)"
+    r"(?:的|那个|这个|那一个|这一个)"
+)
 
 
 def _control_target_candidates(target: str) -> list[str]:
-    """把口语里的控件描述收敛成可能的控件名：去掉指代词、颜色修饰和“按钮/链接”等角色词。"""
+    """把口语里的控件描述收敛成可能的控件名：去掉指代词、位置/颜色修饰和“按钮/链接”等角色词。"""
     clean = _normalize_text(target)
     if not clean:
         return []
@@ -795,18 +805,25 @@ def _control_target_candidates(target: str) -> list[str]:
         if value and value not in candidates:
             candidates.append(value)
 
-    clean = clean.strip("“”\"'‘’「」『』《》").strip()
-    add(clean)
-    without_demo = _CONTROL_TARGET_DEMO_PREFIX_RE.sub("", clean).strip()
-    add(without_demo)
-    plain = _CONTROL_TARGET_COLOR_RE.sub("", without_demo).strip()
-    add(plain)
-    without_role = _CONTROL_TARGET_ROLE_SUFFIX_RE.sub("", plain).strip()
-    add(without_role)
-    without_tail_demo = _CONTROL_TARGET_DEMO_SUFFIX_RE.sub("", without_role).strip()
-    add(without_tail_demo)
-    add(_CONTROL_TARGET_COLOR_RE.sub("", without_tail_demo).strip())
-    add(_CONTROL_TARGET_DEMO_SUFFIX_RE.sub("", _CONTROL_TARGET_COLOR_RE.sub("", without_demo).strip()).strip())
+    def add_variants(value: str) -> None:
+        value = value.strip("“”\"'‘’「」『』《》").strip()
+        add(value)
+        without_demo = _CONTROL_TARGET_DEMO_PREFIX_RE.sub("", value).strip()
+        add(without_demo)
+        plain = _CONTROL_TARGET_COLOR_RE.sub("", without_demo).strip()
+        add(plain)
+        without_role = _CONTROL_TARGET_ROLE_SUFFIX_RE.sub("", plain).strip()
+        add(without_role)
+        without_tail_demo = _CONTROL_TARGET_DEMO_SUFFIX_RE.sub("", without_role).strip()
+        add(without_tail_demo)
+        add(_CONTROL_TARGET_COLOR_RE.sub("", without_tail_demo).strip())
+        add(_CONTROL_TARGET_DEMO_SUFFIX_RE.sub("", _CONTROL_TARGET_COLOR_RE.sub("", without_demo).strip()).strip())
+
+    add_variants(clean)
+    without_location = _CONTROL_TARGET_LOCATION_WITH_SCOPE_RE.sub("", clean).strip()
+    without_location = _CONTROL_TARGET_LOCATION_BARE_RE.sub("", without_location).strip()
+    if without_location and without_location != clean:
+        add_variants(without_location)
     return candidates
 
 

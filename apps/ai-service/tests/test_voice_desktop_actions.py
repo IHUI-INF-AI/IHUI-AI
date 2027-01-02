@@ -9247,5 +9247,46 @@ def test_hover_two_char_label_routes_to_desktop_and_ocr(monkeypatch) -> None:
     }
 
 
+def test_location_prefixed_control_targets_match_uia_and_ocr() -> None:
+    """带“左上角/屏幕右上角那个…”位置修饰的控件名也能收敛到真实标签。"""
+    assert "保存" in voice_desktop_actions._control_target_candidates("左上角的保存按钮")
+    assert "导出" in voice_desktop_actions._control_target_candidates(
+        "屏幕右上角那个蓝色的导出按钮"
+    )
+    assert "归档" in voice_desktop_actions._control_target_candidates("右下角的归档")
+    # “左边栏设置”不是位置修饰 + 控件，不能误删成“栏设置”。
+    assert voice_desktop_actions._control_target_candidates("左边栏设置") == ["左边栏设置"]
+
+    observation = (
+        "前台窗口：「记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「保存」；2:按钮「归档」；3:按钮「文件」"
+    )
+    assert voice_desktop_actions._control_action_goal("点击左上角的保存按钮", observation) == (
+        {"action": "click_label", "label": "保存"},
+        "好了，点了「保存」。",
+    )
+    assert voice_desktop_actions._control_action_goal("双击右下角的归档按钮", observation) == (
+        {"action": "click_label", "label": "归档", "count": 2},
+        "好了，双击了「归档」。",
+    )
+    lines = [
+        (10.0, 10.0, 110.0, 50.0, "保存"),
+        (210.0, 10.0, 310.0, 50.0, "导出"),
+        (410.0, 10.0, 510.0, 50.0, "归档"),
+    ]
+    assert (
+        voice_desktop_actions._match_ocr_control_target("左上角的保存按钮", lines)
+        == lines[0]
+    )
+    assert (
+        voice_desktop_actions._match_ocr_control_target(
+            "屏幕右上角那个蓝色的导出按钮", lines
+        )
+        == lines[1]
+    )
+    assert voice_desktop_actions._match_ocr_control_target("右下角的归档", lines) == lines[2]
+
+
+
 
 
