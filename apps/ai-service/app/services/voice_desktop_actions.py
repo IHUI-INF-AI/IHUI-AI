@@ -783,15 +783,25 @@ _CONTROL_TARGET_DEMO_PREFIX_RE = re.compile(r"^(?:这个|那个|这一个|那一
 _CONTROL_TARGET_DEMO_SUFFIX_RE = re.compile(r"(?:这个|那个|这一个|那一个|这一项|那一项)$")
 # 角落/正中类位置词本身足够明确，口语省略“的/那个”时也可安全剥离；
 # 侧边类位置词（左边/上面/底部等）可能出现在控件名里（如“左边栏设置”），必须带明确边界词。
-_CONTROL_TARGET_LOCATION_CORNER = r"(?:左上角|右上角|左下角|右下角|正中间|正中|最中间|最中心)"
+_CONTROL_TARGET_LOCATION_CORNER = (
+    r"(?:左上角|右上角|左下角|右下角|左上边|左上侧|右上边|右上侧|左下边|左下侧|右下边|右下侧|"
+    r"正中间|正中|正中央|最中间|最中心|最中央)"
+)
 _CONTROL_TARGET_LOCATION_SIDE = (
-    r"(?:最上面|最下面|最左边|最右边|最左侧|最右侧|最左面|最右面|最上方|最下方|"
-    r"上面|下面|左面|右面|上方|下方|中间|中心|左边|右边|上边|下边|顶部|底部)"
+    r"(?:最上面|最下面|最左边|最右边|最左侧|最右侧|最左面|最右面|最上方|最下方|最上边|最下边|"
+    r"上面|下面|左面|右面|上方|下方|左侧|右侧|上侧|下侧|中间|中心|中央|左边|右边|上边|下边|顶部|底部)"
 )
 _CONTROL_TARGET_LOCATION_TAIL_OPTIONAL = r"(?:的|那个|这个|那一个|这一个)?"
 _CONTROL_TARGET_LOCATION_TAIL_REQUIRED = r"(?:的|那个|这个|那一个|这一个)"
 _CONTROL_TARGET_LOCATION_SCOPE = (
-    r"(?:当前|整个|我的)?(?:[A-Za-z0-9\u4e00-\u9fff]{1,12})?(?:屏幕|页面|窗口|界面)(?:上|里|中)?(?:的)?"
+    r"(?:当前|整个|我的)?(?:[A-Za-z0-9\u4e00-\u9fff]{1,12})?"
+    r"(?:屏幕|显示器|桌面|页面|窗口|界面|任务栏)(?:上|里|中)?(?:的)?"
+)
+# 只有范围词+“的”的口语（如“屏幕上的保存按钮 / 任务栏上的设置图标”）：
+# 必须带“的”才剥离，避免把“桌面图标”“左边栏设置”这类完整名词误当位置修饰。
+_CONTROL_TARGET_LOCATION_SCOPE_ONLY_RE = re.compile(
+    r"^(?:当前|整个|我的)?(?:[A-Za-z0-9\u4e00-\u9fff]{1,12})?"
+    r"(?:屏幕|显示器|桌面|页面|窗口|界面|任务栏)(?:上|里|中)?的"
 )
 _CONTROL_TARGET_LOCATION_WITH_SCOPE_RE = re.compile(
     r"^(?:"
@@ -856,6 +866,7 @@ def _control_target_candidates(target: str) -> list[str]:
     without_location = _CONTROL_TARGET_LOCATION_WITH_SCOPE_RE.sub("", clean).strip()
     without_location = _CONTROL_TARGET_LOCATION_DESKTOP_RE.sub("", without_location).strip()
     without_location = _CONTROL_TARGET_LOCATION_BARE_RE.sub("", without_location).strip()
+    without_location = _CONTROL_TARGET_LOCATION_SCOPE_ONLY_RE.sub("", without_location).strip()
     if without_location and len(without_location) >= 2 and without_location != clean:
         add_variants(without_location)
     return candidates
@@ -1113,6 +1124,7 @@ def _needs_visual_action_observation(text: str) -> bool:
         or _clipboard_goal(clean) is not None
         or _media_key_goal(clean) is not None
         or _annotation_clear_goal(clean) is not None
+        or _compound_desktop_steps(clean) is not None
     ):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
@@ -4262,7 +4274,11 @@ def _mouse_relative_move(goal: str) -> tuple[int, int, str, bool] | None:
                 changed = True
     subject = _RELATIVE_MOUSE_SUBJECT_RE.match(stripped)
     if not subject:
-        return None
+        # 口语常省略“鼠标”主语，如“向右移动50像素/往左挪一点”；
+        # 只接受明确方向+位移的口令，带宾语、点击或拖拽的句子仍不在这里抢。
+        if _RELATIVE_MOUSE_SUBJECT_RE.search(stripped):
+            return None
+        return _parse_relative_mouse_vector(stripped)
     return _parse_relative_mouse_vector(stripped[subject.end() :])
 
 
@@ -4621,6 +4637,13 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "恢复关闭的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
     "reopentab": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
     "reopenclosedtab": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "关闭当前标签页": (("Ctrl", "W"), "关闭当前标签页了"),
+    "关闭标签页": (("Ctrl", "W"), "关闭当前标签页了"),
+    "关掉当前标签页": (("Ctrl", "W"), "关闭当前标签页了"),
+    "关闭这个标签页": (("Ctrl", "W"), "关闭当前标签页了"),
+    "关掉这个标签页": (("Ctrl", "W"), "关闭当前标签页了"),
+    "关闭当前标签": (("Ctrl", "W"), "关闭当前标签页了"),
+    "关闭标签": (("Ctrl", "W"), "关闭当前标签页了"),
     "历史记录": (("Ctrl", "H"), "打开历史记录了"),
     "浏览历史": (("Ctrl", "H"), "打开历史记录了"),
     "history": (("Ctrl", "H"), "打开历史记录了"),
@@ -4770,12 +4793,16 @@ _KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
     "rightarrow": ("Right", "右箭头"),
     "上一页": ("PageUp", "上一页"),
     "向上翻页": ("PageUp", "向上翻页"),
+    "向上翻一页": ("PageUp", "向上翻页"),
+    "上翻一页": ("PageUp", "向上翻页"),
     "往上翻一页": ("PageUp", "向上翻页"),
     "往前翻一页": ("PageUp", "向上翻页"),
     "pageup": ("PageUp", "PageUp"),
     "pgup": ("PageUp", "PageUp"),
     "下一页": ("PageDown", "下一页"),
     "向下翻页": ("PageDown", "向下翻页"),
+    "向下翻一页": ("PageDown", "向下翻页"),
+    "下翻一页": ("PageDown", "向下翻页"),
     "往下翻一页": ("PageDown", "向下翻页"),
     "往后翻一页": ("PageDown", "向下翻页"),
     "pagedown": ("PageDown", "PageDown"),
@@ -4906,9 +4933,20 @@ _KEYBOARD_KEY_NAMES: dict[str, str] = {
 }
 _KEYBOARD_MODIFIER_ORDER = ("Ctrl", "Alt", "Shift", "Win")
 _KEYBOARD_MODIFIERS = frozenset(_KEYBOARD_MODIFIER_ORDER)
-_KEYBOARD_TAB_INDEX_RE = re.compile(
-    r"^(?:切换到|切到|转到|switchto|goto)?(?:第?([一二三四五六七八九1-9])个?(?:标签页|标签|页签|tab)|(?:标签页|标签|页签|tab)([1-9]))$"
+_KEYBOARD_SWITCH_PREFIX_RE = re.compile(
+    r"^(?:切换到|切换|切到|切至|切回|转到|转至|switchto|goto)"
 )
+_KEYBOARD_LAST_TAB_ALIASES = frozenset(
+    ("最后一个标签页", "最后一个标签", "最后一个页签", "最后一个tab", "lasttab", "tab9")
+)
+_KEYBOARD_TAB_INDEX_RE = re.compile(
+    r"^(?:切换到|切换|切到|切至|转到|转至|switchto|goto)?"
+    r"(?:第?([一二三四五六七八九1-9])个?(?:标签页|标签|页签|tab)|(?:标签页|标签|页签|tab)([1-9]))$"
+)
+
+
+def _strip_keyboard_switch_prefix(compact: str) -> str:
+    return _KEYBOARD_SWITCH_PREFIX_RE.sub("", compact, count=1)
 _KEYBOARD_CN_DIGITS = {
     "一": "1",
     "二": "2",
@@ -4937,9 +4975,14 @@ def _normalize_keyboard_key(raw: str) -> str | None:
 
 
 def _keyboard_tab_index(compact: str) -> tuple[str, str] | None:
-    if compact in ("最后一个标签页", "最后一个标签", "最后一个tab", "lasttab", "tab9"):
+    if compact in _KEYBOARD_LAST_TAB_ALIASES:
         return "9", "切到最后一个标签页了"
-    matched = _KEYBOARD_TAB_INDEX_RE.fullmatch(compact)
+    unprefixed = _strip_keyboard_switch_prefix(compact)
+    if unprefixed in _KEYBOARD_LAST_TAB_ALIASES:
+        return "9", "切到最后一个标签页了"
+    matched = _KEYBOARD_TAB_INDEX_RE.fullmatch(unprefixed) or _KEYBOARD_TAB_INDEX_RE.fullmatch(
+        compact
+    )
     if matched is None:
         return None
     raw = matched.group(1) or matched.group(2) or ""
@@ -5075,13 +5118,20 @@ def _keyboard_shortcut_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     if not base or len(base) > 60:
         return None
     compact = re.sub(r"\s+", "", base).lower()
-    if raw_compact in ("最后一个标签页", "最后一个标签", "最后一个tab", "lasttab", "tab9"):
+    if raw_compact in _KEYBOARD_LAST_TAB_ALIASES or compact in _KEYBOARD_LAST_TAB_ALIASES:
         return {
             "action": "keyboard_hotkey",
             "keys": ["Ctrl", "9"],
         }, "好了，切到最后一个标签页了。"
-    if compact in _KEYBOARD_HOTKEY_ALIASES:
-        keys, speech = _KEYBOARD_HOTKEY_ALIASES[compact]
+    alias = _KEYBOARD_HOTKEY_ALIASES.get(compact)
+    if alias is None:
+        unprefixed = _strip_keyboard_switch_prefix(compact)
+        if unprefixed != compact and unprefixed.startswith(
+            ("上一个", "下一个", "上一", "下一", "最后一个")
+        ):
+            alias = _KEYBOARD_HOTKEY_ALIASES.get(unprefixed)
+    if alias is not None:
+        keys, speech = alias
         if keys is None:
             return {"action": "keyboard_press", "key": "F5"}, f"好了，{speech}。"
         return {"action": "keyboard_hotkey", "keys": list(keys)}, f"好了，{speech}。"
@@ -5184,6 +5234,23 @@ _WINDOW_SHOW_DESKTOP = frozenset(
         "把全部窗口最小化",
     )
 )
+_WINDOW_SUBJECT_PATTERN = r"(?:当前|这个|现在这个|当前活动|活动|我的)?窗口"
+_WINDOW_TOPMOST_ON_RE = re.compile(
+    r"^(?:把|将|让)?"
+    + _WINDOW_SUBJECT_PATTERN
+    + r"(?:设为|设置成|设置到|放到|放在|固定到|固定在|固定在屏幕|一直在|一直放在)?"
+    r"(?:置顶|最前|最前面|屏幕最前|屏幕最前面)(?:一下|了)?$"
+)
+_WINDOW_TOPMOST_OFF_RE = re.compile(
+    r"^(?:把|将|让)?"
+    + _WINDOW_SUBJECT_PATTERN
+    + r"(?:取消|关闭|去掉|撤掉)(?:一下)?(?:置顶|最前|最前面|窗口置顶)(?:一下|了)?$"
+    r"|^(?:取消|关闭)(?:当前|这个|现在这个|当前活动|活动|我的)?窗口(?:的)?"
+    r"(?:置顶|最前|最前面)(?:一下|了)?$"
+    r"|^(?:别|不要)(?:把|将|让)?"
+    + _WINDOW_SUBJECT_PATTERN
+    + r"(?:置顶|放在最前|放到最前|放最前|在最前|在最前面)(?:一下|了)?$"
+)
 _WINDOW_ANCHOR_OPTIONS: tuple[tuple[str, str, str], ...] = (
     (r"左上角|左上边|左上侧|左上", "top-left", "左上角"),
     (r"右上角|右上边|右上侧|右上", "top-right", "右上角"),
@@ -5195,8 +5262,9 @@ _WINDOW_ANCHOR_OPTIONS: tuple[tuple[str, str, str], ...] = (
     (r"下边缘|底边|底部|底端|下方|下面|下沿|下", "bottom", "底部"),
 )
 _WINDOW_ANCHOR_RE = re.compile(
-    r"^(?:把|将|让)?(?:当前|这个|现在这个)?窗口"
-    r"(?:靠到|贴靠到|贴到|靠向|贴向|靠齐|对齐到|对齐|靠|贴靠|贴|放到|放在|摆到|摆在|"
+    r"^(?:把|将|让)?"
+    + _WINDOW_SUBJECT_PATTERN
+    + r"(?:靠到|贴靠到|贴到|靠向|贴向|靠齐|对齐到|对齐|靠|贴靠|贴|放到|放在|摆到|摆在|"
     r"移到|移动到|挪到|挪动到|移至|停在|停到|弄到|拖到|搬到)"
     r"(?:屏幕|显示器)?"
     r"(?P<anchor>"
@@ -5204,15 +5272,18 @@ _WINDOW_ANCHOR_RE = re.compile(
     + r")(?:去|上)?(?:一下)?$"
 )
 _WINDOW_MONITOR_RE = re.compile(
-    r"^(?:把|将|让)?(?:当前|这个)?窗口"
-    r"(?:移到|移动到|挪到|挪动到|放到|送到|弄到|拖到|搬到)"
+    r"^(?:把|将|让)?"
+    + _WINDOW_SUBJECT_PATTERN
+    + r"(?:移到|移动到|挪到|挪动到|放到|送到|弄到|拖到|搬到)"
     r"(?P<target>"
     r"主屏幕|主显示屏|主显示器|主屏"
     r"|下一块屏幕|下一块屏|下一块显示器|下一个显示器|下一台显示器|下一屏"
     r"|上一块屏幕|上一块屏|上一块显示器|上一个显示器|上一台显示器|上一屏"
-    r"|左边(?:的)?屏幕|左边(?:的)?显示器|左侧屏幕|左侧显示器"
-    r"|右边(?:的)?屏幕|右边(?:的)?显示器|右侧屏幕|右侧显示器"
-    r"|第?[0-9一二三四五六七八九十]+(?:块|台|号)?(?:屏|屏幕|显示器)"
+    r"|左边(?:的)?(?:那块|这块|那台|这台)?(?:屏幕|显示器)"
+    r"|右边(?:的)?(?:那块|这块|那台|这台)?(?:屏幕|显示器)"
+    r"|左侧屏幕|左侧显示器|右侧屏幕|右侧显示器"
+    r"|第?[0-9一二三四五六七八九十]+(?:块|台|号|个)?(?:屏|屏幕|显示器)"
+    r"|(?:屏幕|显示器)(?:[0-9]+|[一二三四五六七八九十]+)"
     r")(?:去|上)?(?:一下)?$"
 )
 _WINDOW_RESIZE_VERBS: tuple[tuple[str, str, int], ...] = (
@@ -5250,7 +5321,9 @@ _WINDOW_RESIZE_VERBS: tuple[tuple[str, str, int], ...] = (
     ("高度变大", "dh", 1),
 )
 _WINDOW_RESIZE_RE = re.compile(
-    r"^(?:把|将|让)?(?:当前|这个)?窗口(?P<verb>"
+    r"^(?:把|将|让)?"
+    + _WINDOW_SUBJECT_PATTERN
+    + r"(?P<verb>"
     + "|".join(verb for verb, _key, _sign in _WINDOW_RESIZE_VERBS)
     + r")(?P<rest>.*)$"
 )
@@ -5258,12 +5331,16 @@ _WINDOW_SIZE_NUMBER_RE = re.compile(
     r"^(?:了)?(?P<num>[0-9]+|[零〇一二两三四五六七八九十百千]+)(?:个)?(?:像素|px)?$"
 )
 _WINDOW_ABSOLUTE_WIDTH_RE = re.compile(
-    r"^(?:把|将)?(?:当前|这个)?窗口(?:的)?(?:宽度|宽)"
+    r"^(?:把|将)?"
+    + _WINDOW_SUBJECT_PATTERN
+    + r"(?:的)?(?:宽度|宽)"
     r"(?:调到|设为|设置成|设置到|改成|变成|弄成)(?P<num>[0-9]+|[零〇一二两三四五六七八九十百千]+)"
     r"(?:像素|px)?(?:一下)?$"
 )
 _WINDOW_ABSOLUTE_HEIGHT_RE = re.compile(
-    r"^(?:把|将)?(?:当前|这个)?窗口(?:的)?(?:高度|高)"
+    r"^(?:把|将)?"
+    + _WINDOW_SUBJECT_PATTERN
+    + r"(?:的)?(?:高度|高)"
     r"(?:调到|设为|设置成|设置到|改成|变成|弄成)(?P<num>[0-9]+|[零〇一二两三四五六七八九十百千]+)"
     r"(?:像素|px)?(?:一下)?$"
 )
@@ -5302,19 +5379,35 @@ def _window_move_goal(goal: str) -> tuple[dict[str, Any], str] | None:
         )
     if compact in _WINDOW_SHOW_DESKTOP:
         return {"action": "show_desktop"}, "好了，回到桌面了。"
+    if _WINDOW_TOPMOST_ON_RE.fullmatch(compact):
+        return (
+            {"action": "topmost_window", "enabled": True},
+            "好了，把当前窗口置顶了。",
+        )
+    if _WINDOW_TOPMOST_OFF_RE.fullmatch(compact):
+        return (
+            {"action": "topmost_window", "enabled": False},
+            "好了，取消置顶了。",
+        )
 
     if compact in ("最大化", "最大化窗口", "把窗口最大化", "窗口最大化") or re.fullmatch(
-        r"(?:把|将|让)?(?:当前|这个|现在这个|当前活动)?窗口"
-        r"(?:最大化|放到最大|变成最大|设为最大化|铺满屏幕?)(?:一下)?",
+        r"(?:把|将|让)?"
+        + _WINDOW_SUBJECT_PATTERN
+        + r"(?:最大化|放到最大|变成最大|设为最大化|铺满屏幕?)(?:一下)?",
         compact,
-    ) or re.fullmatch(r"(?:把|将)?最大化(?:当前|这个)?窗口(?:一下)?", compact):
+    ) or re.fullmatch(
+        r"(?:把|将)?最大化(?:当前|这个|现在这个|当前活动|活动|我的)?窗口(?:一下)?", compact
+    ):
         return {"action": "maximize_window"}, "好了，把当前窗口最大化了。"
 
     if compact in ("最小化", "最小化窗口", "把窗口最小化", "窗口最小化") or re.fullmatch(
-        r"(?:把|将|让)?(?:当前|这个|现在这个|当前活动)?窗口"
-        r"(?:最小化|缩到最小|缩到任务栏|收到任务栏)(?:一下)?",
+        r"(?:把|将|让)?"
+        + _WINDOW_SUBJECT_PATTERN
+        + r"(?:最小化|缩到最小|缩到任务栏|收到任务栏)(?:一下)?",
         compact,
-    ) or re.fullmatch(r"(?:把|将)?最小化(?:当前|这个)?窗口(?:一下)?", compact):
+    ) or re.fullmatch(
+        r"(?:把|将)?最小化(?:当前|这个|现在这个|当前活动|活动|我的)?窗口(?:一下)?", compact
+    ):
         return {"action": "minimize_window"}, "好了，把当前窗口最小化了。"
 
     if compact in (
@@ -5327,17 +5420,23 @@ def _window_move_goal(goal: str) -> tuple[dict[str, Any], str] | None:
         "退出最大化",
         "取消最大化",
     ) or re.fullmatch(
-        r"(?:把|将|让)?(?:当前|这个)?窗口"
-        r"(?:还原|恢复|还原到原来大小|恢复原来的大小|退出最大化|取消最大化)(?:一下)?",
+        r"(?:把|将|让)?"
+        + _WINDOW_SUBJECT_PATTERN
+        + r"(?:还原|恢复|还原到原来大小|恢复原来的大小|退出最大化|取消最大化)(?:一下)?",
         compact,
-    ) or re.fullmatch(r"(?:还原|恢复)(?:当前|这个)?窗口(?:一下)?", compact):
+    ) or re.fullmatch(
+        r"(?:还原|恢复)(?:当前|这个|现在这个|当前活动|活动|我的)?窗口(?:一下)?", compact
+    ):
         return {"action": "restore_window"}, "好了，把窗口还原了。"
 
     if re.fullmatch(
-        r"(?:把|将|让)?(?:当前|这个)?窗口"
-        r"(?:居中|居中显示|(?:放|移|挪|弄|回)(?:到|在)?(?:屏幕)?(?:中间|中央))(?:一下)?",
+        r"(?:把|将|让)?"
+        + _WINDOW_SUBJECT_PATTERN
+        + r"(?:居中|居中显示|(?:放|移|挪|弄|回)(?:到|在)?(?:屏幕)?(?:中间|中央))(?:一下)?",
         compact,
-    ) or re.fullmatch(r"(?:把)?居中(?:当前|这个)?窗口(?:一下)?", compact):
+    ) or re.fullmatch(
+        r"(?:把)?居中(?:当前|这个|现在这个|当前活动|活动|我的)?窗口(?:一下)?", compact
+    ):
         return (
             {"action": "move_window", "center": True},
             "好了，把窗口居中了。",
@@ -5357,8 +5456,10 @@ def _window_move_goal(goal: str) -> tuple[dict[str, Any], str] | None:
         "关闭活动窗口",
         "关掉活动窗口",
     ) or re.fullmatch(
-        r"(?:(?:把|将)?(?:当前|这个)?窗口(?:关闭|关掉|关上)"
-        r"|(?:关闭|关掉|关上)(?:当前|这个)?窗口)(?:一下)?",
+        r"(?:(?:把|将)?"
+        + _WINDOW_SUBJECT_PATTERN
+        + r"(?:关闭|关掉|关上)"
+        r"|(?:关闭|关掉|关上)(?:当前|这个|现在这个|当前活动|活动|我的)?窗口)(?:一下)?",
         compact,
     ):
         return {"action": "close_window"}, "好了，关掉当前窗口了。"
@@ -5466,7 +5567,7 @@ def _window_move_goal(goal: str) -> tuple[dict[str, Any], str] | None:
                 )
 
     relative_match = re.fullmatch(
-        r"(?:把|将|让)?(?:当前|这个|现在这个)?窗口(?P<rest>.+)", compact
+        r"(?:把|将|让)?" + _WINDOW_SUBJECT_PATTERN + r"(?P<rest>.+)", compact
     )
     if relative_match:
         vector = _parse_relative_mouse_vector(relative_match.group("rest"))
@@ -5605,6 +5706,10 @@ def _app_focus_goal(goal: str) -> tuple[dict[str, Any], str] | None:
             alias_key = re.sub(r"\s+", " ", alias_key)
         canonical = _APP_LAUNCH_ALIASES.get(alias_key)
         if canonical is None:
+            trimmed_key = re.sub(r"(?:应用|软件|程序|窗口)$", "", alias_key).strip()
+            if trimmed_key != alias_key:
+                canonical = _APP_LAUNCH_ALIASES.get(trimmed_key)
+        if canonical is None:
             return None
         return (
             {"action": "launch_app", "name": canonical},
@@ -5622,8 +5727,9 @@ def _app_focus_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     if name_raw is None:
         return None
     name = name_raw.lstrip(" :：").strip().strip("“”\"'‘’")
-    if name.endswith("窗口") and len(name) > 2:
-        name = name[:-2].strip()
+    for suffix in ("窗口", "应用", "软件", "程序"):
+        if name.endswith(suffix) and len(name) > len(suffix):
+            name = name[: -len(suffix)].strip()
     if (
         not name
         or len(name) > 24
@@ -5735,7 +5841,9 @@ _CONTROL_ORDINAL_RE = re.compile(
     r"^第?\s*(?P<num>[0-9]{1,2}|[零〇一二两三四五六七八九十百]+)\s*(?:个|项|号)?\s*"
     r"(?:按钮|控件|选项|标签|条|列表项)?$"
 )
-_CONTROL_TRAILING_COUNT_RE = re.compile(r"(?P<count>两下|两?次|2次|三下|三?次|3次|一下|一次)$")
+_CONTROL_TRAILING_COUNT_RE = re.compile(
+    r"(?P<count>两下|二下|2下|两次|二次|2次|三下|3下|三次|3次|一下|1下|一次|1次)$"
+)
 
 
 def _clean_control_utterance(goal: str) -> str:
@@ -5851,7 +5959,13 @@ def _control_action_request(goal: str) -> dict[str, Any] | None:
         trailing = _CONTROL_TRAILING_COUNT_RE.search(tail)
         if trailing:
             raw_count = trailing.group("count")
-            extra = 2 if raw_count in ("两下", "两次", "2次") else 3 if raw_count in ("三下", "三次", "3次") else 1
+            extra = (
+                2
+                if raw_count in ("两下", "二下", "2下", "两次", "二次", "2次")
+                else 3
+                if raw_count in ("三下", "3下", "三次", "3次")
+                else 1
+            )
             tail = tail[: trailing.start()].strip()
             if extra != 1:
                 if count != 1 and count != extra:
@@ -6051,15 +6165,22 @@ _COMPOUND_SAFE_HOTKEYS = frozenset(
         ("ctrl", "f"),
         ("ctrl", "l"),
         ("ctrl", "n"),
+        ("ctrl", "s"),
         ("ctrl", "t"),
         ("ctrl", "v"),
         ("ctrl", "w"),
         ("ctrl", "x"),
         ("ctrl", "y"),
         ("ctrl", "z"),
+        ("ctrl", "0"),
+        ("ctrl", "-"),
+        ("ctrl", "="),
         ("ctrl", "shift", "t"),
         ("ctrl", "shift", "z"),
     )
+)
+_COMPOUND_TRAILING_CONNECTOR_RE = re.compile(
+    r"(?:[，,、。.!！;；\s]*(?:然后|接着|随后|并且|最后))+[，,、。.!！;；\s]*$"
 )
 
 
@@ -6093,7 +6214,13 @@ def _compound_desktop_steps(goal: str) -> list[dict[str, Any]] | None:
     steps: list[dict[str, Any]] = []
     for part in parts:
         clause = _strip_action_connectors(_strip_polite_prefixes(part)).strip()
-        clause = clause.strip("。.!！;；,，")
+        clause = clause.strip("。.!！;；,，、")
+        while True:
+            trimmed_clause = _COMPOUND_TRAILING_CONNECTOR_RE.sub("", clause).strip()
+            if trimmed_clause == clause:
+                break
+            clause = trimmed_clause
+        clause = clause.strip("。.!！;；,，、")
         if not clause:
             return None
         parsed: tuple[dict[str, Any], Any] | None = _app_focus_goal(clause)
@@ -6156,6 +6283,7 @@ def _compound_desktop_steps(goal: str) -> list[dict[str, Any]] | None:
                     "Tab",
                     "Esc",
                     "Backspace",
+                    "F5",
                 ):
                     return None
                 continue
@@ -6182,7 +6310,12 @@ _CLIPBOARD_READ_HINTS = (
     "读一下",
     "读读",
     "念一下",
+    "念一念",
     "念念",
+    "念给",
+    "读给",
+    "读出来",
+    "念出来",
     "有什么",
     "是什么",
     "写了什么",
@@ -6225,6 +6358,10 @@ _CLIPBOARD_WRITE_TO_RE = re.compile(
     r"(?:到|进|入|在)?(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
     r"[\s:：]*(?P<content>.+)$"
 )
+# 口语里动词在前、内容在中间的说法：“复制你好到剪贴板 / 拷贝一下这段内容进剪贴板”。
+_CLIPBOARD_WRITE_VERB_FIRST_RE = re.compile(
+    r"^(?:复制|拷贝|写入|写到)(?:一下)?(?P<content>.+?)(?:到|进|入)(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?$"
+)
 _CLIPBOARD_SENSITIVE_HINT_RE = re.compile(
     r"密码|口令|验证码|私钥|助记词|银行卡|信用卡|password|passwd|token|secret|bearer|api[_-]?key",
     re.IGNORECASE,
@@ -6251,7 +6388,11 @@ def _clipboard_goal(goal: str) -> tuple[dict[str, Any], str | None] | None:
     if not text or not any(term in text for term in _CLIPBOARD_TERMS):
         return None
     # 写入口令先判:复制的内容本身可以包含“功能、意思、为什么”等字眼,不做解释类词拦截。
-    write_match = _CLIPBOARD_WRITE_TO_RE.match(text) or _CLIPBOARD_WRITE_FROM_RE.match(text)
+    write_match = (
+        _CLIPBOARD_WRITE_TO_RE.match(text)
+        or _CLIPBOARD_WRITE_FROM_RE.match(text)
+        or _CLIPBOARD_WRITE_VERB_FIRST_RE.match(text)
+    )
     if write_match:
         tail = write_match.groupdict().get("tail") or ""
         content = _clean_clipboard_content(tail or write_match.group("content"))
@@ -6290,6 +6431,7 @@ def _clipboard_goal(goal: str) -> tuple[dict[str, Any], str | None] | None:
 
 _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
+    "开始播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
     "继续播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
     "暂停播放": ("MediaPlayPause", "好了，按了播放暂停键。"),
     "播放暂停": ("MediaPlayPause", "好了，按了播放暂停键。"),
@@ -6308,6 +6450,7 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "下一首歌": ("MediaNextTrack", "好了，切到下一首了。"),
     "换下一首": ("MediaNextTrack", "好了，切到下一首了。"),
     "切到下一首": ("MediaNextTrack", "好了，切到下一首了。"),
+    "切下一首": ("MediaNextTrack", "好了，切到下一首了。"),
     "下一首歌曲": ("MediaNextTrack", "好了，切到下一首了。"),
     "next track": ("MediaNextTrack", "好了，切到下一首了。"),
     "next song": ("MediaNextTrack", "好了，切到下一首了。"),
@@ -6316,6 +6459,7 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "上一首歌": ("MediaPrevTrack", "好了，切回上一首了。"),
     "换上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
     "切到上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "切上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
     "上一首歌曲": ("MediaPrevTrack", "好了，切回上一首了。"),
     "previous track": ("MediaPrevTrack", "好了，切回上一首了。"),
     "prev track": ("MediaPrevTrack", "好了，切回上一首了。"),
@@ -6333,6 +6477,10 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "调大音量": ("VolumeUp", "好了，音量加了一格。"),
     "把音量调大": ("VolumeUp", "好了，音量加了一格。"),
     "音量调大": ("VolumeUp", "好了，音量加了一格。"),
+    "音量调高": ("VolumeUp", "好了，音量加了一格。"),
+    "把音量调高": ("VolumeUp", "好了，音量加了一格。"),
+    "音量升高": ("VolumeUp", "好了，音量加了一格。"),
+    "把音量升高": ("VolumeUp", "好了，音量加了一格。"),
     "调高音量": ("VolumeUp", "好了，音量加了一格。"),
     "提高音量": ("VolumeUp", "好了，音量加了一格。"),
     "把声音调大": ("VolumeUp", "好了，音量加了一格。"),
@@ -6340,8 +6488,13 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "大点声": ("VolumeUp", "好了，音量加了一格。"),
     "大点声儿": ("VolumeUp", "好了，音量加了一格。"),
     "大声点": ("VolumeUp", "好了，音量加了一格。"),
+    "大声一点": ("VolumeUp", "好了，音量加了一格。"),
     "声音大一点": ("VolumeUp", "好了，音量加了一格。"),
     "音量大一点": ("VolumeUp", "好了，音量加了一格。"),
+    "声音大点": ("VolumeUp", "好了，音量加了一格。"),
+    "音量大点": ("VolumeUp", "好了，音量加了一格。"),
+    "音量再大一点": ("VolumeUp", "好了，音量加了一格。"),
+    "声音再大一点": ("VolumeUp", "好了，音量加了一格。"),
     "volume up": ("VolumeUp", "好了，音量加了一格。"),
     "louder": ("VolumeUp", "好了，音量加了一格。"),
     "音量减": ("VolumeDown", "好了，音量减了一格。"),
@@ -6350,6 +6503,10 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "调小音量": ("VolumeDown", "好了，音量减了一格。"),
     "把音量调小": ("VolumeDown", "好了，音量减了一格。"),
     "音量调小": ("VolumeDown", "好了，音量减了一格。"),
+    "音量调低": ("VolumeDown", "好了，音量减了一格。"),
+    "把音量调低": ("VolumeDown", "好了，音量减了一格。"),
+    "音量降低": ("VolumeDown", "好了，音量减了一格。"),
+    "把音量降低": ("VolumeDown", "好了，音量减了一格。"),
     "调低音量": ("VolumeDown", "好了，音量减了一格。"),
     "降低音量": ("VolumeDown", "好了，音量减了一格。"),
     "把声音调小": ("VolumeDown", "好了，音量减了一格。"),
@@ -6357,8 +6514,13 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "小点声": ("VolumeDown", "好了，音量减了一格。"),
     "小点声儿": ("VolumeDown", "好了，音量减了一格。"),
     "小声点": ("VolumeDown", "好了，音量减了一格。"),
+    "小声一点": ("VolumeDown", "好了，音量减了一格。"),
     "声音小一点": ("VolumeDown", "好了，音量减了一格。"),
     "音量小一点": ("VolumeDown", "好了，音量减了一格。"),
+    "声音小点": ("VolumeDown", "好了，音量减了一格。"),
+    "音量小点": ("VolumeDown", "好了，音量减了一格。"),
+    "音量再小一点": ("VolumeDown", "好了，音量减了一格。"),
+    "声音再小一点": ("VolumeDown", "好了，音量减了一格。"),
     "volume down": ("VolumeDown", "好了，音量减了一格。"),
     "quieter": ("VolumeDown", "好了，音量减了一格。"),
 }
@@ -6378,9 +6540,17 @@ def _media_key_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     text = re.sub(r"^(?:小方|豆包)[\s,，。.!！?？、;；:：~～]*", "", raw)
     text = _strip_action_connectors(_strip_polite_prefixes(text)).strip()
     text = text.rstrip("吧呗嘛呀啊哦～~").strip().lower()
+    text = re.sub(r"一下$", "", text).strip()
+    text = re.sub(r"(?<=音量|声音)再(?=(?:调大|调小|调高|调低|大|小))", "", text)
     if not text or len(text) > 32:
         return None
     alias = _MEDIA_KEY_ALIASES.get(text)
+    if alias is None:
+        for suffix in ("一点儿", "一点点", "一点", "一些", "点"):
+            if text.endswith(suffix) and len(text) > len(suffix):
+                alias = _MEDIA_KEY_ALIASES.get(text[: -len(suffix)].strip())
+                if alias is not None:
+                    break
     if alias is None:
         return None
     key, reply = alias
@@ -6409,7 +6579,14 @@ _ANNOTATION_CLEAR_PHRASES = frozenset(
         "把屏幕标注清掉",
         "把屏幕标注清除",
         "把屏幕上的标注清掉",
+        "把屏幕上的标注清除",
+        "把屏幕上的标注清除掉",
+        "把屏幕上的标注擦掉",
+        "把标注擦掉",
+        "擦掉标注",
+        "擦掉屏幕标注",
         "屏幕标注清除",
+        "屏幕标注清空",
         "清除屏幕上的标注",
     )
 )
@@ -6426,6 +6603,7 @@ def _annotation_clear_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     text = _strip_action_connectors(_strip_polite_prefixes(text)).strip()
     text = re.sub(r"\s+", "", text)
     text = _KEYBOARD_TAIL_PARTICLE_RE.sub("", text).strip()
+    text = re.sub(r"(清除|清掉|取消|去掉|删除|删掉|擦掉)一下", r"\1", text)
     if text not in _ANNOTATION_CLEAR_PHRASES:
         return None
     return ({"action": "overlay_clear"}, "好了，清除屏幕标注了。")

@@ -9358,6 +9358,343 @@ def test_location_prefixed_control_targets_support_spoken_variants() -> None:
     assert voice_desktop_actions._match_ocr_control_target("最上面那个导出按钮", lines) == lines[3]
 
 
+def test_scope_only_location_and_side_variants_strip_to_control_label() -> None:
+    """补“屏幕上的/任务栏上的”范围短语与“左侧/上侧/右上侧”等口语位置词。"""
+    candidates = voice_desktop_actions._control_target_candidates
+    assert "保存" in candidates("屏幕上的保存按钮")
+    assert "保存" in candidates("桌面上的保存按钮")
+    assert "关闭" in candidates("浏览器窗口里的关闭按钮")
+    assert "设置" in candidates("任务栏上的设置图标")
+    assert "导出" in candidates("显示器上的导出按钮")
+    assert "保存" in candidates("左侧的保存按钮")
+    assert "导出" in candidates("上侧的导出按钮")
+    assert "关闭" in candidates("右上侧的关闭按钮")
+    assert "确定" in candidates("屏幕中央的确定按钮")
+    # 不带“的”的完整名词仍不能被范围词误剥离。
+    assert candidates("左边栏设置") == ["左边栏设置"]
+    assert candidates("桌面右边栏设置") == ["桌面右边栏设置"]
+    assert candidates("任务栏设置") == ["任务栏设置"]
+    assert "桌面图标" in candidates("桌面图标")
+
+    observation = (
+        "前台窗口：「记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「保存」；2:按钮「导出」；3:按钮「关闭」；4:按钮「设置」"
+    )
+    assert voice_desktop_actions._control_action_goal("点屏幕上的保存按钮", observation) == (
+        {"action": "click_label", "label": "保存"},
+        "好了，点了「保存」。",
+    )
+    assert voice_desktop_actions._control_action_goal("点左侧的导出按钮", observation) == (
+        {"action": "click_label", "label": "导出"},
+        "好了，点了「导出」。",
+    )
+    assert voice_desktop_actions._control_action_goal(
+        "点任务栏上的设置图标", observation
+    ) == ({"action": "click_label", "label": "设置"}, "好了，点了「设置」。")
+
+    lines = [
+        (10.0, 10.0, 110.0, 50.0, "保存"),
+        (210.0, 10.0, 310.0, 50.0, "导出"),
+        (410.0, 10.0, 510.0, 50.0, "关闭"),
+        (610.0, 10.0, 710.0, 50.0, "设置"),
+    ]
+    assert (
+        voice_desktop_actions._match_ocr_control_target("屏幕上的保存按钮", lines) == lines[0]
+    )
+    assert (
+        voice_desktop_actions._match_ocr_control_target("左侧的导出按钮", lines) == lines[1]
+    )
+    assert (
+        voice_desktop_actions._match_ocr_control_target("任务栏上的设置图标", lines) == lines[3]
+    )
+
+
+def test_control_click_counts_accept_digit_and_er_counts() -> None:
+    """点保存2下/1下/二下/二次等计数写法和屏幕锚点点击口径一致。"""
+    request = voice_desktop_actions._control_action_request
+    for text, expected in (
+        ("点保存1下", 1),
+        ("点保存2下", 2),
+        ("点保存三下", 3),
+        ("点保存二下", 2),
+        ("点保存二次", 2),
+        ("点保存3次", 3),
+    ):
+        parsed = request(text)
+        assert parsed == {
+            "kind": "click_label",
+            "target": "保存",
+            "button": "left",
+            "count": expected,
+        }, text
+
+    observation = (
+        "前台窗口：「记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「保存」"
+    )
+    assert voice_desktop_actions._control_action_goal("点保存2下", observation)[0] == {
+        "action": "click_label",
+        "label": "保存",
+        "count": 2,
+    }
+    assert voice_desktop_actions._control_action_goal("点保存1下", observation)[0] == {
+        "action": "click_label",
+        "label": "保存",
+    }
+
+
+def test_keyboard_aliases_cover_switch_prefixes_close_tab_and_page_variants() -> None:
+    """切到/切换到最后一个标签页、关闭当前标签页、向上/向下翻一页等口令。"""
+    parse = voice_desktop_actions._keyboard_shortcut_goal
+    for text in ("切到最后一个标签页", "切换到最后一个标签页", "切换最后一个标签页"):
+        assert parse(text) == (
+            {"action": "keyboard_hotkey", "keys": ["Ctrl", "9"]},
+            "好了，切到最后一个标签页了。",
+        ), text
+    assert parse("切到第3个标签页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "3"]},
+        "好了，切到第3个标签页了。",
+    )
+    assert parse("切换到上一个标签页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "Shift", "Tab"]},
+        "好了，切到上一个标签页了。",
+    )
+    assert parse("切到下一个窗口") == (
+        {"action": "keyboard_hotkey", "keys": ["Alt", "Tab"]},
+        "好了，切换到下一个窗口了。",
+    )
+    assert parse("关闭当前标签页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "W"]},
+        "好了，关闭当前标签页了。",
+    )
+    assert parse("关闭标签") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "W"]},
+        "好了，关闭当前标签页了。",
+    )
+    assert parse("向上翻一页") == (
+        {"action": "keyboard_press", "key": "PageUp"},
+        "好了，向上翻页了。",
+    )
+    assert parse("向下翻一页") == (
+        {"action": "keyboard_press", "key": "PageDown"},
+        "好了，向下翻页了。",
+    )
+
+
+def test_window_actions_accept_active_window_subject_and_monitor_spoken_forms() -> None:
+    """活动窗口/我的窗口主语、第二个屏幕/屏幕2/那块屏幕等跨屏说法。"""
+    parse = voice_desktop_actions._window_move_goal
+    assert parse("把活动窗口最大化") == (
+        {"action": "maximize_window"},
+        "好了，把当前窗口最大化了。",
+    )
+    assert parse("把当前活动窗口置顶") == (
+        {"action": "topmost_window", "enabled": True},
+        "好了，把当前窗口置顶了。",
+    )
+    assert parse("把活动窗口置顶") == (
+        {"action": "topmost_window", "enabled": True},
+        "好了，把当前窗口置顶了。",
+    )
+    assert parse("把当前活动窗口取消置顶") == (
+        {"action": "topmost_window", "enabled": False},
+        "好了，取消置顶了。",
+    )
+    assert parse("取消活动窗口置顶") == (
+        {"action": "topmost_window", "enabled": False},
+        "好了，取消置顶了。",
+    )
+    assert parse("别把活动窗口置顶") == (
+        {"action": "topmost_window", "enabled": False},
+        "好了，取消置顶了。",
+    )
+    assert parse("把活动窗口贴到左边") == (
+        {"action": "move_window", "anchor": "left"},
+        "好了，把窗口靠左了。",
+    )
+    assert parse("把窗口移到第二个屏幕") == (
+        {"action": "move_window", "displayIndex": 1},
+        "好了，把窗口移到第2块屏了。",
+    )
+    assert parse("把窗口移到左边那块屏幕") == (
+        {"action": "move_window", "monitor": "left"},
+        "好了，把窗口移到左边的屏幕了。",
+    )
+    assert parse("把窗口移到屏幕2") == (
+        {"action": "move_window", "displayIndex": 1},
+        "好了，把窗口移到第2块屏了。",
+    )
+    assert parse("把我的窗口宽度调到800") == (
+        {"action": "move_window", "width": 800},
+        "好了，把窗口宽度调到800像素了。",
+    )
+    assert parse("关闭活动窗口") == (
+        {"action": "close_window"},
+        "好了，关掉当前窗口了。",
+    )
+    assert parse("把记事本窗口最大化") is None
+    assert parse("把浏览器窗口最小化") is None
+    assert parse("把窗口移到记事本旁边") is None
+
+
+def test_app_focus_strips_common_app_suffixes_without_breaking_activate_names() -> None:
+    """打开/切到带“应用/软件/程序”后缀的内置应用时收敛到真实应用名。"""
+    parse = voice_desktop_actions._app_focus_goal
+    assert parse("打开资源管理器应用") == (
+        {"action": "launch_app", "name": "资源管理器"},
+        "好了，打开资源管理器了。",
+    )
+    assert parse("打开浏览器软件") == (
+        {"action": "launch_app", "name": "浏览器"},
+        "好了，打开浏览器了。",
+    )
+    assert parse("切到记事本应用") == (
+        {"action": "activate_window", "window": "记事本"},
+        "好了，切到记事本了。",
+    )
+    assert parse("切到计算器软件") == (
+        {"action": "activate_window", "window": "计算器"},
+        "好了，切到计算器了。",
+    )
+    assert parse("切到企业微信应用") == (
+        {"action": "activate_window", "window": "企业微信"},
+        "好了，切到企业微信了。",
+    )
+    assert parse("切回文件资源管理器") == (
+        {"action": "activate_window", "window": "文件资源管理器"},
+        "好了，切到文件资源管理器了。",
+    )
+    assert parse("切到删除应用") is None
+    assert parse("打开删除应用") is None
+
+
+def test_compound_steps_handle_connector_punctuation_and_safe_edit_hotkeys() -> None:
+    """标点+连接词不污染输入内容；保存/刷新/缩放类安全快捷键可确定性串联。"""
+    parse = voice_desktop_actions._compound_desktop_steps
+    assert parse("打开记事本，然后，输入你好") == [
+        {"action": "launch_app", "name": "记事本", "delayMs": 200},
+        {
+            "action": "keyboard_type",
+            "text": "你好",
+            "expectWindow": "记事本",
+            "waitWindowMs": 3000,
+        },
+    ]
+    assert parse("输入你好然后，按回车") == [
+        {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+        {"action": "keyboard_press", "key": "Enter"},
+    ]
+    assert parse("输入你好然后保存") == [
+        {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "S"]},
+    ]
+    assert parse("全选然后刷新") == [
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "A"], "delayMs": 150},
+        {"action": "keyboard_press", "key": "F5"},
+    ]
+    assert parse("全选然后放大") == [
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "A"], "delayMs": 150},
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "="]},
+    ]
+    assert parse("全选然后缩小") == [
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "A"], "delayMs": 150},
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "-"]},
+    ]
+    assert parse("全选然后恢复默认大小") == [
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "A"], "delayMs": 150},
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "0"]},
+    ]
+    assert parse("输入你好，世界") is None
+    assert parse("输入你好然后删除") is None
+    assert parse("打开记事本然后保存") is None
+    assert parse("按win+r然后输入notepad然后按回车") is None
+
+
+def test_subjectless_relative_mouse_move_and_safe_negatives() -> None:
+    """无主语但方向与位移明确的口令走相对位移，含歧义/宾语/绝对目标仍不抢。"""
+    parse = voice_desktop_actions._mouse_relative_move
+    assert parse("向右移动50像素") == (50, 0, "右", True)
+    assert parse("往左挪一点") == (-80, 0, "左", False)
+    assert parse("向右上移动30像素") == (30, -30, "右上", True)
+    assert parse("帮我向右移动50像素") == (50, 0, "右", True)
+    assert parse("鼠标向右移动50像素") == (50, 0, "右", True)
+    assert voice_desktop_actions.looks_like_desktop_command("向右移动50像素") is True
+    assert voice_desktop_actions.needs_screen_context("向右移动50像素") is False
+    for text in (
+        "鼠标左右移动",
+        "鼠标往右下角移",
+        "鼠标马上移动",
+        "鼠标往右看",
+        "别把鼠标向右移",
+        "鼠标向右移动到屏幕右边",
+        "把窗口向右移50像素",
+        "把图片向右移动50像素",
+        "向右看",
+    ):
+        assert parse(text) is None, text
+
+
+def test_clipboard_goal_accepts_verb_first_write_and_speak_read_hints() -> None:
+    """复制<内容>到剪贴板、念给/读给/读出来等口语读写口令。"""
+    parse = voice_desktop_actions._clipboard_goal
+    assert parse("复制你好到剪贴板") == (
+        {"action": "clipboard_set", "content": "你好"},
+        "好了，复制到剪贴板了。",
+    )
+    assert parse("拷贝一下今天天气不错到剪贴板") == (
+        {"action": "clipboard_set", "content": "今天天气不错"},
+        "好了，复制到剪贴板了。",
+    )
+    assert parse("把剪贴板里的内容念给我听") == ({"action": "clipboard_get"}, None)
+    assert parse("把剪贴板读出来") == ({"action": "clipboard_get"}, None)
+    assert parse("复制到剪贴板") is None
+    assert parse("复制这段内容到剪贴板") is None
+    assert parse("把这段文字复制到剪贴板") is None
+    assert parse("剪贴板里有什么然后粘贴") is None
+
+
+def test_media_and_annotation_spoken_variants() -> None:
+    """媒体键去“一下/一点/再”等口语尾缀，清除标注补“一下”和擦除说法。"""
+    media = voice_desktop_actions._media_key_goal
+    assert media("静音一下") == (
+        {"action": "keyboard_press", "key": "VolumeMute"},
+        "好了，切换静音了。",
+    )
+    assert media("播放一下") == (
+        {"action": "keyboard_press", "key": "MediaPlayPause"},
+        "好了，按了播放暂停键。",
+    )
+    assert media("把音量调大一点") == (
+        {"action": "keyboard_press", "key": "VolumeUp"},
+        "好了，音量加了一格。",
+    )
+    assert media("把声音再调小点") == (
+        {"action": "keyboard_press", "key": "VolumeDown"},
+        "好了，音量减了一格。",
+    )
+    assert media("音量调高一点") == (
+        {"action": "keyboard_press", "key": "VolumeUp"},
+        "好了，音量加了一格。",
+    )
+    assert media("切下一首") == (
+        {"action": "keyboard_press", "key": "MediaNextTrack"},
+        "好了，切到下一首了。",
+    )
+    assert media("别静音一下") is None
+
+    clear = voice_desktop_actions._annotation_clear_goal
+    assert clear("清除一下标注") == (
+        {"action": "overlay_clear"},
+        "好了，清除屏幕标注了。",
+    )
+    assert clear("把屏幕上的标注清除掉") == (
+        {"action": "overlay_clear"},
+        "好了，清除屏幕标注了。",
+    )
+    assert clear("怎么清除标注") is None
+
+
+
 
 
 
