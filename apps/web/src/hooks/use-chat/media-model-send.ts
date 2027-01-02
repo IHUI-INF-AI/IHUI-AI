@@ -33,9 +33,9 @@ import {
 
 type MediaModelKind = 'image' | 'video' | 'speech' | 'asr' | 'ocr'
 
-/** 图像档命名特征:image / imagen / seedream / flux / recraft / dall-e / ideogram / stable-diffusion */
+/** 图像档命名特征:image / imagen / seedream / flux / recraft / dall-e / ideogram / stable-diffusion / sana */
 const IMAGE_ID_RE =
-  /(^|[/_.-])(image|imagen|seedream|flux|recraft|dall-?e|ideogram|stable-diffusion)([/_.-]|$)/i
+  /(^|[/_.-])(image|imagen|seedream|flux|recraft|dall-?e|ideogram|stable-diffusion|sana)([/_.-]|$)/i
 /** 视频档命名特征:video / sora / kling / seedance / veo / runway / luma / pixverse / vidu */
 const VIDEO_ID_RE = /(^|[/_.-])(video|sora|kling|seedance|veo|runway|luma|pixverse|vidu)([/_.-]|$)/i
 /** 语音合成档:tts / speech / cosyvoice / melotts / audio / voice */
@@ -43,11 +43,13 @@ const SPEECH_ID_RE =
   /(^|[/_.-])(tts|speech|cosyvoice|melotts|audio|voice)([/_.-]|$)/i
 /** 语音识别档:asr / whisper / paraformer / transcribe */
 const ASR_ID_RE = /(^|[/_.-])(asr|whisper|paraformer|transcribe)([/_.-]|$)/i
-/** OCR 档:ocr / paddleocr / tesseract */
-const OCR_ID_RE = /(^|[/_.-])(ocr|paddleocr|tesseract)([/_.-]|$)/i
+/** OCR 档:ocr / paddleocr / tesseract / rapidocr */
+const OCR_ID_RE = /(^|[/_.-])(ocr|paddleocr|tesseract|rapidocr)([/_.-]|$)/i
 
 /** 已接通生成通道的裸模型名前缀(图像/视频各自一条,对应后端 agnes 两个端点)。 */
 const IMAGE_CHANNEL_PREFIXES = ['agnes-image-', 'gpt-image-']
+/** 免费图像档精确裸名(后端 /image-gen/generate 已接 Pollinations Sana,零成本)。 */
+const IMAGE_CHANNEL_BARE_IDS = ['sana']
 const VIDEO_CHANNEL_PREFIX = 'agnes-video-'
 
 /** 取裸模型名(去掉 provider 前缀),用于通道前缀判定。 */
@@ -109,8 +111,13 @@ const VIDEO_POLL_MAX_TRIES = 40
 function unavailableReason(kind: MediaModelKind, model: string): string | null {
   const bare = bareModelId(model)
   if (kind === 'image') {
-    if (IMAGE_CHANNEL_PREFIXES.some((p) => bare.startsWith(p))) return null
-    return `图像模型「${model}」当前没有接通的生成通道(能真出图的只有 gpt-image- 系列)。请选用「图像」分组里的 gpt-image- 模型。`
+    if (
+      IMAGE_CHANNEL_PREFIXES.some((p) => bare.startsWith(p)) ||
+      IMAGE_CHANNEL_BARE_IDS.includes(bare)
+    ) {
+      return null
+    }
+    return `图像模型「${model}」当前没有接通的生成通道(能真出图的为 gpt-image- 系列与免费 Sana)。请选用「图像」分组里的可用模型。`
   }
   if (kind === 'video') {
     if (bare.startsWith(VIDEO_CHANNEL_PREFIX)) return null
