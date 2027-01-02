@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 import { useCallback, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadiusFor, rnSpacing, rnTypeFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, RN_FONT_FAMILIES, rnRadiusFor, rnSpacing, rnTypeFor } from '@ihui/design-tokens'
 import { Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -50,7 +50,7 @@ export function FontLoadFailureScreen({ onRetry }: FontLoadFailureScreenProps) {
         ]}
       >
         {retrying ? (
-          <Loading size={20} color={palette.canvas} />
+          <Loading size={ICON_SIZES.xl} color={palette.canvas} />
         ) : (
           <Text style={[styles.retryText, { color: palette.canvas }]}>{t('common.retry')}</Text>
         )}

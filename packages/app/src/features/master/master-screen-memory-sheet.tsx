@@ -298,7 +298,7 @@ export function MasterMemorySheet({
                                 }}
                                 accessibilityLabel={t('master.memory.editA11y')}
                               >
-                                <Pencil size={ICON_SIZES.sm} color={tk.text.secondary} />
+                                <Pencil size={ICON_SIZES.md} color={tk.text.secondary} />
                               </Button>
                             ) : null}
                             {onForget ? (
@@ -317,7 +317,7 @@ export function MasterMemorySheet({
                                 }
                                 accessibilityLabel={t('master.memory.forgetA11y')}
                               >
-                                <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
+                                <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
                               </Button>
                             ) : null}
                           </View>
