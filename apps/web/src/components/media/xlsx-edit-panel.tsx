@@ -140,6 +140,12 @@ import {
 import { recalculateSpreadsheetWorkbook } from '@/lib/spreadsheet-formula'
 import { computeAutoSumFormula } from '@/lib/spreadsheet-autosum'
 import { cn } from '@/lib/utils'
+import { computeXlsxGridWindow } from './xlsx-grid-window'
+
+const GRID_HEADER_HEIGHT = 28
+const GRID_ROW_HEADER_WIDTH = 40
+const GRID_DEFAULT_ROW_HEIGHT = 32
+const GRID_DEFAULT_COL_WIDTH = 96
 import { xlsxColumnRef } from './office-preview-helpers'
 import { useOfficeCollab, type OfficeCollabRemoteCell } from '@/hooks/use-office-collab'
 import { OfficeCollabPresence } from './office-collab-presence'
@@ -1213,6 +1219,12 @@ export function XlsxEditPanel({
   const collabChartBaselineRef = React.useRef<string | null>(null)
   const findCursorRef = React.useRef<CellPoint | null>(null)
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
+  const [gridViewport, setGridViewport] = React.useState({
+    width: 0,
+    height: 0,
+    scrollTop: 0,
+    scrollLeft: 0,
+  })
 
   React.useEffect(() => {
     selectionRef.current = selection
@@ -1231,6 +1243,39 @@ export function XlsxEditPanel({
   }, [renamingId])
 
   const activeSheetId = workbookState.activeId
+
+  // 大表虚拟滚动：同步滚动容器的视口尺寸与滚动位置（未测量时退回全量渲染）。
+  React.useEffect(() => {
+    const root = scrollRef.current
+    if (!root) return
+    const sync = (): void => {
+      const next = {
+        width: root.clientWidth,
+        height: root.clientHeight,
+        scrollTop: root.scrollTop,
+        scrollLeft: root.scrollLeft,
+      }
+      setGridViewport((previous) =>
+        previous.width === next.width &&
+        previous.height === next.height &&
+        previous.scrollTop === next.scrollTop &&
+        previous.scrollLeft === next.scrollLeft
+          ? previous
+          : next,
+      )
+    }
+    sync()
+    let observer: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(sync)
+      observer.observe(root)
+    }
+    window.addEventListener('resize', sync)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', sync)
+    }
+  }, [activeSheetId, loading])
   const selectionRow = selection?.anchor.row
   const selectionCol = selection?.anchor.col
   const selectionFocusRow = selection?.focus.row
@@ -1317,6 +1362,56 @@ export function XlsxEditPanel({
     window.requestAnimationFrame(() => {
       const root = scrollRef.current
       if (!root) return
+      // 大表虚拟滚动下目标单元格可能尚未挂载：直接按行列尺寸计算滚动位置并同步窗口状态。
+      const sheet = stateRef.current.sheets.find((item) => item.id === sheetId)
+      if (root.clientHeight > 0 && sheet) {
+        const parsed = parseCellRefAbs(ref)
+        if (parsed) {
+          const rowIndex = parsed.row - 1 - sheet.startRow
+          const colIndex = parsed.col - sheet.startCol
+          const hiddenRows = new Set(sheet.hiddenRows ?? [])
+          const hiddenCols = new Set(sheet.hiddenCols ?? [])
+          const colCount = sheet.rows[0]?.length ?? 0
+          let top = GRID_HEADER_HEIGHT
+          for (let r = 0; r < rowIndex && r < sheet.rows.length; r += 1) {
+            if (hiddenRows.has(sheet.startRow + r + 1)) continue
+            top += sheet.rowHeights[sheet.startRow + r + 1] ?? GRID_DEFAULT_ROW_HEIGHT
+          }
+          const rowHeight =
+            sheet.rowHeights[sheet.startRow + rowIndex + 1] ?? GRID_DEFAULT_ROW_HEIGHT
+          let left = GRID_ROW_HEADER_WIDTH
+          for (let c = 0; c < colIndex && c < colCount; c += 1) {
+            if (hiddenCols.has(sheet.startCol + c)) continue
+            left += sheet.colWidths[sheet.startCol + c] ?? GRID_DEFAULT_COL_WIDTH
+          }
+          const colWidth = sheet.colWidths[sheet.startCol + colIndex] ?? GRID_DEFAULT_COL_WIDTH
+          if (top < root.scrollTop + GRID_HEADER_HEIGHT) {
+            root.scrollTop = Math.max(0, top - GRID_HEADER_HEIGHT)
+          } else if (top + rowHeight > root.scrollTop + root.clientHeight) {
+            root.scrollTop = top + rowHeight - root.clientHeight
+          }
+          if (left < root.scrollLeft + GRID_ROW_HEADER_WIDTH) {
+            root.scrollLeft = Math.max(0, left - GRID_ROW_HEADER_WIDTH)
+          } else if (left + colWidth > root.scrollLeft + root.clientWidth) {
+            root.scrollLeft = left + colWidth - root.clientWidth
+          }
+          const nextViewport = {
+            width: root.clientWidth,
+            height: root.clientHeight,
+            scrollTop: root.scrollTop,
+            scrollLeft: root.scrollLeft,
+          }
+          setGridViewport((previous) =>
+            previous.width === nextViewport.width &&
+            previous.height === nextViewport.height &&
+            previous.scrollTop === nextViewport.scrollTop &&
+            previous.scrollLeft === nextViewport.scrollLeft
+              ? previous
+              : nextViewport,
+          )
+          return
+        }
+      }
       const target = root.querySelector(`[data-cell-ref="${sheetId}!${ref}"]`)
       if (target instanceof HTMLElement) {
         target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -3699,6 +3794,67 @@ export function XlsxEditPanel({
   const renderedRowIndexes = visibleRowIndexes.filter(
     (rowIndex) => !hiddenRowsSet.has((activeSheet?.startRow ?? 0) + rowIndex + 1),
   )
+  // 大表虚拟滚动：按滚动位置与视口尺寸只渲染窗口内行列，冻结行列/选区/合并起点强制保留。
+  const gridRowItems = renderedRowIndexes.map((rowIndex) => ({
+    index: rowIndex,
+    size:
+      activeSheet?.rowHeights[(activeSheet?.startRow ?? 0) + rowIndex + 1] ??
+      GRID_DEFAULT_ROW_HEIGHT,
+  }))
+  const gridColItems = visibleColIndexes.map((colIndex) => ({
+    index: colIndex,
+    size:
+      activeSheet?.colWidths[(activeSheet?.startCol ?? 0) + colIndex] ?? GRID_DEFAULT_COL_WIDTH,
+  }))
+  const gridPinnedRows = gridRowItems.filter((item) => item.index < freezeRows).length
+  const gridPinnedCols = gridColItems.filter((item) => item.index < freezeCols).length
+  const gridRowPosByIndex = new Map<number, number>()
+  gridRowItems.forEach((item, position) => gridRowPosByIndex.set(item.index, position))
+  const gridColPosByIndex = new Map<number, number>()
+  gridColItems.forEach((item, position) => gridColPosByIndex.set(item.index, position))
+  const gridKeepRows = new Set<number>()
+  const gridKeepCols = new Set<number>()
+  if (selection) {
+    for (const point of [selection.anchor, selection.focus]) {
+      const rowPosition = gridRowPosByIndex.get(point.row)
+      if (rowPosition !== undefined) gridKeepRows.add(rowPosition)
+      const colPosition = gridColPosByIndex.get(point.col)
+      if (colPosition !== undefined) gridKeepCols.add(colPosition)
+    }
+  }
+  for (const mergeKey of mergeMaps.starts.keys()) {
+    const [mergeRowRaw, mergeColRaw] = mergeKey.split(':')
+    const rowPosition = gridRowPosByIndex.get(Number(mergeRowRaw))
+    if (rowPosition !== undefined) gridKeepRows.add(rowPosition)
+    const colPosition = gridColPosByIndex.get(Number(mergeColRaw))
+    if (colPosition !== undefined) gridKeepCols.add(colPosition)
+  }
+  const gridWindow = computeXlsxGridWindow({
+    rows: gridRowItems,
+    cols: gridColItems,
+    viewportWidth: gridViewport.width,
+    viewportHeight: gridViewport.height,
+    scrollTop: gridViewport.scrollTop,
+    scrollLeft: gridViewport.scrollLeft,
+    headerHeight: GRID_HEADER_HEIGHT,
+    rowHeaderWidth: GRID_ROW_HEADER_WIDTH,
+    pinnedRows: gridPinnedRows,
+    pinnedCols: gridPinnedCols,
+    keepRows: [...gridKeepRows],
+    keepCols: [...gridKeepCols],
+  })
+  const renderedColIndexes = gridWindow.colPositions.map(
+    (position) => gridColItems[position]!.index,
+  )
+  const renderedGridRows = gridWindow.rowPositions.map((position) => ({
+    position,
+    rowIndex: gridRowItems[position]!.index,
+  }))
+  const gridSpacerColSpan =
+    renderedColIndexes.length +
+    1 +
+    (gridWindow.leftSpacer > 0 ? 1 : 0) +
+    (gridWindow.rightSpacer > 0 ? 1 : 0)
   const activeRowHidden =
     activeSheet && selection
       ? hiddenRowsSet.has(activeSheet.startRow + selection.anchor.row + 1)
@@ -5927,12 +6083,37 @@ export function XlsxEditPanel({
             onCopy={handleCopy}
             onPaste={handlePaste}
             className="min-h-0 flex-1 overflow-auto outline-none"
+            onScroll={(event) => {
+              const root = event.currentTarget
+              const next = {
+                width: root.clientWidth,
+                height: root.clientHeight,
+                scrollTop: root.scrollTop,
+                scrollLeft: root.scrollLeft,
+              }
+              setGridViewport((previous) =>
+                previous.width === next.width &&
+                previous.height === next.height &&
+                previous.scrollTop === next.scrollTop &&
+                previous.scrollLeft === next.scrollLeft
+                  ? previous
+                  : next,
+              )
+            }}
           >
             <table className="border-collapse text-label" data-testid="xlsx-edit-table">
               <thead className="sticky top-0 z-10">
                 <tr>
                   <th className="sticky left-0 z-20 h-7 w-10 border border-line-container bg-muted px-1 py-1 text-size-badge text-muted-foreground" />
-                  {visibleColIndexes.map((col) => {
+                  {gridWindow.leftSpacer > 0 ? (
+                    <th
+                      aria-hidden
+                      data-testid="xlsx-edit-col-spacer"
+                      className="h-7 border-0 p-0"
+                      style={{ width: gridWindow.leftSpacer, minWidth: gridWindow.leftSpacer }}
+                    />
+                  ) : null}
+                  {renderedColIndexes.map((col) => {
                     const width = activeSheet?.colWidths[(activeSheet.startCol ?? 0) + col] ?? 96
                     return (
                       <th
@@ -6014,14 +6195,36 @@ export function XlsxEditPanel({
                       </th>
                     )
                   })}
+                  {gridWindow.rightSpacer > 0 ? (
+                    <th
+                      aria-hidden
+                      data-testid="xlsx-edit-col-spacer"
+                      className="h-7 border-0 p-0"
+                      style={{ width: gridWindow.rightSpacer, minWidth: gridWindow.rightSpacer }}
+                    />
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
-                {renderedRowIndexes.map((rowIndex) => {
+                {renderedGridRows.map(({ position: rowPosition, rowIndex }) => {
                   const row = rows[rowIndex] ?? []
                   const rowNo = (activeSheet?.startRow ?? 0) + rowIndex + 1
                   const frozenTop = frozenTopByRow.get(rowIndex)
                   return (
+                    <React.Fragment key={`row-wrap-${rowIndex}`}>
+                    {gridWindow.topSpacer > 0 && rowPosition === gridPinnedRows ? (
+                      <tr
+                        aria-hidden
+                        data-testid="xlsx-edit-row-spacer"
+                        style={{ height: gridWindow.topSpacer }}
+                      >
+                        <td
+                          colSpan={gridSpacerColSpan}
+                          className="border-0 p-0"
+                          style={{ height: gridWindow.topSpacer }}
+                        />
+                      </tr>
+                    ) : null}
                     <tr
                       key={`row-${rowIndex}`}
                       style={
@@ -6039,7 +6242,15 @@ export function XlsxEditPanel({
                       >
                         {rowNo}
                       </th>
-                      {visibleColIndexes.map((colIndex) => {
+                      {gridWindow.leftSpacer > 0 ? (
+                        <td
+                          aria-hidden
+                          data-testid="xlsx-edit-col-spacer"
+                          className="border-0 p-0"
+                          style={{ width: gridWindow.leftSpacer, minWidth: gridWindow.leftSpacer }}
+                        />
+                      ) : null}
+                      {renderedColIndexes.map((colIndex) => {
                         const display = row[colIndex] ?? ''
                         const spanKey = `${rowIndex}:${colIndex}`
                         if (mergeMaps.covered.has(spanKey)) return null
@@ -6218,9 +6429,31 @@ export function XlsxEditPanel({
                           </td></TapTarget>
                         )
                       })}
+                      {gridWindow.rightSpacer > 0 ? (
+                        <td
+                          aria-hidden
+                          data-testid="xlsx-edit-col-spacer"
+                          className="border-0 p-0"
+                          style={{ width: gridWindow.rightSpacer, minWidth: gridWindow.rightSpacer }}
+                        />
+                      ) : null}
                     </tr>
+                    </React.Fragment>
                   )
                 })}
+                {gridWindow.bottomSpacer > 0 ? (
+                  <tr
+                    aria-hidden
+                    data-testid="xlsx-edit-row-spacer"
+                    style={{ height: gridWindow.bottomSpacer }}
+                  >
+                    <td
+                      colSpan={gridSpacerColSpan}
+                      className="border-0 p-0"
+                      style={{ height: gridWindow.bottomSpacer }}
+                    />
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           </div>
