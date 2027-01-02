@@ -3746,6 +3746,18 @@ def test_classify_alert_triage_outcome() -> None:
         True,
     )
     assert module._classify_alert_triage_outcome("排查完成，等待后续观察。") == ("unknown", False)
+    assert module._classify_alert_triage_outcome("处置结论：**已修复。**") == ("fixed", True)
+    assert module._classify_alert_triage_outcome("处置结论：已修复（已验证返回码为 0）") == (
+        "fixed",
+        True,
+    )
+    assert module._classify_alert_triage_outcome(
+        "处置结论：已修复｜处置结论：已自愈｜处置结论：误报｜处置结论：需人工确认\n"
+        "处置结论：已修复"
+    ) == ("fixed", True)
+    assert module._classify_alert_triage_outcome(
+        "处置结论：已修复｜处置结论：已自愈｜处置结论：误报｜处置结论：需人工确认"
+    ) == ("needs_human", False)
 
 
 @pytest.mark.asyncio
