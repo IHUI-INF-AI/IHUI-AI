@@ -127,9 +127,11 @@ export function useMasterMemory(request?: MasterRequest) {
   const [error, setError] = useState('')
   const [actionBusy, setActionBusy] = useState(false)
   const [actionError, setActionError] = useState('')
+  const refreshSeq = useRef(0)
 
   const refresh = useCallback(async () => {
     if (!request) return
+    const seq = ++refreshSeq.current
     setLoading(true)
     setError('')
     try {
@@ -137,6 +139,7 @@ export function useMasterMemory(request?: MasterRequest) {
         request<LayerPayload>('/api/memory/layers?limit=100', { method: 'GET' }).catch(() => null),
         request<{ entries?: MemoryRow[] }>('/api/memory', { method: 'GET' }).catch(() => null),
       ])
+      if (seq !== refreshSeq.current) return
       const engineGroups =
         layersRes?.success && layersRes.data && Array.isArray(layersRes.data.layers)
           ? engineGroupsFromLayers(layersRes.data.layers, tRef.current)
@@ -156,9 +159,9 @@ export function useMasterMemory(request?: MasterRequest) {
         )
       }
     } catch {
-      setError(tRef.current('master.memory.loadNetwork'))
+      if (seq === refreshSeq.current) setError(tRef.current('master.memory.loadNetwork'))
     } finally {
-      setLoading(false)
+      if (seq === refreshSeq.current) setLoading(false)
     }
   }, [request])
 
@@ -217,7 +220,7 @@ export function useMasterMemory(request?: MasterRequest) {
           setActionError(res.message || tRef.current('master.memory.editFailed'))
           return false
         }
-        const noise = Boolean(res.data?.noise)
+        const noise = typeof res.data?.noise === 'boolean' ? res.data.noise : undefined
         setGroups((prev) =>
           prev.map((group) =>
             group.layer !== layer
@@ -225,7 +228,9 @@ export function useMasterMemory(request?: MasterRequest) {
               : {
                   ...group,
                   items: group.items.map((item) =>
-                    item.id === id ? { ...item, text, noise } : item,
+                    item.id === id
+                      ? { ...item, text, noise: typeof noise === 'boolean' ? noise : item.noise }
+                      : item,
                   ),
                 },
           ),

@@ -34,6 +34,7 @@ export function MasterOpsAgentsTab({
   const [model, setModel] = useState('')
   const [formBusy, setFormBusy] = useState(false)
   const [formError, setFormError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   const resetForm = () => {
@@ -48,11 +49,13 @@ export function MasterOpsAgentsTab({
 
   const openCreate = () => {
     resetForm()
+    setActionError('')
     setFormOpen(true)
   }
 
   const openEdit = async (id: string) => {
     setFormError('')
+    setActionError('')
     const detail = await hook.loadDetail(id)
     if (!detail) return
     setEditingId(id)
@@ -178,9 +181,9 @@ export function MasterOpsAgentsTab({
                 size="xs"
                 disabled={hook.busyId === item.id}
                 onPress={async () => {
-                  setFormError('')
+                  setActionError('')
                   const result = await hook.link(item.id)
-                  if (!result.ok) setFormError(result.message)
+                  if (!result.ok) setActionError(result.message)
                 }}
                 accessibilityLabel={t('master.opsHub.agents.link')}
               >
@@ -190,11 +193,15 @@ export function MasterOpsAgentsTab({
             <Button
               variant="outline"
               size="xs"
-              disabled={hook.busyId === item.id}
+              disabled={hook.busyId === item.id || Boolean(hook.detailBusyId)}
               onPress={() => void openEdit(item.id)}
               accessibilityLabel={t('master.opsHub.common.edit')}
             >
-              <Text style={styles.headerActionText}>{t('master.opsHub.common.edit')}</Text>
+              <Text style={styles.headerActionText}>
+                {hook.detailBusyId === item.id
+                  ? t('master.opsHub.common.loading')
+                  : t('master.opsHub.common.edit')}
+              </Text>
             </Button>
             <Button
               variant="outline"
@@ -206,9 +213,9 @@ export function MasterOpsAgentsTab({
                   return
                 }
                 setConfirmDeleteId(null)
-                setFormError('')
+                setActionError('')
                 const result = await hook.remove(item.id)
-                if (!result.ok) setFormError(result.message)
+                if (!result.ok) setActionError(result.message)
               }}
               accessibilityLabel={
                 confirmDeleteId === item.id
@@ -225,7 +232,7 @@ export function MasterOpsAgentsTab({
           </View>
         </View>
       ))}
-      {formError && !formOpen ? <Text style={styles.sheetHint}>{formError}</Text> : null}
+      {actionError ? <Text style={styles.sheetHint}>{actionError}</Text> : null}
       <Button
         variant="outline"
         size="xs"

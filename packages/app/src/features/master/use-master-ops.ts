@@ -138,15 +138,20 @@ export function useMasterWorkspaceAgents(request?: MasterRequest) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
+  const [detailBusyId, setDetailBusyId] = useState('')
+  const refreshSeq = useRef(0)
+  const detailSeq = useRef(0)
 
   const refresh = useCallback(async () => {
     if (!request) return
+    const seq = ++refreshSeq.current
     setLoading(true)
     setError('')
     try {
       const res = await request<{ items?: unknown[] }>('/api/agent-registry/unified', {
         method: 'GET',
       })
+      if (seq !== refreshSeq.current) return
       if (!res.success || !res.data) {
         setError(errorText(res, 'master.opsHub.common.loadFailed'))
         return
@@ -157,9 +162,9 @@ export function useMasterWorkspaceAgents(request?: MasterRequest) {
         .filter((row): row is WorkspaceAgentItem => row !== null)
       setItems(list)
     } catch {
-      setError(resolveMasterT()('master.opsHub.common.loadFailed'))
+      if (seq === refreshSeq.current) setError(resolveMasterT()('master.opsHub.common.loadFailed'))
     } finally {
-      setLoading(false)
+      if (seq === refreshSeq.current) setLoading(false)
     }
   }, [request])
 
@@ -170,11 +175,15 @@ export function useMasterWorkspaceAgents(request?: MasterRequest) {
   const loadDetail = useCallback(
     async (id: string): Promise<WorkspaceAgentDetail | null> => {
       if (!request) return null
+      const seq = ++detailSeq.current
+      setDetailBusyId(id)
+      setError('')
       try {
         const res = await request<Record<string, unknown>>(
           `/api/agents/${encodeURIComponent(id)}`,
           { method: 'GET' },
         )
+        if (seq !== detailSeq.current) return null
         if (!res.success || !res.data) {
           setError(errorText(res, 'master.opsHub.common.loadFailed'))
           return null
@@ -187,8 +196,10 @@ export function useMasterWorkspaceAgents(request?: MasterRequest) {
           model: text(res.data.agentModel) || text(res.data.model),
         }
       } catch {
-        setError(resolveMasterT()('master.opsHub.common.loadFailed'))
+        if (seq === detailSeq.current) setError(resolveMasterT()('master.opsHub.common.loadFailed'))
         return null
+      } finally {
+        if (seq === detailSeq.current) setDetailBusyId('')
       }
     },
     [request],
@@ -314,7 +325,19 @@ export function useMasterWorkspaceAgents(request?: MasterRequest) {
     [request],
   )
 
-  return { items, loading, error, busyId, refresh, loadDetail, create, save, link, remove }
+  return {
+    items,
+    loading,
+    error,
+    busyId,
+    detailBusyId,
+    refresh,
+    loadDetail,
+    create,
+    save,
+    link,
+    remove,
+  }
 }
 
 function mapRole(raw: unknown): CustomRoleItem | null {
@@ -338,15 +361,18 @@ export function useMasterCustomRoles(request?: MasterRequest) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
+  const refreshSeq = useRef(0)
 
   const refresh = useCallback(async () => {
     if (!request) return
+    const seq = ++refreshSeq.current
     setLoading(true)
     setError('')
     try {
       const res = await request<{ roles?: unknown[] }>('/api/subagents/roles/custom', {
         method: 'GET',
       })
+      if (seq !== refreshSeq.current) return
       if (!res.success || !res.data) {
         setError(errorText(res, 'master.opsHub.common.loadFailed'))
         return
@@ -357,9 +383,9 @@ export function useMasterCustomRoles(request?: MasterRequest) {
           .filter((row): row is CustomRoleItem => row !== null),
       )
     } catch {
-      setError(resolveMasterT()('master.opsHub.common.loadFailed'))
+      if (seq === refreshSeq.current) setError(resolveMasterT()('master.opsHub.common.loadFailed'))
     } finally {
-      setLoading(false)
+      if (seq === refreshSeq.current) setLoading(false)
     }
   }, [request])
 
@@ -459,9 +485,12 @@ export function useMasterProjects(request?: MasterRequest) {
   const [brief, setBrief] = useState<ProjectBriefView | null>(null)
   const [briefBusy, setBriefBusy] = useState(false)
   const [result, setResult] = useState('')
+  const refreshSeq = useRef(0)
+  const briefSeq = useRef(0)
 
   const refresh = useCallback(async () => {
     if (!request) return
+    const seq = ++refreshSeq.current
     setLoading(true)
     setError('')
     try {
@@ -471,6 +500,7 @@ export function useMasterProjects(request?: MasterRequest) {
           method: 'GET',
         },
       )
+      if (seq !== refreshSeq.current) return
       if (!res.success || !res.data) {
         setError(errorText(res, 'master.opsHub.common.loadFailed'))
         return
@@ -482,9 +512,9 @@ export function useMasterProjects(request?: MasterRequest) {
       )
       setTreeTruncated(Boolean(res.data.truncated))
     } catch {
-      setError(resolveMasterT()('master.opsHub.common.loadFailed'))
+      if (seq === refreshSeq.current) setError(resolveMasterT()('master.opsHub.common.loadFailed'))
     } finally {
-      setLoading(false)
+      if (seq === refreshSeq.current) setLoading(false)
     }
   }, [request])
 
@@ -496,6 +526,7 @@ export function useMasterProjects(request?: MasterRequest) {
     async (projectPath: string): Promise<Outcome<ProjectBriefView>> => {
       if (!request)
         return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      const seq = ++briefSeq.current
       setBriefBusy(true)
       setError('')
       setBrief(null)
@@ -504,6 +535,8 @@ export function useMasterProjects(request?: MasterRequest) {
           method: 'GET',
           params: { projectPath },
         })
+        if (seq !== briefSeq.current)
+          return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
         if (!res.success || !res.data) {
           const message = errorText(res, 'master.opsHub.common.loadFailed')
           setError(message)
@@ -517,11 +550,13 @@ export function useMasterProjects(request?: MasterRequest) {
         setBrief(next)
         return { ok: true, value: next }
       } catch {
+        if (seq !== briefSeq.current)
+          return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
         const message = resolveMasterT()('master.opsHub.common.loadFailed')
         setError(message)
         return { ok: false, message }
       } finally {
-        setBriefBusy(false)
+        if (seq === briefSeq.current) setBriefBusy(false)
       }
     },
     [request],
@@ -576,9 +611,11 @@ export function useMasterTodos(request?: MasterRequest) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
+  const refreshSeq = useRef(0)
 
   const refresh = useCallback(async () => {
     if (!request) return
+    const seq = ++refreshSeq.current
     setLoading(true)
     setError('')
     try {
@@ -586,6 +623,7 @@ export function useMasterTodos(request?: MasterRequest) {
         method: 'GET',
         params: { status: 'open', limit: 50 },
       })
+      if (seq !== refreshSeq.current) return
       if (!res.success || !res.data) {
         setError(errorText(res, 'master.opsHub.common.loadFailed'))
         return
@@ -607,9 +645,9 @@ export function useMasterTodos(request?: MasterRequest) {
       setItems(list.filter((item) => item.id))
       setTotal(Number(res.data.total) || list.length)
     } catch {
-      setError(resolveMasterT()('master.opsHub.common.loadFailed'))
+      if (seq === refreshSeq.current) setError(resolveMasterT()('master.opsHub.common.loadFailed'))
     } finally {
-      setLoading(false)
+      if (seq === refreshSeq.current) setLoading(false)
     }
   }, [request])
 
@@ -699,6 +737,8 @@ export function useMasterRegistryDefinitions(
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
   const requestSeq = useRef(0)
+  const viewRef = useRef(view)
+  viewRef.current = view
 
   const refresh = useCallback(async () => {
     if (!request) return
@@ -737,10 +777,15 @@ export function useMasterRegistryDefinitions(
     void refresh()
   }, [refresh])
 
+  // 克隆/恢复回调可能在视图切换前已启动；切视图后用最新 refresh 回调重取，不能拿旧视图的闭包。
+  const refreshRef = useRef(refresh)
+  refreshRef.current = refresh
+
   const clone = useCallback(
     async (id: string): Promise<Outcome<RegistryDefinitionItem>> => {
       if (!request)
         return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      const startedView = viewRef.current
       setBusyId(id)
       setError('')
       try {
@@ -755,7 +800,12 @@ export function useMasterRegistryDefinitions(
         if (!cloned) {
           return { ok: false, message: resolveMasterT()('master.opsHub.registry.cloneFailed') }
         }
-        setItems((prev) => [cloned, ...prev])
+        if (viewRef.current !== startedView) {
+          // 请求期间已切到另一视图：按当前视图重新取数，不能把新克隆的可用定义塞进回收站列表。
+          await refreshRef.current()
+        } else if (viewRef.current === 'active') {
+          setItems((prev) => [cloned, ...prev.filter((item) => item.id !== cloned.id)])
+        }
         return { ok: true, value: cloned }
       } catch {
         return { ok: false, message: resolveMasterT()('master.opsHub.registry.cloneFailed') }
@@ -770,6 +820,7 @@ export function useMasterRegistryDefinitions(
     async (id: string): Promise<Outcome<RegistryDefinitionItem>> => {
       if (!request)
         return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      const startedView = viewRef.current
       setBusyId(id)
       setError('')
       try {
@@ -781,22 +832,27 @@ export function useMasterRegistryDefinitions(
           return { ok: false, message: errorText(res, 'master.opsHub.registry.restoreFailed') }
         }
         const restored = mapRegistryDefinition(res.data)
-        setItems((prev) => prev.filter((item) => item.id !== id))
-        return {
-          ok: true,
-          value:
-            restored ??
-            ({
-              id,
-              name: '',
-              displayName: '',
-              status: 'active',
-              role: '',
-              scope: '',
-              version: 0,
-              description: '',
-            } as RegistryDefinitionItem),
+        const item =
+          restored ??
+          ({
+            id,
+            name: '',
+            displayName: '',
+            status: 'active',
+            role: '',
+            scope: '',
+            version: 0,
+            description: '',
+          } as RegistryDefinitionItem)
+        if (viewRef.current !== startedView) {
+          // 请求期间切视图：以当前视图的新鲜列表为准，避免把已恢复的条目留在回收站或漏进可用列表。
+          await refreshRef.current()
+        } else if (viewRef.current === 'deleted') {
+          setItems((prev) => prev.filter((row) => row.id !== id))
+        } else {
+          setItems((prev) => [item, ...prev.filter((row) => row.id !== id)])
         }
+        return { ok: true, value: item }
       } catch {
         return { ok: false, message: resolveMasterT()('master.opsHub.registry.restoreFailed') }
       } finally {
@@ -831,9 +887,11 @@ export function useMasterRuns(request?: MasterRequest) {
   const [busyId, setBusyId] = useState('')
   const [dispatching, setDispatching] = useState(false)
   const [artifactsByRun, setArtifactsByRun] = useState<Record<string, MasterOpsRunArtifacts>>({})
+  const refreshSeq = useRef(0)
 
   const refresh = useCallback(async () => {
     if (!request) return
+    const seq = ++refreshSeq.current
     setLoading(true)
     setError('')
     try {
@@ -841,6 +899,7 @@ export function useMasterRuns(request?: MasterRequest) {
         method: 'GET',
         params: { limit: 20 },
       })
+      if (seq !== refreshSeq.current) return
       if (!res.success || !res.data) {
         setError(errorText(res, 'master.opsHub.common.loadFailed'))
         return
@@ -851,9 +910,9 @@ export function useMasterRuns(request?: MasterRequest) {
           .filter((row): row is MasterOpsRunItem => row !== null),
       )
     } catch {
-      setError(resolveMasterT()('master.opsHub.common.loadFailed'))
+      if (seq === refreshSeq.current) setError(resolveMasterT()('master.opsHub.common.loadFailed'))
     } finally {
-      setLoading(false)
+      if (seq === refreshSeq.current) setLoading(false)
     }
   }, [request])
 

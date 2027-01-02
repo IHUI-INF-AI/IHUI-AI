@@ -21,10 +21,10 @@ describe('Y1-Q4-01 总管工作台新入口', () => {
       '  巡检复盘  ',
     )
     expect(out).toEqual({ ok: true, value: '巡检复盘' })
-    expect(request).toHaveBeenCalledWith(
-      '/master/chat/sessions/master-1',
-      { method: 'PATCH', body: JSON.stringify({ title: '巡检复盘' }) },
-    )
+    expect(request).toHaveBeenCalledWith('/master/chat/sessions/master-1', {
+      method: 'PATCH',
+      body: JSON.stringify({ title: '巡检复盘' }),
+    })
   })
 
   it('运行页签：列表、派发、查产物、取消都走对应后端入口', async () => {
@@ -43,9 +43,7 @@ describe('Y1-Q4-01 总管工作台新入口', () => {
       }
       return { success: true, data: {} }
     })
-    const { result } = renderHook(() =>
-      useMasterRuns(request as unknown as MasterRequest),
-    )
+    const { result } = renderHook(() => useMasterRuns(request as unknown as MasterRequest))
     await waitFor(() => expect(result.current.items).toHaveLength(1))
 
     let artifactsResult: Awaited<ReturnType<typeof result.current.loadArtifacts>> | undefined
@@ -120,7 +118,8 @@ describe('Y1-Q4-01 总管工作台新入口', () => {
       cloneResult = await result.current.clone('def-1')
     })
     expect(cloneResult?.ok).toBe(true)
-    expect(result.current.items[0]?.id).toBe('def-2')
+    // 回收站视图只能看到已删除定义：克隆出来的是可用定义，不能混进回收站列表
+    expect(result.current.items.map((item) => item.id)).toEqual(['def-1'])
 
     let restoreResult: Awaited<ReturnType<typeof result.current.restore>> | undefined
     await act(async () => {

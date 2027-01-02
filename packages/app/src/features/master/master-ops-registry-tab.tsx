@@ -45,6 +45,7 @@ export function MasterOpsRegistryTab({
         <Button
           variant={view === 'active' ? 'secondary' : 'outline'}
           size="xs"
+          disabled={Boolean(hook.busyId)}
           onPress={() => {
             setNotice('')
             setActionError('')
@@ -58,6 +59,7 @@ export function MasterOpsRegistryTab({
         <Button
           variant={view === 'deleted' ? 'secondary' : 'outline'}
           size="xs"
+          disabled={Boolean(hook.busyId)}
           onPress={() => {
             setNotice('')
             setActionError('')
@@ -71,7 +73,7 @@ export function MasterOpsRegistryTab({
         <Button
           variant="outline"
           size="xs"
-          disabled={hook.loading}
+          disabled={hook.loading || Boolean(hook.busyId)}
           onPress={() => void hook.refresh()}
           accessibilityLabel={t('master.opsHub.common.refresh')}
         >
@@ -92,7 +94,7 @@ export function MasterOpsRegistryTab({
         </Text>
       ) : null}
       {hook.items.map((item) => {
-        const busy = hook.busyId === item.id
+        const busy = Boolean(hook.busyId)
         return (
           <View key={item.id} style={{ paddingVertical: rnSpacing.sm, gap: rnSpacing.xs }}>
             <Text style={styles.sheetTitle}>
@@ -120,7 +122,9 @@ export function MasterOpsRegistryTab({
                       setActionError(result.message)
                       return
                     }
-                    setNotice(t('master.opsHub.registry.cloneDone', { name: result.value.displayName }))
+                    setNotice(
+                      t('master.opsHub.registry.cloneDone', { name: result.value.displayName }),
+                    )
                   }}
                   accessibilityLabel={t('master.opsHub.registry.clone')}
                 >
