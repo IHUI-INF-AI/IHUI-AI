@@ -19,8 +19,7 @@ function makeWorkbookBuffer(bookType: 'xls' | 'xlsb' | 'ods'): Buffer {
 }
 
 describe('office-local-convert 自研旧格式转换', () => {
-  it('docm 去掉宏部件并改成普通 docx 主内容类型', async () => {
-    const docx = await buildBlankOfficeFile('docx')
+  it('docm 去掉宏部件并改成普通 docx 主内容类型', async () => {    const docx = await buildBlankOfficeFile('docx')
     const entries = unzipOfficeBuffer(docx.buffer)!
     const ct = entries.get('[Content_Types].xml')!.toString('utf8').replace(
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml',
@@ -42,6 +41,44 @@ describe('office-local-convert 自研旧格式转换', () => {
     const nextCt = next.get('[Content_Types].xml')!.toString('utf8')
     expect(nextCt).toContain('wordprocessingml.document.main+xml')
     expect(nextCt).not.toContain('macroEnabled')
+  })
+
+  it('xlsm 与 pptm 同样去掉宏部件并改回普通主内容类型', async () => {
+    for (const kind of ['xlsm', 'pptm'] as const) {
+      const source =
+        kind === 'xlsm'
+          ? await buildBlankOfficeFile('xlsx')
+          : await buildBlankOfficeFile('pptx')
+      const entries = unzipOfficeBuffer(source.buffer)!
+      const mainType =
+        kind === 'xlsm'
+          ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'
+          : 'application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml'
+      const macroType =
+        kind === 'xlsm'
+          ? 'application/vnd.ms-excel.sheet.macroEnabled.main+xml'
+          : 'application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml'
+      const ct = entries.get('[Content_Types].xml')!.toString('utf8').replace(mainType, macroType)
+      const mainPart = kind === 'xlsm' ? 'xl/workbook.xml' : 'ppt/presentation.xml'
+      const macroPart = kind === 'xlsm' ? 'xl/vbaProject.bin' : 'ppt/vbaProject.bin'
+      const out = await convertEditableCopyLocally(
+        zipOfficeEntries([
+          ...[...entries.entries()]
+            .filter(([name]) => name !== '[Content_Types].xml')
+            .map(([name, data]) => ({ name, data })),
+          { name: '[Content_Types].xml', data: Buffer.from(ct, 'utf8') },
+          { name: macroPart, data: Buffer.from('fake-vba') },
+        ]),
+        kind,
+      )
+      expect(out, kind).toBeTruthy()
+      const next = unzipOfficeBuffer(out!)!
+      expect(next.has(mainPart), kind).toBe(true)
+      expect(next.has(macroPart), kind).toBe(false)
+      const nextCt = next.get('[Content_Types].xml')!.toString('utf8')
+      expect(nextCt, kind).toContain(mainType)
+      expect(nextCt, kind).not.toContain('macroEnabled')
+    }
   })
 
   it('xls / xlsb / ods 转成 xlsx 并保留工作表名与单元格数据', async () => {
