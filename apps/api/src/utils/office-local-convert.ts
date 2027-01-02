@@ -587,6 +587,141 @@ async function convertOdp(input: Buffer): Promise<Buffer | null> {
   return Buffer.isBuffer(out) ? out : Buffer.from(out instanceof ArrayBuffer ? new Uint8Array(out) : out)
 }
 
+interface AnydocInline {
+  kind?: string
+  text?: string
+  alt?: string
+  style?: { bold?: boolean; italic?: boolean }
+  content?: AnydocInline[]
+}
+interface AnydocBlock {
+  kind?: string
+  level?: number
+  content?: AnydocInline[]
+  text?: string
+  blocks?: AnydocBlock[]
+  table?: { grid: Array<Array<{ content?: AnydocInline[]; covered?: unknown }>> }
+}
+
+function anydocInlineRuns(inlines?: AnydocInline[]): SimpleRun[] {
+  const runs: SimpleRun[] = []
+  for (const inline of inlines ?? []) {
+    if (inline.kind === 'lineBreak') {
+      runs.push({ text: '\n' })
+      continue
+    }
+    if (inline.kind === 'image') {
+      if (inline.alt) runs.push({ text: inline.alt })
+      continue
+    }
+    if (inline.kind === 'link' && inline.content) {
+      runs.push(...anydocInlineRuns(inline.content))
+      continue
+    }
+    if (inline.kind === 'text') {
+      runs.push({
+        text: inline.text ?? '',
+        ...(inline.style?.bold ? { bold: true } : {}),
+        ...(inline.style?.italic ? { italic: true } : {}),
+      })
+    } else if (inline.kind === 'math' && inline.text) {
+      runs.push({ text: inline.text })
+    }
+  }
+  return runs
+}
+
+function anydocBlocksToParagraphs(blocks: ReadonlyArray<AnydocBlock>): SimpleParagraph[] {
+  const paragraphs: SimpleParagraph[] = []
+  for (const block of blocks) {
+    if (block.kind === 'heading') {
+      const level = Math.min(6, Math.max(1, block.level ?? 1))
+      paragraphs.push({
+        runs: anydocInlineRuns(block.content).map((run) => ({
+          ...run,
+          bold: true,
+          fontSize: Math.max(12, 24 - level * 2),
+        })),
+      })
+    } else if (block.kind === 'paragraph') {
+      const runs = anydocInlineRuns(block.content)
+      if (runs.some((run) => run.text.trim())) paragraphs.push({ runs })
+    } else if (block.kind === 'table' && block.table) {
+      for (const row of block.table.grid) {
+        const text = row
+          .map((cell) => (cell.content ? anydocInlineRuns(cell.content).map((run) => run.text).join('') : ''))
+          .join('\t')
+        if (text.trim()) paragraphs.push({ runs: [{ text }] })
+      }
+    } else if (block.blocks && block.blocks.length > 0) {
+      paragraphs.push(...anydocBlocksToParagraphs(block.blocks))
+    } else if (block.text?.trim()) {
+      for (const line of block.text.split('\n')) {
+        if (line.trim()) paragraphs.push({ runs: [{ text: line }] })
+      }
+    }
+  }
+  return paragraphs.filter((paragraph) => paragraph.runs.some((run) => run.text.trim()))
+}
+
+async function convertLegacyWord(input: Buffer): Promise<Buffer | null> {
+  try {
+    const mod = await import('@firecrawl/anydoc')
+    const doc = await mod.toDocument(
+      new Uint8Array(input),
+      'doc' as unknown as Parameters<typeof mod.toDocument>[1],
+    )
+    const paragraphs = anydocBlocksToParagraphs(doc.blocks as unknown as AnydocBlock[])
+    return paragraphs.length > 0 ? buildSimpleDocx(paragraphs) : null
+  } catch {
+    return null
+  }
+}
+
+async function convertLegacyPresentation(input: Buffer): Promise<Buffer | null> {
+  try {
+    const mod = await import('@firecrawl/anydoc')
+    const doc = await mod.toDocument(
+      new Uint8Array(input),
+      'ppt' as unknown as Parameters<typeof mod.toDocument>[1],
+    )
+    const blocks = doc.blocks as unknown as AnydocBlock[]
+    const slides: string[][] = []
+    let current: string[] = []
+    for (const block of blocks) {
+      const lines = anydocBlocksToParagraphs([block]).flatMap((paragraph) =>
+        paragraph.runs.map((run) => run.text).join('').split('\n'),
+      ).map((line) => line.trim()).filter(Boolean)
+      if (lines.length === 0) continue
+      if (block.kind === 'heading' && current.length > 0) {
+        slides.push(current)
+        current = []
+      }
+      current.push(...lines)
+    }
+    if (current.length > 0) slides.push(current)
+    if (slides.length === 0) return null
+    const pptx = new PptxGenJS()
+    for (const lines of slides) {
+      const slide = pptx.addSlide()
+      slide.addText(lines.join('\n'), {
+        x: 0.5,
+        y: 0.5,
+        w: 9,
+        h: 6.5,
+        fontSize: 18,
+        color: '222222',
+        valign: 'top',
+        fit: 'shrink',
+      })
+    }
+    const out = (await pptx.write({ outputType: 'nodebuffer' })) as Buffer | ArrayBuffer | Uint8Array
+    return Buffer.isBuffer(out) ? out : Buffer.from(out instanceof ArrayBuffer ? new Uint8Array(out) : out)
+  } catch {
+    return null
+  }
+}
+
 /** 本地转换入口：返回 null 表示不支持/损坏，由调用方决定是否回退 soffice。 */
 export async function convertEditableCopyLocally(
   input: Buffer,
@@ -594,6 +729,10 @@ export async function convertEditableCopyLocally(
 ): Promise<Buffer | null> {
   try {
     switch (ext) {
+      case 'doc':
+        return await convertLegacyWord(input)
+      case 'ppt':
+        return await convertLegacyPresentation(input)
       case 'docm':
         return convertMacroOoxml(input, 'docm')
       case 'xlsm':
@@ -618,7 +757,7 @@ export async function convertEditableCopyLocally(
   }
 }
 
-/** 本地转换支持的输入扩展名（用于测试与能力说明；LibreOffice 仅作 doc/ppt 等剩余格式的后备）。 */
+/** 本地转换支持的输入扩展名（LibreOffice 仅保留为 PDF 预览等剩余场景的后备）。 */
 export const LOCAL_EDITABLE_COPY_EXTS = [
-  'docm', 'xlsm', 'pptm', 'xls', 'xlsb', 'ods', 'rtf', 'odt', 'odp',
+  'doc', 'ppt', 'docm', 'xlsm', 'pptm', 'xls', 'xlsb', 'ods', 'rtf', 'odt', 'odp',
 ] as const
