@@ -4281,7 +4281,8 @@ def test_voice_turn_interrupt_before_first_desktop_step_skips_stop(monkeypatch) 
 
 
 def test_voice_turn_interrupt_between_desktop_steps_skips_stop(monkeypatch) -> None:
-    from app.services import desktop_fast_plan as fast_plan, mcp_server
+    from app.services import desktop_fast_plan as fast_plan
+    from app.services import mcp_server
 
     step_done = asyncio.Event()
     stopped: list[str] = []
@@ -4331,7 +4332,8 @@ def test_voice_turn_interrupt_between_desktop_steps_skips_stop(monkeypatch) -> N
 
 
 def test_voice_turn_interrupt_during_short_action_drains_without_stop(monkeypatch) -> None:
-    from app.services import desktop_fast_plan as fast_plan, mcp_server
+    from app.services import desktop_fast_plan as fast_plan
+    from app.services import mcp_server
 
     action_started = asyncio.Event()
     release_action = asyncio.Event()
@@ -4385,7 +4387,8 @@ def test_voice_turn_interrupt_during_short_action_drains_without_stop(monkeypatc
 
 
 def test_voice_turn_interrupt_when_inflight_action_hangs_times_out_and_stops(monkeypatch) -> None:
-    from app.services import desktop_fast_plan as fast_plan, mcp_server
+    from app.services import desktop_fast_plan as fast_plan
+    from app.services import mcp_server
 
     action_started = asyncio.Event()
     action_calls: list[str] = []
@@ -4439,7 +4442,8 @@ def test_voice_turn_interrupt_when_inflight_action_hangs_times_out_and_stops(mon
 def test_voice_turn_interrupt_during_post_resume_retry_short_action_drains_without_stop(
     monkeypatch,
 ) -> None:
-    from app.services import desktop_fast_plan as fast_plan, mcp_server
+    from app.services import desktop_fast_plan as fast_plan
+    from app.services import mcp_server
 
     action_started = asyncio.Event()
     release_action = asyncio.Event()
@@ -4528,7 +4532,8 @@ def test_voice_turn_interrupt_during_post_resume_retry_short_action_drains_witho
 def test_voice_turn_interrupt_during_post_resume_retry_hang_times_out_and_stops(
     monkeypatch,
 ) -> None:
-    from app.services import desktop_fast_plan as fast_plan, mcp_server
+    from app.services import desktop_fast_plan as fast_plan
+    from app.services import mcp_server
 
     action_started = asyncio.Event()
     action_calls: list[str] = []
@@ -4613,7 +4618,8 @@ def test_voice_turn_interrupt_during_post_resume_retry_hang_times_out_and_stops(
 
 
 def test_voice_turn_interrupt_before_action_next_direction_takes_same_session(monkeypatch) -> None:
-    from app.services import desktop_fast_plan as fast_plan, mcp_server
+    from app.services import desktop_fast_plan as fast_plan
+    from app.services import mcp_server
 
     entered = asyncio.Event()
     plan_calls: list[str] = []
@@ -5973,6 +5979,7 @@ def test_live_screen_frame_context_decodes_h264_packets_and_resets_on_keyframe(
 ) -> None:
     av = pytest.importorskip("av")
     from PIL import Image
+
     from app.services import mcp_server
 
     def make_packets(colors: list[tuple[int, int, int]]) -> list[bytes]:
@@ -6077,6 +6084,7 @@ def test_live_screen_frame_context_decodes_four_independent_h264_screens(
 ) -> None:
     av = pytest.importorskip("av")
     from PIL import Image
+
     from app.services import mcp_server
 
     def keyframe(color: tuple[int, int, int]) -> bytes:
@@ -8363,8 +8371,7 @@ def test_run_desktop_goal_control_action_direct_and_fallback(monkeypatch) -> Non
 
 
 def test_uia_unreachable_control_falls_back_to_ocr_physical_click(monkeypatch) -> None:
-    from app.services import mcp_server
-    from app.services import tool_image_delivery
+    from app.services import mcp_server, tool_image_delivery
     from app.services.sag2_lexical import ocr_text
 
     png_url = _tiny_png_data_url((12, 34, 56))
@@ -8656,8 +8663,7 @@ def test_keyboard_alias_parity_refresh_arrows_newwindow_and_redo() -> None:
 
 
 def test_uia_unreachable_hover_falls_back_to_ocr_mouse_move(monkeypatch) -> None:
-    from app.services import mcp_server
-    from app.services import tool_image_delivery
+    from app.services import mcp_server, tool_image_delivery
     from app.services.sag2_lexical import ocr_text
 
     png_url = _tiny_png_data_url((12, 34, 56))
@@ -8723,8 +8729,7 @@ def test_uia_unreachable_hover_falls_back_to_ocr_mouse_move(monkeypatch) -> None
 
 
 def test_uia_unreachable_drag_falls_back_to_single_ocr_mouse_drag(monkeypatch) -> None:
-    from app.services import mcp_server
-    from app.services import tool_image_delivery
+    from app.services import mcp_server, tool_image_delivery
     from app.services.sag2_lexical import ocr_text
 
     png_url = _tiny_png_data_url((12, 34, 56))
@@ -8806,8 +8811,7 @@ def test_uia_unreachable_drag_falls_back_to_single_ocr_mouse_drag(monkeypatch) -
 
 
 def test_ocr_drag_rejects_ambiguous_destination(monkeypatch) -> None:
-    from app.services import mcp_server
-    from app.services import tool_image_delivery
+    from app.services import mcp_server, tool_image_delivery
     from app.services.sag2_lexical import ocr_text
 
     png_url = _tiny_png_data_url((12, 34, 56))
@@ -8853,8 +8857,7 @@ def test_ocr_drag_rejects_ambiguous_destination(monkeypatch) -> None:
 
 
 def test_readable_uia_missing_click_target_falls_back_to_ocr(monkeypatch) -> None:
-    from app.services import mcp_server
-    from app.services import tool_image_delivery
+    from app.services import mcp_server, tool_image_delivery
     from app.services.sag2_lexical import ocr_text
 
     observation = (
@@ -8916,8 +8919,7 @@ def test_readable_uia_missing_click_target_falls_back_to_ocr(monkeypatch) -> Non
 
 
 def test_readable_uia_partial_drag_target_falls_back_to_ocr(monkeypatch) -> None:
-    from app.services import mcp_server
-    from app.services import tool_image_delivery
+    from app.services import mcp_server, tool_image_delivery
     from app.services.sag2_lexical import ocr_text
 
     observation = (
@@ -9006,8 +9008,7 @@ def test_unknown_probe_without_observation_still_falls_back_to_ocr_click(
     monkeypatch,
 ) -> None:
     """探活未知且窗口摘要为空时，明确点名的控件仍应尝试截屏 OCR 再回落规划。"""
-    from app.services import mcp_server
-    from app.services import tool_image_delivery
+    from app.services import mcp_server, tool_image_delivery
     from app.services.sag2_lexical import ocr_text
 
     png_url = _tiny_png_data_url((12, 34, 56))
@@ -9063,8 +9064,7 @@ def test_unknown_probe_without_observation_still_falls_back_to_ocr_click(
 
 def test_uia_blind_two_char_common_button_falls_back_to_ocr_click(monkeypatch) -> None:
     """UIA 盲区时，两字常见按钮（点保存/点确定）也应走 OCR 命中，不被三字门槛拦掉。"""
-    from app.services import mcp_server
-    from app.services import tool_image_delivery
+    from app.services import mcp_server, tool_image_delivery
     from app.services.sag2_lexical import ocr_text
 
     observation = "前台窗口：「记事本」（应用：记事本）\n可见控件（序号对应 click_index）：未读到可点名控件"
@@ -9183,8 +9183,7 @@ def test_visible_controls_parser_typeless_and_ambiguous_label_rejection() -> Non
 
 def test_hover_two_char_label_routes_to_desktop_and_ocr(monkeypatch) -> None:
     """悬停明确停在两字普通标签上时也进桌面链路，并允许 OCR 唯一匹配后移动鼠标。"""
-    from app.services import mcp_server
-    from app.services import tool_image_delivery
+    from app.services import mcp_server, tool_image_delivery
     from app.services.sag2_lexical import ocr_text
 
     assert voice_desktop_actions.looks_like_desktop_command("把鼠标停在导出上") is True
@@ -12687,4 +12686,682 @@ def test_batch149_run_desktop_goal_spoken_closure(monkeypatch) -> None:
         "act",
         {"action": "keyboard_press", "key": "MediaNextTrack"},
     )
+
+
+def test_batch150_control_mouse_wheel_window_keyboard_closure() -> None:
+    """第150批工具层：控件粒度词、鼠标四角/边缘锚点、滚轮口语、窗口微调与浏览器快捷键。"""
+    request = voice_desktop_actions._control_action_request
+    assert request("把保存按钮轻轻点一下") == {
+        "kind": "click_label",
+        "target": "保存按钮",
+        "button": "left",
+        "count": 1,
+    }
+    assert request("把保存按钮慢慢点两下") == {
+        "kind": "click_label",
+        "target": "保存按钮",
+        "button": "left",
+        "count": 2,
+    }
+    assert request("在保存按钮上悬停一下子") == {
+        "kind": "hover_label",
+        "target": "保存按钮",
+    }
+    assert request("鼠标在保存按钮上停一会儿") == {
+        "kind": "hover_label",
+        "target": "保存按钮",
+    }
+    assert request("鼠标悬停在保存按钮上别动") == {
+        "kind": "hover_label",
+        "target": "保存按钮",
+    }
+    assert request("把保存按钮往左上方拖一点") is None
+    assert request("把保存按钮拖到屏幕右下角") is None
+    assert request("连点保存按钮三下") is None
+
+    anchor = voice_desktop_actions._mouse_position_anchor
+    assert anchor("鼠标回到屏幕正中心") == "中间"
+    assert anchor("鼠标移到屏幕最上面") == "上边"
+    assert anchor("鼠标移到屏幕最下面") == "下边"
+    assert anchor("鼠标移到屏幕最左边") == "左边"
+    assert anchor("鼠标移到屏幕最右边") == "右边"
+    assert anchor("鼠标移到屏幕最左上角") == "左上"
+    assert anchor("在屏幕最右下角点一下") == "右下"
+
+    wheel = voice_desktop_actions._mouse_wheel_goal
+    assert wheel("往下划两格") == (0, -2, "下", 2)
+    assert wheel("向上划三格") == (0, 3, "上", 3)
+    assert wheel("页面往下拉一点") == (0, -1, "下", 1)
+    assert wheel("网页往下拉两格") == (0, -2, "下", 2)
+    assert wheel("滚轮推上去两格") == (0, 2, "上", 2)
+    assert wheel("滚轮拉下来三格") == (0, -3, "下", 3)
+    assert wheel("滚轮向前滚两格") == (0, 2, "上", 2)
+    assert wheel("滚轮向后滚两格") == (0, -2, "下", 2)
+    assert wheel("滚轮往上滚半页") == (0, 3, "上", 3)
+    assert wheel("整页往上翻") == (0, 6, "上", 6)
+    assert wheel("鼠标滚轮滚二十一下") == (0, -20, "下", 20)
+    assert wheel("轻轻拉一下页面") is None
+    assert wheel("页面滚半页") is None
+    assert wheel("滚一下") is None
+
+    window = voice_desktop_actions._window_move_goal
+    assert window("把窗口贴到屏幕最上面") == (
+        {"action": "move_window", "anchor": "top"},
+        "好了，把窗口贴到屏幕顶部了。",
+    )
+    assert window("窗口挪到屏幕最右边") == (
+        {"action": "move_window", "anchor": "right"},
+        "好了，把窗口靠右了。",
+    )
+    assert window("窗口放到屏幕最下面") == (
+        {"action": "move_window", "anchor": "bottom"},
+        "好了，把窗口贴到屏幕底部了。",
+    )
+    assert window("窗口靠到最左边")[0] == {
+        "action": "move_window",
+        "anchor": "left",
+    }
+    assert window("窗口往右靠一靠")[0] == {
+        "action": "move_window",
+        "anchor": "right",
+    }
+    assert window("窗口贴到屏幕正中间") == (
+        {"action": "move_window", "center": True},
+        "好了，把窗口居中了。",
+    )
+    assert window("把窗口稍微放大一点") == (
+        {"action": "move_window", "dw": 80, "dh": 80},
+        "好了，把窗口放大了。",
+    )
+    assert window("窗口稍微缩小一点") == (
+        {"action": "move_window", "dw": -80, "dh": -80},
+        "好了，把窗口缩小了。",
+    )
+    assert window("窗口放大点儿")[0] == {
+        "action": "move_window",
+        "dw": 80,
+        "dh": 80,
+    }
+    assert window("把窗口稍微拉大一些")[0] == {
+        "action": "move_window",
+        "dw": 80,
+        "dh": 80,
+    }
+    assert window("把窗口从主屏切到副屏") == (
+        {"action": "move_window", "displayRole": "secondary"},
+        "好了，把窗口移到副屏了。",
+    )
+    assert window("把窗口切换到副屏")[0] == {
+        "action": "move_window",
+        "displayRole": "secondary",
+    }
+    assert window("窗口切到左边屏幕")[0] == {
+        "action": "move_window",
+        "monitor": "left",
+    }
+    assert window("把窗口移到屏幕正上方")[0] == {
+        "action": "move_window",
+        "anchor": "top",
+    }
+    assert window("把窗口放在屏幕正下方")[0] == {
+        "action": "move_window",
+        "anchor": "bottom",
+    }
+    assert window("窗口宽度加宽100像素") == (
+        {"action": "move_window", "dw": 100},
+        "好了，把窗口宽度增加了100像素。",
+    )
+    assert window("窗口高度调低100像素") == (
+        {"action": "move_window", "dh": -100},
+        "好了，把窗口高度减小了100像素。",
+    )
+    assert window("窗口宽度缩窄100像素") == (
+        {"action": "move_window", "dw": -100},
+        "好了，把窗口宽度减小了100像素。",
+    )
+    assert window("把窗口移到屏幕最右边去")[0] == {
+        "action": "move_window",
+        "anchor": "right",
+    }
+    assert window("把窗口贴到屏幕最上边")[0] == {
+        "action": "move_window",
+        "anchor": "top",
+    }
+    assert window("窗口挪到屏幕最下边")[0] == {
+        "action": "move_window",
+        "anchor": "bottom",
+    }
+    assert window("把窗口宽度加宽100像素高度调低100像素") is None
+
+    keyboard = voice_desktop_actions._keyboard_shortcut_goal
+    for phrase, keys in (
+        ("撤消上一步", ["Ctrl", "Z"]),
+        ("撤消刚才的操作", ["Ctrl", "Z"]),
+        ("全选全部文字", ["Ctrl", "A"]),
+        ("选中所有文字", ["Ctrl", "A"]),
+        ("复制所有内容", ["Ctrl", "C"]),
+        ("复制全部内容", ["Ctrl", "C"]),
+        ("打印一下当前页面", ["Ctrl", "P"]),
+        ("重新打开刚才关闭的标签页", ["Ctrl", "Shift", "T"]),
+        ("回首页", ["Alt", "Home"]),
+        ("回主页", ["Alt", "Home"]),
+        ("打开首页", ["Alt", "Home"]),
+        ("放大一些", ["Ctrl", "="]),
+        ("网页放大一些", ["Ctrl", "="]),
+        ("页面放大一些", ["Ctrl", "="]),
+        ("缩小一些", ["Ctrl", "-"]),
+        ("网页缩小一些", ["Ctrl", "-"]),
+        ("把页面缩小一些", ["Ctrl", "-"]),
+        ("重置网页缩放", ["Ctrl", "0"]),
+        ("把页面缩放重置", ["Ctrl", "0"]),
+        ("网页缩放恢复默认", ["Ctrl", "0"]),
+        ("打开隐私窗口", ["Ctrl", "Shift", "N"]),
+        ("新建一个无痕窗口", ["Ctrl", "Shift", "N"]),
+        ("打开书签栏", ["Ctrl", "Shift", "B"]),
+        ("查看下载列表", ["Ctrl", "J"]),
+        ("查看历史", ["Ctrl", "H"]),
+        ("打开浏览历史记录", ["Ctrl", "H"]),
+    ):
+        assert keyboard(phrase)[0] == {
+            "action": "keyboard_hotkey",
+            "keys": keys,
+        }
+    assert keyboard("进入全屏模式")[0] == {"action": "keyboard_press", "key": "F11"}
+    assert keyboard("退出网页全屏模式")[0] == {
+        "action": "keyboard_press",
+        "key": "F11",
+    }
+    assert keyboard("删一个字")[0] == {
+        "action": "keyboard_press",
+        "key": "Backspace",
+    }
+
+
+def test_batch150_clipboard_media_app_annotation_typing_compound_and_looks() -> None:
+    """第150批工具层：剪贴板写入口径、音量口语、应用前台、标注收笔、输入限定词与复合连打。"""
+    clip = voice_desktop_actions._clipboard_goal
+    for phrase, content in (
+        ("剪贴板里放一句你好", "你好"),
+        ("剪贴板存一句晚安", "晚安"),
+        ("剪贴板里放一段文字：测试一下", "测试一下"),
+        ("剪贴板里加一句你好", "你好"),
+        ("剪贴板添加一段话：明天见", "明天见"),
+        ("剪贴板放进去你好", "你好"),
+        ("剪贴板里放个你好", "你好"),
+        ("剪贴板保存一句你好", "你好"),
+        ("把你好贴到剪贴板", "你好"),
+        ("把下面这段话贴到剪贴板：测试", "测试"),
+        ("贴一句你好到剪贴板", "你好"),
+    ):
+        assert clip(phrase) == (
+            {"action": "clipboard_set", "content": content},
+            "好了，复制到剪贴板了。",
+        )
+    for phrase in (
+        "剪贴板里记了啥",
+        "剪贴板里贴的啥",
+        "剪贴板里保存的啥",
+        "剪贴板里面写了些什么",
+        "剪贴板里面写了些什么东西",
+    ):
+        assert clip(phrase) == ({"action": "clipboard_get"}, None)
+    assert clip("把这句话贴进剪贴板") is None
+    assert clip("清空剪贴板") is None
+    assert clip("删除剪贴板内容") is None
+
+    media = voice_desktop_actions._media_key_goal
+    for phrase in (
+        "声音有点小",
+        "声音太低",
+        "音量太低了",
+        "声音太小听不见",
+        "声音大点儿",
+        "音量稍微大一点",
+        "把音量稍微调大一点",
+        "稍微调大音量",
+        "大点声呗",
+    ):
+        assert media(phrase)[0] == {
+            "action": "keyboard_press",
+            "key": "VolumeUp",
+        }
+    for phrase in (
+        "声音有点大",
+        "声音太高了",
+        "太吵了",
+        "吵死了",
+        "声音小点儿",
+        "音量稍微小一点",
+        "稍微调小音量",
+        "小点声吧",
+    ):
+        assert media(phrase)[0] == {
+            "action": "keyboard_press",
+            "key": "VolumeDown",
+        }
+    assert media("太安静了") is None
+    assert media("声音关了") is None
+    assert media("恢复声音") is None
+
+    app = voice_desktop_actions._app_focus_goal
+    for phrase, window in (
+        ("把记事本切到最前面来", "记事本"),
+        ("将记事本调到前台", "记事本"),
+        ("将记事本切到前台", "记事本"),
+        ("把记事本拉到前面来", "记事本"),
+        ("把记事本提到前面来", "记事本"),
+        ("把画图窗口调到最前面来", "画图"),
+        ("麻烦把计算器调到前面来", "计算器"),
+        ("把微信切到最前面来", "微信"),
+        ("将微信放到前台", "微信"),
+    ):
+        assert app(phrase) == (
+            {"action": "activate_window", "window": window},
+            f"好了，切到{window}了。",
+        )
+    assert app("关闭计算器") is None
+    assert app("退出记事本") is None
+    assert app("打开微信吧") is None
+
+    annotation = voice_desktop_actions._annotation_clear_goal
+    for phrase in (
+        "清除屏幕涂鸦",
+        "把画的线擦掉",
+        "擦掉圈出来的",
+        "清除掉圈出来的",
+        "把刚才画的全擦掉",
+        "清空画板上的标记",
+        "把批注全部清空",
+        "关掉屏幕上的画笔",
+        "退出涂鸦模式",
+        "收起画笔",
+        "清空屏幕上的笔迹",
+        "清除屏幕上的批注",
+        "停掉标注",
+        "不画了",
+        "别画了",
+        "别再画了",
+        "不要画了",
+    ):
+        assert annotation(phrase) == (
+            {"action": "overlay_clear"},
+            "好了，清除屏幕标注了。",
+        )
+    assert annotation("打开画笔") is None
+    assert annotation("隐藏批注") is None
+    assert annotation("结束画图") is None
+    assert annotation("别清除标注") is None
+    assert annotation("怎么清除标注") is None
+
+    typing = voice_desktop_actions._typing_goal
+    assert typing("输入英文：hello world")[0] == {
+        "action": "keyboard_type",
+        "text": "hello world",
+    }
+    assert typing("输入英文 hello")[0] == {
+        "action": "keyboard_type",
+        "text": "hello",
+    }
+    assert typing("输入一篇文章：你好世界")[0] == {
+        "action": "keyboard_type",
+        "text": "你好世界",
+    }
+    assert typing("输入全角标点！@#")[0] == {
+        "action": "keyboard_type",
+        "text": "！@#",
+    }
+    assert typing("输入全部大写的hello")[0] == {
+        "action": "keyboard_type",
+        "text": "HELLO",
+    }
+    assert typing("输入所有字母大写hello")[0] == {
+        "action": "keyboard_type",
+        "text": "HELLO",
+    }
+    assert typing("把你好输入到搜索框里")[0] == {
+        "action": "keyboard_type",
+        "text": "你好",
+    }
+    assert typing("在搜索框里输入你好")[0] == {
+        "action": "keyboard_type",
+        "text": "你好",
+    }
+    assert typing("输入你好，换行，输入世界") is None
+    assert typing("输入你好然后写世界") is None
+
+    compound = voice_desktop_actions._compound_desktop_steps
+    repeats = [
+        {"action": "keyboard_press", "key": "Enter", "delayMs": 150},
+        {"action": "keyboard_press", "key": "Enter", "delayMs": 150},
+        {"action": "keyboard_press", "key": "Enter"},
+    ]
+    for phrase in ("连按三次回车", "连敲三次回车", "按回车三下", "回车按三下"):
+        assert compound(phrase) == repeats
+    for phrase in (
+        "输入你好然后换行输入世界",
+        "输入你好，换行，输入世界",
+        "输入你好，另起一行，写世界",
+        "输入你好后另起一行输入世界",
+        "输入你好并换行输入世界",
+    ):
+        assert compound(phrase) == [
+            {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+            {"action": "keyboard_press", "key": "Enter", "delayMs": 150},
+            {"action": "keyboard_type", "text": "世界"},
+        ]
+    for phrase in ("输入你好然后写世界", "输入你好再打世界", "输入你好再敲世界"):
+        assert compound(phrase) == [
+            {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+            {"action": "keyboard_type", "text": "世界"},
+        ]
+    for phrase in ("输入你好，换行", "输入你好，回车", "输入你好，然后按回车"):
+        assert compound(phrase) == [
+            {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+            {"action": "keyboard_press", "key": "Enter"},
+        ]
+    assert compound("输入你好按Tab输入世界") == [
+        {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+        {"action": "keyboard_press", "key": "Tab", "delayMs": 150},
+        {"action": "keyboard_type", "text": "世界"},
+    ]
+    assert compound("打开记事本输入你好，然后换行输入世界") == [
+        {"action": "launch_app", "name": "记事本", "delayMs": 200},
+        {
+            "action": "keyboard_type",
+            "text": "你好",
+            "expectWindow": "记事本",
+            "waitWindowMs": 3000,
+            "delayMs": 150,
+        },
+        {"action": "keyboard_press", "key": "Enter", "delayMs": 150},
+        {"action": "keyboard_type", "text": "世界"},
+    ]
+
+    looks = voice_desktop_actions.looks_like_desktop_command
+    for household in (
+        "打开空调",
+        "关掉洗衣机",
+        "把灯打开",
+        "把窗帘关上",
+        "打开微波炉",
+        "打开热水器",
+        "关闭路由器",
+        "开一下电视",
+        "把门关上",
+        "把电风扇打开",
+        "打开冰箱门",
+        "点击率是什么意思",
+    ):
+        assert looks(household) is False
+    for spoken in (
+        "把鼠标往上划两格",
+        "页面往下拉一点",
+        "把窗口贴到屏幕最上面",
+        "输入你好，换行，输入世界",
+        "连按三次回车",
+        "剪贴板里放一句你好",
+        "把你好贴到剪贴板",
+        "声音有点小",
+        "把记事本切到最前面来",
+        "将记事本调到前台",
+        "撤消上一步",
+        "重置页面缩放",
+        "回首页",
+        "删一个字",
+        "打开隐私窗口",
+        "别画了",
+        "把保存按钮轻轻点一下",
+    ):
+        assert looks(spoken) is True
+
+
+def test_batch150_run_desktop_goal_spoken_closure(monkeypatch) -> None:
+    """第150批端到端：窗口微调、滚轮口语、快捷键、剪贴板、音量、应用前台、标注、输入与复合连打。"""
+    from app.services import agent_security_prefs, mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workX": 0,
+        "workY": 0,
+        "workWidth": 2560,
+        "workHeight": 1344,
+    }
+    secondary = {
+        **primary,
+        "index": 1,
+        "primary": False,
+        "x": 2560,
+    }
+    calls: list[tuple] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        calls.append(
+            ("observe", dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        return _layout_shot(primary, [primary, secondary])
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        calls.append(("act", dict(arguments)))
+        if "steps" in arguments:
+            return {
+                "ok": True,
+                "steps": [
+                    {
+                        "index": index,
+                        "action": step["action"],
+                        "ok": True,
+                        "result": {},
+                    }
+                    for index, step in enumerate(arguments["steps"], 1)
+                ],
+            }
+        return {"ok": True}
+
+    async def boom_planner(_arguments: dict) -> dict:
+        raise AssertionError("确定性口语不应交给快判规划模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom_planner)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口贴到屏幕最上面", user_id=_USER)
+    )
+    assert reply == "好了，把窗口贴到屏幕顶部了。"
+    assert calls[-1] == ("act", {"action": "move_window", "anchor": "top"})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("窗口宽度加宽100像素", user_id=_USER)
+    )
+    assert reply == "好了，把窗口宽度增加了100像素。"
+    assert calls[-1] == ("act", {"action": "move_window", "dw": 100})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口从主屏切到副屏", user_id=_USER)
+    )
+    assert reply == "好了，把窗口移到副屏了。"
+    assert calls[-1] == (
+        "act",
+        {"action": "move_window", "displayIndex": 1},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("往下划两格", user_id=_USER)
+    )
+    assert reply == "好了，滚轮往下滚了2格。"
+    assert calls[-1] == (
+        "act",
+        {"action": "mouse_scroll", "deltaX": 0, "deltaY": -2},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("整页往上翻", user_id=_USER)
+    )
+    assert reply == "好了，滚轮往上滚了6格。"
+    assert calls[-1] == (
+        "act",
+        {"action": "mouse_scroll", "deltaX": 0, "deltaY": 6},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("撤消上一步", user_id=_USER)
+    )
+    assert reply.startswith("好了")
+    assert calls[-1] == (
+        "act",
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "Z"]},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("重置页面缩放", user_id=_USER)
+    )
+    assert reply.startswith("好了")
+    assert calls[-1] == (
+        "act",
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "0"]},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("打开隐私窗口", user_id=_USER)
+    )
+    assert reply.startswith("好了")
+    assert calls[-1] == (
+        "act",
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "Shift", "N"]},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("进入全屏模式", user_id=_USER)
+    )
+    assert reply.startswith("好了")
+    assert calls[-1] == ("act", {"action": "keyboard_press", "key": "F11"})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("删一个字", user_id=_USER)
+    )
+    assert reply.startswith("好了")
+    assert calls[-1] == ("act", {"action": "keyboard_press", "key": "Backspace"})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("剪贴板里放一句你好", user_id=_USER)
+    )
+    assert reply == "好了，复制到剪贴板了。"
+    assert calls[-1] == (
+        "act",
+        {"action": "clipboard_set", "content": "你好"},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("声音有点小", user_id=_USER)
+    )
+    assert reply == "好了，音量加了一格。"
+    assert calls[-1] == (
+        "act",
+        {"action": "keyboard_press", "key": "VolumeUp"},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("太吵了", user_id=_USER)
+    )
+    assert reply == "好了，音量减了一格。"
+    assert calls[-1] == (
+        "act",
+        {"action": "keyboard_press", "key": "VolumeDown"},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把记事本切到最前面来", user_id=_USER)
+    )
+    assert reply == "好了，切到记事本了。"
+    assert calls[-1] == (
+        "act",
+        {"action": "activate_window", "window": "记事本"},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("别画了", user_id=_USER)
+    )
+    assert reply == "好了，清除屏幕标注了。"
+    assert calls[-1] == ("act", {"action": "overlay_clear"})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("输入英文：hello world", user_id=_USER)
+    )
+    assert reply == "好了，输入好了。"
+    assert calls[-1] == (
+        "act",
+        {"action": "keyboard_type", "text": "hello world"},
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("输入所有字母大写hello", user_id=_USER)
+    )
+    assert reply == "好了，输入好了。"
+    assert calls[-1] == ("act", {"action": "keyboard_type", "text": "HELLO"})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("输入全角标点！@#", user_id=_USER)
+    )
+    assert reply == "好了，输入好了。"
+    assert calls[-1] == ("act", {"action": "keyboard_type", "text": "！@#"})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("输入你好，换行，输入世界", user_id=_USER)
+    )
+    assert reply.startswith("好了")
+    assert calls[-1] == (
+        "act",
+        {
+            "steps": [
+                {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+                {"action": "keyboard_press", "key": "Enter", "delayMs": 150},
+                {"action": "keyboard_type", "text": "世界"},
+            ]
+        },
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("连按三次回车", user_id=_USER)
+    )
+    assert reply.startswith("好了")
+    assert calls[-1] == (
+        "act",
+        {
+            "steps": [
+                {"action": "keyboard_press", "key": "Enter", "delayMs": 150},
+                {"action": "keyboard_press", "key": "Enter", "delayMs": 150},
+                {"action": "keyboard_press", "key": "Enter"},
+            ]
+        },
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "打开记事本输入你好，然后换行输入世界", user_id=_USER
+        )
+    )
+    assert reply.startswith("好了")
+    assert calls[-1] == (
+        "act",
+        {
+            "steps": [
+                {"action": "launch_app", "name": "记事本", "delayMs": 200},
+                {
+                    "action": "keyboard_type",
+                    "text": "你好",
+                    "expectWindow": "记事本",
+                    "waitWindowMs": 3000,
+                    "delayMs": 150,
+                },
+                {"action": "keyboard_press", "key": "Enter", "delayMs": 150},
+                {"action": "keyboard_type", "text": "世界"},
+            ]
+        },
+    )
+
 
