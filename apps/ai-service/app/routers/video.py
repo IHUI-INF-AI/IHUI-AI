@@ -11,9 +11,13 @@
 """
 from __future__ import annotations
 
+import asyncio
+import base64
 import contextlib
 import json
 import logging
+import time
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -49,6 +53,50 @@ class TaskRequest(BaseModel):
     user_uuid: str | None = Field(default="system")
     chat_id: str | None = Field(default=None)
     task_id: str | None = Field(default=None)
+
+
+class LocalVideoRequest(BaseModel):
+    prompt: str = Field(..., min_length=1, max_length=600, description="画面文案/分镜描述")
+    duration: int = Field(default=5, ge=1, le=15, description="时长秒(本地离线渲染,建议 3~10s)")
+    width: int = Field(default=1280, ge=320, le=1920, description="输出宽度")
+    height: int = Field(default=720, ge=240, le=1080, description="输出高度")
+    image: str | None = Field(default=None, description="可选首帧图 URL(做缓慢推镜)")
+
+
+@router.post("/video/local")
+async def video_generate_local(req: LocalVideoRequest) -> dict[str, Any]:
+    """本机零成本图文成片(离线 OpenCV/Pillow 渲染 MP4,不调用任何付费厂商)。"""
+    from ..services import local_video
+
+    try:
+        rendered = await asyncio.to_thread(
+            local_video.render_local_video,
+            req.prompt,
+            duration=req.duration,
+            width=req.width,
+            height=req.height,
+            image_url=req.image,
+        )
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(status_code=503, detail=f"本地视频渲染失败: {e}") from e
+    task_id = f"localvideo_{int(time.time())}_{uuid.uuid4().hex[:10]}"
+    video_b64 = base64.b64encode(rendered["video_bytes"]).decode("ascii")
+    return {
+        "ok": True,
+        "data": {
+            "provider": "local",
+            "model": "agnes-video-local",
+            "task_id": task_id,
+            "filename": rendered["filename"],
+            "mime": "video/mp4",
+            "duration": rendered["duration"],
+            "width": rendered["width"],
+            "height": rendered["height"],
+            "fps": rendered["fps"],
+            "size": len(rendered["video_bytes"]),
+            "video_base64": video_b64,
+        },
+    }
 
 
 @router.post("/video/generate")
