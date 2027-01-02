@@ -3018,14 +3018,26 @@ const HEAD_TYPECHECK_LINE_RE = /判定=(\S+) \| 端 (\d+)\(通过 (\d+) \/ 已�
  * 240 不是拍的：部署构建那 19 分钟会把 CPU 打满，20 个端的 tsc 实测从 ~65s 涨到 >180s，
  * 180 会让 P12 在「部署每 30 分钟一轮、构建占 19 分钟」的常态下长期掉进未判定（=这一维常瞎）。
  */
-function runHeadTypecheck({ repoRoot, timeoutMs = 240_000 } = {}) {
-  return execFileSync(process.execPath, [join(repoRoot, 'scripts', 'check-head-typecheck.mjs')], {
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-    timeout: timeoutMs,
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
+function runHeadTypecheck({ repoRoot, timeoutMs = 570_000 } = {}) {
+  return execFileSync(
+    process.execPath,
+    [
+      join(repoRoot, 'scripts', 'check-head-typecheck.mjs'),
+      // 2027-01-02 复测:满仓 23 端在共享工作树 900+ 在飞改动下整轮 416s,其中 apps/web 单端就撞到
+      // 240s 默认上限被 SIGTERM ⇒ P12 每轮 ETIMEDOUT 未判定。这里显式给子进程放宽:单端 330s、
+      // 整轮预算 520s(到预算即停并记"未跑到"→未判定,不会无限拖);本层墙钟 570s < 巡检总墙钟
+      // 720s(OPS_PATROL_TIMEOUT_MS),嵌套超时纪律仍成立(内 < 外)。
+      '--timeout-ms=330000',
+      '--budget-ms=520000',
+    ],
+    {
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      timeout: timeoutMs,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  )
 }
 
 async function checkHeadTypecheckLanded(opts = {}) {
@@ -3161,11 +3173,26 @@ async function checkHeadTypecheckLanded(opts = {}) {
   const inFlightN = Number(m[5])
   const undN = Number(m[6])
   const skippedN = (stdout.match(/未跑到 (\d+)/) ?? [])[1]
+  // 脏树候选(2027-01-02):门体自己写明"共享工作树有 N 个在飞改动 ⇒ 已入库红是候选而非结论"
+  // (实测:他席暂存删除 mobile-rn/light.generated.ts、未提交删 packages/app/master-chat-feed.ts 导出,
+  // 让 4 个端被读成"已入库红")。候选红不得当 finding 发出去 = 误报;未判定并点名在飞改动数。
+  // -1 表示门体自己也不知道脏不脏(git 问不到)⇒ 同样按不可定论处理。
+  const dirtyM = stdout.match(/在飞改动\s+(-?\d+)/)
+  const dirtyN = dirtyM ? Number(dirtyM[1]) : 0
   let state = 'ok'
+  let candidate = false
   if (judged === 0) state = 'undetermined'
-  else if (landedN > 0) state = 'finding'
-  else if (inFlightN > 0 || undN > 0 || Number(skippedN ?? 0) > 0 || okN !== judged) state = 'undetermined'
-  const detail = m[0] + (skippedN ? '' : ' | 未跑到 未读出⇒按未判定处理') + '（判据源=check-head-typecheck 末行；脏树时它是候选不是定论）'
+  else if (landedN > 0) {
+    if (dirtyN !== 0) {
+      state = 'undetermined'
+      candidate = true
+    } else state = 'finding'
+  } else if (inFlightN > 0 || undN > 0 || Number(skippedN ?? 0) > 0 || okN !== judged) state = 'undetermined'
+  const detail =
+    m[0] +
+    (skippedN ? '' : ' | 未跑到 未读出⇒按未判定处理') +
+    (candidate ? ` | 共享工作树有 ${dirtyN} 个在飞改动 ⇒ 已入库红只是候选、不可定论(不判红,防误报);要定论须净面复跑` : '') +
+    '（判据源=check-head-typecheck 末行；脏树时它是候选不是定论）'
   try {
     writeFileSync(lastFile, JSON.stringify({ state, detail, headSha: readHead() }), 'utf8')
   } catch { /* 同上 */ }
@@ -4103,6 +4130,9 @@ async function selfTest() {
     const FLY = '⚠️ 疑似在飞\n判定=疑似在飞(不定论) | 端 20(通过 18 / 已入库红 0 / 疑似在飞 2 / 未判定 0)| 在飞改动 123 | 耗时 44s / 预算 600s | 未跑到 0'
     const r1 = await checkHeadTypecheckLanded({ now: 1_000, repoRoot: d, tickFile: join(d, 'tick'), lastFile: join(d, 'last'), runner: mkRunner(RED) })
     t('P12 已入库红 ⇒ finding 且复述门体末行', r1.state === 'finding' && r1.detail.includes('已入库红 1'))
+    const CAND = '判定=已入库代码红 | 端 20(通过 19 / 已入库红 1 / 疑似在飞 0 / 未判定 0)| 在飞改动 7 | 耗时 44.1s / 预算 600s | 未跑到 0'
+    const r1c = await checkHeadTypecheckLanded({ now: 1_400, repoRoot: d, tickFile: join(d, 'tick1c'), lastFile: join(d, 'last1c'), runner: mkRunner(CAND) })
+    t('P12 脏树候选红(在飞改动>0) ⇒ 未判定、不判红（候选不是结论,防误报）', r1c.state === 'undetermined' && r1c.detail.includes('候选'))
     const r2 = await checkHeadTypecheckLanded({ now: 2_000, repoRoot: d, tickFile: join(d, 'tick2'), lastFile: join(d, 'last2'), runner: mkRunner(NET) })
     t('P12 全端通过 ⇒ ok', r2.state === 'ok')
     const r3 = await checkHeadTypecheckLanded({ now: 3_000, repoRoot: d, tickFile: join(d, 'tick3'), lastFile: join(d, 'last3'), runner: mkRunner(FLY) })
