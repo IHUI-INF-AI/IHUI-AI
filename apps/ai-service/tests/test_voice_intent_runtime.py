@@ -624,3 +624,96 @@ def test_runtime_window_place_refuses_maximized_or_legacy_window() -> None:
     generation = runtime2.begin_utterance()
     assert _run(runtime2.update_partial("窗口居中", generation=generation)) is False
     assert actions == []
+
+
+def test_reversible_intent_window_topmost_phrases() -> None:
+    for text in ("窗口置顶", "把窗口置顶", "置顶窗口", "当前窗口置顶", "窗口置顶吧"):
+        parsed = voice_desktop_actions.reversible_desktop_intent(text)
+        assert parsed is not None and parsed["kind"] == "window_topmost", text
+        assert parsed["topmost"] is True and parsed["provisional"] is False, text
+        assert parsed["reply"] == "好了，把窗口置顶了。", text
+    for text in ("取消置顶", "取消窗口置顶", "窗口取消置顶", "把窗口取消置顶"):
+        parsed = voice_desktop_actions.reversible_desktop_intent(text)
+        assert parsed is not None and parsed["kind"] == "window_topmost", text
+        assert parsed["topmost"] is False and parsed["provisional"] is False, text
+        assert parsed["reply"] == "好了，取消窗口置顶了。", text
+    for text in ("窗口置顶然后点击", "窗口最小化", "窗口取消", "关闭窗口"):
+        assert voice_desktop_actions.reversible_desktop_intent(text, allow_partial=True) is None, text
+
+
+def test_runtime_window_topmost_speculates_commits_and_rolls_back_state() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    async def _observe_off():
+        return {"window": {"bounds": [100, 100, 800, 600], "topmost": False}}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, observe_window=_observe_off)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口置顶", generation=generation)) is True
+    assert actions == [{"action": "topmost_window", "enabled": True}]
+    resolution = _run(runtime.resolve_final("窗口置顶。"))
+    assert resolution is not None and resolution["reply"] == "好了，把窗口置顶了。"
+    assert resolution["metrics"]["status"] == "committed"
+    assert actions == [{"action": "topmost_window", "enabled": True}]
+
+    actions2: list[dict] = []
+
+    async def _act2(payload):
+        actions2.append(payload)
+        return {"ok": True}
+
+    runtime2 = VoiceIntentRuntime("u1", act=_act2, observe_window=_observe_off)
+    generation = runtime2.begin_utterance()
+    assert _run(runtime2.update_partial("窗口置顶", generation=generation)) is True
+    assert actions2 == [{"action": "topmost_window", "enabled": True}]
+    resolution = _run(runtime2.resolve_final("你好"))
+    assert resolution is not None and resolution["reply"] is None
+    assert resolution["metrics"]["status"] == "rolled_back"
+    assert actions2 == [
+        {"action": "topmost_window", "enabled": True},
+        {"action": "topmost_window", "enabled": False},
+    ]
+
+    async def _observe_on():
+        return {"window": {"bounds": [100, 100, 800, 600], "topmost": True}}
+
+    actions3: list[dict] = []
+
+    async def _act3(payload):
+        actions3.append(payload)
+        return {"ok": True}
+
+    runtime3 = VoiceIntentRuntime("u1", act=_act3, observe_window=_observe_on)
+    generation = runtime3.begin_utterance()
+    assert _run(runtime3.update_partial("取消置顶", generation=generation)) is True
+    assert actions3 == [{"action": "topmost_window", "enabled": False}]
+    resolution = _run(runtime3.resolve_final("取消置顶。"))
+    assert resolution is not None and resolution["metrics"]["status"] == "committed"
+    assert actions3 == [{"action": "topmost_window", "enabled": False}]
+
+
+def test_runtime_window_topmost_refuses_without_state_or_bounds() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    actions: list[dict] = []
+
+    async def _observe_legacy():
+        return {"window": {"bounds": [100, 100, 800, 600], "maximized": False}}
+
+    runtime = VoiceIntentRuntime("u1", act=_act, observe_window=_observe_legacy)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口置顶", generation=generation)) is False
+    assert actions == []
+
+    async def _observe_no_bounds():
+        return {"window": {"topmost": False}}
+
+    runtime2 = VoiceIntentRuntime("u1", act=_act, observe_window=_observe_no_bounds)
+    generation = runtime2.begin_utterance()
+    assert _run(runtime2.update_partial("窗口置顶", generation=generation)) is False
+    assert actions == []

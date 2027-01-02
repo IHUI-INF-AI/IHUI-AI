@@ -4810,6 +4810,38 @@ def _is_reversible_window_place(action: dict[str, Any]) -> bool:
     return False
 
 
+def _window_topmost_intent(goal: str) -> dict[str, Any] | None:
+    """识别“窗口置顶/取消置顶”这类可切换置顶状态的口令(需运行时读到 topmost)。
+
+    复用后方 _window_move_goal 已有的置顶短语表与正则单源,不另造第二套解析。
+    """
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
+    compact = _strip_polite_prefixes(compact)
+    compact = _strip_action_connectors(compact)
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", compact)
+    if not compact or len(compact) > 40:
+        return None
+    if any(word in compact for word in ("然后", "接着", "顺便", "并且", "同时", "还有")):
+        return None
+    if compact in _WINDOW_TOPMOST_ON or _WINDOW_TOPMOST_ON_RE.fullmatch(compact):
+        return {
+            "kind": "window_topmost",
+            "topmost": True,
+            "explicit": True,
+            "provisional": False,
+            "reply": "好了，把窗口置顶了。",
+        }
+    if compact in _WINDOW_TOPMOST_OFF or _WINDOW_TOPMOST_OFF_RE.fullmatch(compact):
+        return {
+            "kind": "window_topmost",
+            "topmost": False,
+            "explicit": True,
+            "provisional": False,
+            "reply": "好了，取消窗口置顶了。",
+        }
+    return None
+
+
 def _partial_reversible_intent(goal: str) -> dict[str, Any] | None:
     """识别还没说完的可逆口令前缀(只用于投机先行执行,范围很窄)。
 
@@ -4915,7 +4947,7 @@ def reversible_desktop_intent(
 
     完整口令复用 ``_mouse_relative_move`` / ``_mouse_wheel_goal`` /
     ``_window_move_goal`` 与 ``_window_toggle_intent`` 现有解析,窗口相对平移/缩放
-    直接可逆,贴边/贴角/居中(不改大小)与最大化/还原需要运行时读到明确窗口状态
+    直接可逆,贴边/贴角/居中(不改大小)与最大化/还原、置顶/取消置顶需要运行时读到明确窗口状态
     且捕获原始边界后才先行并按原状态还原;
     ``allow_partial=True`` 时允许识别话还没说完的前缀,只用临时数量先做可回滚
     的先行执行。点击、拖拽、打开、关闭、窗口最小化/跨屏等不可逆
@@ -4930,6 +4962,9 @@ def reversible_desktop_intent(
     toggle = _window_toggle_intent(clean)
     if toggle is not None:
         return toggle
+    topmost = _window_topmost_intent(clean)
+    if topmost is not None:
+        return topmost
     relative = _mouse_relative_move(clean)
     if relative is not None:
         dx, dy, direction, explicit = relative
