@@ -254,3 +254,50 @@ def test_config_syncs_sensevoice_env_from_dotenv(tmp_path, monkeypatch) -> None:
     config._sync_env_file_to_os()
     assert os.environ.get("SENSEVOICE_ENABLED") == "true"
     assert os.environ.get("SENSEVOICE_MODEL_DIR") == "D:\\models\\sensevoice"
+
+async def test_transcribe_bytes_wav_fast_path_skips_temp_file(monkeypatch) -> None:
+    """实时语音流的 WAV 字节走 SenseVoice 内存直转,不落临时文件。"""
+    wav = b"RIFFfake-wav"
+    monkeypatch.setattr(voice_stt, "_sensevoice_configured", lambda: True)
+    monkeypatch.setattr(
+        voice_stt, "_sensevoice_transcribe_wav_bytes_sync", lambda data, lang: "内存直转"
+    )
+
+    def _must_not_write_temp(*_args, **_kwargs):
+        raise AssertionError("WAV 快路径不应写临时文件")
+
+    monkeypatch.setattr(voice_stt, "write_bytes_to_tempfile", _must_not_write_temp)
+    text, model = await voice_stt.transcribe_bytes(wav, "turn.wav", "zh", vad=False)
+    assert (text, model) == ("内存直转", voice_stt._SENSEVOICE_MODEL_NAME)
+
+
+async def test_transcribe_bytes_falls_back_to_unified_path_on_fast_error(monkeypatch) -> None:
+    """内存直转异常时回落既有临时文件 + transcribe_path_sync 链路。"""
+    monkeypatch.setattr(voice_stt, "_sensevoice_configured", lambda: True)
+
+    def _boom(_data: bytes, _lang: str | None) -> str:
+        raise ValueError("bad wav")
+
+    monkeypatch.setattr(voice_stt, "_sensevoice_transcribe_wav_bytes_sync", _boom)
+    monkeypatch.setattr(voice_stt, "write_bytes_to_tempfile", lambda _d, _s: "C:/tmp/x.wav")
+    monkeypatch.setattr(
+        voice_stt,
+        "transcribe_path_sync",
+        lambda path, language, *, vad=True: ("统一链路", voice_stt._DEFAULT_STT_MODEL),
+    )
+    calls: list[str] = []
+    monkeypatch.setattr(voice_stt.os, "unlink", lambda p: calls.append(str(p)))
+    text, model = await voice_stt.transcribe_bytes(b"bad", "turn.wav", "zh", vad=False)
+    assert (text, model) == ("统一链路", voice_stt._DEFAULT_STT_MODEL)
+    assert calls == ["C:/tmp/x.wav"]
+
+
+def test_warmup_sensevoice_skips_repeat_decode_when_already_warmed(monkeypatch) -> None:
+    """已加载且已预热的 SenseVoice 不再每条连接都跑空音频解码。"""
+    fake_recognizer = _FakeRecognizer("")
+    monkeypatch.setattr(voice_stt, "_sensevoice_configured", lambda: True)
+    monkeypatch.setattr(voice_stt, "_get_sensevoice_model", lambda: fake_recognizer)
+    monkeypatch.setattr(voice_stt, "_sensevoice_model", fake_recognizer)
+    monkeypatch.setattr(voice_stt, "_sensevoice_warmed", True)
+    assert voice_stt.warmup_stt_engine() == voice_stt._SENSEVOICE_MODEL_NAME
+    assert fake_recognizer.decoded == 0

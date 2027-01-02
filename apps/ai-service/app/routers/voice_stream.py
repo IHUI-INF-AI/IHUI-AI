@@ -66,7 +66,6 @@ from ..core.realtime_voice_session import ACCEPTED, BARGED_IN, append_frame
 from ..core.voice_barge_in import (
     FRAME_HOP_MS,
     MIN_VOICED_MS,
-    SEGMENT_TAIL_SILENCE_MS,
     VOICED_RMS_THRESHOLD,
     policy_payload,
 )
@@ -1152,15 +1151,31 @@ def _filler_duration_seconds(text: str) -> float:
 
 # ── 边说边转写(2026-12-03 第四刀) ──────────────────────────────────────────
 # 用户说完到听见第一声之间,最大的一块固定开销是转写(实测 411~1129ms)。
-# 但"说完"这件事不是突然发生的 —— 段尾静音要累计到 570ms 才 commit,前面
-# 300ms 里音频其实已经到齐了,只是还在等判定。这段时间足够把转写跑完。
+# 但"说完"这件事不是突然发生的 —— 段尾静音判定本身就要等几帧。
 #
-# 做法:静音累计到 300ms 且已收到至少 1 秒音频时,拿当前快照起一个转写任务;
-# 真正 commit 时若音频只是这个快照加上尾部静音(差 ≤400ms),直接取那次的结果。
-# 用户手感上就是"说完立刻出字",而那 300ms 本来就要等。
-_PRE_STT_SILENCE_MS = 300
-_PRE_STT_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH  # 至少 1 秒才值得预转
-_PRE_STT_SLACK_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 400 // 1000  # 快照后最多再补 400ms
+# 2027-01-02 语音极速优化:
+#   · 自动断句静音阈值独立为 VOICE_AUTO_COMMIT_SILENCE_MS(默认 600ms,与旧的
+#     570ms 阈值按 100ms 帧量化后实际 600ms 一致),不再借用
+#     voice_barge_in.SEGMENT_TAIL_SILENCE_MS —— 那个常量是 TTS 段尾静音余量,
+#     和"用户说完没有"不是同一件事。
+#   · 桌控口令走快通道(VOICE_FAST_DESKTOP_COMMIT_SILENCE_MS,默认 400ms):
+#     静音到 400ms 时,若预转写已完成且文本命中完整桌面口令判据,立刻提交;
+#     普通聊天仍等 600ms,避免把句子中间的 300ms 停顿误切断(官方 zh.wav 实测有
+#     一段 300ms 句内停顿)。400ms 而不是 300ms:给第 1 帧静音(100ms)起的预转写
+#     留 300ms 余量,首轮冷推理也不会错过快通道。
+#   · 预转写提前到第 1 帧静音(默认 100ms):与 400ms 快提交之间留出 300ms
+#     给 SenseVoice 推理(短指令实测约 0.10s),commit 时直接取结果。
+#   · 预转写触发门槛降到 800ms(含 300ms 预卷),覆盖超短口令。
+#   · 真正 commit 时若音频只是这个快照加上尾部静音(差 ≤600ms),直接取那次的结果。
+_AUTO_COMMIT_SILENCE_MS = max(
+    FRAME_HOP_MS, int(os.environ.get("VOICE_AUTO_COMMIT_SILENCE_MS") or "600")
+)
+_FAST_DESKTOP_COMMIT_SILENCE_MS = max(
+    FRAME_HOP_MS, int(os.environ.get("VOICE_FAST_DESKTOP_COMMIT_SILENCE_MS") or "400")
+)
+_PRE_STT_SILENCE_MS = max(0, int(os.environ.get("VOICE_PRE_STT_SILENCE_MS") or "100"))
+_PRE_STT_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 800 // 1000
+_PRE_STT_SLACK_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 600 // 1000  # 快照后最多再补 600ms
 # 单次转写的等待上限(2026-12-03 现场):预转写的线程取消不掉,提交时若它还在
 # 跑,主路径要么排队等锁、要么被拖到十几秒。5 秒是"正常 0.1~0.4 秒"的十几倍余量,
 # 到点还没出字说明撞上病态排队,退回预转写结果比让用户对着沉默强。
@@ -1171,6 +1186,25 @@ _STT_TIMEOUT_SECONDS = float(os.environ.get("VOICE_STT_TIMEOUT") or "5")
 _PRE_STT_FALLBACK_TIMEOUT_SECONDS = float(
     os.environ.get("VOICE_PRE_STT_FALLBACK_TIMEOUT") or "2"
 )
+
+
+def _pre_stt_fast_desktop_ready(pre: tuple[bytes, asyncio.Task[str]] | None) -> bool:
+    """预转写已完成且文本是完整桌面口令 → 允许快提交;普通聊天仍等正常阈值。"""
+    if pre is None:
+        return False
+    _snap, task = pre
+    if not task.done() or task.cancelled():
+        return False
+    try:
+        text = (task.result() or "").strip()
+    except Exception:  # noqa: BLE001 - 预转写失败不阻断,等正常提交再兜底
+        return False
+    if not text:
+        return False
+    try:
+        return bool(voice_desktop_actions.is_complete_desktop_command(text))
+    except Exception:  # noqa: BLE001 - 判据异常时退回普通断句
+        return False
 
 
 def _refine_cut_position(buf: str, cap: int, min_chars: int) -> int:
@@ -2489,6 +2523,10 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 if level >= VOICED_RMS_THRESHOLD:
                     silent_ms = 0
                     utterance_has_voice = True
+                    # 用户又开口了:上一段静音期的预转写快照已经过期(少了新说出的
+                    # 内容),立刻作废,避免下一次提交复用旧快照把新说的字吞掉。
+                    if pre_stt is not None:
+                        _cancel_pre_stt()
                     # 思考阶段(本轮还没发出任何音频)用户改口:连续 300ms 人声就取消
                     # 旧回复并保留已缓冲的新发言,后面按正常静音断句开新回合。
                     if turn is not None and not turn.done() and not turn_audio_started:
@@ -2506,7 +2544,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     barge_voiced_ms = 0
                     silent_ms += FRAME_HOP_MS
                     # 静音间隙里先把转写跑起来(2026-12-03):自动断句的判定要等到
-                    # 570ms,这里 300ms 就开工,省的正是用户盯着屏幕干等的那一段。
+                    # _AUTO_COMMIT_SILENCE_MS(默认 600ms;桌控快通道 400ms),这里第 1 帧
+                    # 静音(100ms)就开工,省的正是用户盯着屏幕干等的那段。
                     # 手动提交(autoCommit=False)同样受益 —— 停顿就是停顿。
                     if (
                         utterance_has_voice
@@ -2519,8 +2558,14 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     auto_commit
                     and utterance_has_voice
                     and buffer
-                    and silent_ms >= SEGMENT_TAIL_SILENCE_MS
                     and turn is None
+                    and (
+                        silent_ms >= _AUTO_COMMIT_SILENCE_MS
+                        or (
+                            silent_ms >= _FAST_DESKTOP_COMMIT_SILENCE_MS
+                            and _pre_stt_fast_desktop_ready(pre_stt)
+                        )
+                    )
                 ):
                     pcm_all = bytes(buffer)
                     buffer.clear()

@@ -1958,4 +1958,90 @@ def test_direct_stream_skips_dead_local_fallback_immediately(monkeypatch):
         assert elapsed < 0.5, f"死本机保底拖慢了道歉帧: {elapsed:.2f}s"
     finally:
         voice_stream._VOICE_HISTORY.pop(thread_id, None)
+def _recv_text_until(ws, wanted: str, *, limit: int = 80) -> tuple[dict, list[dict]]:
+    seen: list[dict] = []
+    for _ in range(limit):
+        msg = ws.receive()
+        if not msg.get("text"):
+            continue
+        ev = json.loads(msg["text"])
+        seen.append(ev)
+        if ev.get("type") == wanted:
+            return ev, seen
+    raise AssertionError(f"未收到 {wanted}: {seen[-8:]}")
+
+
+def _voice_speed_frame() -> bytes:
+    return b"\xff\x7f" * 1600
+
+
+def test_desktop_command_fast_commit_at_4th_silence_frame(client, monkeypatch):
+    """完整桌面口令:预转写完成时第 4 帧静音(400ms)就提交,不等 600ms。"""
+    calls: list[int] = []
+
+    async def _stt_desktop(wav: bytes, _language):
+        calls.append(len(wav))
+        return "鼠标移到右边一点。"
+
+    async def _fake_goal(_goal: str, **_kwargs):
+        return "好了，把鼠标往右挪了一点。"
+
+    monkeypatch.setattr(voice_stream, "_stt", _stt_desktop)
+    monkeypatch.setattr(voice_stream.voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    silence = b"\x00" * 3200
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "autoCommit": True})
+        ws.receive_json()  # started
+        for _ in range(9):  # 900ms 人声,超过预转写 800ms 门槛
+            ws.send_bytes(_voice_speed_frame())
+        for _ in range(3):  # 300ms 静音:还没到 400ms 快通道
+            ws.send_bytes(silence)
+        time.sleep(0.05)
+        ws.send_json({"type": "ping"})
+        _pong, before = _recv_text_until(ws, "pong")
+        assert not any(ev.get("type") == "stt" for ev in before), "300ms 时不应提交"
+
+        ws.send_bytes(silence)  # 第 4 帧静音 → 400ms 快提交
+        stt, _seen = _recv_text_until(ws, "stt")
+        assert stt["text"] == "鼠标移到右边一点。"
+        assert stt["preStt"] is True
+        final, _ = _recv_text_until(ws, "final")
+        assert "好了" in final["text"]
+        _recv_text_until(ws, "turn_end")
+        assert len(calls) == 1, "快提交应复用预转写结果,不重跑 STT"
+
+
+def test_ordinary_chat_waits_for_default_6th_silence_frame(client, monkeypatch):
+    """普通聊天不走近路:第 5 帧静音(500ms)不提交,第 6 帧(600ms)才提交。"""
+    calls: list[int] = []
+
+    async def _stt_chat(_wav: bytes, _language):
+        calls.append(1)
+        return "你好"
+
+    monkeypatch.setattr(voice_stream, "_stt", _stt_chat)
+
+    silence = b"\x00" * 3200
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "autoCommit": True})
+        ws.receive_json()  # started
+        for _ in range(9):
+            ws.send_bytes(_voice_speed_frame())
+        for _ in range(5):
+            ws.send_bytes(silence)
+        time.sleep(0.05)
+        ws.send_json({"type": "ping"})
+        _pong, before = _recv_text_until(ws, "pong")
+        assert not any(ev.get("type") == "stt" for ev in before), "普通聊天 500ms 不应提交"
+
+        ws.send_bytes(silence)  # 第 6 帧静音 → 600ms 正常提交
+        stt, _seen = _recv_text_until(ws, "stt")
+        assert stt["text"] == "你好"
+        assert stt["preStt"] is True
+        _recv_text_until(ws, "final")
+        _recv_text_until(ws, "turn_end")
+        assert len(calls) == 1
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -129,6 +129,7 @@ _SENSEVOICE_TAG_RE = re.compile(r"<\|[^|>]*\|>")
 _sensevoice_model: Any = None
 _sensevoice_model_lock = Lock()
 _sensevoice_infer_lock = Lock()
+_sensevoice_warmed = False
 _sensevoice_missing_warned = False
 
 
@@ -284,28 +285,16 @@ def _get_whisper_model() -> Any:
         return _whisper_model
 
 
-def _decode_wav_to_array(path: str, target_sr: int = 16000) -> Any:
-    """标准库直接解 PCM-WAV 成 float32 单声道数组,绕开 PyAV 的版本差异。
-
-    faster-whisper 1.2.1 调 `av.open(..., metadata_errors="ignore")`,而本机 PyAV 19
-    的 Python 包装层没有这个形参 —— 结果每次转写都在 `decode_audio()` 抛
-    TypeError,表现为"模型加载成功、转写 100% 失败"。语音链路的输入本来就是
-    客户端 PCM 封的 WAV,标准库 `wave` 完全够用,不必让整条链路被一个可选
-    解码库的版本卡死。
-
-    非 WAV(如 mp3)或压缩 WAV 会抛异常,由调用方回落模型自带的解码路径。
-    """
-    import wave
-
+def _decode_wav_handle_to_array(wf: Any, target_sr: int = 16000) -> Any:
+    """把已打开的 PCM-WAV 句柄解成 float32 单声道数组(文件路径与内存字节共用)。"""
     import numpy as np
 
-    with wave.open(path, "rb") as wf:
-        if wf.getcomptype() != "NONE":
-            raise ValueError(f"不支持的压缩 WAV: {wf.getcomptype()}")
-        channels = wf.getnchannels()
-        sample_width = wf.getsampwidth()
-        sample_rate = wf.getframerate()
-        raw = wf.readframes(wf.getnframes())
+    if wf.getcomptype() != "NONE":
+        raise ValueError(f"不支持的压缩 WAV: {wf.getcomptype()}")
+    channels = wf.getnchannels()
+    sample_width = wf.getsampwidth()
+    sample_rate = wf.getframerate()
+    raw = wf.readframes(wf.getnframes())
 
     if not raw:
         return np.zeros(0, dtype=np.float32)
@@ -329,6 +318,27 @@ def _decode_wav_to_array(path: str, target_sr: int = 16000) -> Any:
                 np.float32
             )
     return np.ascontiguousarray(arr, dtype=np.float32)
+
+
+def _decode_wav_bytes_to_array(data: bytes, target_sr: int = 16000) -> Any:
+    """PCM-WAV 字节直接解成 float32 单声道数组,免落临时文件。"""
+    with wave.open(io.BytesIO(data), "rb") as wf:
+        return _decode_wav_handle_to_array(wf, target_sr)
+
+
+def _decode_wav_to_array(path: str, target_sr: int = 16000) -> Any:
+    """标准库直接解 PCM-WAV 成 float32 单声道数组,绕开 PyAV 的版本差异。
+
+    faster-whisper 1.2.1 调 `av.open(..., metadata_errors="ignore")`,而本机 PyAV 19
+    的 Python 包装层没有这个形参 —— 结果每次转写都在 `decode_audio()` 抛
+    TypeError,表现为"模型加载成功、转写 100% 失败"。语音链路的输入本来就是
+    客户端 PCM 封的 WAV,标准库 `wave` 完全够用,不必让整条链路被一个可选
+    解码库的版本卡死。
+
+    非 WAV(如 mp3)或压缩 WAV 会抛异常,由调用方回落模型自带的解码路径。
+    """
+    with wave.open(path, "rb") as wf:
+        return _decode_wav_handle_to_array(wf, target_sr)
 
 
 def _decode_with_av(path: str, target_sr: int = 16000) -> Any:
@@ -453,14 +463,11 @@ def _decode_audio_to_16k_mono(tmp_path: str) -> Any:
     raise ValueError(f"无法解码音频: {last_error}")
 
 
-def _sensevoice_transcribe_sync(tmp_path: str, language: str | None = None) -> str:
-    """SenseVoice 同步转写(供 asyncio.to_thread 调用),返回干净文本。
-
-    ``language`` 保留与 faster-whisper 路径同形;该 ONNX 模型按音频自动判定语种
-    (实测初始化与流选项里的 language 都不会强制切换),所以以自动识别为准。
-    """
+def _sensevoice_transcribe_samples_sync(
+    samples: Any, language: str | None = None
+) -> str:
+    """已解码 16k 单声道 float32 音频 → 文本(SenseVoice 推理唯一实现)。"""
     del language
-    samples = _decode_audio_to_16k_mono(tmp_path)
     if getattr(samples, "size", 0) == 0:
         return ""
     recognizer = _get_sensevoice_model()
@@ -470,6 +477,24 @@ def _sensevoice_transcribe_sync(tmp_path: str, language: str | None = None) -> s
         recognizer.decode_stream(stream)
         raw_text = getattr(stream.result, "text", "") or ""
     return _clean_sensevoice_text(raw_text)
+
+
+def _sensevoice_transcribe_sync(tmp_path: str, language: str | None = None) -> str:
+    """SenseVoice 同步转写(供 asyncio.to_thread 调用),返回干净文本。
+
+    ``language`` 保留与 faster-whisper 路径同形;该 ONNX 模型按音频自动判定语种
+    (实测初始化与流选项里的 language 都不会强制切换),所以以自动识别为准。
+    """
+    samples = _decode_audio_to_16k_mono(tmp_path)
+    return _sensevoice_transcribe_samples_sync(samples, language)
+
+
+def _sensevoice_transcribe_wav_bytes_sync(
+    data: bytes, language: str | None = None
+) -> str:
+    """WAV 字节 → SenseVoice 文本(实时语音流热路径:免落盘、少一次线程切换)。"""
+    samples = _decode_wav_bytes_to_array(data)
+    return _sensevoice_transcribe_samples_sync(samples, language)
 
 
 def _transcribe_sync(
@@ -521,9 +546,17 @@ def transcribe_path_sync(
 
 
 def warmup_stt_engine() -> str:
-    """预热首选转写引擎并返回模型标识(启动/会话预热用,失败向上抛由调用方记日志)。"""
+    """预热首选转写引擎并返回模型标识(启动/会话预热用,失败向上抛由调用方记日志)。
+
+    SenseVoice 已在启动期或前一条连接预热过时直接返回,不再每条 WebSocket 连接
+    都在 ``_sensevoice_infer_lock`` 里跑一遍 1 秒空音频解码;否则用户开口第一句
+    的预转写会被这条重复预热排队拖慢(生产日志实测首轮快提交因此错过)。
+    """
+    global _sensevoice_warmed
     if _sensevoice_configured():
         try:
+            if _sensevoice_warmed and _sensevoice_model is not None:
+                return _SENSEVOICE_MODEL_NAME
             import numpy as np
 
             recognizer = _get_sensevoice_model()
@@ -531,6 +564,7 @@ def warmup_stt_engine() -> str:
                 stream = recognizer.create_stream()
                 stream.accept_waveform(16000, np.zeros(16000, dtype=np.float32))
                 recognizer.decode_stream(stream)
+            _sensevoice_warmed = True
             return _SENSEVOICE_MODEL_NAME
         except Exception as exc:  # noqa: BLE001 - 预热失败退回 whisper 预热
             logger.warning("SenseVoice 预热失败,回落 faster-whisper: %s", exc)
@@ -541,7 +575,22 @@ def warmup_stt_engine() -> str:
 async def transcribe_bytes(
     data: bytes, filename: str, language: str | None = None, *, vad: bool = True
 ) -> tuple[str, str]:
-    """音频字节 → (文本, 模型标识);写临时文件后走 ``transcribe_path_sync``。"""
+    """音频字节 → (文本, 模型标识);WAV 走 SenseVoice 内存直转,其余落盘统一入口。
+
+    实时语音流的输入本来就是内存里的 PCM-WAV:旧路径先写临时文件再让
+    ``transcribe_path_sync`` 读回来,多一次磁盘往返和线程切换。这里对已配置
+    SenseVoice 的 WAV 直接在内存解码并推理,仍是同一套引擎/锁/清理实现
+    (``_sensevoice_transcribe_samples_sync``);非 WAV 或直转异常时完整回落到
+    既有的临时文件 + ``transcribe_path_sync`` 链路(含 faster-whisper 兜底)。
+    """
+    if _sensevoice_configured() and _get_suffix(filename) == ".wav":
+        try:
+            text = await asyncio.to_thread(
+                _sensevoice_transcribe_wav_bytes_sync, data, language
+            )
+            return text, _SENSEVOICE_MODEL_NAME
+        except Exception as exc:  # noqa: BLE001 - 解码/推理失败回到统一兜底链路
+            logger.warning("SenseVoice 字节直转失败,回落统一文件链路: %s", exc)
     tmp_path = await asyncio.to_thread(write_bytes_to_tempfile, data, _get_suffix(filename))
     try:
         return await asyncio.to_thread(transcribe_path_sync, tmp_path, language, vad=vad)
