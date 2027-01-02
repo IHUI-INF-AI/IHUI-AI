@@ -200,6 +200,7 @@ def test_non_chat_models_use_protocol_probe_not_chat_probe(monkeypatch) -> None:
             {"id": "qwen3.7-text-embedding", "provider": "qwen"},
             {"id": "qwen3.7-text-rerank", "provider": "qwen"},
             {"id": "swiftapi_image/gpt-image-2.5", "provider": "swiftapi_image"},
+            {"id": "pollinations/sana", "provider": "pollinations"},
             {"id": "loomy/seedance-2-0", "provider": "loomy"},
         ]
     )
@@ -230,6 +231,9 @@ def test_non_chat_models_use_protocol_probe_not_chat_probe(monkeypatch) -> None:
         if target.code == "swiftapi_image":
             assert method == "GET" and url.endswith("/v1/models")
             return 200, '{"data":[{"id":"gpt-image-2.5"}]}'
+        if target.code == "pollinations":
+            assert method == "GET" and url == "https://image.pollinations.ai/models"
+            return 200, '["sana"]'
         if target.code == "loomy":
             assert method == "GET" and url.endswith("/v1/models")
             return 200, '{"data":[{"id":"seedance-2-0"}]}'
@@ -249,6 +253,7 @@ def test_non_chat_models_use_protocol_probe_not_chat_probe(monkeypatch) -> None:
         "qwen3.7-text-embedding",
         "qwen3.7-text-rerank",
         "swiftapi_image/gpt-image-2.5",
+        "pollinations/sana",
         "loomy/seedance-2-0",
     ]
     for mid in ids:
@@ -257,6 +262,7 @@ def test_non_chat_models_use_protocol_probe_not_chat_probe(monkeypatch) -> None:
         assert outcome.error == "", mid
     assert len(sent) == len(ids)
     assert svc._categories["gemini/gemini-3.8-flash-tts"] == "tts"
+    assert svc._categories["pollinations/sana"] == "image"
     assert svc._categories["loomy/seedance-2-0"] == "video"
 
 

@@ -204,7 +204,7 @@ describe('image-gen generate route — POST /api/image-gen/generate', () => {
     const res = await server.inject({
       method: 'POST',
       url: `${PREFIX}/image-gen/generate`,
-      payload: { prompt: '一只猫', size: '1K' },
+      payload: { prompt: '一只猫', size: '1K', model: 'agnes-image-2.5-flash' },
     })
     expect(res.statusCode).toBe(201)
     const body = res.json()
@@ -226,7 +226,7 @@ describe('image-gen generate route — POST /api/image-gen/generate', () => {
     const res = await server.inject({
       method: 'POST',
       url: `${PREFIX}/image-gen/generate`,
-      payload: { prompt: '一只猫' },
+      payload: { prompt: '一只猫', model: 'agnes-image-2.5-flash' },
     })
     expect(res.statusCode).toBe(502)
     expect(res.json().message).toContain('图像生成失败')
@@ -240,7 +240,7 @@ describe('image-gen generate route — POST /api/image-gen/generate', () => {
     const res = await server.inject({
       method: 'POST',
       url: `${PREFIX}/image-gen/generate`,
-      payload: { prompt: '一只猫' },
+      payload: { prompt: '一只猫', model: 'agnes-image-2.5-flash' },
     })
     expect(res.statusCode).toBe(502)
     expect(insertCalls.count).toBe(0)
@@ -254,7 +254,7 @@ describe('image-gen generate route — POST /api/image-gen/generate', () => {
     const res = await server.inject({
       method: 'POST',
       url: `${PREFIX}/image-gen/generate`,
-      payload: { content: '画一座山' },
+      payload: { content: '画一座山', model: 'agnes-image-2.5-flash' },
     })
     expect(res.statusCode).toBe(201)
     const body = res.json()
@@ -307,6 +307,37 @@ describe('image-gen generate route — POST /api/image-gen/generate', () => {
     expect(res.statusCode).toBe(400)
     expect(insertCalls.count).toBe(0)
     expect(mockCallVendor).not.toHaveBeenCalled()
+  })
+
+  it('pollinations/sana 免费出图 → 不拦截授权/不预检积分/不扣费,回真实可拉取的 imageUrl', async () => {
+    mockAuthed()
+    const item = { id: 'gc-sana', gcType: 'image', content: '一只猫', status: 1 }
+    enqueue([item])
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(new Uint8Array([255, 216, 255]), {
+          status: 200,
+          headers: { 'content-type': 'image/jpeg' },
+        }),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const res = await server.inject({
+        method: 'POST',
+        url: `${PREFIX}/image-gen/generate`,
+        payload: { prompt: '一只猫', model: 'pollinations/sana', size: '512x512' },
+      })
+      expect(res.statusCode).toBe(201)
+      expect(res.json().data.imageUrl).toContain('https://image.pollinations.ai/prompt/')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(mockPaidAllowed).not.toHaveBeenCalled()
+      expect(mockEnsure).not.toHaveBeenCalled()
+      expect(mockCharge).not.toHaveBeenCalled()
+      expect(insertCalls.count).toBe(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

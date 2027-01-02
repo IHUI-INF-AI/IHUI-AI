@@ -271,7 +271,7 @@ _CATEGORY_RULES: tuple[tuple[ModelCategory, str], ...] = (
         ModelCategory.IMAGE,
         r"flux|stable-diffusion|sdxl|kolors|imagen|dall-e|seedream|text-to-image|"
         r"playground-v|recraft|hidream|qwen-image|diffusion|-image(?:$|-)|image-edit|"
-        r"imagegen|image-gen|midjourney|omnigen|next-image",
+        r"imagegen|image-gen|midjourney|omnigen|next-image|sana(?:$|[-_])",
     ),
     (
         ModelCategory.VIDEO,

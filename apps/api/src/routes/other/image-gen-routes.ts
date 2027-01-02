@@ -22,6 +22,7 @@ import {
 } from '../../services/media-billing.js'
 import { bareMediaModelId, isExecutableMediaModel } from '@ihui/shared'
 import { generateSwiftApiImage, isSwiftApiImageModel } from '../../services/swiftapi-image.js'
+import { buildPollinationsImageUrl } from '../ai-image-edit.js'
 import {
   PaidChannelNotAuthorizedError,
   isPaidChannelRequestAllowed,
@@ -164,6 +165,7 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
     // 显式点名了非 agnes 的图像模型 ⇒ 明确 400,不静默用 agnes 顶替(否则用户以为出的是自己选的模型)。
     let imageUrl = explicitImageUrl
     let holdActive = false
+    let pollinationsImage = false
     try {
       if (!imageUrl) {
         const requestedModel = body.data.model?.trim() ?? ''
@@ -176,22 +178,46 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
             .send(
               error(
                 400,
-                `图像模型「${requestedModel}」当前没有接通的生成通道;可用: gpt-image-2.5 / gpt-image-2 / gpt-image-2.5-flare / gpt-image-2.6-flare`,
+                `图像模型「${requestedModel}」当前没有接通的生成通道;可用: sana(免费) / gpt-image-2.5 / gpt-image-2 / gpt-image-2.5-flare / gpt-image-2.6-flare`,
               ),
             )
         }
-        const model = bareModel || 'agnes-image-2.5-flash'
+        const model = bareModel || 'pollinations/sana'
         const swiftApiModel = isSwiftApiImageModel(model)
-        // 付费通道硬闸：Agnes 出图同样必须先过管理员授权或本次同意短票；显式带 imageUrl 不调上游、不拦截。
-        if (!swiftApiModel && !(await isPaidChannelRequestAllowed(request, 'agnes', model))) {
-          return reply.status(403).send(paidChannelDeniedResponse('agnes', model))
-        }
-        // 计费预检(2026-11-21):按本次预估积分判余额,不足即 402,不让用户跑到上游才发现。
-        // 显式给了 imageUrl 的请求(不真生成)不预检、不扣费 —— 没有上游消耗。
-        if (!(await ensureMediaPointsBalance(request, reply, model, 'image', 1))) return
-        holdActive = true
         const size = body.data.size?.trim()
-        if (swiftApiModel) {
+        pollinationsImage = model.toLowerCase() === 'sana'
+        if (!pollinationsImage) {
+          // 付费通道硬闸：Agnes 出图同样必须先过管理员授权或本次同意短票；显式带 imageUrl 不调上游、不拦截。
+          if (!swiftApiModel && !(await isPaidChannelRequestAllowed(request, 'agnes', model))) {
+            return reply.status(403).send(paidChannelDeniedResponse('agnes', model))
+          }
+          // 计费预检(2026-11-21):按本次预估积分判余额,不足即 402,不让用户跑到上游才发现。
+          // 显式给了 imageUrl 的请求(不真生成)不预检、不扣费 —— 没有上游消耗。
+          if (!(await ensureMediaPointsBalance(request, reply, model, 'image', 1))) return
+          holdActive = true
+        }
+        if (pollinationsImage) {
+          // 2027-01-02:Pollinations 免费通道(零密钥/零扣点),先真实拉取校验,失败不伪造地址。
+          const url = buildPollinationsImageUrl(content, { size, model })
+          try {
+            const resp = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(60_000) })
+            const contentType = resp.headers.get('content-type') ?? ''
+            if (!resp.ok || !contentType.startsWith('image/')) {
+              return reply
+                .status(502)
+                .send(error(502, `图像生成失败: Pollinations HTTP ${resp.status}`))
+            }
+            const buf = Buffer.from(await resp.arrayBuffer())
+            if (buf.length === 0) {
+              return reply.status(502).send(error(502, '图像生成失败: Pollinations 响应体为空'))
+            }
+          } catch (e) {
+            const msg = e instanceof Error ? e.message : String(e)
+            return reply.status(502).send(error(502, `图像生成失败: ${msg.slice(0, 200)}`))
+          }
+          imageUrl = url
+          recordUsage(request.userId!, 'pollinations')
+        } else if (swiftApiModel) {
           // 2026-12-14:SwiftAPI GPT Image 通道(与 Agnes 并列,key/网关从 DB 现读)
           let raw: unknown
           const consentHeader = request.headers['x-ihui-paid-consent']
@@ -272,7 +298,7 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
         .returning()
       // 计费(2026-11-21):产物与记录都已成立才扣分,referenceId 用记录 id ⇒ 重试/重复推送不会二次扣费。
       // 只对"真调用上游生成"的路径扣;显式 imageUrl 直传(转存/引用)不计费。
-      if (!explicitImageUrl && item?.id) {
+      if (!explicitImageUrl && item?.id && !pollinationsImage) {
         await chargeMediaPoints(
           request,
           bareMediaModelId(body.data.model) || 'agnes-image-2.5-flash',

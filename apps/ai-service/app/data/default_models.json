@@ -1423,6 +1423,21 @@
       "_note_dynamic_fallback": "2026-12-20 运行日志持续返回 400 Invalid model or alias: \"openai/gpt-6-luna:classic\"，且 45 秒限流与短窗口不可靠；它与共享层 SELECTOR_DISABLED_MODEL_IDS 一致，只保留显式静态配置通道，不参与动态兜底自动挑选。"
     },
     {
+      "id": "pollinations/sana",
+      "name": "Sana 免费文生图",
+      "provider": "pollinations",
+      "context_length": 0,
+      "input_price": 0,
+      "caps": {
+        "supports_stream_usage": false,
+        "supports_tools": false,
+        "supports_vision": false,
+        "max_context": 0,
+        "protocol": "openai_image"
+      },
+      "_note": "2027-01-02:零成本公开图像通道,image.pollinations.ai/models 实测只列 sana 且 512x512 实测返回 image/jpeg;用于上游付费/失效时仍保留可用出图档。"
+    },
+    {
       "id": "if/kimi-k2-thinking",
       "name": "Kimi K2 Thinking (Qoder AI unlimited free)",
       "provider": "qoder",
