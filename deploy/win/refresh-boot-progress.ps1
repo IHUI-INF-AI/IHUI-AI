@@ -22,7 +22,7 @@ function Test-Tcp([int]$port) {
 
 function Test-Http([string]$url) {
   try {
-    return (Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 4).StatusCode -in 200, 204
+    return (Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 8).StatusCode -in 200, 204
   } catch {
     return $false
   }
