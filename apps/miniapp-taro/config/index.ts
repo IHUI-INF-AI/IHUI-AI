@@ -169,8 +169,8 @@ export default defineConfig(async (merge) => {
         // 微信原生 darkmode:Taro vite-runner 从 src/theme.json 读取,copy 保证与 dist/app.json 同级(themeLocation 引用)
         { from: 'src/theme.json', to: `${outputRoot}/theme.json` },
         // 2026-09-10 字体仅 H5 使用(weapp 端 loadFontFace 已于 2026-07-27 移除,
-        // 全仓零 url 引用),防止 7.4MB TTF 被默认 static 拷贝打进小程序主包。
-        // H5 仍以 /static/fonts/ 路径提供,app.tsx 的 @font-face 无需改动。
+        // 全仓零 url 引用),防止四档完整字库被默认 static 拷贝打进小程序主包。
+        // H5 仍以 /static/fonts/ 路径提供,index.html 的四档 @font-face 无需改动。
         // 2026-11-24 H5 预览修复:该字体目录在 HEAD/工作树均不存在(全仓零引用,
         // app.tsx 的 @font-face 走线上字体),无条件声明会让 `taro build --type h5`
         // 在 copy 阶段直接 `unable to locate ... glob` 失败。仅在目录真实存在时复制,

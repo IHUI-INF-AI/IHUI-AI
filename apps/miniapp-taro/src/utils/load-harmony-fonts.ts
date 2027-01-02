@@ -9,11 +9,11 @@
  * - 2026-07-27 旧实现用 https://aizhs.top/fonts/ 遇 TLS 失败 + 渲染层 ERR_CACHE_MISS,
  *   2027-01-01 实测改走已配好证书与 access-control-allow-origin:* 的 www 域名;
  * - 小程序包不能内置数 MB 字库,wx.loadFontFace 支持 https / Data URL;
- * - 2027-01-02 起三档统一改用官方完整字库(20902 汉字,WOFF2 每档约 4.1MB),
+ * - 2027-01-02 起四档(Light 300/Regular 400/Medium 500/Bold 700)统一改用官方完整字库(20902 汉字,WOFF2 每档约 4.1MB),
  *   文件名沿用历史 gb2312 兼容路径,避免再造第二套字体入口;
  * - 2027-01-02 实测 www 上 Regular 旧缓存命中的响应缺少 access-control-allow-origin
- *   (Medium/Bold 正常),统一带字库版本 query 换缓存键,保证三档跨域响应都带 CORS 头。
- * 失败显式处理(2027-01-02 收紧):三档字体任一加载失败都不静默以系统字体渲染页面,
+ *   (Medium/Bold 正常),统一带字库版本 query 换缓存键,保证四档跨域响应都带 CORS 头。
+ * 失败显式处理(2027-01-02 收紧):四档字体任一加载失败/超时都不静默以系统字体渲染页面,
  * 由 ensureHarmonyFontsLoaded 弹出原生重试框；用户退出小程序前不挂载页面内容。
  */
 import Taro from '@tarojs/taro'
@@ -21,6 +21,10 @@ import Taro from '@tarojs/taro'
 export const HARMONY_FONT_FAMILY = 'HarmonyOS Sans SC'
 const HARMONY_FONT_CACHE_TAG = '?v=20270102-full'
 export const HARMONY_FONT_SOURCES = [
+  {
+    weight: '300',
+    url: `https://www.aizhs.top/fonts/HarmonyOS_SansSC_Light.woff2${HARMONY_FONT_CACHE_TAG}`,
+  },
   {
     weight: '400',
     url: `https://www.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2${HARMONY_FONT_CACHE_TAG}`,
@@ -36,15 +40,22 @@ export const HARMONY_FONT_SOURCES = [
 ] as const
 
 /** 加载单档字体；success/fail 与 Promise 两种回调形态都收敛成同一个结果。 */
+const HARMONY_FONT_LOAD_TIMEOUT_MS = 15000
+
 function loadHarmonyFont(weight: string, url: string): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     let settled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
     const settle = (error?: unknown) => {
       if (settled) return
       settled = true
+      if (timer !== undefined) clearTimeout(timer)
       if (error === undefined) resolve()
       else reject(error instanceof Error ? error : new Error(String(error)))
     }
+    timer = setTimeout(() => {
+      settle(new Error(`字重 ${weight} 加载超时`))
+    }, HARMONY_FONT_LOAD_TIMEOUT_MS)
     try {
       const pending = Taro.loadFontFace({
         global: true,
@@ -78,7 +89,7 @@ export function loadHarmonyFonts(): Promise<void> {
 }
 
 /**
- * 启动字体门：三档字体全部就绪才放行页面；失败弹原生重试框，不静默降级系统字体。
+ * 启动字体门：四档字体全部就绪才放行页面；失败/超时弹原生重试框，不静默降级系统字体。
  */
 export async function ensureHarmonyFontsLoaded(): Promise<void> {
   if (process.env.TARO_ENV !== 'weapp') return

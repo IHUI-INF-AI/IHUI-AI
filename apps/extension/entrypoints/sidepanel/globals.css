@@ -27,8 +27,15 @@
 @import '../../../../packages/design-tokens/src/styles/tailwind-text-aliases.css';
 
 /* 2026-12-31 字体统一:扩展页面此前只有字体栈没有字体文件,浏览器回退系统字体。
-   这里加载由 wxt.config.ts 从 apps/web/public/fonts 同源复制的 HarmonyOS Sans SC 切片;
+   这里加载由 wxt.config.ts 从 apps/web/public/fonts 同源复制的 HarmonyOS Sans SC 四档完整字库;
    字族名与设计令牌 --font-sans 中的 'HarmonyOS Sans SC' 对齐,缺字再回退系统中文栈。 */
+@font-face {
+  font-family: 'HarmonyOS Sans SC';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/HarmonyOS_SansSC_Light.woff2') format('woff2');
+}
 @font-face {
   font-family: 'HarmonyOS Sans SC';
   font-style: normal;

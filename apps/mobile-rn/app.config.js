@@ -403,17 +403,33 @@ module.exports = ({ config }) => {
       './plugins/withThirdPartySdkConsentGate.cjs',
       // 原生多路 Range APK 下载器(2026-12-23 立):数据不进 JS 桥,8~12 路独立连接把手机 Wi-Fi 吃满
       './plugins/withApkRangeDownloader.cjs',
-      // 全局统一字体:HarmonyOS Sans SC(2027-01-01 与 Web/扩展/桌面/H5 同源统一;不再用阿里妈妈方圆体)
-      // 字体文件:assets/fonts/HarmonyOS_Sans_SC{, _Medium, _Bold}.ttf
-      // build-time linking,font-family 名称取字体内部 PostScript name
+      // 全局统一字体:HarmonyOS Sans SC 四档完整官方字库(Light/Regular/Medium/Bold)
+      // iOS 走 infoPlist 字体注册;Android 走 expo-font 原生 XML 族(family + 精确字重 300/400/500/700)，
+      // 避免 Android 仅靠 JS 注册时 500/700 命中 Regular 槽或合成加粗。
       [
         'expo-font',
         {
-          fonts: [
-            './assets/fonts/HarmonyOS_Sans_SC.ttf',
-            './assets/fonts/HarmonyOS_Sans_SC_Medium.ttf',
-            './assets/fonts/HarmonyOS_Sans_SC_Bold.ttf',
-          ],
+          ios: {
+            fonts: [
+              './assets/fonts/HarmonyOS_Sans_SC_Light.ttf',
+              './assets/fonts/HarmonyOS_Sans_SC.ttf',
+              './assets/fonts/HarmonyOS_Sans_SC_Medium.ttf',
+              './assets/fonts/HarmonyOS_Sans_SC_Bold.ttf',
+            ],
+          },
+          android: {
+            fonts: [
+              {
+                fontFamily: 'HarmonyOS Sans SC',
+                fontDefinitions: [
+                  { path: './assets/fonts/HarmonyOS_Sans_SC_Light.ttf', weight: 300 },
+                  { path: './assets/fonts/HarmonyOS_Sans_SC.ttf', weight: 400 },
+                  { path: './assets/fonts/HarmonyOS_Sans_SC_Medium.ttf', weight: 500 },
+                  { path: './assets/fonts/HarmonyOS_Sans_SC_Bold.ttf', weight: 700 },
+                ],
+              },
+            ],
+          },
         },
       ],
       // 端侧小模型(2026-11-28):llama.rn 已安装才挂 plugin;未安装时整段为空,

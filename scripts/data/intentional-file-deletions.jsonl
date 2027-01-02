@@ -18456,3 +18456,16 @@
 {"path":"scripts/data/hover-lift-single-source-allowlist.json","reason":"浮起守门改为零豁免直判，删除空的具名豁免台账"}
 {"path":"scripts/data/miniapp-interaction-allowlist.json","reason":"小程序交互卫生门改为零豁免直判，删除空的allowlist台账"}
 {"path":"scripts/data/ai-task-bare-exemptions.json","reason":"移除空转豁免台账:唯一服务端 helper 已迁共享 spawn,裸调用零容忍"}
+{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Regular.core.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Regular.rest.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Medium.core.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Medium.rest.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Bold.core.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Bold.rest.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Light.subset.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Thin.subset.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/web/public/fonts/HarmonyOS_SansSC_home-subset-v1-400.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/web/public/fonts/HarmonyOS_SansSC_home-subset-v1-500.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/web/public/fonts/HarmonyOS_SansSC_home-subset-v1-700.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/api/src/assets/fonts/HarmonyOS_Sans_SC_OfflineSubset.ttf", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
+{"path": "apps/mobile-rn/assets/fonts/AlimamaFangYuanTiVF-Thin.ttf", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}

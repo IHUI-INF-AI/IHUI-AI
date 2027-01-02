@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 const ROOT = join(__dirname, '..')
 
 describe('RN 字体门不得回退系统字体', () => {
-  it('App.tsx 只在三档项目字体就绪后挂载业务树，失败/超时走显式重试页', () => {
+  it('App.tsx 只在四档项目字体就绪后挂载业务树，失败/超时走显式重试页', () => {
     const app = readFileSync(join(ROOT, 'App.tsx'), 'utf8')
     expect(app).toContain("const fontReady = fontsLoaded || Platform.OS === 'web'")
     expect(app).toContain(

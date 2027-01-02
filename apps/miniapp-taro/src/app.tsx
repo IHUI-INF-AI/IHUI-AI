@@ -775,7 +775,7 @@ function CustomerServiceFloat({
 }
 
 function App({ children }: PropsWithChildren<unknown>) {
-  // 微信原生端三档项目字体全部注册成功前不挂载页面内容；失败走原生重试框，
+  // 微信原生端四档项目字体全部注册成功前不挂载页面内容；失败/超时走原生重试框，
   // 不再把页面按系统字体放出来（H5 已由 index.html 的 @font-face 同步提供）。
   const [fontsReady, setFontsReady] = useState(process.env.TARO_ENV !== 'weapp')
   useEffect(() => {
