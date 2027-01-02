@@ -335,7 +335,7 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
       )}
 
       {/* 窗格内容:承载委托复用既有会话件;空窗格 = D22 拖入落点 */}
-      <div
+      <TapTarget asChild><div
         className={
           'relative min-h-0 flex-1 overflow-hidden' +
           (isEmpty ? ' flex items-center justify-center bg-muted-soft' : '') +
@@ -366,7 +366,7 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
         ) : (
           renderPaneContent?.(node.conversationId, node.id)
         )}
-      </div>
+      </div></TapTarget>
     </div>
   )
 }

@@ -19,6 +19,7 @@ import {
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@/lib/utils'
 import type { StepType } from './types'
+import { TapTarget } from '@ihui/ui-react'
 
 const PALETTE_ITEMS: { type: StepType; icon: LucideIcon; desc: string }[] = [
   { type: 'echo', icon: Terminal, desc: '返回固定内容,用于测试' },
@@ -69,7 +70,7 @@ export function NodePalette({ onDragStart }: Props) {
         {PALETTE_ITEMS.map((item) => {
           const Icon = item.icon
           return (
-            <div
+            <TapTarget asChild key={item.type}><div
               key={item.type}
               draggable
               onDragStart={(e) => handleDragStart(e, item.type)}
@@ -85,7 +86,7 @@ export function NodePalette({ onDragStart }: Props) {
                 </div>
                 <div className="truncate text-size-badge text-muted-foreground">{item.desc}</div>
               </div>
-            </div>
+            </div></TapTarget>
           )
         })}
       </div>

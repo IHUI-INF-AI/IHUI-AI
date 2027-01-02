@@ -10,7 +10,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
 import { GripVertical } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { TapTarget, Button, NativeSelect } from '@ihui/ui-react'
 import type { PlanStep, PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
 import { PLAN_STEP_STATUS_OPTIONS, PLAN_PRIORITY_OPTIONS } from '@ihui/shared/plan/index'
 
@@ -54,7 +54,7 @@ export function StepItem({
   const priorityOption = PLAN_PRIORITY_OPTIONS.find((o) => o.value === step.priority)
 
   return (
-    <div
+    <TapTarget asChild><div
       className={cn(
         'group flex items-start gap-2 rounded-md border border-line-container bg-card p-2.5 transition-colors hover:bg-accent/40',
         isDragging && 'opacity-40',
@@ -151,7 +151,7 @@ export function StepItem({
           )}
         </div>
       </div>
-    </div>
+    </div></TapTarget>
   )
 }
 

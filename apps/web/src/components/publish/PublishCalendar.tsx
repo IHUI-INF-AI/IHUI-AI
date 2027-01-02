@@ -211,7 +211,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                 <div className="text-right text-size-badge">{date.getDate()}</div>
                 <div className="mt-0.5 space-y-0.5">
                   {dayTasks.slice(0, 3).map((task) => (
-                    <div
+                    <TapTarget asChild key={task.id}><div
                       key={task.id}
                       draggable
                       onDragStart={() => setDraggedId(task.id)}
@@ -224,7 +224,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                         className={cn('h-1.5 w-1.5 shrink-0 rounded-md', STATUS_COLOR[task.status])}
                       />
                       <span className="truncate">{task.title}</span>
-                    </div>
+                    </div></TapTarget>
                   ))}
                   {dayTasks.length > 3 && (
                     <div className="text-size-badge text-muted-foreground">

@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { GripVertical } from 'lucide-react'
-import { Loading, Button } from '@ihui/ui-react'
+import { TapTarget, Loading, Button } from '@ihui/ui-react'
 import { processPdfMerge } from '@ihui/api-client'
 import {
   ToolHeader,
@@ -72,7 +72,7 @@ export default function PdfMergePage() {
       {items.length > 0 && (
         <ul className="space-y-2">
           {items.map((it, index) => (
-            <li
+            <TapTarget asChild key={it.id}><li
               key={it.id}
               draggable
               onDragStart={() => setDragIndex(index)}
@@ -94,7 +94,7 @@ export default function PdfMergePage() {
                 tone="default"
                 iconClassName="h-4 w-4"
               />
-            </li>
+            </li></TapTarget>
           ))}
         </ul>
       )}

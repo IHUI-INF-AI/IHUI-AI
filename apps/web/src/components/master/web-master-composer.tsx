@@ -36,7 +36,7 @@ import {
 import { WebMasterComposerHeader } from './web-master-composer-header'
 import { describeRejections } from './web-master-composer-utils'
 import { MASTER_VOICE_DIALOG_EVENT } from './MasterVoiceButton'
-import { Input, Button, InputShellProvider } from '@ihui/ui-react'
+import { TapTarget, Input, Button, InputShellProvider } from '@ihui/ui-react'
 
 const RealtimeVoiceDialog = dynamic(
   () => import('@/components/chat/realtime-voice-dialog').then((m) => m.RealtimeVoiceDialog),
@@ -240,7 +240,7 @@ export function WebMasterComposer({
   ) : null
 
   return (
-    <div
+    <TapTarget asChild><div
       ref={rootRef}
       className="mx-auto w-full px-4 pt-3 pb-[calc(var(--spacing-2xs)_-_1px)]"
       style={{ maxWidth: 'var(--chat-content-width, 48rem)' }}
@@ -352,6 +352,6 @@ export function WebMasterComposer({
           }}
         />
       ) : null}
-    </div>
+    </div></TapTarget>
   )
 }

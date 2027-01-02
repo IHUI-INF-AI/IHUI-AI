@@ -1042,7 +1042,7 @@ function SidebarChatHistoryContent({
             {/* D179:已绑定 Issue 的行内徽章(竞品 highlights.linkedIssue;跳转挂载在监控区条与对话框) */}
             {issueBinding && <LinkedIssueBadge binding={issueBinding} />}
             {orgMeta.folder && (
-              <span
+              <TapTarget asChild><span
                 data-testid={`conversation-folder-badge-${item.id}`}
                 onDragOver={(e) => {
                   if (selection.selectionMode || !orgMeta.folder) return
@@ -1067,7 +1067,7 @@ function SidebarChatHistoryContent({
               >
                 <FolderOpen className="h-2.5 w-2.5 shrink-0" />
                 <span className="min-w-0 truncate">{orgMeta.folder}</span>
-              </span>
+              </span></TapTarget>
             )}
             {/* 2026-11-24:来源端徽章 —— 本端(web)录入不标,只标手机/小程序录入的会话,
                 让「这条从哪个端操作来的」一眼可分,又不给全 web 的侧栏添噪声 */}

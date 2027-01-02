@@ -321,7 +321,7 @@ export function QueueInteractionBar({
           {items.map((item, index) => {
             const editing = editingId === item.id
             return (
-              <div
+              <TapTarget asChild key={item.id}><div
                 key={item.id}
                 className="flex items-center gap-1.5"
                 data-queued-item={item.id}
@@ -467,7 +467,7 @@ export function QueueInteractionBar({
                     </Tooltip>
                   </>
                 )}
-              </div>
+              </div></TapTarget>
             )
           })}
         </div>

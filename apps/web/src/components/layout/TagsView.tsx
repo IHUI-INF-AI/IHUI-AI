@@ -952,7 +952,7 @@ export function TagsView() {
       data-empty={tags.length === 0 ? 'true' : 'false'}
       className="flex h-full min-w-0 flex-1 items-center gap-1"
     >
-      <div
+      <TapTarget asChild><div
         // 2026-12-30:不再挂 data-tauri-drag-region。Tauri drag.js 的第一次真实 mousedown
         // 会同步 invoke start_dragging 进原生模态移动循环,堵住主线程 IPC,导致顶栏
         // 第二次点击的最大化命令无法执行/被 tao 隐藏主窗。拖拽由 GlobalTopBar 根元素
@@ -1187,7 +1187,7 @@ export function TagsView() {
             )}
           </>
         )}
-      </div>
+      </div></TapTarget>
       {/* Feature 3: 右键菜单本体(独立 fixed 定位,避免父容器 transform 影响) */}
       {ctxMenu && (
         <div

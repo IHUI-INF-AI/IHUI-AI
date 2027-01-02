@@ -786,7 +786,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                         这样 onDragLeave 的 contains(relatedTarget) 判定域 == 改造前的整颗 pill
                         (鼠标移到关闭钮上仍算"在 tab 内",指示线不抖);
                         onDragOver 的 rect/中点取位也与改造前逐像素等价。 */}
-                    <div
+                    <TapTarget asChild><div
                       data-testid="work-panel-tab"
                       draggable={!!onTabReorder}
                       onDragStart={(e) => {
@@ -871,7 +871,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                           <X className="h-3 w-3" />
                         </TapTarget>
                       )}
-                    </div>
+                    </div></TapTarget>
                     {/* P4-5:after 侧 drop indicator(只对最后一个 tab 显示,作为"放到末尾"位置) */}
                     {isDropTarget && dropPosition === 'after' && idx === tabs.length - 1 && (
                       <DropIndicator aria-label={labels.dragInsertAfter} />
