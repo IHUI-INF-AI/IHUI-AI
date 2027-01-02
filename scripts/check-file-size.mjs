@@ -114,6 +114,10 @@ const LARGE_ALLOWLIST = [
   /^apps\/desktop\/src-tauri\/icons\//, // 应用图标
   /^apps\/mobile-rn\/assets\/fonts\//,
   /^apps\/miniapp-taro\/src\/assets\/fonts\//,
+  // 项目统一官方 HarmonyOS 静态字库（离线渲染/导出共用，与移动端/小程序字体同口径）
+  /^apps\/api\/src\/assets\/fonts\/.*\.woff2$/,
+  /^apps\/api\/src\/services\/relay-magpie-artifacts-libs\/.*\.woff2$/,
+  /^apps\/web\/public\/fonts\/.*\.woff2$/,
 ]
 const FORBIDDEN_STAGED = [
   /(^|\/)node_modules\//,
