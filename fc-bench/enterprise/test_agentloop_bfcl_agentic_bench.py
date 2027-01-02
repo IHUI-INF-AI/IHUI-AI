@@ -518,6 +518,26 @@ def test_local_memory_backend_vector_and_rec_sum():
     assert "no memory" in rec.memory_retrieve().lower()
 
 
+def test_local_memory_backend_vector_minilm_semantic_and_snapshot(tmp_path):
+    import memory_minilm_embedding as mini
+
+    assert mini.is_available(), "all-MiniLM-L6-v2 本地模型未就绪"
+    vec = ab.LocalMemoryBackend("vector", vector_encoder="minilm")
+    r1 = vec.archival_memory_add(text="The user enjoys strawberry matcha lattes every morning.")
+    vec.archival_memory_add(text="The user dislikes rainy weather and cold coffee.")
+    hits = vec.archival_memory_retrieve(query="favorite iced green tea drink", top_k=1)
+    assert hits and hits[0]["text"].startswith("The user enjoys strawberry")
+    assert hits[0]["id"] == r1["id"] and "similarity_score" in hits[0]
+    snap = tmp_path / "vector-minilm.json"
+    vec.save(snap)
+    loaded = ab.LocalMemoryBackend.load(snap, "vector", vector_encoder="minilm")
+    assert loaded.vector_encoder == "minilm"
+    again = loaded.archival_memory_retrieve(query="favorite iced green tea drink", top_k=1)
+    assert again and again[0]["text"].startswith("The user enjoys strawberry")
+    with pytest.raises(ValueError):
+        ab.LocalMemoryBackend("vector", vector_encoder="unknown")
+
+
 def test_memory_tool_names_match_official_docs_for_all_backends():
     for backend in ab.MEMORY_BACKENDS:
         docs = ab._load_func_docs(ab.MEMORY_DOC_FILES[backend])
@@ -1058,6 +1078,121 @@ def test_iteration_supply_error_recognizes_empty_message_read_error():
     assert "ReadError" in ab._result_iteration_supply_error(result)
 
 
+def test_empty_success_result_without_calls_raises_infra_not_model_answer(monkeypatch):
+    """2027-01-02 回归：success=True 但空答复且 0 调用必须按 infra 抛出。"""
+    import app.services.agent_loop_v2 as agent_loop_mod
+    from types import SimpleNamespace
+
+    class _Loop:
+        async def run(self, messages):
+            return SimpleNamespace(
+                success=True,
+                final_response="",
+                iterations=[
+                    SimpleNamespace(
+                        tool_calls=[], tool_results=[], error="", error_type=""
+                    )
+                ],
+            )
+
+    monkeypatch.setattr(agent_loop_mod, "AgentLoopV2", lambda *a, **k: _Loop())
+    with pytest.raises(RuntimeError, match="模型返回空回复"):
+        asyncio.run(
+            ab.run_agent_messages(
+                object(),
+                [],
+                [[{"role": "user", "content": "test"}]],
+            )
+        )
+
+
+def test_iteration_generic_gateway_error_is_infra_not_model_wrong_answer():
+    """2027-01-02 回归：网关异常退化成空泛文案时也不得记成 answer_not_found。"""
+    from types import SimpleNamespace
+
+    result = SimpleNamespace(
+        iterations=[
+            SimpleNamespace(error="[LLM_ERROR] llm gateway error", error_type="unknown")
+        ]
+    )
+    message = ab._result_iteration_supply_error(result)
+    assert "agent_loop_iteration_failed" in message
+    assert ab._is_supply_error(message)
+
+
+def test_max_iterations_with_iteration_error_is_infra_not_model_wrong_answer(monkeypatch):
+    """2027-01-02 回归：max_iterations 分支里带迭代异常也必须是 infra，不得借模型不收敛记空答。"""
+    from types import SimpleNamespace
+
+    import app.services.agent_loop_v2 as agent_loop_mod
+
+    class _Loop:
+        def __init__(self, *a, **k):
+            pass
+
+        async def run(self, messages):
+            return SimpleNamespace(
+                success=False,
+                stop_reason="max_iterations",
+                error="达到最大迭代数 3",
+                final_response="",
+                iterations=[
+                    SimpleNamespace(
+                        tool_calls=[],
+                        tool_results=[],
+                        error="[LLM_ERROR] BadGatewayError: 号池冷却/额度用尽中",
+                        error_type="unknown",
+                    )
+                ],
+            )
+
+    monkeypatch.setattr(agent_loop_mod, "AgentLoopV2", _Loop)
+    with pytest.raises(RuntimeError, match="agent_loop_iteration_failed"):
+        asyncio.run(
+            ab.run_agent_messages(
+                object(), [], [[{"role": "user", "content": "test"}]], max_iterations=3
+            )
+        )
+
+
+def test_supply_error_of_result_classifies_empty_no_call_false_row_as_infra():
+    """2027-01-02 回归：7~9ms 空答复 0 调用假失败行必须按供给失败识别，续跑时剔除。"""
+    fake = {
+        "id": "memory_vector_96-student-16",
+        "ok": False,
+        "error": "",
+        "final_text": "",
+        "calls": [],
+        "verdict": {"error_type": "agentic:answer_not_found"},
+    }
+    assert "模型返回空回复" in ab._supply_error_of_result(fake)
+
+    genuine_wrong = {
+        "id": "memory_vector_x",
+        "ok": False,
+        "error": "",
+        "final_text": "I do not know.",
+        "calls": [],
+        "verdict": {"error_type": "agentic:answer_not_found"},
+    }
+    assert ab._supply_error_of_result(genuine_wrong) == ""
+
+def test_gateway_error_helper_reads_camel_case_error_message():
+    """网关部分分支只带 errorMessage（驼峰），不得丢成空泛 'llm gateway error'。"""
+    from app.routers.agents import _raise_if_gateway_error
+
+    with pytest.raises(Exception) as exc_info:
+        _raise_if_gateway_error(
+            {
+                "error": True,
+                "errorCode": "LLM_ERROR",
+                "errorMessage": "号池 3 个可用账号都在冷却/额度用尽中",
+            },
+            stream=False,
+        )
+    assert "冷却/额度用尽" in str(exc_info.value)
+
+
 def test_supply_error_detector_ignores_normal_placeholder_text_assertions():
     assert not ab._is_supply_error("")
     placeholder = {
@@ -1424,6 +1559,73 @@ def test_default_fetch_url_wall_timeout_is_not_cached(monkeypatch):
     assert "https://slow.test/page" not in ab._FETCH_URL_CACHE
 
 
+def test_strict_gateway_llm_never_switches_to_auto_and_forwards_skip_fallback(monkeypatch):
+    import types
+
+    seen = []
+    calls = []
+
+    class _Gateway:
+        async def complete(self, messages, **kwargs):
+            seen.append(kwargs)
+            return {
+                "content": "ok",
+                "tool_calls": [
+                    {"id": "c1", "function": {"name": "ping", "arguments": '{"x": 1}'}}
+                ],
+                "usage": {"total_tokens": 3},
+                "model": kwargs["model"],
+                "finish_reason": "tool_calls",
+            }
+
+        async def astream(self, messages, **kwargs):
+            seen.append(kwargs)
+            yield {"type": "chunk", "content": "hi"}
+            yield {"type": "tool_calls", "tool_calls": [
+                {"id": "c2", "function": {"name": "pong", "arguments": "{}"}}
+            ]}
+            yield {"type": "done", "usage": {"total_tokens": 2}, "model": kwargs["model"], "finishReason": "stop"}
+
+    def _raise_if(payload, *, stream):
+        if payload.get("error"):
+            raise RuntimeError(str(payload.get("error")))
+
+    def _convert(tc_list):
+        return [
+            {"id": tc.get("id"), "name": (tc.get("function") or {}).get("name"), "args": {}}
+            for tc in (tc_list or [])
+        ] or None
+
+    fake_gateway_mod = types.ModuleType("app.core.llm_gateway")
+    fake_gateway_mod.llm_gateway = _Gateway()
+    fake_agents_mod = types.ModuleType("app.routers.agents")
+    fake_agents_mod._convert_openai_tool_calls = _convert
+    fake_agents_mod._raise_if_gateway_error = _raise_if
+    monkeypatch.setitem(sys.modules, "app.core.llm_gateway", fake_gateway_mod)
+    monkeypatch.setitem(sys.modules, "app.routers.agents", fake_agents_mod)
+
+    llm = ab._build_strict_gateway_llm("qwen3.8-max")
+    sink = {}
+    out = asyncio.run(llm([{"role": "user", "content": "hi"}], [{"function": {"name": "ping"}}], _finish_reason_sink=sink))
+    assert out["content"] == "ok"
+    assert out["tool_calls"][0]["name"] == "ping"
+    assert sink["finish_reason"] == "tool_calls"
+    assert seen[0]["model"] == "qwen3.8-max"
+    assert seen[0]["_skip_fallback"] is True
+
+    chunks = []
+
+    async def _on_chunk(text):
+        chunks.append(text)
+
+    out2 = asyncio.run(llm([{"role": "user", "content": "hi"}], [], on_chunk=_on_chunk))
+    assert out2["content"] == "hi" and out2["tool_calls"][0]["name"] == "pong"
+    assert chunks == ["hi"]
+    assert seen[1]["model"] == "qwen3.8-max"
+    assert seen[1]["_skip_fallback"] is True
+    assert calls == []
+
+
 def test_web_search_disk_cache_and_frozen_mode(monkeypatch, tmp_path):
     cache_file = tmp_path / "web-cache.json"
     monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_CACHE_FILE", str(cache_file))
@@ -1468,4 +1670,28 @@ def test_web_search_disk_cache_and_frozen_mode(monkeypatch, tmp_path):
     ab._WEB_SEARCH_DISK_CACHE = None
     ab._WEB_SEARCH_DISK_PATH = None
     assert ab.default_web_search("fresh query", 2, "wt-wt")[0]["href"] == "https://new.test"
+
+
+def test_write_out_is_atomic_and_keeps_old_file_when_replace_fails(monkeypatch, tmp_path):
+    """2027-01-02 事故回归：写结果中途失败不得截断旧 JSON 断点文件。"""
+    target = tmp_path / "result.json"
+    target.write_text('{"results": [1]}', encoding="utf-8")
+
+    def _boom(*_args, **_kwargs):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(ab.os, "replace", _boom)
+    with pytest.raises(OSError, match="No space left"):
+        ab._write_out(str(target), {"results": [2]})
+    assert target.read_text(encoding="utf-8") == '{"results": [1]}'
+    temp_files = list(tmp_path.glob(".*.tmp.*"))
+    assert len(temp_files) == 1
+    for path in temp_files:
+        path.unlink()
+
+    monkeypatch.undo()
+    ab._write_out(str(target), {"results": [3]})
+    assert json.loads(target.read_text(encoding="utf-8")) == {"results": [3]}
+    assert not list(tmp_path.glob(".*.tmp.*"))
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

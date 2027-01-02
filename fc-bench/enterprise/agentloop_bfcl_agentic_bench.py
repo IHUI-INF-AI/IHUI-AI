@@ -1353,10 +1353,28 @@ class LocalMemoryBackend:
     让 prereq 写入阶段与提问阶段之间跨进程/跨实例延续。
     """
 
-    def __init__(self, backend: str = "kv") -> None:
+    def __init__(self, backend: str = "kv", vector_encoder: str | None = None) -> None:
         if backend not in MEMORY_BACKENDS:
             raise ValueError(f"backend 必须是 {MEMORY_BACKENDS}")
+        raw_encoder = (
+            vector_encoder
+            if vector_encoder is not None
+            else os.environ.get("BFCL_MEMORY_VECTOR_ENCODER", "bm25")
+        )
+        encoder = str(raw_encoder or "bm25").strip().lower()
+        if encoder == "auto":
+            import memory_minilm_embedding as _minilm
+
+            encoder = "minilm" if _minilm.is_available() else "bm25"
+        if encoder not in ("bm25", "minilm"):
+            raise ValueError("vector_encoder 必须是 bm25 / minilm / auto")
+        if backend == "vector" and encoder == "minilm":
+            import memory_minilm_embedding as _minilm
+
+            if not _minilm.is_available():
+                raise FileNotFoundError("all-MiniLM-L6-v2 本地模型未就绪，无法使用 minilm 向量口径")
         self.backend = backend
+        self.vector_encoder = encoder
         self.core_memory: dict[str, str] = {}
         self.archival_memory: dict[str, str] = {}
         self.core_entries: list[dict[str, Any]] = []
@@ -1390,8 +1408,10 @@ class LocalMemoryBackend:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "LocalMemoryBackend":
-        inst = cls(str(data.get("backend") or "kv"))
+    def from_dict(
+        cls, data: dict[str, Any], vector_encoder: str | None = None
+    ) -> "LocalMemoryBackend":
+        inst = cls(str(data.get("backend") or "kv"), vector_encoder=vector_encoder)
         inst.core_memory = dict(data.get("core_memory") or {})
         inst.archival_memory = dict(data.get("archival_memory") or {})
         inst.core_entries = list(data.get("core_entries") or [])
@@ -1407,11 +1427,15 @@ class LocalMemoryBackend:
         )
 
     @classmethod
-    def load(cls, path: Path, backend: str = "kv") -> "LocalMemoryBackend":
+    def load(
+        cls, path: Path, backend: str = "kv", vector_encoder: str | None = None
+    ) -> "LocalMemoryBackend":
         path = Path(path)
         if not path.exists():
-            return cls(backend)
-        return cls.from_dict(json.loads(path.read_text(encoding="utf-8")))
+            return cls(backend, vector_encoder=vector_encoder)
+        return cls.from_dict(
+            json.loads(path.read_text(encoding="utf-8")), vector_encoder=vector_encoder
+        )
 
     # ---- kv 形态 ----
     @staticmethod
@@ -1504,18 +1528,34 @@ class LocalMemoryBackend:
         return {"status": "Archival memory cleared."}
 
     # ---- vector 形态(词袋余弦,纯标准库) ----
-    @staticmethod
-    def _vec_add(entries: list[dict[str, Any]], text: str, next_id: int) -> tuple[dict[str, Any], int]:
+    def _vec_add(self, entries: list[dict[str, Any]], text: str, next_id: int) -> tuple[dict[str, Any], int]:
         entries.append({"vec_id": next_id, "text": str(text)})
-        return {"status": "Entry added.", "vec_id": next_id}, next_id + 1
+        return {"status": "Entry added.", "vec_id": next_id, "id": next_id}, next_id + 1
 
-    @staticmethod
-    def _vec_retrieve(entries: list[dict[str, Any]], query: str, top_k: int = 5) -> list[dict[str, Any]]:
-        scores = _bm25_scores(query, [str(e.get("text") or "") for e in entries])
+    def _vec_retrieve(self, entries: list[dict[str, Any]], query: str, top_k: int = 5) -> list[dict[str, Any]]:
+        texts = [str(e.get("text") or "") for e in entries]
+        if not texts:
+            return []
+        if self.backend == "vector" and self.vector_encoder == "minilm":
+            import memory_minilm_embedding as _minilm
+
+            vectors = _minilm.embed_texts(texts + [str(query or "")], batch_size=32)
+            q = vectors[-1]
+            scores = [
+                sum(float(a) * float(b) for a, b in zip(q, vec))
+                for vec in vectors[:-1]
+            ]
+        else:
+            scores = _bm25_scores(query, texts)
         ranked = sorted(zip(scores, entries), key=lambda x: x[0], reverse=True)
         return [
-            {"vec_id": e["vec_id"], "text": e["text"]}
-            for _, e in ranked[: max(1, int(top_k or 5))]
+            {
+                "id": e["vec_id"],
+                "vec_id": e["vec_id"],
+                "similarity_score": float(score),
+                "text": e["text"],
+            }
+            for score, e in ranked[: max(1, int(top_k or 5))]
         ]
 
     @staticmethod
@@ -1895,6 +1935,13 @@ async def run_agent_messages(
             guard_env_prev[key] = os.environ.get(key)
             os.environ[key] = "off"
     try:
+        has_user_message = False
+        for turn_group in turns or []:
+            for message in turn_group or []:
+                if isinstance(message, dict) and str(message.get("content") or "").strip():
+                    has_user_message = True
+        if not has_user_message:
+            raise RuntimeError("评测题缺少用户消息")
         for turn_messages in turns or []:
             for message in turn_messages:
                 if not isinstance(message, dict):
@@ -1912,6 +1959,12 @@ async def run_agent_messages(
             if not bool(getattr(result, "success", True)):
                 reason = str(getattr(result, "stop_reason", "") or "unknown").strip()
                 detail = str(getattr(result, "error", "") or "").strip()
+                # 2027-01-02 第三次假失败：即使 stop_reason=max_iterations，
+                # 只要迭代记录里带调用异常，也属于 infra，不能借“模型不收敛”分支
+                # 把空最终答复（0 调用）记成 agentic:answer_not_found。
+                _supply_err = _result_iteration_supply_error(result)
+                if _supply_err:
+                    raise RuntimeError(_supply_err)
                 # 模型把回合预算用尽(达到最大迭代数)属于模型行为结果，不是上游供给故障；
                 # 必须按官方判据记为答错，禁止落进 agent_loop_failed 的供给重试死循环。
                 if reason.lower() in {"max_iterations", "budget_exceeded"}:
@@ -1927,8 +1980,15 @@ async def run_agent_messages(
             _supply_err = _result_iteration_supply_error(result)
             if _supply_err:
                 raise RuntimeError(_supply_err)
-            calls.extend(_result_tool_calls(result))
+            turn_calls = _result_tool_calls(result)
+            calls.extend(turn_calls)
             final_text = str(getattr(result, "final_response", "") or "")
+            # 2027-01-02:空最终答复且本轮 0 次工具调用不是“模型答错”，是调用链异常/空回包；
+            # 必须按 infra 抛出，否则会被官方 checker 记成 agentic:answer_not_found 假失败。
+            # 用本轮增量 turn_calls 而不是跨轮累计 calls，否则前面轮次有工具调用时
+            # 后续轮次的空回包会漏过守卫。
+            if not final_text.strip() and not turn_calls:
+                raise RuntimeError("模型返回空回复")
         return {"final_text": final_text, "calls": calls}
     finally:
         for _key, _val in guard_env_prev.items():
@@ -1940,14 +2000,20 @@ async def run_agent_messages(
 
 
 def _result_iteration_supply_error(result: Any) -> str:
-    """返回迭代记录里属于供给失败的上游异常文本,没有则返回空串。"""
+    """返回迭代记录里的调用异常文本（评测侧按 infra 处理，不冒充答错）。
+
+    2027-01-02：网关失败分支混用 error_message/errorMessage，曾出现迭代异常退化成
+    空泛 "[LLM_ERROR] llm gateway error" 或 "[MODEL_TOOL_CAPABILITY_UNVERIFIED] ..."，
+    因不匹配供给关键词被当作 success=True 空答并记为 agentic:answer_not_found（实测
+    一次云端续跑因此 93 题 5~29ms 假失败）。迭代级 error 本身就是循环捕获的调用异常，
+    评测侧一律按 infra 抛出，交上层供给重试/熔断，绝不冒充模型答错。
+    """
     for iteration in getattr(result, "iterations", []) or []:
         error = str(getattr(iteration, "error", "") or "").strip()
         if not error:
             continue
         error_type = str(getattr(iteration, "error_type", "") or "").strip()
-        if _is_supply_error(f"{error_type}: {error}"):
-            return f"agent_loop_iteration_failed({error_type or 'unknown'}): {error}"
+        return f"agent_loop_iteration_failed({error_type or 'unknown'}): {error}"
     return ""
 
 
@@ -2034,6 +2100,8 @@ async def run_web_case(
         )
         final_text = out["final_text"]
         calls = out["calls"]
+        if not final_text.strip() and not calls:
+            raise RuntimeError("模型返回空回复")
     except Exception as exc:  # noqa: BLE001 - 单题失败不拖垮整批
         error = f"{type(exc).__name__}: {exc}"
     verdict = score_agentic(final_text, case.get("ground_truth") or []) if not error else {
@@ -2704,6 +2772,8 @@ async def run_memory_case(
         )
         final_text = out["final_text"]
         calls = out["calls"]
+        if not final_text.strip() and not calls:
+            raise RuntimeError("模型返回空回复")
     except Exception as exc:  # noqa: BLE001
         error = f"{type(exc).__name__}: {exc}"
     verdict = score_agentic(final_text, case.get("ground_truth") or []) if not error else {
@@ -2751,6 +2821,8 @@ def _is_supply_error(text: str) -> bool:
         # 2026-12-20:AgentLoopV2 现在会把 success=False 的失败显式抛出；网关不可达/
         # 连接被拒/模型连续空回复同样属于供给故障，不能算成模型答错。
         "agent_loop_failed",
+        # 2027-01-02:迭代级异常统一用该前缀抛出（含未识别网关错误），必须按 infra 熔断/重试
+        "agent_loop_iteration_failed",
         "connecterror",
         "connection error",
         "connection refused",
@@ -2791,7 +2863,19 @@ def _supply_error_of_result(res: dict[str, Any]) -> str:
     AgentLoopV2 会把网关异常收敛成 `[error] ...` 占位正文而不是抛错,所以不能
     只看 res['error']:必须同时检查 final_text / verdict.error_message /
     verdict.details.model_response,否则号池耗尽会被误记成普通答错而不触发中止。
+
+    2027-01-02 第三次假失败：空最终答复、0 工具调用、error 为空且 ok=False 的行
+    也是供给/调用链异常（曾出现 71 行 7~9ms 的假失败），必须按供给失败处理，
+    既触发熔断，也在下次 --resume 时自动剔除重跑。
     """
+    if (
+        isinstance(res, dict)
+        and not res.get("ok")
+        and not str(res.get("error") or "").strip()
+        and not str(res.get("final_text") or "").strip()
+        and not (res.get("calls") or [])
+    ):
+        return "模型返回空回复(空最终答复且0工具调用)"
     verdict = res.get("verdict") if isinstance(res.get("verdict"), dict) else {}
     details = verdict.get("details") if isinstance(verdict.get("details"), dict) else {}
     candidates = [
@@ -2834,11 +2918,116 @@ def _load_ai_service_env() -> None:
         pass
 
 
+def _build_strict_gateway_llm(model: str) -> Any:
+    """评测用严格单模型网关包装:只调指定模型,禁止自动切 auto 或其他候选。
+
+    生产 `_make_loop_v2_llm` 在显式模型失败时会切 auto 路由,且 llm_gateway
+    还会跨厂商故障转移/工具降级;评测若沿用该包装,另一个模型的回答或纯文本
+    降级结果会被记到被测模型名下(2027-01-02 实测 customer 题出现整段 0 调用
+    空答)。本包装透传 `_skip_fallback=True` 并在主模型失败时直接抛出,让评测
+    按供给失败重试/中止,不污染分数。
+    """
+    from app.core.llm_gateway import llm_gateway
+    from app.routers.agents import _convert_openai_tool_calls, _raise_if_gateway_error
+
+    async def _llm(
+        messages: list[dict[str, Any]],
+        tools: list[Any],
+        *,
+        on_chunk: Any = None,
+        **model_kwargs: Any,
+    ) -> dict[str, Any]:
+        finish_sink = model_kwargs.pop("_finish_reason_sink", None)
+        model_kwargs.pop("executed_tool_calls_metadata", None)
+        tools_payload = [
+            t
+            for t in (tools or [])
+            if isinstance(t, dict) and isinstance(t.get("function"), dict)
+        ]
+        tools_kwargs: dict[str, Any] = {"tools": tools_payload} if tools_payload else {}
+
+        if on_chunk is None:
+            result = await llm_gateway.complete(
+                messages,
+                model=model,
+                _skip_fallback=True,
+                **tools_kwargs,
+                **model_kwargs,
+            )
+            _raise_if_gateway_error(result, stream=False)
+            converted = _convert_openai_tool_calls(result.get("tool_calls"))
+            content = result.get("content", "")
+            if not str(content or "").strip() and not converted:
+                raise RuntimeError("模型返回空回复")
+            if finish_sink is not None:
+                finish_sink["finish_reason"] = result.get("finish_reason")
+            return {
+                "content": content,
+                "tool_calls": converted,
+                "usage": result.get("usage"),
+                "model": result.get("model", ""),
+            }
+
+        content_parts: list[str] = []
+        raw_tool_calls: list[dict[str, Any]] = []
+        usage: dict[str, Any] | None = None
+        model_used = ""
+        async for evt in llm_gateway.astream(
+            messages,
+            model=model,
+            _skip_fallback=True,
+            tool_call_args_stream=True,
+            **tools_kwargs,
+            **model_kwargs,
+        ):
+            evt_type = evt.get("type")
+            if evt_type == "chunk":
+                text = evt.get("content") or ""
+                if text:
+                    content_parts.append(text)
+                    await on_chunk(text)
+            elif evt_type == "tool-call-args-delta":
+                if evt.get("argsComplete"):
+                    ready = getattr(on_chunk, "on_tool_args_ready", None)
+                    if ready is not None:
+                        try:
+                            await ready(
+                                str(evt.get("name") or ""),
+                                evt.get("args"),
+                                str(evt.get("id") or ""),
+                            )
+                        except Exception:  # noqa: BLE001 - 预执行失败降级为不预取
+                            pass
+            elif evt_type == "tool_calls":
+                raw_tool_calls = evt.get("tool_calls") or []
+            elif evt_type == "done":
+                usage = evt.get("usage")
+                model_used = evt.get("model", "")
+                if finish_sink is not None:
+                    finish_sink["finish_reason"] = evt.get("finishReason")
+            elif evt_type == "error":
+                _raise_if_gateway_error(evt, stream=True)
+        converted_tool_calls = _convert_openai_tool_calls(raw_tool_calls)
+        content = "".join(content_parts)
+        if not content.strip() and not converted_tool_calls:
+            raise RuntimeError("模型返回空回复")
+        return {
+            "content": content,
+            "tool_calls": converted_tool_calls,
+            "usage": usage,
+            "model": model_used or model,
+        }
+
+    return _llm
+
+
 def _build_live_llm(args: argparse.Namespace) -> Any:
     """按 --model/--provider 构造 live 模型客户端。
 
     - 空 provider / workbuddy / product / 模型名以 workbuddy/ 开头:走生产
       `_make_loop_v2_llm`,即 llm_gateway + 零付费账号池,与产品同一条链路;
+      `--strict-model` 时改用本文件 `_build_strict_gateway_llm`,只允许被测模型,
+      不切换 auto/其他候选(评测口径隔离,避免串模型污染);
     - 其它 provider:按 `--base-url + --api-key-env` 或 LLM_PROVIDERS 配置构造
       OpenAICompatLLM(与 fs bench 同源适配器)。
     """
@@ -2849,6 +3038,8 @@ def _build_live_llm(args: argparse.Namespace) -> Any:
         "workbuddy/"
     ):
         _load_ai_service_env()
+        if bool(getattr(args, "strict_model", False)):
+            return _build_strict_gateway_llm(args.model)
         from app.routers.agents import _make_loop_v2_llm
 
         return _make_loop_v2_llm(args.model)
@@ -3291,7 +3482,12 @@ def _write_out(path: str, payload: dict[str, Any]) -> None:
         return
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # 2027-01-02 实测事故：磁盘满时直接 write_text 先截断再写入，会把已有断点结果
+    # 清成 0 字节导致 117 题进度丢失。改为同目录临时文件写完再原子替换，写失败
+    # 时保留旧文件，进程也不会因半截 JSON 续跑丢失整份成果。
+    tmp = target.with_name(f".{target.name}.tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, target)
 
 
 def _filter_by_case_ids(cases: list[dict[str, Any]], raw: str) -> list[dict[str, Any]]:
@@ -3303,10 +3499,19 @@ def _filter_by_case_ids(cases: list[dict[str, Any]], raw: str) -> list[dict[str,
 
 
 def main() -> int:
+    from domain_guard_pack import install_domain_guards
+
+    install_domain_guards()
     ap = argparse.ArgumentParser(description="BFCL v4 Agentic 评测适配器(web_search / memory / format_sensitivity)")
     ap.add_argument("--suite", required=True, choices=("web_search", "memory", "format_sensitivity"))
     ap.add_argument("--variant", default="base", choices=WEB_VARIANTS)
     ap.add_argument("--memory-backend", default="kv", choices=MEMORY_BACKENDS)
+    ap.add_argument(
+        "--memory-vector-encoder",
+        default=os.environ.get("BFCL_MEMORY_VECTOR_ENCODER", "bm25"),
+        choices=("bm25", "minilm", "auto"),
+        help="Memory vector 检索编码器：bm25=词面替身，minilm=官方 all-MiniLM-L6-v2 ONNX，auto=模型在位时用 minilm",
+    )
     ap.add_argument("--scenario", default="", help="memory 限定单个 scenario(customer/finance/healthcare/notetaker/student)")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument(
@@ -3318,6 +3523,11 @@ def main() -> int:
     ap.add_argument("--out", default="")
     ap.add_argument("--result-dir", default="")
     ap.add_argument("--model", default="")
+    ap.add_argument(
+        "--strict-model",
+        action="store_true",
+        help="只调用 --model 指定模型,禁止切 auto/其他候选或纯文本降级(避免串模型污染评测)",
+    )
     ap.add_argument("--provider", default="")
     ap.add_argument("--base-url", default="")
     ap.add_argument("--api-key-env", default="")
@@ -3495,6 +3705,7 @@ def main() -> int:
         print("->", out_path)
         return 3 if payload.get("aborted_due_to_supply") else 0
     if args.suite == "memory":
+        os.environ["BFCL_MEMORY_VECTOR_ENCODER"] = str(args.memory_vector_encoder)
         cases = _filter_by_case_ids(
             load_memory_cases(args.memory_backend, args.scenario, args.limit), args.case_ids
         )
@@ -3551,6 +3762,7 @@ def main() -> int:
                 "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                 "config": {
                     "memory_backend": args.memory_backend,
+                    "memory_vector_encoder": args.memory_vector_encoder,
                     "scenario": args.scenario,
                     "memory_prereq_batch": args.memory_prereq_batch,
                     "memory_prereq_batch_max_writes": args.memory_prereq_batch_max_writes,
