@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 把已经真实发出的运维告警邮件异步转交给 AI 总管：
  *   告警邮件唯一出口（apps/api/scripts/notify-deploy-failure.ts）投递成功后，把
@@ -231,7 +235,19 @@ export function buildIngestPayload(input = {}) {
     String(input.source ?? '')
       .trim()
       .slice(0, 120) || 'alert-email'
-  return { title, text, severity, alert_id: alertId, alert_source: source }
+  // 同一封告警邮件的唯一投递编号：邮件出口入队时写入 enqueuedAt，补交队列持久化同一编号，
+  // 总管按它精确挡住转发重试，同时放行同一告警在邮件去重窗后的真实复发。
+  const deliveryId = String(input.deliveryId ?? input.delivery_id ?? input.enqueuedAt ?? '')
+    .trim()
+    .slice(0, 120)
+  return {
+    title,
+    text,
+    severity,
+    alert_id: alertId,
+    alert_source: source,
+    ...(deliveryId ? { delivery_id: deliveryId } : {}),
+  }
 }
 
 /** 归一化总管接入接口的返回，便于日志只记结论不记正文。 */
@@ -483,6 +499,15 @@ async function runSelfTest() {
   check('请求体字段与后端契约一致', p.title === '数据库备份失败' && p.text === '备份任务退出码 1')
   check('严重级别归一化', p.severity === 'critical')
   check('告警标识与来源保留', p.alert_id === 'pg-backup-1' && p.alert_source === 'ihui-pg-backup')
+  const withDelivery = buildIngestPayload({
+    title: '数据库备份失败',
+    text: '备份任务退出码 1',
+    severity: 'critical',
+    alertId: 'pg-backup-1',
+    source: 'ihui-pg-backup',
+    enqueuedAt: '2027-01-02T10:20:58.000Z',
+  })
+  check('投递编号随载荷转交', withDelivery.delivery_id === '2027-01-02T10:20:58.000Z')
   const fallback = buildIngestPayload({ title: '', text: '', severity: 'weird' })
   check(
     '空正文回退标题且级别回落 warning',
@@ -794,3 +819,4 @@ if (invokedDirectly) {
     },
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

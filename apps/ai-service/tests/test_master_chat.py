@@ -1252,6 +1252,88 @@ async def test_alert_ingest_writes_report_and_spawns_triage_once(
 
 
 @pytest.mark.asyncio
+async def test_alert_ingest_dedupes_same_delivery_but_accepts_real_recurrence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """同一封邮件重试只接一次；同一告警在邮件去重窗后的新投递必须照常接单。"""
+    from datetime import UTC, datetime, timedelta
+
+    from app.api.v1 import master_chat as module
+
+    now = datetime.now(UTC).replace(tzinfo=None)
+    rows_holder: list[dict[str, Any]] = [
+        {
+            "role": "assistant",
+            "content": "邮件告警 · 豆包号池服务端会话心跳全部失败",
+            "metadata": {"alertKey": "email:doubao-heartbeat-all-failed"},
+            "timestamp": (now - timedelta(hours=22)).isoformat(timespec="seconds"),
+        }
+    ]
+    notified: list[dict[str, Any]] = []
+    spawned: list[dict[str, Any]] = []
+
+    async def fake_require(_request: Any) -> str:
+        return "u-dedup"
+
+    async def fake_load(_user_id: str, scan_limit: int = 1000) -> list[dict[str, Any]]:
+        return list(rows_holder)
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        notified.append(kwargs)
+        rows_holder.append(
+            {
+                "role": "assistant",
+                "content": "邮件告警 · 豆包号池服务端会话心跳全部失败",
+                "metadata": kwargs.get("metadata") or {},
+                "timestamp": datetime.now(UTC).replace(tzinfo=None).isoformat(timespec="seconds"),
+            }
+        )
+        return {"ok": True, "written": True}
+
+    async def fake_add(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    def fake_spawn(**kwargs: Any) -> None:
+        spawned.append(kwargs)
+        module._ALERT_TRIAGE_RUNNING.discard(f"u-dedup:{kwargs['alert_key']}")
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module, "_load_report_rows", fake_load)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(module.memory_store, "add", fake_add)
+    monkeypatch.setattr(module, "_spawn_master_alert_triage", fake_spawn)
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat/alerts/ingest"})
+    request.state.role_id = 1
+
+    def body(delivery_id: str) -> Any:
+        return module.MasterAlertIngestRequest(
+            title="豆包号池服务端会话心跳全部失败",
+            text="全部失败",
+            severity="critical",
+            alert_id="doubao-heartbeat-all-failed",
+            alert_source="ihui/doubao-heartbeat-watch",
+            delivery_id=delivery_id,
+        )
+
+    try:
+        first = await module.master_chat_alert_ingest(request, body("2027-01-02T10:20:58.000Z"))
+        assert first["data"]["accepted"] is True
+        assert first["data"]["duplicate"] is False
+
+        retry = await module.master_chat_alert_ingest(request, body("2027-01-02T10:20:58.000Z"))
+        assert retry["data"]["duplicate"] is True
+        assert len(notified) == 1
+
+        recurrence = await module.master_chat_alert_ingest(request, body("2027-01-02T18:30:00.000Z"))
+        assert recurrence["data"]["accepted"] is True
+        assert recurrence["data"]["duplicate"] is False
+        assert len(notified) == 2
+        assert len(spawned) == 2
+    finally:
+        module._ALERT_TRIAGE_RUNNING.discard("u-dedup:email:doubao-heartbeat-all-failed")
+
+
+@pytest.mark.asyncio
 async def test_resume_pending_alert_triages_restarts_unfinished_only(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

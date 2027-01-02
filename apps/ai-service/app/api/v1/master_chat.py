@@ -399,7 +399,10 @@ _REPORT_EXECUTION_DAILY_LIMIT = 5
 _REPORT_EXECUTION_MAX_ITERATIONS = 6
 _REPORT_EXECUTION_BATCH_LIMIT = 20
 _REPORT_FOLLOWUP_BATCH_LIMIT = 10
-# 邮件告警自动转交总管：独立预算，不占用户确认执行的 5 次额度；同一告警 24h 内只接一次。
+# 邮件告警自动转交总管：独立预算，不占用户确认执行的 5 次额度。
+# 2027-01-02 根治：同一告警标识的去重不能长于邮件出口自身的去重窗（默认 4h、心跳等 12h），
+# 否则真实复发邮件已再次寄出，却会被总管入口当成 24h 内的重复请求吞掉（豆包心跳全灭即实例）。
+# 新转交载荷带唯一投递编号（delivery_id）时按投递编号精确去重；旧载荷无编号时仅保留 15 分钟重试窗。
 _ALERT_TRIAGE_TASKS: set[asyncio.Task[Any]] = set()
 _ALERT_TRIAGE_RUNNING: set[str] = set()
 # 2027-01-02：8 次/天在告警较多的日子上午就耗尽，之后的真实告警全部只登记不处置
@@ -413,13 +416,13 @@ _ALERT_TRIAGE_CHAIN_BUDGET_SECONDS = 480.0
 # 2027-01-02：降级候选默认单次 60 秒，实测零定价模型带完整总管人格+12 工具面
 # 首次响应会卡在 60 秒边界（日志 TimeoutError 空串）被误杀；后台告警处置给 180 秒。
 _ALERT_TRIAGE_FALLBACK_TIMEOUT_SECONDS = 180.0
-_ALERT_KEY_DEDUP_HOURS = 24
+_ALERT_KEY_DEDUP_HOURS = 0.25
 # 自动处置因模型瞬断/冷却失败时不直接判死：保留 pending 状态，由定时恢复扫描按
 # 5 分钟间隔自动重试（最多 12 次，覆盖约 1 小时），模型恢复后继续把告警修完。
 _ALERT_TRIAGE_RESUME_INTERVAL_SECONDS = 300
 _ALERT_TRIAGE_MAX_RESUME_ATTEMPTS = 12
 # 与转交待补交队列保留期对齐：停机多日后恢复仍能接上未完成/延后的告警处置。
-_ALERT_TRIAGE_STATE_RECOVERY_HOURS = _ALERT_KEY_DEDUP_HOURS * 7
+_ALERT_TRIAGE_STATE_RECOVERY_HOURS = 24 * 7
 _ALERT_TRIAGE_FAILURE_COUNTS: dict[str, int] = {}
 # 待处置状态落 Redis 会话（memory_store）：进程重启时恢复在途告警，避免部署/重启静默吞掉任务。
 _ALERT_TRIAGE_STATE_SESSION = "alert-triage-state"
@@ -489,9 +492,13 @@ def _alert_triage_budget(rows: list[dict[str, Any]]) -> dict[str, int]:
 
 
 def _alert_key_recently_seen(
-    rows: list[dict[str, Any]], alert_key: str, now: datetime
+    rows: list[dict[str, Any]], alert_key: str, now: datetime, delivery_id: str = ""
 ) -> bool:
-    """同一告警在去重窗口内已入过值班汇报则不再重复接收，挡住转发脚本超时重试。"""
+    """拦截同一封告警邮件的转发重试，但不吞掉同一标识在邮件去重窗后的真实复发。
+
+    - 带投递编号：只认同一编号（即同一封邮件）的重复转交，不受时间限制；
+    - 旧载荷无编号：仅在 15 分钟短窗内按同一标识判重，避免像 24h 窗那样覆盖邮件侧已放行的复发。
+    """
     if not alert_key:
         return False
     window = timedelta(hours=_ALERT_KEY_DEDUP_HOURS)
@@ -502,6 +509,19 @@ def _alert_key_recently_seen(
         if not isinstance(metadata, dict):
             continue
         if str(metadata.get("alertKey") or "") != alert_key:
+            continue
+        row_delivery = str(metadata.get("deliveryId") or "").strip()
+        if delivery_id:
+            if row_delivery:
+                if row_delivery == delivery_id:
+                    return True
+                continue
+            # 兼容升级前尚未记录投递编号的旧报告：只按短重试窗判断。
+            created = _parse_utc_naive(row.get("timestamp"))
+            if created is None or now - created <= window:
+                return True
+            continue
+        if row_delivery:
             continue
         created = _parse_utc_naive(row.get("timestamp"))
         if created is None or now - created <= window:
@@ -3293,6 +3313,7 @@ class MasterAlertIngestRequest(BaseModel):
     alert_id: str = Field(default="", max_length=160)
     alert_key: str = Field(default="", max_length=160)
     alert_source: str = Field(default="", max_length=120)
+    delivery_id: str = Field(default="", max_length=120)
 
 
 @router.post("/chat/alerts/ingest")
@@ -3302,7 +3323,8 @@ async def master_chat_alert_ingest(
 ) -> dict[str, Any]:
     """把已发出的运维告警邮件自动转交总管：写值班汇报并后台带工具自动处置。
 
-    去重：同一 `alert_key` 24 小时内只接一次（容忍邮件派发脚本/转发脚本超时重试）。
+    去重：同一封邮件的转发超时重试（相同 `delivery_id`，旧载荷为 15 分钟短窗）只接一次；
+    同一 `alert_key` 在邮件去重窗之后的真实复发是新投递，照常接单自动处置。
     预算：独立 `alert_triage_run` 每日额度，不占用户手动执行额度；超预算仅登记不自动跑。
     递归护栏：处置结果只写值班汇报，不再次发邮件、不自动触发下一轮跟进。
     """
@@ -3315,6 +3337,7 @@ async def master_chat_alert_ingest(
     severity = body.severity.strip() or "warning"
     alert_id = body.alert_id.strip()
     alert_source = body.alert_source.strip() or "alert-email"
+    delivery_id = body.delivery_id.strip()
     alert_key = body.alert_key.strip() or (
         f"email:{alert_id}"
         if alert_id
@@ -3328,7 +3351,7 @@ async def master_chat_alert_ingest(
         ) from exc
 
     now = datetime.now(UTC).replace(tzinfo=None)
-    if _alert_key_recently_seen(rows, alert_key, now):
+    if _alert_key_recently_seen(rows, alert_key, now, delivery_id=delivery_id):
         return {
             "code": 0,
             "message": "ok",
@@ -3378,6 +3401,7 @@ async def master_chat_alert_ingest(
             "severity": severity,
             "ok": True,
             "autoHandled": not over_budget,
+            **({"deliveryId": delivery_id} if delivery_id else {}),
         },
         push_im=False,
     )
