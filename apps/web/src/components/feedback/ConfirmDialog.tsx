@@ -7,7 +7,6 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { Modal } from './Modal'
 import { Button } from '@ihui/ui-react'
 
@@ -87,11 +86,14 @@ export function ConfirmDialog({
               {resolvedCancel}
             </Button>
           )}
-          <Button type="button" variant="ghost" size="xs" padX="3"
+          <Button
+            type="button"
+            variant={danger ? 'destructive' : 'default'}
+            size="xs"
             onClick={onConfirm}
             disabled={loading}
             data-testid="confirm-button"
-            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50', danger ? 'bg-destructive' : 'bg-primary', ))}
+            className="text-label"
           >
             {loading ? resolvedLoading : resolvedConfirm}
           </Button>

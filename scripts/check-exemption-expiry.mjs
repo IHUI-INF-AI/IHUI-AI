@@ -110,16 +110,12 @@ const FAMILY_LIFETIME_DAYS = {
   // 守门 137(名字承诺/实现兑现对账)的行内出口:豁免的是"命名没错、判据看不见"的那一类,
   // 命名债本身必须改名收口而不是靠它遮 —— 所以给最短档 30 天,到期由人工重新定性。
   'digest-name-exempt': 30,
-  'r5-cta-exempt': 60,
   // 入站契约豁免族(G-674 的出口):30 天 —— 它是**待偿的契约债**(出路只有补 .strict()/z.strictObject,
   // 或删掉这条静默接受未知字段的入站面),不是结构性定性;到期只判红点名、绝不自动摘除。
   'inbound-strict-exempt': 30,
-  'r3-cta-exempt': 60,
-  'r7-nest-exempt': 60,
   /**
    * 守门 93 R8(手抄色值对账)的合法例外通道:某处确实要写死一个"源头已有"的色值时,
-   * 必须写 `handcopy-token-exempt: <原因>`。取 **60 天**,与同门的 `r5-cta-exempt` /
-   * `r7-nest-exempt` 同档 —— 它和那两条是同一类东西:**待偿的迁移债**(改调用点要跨包回归,
+   * 必须写 `handcopy-token-exempt: <原因>`。取 **60 天** —— 它属于**待偿的迁移债**(改调用点要跨包回归,
    * 所以比 `glyph-arrow-exempt` 的 30 天长),而不是 `back-label-exempt` 那种"结构性定性"
    * (那种取 365,短到期只会逼人删标记、删了又被原判据红,两道门互咬)。
    */
@@ -146,7 +142,7 @@ const FAMILY_LIFETIME_DAYS = {
   'api-error-exempt': 30,
   /**
    * 守门 `check-error-code-not-text-matching`(G-710:失败码不得由文本决定)的行内出口。
-   * 取 **30 天**,与 `api-error-exempt` / `interop-style-exempt` / `border-ink-exempt` 同档 ——
+   * 取 **30 天**,与 `api-error-exempt` / `error-code-exempt` 同档 ——
    * 这一族豁免的是**待偿的补码债**:那一处确实只能按上游文本判定(第三方驱动/CLI 没给错误码),
    * 出路只有两条 —— 给抛出方补 `ToolError(code, …)`,或把判定挪到结构化字段(`errorCode` / `status`)。
    * 不给长周期:本票立项的原因恰恰是"文本判分支活得比它服务的契约长",365 天等于把它登记成永久惯例;
@@ -155,17 +151,9 @@ const FAMILY_LIFETIME_DAYS = {
    */
   'error-code-exempt': 30,
   /**
-   * 双层页头对账(check-rn-double-header,判据 DH1/DH2)的行内出口。取 **30 天** —— 它豁免的是
-   * "这一处确实要两条 chrome,但收口要动共享屏的 props 契约"的**待偿迁移债**(共享侧补抑制通道
-   * 再在调用点传入),不是 `back-label-exempt` 那种结构性定性:给长周期等于把双层页头登记成永久惯例,
-   * 而它的故障形态(同屏两条页头 + 抽屉/返回键被压在下面)正是用户实拍要消灭的那个。
-   * 判据侧要求带原因、只本行与紧邻上一纯注释行生效。
-   */
-  /**
    * 桌面端事件链路接线守门(`check-desktop-event-wiring.mjs` 规则 **G9**)的行内出口:
    * 「这一处整页导航确实不需要先触发存草稿」(典型:冷启动首屏尚未渲染、离线兜底页本身没有
-   * 输入框)。取 **30 天**,与 `interop-style-exempt` / `api-error-exempt` /
-   * `double-header-exempt` 同档 —— 它是**待偿债**:正当出路是在发起点前补
+   * 输入框)。取 **30 天**,与 `api-error-exempt` / `error-code-exempt` 同档 —— 它是**待偿债**:正当出路是在发起点前补
    * `.emit("desktop-before-close", …)` 或调同一个草稿落盘出口,而不是把这条导航永久登记成惯例。
    * 刻意**不取** `back-label-exempt` 的 365 天:那一族是"这个位置的「返回」是按钮文案"式的
    * 结构性定性(位置性质不随时间改变),而"这条导航要不要存草稿"会随功能变化(输入框一
@@ -191,7 +179,7 @@ const FAMILY_LIFETIME_DAYS = {
    * 豁免的是鉴权路径上的一次跳过,寿命必须由被豁免的那一侧决定(§5「认证不等于授权」同族)。
    * **同笔登记的真正理由**:本族若不在表里,任何人在 `apps/api` 写第一次行内豁免都会被守门 157 的
    * 邻居 E4 判成"新引入的未登记豁免族"—— 一道门自己的合法出口被另一道门钉红,就是本节上面反复
-   * 写的"两道门互咬"(radius-role-exempt / border-ink-exempt 都记过同一课)。
+   * 写的"两道门互咬"(radius-role-exempt 等族都记过同一课)。
    */
   'credential-presence-exempt': 30,
   /**

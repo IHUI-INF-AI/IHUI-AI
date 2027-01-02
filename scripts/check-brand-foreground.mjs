@@ -31,9 +31,8 @@
  *     `<Text style={{ color: tk.brand.ctaForeground }}>` 时,底不在命名块(owner=null)、
  *     前景跨行在子元素 prop 上,旧判据看不见 ⇒ 整片误计。现补三型:① 内联容器后向 ≤10 行
  *     找 `<Text` + ≤6 行内配对前景;② 内联 style 数组里 `styles.fill/barFill…` 装饰 key 不计;
- *     ③ `color: buttonForeground(tk, 'primary')`(= ctaForeground)认作成对。另把已登记在
- *     门 154 的 `r3-cta-exempt: <原因> until YYYY-MM-DD` 出口接进本判据(函数式配色助手 /
- *     图标砖 / 勾选框三类结构上够不着的合法配对)。
+ *     ③ `color: buttonForeground(tk, 'primary')`(= ctaForeground)认作成对。
+ *     全部按结构化规则判定,不提供行内或文件级豁免;合法配对必须由真实前景结构证明。
  *  R4 跨 key 品牌底白字(2026-09-24 立,补 R1 的结构性盲区):
  *     R1 只在**同一个 style 块**内配对背景与前景,而真实的 RN `StyleSheet.create` 把按钮的
  *     底和它的文字放在**兄弟 key** 里(`retryBtn` / `retryText`)—— 于是 PlazaScreen 四个按钮
@@ -76,9 +75,8 @@
  *         透明档与负数类的依据,放宽它会连带把 `hover:bg-primary/90` 之类算成实底。
  *         该型是否要迁 cta 属人工决策(选中态小色块 vs 主按钮大色块观感不同),不在本门范围。
  *      3) 整行注释(`//` `/*` `*` 开头)不计 —— 零容忍门若把"文档里提到退役档"判红,
- *         等于给下一个无关提交造一条只能 `--no-verify` 的红。
- *      4) 需要故意保留时,同行或紧邻上行写 `r5-cta-exempt: <原因>`(与 `radius-exempt:` 同形态)。
- *      5) 后置 `-` `/` 排除,故 `bg-primary-foreground`(前景档)与 `bg-primary/40`(透明档)不计。
+ *         等于给下一个无关提交造一条只能 `--no-verify` 的红。不设行内豁免。
+ *      4) 后置 `-` `/` 排除,故 `bg-primary-foreground`(前景档)与 `bg-primary/40`(透明档)不计。
  *  R7 跨 JSX 嵌套层的品牌底 / 前景错配(2026-09-25 立,补 R1+R4 的**结构盲区**):
  *     R1 只在同一个 style 块内配对,R4 只在**名字**成兄弟(X ↔ XText / XBtn ↔ XBtnText / X ↔ XLabel)
  *     时配对。而真仓大量实例两边都不沾 —— 底在 `card`、字在 `bankName`,把两者连起来的
@@ -104,9 +102,7 @@
  *      4) "前景归最近带背景祖先"这一条同时挡掉两类假阳:`card(cta) > badge(自有底) >
  *         badgeText(白字)`,以及 `container(surface.light)` 页面底上的普通正文 `text.primary`
  *         —— 后者若计入,全站正文都是债,门当场不可用。
- *      5) 确属合法(文字其实压在图片/渐变图上而非该底色上)时,在**容器 style 定义行**或
- *         **前景所在行**(或其紧邻上行)写 `r7-nest-exempt: <一句话原因>` 豁免该配对。
- *         不带原因不生效;一行标记只救它自己那一处(同守门 97 M2)。
+ *      5) 不设行内豁免;静态判不出的合法场景须改结构或复用已有组件通道,不得用注释放行。
  *     走基线棘轮(新键 `nestMismatchCounts`,与 counts/ctaCounts/r4Counts/webClassPairCounts
  *     互不重叠):立门当日 HEAD 实测 16 处真跨档配对,已全部人工目检成立 ⇒ 冻存量、赦新增。
  *  R8 描边取墨档(2026-09-26 立,补 R1..R7 的**语义盲区**):
@@ -146,7 +142,7 @@
  *     与 R1/R4/R7 **互斥**:token 前景归 R1(同块)/R4(兄弟名),嵌套前景归 R7,
  *     本条只收**字面量**前景 —— 三面按前景书写形态切分,天然不重复计数。
  *     **零容忍、无基线键**(立门当日全量实测存量 0:同块 0、兄弟对 0),任何新增即红;
- *     确需保留时同行或紧邻上行写 `r9-literal-exempt: <原因>`(同 r5/r7 形态,必须带原因)。
+ *     不设行内或文件级豁免。
  *
  * 用法:
  *   node scripts/check-brand-foreground.mjs                  # 全量
@@ -260,12 +256,6 @@ const R5_FG_CLASS = 'text-primary-foreground'
  * 注释不是 UI 债务,不判。判据是"行首(去缩进)为 `//` `/*` `*`"。
  */
 const R5_COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/
-/**
- * 行内豁免出口(零容忍门必须有人工出口,否则唯一出路是跳钩子):
- * 同行或紧邻上行写 `r5-cta-exempt: <一句话原因>` 即不计该行。与 `radius-exempt:` /
- * `statusbar-exempt:` / `brand-mail-exempt:` 同一套形态,**必须带原因**。
- */
-const R5_EXEMPT = /r5-cta-exempt:/
 
 /**
  * R8 墨档描边(2026-09-26 立):用户定的设计规矩是「本项目没有纯黑色的描边」。
@@ -430,8 +420,6 @@ function countWebClassPairs(lines) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     if (R5_COMMENT_LINE.test(line)) continue
-    // 豁免:同行,或紧邻上行(多行 className 的注释通常写在属性上方)
-    if (R5_EXEMPT.test(line) || (i > 0 && R5_EXEMPT.test(lines[i - 1]))) continue
     if (!hasClassToken(line, R5_FG_CLASS, '')) continue
     // 实底 `bg-primary` **或** 渐变端 `from-primary`/`to-primary`。后者是 2026-09-25 补的盲区:
     // `@ihui/ui-react` Button 的 hero-cta 写 `bg-gradient-to-r from-primary to-primary/70`,
@@ -819,20 +807,6 @@ const R7_STYLE_PROPS = ['style', 'contentContainerStyle']
  */
 const r7ParseErrors = []
 
-/**
- * 行内豁免出口(与 `r5-cta-exempt:` / `radius-exempt:` / `statusbar-exempt:` 同一套形态):
- * 写在**容器 style 定义行**或**前景所在行**(或其紧邻上行)任一处即豁免该配对。
- * **必须带原因** —— `r7-nest-exempt:` 后紧跟空白再换行不算数,否则豁免会退化成
- * "先加上再说"的静默通道(守门 97 M2 的同一课:一行标记只救它自己那一处)。
- */
-const R7_EXEMPT = /r7-nest-exempt:\s*\S/
-
-/** 该 1-based 行(或其紧邻上行)是否带豁免标记 */
-function r7ExemptAt(lines, ln) {
-  if (!ln || ln < 1 || ln > lines.length) return false
-  if (R7_EXEMPT.test(lines[ln - 1])) return true
-  return ln > 1 && R7_EXEMPT.test(lines[ln - 2])
-}
 
 /** 常量白(R7 视同 brand.ctaForeground 的等价物;两档品牌底都是白压白 —— 2026-10-16 扩) */
 function isConstantWhite(tok) {
@@ -1266,13 +1240,6 @@ function findR7Violations(lines) {
     const bad = fgs.filter((t) => tiers.every((tier) => r7IsMismatch(tier, t)))
     // 有一枚前景合法(如 `color={active ? ctaForeground : surface.light}` 三元)⇒ 不判
     if (bad.length === 0 || bad.length !== fgs.length) continue
-    /** 该前景 token 的**定义行**(用于 `r7-nest-exempt:` 的逐行落点;内联 color= 没有定义行) */
-    const fgOwner = new Map()
-    for (const k of nodes[n].keys) {
-      const info = keyMap.get(k)
-      if (!info) continue
-      for (const t of info.fg) if (!fgOwner.has(t)) fgOwner.set(t, info.line)
-    }
     const cname = boundary.node.keys[0] || null
     const container = cname || `${tiers[0]}(inline)`
     const containerLine = (cname && keyMap.get(cname)?.line) || boundary.node.line
@@ -1282,14 +1249,6 @@ function findR7Violations(lines) {
       //  同块归 R1(结构上不可能:底与字来自两个 key)、兄弟命名归 R4(`X` × `XText`)。
       //  剩下的"名字毫无关系、只靠渲染嵌套成立"才是 R7 的独有面 —— 也正是 R1/R4 的盲区。
       if (cname && isSiblingStylePair(cname, nodes[n].keys[0])) continue
-      // 行内豁免:容器 style 定义行、前景 style 定义行、或前景所在 JSX 行
-      // (各含其紧邻上行)任一处标了 `r7-nest-exempt: <原因>` 即不计该配对
-      if (
-        r7ExemptAt(lines, containerLine) ||
-        r7ExemptAt(lines, fgOwner.get(b)) ||
-        r7ExemptAt(lines, nodes[n].line)
-      )
-        continue
       const sig = `${container}×${fgName}×${b}`
       if (seen.has(sig)) continue
       seen.add(sig)
@@ -1429,17 +1388,6 @@ function findR4Violations(lines) {
 const R9_LITERAL_FG = /(?:^|[,{\s])color:\s*['"][^'"]*['"]/
 /** 整行注释不计(同 R5:零容忍门不得被叙述/文档行钉红) */
 const R9_COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/
-/**
- * R9 行内豁免出口(同 r5-cta-exempt / r7-nest-exempt 形态):在前景行或底行
- * (各含其紧邻上行)写 `r9-literal-exempt: <原因>` 即不计该配对。必须带原因。
- */
-const R9_EXEMPT = /r9-literal-exempt:\s*\S/
-
-function r9ExemptAt(lines, ln) {
-  if (!ln || ln < 1 || ln > lines.length) return false
-  if (R9_EXEMPT.test(lines[ln - 1])) return true
-  return ln > 1 && R9_EXEMPT.test(lines[ln - 2])
-}
 
 /** 该 chunk 内首个非注释的字面量前景行(1-based),无则返回 null */
 function r9LiteralFgLine(chunk) {
@@ -1456,7 +1404,6 @@ function findR9Violations(lines) {
   const seen = new Set()
   const push = (sig, bgName, bgLine, fgName, fgLine) => {
     if (seen.has(sig)) return
-    if (r9ExemptAt(lines, fgLine) || r9ExemptAt(lines, bgLine)) return
     seen.add(sig)
     out.push({ bg: bgName, bgLine, fg: fgName, fgLine, sig })
   }
@@ -1501,13 +1448,6 @@ const BRAND_FG = new RegExp(`(?:^|[,{\\s])color:\\s*${TKS}\\.brand\\.foreground\
 const BRAND_FG_CTA = new RegExp(
   `(?:^|[,{\\s])(?:color:\\s*${TKS}\\.brand\\.ctaForeground\\b|color:\\s*buttonForeground\\(\\s*${TKS}\\s*,\\s*['"]primary['"]\\s*\\))`,
 )
-/**
- * R3 行内豁免出口(同 r5-cta-exempt / r7-nest-exempt / r9-literal-exempt 形态;存活期 60 天
- * 已在 check-exemption-expiry.mjs 的 FAMILY_LIFETIME_DAYS 登记 r3-cta-exempt):同行或紧邻
- * 的纯注释上行写 `r3-cta-exempt: <原因> until YYYY-MM-DD` 即不计该行。只开给结构化判据
- * 够不着的合法配对(函数式配色助手 / 图标砖 / 勾选框),不是给"懒得配前景"的实底开的后门。
- */
-const R3_EXEMPT = /r3-cta-exempt:\s*\S/
 
 /**
  * R3 内联容器配对(2026-12-16 补盲):主 CTA 写成内联覆盖时,底在容器 style 数组里、
@@ -1594,12 +1534,6 @@ function countCtaFills(lines) {
   let count = 0
   for (let i = 0; i < lines.length; i++) {
     if (!R3_BRAND_FILL.test(lines[i])) continue
-    // R3 行内豁免出口(同 R5/R8 形态:上一行算豁免的前提是它是纯注释行,不向下一行外溢)
-    if (
-      R3_EXEMPT.test(lines[i]) ||
-      (i > 0 && R5_COMMENT_LINE.test(lines[i - 1]) && R3_EXEMPT.test(lines[i - 1]))
-    )
-      continue
     // 聚焦态描边是 AGENTS §4 今天新立的**唯一例外位**,R8 已按聚焦守卫放行;R3 若继续把
     // `focused ? { borderColor: brand.DEFAULT }` 算成"未配对前景的实底",就是门对自己
     // 认可的那一种写法失明(教训同守门 77 的 B6 括号形态盲区:门推荐怎么写,判据就得看得见)。
@@ -1895,6 +1829,7 @@ function run(options) {
       `❌ R3 新增品牌实底(brand.DEFAULT/brand.cta 作填充或描边,未与配对前景成文,基线棘轮只减不增):${r3.length} 文件`,
     )
     for (const v of r3) console.error(`   ${v}`)
+    console.error('   R3 不设行内或文件级豁免;请补同档配对前景或收敛回共享组件。')
   }
 
   const r4 = []
@@ -1931,7 +1866,7 @@ function run(options) {
     )
     for (const v of r5) console.error(`   ${v}`)
     console.error(
-      '   改为 bg-cta / text-cta-foreground / hover:bg-cta/90(= RN 侧 brand.cta + brand.ctaForeground)',
+      '   改为 bg-cta / text-cta-foreground / hover:bg-cta/90(= RN 侧 brand.cta + brand.ctaForeground);不设行内豁免',
     )
     console.error('   单独复验:node scripts/check-brand-foreground.mjs --staged')
   }
@@ -1968,7 +1903,7 @@ function run(options) {
       '   surface.light / text.primary / surface.card 都不是品牌底的配对前景档(§4 唯一正配 = 同档 foreground;黑/白反转下 text.primary 更是两态纯隐形)。',
     )
     console.error(
-      '   确属合法(文字实际压在图片/渐变图上,不压在该底色上)时:在容器 style 行或前景行写 `r7-nest-exempt: <原因>`。',
+      '   本门不提供行内或文件级豁免;请让文字改取与容器同档的配对前景,存量按基线只减不增。',
     )
     console.error('   单独复验:node scripts/check-brand-foreground.mjs --staged')
   }
@@ -2008,9 +1943,7 @@ function run(options) {
     console.error(
       '   改法只有一处:把 color 的字面量换成与底同档的配对前景 token —— 底取 brand.cta 用 brand.ctaForeground,底取 brand.DEFAULT 用 brand.foreground(明暗自动反转)。',
     )
-    console.error(
-      '   确需保留(如文字压在图片上而非该底色上)时:在前景行或底行写 `r9-literal-exempt: <一句话原因>`(必须带原因)。',
-    )
+    console.error('   本门零容忍、不设行内或文件级豁免。')
     console.error('   单独复验:node scripts/check-brand-foreground.mjs --staged')
   }
 
@@ -2043,8 +1976,7 @@ function run(options) {
         '     R9(品牌底 × 硬编码字面量前景,2026-10-16 立)与 R1/R4 同一缺陷,只是字被写成了',
         '     写死颜色 —— 底取 brand.cta 时写死 #FFFFFF 在暗档就是白底白字',
         '     (HomeScreen 模型分类 tab 实测底/字同为 rgb(255,255,255));零容忍,',
-        '     改法是换成与底同档的配对前景 token(ctaForeground / foreground),',
-        '     确需保留写 `r9-literal-exempt: <原因>`;',
+        '     改法是换成与底同档的配对前景 token(ctaForeground / foreground),不设行内豁免。',
         '     收紧基线(人工确认后,全量口径):node scripts/check-brand-foreground.mjs --update-baseline',
         '     自检:node scripts/check-brand-foreground.mjs --self-test',
         `     紧急跳过(不推荐):${SKIP_ENV}=1 git commit ...`,
@@ -2616,26 +2548,26 @@ function selfTest() {
     countWebClassPairs(['// bg-primary text-primary-foreground 已废']) === 0,
     'R5-N8b 行注释不计',
   )
-  // (N9) 行内豁免出口必须真起作用(零容忍门若没有人出口,唯一出路就是 --no-verify)
+  // (N9) 旧 r5-cta-exempt 行内豁免已彻底废除:带原因、紧邻上行、外溢场景全部照常计债
   assert(
     countWebClassPairs([
       "      'bg-primary text-primary-foreground' // r5-cta-exempt: 覆盖在图片上的合法浮层",
-    ]) === 0,
-    'R5-N9 同行 r5-cta-exempt 豁免必须生效',
+    ]) === 1,
+    'R5-N9 旧 r5-cta-exempt 标记不再放行,同行仍计 1',
   )
   assert(
     countWebClassPairs([
       '  // r5-cta-exempt: 旧截图预览底色',
       "  x: 'bg-primary text-primary-foreground'",
-    ]) === 0,
-    'R5-N9b 紧邻上行豁免必须生效',
+    ]) === 1,
+    'R5-N9b 紧邻上行的旧 r5-cta-exempt 标记不再放行,代码行仍计 1',
   )
   assert(
     countWebClassPairs([
-      "  x: 'bg-primary text-primary-foreground'",
-      "  y: 'bg-primary text-primary-foreground'",
+      "  x: 'bg-primary text-primary-foreground' // r5-cta-exempt: 第一行",
+      "  y: 'bg-primary text-primary-foreground' // r5-cta-exempt: 第二行",
     ]) === 2,
-    'R5-N9c 反向:豁免不得外溢到后续行(一行标记救不了同文件另一处,同守门 97 M2)',
+    'R5-N9c 两行带旧标记各自计债,豁免机制已无任何入口',
   )
   // (N10) 前向登记的盲区:变体前缀 `data-[state=checked]:bg-primary` 不判为实底
   //       (真仓 packages/ui-react/checkbox.tsx:28 即此型)。本条不是"验收",而是把窄口径钉成契约:
@@ -2916,14 +2848,14 @@ function selfTest() {
   )
   // 基线键独立:R7 用 nestMismatchCounts,与 R2/R3/R4/R5 四面互不重叠
   assert(BASELINE_R7_KEY === 'nestMismatchCounts', 'R7 基线键必须是新键 nestMismatchCounts')
-  // (N11) 人工豁免出口必须真起作用,且**逐行**生效、**必须带原因**
+  // (N11) 旧 r7-nest-exempt 行内豁免已彻底废除:带原因、紧邻上行、多配对全部照常计债
   assert(
     findR7Violations([
       '    card: { backgroundColor: tk.brand.cta }, // r7-nest-exempt: 底是渐变图的一部分',
       '    cap: { color: tk.surface.light },',
       '  return (<View style={styles.card}><Text style={styles.cap}>x</Text></View>)',
-    ]).length === 0,
-    'R7-N11 容器行 r7-nest-exempt 必须生效',
+    ]).length === 1,
+    'R7-N11 容器行旧 r7-nest-exempt 标记不再放行',
   )
   assert(
     findR7Violations([
@@ -2935,8 +2867,8 @@ function selfTest() {
       '      <Text style={styles.cap}>x</Text>',
       '    </View>',
       '  )',
-    ]).length === 0,
-    'R7-N11b 前景行的紧邻上行豁免必须生效(与 R5 同形态)',
+    ]).length === 1,
+    'R7-N11b 前景行紧邻上行的旧 r7-nest-exempt 标记不再放行',
   )
   assert(
     findR7Violations([
@@ -2944,7 +2876,7 @@ function selfTest() {
       '    cap: { color: tk.surface.light },',
       '  return (<View style={styles.card}><Text style={styles.cap}>x</Text></View>)',
     ]).length === 1,
-    'R7-N11c 不带原因的豁免不算豁免(否则豁免会退化成"先加上再说")',
+    'R7-N11c 无原因旧标记同样不放行(豁免机制已废除)',
   )
   assert(
     findR7Violations([
@@ -2953,8 +2885,8 @@ function selfTest() {
       '    spacer: { height: 1 },',
       '    other: { color: tk.surface.light },',
       '  return (<View style={styles.card}><Text style={styles.cap}>a</Text><Text style={styles.other}>b</Text></View>)',
-    ]).length === 1,
-    'R7-N11d 豁免不得外溢到同文件另一处配对(一行标记只救它自己那一处)',
+    ]).length === 2,
+    'R7-N11d 带旧标记的前景行照常计债,另一处配对照常计债',
   )
   for (const other of ['counts', 'ctaCounts', 'r4Counts', BASELINE_R5_KEY]) {
     assert(
@@ -3030,7 +2962,7 @@ function selfTest() {
     ]).length === 0,
     'R9-L6 注释行不计',
   )
-  // (L7) 豁免必须带原因、逐行生效
+  // (L7) 旧 r9-literal-exempt 行内豁免已彻底废除:带原因或不带原因均照常判债
   assert(
     findR9Violations([
       '  tabActive: {',
@@ -3039,8 +2971,8 @@ function selfTest() {
       '  tabActiveText: {',
       "    color: '#FFFFFF', // r9-literal-exempt: 文字压在半透明图片上",
       '  },',
-    ]).length === 0,
-    'R9-L7 前景行 r9-literal-exempt(带原因)必须生效',
+    ]).length === 1,
+    'R9-L7 前景行旧 r9-literal-exempt 标记不再放行',
   )
   assert(
     findR9Violations([
@@ -3051,7 +2983,7 @@ function selfTest() {
       "    color: '#FFFFFF',",
       '  },',
     ]).length === 1,
-    'R9-L8 不带原因的豁免不算豁免',
+    'R9-L8 底行旧 r9-literal-exempt 标记不再放行',
   )
   // 变异对照:字面量正则必须只认引号字面量(token 形态不得命中 —— 否则 R9 与 R1/R4 撞面)
   assert(
@@ -3316,29 +3248,30 @@ function selfTest() {
     ]) === 1,
     "R3-M12b 反向:buttonForeground(tk, 'secondary') 不是 cta 配对前景 ⇒ 仍计 1",
   )
+  // (M13) 旧 r3-cta-exempt 行内豁免已彻底废除:紧邻注释、行尾注释、空标记全部照常计债
   assert(
     countCtaFills([
       '      // r3-cta-exempt: 图标砖只载矢量图标 until 2027-02-14',
       '      backgroundColor: tk.brand.cta,',
-    ]) === 0,
-    'R3-M13 正向:紧邻注释行的 r3-cta-exempt(带原因+到期日)豁免生效',
+    ]) === 1,
+    'R3-M13 紧邻旧 r3-cta-exempt 注释不再放行,仍计 1',
   )
   assert(
     countCtaFills([
       '      backgroundColor: tk.brand.cta, // r3-cta-exempt: 勾选框实心块 until 2027-02-14',
-    ]) === 0,
-    'R3-M13b 同行 r3-cta-exempt 豁免生效',
+    ]) === 1,
+    'R3-M13b 同行旧 r3-cta-exempt 标记不再放行,仍计 1',
   )
   assert(
     countCtaFills(['      // r3-cta-exempt:', '      backgroundColor: tk.brand.cta,']) === 1,
-    'R3-M13c 反向:空 r3-cta-exempt(无原因)不生效 ⇒ 仍计 1',
+    'R3-M13c 空旧 r3-cta-exempt 标记不放行,仍计 1',
   )
   assert(
     countCtaFills([
-      '      backgroundColor: tk.brand.cta, // r3-cta-exempt: 行尾注释不得外溢到下一行',
+      '      backgroundColor: tk.brand.cta, // r3-cta-exempt: 行尾旧标记',
       '      borderColor: tk.brand.cta,',
-    ]) === 1,
-    'R3-M13d 反向:代码行行尾的豁免注释不向下一行外溢(与 R8-M7 同一道线)',
+    ]) === 2,
+    'R3-M13d 两行品牌实底各自计债,旧标记对任何一行都不再生效',
   )
   // (M8k) 例外的**边界**:用户定档是"只恢复输入框聚焦态",所以 active/选中态必须仍在射程里。
   //  少了这两条,例外就从"聚焦位"悄悄扩成"任何条件态"——那等于替用户选了另一个方案。
@@ -3459,7 +3392,6 @@ export const __test__ = {
   findR9Violations,
   R9_LITERAL_FG,
   R9_COMMENT_LINE,
-  R9_EXEMPT,
   // R5(web 类名面):判据函数 + 词法前置 + 范围判定 + 基线键与类名 token 常量。
   // 导出常量的理由同 §22c —— 镜像测试要靠它们做"键被复用/类名被改窄"的变异对照。
   countWebClassPairs,
@@ -3485,8 +3417,6 @@ export const __test__ = {
   R7_BAD_ON_DEFAULT,
   R7_FILL_TIERS,
   R7_STYLE_PROPS,
-  R7_EXEMPT,
-  r7ExemptAt,
   r7ParseErrors,
   // R8(描边取墨档):判据函数 + 词法前置 + 预筛 + 基线键与正则本体。
   // 导出正则的理由与 R5/R7 同一条 —— 镜像测试要靠"旧版只认 borderColor: 的正则 vs 现版"

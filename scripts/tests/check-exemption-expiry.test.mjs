@@ -743,6 +743,9 @@ test('T-FAM 已废除的豁免族不得留在登记表里', () => {
     'statusbar-exempt',
     'interop-style-exempt',
     'double-header-exempt',
+    'r3-cta-exempt',
+    'r5-cta-exempt',
+    'r7-nest-exempt',
   ])
     assert.ok(
       !fams.includes(dead),
@@ -753,6 +756,9 @@ test('T-FAM 已废除的豁免族不得留在登记表里', () => {
   assert.equal(gate.isFamilyRegistered('statusbar-exempt'), false, '旧状态栏行内豁免已废除,必须与表同形')
   assert.equal(gate.isFamilyRegistered('interop-style-exempt'), false, '旧 RN 函数形态 style 豁免已废除,必须与表同形')
   assert.equal(gate.isFamilyRegistered('double-header-exempt'), false, '旧双层页头豁免已废除,必须与表同形')
+  assert.equal(gate.isFamilyRegistered('r3-cta-exempt'), false, '旧 R3 品牌实底豁免已废除,必须与表同形')
+  assert.equal(gate.isFamilyRegistered('r5-cta-exempt'), false, '旧 R5 类名配对豁免已废除,必须与表同形')
+  assert.equal(gate.isFamilyRegistered('r7-nest-exempt'), false, '旧 R7 嵌套配对豁免已废除,必须与表同形')
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

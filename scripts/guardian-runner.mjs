@@ -2460,6 +2460,7 @@ const checks = [
       '     R2(surface.light / rgba 白 / bg-white 作容器底)= 深色不切换,改用 tokens.surface.*(深浅皆可)或补 dark: 变体;',
       '     覆盖在媒体/彩色底上的合法浮层被误报时,先核语义再决定改码或 --update-baseline(禁止为过门而调高基线)。',
       '     ⚠️ --update-baseline 会一并重写 R2/R3 基线,共享工作区脏时等于把别人的存量抬上去 —— 先确认可全量口径。',
+      '     🚫 R3/R5/R7/R9 的行内与文件级豁免已全部废除(旧 r3-cta-exempt / r5-cta-exempt / r7-nest-exempt / r9-literal-exempt 不再放行),请按同档配对前景或共享组件收口。',
       '     单独复验:node scripts/check-brand-foreground.mjs;自检:node scripts/check-brand-foreground.mjs --self-test',
     ].join('\n'),
   },
