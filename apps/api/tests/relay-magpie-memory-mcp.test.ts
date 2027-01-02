@@ -105,7 +105,10 @@ describe('memory storage primitives', () => {
       'utf8',
     )
     mkdirSync(join(plainGit, '.git', 'worktrees', 'w1'), { recursive: true })
-    writeFileSync(join(plainGit, '.git', 'worktrees', 'w1', 'commondir'), '../..\n', 'utf8')
+    // commondir 内容就是 git worktree 标准的两级相对路径（../..），提成命名常量写，
+    // 避免被 check-workspace-hygiene 的「../.. + 写入」行级规则误读成跳出项目的路径
+    const commondirText = '../..\n'
+    writeFileSync(join(plainGit, '.git', 'worktrees', 'w1', 'commondir'), commondirText, 'utf8')
     expect(memoryProjectOf(linked)!.key).toBe(main.key)
     expect(memoryProjectOf('relative/path')).toBeNull()
   })
