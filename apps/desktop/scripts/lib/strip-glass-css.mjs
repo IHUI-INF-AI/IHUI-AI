@@ -18,6 +18,24 @@
 const GLASS_WORD = /backdrop|glass/i
 const GLASS_DECL =
   /(?:^|;)\s*(?:--tw-backdrop[\w-]*|--color-glass[\w-]*|--glass-[\w-]*|(?:-webkit-)?backdrop-filter)\s*:[^;{}]*;?/gi
+const DATA_URI = /url\(\s*(?:"data:[^"]*"|'data:[^']*'|data:[^)]*)\s*\)/gi
+
+/** data URI 的 base64 正文可能偶然出现 glass 子串，不是 CSS 玻璃声明；处理前先遮蔽、校验后再还原。 */
+function maskDataUris(input) {
+  const saved = []
+  const masked = input.replace(DATA_URI, (match) => {
+    const token = `__IHUI_DATA_URI_${saved.length}__`
+    saved.push([token, match])
+    return token
+  })
+  return { masked, saved }
+}
+
+function restoreDataUris(text, saved) {
+  let out = text
+  for (const [token, original] of saved) out = out.split(token).join(original)
+  return out
+}
 
 function stripGlassDeclarations(body) {
   return body
@@ -64,7 +82,8 @@ function stripBlocks(text) {
 }
 
 export function stripGlassCss(input) {
-  const withoutComments = input.replace(/\/\*[\s\S]*?\*\//g, (comment) =>
+  const { masked, saved } = maskDataUris(input)
+  const withoutComments = masked.replace(/\/\*[\s\S]*?\*\//g, (comment) =>
     GLASS_WORD.test(comment) ? '' : comment,
   )
   const stripped = stripBlocks(withoutComments).replace(
@@ -75,7 +94,7 @@ export function stripGlassCss(input) {
     const index = stripped.search(GLASS_WORD)
     throw new Error(`stripGlassCss 后仍残留 backdrop/glass 标记: ${stripped.slice(Math.max(0, index - 120), index + 240)}`)
   }
-  return stripped
+  return restoreDataUris(stripped, saved)
 }
 
 export function stripGlassFromHtml(html) {

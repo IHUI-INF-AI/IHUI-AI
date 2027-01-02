@@ -36,6 +36,12 @@ test('HTML 只清 style 块与内联 style，不动正文', () => {
 
 // 装车断言(AGENTS §0.9「造好没装车 = 没有」):本模块必须真的被两个离线页入口调用。
 // 此前它只有本测试引用、生成脚本从不调用 ⇒ 快照里的玻璃定义随安装包出厂而无人拦。
+test('data URI 的 base64 正文偶然含 glass 字样不被误判为残留', () => {
+  const dataUri = 'url("data:font/woff2;base64,AAAAEGlassBBBB")'
+  const css = `.icon{background-image:${dataUri}}`
+  assert.equal(stripGlassCss(css), css)
+})
+
 test('两个离线页入口都接线了去玻璃化', () => {
   const here = path.dirname(fileURLToPath(import.meta.url))
   const scripts = path.resolve(here, '..')

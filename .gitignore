@@ -566,6 +566,8 @@ apps/ai-service/app/skills/koubo_workflow/build_0721.py
 
 # P3-1 向量记忆持久化快照(本地数据,不入库)
 apps/ai-service/.data/
+# 办公协同房间运行态数据(本机运行产物,非源码)
+apps/api/data/office-collab/
 # 同一族的第二个落点:code_index_consent.py 用**两级** dirname 拼 .data
 # (apps/ai-service/app/services/ → apps/ai-service/app/),所以它写的是 app/.data/,
 # 上面那条差一层挡不住它 ⇒ git check-ignore 实测退出码 1(未忽略),一次 git add -A
