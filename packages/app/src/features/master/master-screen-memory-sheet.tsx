@@ -67,6 +67,7 @@ export function MasterMemorySheet({
   const [editText, setEditText] = useState('')
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
   const [forgetTarget, setForgetTarget] = useState<{
+    groupKey: string
     layer?: string
     scope: string
     id: string
@@ -189,11 +190,11 @@ export function MasterMemorySheet({
           <ScrollView style={styles.sheetList} contentContainerStyle={styles.sheetListContent}>
             {visibleGroups.map((group) => {
               const groupTotal = group.total ?? group.items.length
-              const expanded = Boolean(expandedGroups[group.scope])
+              const expanded = Boolean(expandedGroups[group.key])
               const shown = expanded ? group.items : group.items.slice(0, PER_GROUP_LIMIT)
               const hiddenCount = group.items.length - shown.length
               return (
-                <View key={group.scope} style={{ marginBottom: rnSpacing['md-loose'] }}>
+                <View key={group.key} style={{ marginBottom: rnSpacing['md-loose'] }}>
                   <View
                     style={{
                       flexDirection: 'row',
@@ -209,8 +210,10 @@ export function MasterMemorySheet({
                   </View>
                   {group.hint ? <Text style={styles.sheetHint}>{group.hint}</Text> : null}
                   {shown.map((item) => {
-                    const editing = editingId === item.id
-                    const confirming = forgetTarget?.id === item.id
+                    const itemKey = `${group.key}:${item.id}`
+                    const editing = editingId === itemKey
+                    const confirming =
+                      forgetTarget?.groupKey === group.key && forgetTarget.id === item.id
                     return (
                       <View
                         key={item.id}
@@ -290,7 +293,7 @@ export function MasterMemorySheet({
                                 size="icon"
                                 disabled={actionBusy}
                                 onPress={() => {
-                                  setEditingId(item.id)
+                                  setEditingId(itemKey)
                                   setEditText(item.text)
                                 }}
                                 accessibilityLabel={t('master.memory.editA11y')}
@@ -305,6 +308,7 @@ export function MasterMemorySheet({
                                 disabled={actionBusy}
                                 onPress={() =>
                                   setForgetTarget({
+                                    groupKey: group.key,
                                     layer: group.layer,
                                     scope: group.scope,
                                     id: item.id,
@@ -325,9 +329,7 @@ export function MasterMemorySheet({
                               paddingVertical: rnSpacing.xs,
                             }}
                           >
-                            <Text style={styles.sheetHint}>
-                              {t('master.memory.forgetConfirm')}
-                            </Text>
+                            <Text style={styles.sheetHint}>{t('master.memory.forgetConfirm')}</Text>
                             <View style={{ flexDirection: 'row', gap: rnSpacing.xs }}>
                               <Button
                                 variant="outline"
@@ -370,7 +372,7 @@ export function MasterMemorySheet({
                       onPress={() =>
                         setExpandedGroups((prev) => ({
                           ...prev,
-                          [group.scope]: !prev[group.scope],
+                          [group.key]: !prev[group.key],
                         }))
                       }
                       accessibilityLabel={

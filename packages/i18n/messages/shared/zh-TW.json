@@ -8627,6 +8627,8 @@
       "countFiltered": "{total} / {all} 條",
       "noMatch": "沒有符合「{keyword}」的記憶",
       "groupCount": "{count} 條",
+      "legacyHint": "早期記憶庫，按作用域存放",
+      "legacyLabel": "舊版 · {label}",
       "moreHidden": "還有 {count} 條未展開",
       "scope": {
         "working": "工作記憶",
@@ -8956,6 +8958,8 @@
         "deployReasonRequired": "請填寫至少 2 個字的部署原因",
         "deployRequestedOk": "已提交部署請求，等待流水線執行",
         "deploying": "部署進行中",
+        "dirty": "未提交改動",
+        "dirtyUnavailable": "未提交改動暫不可用（狀態掃描逾時）",
         "empty": "專案白名單為空",
         "head": "目前版本",
         "health": "服務健康",
@@ -8976,7 +8980,8 @@
         "serviceOk": "正常",
         "servicesDown": "有服務未就緒",
         "servicesOk": "全部服務正常",
-        "status": "運行狀態"
+        "status": "運行狀態",
+        "truncated": "專案較多，列表已截斷"
       },
       "todos": {
         "assigned": "已指派",

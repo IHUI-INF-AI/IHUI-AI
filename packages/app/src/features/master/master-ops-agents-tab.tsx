@@ -178,6 +178,7 @@ export function MasterOpsAgentsTab({
                 size="xs"
                 disabled={hook.busyId === item.id}
                 onPress={async () => {
+                  setFormError('')
                   const result = await hook.link(item.id)
                   if (!result.ok) setFormError(result.message)
                 }}
@@ -205,6 +206,7 @@ export function MasterOpsAgentsTab({
                   return
                 }
                 setConfirmDeleteId(null)
+                setFormError('')
                 const result = await hook.remove(item.id)
                 if (!result.ok) setFormError(result.message)
               }}
@@ -223,6 +225,7 @@ export function MasterOpsAgentsTab({
           </View>
         </View>
       ))}
+      {formError && !formOpen ? <Text style={styles.sheetHint}>{formError}</Text> : null}
       <Button
         variant="outline"
         size="xs"

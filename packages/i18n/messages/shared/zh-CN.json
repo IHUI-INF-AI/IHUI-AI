@@ -8627,6 +8627,8 @@
       "countFiltered": "{total} / {all} 条",
       "noMatch": "没有匹配「{keyword}」的记忆",
       "groupCount": "{count} 条",
+      "legacyHint": "早期记忆库，按作用域存放",
+      "legacyLabel": "旧版 · {label}",
       "moreHidden": "还有 {count} 条未展开",
       "scope": {
         "working": "工作记忆",
@@ -8956,6 +8958,8 @@
         "deployReasonRequired": "请填写至少 2 个字的部署原因",
         "deployRequestedOk": "已提交部署请求，等待流水线执行",
         "deploying": "部署进行中",
+        "dirty": "未提交改动",
+        "dirtyUnavailable": "未提交改动暂不可用（状态扫描超时）",
         "empty": "项目白名单为空",
         "head": "当前版本",
         "health": "服务健康",
@@ -8976,7 +8980,8 @@
         "serviceOk": "正常",
         "servicesDown": "有服务未就绪",
         "servicesOk": "全部服务正常",
-        "status": "运行状态"
+        "status": "运行状态",
+        "truncated": "项目较多，列表已截断"
       },
       "todos": {
         "assigned": "已指派",

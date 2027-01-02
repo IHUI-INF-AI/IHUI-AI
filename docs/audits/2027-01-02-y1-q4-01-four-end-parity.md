@@ -32,7 +32,7 @@
 
 - **入口**：`MasterAgentsSheet` 页头增加「工作台」按钮（`master.opsHub.entry`），由 `master-screen-overlays.tsx` 打开共享组件 `MasterOpsHubSheet`；RN 与小程序宿主共享同一 overlays，天然同批获得入口。
 - **共享工作台**：`MasterOpsHubSheet.tsx` 六页签 —— 工作台智能体（`master-ops-agents-tab.tsx`）、自定义角色（`master-ops-roles-tab.tsx`）、项目与运维（`master-ops-projects-tab.tsx`）、公司待办（`master-ops-todos-tab.tsx`）、运行（`master-ops-runs-tab.tsx`）、定义注册表（`master-ops-registry-tab.tsx`），取数集中在 `use-master-ops.ts`，表单与结果展示复用 `master-ops-field.tsx`。
-- **记忆写改忘**：`use-master-memory.ts` 接入 `/api/memory/layers` 四个引擎层，并向 `master-screen-memory-sheet.tsx` 暴露 `write / update / forget`；仍保留旧 `/api/memory` 分组兼容。
+- **记忆写改忘**：`use-master-memory.ts` 接入 `/api/memory/layers` 四个引擎层，并向 `master-screen-memory-sheet.tsx` 暴露 `write / update / forget`；仍保留旧 `/api/memory` 分组兼容，引擎层与旧库分组使用 `engine:` / `legacy:` 来源前缀 key 与“旧版 · …”标签，同 scope 并存时不再冲突。
 - **会话改名**：`master-chat-feed.ts` 新增 `renameSessionById`（PATCH `/chat/sessions/:sid`，body `{title}`），`use-master-chat.ts` 更新会话列表标题；`MasterSessionRow` 增加行内编辑、保存/取消与错误提示；RN 总管、RN 单聊、小程序总管、小程序单聊四个宿主均注入 `onRenameSession`。
 - **后端/API/AI 服务补齐**：
   - `apps/api/src/services/workspace-agent-link-service.ts` 新增 `syncLinkedDefinitionFromWorkspaceAgent`；`apps/api/src/routes/agents.ts` 的 `POST /agents` 支持 description/prompt/model，`PUT /agents/:agentId` 支持 `agentPrompt/agentModel` 并同步已绑定调度定义（失败仅记 warn）。
@@ -41,6 +41,12 @@
   - `apps/ai-service/app/api/v1/master_runs.py` 与 `apps/api/src/routes/master-runs.ts` 新增 `POST /runs/dispatch`（必填 goal、可选 definitionId/name）与 `POST /runs/:id/cancel`；不存在定义映射 404 `AGENT_NOT_FOUND`，不存在运行映射 404 `AGENT_RUN_NOT_FOUND`。
 - **翻译器修复**：`MasterTProvider` 挂载/切换语言时把当前翻译器同步到模块级 `registeredT`，卸载清理；修复 `formatOpsResult` 等非 React 上下文动作结果回退原始词条键（真实页面曾显示 `master.opsHub.projects.servicesOk`）的问题。
 - **五语言词条**：`packages/i18n/messages/shared/{zh-CN,zh-TW,en,ja,ko}.json` 新增 `master.opsHub.*`、`master.items.rename*`、`master.chatFeed.renameFailed`。
+- **二轮深度审计补修（2027-01-02）**：
+  - 记忆抽屉：`MasterMemoryGroup` 增加唯一 `key`，展开状态、行内编辑与忘记确认按 `key + id` 隔离，修复引擎层与旧库同 scope 时 React key 冲突与联动；“忘记”只更新来源命中的分组，不再误删同 scope 另一组；改写保存时按服务端回执写入 `noise`（可清除旧标记）；引擎层失败但旧库有数据时仍显式报错；旧库分组补齐“旧版 · …”标签与来源提示（与 Web `pg:` / `redis:` 口径对齐）。
+  - 项目与运维：切换项目读取档案前先清空旧档案，失败时同时清空并暴露错误，避免把上一个项目摘要挂在当前项目下；状态结果展示未提交改动数或“暂不可用”提示；项目白名单截断时显示提示；确认部署失败时保留部署表单与已填理由。
+  - 工作台智能体：关联调度/删除失败的错误在表单关闭时也能在列表下方看到。
+  - 定义注册表：切换“可用/回收站”时用请求序号丢弃晚到的旧响应，避免旧视图覆盖当前页签数据。
+  - 五语言词条追加 `master.opsHub.projects.{dirty,dirtyUnavailable,truncated}`、`master.memory.{legacyLabel,legacyHint}`。
 
 ## 真实页面与接口证据
 
@@ -57,16 +63,16 @@
 
 ## 验证与回归
 
-- packages/app 相关 4 个测试文件：**16/16 通过**（`master-ops-q4-01.test.ts` 4 条，含会话改名 PATCH、运行列表/派发/产物/取消、回收站查询/克隆/恢复、MasterTProvider 同步翻译器；`master-memory-sheet-search.test.tsx` 4 条；`MasterAgentCreateSheet.test.tsx` 4 条；`master-more-all-entries.test.tsx` 4 条）。
+- packages/app 总管相关 7 个测试文件：**32/32 通过**（含本轮新增 `master-memory-hook-audit.test.ts` 3 条、`master-ops-projects-audit.test.ts` 2 条，以及原有的 `master-ops-q4-01.test.ts`、`master-memory-sheet-search.test.tsx`、`master-memory-persona.test.ts`、`MasterAgentCreateSheet.test.tsx`、`master-more-all-entries.test.tsx`）。
 - apps/api `master-runs-proxy.test.ts`：**8/8 通过**。
 - apps/ai-service `pytest tests/test_master_projects_api.py tests/test_master_runs.py -q`：**8 passed**。
-- 类型检查：packages/app `tsc --noEmit` 共 14 行存量错误、本次 master 文件 0 行；apps/api `tsc --noEmit`（`NODE_OPTIONS=--max-old-space-size=8192`）共 38 行存量错误、本次相关文件 0 行。
+- 类型检查：packages/app `tsc --noEmit` 仍为全仓存量错误、`features/master` 相关 0 行（二轮补修后复跑确认）；apps/api `tsc --noEmit`（`NODE_OPTIONS=--max-old-space-size=8192`）此前 38 行存量错误、相关文件 0 行。
 - 水印：本次新增/修改的 31 个源文件 `node scripts/watermark.mjs verify --worktree` 全部覆盖（`master-i18n.tsx` 已补注水印）。
 - 未执行有副作用操作：未真实派发运行、未真实删除/改名智能体或对话。`project_ops.status` 在本地巨大脏工作树曾因多条 git 命令累计超 30s，已修复并补 2 条单测：`_git()` 加 `--no-optional-locks`（status 超时 2s、其他查询 2.5s），`_repo_info()` 区分超时与 0 脏改动（新增 `dirtyAvailable`，超时时 `dirtyCount=None`、`dirtySample=[]` 并附 `note` 说明），`handle()` 的 status 改为与部署信息、服务健康并发读取；本地巨大脏工作树实测 `handle({'action':'status'})` 耗时 **1.07s**，`pytest tests/test_project_ops_tool.py tests/test_master_projects_api.py -q` **22 passed**。
 
 ## 已知边界
 
 - `run_retry`、`handoff` 保持“预填到总管输入框、由用户点发送”的半入口，不计入直接入口；`tool_pack` 按设计仅由总管按需检索调用，不在手机端造第二套工具包 UI。
-- 记忆抽屉同时显示引擎四层与旧 `/api/memory` 分组，其中“用户画像”在两层数据都存在时会分两组展示（与既有 Web 行为一致，本次未改口径）。
-- 线上发布：随主线经由生产机 `IHUI-DEPLOYLOOP` 自动部署 API 与 ai-service（本报告同批提交含 `AGENT_NOT_FOUND`→404 映射与 `project_ops.status` 超时修复，部署后按远程 HEAD、服务状态与公网接口核验）。
+- 记忆抽屉同时显示引擎四层与旧 `/api/memory` 分组；本轮已将引擎层与旧库分组分开键控并标注“旧版 · …”，同 scope 并存时不再冲突或误删，旧库分组仅作为兼容数据源保留，不改旧接口。
+- 线上发布：已随主线经生产机 `IHUI-DEPLOYLOOP` 自动部署并经远程实测核验。2027-01-02 09:34:56 生产 HEAD 到 `24b065f6040a2e54267f33b3e17766e039131eca`，`git merge-base --is-ancestor bde3a1791c1a8709fbbcc3f88caac7bf5c782fc5 HEAD` 退出码 0（本轮 `project_ops.status` 修复与 Q4-01 合并在祖先链内）；09:39 实测 `POST http://127.0.0.1:8802/api/master/projects/ops {"action":"status"}` HTTP 200、耗时 1.961s（正值另一次蓝绿切换窗口；09:27 同接口为 0.432s）、`dirtyAvailable=true`、`dirtyCount=76`；`POST /api/master/runs/11111111-1111-4111-8111-111111111111/cancel` 返回 HTTP 404、0.325s、`detail.code=AGENT_RUN_NOT_FOUND`；蓝绿状态文件 09:38:46 切到 active=blue，三服务健康均为 ok。部署循环仍在持续跟随主线，其他会话在飞改动与全仓存量门禁不属于本次修复范围。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

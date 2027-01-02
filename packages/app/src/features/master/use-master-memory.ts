@@ -47,9 +47,13 @@ export function groupMemoryRows(rows: MemoryRow[], t?: TFunction): MasterMemoryG
     const text = (row.text ?? '').trim()
     if (!text) return
     const scope = (row.scope ?? '').trim() || 'global'
+    const scopeLabel = SCOPE_LABEL_KEYS[scope] ? tr(SCOPE_LABEL_KEYS[scope]) : scope
     const group = buckets.get(scope) ?? {
+      key: `legacy:${scope}`,
       scope,
-      label: SCOPE_LABEL_KEYS[scope] ? tr(SCOPE_LABEL_KEYS[scope]) : scope,
+      label: tr('master.memory.legacyLabel', { label: scopeLabel }),
+      hint: tr('master.memory.legacyHint'),
+      source: 'legacy',
       items: [],
     }
     group.items.push({ id: row.id ?? `${scope}-${index}`, text })
@@ -82,6 +86,7 @@ export function engineGroupsFromLayers(
       .filter((item) => item.text.length > 0)
     const labelKey = SCOPE_LABEL_KEYS[layerKey]
     groups.push({
+      key: `engine:${layerKey}`,
       scope: layerKey,
       layer: layerKey,
       source: 'engine',
@@ -141,10 +146,14 @@ export function useMasterMemory(request?: MasterRequest) {
           ? groupMemoryRows(legacyRes.data.entries, tRef.current)
           : []
       setGroups([...engineGroups, ...legacyGroups])
-      if (layersRes && !layersRes.success && engineGroups.length === 0 && legacyGroups.length === 0) {
+      if (layersRes && !layersRes.success) {
         setError(layersRes.message || tRef.current('master.memory.loadFailedShort'))
-      } else if (!layersRes && !legacyRes) {
-        setError(tRef.current('master.memory.loadNetwork'))
+      } else if (!layersRes) {
+        setError(
+          legacyRes
+            ? tRef.current('master.memory.loadFailedShort')
+            : tRef.current('master.memory.loadNetwork'),
+        )
       }
     } catch {
       setError(tRef.current('master.memory.loadNetwork'))
@@ -216,7 +225,7 @@ export function useMasterMemory(request?: MasterRequest) {
               : {
                   ...group,
                   items: group.items.map((item) =>
-                    item.id === id ? { ...item, text, ...(noise ? { noise: true } : {}) } : item,
+                    item.id === id ? { ...item, text, noise } : item,
                   ),
                 },
           ),
@@ -253,15 +262,17 @@ export function useMasterMemory(request?: MasterRequest) {
         }
         setGroups((prev) =>
           prev
-            .map((group) =>
-              group.scope !== scope
-                ? group
-                : {
-                    ...group,
-                    total: Math.max(0, (group.total ?? group.items.length) - 1),
-                    items: group.items.filter((item) => item.id !== id),
-                  },
-            )
+            .map((group) => {
+              const groupMatches = layer
+                ? group.layer === layer
+                : group.source === 'legacy' && !group.layer && group.scope === scope
+              if (!groupMatches || !group.items.some((item) => item.id === id)) return group
+              return {
+                ...group,
+                total: Math.max(0, (group.total ?? group.items.length) - 1),
+                items: group.items.filter((item) => item.id !== id),
+              }
+            })
             .filter((group) => group.items.length > 0),
         )
         return true

@@ -13,7 +13,7 @@
  *
  * 所有请求都走宿主注入的 MasterRequest，不在这里碰 fetch / token。
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MasterRequest } from './master-chat-types'
 import { resolveMasterT } from './master-i18n'
 
@@ -123,7 +123,8 @@ function mapWorkspace(raw: unknown): WorkspaceAgentItem | null {
   const definitionId = text(row.definitionId) || null
   return {
     id,
-    name: text(row.displayName) || text(row.name) || resolveMasterT()('master.opsHub.agents.unnamed'),
+    name:
+      text(row.displayName) || text(row.name) || resolveMasterT()('master.opsHub.agents.unnamed'),
     description: text(row.description),
     status: text(row.status) || 'active',
     dispatchable: row.dispatchable === true,
@@ -200,9 +201,11 @@ export function useMasterWorkspaceAgents(request?: MasterRequest) {
       prompt: string
       model: string
     }): Promise<Outcome<{ id: string }>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       const name = input.name.trim()
-      if (!name) return { ok: false, message: resolveMasterT()('master.opsHub.agents.nameRequired') }
+      if (!name)
+        return { ok: false, message: resolveMasterT()('master.opsHub.agents.nameRequired') }
       setBusyId('create')
       setError('')
       try {
@@ -236,9 +239,11 @@ export function useMasterWorkspaceAgents(request?: MasterRequest) {
       id: string,
       input: { name: string; description: string; prompt: string; model: string },
     ): Promise<Outcome<void>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       const name = input.name.trim()
-      if (!name) return { ok: false, message: resolveMasterT()('master.opsHub.agents.nameRequired') }
+      if (!name)
+        return { ok: false, message: resolveMasterT()('master.opsHub.agents.nameRequired') }
       setBusyId(id)
       setError('')
       try {
@@ -251,7 +256,8 @@ export function useMasterWorkspaceAgents(request?: MasterRequest) {
             agentModel: input.model.trim() || null,
           }),
         })
-        if (!res.success) return { ok: false, message: errorText(res, 'master.opsHub.common.saveFailed') }
+        if (!res.success)
+          return { ok: false, message: errorText(res, 'master.opsHub.common.saveFailed') }
         await refresh()
         return { ok: true, value: undefined }
       } catch {
@@ -265,7 +271,8 @@ export function useMasterWorkspaceAgents(request?: MasterRequest) {
 
   const link = useCallback(
     async (id: string): Promise<Outcome<void>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       setBusyId(id)
       setError('')
       try {
@@ -273,7 +280,8 @@ export function useMasterWorkspaceAgents(request?: MasterRequest) {
           `/api/agent-registry/workspace-agents/${encodeURIComponent(id)}/link`,
           { method: 'POST', body: JSON.stringify({}) },
         )
-        if (!res.success) return { ok: false, message: errorText(res, 'master.opsHub.common.saveFailed') }
+        if (!res.success)
+          return { ok: false, message: errorText(res, 'master.opsHub.common.saveFailed') }
         await refresh()
         return { ok: true, value: undefined }
       } catch {
@@ -287,12 +295,14 @@ export function useMasterWorkspaceAgents(request?: MasterRequest) {
 
   const remove = useCallback(
     async (id: string): Promise<Outcome<void>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       setBusyId(id)
       setError('')
       try {
         const res = await request(`/api/agents/${encodeURIComponent(id)}`, { method: 'DELETE' })
-        if (!res.success) return { ok: false, message: errorText(res, 'master.opsHub.common.deleteFailed') }
+        if (!res.success)
+          return { ok: false, message: errorText(res, 'master.opsHub.common.deleteFailed') }
         setItems((prev) => prev.filter((item) => item.id !== id))
         return { ok: true, value: undefined }
       } catch {
@@ -368,7 +378,8 @@ export function useMasterCustomRoles(request?: MasterRequest) {
         recommendedTasks: string[]
       },
     ): Promise<Outcome<void>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       setBusyId(id ?? 'create')
       setError('')
       try {
@@ -381,7 +392,8 @@ export function useMasterCustomRoles(request?: MasterRequest) {
             body: JSON.stringify(input),
           },
         )
-        if (!res.success) return { ok: false, message: errorText(res, 'master.opsHub.common.saveFailed') }
+        if (!res.success)
+          return { ok: false, message: errorText(res, 'master.opsHub.common.saveFailed') }
         await refresh()
         return { ok: true, value: undefined }
       } catch {
@@ -395,14 +407,16 @@ export function useMasterCustomRoles(request?: MasterRequest) {
 
   const remove = useCallback(
     async (id: string): Promise<Outcome<void>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       setBusyId(id)
       setError('')
       try {
         const res = await request(`/api/subagents/roles/custom/${encodeURIComponent(id)}`, {
           method: 'DELETE',
         })
-        if (!res.success) return { ok: false, message: errorText(res, 'master.opsHub.common.deleteFailed') }
+        if (!res.success)
+          return { ok: false, message: errorText(res, 'master.opsHub.common.deleteFailed') }
         setItems((prev) => prev.filter((item) => item.id !== id))
         return { ok: true, value: undefined }
       } catch {
@@ -451,9 +465,12 @@ export function useMasterProjects(request?: MasterRequest) {
     setLoading(true)
     setError('')
     try {
-      const res = await request<{ items?: unknown[]; truncated?: boolean }>('/api/master/projects', {
-        method: 'GET',
-      })
+      const res = await request<{ items?: unknown[]; truncated?: boolean }>(
+        '/api/master/projects',
+        {
+          method: 'GET',
+        },
+      )
       if (!res.success || !res.data) {
         setError(errorText(res, 'master.opsHub.common.loadFailed'))
         return
@@ -477,16 +494,20 @@ export function useMasterProjects(request?: MasterRequest) {
 
   const loadBrief = useCallback(
     async (projectPath: string): Promise<Outcome<ProjectBriefView>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       setBriefBusy(true)
       setError('')
+      setBrief(null)
       try {
         const res = await request<Record<string, unknown>>('/api/master/projects/brief', {
           method: 'GET',
           params: { projectPath },
         })
         if (!res.success || !res.data) {
-          return { ok: false, message: errorText(res, 'master.opsHub.common.loadFailed') }
+          const message = errorText(res, 'master.opsHub.common.loadFailed')
+          setError(message)
+          return { ok: false, message }
         }
         const next: ProjectBriefView = {
           name: text(res.data.name) || projectPath,
@@ -496,7 +517,9 @@ export function useMasterProjects(request?: MasterRequest) {
         setBrief(next)
         return { ok: true, value: next }
       } catch {
-        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+        const message = resolveMasterT()('master.opsHub.common.loadFailed')
+        setError(message)
+        return { ok: false, message }
       } finally {
         setBriefBusy(false)
       }
@@ -509,7 +532,8 @@ export function useMasterProjects(request?: MasterRequest) {
       action: ProjectOpsAction,
       extra?: { confirm?: boolean; reason?: string; lines?: number; keyword?: string },
     ): Promise<Outcome<Record<string, unknown>>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       setBusy(true)
       setError('')
       try {
@@ -595,7 +619,8 @@ export function useMasterTodos(request?: MasterRequest) {
 
   const claim = useCallback(
     async (id: string, assign: boolean): Promise<Outcome<void>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       setBusyId(id)
       setError('')
       try {
@@ -603,7 +628,8 @@ export function useMasterTodos(request?: MasterRequest) {
           method: 'POST',
           body: JSON.stringify({ assign }),
         })
-        if (!res.success) return { ok: false, message: errorText(res, 'master.opsHub.common.saveFailed') }
+        if (!res.success)
+          return { ok: false, message: errorText(res, 'master.opsHub.common.saveFailed') }
         await refresh()
         return { ok: true, value: undefined }
       } catch {
@@ -616,14 +642,12 @@ export function useMasterTodos(request?: MasterRequest) {
   )
 
   const resolve = useCallback(
-    async (
-      id: string,
-      status: 'resolved' | 'ignored',
-      note: string,
-    ): Promise<Outcome<void>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+    async (id: string, status: 'resolved' | 'ignored', note: string): Promise<Outcome<void>> => {
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       const trimmed = note.trim()
-      if (!trimmed) return { ok: false, message: resolveMasterT()('master.opsHub.todos.noteRequired') }
+      if (!trimmed)
+        return { ok: false, message: resolveMasterT()('master.opsHub.todos.noteRequired') }
       setBusyId(id)
       setError('')
       try {
@@ -631,7 +655,8 @@ export function useMasterTodos(request?: MasterRequest) {
           method: 'POST',
           body: JSON.stringify({ status, note: trimmed }),
         })
-        if (!res.success) return { ok: false, message: errorText(res, 'master.opsHub.common.saveFailed') }
+        if (!res.success)
+          return { ok: false, message: errorText(res, 'master.opsHub.common.saveFailed') }
         setItems((prev) => prev.filter((item) => item.id !== id))
         setTotal((prev) => Math.max(0, prev - 1))
         return { ok: true, value: undefined }
@@ -654,7 +679,8 @@ function mapRegistryDefinition(raw: unknown): RegistryDefinitionItem | null {
   return {
     id,
     name: text(row.name),
-    displayName: text(row.displayName) || text(row.name) || resolveMasterT()('master.opsHub.registry.unnamed'),
+    displayName:
+      text(row.displayName) || text(row.name) || resolveMasterT()('master.opsHub.registry.unnamed'),
     status: text(row.status) || 'active',
     role: text(row.role),
     scope: text(row.scope),
@@ -672,9 +698,11 @@ export function useMasterRegistryDefinitions(
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
+  const requestSeq = useRef(0)
 
   const refresh = useCallback(async () => {
     if (!request) return
+    const seq = ++requestSeq.current
     setLoading(true)
     setError('')
     try {
@@ -686,6 +714,7 @@ export function useMasterRegistryDefinitions(
           ...(view === 'deleted' ? { status: 'deleted' } : {}),
         },
       })
+      if (seq !== requestSeq.current) return
       if (!res.success || !res.data) {
         setError(errorText(res, 'master.opsHub.common.loadFailed'))
         return
@@ -696,9 +725,11 @@ export function useMasterRegistryDefinitions(
           .filter((row): row is RegistryDefinitionItem => row !== null),
       )
     } catch {
-      setError(resolveMasterT()('master.opsHub.common.loadFailed'))
+      if (seq === requestSeq.current) {
+        setError(resolveMasterT()('master.opsHub.common.loadFailed'))
+      }
     } finally {
-      setLoading(false)
+      if (seq === requestSeq.current) setLoading(false)
     }
   }, [request, view])
 
@@ -708,7 +739,8 @@ export function useMasterRegistryDefinitions(
 
   const clone = useCallback(
     async (id: string): Promise<Outcome<RegistryDefinitionItem>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       setBusyId(id)
       setError('')
       try {
@@ -736,7 +768,8 @@ export function useMasterRegistryDefinitions(
 
   const restore = useCallback(
     async (id: string): Promise<Outcome<RegistryDefinitionItem>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       setBusyId(id)
       setError('')
       try {
@@ -753,7 +786,16 @@ export function useMasterRegistryDefinitions(
           ok: true,
           value:
             restored ??
-            ({ id, name: '', displayName: '', status: 'active', role: '', scope: '', version: 0, description: '' } as RegistryDefinitionItem),
+            ({
+              id,
+              name: '',
+              displayName: '',
+              status: 'active',
+              role: '',
+              scope: '',
+              version: 0,
+              description: '',
+            } as RegistryDefinitionItem),
         }
       } catch {
         return { ok: false, message: resolveMasterT()('master.opsHub.registry.restoreFailed') }
@@ -821,7 +863,8 @@ export function useMasterRuns(request?: MasterRequest) {
 
   const loadArtifacts = useCallback(
     async (runId: string): Promise<Outcome<MasterOpsRunArtifacts>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       setBusyId(runId)
       try {
         const res = await request<{ items?: unknown[]; count?: number }>(
@@ -848,14 +891,16 @@ export function useMasterRuns(request?: MasterRequest) {
 
   const cancel = useCallback(
     async (runId: string): Promise<Outcome<void>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       setBusyId(runId)
       try {
         const res = await request(`/api/master/runs/${encodeURIComponent(runId)}/cancel`, {
           method: 'POST',
           body: JSON.stringify({}),
         })
-        if (!res.success) return { ok: false, message: errorText(res, 'master.opsHub.runs.cancelFailed') }
+        if (!res.success)
+          return { ok: false, message: errorText(res, 'master.opsHub.runs.cancelFailed') }
         await refresh()
         return { ok: true, value: undefined }
       } catch {
@@ -873,7 +918,8 @@ export function useMasterRuns(request?: MasterRequest) {
       definitionId?: string
       name?: string
     }): Promise<Outcome<{ runId: string }>> => {
-      if (!request) return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
+      if (!request)
+        return { ok: false, message: resolveMasterT()('master.opsHub.common.loadFailed') }
       const goal = input.goal.trim()
       if (!goal) return { ok: false, message: resolveMasterT()('master.opsHub.runs.goalRequired') }
       setDispatching(true)
