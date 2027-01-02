@@ -33,7 +33,6 @@ import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import {
   chargeMediaPoints,
   ensureMediaPointsBalance,
-  releaseMediaPointsHold,
 } from '../services/media-billing.js'
 import {
   assertPaidChannelRequestAllowed,
