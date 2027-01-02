@@ -4657,10 +4657,13 @@ def _mouse_wheel_reply(wheel: tuple[int, int, str, int]) -> str:
 
 _REVERSIBLE_PARTIAL_BANNED_RE = re.compile(
     r"什么|怎么|为什么|为啥|哪|吗|点击|点开|双击|右击|拖|打开|关闭|删除|最小化|最大化|"
-    r"截图|截屏|标注|输入|粘贴|复制|窗口|桌面|中间|中心|角落|屏幕|显示器|任务栏"
+    r"截图|截屏|标注|输入|粘贴|复制|桌面|中间|中心|角落|屏幕|显示器|任务栏"
 )
 _MOUSE_PARTIAL_SUBJECT_RE = re.compile(
     r"^(?:把|将)?(?:我的|我)?(?:鼠标|光标|指针)(?:光标|指针|箭头)?(?P<rest>.*)$"
+)
+_WINDOW_PARTIAL_SUBJECT_RE = re.compile(
+    r"^(?:把|将|让)?(?:(?:当前|这个|现在这个|当前活动|活动|我的)?窗口)(?P<rest>.*)$"
 )
 _MOUSE_PARTIAL_DIR_RE = re.compile(
     r"^(?:(?:移动|平移|移|挪动|挪|走|动|去|到|向|往|朝|网)(?:到|向|往|朝)?)?"
@@ -4672,12 +4675,71 @@ _PARTIAL_MOUSE_TAIL_RE = re.compile(
 )
 
 
+def _parse_partial_translation(rest: str) -> tuple[str, int, int, bool] | None:
+    """解析“往右/向右移50像素/挪一点”这类相对位移前缀(鼠标与窗口共用)。
+
+    返回 (方向, dx, dy, 是否明确像素数);前缀没给数量时先用默认 80 像素探路。
+    """
+    dir_match = _MOUSE_PARTIAL_DIR_RE.match(rest)
+    if dir_match is None:
+        return None
+    direction = dir_match.group("dir")
+    tail = dir_match.group("tail")
+    explicit = False
+    magnitude: int | None = None
+    unit_match = re.search(
+        r"(?P<num>[0-9]+|[零〇一二两三四五六七八九十百千]+)(?:个)?(?:像素|px)",
+        tail,
+        re.IGNORECASE,
+    )
+    if unit_match is not None:
+        magnitude = _parse_relative_mouse_number(unit_match.group("num"))
+        explicit = True
+        tail = tail[: unit_match.start()] + tail[unit_match.end() :]
+    else:
+        digits_match = re.search(r"[0-9]+", tail)
+        if digits_match is not None:
+            magnitude = _parse_relative_mouse_number(digits_match.group(0))
+            explicit = True
+            tail = tail[: digits_match.start()] + tail[digits_match.end() :]
+    if explicit and (magnitude is None or not (1 <= magnitude <= _RELATIVE_MOUSE_MAX_PX)):
+        return None
+    if not _PARTIAL_MOUSE_TAIL_RE.fullmatch(tail):
+        return None
+    sign_x, sign_y = _RELATIVE_MOUSE_SIGNS.get(direction, (0, 0))
+    if sign_x == 0 and sign_y == 0:
+        return None
+    final_magnitude = magnitude if magnitude is not None else _RELATIVE_MOUSE_DEFAULT_PX
+    return direction, sign_x * final_magnitude, sign_y * final_magnitude, explicit
+
+
+def _is_reversible_window_action(action: dict[str, Any]) -> bool:
+    """只有 move_window 的相对位移/缩放(dx/dy/dw/dh)可先行并反向抵消。"""
+    if not isinstance(action, dict) or action.get("action") != "move_window":
+        return False
+    if not set(action).issubset({"action", "dx", "dy", "dw", "dh"}):
+        return False
+    changed = False
+    for key in ("dx", "dy", "dw", "dh"):
+        if key not in action:
+            continue
+        value = action[key]
+        if isinstance(value, bool) or not isinstance(value, int):
+            return False
+        if value == 0:
+            continue
+        if abs(value) > _RELATIVE_MOUSE_MAX_PX:
+            return False
+        changed = True
+    return changed
+
+
 def _partial_reversible_intent(goal: str) -> dict[str, Any] | None:
     """识别还没说完的可逆口令前缀(只用于投机先行执行,范围很窄)。
 
-    只接鼠标相对位移和滚轮滚动两类;遇到疑问、复合动作或不可逆词直接放弃,
-    前缀里没出现的数量先用保守临时值(鼠标默认 80 像素、滚轮先 1 格),等最终
-    转写再按真实目标补齐或回滚。
+    只接鼠标相对位移、窗口相对平移和滚轮滚动;遇到疑问、复合动作或不可逆词
+    直接放弃,前缀里没出现的数量先用保守临时值(默认 80 像素、滚轮先 1 格),
+    等最终转写再按真实目标补齐或回滚。
     """
     compact = _compact_goal_text(goal)
     compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", compact)
@@ -4689,43 +4751,31 @@ def _partial_reversible_intent(goal: str) -> dict[str, Any] | None:
 
     mouse_match = _MOUSE_PARTIAL_SUBJECT_RE.match(stripped)
     if mouse_match is not None:
-        rest = mouse_match.group("rest")
-        dir_match = _MOUSE_PARTIAL_DIR_RE.match(rest)
-        if dir_match is None:
+        parsed = _parse_partial_translation(mouse_match.group("rest"))
+        if parsed is None:
             return None
-        direction = dir_match.group("dir")
-        tail = dir_match.group("tail")
-        explicit = False
-        magnitude: int | None = None
-        unit_match = re.search(
-            r"(?P<num>[0-9]+|[零〇一二两三四五六七八九十百千]+)(?:个)?(?:像素|px)",
-            tail,
-            re.IGNORECASE,
-        )
-        if unit_match is not None:
-            magnitude = _parse_relative_mouse_number(unit_match.group("num"))
-            explicit = True
-            tail = tail[: unit_match.start()] + tail[unit_match.end() :]
-        else:
-            digits_match = re.search(r"[0-9]+", tail)
-            if digits_match is not None:
-                magnitude = _parse_relative_mouse_number(digits_match.group(0))
-                explicit = True
-                tail = tail[: digits_match.start()] + tail[digits_match.end() :]
-        if explicit and (
-            magnitude is None or not (1 <= magnitude <= _RELATIVE_MOUSE_MAX_PX)
-        ):
-            return None
-        if not _PARTIAL_MOUSE_TAIL_RE.fullmatch(tail):
-            return None
-        sign_x, sign_y = _RELATIVE_MOUSE_SIGNS.get(direction, (0, 0))
-        if sign_x == 0 and sign_y == 0:
-            return None
-        final_magnitude = magnitude if magnitude is not None else _RELATIVE_MOUSE_DEFAULT_PX
+        direction, dx, dy, explicit = parsed
         return {
             "kind": "mouse_move",
-            "dx": sign_x * final_magnitude,
-            "dy": sign_y * final_magnitude,
+            "dx": dx,
+            "dy": dy,
+            "direction": direction,
+            "explicit": explicit,
+            "provisional": True,
+        }
+
+    window_match = _WINDOW_PARTIAL_SUBJECT_RE.match(stripped)
+    if window_match is not None:
+        parsed = _parse_partial_translation(window_match.group("rest"))
+        if parsed is None:
+            return None
+        direction, dx, dy, explicit = parsed
+        return {
+            "kind": "window_move",
+            "dx": dx,
+            "dy": dy,
+            "dw": 0,
+            "dh": 0,
             "direction": direction,
             "explicit": explicit,
             "provisional": True,
@@ -4784,9 +4834,11 @@ def reversible_desktop_intent(
 ) -> dict[str, Any] | None:
     """返回可逆桌面动作的规范化意图(意图先行运行时唯一的解析入口)。
 
-    完整口令复用 ``_mouse_relative_move`` / ``_mouse_wheel_goal`` 现有解析;
+    完整口令复用 ``_mouse_relative_move`` / ``_mouse_wheel_goal`` /
+    ``_window_move_goal`` 现有解析,窗口只收相对平移/缩放(dx/dy/dw/dh);
     ``allow_partial=True`` 时允许识别话还没说完的前缀,只用临时数量先做可回滚
-    的先行执行。点击、拖拽、打开、关闭等不可逆动作永远不在这里放行。
+    的先行执行。点击、拖拽、打开、关闭、窗口最小化/最大化/贴边/跨屏等不可逆
+    或不可精确抵消动作永远不在这里放行。
     """
     clean = _normalize_text(goal)
     if not clean or len(clean) > MAX_GOAL_CHARS:
@@ -4819,6 +4871,21 @@ def reversible_desktop_intent(
             "provisional": False,
             "reply": _mouse_wheel_reply(wheel),
         }
+    window = _window_move_goal(clean)
+    if window is not None:
+        action_payload, reply = window
+        if _is_reversible_window_action(action_payload):
+            return {
+                "kind": "window_move",
+                "dx": int(action_payload.get("dx") or 0),
+                "dy": int(action_payload.get("dy") or 0),
+                "dw": int(action_payload.get("dw") or 0),
+                "dh": int(action_payload.get("dh") or 0),
+                "direction": "",
+                "explicit": True,
+                "provisional": False,
+                "reply": reply,
+            }
     if not allow_partial:
         return None
     partial = _partial_reversible_intent(clean)

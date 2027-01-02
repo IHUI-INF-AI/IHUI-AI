@@ -9,3 +9,4 @@ country.mmdb
 wintun.dll
 # 运行期日志（万一有人把数据目录指到这里）
 *.log
+ihui-net-accel.exe

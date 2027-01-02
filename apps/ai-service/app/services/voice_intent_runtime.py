@@ -1,12 +1,19 @@
-"""意图先行运行时 V0:把“听完整句再动手”改成可回滚的先行执行。
+"""意图先行运行时 V0.1:把“听完整句再动手”改成可回滚的先行执行。
+
+覆盖三类可精确反向抵消的可逆动作:
+  - 相对鼠标位移(mouse_move absolute=false);
+  - 滚轮滚动(mouse_scroll);
+  - 当前窗口相对平移/缩放(move_window dx/dy/dw/dh)。
 
 设计要点:
-  - 只接可逆动作(相对鼠标位移、滚轮滚动),点击/打开/删除等不可逆动作永远走原链路;
+  - 点击、拖拽、打开、关闭、删除、窗口最小化/最大化/贴边/跨屏等不可逆或不可精确
+    抵消的动作永远走原链路;
   - 说话过程中用分片转写喂给解析器,够早识别出可逆意图就立即通过既有 desktop_act
-    先行执行(临时数量可后补,差额按反向相对动作补齐);
-  - 最终转写到达时:一致则提交(不再二次执行),不一致或变成普通聊天则按反向动作回滚,
-    再把这一轮交回原语音回合链路正常处理;
-  - 每次动作都按实际成功位移记账,回滚按累计位移反向抵消,所有步骤进事件日志可审计。
+    先行执行(临时数量可后补,差额按反向相对量补齐);
+  - 最终转写到达时:一致则提交(不再二次执行),不一致或变成普通聊天则按反向动作
+    回滚,再把这一轮交回原语音回合链路正常处理;
+  - 每次动作都按实际成功位移记账(四个轴 dx/dy/dw/dh),回滚按累计位移反向抵消,
+    所有步骤进事件日志可审计。
 """
 
 from __future__ import annotations
@@ -29,8 +36,10 @@ class IntentSpec:
     """一条可逆桌面意图的规范化参数(只描述可反向抵消的相对动作)。"""
 
     kind: str
-    dx: int
-    dy: int
+    dx: int = 0
+    dy: int = 0
+    dw: int = 0
+    dh: int = 0
     direction: str = ""
     explicit: bool = False
     notches: int = 0
@@ -41,23 +50,44 @@ class IntentSpec:
             kind=str(parsed.get("kind") or ""),
             dx=int(parsed.get("dx") or 0),
             dy=int(parsed.get("dy") or 0),
+            dw=int(parsed.get("dw") or 0),
+            dh=int(parsed.get("dh") or 0),
             direction=str(parsed.get("direction") or ""),
             explicit=bool(parsed.get("explicit")),
             notches=int(parsed.get("notches") or 0),
         )
 
-    def action_payload(self, dx: int, dy: int) -> dict[str, Any]:
-        if dx == 0 and dy == 0:
-            return {}
+    def axes(self) -> tuple[str, ...]:
+        if self.kind == "window_move":
+            return ("dx", "dy", "dw", "dh")
+        return ("dx", "dy")
+
+    def values(self) -> dict[str, int]:
+        return {"dx": self.dx, "dy": self.dy, "dw": self.dw, "dh": self.dh}
+
+    def action_payload(self, delta: dict[str, int]) -> dict[str, Any]:
+        dx = int(delta.get("dx") or 0)
+        dy = int(delta.get("dy") or 0)
         if self.kind == "mouse_move":
-            return {"action": "mouse_move", "x": int(dx), "y": int(dy), "absolute": False}
+            if dx == 0 and dy == 0:
+                return {}
+            return {"action": "mouse_move", "x": dx, "y": dy, "absolute": False}
         if self.kind == "mouse_scroll":
-            return {"action": "mouse_scroll", "deltaX": int(dx), "deltaY": int(dy)}
+            if dx == 0 and dy == 0:
+                return {}
+            return {"action": "mouse_scroll", "deltaX": dx, "deltaY": dy}
+        if self.kind == "window_move":
+            payload: dict[str, Any] = {"action": "move_window"}
+            for key in ("dx", "dy", "dw", "dh"):
+                value = int(delta.get(key) or 0)
+                if value:
+                    payload[key] = value
+            return payload if len(payload) > 1 else {}
         return {}
 
 
 class VoiceIntentRuntime:
-    """单条语音连接的意图先行运行时(状态机 + 累计位移账本 + 回滚)。"""
+    """单条语音连接的意图先行运行时(状态机 + 四轴账本 + 回滚)。"""
 
     def __init__(
         self,
@@ -73,8 +103,7 @@ class VoiceIntentRuntime:
         self.generation = 0
         self.status = "idle"
         self.spec: IntentSpec | None = None
-        self.applied_dx = 0
-        self.applied_dy = 0
+        self.applied: dict[str, int] = {}
         self.first_effect_at: float | None = None
         self.last_voiced_at: float | None = None
         self.sealed = False
@@ -97,8 +126,7 @@ class VoiceIntentRuntime:
         self.generation += 1
         self.status = "idle"
         self.spec = None
-        self.applied_dx = 0
-        self.applied_dy = 0
+        self.applied = {}
         self.first_effect_at = None
         self.last_voiced_at = None
         self.sealed = False
@@ -122,9 +150,9 @@ class VoiceIntentRuntime:
         return self.status in ("idle", "committed", "rolled_back", "rollback_failed")
 
     async def _apply_delta(
-        self, spec: IntentSpec, dx: int, dy: int
+        self, spec: IntentSpec, delta: dict[str, int]
     ) -> tuple[bool, str]:
-        payload = spec.action_payload(dx, dy)
+        payload = spec.action_payload(delta)
         if not payload:
             return True, ""
         try:
@@ -139,33 +167,44 @@ class VoiceIntentRuntime:
         error = str(result.get("errorCode") or result.get("error") or "desktop_action_failed")
         return False, error
 
+    @staticmethod
+    def _event_motion(delta: dict[str, int]) -> dict[str, int]:
+        motion: dict[str, int] = {
+            "dx": int(delta.get("dx") or 0),
+            "dy": int(delta.get("dy") or 0),
+        }
+        for key in ("dw", "dh"):
+            value = int(delta.get(key) or 0)
+            if value:
+                motion[key] = value
+        return motion
+
     async def _rollback_locked(self, reason: str) -> bool:
-        if self.spec is None or (self.applied_dx == 0 and self.applied_dy == 0):
+        if self.spec is None or not any(self.applied.values()):
+            if self.spec is not None:
+                self.applied = {axis: 0 for axis in self.spec.axes()}
             return True
         spec = self.spec
-        rollback_dx, rollback_dy = -self.applied_dx, -self.applied_dy
-        ok, error = await self._apply_delta(spec, rollback_dx, rollback_dy)
+        rollback = {axis: -value for axis, value in self.applied.items() if value}
+        ok, error = await self._apply_delta(spec, rollback)
         now = self._clock()
         if ok:
             self.events.append(
                 {
                     "phase": "rollback",
                     "kind": spec.kind,
-                    "dx": rollback_dx,
-                    "dy": rollback_dy,
+                    **self._event_motion(rollback),
                     "at": now,
                     "reason": reason,
                 }
             )
-            self.applied_dx = 0
-            self.applied_dy = 0
+            self.applied = {axis: 0 for axis in self.applied}
             return True
         self.events.append(
             {
                 "phase": "rollback_failed",
                 "kind": spec.kind,
-                "dx": rollback_dx,
-                "dy": rollback_dy,
+                **self._event_motion(rollback),
                 "at": now,
                 "reason": reason,
                 "error": error,
@@ -189,25 +228,30 @@ class VoiceIntentRuntime:
             if not target.kind:
                 return False
             if self.spec is None or self.spec.kind != target.kind:
-                if self.spec is not None and (self.applied_dx or self.applied_dy):
+                if self.spec is not None and any(self.applied.values()):
                     if not await self._rollback_locked("kind_changed"):
                         self.status = "failed"
                         return False
-                self.applied_dx = 0
-                self.applied_dy = 0
+                self.applied = {axis: 0 for axis in target.axes()}
+            else:
+                for axis in target.axes():
+                    self.applied.setdefault(axis, 0)
             self.spec = target
-            delta_dx = target.dx - self.applied_dx
-            delta_dy = target.dy - self.applied_dy
-            if delta_dx == 0 and delta_dy == 0:
+            target_values = target.values()
+            delta = {
+                axis: target_values[axis] - self.applied.get(axis, 0)
+                for axis in target.axes()
+            }
+            if not any(delta.values()):
                 self.status = "leading"
                 return True
-            ok, error = await self._apply_delta(target, delta_dx, delta_dy)
+            ok, error = await self._apply_delta(target, delta)
             if not ok:
                 self.status = "failed"
                 self.last_error = error
                 return False
-            self.applied_dx += delta_dx
-            self.applied_dy += delta_dy
+            for axis, value in delta.items():
+                self.applied[axis] = self.applied.get(axis, 0) + value
             now = self._clock()
             if self.first_effect_at is None:
                 self.first_effect_at = now
@@ -216,20 +260,19 @@ class VoiceIntentRuntime:
                 {
                     "phase": "speculative",
                     "kind": target.kind,
-                    "dx": delta_dx,
-                    "dy": delta_dy,
+                    **self._event_motion(delta),
                     "at": now,
-                    "totalDx": self.applied_dx,
-                    "totalDy": self.applied_dy,
+                    "totalDx": self.applied.get("dx", 0),
+                    "totalDy": self.applied.get("dy", 0),
+                    "totalDw": self.applied.get("dw", 0),
+                    "totalDh": self.applied.get("dh", 0),
                 }
             )
             logger.debug(
-                "[voice-intent] 先行执行 %s dx=%s dy=%s -> 累计(%s,%s)",
+                "[voice-intent] 先行执行 %s delta=%s -> 累计(%s)",
                 target.kind,
-                delta_dx,
-                delta_dy,
-                self.applied_dx,
-                self.applied_dy,
+                self._event_motion(delta),
+                dict(self.applied),
             )
             return True
 
@@ -240,8 +283,10 @@ class VoiceIntentRuntime:
         return {
             "status": self.status,
             "kind": self.spec.kind if self.spec is not None else None,
-            "appliedDx": self.applied_dx,
-            "appliedDy": self.applied_dy,
+            "appliedDx": self.applied.get("dx", 0),
+            "appliedDy": self.applied.get("dy", 0),
+            "appliedDw": self.applied.get("dw", 0),
+            "appliedDh": self.applied.get("dh", 0),
             "firstEffectAt": self.first_effect_at,
             "lastVoicedAt": self.last_voiced_at,
             "leadMs": lead_ms,
@@ -256,48 +301,48 @@ class VoiceIntentRuntime:
                 if self.status in ("failed", "rollback_failed"):
                     self.status = "idle"
                 return None
-            settled_snapshot = None
             final_parsed = (
                 None
                 if self.status == "failed"
                 else voice_desktop_actions.reversible_desktop_intent(text, allow_partial=False)
             )
             matched = False
+            target: IntentSpec | None = None
             if final_parsed is not None:
                 target = IntentSpec.from_parsed(final_parsed)
-                matched = (
-                    target.kind == self.spec.kind
-                    and target.dx == self.spec.dx
-                    and target.dy == self.spec.dy
-                )
-            if matched and final_parsed is not None:
-                delta_dx = self.spec.dx - self.applied_dx
-                delta_dy = self.spec.dy - self.applied_dy
-                if delta_dx or delta_dy:
-                    ok, error = await self._apply_delta(self.spec, delta_dx, delta_dy)
+                matched = target.kind == self.spec.kind and target.values() == self.spec.values()
+            if matched and target is not None:
+                target_values = target.values()
+                delta = {
+                    axis: target_values[axis] - self.applied.get(axis, 0)
+                    for axis in target.axes()
+                }
+                if any(delta.values()):
+                    ok, error = await self._apply_delta(target, delta)
                     if not ok:
                         self.last_error = error
                         rollback_ok = await self._rollback_locked("reconcile_failed")
                         self.status = "rolled_back" if rollback_ok else "rollback_failed"
                         return {"reply": None, "metrics": self.snapshot()}
-                    self.applied_dx += delta_dx
-                    self.applied_dy += delta_dy
+                    for axis, value in delta.items():
+                        self.applied[axis] = self.applied.get(axis, 0) + value
                     self.events.append(
                         {
                             "phase": "reconcile",
-                            "kind": self.spec.kind,
-                            "dx": delta_dx,
-                            "dy": delta_dy,
+                            "kind": target.kind,
+                            **self._event_motion(delta),
                             "at": self._clock(),
-                            "totalDx": self.applied_dx,
-                            "totalDy": self.applied_dy,
+                            "totalDx": self.applied.get("dx", 0),
+                            "totalDy": self.applied.get("dy", 0),
+                            "totalDw": self.applied.get("dw", 0),
+                            "totalDh": self.applied.get("dh", 0),
                         }
                     )
                 self.status = "committed"
                 self.events.append(
                     {
                         "phase": "commit",
-                        "kind": self.spec.kind,
+                        "kind": target.kind,
                         "dx": 0,
                         "dy": 0,
                         "at": self._clock(),
