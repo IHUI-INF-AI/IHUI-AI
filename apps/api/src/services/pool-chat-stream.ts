@@ -231,6 +231,16 @@ function writeSse(reply: FastifyReply, event: Record<string, unknown> | string):
   }
 }
 
+function buildToolReceiptSummary(calls: PoolChatToolCall[]): string {
+  if (calls.length === 0) return ''
+  const lines = calls.slice(0, 8).map((call) => {
+    const name = call.name || '工具'
+    return `- ${name}：${call.isError ? '调用未成功' : '已完成'}`
+  })
+  if (calls.length > 8) lines.push(`- 另有 ${calls.length - 8} 次工具调用已完成`)
+  return `已执行 ${calls.length} 次工具调用：\n${lines.join('\n')}`
+}
+
 function parseSsePayload(line: string): Record<string, unknown> | null {
   const trimmed = line.trim()
   if (!trimmed || trimmed.startsWith(':')) return null
@@ -622,6 +632,31 @@ export async function streamPoolChat(
     await emitComplete()
   }
 
+  // 2027-01-03:工具已经真实执行但收口轮空回/后续上游失败时,不发失败卡或空 [DONE],
+  // 用已执行工具回执合成一条正常答复(同步推给前端并落库),用户始终能拿到可用结果。
+  const finishWithToolReceiptFallback = async (): Promise<boolean> => {
+    if (finalContent.trim() || allToolCalls.length === 0) return false
+    const summary = buildToolReceiptSummary(allToolCalls)
+    if (!summary.trim()) return false
+    if (firstTokenAt === null) firstTokenAt = Date.now()
+    writeSse(reply, {
+      id: `chatcmpl-tool-receipt-${Date.now()}`,
+      object: 'chat.completion.chunk',
+      created: Math.floor(Date.now() / 1000),
+      model: input.model,
+      choices: [
+        {
+          index: 0,
+          delta: { role: 'assistant', content: summary },
+          finish_reason: null,
+        },
+      ],
+    })
+    finalContent = summary
+    await finish()
+    return true
+  }
+
   try {
     let activeModel = input.model
     // 工具轮次用尽不再判整轮失败(2027-01-02 深修):最多 maxRounds 轮工具后,
@@ -723,6 +758,11 @@ export async function streamPoolChat(
 
       if (!result) {
         finalContent = roundContentParts.filter(Boolean).join('\n\n')
+        if (finalContent.trim()) {
+          await finish()
+          return
+        }
+        if (await finishWithToolReceiptFallback()) return
         writeSse(reply, {
           type: 'error',
           message: '当前号池没有可用账号承接这个模型,请切换到平台模型或稍后重试',
@@ -734,6 +774,11 @@ export async function streamPoolChat(
       if (!result.ok) {
         finalContent = roundContentParts.filter(Boolean).join('\n\n')
         const paidBlocked = result.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'
+        if (!paidBlocked && finalContent.trim()) {
+          await finish()
+          return
+        }
+        if (!paidBlocked && (await finishWithToolReceiptFallback())) return
         writeSse(reply, {
           type: 'error',
           message: paidBlocked ? result.reason : `号池上游失败:${result.reason}`,
@@ -833,6 +878,11 @@ export async function streamPoolChat(
           }
         }
         finalContent = [...roundContentParts, lastRoundText].filter(Boolean).join('\n\n')
+        if (finalContent.trim()) {
+          await finish()
+          return
+        }
+        if (await finishWithToolReceiptFallback()) return
         writeSse(reply, {
           type: 'error',
           message: `号池上游流异常:${stats.streamError}`,
@@ -849,6 +899,7 @@ export async function streamPoolChat(
         finalContent = [...roundContentParts, stats.responseText.trim()]
           .filter(Boolean)
           .join('\n\n')
+        if (!finalContent.trim() && (await finishWithToolReceiptFallback())) return
         await finish()
         return
       }
@@ -994,6 +1045,7 @@ export async function streamPoolChat(
       await finish()
       return
     }
+    if (await finishWithToolReceiptFallback()) return
     writeSse(reply, {
       type: 'error',
       message: '本轮没有生成内容,请稍后重试',
@@ -1010,6 +1062,7 @@ export async function streamPoolChat(
         await finish()
         return
       }
+      if (await finishWithToolReceiptFallback()) return
       writeSse(reply, {
         type: 'error',
         message: '号池通道执行失败,请稍后重试或切换平台模型',

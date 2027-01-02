@@ -349,6 +349,35 @@ describe('streamPoolChat', () => {
     )
   })
 
+  it('收口轮仍空回复时用已执行工具回执兜底,不空收尾也不发失败卡', async () => {
+    hoisted.forwardResults = Array.from({ length: 5 }, () => ({
+      ok: true,
+      response: new Response(''),
+      channel: { providerCode: 'workbuddy' },
+    }))
+    hoisted.pipeLines = [
+      ...Array.from({ length: 4 }, (_, i) => [
+        `data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-${i}","function":{"name":"hr_employee_lookup","arguments":"{}"}}]}}]}\n\n`,
+      ]),
+      [],
+    ]
+    hoisted.responseTexts = ['', '', '', '', '']
+    const { reply, chunks } = makeReply()
+    const onComplete = vi.fn(async (_result: { content?: string }) => {})
+    await streamPoolChat(request, reply, {
+      model: 'workbuddy/hy4flash-free',
+      messages: [],
+      agentTools: ['hr_employee_lookup'],
+      onComplete,
+    })
+    expect(frame(chunks, 'error')).toHaveLength(0)
+    expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(1)
+    expect(chunks.join('')).toContain('已执行 4 次工具调用')
+    expect(chunks.join('')).toContain('hr_employee_lookup')
+    expect(onComplete).toHaveBeenCalledTimes(1)
+    expect(onComplete.mock.calls[0]?.[0]?.content).toContain('已执行 4 次工具调用')
+  })
+
   it('单个工具调用抛错不再打死整轮:降级成 isError 工具结果回灌,模型继续作答', async () => {
     hoisted.toolThrow = true
     hoisted.forwardResults = [
