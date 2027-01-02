@@ -75,5 +75,5 @@
     "words": 6,
     "nameChars": 96
   },
-  "note": "2027-01-02：Regular/Medium/Bold 换为官方完整 HarmonyOS Sans SC 字库；Thin/Light 暂保留原声明的代码用字子集"
+  "note": "2027-01-02：Regular/Medium/Bold 换为官方完整 HarmonyOS Sans SC 字库；Thin/Light 暂保留原声明的代码用字子集 2027-01-02 第55批：全项目统一为官方完整四档字库（Light 300/Regular 400/Medium 500/Bold 600-800），Web 旧窄子集资产已删除，本清单仅保留历史子集棘轮基线用途。"
 }

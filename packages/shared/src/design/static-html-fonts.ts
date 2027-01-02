@@ -3,11 +3,11 @@
 
 /**
  * 静态 HTML / 服务端直出页面的项目统一字体单一真相源。
- * 与 Web 全站一致：HarmonyOS Sans SC UI（Regular 400 / Medium 500 / Bold 600 700）。
+ * 与 Web 全站一致：HarmonyOS Sans SC 四档完整官方字库（Light 300 / Regular 400 / Medium 500 / Bold 600 800）。
  * 页面在哪个源下运行，就从该源的 /fonts/* 取字体（API 服务自己也挂了 /fonts/*）。
  */
 export const IHUI_STATIC_FONT_STACK =
-  "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+  "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
 /**
  * 导出 / 离线 HTML 使用的公网字体源。
@@ -17,16 +17,17 @@ export const IHUI_STATIC_FONT_STACK =
 export const IHUI_OFFLINE_FONT_BASE_URL = 'https://api.aizhs.top/fonts'
 
 export const IHUI_STATIC_FONT_FACES = [
+  { file: 'HarmonyOS_SansSC_Light.woff2', weight: '300' },
   { file: 'HarmonyOS_SansSC_Regular.gb2312-l12.woff2', weight: '400' },
   { file: 'HarmonyOS_SansSC_Medium.gb2312-l1.woff2', weight: '500' },
-  { file: 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2', weight: '600 700' },
+  { file: 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2', weight: '600 800' },
 ] as const
 
 export function ihuiStaticFontFaceCss(baseUrl = '/fonts'): string {
   const base = String(baseUrl || '/fonts').replace(/\/+$/, '')
   return IHUI_STATIC_FONT_FACES.map(
     (face) =>
-      `@font-face{font-family:'HarmonyOS Sans SC UI';src:url('${base}/${face.file}') format('woff2');font-weight:${face.weight};font-style:normal;font-display:swap}`,
+      `@font-face{font-family:'HarmonyOS Sans SC';src:url('${base}/${face.file}') format('woff2');font-weight:${face.weight};font-style:normal;font-display:swap}`,
   ).join('')
 }
 

@@ -73,7 +73,7 @@ const C = {
   cyan: '#22D3EE', green: '#22C55E', gold: '#F59E0B', gold2: '#FBBF24', red: '#EF4444',
   white: '#FFFFFF', grey: '#9CA3AF', greyL: '#E5E7EB', silver: '#C0C7D1', bronze: '#CD7F32',
 }
-const FONT = "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+const FONT = "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
 // ── AI 基图清单(staging,统一底部 10% 裁切去水印)──────────────────────────
 const STAGING_FILES = {

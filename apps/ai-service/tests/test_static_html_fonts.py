@@ -20,10 +20,12 @@ def test_font_style_tag_prefers_same_origin_and_falls_back_to_public_origin() ->
     tag = font_style_tag()
     assert 'data-ihui-fonts="v1"' in tag
     assert "@font-face" in tag
-    assert "font-family:'HarmonyOS Sans SC UI'" in tag
+    assert "font-family:'HarmonyOS Sans SC'" in tag
     assert FONT_STACK in tag
     assert "kbd, kbd *" not in tag
+    assert "font-weight:300" in tag
     for filename in (
+        "HarmonyOS_SansSC_Light.woff2",
         "HarmonyOS_SansSC_Regular.gb2312-l12.woff2",
         "HarmonyOS_SansSC_Medium.gb2312-l1.woff2",
         "HarmonyOS_SansSC_Bold.gb2312-l1.woff2",
@@ -36,7 +38,7 @@ def test_embedded_font_style_tag_is_self_contained_woff2() -> None:
     tag = embedded_font_style_tag()
     assert 'data-ihui-fonts="v1"' in tag
     assert "data:font/woff2;base64," in tag
-    assert "font-family:'HarmonyOS Sans SC UI'" in tag
+    assert "font-family:'HarmonyOS Sans SC'" in tag
     assert "https://" not in tag
     assert "http://" not in tag
 
@@ -60,7 +62,7 @@ def test_python_report_and_chart_html_include_font_face_and_project_stack() -> N
     chart = chart_tools._render_html("测试图表", {"xAxis": {"type": "category", "data": ["A"]}, "series": [{"type": "bar", "data": [1]}]})
     assert 'data-ihui-fonts="v1"' in chart
     assert f"font-family:{FONT_STACK}" in chart
-    assert "font-family:'HarmonyOS Sans SC UI'" in chart
+    assert "font-family:'HarmonyOS Sans SC'" in chart
 
 def test_ensure_font_style_tag_is_idempotent() -> None:
     raw = "<!doctype html><html><head><title>x</title></head><body>hi</body></html>"

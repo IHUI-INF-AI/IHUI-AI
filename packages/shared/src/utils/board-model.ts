@@ -8,7 +8,7 @@
  * 纯函数、无 React 依赖：Web 与 RN 共用；文件为 JSON（version=1），元素列表扁平存储。
  */
 
-import { IHUI_STATIC_FONT_STACK } from '../design/static-html-fonts'
+import { IHUI_STATIC_FONT_STACK, ihuiStaticFontFaceCss } from '../design/static-html-fonts'
 import { rnRadius } from '@ihui/design-tokens'
 
 export type BoardElementType = 'note' | 'text' | 'rect'
@@ -439,6 +439,6 @@ export function boardToSvg(doc: BoardDoc): string {
     .join('')
 
   const title = escapeBoardSvgText(doc.name || '未命名画板')
-  const fontCss = `<style>@font-face{font-family:'HarmonyOS Sans SC UI';src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');font-weight:400;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC UI';src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');font-weight:600 800;font-display:swap}</style>`
+  const fontCss = `<style>${ihuiStaticFontFaceCss('https://api.aizhs.top/fonts')}</style>`
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${viewX} ${viewY} ${width} ${height}" font-family="${IHUI_STATIC_FONT_STACK}">${fontCss}<title>${title}</title><defs><marker id="board-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6B7280"/></marker></defs><rect x="${viewX}" y="${viewY}" width="${width}" height="${height}" fill="#FFFFFF"/>${connectorsXml}${elementsXml}</svg>`
 }

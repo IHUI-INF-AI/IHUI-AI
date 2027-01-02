@@ -20,21 +20,12 @@ import time
 import uuid
 from typing import Any
 
-_FONT_CANDIDATES = (
-    "C:/Windows/Fonts/msyhbd.ttc",
-    "C:/Windows/Fonts/msyh.ttc",
-    "C:/Windows/Fonts/simhei.ttf",
-    "C:/Windows/Fonts/simsun.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
-    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
-)
+from app.core.harmony_fonts import harmony_font_path, load_harmony_pil_font
 
 
-def _pick_font_path() -> str:
-    for path in _FONT_CANDIDATES:
-        if os.path.isfile(path):
-            return path
-    return ""
+def _require_project_font_path() -> str:
+    """项目内置 HarmonyOS Sans SC 字库路径；缺失即抛 RuntimeError，绝不回退系统字体。"""
+    return str(harmony_font_path("regular"))
 
 
 def _open_writer(path: str, fps: float, width: int, height: int) -> Any:
@@ -58,8 +49,10 @@ def available() -> tuple[bool, str]:
         from PIL import Image  # noqa: F401
     except Exception as e:  # noqa: BLE001
         return False, f"缺少视频渲染依赖: {type(e).__name__}"
-    if not _pick_font_path():
-        return False, "缺少可渲染中文的字体"
+    try:
+        _require_project_font_path()
+    except RuntimeError as exc:
+        return False, f"缺少项目内置 HarmonyOS Sans SC 字体: {exc}"
     tmp_path = os.path.join(
         tempfile.gettempdir(), f"_ihui_local_video_probe_{os.getpid()}.mp4"
     )
@@ -174,17 +167,14 @@ def render_local_video(
     """离线渲染一段 MP4 视频,返回字节与元数据;失败抛 RuntimeError/OSError。"""
     import cv2
     import numpy as np
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw
 
     dur = max(1, min(int(duration), 15))
     w = max(320, min(int(width), 1920))
     h = max(240, min(int(height), 1080))
     rate = max(8, min(int(fps), 30))
     total_frames = dur * rate
-    font_path = _pick_font_path()
-    if not font_path:
-        raise RuntimeError("缺少可渲染中文的字体")
-    font = ImageFont.truetype(font_path, max(28, int(h * 0.062)))
+    font = load_harmony_pil_font(max(28, int(h * 0.062)), "bold")
     lines = _wrap_text(prompt, font, w * 0.82, max_lines=4)
 
     overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))

@@ -129,7 +129,7 @@ const VERSION = JSON.parse(readFileSync(join(ROOT, 'apps/desktop/package.json'),
 const { palette: C, radius: RADIUS } = readInstallerPalette(
   join(ROOT, 'packages/design-tokens/src/styles/tokens.css'),
 );
-const FONT = 'HarmonyOS Sans SC UI, HarmonyOS Sans SC, Microsoft YaHei, PingFang SC, sans-serif';
+const FONT = 'HarmonyOS Sans SC, HarmonyOS Sans SC, Microsoft YaHei, PingFang SC, sans-serif';
 
 // ---- 版面几何(逻辑像素,100% 档)----
 // 这里只保留**本生成器真正用来画图**的常量;运行期控件坐标的真相在

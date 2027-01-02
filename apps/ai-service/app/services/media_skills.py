@@ -24,7 +24,7 @@ from app.core.harmony_fonts import harmony_font_path, load_harmony_pil_font
 
 _IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 _VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi", ".webm"}
-_SUBTITLE_FONT_WEIGHTS = ("regular", "medium", "bold")
+_SUBTITLE_FONT_WEIGHTS = ("light", "regular", "medium", "bold")
 
 
 def _ffmpeg_bin() -> str:
@@ -45,7 +45,7 @@ def _stage_subtitle_fonts(tmp: Path) -> Path:
 
     生产 Linux 被控/媒体机通常没有系统安装 Harmony 字体；只写 force_style=FontName 时
     libass 找不到字体就会回退成系统默认字体，烧录结果与项目字体不一致。
-    三档字库任一缺失都显式抛错，不跳过、不回退系统字体。
+    四档字库任一缺失都显式抛错，不跳过、不回退系统字体。
     """
     fonts_dir = tmp / "fonts"
     fonts_dir.mkdir(parents=True, exist_ok=True)
