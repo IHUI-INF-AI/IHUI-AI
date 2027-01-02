@@ -1341,7 +1341,10 @@ def test_keyboard_shortcut_goal_parses_aliases_and_combos() -> None:
         {"action": "keyboard_press", "key": "F12"},
         "好了，按了F12。",
     )
-    assert parse("复制这段文字") is None
+    assert parse("复制这段文字") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]},
+        "好了，复制了。",
+    )
     assert parse("请把这个复制一下") is None
     assert parse("按Ctrl") is None
     assert parse("按Ctrl+Foo") is None
@@ -13637,3 +13640,251 @@ def test_batch151_run_desktop_goal_spoken_closure(monkeypatch) -> None:
     )
 
 
+
+def test_batch152_spoken_media_keyboard_app_aliases() -> None:
+    """第152批：媒体状态口语、标签页/复制粘贴快捷键、调出应用口语原位补齐，旧边界保持。"""
+    media = voice_desktop_actions._media_key_goal
+    for goal in ("太大声了", "声音太吵了", "关小声音"):
+        action, _reply = media(goal)
+        assert action == {"action": "keyboard_press", "key": "VolumeDown"}
+    for goal in ("开大声音", "声音调大一点"):
+        action, _reply = media(goal)
+        assert action == {"action": "keyboard_press", "key": "VolumeUp"}
+    for goal in (
+        "恢复音量",
+        "音量恢复",
+        "解除静音模式",
+        "静音模式关掉",
+        "把静音模式关掉",
+        "关闭静音模式",
+        "关掉静音模式",
+        "声音调回正常",
+        "声音恢复正常",
+    ):
+        action, reply = media(goal)
+        assert action == {"action": "keyboard_press", "key": "VolumeMute"}
+        assert reply == "好了，解除静音了。"
+    assert media("恢复静音") is None
+
+    shortcut = voice_desktop_actions._keyboard_shortcut_goal
+    expected_hotkeys = {
+        "复制这段文字": ["Ctrl", "C"],
+        "把这段复制下来": ["Ctrl", "C"],
+        "把页面关掉": ["Ctrl", "W"],
+        "把这个网页关了": ["Ctrl", "W"],
+        "关掉当前网页": ["Ctrl", "W"],
+        "新开一页": ["Ctrl", "T"],
+        "新开一个网页": ["Ctrl", "T"],
+        "再开一个网页": ["Ctrl", "T"],
+        "重新打开刚才关掉的页面": ["Ctrl", "Shift", "T"],
+        "恢复刚才关掉的页面": ["Ctrl", "Shift", "T"],
+        "把刚才关掉的页面打开": ["Ctrl", "Shift", "T"],
+        "回退一页": ["Alt", "Left"],
+        "粘贴刚才复制的": ["Ctrl", "V"],
+        "把我刚复制的内容粘过来": ["Ctrl", "V"],
+        "把刚复制的内容粘贴出来": ["Ctrl", "V"],
+        "把刚复制的贴到输入框": ["Ctrl", "V"],
+    }
+    for goal, keys in expected_hotkeys.items():
+        parsed = shortcut(goal)
+        assert parsed is not None, goal
+        assert parsed[0] == {"action": "keyboard_hotkey", "keys": keys}, goal
+        assert parsed[1].startswith("好了"), goal
+    assert shortcut("回退一下") == (
+        {"action": "keyboard_press", "key": "Backspace"},
+        "好了，按了退格键。",
+    )
+
+    focus = voice_desktop_actions._app_focus_goal
+    assert focus("调出记事本") == (
+        {"action": "launch_app", "name": "记事本"},
+        "好了，打开记事本了。",
+    )
+    assert focus("调出计算器") == (
+        {"action": "launch_app", "name": "计算器"},
+        "好了，打开计算器了。",
+    )
+    assert focus("显示记事本窗口") == (
+        {"action": "activate_window", "window": "记事本"},
+        "好了，切到记事本了。",
+    )
+    assert focus("显示微信") is None
+    assert focus("显示微信窗口") is None
+    assert focus("调出微信") is None
+    assert focus("调出任务管理器") is None
+    assert shortcut("调出任务管理器") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "Shift", "Esc"]},
+        "好了，打开任务管理器了。",
+    )
+
+
+def test_batch152_spoken_typing_compound_clarify_and_mouse_anchor() -> None:
+    """第152批：大小写后缀、复合键后置次数与“再输”简写、无方向滚轮澄清、鼠标锚点回归。"""
+    typing = voice_desktop_actions._typing_goal
+    for goal, text in (
+        ("输入hello全大写", "HELLO"),
+        ("输入hello全部大写", "HELLO"),
+        ("输入abc大写", "ABC"),
+        ("输入ABC小写", "abc"),
+        ("输入hello全小写", "hello"),
+        ("输入Hello全部小写", "hello"),
+        ("把hello全部大写输入", "HELLO"),
+    ):
+        assert typing(goal) == (
+            {"action": "keyboard_type", "text": text},
+            "好了，输入好了。",
+        ), goal
+    assert typing("输入你好大写") == (
+        {"action": "keyboard_type", "text": "你好大写"},
+        "好了，输入好了。",
+    )
+    assert typing("输入大写") == (
+        {"action": "keyboard_type", "text": "大写"},
+        "好了，输入好了。",
+    )
+
+    def type_then_keys(text: str, key: str, count: int) -> list[dict]:
+        steps: list[dict] = [
+            {"action": "keyboard_type", "text": text, "delayMs": 150}
+        ]
+        for index in range(count):
+            step = {"action": "keyboard_press", "key": key}
+            if index != count - 1:
+                step["delayMs"] = 150
+            steps.append(step)
+        return steps
+
+    compound = voice_desktop_actions._compound_desktop_steps
+    for goal in (
+        "输入你好然后回车三次",
+        "输入你好按回车三次",
+        "输入你好按回车三下",
+        "输入你好然后按回车键三下",
+    ):
+        assert compound(goal) == type_then_keys("你好", "Enter", 3), goal
+    for goal in ("输入你好，回车两次", "输入你好回车两次"):
+        assert compound(goal) == type_then_keys("你好", "Enter", 2), goal
+    assert compound("输入你好按空格三下") == type_then_keys("你好", "Space", 3)
+    assert compound("输入hello全大写再输世界") == [
+        {"action": "keyboard_type", "text": "HELLO", "delayMs": 150},
+        {"action": "keyboard_type", "text": "世界"},
+    ]
+    assert compound("输入你好再输世界") == [
+        {"action": "keyboard_type", "text": "你好", "delayMs": 150},
+        {"action": "keyboard_type", "text": "世界"},
+    ]
+    for goal in ("输入你好回车四次", "输入你好按回车四次", "输入你好按空格四次"):
+        assert compound(goal) is None, goal
+
+    clarify = voice_desktop_actions._desktop_clarification_goal
+    expected_clarify = "你是想往上还是往下滚？说“往上滚两格”或者“往下滚两格”就行。"
+    for goal in ("轻轻滚一下", "把这页翻一下", "轻轻推一下页面"):
+        assert clarify(goal) == expected_clarify, goal
+    for goal in ("滚一下", "轻轻翻一下", "页面晃一下"):
+        assert clarify(goal) is None, goal
+
+    anchor = voice_desktop_actions._mouse_position_anchor
+    click = voice_desktop_actions._mouse_position_click_after_anchor
+    for goal, expected_anchor, expected_click in (
+        ("点一下屏幕中间", "中间", ("left", 1)),
+        ("点击屏幕正中心", "中间", ("left", 1)),
+        ("双击屏幕中间", "中间", ("left", 2)),
+        ("右键点击屏幕中间", "中间", ("right", 1)),
+        ("在屏幕中间双击", "中间", ("left", 2)),
+        ("在屏幕正中间右键点一下", "中间", ("right", 1)),
+        ("点一下屏幕最上面", "上边", ("left", 1)),
+        ("点两下屏幕左边", "左边", ("left", 2)),
+        ("点一下屏幕右下角", "右下", ("left", 1)),
+        ("点击左边屏幕右边", "右边", ("left", 1)),
+    ):
+        found = anchor(goal)
+        assert found == expected_anchor, goal
+        assert click(goal, found) == expected_click, goal
+
+
+def test_batch152_run_desktop_goal_spoken_closure(monkeypatch) -> None:
+    """第152批端到端：新增口语走向既有桌面工具，复合简写不被单次键入误吞。"""
+    from app.services import mcp_server
+
+    calls: list[tuple] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        calls.append(("act", dict(arguments)))
+        if "steps" in arguments:
+            return {
+                "ok": True,
+                "steps": [
+                    {"index": index, "action": step["action"], "ok": True, "result": {}}
+                    for index, step in enumerate(arguments["steps"], 1)
+                ],
+            }
+        return {"ok": True}
+
+    async def fake_desktop_observe(arguments: dict) -> dict:
+        calls.append(("observe", dict(arguments)))
+        return {"ok": True}
+
+    async def boom_planner(_arguments: dict) -> dict:
+        raise AssertionError("确定性口语不应交给快判规划模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_desktop_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom_planner)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把这页翻一下", user_id=_USER)
+    )
+    assert reply == "你是想往上还是往下滚？说“往上滚两格”或者“往下滚两格”就行。"
+    assert calls == []
+
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("太大声了", user_id=_USER))
+    assert reply == "好了，音量减了一格。"
+    assert calls[-1] == ("act", {"action": "keyboard_press", "key": "VolumeDown"})
+
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("恢复音量", user_id=_USER))
+    assert reply == "好了，解除静音了。"
+    assert calls[-1] == ("act", {"action": "keyboard_press", "key": "VolumeMute"})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("输入hello全大写", user_id=_USER)
+    )
+    assert reply == "好了，输入好了。"
+    assert calls[-1] == ("act", {"action": "keyboard_type", "text": "HELLO"})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把hello全部大写输入", user_id=_USER)
+    )
+    assert reply == "好了，输入好了。"
+    assert calls[-1] == ("act", {"action": "keyboard_type", "text": "HELLO"})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("输入hello全大写再输世界", user_id=_USER)
+    )
+    assert reply.startswith("好了")
+    assert calls[-1] == (
+        "act",
+        {
+            "steps": [
+                {"action": "keyboard_type", "text": "HELLO", "delayMs": 150},
+                {"action": "keyboard_type", "text": "世界"},
+            ]
+        },
+    )
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("粘贴刚才复制的", user_id=_USER)
+    )
+    assert reply == "好了，粘贴了。"
+    assert calls[-1] == ("act", {"action": "keyboard_hotkey", "keys": ["Ctrl", "V"]})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把页面关掉", user_id=_USER)
+    )
+    assert reply == "好了，关闭当前标签页了。"
+    assert calls[-1] == ("act", {"action": "keyboard_hotkey", "keys": ["Ctrl", "W"]})
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("调出记事本", user_id=_USER)
+    )
+    assert reply == "好了，打开记事本了。"
+    assert calls[-1] == ("act", {"action": "launch_app", "name": "记事本"})
