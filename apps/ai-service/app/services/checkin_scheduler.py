@@ -2483,9 +2483,15 @@ class CheckinScheduler:
         if not isinstance(token, str) or not token:
             return
         rows = await checkin_store.list_accounts_by_platform("minimax")
+        # 2027-01-02 根治:只同步启用行。停用/陈旧行仍被写回票并触发经纪人轮换,
+        # 会抢走生产同一 OAuth grant 的一次性 refresh_token。
+        rows = [r for r in rows if r.get("enabled")]
         if not rows:
             return
         refresh = rec.get("refreshToken")
+        if exp is None:
+            return
+        exp_dt = datetime.fromtimestamp(exp, tz=UTC)
         # 只认「同一凭据」的行:本机 refreshToken 与库内 device_map.refresh_token 相同
         # 才视为同一账号。此前无条件写全部行会把 A 号的票写进 B 号,B 号下次续期必
         # invalid_grant。
@@ -2512,23 +2518,32 @@ class CheckinScheduler:
             if owner:
                 candidates = [r for r in rows if r.get("owner_user_id") == owner]
         if len(candidates) != 1:
-            logger.warning(
-                "[checkin_scheduler] MiniMax 本机凭据取消同步:无法唯一确定归属(候选 %d 行)",
-                len(candidates),
-            )
+            if len(candidates) > 1:
+                logger.warning(
+                    "[checkin_scheduler] MiniMax 本机凭据取消同步:无法唯一确定归属(候选 %d 行)",
+                    len(candidates),
+                )
             return
         row = candidates[0]
         dm = row["device_map"]
-        if exp is not None and dm.get("expires_at") == exp:
+        existing_exp = minimax_token_broker._expires_at(dm)
+        # 2027-01-02 根治:本地 auth.json 可能落后于经纪人刚换好并写库的新票;
+        # 同步腿只能「向更新鲜的票看齐」,过期时间不晚于库内现值一律跳过,
+        # 绝不能把已经轮换的新 refresh_token 覆盖回旧票(会直接 invalid_grant)。
+        if existing_exp is not None and exp_dt <= existing_exp:
             return
-        if not await checkin_store.update_jwt(row["id"], row["owner_user_id"], token):
+        adopted = await minimax_token_broker.adopt_credential(
+            row["id"],
+            token,
+            refresh if isinstance(refresh, str) and refresh else None,
+            exp_dt,
+        )
+        if not adopted:
+            logger.warning(
+                "[checkin_scheduler] MiniMax 本机凭据同步未入账(账号已停用或缺失):id=%s",
+                row["id"],
+            )
             return
-        if exp is not None:
-            dm["expires_at"] = exp
-        if isinstance(refresh, str) and refresh:
-            dm["refresh_token"] = refresh
-        await checkin_store.save_device_map(row["id"], dm)
-        await checkin_store.clear_open_cooldowns(row["id"])
         logger.info(
             "[checkin_scheduler] 本机 MiniMax 凭据已同步账号 %s(exp=%s)",
             row["id"],

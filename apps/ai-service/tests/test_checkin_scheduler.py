@@ -2442,6 +2442,107 @@ async def test_sync_minimax_local_never_self_refreshes(
         assert calls == [], value
 
 
+@pytest.mark.asyncio
+async def test_sync_minimax_local_skips_disabled_and_stale_rows(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    """2027-01-02 事故回归:停用行不参与本机凭据同步,旧 auth.json 不得覆盖更新鲜的库内票。"""
+    import json as _json
+
+    now = datetime.now(UTC)
+    exp_ms = int((now + timedelta(hours=12)).timestamp() * 1000)
+    auth = tmp_path / "auth.json"
+    auth.write_text(
+        _json.dumps(
+            {
+                "records": {
+                    "k": {
+                        "accessToken": "tok-new",
+                        "refreshToken": "rt-new",
+                        "expiresAtMs": exp_ms,
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    owner_file = tmp_path / "pool-owner"
+    owner_file.write_text("owner-1", encoding="utf-8")
+    real_expanduser = cs.os.path.expanduser
+
+    def _fake_expanduser(p: str) -> str:
+        s = str(p)
+        if s.endswith("auth.json"):
+            return str(auth)
+        if s.endswith("pool-owner"):
+            return str(owner_file)
+        return real_expanduser(p)
+
+    monkeypatch.setattr(cs.os.path, "expanduser", _fake_expanduser)
+    calls: list[tuple] = []
+
+    async def _fake_adopt(*args, **kwargs) -> bool:
+        calls.append((args, kwargs))
+        return True
+
+    monkeypatch.setattr(cs.minimax_token_broker, "adopt_credential", _fake_adopt)
+    scheduler = cs.CheckinScheduler()
+
+    async def _rows_disabled() -> list[dict[str, Any]]:
+        return [
+            {
+                "id": 49,
+                "owner_user_id": "owner-1",
+                "name": "disabled",
+                "enabled": False,
+                "device_map": {"refresh_token": "rt-new", "expires_at": "2027-01-01T00:00:00Z"},
+            }
+        ]
+
+    monkeypatch.setattr(cs.checkin_store, "list_accounts_by_platform", lambda _p: _rows_disabled())
+    await scheduler._sync_minimax_local()
+    assert calls == [], "停用行不得被同步票据"
+
+    async def _rows_stale() -> list[dict[str, Any]]:
+        return [
+            {
+                "id": 3573,
+                "owner_user_id": "owner-1",
+                "name": "enabled",
+                "enabled": True,
+                "device_map": {
+                    "refresh_token": "rt-new",
+                    "expires_at": (now + timedelta(hours=20)).isoformat(),
+                },
+            }
+        ]
+
+    monkeypatch.setattr(cs.checkin_store, "list_accounts_by_platform", lambda _p: _rows_stale())
+    await scheduler._sync_minimax_local()
+    assert calls == [], "库内票比本地新时不得被旧 auth.json 降级覆盖"
+
+    async def _rows_older() -> list[dict[str, Any]]:
+        return [
+            {
+                "id": 3573,
+                "owner_user_id": "owner-1",
+                "name": "enabled",
+                "enabled": True,
+                "device_map": {
+                    "refresh_token": "rt-old",
+                    "expires_at": (now + timedelta(hours=1)).isoformat(),
+                },
+            }
+        ]
+
+    monkeypatch.setattr(cs.checkin_store, "list_accounts_by_platform", lambda _p: _rows_older())
+    await scheduler._sync_minimax_local()
+    assert len(calls) == 1
+    args, _kwargs = calls[0]
+    assert args[0] == 3573 and args[1] == "tok-new" and args[2] == "rt-new"
+    assert args[3].timestamp() == pytest.approx(now.timestamp() + 12 * 3600, abs=5)
+
+
 # ---------------------------------------------------------------------------
 # RP-22 缺口①(2026-11-19):签到建表静默失败收口
 # 原为 fail-open 且零重试 ⇒ ensure_tables 抛错时 13 个 job 一个都不注册却看似健康

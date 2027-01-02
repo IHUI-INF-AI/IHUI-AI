@@ -710,6 +710,12 @@ interface CheckinSyncEscalationTarget {
  * 单账号升级一次:先写 escalatedAt 去重(并发/多轮重复触发也只发一封),
  * 再经既有告警出口 pushAlert 投递;投递失败只记日志,绝不回滚台账、不中断重推。
  */
+/**
+ * 2027-01-02:extra_metadata 只接受 JSON 对象。历史脏行可能是数组/标量(例如错误用
+ * `jsonb || text` 写退休标记会把对象变成数组),此时 jsonb `||` 会不断往数组追加
+ * 元素而不是合并键;所有写入前先判 jsonb_typeof='object',非对象一律当空对象再合并,
+ * 从根上杜绝数组无限膨胀。表达式直接写在 SQL 模板里(不抽嵌套 sql 片段),便于单测锁回归。
+ */
 export async function escalateCheckinSyncFailureOnce(
   row: CheckinSyncEscalationTarget,
   attempts: number,
@@ -724,8 +730,8 @@ export async function escalateCheckinSyncFailureOnce(
   await db
     .update(aiRelayAccountPool)
     .set({
-      extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object(
-        'checkinSync', coalesce(${aiRelayAccountPool.extraMetadata}->'checkinSync', '{}'::jsonb)
+      extraMetadata: sql`(CASE WHEN jsonb_typeof(${aiRelayAccountPool.extraMetadata}) = 'object' THEN ${aiRelayAccountPool.extraMetadata} ELSE '{}'::jsonb END) || jsonb_build_object(
+        'checkinSync', (CASE WHEN jsonb_typeof(${aiRelayAccountPool.extraMetadata}->'checkinSync') = 'object' THEN ${aiRelayAccountPool.extraMetadata}->'checkinSync' ELSE '{}'::jsonb END)
           || jsonb_build_object('escalatedAt', ${marker}::text)
       )`,
       updatedAt: now,
@@ -774,18 +780,19 @@ export async function markCheckinSyncPending(
     kind,
     error: error.slice(0, 200),
   })
+  const nowIso = new Date().toISOString()
   await db
     .update(aiRelayAccountPool)
     .set({
-      extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object(
+      extraMetadata: sql`(CASE WHEN jsonb_typeof(${aiRelayAccountPool.extraMetadata}) = 'object' THEN ${aiRelayAccountPool.extraMetadata} ELSE '{}'::jsonb END) || jsonb_build_object(
         'checkinSync', jsonb_build_object(
           'pending', true,
           'pendingKind', ${kind}::text,
-          'pendingAt', ${new Date().toISOString()}::text,
+          'pendingAt', ${nowIso}::text,
           'lastError', ${error.slice(0, 200)}::text,
-          'attempts', coalesce((${aiRelayAccountPool.extraMetadata}->'checkinSync'->>'attempts')::int, 0) + 1,
-          'firstPendingAt', coalesce(${aiRelayAccountPool.extraMetadata}->'checkinSync'->>'firstPendingAt', ${new Date().toISOString()}::text),
-          'escalatedAt', ${aiRelayAccountPool.extraMetadata}->'checkinSync'->>'escalatedAt',
+          'attempts', coalesce(((CASE WHEN jsonb_typeof(${aiRelayAccountPool.extraMetadata}->'checkinSync') = 'object' THEN ${aiRelayAccountPool.extraMetadata}->'checkinSync' ELSE '{}'::jsonb END)->>'attempts')::int, 0) + 1,
+          'firstPendingAt', coalesce((CASE WHEN jsonb_typeof(${aiRelayAccountPool.extraMetadata}->'checkinSync') = 'object' THEN ${aiRelayAccountPool.extraMetadata}->'checkinSync' ELSE '{}'::jsonb END)->>'firstPendingAt', ${nowIso}::text),
+          'escalatedAt', (CASE WHEN jsonb_typeof(${aiRelayAccountPool.extraMetadata}->'checkinSync') = 'object' THEN ${aiRelayAccountPool.extraMetadata}->'checkinSync' ELSE '{}'::jsonb END)->>'escalatedAt',
           'state', ${state}::text
         )
       )`,
@@ -800,7 +807,7 @@ export async function clearCheckinSyncPending(ids: string[]): Promise<void> {
   await db
     .update(aiRelayAccountPool)
     .set({
-      extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object(
+      extraMetadata: sql`(CASE WHEN jsonb_typeof(${aiRelayAccountPool.extraMetadata}) = 'object' THEN ${aiRelayAccountPool.extraMetadata} ELSE '{}'::jsonb END) || jsonb_build_object(
         'checkinSync', jsonb_build_object(
           'pending', false,
           'pendingKind', null,

@@ -118,6 +118,134 @@ async def test_apply_clears_permanent_session_dead_cooldown(
     ), "换票写库必须同时清理 checkin_records 的未到期冷却"
 
 
+def test_expires_at_accepts_iso_epoch_seconds_and_millis() -> None:
+    """本机同步腿写 epoch 秒(int)、经纪人写 ISO 串,两种都必须识别为有效到期。"""
+    dt = datetime(2027, 1, 3, 0, 14, 16, tzinfo=UTC)
+    assert broker._expires_at({"expires_at": dt.isoformat().replace("+00:00", "Z")}) == dt
+    assert broker._expires_at({"expires_at": int(dt.timestamp())}) == dt
+    assert broker._expires_at({"expires_at": int(dt.timestamp() * 1000)}) == dt
+    assert broker._expires_at({"expires_at": True}) is None
+    assert broker._expires_at({"expires_at": None}) is None
+
+
+@pytest.mark.asyncio
+async def test_rotate_never_touches_disabled_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    """停用行即使混进 _load_rows 也绝不换票(2027-01-02 开发机停用行抢票事故)。"""
+
+    async def _noop_pending() -> int:
+        return 0
+
+    async def _rows() -> list[dict]:
+        return [
+            {
+                "id": 49,
+                "name": "disabled",
+                "enabled": False,
+                "device_map": {"refresh_token": "rt-stale", "expires_at": 1},
+            }
+        ]
+
+    async def _must_not_exchange(*args, **kwargs):
+        raise AssertionError("停用行不得触发换票")
+
+    monkeypatch.setattr(broker, "apply_pending", _noop_pending)
+    monkeypatch.setattr(broker, "_load_rows", _rows)
+    monkeypatch.setattr(broker, "_exchange", _must_not_exchange)
+
+    stats = await broker.rotate_due_tokens()
+    assert stats["skipped"] == 1
+    assert stats["rotated"] == 0
+
+
+@pytest.mark.asyncio
+async def test_load_rows_filters_enabled_minimax_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, str] = {}
+
+    class FakeConn:
+        async def fetch(self, sql: str, *args):
+            captured["sql"] = sql
+            return [
+                {
+                    "id": 3573,
+                    "name": "minimax",
+                    "enabled": True,
+                    "device_map": {"refresh_token": "rt"},
+                }
+            ]
+
+    class FakeAcquire:
+        async def __aenter__(self):
+            return FakeConn()
+
+        async def __aexit__(self, *exc):
+            return False
+
+    class FakePool:
+        def acquire(self):
+            return FakeAcquire()
+
+    async def fake_pool():
+        return FakePool()
+
+    monkeypatch.setattr(broker, "_get_shared_pool", fake_pool)
+    rows = await broker._load_rows()
+    assert "platform='minimax'" in captured["sql"]
+    assert "enabled = true" in captured["sql"]
+    assert rows and rows[0]["id"] == 3573 and rows[0]["enabled"] is True
+
+
+@pytest.mark.asyncio
+async def test_adopt_credential_refuses_disabled_account(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    executed: list[str] = []
+
+    class FakeTx:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+    class FakeConn:
+        def transaction(self):
+            return FakeTx()
+
+        async def fetchrow(self, sql: str, *args):
+            executed.append(sql)
+            return None
+
+        async def execute(self, sql: str, *args):
+            executed.append(sql)
+            return "UPDATE 1"
+
+    class FakeAcquire:
+        async def __aenter__(self):
+            return FakeConn()
+
+        async def __aexit__(self, *exc):
+            return False
+
+    class FakePool:
+        def acquire(self):
+            return FakeAcquire()
+
+    async def fake_pool():
+        return FakePool()
+
+    monkeypatch.setattr(broker, "_get_shared_pool", fake_pool)
+    ok = await broker.adopt_credential(
+        49,
+        "tok",
+        "rt",
+        datetime.now(UTC) + timedelta(hours=12),
+    )
+    assert ok is False
+    assert executed and "enabled = true" in executed[0]
+
+
 @pytest.mark.asyncio
 async def test_exchange_bypasses_dead_windows_system_proxy(
     monkeypatch: pytest.MonkeyPatch,
