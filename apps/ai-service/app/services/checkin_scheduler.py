@@ -95,6 +95,7 @@ _WB_MEMORY_SCAN_INTERVAL_SECONDS = float(
 # Bearer 剩余有效期低于该值才去客户端内存里捞新令牌(28 天票,提前 7 天足够)
 _WB_TOKEN_REFRESH_AHEAD_HOURS = 24 * 7
 from app.services.checkin_engine import checkin_account, get_jwt_exp
+from .process_tree import CREATE_NO_WINDOW
 
 logger = get_logger(__name__)
 
@@ -2684,6 +2685,7 @@ class CheckinScheduler:
                 cwd=str(root / "apps" / "api"),
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.PIPE,
+                creationflags=CREATE_NO_WINDOW,
             )
             try:
                 _, stderr_bytes = await asyncio.wait_for(proc.communicate(), timeout=90)
@@ -3766,6 +3768,12 @@ class CheckinScheduler:
                     # 千问办公余额 = account-context 的 quota.remaining(积分,向下取整)
                     qw_dm = dict(acc.get("device_map") or {})
                     result = await checkin_qwenwork.qwenwork_query_credits(acc["jwt"], qw_dm)
+                elif acc.get("platform") == "codearts":
+                    # 华为云码道余额 = 官方 statistics/plugin 的 package_credit_remain
+                    # (永久 AK/SK 签名,jwt 为空属正常形态;此前误走 Trae 余额接口
+                    # 导致每日快照必报「jwt 为空」)
+                    ca_dm = dict(acc.get("device_map") or {})
+                    result = await checkin_codearts.codearts_query_credits(acc["jwt"], ca_dm)
                 else:
                     result = await checkin_credits.query_remaining_credits(acc["jwt"])
                 if result.get("error") is not None or not isinstance(

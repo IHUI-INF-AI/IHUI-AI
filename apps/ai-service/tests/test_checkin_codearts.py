@@ -490,3 +490,82 @@ async def test_primary_5xx_falls_back_to_cn_host() -> None:
         "snap-access.cn-north-4.myhuaweicloud.com",
         "snap-access.cn-north-4.myhuaweicloud.cn",
     ]
+
+
+@pytest.mark.asyncio
+async def test_query_credits_reads_statistics_plugin_with_ak_sk() -> None:
+    """CodeArts 积分快照走官方 statistics/plugin(空 jwt 合法),不再误报 jwt 为空。"""
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        assert request.method == "GET"
+        assert request.url.path == "/snap-manager/v1/statistics/plugin"
+        assert request.headers["Authorization"].startswith("SDK-HMAC-SHA256 Access=AK-TEST, ")
+        assert "x-security-token" not in request.headers
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "package": {
+                        "package_name_cn": "体验版",
+                        "is_credit_package": True,
+                        "end_date": "2027-02-28",
+                    },
+                    "metrics": [
+                        {"name": "usageTokenChatMessages", "value": 0},
+                        {
+                            "name": "usageTotalPackageCredit",
+                            "package_credit_amount": 100.0,
+                            "package_credit_used": 10.0,
+                            "package_credit_remain": 90.0,
+                        },
+                    ],
+                }
+            },
+        )
+
+    async with _client(handler) as client:
+        result = await ca.codearts_query_credits("", _DEVICE_MAP, client=client)
+
+    assert result["error"] is None
+    assert result["remaining"] == 90
+    assert result["package_name"] == "体验版"
+    assert result["packs"] == [
+        {"limit": 100, "used": 10, "expire_time": "2027-02-28", "charge_amount": 0}
+    ]
+    assert [r.url.path for r in seen] == ["/snap-manager/v1/statistics/plugin"]
+
+
+@pytest.mark.asyncio
+async def test_query_credits_fallback_metric_and_missing_credentials() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "metrics": [
+                    {"name": "usageTokenChatMessages", "value": 0},
+                    {"name": "usageBonusPackageCredit", "package_credit_remain": "23.6"},
+                ]
+            },
+        )
+
+    async with _client(handler) as client:
+        result = await ca.codearts_query_credits("", _DEVICE_MAP, client=client)
+        no_creds = await ca.codearts_query_credits("", {"pool_uid": "u-1"}, client=client)
+
+    assert result["error"] is None and result["remaining"] == 24
+    assert no_creds["remaining"] is None
+    assert "AK/SK" in no_creds["error"]
+
+
+@pytest.mark.asyncio
+async def test_query_credits_missing_metric_is_error_not_zero() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"data": {"metrics": [{"name": "other"}]}})
+
+    async with _client(handler) as client:
+        result = await ca.codearts_query_credits("", _DEVICE_MAP, client=client)
+
+    assert result["remaining"] is None
+    assert "usageTotalPackageCredit" in result["error"]

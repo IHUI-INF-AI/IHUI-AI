@@ -57,3 +57,99 @@ async def test_rotate_does_not_touch_token_with_long_remaining_life(
     stats = await broker.rotate_due_tokens()
     assert stats["skipped"] == 1
     assert stats["rotated"] == 0
+
+
+@pytest.mark.asyncio
+async def test_apply_clears_permanent_session_dead_cooldown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """换票成功必须清掉旧票 401 留下的永久冷却(否则新票仍被 10 年冷却挡在签到外)。"""
+    executed: list[str] = []
+
+    class FakeTx:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+    class FakeConn:
+        def transaction(self):
+            return FakeTx()
+
+        async def fetchrow(self, sql: str, *args):
+            executed.append(sql)
+            return {"device_map": {"pool_account_id": None}}
+
+        async def execute(self, sql: str, *args):
+            executed.append(sql)
+            return "UPDATE 1"
+
+    class FakeAcquire:
+        async def __aenter__(self):
+            return FakeConn()
+
+        async def __aexit__(self, *exc):
+            return False
+
+    class FakePool:
+        def acquire(self):
+            return FakeAcquire()
+
+    async def fake_pool():
+        return FakePool()
+
+    monkeypatch.setattr(broker, "_get_shared_pool", fake_pool)
+    monkeypatch.setattr(broker.checkin_store, "_encrypt_jwt", lambda token: b"enc")
+    monkeypatch.setattr(broker.checkin_store, "_relay_encrypt", lambda token: "enc")
+
+    ok = await broker._apply(
+        3573,
+        {
+            "access_token": "at-new",
+            "refresh_token": "rt-new",
+            "expires_in": 43200,
+        },
+    )
+    assert ok is True
+    assert any(
+        "UPDATE checkin_records" in sql and "cooldown_until = NULL" in sql
+        for sql in executed
+    ), "换票写库必须同时清理 checkin_records 的未到期冷却"
+
+
+@pytest.mark.asyncio
+async def test_exchange_bypasses_dead_windows_system_proxy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """换票客户端必须 trust_env=False:生产 Windows 系统代理 127.0.0.1:17890
+    是死代理,httpx 读系统代理会 ConnectError,导致经纪人每分钟都换不出票。"""
+    captured: dict = {}
+
+    class FakeResponse:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"access_token": "at-new", "refresh_token": "rt-new", "expires_in": 43200}
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            captured.update(kwargs)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def post(self, url, **kwargs):
+            captured["url"] = url
+            return FakeResponse()
+
+    monkeypatch.setattr(broker.httpx, "AsyncClient", FakeAsyncClient)
+    status, body = await broker._exchange("rt-old", {"clientId": "mcode-public"})
+    assert status == 200
+    assert body["access_token"] == "at-new"
+    assert captured.get("trust_env") is False, "httpx 必须显式 trust_env=False,不能读系统死代理"
+    assert captured["url"] == broker.TOKEN_URL

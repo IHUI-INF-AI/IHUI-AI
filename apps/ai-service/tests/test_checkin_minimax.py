@@ -51,6 +51,16 @@ def test_parse_claim_result_three_states():
     assert mm.parse_claim_result({"data": None})[0] is False
 
 
+def test_parse_claim_result_accepts_new_claim_code_1_but_not_bool():
+    """2027-01-02 实测:首次领取返回 claim_result=1(今日 status 2→3、有 claim_id/points),
+    必须算 claim_ok;布尔 True 不能因 True==1 被误当成功。"""
+    ok, action, credits = mm.parse_claim_result(
+        {"data": {"claim_result": 1, "points": 400, "claim_id": "x", "day_no": 3}}
+    )
+    assert (ok, action, credits) == (True, "claim_ok", 400)
+    assert mm.parse_claim_result({"data": {"claim_result": True, "points": 400}})[0] is False
+
+
 def test_parse_status_days():
     body = {"data": {"days": [
         {"day_no": 1, "status": 3}, {"day_no": 2, "status": 3},

@@ -52,6 +52,10 @@ SNAP_HOST_FALLBACK: Final = "https://snap-access.cn-north-4.myhuaweicloud.cn"
 SNAP_HOSTS: Final = (SNAP_HOST, SNAP_HOST_FALLBACK)
 PATH_DELIVERY: Final = "/v1/ops/delivery"
 PATH_CLAIM: Final = "/v1/ops/claim"
+# 积分套餐统计(GET 只读,与官方 CodeArts IDE 插件同源;2027-01-02 生产
+# 两个启用账号实弹 200:data.package.is_credit_package=true,
+# data.metrics[name=usageTotalPackageCredit].package_credit_remain=100/50)。
+PATH_STATS: Final = "/snap-manager/v1/statistics/plugin"
 DELIVERY_CHANNEL: Final = "IDE"
 
 PLUGIN_VERSION: Final = "26.9.902"
@@ -613,6 +617,115 @@ async def codearts_checkin_account(
             result["classified_error"] = http_cls
     result["message"] = f"每日签到领取失败: {last_message or '上游未返回可领结果'}"
     return result
+
+
+def _float_num(value: Any) -> float | None:
+    """宽容数值解析:bool 显式排除,数字串可解析,非法返回 None。"""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value.strip())
+        except ValueError:
+            return None
+    return None
+
+
+async def codearts_query_credits(
+    token: str,
+    device_map: dict[str, Any],
+    *,
+    timeout: float = DEFAULT_TIMEOUT,
+    client: httpx.AsyncClient | None = None,
+) -> dict[str, Any]:
+    """积分余额快照:GET /snap-manager/v1/statistics/plugin 读积分套餐余量。
+
+    返回契约与 checkin_credits.query_remaining_credits 对齐:
+    {"remaining": int, "packs": [...], "error": None|str}。
+    只读(不消耗积分);CodeArts 用永久 AK/SK 签名,token 为空合法,绝不走
+    Trae 的 jwt 余额接口(否则必然报「jwt 为空」)。
+    """
+    creds = codearts_credentials(token, device_map)
+    if creds is None:
+        return {
+            "remaining": None,
+            "packs": [],
+            "error": "未配置 CodeArts 访问密钥(AK/SK),请从号池同步凭据后重试",
+        }
+    status, body = await _signed_request(
+        "GET",
+        PATH_STATS,
+        credentials=creds,
+        timeout=timeout,
+        client=client,
+    )
+    if status == 0:
+        return {"remaining": None, "packs": [], "error": "网络异常:CodeArts 积分统计接口不可达"}
+    if status != 200:
+        return {
+            "remaining": None,
+            "packs": [],
+            "error": f"积分统计接口 HTTP {status}",
+        }
+    if not isinstance(body, dict):
+        return {
+            "remaining": None,
+            "packs": [],
+            "error": "积分统计接口返回非 JSON 响应",
+        }
+    err_code = str(body.get("error_code") or "").strip()
+    if err_code and err_code != "0000":
+        msg = str(body.get("error_msg") or body.get("message") or "").strip()
+        return {
+            "remaining": None,
+            "packs": [],
+            "error": f"积分统计接口失败: {err_code} {msg}".strip(),
+        }
+    root = body.get("data") if isinstance(body.get("data"), dict) else body
+    package = root.get("package") if isinstance(root.get("package"), dict) else {}
+    metrics = root.get("metrics") if isinstance(root.get("metrics"), list) else []
+    metric: dict[str, Any] | None = None
+    for item in metrics:
+        if isinstance(item, dict) and item.get("name") == "usageTotalPackageCredit":
+            metric = item
+            break
+    if metric is None:
+        for item in metrics:
+            if isinstance(item, dict) and item.get("package_credit_remain") is not None:
+                metric = item
+                break
+    if metric is None:
+        return {
+            "remaining": None,
+            "packs": [],
+            "error": "CodeArts 积分响应缺少 usageTotalPackageCredit 指标",
+        }
+    remain = _float_num(metric.get("package_credit_remain"))
+    if remain is None:
+        return {
+            "remaining": None,
+            "packs": [],
+            "error": "CodeArts 积分响应缺少 package_credit_remain",
+        }
+    total = _float_num(metric.get("package_credit_amount"))
+    used = _float_num(metric.get("package_credit_used"))
+    end_date = package.get("end_date") or root.get("end_date")
+    packs = [
+        {
+            "limit": int(round(total)) if total is not None else int(round(remain)),
+            "used": int(round(used)) if used is not None else 0,
+            "expire_time": str(end_date) if end_date else None,
+            "charge_amount": 0,
+        }
+    ]
+    return {
+        "remaining": int(round(remain)),
+        "packs": packs,
+        "error": None,
+        "package_name": str(package.get("package_name_cn") or ""),
+    }
 
 
 async def codearts_probe_status(

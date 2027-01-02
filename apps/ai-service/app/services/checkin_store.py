@@ -264,6 +264,9 @@ async def ensure_tables() -> None:
     await backfill_identity_and_dedup()
 
 
+_DEAD_DISABLED_GC_AFTER_DAYS: Final = 7
+
+
 async def backfill_identity_and_dedup() -> None:
     """存量身份补键 + 重复账号归并(ensure_tables 每次启动调用,幂等)。
 
@@ -289,7 +292,8 @@ async def backfill_identity_and_dedup() -> None:
         async with pool.acquire() as conn:
             legacy = await conn.fetch(
                 """
-                SELECT id, owner_user_id, platform, jwt_enc, device_map
+                SELECT id, owner_user_id, platform, jwt_enc, device_map,
+                       enabled, updated_at
                 FROM checkin_accounts
                 WHERE identity_key = ''
                 ORDER BY id
@@ -297,10 +301,45 @@ async def backfill_identity_and_dedup() -> None:
             )
             # id → (owner, platform, key);派生失败/密文不可解的行不进表(保持 '')
             derived_map: dict[int, tuple[str, str, str]] = {}
+            purge_ids: list[int] = []
+            now = datetime.now(UTC)
             for r in legacy:
                 try:
                     jwt = _decrypt_jwt(r["jwt_enc"])
                 except Exception as e:  # noqa: BLE001 — 单账号坏密文不得阻断迁移
+                    dm = r["device_map"]
+                    if isinstance(dm, str):
+                        try:
+                            dm = json.loads(dm or "{}")
+                        except ValueError:
+                            dm = {}
+                    anchored = bool(
+                        isinstance(dm, dict)
+                        and (dm.get("pool_account_id") or dm.get("pool_deleted_at"))
+                    )
+                    updated_at = r["updated_at"]
+                    if isinstance(updated_at, datetime):
+                        if updated_at.tzinfo is None:
+                            updated_at = updated_at.replace(tzinfo=UTC)
+                        stale = (now - updated_at) >= timedelta(
+                            days=_DEAD_DISABLED_GC_AFTER_DAYS
+                        )
+                    else:
+                        stale = False
+                    # 停用 + 密文永久不可解 + 非号池锚点 + 超过宽限期 = 永远不可能
+                    # 再签到的历史垃圾行(如旧密钥遗失前留下的手工号):自动物理清理,
+                    # 不让它们每次启动都刷「密文不可解」告警占着账号表。仍在宽限期
+                    # 内/带号池墓碑锚点的停用行只降低日志级别,不误删。
+                    if not r["enabled"] and not anchored and stale:
+                        purge_ids.append(int(r["id"]))
+                        continue
+                    if not r["enabled"]:
+                        logger.debug(
+                            "[checkin_store] 停用账号 %s 密文不可解,跳过身份补键(保留/宽限期): %s",
+                            r["id"],
+                            e,
+                        )
+                        continue
                     logger.warning(
                         "[checkin_store] 账号 %s 密文不可解,跳过身份补键(需重录凭证): %s",
                         r["id"],
@@ -316,6 +355,16 @@ async def backfill_identity_and_dedup() -> None:
                 key = derive_account_identity(r["platform"], jwt, dm or {}) or ""
                 if key:
                     derived_map[r["id"]] = (r["owner_user_id"], r["platform"], key)
+            if purge_ids:
+                await conn.execute(
+                    "DELETE FROM checkin_accounts WHERE id = ANY($1::bigint[])",
+                    purge_ids,
+                )
+                logger.info(
+                    "[checkin_store] 已清理停用且密文永久不可解的陈旧账号 %s(超过 %s 天宽限期)",
+                    purge_ids,
+                    _DEAD_DISABLED_GC_AFTER_DAYS,
+                )
 
             keyed = await conn.fetch(
                 """
@@ -1502,7 +1551,10 @@ async def create_account(
                     and incoming_ver <= existing_ver
                     and not existing_credential_dead
                 ):
-                    logger.info(
+                    # 停用行是刻意冻结的历史行,号池每 5 分钟重推同版本时只记 debug,
+                    # 避免把「设计内的幂等跳过」刷成 info 噪音(id=20 实测每 5 分钟一条)。
+                    log = logger.info if existing["enabled"] else logger.debug
+                    log(
                         "[checkin_store] pool 同步版本不前进,跳过凭证更新 id=%s platform=%s ver=%s(<=%s)",
                         existing["id"],
                         platform,

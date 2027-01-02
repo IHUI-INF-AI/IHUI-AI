@@ -57,7 +57,15 @@ def start() -> int:
         "code_challenge": challenge,
         "code_challenge_method": "S256",
     }
-    r = requests.post(DEVICE_URL, json=body, timeout=25)
+    # 官方客户端(@mavis/oauth-core HttpOAuthClient.startDeviceAuthorization)用
+    # application/x-www-form-urlencoded 提交;此前用 JSON 虽然也返 200,但签发的
+    # access token 调 agent.minimax.cn 恒 401 invalid access token(2027-01-02 实证)。
+    r = requests.post(
+        DEVICE_URL,
+        data=body,
+        headers={"Accept": "application/json"},
+        timeout=25,
+    )
     print(json.dumps({"status": r.status_code, "body": _safe(r)}, ensure_ascii=False))
     if r.status_code != 200:
         return 2

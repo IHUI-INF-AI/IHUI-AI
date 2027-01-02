@@ -113,7 +113,12 @@ async def _exchange(rt: str, device_map: dict[str, Any]) -> tuple[int, dict[str,
         payload["scope"] = " ".join(str(s) for s in scopes)
     if isinstance(device_map.get("audience"), str):
         payload["audience"] = device_map["audience"]
-    async with httpx.AsyncClient(timeout=25) as client:
+    # 2027-01-02 根治:生产 Windows 开着系统代理(HKCU Internet Settings
+    # ProxyEnable=1→127.0.0.1:17890 但代理进程不在),httpx 默认 trust_env=True
+    # 会读系统注册表代理,换票请求直接 ConnectError「All connection attempts failed」,
+    # 每轮都失败且把刷新日志耗成 unknown,表现为「令牌经纪人每分钟空转却永不续期」。
+    # 这里与签到主链 get_http_client(trust_env=False) 对齐,强制直连上游。
+    async with httpx.AsyncClient(timeout=25, trust_env=False) as client:
         resp = await client.post(
             TOKEN_URL,
             data=payload,
@@ -203,6 +208,11 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
                 ),
             )
             if row is not None:
+                # 换票成功即解除旧票留下的永久冷却(SessionDead=3650 天)。
+                # 2027-01-02 实证:3573 旧票 401 后调度器落了 2036-12-30 冷却,
+                # 若只更新 jwt_enc 而不清 checkin_records.cooldown_until,新票也会被
+                # 冷却永久挡在签到窗口之外,表现为「换票成功但今日仍不签到」。
+                await checkin_store.clear_open_cooldowns_conn(conn, account_id)
                 dm = row["device_map"] or {}
                 if isinstance(dm, str):
                     dm = json.loads(dm)

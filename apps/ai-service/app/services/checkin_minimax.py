@@ -79,9 +79,10 @@ DEVICE_PARAM_ORDER: Final = [
     "client",
 ]
 
-# data.claim_result:0=新领取成功;「今日已领」码值(实测 2)的判据单源在
+# data.claim_result:新领取成功(旧接口实测 0;2027-01-02 本机首领会话实测返回 1:
+# status 今日 2→3、带 claim_id 与 points=400);「今日已领」码值(实测 2)的判据单源在
 # checkin_codes,本文件不再直写。
-_CLAIM_RESULT_OK: Final = 0
+_CLAIM_RESULT_OK_VALUES: Final = frozenset({0, 1})
 
 
 # ---------------------------------------------------------------------------
@@ -174,7 +175,9 @@ def parse_claim_result(body: dict[str, Any]) -> tuple[bool, str, int | None]:
     result = data.get("claim_result")
     points = data.get("points")
     credits = points if isinstance(points, int) else None
-    if result == _CLAIM_RESULT_OK:
+    if isinstance(result, bool):
+        return False, "checkin", None
+    if result in _CLAIM_RESULT_OK_VALUES:
         return True, "claim_ok", credits
     if is_already_checked_in(PLATFORM_MINIMAX, result):
         return True, "skip_already", None

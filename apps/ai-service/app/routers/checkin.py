@@ -886,6 +886,11 @@ async def query_credits(
         elif platform == "minimax":
             mm_device_map = dict(account.get("device_map") or {})
             result = await checkin_minimax.minimax_query_credits(account["jwt"], mm_device_map)
+        elif platform == "codearts":
+            ca_device_map = dict(account.get("device_map") or {})
+            result = await checkin_codearts.codearts_query_credits(
+                account["jwt"], ca_device_map
+            )
         else:
             result = await checkin_credits.query_remaining_credits(account["jwt"])
     except OutboundPaused as e:
