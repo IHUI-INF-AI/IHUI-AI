@@ -3975,8 +3975,8 @@ async def _drain_in_flight_desktop_goal(
 _MOUSE_GOAL_PUNCT_RE = re.compile(r"[\s,，。.!！?？、;；:：\"'“”‘’（）()]+")
 _MOUSE_GOAL_SUBJECT_RE = re.compile(r"鼠标|光标|指针")
 _MOUSE_GOAL_MOVE_RE = re.compile(
-    r"移到|移动到|移动至|挪到|挪动到|挪动至|挪至|放到|放在|放至|移至|移去|移回|移往|挪往|挪去|挪回|移进|移上|摆到|放回|"
-    r"去到|去至|走到|走至|定位到|定位在|定位|"
+    r"移到|移动到|移动至|挪到|挪动到|挪动至|挪至|放到|放在|放至|移至|移去|移回|移往|移向|挪往|挪去|挪回|移进|移上|摆到|放回|"
+    r"去到|去至|去往|去|到达|到|走到|走至|走向|走|定位到|定位在|定位|"
     r"回到|回至|回中|归中|居中|悬停在|悬停到|悬停|停在|停到|停留在|停留到|停一下"
 )
 _MOUSE_GOAL_OTHER_TARGET_RE = re.compile(
@@ -4141,9 +4141,9 @@ _SCREEN_ANCHOR_SCOPE_NOISE_RE = re.compile(
 )
 _SCREEN_ANCHOR_SUBJECT_RE = re.compile(r"^(?:鼠标|光标|指针)")
 _SCREEN_ANCHOR_RELOCATION_RE = re.compile(
-    r"^(?:移动到|移动至|挪动到|挪动至|移到|挪到|挪至|放到|放在|放至|移至|移去|移回|移往|"
-    r"挪往|挪去|挪回|移进|移上|摆到|放回|回到|回至|去到|去至|走到|走至|定位到|定位在|定位|"
-    r"悬停在|悬停到|停在|停到|停留在|停留到)"
+    r"^(?:移动到|移动至|挪动到|挪动至|移到|挪到|挪至|放到|放在|放至|移至|移去|移回|移往|移向|"
+    r"挪往|挪去|挪回|移进|移上|摆到|放回|回到|回至|去到|去至|去往|去|到达|到|走到|走至|走向|走|"
+    r"定位到|定位在|定位|悬停在|悬停到|停在|停到|停留在|停留到)"
 )
 
 
@@ -4694,6 +4694,9 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "全选": (("Ctrl", "A"), "全选了"),
     "全部选中": (("Ctrl", "A"), "全选了"),
     "selectall": (("Ctrl", "A"), "全选了"),
+    "全选页面": (("Ctrl", "A"), "全选了"),
+    "全选当前页面": (("Ctrl", "A"), "全选了"),
+    "选中页面全部内容": (("Ctrl", "A"), "全选了"),
     "撤销": (("Ctrl", "Z"), "撤销了"),
     "撤回": (("Ctrl", "Z"), "撤销了"),
     "undo": (("Ctrl", "Z"), "撤销了"),
@@ -4701,12 +4704,15 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "恢复": (("Ctrl", "Y"), "重做了"),
     "redo": (("Ctrl", "Y"), "重做了"),
     "保存": (("Ctrl", "S"), "保存了"),
+    "保存网页": (("Ctrl", "S"), "保存了"),
     "save": (("Ctrl", "S"), "保存了"),
     "新建": (("Ctrl", "N"), "新建了"),
     "new": (("Ctrl", "N"), "新建了"),
     "查找": (("Ctrl", "F"), "打开查找了"),
     "find": (("Ctrl", "F"), "打开查找了"),
     "打印": (("Ctrl", "P"), "打印了"),
+    "打印页面": (("Ctrl", "P"), "打印了"),
+    "打印当前页面": (("Ctrl", "P"), "打印了"),
     "print": (("Ctrl", "P"), "打印了"),
     "另存为": (("Ctrl", "Shift", "S"), "打开另存为了"),
     "保存为": (("Ctrl", "Shift", "S"), "打开另存为了"),
@@ -4735,6 +4741,11 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "收藏当前页": (("Ctrl", "D"), "添加书签了"),
     "收藏这个页面": (("Ctrl", "D"), "添加书签了"),
     "bookmarkthispage": (("Ctrl", "D"), "添加书签了"),
+    "显示书签栏": (("Ctrl", "Shift", "B"), "切换书签栏了"),
+    "隐藏书签栏": (("Ctrl", "Shift", "B"), "切换书签栏了"),
+    "切换书签栏": (("Ctrl", "Shift", "B"), "切换书签栏了"),
+    "显示收藏夹栏": (("Ctrl", "Shift", "B"), "切换书签栏了"),
+    "隐藏收藏夹栏": (("Ctrl", "Shift", "B"), "切换书签栏了"),
     "粘贴纯文本": (("Ctrl", "Shift", "V"), "粘贴成纯文本了"),
     "粘贴为纯文本": (("Ctrl", "Shift", "V"), "粘贴成纯文本了"),
     "纯文本粘贴": (("Ctrl", "Shift", "V"), "粘贴成纯文本了"),
@@ -4785,7 +4796,12 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "forcereload": (("Ctrl", "Shift", "R"), "强制刷新了"),
     "刷新": (None, "刷新了"),
     "刷新页面": (None, "刷新了"),
+    "刷新当前页面": (None, "刷新了"),
+    "刷新当前网页": (None, "刷新了"),
+    "刷新这个页面": (None, "刷新了"),
     "重新加载": (None, "刷新了"),
+    "重新加载页面": (None, "刷新了"),
+    "重新加载当前页面": (None, "刷新了"),
     "refresh": (None, "刷新了"),
     "reload": (None, "刷新了"),
     "放大": (("Ctrl", "="), "放大了"),
@@ -4823,6 +4839,8 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "窗口放左边": (("Win", "Left"), "把窗口放到左半屏了"),
     "窗口分屏到左边": (("Win", "Left"), "把窗口放到左半屏了"),
     "把窗口放到左边半屏": (("Win", "Left"), "把窗口放到左半屏了"),
+    "把窗口移到左边半屏": (("Win", "Left"), "把窗口放到左半屏了"),
+    "窗口移到左边半屏": (("Win", "Left"), "把窗口放到左半屏了"),
     "窗口最大化到左半屏": (("Win", "Left"), "把窗口放到左半屏了"),
     "向左分屏": (("Win", "Left"), "把窗口放到左半屏了"),
     "右半屏": (("Win", "Right"), "把窗口放到右半屏了"),
@@ -4832,6 +4850,8 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "窗口放右边": (("Win", "Right"), "把窗口放到右半屏了"),
     "窗口分屏到右边": (("Win", "Right"), "把窗口放到右半屏了"),
     "把窗口放到右边半屏": (("Win", "Right"), "把窗口放到右半屏了"),
+    "把窗口移到右边半屏": (("Win", "Right"), "把窗口放到右半屏了"),
+    "窗口移到右边半屏": (("Win", "Right"), "把窗口放到右半屏了"),
     "窗口最大化到右半屏": (("Win", "Right"), "把窗口放到右半屏了"),
     "向右分屏": (("Win", "Right"), "把窗口放到右半屏了"),
     "切换窗口": (("Alt", "Tab"), "切换到下一个窗口了"),
@@ -4895,6 +4915,7 @@ _KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
     "return": ("Enter", "Enter"),
     "取消键": ("Esc", "Esc"),
     "esc": ("Esc", "Esc"),
+    "esc键": ("Esc", "Esc"),
     "escape": ("Esc", "Esc"),
     "空格": ("Space", "空格"),
     "空格键": ("Space", "空格"),
@@ -5008,6 +5029,7 @@ _KEYBOARD_KEY_NAMES: dict[str, str] = {
     "徽标键": "Win",
     "开始键": "Win",
     "esc": "Esc",
+    "esc键": "Esc",
     "escape": "Esc",
     "退出键": "Esc",
     "enter": "Enter",
@@ -5443,7 +5465,7 @@ _WINDOW_ANCHOR_RE = re.compile(
     r"(?:屏幕|显示器)?"
     r"(?P<anchor>"
     + "|".join(option[0] for option in _WINDOW_ANCHOR_OPTIONS)
-    + r")(?:去|上)?(?:一下)?$"
+    + r")(?:去|上)?(?:一点儿|一点|一些|点)?(?:一下)?$"
 )
 _WINDOW_MONITOR_RE = re.compile(
     r"^(?:把|将|让)?"
@@ -6121,7 +6143,7 @@ _CONTROL_CLICK_VERB_RE = re.compile(
     r"右键双击|右键三击|右键点击|右键单击|右键点|右键|"
     r"中键双击|中键三击|中键点击|中键单击|中键点|"
     r"左键双击|左键三击|左键点击|左键单击|左键点|"
-    r"双击|三击|点击|单击|右击|点一下|点下(?!面|方|边|头|部|层|排|列)|点开|点|按一下|按下(?!面|方|边|头|部|层|排|列)|按|连按|连续点击|连点|选择|选中|选)"
+    r"双击|三击|点击|单击|右击|点一下|点下(?!面|方|边|头|部|层|排|列)|点开|点|按一下|按下(?!面|方|边|头|部|层|排|列)|按(?!住|着)|连按|连续点击|连点|选择|选中|选)"
 )
 _CONTROL_POSTFIX_CLICK_RE = re.compile(
     r"^(?:把|将)?(?P<target>.+?)(?:上面|上边|上方|里|中|上)?"
@@ -6129,7 +6151,7 @@ _CONTROL_POSTFIX_CLICK_RE = re.compile(
     r"中键双击|中键三击|中键点击|中键单击|中键点|"
     r"左键双击|左键三击|左键点击|左键单击|左键点|"
     r"双击|三击|点击|单击|点一下|点下(?!面|方|边|头|部|层|排|列)|点开|点|"
-    r"按一下|按下(?!面|方|边|头|部|层|排|列)|连按|按)"
+    r"按一下|按下(?!面|方|边|头|部|层|排|列)|连按|按(?!住|着))"
     r"\s*(?P<count>两下|二下|2下|两次|二次|2次|三下|3下|三次|3次|一下|1下|一次|1次)?$"
 )
 _CONTROL_HOVER_RE = re.compile(
@@ -6146,6 +6168,10 @@ _CONTROL_DRAG_VERB_FIRST_RE = re.compile(
 _CONTROL_DRAG_HOLD_RE = re.compile(
     r"^(?:按住|按着|按下|用)(?:鼠标)?(?:(?:左键|右键|中键)(?:按住)?(?:拖动|拖拽|拖放|拖)?)?"
     r"(?P<src>.+?)(?:拖放到|拖动到|拖拽到|拖拽至|拖进|拖入|拖到|拖至|到|至)(?P<dst>.+)$"
+)
+_CONTROL_DRAG_TOWARD_RE = re.compile(
+    r"^(?:(?:把|将)|(?:按住|按着|按下)(?:鼠标)?(?:(?:左键|右键|中键)(?:按住)?)?)?"
+    r"(?P<src>.+?)(?:往|向|朝)(?P<dst>.+?)(?:拖放到|拖动到|拖拽到|拖拽至|拖进|拖入|拖到|拖至|拖动|拖拽|拖|拉)(?:过去|一下)?$"
 )
 _CONTROL_ORDINAL_RE = re.compile(
     r"^第?\s*(?P<num>[0-9]{1,2}|[零〇一二两三四五六七八九十百]+)\s*(?:个|项|号)?\s*"
@@ -6197,6 +6223,11 @@ def _normalize_control_subject_first(clean: str) -> str:
         r"^(?:去|来)(?=(?:右键|中键|左键)?(?:双击|三击|点击|单击|点|按))",
         "",
         clean.strip(),
+    ).strip()
+    text = re.sub(
+        r"^用(?:鼠标)?(右键|左键|中键)(?=(?:双击|三击|点击|单击|点一下|点开|点|按))",
+        r"\1",
+        text,
     ).strip()
     matched = _CONTROL_POSTFIX_CLICK_RE.fullmatch(text)
     if matched is None:
@@ -6322,6 +6353,7 @@ def _control_action_request(goal: str) -> dict[str, Any] | None:
     early_drag_match = (
         _CONTROL_DRAG_VERB_FIRST_RE.match(clean)
         or _CONTROL_DRAG_HOLD_RE.match(clean)
+        or _CONTROL_DRAG_TOWARD_RE.match(clean)
     )
     if early_drag_match:
         drag_request = _control_drag_request(
@@ -6396,6 +6428,7 @@ def _control_action_request(goal: str) -> dict[str, Any] | None:
     drag_match = (
         _CONTROL_DRAG_VERB_FIRST_RE.match(clean)
         or _CONTROL_DRAG_HOLD_RE.match(clean)
+        or _CONTROL_DRAG_TOWARD_RE.match(clean)
         or _CONTROL_DRAG_RE.match(clean)
     )
     if drag_match:
@@ -6742,7 +6775,7 @@ _CLIPBOARD_WRITE_TO_RE = re.compile(
 )
 # 口语里动词在前、内容在中间的说法：“复制你好到剪贴板 / 拷贝一下这段内容进剪贴板”。
 _CLIPBOARD_WRITE_VERB_FIRST_RE = re.compile(
-    r"^(?:复制|拷贝|写进|写入|写到|存入)(?:一下)?(?!一下(?:到|进|入))(?P<content>.+?)(?:到|进|入)(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?$"
+    r"^(?:复制|拷贝|写进|写入|写到|存入)(?:一下)?(?!一下(?:到|进|入))(?P<content>.+?)(?:到|进|入)(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?(?:[:：](?P<tail>.+))?$"
 )
 _CLIPBOARD_SENSITIVE_HINT_RE = re.compile(
     r"密码|口令|验证码|私钥|助记词|银行卡|信用卡|password|passwd|token|secret|bearer|api[_-]?key",
@@ -6757,7 +6790,11 @@ def _clean_clipboard_content(raw: str) -> str:
     body = raw.strip().rstrip("。.!！;；,，").strip()
     body = body.rstrip("吧呗嘛").strip()
     body = body.lstrip(":：").strip()
-    meta_trimmed = re.sub(r"^这段(?:文字|文本|内容|话)[\s:：,，、-]*", "", body).strip()
+    meta_trimmed = re.sub(
+        r"^(?:这段(?:文字|文本|内容|话)?|这段话|这句话|这句|一句话|一句)[\s:：,，、-]*",
+        "",
+        body,
+    ).strip()
     if meta_trimmed:
         body = meta_trimmed
     if len(body) >= 2 and body[0] in "“\"'‘「" and body[-1] in "”\"'’」":
@@ -6784,7 +6821,20 @@ def _clipboard_goal(goal: str) -> tuple[dict[str, Any], str | None] | None:
         content = _clean_clipboard_content(tail or write_match.group("content"))
         if not content or len(content) > 500:
             return None
-        if content in ("这段文字", "这段内容", "以下文字", "下面这段文字", "这段", "内容", "文字"):
+        if content in (
+            "这段文字",
+            "这段内容",
+            "以下文字",
+            "下面这段文字",
+            "这段",
+            "内容",
+            "文字",
+            "这句话",
+            "一句话",
+            "这句",
+            "一句",
+            "这段话",
+        ):
             return None
         return (
             {"action": "clipboard_set", "content": content},
@@ -6938,6 +6988,7 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "声音调小": ("VolumeDown", "好了，音量减了一格。"),
     "小点声": ("VolumeDown", "好了，音量减了一格。"),
     "小点声儿": ("VolumeDown", "好了，音量减了一格。"),
+    "安静": ("VolumeDown", "好了，音量减了一格。"),
     "小声点": ("VolumeDown", "好了，音量减了一格。"),
     "小声一点": ("VolumeDown", "好了，音量减了一格。"),
     "声音小一点": ("VolumeDown", "好了，音量减了一格。"),
@@ -7053,6 +7104,22 @@ _ANNOTATION_CLEAR_PHRASES = frozenset(
         "删去屏幕上的标注",
         "去掉屏幕上的标注",
         "删除屏幕上的标注",
+        "标注全清除",
+        "标注全清掉",
+        "标注全部清除",
+        "标注全部清掉",
+        "把标注全部清除",
+        "把标注全部清掉",
+        "把标注全清除",
+        "把标注全清掉",
+        "把所有的标注清除",
+        "把所有的标注清掉",
+        "全部标注清除",
+        "全部标注清掉",
+        "所有标注清除",
+        "所有标注清掉",
+        "清除所有屏幕标注",
+        "清除全部屏幕标注",
     )
 )
 
@@ -7110,8 +7177,8 @@ def _mouse_position_anchor(goal: str) -> str | None:
             return None
         if not has_relative_move and not re.fullmatch(
             r"(?:请|帮我|麻烦)?(?:把|将)?(?:鼠标|光标|指针)(?:光标|箭头)?"
-            r"(?:(?:移到|移动到|挪到|挪动到|放到|放至|移至|移回|移往|挪往|挪回|摆到|放回|"
-            r"去到|去至|走到|走至|定位到|定位在|定位|"
+            r"(?:(?:移到|移动到|挪到|挪动到|放到|放至|移至|移回|移往|移向|挪往|挪回|摆到|放回|"
+            r"去到|去至|去往|去|走到|走至|走向|走|到达|到|定位到|定位在|定位|"
             r"回到|回至|回中|归中|悬停在|悬停到|悬停|停在|停到|停留在|停留到|停一下).+|居中|回中|归中)",
             compact,
         ):

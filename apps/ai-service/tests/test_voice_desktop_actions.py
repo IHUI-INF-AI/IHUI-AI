@@ -10663,7 +10663,170 @@ def test_batch142_run_desktop_goal_anchor_relative_drag_executes(monkeypatch) ->
     ]
 
 
+def test_batch143_control_right_button_prefix_and_toward_drag() -> None:
+    """控件口令补“用右键/用鼠标左键”前缀与“往目标拖”句式,并禁止把“按住”误当点击。"""
+    assert voice_desktop_actions._control_action_request("用右键点击保存按钮") == {
+        "kind": "click_label",
+        "target": "保存按钮",
+        "button": "right",
+        "count": 1,
+    }
+    assert voice_desktop_actions._control_action_request("用鼠标左键双击保存按钮") == {
+        "kind": "click_label",
+        "target": "保存按钮",
+        "button": "left",
+        "count": 2,
+    }
+    for phrase in (
+        "按住保存按钮往取消按钮拖",
+        "把保存按钮往取消按钮拖",
+        "保存按钮往取消按钮拖",
+    ):
+        assert voice_desktop_actions._control_action_request(phrase) == {
+            "kind": "drag_label",
+            "from": "保存按钮",
+            "to": "取消按钮",
+        }
+    assert voice_desktop_actions._control_action_request("按住保存按钮") is None
+    assert voice_desktop_actions._control_action_request("按着保存按钮") is None
+    assert voice_desktop_actions._control_action_request("连按保存按钮") is None
+    assert voice_desktop_actions._control_action_request("连续点击保存按钮") is None
+    assert voice_desktop_actions._control_action_request("把鼠标往右拖") is None
+    assert voice_desktop_actions._mouse_relative_drag("鼠标向右拖一下") == (
+        80,
+        0,
+        "右",
+        False,
+        "left",
+    )
 
 
+def test_batch143_spoken_variants_window_keyboard_clipboard_media_annotation_anchor() -> None:
+    """窗口柔化词、浏览器快捷键、剪贴板冒号句式、安静口语、标注清除和鼠标去/到锚点。"""
+    assert voice_desktop_actions._window_move_goal("窗口靠左一点") == (
+        {"action": "move_window", "anchor": "left"},
+        "好了，把窗口靠左了。",
+    )
+    assert voice_desktop_actions._window_move_goal("窗口靠右一点") == (
+        {"action": "move_window", "anchor": "right"},
+        "好了，把窗口靠右了。",
+    )
+    assert voice_desktop_actions._keyboard_shortcut_goal("把窗口移到左边半屏") == (
+        {"action": "keyboard_hotkey", "keys": ["Win", "Left"]},
+        "好了，把窗口放到左半屏了。",
+    )
+    assert voice_desktop_actions._keyboard_shortcut_goal("窗口移到右边半屏") == (
+        {"action": "keyboard_hotkey", "keys": ["Win", "Right"]},
+        "好了，把窗口放到右半屏了。",
+    )
+    for phrase in ("刷新当前页面", "重新加载页面", "刷新这个页面"):
+        assert voice_desktop_actions._keyboard_shortcut_goal(phrase) == (
+            {"action": "keyboard_press", "key": "F5"},
+            "好了，刷新了。",
+        )
+    assert voice_desktop_actions._keyboard_shortcut_goal("保存网页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "S"]},
+        "好了，保存了。",
+    )
+    assert voice_desktop_actions._keyboard_shortcut_goal("打印页面") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "P"]},
+        "好了，打印了。",
+    )
+    for phrase in ("显示书签栏", "隐藏书签栏"):
+        assert voice_desktop_actions._keyboard_shortcut_goal(phrase) == (
+            {"action": "keyboard_hotkey", "keys": ["Ctrl", "Shift", "B"]},
+            "好了，切换书签栏了。",
+        )
+    assert voice_desktop_actions._keyboard_shortcut_goal("全选页面") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "A"]},
+        "好了，全选了。",
+    )
+    assert voice_desktop_actions._keyboard_shortcut_goal("按Esc键") == (
+        {"action": "keyboard_press", "key": "Esc"},
+        "好了，按了Esc键。",
+    )
+    assert voice_desktop_actions._clipboard_goal("复制这句话到剪贴板：今天天气不错") == (
+        {"action": "clipboard_set", "content": "今天天气不错"},
+        "好了，复制到剪贴板了。",
+    )
+    assert voice_desktop_actions._clipboard_goal("复制一句话到剪贴板：你好") == (
+        {"action": "clipboard_set", "content": "你好"},
+        "好了，复制到剪贴板了。",
+    )
+    assert voice_desktop_actions._clipboard_goal("复制这句话到剪贴板") is None
+    assert voice_desktop_actions._clipboard_goal("把一句话复制到剪贴板") is None
+    assert voice_desktop_actions._media_key_goal("安静一点") == (
+        {"action": "keyboard_press", "key": "VolumeDown"},
+        "好了，音量减了一格。",
+    )
+    for phrase in ("标注全清除", "把标注全部清掉"):
+        assert voice_desktop_actions._annotation_clear_goal(phrase) == (
+            {"action": "overlay_clear"},
+            "好了，清除屏幕标注了。",
+        )
+    assert voice_desktop_actions._annotation_clear_goal("隐藏标注") is None
+    for phrase in ("鼠标去屏幕中间", "鼠标到屏幕中间", "鼠标移向屏幕中间"):
+        assert voice_desktop_actions._mouse_position_anchor(phrase) == "中间"
+    assert voice_desktop_actions._mouse_position_anchor("鼠标在屏幕中间") is None
+    for phrase in (
+        "用右键点击保存按钮",
+        "按住保存按钮往取消按钮拖",
+        "把保存按钮往取消按钮拖",
+        "刷新当前页面",
+        "保存网页",
+        "显示书签栏",
+        "按Esc键",
+        "复制这句话到剪贴板：今天天气不错",
+        "安静一点",
+        "标注全清除",
+        "鼠标去屏幕中间",
+        "窗口靠左一点",
+        "把窗口移到左边半屏",
+    ):
+        assert voice_desktop_actions.looks_like_desktop_command(phrase) is True
 
+
+def test_batch143_run_desktop_goal_mouse_go_to_anchor_executes(monkeypatch) -> None:
+    """“鼠标去屏幕中间”走 run_desktop_goal:先读布局再复用 mouse_move 绝对坐标。"""
+    from app.services import agent_security_prefs, mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workX": 0,
+        "workY": 0,
+        "workWidth": 2560,
+        "workHeight": 1344,
+    }
+    calls: list[tuple] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        calls.append(
+            ("observe", dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        return _layout_shot(primary, [primary])
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        calls.append(("act", dict(arguments)))
+        return {"ok": True}
+
+    async def boom_planner(_arguments: dict) -> dict:
+        raise AssertionError("鼠标去锚点不应交给快判模型猜坐标")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom_planner)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("鼠标去屏幕中间", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间了。"
+    assert calls[0] == ("observe", {"includeWindow": False, "timeout": 8000}, _USER)
+    assert calls[1] == (
+        "act",
+        {"action": "mouse_move", "x": 1280, "y": 672, "absolute": True},
+    )
 
