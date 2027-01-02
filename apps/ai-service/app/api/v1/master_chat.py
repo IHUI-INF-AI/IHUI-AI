@@ -1479,8 +1479,14 @@ async def _run_master_alert_triage(
         )
         if len(final_text) > 3500:
             final_text = f"{final_text[:3500]}…"
-        _ALERT_TRIAGE_FAILURE_COUNTS.pop(run_key, None)
         outcome, resolved = _classify_alert_triage_outcome(final_text)
+        if outcome == "unknown" and not _is_tool_receipt_fallback(final_text):
+            # 2027-01-02：降级模型偶尔只吐一句会话客套/外文碎片（无工具、无四选一结论），
+            # 旧逻辑会把这种垃圾当处置结果写报告并把状态标 done，导致真实告警不再重试。
+            # 没有明确处置结论就视为本轮不可用，保留 pending 等下一轮模型/扫描重跑；
+            # 真执行过工具的回执兜底文本仍保留，写成待人工确认报告而不是丢弃证据。
+            raise RuntimeError("总管告警处置未返回明确结论，保留待重试")
+        _ALERT_TRIAGE_FAILURE_COUNTS.pop(run_key, None)
         duration_ms = max(0, int((time.monotonic() - started_monotonic) * 1000))
         if resolved:
             report_title = result_title

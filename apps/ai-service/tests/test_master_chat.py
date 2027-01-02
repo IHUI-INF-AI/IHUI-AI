@@ -3815,3 +3815,47 @@ async def test_run_master_alert_triage_marks_inconclusive_report_as_needs_human(
     assert notified[-1]["metadata"]["needsHuman"] is True
     assert notified[-1]["metadata"]["outcome"] == "needs_human"
     assert state_calls and state_calls[-1][1] == "alert_triage_done"
+
+
+@pytest.mark.asyncio
+async def test_run_master_alert_triage_rejects_garbage_without_verdict(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """降级模型只回客套/外文碎片且无四选一结论时，不得写报告标 done，保留 pending 重试。"""
+    from app.api.v1 import master_chat as module
+
+    notified: list[dict[str, Any]] = []
+    state_calls: list[tuple[Any, ...]] = []
+
+    async def fake_bounded(**_kwargs: Any) -> str:
+        return "我是总管。请继续执行后续操作。 rappeler la prochaine étape."
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        notified.append(kwargs)
+        return {"ok": True}
+
+    async def fake_state_add(*args: Any, **_kwargs: Any) -> None:
+        state_calls.append(args)
+
+    monkeypatch.setattr(module, "_run_master_bounded_tool_task", fake_bounded)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(module.memory_store, "add", fake_state_add)
+
+    key = "user-1:email:garbage-1"
+    try:
+        await module._run_master_alert_triage(
+            user_id="user-1",
+            alert_key="email:garbage-1",
+            title="部署失败",
+            text="正文",
+            severity="critical",
+            alert_source="ihui-deployloop",
+            alert_id="garbage-1",
+            user_role=1,
+        )
+        assert notified == [], "没有明确结论的垃圾回复不能写成值班汇报"
+        assert not any(call[1] == "alert_triage_done" for call in state_calls)
+        assert module._ALERT_TRIAGE_FAILURE_COUNTS.get(key) == 1
+    finally:
+        module._ALERT_TRIAGE_FAILURE_COUNTS.pop(key, None)
+        module._ALERT_TRIAGE_RUNNING.discard(key)
