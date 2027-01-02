@@ -503,8 +503,9 @@ export const adminPushRoutes: FastifyPluginAsync = async (server) => {
     const conds = []
     if (memberId !== undefined) conds.push(sql`user_id = ${memberId}::uuid`)
     if (isActive !== undefined) conds.push(sql`is_active = ${isActive === 'true'}`)
-    const where =
-      conds.length > 0 ? sql.join(['WHERE', sql.join(conds, sql` AND `)], sql` `) : sql``
+    // 不能用 sql.join(['WHERE', ...], ' ') 拼字符串：drizzle 会把字符串 'WHERE' 当成占位参数 $1，
+    // 生成 `FROM device_tokens $1 is_active = $2` 导致带筛选的列表查询 500。用 SQL 模板直出关键字。
+    const where = conds.length > 0 ? sql`WHERE ${sql.join(conds, sql` AND `)}` : sql``
 
     const offset = (page - 1) * pageSize
     const listRows = await db.execute(sql`
