@@ -3184,10 +3184,16 @@ function evaluateXlsxFormulaValue(formula: string, context: XlsxFormulaContext):
       case 'COUNTA': return flat.filter((value) => value !== null && value !== '').length
       case 'AND': return flat.every((value) => value === true || (typeof value === 'number' && value !== 0))
       case 'OR': return flat.some((value) => value === true || (typeof value === 'number' && value !== 0))
-      case 'NOT': return !scalar(args, 0)
+      case 'NOT': {
+        const value = scalar(args, 0)
+        if (isXlsxError(value)) return value
+        const truthy = value === true || (typeof value === 'number' && value !== 0) || (typeof value === 'string' && value.trim().toUpperCase() === 'TRUE')
+        return !truthy
+      }
       case 'IF': {
         const condition = scalar(args, 0)
-        const truthy = condition === true || (typeof condition === 'number' && condition !== 0)
+        if (isXlsxError(condition)) return condition
+        const truthy = condition === true || (typeof condition === 'number' && condition !== 0) || (typeof condition === 'string' && condition.trim().toUpperCase() === 'TRUE')
         return truthy ? scalar(args, 1) : args.length > 2 ? scalar(args, 2) : false
       }
       case 'IFERROR': { const value = scalar(args, 0); return isXlsxError(value) ? scalar(args, 1) : value }
@@ -3358,6 +3364,7 @@ function evaluateXlsxFormulaValue(formula: string, context: XlsxFormulaContext):
       case 'AVERAGEIFS':
       case 'MAXIFS':
       case 'MINIFS': {
+        if (args.length < 3 || (args.length - 1) % 2 !== 0) return '#VALUE!'
         const target = args[0]
         if (!target || !isRangeValue(target)) return '#VALUE!'
         let total = 0
@@ -3413,9 +3420,35 @@ function evaluateXlsxFormulaValue(formula: string, context: XlsxFormulaContext):
         if (!lookupRange || !isRangeValue(lookupRange) || !returnRange || !isRangeValue(returnRange)) {
           return '#VALUE!'
         }
-        const index = lookupRange.values.findIndex((value) => compareValues(value, lookup) === 0)
-        if (index < 0) return args.length > 3 ? scalar(args, 3) : '#N/A'
-        return returnRange.values[index] ?? '#N/A'
+        if (lookupRange.values.length !== returnRange.values.length) return '#VALUE!'
+        const matchMode = args.length > 4 ? Math.trunc(xlsxToNumber(scalar(args, 4)) ?? 0) : 0
+        const searchMode = args.length > 5 ? Math.trunc(xlsxToNumber(scalar(args, 5)) ?? 1) : 1
+        if (![0, -1, 1, 2].includes(matchMode) || (searchMode !== 1 && searchMode !== -1)) return '#VALUE!'
+        const indices: number[] = lookupRange.values.map((_, index) => index)
+        if (searchMode === -1) indices.reverse()
+        let bestIndex = -1
+        let bestValue: XlsxComputedValue = null
+        for (const index of indices) {
+          const candidate = lookupRange.values[index] ?? null
+          if (isXlsxError(candidate)) continue
+          if (matchMode === 0 || matchMode === 2) {
+            const matched = matchMode === 2 && typeof lookup === 'string' && /[*?]/.test(lookup)
+              ? typeof candidate === 'string' && new RegExp('^' + lookup.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$', 'i').test(candidate)
+              : compareValues(candidate, lookup) === 0
+            if (matched) { bestIndex = index; break }
+            continue
+          }
+          const cmp = compareValues(candidate, lookup)
+          if (cmp === 0) { bestIndex = index; break }
+          if (matchMode === -1 ? cmp < 0 : cmp > 0) {
+            if (bestIndex < 0 || (matchMode === -1 ? compareValues(candidate, bestValue) > 0 : compareValues(candidate, bestValue) < 0)) {
+              bestIndex = index
+              bestValue = candidate
+            }
+          }
+        }
+        if (bestIndex < 0) return args.length > 3 && scalar(args, 3) !== undefined ? scalar(args, 3) : '#N/A'
+        return returnRange.values[bestIndex] ?? null
       }
       case 'STDEV':
       case 'STDEV.S':
@@ -3588,13 +3621,18 @@ function evaluateXlsxFormulaValue(formula: string, context: XlsxFormulaContext):
         const cols = table.cols ?? 1
         const col = Math.trunc(xlsxToNumber(scalar(args, 2)) ?? 0)
         if (col < 1 || col > cols) return '#REF!'
-        const approx = args.length > 3 ? scalar(args, 3) !== false && scalar(args, 3) !== 0 : true
+        const approxFlag = args.length > 3 ? scalar(args, 3) : true
+        const approx = !(approxFlag === false || approxFlag === 0 || (typeof approxFlag === 'string' && approxFlag.trim().toUpperCase() === 'FALSE'))
         let found = -1
         for (let r = 0; r < rows; r += 1) {
           const key = table.values[r * cols] ?? null
+          if (!approx) {
+            if (compareValues(key, lookup) === 0) { found = r; break }
+            continue
+          }
           const cmp = compareValues(key, lookup)
-          if (cmp === 0) { found = r; break }
-          if (approx && cmp < 0) found = r
+          if (cmp <= 0) found = r
+          else break
         }
         return found >= 0 ? table.values[found * cols + (col - 1)] ?? null : '#N/A'
       }
@@ -3606,12 +3644,20 @@ function evaluateXlsxFormulaValue(formula: string, context: XlsxFormulaContext):
         const cols = table.cols ?? 1
         const row = Math.trunc(xlsxToNumber(scalar(args, 2)) ?? 0)
         if (row < 1 || row > rows) return '#REF!'
+        const approxFlag = args.length > 3 ? scalar(args, 3) : true
+        const approx = !(approxFlag === false || approxFlag === 0 || (typeof approxFlag === 'string' && approxFlag.trim().toUpperCase() === 'FALSE'))
+        let found = -1
         for (let c = 0; c < cols; c += 1) {
-          if (compareValues(table.values[c] ?? null, lookup) === 0) {
-            return table.values[(row - 1) * cols + c] ?? null
+          const key = table.values[c] ?? null
+          if (!approx) {
+            if (compareValues(key, lookup) === 0) { found = c; break }
+            continue
           }
+          const cmp = compareValues(key, lookup)
+          if (cmp <= 0) found = c
+          else break
         }
-        return '#N/A'
+        return found >= 0 ? table.values[(row - 1) * cols + found] ?? null : '#N/A'
       }
       case 'PMT':
       case 'PV':
@@ -3631,12 +3677,13 @@ function evaluateXlsxFormulaValue(formula: string, context: XlsxFormulaContext):
         const annuity = ((factor - 1) / rate) * (1 + rate * type)
         if (name === 'PMT') {
           const denom = (1 + rate * type) * (factor - 1)
-          return denom === 0 ? '#DIV/0!' : -(third * factor + fourth) * rate / denom
+          return denom === 0 ? '#NUM!' : -(third * factor + fourth) * rate / denom
         }
         if (name === 'PV') return -(fourth + third * annuity) / factor
         return -(fourth * factor + third * annuity)
       }
       case 'NPV': {
+        if (args.length < 2) return '#VALUE!'
         const rate = xlsxToNumber(scalar(args, 0))
         if (rate === null || rate <= -1) return rate === null ? '#VALUE!' : '#NUM!'
         const values = args.slice(1).flatMap((arg) => (isRangeValue(arg) ? arg.values : [scalar(args, 1)]))
@@ -3960,6 +4007,61 @@ function evaluateXlsxFormulaValue(formula: string, context: XlsxFormulaContext):
         }
         return '#VALUE!'
       }
+      case 'REPT': {
+        const text = xlsxToString(scalar(args, 0))
+        const count = Math.max(0, Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 0))
+        if (count > 32767) return '#VALUE!'
+        return text.repeat(count)
+      }
+      case 'ISBLANK': {
+        const value = scalar(args, 0)
+        return value === null || value === ''
+      }
+      case 'ISERROR': return isXlsxError(scalar(args, 0))
+      case 'NA': return '#N/A'
+      case 'TODAY': return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+      case 'IFS': {
+        if (args.length < 2 || args.length % 2 !== 0) return '#VALUE!'
+        for (let index = 0; index < args.length; index += 2) {
+          const condition = scalar(args, index)
+          if (isXlsxError(condition)) return condition
+          if (condition === true || (typeof condition === 'number' && condition !== 0) || (typeof condition === 'string' && condition.trim().toUpperCase() === 'TRUE')) {
+            return scalar(args, index + 1)
+          }
+        }
+        return '#N/A'
+      }
+      case 'SWITCH': {
+        if (args.length < 3) return '#VALUE!'
+        const expression = scalar(args, 0)
+        if (isXlsxError(expression)) return expression
+        let index = 1
+        for (; index + 1 < args.length; index += 2) {
+          if (compareValues(expression, scalar(args, index)) === 0) return scalar(args, index + 1)
+        }
+        if (index < args.length) return scalar(args, index)
+        return '#N/A'
+      }
+      case 'LOOKUP': {
+        if (args.length < 2) return '#VALUE!'
+        const lookup = scalar(args, 0)
+        const lookupRange = args[1]
+        if (!lookupRange || !isRangeValue(lookupRange)) return '#VALUE!'
+        const resultValues = args[2] && isRangeValue(args[2]) ? args[2].values : lookupRange.values
+        let best = -1
+        for (let index = 0; index < lookupRange.values.length; index += 1) {
+          const cmp = compareValues(lookupRange.values[index] ?? null, lookup)
+          if (cmp <= 0) best = index
+          else break
+        }
+        return best >= 0 ? (resultValues[best] ?? null) : '#N/A'
+      }
+      case 'ROWS':
+      case 'COLUMNS': {
+        const range = args[0]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        return name === 'ROWS' ? (range.rows ?? range.values.length) : (range.cols ?? 1)
+      }
       default: return '#NAME?'
     }
   }
@@ -4022,7 +4124,10 @@ function evaluateXlsxFormulaValue(formula: string, context: XlsxFormulaContext):
     }
     return resolveRef(sheet ?? context.defaultSheet, next.value, endRef)
   }
-  const parseUnary = (): XlsxEvalValue => parsePrimary() ?? '#VALUE!'
+  const parseUnary = (): XlsxEvalValue => {
+    if (!peek()) return '#VALUE!'
+    return parsePrimary() as XlsxEvalValue
+  }
   const parsePower = (): XlsxEvalValue => {
     let left = parseUnary()
     while (isOp('^')) {
