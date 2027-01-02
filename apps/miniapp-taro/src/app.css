@@ -671,7 +671,7 @@ progress {
   margin: -14px 0 0 -14px;
   border-radius: 999px;
   border: 2px solid var(--color-muted);
-  border-top-color: var(--color-foreground);
+  border-top-color: var(--color-brand-accent);
   animation: harmony-font-gate-spin 0.9s linear infinite;
 }
 @keyframes harmony-font-gate-spin {

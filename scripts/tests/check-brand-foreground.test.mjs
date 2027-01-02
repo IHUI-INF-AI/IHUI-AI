@@ -62,10 +62,11 @@ test('__test__ 出口齐备(§22c 锚点:判据函数 + 扩面所系的正则本
     'BRAND_FG_CTA',
     'R9_LITERAL_FG',
     'R9_COMMENT_LINE',
-    'R9_EXEMPT',
   ]) {
     assert.ok(gate[rx] instanceof RegExp, `缺少导出正则 ${rx}(镜像测试要靠它做变异对照)`)
   }
+  assert.equal(gate.R9_EXEMPT, undefined, 'R9 行内豁免已废除,不得再导出豁免正则')
+  assert.equal(gate.R7_EXEMPT, undefined, 'R7 行内豁免已废除,不得再导出豁免正则')
   // R7 的出口:基线键 + 三张判据表。少任意一张,矩阵就会单方面变宽而无人察觉。
   assert.equal(typeof gate.BASELINE_R7_KEY, 'string')
   assert.equal(
@@ -333,7 +334,7 @@ test('R5 词法边界:实底/透明档/前景档/变体前缀/注释/豁免各�
     0,
     '正解档绝不得计债',
   )
-  // 注释与豁免出口(零容忍门必须有人工出口,否则唯一出路是 --no-verify)
+  // 注释不计;旧 r5-cta-exempt 行内豁免已彻底废除,带旧标记的代码行照常计债
   assert.equal(
     gate.countWebClassPairs(['   * - active 态:bg-primary + text-primary-foreground']),
     0,
@@ -343,15 +344,16 @@ test('R5 词法边界:实底/透明档/前景档/变体前缀/注释/豁免各�
     gate.countWebClassPairs([
       "  x: 'bg-primary text-primary-foreground' // r5-cta-exempt: 合法浮层",
     ]),
-    0,
+    1,
+    '旧 r5-cta-exempt 同行标记不得放行',
   )
   assert.equal(
     gate.countWebClassPairs([
       '  // r5-cta-exempt: 原因',
       "  x: 'bg-primary text-primary-foreground'",
     ]),
-    0,
-    '上行豁免',
+    1,
+    '紧邻上行的旧 r5-cta-exempt 标记不得放行',
   )
   assert.equal(
     gate.countWebClassPairs([
@@ -359,7 +361,7 @@ test('R5 词法边界:实底/透明档/前景档/变体前缀/注释/豁免各�
       "  y: 'bg-primary text-primary-foreground'",
     ]),
     2,
-    '豁免不得外溢到后续行',
+    '两行各自计债,无豁免出口可外溢',
   )
   // 变异对照:naive includes 会把前三条误计 ⇒ 上面那三条的红真挂在词法规则上
   const naive = (l) => l.includes(gate.R5_BG_CLASS) && l.includes(gate.R5_FG_CLASS)
@@ -570,24 +572,34 @@ test('R7 真内容 A/B:HEAD 实档必命中,把前景换成正配后必归 0(证
     '同一文件只换前景就应归 0 —— 证明红点真挂在前景档位上,而不是挂在文件本身',
   )
   // (3) 反向对照:内联在图标上的 color prop(R1/R4 结构上永远看不见的一型)。
-  //     CircleIndexScreen 的 fab 也已改正 ⇒ 现状 0,注入 surface.card 后必须重新判出。
+  //     CircleIndexScreen 的 fab 已改正 ⇒ 现状 0,注入 surface.card + 品牌底后必须重新判出。
   //     2026-12-12:UI 已 100% 委托共享包(端内文件只剩取数/分页/导航薄壳),
   //     fab 的 <Plus color=…> 实际住在 packages/app —— 判据钉在真正承载 UI 的那份文件上。
+  //     后续共享 <Button> 收编了底色(样式块只剩定位),阳性对照须把品牌底一并注回,
+  //     否则没有"品牌底容器",R7 的图标前景归属无从成立。
   const circle = read('packages/app/src/features/circle-index/CircleIndexScreen.tsx').split('\n')
   assert.ok(
     !circle.some((l) => /<Plus[^>]*color=\{tk\.surface\.card\}/.test(l)),
     'CircleIndexScreen 的 <Plus> 已改成正配,现状不得再残留 surface.card',
   )
-  const regressedCircle = circle.map((l) =>
-    /<Plus[^>]*color=\{tk\.brand\.ctaForeground\}/.test(l)
-      ? l.replace('tk.brand.ctaForeground', 'tk.surface.card')
-      : l,
+  assert.equal(
+    gate.findR7Violations(circle).length,
+    0,
+    'CircleIndexScreen 现状必须 0 处(共享 Button 已承载品牌底)',
   )
+  const regressedCircle = circle
+    .join('\n')
+    .replace(
+      /<Plus size=\{ICON_SIZES\.md\} color=\{tk\.brand\.ctaForeground\}/,
+      '<Plus size={ICON_SIZES.md} color={tk.surface.card}',
+    )
+    .replace(/\r?\n    fab: \{\r?\n/, '\n    fab: {\n      backgroundColor: tk.brand.cta,\n')
+    .split('\n')
   assert.ok(
     gate
       .findR7Violations(regressedCircle)
       .some((v) => v.container === 'fab' && v.fgTok === 'surface.card'),
-    '把 <Plus> 换回 surface.card 后必须判出 fab 的内联图标错配(注入式判别力,不依赖存量)',
+    '把 <Plus> 换回 surface.card 并保留品牌底后必须判出 fab 的内联图标错配(注入式判别力,不依赖存量)',
   )
   // (4) 建门第一版的假阳现场:ArticleDetailScreen 的 `<FlatList ListEmptyComponent=…>`
   //     当时把子元素的 style 并进了宿主 key 集,使 commentEmptyText 冒充 commentNickname
@@ -751,8 +763,8 @@ test('R7 失败面与基线:红点必须点名两档正配、给复现命令;两
     'R7 修复提示必须按档点名正配前景',
   )
   assert.match(src, /基线棘轮只减不增\):\$?\{?r7\.length/, 'R7 失败行必须说明走棘轮')
-  // blocking 门必须有人工出口,否则唯一出路是 --no-verify(本仓最高反面教训)
-  assert.match(src, /r7-nest-exempt:/, 'R7 必须声明行内豁免出口(且要求带原因)')
+  // 行内豁免已彻底废除:门体不得保留 R7_EXEMPT / r7ExemptAt 出口或跳过分支
+  assert.ok(!/const R7_EXEMPT|function r7ExemptAt|R7_EXEMPT\.test/.test(src), 'R7 行内豁免出口已废除,不得回潮')
   // 与 R4 互斥的剪枝必须在**产出端**,不是展示层过滤 —— 后置过滤等于仍占基线额度
   assert.match(
     src,
@@ -987,14 +999,14 @@ test('R8 真仓 A/B:HEAD 现值必 0,把真文件的正配档改回墨档必 >0(
   })
   assert.equal(gate.findR8Violations(head.split('\n')).length, 0, 'HEAD 该文件必已清')
   const reverted = head.replace(
-    /borderBottomColor: tokens\.stroke\.selected/,
+    /borderBottomColor: tokens\.(?:line|stroke)\.selected/,
     'borderBottomColor: tokens.brand.DEFAULT',
   )
   assert.notEqual(reverted, head, '回退替换没生效 ⇒ 本条会是恒绿')
   assert.ok(gate.findR8Violations(reverted.split('\n')).length > 0, '改回墨档后必须判红')
 })
 
-test('R8 类名面:满不透明判、染色与近名键不判、注释不判、豁免不外溢', () => {
+test('R8 类名面:满不透明判、染色与近名键不判、注释不判、旧豁免标记照常计债', () => {
   assert.equal(
     gate.countInkBorderClasses(["  return <div className='border-primary bg-cta' />"]),
     1,
@@ -1233,10 +1245,15 @@ test('R4 真内容 A/B:PlazaScreen(票面 4 处缺陷原产地)HEAD 现值 0,把
   // 2026-12-17:chatBtn 的底色已随共享 <Button variant="default"> 下沉,style 块自身只剩
   // padding(不再被 R4 当作 bgChunk)。为保住「真内容正例」这条阳性对照,把历史墨档底色行
   // 注回同一 style 块 —— 前景回退 + 底色在册,正是票面聊一聊按钮事故的原形态。
-  const regressed = regressedRaw.replace(
-    /(\n    chatBtn: \{\n)/,
-    '$1      backgroundColor: tk.brand.DEFAULT,\n',
-  )
+  const regressed = regressedRaw
+    .replace(
+      /\r?\n    chatBtn: \{\s*\}\s*as ViewStyle,/,
+      '\n    chatBtn: {\n      backgroundColor: tk.brand.DEFAULT,\n    } as ViewStyle,',
+    )
+    .replace(
+      /\r?\n    chatBtn: \{\r?\n/,
+      '\n    chatBtn: {\n      backgroundColor: tk.brand.DEFAULT,\n',
+    )
   assert.notEqual(regressed, head, '回退替换没生效 ⇒ 本条会是恒绿')
   const pairs = gate.findR4Violations(regressed.split('\n'))
   // 2026-12-12:retry 入口已下沉到共享错误态组件(本文件只剩 onRetry 传参),
