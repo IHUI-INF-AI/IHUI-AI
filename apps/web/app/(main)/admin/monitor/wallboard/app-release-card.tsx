@@ -75,6 +75,12 @@ const CHANNEL_KEY: Record<string, string> = {
   'sdk-pypi': 'channels.sdk-pypi',
   'sdk-maven': 'channels.sdk-maven',
   'sdk-nuget': 'channels.sdk-nuget',
+  'android-site': 'channels.android-site',
+  migrate: 'channels.migrate',
+  'cli-winget': 'channels.cli-winget',
+  'cli-scoop': 'channels.cli-scoop',
+  'cli-homebrew': 'channels.cli-homebrew',
+  'cli-snap': 'channels.cli-snap',
 }
 
 function fmtTime(v?: string | null): string {

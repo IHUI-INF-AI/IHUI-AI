@@ -12393,7 +12393,13 @@
         "sdk-go": "Go SDK",
         "sdk-pypi": "Python SDK（PyPI）",
         "sdk-maven": "Java SDK（Maven Central）",
-        "sdk-nuget": ".NET SDK（NuGet）"
+        "sdk-nuget": ".NET SDK（NuGet）",
+        "android-site": "官网安卓安装包（直下）",
+        "migrate": "迁移工具（Docker 镜像）",
+        "cli-winget": "CLI 分发 · winget",
+        "cli-scoop": "CLI 分发 · Scoop",
+        "cli-homebrew": "CLI 分发 · Homebrew",
+        "cli-snap": "CLI 分发 · Snap"
       }
     },
     "relayOverviewPage": {
