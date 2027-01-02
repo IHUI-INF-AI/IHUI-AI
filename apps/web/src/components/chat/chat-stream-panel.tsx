@@ -6,15 +6,15 @@
  * ChatStreamPanel — 对话「流式展示区 + AI 输入框」的唯一共享壳(2026-11-29 立)。
  *
  * 之前 `WorkbenchNewTask` / `MasterChatPanel` / `ChatPaneBody` / `AiSidePanel` 各自拼一遍
- * `<MessageList>` + `<MessageInput>` + flex 布局;视觉和交互明明是一套,
+ * `<ChatScrollStream>` + `<MessageInput>` + flex 布局;视觉和交互明明是一套,
  * 却要在四处同步维护。本件把这一段收成唯一出口:
- *  - 消息流固定用内核 `MessageList`(真实流式、markdown、工具卡、diff、历史分页全继承);
+ *  - 消息流固定用内核 `ChatScrollStream`(真实流式、markdown、工具卡、diff、历史分页全继承);
  *  - 输入固定用内核 `MessageInput`(工具栏、发送/停止、附件、模型选择全继承);
  *  - 宿主只传数据与少量透传项,不再自己写第二套气泡、textarea、发送按钮。
  *
  * 空态分两种:
  *  - 传 `empty` ⇒ 空会话时渲染宿主欢迎面(如工作台 WorkbenchWelcome);
- *  - 不传 `empty` ⇒ 交给 MessageList 自带空态(总管用这个,只通过 `emptyExtra` 加开屏提示)。
+ *  - 不传 `empty` ⇒ 交给 ChatScrollStream 自带空态(总管用这个,只通过 `emptyExtra` 加开屏提示)。
  *
  * 不在这里放 transport/会话状态:总管 HTTP、主聊天 useChat、工作台 pane store 各有各的
  * 数据源,但"怎么显示、怎么发"只有这一件。唯一例外是 AiSidePanel 浮窗折叠态:它只有
@@ -27,10 +27,14 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 
 import { MessageInput } from '@/components/chat/message-input'
-import { ChatEmptyState } from '@/components/chat/message-list/ChatEmptyState'
+import type { MessageListProps } from '@/components/chat/chat-stream-panel-types'
+import { ChatEmptyState } from '@/components/chat/ChatEmptyState'
 import { projectActiveMessages } from '@/lib/message-version-family'
 import { buildVersionInfoByMessageId } from '@/lib/message-version-family-index'
 import { cn } from '@/lib/utils'
+import { appendFlowQuote } from '@ihui/shared/chat/flow-canvas-model'
+import { regenerateMessage } from '@/hooks/use-chat/send-message'
+import { usePaneChatStore } from '@/stores/chat-pane-context'
 
 // 2026-12-20 首屏减负:消息列表 / 无限画布这两个重展示层各自拖着 Markdown 渲染管线
 // (react-markdown + remark-gfm + remark-math 等)。此前静态 import 让空会话 `/chat`
@@ -39,17 +43,17 @@ import { cn } from '@/lib/utils'
 //   - 真正有消息或流式输出时才挂载重展示层;
 //   - 首屏加载完成并空闲后低优先级预拉当前模式对应分包(省流量模式/慢 2G 除外),
 //     用户点入输入框前分包已就绪,点击与输入不再等待上百 KB 懒加载分包。
-const loadMessageList = () => import('@/components/chat/message-list/MessageList')
+const loadChatScrollStream = () => import('@/components/chat/chat-scroll-stream')
 const loadChatFlowCanvas = () => import('@/components/chat/chat-flow-canvas')
-const MessageList = dynamic(() => loadMessageList().then((m) => m.MessageList), {
-  loading: () => null,
-})
+const ChatScrollStream = dynamic(
+  () => loadChatScrollStream().then((m) => m.ChatScrollStream),
+  { ssr: false, loading: () => null },
+)
 const ChatFlowCanvas = dynamic(() => loadChatFlowCanvas().then((m) => m.ChatFlowCanvas), {
   ssr: false,
   loading: () => null,
 })
 
-type MessageListProps = React.ComponentProps<typeof MessageList>
 type MessageInputProps = React.ComponentProps<typeof MessageInput>
 
 type MessageListExtras = Omit<MessageListProps, 'messages' | 'isStreaming'>
@@ -74,7 +78,7 @@ export interface ChatStreamPanelProps extends Omit<
   messages: MessageListProps['messages']
   /** 是否正在流式生成 */
   isStreaming: MessageListProps['isStreaming']
-  /** 空会话时的宿主欢迎面;不传 = 使用 MessageList 自带空态 */
+  /** 空会话时的宿主欢迎面;不传 = 使用 ChatScrollStream 自带空态 */
   empty?: React.ReactNode
   /**
    * 主体内容替换槽(2026-12-19):传了就在消息展示区原位渲染它(AI 面板内嵌无限画布),
@@ -119,7 +123,7 @@ export interface ChatStreamPanelProps extends Omit<
   flowActiveVersionByRoot?: Readonly<Record<string, string>>
   /** 流式画布输出节点切换查看某个版本(写回宿主读投影,不写库) */
   flowSelectVersion?: (rootId: string, messageId: string) => void
-  /** MessageList 的其余透传项(空态文案、历史分页、diff、模板等) */
+  /** ChatScrollStream 的其余透传项(空态文案、历史分页、diff、模板等) */
   messageListProps?: Partial<MessageListExtras>
   /** MessageInput 的其余透传项(紧凑态、浮窗头、附件限制等) */
   inputProps?: Partial<MessageInputExtras>
@@ -162,12 +166,50 @@ export function ChatStreamPanel({
 }: ChatStreamPanelProps) {
   const t = useTranslations('chat')
   const tCommon = useTranslations('common')
+  const scrollPaneStore = usePaneChatStore()
+  // 滚动壳兜底：宿主没传 flowQuote/flowRetry/flowSelectVersion 时，用与 AI 面板/ConversationStreamHost 同一套闭环
+  const resolveScrollQuote = React.useCallback(
+    (text: string) => {
+      if (flowQuote) {
+        flowQuote(text)
+        return
+      }
+      scrollPaneStore.setState((state) => ({
+        draftInput: appendFlowQuote(state.draftInput ?? '', text),
+      }))
+    },
+    [flowQuote, scrollPaneStore],
+  )
+  const resolveScrollRetry = React.useCallback(
+    (messageId: string) => {
+      if (flowRetry) {
+        flowRetry(messageId)
+        return
+      }
+      void regenerateMessage(messageId, scrollPaneStore)
+    },
+    [flowRetry, scrollPaneStore],
+  )
+  const resolveScrollSelectVersion = React.useCallback(
+    (rootId: string, messageId: string) => {
+      if (flowSelectVersion) {
+        flowSelectVersion(rootId, messageId)
+        return
+      }
+      scrollPaneStore.getState().setActiveMessageVersion(rootId, messageId)
+    },
+    [flowSelectVersion, scrollPaneStore],
+  )
+  const scrollVersionInfoByMessageId = React.useMemo(
+    () => buildVersionInfoByMessageId(messages),
+    [messages],
+  )
   const showEmpty = empty !== undefined && messages.length === 0 && !isStreaming
   // 无限画布空态同步直出(与 ChatFlowCanvas 的非 compact 空态同结构),避免等待懒加载分包。
   const showFlowEmpty = !showEmpty && flowCanvas && messages.length === 0 && !isStreaming
-  // 带宿主开屏内容(emptyExtra)的空会话也同步直出 EmptyState:MessageList 已改为 next/dynamic 懒加载,
+  // 带宿主开屏内容(emptyExtra)的空会话也同步直出 EmptyState:ChatScrollStream 已改为 next/dynamic 懒加载,
   // 若继续等它渲染空态,首帧会空白一段时间,慢网下用户先看到空壳再突然冒出欢迎面。
-  // 没有 emptyExtra 的普通空态仍交给 MessageList(保持其默认行为与其他宿主不变)。
+  // 没有 emptyExtra 的普通空态仍交给 ChatScrollStream(保持其默认行为与其他宿主不变)。
   const showSyncEmpty =
     !showEmpty &&
     !showFlowEmpty &&
@@ -193,7 +235,7 @@ export function ChatStreamPanel({
     if (typeof window === 'undefined' || canvasSlot) return
     const preload = () => {
       if (flowCanvas) void loadChatFlowCanvas().catch(() => {})
-      else void loadMessageList().catch(() => {})
+      else void loadChatScrollStream().catch(() => {})
     }
     let fired = false
     let idleId = 0
@@ -328,14 +370,16 @@ export function ChatStreamPanel({
                 onSelectMessageVersion={flowSelectVersion}
               />
             ) : (
-              <MessageList
+              <ChatScrollStream
                 messages={messages}
                 isStreaming={isStreaming}
-                emptyTitle={t('empty')}
-                emptyHint={t('emptyHint')}
-                assistantLabel={t('assistant')}
-                loadingLabel={t('loading')}
-                {...messageListProps}
+                conversationKey={flowConversationKey}
+                onQuote={resolveScrollQuote}
+                onRetry={resolveScrollRetry}
+                onApplyDiff={messageListProps?.onApplyDiff}
+                onRejectDiff={messageListProps?.onRejectDiff}
+                versionInfoByMessageId={scrollVersionInfoByMessageId}
+                onSelectMessageVersion={resolveScrollSelectVersion}
               />
             )}
             {messageListAfter}

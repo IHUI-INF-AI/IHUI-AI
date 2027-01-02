@@ -64,6 +64,8 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     )
 
     expect(r.getByTestId('flow-node-u1-u-0').textContent).toContain('帮我写个脚本')
+    expect(r.getByTestId('flow-node-a1-r').textContent).toContain('chat.flowCanvas.thinkingLabel')
+    fireEvent.click(r.getByTestId('flow-node-thinking-a1-r'))
     expect(r.getByTestId('flow-node-a1-r').textContent).toContain('先想步骤')
     expect(r.getByTestId('flow-node-a1-t-t1').textContent).toContain('read_file')
     expect(r.getByTestId('flow-node-a1-c-0').textContent).toContain('const a = 1')
@@ -218,15 +220,15 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
       }),
     )
     const view = within(r.container)
-    expect(view.getByTestId('flow-node-toggle-u1-u-0').textContent).toContain('chat.msg.expand')
+    expect(view.getByTestId('flow-node-toggle-u1-u-0').getAttribute('aria-label')).toContain('chat.msg.expand')
 
     fireEvent.click(view.getByTestId('flow-node-toggle-u1-u-0'))
-    expect(view.getByTestId('flow-node-toggle-u1-u-0').textContent).toContain('chat.msg.collapse')
+    expect(view.getByTestId('flow-node-toggle-u1-u-0').getAttribute('aria-label')).toContain('chat.msg.collapse')
     fireEvent.click(view.getByTestId('flow-node-copy-u1-u-0'))
     expect(onCopy).toHaveBeenCalledWith(longText)
 
     fireEvent.click(view.getByTestId('flow-node-toggle-u1-u-0'))
-    expect(view.getByTestId('flow-node-toggle-u1-u-0').textContent).toContain('chat.msg.expand')
+    expect(view.getByTestId('flow-node-toggle-u1-u-0').getAttribute('aria-label')).toContain('chat.msg.expand')
   })
 
   it('节点目录每项可直接复制与引用，复制后目录保持打开，引用后回到输入区', () => {
@@ -334,7 +336,7 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
       }),
     )
     const view = within(r.container)
-    expect(view.getByTestId('flow-node-toggle-a1-c-0').textContent).toContain('chat.msg.expand')
+    expect(view.getByTestId('flow-node-toggle-a1-c-0').getAttribute('aria-label')).toContain('chat.msg.expand')
 
     fireEvent.click(view.getByTestId('flow-directory-button'))
     fireEvent.change(view.getByTestId('flow-directory-search'), {
@@ -343,7 +345,7 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     fireEvent.click(view.getByTestId('flow-directory-item-a1-c-0'))
 
     expect(view.queryByTestId('flow-directory-search')).toBeNull()
-    expect(view.getByTestId('flow-node-toggle-a1-c-0').textContent).toContain('chat.msg.collapse')
+    expect(view.getByTestId('flow-node-toggle-a1-c-0').getAttribute('aria-label')).toContain('chat.msg.collapse')
     const match = view.getByTestId('flow-node-match-a1-c-0')
     expect(match.textContent).toContain('chat.flowCanvas.searchHit')
     expect(match.textContent).toContain('TARGETKEY')
@@ -681,7 +683,7 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     )
     expect(r.queryByTestId('flow-node-regenerate-a1-c-0')).toBeNull()
     const btn = r.getByTestId('flow-node-regenerate-a2-c-0')
-    expect(btn.textContent).toContain('chat.flowCanvas.regenerate')
+    expect(btn.getAttribute('aria-label')).toContain('chat.flowCanvas.regenerate')
     fireEvent.click(btn)
     expect(onRetry).toHaveBeenCalledWith('a2')
 

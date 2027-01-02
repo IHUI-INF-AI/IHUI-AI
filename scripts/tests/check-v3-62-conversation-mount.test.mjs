@@ -29,7 +29,7 @@ const SIDEBAR = join(REPO, 'apps/web/src/components/sidebar-chat-history.tsx')
 // `MessageList.tsx`,不再是侧栏)⇒ 逐符号指定宿主文件,未登记的默认仍读侧栏。
 // 门侧语义是"任一生产文件使用"(W1),收紧到"必须住在宿主"会禁掉合法重构,故只改测试取样面。
 const HOST_FILES = {
-  BusinessFormSection: join(REPO, 'apps/web/src/components/chat/message-list/MessageList.tsx'),
+  BusinessFormSection: join(REPO, 'apps/web/src/components/chat/chat-flow-node-card.tsx'),
 }
 const hostTextOf = (symbol) => readFileSync(HOST_FILES[symbol] ?? SIDEBAR, 'utf8')
 

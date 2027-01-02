@@ -21,7 +21,7 @@ import { pathToFileURL } from 'node:url'
 const WEB_SRC = path.resolve(import.meta.dirname, '..', 'apps', 'web', 'src')
 const SEEDS = [
   'components/ai/chat-pane-body.tsx',
-  'components/chat/message-list/MessageList.tsx',
+  'components/chat/chat-flow-canvas.tsx',
   'components/chat/message-input.tsx',
 ]
 

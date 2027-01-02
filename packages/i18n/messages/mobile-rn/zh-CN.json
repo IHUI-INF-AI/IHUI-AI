@@ -753,7 +753,8 @@
       "kindTool": "工具",
       "kindOutput": "输出",
       "kindPending": "等待",
-      "kindError": "错误"
+      "kindError": "错误",
+      "thinkingLabel": "深度思考"
     },
     "modelScopeLabel": "模型来源范围",
     "modelScopePersonalHint": "仅消耗你名下的模型额度",

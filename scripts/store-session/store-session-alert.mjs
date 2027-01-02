@@ -16,7 +16,7 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const API_BASE = (process.env.IHUI_API_BASE || 'https://www.aizhs.top').replace(/\/+$/, '')
@@ -24,6 +24,11 @@ const API_BASE = (process.env.IHUI_API_BASE || 'https://www.aizhs.top').replace(
 // 走本机 API /api/im-gateway/send）。原 lark-cli + 固定 open_id 这条路：lark-cli 不在常驻进程 PATH 里，
 // 且该 open_id 被飞书判无效（99992361）⇒ 恒投递失败；按「禁止重复开发」复用既有通知通道，不再造第二套。
 const NOTIFY_SCRIPT = path.join(ROOT, 'scripts', 'notify-admin-clawbot.mjs')
+// 2027-01-02:真实掉线告警在 ClawBot 通道受限（微信主动推送上下文过期/额度用满）时，
+// 复用项目既有的品牌告警邮件出口做一次兜底，避免「商店真实掉线」静默丢消息。
+// 只兜底掉线（真实故障），恢复/到期提醒不兜底 —— 不把平台额度限制或非故障告知变成邮件噪声。
+const EMAIL_FALLBACK_SCRIPT = path.join(ROOT, 'apps', 'api', 'scripts', 'notify-deploy-failure.ts')
+const TSX_LOADER = path.join(ROOT, 'apps', 'api', 'node_modules', 'tsx', 'dist', 'loader.mjs')
 // 2027-01-01:状态件按仓根定位(不再吃 process.cwd())——从别的目录手工跑时也不会写偏/读空。
 const STATE_FILE =
   process.env.IHUI_STORE_ALERT_STATE ||
@@ -114,6 +119,54 @@ function sendAdminAlert(text) {
   if (!ok) {
     const detail = String(r.stderr || out || r.error || '').trim().slice(0, 200)
     throw new Error(`告警投递失败：${detail || `exit=${r.status}`}`)
+  }
+}
+
+/**
+ * 掉线告警的邮件兜底：仅在 ClawBot 投递失败时调用，复用 apps/api 既有品牌告警邮件出口
+ * （notify-deploy-failure.ts，自带 --alert-id 去重，同一组掉线平台 6 小时内只寄一封）。
+ * 未送达原因原样抛给调用方决定是否保留待重试状态，不在这里吞错。
+ */
+function sendDownAlertEmail(text, codes) {
+  if (!fs.existsSync(EMAIL_FALLBACK_SCRIPT) || !fs.existsSync(TSX_LOADER)) {
+    throw new Error('邮件兜底出口缺失（notify-deploy-failure.ts 或 tsx loader 不在位）')
+  }
+  const lines = String(text).split(/\r?\n/)
+  const title = (lines.shift() || '').trim().replace(/^[^\p{L}\p{N}]+/u, '') || '商店会话掉线'
+  const body = lines.join('\n').trim() || title
+  const msgFile = path.join(path.dirname(STATE_FILE), 'store-alert-msg.txt')
+  fs.mkdirSync(path.dirname(msgFile), { recursive: true })
+  fs.writeFileSync(msgFile, body)
+  const alertId = `store-session-down:${[...new Set(codes)].sort().join(',')}`
+  try {
+    const r = spawnSync(
+      process.execPath,
+      [
+        '--import',
+        pathToFileURL(TSX_LOADER).href,
+        EMAIL_FALLBACK_SCRIPT,
+        '--title',
+        title,
+        '--severity',
+        'critical',
+        '--source',
+        'ihui/store-session-watch',
+        '--alert-id',
+        alertId,
+        '--dedupe-hours',
+        '6',
+        '--message-file',
+        msgFile,
+        '--strict',
+      ],
+      { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 90_000, stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+    if (r.status !== 0) {
+      const detail = String(r.stderr || r.stdout || r.error || '').trim().replace(/\s+/g, ' ').slice(0, 200)
+      throw new Error(`exit=${r.status}${detail ? ` ${detail}` : ''}`)
+    }
+  } catch (e) {
+    throw new Error(`邮件兜底失败：${String(e).slice(0, 180)}`)
   }
 }
 
@@ -209,9 +262,11 @@ async function main() {
   for (const code of watched) {
     const row = byCode.get(code)
     const label = row?.label || code
-    const down = row?.healthStatus === 'down'
+    const health = typeof row?.healthStatus === 'string' ? row.healthStatus : ''
+    const healthy = health === 'healthy'
+    const down = health === 'down'
     const prev = state.providers[code] || {}
-    if (!down && prev.recoveryPending) {
+    if (healthy && prev.recoveryPending) {
       // 2027-01-01:上轮恢复通知没送出去(通知通道瞬时不可用,实测遇到过)⇒ 本轮补发,送达才清 pending,
       // 不再像旧版那样一次失败就永久丢掉「已恢复」这条消息。
       try {
@@ -243,7 +298,7 @@ async function main() {
         continue
       }
       downItems.push({ code, label, err: row.lastErrorMessage ? `：${row.lastErrorMessage}` : '' })
-    } else if (prev.down) {
+    } else if (prev.down && healthy) {
       try {
         sendAdminAlert(`✅ 商店会话已恢复\n${label} 已重新在线，云端继续自动续期。`)
         state.providers[code] = { ...prev, down: false, recoveredAtMs: now }
@@ -263,21 +318,39 @@ async function main() {
         }
         out.skipped.push(`${code}(恢复通知失败:${String(e).slice(0, 80)})`)
       }
+    } else if (!down && !healthy) {
+      // 平台探活结果未判定（unknown/error 等）不能当成已恢复：既不能发「已恢复」误导消息，
+      // 也不能清掉先前 down:true 的记录；原样留痕等下一轮拿到 healthy 再判。
+      out.skipped.push(`${code}(健康状态未判定:${health || 'unknown'})`)
     }
   }
   if (downItems.length) {
+    const downText = `⚠️ 商店会话掉线（${downItems.length} 家）\n${downItems
+      .map((i) => `• ${i.label}${i.err}`)
+      .join('\n')}\n云端会自动重试，但需要登录一次才能恢复。`
     try {
-      const lines = downItems.map((i) => `• ${i.label}${i.err}`).join('\n')
-      sendAdminAlert(
-        `⚠️ 商店会话掉线（${downItems.length} 家）\n${lines}\n云端会自动重试，但需要登录一次才能恢复。`,
-      )
+      let fallbackNote = ''
+      try {
+        sendAdminAlert(downText)
+      } catch (primaryErr) {
+        // ClawBot 通道不可用（典型：微信主动推送上下文过期/额度满）时，真实掉线必须仍有出口：
+        // 改走既有品牌告警邮件兜底一次，送达后与 ClawBot 成功同等记账（6 小时静默窗防重复）。
+        sendDownAlertEmail(
+          downText,
+          downItems.map((i) => i.code),
+        )
+        fallbackNote = `合并掉线通知 ClawBot 不可用(${String(primaryErr).slice(0, 70)})，已走告警邮件兜底`
+      }
       for (const item of downItems) {
         state.providers[item.code] = { ...(state.providers[item.code] || {}), alertedAtMs: now, down: true }
+        delete state.providers[item.code].recoveryPending
+        delete state.providers[item.code].recoveryNotifyFailedAtMs
         out.alerts.push(item.code)
       }
+      if (fallbackNote) out.skipped.push(fallbackNote)
     } catch (e) {
       out.ok = false
-      out.skipped.push(`合并掉线通知发送失败:${String(e).slice(0, 80)}`)
+      out.skipped.push(`合并掉线通知发送失败:${String(e).slice(0, 160)}`)
     }
   }
 

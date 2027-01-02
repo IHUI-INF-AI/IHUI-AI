@@ -407,7 +407,10 @@ _ALERT_TRIAGE_TASKS: set[asyncio.Task[Any]] = set()
 _ALERT_TRIAGE_RUNNING: set[str] = set()
 # 2027-01-02：8 次/天在告警较多的日子上午就耗尽，之后的真实告警全部只登记不处置
 # （机主追问「为什么不让总管自动修」的直接原因之一）。免费模型零成本，上调到 24 次/天。
-_ALERT_TRIAGE_DAILY_LIMIT = 24
+# 2027-01-02 晚：当天多起真实告警+排障演练把 24 次额度耗尽，导致孤儿删除引用告警
+# 被总管判 over_budget 不自动处置；免费模型零成本、真实告警必须全量自动接手，
+# 额度只保留防失控的极高上限（500 次/天），去重与递归护栏照旧生效。
+_ALERT_TRIAGE_DAILY_LIMIT = 500
 _ALERT_TRIAGE_MAX_ITERATIONS = 8
 # 2027-01-02：后台自动处置最多 8 轮工具调用，OpenRouter 零定价模型每轮实测约 18~30 秒，
 # 对话层默认 170 秒整链预算会在第 6 轮截断（iter=6「降级候选总预算已用尽」）；后台任务
@@ -1604,7 +1607,7 @@ def _email_alert_live_state(title: str, alert_source: str, alert_id: str) -> tup
             if "❌" in last:
                 return "active", "安卓正式包中继最近一轮巡检仍判红"
         return None
-    if "push-channel" in aid or "push-channel" in t:
+    if "push-channel" in aid or "push-channel" in t or "推送分叉探测" in t or "推送通道巡检" in t:
         try:
             proc = subprocess.run(
                 ["git", "-C", str(Path(_alert_triage_project_root())), "rev-list", "--left-right", "--count", "HEAD...refs/remotes/origin/main"],
@@ -1660,6 +1663,44 @@ def _email_alert_live_state(title: str, alert_source: str, alert_id: str) -> tup
                 return "resolved", "守护自陈述版本最新检查 ok，当前进程已加载最新代码"
             if "STALE" in last:
                 return "active", "守护自陈述版本最新仍为 STALE（旧进程未加载最新代码）"
+        return None
+    if "孤儿删除引用" in t or "orphan-deletion-refs" in aid:
+        res = _run_recheck_node_script("scripts/check-orphan-deletion-refs.mjs", ["--json"], timeout=25)
+        if res:
+            obj = _parse_recheck_json(res[1]) or {}
+            hits = obj.get("hits")
+            if isinstance(hits, list):
+                if not hits:
+                    return "resolved", "孤儿删除引用巡检现读 hits=0（索引/工作树与 HEAD 对齐）"
+                sample = ",".join(str((h or {}).get("path") or "") for h in hits[:3] if isinstance(h, dict))
+                return "active", f"孤儿删除引用巡检现读命中 {len(hits)} 条（{sample}）"
+        return None
+    if "判据面护栏巡检" in t or "静默改动判据面" in t:
+        res = _run_recheck_node_script(
+            "scripts/check-immutable-guard.mjs", ["--audit-new", "--json"], timeout=35
+        )
+        if res:
+            rc, out = res
+            obj = _parse_recheck_json(out) or {}
+            state = str(obj.get("state") or "")
+            breaches = obj.get("breaches") or []
+            if rc == 0 and state in ("clean", "bootstrapped", "no-new-head", "empty-range"):
+                return "resolved", f"判据面护栏巡检现读 {state}（红 0）"
+            if state == "breach" or breaches:
+                return "active", f"判据面护栏巡检现读 breach（红 {len(breaches)}）"
+        return None
+    if "商店会话掉线" in t or "store-session" in aid:
+        obj = _read_recheck_json(state_dir / "store-session-alert.json") or {}
+        providers = obj.get("providers") or {}
+        if isinstance(providers, dict) and providers:
+            down = [
+                str(k)
+                for k, v in providers.items()
+                if isinstance(v, dict) and v.get("down") is True
+            ]
+            if not down:
+                return "resolved", "商店会话巡检现读全部在线（掉线 0 家）"
+            return "active", f"商店会话巡检现读仍掉线 {len(down)} 家（{','.join(down)}）"
         return None
     if "PgSlowQuery" in t or "PgVerySlowQuery" in t or "PostgreSQL 查询延迟" in t:
         try:

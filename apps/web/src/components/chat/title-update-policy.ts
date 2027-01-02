@@ -9,7 +9,7 @@
  * 首轮命名(默认「新对话」→ 依据首条用户消息生成)不受本开关影响 —— 否则关闭后
  * 侧栏会永远挂着「新对话」。
  *
- * 存储与广播口径对齐 chat/message-list/fold-policy:localStorage + 自定义事件,
+ * 存储与广播口径对齐 lib/fold-policy-mode:localStorage + 自定义事件,
  * 设置页写入、发送链路读取,避免跨组件状态源。
  */
 

@@ -85,6 +85,7 @@ const REC = {
   STRING: 0x0207,
   MERGECELLS: 0x00e5,
   SUPBOOK: 0x01ae,
+  NAME: 0x0018,
   EXTERNSHEET: 0x0017,
   SST: 0x00fc,
   INDEX: 0x020b,
@@ -215,6 +216,31 @@ function parseGlobalPart(bytes: Uint8Array): { endOffset: number; boundSheets: B
     }
   }
   return null
+}
+
+/** 读取全局区 NAME 记录，按记录顺序生成 1 起始的定义名称索引（与 BIFF8 PtgName 约定一致）。 */
+function collectDefinedNames(records: readonly BiffRecord[]): Map<string, number> {
+  const names = new Map<string, number>()
+  let ordinal = 0
+  for (const record of records) {
+    if (record.type !== REC.NAME) continue
+    ordinal += 1
+    const data = record.data
+    if (data.length < 15) continue
+    const cch = data[3]!
+    const highByte = (data[14]! & 0x01) === 1
+    const start = 15
+    if (data.length < start + cch * (highByte ? 2 : 1)) continue
+    let name = ''
+    if (highByte) {
+      for (let i = 0; i < cch; i += 1) name += String.fromCharCode(u16(data, start + i * 2))
+    } else {
+      for (let i = 0; i < cch; i += 1) name += String.fromCharCode(data[start + i]!)
+    }
+    const trimmed = name.trim().toUpperCase()
+    if (trimmed && !names.has(trimmed)) names.set(trimmed, ordinal)
+  }
+  return names
 }
 
 function encodeUnicodeString(text: string): Uint8Array | null {
@@ -369,12 +395,18 @@ class BiffFormulaCompiler {
   private readonly source: string
   private readonly output: number[] = []
   private readonly resolveSheet: ((name: string) => number | undefined) | undefined
+  private readonly resolveName: ((name: string) => number | undefined) | undefined
   private index = 0
 
-  constructor(formula: string, resolveSheet?: (name: string) => number | undefined) {
+  constructor(
+    formula: string,
+    resolveSheet?: (name: string) => number | undefined,
+    resolveName?: (name: string) => number | undefined,
+  ) {
     const trimmed = formula.trim()
     this.source = trimmed.startsWith('=') ? trimmed.slice(1).trim() : trimmed
     this.resolveSheet = resolveSheet
+    this.resolveName = resolveName
   }
 
   compile(): Uint8Array | null {
@@ -399,6 +431,10 @@ class BiffFormulaCompiler {
 
   private emitU16(value: number): void {
     this.output.push(value & 0xff, (value >>> 8) & 0xff)
+  }
+
+  private emitU32(value: number): void {
+    this.output.push(value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff)
   }
 
   private matchOperator(operators: readonly string[]): string | null {
@@ -668,6 +704,22 @@ class BiffFormulaCompiler {
     return true
   }
 
+  private parseNamedReference(): boolean {
+    const match = /^[A-Za-z_\\\u4e00-\u9fff][A-Za-z0-9_.\\\u4e00-\u9fff]*/.exec(this.source.slice(this.index))
+    if (!match) return false
+    const cursor = this.index + match[0].length
+    const next = this.source[cursor] ?? ''
+    if (next === '(' || next === '!') return false
+    const resolveName = this.resolveName
+    if (!resolveName) return false
+    const nameIndex = resolveName(match[0].toUpperCase())
+    if (nameIndex === undefined) return false
+    this.index = cursor
+    this.emitByte(0x23)
+    this.emitU32(nameIndex)
+    return true
+  }
+
   private parsePrimary(): void {
     this.skipSpaces()
     const char = this.source[this.index]
@@ -684,6 +736,7 @@ class BiffFormulaCompiler {
     if (this.parseNumber()) return
     if (this.parseCellOrArea()) return
     if (this.parseFunctionCall()) return
+    if (this.parseNamedReference()) return
     throw new Error('unexpected token')
   }
 }
@@ -694,8 +747,9 @@ function buildFormulaRecord(
   ixfe: number,
   formula: string,
   resolveSheet?: (name: string) => number | undefined,
+  resolveName?: (name: string) => number | undefined,
 ): Uint8Array | null {
-  const tokens = new BiffFormulaCompiler(formula, resolveSheet).compile()
+  const tokens = new BiffFormulaCompiler(formula, resolveSheet, resolveName).compile()
   if (!tokens || tokens.length === 0 || tokens.length > 0xffff) return null
   const data = new Uint8Array(22 + tokens.length)
   writeU16(data, 0, row)
@@ -706,7 +760,12 @@ function buildFormulaRecord(
   return data
 }
 
-function buildCellData(target: CellTarget, ixfe: number, resolveSheet?: (name: string) => number | undefined): Uint8Array | null {
+function buildCellData(
+  target: CellTarget,
+  ixfe: number,
+  resolveSheet?: (name: string) => number | undefined,
+  resolveName?: (name: string) => number | undefined,
+): Uint8Array | null {
   switch (target.input.kind) {
     case 'empty':
       return buildBlankRecord(target.row, target.col, ixfe)
@@ -719,7 +778,7 @@ function buildCellData(target: CellTarget, ixfe: number, resolveSheet?: (name: s
     case 'boolean':
       return buildBooleanRecord(target.row, target.col, ixfe, target.input.value)
     case 'formula':
-      return buildFormulaRecord(target.row, target.col, ixfe, target.input.value, resolveSheet)
+      return buildFormulaRecord(target.row, target.col, ixfe, target.input.value, resolveSheet, resolveName)
     default:
       return null
   }
@@ -815,12 +874,13 @@ function patchWorksheetRecords(
   targets: ReadonlyMap<string, CellTarget>,
   mergeRefs: readonly string[] | undefined,
   resolveSheet?: (name: string) => number | undefined,
+  resolveName?: (name: string) => number | undefined,
 ): BiffRecord[] | null {
   const defaultIxfe = defaultCellStyle(records)
   const existingStyles = collectExistingStyles(records, targets)
   const replacements = new Map<string, Uint8Array>()
   for (const [key, target] of targets) {
-    const data = buildCellData(target, existingStyles.get(key) ?? defaultIxfe, resolveSheet)
+    const data = buildCellData(target, existingStyles.get(key) ?? defaultIxfe, resolveSheet, resolveName)
     if (!data) return null
     replacements.set(key, data)
   }
@@ -991,6 +1051,8 @@ export async function patchXlsWorkbookInPlace(
     if (!global) return null
     const globalRecords = parseRecords(originalStream, 0, global.endOffset)
     if (!globalRecords) return null
+    const definedNames = collectDefinedNames(globalRecords)
+    const resolveName = (name: string): number | undefined => definedNames.get(name.toUpperCase())
     const bounds = [...global.boundSheets].sort((a, b) => a.position - b.position)
     if (bounds.length === 0 || bounds[0]!.position < global.endOffset || bounds[0]!.position > originalStream.length) return null
     for (let i = 1; i < bounds.length; i += 1) {
@@ -1114,7 +1176,7 @@ export async function patchXlsWorkbookInPlace(
       const records = parseRecords(segment, 0, segment.length)
       if (!records || records.length < 2 || records[0]!.type !== REC.BOF || records[0]!.data.length < 4) return null
       if (u16(records[0]!.data, 2) !== 0x0010) return null
-      const patched = patchWorksheetRecords(records, targets ?? new Map(), mergeRefs, resolveSheet)
+      const patched = patchWorksheetRecords(records, targets ?? new Map(), mergeRefs, resolveSheet, resolveName)
       return patched ? serializeRecords(patched) : null
     }
     for (const bound of global.boundSheets) {

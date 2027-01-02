@@ -18,7 +18,7 @@ import { getTokens, type AppThemeMode } from '../theme/tokens'
  * 滚动方向浮动按钮 —— RN 端唯一实现(几何与外观一律不在本文件取数)。
  *
  * 数字与居中结构在 `@ihui/shared/ui/scroll-jump-spec`,基准是 web 端
- * `apps/web/src/components/chat/message-list/scroll-jump-buttons.tsx` 的
+ * 经典滚动按钮（原 web 端文件已随经典消息流下线，规格固化在 @ihui/shared/ui/scroll-jump-spec）的
  * `<Button size="icon" variant="outline">` + lucide `ChevronUp` / `ChevronDown`。
  *
  * 为什么本文件必须薄:改判前 RN 侧有 6 份各自写的 `backToTopBtn`/`backToTopIcon`

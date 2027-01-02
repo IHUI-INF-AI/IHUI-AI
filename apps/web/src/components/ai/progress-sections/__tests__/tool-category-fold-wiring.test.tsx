@@ -37,7 +37,7 @@ import {
   FOLD_POLICY_EVENT,
   FOLD_POLICY_KEY,
   AUTO_COLLAPSE_TOOL_CALLS,
-} from '@/components/chat/message-list/fold-policy'
+} from '@/lib/fold-policy-mode'
 
 type ToolCall = { id: string; toolName: string; status: string; args: Record<string, unknown> }
 

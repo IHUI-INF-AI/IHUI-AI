@@ -5,12 +5,21 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { TapTarget, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { ChatEmptyState } from '@/components/chat/message-list/ChatEmptyState'
+import { ChatEmptyState } from '@/components/chat/ChatEmptyState'
+import { CanvasOverlay } from '@/components/chat/canvas-overlay'
+import { useToolApprovalPending } from '@/components/ai/tool-approval-helpers'
 import { cn } from '@/lib/utils'
 import { useKeyedCopyFeedback } from '@/hooks/use-copy-feedback'
+
+// 工具审批弹窗体量大且只在有待审批请求时出现，按需加载（P1C：与经典 MessageList 同款，画布模式不再丢弹窗）
+const ToolApprovalDialog = dynamic(
+  () => import('@/components/ai/tool-approval-dialog').then((m) => m.ToolApprovalDialog),
+  { ssr: false },
+)
 import {
   WORLD_MAX_WIDTH,
   WORLD_MIN_WIDTH,
@@ -38,6 +47,8 @@ import type {
   FlowBuildCache,
 } from './chat-flow-canvas-model'
 import { FlowNodeCard } from './chat-flow-node-card'
+import { usePaneChatStore, useOptionalPaneId } from '@/stores/chat-pane-context'
+import { useMessageActionBridge } from '@/components/chat/message-shared/use-message-action-bridge'
 
 const KIND_KEY: Record<FlowNode['kind'], string> = {
   user: 'flow.kindUser',
@@ -68,7 +79,7 @@ export type { ChatFlowCanvasProps, FlowBuildCache } from './chat-flow-canvas-mod
  * (AISidePanel 的 MessageInput 或画布对话节点内的输入框)负责。
  */
 
-/* eslint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions -- 自定义无限画布本体需要可聚焦并接收指针/键盘手势,已声明 role="application" 与 aria-label */
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 自定义无限画布本体需要可聚焦并接收指针/键盘手势,已声明 role="application" 与 aria-label;节点多选/右键菜单亦属画布手势层 */
 export function ChatFlowCanvas({
   messages,
   isStreaming,
@@ -94,6 +105,11 @@ export function ChatFlowCanvas({
 }: ChatFlowCanvasProps) {
   const t = useTranslations('chat')
   const tCommon = useTranslations('common')
+  // 画布气泡上的编辑/重新生成等按钮派发 ihui:* 事件，由这里挂的共享事件桥接住（与经典消息流同一套闭环）
+  const actionChatStore = usePaneChatStore()
+  const actionPaneId = useOptionalPaneId()
+  useMessageActionBridge(actionChatStore, actionPaneId)
+  const toolApprovalPending = useToolApprovalPending()
 
   const flowCacheRef = React.useRef<FlowBuildCache>({ byMessageId: new Map() })
   const nodes = React.useMemo(
@@ -101,6 +117,17 @@ export function ChatFlowCanvas({
     [messages, isStreaming],
   )
   const latestOutputNodeId = React.useMemo(() => lastFlowOutputNodeId(nodes), [nodes])
+  // P1A-1 底座：画布节点只存投影文本；气泡上的反馈/编辑/更多等动作要读完整消息对象，按 messageId 建索引
+  const messageById = React.useMemo(() => {
+    const map = new Map<string, (typeof messages)[number]>()
+    for (const item of messages) {
+      if (item?.id) map.set(item.id, item)
+    }
+    return map
+  }, [messages])
+  // 正在流式的那条消息每个 token 都会换对象：不把它传给已落成的节点，避免整条消息的旧节点跟着重渲染
+  // （动作栏在流式期间本就禁用反馈/编辑/重新生成，等流式结束再挂上完整消息）
+  const streamingMessageId = isStreaming ? messages[messages.length - 1]?.id : undefined
 
   const viewportRef = React.useRef<HTMLDivElement | null>(null)
   const worldRef = React.useRef<HTMLDivElement | null>(null)
@@ -130,6 +157,9 @@ export function ChatFlowCanvas({
   const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => new Set())
   const [highlightedId, setHighlightedId] = React.useState<string | null>(null)
   const [highlightQuery, setHighlightQuery] = React.useState('')
+  // P1B-6 右键菜单 + 多选：Ctrl/⌘ 点击多选节点；右键节点弹出批量操作菜单
+  const [selectedNodeIds, setSelectedNodeIds] = React.useState<Set<string>>(() => new Set())
+  const [contextMenu, setContextMenu] = React.useState<{ x: number; y: number } | null>(null)
   const highlightTimerRef = React.useRef<number | null>(null)
 
   const outlineHits = React.useMemo(
@@ -254,6 +284,8 @@ export function ChatFlowCanvas({
     setOutlineOrder('newest')
     setSearchNav(null)
     setExpandedIds(new Set())
+    setSelectedNodeIds(new Set())
+    setContextMenu(null)
     setHighlightQuery('')
     scheduleFollow()
   }, [resetKey, scheduleFollow])
@@ -665,6 +697,91 @@ export function ChatFlowCanvas({
     void copyKey('__flow_all__', copyAllText)
   }, [copyAllText, copyKey])
 
+  // ── P1B-6 多选 + 右键菜单 ────────────────────────────────────────────────
+  const selectedNodes = React.useMemo(
+    () => nodes.filter((node) => selectedNodeIds.has(node.id)),
+    [nodes, selectedNodeIds],
+  )
+  const selectedPlainText = React.useMemo(
+    () =>
+      selectedNodes
+        .map((node) => node.text)
+        .filter(Boolean)
+        .join('\n\n'),
+    [selectedNodes],
+  )
+  const handleNodeClick = React.useCallback((event: React.MouseEvent, nodeId: string) => {
+    const target = event.target as HTMLElement | null
+    if (target?.closest('button,a,input,textarea,select,[data-flow-no-pan]')) return
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault()
+      setSelectedNodeIds((prev) => {
+        const next = new Set(prev)
+        if (next.has(nodeId)) next.delete(nodeId)
+        else next.add(nodeId)
+        return next
+      })
+      return
+    }
+    setSelectedNodeIds((prev) => (prev.size > 0 ? new Set() : prev))
+    setContextMenu(null)
+  }, [])
+  const handleNodeContextMenu = React.useCallback((event: React.MouseEvent, nodeId: string) => {
+    event.preventDefault()
+    event.stopPropagation()
+    setSelectedNodeIds((prev) => (prev.has(nodeId) ? prev : new Set([nodeId])))
+    const maxX = Math.max(8, window.innerWidth - 208)
+    const maxY = Math.max(8, window.innerHeight - 256)
+    setContextMenu({ x: Math.min(event.clientX, maxX), y: Math.min(event.clientY, maxY) })
+  }, [])
+  React.useEffect(() => {
+    if (!contextMenu) return
+    const close = (event?: Event) => {
+      const target = event?.target as HTMLElement | null
+      if (target?.closest?.('[data-testid="flow-context-menu"]')) return
+      setContextMenu(null)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setContextMenu(null)
+    }
+    window.addEventListener('pointerdown', close)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('pointerdown', close)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [contextMenu])
+  const handleCopySelected = React.useCallback(() => {
+    if (selectedPlainText) void copyKey('__flow_selected__', selectedPlainText)
+    setContextMenu(null)
+  }, [selectedPlainText, copyKey])
+  const handleQuoteSelected = React.useCallback(() => {
+    if (selectedPlainText && onQuote) onQuote(selectedPlainText)
+    setContextMenu(null)
+  }, [selectedPlainText, onQuote])
+  const handleSelectAllNodes = React.useCallback(() => {
+    setSelectedNodeIds(new Set(visibleNodes.map((node) => node.id)))
+    setContextMenu(null)
+  }, [visibleNodes])
+  const handleClearSelection = React.useCallback(() => {
+    setSelectedNodeIds(new Set())
+    setContextMenu(null)
+  }, [])
+  const handleDeleteSelected = React.useCallback(() => {
+    const messageIds = new Set(
+      selectedNodes.map((node) => node.messageId).filter((id): id is string => Boolean(id)),
+    )
+    if (messageIds.size > 0) {
+      const store = actionChatStore.getState()
+      const next = store.messages.filter((m) => !messageIds.has(m.id))
+      if (next.length !== store.messages.length) actionChatStore.setState({ messages: next })
+    }
+    setSelectedNodeIds(new Set())
+    setContextMenu(null)
+  }, [selectedNodes, actionChatStore])
+
   const closeOutline = React.useCallback(() => {
     setOutlineOpen(false)
     setOutlineQuery('')
@@ -817,7 +934,11 @@ export function ChatFlowCanvas({
           )}
 
           {visibleNodes.map((node, index) => {
-            const collapsible = flowNodeCollapsible(node)
+            // 思考框与 Qoder 对齐:默认折叠成「深度思考 ›」一行,点开才显示正文;
+            // 超长节点(用户/输出)沿用原有「默认折叠为摘要」的规则。
+            const collapsible =
+              flowNodeCollapsible(node) ||
+              (node.kind === 'reasoning' && node.text.trim().length > 0)
             const collapsed = collapsible && !expandedIds.has(node.id)
             const focus = flowSearchNodeFocus(
               node.id,
@@ -826,8 +947,17 @@ export function ChatFlowCanvas({
               activeSearchNodeId,
               searchNav?.query ?? '',
             )
+            // P1C-2：业务表单卡等「消息后挂件」只挂在一条消息的最后一个节点上，避免多块输出重复挂
+            const nextVisible = visibleNodes[index + 1]
+            const isLastOfMessage = !nextVisible || nextVisible.messageId !== node.messageId
             return (
-              <div key={node.id} className="relative">
+              <div
+                key={node.id}
+                className="relative"
+                data-flow-node-selected={selectedNodeIds.has(node.id) ? '1' : undefined}
+                onClick={(event) => handleNodeClick(event, node.id)}
+                onContextMenu={(event) => handleNodeContextMenu(event, node.id)}
+              >
                 {(index > 0 || hiddenNodeCount > 0) && (
                   <span
                     aria-hidden
@@ -836,8 +966,15 @@ export function ChatFlowCanvas({
                 )}
                 <FlowNodeCard
                   node={node}
+                  message={
+                    node.messageId && node.messageId !== streamingMessageId
+                      ? messageById.get(node.messageId)
+                      : undefined
+                  }
+                  streaming={isStreaming}
+                  isLastOfMessage={isLastOfMessage}
                   copied={copiedId === node.id}
-                  highlighted={focus.highlighted}
+                  highlighted={focus.highlighted || selectedNodeIds.has(node.id)}
                   collapsed={collapsed}
                   collapsible={collapsible}
                   matchQuery={focus.matchQuery}
@@ -866,7 +1003,7 @@ export function ChatFlowCanvas({
 
           {isStreaming && (
             <div className="flex justify-center pb-1">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-card px-2.5 py-1 text-size-caption text-muted-foreground shadow-elevation-sm">
+              <span className="inline-flex items-center gap-1.5 text-size-caption text-muted-foreground">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
                 {t('flow.streamingHint')}
               </span>
@@ -877,11 +1014,11 @@ export function ChatFlowCanvas({
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-1.5 p-2">
         <div
-          className="pointer-events-auto flex items-center gap-1.5 rounded-lg bg-card px-2 py-1 shadow-elevation-sm"
+          className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-line-divider bg-background px-2 py-0.5"
           data-flow-no-pan
         >
           {!compact && (
-            <span className="text-size-caption font-medium text-foreground">
+            <span className="text-size-badge font-medium text-muted-foreground">
               {t('flow.canvasTitle')}
             </span>
           )}
@@ -909,7 +1046,7 @@ export function ChatFlowCanvas({
           </Button>
         </div>
         <div
-          className="pointer-events-auto flex items-center gap-1 rounded-lg bg-card px-1.5 py-1 shadow-elevation-sm"
+          className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-line-divider bg-background px-1 py-0.5"
           data-flow-no-pan
         >
           <Button
@@ -1211,6 +1348,72 @@ export function ChatFlowCanvas({
         </div>
       )}
 
+      {contextMenu && (
+        <div
+          role="menu"
+          tabIndex={-1}
+          aria-label={t('flow.contextMenuAria')}
+          data-testid="flow-context-menu"
+          data-flow-no-pan
+          className="fixed z-50 w-48 rounded-xl border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+        >
+          <div className="px-2 py-1 text-size-badge text-muted-foreground">
+            {t('flow.contextMenuAria')} · {selectedNodes.length}
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="flow-context-copy"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={selectedNodes.length === 0}
+            onClick={handleCopySelected}
+          >
+            {t('flow.contextCopySelected')}
+          </button>
+          {onQuote && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="flow-context-quote"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={selectedNodes.length === 0}
+              onClick={handleQuoteSelected}
+            >
+              {t('flow.contextQuoteSelected')}
+            </button>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="flow-context-select-all"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+            onClick={handleSelectAllNodes}
+          >
+            {t('flow.contextSelectAll')}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="flow-context-clear"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+            onClick={handleClearSelection}
+          >
+            {t('flow.contextClearSelection')}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="flow-context-delete"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none hover:text-destructive focus-visible:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!selectedNodes.some((node) => node.messageId)}
+            onClick={handleDeleteSelected}
+          >
+            {t('flow.contextDeleteSelected')}
+          </button>
+        </div>
+      )}
+
       {!follow && (
         <div
           className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center"
@@ -1227,6 +1430,10 @@ export function ChatFlowCanvas({
           </Button>
         </div>
       )}
+      {/* 工具调用审批弹窗：全局单实例（P1C 补齐，画布模式下此前没有挂载点） */}
+      {toolApprovalPending ? <ToolApprovalDialog /> : null}
+      {/* 全屏画布 overlay（代码块「在画布打开」/ 产物卡最大化，P1C 补齐） */}
+      <CanvasOverlay />
     </div></TapTarget>
   )
 }

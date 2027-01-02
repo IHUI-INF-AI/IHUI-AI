@@ -36,7 +36,7 @@ import {
   type CategoryRun,
   type FoldPolicyInput,
   type FoldPolicyMode,
-} from '@/components/chat/message-list/fold-policy'
+} from '@/lib/fold-policy-mode'
 import type { ToolCallSummary } from '@ihui/types/ai'
 
 /**

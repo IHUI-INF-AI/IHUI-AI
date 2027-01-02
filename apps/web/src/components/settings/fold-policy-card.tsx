@@ -11,7 +11,7 @@
  * D21 折叠策略控制的是消息列表中间步骤的显示方式(自适应/始终折叠/始终展开),
  * 属于阅读视图偏好而非输入框能力开关,故归位设置页。
  *
- * 读写复用 chat/message-list/fold-policy 模块:localStorage + FOLD_POLICY_EVENT 广播,
+ * 读写复用 lib/fold-policy-mode 模块:localStorage + FOLD_POLICY_EVENT 广播,
  * MessageItem 监听同一事件实时重解析(未被用户显式操作过的消息跟随新策略),链路不变。
  */
 
@@ -26,7 +26,7 @@ import {
   writeFoldPolicyMode,
   FOLD_POLICY_EVENT,
   type FoldPolicyMode,
-} from '@/components/chat/message-list/fold-policy'
+} from '@/lib/fold-policy-mode'
 
 /** 三选一项,与 i18n key chat.foldPolicy.{auto|collapsed|expanded} 对齐 */
 const FOLD_POLICY_MODES: FoldPolicyMode[] = ['auto', 'collapsed', 'expanded']

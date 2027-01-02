@@ -22588,7 +22588,14 @@
       "clearSearch": "Clear search",
       "gestureHint": "Drag to pan · Pinch to zoom · Use node buttons to quote or copy",
       "copy": "Copy",
-      "searchRecenter": "Back to current search result"
+      "searchRecenter": "Back to current search result",
+      "thinkingLabel": "Deep thinking",
+      "contextMenuAria": "Message actions menu",
+      "contextCopySelected": "Copy selected",
+      "contextQuoteSelected": "Quote selected",
+      "contextSelectAll": "Select all",
+      "contextClearSelection": "Clear selection",
+      "contextDeleteSelected": "Delete selected"
     },
     "promotionsActiveCount": "{count} limited-time promotions active",
     "promotionEndsAt": "Ends {time}",

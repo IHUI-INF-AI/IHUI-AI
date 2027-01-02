@@ -22,7 +22,7 @@ import type { SubAgentActivity, InlineDiffInfo } from '@/components/ai/types';
 import type { ReasoningEffortFallbackNotice as ReasoningEffortNotice } from '@/components/chat/reasoning-effort-axis';
 
 // D115(2026-10-24):review 结论帧的端内投影,store 只持引用不复制 schema。
-import type { ReviewFinding } from '@/components/chat/message-list/review-findings-card';
+import type { ReviewFinding } from '@/components/chat/message-shared/review-findings-card';
 
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace';
 

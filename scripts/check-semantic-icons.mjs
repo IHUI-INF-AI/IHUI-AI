@@ -248,7 +248,7 @@ const STATE_TABLE_SLOTS = [
     keys: ['running', 'success', 'error', 'cancelled'],
   },
   {
-    file: 'apps/web/src/components/chat/message-list/hook-failure-card.tsx',
+    file: 'apps/web/src/components/chat/message-shared/hook-failure-card.tsx',
     table: 'STATE_ICON',
     keys: ['succeeded', 'retryScheduled', 'failed'],
   },

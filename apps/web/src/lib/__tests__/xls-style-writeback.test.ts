@@ -10,8 +10,17 @@ const STYLED_XLS_BASE64 = readFileSync(
   'utf8',
 ).trim()
 
+const NAMED_XLS_BASE64 = readFileSync(
+  path.join(process.cwd(), 'src/lib/__tests__/fixtures/xls-named-sample.b64'),
+  'utf8',
+).trim()
+
 function styledXls(): Uint8Array {
   return new Uint8Array(Buffer.from(STYLED_XLS_BASE64, 'base64'))
+}
+
+function namedXls(): Uint8Array {
+  return new Uint8Array(Buffer.from(NAMED_XLS_BASE64, 'base64'))
 }
 
 /** 提取工作簿流中的样式相关记录（字体/格式/XF/样式/调色板），用于验证写回后原样式字节原样保留。 */
@@ -136,6 +145,32 @@ describe('xls（BIFF8）原地写回样式保留', () => {
     expect(book.Sheets['数据']?.['C2']?.f).toBe('SUM(目标!A1:A2)')
     expect(book.Sheets['目标']?.['A1']?.v).toBe(7)
     expect(book.Sheets['目标']?.['A2']?.v).toBe(9)
+  })
+
+  it('定义名称公式（中文 NAME 记录）原地写回并保留样式', async () => {
+    const original = namedXls()
+    const beforeSignature = styleRecordSignature(original)
+    const beforeBook = XLSX.read(original, { type: 'array', cellStyles: true })
+    expect(beforeBook.Workbook?.Names?.some((item) => item.Name === '税率')).toBe(true)
+    expect(beforeBook.Sheets['数据']?.['A1']?.s).toMatchObject({ patternType: 'solid', fgColor: { rgb: 'FFFF00' } })
+
+    const output = await patchSheetJsWorkbook(original, 'xls', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [
+        { sheet: '数据', ref: 'A1', input: { kind: 'string', value: '新税率' } },
+        { sheet: '数据', ref: 'C1', input: { kind: 'formula', value: '=B2*税率' } },
+        { sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=SUM(B2:B3)*税率' } },
+      ],
+      merges: [],
+    })
+    expect(output).not.toBeNull()
+    expect(styleRecordSignature(output!)).toBe(beforeSignature)
+    const book = XLSX.read(output!, { type: 'array', cellStyles: true })
+    const sheet = book.Sheets['数据']!
+    expect(sheet['C1']?.f).toBe('B2*税率')
+    expect(sheet['C2']?.f).toBe('SUM(B2:B3)*税率')
+    expect(sheet['A1']?.v).toBe('新税率')
+    expect(sheet['A1']?.s).toMatchObject({ patternType: 'solid', fgColor: { rgb: 'FFFF00' } })
   })
 
   it('合并区域新增与取消原地写回，保留原有样式记录', async () => {
