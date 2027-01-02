@@ -1271,7 +1271,9 @@ def _visual_exact_layout(text, chars, img, bb, fontcal):
             return text
         gray = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         bg = float(np.median(gray))
-        if bg < 245.0:
+        if bg < 180.0:
+            return text
+        if bg < 245.0 and "·" not in (text or ""):
             return text
         ink_thr = min(230.0, bg - 20.0)
         fg = float(gray.min())
@@ -1677,6 +1679,19 @@ def _identify_row_font(img, row_items):
                 cands.append((score, tok, bb, _EXACT_FONT_CJK))
                 if best_tok is None or score > best_tok[0]:
                     best_tok = (score, tok, bb, _EXACT_FONT_CJK)
+            if best_tok is None:
+                num_ms = [m for m in re.finditer(r"\d[\d,]{1,}\d", nonspace) if "," in m.group(0)]
+                if not num_ms:
+                    num_ms = list(re.finditer(r"\d{2,}", nonspace))
+                for m in num_ms:
+                    tok = m.group(0)
+                    b0 = quad_bbox(chars[m.start()][2])
+                    b1 = quad_bbox(chars[m.end() - 1][2])
+                    bb = (min(b0[0], b1[0]), min(b0[1], b1[1]), max(b0[2], b1[2]), max(b0[3], b1[3]))
+                    score = len(tok) * 10 + 20
+                    cands.append((score, tok, bb, _EXACT_FONT_LAT))
+                    if best_tok is None or score > best_tok[0]:
+                        best_tok = (score, tok, bb, _EXACT_FONT_LAT)
     if best_tok is None:
         return None
     band = (
@@ -1702,6 +1717,139 @@ def _identify_row_font(img, row_items):
         return first
     _, tok, tok_bb, specs = best_tok
     return _match_font_visual(img, band, tok, tok_bb, specs)
+
+def _gap_middle_dot(img, prev, it, row_bb):
+    """Detect a small isolated middle-dot glyph in the whitespace between two items."""
+    if img is None or not prev or not it:
+        return None
+    try:
+        ptext = str(prev.get("text") or "").strip()
+        ntext = str(it.get("text") or "").strip()
+        if not ptext or not ntext:
+            return None
+        if ptext[-1] in "·•.,;:!?()[]{}<>-—/\\" or ntext[0] in "·•.,;:!?()[]{}<>-—/\\":
+            return None
+        px1 = float(prev["bbox"][2]); nx0 = float(it["bbox"][0])
+        gap = nx0 - px1
+        em = max(float(prev.get("em") or 0.0), float(it.get("em") or 0.0),
+                 float(prev.get("mh") or 0.0), float(it.get("mh") or 0.0), 6.0)
+        if gap <= 0.5 or gap > em * 1.6:
+            return None
+        h, w = img.shape[:2]
+        xa = max(0, int(np.floor(px1))); xb = min(w, int(np.ceil(nx0)) + 1)
+        ya = max(0, int(np.floor(row_bb[1]))); yb = min(h, int(np.ceil(row_bb[3])) + 1)
+        if xb - xa < 2 or yb - ya < 4:
+            return None
+        crop = img[ya:yb, xa:xb]
+        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) if crop.ndim == 3 else crop
+        bg = float(np.median(gray)); fg = float(gray.min())
+        if bg - fg < 35.0:
+            return None
+        mask = (gray < bg - max(25.0, (bg - fg) * 0.38)).astype(np.uint8)
+        n, labels, stats, cents = cv2.connectedComponentsWithStats(mask, 8)
+        blobs = []
+        for k in range(1, n):
+            bx, by, bw, bh, area = [int(v) for v in stats[k]]
+            if area < 3 or bw < 2 or bh < 2:
+                continue
+            blobs.append((bx, by, bw, bh, area))
+        if len(blobs) != 1:
+            return None
+        bx, by, bw, bh, area = blobs[0]
+        if bw > em * 0.34 or bh > em * 0.34 or bw < em * 0.05 or bh < em * 0.05:
+            return None
+        if bw > bh * 2.6 or bh > bw * 2.6:
+            return None
+        cy = ya + by + bh * 0.5
+        row_cy = (row_bb[1] + row_bb[3]) * 0.5
+        if abs(cy - row_cy) > max(4.0, (row_bb[3] - row_bb[1]) * 0.30):
+            return None
+        # Measure whitespace from the actual neighbouring glyph ink, not the
+        # padded OCR boxes, so large sidebearings do not hide real spaces.
+        row_crop = img[ya:yb, :]
+        row_gray = cv2.cvtColor(row_crop, cv2.COLOR_BGR2GRAY) if row_crop.ndim == 3 else row_crop
+        bg2 = float(np.median(row_gray)); fg2 = float(np.percentile(row_gray, 2))
+        if bg2 - fg2 < 30.0:
+            return None
+        thr2 = bg2 - max(18.0, (bg2 - fg2) * 0.30)
+        cols_ink = (row_gray < thr2).any(axis=0)
+        dx0 = xa + bx; dx1 = dx0 + bw - 1
+        prev_ink = None; next_ink = None
+        lim_l = max(0, int(dx0 - em * 1.6))
+        for x in range(dx0 - 1, lim_l - 1, -1):
+            if cols_ink[x]:
+                prev_ink = x; break
+        lim_r = min(w - 1, int(dx1 + em * 1.6))
+        for x in range(dx1 + 1, lim_r + 1):
+            if cols_ink[x]:
+                next_ink = x; break
+        if prev_ink is None or next_ink is None:
+            return None
+        left_blank = dx0 - prev_ink - 1
+        right_blank = next_ink - dx1 - 1
+        if left_blank < 0 or right_blank < 0:
+            return None
+        lsp = 1 if left_blank >= max(2.0, em * 0.18) else 0
+        rsp = 1 if right_blank >= max(2.0, em * 0.18) else 0
+        return " " * lsp + "·" + " " * rsp
+    except Exception:
+        return None
+
+def _local_blank_gap(img, bb, x_left, x_right):
+    """Widest ink-free column run using a local background threshold."""
+    try:
+        h, w = img.shape[:2]
+        xa = max(0, int(np.floor(x_left))); xb = min(w, int(np.ceil(x_right)) + 1)
+        ya = max(0, int(bb[1]) - 1); yb = min(h, int(bb[3]) + 2)
+        if xb - xa < 4 or yb - ya < 2:
+            return None
+        crop = img[ya:yb, xa:xb]
+        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) if crop.ndim == 3 else crop
+        bg = float(np.median(gray)); fg = float(np.percentile(gray, 2))
+        if bg - fg < 25.0:
+            return None
+        thr = bg - max(18.0, (bg - fg) * 0.28)
+        ink = (gray < thr).any(axis=0)
+        best = 0; run = 0; seen = False
+        for v in ink.tolist():
+            if v:
+                if seen and run > best:
+                    best = run
+                seen = True; run = 0
+            elif seen:
+                run += 1
+        return float(best) if best > 0 else None
+    except Exception:
+        return None
+
+def _visual_price_unit_spacing(t, chars, img, bb, fontcal):
+    """Restore visual spaces around '/' in price tokens with a smaller unit suffix."""
+    try:
+        if not t or not chars or img is None or bb is None or not fontcal:
+            return t
+        if " " in t or "\u00a0" in t:
+            return t
+        seq = "".join(c for c in t if not c.isspace())
+        if not re.match(r"^[¥￥$€£]?[0-9][0-9.,]*/[\u3400-\u9fff]$", seq):
+            return t
+        if len(chars) != len(seq):
+            return t
+        si = seq.index("/")
+        b_prev = quad_bbox(chars[si - 1][2])
+        b_slash = quad_bbox(chars[si][2])
+        b_next = quad_bbox(chars[si + 1][2])
+        size = float(fontcal.get("size") or 0.0)
+        if size <= 0:
+            return t
+        left_gap = _local_blank_gap(img, bb, b_prev[0], b_slash[2])
+        right_gap = _local_blank_gap(img, bb, b_slash[0], b_next[2])
+        left_space = left_gap is not None and left_gap >= max(2.5, size * 0.14)
+        right_space = right_gap is not None and right_gap >= max(2.5, size * 0.10)
+        if not left_space and not right_space:
+            return t
+        return seq[:si] + (" " if left_space else "") + "/" + (" " if right_space else "") + seq[si + 1:]
+    except Exception:
+        return t
 
 def _sep_gap_px(img, bb, x_left, x_right):
     """Widest ink-free column run between two x positions in the line band.
@@ -2465,6 +2613,7 @@ def recognize(engine, raw):
             t = _visual_repair_symbol_runs(t, chars, img, bb, item_fontcal)
             t = _visual_repair_confusables(t, chars, img, bb, item_fontcal)
             t = _visual_exact_layout(t, chars, img, bb, item_fontcal)
+            t = _visual_price_unit_spacing(t, chars, img, bb, item_fontcal)
         items.append({"text": t, "score": round(sc, 4), "bbox": bb, "em": item_em, "cjk": item_cjk, "mh": item_mh, "cjk_adv": item_cjk_adv, "space_adv": item_space_adv, "space_off": item_space_off, "samples": item_samples, "fontcal": item_fontcal})
     # group into visual lines
     items.sort(key=lambda it: ((it["bbox"][1] + it["bbox"][3]) / 2.0, it["bbox"][0]))
@@ -2503,6 +2652,12 @@ def recognize(engine, raw):
         prev = None
         for it in row_items:
             if prev is not None:
+                dot_txt = _gap_middle_dot(img, prev, it, row_all_bb)
+                if dot_txt is not None:
+                    parts.append(dot_txt)
+                    parts.append(it["text"])
+                    prev = it
+                    continue
                 gap = it["bbox"][0] - prev["bbox"][2]
                 mh = max(1.0, max(prev["bbox"][3]-prev["bbox"][1], it["bbox"][3]-it["bbox"][1]))
                 pl = prev["text"][-1] if prev["text"] else ""
