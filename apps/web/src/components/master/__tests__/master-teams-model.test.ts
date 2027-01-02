@@ -2,6 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import { describe, expect, it } from 'vitest'
 import type { AgentTeam } from '@ihui/shared/agent-teams'
 import type { AgentTeamInboxEntry, AgentTeamListRow, AgentTeamMember } from '@/lib/agent-team'
@@ -9,6 +13,7 @@ import {
   buildTeamOverview,
   canMarkInboxEntry,
   defaultInboxPick,
+  INBOX_KIND_KEY,
   formatTeamBytes,
   formatTeamTime,
   inboxPerson,
@@ -126,5 +131,17 @@ describe('master-teams-model', () => {
     expect(formatTeamBytes(0)).toBe('0B')
     expect(formatTeamBytes(-1)).toBe('0B')
     expect(formatTeamBytes(2048)).not.toBe('0B')
+  })
+  it('INBOX_KIND_KEY 的五语言词条都存在于 Web 词包', () => {
+    const here = path.dirname(fileURLToPath(import.meta.url))
+    const messagesRoot = path.resolve(here, '../../../../../../packages/i18n/messages/web')
+    for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+      const cockpit = JSON.parse(fs.readFileSync(path.join(messagesRoot, `${locale}.json`), 'utf8'))
+        .masterCockpit as Record<string, string>
+      for (const key of Object.values(INBOX_KIND_KEY)) {
+        expect(cockpit[key], `${locale}.${key}`).toBeTruthy()
+        expect(cockpit[key]).not.toBe(key)
+      }
+    }
   })
 })
