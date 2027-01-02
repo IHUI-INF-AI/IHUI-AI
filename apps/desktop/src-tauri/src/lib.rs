@@ -8548,10 +8548,13 @@ fn attach_cold_shell_main_webview(
         }
     };
     COLD_SHELL_MAIN_ATTACHED.store(true, std::sync::atomic::Ordering::SeqCst);
+    startup_trace("main-attach-addchild-returned");
     // 聚焦异步排队到主线程事件循环：不阻塞本次挂载返回与随后的预览撤收/宿位抬升。
     let _ = webview.set_focus();
+    startup_trace("main-attach-focus-done");
     let _ = webview.set_position(tauri::PhysicalPosition::new(0i32, 0i32));
     let _ = webview.set_size(tauri::PhysicalSize::new(size.width, size.height));
+    startup_trace("main-attach-bounds-done");
     startup_trace("cold-shell-main-webview-attach-done");
     // 停靠宿位先建、主窗子 webview 后挂：新挂的 main 子 webview 会按默认 Z 序压在
     // 停靠宿位之上（实测 2s 截图整窗只剩首页深色底，探针页被盖住），这里立刻把所有
@@ -8569,9 +8572,16 @@ fn attach_cold_shell_main_webview(
     crate::cold_preview::on_main_attached();
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.set_title(localized_app_name());
-        startup_trace("cold-shell-caption-start");
-        window_chrome::enable_native_caption_buttons(&w);
-        startup_trace("cold-shell-caption-done");
+        // 1.51.6：冷启动外链两段式路径已在停靠页建控制器等待期内顺带把原生窗控装好
+        // （见 embedded_browser_dock.rs 的 cold-caption-overlap-schedule）；这里已激活就
+        // 不再重复建第二层 overlay，也不再把 90ms 压在首页导航的关键路径上。
+        if window_chrome::native_controls_active("main") {
+            startup_trace("cold-shell-caption-already-active");
+        } else {
+            startup_trace("cold-shell-caption-start");
+            window_chrome::enable_native_caption_buttons(&w);
+            startup_trace("cold-shell-caption-done");
+        }
     }
     // 缓存首屏预览的撤收已在上方抬回停靠宿位后按双方就绪状态排程，这里不再重复计时。
     log::info!(
@@ -11098,6 +11108,29 @@ pub fn run() {
             }
         }
     }
+/// 1.51.6：主界面 Finished 的两段非首帧必需页内脚本（营销页静置降耗 CSS + 首屏错误边界自愈）
+/// 抽成单函数：普通启动同步执行；冷启动撤预览窗口期由后台线程延后投递，避免同步 eval 堵住主线程。
+fn inject_main_post_load_scripts<R: tauri::Runtime>(wv: &tauri::Webview<R>) {
+                    // 2026-12-13 静置降耗：首页营销装饰动画（状态点/跑马灯/章节呼吸）
+                    // 逐帧唤醒合成器，实测单核 20%+。样式由桌面端兜底注入，绕开 CDN
+                    // 对同名 CSS chunk 的一年 immutable 缓存，页面更新后立即生效。
+                    let _ = wv.eval(CALM_MARKETING_CSS_JS);
+                    // 2026-12-15(李总实报·崩溃页,CDP 实证):
+                    // 站点 Service Worker 把 12-13 那版核心/静态资源(ihui-core-c34-20261213-1655)
+                    // 一直端给 WebView,而线上 HTML 已经换成新 chunk 名 ⇒ 新旧错配 ⇒
+                    // 客户端在 hydration 抛错被站点 global-error 接住("应用发生严重错误")。
+                    // 实测:只 reload 无效(SW 仍吐旧缓存);注销 SW + 清 caches + 硬刷新即恢复。
+                    // 自愈一次:渲染完成 6s 仍在错误边界 ⇒ 注销 SW/清 caches 后无 hash 重载。
+                    // sessionStorage 打标防循环;正常页面零副作用。
+                    // 2026-12-17 对标 Chrome(运行时流畅度):探测从 innerText 换成 textContent ——
+                    // innerText 每次都强制一次布局(大 React 树下 10ms 级),20 拍等于白白顿 20 次;
+                    // textContent 只读文本树、不碰布局,判「错误边界文案在不在」完全够用。
+                    log::info!("[selfheal] 注入首屏自愈脚本 label=main");
+                    let _ = wv.eval(
+                        r#"(function(){try{var K='ihui-selfheal-sw-2';var n=0;console.log('[ihui] selfheal armed '+Date.now());var iv=setInterval(function(){try{n++;var t=(document.body&&document.body.textContent)||'';if(t.indexOf('\u5e94\u7528\u53d1\u751f\u4e25\u91cd\u9519\u8bef')<0){if(n>=20){clearInterval(iv);console.log('[ihui] selfheal idle, no error boundary')}return}clearInterval(iv);var c=parseInt(sessionStorage.getItem(K)||'0',10);if(c>=2)return;sessionStorage.setItem(K,String(c+1));console.warn('[ihui] 首帧落进错误边界,遮罩后带缓存绕过参数重载 count='+(c+1));try{var ov=document.createElement('div');ov.setAttribute('data-ihui-selfheal','1');ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#0b0b0f;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#8b8b93;font:14px/1.6 "HarmonyOS Sans SC UI","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.02em';ov.innerHTML='<div style=\"width:22px;height:22px;border:2px solid #2a2a33;border-top-color:#5ac8fa;border-radius:50%;animation:ihs .8s linear infinite\"></div><div>\u6b63\u5728\u6062\u590d\u754c\u9762\u2026</div>';var st=document.createElement('style');st.textContent='@keyframes ihs{to{transform:rotate(360deg)}}';document.head.appendChild(st);document.body.appendChild(ov)}catch(e){}var go=function(){location.replace(location.origin+'/?_ihui_r='+Date.now())};try{var p=(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)?navigator.serviceWorker.getRegistrations():Promise.resolve([]);p.then(function(rs){return Promise.all((rs||[]).map(function(r){return r.unregister()}))}).then(function(){return (window.caches&&caches.keys)?caches.keys():[]}).then(function(ks){return Promise.all((ks||[]).map(function(k){return caches.delete(k)}))}).then(go).catch(go)}catch(e){go()}}catch(e){}},1200)}catch(e){}})();"#,
+                    );
+}
+
     tauri::Builder::default()
         // ⚠️ 2026-10-16 修「启动后左上 logo / 右上窗控隔好久才出来」(用户报):
         // 主窗 visible:false 创建,点亮原先挂在 auto_refresh 探活落定 —— 探活只证后端
@@ -11145,24 +11178,27 @@ pub fn run() {
                 if label == "main" {
                     MAIN_PAGE_READY.store(true, std::sync::atomic::Ordering::SeqCst);
                     crate::cold_preview::on_main_page_finished();
-                    // 2026-12-13 静置降耗：首页营销装饰动画（状态点/跑马灯/章节呼吸）
-                    // 逐帧唤醒合成器，实测单核 20%+。样式由桌面端兜底注入，绕开 CDN
-                    // 对同名 CSS chunk 的一年 immutable 缓存，页面更新后立即生效。
-                    let _ = wv.eval(CALM_MARKETING_CSS_JS);
-                    // 2026-12-15(李总实报·崩溃页,CDP 实证):
-                    // 站点 Service Worker 把 12-13 那版核心/静态资源(ihui-core-c34-20261213-1655)
-                    // 一直端给 WebView,而线上 HTML 已经换成新 chunk 名 ⇒ 新旧错配 ⇒
-                    // 客户端在 hydration 抛错被站点 global-error 接住("应用发生严重错误")。
-                    // 实测:只 reload 无效(SW 仍吐旧缓存);注销 SW + 清 caches + 硬刷新即恢复。
-                    // 自愈一次:渲染完成 6s 仍在错误边界 ⇒ 注销 SW/清 caches 后无 hash 重载。
-                    // sessionStorage 打标防循环;正常页面零副作用。
-                    // 2026-12-17 对标 Chrome(运行时流畅度):探测从 innerText 换成 textContent ——
-                    // innerText 每次都强制一次布局(大 React 树下 10ms 级),20 拍等于白白顿 20 次;
-                    // textContent 只读文本树、不碰布局,判「错误边界文案在不在」完全够用。
-                    log::info!("[selfheal] 注入首屏自愈脚本 label={label}");
-                    let _ = wv.eval(
-                        r#"(function(){try{var K='ihui-selfheal-sw-2';var n=0;console.log('[ihui] selfheal armed '+Date.now());var iv=setInterval(function(){try{n++;var t=(document.body&&document.body.textContent)||'';if(t.indexOf('\u5e94\u7528\u53d1\u751f\u4e25\u91cd\u9519\u8bef')<0){if(n>=20){clearInterval(iv);console.log('[ihui] selfheal idle, no error boundary')}return}clearInterval(iv);var c=parseInt(sessionStorage.getItem(K)||'0',10);if(c>=2)return;sessionStorage.setItem(K,String(c+1));console.warn('[ihui] 首帧落进错误边界,遮罩后带缓存绕过参数重载 count='+(c+1));try{var ov=document.createElement('div');ov.setAttribute('data-ihui-selfheal','1');ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#0b0b0f;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#8b8b93;font:14px/1.6 "HarmonyOS Sans SC UI","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.02em';ov.innerHTML='<div style=\"width:22px;height:22px;border:2px solid #2a2a33;border-top-color:#5ac8fa;border-radius:50%;animation:ihs .8s linear infinite\"></div><div>\u6b63\u5728\u6062\u590d\u754c\u9762\u2026</div>';var st=document.createElement('style');st.textContent='@keyframes ihs{to{transform:rotate(360deg)}}';document.head.appendChild(st);document.body.appendChild(ov)}catch(e){}var go=function(){location.replace(location.origin+'/?_ihui_r='+Date.now())};try{var p=(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)?navigator.serviceWorker.getRegistrations():Promise.resolve([]);p.then(function(rs){return Promise.all((rs||[]).map(function(r){return r.unregister()}))}).then(function(){return (window.caches&&caches.keys)?caches.keys():[]}).then(function(ks){return Promise.all((ks||[]).map(function(k){return caches.delete(k)}))}).then(go).catch(go)}catch(e){go()}}catch(e){}},1200)}catch(e){}})();"#,
-                    );
+                    let cold_handoff_pending = crate::cold_preview::show_overlay_active();
+                    if cold_handoff_pending {
+                        // 1.51.6(撤预览再压·空出主线程):1.51.5 实测 both-ready→hidden 间隔 108ms，
+                        // 其中约 70ms 不是撤预览本身，而是这里的两个同步 eval 把主线程堵到撤预览消息
+                        // 排不上队。冷启动预览尚在时把这两段延后 160ms 由后台线程投递，主线程先撤预览，
+                        // 用户看到并点到真实界面时脚本随后静默装入，不影响首帧。
+                        let app_post = wv.app_handle().clone();
+                        let _ = std::thread::Builder::new()
+                            .name("ihui-cold-postload-inject".into())
+                            .spawn(move || {
+                                std::thread::sleep(std::time::Duration::from_millis(160));
+                                if let Some(main_wv) = app_post.get_webview("main") {
+                                    startup_trace("main-postload-scripts-deferred-start");
+                                    inject_main_post_load_scripts(&main_wv);
+                                    startup_trace("main-postload-scripts-deferred-done");
+                                }
+                            });
+                        startup_trace("main-postload-scripts-deferred-schedule");
+                    } else {
+                        inject_main_post_load_scripts(&wv);
+                    }
                 }
                 // 2027-01-01(卡死根治):普通可见启动的外链预暖池改到主页面 Finished 之后
                 // 静默 3s 再建(池深 2)。带外链/深链/本地文件参数的启动不预暖，它们走自己的
@@ -11189,11 +11225,15 @@ pub fn run() {
                     // 改判序的因:此前每次 page_load 都无条件按 URL 粗判覆盖,而线上
                     // https://aizhs.top 恒被判成浅顶栏 ⇒ 用户切暗色后原生侧仍把深字画在深底上
                     // (实拍"暗色模式下这几个按钮根本看不清"),且刷新会把自己上报过的值冲掉。
+                    if label == "main" { startup_trace("finished-theme-start"); }
                     window_chrome::apply_theme_on_page_load(&label, payload.url().as_str());
+                    if label == "main" { startup_trace("finished-theme-done"); }
                     // 仅在 Rust 侧确认原生窗控(自绘 overlay)已启用时隐藏
                     // HTML 按钮(创建失败则保留网页按钮兜底,不能两边都没有)。
                     if window_chrome::native_controls_active(&label) {
+                        if label == "main" { startup_trace("finished-hide-html-start"); }
                         let _ = wv.eval(window_chrome::HIDE_HTML_WINDOW_CONTROLS_JS);
+                        if label == "main" { startup_trace("finished-hide-html-done"); }
                     }
                 }
             }

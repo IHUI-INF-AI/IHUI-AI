@@ -737,9 +737,42 @@ pub(crate) fn on_main_attached() {
     try_schedule_handoff(30);
 }
 
+/// 主界面已 Finished 后的短交接延迟：只留 1 个 60Hz 帧多一点让合成器落稳，
+/// 允许用环境变量做 A/B（默认 24ms，旧值 40ms 可回退对比）。
+fn main_handoff_delay_ms() -> u64 {
+    std::env::var("IHUI_COLD_HANDOFF_DELAY_MS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(24)
+}
+
+/// 三条件（主界面已挂载 ∧ 外链页已 Finished ∧ 主界面首页已 Finished）末一项就绪时，
+/// 在主线程直接小睡后销毁预览窗，不再多绕「后台计时线程 + 回投主线程」一跳
+/// （高负载实测这一跳额外拖 35~45ms，极端负载下曾被同步页内脚本堵出 ~488ms 延迟）。
+/// 只允许在主线程回调里调用（hide_now 必须回到创建预览窗的主线程）。
+fn finish_handoff_direct() {
+    crate::startup_trace("cold-preview-handoff-both-ready");
+    let delay_ms = main_handoff_delay_ms();
+    if delay_ms > 0 {
+        std::thread::sleep(Duration::from_millis(delay_ms));
+    }
+    crate::startup_trace("cold-preview-hide-direct");
+    hide_now();
+}
+
 pub(crate) fn on_dock_first_finished() {
     HANDOFF_DOCK_FINISHED.store(true, std::sync::atomic::Ordering::SeqCst);
-    // Finished 后停靠页还要等 350ms 才注入 240KB 级页内脚本（让它先完成首帧合成），
+    // 1.51.7：主界面先 Finished、停靠页后 Finished 时，说明两边都只剩主界面这首帧等待；
+    // 旧逻辑不分先后一律按停靠页 480ms 慢等（实测偶发比其他轮次多停 ~0.5s），
+    // 这里直接走主界面短延迟交接。
+    if show_overlay_active()
+        && HANDOFF_MAIN_ATTACHED.load(std::sync::atomic::Ordering::SeqCst)
+        && HANDOFF_MAIN_PAGE_FINISHED.load(std::sync::atomic::Ordering::SeqCst)
+    {
+        finish_handoff_direct();
+        return;
+    }
+    // 停靠页先 Finished 时，还要等 350ms 后注入 240KB 级页内脚本（让它先完成首帧合成），
     // 实测 Finished+68ms 就撤预览会露出一整屏空白浏览器壳约 1s；这里等 480ms，
     // 留出首帧合成时间后再交棒给真实页面。
     try_schedule_handoff(480);
@@ -747,7 +780,14 @@ pub(crate) fn on_dock_first_finished() {
 
 pub(crate) fn on_main_page_finished() {
     HANDOFF_MAIN_PAGE_FINISHED.store(true, std::sync::atomic::Ordering::SeqCst);
-    try_schedule_handoff(40);
+    if show_overlay_active()
+        && HANDOFF_MAIN_ATTACHED.load(std::sync::atomic::Ordering::SeqCst)
+        && HANDOFF_DOCK_FINISHED.load(std::sync::atomic::Ordering::SeqCst)
+    {
+        finish_handoff_direct();
+    } else {
+        try_schedule_handoff(main_handoff_delay_ms());
+    }
 }
 
 /// 真实页面加载完成后延迟一小段（让浏览器把首帧组合上去）再收起销毁预览窗。
