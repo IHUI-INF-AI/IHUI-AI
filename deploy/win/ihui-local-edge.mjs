@@ -37,6 +37,7 @@ import {
 } from './lib/apk-download-edge.mjs'
 import { buildDirectRouteBootScript } from './lib/direct-route-boot-script.mjs'
 import { createSharedEdgeAssetStore } from './lib/shared-edge-assets.mjs'
+import { pruneStaleDiskHtmlCacheRevisions } from './lib/disk-html-cache-prune.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 // 公网入口在部署构建/回滚备份并行吃满 CPU 时曾被挤到 10~140ms 抖动；
@@ -8800,6 +8801,16 @@ const DISK_HTML_CACHE_ROOT = process.env.IHUI_LOCAL_EDGE_DISK_HTML_CACHE ||
   join(dirname(PREPARED_SNAPSHOT_FILE), 'edge-html-disk-cache')
 const DISK_HTML_CACHE_MAGIC = 'IHUIDISK1\n'
 const DISK_HTML_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_DISK_HTML_REFRESH_MS || 6 * 60 * 60 * 1000)
+// 旧构建版本缓存目录回收：切版后旧版本目录不再命中，按“当前版本 + 最近 2 个旧版本”保留、
+// 每 30 分钟扫一次；留 2 个旧版本是为覆盖 443/8443 两个边缘实例切流瞬间的版本差。
+const DISK_HTML_CACHE_KEEP_OLD_REVISIONS = (() => {
+  const raw = Number(process.env.IHUI_LOCAL_EDGE_DISK_HTML_KEEP_OLD_REVISIONS)
+  return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 2
+})()
+const DISK_HTML_CACHE_PRUNE_INTERVAL_MS = (() => {
+  const raw = Number(process.env.IHUI_LOCAL_EDGE_DISK_HTML_PRUNE_INTERVAL_MS)
+  return Number.isFinite(raw) && raw > 0 ? raw : 30 * 60 * 1000
+})()
 const diskHtmlCacheReadyDirs = new Set()
 const diskHtmlCacheKnown = new Map()
 let diskHtmlCacheKnownRevision = ''
@@ -8975,6 +8986,21 @@ async function readDiskHtmlCacheEntry(key) {
   }
   rememberContentTemplateEntry(key, entry)
   return entry
+}
+let diskHtmlCachePruneInflight = null
+function runDiskHtmlCachePrune() {
+  if (diskHtmlCachePruneInflight) return diskHtmlCachePruneInflight
+  const revision = diskHtmlCacheRevision()
+  if (!revision) return Promise.resolve(null)
+  diskHtmlCachePruneInflight = pruneStaleDiskHtmlCacheRevisions(DISK_HTML_CACHE_ROOT, revision, {
+    keepOldRevisions: DISK_HTML_CACHE_KEEP_OLD_REVISIONS,
+  }).then((summary) => {
+    if (summary && summary.removed > 0) {
+      console.log(`${new Date().toISOString()} [disk-html-cache] pruned ${summary.removed} stale revision dirs, kept ${summary.kept} (revision ${revision.slice(0, 10)})`)
+    }
+    return summary
+  }).catch(() => null).finally(() => { diskHtmlCachePruneInflight = null })
+  return diskHtmlCachePruneInflight
 }
 // 预热完成后把当前活跃构建的水合缓存写回快照：即使不走蓝绿部署，后续进程重启也能直接接管最新缓存。
 function persistActivePreparedSnapshot() {
@@ -10713,5 +10739,11 @@ if (LOGIN_CACHE_TTL_MS > 0) {
 // 重建落盘/蓝绿切流后 0.5 秒内完成进程内热切换与重新预热，无需重启服务（实测热加载等待减少约 1.5 秒）。
 setInterval(() => { try { syncActiveWebBuild(true) } catch {} }, 500).unref?.()
 setInterval(() => { try { prewarmInactiveWebTarget() } catch {} }, INACTIVE_TARGET_WARM_INTERVAL_MS).unref?.()
+// 外语长尾页磁盘缓存按 Web 构建版本前 10 位分目录：切版后旧版本目录不再命中，须定期回收，
+// 否则每次构建新增约 120MB（实测 32 小时 124 个目录 / 14.19GB，约 10GB/天）无限堆积。
+const diskHtmlPruneFirstTimer = setTimeout(() => { runDiskHtmlCachePrune() }, 60 * 1000)
+diskHtmlPruneFirstTimer.unref?.()
+const diskHtmlPruneTimer = setInterval(() => { runDiskHtmlCachePrune() }, DISK_HTML_CACHE_PRUNE_INTERVAL_MS)
+diskHtmlPruneTimer.unref?.()
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
