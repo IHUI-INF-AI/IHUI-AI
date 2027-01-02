@@ -565,6 +565,17 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(source).toContain('surf.setFrameRate(codecFps.toFloat()')
     expect(source).not.toContain('nextPtsUs += 16_667L')
     expect(screenSource).toContain('streamFps: 90')
+    // 平台服务器只做信令：列表预览与全屏原生远控都只走 P2P，视频永不回落 WS 中继
+    expect(source).toContain('.put("p2pOnly", true)')
+    expect(source).not.toContain('p2p fallback to relay')
+    expect(source).toContain('if (hostOffline || ws == null || !wsOpened) return')
+    expect(source).toContain('不回落服务器中继')
+    expect(p2pSource).not.toContain('if (wasConnected) callback.onP2PState("relay", reason)')
+    expect(p2pSource).toContain('callback.onP2PState("relay", reason)')
+    // ANR 回归：WebRTC 原生对象销毁必须走后台 teardown 线程，禁止在主线程持锁同步 unregisterObserver
+    expect(p2pSource).toContain('teardownExecutor')
+    expect(p2pSource).toContain('ihui-p2p-teardown')
+    expect(p2pSource).not.toContain('oldVideo?.unregisterObserver()')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

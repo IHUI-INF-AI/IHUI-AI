@@ -24,6 +24,8 @@ import org.webrtc.SessionDescription
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.util.UUID
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
  * 手机原生远控的 P2P 直连通道（WebRTC DataChannel，2027-01-02）。
@@ -74,6 +76,13 @@ class RemoteP2P(
       "stun:stun.miwifi.com:3478",
       "stun:stun.douyucdn.cn:18000",
     )
+    // WebRTC 原生对象销毁统一走全进程共享的后台单线程：绝不能在主线程持 lock 时调
+    // DataChannel.unregisterObserver()——信令线程的 onStateChange 也在等同一把 lock，
+    // 实测会互锁 5 秒触发 ANR（Input dispatching timed out）。共享线程不随实例增长，
+    // 不持 lock 做销毁，信令线程可正常拿锁收尾；main 只改状态、立即返回。
+    private val teardownExecutor: ExecutorService = Executors.newSingleThreadExecutor { r ->
+      Thread(r, "ihui-p2p-teardown").apply { isDaemon = true }
+    }
   }
 
   private data class SegmentEntry(val parts: Array<ByteArray?>, var got: Int)
@@ -215,22 +224,34 @@ class RemoteP2P(
       segments.clear()
       lastDeliveredFid = 0L
     }
-    try {
-      oldVideo?.unregisterObserver()
-      oldVideo?.close()
-      oldVideo?.dispose()
-    } catch (_: Throwable) {
-    }
-    try {
-      oldInput?.unregisterObserver()
-      oldInput?.close()
-      oldInput?.dispose()
-    } catch (_: Throwable) {
-    }
-    try {
-      oldPc?.close()
-      oldPc?.dispose()
-    } catch (_: Throwable) {
+    // 关键：不在这里同步调用 unregisterObserver/close/dispose（调用方都拿着 lock
+    // 且可能在主线程），交给后台销毁线程，避免与 WebRTC 信令线程互锁导致 ANR。
+    val videoToClose = oldVideo
+    val inputToClose = oldInput
+    val pcToClose = oldPc
+    if (videoToClose != null || inputToClose != null || pcToClose != null) {
+      try {
+        teardownExecutor.execute {
+          try {
+            videoToClose?.unregisterObserver()
+            videoToClose?.close()
+            videoToClose?.dispose()
+          } catch (_: Throwable) {
+          }
+          try {
+            inputToClose?.unregisterObserver()
+            inputToClose?.close()
+            inputToClose?.dispose()
+          } catch (_: Throwable) {
+          }
+          try {
+            pcToClose?.close()
+            pcToClose?.dispose()
+          } catch (_: Throwable) {
+          }
+        }
+      } catch (_: Throwable) {
+      }
     }
   }
 
@@ -554,7 +575,9 @@ class RemoteP2P(
         resetRttLocked()
       }
       Log.i(TAG, "p2p fallback reason=$reason wasConnected=$wasConnected")
-      if (wasConnected) callback.onP2PState("relay", reason)
+      // 平台已不做视频中继：首次打洞失败也要上报，让界面立刻提示并按退避重新打洞，
+      // 不能干等 WS 首帧（现在 WS 永远不会有视频帧）。
+      callback.onP2PState("relay", reason)
       synchronized(lock) {
         if (enabled) scheduleRetryLocked()
       }

@@ -7,7 +7,6 @@
 import * as React from 'react'
 import { createSecureClientId } from '@ihui/shared/utils/client-id'
 import { REMOTE_P2P_DISCONNECT_GRACE_MS } from '@ihui/shared/constants/remote-connection'
-import { remoteEffectiveBitrateMbps } from '@ihui/shared/constants/remote-quality-controller'
 import type { RemoteP2PState } from './use-remote-control-handler'
 
 export interface RemoteQualityPreset {
@@ -323,9 +322,8 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
   /**
    * 发 start。force=false 时 1.5 秒内只发一次（paired 与 host_online 相邻到达会重复）；
    * force=true 用于"确认被控端已在房间里"的时机，必须真正发出去。
-   * rebuild=true 表示请求被控端真正应用参数变化：AVCC 仅码率变化时由编码线程原地换编码器、
-   * 不拆采集/缩放/转色管线；切画质/帧率/屏幕或连接首帧纠正旧管线参数时才停旧管线重建，
-   * 避免切 60 帧被旧 30 帧管线挡住。
+   * rebuild=true 表示用户明确切画质/帧率/屏幕或连接首帧需要纠正旧管线参数：
+   * 被控端只在 rebuild=true 且参数确实变化时停旧管线重建，避免切 60 帧被旧 30 帧管线挡住。
    */
   const sendStart = React.useCallback((force = false, rebuild = false) => {
     const ws = wsRef.current
@@ -334,13 +332,11 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     if (!force && now - startSentAt.current < 1500) return
     startSentAt.current = now
     const q = qualityRef.current
-    // 链路封顶单一出口：只有确实处于 P2P 直连才按档位完整码率（原画 30Mbps）发 start，
-    // 中继/协商中/回落一律压到共享安全档 8Mbps，避免被控端实际只按 8Mbps 编码而 ABR 还从 30 收缩。
     ws.send(
       JSON.stringify({
         type: 'start',
         codec: 'h264',
-        bitrateMbps: remoteEffectiveBitrateMbps(q.bitrateMbps, linkRef.current === 'p2p'),
+        bitrateMbps: q.bitrateMbps,
         fps: q.fps,
         // 0 = 原画不缩放；其余按宽度等比缩
         width: q.width,
@@ -351,6 +347,8 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         // 只有被控端没有系统光标（非电脑设备）时，控制端才接管虚拟光标。
         clientCursor: virtualCursorRef.current,
         cursorMode: virtualCursorRef.current ? 'virtual' : 'system',
+        // 平台服务器只做信令：视频只走 WebRTC P2P 直连，被控端禁止把帧写进 WS 中继。
+        p2pOnly: true,
         // 只有当前确实处于 P2P 直连时，被控端才放开高码率档；中继端/回退态始终按安全档。
         direct: linkRef.current === 'p2p',
         // 声明支持按需关键帧请求：被控端才对 AVCC 启用帧内刷新（去掉每秒大 IDR 尖峰）；

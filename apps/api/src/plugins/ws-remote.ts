@@ -368,6 +368,9 @@ export function viewerSendBufferLimits(
 
 /** 控制端 start 消息声明的传输类型；默认按 AVCC 处理，收到 fmp4 后切换。 */
 const viewerTransports = new WeakMap<WebSocket, 'avcc' | 'fmp4'>()
+// 新版控制端声明 p2pOnly：平台服务器只转发信令/控制 JSON，绝不下发视频二进制帧，
+// 视频只走控制端与被控端之间的 P2P DataChannel，避免平台承担媒体带宽。
+const viewerP2POnly = new WeakSet<WebSocket>()
 /** 控制端 start 消息声明的码率（Mbps），用于按码率计算发送缓冲预算。 */
 const viewerBitrates = new WeakMap<WebSocket, number>()
 /** 控制端最近一次 start 原始消息：被控端重连接管时原样补发，避免旧控制端不发 start 导致永久等待画面。 */
@@ -454,6 +457,9 @@ function broadcastFrame(room: DeviceRoom, frame: Buffer): void {
   const keyframe = frame.length >= 9 && (frame[0]! & 1) === 1
   for (const viewer of room.viewers) {
     if (viewer.readyState !== 1) continue
+    // 平台不做视频中继：p2pOnly 控制端只通过 P2P 收帧，服务器即使收到旧被控端的
+    // 二进制帧也直接丢弃，不占平台公网出口带宽。
+    if (viewerP2POnly.has(viewer)) continue
     const transport = viewerTransports.get(viewer) ?? 'avcc'
     const congested = viewerCongestedUntilKey.has(viewer)
     const limits = viewerSendBufferLimits(transport, viewerBitrates.get(viewer))
@@ -902,8 +908,11 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
               t?: number
               transport?: string
               bitrateMbps?: number
+              p2pOnly?: boolean
             }
             if (msg.type === 'start') {
+              if (msg.p2pOnly === true) viewerP2POnly.add(socket)
+              else viewerP2POnly.delete(socket)
               viewerTransports.set(socket, msg.transport === 'fmp4' ? 'fmp4' : 'avcc')
               viewerStartPayloads.set(socket, data.toString())
               if (
