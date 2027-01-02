@@ -15,6 +15,7 @@ import type {
   XlsxSparklineRule,
 } from './xlsx-revision'
 import type { SpreadsheetPrintInput } from './spreadsheet-print'
+import { patchOdsWorkbookInPlace } from './ods-style-writeback'
 
 export type SpreadsheetEditExt = 'xlsx' | 'xls' | 'csv' | 'tsv' | 'ods'
 
@@ -1255,6 +1256,11 @@ export async function patchSheetJsWorkbook(
   ext: 'xls' | 'ods',
   payload: SheetJsPatchPayload,
 ): Promise<Uint8Array | null> {
+  // ODS 优先走原 content.xml 原地样式保真写回；公式/合并改动等不可原地处理时回退本通道。
+  if (ext === 'ods') {
+    const preserved = await patchOdsWorkbookInPlace(bytes, payload)
+    if (preserved) return preserved
+  }
   const mod = await loadXlsx()
   let book: XlsxTypes.WorkBook
   try {
@@ -1311,6 +1317,8 @@ export async function patchSheetJsWorkbook(
     }
     if (edit.input.kind !== 'empty') {
       if (keepStyle) nextCell.s = keepStyle
+      // 数字格式（z）在 SheetJS 写回通道里可保留；字体/填充/边框样式社区版不写出（见 ods-style-writeback 边界说明）。
+      if (previous?.z !== undefined) nextCell.z = previous.z
       ws[ref] = nextCell
     }
     const range = mod.utils.decode_range(ws['!ref'] ?? 'A1')
