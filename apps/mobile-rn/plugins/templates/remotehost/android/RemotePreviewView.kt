@@ -68,6 +68,11 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     // 快速把积压压回低水位，解码参考链照常延续，画面仍然按 60Hz 出最新内容。
     private const val LATENCY_HIGH_FRAMES = 18
     private const val LATENCY_LOW_FRAMES = 8
+    // 端到端 pong RTT 连续 3 次（约 6 秒）高于 600ms 判定传输通道僵死/严重积压：
+    // 典型场景是 Wi-Fi↔5G 切换后旧 TCP 连接半死或中继缓冲积压，帧仍在慢慢到达所以卡流看门狗不会触发，
+    // 但画面会一直落后 1 秒。主动换一条干净连接，由共享屏按退避重新取票重连。
+    private const val HIGH_LATENCY_RECONNECT_MS = 600
+    private const val HIGH_LATENCY_RECONNECT_STREAK = 3
 
     private val http: OkHttpClient by lazy {
       OkHttpClient.Builder()
@@ -139,6 +144,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Volatile private var touchMode = "direct"
   @Volatile private var lastLatencyMs = -1
   @Volatile private var latencySeq = 0
+  @Volatile private var highLatencyStreak = 0
   // 切档/等被控端重建管线、被控端离线期间为 true：旧解码线程每秒的 streaming(0) 不能把
   // 共享屏刚设的 waiting 又翻回 streaming（否则 HUD 冻帧冒充已连接、ABR 预热也被提前启动）。
   @Volatile private var awaitingReady = false
@@ -1019,6 +1025,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         override fun onOpen(webSocket: WebSocket, response: Response) {
           if (myGen != connectionGen) return
           wsOpened = true
+          highLatencyStreak = 0
           lastInboundAt = SystemClock.elapsedRealtime()
           streamErrored = false
           awaitingReady = true
@@ -1116,12 +1123,27 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   }
 
   /**
+   * 端到端延迟连续 3 次高于 600ms：帧仍在到达所以卡流看门狗不会触发，但通道已僵死/积压。
+   * 主动拆掉当前连接并上报 error，由共享屏按既有退避重新取票建一条干净连接。
+   */
+  private fun reconnectForPersistentHighLatency(expectedGen: Int) {
+    if (!active || !interactive || expectedGen != connectionGen || streamErrored) return
+    Log.w(
+      TAG,
+      "pong rtt连续${HIGH_LATENCY_RECONNECT_STREAK}次≥${HIGH_LATENCY_RECONNECT_MS}ms，主动重连换干净通道",
+    )
+    disconnect(false)
+    emitFromAny("error", 0)
+  }
+
+  /**
    * 断开当前连接并回收解码线程。sendStop=true 只用于用户主动退出/页面失焦：立即通知被控端停流；
    * 换票据/重试/握手超时走 sendStop=false，靠服务端 viewer_left 的 15 秒宽限保住已热好的采集管线。
    */
   private fun disconnect(sendStop: Boolean) {
     connectionGen += 1
     wsOpened = false
+    highLatencyStreak = 0
     streamErrored = true
     awaitingReady = false
     hostOffline = false
@@ -1341,6 +1363,16 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         if (sentAt > 0L) {
           lastLatencyMs = (SystemClock.elapsedRealtime() - sentAt).toInt().coerceIn(0, 9999)
           latencySeq += 1
+          if (lastState == "streaming" && lastLatencyMs >= HIGH_LATENCY_RECONNECT_MS) {
+            highLatencyStreak += 1
+            if (interactive && highLatencyStreak >= HIGH_LATENCY_RECONNECT_STREAK) {
+              highLatencyStreak = 0
+              val genAtRequest = connectionGen
+              main.post { reconnectForPersistentHighLatency(genAtRequest) }
+            }
+          } else {
+            highLatencyStreak = 0
+          }
           if (lastLatencyMs >= 80) Log.i(TAG, "pong rtt=${lastLatencyMs}ms state=$lastState")
           // error 期间不回放旧状态：每 2 秒一次的 pong 若反复上报 error 会重复计 ABR 失败样本，
           // 或回放 streaming 把共享屏的重连定时器误取消。

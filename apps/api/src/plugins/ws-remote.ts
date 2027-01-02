@@ -329,17 +329,17 @@ function forgetDevice(userId: string, room: DeviceRoom): void {
 }
 
 /**
- * 控制端发送背压预算：AVCC 按当前码率 2.5 秒的字节数动态计算（下限 64KB、上限 6MB）。
- * 旧值固定 64KB、后来 0.5 秒、1.5 秒，在 8Mbps 超清档仍扛不住生产边缘一次完整 GC /
- * 蓝绿切换期间的 1~2 秒抖动，会把正常流误判为拥塞，随后按整段 GOP 跳到下一个关键帧
- * （最多再等 1 秒），控制端表现为 1 秒级停住再猛出上百帧。2.5 秒预算覆盖一次瞬时卡顿；
- * 真正持续拥塞仍会在 2.5 秒后丢弃整段等关键帧恢复。进入拥塞用 enter 阈值，恢复用
- * resume 半水位回差，避免反复横跳。
+ * 控制端发送背压预算（低延迟优先）：AVCC 只允许积压当前码率约 0.2 秒的字节数
+ * （下限 32KB、上限 512KB，恢复阈值取半水位）。
+ * 2027-01-02 真机根因：旧值 2.5 秒（5.5~8Mbps 时 1.7~2.5MB）会让服务端把 1~2 秒的画面
+ * 排在发送队列里，5G/中继一时变慢时 HUD 延迟直接冲到 900~2500ms，且 pong 也被压在
+ * 同一队列后面。收紧到 200ms 后，网络抖动时中继立即按整段 GOP 跳帧并索要关键帧，
+ * 用偶发丢帧换端到端稳定低延迟；真正持续拥塞仍会进入拥塞态并通知控制端降码率。
  */
-const VIEWER_SEND_BUFFER_MIN = 64 * 1024
-const VIEWER_SEND_BUFFER_MAX = 6 * 1024 * 1024
-const VIEWER_SEND_BUFFER_SECONDS = 2.5
-const VIEWER_SEND_BUFFER_DEFAULT_BITRATE_MBPS = 8
+const VIEWER_SEND_BUFFER_MIN = 32 * 1024
+const VIEWER_SEND_BUFFER_MAX = 512 * 1024
+const VIEWER_SEND_BUFFER_SECONDS = 0.2
+const VIEWER_SEND_BUFFER_DEFAULT_BITRATE_MBPS = 5.5
 /**
  * 拥塞通知防抖：发送缓冲超限后要持续超过 1.2 秒才告知控制端降码率，且两次通知至少间隔 8 秒。
  * 单次 GC/蓝绿切换抖动不应触发 ABR 降档循环（旧逻辑首次超限立即通知，几次抖动就把 8Mbps

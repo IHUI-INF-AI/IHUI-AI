@@ -646,9 +646,17 @@ def current_monitor_size(index: int = 0) -> tuple[int, int]:
     return int(mon["width"]), int(mon["height"])
 
 
-# 中继服务器公网上行约 8.9Mbps，安全档固定 8Mbps；只有真正高于安全档的直连才需要
-# 标记 p2p_direct 阻止断连时倒灌中继。8Mbps 及以下档位直连/中继编出的码流完全一致。
-RELAY_SAFE_BITRATE_MBPS = 8.0
+# 中继服务器公网上行约 8.9Mbps：2027-01-02 真机实测 8Mbps 会吃满九成上行，
+# 视频把服务端发送队列灌满后控制面 pong 被压在后面，端到端延迟从 40ms 抬到 1~2 秒。
+# 安全档下调到 5.5Mbps，留出约 3.4Mbps 余量给 TCP 重传/控制消息/临时波动，保低延迟稳定；
+# 只有真正高于安全档的直连才需要标记 p2p_direct 阻止断连时倒灌中继。
+RELAY_SAFE_BITRATE_MBPS = 5.5
+
+
+def clamp_relay_request_bitrate(bitrate_mbps: float, direct_active: bool) -> float:
+    """非 P2P 直连一律封顶到中继安全档，防止旧控制端/异常请求把服务端上行打满。"""
+    value = float(bitrate_mbps)
+    return value if direct_active else min(value, RELAY_SAFE_BITRATE_MBPS)
 
 
 def pipeline_direct_cap_active(direct: bool, bitrate_mbps: float) -> bool:
@@ -688,6 +696,27 @@ def pipeline_screen_ok(pipe: object, monitor: int) -> bool:
     if not cur_w or not cur_h:
         return True
     return (cur_w, cur_h) == (width, height)
+
+
+def stalled_pipeline_stop_action(
+    phase: object,
+    thread_alive: bool,
+    viewer_watching: bool,
+    same_pipe: bool,
+) -> str:
+    """采集管线 stop() 超时后的处置：detach_import / keep / exit。
+
+    - import：旧线程只是堵在媒体模块导入锁上，拿到锁看到 running=False 会自行退出；
+    - keep：期间控制端重新连入或管线已被替换，不在有人观看时退出进程；
+    - exit：运行期采集线程 12 秒仍未退出（疑似 DXGI 卡死），分离旧线程会把坏掉的
+      DXGI 状态留在进程里，下一次入流又要等看门狗 4 秒 + 重建失败才退出。趁无人
+      观看直接退出进程，由守护 3 秒内拉起干净的 DXGI 60 帧进程。
+    """
+    if phase == "import" and thread_alive:
+        return "detach_import"
+    if viewer_watching or not same_pipe:
+        return "keep"
+    return "exit"
 
 
 def list_monitors() -> list[dict]:
@@ -5401,21 +5430,31 @@ async def run(
                 exited = False
             if not exited:
                 old_thread = getattr(pipe, "thread", None)
-                if (
-                    getattr(pipe, "phase", "") == "import"
-                    and old_thread is not None
-                    and old_thread.is_alive()
-                ):
+                action = stalled_pipeline_stop_action(
+                    getattr(pipe, "phase", ""),
+                    bool(old_thread is not None and old_thread.is_alive()),
+                    viewer_watching,
+                    pipeline is pipe,
+                )
+                if action == "detach_import":
                     print("[host] 采集线程仍在导入媒体模块，停止后自行退出，不重启进程", flush=True)
                     if pipeline is pipe:
                         pipeline = None
                         last_ready_payload = None
                     return
-                # 停止期间控制端可能已经重新连回：绝不能在有人看的时候退出进程。
-                if viewer_watching or pipeline is not pipe:
+                if action == "keep":
                     print("[host] 控制端已重新连入，保留进程等待旧采集线程退出", flush=True)
                     return
-                print("[host] 控制端断开后采集线程超过 12 秒未退出，分离旧线程（不退出进程）", flush=True)
+                print(
+                    "[host] 控制端断开后采集线程超过 12 秒未退出（疑似 DXGI 卡死），"
+                    "退出进程等待守护重启重建干净的 DXGI 60 帧",
+                    flush=True,
+                )
+                try:
+                    flush_async_stdio(0.3)
+                except Exception:  # noqa: BLE001
+                    pass
+                os._exit(75)
             if viewer_watching or pipeline is not pipe:
                 return
             pipeline = None
@@ -6217,10 +6256,11 @@ async def run(
                 # 观看端明确声明当前在 P2P 直连时才放开高码率档；老旧端/中继端不声明即为安全档。
                 want_direct = bool(event.get("direct"))
                 direct_active = want_direct and p2p.connected
-                # 8Mbps 安全档不因 P2P 连上/断开而改变编码参数：旧版观看端每次 P2P
-                # 建立都带 rebuild=true 重发 8Mbps start，若把 p2p_direct 算进同参比较，
+                # 5.5Mbps 安全档不因 P2P 连上/断开而改变编码参数：旧版观看端每次 P2P
+                # 建立都带 rebuild=true 重发安全档 start，若把 p2p_direct 算进同参比较，
                 # 就会无意义拆掉正在 60 帧推流的管线，画面卡顿甚至触发 DXGI 重建超时。
                 direct_high = pipeline_direct_cap_active(direct_active, req_bitrate)
+                req_bitrate = clamp_relay_request_bitrate(req_bitrate, direct_active)
                 width_effective = effective_encode_width(req_width)
                 last_start_spec = {
                     "fps": req_fps,
@@ -6357,11 +6397,12 @@ async def run(
                 viewer_watching = False
                 apply_anti_sleep(False)
                 async with pipeline_lock:
-                    if pipeline is not None:
-                        pipeline.running = False
-                        old_thread = getattr(pipeline, "thread", None)
+                    old_pipe = pipeline
+                    if old_pipe is not None:
+                        old_pipe.running = False
+                        old_thread = getattr(old_pipe, "thread", None)
                         old_importing = (
-                            getattr(pipeline, "phase", "") == "import"
+                            getattr(old_pipe, "phase", "") == "import"
                             and old_thread is not None
                             and old_thread.is_alive()
                         )
@@ -6371,13 +6412,32 @@ async def run(
                         else:
                             exited = False
                             try:
-                                exited = await asyncio.to_thread(pipeline.stop)
+                                exited = await asyncio.to_thread(old_pipe.stop)
                             except Exception as exc:  # noqa: BLE001
                                 print(f"[host] 停止推流时停止采集线程异常：{exc}", flush=True)
                             if not exited:
+                                action = stalled_pipeline_stop_action(
+                                    getattr(old_pipe, "phase", ""),
+                                    bool(old_thread is not None and old_thread.is_alive()),
+                                    viewer_watching,
+                                    pipeline is old_pipe,
+                                )
+                                if action == "exit":
+                                    print(
+                                        "[host] 停止推流时采集线程超过 12 秒未退出（疑似 DXGI 卡死），"
+                                        "退出进程等待守护重启重建干净的 DXGI 60 帧",
+                                        flush=True,
+                                    )
+                                    try:
+                                        flush_async_stdio(0.3)
+                                    except Exception:  # noqa: BLE001
+                                        pass
+                                    os._exit(75)
                                 print("[host] 停止推流时采集线程未退出，分离旧线程并停止推流", flush=True)
-                            pipeline = None
-                    last_ready_payload = None
+                            if pipeline is old_pipe:
+                                pipeline = None
+                    if pipeline is None:
+                        last_ready_payload = None
                 trim_working_set()
                 print("[host] 停止推流", flush=True)
             elif kind == "audio_start":

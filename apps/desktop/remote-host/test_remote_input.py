@@ -72,13 +72,20 @@ class P2PDefaultTests(unittest.TestCase):
         self.assertFalse(host.Fmp4Pipeline(60, 30, 0).p2p_direct)
 
     def test_safe_bitrate_direct_reuses_pipeline_without_rebuild_flag(self) -> None:
-        # 8Mbps 中继/直连编出的码流上限一致：旧端每次 P2P 建连重发 8Mbps start 不能触发重建。
-        self.assertFalse(host.pipeline_direct_cap_active(True, 8.0))
+        # 安全档（5.5Mbps）直连/中继编出的码流上限一致；高于安全档的直连（如原画 30Mbps）
+        # 才进入高码率防倒灌模式。非直连请求一律封顶到安全档，避免把服务端上行打满。
+        self.assertFalse(host.pipeline_direct_cap_active(True, 5.5))
+        self.assertTrue(host.pipeline_direct_cap_active(True, 8.0))
         self.assertFalse(host.pipeline_direct_cap_active(False, 30.0))
         self.assertTrue(host.pipeline_direct_cap_active(True, 30.0))
+        self.assertEqual(host.clamp_relay_request_bitrate(8.0, False), host.RELAY_SAFE_BITRATE_MBPS)
+        self.assertEqual(host.clamp_relay_request_bitrate(30.0, False), host.RELAY_SAFE_BITRATE_MBPS)
+        self.assertEqual(host.clamp_relay_request_bitrate(4.15, False), 4.15)
+        self.assertEqual(host.clamp_relay_request_bitrate(30.0, True), 30.0)
         source = inspect.getsource(host)
         self.assertIn("pipeline_direct_cap_active(direct_active, req_bitrate)", source)
         self.assertIn("or req_bitrate <= RELAY_SAFE_BITRATE_MBPS", source)
+        self.assertIn("clamp_relay_request_bitrate(req_bitrate, direct_active)", source)
 
     def test_ultra_and_original_width_normalize_to_same_avcc_cap(self) -> None:
         # 中继 8Mbps 下「超清」(1920)与「原画」(0=不限宽)都受默认 1920 封顶；

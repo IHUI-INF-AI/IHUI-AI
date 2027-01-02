@@ -665,25 +665,26 @@ describe('AVCC 背压按整段 GOP 跳帧（不破坏 H.264 参考链）', () =>
   })
 })
 
-describe('控制端发送缓冲预算按码率自适应（避免一次小抖动误触整秒跳帧）', () => {
-  it('AVCC 8Mbps 给 2.5 秒预算（2.5MB），恢复阈值取半水位', () => {
-    expect(viewerSendBufferLimits('avcc', 8)).toEqual({ enter: 2_500_000, resume: 1_250_000 })
+describe('控制端发送缓冲预算按码率自适应（低延迟优先：最多积压 200ms 画面）', () => {
+  it('AVCC 8Mbps 只给 200ms 预算（200KB），恢复阈值取半水位', () => {
+    expect(viewerSendBufferLimits('avcc', 8)).toEqual({ enter: 200_000, resume: 100_000 })
   })
 
-  it('低码率抬高到 64KB 下限，高码率封顶 6MB', () => {
-    expect(viewerSendBufferLimits('avcc', 1.2)).toEqual({ enter: 375_000, resume: 187_500 })
-    expect(viewerSendBufferLimits('avcc', 0.6)).toEqual({ enter: 187_500, resume: 93_750 })
-    expect(viewerSendBufferLimits('avcc', 0.1)).toEqual({ enter: 64 * 1024, resume: 32 * 1024 })
-    expect(viewerSendBufferLimits('avcc', 15)).toEqual({ enter: 4_687_500, resume: 2_343_750 })
+  it('低码率抬高到 32KB 下限，高码率封顶 512KB', () => {
+    expect(viewerSendBufferLimits('avcc', 1.2)).toEqual({ enter: 32 * 1024, resume: 16 * 1024 })
+    expect(viewerSendBufferLimits('avcc', 0.6)).toEqual({ enter: 32 * 1024, resume: 16 * 1024 })
+    expect(viewerSendBufferLimits('avcc', 0.1)).toEqual({ enter: 32 * 1024, resume: 16 * 1024 })
+    expect(viewerSendBufferLimits('avcc', 15)).toEqual({ enter: 375_000, resume: 187_500 })
     expect(viewerSendBufferLimits('avcc', 30)).toEqual({
-      enter: 6 * 1024 * 1024,
-      resume: 3 * 1024 * 1024,
+      enter: 512 * 1024,
+      resume: 256 * 1024,
     })
   })
 
-  it('缺省或非法码率按 8Mbps 处理，fMP4 保持固定 64KB 不变', () => {
-    expect(viewerSendBufferLimits('avcc')).toEqual(viewerSendBufferLimits('avcc', 8))
-    expect(viewerSendBufferLimits('avcc', Number.NaN)).toEqual(viewerSendBufferLimits('avcc', 8))
+  it('缺省或非法码率按 5.5Mbps 处理，fMP4 保持固定 64KB 不变', () => {
+    expect(viewerSendBufferLimits('avcc')).toEqual(viewerSendBufferLimits('avcc', 5.5))
+    expect(viewerSendBufferLimits('avcc')).toEqual({ enter: 137_500, resume: 68_750 })
+    expect(viewerSendBufferLimits('avcc', Number.NaN)).toEqual(viewerSendBufferLimits('avcc', 5.5))
     expect(viewerSendBufferLimits('fmp4', 8)).toEqual({ enter: 64 * 1024, resume: 64 * 1024 })
   })
 })

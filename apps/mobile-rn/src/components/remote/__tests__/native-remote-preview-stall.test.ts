@@ -494,5 +494,38 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(screenSource).toContain('const prevStartMbps = nativeStartBitrateMbps')
     expect(screenSource).toContain('if (startMbps === prevStartMbps) return')
   })
+
+  it('pong 延迟连续 3 次高于 600ms 主动拆链重连，换干净通道清掉半死/积压连接', () => {
+    expect(source).toContain('HIGH_LATENCY_RECONNECT_MS = 600')
+    expect(source).toContain('HIGH_LATENCY_RECONNECT_STREAK = 3')
+    const pong = source.slice(
+      source.indexOf('"pong" ->'),
+      source.indexOf('private fun handleBinary'),
+    )
+    expect(pong).toContain(
+      'lastState == "streaming" && lastLatencyMs >= HIGH_LATENCY_RECONNECT_MS',
+    )
+    expect(pong).toContain('highLatencyStreak += 1')
+    expect(pong).toContain('highLatencyStreak >= HIGH_LATENCY_RECONNECT_STREAK')
+    expect(pong).toContain('reconnectForPersistentHighLatency(genAtRequest)')
+    const recover = source.slice(
+      source.indexOf('private fun reconnectForPersistentHighLatency'),
+      source.indexOf('private fun disconnect('),
+    )
+    expect(recover).toContain(
+      'if (!active || !interactive || expectedGen != connectionGen || streamErrored) return',
+    )
+    expect(recover).toContain('disconnect(false)')
+    expect(recover).toContain('emitFromAny("error", 0)')
+    expect(recover.indexOf('disconnect(false)')).toBeLessThan(
+      recover.indexOf('emitFromAny("error", 0)'),
+    )
+    expect(source).toContain('@Volatile private var highLatencyStreak = 0')
+    const onOpen = source.slice(
+      source.indexOf('override fun onOpen'),
+      source.indexOf('override fun onMessage(webSocket: WebSocket, text: String)'),
+    )
+    expect(onOpen).toContain('highLatencyStreak = 0')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

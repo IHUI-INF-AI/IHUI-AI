@@ -46,8 +46,8 @@ export const NATIVE_QUALITY_PRESETS: Record<NativeQualityKey, NativeQualityPrese
 export const NATIVE_QUALITY_ORDER: NativeQualityKey[] = REMOTE_QUALITY_ORDER
 
 /**
- * 原生远控目前固定走公网中继（direct=false），被控端中继安全带宽为 8Mbps：
- * 所有档位先按共享口径 min(档位码率, 8Mbps) 起播，再由帧率 / 平滑 RTT / 抖动共同驱动的 ABR
+ * 原生远控目前固定走公网中继（direct=false），被控端中继安全带宽为 5.5Mbps：
+ * 所有档位先按共享口径 min(档位码率, 5.5Mbps) 起播，再由帧率 / 平滑 RTT / 抖动共同驱动的 ABR
  * 在档内收放码率，既保留分辨率/帧率档位，也不会在广域网抖动时卡死。安全上限与 Web 共用共享层单一来源。
  */
 export const NATIVE_RELAY_SAFE_BITRATE_MBPS = REMOTE_RELAY_SAFE_BITRATE_MBPS
@@ -177,8 +177,8 @@ export function NativeRemoteControlScreen({
       setQuality(key)
       const startMbps = nativeStartBitrateMbps(NATIVE_QUALITY_PRESETS[key])
       const prevStartMbps = nativeStartBitrateMbps(NATIVE_QUALITY_PRESETS[prevKey])
-      // 超清↔原画在公网中继下有效编码宽度/起播码率相同（被控端按 effective width 归一，8Mbps 封顶），
-      // 切档只换档位标签，保留已经自适应下来的码率、平滑 RTT 与拥塞观察窗，不能把码率重置回 8Mbps 再冲一次队列。
+      // 超清↔原画在公网中继下有效编码宽度/起播码率相同（被控端按 effective width 归一，5.5Mbps 封顶），
+      // 切档只换档位标签，保留已经自适应下来的码率、平滑 RTT 与拥塞观察窗，不能把码率重置回 5.5Mbps 再冲一次队列。
       if (startMbps === prevStartMbps) return
       bitrateStateRef.current = createRemoteBitrateState(startMbps)
       setBitrateMbps(startMbps)
@@ -189,7 +189,7 @@ export function NativeRemoteControlScreen({
     [resetLatencySmoothing],
   )
 
-  // 连接失败/等不到首帧也按一次 0 帧窗口计入 ABR：弱网起播连 8Mbps 首帧都拿不到时，
+  // 连接失败/等不到首帧也按一次 0 帧窗口计入 ABR：弱网起播连 5.5Mbps 首帧都拿不到时，
   // 状态机从未进入 streaming，光靠每秒采样永远降不了码率，会反复用同一档位重连死循环。
   const evaluateFailedAttempt = useCallback(() => {
     const evaluated = evaluateRemoteBitrate(bitrateStateRef.current, { fps: 0 }, Date.now())

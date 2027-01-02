@@ -247,12 +247,12 @@ export const REMOTE_BITRATE_LOW_JITTER_MS = 25
 /** 延迟/发送缓冲拥塞降档后的观察窗：45 秒内没有再次拥塞，才允许尝试抬回码率。 */
 export const REMOTE_BITRATE_CONGESTION_HOLD_MS = 45000
 /**
- * 公网中继/非直连链路的安全码率上限（Mbps）：被控端对非 P2P 直连请求会封顶到 8Mbps
- * （host.py 的 RELAY_SAFE_BITRATE_MBPS / p2p_direct 保护），控制端起播与 ABR 必须按同一口径，
- * 不能在原画档请求 30Mbps 却由被控端暗中压到 8Mbps，否则 ABR 会从 30 开始做多轮无效收缩。
- * 只有 P2P 直连才放开原画档的更高码率。
+ * 公网中继/非直连链路的安全码率上限（Mbps）：生产服务器公网上行实测约 8.9Mbps，
+ * 2027-01-02 真机复测 8Mbps 会占满九成上行，服务端发送队列积压把端到端延迟顶到 1~2 秒。
+ * 安全档下调到 5.5Mbps（被控端 host.py 的 RELAY_SAFE_BITRATE_MBPS 同口径并强制封顶），
+ * 留出约 3.4Mbps 余量给 TCP 重传/控制消息，稳住低延迟；只有 P2P 直连才放开原画档更高码率。
  */
-export const REMOTE_RELAY_SAFE_BITRATE_MBPS = 8
+export const REMOTE_RELAY_SAFE_BITRATE_MBPS = 5.5
 
 export interface RemoteBitrateState {
   /** 当前生效码率上限（Mbps），始终不大于 maxMbps；档位起播码率低于 MIN 时保持档位值。 */
@@ -283,8 +283,8 @@ function normalizePresetBitrateMbps(value: number): number {
 /**
  * 当前链路下档位可用的起播/ABR 码率上限（Mbps）：
  * - 直连（P2P）：放开档位完整码率（原画 30Mbps）；
- * - 非直连（公网中继/协商中/回落）：不超过 REMOTE_RELAY_SAFE_BITRATE_MBPS（8Mbps）。
- * Web 与 RN 共用这一判据，与 host.py 的 p2p_direct 8Mbps 安全档保持同口径。
+ * - 非直连（公网中继/协商中/回落）：不超过 REMOTE_RELAY_SAFE_BITRATE_MBPS（5.5Mbps）。
+ * Web 与 RN 共用这一判据，与 host.py 的 p2p_direct 安全档保持同口径。
  */
 export function remoteEffectiveBitrateMbps(presetBitrateMbps: number, direct: boolean): number {
   const safe = normalizePresetBitrateMbps(presetBitrateMbps)
