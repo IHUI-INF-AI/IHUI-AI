@@ -43,6 +43,35 @@ def test_reversible_intent_partial_prefix_uses_provisional_magnitude() -> None:
     assert explicit is not None and (explicit["dx"], explicit["dy"]) == (50, 0)
 
 
+def test_reversible_intent_window_relative_move_and_resize_only() -> None:
+    full = voice_desktop_actions.reversible_desktop_intent("窗口往右移50像素")
+    assert full is not None and full["kind"] == "window_move"
+    assert (full["dx"], full["dy"], full["dw"], full["dh"]) == (50, 0, 0, 0)
+    assert full["reply"] == "好了，把窗口往右移了50像素。"
+
+    partial = voice_desktop_actions.reversible_desktop_intent("窗口往右", allow_partial=True)
+    assert partial is not None and partial["kind"] == "window_move"
+    assert partial["provisional"] is True and partial["dx"] == 80
+    assert voice_desktop_actions.reversible_desktop_intent("窗口往右", allow_partial=False) is None
+
+    resize = voice_desktop_actions.reversible_desktop_intent("窗口放大")
+    assert resize is not None and resize["kind"] == "window_move"
+    assert (resize["dw"], resize["dh"]) == (80, 80)
+    assert resize["reply"] == "好了，把窗口放大了。"
+
+    # 贴边/居中/最小化/跨屏/关闭/复合点击都不属于可精确反向抵消的相对动作
+    for text in (
+        "窗口居中",
+        "窗口靠右",
+        "窗口最小化",
+        "窗口最大化",
+        "关闭窗口",
+        "窗口往右点击",
+        "窗口往右移50像素然后点击",
+    ):
+        assert voice_desktop_actions.reversible_desktop_intent(text, allow_partial=True) is None
+
+
 def test_runtime_speculates_early_then_commits_without_second_action() -> None:
     async def _act(payload):
         actions.append(payload)
@@ -138,6 +167,76 @@ def test_runtime_action_failure_falls_back_to_normal_path() -> None:
     assert resolution is not None
     assert resolution["reply"] is None
     assert resolution["metrics"]["status"] == "rolled_back"
+
+
+def test_runtime_window_translation_speculates_and_commits_without_duplicate() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, clock=lambda: 10.0)
+    generation = runtime.begin_utterance()
+    runtime.note_voiced(11.0)
+    assert _run(runtime.update_partial("窗口往右", generation=generation)) is True
+    assert actions == [{"action": "move_window", "dx": 80}]
+    resolution = _run(runtime.resolve_final("窗口往右挪一点。"))
+    assert resolution is not None
+    assert resolution["reply"] == "好了，把窗口往右挪了一点。"
+    assert resolution["metrics"]["status"] == "committed"
+    assert resolution["metrics"]["kind"] == "window_move"
+    assert resolution["metrics"]["appliedDx"] == 80
+    assert actions == [{"action": "move_window", "dx": 80}]
+
+
+def test_runtime_window_partial_refines_translation_delta() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, clock=lambda: 10.0)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口往右", generation=generation)) is True
+    assert _run(runtime.update_partial("窗口往右移50像素", generation=generation)) is True
+    assert actions == [
+        {"action": "move_window", "dx": 80},
+        {"action": "move_window", "dx": -30},
+    ]
+    resolution = _run(runtime.resolve_final("窗口往右移50像素"))
+    assert resolution is not None
+    assert resolution["reply"] == "好了，把窗口往右移了50像素。"
+    assert resolution["metrics"]["appliedDx"] == 50
+    assert len(actions) == 2
+
+
+def test_runtime_window_resize_abort_and_mismatch_roll_back() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, clock=lambda: 10.0)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口放大", generation=generation)) is True
+    assert actions == [{"action": "move_window", "dw": 80, "dh": 80}]
+    assert _run(runtime.abort("cancelled")) is True
+    assert actions == [
+        {"action": "move_window", "dw": 80, "dh": 80},
+        {"action": "move_window", "dw": -80, "dh": -80},
+    ]
+
+    actions.clear()
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口变宽50像素", generation=generation)) is True
+    assert actions == [{"action": "move_window", "dw": 50}]
+    resolution = _run(runtime.resolve_final("你好"))
+    assert resolution is not None and resolution["reply"] is None
+    assert resolution["metrics"]["status"] == "rolled_back"
+    assert actions == [
+        {"action": "move_window", "dw": 50},
+        {"action": "move_window", "dw": -50},
+    ]
 
 
 def test_runtime_generation_and_seal_block_stale_partial_results() -> None:

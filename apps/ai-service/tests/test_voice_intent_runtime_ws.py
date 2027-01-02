@@ -104,7 +104,9 @@ def test_ws_speculative_desktop_applies_before_speech_end_and_commits(client, mo
         assert actions == [{"action": "mouse_move", "x": 80, "y": 0, "absolute": False}], (
             "分片转写应在说话结束前先执行可逆的相对鼠标移动"
         )
-        # 先行动作已发生,再补最后 200ms 人声和 200ms 尾静音触发 200ms 桌控快提交
+        # 先行动作已发生;稍等片刻后再补最后 200ms 人声,让 leadMs 在假时钟的快速测试里也稳定为正
+        time.sleep(0.03)
+        # 再补最后 200ms 人声和 200ms 尾静音触发 200ms 桌控快提交
         for _ in range(10):
             ws.send_bytes(_VOICE_FRAME)
         for _ in range(10):
@@ -123,6 +125,54 @@ def test_ws_speculative_desktop_applies_before_speech_end_and_commits(client, mo
         )
         assert any(d < 950 for d in durations), "应确实发生过说话中的分片转写"
         assert any(d >= 950 for d in durations), "段尾预转写仍应正常复用"
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+
+
+def test_ws_speculative_window_move_applies_before_speech_end_and_commits(client, monkeypatch):
+    """V0.1:窗口相对平移也进入意图先行运行时,说话结束前先移动,最终一致只执行一次。"""
+    actions: list[dict] = []
+
+    async def _fake_act(payload: dict) -> dict:
+        actions.append(payload)
+        return {"ok": True}
+
+    async def _staged_stt(wav: bytes, _language):
+        duration_ms = max(0, (len(wav) - 44) * 1000 // (16000 * 2))
+        if duration_ms < 950:
+            return "窗口往右"
+        return "窗口往右挪一点。"
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", _fake_act)
+    monkeypatch.setattr(voice_stream, "_stt", _staged_stt)
+
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "autoCommit": True, "speculativeDesktop": True})
+        assert ws.receive_json()["type"] == "started"
+        for _ in range(40):
+            ws.send_bytes(_VOICE_FRAME)
+        _wait_for_actions(actions)
+        assert actions == [{"action": "move_window", "dx": 80}], (
+            "分片转写识别出窗口相对平移后,应在说话结束前先移动窗口"
+        )
+        time.sleep(0.03)
+        for _ in range(10):
+            ws.send_bytes(_VOICE_FRAME)
+        for _ in range(10):
+            ws.send_bytes(_SILENCE_FRAME)
+        stt, _ = _recv_text_until(ws, "stt")
+        assert stt["text"] == "窗口往右挪一点。"
+        final, _ = _recv_text_until(ws, "final")
+        assert final["text"] == "好了，把窗口往右挪了一点。"
+        turn_end, _ = _recv_text_until(ws, "turn_end")
+        speculation = turn_end["metrics"].get("speculation")
+        assert speculation is not None
+        assert speculation["status"] == "committed"
+        assert speculation["kind"] == "window_move"
+        assert speculation["appliedDx"] == 80
+        assert speculation["leadMs"] is not None and speculation["leadMs"] > 0
+        assert actions == [{"action": "move_window", "dx": 80}], "最终一致时不能再重复移动窗口"
         ws.send_json({"type": "close"})
         assert ws.receive_json()["type"] == "closed"
 

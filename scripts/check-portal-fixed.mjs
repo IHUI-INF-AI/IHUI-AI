@@ -136,15 +136,41 @@ function styleIdentsOf(snippet) {
   return [...out]
 }
 
-/** 判断 createPortal(<div 开始于 lineIdx) 的该元素是否显式定位 */
+/**
+ * 取从 start 行起的 JSX 开标签原文(到该开标签深度 0 的 `>` 为止,花括号内部不计)。
+ * 旧实现固定取 18 行:portal-panel.tsx 的容器属性跨 20 行,style 落在窗口之外 ⇒
+ * style={{ ...panelStyle }} 的常量解析压根没跑,合规代码被判 FAIL(2027-01-02 现读)。
+ * 逐字符扫到深度 0 的 `>` 才收手:既覆盖长属性表,又不会把子元素/兄弟节点的 style 混进来。
+ */
+function openingTagSnippet(lines, start) {
+  const first = lines[start] ?? ''
+  const divIdx = first.indexOf('<div')
+  if (divIdx < 0) return first
+  let depth = 0
+  // 首行可能带前缀(如 `<TapTarget asChild><div`):从前缀之后的 `<div` 起算,
+  // 否则前缀自己的 '>' 会让取样提前收手,把真正的 className/style 漏在窗外。
+  const head = first.slice(divIdx)
+  let out = ''
+  for (let i = start; i < Math.min(start + 80, lines.length); i++) {
+    const line = i === start ? head : lines[i]
+    out += (i === start ? '' : '\n') + line
+    for (const ch of line) {
+      if (ch === '{') depth++
+      else if (ch === '}') depth = Math.max(0, depth - 1)
+      else if (ch === '>' && depth === 0) return out
+    }
+  }
+  return out
+}
+
 /** 判断 createPortal(<div 开始于 lineIdx) 的该元素是否显式定位 */
 function checkPortalElement(lines, startIdx, relPath, findings, absPath) {
   // 在 createPortal( 之后的 12 行内寻找首个 <div(或 <section 等容器)
   for (let i = startIdx; i < Math.min(startIdx + 12, lines.length); i++) {
     const line = lines[i]
     if (!line || !line.includes('<div')) continue
-    // 自该行向后收集 10 行内的元素属性(含跨行 JSX)
-    const snippet = lines.slice(i, i + 18).join('\n')
+    // 取该开标签的完整原文(含跨行 JSX 属性,到深度 0 的 '>' 为止)
+    const snippet = openingTagSnippet(lines, i)
     // className={cn('fixed …')} 是本仓常规写法,只认 className="…" 会把合规代码误判 FAIL。
     const hasFixedClass = /\b(?:fixed|absolute)\b/.test(
       (snippet.match(/className\s*=\s*\{?\s*(?:cn\s*\(\s*)?[`'"]([^`'"]*)/)?.[1] ?? '')

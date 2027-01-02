@@ -2765,10 +2765,18 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     # 静音间隙里先把转写跑起来:自动断句判定到 600ms(桌控快通道 200ms),
                     # 静音累计到 100ms(20ms 帧第 5 帧)就开工,省的正是用户盯着屏幕干等的那段。
                     # 手动提交(autoCommit=False)同样受益 —— 停顿就是停顿。
+                    # 已有可逆动作先行的这一轮静音第一帧就起预转写:提前 80ms 给 200ms
+                    # 桌控快提交留足余量,STT 稍慢时不用再被拖到下一帧。
+                    pre_stt_silence_ms = _PRE_STT_SILENCE_MS
+                    if (
+                        intent_runtime is not None
+                        and intent_runtime.has_active_spec
+                    ):
+                        pre_stt_silence_ms = min(_PRE_STT_SILENCE_MS, max(1, frame_ms))
                     if (
                         utterance_has_voice
                         and buffer
-                        and silent_ms >= _PRE_STT_SILENCE_MS
+                        and silent_ms >= pre_stt_silence_ms
                         and turn is None
                     ):
                         _start_pre_stt()

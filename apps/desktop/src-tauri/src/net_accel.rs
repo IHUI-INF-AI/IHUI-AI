@@ -1281,8 +1281,9 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         return Err("安装包缺少内置 mihomo 内核（mihomo.exe）".into());
     }
     let accel_js = res.join("accel.cjs");
-    if !accel_js.is_file() {
-        return Err("安装包缺少本地加速器脚本（accel.cjs）".into());
+    let accel_native = res.join("ihui-net-accel.exe");
+    if !accel_native.is_file() && !accel_js.is_file() {
+        return Err("安装包缺少本地加速器（ihui-net-accel.exe / accel.cjs）".into());
     }
 
     // 0) 清掉上次残留（pid 来自自己的记录），并等内核/Node 退出、端口真正释放后再做占用检查
@@ -1349,15 +1350,23 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         return Err(format!("加速内核启动超时（混合代理端口 {MIXED_PORT} 没起来）"));
     }
 
-    // 5) 启动本地 8K 加速器（Node，随包运行时）
-    let node = find_node(Some(app)).ok_or_else(|| "没找到内置 Node 运行时".to_string())?;
-    let mut a = hidden_command(&node);
-    // --expose-gc 让加速器在空闲收完连接后主动回收 V8/Buffer 包装对象；限制堆上限与新生代，压低 Node 运行时底噪
-    a.arg("--expose-gc")
-        .arg("--max-old-space-size=64")
-        .arg("--max-semi-space-size=2")
-        .arg(&accel_js)
-        .arg("--data")
+    // 5) 启动本地 8K 加速器：优先原生 Rust 版（无 Node 运行时底座、内存占用更低），缺原生二进制时回退 Node 脚本
+    let use_native = accel_native.is_file();
+    let mut a = if use_native {
+        let native_s = accel_native.to_string_lossy().to_string();
+        hidden_command(&native_s)
+    } else {
+        let node = find_node(Some(app)).ok_or_else(|| "没找到内置 Node 运行时".to_string())?;
+        let mut c = hidden_command(&node);
+        // --expose-gc 让加速器在空闲收完连接后主动回收 V8/Buffer 包装对象；限制堆上限与新生代，压低 Node 运行时底噪
+        c.arg("--expose-gc")
+            .arg("--max-old-space-size=64")
+            .arg("--max-semi-space-size=2")
+            .arg(&accel_js);
+        c.env("UV_THREADPOOL_SIZE", "32");
+        c
+    };
+    a.arg("--data")
         .arg(&data)
         .arg("--listen")
         .arg(ACCEL_PORT.to_string())
@@ -1367,8 +1376,6 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         .arg(ACCEL_LANE_MULTIPLIER.to_string())
         .arg("--ahead-blocks")
         .arg(ACCEL_AHEAD_BLOCKS.to_string());
-    // 分块落盘缓存并发读写多，给 libuv 线程池足够并发，避免 120 路时文件 IO 排队
-    a.env("UV_THREADPOOL_SIZE", "32");
     let accel = spawn_logged(&mut a, &data.join("accel.out.log"))?;
     let accel_pid = accel.id();
     write_pids(&data, Some(mihomo_pid), Some(accel_pid));

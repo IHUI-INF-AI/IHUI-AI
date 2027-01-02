@@ -20,13 +20,100 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { scrubGeositeFile } from './lib/desktop-artifact-scrub.mjs'
+import { planBuildEnv } from './lib/msvc-env.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dstDir = path.join(root, 'apps', 'desktop', 'src-tauri', 'resources', 'net-accel')
 const checkOnly = process.argv.includes('--check')
 
 const REQUIRED = ['mihomo.exe', 'geoip.metadb', 'geosite.dat', 'country.mmdb', 'wintun.dll']
+
+// 原生 Rust 加速器（无 Node 运行时底座）：源码随仓库跟踪，构建前由本脚本按需编译并复制到资源目录。
+// 编译失败或非 Windows 平台不阻塞打包：桌面前端缺 ihui-net-accel.exe 时会自动回退 Node 版 accel.cjs。
+const nativeDir = path.join(root, 'apps', 'desktop', 'src-tauri', 'net-accel-native')
+const nativeManifest = path.join(nativeDir, 'Cargo.toml')
+const nativeDst = path.join(dstDir, 'ihui-net-accel.exe')
+
+function captureVsEnv(vcvars) {
+  const buildDir = path.dirname(vcvars)
+  const vsRoot = path.dirname(path.dirname(path.dirname(buildDir)))
+  const shell = `${process.env.SystemRoot ?? 'C:\\Windows'}\\System32\\cmd.exe`
+  const attempts = [
+    { cwd: buildDir, command: 'chcp 65001 >nul && call vcvars64.bat && set' },
+    { cwd: path.join(vsRoot, 'Common7', 'Tools'), command: 'chcp 65001 >nul && call VsDevCmd.bat -arch=x64 -host_arch=x64 && set' },
+  ]
+  for (const a of attempts) {
+    try {
+      return execFileSync(shell, ['/d', '/s', '/c', a.command], {
+        cwd: a.cwd,
+        encoding: 'utf8',
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        maxBuffer: 8 << 20,
+      })
+    } catch {
+      /* 尝试下一种 VS 环境入口 */
+    }
+  }
+  throw new Error('VS environment unavailable')
+}
+
+function nativeFresh() {
+  try {
+    if (!present(nativeDst)) return false
+    const dstMs = fs.statSync(nativeDst).mtimeMs
+    for (const p of [nativeManifest, path.join(nativeDir, 'Cargo.lock'), path.join(nativeDir, 'src', 'main.rs')]) {
+      if (!fs.existsSync(p) || fs.statSync(p).mtimeMs > dstMs) return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+function ensureNativeBuild() {
+  if (process.platform !== 'win32' || !fs.existsSync(nativeManifest)) return
+  if (nativeFresh()) return
+  const targetDir = process.env.CARGO_TARGET_DIR || path.join(root, 'apps', 'desktop', 'src-tauri', 'target')
+  let env = { ...process.env, CARGO_TARGET_DIR: targetDir }
+  if (process.env.INCLUDE && process.env.LIB) {
+    env = { ...process.env, CARGO_TARGET_DIR: targetDir }
+  } else {
+    try {
+      const plan = planBuildEnv({ env: process.env, existsSync: fs.existsSync, runCapture: captureVsEnv })
+      if (plan.ok) env = { ...plan.env, CARGO_TARGET_DIR: targetDir }
+    } catch {
+      /* 用当前环境直接试编译 */
+    }
+  }
+  let ok = false
+  let last = ''
+  for (const extra of [['--offline'], []]) {
+    try {
+      execFileSync('cargo', ['build', '--release', ...extra, '--manifest-path', nativeManifest], {
+        env,
+        stdio: 'ignore',
+        timeout: 300_000,
+        windowsHide: true,
+      })
+      ok = true
+      break
+    } catch (e) {
+      last = String(e?.message || e)
+    }
+  }
+  if (!ok) {
+    console.error(`[net-accel-bundle] 原生加速器构建失败，将回退 Node 版：${last}`)
+    return
+  }
+  const built = path.join(targetDir, 'release', 'ihui-net-accel-native.exe')
+  if (!present(built)) {
+    console.error('[net-accel-bundle] 原生加速器构建后未找到产物，将回退 Node 版')
+    return
+  }
+  fs.copyFileSync(built, nativeDst)
+  console.log('[net-accel-bundle] 原生 Rust 加速器已就绪：ihui-net-accel.exe')
+}
 
 // 免费公开直链（零付费；GitHub Releases，Mihomo Meta 官方仓库）
 const DOWNLOADS = {
@@ -124,13 +211,14 @@ function downloadWintun(dst) {
 fs.mkdirSync(dstDir, { recursive: true })
 
 const missing = REQUIRED.filter((n) => !present(path.join(dstDir, n)))
-const geositePath = path.join(dstDir, 'geosite.dat')
-if (present(geositePath)) scrubGeositeFile(geositePath)
 
 if (checkOnly) {
   if (missing.length > 0) {
     console.error(`[net-accel-bundle] 缺少二进制：${missing.join(', ')}`)
     process.exit(1)
+  }
+  if (process.platform === 'win32' && !present(nativeDst)) {
+    console.warn('[net-accel-bundle] 提示：尚无原生加速器 ihui-net-accel.exe（打包前会自动构建，缺省回退 Node 版）')
   }
   console.log('[net-accel-bundle] 校验通过：二进制齐全')
   process.exit(0)
@@ -163,5 +251,5 @@ if (still.length > 0) {
   console.error(`[net-accel-bundle] 仍未就位：${still.join(', ')}`)
   process.exit(1)
 }
-if (present(geositePath)) scrubGeositeFile(geositePath)
+ensureNativeBuild()
 console.log(`[net-accel-bundle] 就绪（复制 ${copied} 个，下载 ${fetched} 个，其余沿用已有文件）`)
