@@ -13,7 +13,7 @@
  * `.gitignore` 已忽略这些二进制，不进仓库；打包（beforeBuildCommand）与 `--check` 都调本脚本。
  *
  * 用法：node scripts/desktop-net-accel-bundle.mjs [--check]
- *   --check 只校验是否就位，缺了直接退出码 1（不下载），供守门/发布前检查复用。
+ *   --check 只校验是否就位（Windows 必含原生 ihui-net-accel.exe），缺了直接退出码 1（不下载），供守门/发布前检查复用。
  */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -29,10 +29,21 @@ const checkOnly = process.argv.includes('--check')
 const REQUIRED = ['mihomo.exe', 'geoip.metadb', 'geosite.dat', 'country.mmdb', 'wintun.dll']
 
 // 原生 Rust 加速器（无 Node 运行时底座）：源码随仓库跟踪，构建前由本脚本按需编译并复制到资源目录。
-// 编译失败或非 Windows 平台不阻塞打包：桌面前端缺 ihui-net-accel.exe 时会自动回退 Node 版 accel.cjs。
+// Windows 正式打包必须带上原生版：构建失败直接阻断（不再静默回退占内存的 Node 版）；
+// 仅显式设置 IHUI_NET_ACCEL_ALLOW_NODE_FALLBACK=1 时才允许开发机临时回退。
+const allowNodeFallback = process.env.IHUI_NET_ACCEL_ALLOW_NODE_FALLBACK === '1'
 const nativeDir = path.join(root, 'apps', 'desktop', 'src-tauri', 'net-accel-native')
 const nativeManifest = path.join(nativeDir, 'Cargo.toml')
 const nativeDst = path.join(dstDir, 'ihui-net-accel.exe')
+
+function failNative(msg) {
+  if (allowNodeFallback) {
+    console.error(`${msg}（已显式允许临时回退 Node 版）`)
+    return false
+  }
+  console.error(`${msg}。正式打包拒绝静默回退 Node 版；开发机确需回退请显式设置 IHUI_NET_ACCEL_ALLOW_NODE_FALLBACK=1`)
+  process.exit(1)
+}
 
 function captureVsEnv(vcvars) {
   const buildDir = path.dirname(vcvars)
@@ -72,7 +83,11 @@ function nativeFresh() {
 }
 
 function ensureNativeBuild() {
-  if (process.platform !== 'win32' || !fs.existsSync(nativeManifest)) return
+  if (process.platform !== 'win32') return
+  if (!fs.existsSync(nativeManifest)) {
+    failNative('[net-accel-bundle] 缺少原生加速器源码目录')
+    return
+  }
   if (nativeFresh()) return
   const targetDir = process.env.CARGO_TARGET_DIR || path.join(root, 'apps', 'desktop', 'src-tauri', 'target')
   let env = { ...process.env, CARGO_TARGET_DIR: targetDir }
@@ -103,12 +118,12 @@ function ensureNativeBuild() {
     }
   }
   if (!ok) {
-    console.error(`[net-accel-bundle] 原生加速器构建失败，将回退 Node 版：${last}`)
+    failNative(`[net-accel-bundle] 原生加速器构建失败：${last}`)
     return
   }
   const built = path.join(targetDir, 'release', 'ihui-net-accel-native.exe')
   if (!present(built)) {
-    console.error('[net-accel-bundle] 原生加速器构建后未找到产物，将回退 Node 版')
+    failNative('[net-accel-bundle] 原生加速器构建后未找到产物')
     return
   }
   fs.copyFileSync(built, nativeDst)
@@ -218,7 +233,7 @@ if (checkOnly) {
     process.exit(1)
   }
   if (process.platform === 'win32' && !present(nativeDst)) {
-    console.warn('[net-accel-bundle] 提示：尚无原生加速器 ihui-net-accel.exe（打包前会自动构建，缺省回退 Node 版）')
+    failNative('[net-accel-bundle] 缺少 Windows 原生加速器 ihui-net-accel.exe（请先执行打包脚本构建）')
   }
   console.log('[net-accel-bundle] 校验通过：二进制齐全')
   process.exit(0)

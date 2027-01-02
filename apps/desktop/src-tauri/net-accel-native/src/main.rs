@@ -216,6 +216,7 @@ struct State {
     fallback_port: u16,
     passthrough_active: usize,
     open_conns: Arc<AtomicUsize>,
+    ahead: u64,
     next_id: u64,
     in_flight: usize,
 }
@@ -363,7 +364,8 @@ impl UpstreamConn {
         Ok(RespHead { status, headers })
     }
 
-    /// 按 Content-Length 精确读取一个视频分块并边收边落盘，固定 16KiB 读缓冲，不缓存整块到内存。
+    /// 按 Content-Length 精确读取一个视频分块并边收边落盘，固定 8KiB 读缓冲，不缓存整块到内存。
+    /// 只接受带明确 Content-Length 的未压缩 206 分块；分块编码/压缩/长度异常一律报错，绝不把坏数据写进缓存。
     async fn read_body_to_file(
         &mut self,
         head: &RespHead,
@@ -384,6 +386,11 @@ impl UpstreamConn {
             .get("transfer-encoding")
             .map(|v| v.to_ascii_lowercase())
             .unwrap_or_default();
+        let ce = head
+            .headers
+            .get("content-encoding")
+            .map(|v| v.to_ascii_lowercase())
+            .unwrap_or_default();
         let cl_opt = head
             .headers
             .get("content-length")
@@ -394,53 +401,40 @@ impl UpstreamConn {
             .map(|v| v.to_ascii_lowercase().contains("close"))
             .unwrap_or(false);
         if te.contains("chunked") || cl_opt.is_none() {
-            // 极少见：无 Content-Length 时读到连接结束，最多保留一个块
             self.dead = true;
-            let mut data = std::mem::take(&mut self.buf);
-            let mut tmp = [0u8; 8192];
-            loop {
-                if data.len() as u64 > BLOCK + 64 {
-                    break;
-                }
-                match tokio::time::timeout(Duration::from_secs(15), self.stream.read(&mut tmp)).await {
-                    Err(_) => return Err("timeout".into()),
-                    Ok(Ok(0)) => break,
-                    Ok(Ok(n)) => data.extend_from_slice(&tmp[..n]),
-                    Ok(Err(e)) => return Err(e.to_string()),
-                }
-            }
-            let take = data.len().min((BLOCK + 64) as usize);
-            data.truncate(take);
-            std::fs::write(part, &data).map_err(|e| e.to_string())?;
-            return Ok((data.len() as u64, total, ctype));
+            return Err("unsupported body framing".into());
+        }
+        if !ce.is_empty() && ce != "identity" {
+            self.dead = true;
+            return Err("unsupported content-encoding".into());
         }
         let cl = cl_opt.unwrap_or(0);
-        if cl == 0 {
+        if cl == 0 || cl > BLOCK {
+            self.dead = true;
             return Err("bad content-length".into());
         }
-        let want = cl.min(BLOCK + 64);
-        if cl > want || conn_close {
+        if conn_close {
             self.dead = true;
         }
         let mut f = std::fs::File::create(part).map_err(|e| e.to_string())?;
         let mut written: u64 = 0;
         let initial = std::mem::take(&mut self.buf);
-        if !initial.is_empty() {
-            let take = (initial.len() as u64).min(want) as usize;
-            f.write_all(&initial[..take]).map_err(|e| e.to_string())?;
-            written += take as u64;
-            if initial.len() as u64 > want {
-                self.dead = true;
-            }
+        if initial.len() as u64 > cl {
+            self.dead = true;
+            return Err("body overrun".into());
         }
-        let mut tmp = [0u8; 16384];
-        while written < want {
+        if !initial.is_empty() {
+            f.write_all(&initial).map_err(|e| e.to_string())?;
+            written = initial.len() as u64;
+        }
+        let mut tmp = [0u8; 8192];
+        while written < cl {
             if live.load(Ordering::Relaxed) == 0 {
                 drop(f);
                 let _ = std::fs::remove_file(part);
                 return Err("client gone".into());
             }
-            let take = (want - written).min(tmp.len() as u64) as usize;
+            let take = (cl - written).min(tmp.len() as u64) as usize;
             let n = match tokio::time::timeout(Duration::from_secs(15), self.stream.read(&mut tmp[..take])).await {
                 Err(_) => {
                     drop(f);
@@ -639,10 +633,11 @@ fn entry_dir(data: &Path, id: u64) -> PathBuf {
     block_dir(data).join(format!("e-{}-{}", std::process::id(), id))
 }
 
-const AHEAD: u64 = 120;
+const DEFAULT_AHEAD: u64 = 120;
 
 fn next_task(st: &mut State) -> Option<(String, u64)> {
     let now = now_sec();
+    let ahead = st.ahead;
     let mut best: Option<((u64, u64, u64), String, u64)> = None;
     let mut hedge: Option<((u64, u64, u64), String, u64)> = None;
     for (url, e) in st.entries.iter() {
@@ -652,9 +647,9 @@ fn next_task(st: &mut State) -> Option<(String, u64)> {
         let pb = e.play / BLOCK;
         let nb = match e.total {
             Some(t) => (t + BLOCK - 1) / BLOCK,
-            None => pb + AHEAD,
+            None => pb.saturating_add(ahead),
         };
-        let end = nb.min(pb + AHEAD);
+        let end = nb.min(pb.saturating_add(ahead));
         for idx in pb..end {
             if e.blocks.contains_key(&idx) {
                 continue;
@@ -717,6 +712,8 @@ async fn process_task(
     open_conns: &AtomicUsize,
 ) {
     let mut tried: HashSet<u16> = HashSet::new();
+    let mut force_port: Option<u16> = None;
+    let mut redirects = 0u32;
     let mut ok = false;
     let mut last_err = String::new();
     for attempt in 0..5u32 {
@@ -734,9 +731,22 @@ async fn process_task(
                 return;
             }
         }
+        let forced = force_port.take();
         let mut port_opt = {
             let mut st = state.lock().await;
-            claim_lane_port(&mut st, lid, &tried)
+            match forced {
+                Some(fp) => {
+                    if let Some(h) = st.health.get_mut(&fp) {
+                        let now = now_sec();
+                        h.busy += 1;
+                        h.last = now;
+                        Some(fp)
+                    } else {
+                        None
+                    }
+                }
+                None => claim_lane_port(&mut st, lid, &tried),
+            }
         };
         if port_opt.is_none() {
             tokio::time::sleep(Duration::from_millis(500)).await;
@@ -785,6 +795,8 @@ async fn process_task(
                             },
                         );
                         e.claimed.remove(&idx);
+                        e.claim_t.remove(&idx);
+                        e.tries.remove(&idx);
                     }
                     port_release(&mut st, port, true, false);
                     ok = true;
@@ -860,7 +872,20 @@ async fn process_task(
             if !loc.is_empty() {
                 st.final_url.insert((port, url.clone()), abs);
             }
+            // 普通 CDN 跳转不是节点故障：不记冷却，下一次继续用同一端口走解析后的新地址
             port_release(&mut st, port, true, false);
+            drop(st);
+            if loc.is_empty() {
+                last_err = "redirect without location".into();
+                continue;
+            }
+            redirects += 1;
+            if redirects > 4 {
+                last_err = "too many redirects".into();
+                break;
+            }
+            tried.remove(&port);
+            force_port = Some(port);
             continue;
         }
         if stt != 206 {
@@ -936,6 +961,8 @@ async fn process_task(
                             e.ctype = ctype.clone();
                         }
                         e.claimed.remove(&idx);
+                        e.claim_t.remove(&idx);
+                        e.tries.remove(&idx);
                         e.last = now_sec();
                         let pb = e.play / BLOCK;
                         let min_keep = pb.saturating_sub(8);
@@ -951,6 +978,9 @@ async fn process_task(
                                     drop_files.push(b.path);
                                 }
                             }
+                            e.claim_t.remove(&k);
+                            e.tries.remove(&k);
+                            e.claimed.remove(&k);
                         }
                         done = true;
                     } else {
@@ -1092,6 +1122,19 @@ async fn serve_video(
 ) -> bool {
     let url = format!("https://{hostname}{req_path}");
     let _ = std::fs::remove_file(data.join(".accel-idle"));
+    if method.eq_ignore_ascii_case("HEAD") {
+        // 仅探测元数据：走普通透传，不能为 HEAD 建预取条目白拉 120MB
+        {
+            let mut st = state.lock().await;
+            st.passthrough_active += 1;
+        }
+        let r = passthrough_video(stream, state, data, hostname, req_path, hdrs, method).await;
+        {
+            let mut st = state.lock().await;
+            st.passthrough_active = st.passthrough_active.saturating_sub(1);
+        }
+        return r;
+    }
     let req_alt = alt_key_of(&url);
     let has_alt = {
         let st = state.lock().await;
@@ -1189,6 +1232,7 @@ async fn serve_video(
     let t_start = Instant::now();
     let mut pos = a;
     let mut sent: u64 = 0;
+    let mut buf = vec![0u8; 64 * 1024];
     while pos <= b {
         let bi = pos / BLOCK;
         let deadline = Instant::now() + Duration::from_secs(40);
@@ -1237,7 +1281,6 @@ async fn serve_video(
             return false;
         }
         let mut left = len;
-        let mut buf = vec![0u8; 128 * 1024];
         while left > 0 {
             let want = left.min(buf.len() as u64) as usize;
             let Ok(n) = f.read(&mut buf[..want]).await else {
@@ -1272,6 +1315,9 @@ async fn serve_video(
                             drop_files.push(bm.path);
                         }
                     }
+                    e.claim_t.remove(&k);
+                    e.tries.remove(&k);
+                    e.claimed.remove(&k);
                 }
             }
         }
@@ -1488,8 +1534,26 @@ fn parse_u16_arg(args: &HashMap<String, String>, key: &str, def: u16) -> u16 {
         .unwrap_or(def)
 }
 
+/// 空闲/启动完成时把本进程已不用的物理页还给系统，不依赖桌面端看门狗是否及时触发。
+#[cfg(windows)]
+fn trim_self_working_set() {
+    #[link(name = "psapi")]
+    extern "system" {
+        fn EmptyWorkingSet(h_process: *mut std::ffi::c_void) -> i32;
+    }
+    extern "system" {
+        fn GetCurrentProcess() -> *mut std::ffi::c_void;
+    }
+    unsafe {
+        EmptyWorkingSet(GetCurrentProcess());
+    }
+}
+
+#[cfg(not(windows))]
+fn trim_self_working_set() {}
+
 async fn idle_loop(state: Arc<Mutex<State>>, data: PathBuf) {
-    let mut was_idle = false;
+    let mut was_idle = true;
     loop {
         tokio::time::sleep(Duration::from_secs(2)).await;
         let mut drop_dirs: Vec<PathBuf> = Vec::new();
@@ -1508,6 +1572,7 @@ async fn idle_loop(state: Arc<Mutex<State>>, data: PathBuf) {
             for k in keys {
                 if let Some(e) = st.entries.remove(&k) {
                     drop_dirs.push(entry_dir(&data, e.id));
+                    st.final_url.retain(|(_, u), _| u != &k);
                 }
             }
             let live = st
@@ -1530,6 +1595,7 @@ async fn idle_loop(state: Arc<Mutex<State>>, data: PathBuf) {
             let _ = tokio::fs::remove_dir_all(d).await;
         }
         if became_idle {
+            trim_self_working_set();
             log_msg(&data, "closed idle upstream conns");
         }
     }
@@ -1572,6 +1638,11 @@ async fn run_main() {
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or(3)
         .max(1);
+    let ahead = args
+        .get("ahead-blocks")
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(DEFAULT_AHEAD)
+        .clamp(8, 480);
     let _ = std::fs::remove_dir_all(block_dir(&data));
     let ports_all: Vec<u16> = std::fs::read_to_string(data.join("ports.txt"))
         .unwrap_or_default()
@@ -1581,9 +1652,10 @@ async fn run_main() {
     log_msg(
         &data,
         &format!(
-            "=== ihui-net-accel-native starting === ports={} lane_mult={} listen={}",
+            "=== ihui-net-accel-native starting === ports={} lane_mult={} ahead={} listen={}",
             ports_all.len(),
             lane_mult,
+            ahead,
             listen
         ),
     );
@@ -1610,6 +1682,7 @@ async fn run_main() {
         fallback_port,
         passthrough_active: 0,
         open_conns: Arc::new(AtomicUsize::new(0)),
+        ahead,
         next_id: 0,
         in_flight: 0,
     };
@@ -1649,6 +1722,7 @@ async fn run_main() {
     };
     log_msg(&data, &format!("listening on {listen}"));
     let _ = std::fs::write(data.join(".accel-idle"), format!("{}", now_sec()));
+    trim_self_working_set();
     loop {
         match listener.accept().await {
             Ok((tcp, _)) => {

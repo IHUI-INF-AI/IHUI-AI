@@ -1117,6 +1117,7 @@ jobs:
           cp "$LOADER" "$RUNTIME/WebView2Loader.dll"
           for f in "WebView2Loader.dll" "ihui-tool-host.exe" "cli/dist/index.js" "node/node.exe" "wallboard/WallWebViewer.exe" "remote-host/python.exe" "remote-host/host.py" \
             "net-accel/mihomo.exe" "net-accel/accel.cjs" "net-accel/setup.cjs" "net-accel/cert.cjs" "net-accel/nodes.json" "net-accel/warp_tpl.json" \
+            "net-accel/ihui-net-accel.exe" \
             "net-accel/geoip.metadb" "net-accel/geosite.dat" "net-accel/country.mmdb" "net-accel/wintun.dll"; do
             if [ ! -f "$RUNTIME/$f" ]; then
               echo "::error::运行时资源缺少 $f,拒绝生成缺少运行时的 v2 更新包"
