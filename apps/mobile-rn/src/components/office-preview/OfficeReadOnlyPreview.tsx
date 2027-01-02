@@ -6,8 +6,8 @@ import { Button, Input, Loading } from '@ihui/ui-native'
 import { SearchInput } from '@ihui/rn-app'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import {
-  clampOfficePreviewZoom,
   computeOfficePreviewPresetZoom,
+  pinchOfficePreviewZoom,
   type OfficePreviewZoomPreset,
 } from '@ihui/shared/utils/office-preview-zoom'
 import { AppModal } from '../common/AppModal'
@@ -292,7 +292,7 @@ export function OfficeReadOnlyPreview({
           const first = touches[0]!
           const second = touches[1]!
           const distance = Math.hypot(first.pageX - second.pageX, first.pageY - second.pageY)
-          setZoom(clampOfficePreviewZoom(start.zoom * (distance / start.distance)))
+          setZoom(pinchOfficePreviewZoom(start, distance))
         },
         onPanResponderRelease: () => {
           pinchRef.current = null

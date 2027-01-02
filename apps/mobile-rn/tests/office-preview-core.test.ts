@@ -301,6 +301,7 @@ describe('缩放规则单一来源（Web 与 RN 共用 packages/shared）', () =
     expect(zoomHook).toContain('officePreviewZoomStorageKey')
     expect(zoomHook).toContain('clampOfficePreviewZoom')
     expect(preview).toContain('computeOfficePreviewPresetZoom')
-    expect(preview).toContain('clampOfficePreviewZoom')
+    // 双指捏合换算统一走共享 pinchOfficePreviewZoom（内部 clamp 到 40%–200%），组件内不自己算
+    expect(preview).toContain('pinchOfficePreviewZoom')
   })
 })

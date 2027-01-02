@@ -55,6 +55,21 @@ export function stepOfficePreviewZoom(current: number, direction: 1 | -1): numbe
   return clampOfficePreviewZoom(clampOfficePreviewZoom(current) + direction * OFFICE_PREVIEW_ZOOM_STEP)
 }
 
+/**
+ * 双指捏合换算（RN 触摸屏的「滚轮等价物」）：以捏合起始距离为基准同比缩放，
+ * 结果同样夹到 [40%, 200%]；起始或当前距离非法时保持起始缩放。
+ */
+export function pinchOfficePreviewZoom(
+  start: { readonly zoom: number; readonly distance: number },
+  distance: number,
+): number {
+  const base = clampOfficePreviewZoom(start.zoom)
+  if (!(start.distance > 0) || !Number.isFinite(start.distance) || !Number.isFinite(distance)) {
+    return base
+  }
+  return clampOfficePreviewZoom(base * (distance / start.distance))
+}
+
 /** 百分比整数显示值（如 0.4 → 40）。 */
 export function officePreviewZoomPercent(zoom: number): number {
   return Math.round(clampOfficePreviewZoom(zoom) * 100)

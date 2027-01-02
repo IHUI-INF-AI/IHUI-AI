@@ -13,6 +13,7 @@ import {
   officePreviewScrollStorageKey,
   officePreviewZoomPercent,
   officePreviewZoomStorageKey,
+  pinchOfficePreviewZoom,
   stepOfficePreviewZoom,
 } from '../office-preview-zoom'
 
@@ -97,5 +98,17 @@ describe('office-preview-zoom 共用缩放规则', () => {
     expect(officePreviewZoomStorageKey('docx', 'a.docx')).not.toBe(
       officePreviewZoomStorageKey('office', 'a.docx'),
     )
+  })
+
+  it('双指捏合：以起始距离为基准同比缩放并夹回 40%–200%', () => {
+    expect(pinchOfficePreviewZoom({ zoom: 1, distance: 100 }, 150)).toBe(1.5)
+    expect(pinchOfficePreviewZoom({ zoom: 1.5, distance: 100 }, 50)).toBe(0.75)
+    // 放大到越界夹到 200%，缩小到越界夹到 40%
+    expect(pinchOfficePreviewZoom({ zoom: 1, distance: 100 }, 400)).toBe(2)
+    expect(pinchOfficePreviewZoom({ zoom: 1, distance: 100 }, 10)).toBe(0.4)
+    // 距离不变保持起始缩放；起始/当前距离非法时不炸，保持起始缩放
+    expect(pinchOfficePreviewZoom({ zoom: 1.3, distance: 80 }, 80)).toBe(1.3)
+    expect(pinchOfficePreviewZoom({ zoom: 1.3, distance: 0 }, 80)).toBe(1.3)
+    expect(pinchOfficePreviewZoom({ zoom: 1.3, distance: 80 }, Number.NaN)).toBe(1.3)
   })
 })
