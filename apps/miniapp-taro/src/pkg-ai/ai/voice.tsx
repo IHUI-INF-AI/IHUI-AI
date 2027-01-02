@@ -96,6 +96,10 @@ export default function VoicePage() {
   const localeRef = useRef(locale)
   localeRef.current = locale
   const sessionIdRef = useRef('')
+  // 清空对话会递增序号，让清空前发出的模型目录/建会话/流式回复全部失效，不串入新对话。
+  const runSeqRef = useRef(0)
+  // 清空时若正在录音，停止录音触发的那次 onStop 直接丢弃，不做转写。
+  const discardStopRef = useRef(false)
   const modelRef = useRef<VoiceModelPick | null>(null)
   const modelPromiseRef = useRef<Promise<VoiceModelPick | null> | null>(null)
   const sendTextRef = useRef<
@@ -138,6 +142,7 @@ export default function VoicePage() {
     async (text: string, voice?: { audio?: string; duration?: number }) => {
       const content = text.trim()
       if (!content) return
+      const seq = runSeqRef.current
       stopSpeakRef.current()
       setMessages((prev) => [
         ...prev,
@@ -150,6 +155,7 @@ export default function VoicePage() {
       setLoading(true)
       try {
         const picked = await resolveVoiceModel()
+        if (seq !== runSeqRef.current) return
         if (!picked) {
           onToast(tt('ai.voice.noModel', '暂无可用对话模型，请稍后再试'), { kind: 'error' })
           return
@@ -158,6 +164,7 @@ export default function VoicePage() {
         if (!sessionId) {
           try {
             const created = await createConversation({ model: picked.id })
+            if (seq !== runSeqRef.current) return
             if (created.success && created.data?.conversation?.id) {
               sessionId = created.data.conversation.id
               sessionIdRef.current = sessionId
@@ -166,6 +173,7 @@ export default function VoicePage() {
             logger.warn('ai/voice', '创建语音会话失败', String((e as Error)?.message ?? e))
           }
         }
+        if (seq !== runSeqRef.current) return
         const history: ChatMessage[] = messagesRef.current
           .slice(1)
           .filter((m) => m.content && m.content.trim())
@@ -181,9 +189,10 @@ export default function VoicePage() {
             agentTools: [],
           },
           (delta) => {
-            reply += delta
+            if (seq === runSeqRef.current) reply += delta
           },
         )
+        if (seq !== runSeqRef.current) return
         const finalReply = reply.trim()
         if (!finalReply) throw new Error('voice chat returned empty reply')
         setMessages((prev) => [...prev, { role: 'assistant', content: finalReply }])
@@ -192,10 +201,14 @@ export default function VoicePage() {
         const rate = current.speed === 'fast' ? '+30%' : current.speed === 'slow' ? '-20%' : '+0%'
         void speakRef.current(`assistant-${Date.now()}`, finalReply, { voice: ttsVoice, rate })
       } catch (e) {
+        if (seq !== runSeqRef.current) return
         logger.error('ai/voice', '发送语音消息', e)
+        // 模型或旧会话失效时清掉缓存，下一次重试重新拉健康目录并建新会话。
+        modelRef.current = null
+        sessionIdRef.current = ''
         onToast(tt('ai.voice.chatFailed', '对话失败,请重试'), { kind: 'error' })
       } finally {
-        setLoading(false)
+        if (seq === runSeqRef.current) setLoading(false)
       }
     },
     [resolveVoiceModel, tt],
@@ -230,6 +243,11 @@ export default function VoicePage() {
     recorderRef.current = recorder
 
     const onStop = (res: { tempFilePath: string }) => {
+      if (discardStopRef.current) {
+        discardStopRef.current = false
+        return
+      }
+      const seq = runSeqRef.current
       const dur = durationRef.current
       const tempFilePath = res.tempFilePath
       setLoading(true)
@@ -241,6 +259,7 @@ export default function VoicePage() {
         token: getToken() || undefined,
       })
         .then((text) => {
+          if (seq !== runSeqRef.current) return
           const recognized = String(text || '').trim()
           if (!recognized) {
             onToast(ttRef.current('ai.voice.emptyTranscript', '没有识别到语音内容，请重试'), {
@@ -252,6 +271,7 @@ export default function VoicePage() {
           return sendTextRef.current(recognized, { audio: tempFilePath, duration: dur })
         })
         .catch((e) => {
+          if (seq !== runSeqRef.current) return
           logger.error('ai/voice', '语音识别', e)
           onToast(ttRef.current('ai.voice.sttFailed', '语音识别失败，请重试'), { kind: 'error' })
           setLoading(false)
@@ -259,6 +279,7 @@ export default function VoicePage() {
     }
 
     const onError = () => {
+      discardStopRef.current = false
       onToast(ttRef.current('ai.voice.recordFailed', '录音失败,请重试'), { kind: 'error' })
       setRecording(false)
       setLoading(false)
@@ -359,13 +380,23 @@ export default function VoicePage() {
       cancelText: t('common.cancel'),
       success: (res) => {
         if (!res.confirm) return
+        runSeqRef.current += 1
+        setLoading(false)
+        if (recording) {
+          discardStopRef.current = true
+          setRecording(false)
+          stopTimer()
+          recorderRef.current?.stop()
+        }
         stopSpeakRef.current()
+        destroyCurrentAudio()
+        setPlayingIdx(-1)
         sessionIdRef.current = ''
         setMessages([{ role: 'assistant', content: t('ai.voice.welcome') }])
         onToast(tt('ai.voice.cleared', '对话已清空'), { kind: 'info' })
       },
     })
-  }, [t, tt])
+  }, [destroyCurrentAudio, recording, stopTimer, t, tt])
 
   useShareAppMessage(() => ({
     title: tt('ai.voice.title', 'AI 语音对话'),
