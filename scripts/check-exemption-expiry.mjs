@@ -111,7 +111,6 @@ const FAMILY_LIFETIME_DAYS = {
   // 命名债本身必须改名收口而不是靠它遮 —— 所以给最短档 30 天,到期由人工重新定性。
   'digest-name-exempt': 30,
   'statusbar-exempt': 30,
-  'alpha-plugin-exempt': 30,
   'r5-cta-exempt': 60,
   // 入站契约豁免族(G-674 的出口):30 天 —— 它是**待偿的契约债**(出路只有补 .strict()/z.strictObject,
   // 或删掉这条静默接受未知字段的入站面),不是结构性定性;到期只判红点名、绝不自动摘除。

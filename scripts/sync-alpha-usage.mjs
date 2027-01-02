@@ -23,7 +23,7 @@
  *  - R6 的"未登记即红"在表自动生成后**不该再红**:表就是从同一份用量导出的,二者结构上不可能不一致。
  *    它因此降级为"生成器没跑 / 跑前被手改"的兜底哨兵 —— 仍然有价值,但红点含义变了。
  *  - R6 的"登了却没人用 = 腐烂"这一族**结构性消失**:生成器不会写出源码里没有的形态。
- *    例外只有 `alpha-plugin-exempt:` 行内豁免(作者显式声明不必登记),它既不进表也不判红,两侧同形。
+ *    本门不设人工豁免出口,旧行内标记不生效,真实写出的形态一律进表或判红。
  *  - R6 还判第三件事,本脚本**不代它判**:`tokens.css` 里每档必须有 `<key>-rgb` 通道三元组。
  *    生成新档名后仍需跑一次 `node scripts/check-cross-end-tokens.mjs` 确认通道在位。
  *
@@ -139,14 +139,13 @@ function splitFormKey(key) {
 
 /**
  * 扫一份份源码,收集**该登记**的形态。
- * 三道过滤的顺序与 `checkAlphaUsage` 逐字一致(非 preset 档 → 豁免 → 前缀不支持),否则两侧结论会分叉。
- * 三类被排除的形态一律**计数输出**,绝不静默丢弃。
+ * 两道过滤的顺序与 `checkAlphaUsage` 逐字一致(非 preset 档 → 前缀不支持),否则两侧结论会分叉。
+ * 两类被排除的形态一律**计数输出**,绝不静默丢弃;不设人工豁免出口。
  */
 function harvestForms(files, { tiers, supportedKinds }) {
   const forms = new Map() // key -> { count, kind, tier, mod, where: [] }
   const nonPreset = new Map()
   const unsupported = new Map()
-  const exempted = new Map()
   const undetermined = []
   const bump = (bucket, t, rel) => {
     const key = `${t.kind}-${t.tier}/${t.mod}`
@@ -170,10 +169,6 @@ function harvestForms(files, { tiers, supportedKinds }) {
         bump(nonPreset, t, rel)
         continue
       } // 默认色板(white/black/gray-*)v3 自己能算通道,不属本插件职责
-      if (t.exempt) {
-        bump(exempted, t, rel)
-        continue
-      } // 作者显式声明不必登记 ⇒ 登记它就是死规则
       if (!supportedKinds.includes(t.kind)) {
         bump(unsupported, t, rel)
         continue
@@ -185,7 +180,7 @@ function harvestForms(files, { tiers, supportedKinds }) {
   // 两条都抓到),所以另给一个按 `文件:行` 去重的行数。两个数都如实报,不挑一个好看的:
   // 行数回答"有几处要人看",命中数与守门 R6 打印的那个数字同口径,不一致会让人以为门和脚本对不上。
   const undeterminedLines = new Set(undetermined.map((u) => `${u.rel}:${u.line}`)).size
-  return { forms, nonPreset, unsupported, exempted, undetermined, undeterminedLines }
+  return { forms, nonPreset, unsupported, undetermined, undeterminedLines }
 }
 
 /** 数值档与任意值档**分开排序、永不归并**(`['5','10','[0.12]']`,不是 `['0.05','0.1','0.12']`)。 */
@@ -236,10 +231,10 @@ const IDENT = /^[A-Za-z_$][\w$]*$/
 const q = (s) => (IDENT.test(s) ? s : `'${s}'`)
 const qv = (s) => (/[\\']/.test(s) ? JSON.stringify(s) : `'${s}'`)
 
-/** 渲染表体(含首尾换行,与现文件排版逐字同形:一档一行、尾逗号、两空格缩进)。 */
+/** 渲染表体(含首尾换行,与现文件排版逐字同形:一档一行、尾逗号、两空格缩进)。空表保持 `{}` 单行。 */
 function renderUsageBody(usage) {
   const tiers = Object.keys(usage)
-  if (tiers.length === 0) return '\n'
+  if (tiers.length === 0) return ''
   const lines = tiers.map((tier) => {
     const inner = Object.keys(usage[tier])
       .map((kind) => `${q(kind)}: [${usage[tier][kind].map(qv).join(', ')}]`)
@@ -377,14 +372,13 @@ async function run() {
     const hits = (m) => [...m.values()].reduce((s, x) => s + x.count, 0)
     console.info(`[sync-alpha-usage] 扫描面 ${GATE.ALPHA_V3_SCAN_FACES.join(' + ')}(${face} blob,${files.length} 文件)`)
     console.info(
-      `  剥注释后命中 ${hits(h.forms) + hits(h.nonPreset) + hits(h.exempted) + hits(h.unsupported)} 处类名 ⇒ 该登记 ${h.forms.size} 形态(${hits(h.forms)} 处)· 默认色板 ${h.nonPreset.size} 形态(${hits(h.nonPreset)} 处,v3 原生支持不属本插件)· 已豁免 ${h.exempted.size} 形态(${hits(h.exempted)} 处)· 前缀不在能力表 ${h.unsupported.size} 形态(${hits(h.unsupported)} 处)· 动态拼接判不出 ${h.undeterminedLines} 行(R6 同口径命中 ${h.undetermined.length})`
+      `  剥注释后命中 ${hits(h.forms) + hits(h.nonPreset) + hits(h.unsupported)} 处类名 ⇒ 该登记 ${h.forms.size} 形态(${hits(h.forms)} 处)· 默认色板 ${h.nonPreset.size} 形态(${hits(h.nonPreset)} 处,v3 原生支持不属本插件)· 前缀不在能力表 ${h.unsupported.size} 形态(${hits(h.unsupported)} 处)· 动态拼接判不出 ${h.undeterminedLines} 行(R6 同口径命中 ${h.undetermined.length})`
     )
     console.info(`  形态: ${listForms(h.forms).join(' · ') || '(无)'}`)
     if (h.unsupported.size)
       console.info(
         `  前缀不在 ALPHA_UTILITY_KINDS(得先在能力表扩一档,否则登记了也产不出,故本脚本不写): ${listForms(h.unsupported).join(' · ')}`
       )
-    if (h.exempted.size) console.info(`  已按 alpha-plugin-exempt 豁免(不登记): ${listForms(h.exempted).join(' · ')}`)
     if (h.undetermined.length) {
       console.info(`  动态拼接判不出(不计入用量、也不要求登记,如实报数):`)
       for (const u of h.undetermined.slice(0, 20)) console.info(`    ${u.rel}:${u.line}  ${u.text}`)
@@ -398,7 +392,7 @@ async function run() {
       `  产出校验:${v.produced} 条选择器,unresolvable ${v.unresolvable.length} / unknownKinds ${v.unknownKinds.length} / 应产出而未产出 ${v.missing.length} ⇒ 与真插件 buildAlphaUtilities 一致`
     )
     console.info(
-      `  与守门 R6 的关系:表由本脚本从同一份用量导出 ⇒ R6 的"未登记即红"不该再触发,降级为"没跑生成器 / 跑前手改表"的兜底哨兵;R6 的"登了却没人用 = 腐烂"这一族结构性消失(生成器写不出源码里没有的形态,唯一出口是 alpha-plugin-exempt 行内豁免,两侧同形)。R6 另外判的 tokens.css 通道三元组(--color-X-rgb)不由本脚本代判,新增档后仍需跑一次 check-cross-end-tokens。`
+      `  与守门 R6 的关系:表由本脚本从同一份用量导出 ⇒ R6 的"未登记即红"不该再触发,降级为"没跑生成器 / 跑前手改表"的兜底哨兵;R6 的"登了却没人用 = 腐烂"这一族结构性消失(生成器写不出源码里没有的形态,本门不设人工豁免出口,真实写出的形态一律进表或判红)。R6 另外判的 tokens.css 通道三元组(--color-X-rgb)不由本脚本代判,新增档后仍需跑一次 check-cross-end-tokens。`
     )
   }
 
@@ -512,13 +506,21 @@ function selfTest() {
       src: [
         'export const D = () => <View className="bg-white/50" />', // 默认色板,不属本插件
         'export const E = () => <View className="ring-primary/10" />', // 前缀不在能力表
-        'export const F = () => <View className="bg-info/10" /> /* alpha-plugin-exempt: 端内自绘,不走插件 */',
       ].join('\n'),
     },
   ])
   ok('A5 默认色板不登记且如实计数', ex.keys.length === 0 && ex.h.nonPreset.get('bg-white/50')?.count === 1)
   ok('A6 前缀不在能力表的不登记(登记了也产不出)且点名', ex.h.unsupported.get('ring-primary/10')?.count === 1)
-  ok('A7 行内豁免不登记且计数', ex.h.exempted.get('bg-info/10')?.count === 1)
+  const legacy = run([
+    {
+      rel: 'd2.tsx',
+      src: 'export const F = () => <View className="bg-info/10" /> /* alpha-plugin-exempt: 端内自绘,不走插件 */',
+    },
+  ])
+  ok(
+    'A7 旧行内豁免标记不生效,仍按真实用量登记',
+    legacy.keys.join(',') === 'bg-info/10' && legacy.h.forms.get('bg-info/10')?.count === 1,
+  )
 
   // ── 任意值与命名数值分族登记,永不归并 ──
   const fam = run([

@@ -397,7 +397,6 @@ const {
   parseLiteralObject,
   extractObjectBody,
   readAlphaRegistry,
-  ALPHA_EXEMPT_RE,
 } = __test__
 
 const alphaPlugin = await loadAlphaPlugin()
@@ -469,19 +468,17 @@ test('R6 棘轮:存量腐烂不得拦住无关提交,本次新造的腐烂照红
   assert.equal(r6run(code, table).rot.length, 1, '无基线(全量审计)时存量照红')
 })
 
-test('R6 行内豁免必须带原因且逐行生效', () => {
-  assert.match('alpha-plugin-exempt: 媒体上的浮层', ALPHA_EXEMPT_RE)
-  assert.doesNotMatch('alpha-plugin-exempt:', ALPHA_EXEMPT_RE, '不带原因的标记必须无效')
-  // 标记只救本行与紧邻上一行:第二条用量距标记两行,必须照判红
+test('R6 不设人工豁免出口:旧行内标记不生效且不产生豁免计数', () => {
   const code =
     'className="bg-card/50" // alpha-plugin-exempt: 浮层专用\nconst pad = 1\nconst pad2 = 2\nconst p = "bg-card/60"'
   const r = r6run(code, {})
-  assert.equal(r.exempted, 1, '标记只救本行')
+  assert.equal('exempted' in r, false, '结果中不得再存在豁免计数字段')
   assert.deepEqual(
     r.missing.map((x) => x.key),
-    ['bg-card/60'],
-    '下一行的用量必须照判红',
+    ['bg-card/50', 'bg-card/60'],
+    '带旧标记的用量与后续用量都必须按真实用量判红',
   )
+  assert.equal(__test__.ALPHA_EXEMPT_RE, undefined, '源码常量不得再导出豁免正则')
 })
 
 test('R6 单一实现:产出规则必须来自插件本体,本门不得复写第二份', () => {

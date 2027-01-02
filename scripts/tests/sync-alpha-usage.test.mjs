@@ -136,7 +136,7 @@ test('T3 判据有牙(真仓阳性对照):bg-muted/40 只活在注释里,既不�
   for (const { rel, src } of files) {
     const isCss = /\.(css|scss)$/.test(rel)
     for (const t of GATE.extractAlphaUsages(src, { tiers, isCss, original: src }).tokens)
-      if (t.onPresetTier && !t.exempt && kinds.includes(t.kind))
+      if (t.onPresetTier && kinds.includes(t.kind))
         unmasked.add(`${t.kind}-${t.tier}/${t.mod}`)
   }
   const commentOnly = [...unmasked].filter((k) => !masked.has(k))

@@ -1269,8 +1269,7 @@ export const isV4Face = (rel) =>
 /** 真 v3 消费端 = 全部扫描面减去 v4 面。登记表与"必须登记"判据都只认这一份。 */
 export const ALPHA_V3_SCAN_FACES = ALPHA_SCAN_FACES.filter((p) => !ALPHA_V4_FACES.includes(p))
 export const ALPHA_SCAN_EXT = /\.(tsx|ts|css|scss)$/
-/** 行内豁免:必须带原因,且只对**本行或紧邻上一行**生效(逐行,不得一行标记救全文件)。 */
-export const ALPHA_EXEMPT_RE = /alpha-plugin-exempt:\s*\S/
+// 本门不设人工豁免出口:源码里真实写出的 v3 alpha 类名一律按结构抽取、必须登记或改写。
 
 const ALPHA_KINDS_ALL = [
   'bg',
@@ -1525,8 +1524,7 @@ export function maskComments(text, isCss = false) {
 }
 
 /** 从一份(已剥注释的)源码里抽取 alpha 形态类名。返回命中 + 判不出来的动态拼接形态。
- *  `original` 必须传**剥注释前**的原文:行内豁免 `alpha-plugin-exempt: 原因` 本身就写在注释里,
- *  拿 masked 文本去找标记 = 豁免永远不生效(自检抓到过这个形态)。行号在两版里逐行对齐。 */
+ *  `original` 仅用于诊断摘录保留原文行;不再识别任何行内豁免标记。 */
 export function extractAlphaUsages(masked, { tiers, isCss = false, original = null } = {}) {
   const src = isCss ? masked.replace(/\\([\\/:.[\]()-])/g, '$1') : masked
   const rawLines = (original ?? masked).split('\n')
@@ -1567,19 +1565,13 @@ export function extractAlphaUsages(masked, { tiers, isCss = false, original = nu
       undetermined.push({ line, text: (rawLines[line] || '').trim().slice(0, 110) })
     }
   }
-  // 行内豁免只对命中行本身或紧邻上一行生效(取**原文**,豁免就写在注释里)
-  for (const t of tokens) {
-    t.exempt =
-      ALPHA_EXEMPT_RE.test(rawLines[t.line] || '') ||
-      ALPHA_EXEMPT_RE.test(rawLines[t.line - 1] || '')
-  }
   return { tokens, undetermined }
 }
 
 /**
  * 用量 ↔ 登记表对账。produced 由**真插件**算出(单一实现,不在此复述产出规则)。
  * @returns {{checked:number, missing:Array, rot:Array, unproduced:Array, buildIssues:Array,
- *            unsupportedKind:Array, exempted:number, nonPreset:number}}
+ *            unsupportedKind:Array, nonPreset:number}}
  */
 export function checkAlphaUsage({ usages, usage, colors, plugin, baselineRot = null }) {
   const built = plugin.buildAlphaUtilities(usage, colors)
@@ -1589,16 +1581,11 @@ export function checkAlphaUsage({ usages, usage, colors, plugin, baselineRot = n
   const unproduced = []
   const covered = new Set()
   let nonPreset = 0
-  let exempted = 0
   for (const u of usages) {
     if (!u.onPresetTier) {
       nonPreset++
       continue
     } // 默认色板(white/black/gray-*)v3 自己能算通道,不属本插件职责
-    if (u.exempt) {
-      exempted++
-      continue
-    }
     const key = `${u.kind}-${u.tier}/${u.mod}`
     if (!kinds.includes(u.kind)) {
       unsupportedKind.push({ ...u, key })
@@ -1618,11 +1605,7 @@ export function checkAlphaUsage({ usages, usage, colors, plugin, baselineRot = n
     for (const [kind, mods] of Object.entries(byKind || {}))
       for (const mod of mods || []) {
         const key = `${kind}-${tier}/${mod}`
-        if (
-          covered.has(key) ||
-          usages.some((u) => u.exempt && `${u.kind}-${u.tier}/${u.mod}` === key)
-        )
-          continue
+        if (covered.has(key)) continue
         rotAll.push({ key, tier, kind, mod })
       }
   }
@@ -1637,7 +1620,6 @@ export function checkAlphaUsage({ usages, usage, colors, plugin, baselineRot = n
     unproduced,
     buildIssues: [...built.unresolvable, ...built.unknownKinds],
     unsupportedKind,
-    exempted,
     nonPreset,
   }
 }
@@ -1767,7 +1749,6 @@ export const __test__ = {
   ALPHA_V3_SCAN_FACES,
   isV4Face,
   ALPHA_SCAN_EXT,
-  ALPHA_EXEMPT_RE,
   parseLiteralObject,
   extractObjectBody,
   flattenColorTiers,
@@ -2394,14 +2375,14 @@ export async function runR6({ face, quiet }) {
         `node scripts/sync-alpha-usage.mjs` +
         `(表由用量导出,勿手改 ALPHA_USAGE;` +
         `它会在 ${ALPHA_PLUGIN_REL} 里原位写入 ${x.tier}: { …, ${x.kind}: [..., '${x.mod}'] })。` +
-        `仅当该形态确属不该登记时,才用行内 alpha-plugin-exempt: <原因>。`,
+        `本门不设人工豁免出口:该形态确属无需支持时,须改写源码为等价写法或扩插件能力表。`,
     })
   for (const x of r.unsupportedKind)
     failures.push({
       tag: `R6 插件不支持的前缀 ${x.key}`,
       detail:
         `${x.rel}:${x.line + 1} —— 档位来自 preset(v3 解析不出 var() 的通道),而 ${ALPHA_PLUGIN_REL} 的前缀能力表只有 ` +
-        `${Object.keys(plugin.ALPHA_UTILITY_KINDS).join('/')} ⇒ 这条类名静默零产出。确需支持要先在该表复刻输出形状(见插件头注"已知边界"),或写 ${x.key} 的等价写法;临时出口 \`alpha-plugin-exempt: 原因\``,
+        `${Object.keys(plugin.ALPHA_UTILITY_KINDS).join('/')} ⇒ 这条类名静默零产出。确需支持要先在该表复刻输出形状(见插件头注"已知边界"),或写 ${x.key} 的等价写法;本门不设人工豁免出口。`,
     })
   for (const x of r.unproduced)
     failures.push({
@@ -2429,7 +2410,7 @@ export async function runR6({ face, quiet }) {
         `  ⚠️ NOTICE ${x.chan} 在 tokens.css 的 .dark 未声明 ⇒ 暗档 alpha 沿 cascade 用亮档值(可见但偏色),不判红、待人工定档`,
       )
     console.log(
-      `  · R6:${corpus.length} 个文件里抽到 ${r.checked} 处需登记的 v3 端 alpha 类名(preset 档 ${r.checked} / 默认色板 ${r.nonPreset} / 已豁免 ${r.exempted};另有 v4 端 ${v4Only} 处不判),` +
+      `  · R6:${corpus.length} 个文件里抽到 ${r.checked} 处需登记的 v3 端 alpha 类名(preset 档 ${r.checked} / 默认色板 ${r.nonPreset};另有 v4 端 ${v4Only} 处不判),` +
         `登记 ${Object.values(reg.usage).reduce((a, b) => a + Object.values(b).reduce((x, y) => x + y.length, 0), 0)} 形态,` +
         `判不出形态 ${undetermined} 处(不判红),腐烂 新增 ${r.rot.length} / HEAD 存量 ${r.rotInherited} 不计,` +
         `口径 ${FACE_TXT[face]}`,
@@ -3124,7 +3105,6 @@ async function selfTestR6() {
     unsup: x.unsupportedKind.length,
     build: x.buildIssues.length,
     nonPreset: x.nonPreset,
-    exempt: x.exempted,
   })
   const t = (mod, kind = 'bg') => ({ [kind]: [mod] })
   const r6Cases = [
@@ -3132,60 +3112,60 @@ async function selfTestR6() {
       name: 'R6 表里已登记且源码在用 → 零红',
       code: 'className="bg-primary/10"',
       usage: { primary: t('10') },
-      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
     },
     {
       name: 'R6 表里缺这一档(v3 静默零产出的真实形态)→ 必红并点名',
       code: 'className="bg-card/50"',
       usage: { primary: t('10') },
-      want: { missing: 1, rot: 1, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 1, rot: 1, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
       also: (x) => x.missing[0].key === 'bg-card/50',
     },
     {
       name: 'R6 补了用到的档、同时留下没人用的档 → 只剩腐烂红且点名腐烂项',
       code: 'className="bg-card/50"',
       usage: { card: t('50'), primary: t('10') },
-      want: { missing: 0, rot: 1, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 0, rot: 1, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
       also: (x) => x.rot[0].key === 'bg-primary/10',
     },
     {
       name: 'R6 表里有用量端无人用(清单腐烂)→ 必红',
       code: '',
       usage: { primary: t('10'), muted: t('[0.12]') },
-      want: { missing: 0, rot: 2, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 0, rot: 2, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
     },
     {
       name: 'R6 动态拼接的类名判不出来 → 只报数不判红',
       code: 'const c = `bg-${tier}/${op}`',
       usage: {},
-      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
       also: (x, s) => s.undetermined.length === 1,
     },
     {
       name: 'R6 注释里举的例子不得当用量(否则门会拿散文逼人造登记)',
       code: '// 例如 bg-primary/10 需要登记\n/* bg-card/90 */\nconst x = 1',
       usage: {},
-      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
       also: (x, s) => s.tokens.length === 0,
     },
     {
       name: 'R6 反向对照:串里的 /* 不得把后续真用量骗进块注释(守门 70 同型假绿)',
       code: 'const u = \'https://a/*x\';\nconst c = "bg-primary/10"',
       usage: { primary: t('10') },
-      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
       also: (x, s) => s.tokens.length === 1,
     },
     {
       name: 'R6 默认色板(white/black)v3 原生支持 → 不得要求登记',
       code: 'className="bg-white/50 text-white/80"',
       usage: {},
-      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 2, exempt: 0 },
+      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 2 },
     },
     {
       name: 'R6 变体前缀(hover:/dark:)必须被看见,否则按规矩写的形态反而隐身',
       code: 'className="hover:bg-primary/10 dark:bg-primary/10"',
       usage: { primary: t('10') },
-      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
       also: (x, s) => s.tokens.length === 2 && s.tokens.every((tk) => tk.variants !== ''),
     },
     {
@@ -3193,46 +3173,45 @@ async function selfTestR6() {
       code: '.bg-muted\\/\\[0\\.12\\] { background: red }',
       usage: { muted: t('[0.12]') },
       isCss: true,
-      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
       also: (x, s) => s.tokens.length === 1,
     },
     {
       name: 'R6 插件能力表外的前缀(ring-)→ 判红并给出口',
       code: 'className="ring-primary/20"',
       usage: { primary: t('10') },
-      want: { missing: 0, rot: 1, unprod: 0, unsup: 1, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 0, rot: 1, unprod: 0, unsup: 1, build: 0, nonPreset: 0 },
       also: (x) => x.unsupportedKind[0].key === 'ring-primary/20',
     },
     {
-      name: 'R6 豁免必须带原因:同行 alpha-plugin-exempt: <原因> → 不判红',
+      name: 'R6 旧行内豁免标记不生效:仍按真实用量判红',
       code: 'className="bg-card/50" // alpha-plugin-exempt: 浮层遮罩专用',
       usage: {},
-      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 1 },
+      want: { missing: 1, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
     },
     {
-      name: 'R6 豁免标记不带原因 → 无效,照判红(不得用它清账)',
+      name: 'R6 旧无理由豁免标记同样不生效,照判红',
       code: 'className="bg-card/50" // alpha-plugin-exempt:',
       usage: {},
-      want: { missing: 1, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 1, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
     },
     {
-      name: 'R6 豁免只对命中行或紧邻上一行生效(逐行,不救全文件)',
-      // 标记只救本行与紧邻上一行:第 4 行的用量距标记 3 行,必须照判红
+      name: 'R6 旧豁免标记不救邻行:两行用量都按真实用量判红',
       code: 'className="bg-card/50" // alpha-plugin-exempt: 只这一行\nconst pad = 1\nconst pad2 = 2\nconst b = "bg-card/60"',
       usage: {},
-      want: { missing: 1, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 1 },
+      want: { missing: 2, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
     },
     {
       name: 'R6 表里登了 preset 取不出的档 → buildAlphaUtilities 报 unresolvable,必红',
       code: '',
       usage: { ghost: t('10') },
-      want: { missing: 0, rot: 1, unprod: 0, unsup: 0, build: 1, nonPreset: 0, exempt: 0 },
+      want: { missing: 0, rot: 1, unprod: 0, unsup: 0, build: 1, nonPreset: 0 },
     },
     {
       name: 'R6 嵌套档 primary-foreground 必须能推导 + 真产出(否则 text-primary-foreground/90 判不出来)',
       code: 'className="text-primary-foreground/90"',
       usage: { 'primary-foreground': t('90', 'text') },
-      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0, exempt: 0 },
+      want: { missing: 0, rot: 0, unprod: 0, unsup: 0, build: 0, nonPreset: 0 },
     },
   ]
   let fail = 0
