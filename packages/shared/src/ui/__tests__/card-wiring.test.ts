@@ -300,7 +300,10 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删', () => {
   })
 
   it('本锁有牙:给 RN 壳加回 border-line-container ⇒ 平台专属判据必须红', () => {
-    const dirty = RN_SRC.replace("cn('bg-card'", "cn('border border-line-container bg-card'")
+    const dirty = RN_SRC.replace(
+      'const CARD_FOOTER_CLASSES = [',
+      "const CARD_FOOTER_CLASSES = [\n  'border border-line-container',",
+    )
     expect(dirty).not.toBe(RN_SRC)
     expect(platformOnlyProblems(dirty, 'RN').length).toBeGreaterThan(0)
   })

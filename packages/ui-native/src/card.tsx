@@ -13,7 +13,10 @@ import {
   CARD_FOOTER_GAP_PX,
   CARD_HEADER_GAP_PX,
   CARD_PADDING_PX,
+  CARD_RADIUS_TIER,
 } from '@ihui/shared/ui/card-spec'
+
+const RADIUS_CLASS: Record<typeof CARD_RADIUS_TIER, string> = { lg: 'rounded-lg' }
 
 /**
  * 平台专属项(不下沉 card-spec,两端允许不同形,逐条登记):
@@ -37,7 +40,13 @@ export type CardDescriptionProps = ComponentProps<typeof Text>
 export function Card({ className, style, ...props }: CardProps) {
   const scheme = useAppColorScheme()
   const tk = scheme === 'dark' ? rnDarkTokens : rnLightTokens
-  return <View className={className} style={[cardSurface(tk), style]} {...props} />
+  return (
+    <View
+      className={cn(RADIUS_CLASS[CARD_RADIUS_TIER], className)}
+      style={[cardSurface(tk), style]}
+      {...props}
+    />
+  )
 }
 
 const CARD_HEADER_CLASSES = [

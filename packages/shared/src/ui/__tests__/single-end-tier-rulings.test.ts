@@ -71,14 +71,6 @@ const FAMILIES = [
       rn: 'apps/mobile-rn/src/components/ModelConfigDialog.tsx',
     },
   },
-  {
-    name: 'InputArea',
-    spec: 'packages/shared/src/ui/input-area-spec.ts',
-    legs: {
-      miniapp: 'apps/miniapp-taro/src/components/InputArea.tsx',
-      rn: 'apps/mobile-rn/src/components/InputArea.tsx',
-    },
-  },
 ] as const
 
 type Side = 'miniapp' | 'rn'
