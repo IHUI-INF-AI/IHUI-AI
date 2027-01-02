@@ -113,7 +113,7 @@ describe('Magpie Artifacts 页面内 text/tsx 运行器', () => {
     expect(injected).toContain('__magpieRunInlineTsx')
     expect(injected).toContain('<link rel="stylesheet" href="/a/_libs/fonts.css">')
     expect(injected).toContain('data-ihui-fonts="v1"')
-    expect(injected).toContain('HarmonyOS Sans SC UI')
+    expect(injected).toContain('HarmonyOS Sans SC')
 
     const withoutTsx = injectArtifactRuntime(
       '<!doctype html><html><head></head><body><p>plain</p></body></html>',

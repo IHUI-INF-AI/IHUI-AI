@@ -1,18 +1,22 @@
 /* 统一项目字体：HarmonyOS Sans SC（离线自托管，/a/_libs/fonts.css） */
-html,body{font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif !important}
-body :not(pre, pre *, code, code *, samp, samp *, tt, tt *, i[class], [class*="icon"], [class*="Icon"], .fa, .fas, .far, .fab, .material-icons, .material-symbols-outlined, script, style){font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif !important}
-svg text{font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif !important}
-@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/a/_libs/harmonyos-sans-sc-regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/a/_libs/harmonyos-sans-sc-medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/a/_libs/harmonyos-sans-sc-bold.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}
+html,body{font-family:'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif !important}
+body :not(pre, pre *, code, code *, samp, samp *, tt, tt *, i[class], [class*="icon"], [class*="Icon"], .fa, .fas, .far, .fab, .material-icons, .material-symbols-outlined, script, style){font-family:'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif !important}
+svg text{font-family:'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif !important}
+@font-face{font-family:'HarmonyOS Sans SC';src:url('/a/_libs/harmonyos-sans-sc-light.woff2') format('woff2');font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:'HarmonyOS Sans SC';src:url('/a/_libs/harmonyos-sans-sc-regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'HarmonyOS Sans SC';src:url('/a/_libs/harmonyos-sans-sc-medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'HarmonyOS Sans SC';src:url('/a/_libs/harmonyos-sans-sc-bold.woff2') format('woff2');font-weight: 600 800;font-style:normal;font-display:swap}
 
 /* 兼容旧制品里仍写死的 Inter / DM Sans / Space Grotesk 家族名：全部映射到同一批 HarmonyOS Sans SC 字体 */
+@font-face{font-family:'Inter';src:url('/a/_libs/harmonyos-sans-sc-light.woff2') format('woff2');font-weight:300;font-style:normal;font-display:swap}
 @font-face{font-family:'Inter';src:url('/a/_libs/harmonyos-sans-sc-regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'Inter';src:url('/a/_libs/harmonyos-sans-sc-medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:'Inter';src:url('/a/_libs/harmonyos-sans-sc-bold.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}
+@font-face{font-family:'Inter';src:url('/a/_libs/harmonyos-sans-sc-bold.woff2') format('woff2');font-weight: 600 800;font-style:normal;font-display:swap}
+@font-face{font-family:'DM Sans';src:url('/a/_libs/harmonyos-sans-sc-light.woff2') format('woff2');font-weight:300;font-style:normal;font-display:swap}
 @font-face{font-family:'DM Sans';src:url('/a/_libs/harmonyos-sans-sc-regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'DM Sans';src:url('/a/_libs/harmonyos-sans-sc-medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:'DM Sans';src:url('/a/_libs/harmonyos-sans-sc-bold.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}
+@font-face{font-family:'DM Sans';src:url('/a/_libs/harmonyos-sans-sc-bold.woff2') format('woff2');font-weight: 600 800;font-style:normal;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url('/a/_libs/harmonyos-sans-sc-light.woff2') format('woff2');font-weight:300;font-style:normal;font-display:swap}
 @font-face{font-family:'Space Grotesk';src:url('/a/_libs/harmonyos-sans-sc-regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'Space Grotesk';src:url('/a/_libs/harmonyos-sans-sc-medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:'Space Grotesk';src:url('/a/_libs/harmonyos-sans-sc-bold.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url('/a/_libs/harmonyos-sans-sc-bold.woff2') format('woff2');font-weight: 600 800;font-style:normal;font-display:swap}

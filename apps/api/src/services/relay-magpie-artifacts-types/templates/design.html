@@ -23,10 +23,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 :root{color-scheme:light dark;--accent-soft:#e2f0ff;--bg:#eceef2;--dot:#c9cbd0;--panel:#fff;--fg:#18181b;--mute:#6b7280;--line:rgba(0,0,0,.1);--accent:#0a84ff}
 [data-theme="dark"]{--accent-soft:#19293e;--bg:#121318;--dot:#34353b;--panel:#1b1d24;--fg:#f4f4f5;--mute:#a1a1aa;--line:rgba(255,255,255,.12)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;font:13px/1.45 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:var(--fg);overflow:hidden}
+html,body{margin:0;height:100%;font:13px/1.45 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:var(--fg);overflow:hidden}
 .app{display:grid;grid-template-columns:210px 1fr 220px;grid-template-rows:44px 1fr;height:100%}
 header{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-header strong{margin-right:auto;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
+header strong{margin-right:auto;font-family:'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
 button,input,select{font:inherit;color:inherit}
 button{border:1px solid var(--line);background:transparent}
 button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -149,7 +149,7 @@ document.getElementById("addCard").onclick = () => addNode("card", "Frame", "Con
 document.getElementById("addText").onclick = () => addNode("text", "Heading", "New Heading", 220, 40, "transparent", "inherit");
 document.getElementById("addBtn").onclick = () => addNode("button", "Button", "Action", 130, 40, "#0a84ff", "#ffffff");
 document.getElementById("exportSvg").onclick = async () => {
-  const rects = nodes.map((n) => `<g><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.radius}" fill="${n.bg === "transparent" ? "none" : n.bg}"/><text x="${n.x + n.w/2}" y="${n.y + n.h/2 + 5}" text-anchor="middle" font-family="HarmonyOS Sans SC UI, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="${n.size}" fill="${n.color === "inherit" ? "#18181b" : n.color}">${String(n.text).replace(/[<>&]/g, "")}</text></g>`).join("");
+  const rects = nodes.map((n) => `<g><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.radius}" fill="${n.bg === "transparent" ? "none" : n.bg}"/><text x="${n.x + n.w/2}" y="${n.y + n.h/2 + 5}" text-anchor="middle" font-family="HarmonyOS Sans SC, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="${n.size}" fill="${n.color === "inherit" ? "#18181b" : n.color}">${String(n.text).replace(/[<>&]/g, "")}</text></g>`).join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="360" viewBox="0 0 520 360"><rect width="520" height="360" fill="#ffffff"/>${rects}</svg>`;
   const dl = await window.claude?.use("downloads");
   if (dl) await dl.save({ filename: "design.svg", data: svg });

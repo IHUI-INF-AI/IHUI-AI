@@ -22,15 +22,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <style>
 *{box-sizing:border-box}
 :root{--bg:#0d1017;--panel:#151923;--line:#262d3d;--fg:#eef2ff;--muted:#94a3b8;--accent:#6366f1;--accent2:#22d3ee}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.4 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.4 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;overflow:hidden}
 .app{display:grid;grid-template-rows:48px 1fr 164px;height:100%}
 header{display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
-header h1{margin:0;font:600 14px/1 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;margin-right:auto}
+header h1{margin:0;font:600 14px/1 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;margin-right:auto}
 .main{display:grid;grid-template-columns:1fr 270px;min-height:0}
 .stage-wrap{display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at 50% 45%,#1a2033 0%,#0b0e15 70%);min-width:0;min-height:0}
 canvas{max-width:100%;max-height:100%;aspect-ratio:16/9;border-radius:var(--radius-xl,12px);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.55);background:#090b12}
 aside{border-left:1px solid var(--line);background:var(--panel);padding:12px;overflow:auto;display:flex;flex-direction:column;gap:10px}
-.section-title{font:600 11px/1 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.section-title{font:600 11px/1 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .layer-list{display:flex;flex-direction:column;gap:4px}
 .layer-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:var(--radius-lg,8px);border:1px solid transparent;background:#1c202a;cursor:pointer}
 .layer-item.on{border-color:var(--accent);background:#212544}
@@ -44,7 +44,7 @@ button.on{background:#173a48;border-color:var(--accent2);color:#cffafe}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .timeline{border-top:1px solid var(--line);background:var(--panel);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
 .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.timecode{font:500 12px/1 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums;color:var(--accent2);min-width:96px}
+.timecode{font:500 12px/1 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums;color:var(--accent2);min-width:96px}
 .scrub{flex:1;min-width:160px;accent-color:var(--accent)}
 .tracks{flex:1;overflow:auto;display:flex;flex-direction:column;gap:5px}
 .track{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px}
@@ -146,7 +146,7 @@ function drawFrame(t) {
       rg.addColorStop(0, ly.color); rg.addColorStop(1, "rgba(99,102,241,0)");
       ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, 110, 0, Math.PI * 2); ctx.fill();
     } else if (ly.kind === "pill") {
-      ctx.font = "600 18px 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.font = "600 18px 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
       const tw = ctx.measureText(ly.text).width + 38;
       ctx.fillStyle = "#122f42";
       ctx.strokeStyle = ly.color; ctx.lineWidth = 2;
@@ -156,11 +156,11 @@ function drawFrame(t) {
     } else if (ly.kind === "card") {
       ctx.fillStyle = "#151923"; ctx.strokeStyle = ly.color; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect(-150, -55, 300, 110, 16); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#f8fafc"; ctx.font = "600 26px 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.fillStyle = "#f8fafc"; ctx.font = "600 26px 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ly.text || "Card", 0, 0);
     } else {
       ctx.fillStyle = ly.color;
-      ctx.font = ly.kind === "title" ? "700 64px 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" : "400 26px 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.font = ly.kind === "title" ? "700 64px 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" : "400 26px 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(ly.text, 0, 0);
     }

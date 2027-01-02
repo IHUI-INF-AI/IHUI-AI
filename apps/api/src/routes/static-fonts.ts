@@ -4,8 +4,9 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { readFile } from 'node:fs/promises'
 
-/** 与 apps/web/public/fonts 同一批完整 gb2312 字体，供 API 直出页 / 制品外壳 / 分享页同源加载。 */
+/** 与 apps/web/public/fonts 同一批完整官方字库（Light/Regular/Medium/Bold 四档），供 API 直出页 / 制品外壳 / 分享页同源加载。 */
 const FONT_FILES = new Map<string, string>([
+  ['HarmonyOS_SansSC_Light.woff2', 'HarmonyOS_SansSC_Light.woff2'],
   ['HarmonyOS_SansSC_Regular.gb2312-l12.woff2', 'HarmonyOS_SansSC_Regular.gb2312-l12.woff2'],
   ['HarmonyOS_SansSC_Medium.gb2312-l1.woff2', 'HarmonyOS_SansSC_Medium.gb2312-l1.woff2'],
   ['HarmonyOS_SansSC_Bold.gb2312-l1.woff2', 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2'],
