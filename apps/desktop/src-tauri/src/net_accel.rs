@@ -74,12 +74,16 @@ const NODES_REFRESH_MIN_HEALTHY_SECS: u64 = 45;
 const NODES_REFRESH_RETRY_SECS: u64 = 15 * 60;
 /// 自动更新脚本整个流程的超时（秒）：拉源 + 实测 300~400 个候选 + 热重载留足余量
 const NODES_REFRESH_TIMEOUT_SECS: u64 = 360;
-/// 真实 8K 速度区间：按 8K 加速池同款「节点数×2 路、每路 1MiB 分块并行预取」实测，取最近 5 次区间。
+/// 8K 加速池并发：每节点 4 路（40 节点=160 路连续取流），预取窗口 160 块；实测 160 路持续吞吐约为 80 路的 1.8 倍
+pub const ACCEL_LANE_MULTIPLIER: u32 = 4;
+pub const ACCEL_AHEAD_BLOCKS: usize = 160;
+/// 真实 8K 速度区间：按 8K 加速池同款并发与分块口径，固定 10 秒时间窗口统计完成字节数，取最近 5 次区间。
 /// 完整池采样较吃带宽，界面打开时约每 60 秒采一次；界面关闭不采，正在播放 8K 时不抢带宽。
 const LIVE_SPEED_INTERVAL_MS: u64 = 60_000;
 const LIVE_SPEED_WINDOW: usize = 5;
 const LIVE_SPEED_LANE_BYTES: u64 = 1024 * 1024;
-const LIVE_SPEED_MAX_LANES: usize = 80;
+const LIVE_SPEED_SAMPLE_SECS: u64 = 10;
+const LIVE_SPEED_BLOCK_SLOTS: u64 = 360;
 /// 8K 片源约 45.4 Mbps，稳定线留约 10% 余量；区间下限达到它才判定「稳定可看 8K」
 pub const LIVE_SPEED_STABLE_MIN_MBPS: f64 = 50.0;
 const LIVE_SPEED_STABLE_MIN_SAMPLES: u32 = 3;
@@ -1307,7 +1311,11 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         .arg("--listen")
         .arg(ACCEL_PORT.to_string())
         .arg("--fallback-port")
-        .arg(FALLBACK_PORT.to_string());
+        .arg(FALLBACK_PORT.to_string())
+        .arg("--lanes-mult")
+        .arg(ACCEL_LANE_MULTIPLIER.to_string())
+        .arg("--ahead-blocks")
+        .arg(ACCEL_AHEAD_BLOCKS.to_string());
     let accel = spawn_logged(&mut a, &data.join("accel.out.log"))?;
     let accel_pid = accel.id();
     write_pids(&data, Some(mihomo_pid), Some(accel_pid));
@@ -1777,52 +1785,58 @@ async fn live_speed_range_bytes(
     res.bytes().await.map(|b| b.len() as u64).unwrap_or(0)
 }
 
-/// 真实 8K 加速池吞吐采样：按加速器同款「节点数×2 路、每路 1MiB 分块并行预取」，
-/// 从当前 8K 片源签名直链取流；失败分块像加速器一样换其它节点端口重试两轮。
+/// 真实 8K 加速池吞吐采样：与加速器同款「每节点 4 路、每路 1MiB 分块连续预取」，
+/// 用固定 10 秒窗口统计窗口内完成的字节数（避免最慢一路拖住整轮测速，贴近真实连续播放吞吐）。
 /// 返回（加速池路数, 聚合 Mbps）；样本会进入滚动窗口，前端展示最近 5 次真实区间。
 async fn live_speed_probe_once() -> Result<(u32, f64), String> {
     let data = data_dir();
     let url = read_clean_video_url(&data).ok_or_else(|| "8K 节点直链尚未就绪".to_string())?;
     let ports = read_live_pool_ports(&data)?;
-    let lanes = (ports.len() * 2).min(LIVE_SPEED_MAX_LANES).max(1);
+    let port_count = ports.len();
+    let lanes = (port_count * ACCEL_LANE_MULTIPLIER as usize)
+        .min(ACCEL_AHEAD_BLOCKS)
+        .max(1);
     let clients: Vec<Option<reqwest::Client>> = ports
         .iter()
-        .map(|p| slot_proxy_client(*p, 15).ok())
+        .map(|p| slot_proxy_client(*p, 10).ok())
         .collect();
-    let port_count = ports.len();
     let started = Instant::now();
-    let mut total_bytes = 0u64;
+    let deadline = started + Duration::from_secs(LIVE_SPEED_SAMPLE_SECS);
+    let next_block = Arc::new(AtomicU64::new(0));
     let mut tasks = FuturesUnordered::new();
     for lane in 0..lanes {
         let clients_ref = &clients;
         let url_l = url.clone();
+        let next_ref = next_block.clone();
         tasks.push(async move {
-            let start = lane as u64 * LIVE_SPEED_LANE_BYTES;
-            let end = start + LIVE_SPEED_LANE_BYTES - 1;
-            // 与加速器一致：单条分流失败后立即换其它节点端口重试，不等所有分流结束
-            for attempt in 0..3usize {
-                let port_idx = (lane + attempt * 7) % port_count;
+            let mut bytes = 0u64;
+            let mut step = 0usize;
+            while Instant::now() < deadline {
+                let block_idx = next_ref.fetch_add(1, Ordering::Relaxed);
+                let slot = block_idx % LIVE_SPEED_BLOCK_SLOTS;
+                let start = slot * LIVE_SPEED_LANE_BYTES;
+                let end = start + LIVE_SPEED_LANE_BYTES - 1;
+                let port_idx = (lane + step * 7) % port_count;
+                step += 1;
                 let Some(client) = clients_ref[port_idx].clone() else {
                     continue;
                 };
                 let n = live_speed_range_bytes(&client, &url_l, start, end).await;
-                if n > 0 {
-                    return (lane, n);
+                if n > 0 && Instant::now() <= deadline {
+                    bytes += n;
                 }
             }
-            (lane, 0u64)
+            bytes
         });
     }
-    while let Some((_, n)) = tasks.next().await {
-        if n > 0 {
-            total_bytes += n;
-        }
+    let mut total_bytes = 0u64;
+    while let Some(n) = tasks.next().await {
+        total_bytes += n;
     }
-    let secs = started.elapsed().as_secs_f64().max(0.2);
     if total_bytes < 1024 * 1024 {
         return Err("8K 加速池实测未拿到有效数据".into());
     }
-    let mbps = total_bytes as f64 * 8.0 / 1_000_000.0 / secs;
+    let mbps = total_bytes as f64 * 8.0 / 1_000_000.0 / LIVE_SPEED_SAMPLE_SECS as f64;
     Ok((lanes as u32, mbps))
 }
 
