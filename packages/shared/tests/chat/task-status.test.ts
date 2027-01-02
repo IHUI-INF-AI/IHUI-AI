@@ -18,6 +18,7 @@ import {
   deriveTaskStatusBar,
   fileBasename,
   pickFilePath,
+  planStepsFromToolCalls,
   summarizeFileChanges,
 } from '../../src/chat/task-status'
 
@@ -198,6 +199,86 @@ describe('deriveTaskStatusBar - 进度推导', () => {
   it('steps 视图项带 1 起序号与稳定 id', () => {
     const view = deriveTaskStatusBar({ planSteps: steps, isStreaming: true })
     expect(view?.steps[1]).toMatchObject({ index: 2, title: '改代码', status: 'in_progress' })
+  })
+})
+
+describe('planStepsFromToolCalls - 无 plan_updated 链路的步骤兜底', () => {
+  it('每次工具调用折成一步,标题 = 码名: 关键参数摘要(与后端快照同形)', () => {
+    const steps = planStepsFromToolCalls([
+      toolCall({ id: 'c1', toolName: 'web_search', args: { query: '长春天气' } }),
+      toolCall({ id: 'c2', toolName: 'read_file', args: { path: 'apps/web/a.ts' } }),
+    ])
+    expect(steps.map((s) => s.step)).toEqual(['web_search: 长春天气', 'read_file: apps/web/a.ts'])
+  })
+
+  it('没有可摘参数时只留码名;超长参数截到 80 字', () => {
+    const long = 'x'.repeat(120)
+    const steps = planStepsFromToolCalls([
+      toolCall({ id: 'c1', toolName: 'ping', args: { foo: 'bar' } }),
+      toolCall({ id: 'c2', toolName: 'web_search', args: { query: long } }),
+    ])
+    expect(steps[0]?.step).toBe('ping')
+    expect(steps[1]?.step).toBe(`web_search: ${'x'.repeat(80)}`)
+  })
+
+  it('状态映射:running→in_progress / success→completed / error→failed / cancelled→skipped', () => {
+    const steps = planStepsFromToolCalls([
+      toolCall({ id: 'a', toolName: 't1', status: 'running' }),
+      toolCall({ id: 'b', toolName: 't2', status: 'success' }),
+      toolCall({ id: 'c', toolName: 't3', status: 'error', isError: true }),
+      toolCall({ id: 'd', toolName: 't4', status: 'cancelled' }),
+    ])
+    expect(steps.map((s) => s.status)).toEqual(['in_progress', 'completed', 'failed', 'skipped'])
+    expect(steps[2]?.error).toBe(true)
+  })
+
+  it('历史回放没带 status 的号池调用:有结果算完成,isError 算失败', () => {
+    const persisted = { id: 'p1', toolName: 'web_search', args: { query: 'q' }, result: 'ok' }
+    const failed = { ...persisted, id: 'p2', isError: true }
+    const steps = planStepsFromToolCalls([
+      persisted as unknown as ToolCall,
+      failed as unknown as ToolCall,
+    ])
+    expect(steps.map((s) => s.status)).toEqual(['completed', 'failed'])
+  })
+
+  it('deriveTaskStatusBar:planSteps 为空时从 toolCalls 长出步骤与「已完成/总数」', () => {
+    const view = deriveTaskStatusBar({
+      planSteps: [],
+      isStreaming: true,
+      toolCalls: [
+        toolCall({
+          id: 'c1',
+          toolName: 'web_search',
+          args: { query: '长春天气' },
+          status: 'success',
+        }),
+        toolCall({
+          id: 'c2',
+          toolName: 'web_search',
+          args: { query: '穿衣建议' },
+          status: 'running',
+        }),
+      ],
+    })
+    expect(view?.stepTotal).toBe(2)
+    expect(view?.stepCompleted).toBe(1)
+    expect(view?.stepCurrent).toBe(2)
+    expect(view?.headline).toBe('web_search: 穿衣建议')
+    expect(view?.steps.map((s) => s.title)).toEqual([
+      'web_search: 长春天气',
+      'web_search: 穿衣建议',
+    ])
+  })
+
+  it('planSteps 有权威快照时不被 toolCalls 覆盖', () => {
+    const view = deriveTaskStatusBar({
+      planSteps: [step({ step: '读代码', status: 'completed' })],
+      isStreaming: true,
+      toolCalls: [toolCall({ id: 'c1', toolName: 'web_search', args: { query: 'q' } })],
+    })
+    expect(view?.stepTotal).toBe(1)
+    expect(view?.steps[0]?.title).toBe('读代码')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

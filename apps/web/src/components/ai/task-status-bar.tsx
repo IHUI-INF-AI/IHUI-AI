@@ -41,8 +41,10 @@ import { HookSummaryCard } from './hook-summary-card'
  * 视觉一律复用消息流活动区基元(stream-ui:StreamStatusIcon / StreamRow / StreamDelta),
  * 不再自画卡片框、不再自配图标与状态色 —— 头行无底色无描边,展开体也不铺底色。
  *
- * 数据由 ai-service 的 plan_updated SSE 事件驱动;视图推导全部走共享纯函数
- * `deriveTaskStatusBar`(packages/shared/src/chat/task-status.ts),本文件只渲染。
+ * 数据由两条链路供给:① ai-service 的 plan_updated SSE 事件(权威快照 planSteps);
+ * ② 号池通道只发 tool-call-start / tool-result,没有 plan_updated —— 此时由共享层
+ * `deriveTaskStatusBar` 把本轮工具调用(toolCalls)折算成步骤,两端同一份口径。
+ * 视图推导全部走共享纯函数(packages/shared/src/chat/task-status.ts),本文件只渲染。
  *
  * 空闲(无步骤、无变更、非流式)时返回 null,不占任何高度。
  */
@@ -59,10 +61,11 @@ const KIND_STREAM_STATUS: Record<TaskStatusKind, StreamStatus> = {
 const EMPTY_PLAN_STEPS: NonNullable<ChatMessage['planSteps']> = []
 const EMPTY_TOOL_CALLS: NonNullable<ChatMessage['toolCalls']> = []
 
-function findLatestPlanMessage(messages: readonly ChatMessage[]): ChatMessage | null {
+function findLatestActivityMessage(messages: readonly ChatMessage[]): ChatMessage | null {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const message = messages[i]
-    if (message?.role === 'assistant' && (message.planSteps?.length ?? 0) > 0) return message
+    if (message?.role !== 'assistant') continue
+    if ((message.planSteps?.length ?? 0) > 0 || (message.toolCalls?.length ?? 0) > 0) return message
   }
   return null
 }
@@ -70,13 +73,13 @@ function findLatestPlanMessage(messages: readonly ChatMessage[]): ChatMessage | 
 function selectPlanSteps(state: {
   messages: ChatMessage[]
 }): NonNullable<ChatMessage['planSteps']> {
-  return findLatestPlanMessage(state.messages)?.planSteps ?? EMPTY_PLAN_STEPS
+  return findLatestActivityMessage(state.messages)?.planSteps ?? EMPTY_PLAN_STEPS
 }
 
 function selectPlanToolCalls(state: {
   messages: ChatMessage[]
 }): NonNullable<ChatMessage['toolCalls']> {
-  return findLatestPlanMessage(state.messages)?.toolCalls ?? EMPTY_TOOL_CALLS
+  return findLatestActivityMessage(state.messages)?.toolCalls ?? EMPTY_TOOL_CALLS
 }
 
 export function TaskStatusBar() {
@@ -129,6 +132,9 @@ export function TaskStatusBar() {
         // 使 useMemo 依赖每轮都变(与「每次渲染都重算」等价)。现依赖改为稳定输入,
         // 派生值逐次等值,重算次数只减不增。
         planSteps: fromAgentRuntime ? agentProgress.planSteps : planSteps,
+        // 号池通道不发 plan_updated,步骤只能从本轮工具调用折算(共享层 derive 内统一折算,
+        // 与 RN / 插件同源);agent 线程模式已有权威 planSteps,不混入。
+        toolCalls: fromAgentRuntime ? undefined : planToolCalls,
         fileChanges,
         isStreaming,
         overviewStatus: fromAgentRuntime ? agentProgress.overview.status : undefined,
@@ -140,6 +146,7 @@ export function TaskStatusBar() {
       agentProgress.planSteps,
       agentProgress.overview.status,
       planSteps,
+      planToolCalls,
     ],
   )
 
