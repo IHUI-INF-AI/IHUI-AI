@@ -611,7 +611,8 @@ export function useCheckinCapture({
     // 2026-12-22 第 241 批:导入改 Rust 直投后分组要随哨兵带去,否则嵌入模式
     // 导入的账号会丢分组。
     const group = groupFilter !== 'all' ? groupFilter : ''
-    nav?.('wb-checkin-login', group ? `group=${encodeURIComponent(group)}` : undefined)
+    if (group) nav?.('wb-checkin-login', `group=${encodeURIComponent(group)}`)
+    else nav?.('wb-checkin-login')
   }
 
   // 嵌入模式等待超时:Rust 看护 6 分钟静默放弃且无法通知本页(无 IPC),

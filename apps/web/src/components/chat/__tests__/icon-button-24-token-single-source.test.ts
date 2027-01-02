@@ -60,6 +60,13 @@ const SKIP_DIRS = new Set([
 ])
 
 const ICON_SIZE_ATTR = /^['"]?icon(?:-(?:3xs|2xs|xs|sm|lg|xl))?['"]?$/
+function isIconSizeValue(raw: string): boolean {
+  const trimmed = raw.trim()
+  if (ICON_SIZE_ATTR.test(trimmed)) return true
+  // 允许在两个合法 icon-* 尺寸之间做响应式选择(如 compact ? 'icon-xs' : 'icon')
+  const literals = trimmed.match(/'[^']*'|"[^"]*"/g)
+  return literals !== null && literals.length > 0 && literals.every((literal) => ICON_SIZE_ATTR.test(literal))
+}
 const RAW_ICON_TAGS = new Set(['button', 'a', 'Link', 'TapTarget', 'summary', 'motion.button'])
 const CLICK_ATTRS = new Set([
   'onClick',
@@ -84,9 +91,15 @@ const ALLOWED_NON_BUTTON_CONTROLS: readonly RegExp[] = [
   /^src\/components\/chat\/mobile-voice-fab\.tsx Button /, // 手机语音悬浮球(48px FAB)
   /^src\/components\/ide\/status-bar\.tsx Button /, // IDE 状态栏 12px 内联状态项
   /^src\/components\/media\/office-preview\.tsx Button /, // Office 批注编号定位点(16px pin)
+  /^app\/\(main\)\/news\/ai-news\/components\/LeaderboardFrontier\.tsx TapTarget /, // 折线图 SVG 数据点(非按钮)
+  /^app\/\(main\)\/tools\/exchange-rates\/history-chart\.tsx TapTarget /, // 汇率历史图 role=img 交互容器
+  /^src\/components\/ai\/memory-graph-panel\.tsx TapTarget /, // 记忆图谱 SVG 节点
+  /^src\/components\/ai\/swarm-topology-view\.tsx TapTarget /, // 智能体拓扑 SVG 节点
+  /^src\/components\/sidebar\/SidebarHeader\.tsx TapTarget /, // 侧栏品牌 Logo 链接
 ]
 const ALLOWED_BUTTON_CLASS_OVERRIDES: readonly RegExp[] = [
   /^app\/\(main\)\/remote\/components\/remote-mobile-rail\.tsx:/, // 远程移动轨竖向把手 / 收起条
+  /^src\/components\/sidebar\/SidebarHeader\.tsx:/, // 120–135px 窄侧栏把折叠钮横向槽位压到 24px 的响应式例外
 ]
 
 function* sourceFiles(dir: string): Generator<string> {
@@ -432,7 +445,7 @@ function scanIconButtons(): string[] {
             if (!isAllowed(rel, tag)) {
               if (isButton) {
                 const size = (attrs.get('size') ?? '').trim()
-                if (!ICON_SIZE_ATTR.test(size) || FIXED_BOX_OR_PADDING.test(cls)) {
+                if (!isIconSizeValue(size) || FIXED_BOX_OR_PADDING.test(cls)) {
                   violations.push(
                     `${location} <Button size="${size}"> ${cls.slice(0, 120)} [${info.detail}]`,
                   )
@@ -479,7 +492,7 @@ function scanIconSizeClassOverrides(): string[] {
           const attrs = getAttrs(opening, sf)
           const size = (attrs.get('size') ?? '').trim()
           const cls = classTextOf(attrs, constants)
-          if (ICON_SIZE_ATTR.test(size) && FIXED_BOX_OR_PADDING.test(cls)) {
+          if (isIconSizeValue(size) && FIXED_BOX_OR_PADDING.test(cls)) {
             violations.push(
               `${rel}:${lineOf(sf, opening)} <Button size="${size}"> ${cls.slice(0, 120)}`,
             )

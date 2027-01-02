@@ -330,15 +330,16 @@ export function QueueInteractionBar({
                 onDrop={(event) => handleDrop(event, index)}
               >
                 <Tooltip content={blockedTitleOf('reorder') ?? t('reorderAria')}>
-                  <TapTarget asChild><span
-                    role="button"
-                    tabIndex={0}
+                  <Button
+                    variant="icon-muted"
+                    size="icon-xs"
+                    type="button"
                     draggable={actionAllowed('reorder')}
                     aria-label={t('reorderAria')}
                     aria-disabled={!actionAllowed('reorder')}
                     data-blocked-reason={blockedReasonOf('reorder')}
                     className={cn(
-                      'cursor-grab select-none text-label text-muted-foreground',
+                      'cursor-grab select-none text-label',
                       !actionAllowed('reorder') && 'cursor-not-allowed opacity-40',
                     )}
                     data-queue-op="reorderHandle"
@@ -348,7 +349,7 @@ export function QueueInteractionBar({
                     onKeyDown={(event) => handleReorderKey(event, index)}
                   >
                     <GripVertical className="h-3.5 w-3.5" aria-hidden />
-                  </span></TapTarget>
+                  </Button>
                 </Tooltip>
                 {editing ? (
                   <>

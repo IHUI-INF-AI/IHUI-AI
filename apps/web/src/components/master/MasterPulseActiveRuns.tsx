@@ -12,7 +12,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronRight, CircleHelp, MessageSquare, Pause, Square } from 'lucide-react'
+import { ChevronRight, CircleHelp, MessageSquare, Pause, Play, Square } from 'lucide-react'
 
 import type { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { Loading, Button, Input, TapTarget } from '@ihui/ui-react'
@@ -33,7 +33,7 @@ export function MasterPulseActiveRuns({
 }: {
   activeRuns: ReturnType<typeof useMasterRunPulse>['items']
   controllingRunId: string
-  controlRun: (runId: string, action: 'pause' | 'stop') => void
+  controlRun: (runId: string, action: 'pause' | 'resume' | 'stop') => void
   talkRunId: string
   talkText: string
   onTalkTextChange: (value: string) => void
@@ -56,13 +56,47 @@ export function MasterPulseActiveRuns({
     if (previous && !talkRunId) talkTriggerRefs.current.get(previous)?.focus()
   }, [talkRunId])
   if (activeRuns.length === 0) return null
+  const runningRuns = activeRuns.filter((run) => run.status !== 'paused' && run.status !== 'blocked')
+  const pausedRuns = activeRuns.filter((run) => run.status === 'paused')
+  const blockedRuns = activeRuns.filter((run) => run.status === 'blocked')
+  const headTitle =
+    runningRuns.length > 0
+      ? t('runningTitle')
+      : pausedRuns.length > 0
+        ? t('pausedTitle')
+        : t('blockedTitle')
   return (
     <div className="mt-3 shrink-0 px-3">
       <div className="flex items-center justify-between">
-        <span className="text-label font-medium text-master-ink-muted">{t('runningTitle')}</span>
-        <span className="inline-flex items-center gap-1 text-size-badge text-master-green">
-          <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
-          {activeRuns.length}
+        <span className="text-label font-medium text-master-ink-muted">{headTitle}</span>
+        <span className="inline-flex items-center gap-2">
+          {runningRuns.length > 0 ? (
+            <span
+              className="inline-flex items-center gap-1 text-size-badge text-master-green"
+              aria-label={t('runningCountAria', { count: runningRuns.length })}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
+              {runningRuns.length}
+            </span>
+          ) : null}
+          {pausedRuns.length > 0 ? (
+            <span
+              className="inline-flex items-center gap-1 text-size-badge text-master-gold"
+              aria-label={t('pausedCountAria', { count: pausedRuns.length })}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-master-gold" aria-hidden />
+              {pausedRuns.length}
+            </span>
+          ) : null}
+          {blockedRuns.length > 0 ? (
+            <span
+              className="inline-flex items-center gap-1 text-size-badge text-master-ink-muted"
+              aria-label={t('blockedCountAria', { count: blockedRuns.length })}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-master-ink-muted" aria-hidden />
+              {blockedRuns.length}
+            </span>
+          ) : null}
         </span>
       </div>
       <ul className="mt-1.5 space-y-1">
@@ -70,31 +104,55 @@ export function MasterPulseActiveRuns({
           const elapsed = elapsedText(run.startedAt ?? run.createdAt, t)
           const agentName = runAgentLabel(run, t)
           const busyThis = controllingRunId === run.id
+          const isPaused = run.status === 'paused'
+          const isBlocked = run.status === 'blocked'
+          const rowBg = isBlocked
+            ? 'bg-master-soft'
+            : isPaused
+              ? 'bg-master-gold-soft'
+              : 'bg-master-green-soft'
+          const toneText = isBlocked
+            ? 'text-master-ink-muted'
+            : isPaused
+              ? 'text-master-gold'
+              : 'text-master-green'
+          const dotBg = isBlocked
+            ? 'bg-master-ink-muted'
+            : isPaused
+              ? 'bg-master-gold'
+              : 'bg-master-green'
+          const statusLabel = isPaused ? t('pausedTitle') : isBlocked ? t('blockedTitle') : ''
+          const rowAria = isPaused
+            ? [t('viewPausedAria', { name: agentName }), elapsed].filter(Boolean).join('：')
+            : isBlocked
+              ? [t('viewBlockedAria', { name: agentName }), elapsed].filter(Boolean).join('：')
+              : [t('viewRunningAria', { name: agentName }), elapsed].filter(Boolean).join('：')
           return (
             <li
               key={run.id}
-              className="rounded-md bg-master-green-soft transition hover:opacity-95"
+              className={`rounded-md ${rowBg} transition hover:opacity-95`}
             >
               <div className="flex items-center gap-0.5 pr-1">
                 {/* 主区仍是一整块可点：点了去任务页看这条的详情；
-                    旁边四枚小图标是就地动作（补一句话 / 暂停 / 停止 / 查原因），兄弟节点不嵌套。 */}
+                    旁边四枚小图标是就地动作（补一句话 / 暂停或继续 / 停止 / 查原因），兄弟节点不嵌套。 */}
                 <TapTarget
                   type="button"
                   onClick={() => onOpen?.('tasks', { runId: run.id })}
-                  aria-label={[t('viewRunningAria', { name: agentName }), elapsed]
-                    .filter(Boolean)
-                    .join('：')}
+                  aria-label={rowAria}
                   className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left transition hover:opacity-85"
                 >
                   <span className="flex items-center gap-1.5">
                     <span
-                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-master-green"
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotBg}`}
                       aria-hidden
                     />
                     <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
                       {agentName}
                     </span>
-                    <span className="shrink-0 text-size-badge tabular-nums text-master-green">
+                    {statusLabel ? (
+                      <span className={`shrink-0 text-size-badge ${toneText}`}>{statusLabel}</span>
+                    ) : null}
+                    <span className={`shrink-0 text-size-badge tabular-nums ${toneText}`}>
                       {elapsed}
                     </span>
                   </span>
@@ -115,21 +173,39 @@ export function MasterPulseActiveRuns({
                 >
                   <MessageSquare className="h-3 w-3" aria-hidden />
                 </Button>
-                <Button
-                  variant="icon-muted"
-                  size="icon-xs"
-                  type="button"
-                  disabled={busyThis}
-                  onClick={() => controlRun(run.id, 'pause')}
-                  aria-label={t('pauseAria', { name: agentName })}
-                  className="flex shrink-0"
-                >
-                  {busyThis ? (
-                    <Loading iconOnly size="md" className="h-3 w-3" />
-                  ) : (
-                    <Pause className="h-3 w-3" aria-hidden />
-                  )}
-                </Button>
+                {isPaused ? (
+                  <Button
+                    variant="icon-muted"
+                    size="icon-xs"
+                    type="button"
+                    disabled={busyThis}
+                    onClick={() => controlRun(run.id, 'resume')}
+                    aria-label={t('resumeAria', { name: agentName })}
+                    className="flex shrink-0"
+                  >
+                    {busyThis ? (
+                      <Loading iconOnly size="md" className="h-3 w-3" />
+                    ) : (
+                      <Play className="h-3 w-3" aria-hidden />
+                    )}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="icon-muted"
+                    size="icon-xs"
+                    type="button"
+                    disabled={busyThis}
+                    onClick={() => controlRun(run.id, 'pause')}
+                    aria-label={t('pauseAria', { name: agentName })}
+                    className="flex shrink-0"
+                  >
+                    {busyThis ? (
+                      <Loading iconOnly size="md" className="h-3 w-3" />
+                    ) : (
+                      <Pause className="h-3 w-3" aria-hidden />
+                    )}
+                  </Button>
+                )}
                 <Button
                   variant="icon-muted"
                   size="icon-xs"

@@ -115,7 +115,6 @@ export function CanvasToolbar({
   const tu = useTranslations('canvasUi')
   const tc = useTranslations('common')
   const chip = syncChip(dirty, hasProject, sync, t)
-  const controlSize = compact ? 'icon-xs' : 'icon'
   const emphasizedSave = dirty || sync.status === 'error' || sync.status === 'conflict'
 
   const saveButtonIcon = sync.saving ? (
@@ -128,7 +127,7 @@ export function CanvasToolbar({
     <Tooltip content={paletteOpen ? t('collapseSidebar') : t('expandSidebar')}>
       <Button
         type="button"
-        size={controlSize}
+        size={compact ? 'icon-xs' : 'icon'}
         variant={paletteOpen ? 'secondary' : 'icon-muted'}
         className="shrink-0"
         aria-label={paletteOpen ? t('collapseSidebar') : t('expandSidebar')}
@@ -176,7 +175,7 @@ export function CanvasToolbar({
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
-          size={controlSize}
+          size={compact ? 'icon-xs' : 'icon'}
           variant="icon-muted"
           aria-label={tc('moreActions')}
           data-testid="canvas-toolbar-more"
@@ -215,7 +214,7 @@ export function CanvasToolbar({
       <span className="inline-flex">
         <Button
           type="button"
-          size={controlSize}
+          size={compact ? 'icon-xs' : 'icon'}
           variant={emphasizedSave ? 'default' : 'icon-muted'}
           aria-label={t('save')}
           data-testid="canvas-save"

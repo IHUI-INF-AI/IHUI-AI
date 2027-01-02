@@ -58,7 +58,6 @@ function deriveTitle(pathname: string): string {
   return decoded.split('-').map(toTitleCase).join(' ')
 }
 
-const TAG_CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZES.xs
 /**
  * 页面标签外壳类(2027-01-01 李总多轮反馈定稿:「文字左右间距不一样」→「左右的距离咋都没了」→
  * 「文字是不是有点小啊 而且当前激活的文字是否加粗好一点」):
@@ -1105,7 +1104,16 @@ export function TagsView() {
                       className="ml-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 motion-reduce:animate-none"
                     />
                   )}
-                  <TapTarget asChild><span
+                  <TapTarget
+                    asChild
+                    className={cn(
+                      TAG_CLOSE_BUTTON_CLASS,
+                      ICON_BUTTON_SIZES.xs.box,
+                      'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
+                      'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
+                      'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+                    )}
+                  ><span
                     role="button"
                     tabIndex={0}
                     onClick={(e) => handleClose(e, tag.path)}
@@ -1115,16 +1123,9 @@ export function TagsView() {
                         handleClose(e as unknown as React.MouseEvent, tag.path)
                       }
                     }}
-                    className={cn(
-                      TAG_CLOSE_BUTTON_CLASS,
-                      TAG_CLOSE_BUTTON_SIZE.box,
-                      'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
-                      'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
-                      'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-                    )}
                     aria-label={tCommon('close')}
                   >
-                    <X className={TAG_CLOSE_BUTTON_SIZE.icon} />
+                    <X className={ICON_BUTTON_SIZES.xs.icon} />
                   </span></TapTarget>
                 </Link>
               )
@@ -1161,7 +1162,16 @@ export function TagsView() {
                   )}
                 >
                   <span className="mx-1.5 truncate">{tTagsView('browser')}</span>
-                  <TapTarget asChild><span
+                  <TapTarget
+                    asChild
+                    className={cn(
+                      TAG_CLOSE_BUTTON_CLASS,
+                      ICON_BUTTON_SIZES.xs.box,
+                      'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
+                      'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
+                      'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+                    )}
+                  ><span
                     role="button"
                     tabIndex={0}
                     onClick={handleCloseBrowserTag}
@@ -1171,16 +1181,9 @@ export function TagsView() {
                         handleCloseBrowserTag(e as unknown as React.MouseEvent)
                       }
                     }}
-                    className={cn(
-                      TAG_CLOSE_BUTTON_CLASS,
-                      TAG_CLOSE_BUTTON_SIZE.box,
-                      'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
-                      'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
-                      'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-                    )}
                     aria-label={tCommon('close')}
                   >
-                    <X className={TAG_CLOSE_BUTTON_SIZE.icon} />
+                    <X className={ICON_BUTTON_SIZES.xs.icon} />
                   </span></TapTarget>
                 </div></TapTarget>
               </Tooltip>

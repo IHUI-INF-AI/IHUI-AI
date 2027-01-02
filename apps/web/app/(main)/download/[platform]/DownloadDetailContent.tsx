@@ -81,7 +81,7 @@ export function DownloadDetailContent({
       {/* 返回按钮（纯矢量图标 + 无障碍名称） */}
       <Tooltip content={t('downloadBack')}>
         <Button
-          size="xs"
+          size="icon-xs"
           variant="ghost"
           type="button"
           aria-label={t('downloadBack')}

@@ -39,6 +39,7 @@ import {
   closeEmbeddedBrowser,
   checkinWorkbuddyWebLoginProbe,
   checkinWorkbuddyWebLoginProbeCookie,
+  checkinWorkbuddyWebImport,
   checkinOneClickResetAll,
   checkinGetPublicIp,
   checkinSnapshotList,
@@ -195,6 +196,12 @@ vi.mock('@/lib/tauri-bridge', () => ({
   checkinWorkbuddyWebLoginProbeCookie: vi.fn(async () => ({
     status: 'not_logged_in',
     message: 'Cookie 未登录或已过期',
+  })),
+  checkinWorkbuddyWebImport: vi.fn(async () => ({
+    status: 'ok',
+    imported: 1,
+    failed: [],
+    cookie_checkin_ok: true,
   })),
   checkinResetDeviceIds: vi.fn(),
   checkinOneClickResetAll: vi.fn(),
@@ -380,6 +387,14 @@ afterEach(async () => {
   // WB 网页登录通道(默认浏览器版):默认唤起浏览器成功(失败分支用例自己覆盖)
   vi.mocked(openExternalUrl).mockReset()
   vi.mocked(openExternalUrl).mockResolvedValue(true)
+  vi.mocked(checkinWorkbuddyWebImport).mockReset()
+  vi.mocked(checkinWorkbuddyWebImport).mockResolvedValue({
+    status: 'ok',
+    accounts: [],
+    imported: 1,
+    failed: [],
+    cookie_checkin_ok: true,
+  })
   // 官方积分查询:默认 ok / remaining 0(要余额或失败态的用例自己覆盖)
   vi.mocked(queryCredits).mockReset()
   vi.mocked(queryCredits).mockResolvedValue({ ok: true, remaining: 0, error: null })
@@ -508,14 +523,14 @@ describe('签到助手页面 · 账号列表与记录', () => {
     fireEvent.click(toggle)
     await waitFor(() => expect(setEnabled).toHaveBeenCalledWith(1, false))
     await waitFor(() => expect((toggle as HTMLInputElement).checked).toBe(true))
-    expect(screen.getByRole('alert').textContent).toContain('deny')
+    expect(screen.getByRole('alert').textContent).toContain('操作失败')
   })
 
   it('删除:确认对话框中确认后调用删除端点', async () => {
     render(<CheckinPage />)
     const delBtn = await waitFor(() => screen.getByRole('button', { name: 'delete' }))
     fireEvent.click(delBtn)
-    expect(screen.getByText('deleteTitle')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('deleteTitle')).toBeTruthy())
     expect(screen.getByText('deleteDescription:主账号')).toBeTruthy()
     fireEvent.click(screen.getByText('confirmDelete'))
     await waitFor(() => expect(deleteAccount).toHaveBeenCalledWith(1))
@@ -537,6 +552,7 @@ describe('签到助手页面 · 账号列表与记录', () => {
     render(<CheckinPage />)
     await waitFor(() => expect(screen.getAllByText('主账号').length).toBeGreaterThan(0))
     fireEvent.click(screen.getByText('addAccount'))
+    await waitFor(() => expect(document.getElementById('checkin-name')).toBeTruthy())
     const nameInput = document.getElementById('checkin-name') as HTMLInputElement
     const jwtInput = document.getElementById('checkin-jwt') as HTMLTextAreaElement
     const mapInput = document.getElementById('checkin-device-map') as HTMLTextAreaElement
@@ -1137,8 +1153,8 @@ describe('Qoder 平台化(2026-10-10)', () => {
     })
     render(<CheckinPage />)
     await waitFor(() => expect(screen.getAllByText('Qoder 账号').length).toBeGreaterThan(0))
-    expect(screen.getByText('Qoder', { selector: 'span' })).toBeTruthy()
-    expect(screen.getAllByText('TRAE', { selector: 'span' }).length).toBeGreaterThan(0)
+    expect(screen.getByText('Qoder')).toBeTruthy()
+    expect(screen.getAllByText('TRAE').length).toBeGreaterThan(0)
   })
 
   it('平台筛选:qoder 只显示 qoder 账号', async () => {
@@ -1149,10 +1165,10 @@ describe('Qoder 平台化(2026-10-10)', () => {
     await waitFor(() => expect(screen.getAllByText('Qoder 账号').length).toBeGreaterThan(0))
     fireEvent.change(screen.getByTestId('platform-filter'), { target: { value: 'qoder' } })
     // 账号名也出现在记录筛选下拉的 option 里(恒在),故用平台徽章断言行级过滤
-    expect(screen.queryByText('TRAE', { selector: 'span' })).toBeNull()
+    expect(screen.queryByText('TRAE')).toBeNull()
     expect(screen.getAllByText('Qoder 账号').length).toBeGreaterThan(0)
     fireEvent.change(screen.getByTestId('platform-filter'), { target: { value: 'all' } })
-    expect(screen.getAllByText('TRAE', { selector: 'span' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('TRAE').length).toBeGreaterThan(0)
   })
 
   it('录入对话框:platform 选择随提交上送', async () => {
@@ -1194,6 +1210,7 @@ describe('Qoder 平台化(2026-10-10)', () => {
     await waitFor(() => expect(screen.getAllByText('主账号').length).toBeGreaterThan(0))
     openCaptureMenu()
     fireEvent.click(screen.getByText('Qoder'))
+    await waitFor(() => expect(screen.getByText('captureQoderScan')).toBeTruthy())
     fireEvent.click(screen.getByText('captureQoderScan'))
     await waitFor(() => expect(screen.getByText('captureImport')).toBeTruthy())
     fireEvent.click(screen.getByText('captureImport'))
@@ -1217,9 +1234,10 @@ describe('Qoder 平台化(2026-10-10)', () => {
     render(<CheckinPage />)
     await waitFor(() => expect(screen.getAllByText('主账号').length).toBeGreaterThan(0))
     fireEvent.click(screen.getByText('addAccount'))
+    await waitFor(() => expect(screen.getByTestId('platform-select')).toBeTruthy())
     const select = screen.getByTestId('platform-select') as HTMLSelectElement
     const values = Array.from(select.options).map((o) => o.value)
-    expect(values).toEqual(['trae', 'workbuddy', 'qoder', 'minimax'])
+    expect(values).toEqual(['trae', 'workbuddy', 'qoder', 'minimax', 'loomy', 'raccoon'])
     fireEvent.change(select, { target: { value: 'workbuddy' } })
     fireEvent.change(screen.getByLabelText('name'), { target: { value: '手工 WB' } })
     fireEvent.change(screen.getByLabelText('jwt'), { target: { value: 'wb-token-1' } })
@@ -1255,6 +1273,7 @@ describe('Qoder 平台化(2026-10-10)', () => {
     await waitFor(() => expect(screen.getAllByText('主账号').length).toBeGreaterThan(0))
     openCaptureMenu()
     fireEvent.click(screen.getByText('WorkBuddy'))
+    await waitFor(() => expect(screen.getByText('captureWbScan')).toBeTruthy())
     fireEvent.click(screen.getByText('captureWbScan'))
     await waitFor(() => expect(screen.getByText('captureImport')).toBeTruthy())
     // 加密行显示「需粘贴 token」徽章
@@ -1474,9 +1493,9 @@ describe('Qoder 平台化(2026-10-10)', () => {
     })
     render(<CheckinPage />)
     await waitFor(() => expect(screen.getAllByText('WB 账号').length).toBeGreaterThan(0))
-    expect(screen.getByText('WorkBuddy', { selector: 'span' })).toBeTruthy()
+    expect(screen.getByText('WorkBuddy')).toBeTruthy()
     fireEvent.change(screen.getByTestId('platform-filter'), { target: { value: 'workbuddy' } })
-    expect(screen.queryByText('TRAE', { selector: 'span' })).toBeNull()
+    expect(screen.queryByText('TRAE')).toBeNull()
     expect(screen.getAllByText('WB 账号').length).toBeGreaterThan(0)
   })
 
@@ -1789,16 +1808,12 @@ describe('签到助手页面 · 主窗内嵌浏览器网页登录(自动闭环)'
       cookie_checkin_ok: true,
     } as never)
     await openWebLoginEntry()
-    // 看护轮询 2.5s 一拍:等第一拍落地
-    await waitFor(() => expect(createAccount).toHaveBeenCalledTimes(1), { timeout: 8000 })
-    const payload = createAccount.mock.calls[0]![0]
-    expect(payload.platform).toBe('workbuddy')
-    expect(payload.jwt).toBe('session_id=abc123; wb_uid=u-1')
-    // 「记录好账号」:name=昵称,device_map 带 uid/nickname
-    expect(payload.name).toBe('李总')
-    expect(payload.device_map.login_type).toBe('web')
-    expect(payload.device_map.uid).toBe('14f939c3-889b')
-    expect(payload.device_map.nickname).toBe('李总')
+    // 看护轮询 2.5s 一拍:等第一拍落地,Rust 直读 cookie jar 入库并回摘要
+    await waitFor(() => expect(checkinWorkbuddyWebImport).toHaveBeenCalledWith(''), {
+      timeout: 8000,
+    })
+    expect(checkinWorkbuddyWebImport).toHaveBeenCalledTimes(1)
+    expect(createAccount).not.toHaveBeenCalled()
     // 自动收尾:关登录窗 + 关捕获对话框 + 成功提示
     await waitFor(() => expect(closeEmbeddedBrowser).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(screen.queryByText('captureWbTitle')).toBeNull())
@@ -1910,8 +1925,8 @@ describe('签到助手页面 · 内嵌浏览器嵌入模式(WB 登录哨兵)', (
       '',
       `/?wb#wb_import=${encodeURIComponent(
         JSON.stringify({
-          cookie: 'session_id=abc123; wb_uid=u-9',
-          accounts: [{ uid: '14f939c3-889b', nickname: '李总' }],
+          imported: 1,
+          failed: [],
           cookie_checkin_ok: true,
         }),
       )}`,
@@ -1919,18 +1934,12 @@ describe('签到助手页面 · 内嵌浏览器嵌入模式(WB 登录哨兵)', (
     createAccount.mockResolvedValue({ id: 11 })
     mockLoadSuccess()
     render(<CheckinPage />)
-    await waitFor(() => expect(createAccount).toHaveBeenCalledTimes(1))
-    const payload = createAccount.mock.calls[0]![0]
-    expect(payload.platform).toBe('workbuddy')
-    expect(payload.jwt).toBe('session_id=abc123; wb_uid=u-9')
-    expect(payload.device_map.login_type).toBe('web')
-    expect(payload.device_map.uid).toBe('14f939c3-889b')
-    expect(payload.device_map.nickname).toBe('李总')
-    expect(payload.name).toBe('李总')
-    expect(payload.group).toBe('')
+    // Rust 直投完成后 hash 只带摘要:页面只负责落地成功提示/刷新/清 hash,不再经 JS 入库
+    await waitFor(() => expect(screen.getByText(/captureWbWebDone/)).toBeTruthy())
+    expect(createAccount).not.toHaveBeenCalled()
+    expect(checkinWorkbuddyWebImport).not.toHaveBeenCalled()
     // 导入前即清 hash:刷新不重导
     expect(window.location.hash).toBe('')
-    await waitFor(() => expect(screen.getByText(/captureWbWebDone/)).toBeTruthy())
     // 结果通道是导航,不是 IPC
     expect(openExternalUrl).not.toHaveBeenCalled()
   })

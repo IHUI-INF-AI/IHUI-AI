@@ -74,7 +74,7 @@ interface MasterActivityPanelProps {
   onFollowupRun?: (run: MasterActivityRun, kind: RunFollowupKind, revisedGoal?: string) => void
 }
 
-const ICON_BTN = `h-6 w-6 shrink-0 rounded-md text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink [&_svg]:size-3.5 ${MASTER_FOCUS_RING}`
+const ICON_BTN = `shrink-0 rounded-md text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink [&_svg]:size-3.5 ${MASTER_FOCUS_RING}`
 const ROW_BUTTON_CLASS = `flex w-full items-start gap-2 rounded-lg bg-master-soft text-left text-master-ink whitespace-normal font-normal transition [&_svg]:size-3.5 ${MASTER_FOCUS_RING}`
 const ROW_CLASS = `${ROW_BUTTON_CLASS} px-2.5 py-2`
 
@@ -291,7 +291,7 @@ export function MasterActivityPanel({
           {onRefresh ? (
             <Button
               variant="icon-muted"
-              size="auto"
+              size="icon-xs"
               type="button"
               onClick={onRefresh}
               aria-label={t('activityRefresh')}
@@ -302,7 +302,7 @@ export function MasterActivityPanel({
           ) : null}
           <Button
             variant="icon-muted"
-            size="auto"
+            size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('activityClose')}

@@ -84,7 +84,7 @@ export function AgentSwarmMonitor({
           <div className="flex items-center rounded-md border border-line-container">
             <Button
               variant={viewMode === 'list' ? 'default' : 'secondary'}
-              size="xs"
+              size="icon-xs"
               type="button"
               onClick={() => setViewMode('list')}
               aria-label={tAria('listViewAriaLabel')}
@@ -95,7 +95,7 @@ export function AgentSwarmMonitor({
             </Button>
             <Button
               variant={viewMode === 'topology' ? 'default' : 'secondary'}
-              size="xs"
+              size="icon-xs"
               type="button"
               onClick={() => setViewMode('topology')}
               aria-label={tAria('topologyViewAriaLabel')}
