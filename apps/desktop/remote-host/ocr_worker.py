@@ -176,10 +176,12 @@ def _ocr_font_path(name):
 _HARMONY_SC = _ocr_font_path("HarmonyOS_Sans_SC.ttf")
 _HARMONY_SC_BD = _ocr_font_path("HarmonyOS_Sans_SC_Bold.ttf")
 _HARMONY_SC_MD = _ocr_font_path("HarmonyOS_Sans_SC_Medium.ttf")
+_HARMONY_SC_LT = _ocr_font_path("HarmonyOS_Sans_SC_Light.ttf")
 _EXACT_FONT_LAT = (
     ("harmonyos", _HARMONY_SC, 0),
     ("harmonyosbd", _HARMONY_SC_BD, 0),
     ("harmonyosmd", _HARMONY_SC_MD, 0),
+    ("harmonyoslt", _HARMONY_SC_LT, 0),
     ("arial", os.path.join(_WIN_FONTS, "arial.ttf"), 0),
     ("calibri", os.path.join(_WIN_FONTS, "calibri.ttf"), 0),
     ("consola", os.path.join(_WIN_FONTS, "consola.ttf"), 0),
@@ -197,6 +199,7 @@ _EXACT_FONT_CJK = (
     ("harmonyos", _HARMONY_SC, 0),
     ("harmonyosbd", _HARMONY_SC_BD, 0),
     ("harmonyosmd", _HARMONY_SC_MD, 0),
+    ("harmonyoslt", _HARMONY_SC_LT, 0),
     ("msyh", os.path.join(_WIN_FONTS, "msyh.ttc"), 0),
     ("msyh1", os.path.join(_WIN_FONTS, "msyh.ttc"), 1),
     ("msyhbd", os.path.join(_WIN_FONTS, "msyhbd.ttc"), 0),
@@ -1398,7 +1401,7 @@ def _visual_exact_layout(text, chars, img, bb, fontcal):
                             continue
                         if tw > (rx1 - xa0 + 1) + 2:
                             continue
-                        r = _exact_layout_best_pos(agray, fontcal, cand, max(0, xa0 - 1), min(rx1 + 1, xa0), y0, y1, min_score=0.955)
+                        r = _exact_layout_best_pos(agray, fontcal, cand, max(0, xa0 - max(3, int(round(size * 0.3)))), min(rx1 + 1, xa0), y0, y1, min_score=0.955)
                         if r is None:
                             continue
                         # A candidate may overlap the previous glyph by one pixel
@@ -2077,14 +2080,14 @@ def _is_cjk(ch):
 
 _LATIN_FULLWIDTH_MAP = str.maketrans({
     "：": ":", "；": ";", "！": "!", "？": "?", "，": ",",
-    "（": "(", "）": ")", "【": "[", "】": "]", "　": " ",
+    "（": "(", "）": ")", "【": "[", "】": "]", "　": " ", "−": "-",
 })
 
 def normalize_punct(text):
     """Normalize ASCII punctuation that is full-width in CJK context."""
     if not text:
         return text
-    text = text.replace("∼", "~")
+    text = text.replace("∼", "~").replace("−", "-")
     out = []
     stack = []
     n = len(text)
