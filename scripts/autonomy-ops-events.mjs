@@ -17,11 +17,12 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, statfsSync, writeFileSync } from 'node:fs'
 import { freemem, totalmem } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, parse, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tls from 'node:tls'
 import { makeCondRecorder } from './lib/selftest-registrant.mjs'
-import { NSSM_EXE } from './lib/nssm-path.mjs'
+import { NSSM_EXE, decodeNssmOutput } from './lib/nssm-path.mjs'
+import { DEVENV_ROOT, legacyPath } from './lib/legacy-paths.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const STATE_FILE = join(ROOT, '.ihui-agent/state/ops-events-state.json')
@@ -49,7 +50,9 @@ function probeService({ service = process.env.IHUI_OPS_SERVICE || 'IHUI-API', ns
   let svc = service
   let whyPrefix = ''
   if (service === 'IHUI-API') {
-    const stateFile = process.env.IHUI_API_BG_STATE || 'D:/DevEnv/ihui-prod/deploy/run/api-bluegreen.json'
+    // 2027-01-02:旧默认值是写死的 D:/DevEnv/... (盘符迁移后不存在 ⇒ 每次读不到状态文件都退回旧名单实例
+    // 'IHUI-API',而它早已停用 ⇒ nssm status 报 Can't open service)。改为从仓库根推导,并保留 env 覆盖。
+    const stateFile = process.env.IHUI_API_BG_STATE || join(ROOT, 'deploy', 'run', 'api-bluegreen.json')
     try {
       const bg = JSON.parse(readFileSync(stateFile, 'utf8'))
       const active = bg?.active === 'green' ? 'green' : 'blue'
@@ -60,7 +63,10 @@ function probeService({ service = process.env.IHUI_OPS_SERVICE || 'IHUI-API', ns
     }
   }
   try {
-    const out = execFileSync(nssm, ['status', svc], { encoding: 'utf8', timeout: 8000, windowsHide: true }).trim()
+    // nssm 的 status 输出也是 UTF-16LE(实测 `S\0E\0R\0V\0I\0C\0E\0_\0R\0U\0N\0N\0I\0N\0G\0`)——按 utf8 读时
+    // 每个字母之间夹 NUL,`/RUNNING/i` 永远失配,活的会被判成「非 RUNNING」fault。统一走 decodeNssmOutput。
+    const buf = execFileSync(nssm, ['status', svc], { timeout: 8000, windowsHide: true })
+    const out = decodeNssmOutput(buf).trim()
     if (/RUNNING/i.test(out)) return result('service', 'ok', [], `${whyPrefix}${svc}=${out}`)
     return result('service', 'fault', [
       {
@@ -72,7 +78,9 @@ function probeService({ service = process.env.IHUI_OPS_SERVICE || 'IHUI-API', ns
       },
     ], `${whyPrefix}${svc}=${out || '(空输出)'}`)
   } catch (e) {
-    return result('service', 'undetermined', [], `nssm status ${svc} 失败:${e?.message ?? e}`)
+    const raw = Buffer.isBuffer(e?.stdout) && e.stdout.length ? e.stdout : Buffer.isBuffer(e?.stderr) ? e.stderr : null
+    const detail = raw ? decodeNssmOutput(raw).trim().slice(0, 200) : String(e?.message ?? e).slice(0, 200)
+    return result('service', 'undetermined', [], `nssm status ${svc} 失败:${detail}`)
   }
 }
 
@@ -105,7 +113,7 @@ async function probeHealth({ url = process.env.IHUI_OPS_HEALTH || 'http://127.0.
 
 /** router 5xx：只读日志尾；没有日志路径 = undetermined，绝不猜。 */
 function probeRouter5xx({ logPath = process.env.IHUI_ROUTER_LOG || '', threshold = 5, tailLines = 400, freshMs = 10 * 60_000, now = Date.now(), lines: injectedLines = null } = {}) {
-  const candidates = [logPath, 'D:/DevEnv/logs/svc-api-router.log'].filter(Boolean)
+  const candidates = [logPath, legacyPath('D:/DevEnv/logs/svc-api-router.log')].filter(Boolean)
   const file = candidates.find((p) => existsSync(p))
   if (!injectedLines && !file) return result('router5xx', 'undetermined', [], `router 日志不可用:${logPath || '(未配置 IHUI_ROUTER_LOG)'}`)
   try {
@@ -143,11 +151,16 @@ function probeRouter5xx({ logPath = process.env.IHUI_ROUTER_LOG || '', threshold
   }
 }
 
-/** 磁盘/内存阈值；只报低于 10% 的项。 */
-function probeResource({ diskRoots = ['C:', 'D:'], minFreePct = 10, memFreePct = 10 } = {}) {
+/** 磁盘/内存阈值；只报低于 10% 的项。盘根从当前仓库/DevEnv 所在盘现推(旧机写死的 D: 在单 C 盘新机上不存在)。 */
+function probeResource({ diskRoots = null, minFreePct = 10, memFreePct = 10 } = {}) {
+  const roots = diskRoots ?? [...new Set([parse(ROOT).root, parse(DEVENV_ROOT).root])]
   const events = []
   const notes = []
-  for (const root of diskRoots) {
+  for (const root of roots) {
+    if (!existsSync(root)) {
+      notes.push(`${root} 不存在⇒跳过(旧机盘符,换盘后无此盘)`)
+      continue
+    }
     try {
       const s = statfsSync(root)
       const freePct = (s.bavail / s.blocks) * 100

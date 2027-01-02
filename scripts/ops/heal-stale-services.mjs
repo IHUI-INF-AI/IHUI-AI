@@ -30,7 +30,7 @@
  * 退出码: 0=无需处置或全部治好 / 1=有升级给人的项 / 2=读数取不到(未判定) / 3=配置坏
  */
 import { legacyPath } from '../lib/legacy-paths.mjs'
-import { resolveNssmExe } from '../lib/nssm-path.mjs'
+import { resolveNssmExe, decodeNssmOutput } from '../lib/nssm-path.mjs'
 import { makeFlagBoolLogger } from '../lib/selftest-registrant.mjs'
 import { readFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -103,13 +103,18 @@ function serviceOf(json, name) {
 }
 
 function nssmStatus(name) {
-  const r = spawnSync(NSSM, ['status', name], { encoding: 'utf8', timeout: 20_000, windowsHide: true })
-  return String(r.stdout ?? '').trim()
+  // nssm status 输出是 UTF-16LE(实测 `S\0E\0R\0V\0I\0C\0E\0_\0R\0U\0N\0N\0I\0N\0G\0`);按 utf8 读会每个字母夹 NUL,
+  // `=== 'SERVICE_RUNNING'` 永假 ⇒ waitRunning 每次都等满 45s 并判"没起来"。统一走 decodeNssmOutput。
+  const r = spawnSync(NSSM, ['status', name], { timeout: 20_000, windowsHide: true })
+  return decodeNssmOutput(r.stdout ?? Buffer.alloc(0)).trim()
 }
 
 function nssmRestart(name) {
-  const r = spawnSync(NSSM, ['restart', name], { encoding: 'utf8', timeout: 90_000, windowsHide: true })
-  return { rc: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim() }
+  const r = spawnSync(NSSM, ['restart', name], { timeout: 90_000, windowsHide: true })
+  return {
+    rc: r.status,
+    out: `${decodeNssmOutput(r.stdout ?? Buffer.alloc(0))}${decodeNssmOutput(r.stderr ?? Buffer.alloc(0))}`.trim(),
+  }
 }
 
 function sleepMs(ms) {

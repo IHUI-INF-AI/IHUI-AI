@@ -53,7 +53,7 @@
  *   IHUI_API_GUARDIAN_DEDUPE_HOURS 发信去重窗口（默认 24）
  */
 import { legacyPath } from './lib/legacy-paths.mjs'
-import { NSSM_EXE } from './lib/nssm-path.mjs'
+import { NSSM_EXE, decodeNssmOutput } from './lib/nssm-path.mjs'
 import { readFileSync, writeFileSync, renameSync, existsSync, appendFileSync, mkdirSync, statSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -224,8 +224,13 @@ function startService(color) {
     execFileSync(NSSM, ['start', svc], { timeout: 30000, windowsHide: true })
     return { ok: true, svc }
   } catch (e) {
-    // nssm 对「已在运行」「已在启动中」会回非 0，这里只记录，不复判
-    const detail = String((e && (e.stderr || e.message)) || e).slice(0, 300)
+    // nssm 对「已在运行」「已在启动中」会回非 0，这里只记录，不复判。
+    // nssm 的 stdout/stderr 是无 BOM 的 UTF-16LE(夹 NUL):按 utf8 直读会产出「I\0H\0U\0I\0…」乱码回执,
+    // 而这条 detail 会进台账并进告警正文(实测 2027-01-02 14:40/14:54 两条 restore 记录全是乱码)⇒ 统一走 decodeNssmOutput。
+    const raw = Buffer.isBuffer(e?.stderr) && e.stderr.length ? e.stderr : Buffer.isBuffer(e?.stdout) ? e.stdout : null
+    const detail = String(raw ? decodeNssmOutput(raw) : (e && (e.stderr || e.message)) || e)
+      .trim()
+      .slice(0, 300)
     return { ok: false, svc, error: detail }
   }
 }
