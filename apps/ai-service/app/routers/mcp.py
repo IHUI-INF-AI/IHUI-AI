@@ -159,7 +159,7 @@ class McpStoreReviewRequest(BaseModel):
 
 
 @router.get("/mcp/tools")
-async def list_tools() -> dict[str, Any]:
+async def list_tools(include_hidden_aliases: bool = Query(False)) -> dict[str, Any]:
     """列出全部 MCP 工具。
 
     2026-12-03(O24)：每条工具附 `itcp` 契约，与 `protocol/itcp-registry.json` 同源。
@@ -170,12 +170,21 @@ async def list_tools() -> dict[str, Any]:
     - declared：注册表可用且这枚工具有条目；
     - absent：注册表可用但确实没有这条；
     - unjudged：注册表本身不可用 —— **不得**读成"没有契约"，要原样透出 reason。
+
+    `include_hidden_aliases`（2027-01-02 补）：默认 False 保持模型广告面不变（`search_web`
+    等旧名仍在 `_MODEL_HIDDEN_TOOL_ALIASES` 里被隐藏）。号池通道（`pool-chat-stream.ts`）
+    把本清单当**查找表**按客户端请求的 `agentTools` 名字取 schema —— 不传 True 时
+    `search_web` 查不到 schema 被静默丢掉，模型只看到 `orchestrate_agents`，
+    网页搜索开关打开也答"没有联网搜索工具"。查找表调用方传 `true`，广告面保持默认。
     """
     from app.core.tool_contract_registry import load_registry
 
     registry = load_registry()
     tools: list[dict[str, Any]] = []
-    for item in (asdict(t) for t in mcp_server.list_tools()):
+    for item in (
+        asdict(t)
+        for t in mcp_server.list_tools(include_hidden_aliases=include_hidden_aliases)
+    ):
         name = str(item.get("name") or "")
         if not registry.usable:
             item["itcp"] = {
