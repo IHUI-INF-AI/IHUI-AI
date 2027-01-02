@@ -11,7 +11,7 @@
  * --font-sans-sc 覆盖成缺少全量 slices 兜底的局部栈；实际首页/聊天页内一遇到局部栈
  * 未覆盖的汉字就回落系统字体，导致同屏字体混杂、不是项目设定的 HarmonyOS Sans SC。
  * 现在不再覆盖字体变量、不再声明独立家族：容器直接沿用根布局 design-token 定义的
- * var(--font-sans)（'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC' + 全量 slices 兜底），
+ * var(--font-sans)（'HarmonyOS Sans SC' + 全量 slices 兜底），
  * 与全站其他页面、AI 面板、桌面端内嵌页同源同字面。
  *
  * 保留 .font-scope-marketing 类名兼容现有首页/聊天页调用点，避免改 DOM 结构。

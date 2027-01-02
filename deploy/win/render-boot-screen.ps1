@@ -14,7 +14,7 @@ $rows = foreach ($p in $ports) {
     "<tr><td>$p</td><td>$(if ($ok) { '监听中' } else { '未监听' })</td></tr>"
 }
 $fontCss = @'
-<style>@font-face{font-family:'HarmonyOS Sans SC UI';src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');font-weight:400;font-display:swap}body{font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}</style>
+<style>@font-face{font-family:'HarmonyOS Sans SC';src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Light.woff2') format('woff2');font-weight:300;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC';src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');font-weight:500;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC';src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');font-weight:600 800;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC';src:url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');font-weight:400;font-display:swap}body{font-family:'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}</style>
 '@
 $html = "<!doctype html><html lang=`"zh-CN`"><head><meta charset=`"utf-8`"><title>IHUI 开机状态</title>$($fontCss)</head><body><h1>IHUI 开机状态</h1><p>生成时间: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')</p><table border=`"1`" cellpadding=`"6`"><tr><th>端口</th><th>状态</th></tr>$($rows -join '')</table></body></html>"
 $file = Join-Path $outDir 'boot-screen.html'

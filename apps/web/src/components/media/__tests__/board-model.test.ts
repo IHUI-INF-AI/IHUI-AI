@@ -109,7 +109,7 @@ describe('画板模型', () => {
     expect(svg).toContain('width="338" height="168"')
     expect(svg).toContain('<title>&lt;产品&amp;脑图&gt;</title>')
     expect(svg).toContain('@font-face')
-    expect(svg).toContain('HarmonyOS Sans SC UI')
+    expect(svg).toContain('HarmonyOS Sans SC')
     expect(svg).toContain('fill="#FEF3C7"')
     expect(svg).toContain('fill="#FFE4E6"')
     expect(svg).toContain('需求 &lt;A&gt;')

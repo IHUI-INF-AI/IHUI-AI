@@ -43,7 +43,7 @@ export const EMPTY_THEME_FORM: ThemeFormData = {
   font: 'HarmonyOS Sans SC',
 }
 
-const FONTS = ['HarmonyOS Sans SC', 'HarmonyOS Sans SC UI']
+const FONTS = ['HarmonyOS Sans SC']
 
 /** 主题创建/编辑页共用的表单与实时预览区。 */
 export function ThemeEditorForm({

@@ -239,9 +239,10 @@ async function generatePdf(markdown, pdfPath) {
 }
 
 const QUOTE_FONT_FILES = [
+  ['300', 'HarmonyOS_SansSC_Light.woff2'],
   ['400', 'HarmonyOS_SansSC_Regular.gb2312-l12.woff2'],
   ['500', 'HarmonyOS_SansSC_Medium.gb2312-l1.woff2'],
-  ['700', 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2'],
+  ['600 800', 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2'],
 ];
 
 function loadQuoteFontCss() {
@@ -253,7 +254,7 @@ function loadQuoteFontCss() {
   if (!dir) return '';
   return QUOTE_FONT_FILES.map(([weight, file]) => {
     const data = readFileSync(path.join(dir, file)).toString('base64');
-    return `@font-face{font-family:'HarmonyOS Sans SC UI';font-style:normal;font-weight:${weight};font-display:block;src:url(data:font/woff2;base64,${data}) format('woff2')}`;
+    return `@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight:${weight};font-display:block;src:url(data:font/woff2;base64,${data}) format('woff2')}`;
   }).join('');
 }
 
@@ -261,7 +262,7 @@ function mdToHtml(md, fontCss = '') {
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const lines = md.split('\n');
   let html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><style>${fontCss}</style><style>
-    body{font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;margin:0;color:#1a1a1a;font-size:13px;line-height:1.6}
+    body{font-family:'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;margin:0;color:#1a1a1a;font-size:13px;line-height:1.6}
     h1{font-size:22px;border-bottom:2px solid #2563eb;padding-bottom:8px;color:#1e3a5f}
     h2{font-size:16px;color:#1e3a5f;margin-top:18px;border-left:4px solid #2563eb;padding-left:8px}
     table{border-collapse:collapse;width:100%;margin:8px 0;font-size:12px}

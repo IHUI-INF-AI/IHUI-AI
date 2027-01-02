@@ -88,7 +88,7 @@ export function isLegacyFontOnlyCss(css) {
 
 /**
  * 公开页字体由 IHUI Public Sans 覆盖全局 --font-sans / --font-sans-sc；
- * 构建产物里混入的纯 HarmonyOS Sans SC / HarmonyOS Sans SC UI @font-face 不会被任何公开页正文命中
+ * 构建产物里混入的纯 HarmonyOS Sans SC / HarmonyOS Sans SC @font-face 不会被任何公开页正文命中
  * （UI 变体只遗留在 EDIX 品牌字体的兜底栈里，EDIX 自带字体正常加载时不会回退），逐条剔除再省约 3.5KB Brotli；
  * EDIX / Lexend / Public Sans Full 等其他字体族保持原样。
  */
@@ -97,7 +97,7 @@ export function stripLegacyFontFaces(css) {
     const m = /font-family:\s*([^;]+);/.exec(rule)
     if (!m) return rule
     const family = m[1].trim().replace(/^["']|["']$/g, '')
-    return family === 'HarmonyOS Sans SC' || family === 'HarmonyOS Sans SC UI' ? '' : rule
+    return family === 'HarmonyOS Sans SC' || family === 'HarmonyOS Sans SC' ? '' : rule
   })
 }
 
