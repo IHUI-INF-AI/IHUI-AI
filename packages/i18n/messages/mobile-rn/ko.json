@@ -753,7 +753,8 @@
       "kindTool": "도구",
       "kindOutput": "출력",
       "kindPending": "대기",
-      "kindError": "오류"
+      "kindError": "오류",
+      "thinkingLabel": "깊은 사고"
     },
     "modelScopeLabel": "모델 공급 범위",
     "modelScopePersonalHint": "내 모델 할당량만 사용",

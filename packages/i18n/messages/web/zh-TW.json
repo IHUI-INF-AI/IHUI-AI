@@ -22588,7 +22588,14 @@
       "clearSearch": "清除搜尋",
       "gestureHint": "單指拖動畫面 · 雙指縮放 · 點節點內按鈕可引用或複製",
       "copy": "複製",
-      "searchRecenter": "回到目前搜尋結果"
+      "searchRecenter": "回到目前搜尋結果",
+      "thinkingLabel": "深度思考",
+      "contextMenuAria": "訊息操作選單",
+      "contextCopySelected": "複製所選",
+      "contextQuoteSelected": "引用所選",
+      "contextSelectAll": "全選",
+      "contextClearSelection": "取消選取",
+      "contextDeleteSelected": "刪除所選"
     },
     "promotionsActiveCount": "{count} 項限時活動進行中",
     "promotionEndsAt": "{time} 結束",

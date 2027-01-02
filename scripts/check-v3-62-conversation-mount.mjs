@@ -107,11 +107,11 @@ const MOUNT_EXITS = [
   {
     lane: 'ui',
     // D77/G-106 的挂载锁。本条不是补登记,而是把 runner 里 onFailHint 早已声称
-    // ("钉 BusinessFormSection 必须真被 MessageList 挂载")从**散文**变成**判据**:
-    // 此前 lanes 里没有这个符号,谁把那张卡从 MessageList 摘掉,提交链上这道门照绿(§0.9 同型)。
+    // ("钉 BusinessFormSection 必须真被 FlowNodeCard 挂载")从**散文**变成**判据**:
+    // 此前 lanes 里没有这个符号,谁把那张卡从 FlowNodeCard 摘掉,提交链上这道门照绿(§0.9 同型)。
     symbol: 'BusinessFormSection',
     ownFile: 'apps/web/src/components/ai/business-form-section.tsx',
-    why: 'D77 对话流业务表单卡的唯一宿主(挂载点 apps/web/src/components/chat/message-list/MessageList.tsx)',
+    why: 'D77 对话流业务表单卡的唯一宿主(挂载点 apps/web/src/components/chat/chat-flow-node-card.tsx)',
   },
   {
     lane: 'service',
@@ -659,7 +659,7 @@ async function runSelfTest() {
     [SIDEBAR_DIR + 'Orphan.tsx']: `export const O=1\n`,
     'apps/web/src/components/sidebar-chat-history.tsx': FIX.host,
     'apps/web/src/components/ai/business-form-section.tsx': FIX.formDef,
-    'apps/web/src/components/chat/message-list/MessageList.tsx': FIX.formCall,
+    'apps/web/src/components/chat/chat-flow-node-card.tsx': FIX.formCall,
     // service 车道:定义文件只含 `def`(定义行**不得**被算成装车),调用点在另一个文件。
     // 这一对是"Python 支有没有牙"的最小结构 —— 少了它,登记服务侧出口会被自己的 def 喂绿。
     'apps/ai-service/app/services/mcp_server.py': FIX.frameDef,
@@ -722,7 +722,7 @@ async function runSelfTest() {
     // A6c D77 lane 的牙:宿主挂载点被摘掉 ⇒ W1 必须点名 BusinessFormSection
     // (没有这条反例,新增 lane 只是把名字写进台账,判据有没有牙无人证明)。
     const noMount = good()
-    delete noMount['apps/web/src/components/chat/message-list/MessageList.tsx']
+    delete noMount['apps/web/src/components/chat/chat-flow-node-card.tsx']
     const r6c = makeFixtureRepo('no-form-mount', noMount)
     dirs.push(r6c)
     const red6c = w1Reds(runCheck({ root: r6c, face: 'head', strict: false }))

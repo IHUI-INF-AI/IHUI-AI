@@ -51,14 +51,28 @@ const AHEAD_REQUESTED = Math.max(1, Number.parseInt(args['ahead-blocks'] || '120
 const LOG = path.join(DATA, 'accel.log')
 // 预取块落盘缓存：1MiB 分块不再常驻 Node 堆，120 路并发时进程内存保持很小；退出/重启自动清空
 const BLOCK_DIR = path.join(DATA, 'block-cache')
+// 空闲标记：无播放并回收完连接后写入，桌面端看门狗看到后把本进程工作集还给系统（空闲常驻内存近 0）
+const IDLE_FILE = path.join(DATA, '.accel-idle')
+let idleMarked = false
+let idleTimer = null
 try {
   fs.rmSync(BLOCK_DIR, { recursive: true, force: true })
+} catch {
+  /* ignore */
+}
+try {
+  fs.rmSync(IDLE_FILE, { force: true })
 } catch {
   /* ignore */
 }
 process.on('exit', () => {
   try {
     fs.rmSync(BLOCK_DIR, { recursive: true, force: true })
+  } catch {
+    /* ignore */
+  }
+  try {
+    fs.rmSync(IDLE_FILE, { force: true })
   } catch {
     /* ignore */
   }
@@ -190,6 +204,51 @@ function log(...parts) {
 const nowSec = () => Date.now() / 1000
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+function anyLiveClient() {
+  if (passthroughActive > 0) return true
+  for (const e of entries.values()) if (e.clients > 0) return true
+  return false
+}
+function markAccelActive() {
+  if (idleTimer) {
+    clearTimeout(idleTimer)
+    idleTimer = null
+  }
+  if (idleMarked) {
+    idleMarked = false
+    try {
+      fs.rmSync(IDLE_FILE, { force: true })
+    } catch {
+      /* ignore */
+    }
+  }
+}
+function markAccelIdle() {
+  idleMarked = true
+  try {
+    fs.writeFileSync(IDLE_FILE, String(Date.now()))
+  } catch {
+    /* ignore */
+  }
+}
+// 空闲去抖：确认没有任何在线播放后再 GC，随后写空闲标记让桌面端裁剪工作集
+function scheduleIdleGc() {
+  if (idleMarked || idleTimer) return
+  idleTimer = setTimeout(() => {
+    idleTimer = null
+    if (anyLiveClient() || inFlightTasks > 0 || allConns.size > 0) return
+    if (typeof global.gc === 'function') {
+      try {
+        global.gc()
+      } catch {
+        /* ignore */
+      }
+    }
+    markAccelIdle()
+  }, 1200)
+  idleTimer.unref?.()
+}
+
 // ---------- 端口健康 ----------
 const ph = new Map()
 for (const p of PORTS) ph.set(p, { fails: 0, badUntil: 0, busy: 0, last: 0, ok: 0, fail: 0 })
@@ -260,6 +319,8 @@ function portRelease(p, ok, hard = false) {
 // ---------- 分块任务表 ----------
 const entries = new Map()
 const allConns = new Set() // 所有 lane 建立的上游 TLS 连接，空闲时统一回收释放原生内存
+let inFlightTasks = 0 // 已领取但还没收尾的通道任务数；>0 说明后台取块/重试还没停，不能裁剪工作集
+let passthroughActive = 0 // 普通 googlevideo 透传中的请求数；透传期间同样不能判定为空闲
 function getEntry(url, host, path) {
   let e = entries.get(url)
   if (!e) {
@@ -877,12 +938,19 @@ async function lane(lid) {
     }
     idleSince = 0
     const { e, idx } = task
+    inFlightTasks += 1
     const t0 = nowSec()
     let ok = false
     let err = ''
     let lastPort = null
     const tried = new Set()
     for (let attempt = 0; attempt < 5; attempt++) {
+      if (e.clients <= 0) {
+        // 播放端已断开：放弃还在重试的块任务，尽快停掉后台取流，避免断开后继续开连接
+        e.claimed.delete(idx)
+        ok = true
+        break
+      }
       let curHost = e.host
       let curPath = e.path
       let port = null
@@ -1076,26 +1144,12 @@ async function lane(lid) {
       if ((e.tries.get(idx) || 0) >= 8) e.tries.set(idx, 8)
       log('lane fail', lid, idx, err, lastPort || '', '')
     }
+    inFlightTasks -= 1
   }
 }
 
 // ---------- 后台维护 ----------
 function gcLoop() {
-  let gcTimer = null
-  let hadLive = false
-  const scheduleGc = () => {
-    if (typeof global.gc !== 'function') return
-    if (gcTimer) clearTimeout(gcTimer)
-    gcTimer = setTimeout(() => {
-      gcTimer = null
-      try {
-        global.gc()
-      } catch {
-        /* ignore */
-      }
-    }, 1200)
-    gcTimer.unref?.()
-  }
   setInterval(() => {
     const now = nowSec()
     for (const e of [...entries.values()]) {
@@ -1106,21 +1160,7 @@ function gcLoop() {
       }
     }
     // 没有在线播放时把全部上游 TLS 连接一并收掉，释放 socket 占用的原生内存；下次播放再按需重建
-    let live = false
-    for (const e of entries.values()) {
-      if (e.clients > 0) {
-        live = true
-        break
-      }
-    }
-    if (live) {
-      hadLive = true
-      return
-    }
-    if (hadLive) {
-      hadLive = false
-      scheduleGc()
-    }
+    if (anyLiveClient()) return
     if (allConns.size) {
       const n = allConns.size
       for (const c of [...allConns]) {
@@ -1132,9 +1172,9 @@ function gcLoop() {
       }
       allConns.clear()
       log(`closed idle upstream conns=${n}`)
-      // 连接关闭后等通道清掉引用，再主动回收一次 V8/Buffer 包装对象；多次关闭会去抖成一次
-      scheduleGc()
     }
+    // 关闭连接后等通道收尾并清掉引用，再主动回收 V8/Buffer 包装对象，并写空闲标记
+    if (inFlightTasks === 0) scheduleIdleGc()
   }, 5000)
 }
 function healthLoop() {
@@ -1206,6 +1246,7 @@ function writeAll(sock, buf) {
 }
 
 async function serveVideo(tlsSock, hostname, reqPath, hdrs, method, reader) {
+  markAccelActive()
   const url = `https://${hostname}${reqPath}`
   let reqAlt = altKeyOf(url)
   if (reqAlt && !ALT_KEYS.has(reqAlt)) {
@@ -1214,7 +1255,12 @@ async function serveVideo(tlsSock, hostname, reqPath, hdrs, method, reader) {
     refreshActivePorts()
   }
   if (!reqAlt || !ALT_KEYS.has(reqAlt)) {
-    return passthroughVideo(tlsSock, hostname, reqPath, hdrs, method, reader)
+    passthroughActive += 1
+    try {
+      return await passthroughVideo(tlsSock, hostname, reqPath, hdrs, method, reader)
+    } finally {
+      passthroughActive -= 1
+    }
   }
   const e = getEntry(url, hostname, reqPath)
   e.clients += 1
@@ -1426,6 +1472,8 @@ function main() {
   })
   srv.listen(LISTEN_PORT, '127.0.0.1', () => {
     log('listening on', LISTEN_PORT, 'lanes', LANES)
+    // 启动后无播放即视为空闲，让桌面端把空闲运行时工作集裁掉
+    markAccelIdle()
   })
 }
 

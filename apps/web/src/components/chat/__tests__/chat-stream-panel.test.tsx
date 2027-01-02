@@ -21,8 +21,8 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => `chat.${key}`,
 }))
 
-vi.mock('@/components/chat/message-list/MessageList', () => ({
-  MessageList: (props: { messages: unknown[]; isStreaming?: boolean }) => (
+vi.mock('@/components/chat/chat-scroll-stream', () => ({
+  ChatScrollStream: (props: { messages: unknown[]; isStreaming?: boolean }) => (
     <div
       data-testid="chat-stream-message-list"
       data-count={props.messages.length}

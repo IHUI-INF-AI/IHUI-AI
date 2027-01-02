@@ -46,7 +46,7 @@ vi.mock('@/components/ai/markdown-stream', () => ({
   },
 }))
 
-vi.mock('@/components/chat/message-list/ChatEmptyState', () => ({
+vi.mock('@/components/chat/ChatEmptyState', () => ({
   ChatEmptyState: (props: { emptyTitle: string; emptyHint: string }) => (
     <div data-testid="flow-empty">
       {props.emptyTitle}:{props.emptyHint}
@@ -199,7 +199,9 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
       />,
     )
     expect(screen.getByTestId('chat-flow-canvas').getAttribute('data-flow-node-count')).toBe('2')
-    let outputs = screen.getAllByTestId('flow-markdown')
+    let outputs = Array.from(
+      document.querySelectorAll('[data-flow-node-kind="output"] [data-testid="flow-markdown"]'),
+    )
     expect(outputs).toHaveLength(1)
     expect(outputs[0]?.getAttribute('data-streaming')).toBe('1')
 
@@ -210,7 +212,9 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
       />,
     )
     expect(screen.getByTestId('chat-flow-canvas').getAttribute('data-flow-node-count')).toBe('3')
-    outputs = screen.getAllByTestId('flow-markdown')
+    outputs = Array.from(
+      document.querySelectorAll('[data-flow-node-kind="output"] [data-testid="flow-markdown"]'),
+    )
     expect(outputs).toHaveLength(2)
     expect(outputs[1]?.textContent).toBe('第二段继续流出')
     expect(outputs[1]?.getAttribute('data-streaming')).toBe('1')
@@ -759,12 +763,160 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     )
     expect(screen.queryByTestId('flow-node-regenerate-a1-c-0')).toBeNull()
     const regen = screen.getByTestId('flow-node-regenerate-a2-c-0')
-    expect(regen.textContent).toBe('重新生成')
+    expect(regen.getAttribute('aria-label')).toBe('重新生成')
+    expect(regen.querySelector('svg')).toBeTruthy()
     fireEvent.click(regen)
     expect(onRetry).toHaveBeenCalledWith('a2')
 
     rerender(<ChatFlowCanvas messages={messages} isStreaming onRetry={onRetry} />)
     expect(screen.queryByTestId('flow-node-regenerate-a2-c-0')).toBeNull()
+  })
+
+  it('输入与输出框对标 Qoder：不再渲染类型徽章/标题行/时间,输出保留圆角气泡,正文字号 14px', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一问', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段回答' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    const user = document.querySelector('[data-flow-node="u1-u-0"]')
+    expect(user?.textContent).not.toContain('你输入')
+    expect(user?.className).toContain('rounded-2xl')
+    expect(user?.className).toContain('bg-muted-soft')
+    const output = document.querySelector('[data-flow-node="a1-c-0"]')
+    expect(output?.textContent).not.toContain('AI 输出')
+    expect(output?.className).toContain('rounded-2xl')
+    expect(output?.className).toContain('border-line-container')
+    expect(output?.className).toContain('bg-card')
+    const outputBody = output?.querySelector('[data-flow-selectable="true"]')
+    expect(outputBody?.getAttribute('style')).toContain('--text-strong: 14px')
+  })
+
+  it('思考框默认折叠成「深度思考」一行,点开显示浅色圆角框正文,再点收起', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[assistantMessage({ id: 'a1', reasoning: '先读取文件再回答', content: '结论' })]}
+        isStreaming={false}
+      />,
+    )
+    const node = document.querySelector('[data-flow-node="a1-r"]')
+    expect(node?.getAttribute('data-flow-collapsed')).toBe('1')
+    expect(node?.textContent).toContain('深度思考')
+    expect(node?.textContent).not.toContain('先读取文件再回答')
+    fireEvent.click(screen.getByRole('button', { name: '深度思考' }))
+    expect(node?.getAttribute('data-flow-collapsed')).toBeNull()
+    expect(node?.textContent).toContain('先读取文件再回答')
+    expect(node?.querySelector('.rounded-2xl')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '深度思考' }))
+    expect(node?.getAttribute('data-flow-collapsed')).toBe('1')
+  })
+
+  it('AI 输出气泡带点赞/点踩(与消息流同组件)，用户气泡与流式中不显示', () => {
+    const { rerender } = render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一问', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段回答' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    expect(document.querySelector('[data-testid="message-feedback-like-a1"]')).toBeTruthy()
+    expect(document.querySelector('[data-testid="message-feedback-dislike-a1"]')).toBeTruthy()
+    expect(document.querySelector('[data-testid="message-feedback-like-u1"]')).toBeNull()
+    rerender(
+      <ChatFlowCanvas messages={[assistantMessage({ id: 'a1', content: '第一段回答' })]} isStreaming />,
+    )
+    expect(document.querySelector('[data-testid="message-feedback-like-a1"]')).toBeNull()
+  })
+
+  it('用户气泡带「编辑」按钮(复用消息编辑弹窗)，AI 输出气泡没有', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一问', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段回答' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    const userNode = document.querySelector('[data-flow-node="u1-u-0"]')
+    const outputNode = document.querySelector('[data-flow-node="a1-c-0"]')
+    expect(userNode?.querySelector('button[aria-label="编辑"]')).toBeTruthy()
+    expect(outputNode?.querySelector('button[aria-label="编辑"]')).toBeNull()
+  })
+
+  it('气泡底部带「更多」菜单(与经典流同一份 moreItems)：点开后出现钉选/收藏/回复/评论/删除', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一问', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段回答' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    const more = document.querySelector('[data-testid="flow-node-more-u1-u-0"]')
+    expect(more).toBeTruthy()
+    fireEvent.click(more as Element)
+    expect(document.querySelector('[data-testid="message-pin-u1"]')).toBeTruthy()
+    expect(document.querySelector('[data-testid="message-reply-u1"]')).toBeTruthy()
+    expect(document.querySelector('[data-testid="message-delete-u1"]')).toBeTruthy()
+  })
+
+  it('输出气泡支持可见性收起(眼睛按钮)与消息样式菜单，用户气泡也带样式菜单', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一问', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段回答' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    expect(document.querySelector('[data-testid="message-style-u1"]')).toBeTruthy()
+    expect(document.querySelector('[data-testid="message-style-a1"]')).toBeTruthy()
+    const eye = document.querySelector('[data-testid="flow-node-visibility-a1-c-0"]')
+    expect(eye).toBeTruthy()
+    const body = document.querySelector('[data-flow-node="a1-c-0"] [data-flow-selectable="true"]')
+    expect(body?.className).not.toContain('max-h-20')
+    fireEvent.click(eye as Element)
+    expect(body?.className).toContain('max-h-20')
+    fireEvent.click(eye as Element)
+    expect(body?.className).not.toContain('max-h-20')
+  })
+
+  it('节点支持右键菜单与多选：全选选中全部节点，复制所选拿到拼接正文，取消选择清空', async () => {
+    vi.mocked(copyTextToClipboard).mockClear()
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一问', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段回答' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    const userNode = document.querySelector('[data-flow-node="u1-u-0"]') as Element
+    fireEvent.contextMenu(userNode)
+    expect(document.querySelector('[data-testid="flow-context-menu"]')).toBeTruthy()
+    fireEvent.click(document.querySelector('[data-testid="flow-context-select-all"]') as Element)
+    expect(document.querySelectorAll('[data-flow-node-selected="1"]').length).toBeGreaterThanOrEqual(2)
+
+    const outputNode = document.querySelector('[data-flow-node="a1-c-0"]') as Element
+    fireEvent.contextMenu(outputNode)
+    fireEvent.click(document.querySelector('[data-testid="flow-context-copy"]') as Element)
+    await waitFor(() => expect(copyTextToClipboard).toHaveBeenCalledTimes(1))
+    const copiedText = vi.mocked(copyTextToClipboard).mock.calls[0]?.[0] ?? ''
+    expect(copiedText).toContain('第一问')
+    expect(copiedText).toContain('第一段回答')
+
+    fireEvent.contextMenu(userNode)
+    fireEvent.click(document.querySelector('[data-testid="flow-context-clear"]') as Element)
+    expect(document.querySelectorAll('[data-flow-node-selected="1"]').length).toBe(0)
   })
 })
 

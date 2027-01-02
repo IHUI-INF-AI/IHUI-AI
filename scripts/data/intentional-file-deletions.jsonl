@@ -361,7 +361,6 @@
 {"path":"apps/miniapp-taro/mobile-rn/assets/images/logo-dark.png","reason":"2026-11-11 收敛补录:origin/main 提交 c33dd54e9b(chore(repo): 移除 miniapp-taro 下误提交的 mobile-rn 资产副本 13MB 无任何引用)已推删除本文件;本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/miniapp-taro/mobile-rn/assets/images/logo.png","reason":"2026-11-11 收敛补录:origin/main 提交 c33dd54e9b(chore(repo): 移除 miniapp-taro 下误提交的 mobile-rn 资产副本 13MB 无任何引用)已推删除本文件;本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/miniapp-taro/mobile-rn/assets/images/logo.svg","reason":"2026-11-11 收敛补录:origin/main 提交 c33dd54e9b(chore(repo): 移除 miniapp-taro 下误提交的 mobile-rn 资产副本 13MB 无任何引用)已推删除本文件;本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL2RiL2NvemUtY2hhdC1xdWVyaWVzLnRz","reason":"2026-11-11 收敛补录:origin/main 提交 e9bf534933 重新落地 旧平台-chat-queries.ts 的有意删除(404 端点后的死查询层,2026-11-09 白名单),c13291363f 已清悬空 vi.mock 引用;本侧从未改动;删除随合并传播,合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/src/lib/relay-chat-stream.ts","reason":"2026-11-13 收敛补录:origin/main 提交 1b2184d99fdc(feat(cli): 接通两处断链 —— cost-approval 进预算闸、listWakeableTurns 进 turn/parked)已推删除本文件;本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/src/components/ai/__tests__/engine-mode-header-mount.test.ts","reason":"2026-11-16 收敛补录:origin/main 已推删除 AI 模式切换三件套(产品侧彻底取消 AI 模式切换,用户口径见 AGENTS),本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/src/components/chat/__tests__/engine-mode-control.test.tsx","reason":"2026-11-16 收敛补录:origin/main 已推删除 AI 模式切换三件套(产品侧彻底取消 AI 模式切换,用户口径见 AGENTS),本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
@@ -421,51 +420,11 @@
 {"path":"apps/web/src/lib/__tests__/update-manifest-verify.test.ts","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
 {"path":"apps/web/src/lib/update-manifest-verify.ts","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用;knip-baseline.json 陈旧路径已同笔摘除","until":null}
 {"path":"apps/miniapp-taro/src/pages/circle/detail.css","reason":"2026-11-28 收敛补录:origin/main 0fe1e59473(fix(miniapp): RN↔小程序 10 个手写页全部改壳承载)已删除该路径;本席相对共同基底 68201c4bffa 未改动,删除随零丢失合并传播;落地树 0 真实引用(grep detail.css 于 pages/circle 零命中)","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9fX3Rlc3RzX18vY296ZS1jYXJkLWNvbnZlcnQudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9fX3Rlc3RzX18vY296ZS1jaGF0LWhpc3RvcnktYXV0aHoudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9jb3plLWVjb3N5c3RlbS50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9jb3plLW9hdXRoLnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9jb3plLXRlc3QudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9jb3plLXZhcmlhYmxlcy50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9jb3plLnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9hZG1pbi9hZ2VudHMvQ296ZUNvbmZpZ0RpYWxvZy50c3g=","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9hZG1pbi9hZ2VudHMvQ296ZUNvdmVyYWdlRGlhbG9nLnRzeA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9hZG1pbi9kZXZlbG9wZXIvRGV2ZWxvcGVyQ296ZURpYWxvZy50c3g=","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9hZG1pbi9kZXZlbG9wZXIvRGV2ZWxvcGVyQ296ZVRhYmxlLnRzeA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9hZG1pbi9kZXZlbG9wZXIvdXNlRGV2ZWxvcGVyQ296ZS50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/app/(main)/admin/variables/VariableDialog.tsx","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/app/(main)/admin/variables/VariableTable.tsx","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/app/(main)/admin/variables/helpers.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/app/(main)/admin/variables/page.tsx","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/app/(main)/admin/variables/types.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9jb21wYXJlL2lodWktdnMtY296ZS9wYWdlLnRzeA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvYWdlbnRzL0NvemVQdWJsaWNQYW5lbC50c3g=","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvYWkvY296ZS1hZ2VudC1wYW5lbC50c3g=","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc2NyaXB0cy9jb3plLXN5bmMtYWxsLnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL2xpYi9jb3plLWJvdC1jb25maWcudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL2xpYi9jb3plLWludGVncmF0aW9uLnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL2xpYi9jb3plLW9ubGluZS1pbmZvLnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL3NlcnZpY2VzL19fdGVzdHNfXy9jb3plLWJvdC1jb25maWcudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL3NlcnZpY2VzL2NvemUtYXV0aC11dGlscy50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL3NlcnZpY2VzL2NvemUtYm90LXN5bmMudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvc3JjL3NlcnZpY2VzL2NvemUtb2F1dGgtYXBwcy50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvdGVzdHMvY296ZS1vbmxpbmUtaW5mby1tYXAudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvdGVzdHMvY296ZS12YXJpYWJsZXMtYWRtaW4tZ2F0ZS50ZXN0LnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvdGVzdHMvZi0yMDMtY296ZS1iaWxsaW5nLnRlc3QudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvdGVzdHMvZi01NC1jb3plLWNoYXQtaGlzdG9yeS1vd25lcnNoaXAudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvdGVzdHMvZjI3MC1jb3plLXRva2VuLWNhY2hlLnRlc3QudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9hcGkvdGVzdHMvZjQ3NC1jb3plLXNzZS10aW1lb3V0LnRlc3QudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"YXBwcy9tb2JpbGUtcm4vc3JjL2FwaS9jb3plLnRz","reason":"2026-11-29 收敛补录:origin/main 在去旧平台命名重构中已删除该 旧平台 客户端封装,替代为 agent-platform.ts;落地树内 3 处所谓引用全是路径字面量(openapi 文档、测试 URL、admin-content 注释),无一处 import/require,删除不破构建","until":null}
-{"pathB64":"YXBwcy93ZWIvcHVibGljL2Zvb3Rlci9hd3NwL2NvemUucG5n","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"cGFja2FnZXMvYXBpLWNsaWVudC9zcmMvZW5kcG9pbnRzL2NvemUudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"cGFja2FnZXMvYXBpLWNsaWVudC9zcmMvZW5kcG9pbnRzL2NvemUudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"cGFja2FnZXMvZGF0YWJhc2UvZHJpenpsZS8wMDQxX2FnZW50c19jb3plX2ZpZWxkcy5zcWw=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"cGFja2FnZXMvZGF0YWJhc2UvZHJpenpsZS8yMDI2MTExNDAzMDAwMF9jb3plX3ZhcmlhYmxlc19ib3RfbmFtZV91bmlxLnNxbA==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"cGFja2FnZXMvZGF0YWJhc2UvZHJpenpsZS8yMDI2MTExNDA5MTMwMF9jb3plX3ZhcmlhYmxlc19ib3RfbmFtZV91bmlxLnNxbA==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"cGFja2FnZXMvZGF0YWJhc2UvZHJpenpsZS8yMDI2MTEyODAzMDAwMF9hZ2VudHNfY296ZV9mdWxsX2NvbmZpZy5zcWw=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"cGFja2FnZXMvZGF0YWJhc2Uvc3JjL3NjaGVtYS9jb3plLWNoYXQtaGlzdG9yeS50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"cGFja2FnZXMvc2hhcmVkL3NyYy9jb25zdGFudHMvY296ZS50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
-{"pathB64":"cGFja2FnZXMvdHlwZXMvc3JjL2NvemUudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/public/agents/agent/7485228252882255910.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/public/agents/agent/7488630407391772711.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/public/agents/agent/7488630900776321065.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
@@ -18304,16 +18263,7 @@
 {"path":"apps/web/src/components/download/InstallCommandBlock.tsx","reason":"2026-12-29 撤下终端命令安装卡片，安装引导恢复双击 DMG 图文，旧命令复制组件物理删除不再恢复"}
 {"path":"apps/web/src/tests/download-macos-install.test.ts","reason":"2026-12-29 终端一键安装方案已撤回，对应脚本回归测试物理删除，恢复双击 DMG 引导测试" }
 {"path":"apps/api/src/services/store-session-chrome-probe.ts","reason":"已被 Chrome 指纹 HTTP/2 纯 Node 探测实现 store-session-stealth-probe.ts 取代，不再被任何模块引用"}
-{"reason":"旧侧栏启动器与旧测试随入口迁移删除","pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvc2lkZWJhci9TaWRlYmFyU2t5ZGl2ZUxhdW5jaGVyLnRzeA=="}
-{"reason":"旧侧栏启动器与旧测试随入口迁移删除","pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvc2lkZWJhci9fX3Rlc3RzX18vU2lkZWJhclNreWRpdmVMYXVuY2hlci50ZXN0LnRzeA=="}
 {"path":"apps/web/src/lib/fiat-recharge-channel.ts","reason":"支付渠道清单已收口到共享模块，旧 fiat-recharge-channel.ts 无引用物理删除，不再恢复"}
-{"reason":"旧名称退场：程序统一改名自有名称小方，旧路径随迁移删除","pathB64":"YXBwcy9kZXNrdG9wL3NyYy10YXVyaS9wZXJtaXNzaW9ucy9hdXRvZ2VuZXJhdGVkL2Rlc2t0b3Bfc2t5ZGl2ZV9zZXR0aW5nc19nZXQudG9tbA=="}
-{"reason":"旧名称退场：程序统一改名自有名称小方，旧路径随迁移删除","pathB64":"YXBwcy9kZXNrdG9wL3NyYy10YXVyaS9wZXJtaXNzaW9ucy9hdXRvZ2VuZXJhdGVkL2Rlc2t0b3Bfc2t5ZGl2ZV9zZXR0aW5nc19zZXRfY29tcHV0ZXJfY29udHJvbC50b21s"}
-{"reason":"旧名称退场：程序统一改名自有名称小方，旧路径随迁移删除","pathB64":"YXBwcy9kZXNrdG9wL3NyYy10YXVyaS9zcmMvZGVza3RvcF9za3lkaXZlX3NldHRpbmdzLnJz"}
-{"reason":"旧名称退场：程序统一改名自有名称小方，旧路径随迁移删除","pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvbGF5b3V0L1NreWRpdmVMYXVuY2hlci50c3g="}
-{"reason":"旧名称退场：程序统一改名自有名称小方，旧路径随迁移删除","pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvbGF5b3V0L19fdGVzdHNfXy9Ta3lkaXZlTGF1bmNoZXIudGVzdC50c3g="}
-{"reason":"旧名称退场：程序统一改名自有名称小方，旧路径随迁移删除","pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvc2lkZWJhci9fX3Rlc3RzX18vc2lkZWJhci1kZXNrdG9wLXNreWRpdmUudGVzdC50cw=="}
-{"reason":"旧名称退场：程序统一改名自有名称小方，旧路径随迁移删除","pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvc2lkZWJhci9zaWRlYmFyLWRlc2t0b3Atc2t5ZGl2ZS50cw=="}
 {"reason":"旧外部对标文档退场：内容已中性化为自有桌面操控能力说明并迁移","pathB64":"ZG9jcy9hcmNoaXRlY3R1cmUvc2t5ZGl2ZS1vZmZpY2lhbC1wYXJpdHkubWQ="}
 {"path":"apps/api/tests/wallet-routes.real.test.ts","reason":"重构/清理已确认整文件有意删除，不在复活范围"}
 {"path":"apps/web/src/components/canvas/canvas-appearance.ts","reason":"重构/清理已确认整文件有意删除，不在复活范围"}
@@ -18394,8 +18344,6 @@
 {"path":"深度清理Git仓库垃圾文件.md","reason":"8770778c46 移除根目录含旧代码托管平台记录的临时分析文档时删了它但只登记了归档路径，补登根路径防复活"}
 {"path":"apps/miniapp-taro/src/components/ScrollEdgeFades.tsx","reason":"滚动边缘淡出遮罩与同族 BottomFadeMask 合并：实现并入 BottomFadeMask 文件作具名导出，3 个消费方与溢出单测同步改引用，删除独立组件文件"}
 {"path":"apps/miniapp-taro/src/components/AigcVideoInline.tsx","reason":"仅被 AIGC 列表页注入的视频内联渲染器，迁至页面包内作页面私有平台适配器（aigc-video-inline.tsx），列表页与壳页源码测试同步改引用，删除全局组件文件"}
-{"path":"rescue/prod-foreign-20261206-tree/scripts/autonomy-cycle.mjs","reason":"历史外来改动快照目录清理：重复旧脚本从 rescue 快照中移除，已由主线正式脚本取代，删除以精简仓内容量"}
-{"path":"rescue/prod-foreign-20261206-tree/scripts/push-dual.mjs","reason":"历史外来改动快照目录清理：重复旧脚本从 rescue 快照中移除，已由主线正式脚本取代，删除以精简仓内容量"}
 {"path":"rescue/prod-foreign-20261206-tree/scripts/autonomy-cycle.mjs","reason":"ea449b7619 清理归档与 README 中旧代码托管平台残留记录时删了它，补登防复活台账"}
 {"path":"rescue/prod-foreign-20261206-tree/scripts/push-dual.mjs","reason":"ea449b7619 清理归档与 README 中旧代码托管平台残留记录时删了它，补登防复活台账"}
 {"path":"apps/miniapp-taro/src/components/AuthReadyGate.tsx","reason":"小程序薄包装组件收拢：能力由唯一承载模块直接复用共享实现，删除重复独立组件文件"}
@@ -18456,409 +18404,117 @@
 {"path":"scripts/data/hover-lift-single-source-allowlist.json","reason":"浮起守门改为零豁免直判，删除空的具名豁免台账"}
 {"path":"scripts/data/miniapp-interaction-allowlist.json","reason":"小程序交互卫生门改为零豁免直判，删除空的allowlist台账"}
 {"path":"scripts/data/ai-task-bare-exemptions.json","reason":"移除空转豁免台账:唯一服务端 helper 已迁共享 spawn,裸调用零容忍"}
-{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Regular.core.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Regular.rest.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Medium.core.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Medium.rest.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Bold.core.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Bold.rest.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Light.subset.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/web/public/fonts/HarmonyOS_SansSC_Thin.subset.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/web/public/fonts/HarmonyOS_SansSC_home-subset-v1-400.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/web/public/fonts/HarmonyOS_SansSC_home-subset-v1-500.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/web/public/fonts/HarmonyOS_SansSC_home-subset-v1-700.woff2", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/api/src/assets/fonts/HarmonyOS_Sans_SC_OfflineSubset.ttf", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path": "apps/mobile-rn/assets/fonts/AlimamaFangYuanTiVF-Thin.ttf", "reason": "字体统一为HarmonyOS Sans SC官方完整四档字库，清理旧切片与离线子集及非本品牌字库"}
-{"path":"deploy/win/public-edge/fonts/PublicFull-400-05a9a1c30443.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicFull-500-e6b180f6c1d8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicFull-700-9988350d2e33.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-00b4df98a7f2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-03e99b4b3715.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-06b7754fbe09.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-099a4b399beb.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-0a07418cd50f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-0f0c74054fd4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-1c6c3342b9dd.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-1e8a56e6bf4e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-24190721765a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-27b2c533eec5.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-28140aea90e6.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-2a12c448c9e6.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-2efcdcc5dc18.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-31545ad76f0f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-3485e5d6cee8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-3639fe0bdbf0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-37684449b8d6.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-37f200120d38.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-38f83d200a8f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-394e2251eec0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-3979c7f76c10.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-3a335356f1e8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-3cde3cdcd708.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-3ee261d56da6.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-3f24e1302a5b.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-4080bffa1e39.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-41acf7a6e496.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-4732e2d02904.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-474c488008a6.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-475cffcacfee.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-490e666dbe32.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-49c6734304ac.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-4ac283d3c642.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-4aeb8b3ce76e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-4fd7e3e4c91d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-51a88c8a0c5f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-531ce52add60.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-536a4a3fb014.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-5649c0fa5cb0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-56f5f610ac8d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-58afd301d401.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-598d88e4b336.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-5c3ae4dfacfc.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-5c50ade07b1a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-5df09cbc196f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-5e7bcc064225.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-5eed9f5f3167.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-5f1cbf596af4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-650dab561bf0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-65c6990d2ab1.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-67505a8eb7fa.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-67924750ca28.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-67cd13b24182.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-6c41df54fb04.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-6cc1394405b2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-6d1c7159e9f4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-70e91d67d8b3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-73701caed228.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-7527bb6e83eb.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-76da71620940.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-772d938b892e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-7a75b5f07f45.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-7a932a9ad3f3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-7e5d050d11aa.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-7e7b1388faaa.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-81652dfd919a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-818c44702eaa.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-86ec193dfa66.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-86f07648ca94.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-8bfbd5d4bd32.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-8c9431afc992.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-8cb77643f076.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-8ea871e8abad.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-914a156e2ff7.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-922b54091f51.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-95a3cafe8540.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-96d27fbe8a3c.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-9f30bf798057.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-9f8e74871d37.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-a00280be946b.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-a1423c3f845b.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-a29b5aae0fd0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-a4df4ea8376b.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-a76e8cfccbf2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-a85aa3da1c21.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-aa9af481129a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-aab4e9552618.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-abaa0b5a5133.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-b2436a172ec3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-b5c01ee0b979.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-b63580e02737.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-b7207593e1f0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-b8e233e87dc9.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-b9cb9ecdb7fb.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-bbaa63ee2855.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-bccf57964c84.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-bd4e7432561e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-c551e3f35102.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-c7a1b54a7404.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-c7ce5c92f87c.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-c83963ca9d81.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-ca119c4010b6.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-d35b0916f36f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-d35f1bd68131.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-d52fa39b0806.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-d62545e64e4a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-dc6e9a96f3e8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-ddb65b4bd886.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-e3c5ec50ccc7.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-e4daff06edbc.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-e5282c139ebb.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-e601bc2ff3d2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-e62b2cc89ab5.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-e8808fcb3856.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-e88d7688d4db.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-ed4efbffb2e2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-ed920c83d583.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-eda3e8d642f1.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-edbe1e5dcad6.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-edde5ffa50c5.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-ee11c068a764.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-f00d449f1504.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-f5c89ef94b35.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-f86f4c753d4f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-fc945f90d8f2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-fd41bbae9cc5.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-400-feead91d1585.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-04da3b9b19da.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-0716a4aec599.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-07d577042e37.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-08a4984ba742.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-0dc2a246f16a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-0dfa0787f4fc.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-10f6aa3ba9e0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-115e2e9f2a99.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-14c647f55733.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-180e36b400b9.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-1a643e7299ca.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-20e3f037226a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-20fbba0ebfa7.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-221f03da028d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-2322b9ec863a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-25227a10857f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-26883371a15d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-29f5635826cc.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-2a0856a26693.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-2c0ba2acfff5.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-2c94aa349bcc.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-2d3d2a45b6a8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-30227b96cfc8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-30591bcaefa3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-3121cd819d75.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-323404fa06f0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-33c3729ea31f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-36ac1627c4a3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-370877b21608.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-39c9d357e130.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-3a62ec73410a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-3d3e484d8f5b.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-3d9b52454eee.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-40e9e67c01d7.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-43794212c3bb.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-4628442644b4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-47948d11cab0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-4ccdca37e77d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-527a8d321298.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-55ca27d0d8bf.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-58cbaa353f70.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-59a5b615df65.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-5b60165e07f4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-5e060aadb246.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-609c8a46f405.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-637d57f53c59.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-645f745d8188.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-67750ce6260f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-68debf3e2bb4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-6ba3071672e2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-6bfb926f7f9f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-7134d29415e8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-71688c2e3096.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-770a56f00a5c.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-7b342ea28588.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-7bd055865e3c.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-7cce8bac9d79.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-7d07241de3f8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-81b1b5341ccb.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-82a2ba396e40.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-82c84714e6df.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-87368f169f52.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-87f06b2975ef.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-8b3b562e117c.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-90cad13b7045.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-9264c30f4c01.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-96f7cf9e0eff.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-9ab93a1ae4ea.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-a238d2163f93.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-a46e1c1e8071.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-ae6b1f1fb225.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-b6a0965c9c6d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-b95d958b32be.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-bb35dc7d414e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-be19e75629c6.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-be75bd621253.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-c1e58baa04b4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-c4d39b766acd.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-c5a46cbf5042.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-c710ddb4ac17.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-d0d8058ffa1e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-d74a90b72fb9.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-d80788c692b1.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-d96f2e0e325f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-db9ca91539b2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-dc55197fbaed.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-e3666eadf9f4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-e6d80c215f29.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-e7f98e1338a4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-eea0c465e655.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-f0b4203e832e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-f1895cab9760.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-f2c1d65425e0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-f48706bd8e03.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-500-fdc9bfb08407.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-026c14fa2651.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-042f4d4fd5a1.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-05382b480b7f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-08df674d690d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-0a01bf79c088.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-0ba3e0b3e6a3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-0e0ce807093f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-1029cd4d8dd3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-15ab74525d97.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-1a7915134e1d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-1be10a4b92cc.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-1dade6a237e0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-1dfcfeda67a6.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-1f6b68d8e3be.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-1fcfc7343c8d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-29a2a92209c9.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-2c1895508db4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-2d508df41db3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-2dda661dcd3e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-2ed70dd360d1.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-3632226bd199.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-36b9aea02551.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-3a3b293f5d39.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-3eafd614a7b9.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-40040d206ca8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-42d5840f4751.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-43e611d8c0e2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-43f75e905289.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-4562b39cf209.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-48132f9bd3e2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-487a52674c3b.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-4971d59c5e7d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-49dd77244c24.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-4b355132218f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-4c441db85344.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-4d3c37f73840.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-4fc7323e04f5.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-558f5e3b6ac4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-55efd0b375f4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-566ec2fc964e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-5a65360b5295.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-5b0fc2942f30.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-5be555829696.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-5cc3608c3492.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-61d83dc66225.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-6206b8b8ec3e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-6246ac7d9bec.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-66090c4ea4e6.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-66490621dcf6.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-672eb0c06043.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-68086121a429.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-6a4a497557dc.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-6e8fea15ffc2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-6fe635a292af.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-7161faef25d1.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-71919eefff1b.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-735f15005a1d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-77a9971d0481.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-81398fd75a56.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-82f34d864653.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-835854e02748.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-84ada029405b.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-88b7f88c39f7.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-8c148cf00313.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-8ebca765e8b9.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-91807cf7122a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-9375a23cc7aa.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-93d4b97a28db.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-973b46224be4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-9b1eebe8baa0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-9c40a51bad4d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-9d60876c5b06.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-9e9061a8e6d7.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-9fec121903d8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-a8d0bfa816c0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-abdcf85818eb.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-b29bde19c811.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-b2cf6c179dce.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-b521cb402b64.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-b71b5808bf48.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-b91f111f1777.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-b9b38c6132a5.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-b9effe0d8e1a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-becf83d403a7.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-bf0e14b87e29.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-c08c57c05c47.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-c84b583295bd.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-cf3cc68f3480.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-cf7c47630df8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-d3baa88dc35c.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-d3dcbf7b294f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-d4f49f68a7e3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-d6c39552e30f.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-d71ab0d2575e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-d7695859ba1b.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-d9d05857025b.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-def306b8a4b3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-e444d4991a36.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-e90c63daec84.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-eb29f1ee63ee.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-eba9059635fb.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-ecd179dcecb7.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-ecdc92030188.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-ed4e6f821323.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-ed9734ae6ae8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-f39dd29cfea9.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-fd02bcb32469.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRoute-700-febbe1769776.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-060301dd896d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-10046a380076.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-1218241cacd3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-18f70432ab88.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-1c73b7a0e214.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-247e274ebe19.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-2752e3f22a24.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-2f2c8b1a20f3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-3bd88e7f96b8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-442a2c33f73c.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-480b79ea08cc.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-683cab1a58f3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-7f433ded5746.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-8876a258e744.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-893d33fdcb5d.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-93d031ab3c62.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-9429492912ef.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-9f6d75a81d06.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-a6325144aac0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-c17a0dcff4c0.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-d3119027d947.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-d3892e3533cd.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-d47b4bad8c67.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-d73ca2d283bd.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-400-fc0e028a8220.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-0218946619b1.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-0abae4f354ca.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-172a00d686ac.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-280aed5334fd.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-43da8ba5a5a8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-600a0930b539.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-637f1bdb7bbf.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-6c7846e69c44.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-70619684d3d3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-76eb7c309e8e.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-92f5279ce2b4.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-9a459c35b840.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-9b8ae606e181.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-aff2075d5be2.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-b863892d9589.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-ca02ff031822.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-cbba1296e855.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-d2df723522a8.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-d8f2d500bc89.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-dcf35655fe28.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-dfb8ad277526.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-eb41c2d42f7b.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-500-f1c904c38315.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-700-2840cfcb93b7.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-700-48327c990488.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-700-5e504bf571b3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-700-68c99b94d123.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-700-6ec7bc5aaea3.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-700-8ac075633f0c.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-700-9e14fabdadab.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-700-b6e6d72a3976.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-700-c72425e11e36.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-700-d09f702e2b53.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/PublicRouteSupp-700-e65f6040488a.woff2","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
-{"path":"deploy/win/public-edge/fonts/manifest.json","reason":"字体统一为HarmonyOS Sans SC四档官方完整字库，移除已停用的IHUI Public Sans旧子集与公开页字体清单"}
+{"path":"apps/web/src/components/chat/__tests__/agent-laser-halo.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/__tests__/business-forms-pane-scope.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/__tests__/chat-search-preview.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/__tests__/d181-picture-in-picture.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/__tests__/d184-selection-attachment-consumer.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/__tests__/form-request-mount.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/__tests__/turn-status-line.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/ChatEmptyState.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/FallbackBanner.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/MessageCommentPanel.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/MessageErrorCard.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/MessageItem.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/MessageList.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/QuotaActionFamily.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/d180-selection-annotations.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/d184-selection-attachment-dispatch.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/empty-state-brand-slogan.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/error-catalog-consumption.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/fallback-banner-d56.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/hook-failure-card-wiring.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/markdown-render-guard.test.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/master-agent-links.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/master-definition-link.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-feedback-actions.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-activity-summary.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-activity-window.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-ai-edit.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-draft-preserved.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-error-card-wiring.test.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-fallback-line.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-feedback-survey-wiring.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-fold-summary.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-handoff-wiring.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-image-gallery.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-interrupted-line.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-markdown-boundary.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-metadata-lazy.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-pin-bookmark.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-share-turn.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-step-dims-wiring.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-thinking-refs.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-item-waiting-wiring.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-style-menu.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/message-version-menu.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/pool-fallback-gate.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/presentation-units.test.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/presentation-windowing.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/presentation-wiring.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/process-text-fold.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/quota-ownership-wiring.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/review-findings-card.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/review-findings-dispatch-prefill.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/review-findings-dispatch.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/review-findings-wiring.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/rich-text-anchors-wiring.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/scroll-session-restore-pane-identity.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/scroll-to-message-pane-gate.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/streaming-tool-calls-visible.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/toggle-reasoning-pane-gate.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/turn-presentation-tail-cache.test.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/turn-presentation.test.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/turn-status-line-wiring.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/typing-indicator-avoid-seed.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/__tests__/typing-indicator-waiting-pool.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/d180-selection-annotations.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/file-chips.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/fold-policy.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/hook-failure-card.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/markdown-render-guard.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/master-agent-links.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/master-definition-link.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-ai-edit-dialog.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-answer-body.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-edit-dialog.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-feedback-actions.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-item-actions.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-item-metadata.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-item-parts.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-item-selection-actions.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-item-step-sections.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-item-tool-calls.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-item-types.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-more-menu.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-selection-tracker.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-style-menu.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/message-version-menu.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/presentation-units.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/query-thumb-rail.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/retry-countdown.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/review-findings-card.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/scroll-authority.test.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/scroll-authority.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/scroll-jump-buttons.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/scroll-jump-buttons.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/scroll-session-restore.test.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/scroll-session-restore.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/search-result-list.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/streaming-skeleton.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/streaming-skeleton.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/turn-changes-card.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/turn-presentation.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/turn-status-line.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/use-message-item-actions.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/use-message-list-context-menu.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/use-message-list-derivations.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/use-message-list-scroll.authority.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/use-message-list-scroll.session-restore.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/use-message-list-scroll.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/use-message-list-scroll.windowing-mount.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/use-message-list-search.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/use-model-price.ts","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/components/chat/message-list/user-message-body.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/hooks/use-chat/__tests__/review-findings-send-path.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}
+{"path":"apps/web/src/hooks/use-full-page-scroll.test.tsx","reason":"经典消息流下线：旧消息流目录/旧测试整体删除，由无限画布+滚动壳替代"}

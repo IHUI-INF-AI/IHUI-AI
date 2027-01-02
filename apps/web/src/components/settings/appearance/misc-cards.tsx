@@ -24,7 +24,7 @@ import { useAppearanceStore } from '@/stores/appearance-settings'
 import { useAppearancePresetsStore } from '@/stores/appearance-presets'
 import { useAppearanceScopeStore } from '@/stores/appearance-scope'
 import { useCodeBlockPrefsStore } from '@/stores/code-block-prefs'
-import { writeFoldPolicyMode } from '@/components/chat/message-list/fold-policy'
+import { writeFoldPolicyMode } from '@/lib/fold-policy-mode'
 
 import { OptionGrid, SectionCard, ToggleField } from './controls'
 

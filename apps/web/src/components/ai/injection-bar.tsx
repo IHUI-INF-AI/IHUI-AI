@@ -32,7 +32,7 @@ import { Layers } from 'lucide-react'
 import { injectionKindKey } from '@ihui/shared'
 
 import { cn } from '@/lib/utils'
-import { readFoldPolicyMode, type FoldPolicyMode } from '@/components/chat/message-list/fold-policy'
+import { readFoldPolicyMode, type FoldPolicyMode } from '@/lib/fold-policy-mode'
 import { TapTarget } from '@ihui/ui-react'
 
 interface ContextAssemblyInjection {

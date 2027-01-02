@@ -31,7 +31,7 @@ import {
   readFoldPolicyMode,
   writeFoldPolicyMode,
   type FoldPolicyMode,
-} from '@/components/chat/message-list/fold-policy'
+} from '@/lib/fold-policy-mode'
 
 import { OptionGrid, ToggleField } from './controls'
 import { SettingsSectionCard } from '@ihui/ui-react'

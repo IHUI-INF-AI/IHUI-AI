@@ -37,6 +37,7 @@ import {
   Minus,
   Plus,
   Quote,
+  RefreshCw,
   X,
 } from 'lucide-react-native'
 import {
@@ -290,10 +291,10 @@ function FlowNodeBody({
     return (
       <View style={stylesStatic.nodeGuide} testID={`flow-node-body-${node.id}`}>
         <Text style={[cardStyles.bodyText, stylesStatic.nodeGuideTitle, { color: tk.error.onBg }]}>
-          {t(`chat.flowCanvas.nodeGuide.${errorKind}.title`)}
+          {t(`chat.flowCanvas.errorGuide.${errorKind}.title`)}
         </Text>
         <Text style={[cardStyles.bodyText, { color: tk.text.secondary }]}>
-          {t(`chat.flowCanvas.nodeGuide.${errorKind}.hint`)}
+          {t(`chat.flowCanvas.errorGuide.${errorKind}.hint`)}
         </Text>
         {onRetryPress ? (
           <View style={stylesStatic.nodeDetailWrap}>
@@ -453,6 +454,10 @@ const FlowNodeCard = memo(function FlowNodeCard({
   const [errorDetailOpen, setErrorDetailOpen] = useState(false)
   const tone = kindTone(node.kind, tk)
   const isUser = node.kind === 'user'
+  const isOutput = node.kind === 'output'
+  const isReasoning = node.kind === 'reasoning'
+  /** 新气泡口径(对齐 Qoder/Web)：用户浅灰气泡、输出白底气泡、思考折叠行都不再挂徽章/标题/时间 */
+  const plainBubble = isUser || isOutput || isReasoning
   const screenX = viewport.x + item.x * zoom
   const screenY = viewport.y + item.y * zoom
   const positionerStyle: ViewStyle = {
@@ -492,22 +497,26 @@ const FlowNodeCard = memo(function FlowNodeCard({
               borderWidth: highlighted ? STROKE_WIDTH.emphasis : STROKE_WIDTH.base,
             },
             node.kind === 'pending' ? cardStyles.cardPending : null,
+            isUser ? cardStyles.userBubble : null,
+            isReasoning ? cardStyles.reasoningShell : null,
           ]}
         >
-          <View style={cardStyles.head}>
-            <View style={[badgeBox, { backgroundColor: badgeBg }]}>
-              <Text style={[badgeTextStyle, { color: badgeText }]}>{kindLabel(node.kind, t)}</Text>
+          {!plainBubble ? (
+            <View style={cardStyles.head}>
+              <View style={[badgeBox, { backgroundColor: badgeBg }]}>
+                <Text style={[badgeTextStyle, { color: badgeText }]}>{kindLabel(node.kind, t)}</Text>
+              </View>
+              <Text style={[cardStyles.title, { color: titleColor }]} numberOfLines={1}>
+                {node.title}
+              </Text>
+              {showStreaming ? (
+                <StreamingDot color={isUser ? tk.brand.ctaForeground : tk.success.deepText} />
+              ) : null}
+              {node.time ? (
+                <Text style={[cardStyles.time, { color: metaColor }]}>{node.time}</Text>
+              ) : null}
             </View>
-            <Text style={[cardStyles.title, { color: titleColor }]} numberOfLines={1}>
-              {node.title}
-            </Text>
-            {showStreaming ? (
-              <StreamingDot color={isUser ? tk.brand.ctaForeground : tk.success.deepText} />
-            ) : null}
-            {node.time ? (
-              <Text style={[cardStyles.time, { color: metaColor }]}>{node.time}</Text>
-            ) : null}
-          </View>
+          ) : null}
 
           {matchQuery?.trim() && node.text ? (
             <View
@@ -545,7 +554,34 @@ const FlowNodeCard = memo(function FlowNodeCard({
             </View>
           ) : null}
 
-          {showPending ? (
+          {isReasoning ? (
+            <View>
+              <Tappable
+                onPress={() => onToggleCollapse(node.id)}
+                accessibilityRole="button"
+                accessibilityLabel={t('chat.flowCanvas.thinkingLabel')}
+                accessibilityState={{ expanded: !collapsed }}
+                testID={`flow-node-thinking-${node.id}`}
+                style={[cardStyles.thinkingRow]}
+              >
+                <Text style={[cardStyles.thinkingLabel, { color: tk.text.secondary }]}>
+                  {t('chat.flowCanvas.thinkingLabel')}
+                </Text>
+                {collapsed ? (
+                  <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={1.8} />
+                ) : (
+                  <ChevronUp size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={1.8} />
+                )}
+              </Tappable>
+              {!collapsed && node.text ? (
+                <View style={[cardStyles.thinkingBox, { backgroundColor: tk.surface.muted }]}>
+                  <Text style={[cardStyles.thinkingText, { color: tk.text.secondary }]} selectable>
+                    {node.text}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : showPending ? (
             <View style={cardStyles.pendingRow}>
               <StreamingDot color={tk.text.secondary} />
               <Text style={[cardStyles.pendingText, { color: tk.text.secondary }]}>
@@ -571,12 +607,13 @@ const FlowNodeCard = memo(function FlowNodeCard({
 
           {(canQuote ||
             canCopy ||
-            collapsible ||
+            (collapsible && !isReasoning) ||
             Boolean(versionInfo) ||
             (node.kind === 'output' && Boolean(onRetryPress))) &&
-          node.text ? (
+          node.text &&
+          (!isReasoning || !collapsed) ? (
             <View style={cardStyles.actionRow}>
-              {collapsible ? (
+              {collapsible && !isReasoning ? (
                 <Button
                   variant="ghost"
                   size="xs"
@@ -585,16 +622,11 @@ const FlowNodeCard = memo(function FlowNodeCard({
                   accessibilityState={{ expanded: !collapsed }}
                   testID={`flow-node-toggle-${node.id}`}
                 >
-                  <View style={cardStyles.copyLabel}>
-                    {collapsed ? (
-                      <ChevronDown size={ICON_SIZES.md} color={metaColor} strokeWidth={1.8} />
-                    ) : (
-                      <ChevronUp size={ICON_SIZES.md} color={metaColor} strokeWidth={1.8} />
-                    )}
-                    <Text style={[cardStyles.actionText, { color: metaColor }]}>
-                      {collapsed ? t('chat.msg.expand') : t('chat.msg.collapse')}
-                    </Text>
-                  </View>
+                  {collapsed ? (
+                    <ChevronDown size={ICON_SIZES.md} color={metaColor} strokeWidth={1.8} />
+                  ) : (
+                    <ChevronUp size={ICON_SIZES.md} color={metaColor} strokeWidth={1.8} />
+                  )}
                 </Button>
               ) : null}
               {versionInfo && onSelectMessageVersion ? (
@@ -611,11 +643,10 @@ const FlowNodeCard = memo(function FlowNodeCard({
                   variant="ghost"
                   size="xs"
                   onPress={onRetryPress}
+                  accessibilityLabel={t('chat.flowCanvas.regenerate')}
                   testID={`flow-node-regenerate-${node.id}`}
                 >
-                  <Text style={[cardStyles.actionText, { color: metaColor }]}>
-                    {t('chat.flowCanvas.regenerate')}
-                  </Text>
+                  <RefreshCw size={ICON_SIZES.md} color={metaColor} strokeWidth={1.8} />
                 </Button>
               ) : null}
               {canQuote ? (
@@ -623,11 +654,10 @@ const FlowNodeCard = memo(function FlowNodeCard({
                   variant="ghost"
                   size="xs"
                   onPress={() => onQuote(node.text)}
+                  accessibilityLabel={t('chat.flowCanvas.quote')}
                   testID={`flow-node-quote-${node.id}`}
                 >
-                  <Text style={[cardStyles.actionText, { color: metaColor }]}>
-                    {t('chat.flowCanvas.quote')}
-                  </Text>
+                  <Quote size={ICON_SIZES.md} color={metaColor} strokeWidth={1.8} />
                 </Button>
               ) : null}
               {canCopy ? (
@@ -635,18 +665,14 @@ const FlowNodeCard = memo(function FlowNodeCard({
                   variant="ghost"
                   size="xs"
                   onPress={() => onCopy(node.id, node.text)}
+                  accessibilityLabel={copied ? t('chat.flowCanvas.copied') : t('chat.flowCanvas.copy')}
                   testID={`flow-node-copy-${node.id}`}
                 >
-                  <View style={cardStyles.copyLabel}>
-                    {copied ? (
-                      <Check size={ICON_SIZES.md} color={tk.success.deepText} strokeWidth={2} />
-                    ) : (
-                      <Copy size={ICON_SIZES.md} color={metaColor} strokeWidth={1.8} />
-                    )}
-                    <Text style={[cardStyles.actionText, { color: metaColor }]}>
-                      {copied ? t('chat.flowCanvas.copied') : t('chat.flowCanvas.copy')}
-                    </Text>
-                  </View>
+                  {copied ? (
+                    <Check size={ICON_SIZES.md} color={tk.success.deepText} strokeWidth={2} />
+                  ) : (
+                    <Copy size={ICON_SIZES.md} color={metaColor} strokeWidth={1.8} />
+                  )}
                 </Button>
               ) : null}
             </View>
@@ -776,7 +802,10 @@ export function ChatFlowCanvas({
     let cursorY = Math.max(rnSpacingFor.pagePadTop, FLOW_TOP_INSET)
     const items: FlowLayoutItem[] = []
     for (const node of nodes) {
-      const collapsed = flowNodeCollapsible(node) && !expandedIds[node.id]
+      // 思考框与 Web/Qoder 对齐：默认折叠成「深度思考 ›」一行；长内容节点沿用原默认折叠规则
+      const collapsed =
+        (flowNodeCollapsible(node) || (node.kind === 'reasoning' && node.text.trim().length > 0)) &&
+        !expandedIds[node.id]
       const height = Math.max(
         measuredHeights[node.id] ?? estimateNodeHeight(node, cardWidth, collapsed),
         rnSpacing['5xl'],
@@ -998,7 +1027,12 @@ export function ChatFlowCanvas({
       if (!item) return
       closeDirectory()
       const node = nodes.find((entry) => entry.id === nodeId)
-      const shouldExpand = Boolean(node && flowNodeCollapsible(node) && !expandedIds[nodeId])
+      const collapsibleNode = Boolean(
+        node &&
+          (flowNodeCollapsible(node) ||
+            (node.kind === 'reasoning' && node.text.trim().length > 0)),
+      )
+      const shouldExpand = Boolean(collapsibleNode && !expandedIds[nodeId])
       if (shouldExpand) {
         setExpandedIds((prev) => ({ ...prev, [nodeId]: true }))
         setMeasuredHeights((prev) => {
@@ -1458,7 +1492,9 @@ export function ChatFlowCanvas({
         ) : null}
 
         {visibleLayout.map((item) => {
-          const collapsible = flowNodeCollapsible(item.node)
+          const collapsible =
+            flowNodeCollapsible(item.node) ||
+            (item.node.kind === 'reasoning' && item.node.text.trim().length > 0)
           const focus = flowSearchNodeFocus(
             item.node.id,
             highlightId,
@@ -2130,6 +2166,39 @@ function createCardStyles(tk: AppThemeTokens) {
     },
     cardPending: {
       borderStyle: 'dashed',
+    },
+    // Qoder 对齐：用户浅灰气泡（无边框）、思考折叠行透明外壳
+    userBubble: {
+      backgroundColor: tk.surface.muted,
+      borderColor: 'transparent',
+      borderWidth: 0,
+    },
+    reasoningShell: {
+      backgroundColor: 'transparent',
+      borderWidth: 0,
+      paddingHorizontal: 0,
+      paddingVertical: 0,
+    },
+    thinkingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacingFor.gapTight,
+      paddingVertical: rnSpacing['2xs'],
+    },
+    thinkingLabel: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
+    thinkingBox: {
+      borderRadius: rnRadiusFor.card,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.sm,
+      marginTop: rnSpacing['2xs'],
+    },
+    thinkingText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
     },
     head: {
       flexDirection: 'row',

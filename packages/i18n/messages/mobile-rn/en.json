@@ -753,7 +753,8 @@
       "kindTool": "Tool",
       "kindOutput": "Output",
       "kindPending": "Waiting",
-      "kindError": "Error"
+      "kindError": "Error",
+      "thinkingLabel": "Deep thinking"
     },
     "modelScopeLabel": "Model source scope",
     "modelScopePersonalHint": "Uses only your model quota",
