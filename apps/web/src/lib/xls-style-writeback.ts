@@ -712,13 +712,37 @@ class BiffFormulaCompiler {
   private parseArrayConstant(): boolean {
     if (this.source[this.index] !== '{') return false
     this.index += 1
-    type ArrayValue = { kind: 'number'; value: number } | { kind: 'boolean'; value: boolean }
+    type ArrayValue =
+      | { kind: 'number'; value: number }
+      | { kind: 'boolean'; value: boolean }
+      | { kind: 'string'; value: string }
     const rows: ArrayValue[][] = []
     let current: ArrayValue[] = []
     for (;;) {
       this.skipSpaces()
       let value: ArrayValue
-      if (this.source.startsWith('TRUE', this.index) && /^[,;}\s]/.test(this.source[this.index + 4] ?? '')) {
+      if (this.source[this.index] === '"') {
+        this.index += 1
+        let text = ''
+        let closed = false
+        while (this.index < this.source.length) {
+          const char = this.source[this.index]!
+          if (char === '"') {
+            if (this.source[this.index + 1] === '"') {
+              text += '"'
+              this.index += 2
+              continue
+            }
+            this.index += 1
+            closed = true
+            break
+          }
+          text += char
+          this.index += 1
+        }
+        if (!closed || text.length > 0xffff) throw new Error('bad array string')
+        value = { kind: 'string', value: text }
+      } else if (this.source.startsWith('TRUE', this.index) && /^[,;}\s]/.test(this.source[this.index + 4] ?? '')) {
         value = { kind: 'boolean', value: true }
         this.index += 4
       } else if (this.source.startsWith('FALSE', this.index) && /^[,;}\s]/.test(this.source[this.index + 5] ?? '')) {
@@ -772,6 +796,12 @@ class BiffFormulaCompiler {
           this.extra.push(0x01)
           view.setFloat64(0, item.value, true)
           for (const byte of f64) this.extra.push(byte)
+        } else if (item.kind === 'string') {
+          this.extra.push(0x02, item.value.length & 0xff, (item.value.length >>> 8) & 0xff, 0x01)
+          for (let i = 0; i < item.value.length; i += 1) {
+            const code = item.value.charCodeAt(i)
+            this.extra.push(code & 0xff, (code >>> 8) & 0xff)
+          }
         } else {
           this.extra.push(0x04, item.value ? 1 : 0, 0, 0, 0, 0, 0, 0, 0)
         }

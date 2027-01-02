@@ -68,6 +68,7 @@ describe('xls（BIFF8）原地写回样式保留', () => {
         { sheet: '数据', ref: 'D1', input: { kind: 'formula', value: '=TODAY()' } },
         { sheet: '数据', ref: 'D2', input: { kind: 'formula', value: '=ROUND(B2,1)' } },
         { sheet: '数据', ref: 'E1', input: { kind: 'formula', value: '=SUM({1,2;3,4})' } },
+        { sheet: '数据', ref: 'F1', input: { kind: 'formula', value: '=COUNTA({"a","b"})' } },
       ],
       merges: [],
     })
@@ -87,6 +88,7 @@ describe('xls（BIFF8）原地写回样式保留', () => {
     expect(sheet['D1']?.f).toBe('TODAY()')
     expect(sheet['D2']?.f).toBe('ROUND(B2,1)')
     expect(sheet['E1']?.f).toBe('SUM({1,2;3,4})')
+    expect(sheet['F1']?.f).toBe('COUNTA({"a","b"})')
     // 编辑后的单元格仍保留原样式对象（黄底 / 绿底）
     expect(sheet['A1']?.s).toMatchObject({ patternType: 'solid', fgColor: { rgb: 'FFFF00' } })
     expect(sheet['B2']?.s).toMatchObject({ patternType: 'solid', fgColor: { rgb: 'CCFFCC' } })
