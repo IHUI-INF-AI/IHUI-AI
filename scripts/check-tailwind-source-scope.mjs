@@ -24,29 +24,28 @@ if (!/@import\s+'tailwindcss'\s+source\(none\)\s*;/.test(css)) {
   errors.push('globals.css 必须写 @import \'tailwindcss\' source(none); 禁止恢复自动扫描')
 }
 
+// 现行写法(2026-12-08 起):source(none) + 5 条目录式 @source 源码白名单;构建产物目录用 @source not 显式排除
 const whitelist = [
-  /@source\s+'\.\/\*\*\/\*\.\{ts,tsx,mdx\}'/,
-  /@source\s+'\.\.\/src\/\*\*\/\*\.\{ts,tsx,mdx\}'/,
-  /@source\s+'\.\.\/\.\.\/\.\.\/packages\/ui-react\/src\/\*\*\/\*\.\{ts,tsx\}'/,
-  /@source\s+'\.\.\/\.\.\/\.\.\/packages\/app\/src\/\*\*\/\*\.\{ts,tsx\}'/,
+  /@source\s+'\.\.\/app'\s*;/,
+  /@source\s+'\.\.\/src'\s*;/,
+  /@source\s+'\.\.\/public'\s*;/,
+  /@source\s+'\.\.\/\.\.\/\.\.\/packages\/app\/src'\s*;/,
+  /@source\s+'\.\.\/\.\.\/\.\.\/packages\/ui-react\/src'\s*;/,
 ]
 for (const [i, re] of whitelist.entries()) {
-  if (!re.test(css)) errors.push(`globals.css 缺少第 ${i + 1} 条 @source 白名单（共 4 条）`)
+  if (!re.test(css)) errors.push(`globals.css 缺少第 ${i + 1} 条 @source 白名单（共 5 条）`)
 }
 
-if (/@source\s+not\s+'\.\.\/\.next/.test(css)) {
-  errors.push('禁止再用 @source not 处理 .next* 目录；source(none) 已从根上关闭自动扫描')
-}
-
-if (/@source\s+[^\n]*\.next/.test(css)) {
+// 正向 @source 不得指向 .next* 构建产物目录(@source not 是排除项,不在此限)
+if (/@source\s+(?!not\b)[^\n]*\.next/.test(css)) {
   errors.push('@source 白名单不得包含任何 .next* 构建目录')
 }
 
 if (errors.length) {
   console.error('\n[tailwind-source-scope] 构建被守门脚本阻止：\n')
   for (const e of errors) console.error(`  - ${e}`)
-  console.error('\n修复：apps/web/app/globals.css 保持 source(none) + 4 条显式 @source 白名单。\n')
+  console.error('\n修复：apps/web/app/globals.css 保持 source(none) + 5 条显式 @source 白名单。\n')
   process.exit(1)
 }
 
-console.log('[tailwind-source-scope] OK：source(none) + 4 条源码白名单，构建扫描面固定。')
+console.log('[tailwind-source-scope] OK：source(none) + 5 条源码白名单，构建扫描面固定。')
