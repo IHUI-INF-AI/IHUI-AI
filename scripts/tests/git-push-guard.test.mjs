@@ -97,6 +97,14 @@ function createSyncedRepoWithOrigin() {
     // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
     stdio: ['ignore', 'pipe', 'pipe'],
   })
+  // 2027-01-02:本机全局 .gitconfig 有 url.<门仓>.pushInsteadOf(把 GitHub https 改写到生产推送门)。
+  // push 时 pushInsteadOf 优先于 insteadOf ⇒ 桩的 push 被改写去真门仓(非快进被拒,全套连坐)。
+  // 用 remote.origin.pushurl 把 push 显式钉回 scratch bare,与判据本身无关。
+  execSync(`git config --local remote.origin.pushurl "${bareUrl}"`, {
+    cwd: work,
+    // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   execSync('git push -u origin main', {
     cwd: work,
     // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
