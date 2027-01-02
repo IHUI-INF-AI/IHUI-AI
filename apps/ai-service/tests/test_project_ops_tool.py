@@ -93,7 +93,7 @@ def test_status_reads_repo_deploy_guard_and_health(tmp_path: Path) -> None:
     (state_dir / "production-guard.json").write_text(
         json.dumps(
             {
-                "updatedAt": "2026-12-27T02:01:00+08:00",
+                "updatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
                 "phase": "ok",
                 "summary": {"ok": 5, "warn": 0, "fail": 0},
                 "problems": [],

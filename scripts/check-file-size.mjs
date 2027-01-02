@@ -118,6 +118,10 @@ const LARGE_ALLOWLIST = [
   /^apps\/api\/src\/assets\/fonts\/.*\.woff2$/,
   /^apps\/api\/src\/services\/relay-magpie-artifacts-libs\/.*\.woff2$/,
   /^apps\/web\/public\/fonts\/.*\.woff2$/,
+  /^apps\/desktop\/src-tauri\/shell\/fonts\/.*\.woff2$/,
+  /^apps\/miniapp-taro\/src\/assets\/h5-fonts\/.*\.woff2$/,
+  // RN 沙箱字体模块是字库 base64 的生成物（随字库重生成，不是手写源码）
+  /^apps\/mobile-rn\/src\/lib\/sandbox-fonts\/.*\.generated\.ts$/,
 ]
 const FORBIDDEN_STAGED = [
   /(^|\/)node_modules\//,

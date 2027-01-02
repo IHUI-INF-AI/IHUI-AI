@@ -290,8 +290,30 @@ class ProjectOpsTool:
         summary = guard.get("summary") if isinstance(guard.get("summary"), dict) else {}
         problems = guard.get("problems") if isinstance(guard.get("problems"), list) else []
         checks = guard.get("checks") if isinstance(guard.get("checks"), list) else []
+        updated_raw = str(guard.get("updatedAt") or guard.get("lastCheckAt") or "").strip()
+        stale = True
+        try:
+            stamp = datetime.fromisoformat(updated_raw.replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=_BEIJING_TZ)
+            age_seconds = (datetime.now(timezone.utc) - stamp.astimezone(timezone.utc)).total_seconds()
+            stale = age_seconds > 600 or age_seconds < -300
+        except Exception:  # noqa: BLE001 -- 时间读不出按过期处理，避免拿旧故障当现况
+            stale = True
+        # 2027-01-02：计划任务丢失后 production-guard.json 可能停更；旧文件里的
+        # “生产实例未响应”等结论不能当现况证据，过期时明确标 stale 且不输出旧故障项。
+        if stale:
+            return {
+                "updatedAt": updated_raw,
+                "phase": "stale",
+                "stale": True,
+                "note": "生产守卫状态超过 10 分钟未刷新，旧故障项不作为当前健康证据；请以实时服务探测为准",
+                "summary": summary,
+                "problems": [],
+                "failedChecks": [],
+            }
         return {
-            "updatedAt": guard.get("updatedAt") or guard.get("lastCheckAt"),
+            "updatedAt": updated_raw,
             "phase": guard.get("phase"),
             "summary": summary,
             "problems": [
