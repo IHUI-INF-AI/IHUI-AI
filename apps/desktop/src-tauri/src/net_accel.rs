@@ -428,6 +428,27 @@ fn kill_recorded(data: &Path) {
         kill_pid(p);
     }
     let _ = std::fs::remove_file(data.join("pids.json"));
+    let _ = std::fs::remove_file(data.join(".accel-idle"));
+}
+
+/// 加速器无播放时已写 `.accel-idle` 标记；按 pid 把它的工作集还给系统（仅 Windows）。
+#[cfg(windows)]
+fn trim_accel_if_idle(data: &Path) {
+    let marker = data.join(".accel-idle");
+    let Ok(meta) = std::fs::metadata(&marker) else {
+        return;
+    };
+    if let Ok(modified) = meta.modified() {
+        if modified.elapsed().map(|d| d.as_millis() < 1500).unwrap_or(false) {
+            return;
+        }
+    }
+    let (_, accel) = read_pids(data);
+    if let Some(pid) = accel {
+        if win::process_alive(pid) {
+            let _ = win::trim_working_set(pid);
+        }
+    }
 }
 
 fn port_open(port: u16) -> bool {
@@ -811,6 +832,31 @@ mod win {
             let ok = GetExitCodeProcess(h, &mut code);
             CloseHandle(h);
             ok != 0 && code == STILL_ACTIVE
+        }
+    }
+
+    #[link(name = "psapi")]
+    extern "system" {
+        fn EmptyWorkingSet(handle: *mut c_void) -> i32;
+    }
+
+    /// 把加速器空闲进程的物理内存工作集还给系统：JS 堆/连接已清空，但 Node/V8/OpenSSL
+    /// 的已释放页仍留在工作集里；空闲时调用 EmptyWorkingSet，任务管理器内存降到近 0，
+    /// 下次播放请求到来再按需换回物理内存。只对带空闲标记的加速器 pid 调用。
+    pub fn trim_working_set(pid: u32) -> bool {
+        if pid == 0 {
+            return false;
+        }
+        const PROCESS_SET_QUOTA: u32 = 0x0100;
+        const PROCESS_QUERY_INFORMATION: u32 = 0x0400;
+        unsafe {
+            let h = OpenProcess(PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, 0, pid);
+            if h.is_null() {
+                return false;
+            }
+            let ok = EmptyWorkingSet(h);
+            CloseHandle(h);
+            ok != 0
         }
     }
 
@@ -1460,6 +1506,8 @@ fn ensure_watchdog(app: &AppHandle) {
                             format!("已启用：加速链路已就绪，出口 127.0.0.1:{MIXED_PORT}"),
                         );
                     }
+                    // 没有播放时把 8K 加速器的空闲工作集还给系统，保证后台不占用户物理内存
+                    trim_accel_if_idle(&data);
                     // 链路健康期间顺便检查「节点名单自动更新」：连续健康 45 秒、没在看 8K、
                     // 距上次成功更新超过 4 小时（或从未更新过/上次失败已过退避期）就后台跑一次。
                     let since = *healthy_since.get_or_insert_with(Instant::now);
