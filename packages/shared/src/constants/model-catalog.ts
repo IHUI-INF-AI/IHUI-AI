@@ -171,6 +171,10 @@ const MEDIA_GENERATION_ID_PREFIXES: readonly string[] = [
   'gpt-image-',
 ]
 
+/** 精确匹配的免费模态裸名(2027-01-02 立):Pollinations 免费 Sana 图像档。
+ *  只认精确裸名,不用前缀,避免把其它厂商同名带 `sana` 的对话/视觉档误当可生成。 */
+const MEDIA_GENERATION_BARE_IDS: readonly string[] = ['sana']
+
 /** 有 agnes 前缀但真实调用必然失败的档(2026-11-23 立)。
  *
  * - `agnes-video-2.5`:付费档,生产上游余额仅 $0.0016、单次要求 $0.125,
@@ -215,6 +219,7 @@ export function isExecutableMediaModel(
   const bare = bareMediaModelId(modelId).toLowerCase()
   if (!bare) return true // 取不到 id ⇒ 不判死(失效方向恒为多显示一次)
   if (MEDIA_GENERATION_DISABLED_IDS.includes(bare)) return false
+  if (MEDIA_GENERATION_BARE_IDS.includes(bare)) return true
   return MEDIA_GENERATION_ID_PREFIXES.some((prefix) => bare.startsWith(prefix))
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

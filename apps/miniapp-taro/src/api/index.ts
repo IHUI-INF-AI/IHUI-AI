@@ -1426,6 +1426,21 @@ export const generateImage = async (data: { prompt: string; size?: string; model
   // 按目录选中的图像模型分流:gpt-image 家族走 SwiftAPI,其余走 Agnes;两者都返回同步结果 raw.data。
   const dial = AGNES_IMAGE_DIAL[data.size ?? ''] ?? AGNES_IMAGE_DEFAULT
   const bareModel = (data.model ?? '').trim().split('/').pop() ?? ''
+  if (bareModel.toLowerCase() === 'sana') {
+    // Pollinations 免费图像通道(2027-01-02):零密钥、零扣点,返回 images[].url。
+    const res = await post<{ images?: Array<{ url?: string }> }>(
+      '/ai-image/pollinations/text-to-image',
+      {
+        prompt: data.prompt,
+        model: 'sana',
+        n: 1,
+        ...(data.size ? { size: data.size } : {}),
+      },
+    )
+    const url = typeof res?.images?.[0]?.url === 'string' ? res.images[0].url.trim() : ''
+    if (!url) throw new Error('image generation returned no url')
+    return { url }
+  }
   const isSwiftApiImage = bareModel.toLowerCase().startsWith('gpt-image-')
   const endpoint = isSwiftApiImage ? '/ai/swiftapi/image' : '/ai/agnes/image'
   const model = isSwiftApiImage ? bareModel : bareModel || 'agnes-image-2.5-flash'

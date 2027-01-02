@@ -39,6 +39,8 @@ describe('isExecutableMediaModel', () => {
 
   it('裸名形态同样可执行', () => {
     expect(isExecutableMediaModel('agnes-image-2.1-flash', 'image')).toBe(true)
+    expect(isExecutableMediaModel('pollinations/sana', 'image')).toBe(true)
+    expect(isExecutableMediaModel('sana', 'image')).toBe(true)
     expect(isExecutableMediaModel('agnes-video-2.5', 'video')).toBe(false)
   })
 

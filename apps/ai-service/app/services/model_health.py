@@ -904,6 +904,33 @@ async def _dispatch_non_chat_probe(
             )
         return _modality_fail(status, text, started)
 
+    if code == "pollinations" and category == "image":
+        # 免费图像通道零计费清单:image.pollinations.ai/models 返回字符串数组(如 ["sana"])。
+        # 只读模型清单核验在册,绝不调用生成端点;清单里没有目标模型即模型级判死。
+        image_base = os.environ.get(
+            "POLLINATIONS_IMAGE_BASE", "https://image.pollinations.ai"
+        ).rstrip("/")
+        status, text = await _send_modality_request(target, "GET", f"{image_base}/models", None)
+        if status == 200:
+            ids = _extract_model_ids(text)
+            if ids:
+                if _model_in_list(model_id, target.upstream_model, ids):
+                    return _modality_ok(status, started)
+                return _modality_fail(
+                    404,
+                    text,
+                    started,
+                    force_model_level=True,
+                    message=f"HTTP 404: model not found in /models: {target.upstream_model}",
+                )
+            return _modality_fail(
+                status,
+                text,
+                started,
+                message="HTTP 200: /models 未返回可解析的模型清单",
+            )
+        return _modality_fail(status, text, started)
+
     if code == "qwen" and category in ("embedding", "rerank"):
         # 只对向量/重排走缺参校验探活;图像/语音等其它分类不能拿 /embeddings 的
         # 400 校验错冒充健康,统一落到后面的 /models 在册核验。 
