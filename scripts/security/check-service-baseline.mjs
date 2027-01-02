@@ -24,7 +24,7 @@
  * 退出码: 0 一致 | 1 有新增/变更 | 2 未判定
  */
 import { REPO_ROOT } from '../lib/legacy-paths.mjs'
-import { NSSM_EXE } from '../lib/nssm-path.mjs'
+import { NSSM_EXE, runNssm } from '../lib/nssm-path.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -57,10 +57,9 @@ const SERVICES = Object.freeze(['IHUI-WEB-ROUTER', 'IHUI-API-ROUTER', 'IHUI-GIT-
 const START_KEYS = Object.freeze(['Start', 'AppExit Default', 'AppRestartDelay', 'AppThrottle'])
 
 function nssm(args, timeoutMs = 15000) {
-  return execFileSync(NSSM, args, {
-    cwd: ROOT, encoding: 'utf8', timeout: timeoutMs, windowsHide: true,
-    maxBuffer: 4 << 20, stdio: ['ignore', 'pipe', 'pipe'],
-  })
+  /* 统一走 lib/nssm-path.runNssm:解码 UTF-16LE 输出(否则键名夹 NUL,关键开关被判缺失)
+     并重试 nssm 读 AppEnvironmentExtra 的偶发 0xC0000005 崩溃 */
+  return runNssm(args, { nssmPath: NSSM, timeoutMs })
 }
 
 function collectEnv() {

@@ -13,9 +13,8 @@
 //   · 三个来源按序尝试:进程 env → 显式 .env 文件 → nssm 的 AppEnvironmentExtra。
 //     实测(2026-11-25):`IHUI_EDGE_SECRET` 不在任何 .env 里,只在服务 env 中。
 //   · 取不到一律返回 `{value:null, source:null}`,由调用方落「未判定」,绝不生成假密钥去试。
-import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { NSSM_EXE } from '../../lib/nssm-path.mjs'
+import { NSSM_EXE, runNssm } from '../../lib/nssm-path.mjs'
 
 const NSSM = NSSM_EXE
 const DEFAULT_SERVICE = 'IHUI-WEB-ROUTER'
@@ -73,12 +72,8 @@ export function resolveEdgeSecret({
 
   if (readService && existsSync(nssmPath)) {
     try {
-      const raw = execFileSync(nssmPath, ['get', service, 'AppEnvironmentExtra'], {
-        encoding: 'utf8',
-        timeout: 15_000,
-        windowsHide: true,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      })
+      /* 走 runNssm:解码 UTF-16LE 输出(键名夹 NUL 时 parseEnvBlock 一个键都认不出)并重试偶发崩溃 */
+      const raw = runNssm(['get', service, 'AppEnvironmentExtra'], { nssmPath, timeoutMs: 15_000 })
       const v = unquote(parseEnvBlock(raw).IHUI_EDGE_SECRET ?? '')
       if (v) return { value: v, source: `nssm:${service}` }
     } catch {

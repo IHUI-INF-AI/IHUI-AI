@@ -47,11 +47,17 @@ const CLASS_IDS = Object.freeze(SERVICE_CLASSES.map((c) => c.id))
  *   把它写成全局期望会让每轮都误报 breach,误报到人不再看告警为止。
  *
  * 这一档刻意不看基线 —— 基线本身可能就是在被改松之后建的。
+ *
+ * defaultWhenMissing:**键没写时运行时实际生效的档位**。实测 2027-01-02:两个 router 服务
+ * 的 AppEnvironmentExtra 里都没有 IHUI_WAF_MODE —— 不是防线松了,而是
+ * deploy/win/lib/waf-signatures.mjs 的 resolveWafMode() 对缺省/非法值一律回落 enforce。
+ * 把「缺省」当违规会让关键开关检查永远为真(service-drift.jsonl 自 2026-12-16 起 2600+ 轮
+ * 全红全是这一条)。显式写成 observe/off 仍然照判违规。
  */
 export const CRITICAL_ENV = Object.freeze([
   { service: 'IHUI-WEB-ROUTER', key: 'IHUI_EDGE_SECRET_MODE', expect: 'enforce', why: '公网入口,守卫必须真拦,不能只观察' },
-  { service: 'IHUI-WEB-ROUTER', key: 'IHUI_WAF_MODE', expect: 'enforce', why: '公网入口的 WAF' },
-  { service: 'IHUI-API-ROUTER', key: 'IHUI_WAF_MODE', expect: 'enforce', why: '回源 WAF,挡穿透 WEB-ROUTER 的载荷' },
+  { service: 'IHUI-WEB-ROUTER', key: 'IHUI_WAF_MODE', expect: 'enforce', why: '公网入口的 WAF', defaultWhenMissing: 'enforce' },
+  { service: 'IHUI-API-ROUTER', key: 'IHUI_WAF_MODE', expect: 'enforce', why: '回源 WAF,挡穿透 WEB-ROUTER 的载荷', defaultWhenMissing: 'enforce' },
 ])
 
 /** 值属于凭据的环境变量:只存指纹。 */
@@ -260,11 +266,12 @@ export function partitionListeners(rows, observedProcs = OBSERVED_ONLY_PROCS) {
 export function criticalEnvViolations(current) {
   const c = current ?? {}
   const bad = []
-  for (const { service, key, expect: want, why } of CRITICAL_ENV) {
+  for (const { service, key, expect: want, why, defaultWhenMissing } of CRITICAL_ENV) {
     const env = c[service] ?? {}
-    const actual = env[key] == null ? null : normalizeEntry(env[key])
-    /* 缺这个键也算违规:把变量删掉和改掉是同一个效果 */
-    if (actual !== want) bad.push({ service, key, expect: want, actual, why })
+    const present = env[key] != null && normalizeEntry(env[key]) !== ''
+    /* 缺键时按运行时实际生效的默认档位算(defaultWhenMissing);没有默认值的仍按缺失报 */
+    const effective = present ? normalizeEntry(env[key]) : (defaultWhenMissing ?? null)
+    if (effective !== want) bad.push({ service, key, expect: want, actual: present ? effective : null, why })
   }
   return bad
 }

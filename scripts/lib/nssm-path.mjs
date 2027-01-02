@@ -7,6 +7,7 @@
 // 解析顺序：环境变量覆盖（IHUI_NSSM_PATH > IHUI_NSSM > IHUI_NSSM_EXE）→ <DevEnv>/tools/nssm/nssm-2.24/win64/nssm.exe。
 // 盘符不写死：DevEnv 根由 scripts/lib/legacy-paths.mjs 的 DEVENV_ROOT 现读推导。
 import path from 'node:path'
+import { execFileSync } from 'node:child_process'
 import { DEVENV_ROOT } from './legacy-paths.mjs'
 
 export const NSSM_REL_PATH = path.join('tools', 'nssm', 'nssm-2.24', 'win64', 'nssm.exe')
@@ -18,3 +19,53 @@ export function resolveNssmExe(env = process.env) {
 }
 
 export const NSSM_EXE = resolveNssmExe()
+
+/**
+ * 解码 nssm.exe 的输出字节。
+ *
+ * 实测(2027-01-02,nssm 2.24 win64,Windows 管道):`nssm get <svc> AppEnvironmentExtra`
+ * 输出的是 **UTF-16LE**(无 BOM,首字节形如 `49 00 48 00` = "I\0H\0")。按 utf8 直读会得到
+ * 「I\0H\0U\0I\0_…」这种夹 NUL 的键名 —— 键名与基线/CRITICAL_ENV 全对不上,于是
+ * 「关键防线开关缺失」成了永不消失的假 breach(service-drift.jsonl 自 2026-12-16 起 2600+ 轮全红)。
+ * 判别:有 UTF-16 BOM,或前 256 字节里出现 NUL(ASCII 字符在 UTF-16LE 里的高字节恒为 0)⇒ 按 utf16le 解,否则 utf8。
+ */
+export function decodeNssmOutput(buf) {
+  const b = Buffer.isBuffer(buf) ? buf : Buffer.from(String(buf ?? ''), 'utf8')
+  if (b.length >= 2 && b[0] === 0xff && b[1] === 0xfe) return b.subarray(2).toString('utf16le')
+  if (b.length >= 2 && b[0] === 0xfe && b[1] === 0xff) return Buffer.from(b.subarray(2)).swap16().toString('utf16le')
+  const n = Math.min(b.length, 256)
+  for (let i = 0; i < n; i++) if (b[i] === 0) return b.toString('utf16le')
+  return b.toString('utf8')
+}
+
+/** 同步小睡(重试退避用,不引第三方依赖)。 */
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+/**
+ * 调一次 nssm 并返回解码后的 stdout 文本。
+ *
+ * 失败重试:nssm 2.24 win64 读 IHUI-WEB-ROUTER 的 AppEnvironmentExtra 实测约 1/4 概率
+ * 以 0xC0000005(访问冲突)退出(8 次采到 2 次);单次失败被当成「采不到」会把整面 env
+ * 判成缺失,又是一次假 breach。最多 attempts 次,仍失败才抛出最后一次错误。
+ */
+export function runNssm(args, { nssmPath = NSSM_EXE, timeoutMs = 15_000, attempts = 4 } = {}) {
+  let lastErr
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const buf = execFileSync(nssmPath, args, {
+        encoding: 'buffer',
+        timeout: timeoutMs,
+        windowsHide: true,
+        maxBuffer: 4 << 20,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+      return decodeNssmOutput(buf)
+    } catch (e) {
+      lastErr = e
+      if (i < attempts - 1) sleepSync(120)
+    }
+  }
+  throw lastErr
+}

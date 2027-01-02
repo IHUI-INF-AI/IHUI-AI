@@ -204,16 +204,35 @@ test('criticalEnvViolations: API-ROUTER 的守卫是 observe 不算违规(分层
   assert.equal(bad.length, 0)
 })
 
-test('criticalEnvViolations: 关键变量被整条删掉,等于被改掉', () => {
-  /* WEB-ROUTER 缺 2 项 + API-ROUTER 缺 1 项 = 3 */
+test('criticalEnvViolations: 没有默认档位的关键变量被整条删掉,等于被改掉', () => {
+  /* IHUI_EDGE_SECRET_MODE 无默认(运行时缺省=off) ⇒ 缺键照报;IHUI_WAF_MODE 运行时缺省=enforce ⇒ 不误报 */
   const bad = criticalEnvViolations({ 'IHUI-WEB-ROUTER': {}, 'IHUI-API-ROUTER': {} })
-  assert.equal(bad.length, 3)
-  assert.ok(bad.every((b) => b.actual === null))
+  assert.equal(bad.length, 1)
+  assert.equal(bad[0].key, 'IHUI_EDGE_SECRET_MODE')
+  assert.equal(bad[0].actual, null)
+})
+
+test('criticalEnvViolations: IHUI_WAF_MODE 缺省(默认 enforce)不算违规,显式 observe/off 照报', () => {
+  const missing = criticalEnvViolations({
+    'IHUI-WEB-ROUTER': { IHUI_EDGE_SECRET_MODE: 'enforce' },
+    'IHUI-API-ROUTER': {},
+  })
+  assert.equal(missing.length, 0)
+  const weakened = criticalEnvViolations({
+    'IHUI-WEB-ROUTER': { IHUI_EDGE_SECRET_MODE: 'enforce', IHUI_WAF_MODE: 'observe' },
+    'IHUI-API-ROUTER': { IHUI_WAF_MODE: 'off' },
+  })
+  assert.equal(weakened.length, 2)
+  assert.deepEqual(weakened.map((b) => `${b.service}/${b.key}`).sort(), [
+    'IHUI-API-ROUTER/IHUI_WAF_MODE',
+    'IHUI-WEB-ROUTER/IHUI_WAF_MODE',
+  ])
 })
 
 test('criticalEnvViolations: 受管服务整个不在快照里,同样按缺失报', () => {
   const bad = criticalEnvViolations({})
-  assert.equal(bad.length, 3)
+  assert.equal(bad.length, 1)
+  assert.equal(bad[0].key, 'IHUI_EDGE_SECRET_MODE')
 })
 
 test('CRITICAL_ENV: 每条都写明为什么这个服务必须 enforce', () => {

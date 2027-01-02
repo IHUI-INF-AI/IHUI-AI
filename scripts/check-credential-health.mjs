@@ -64,7 +64,7 @@ import { parseEnvText } from './check-env-drift.mjs'
 // `credential-health-last.json` 是 git-guardian 的巡检心跳件,半截 = 把"巡检在跑"读成"没跑"。
 // ⚠️ 只换"怎么写":状态内容、去重窗口、UNDEL 标记的语义一字未动。
 import { atomicWriteFileSync } from './lib/atomic-write.mjs'
-import { NSSM_EXE } from './lib/nssm-path.mjs'
+import { NSSM_EXE, runNssm } from './lib/nssm-path.mjs'
 // 族级窗口(2026-11-03 立):同一「凭据巡检:类别=…」24h 至多一封。
 // 判据住在 scripts/lib/alert-family-gate.mjs(与 IHUI-MONITOR / IHUI-DEPLOYLOOP 同一份实现),
 // 策略表仍是 scripts/data/alert-delivery-policy.json —— 本文件不自造窗口算法。
@@ -96,17 +96,10 @@ const sha = (s) => createHash('sha256').update(String(s)).digest('hex').slice(0,
 // 观测用的脱敏指纹:长度 + 内容摘要。二者足以判断"是不是同一把",又不泄露值。
 const fingerprint = (v) => (v === null || v === undefined ? '缺失' : `len=${String(v).trim().length} sha=${sha(String(v).trim())}`)
 
-/** 读服务环境块里的键值(nssm get AppEnvironmentExtra;UTF-16LE 输出需清洗 NUL) */
+/** 读服务环境块里的键值(nssm get AppEnvironmentExtra;统一走 runNssm 解 UTF-16LE 并重试偶发崩溃) */
 export function readServiceEnv(service, key) {
   try {
-    const out = execFileSync(NSSM_EXE, ['get', service, 'AppEnvironmentExtra'], {
-      encoding: 'utf8',
-      windowsHide: true,
-      timeout: 15000,
-      // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-      .replace(/\0/g, '')
+    const out = runNssm(['get', service, 'AppEnvironmentExtra'], { nssmPath: NSSM_EXE, timeoutMs: 15000 })
     for (const line of out.split(/\r?\n/)) {
       const i = line.indexOf('=')
       if (i > 0 && line.slice(0, i).trim() === key) return line.slice(i + 1).trim()
