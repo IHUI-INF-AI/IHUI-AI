@@ -144,6 +144,8 @@ function kindColor(kind: TaskStatusKind): (s: string) => string {
       return chalk.cyan;
     case 'completed':
       return chalk.green;
+    case 'partial':
+      return chalk.yellow;
     case 'failed':
       return chalk.red;
     case 'interrupted':
@@ -251,6 +253,8 @@ function kindLabel(kind: TaskStatusKind): string {
       return label('activityRunning', '执行中');
     case 'completed':
       return '已完成';
+    case 'partial':
+      return label('statusPartial', '部分完成');
     case 'failed':
       return '失败';
     case 'interrupted':

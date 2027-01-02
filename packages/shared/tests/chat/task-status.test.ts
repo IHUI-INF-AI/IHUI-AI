@@ -204,6 +204,19 @@ describe('deriveTaskStatusBar - 进度推导', () => {
     expect(view?.percent).toBe(100)
   })
 
+  it('还有步骤被跳过没跑完 → partial,不冒充 completed(2027-01-02 v5)', () => {
+    const partialSteps = [
+      step({ id: 'p1', step: 'a', status: 'completed' }),
+      step({ id: 'p2', step: 'b', status: 'completed' }),
+      step({ id: 'p3', step: 'c', status: 'skipped' }),
+    ]
+    const view = deriveTaskStatusBar({ planSteps: partialSteps, isStreaming: false })
+    expect(view?.kind).toBe('partial')
+    expect(view?.stepCompleted).toBe(2)
+    expect(view?.stepTotal).toBe(3)
+    expect(view?.percent).toBe(67)
+  })
+
   it('error 标记视同失败态(后端旧事件兼容)', () => {
     const withError = [step({ step: 'a', status: 'completed' }), step({ step: 'b', error: true })]
     const view = deriveTaskStatusBar({ planSteps: withError, isStreaming: false })

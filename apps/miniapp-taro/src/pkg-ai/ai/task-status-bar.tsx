@@ -51,6 +51,7 @@ interface TaskStatusBarProps {
 const KIND_ICON: Record<TaskStatusKind, IconName> = {
   running: 'zap',
   completed: 'check',
+  partial: 'circle',
   failed: 'x',
   interrupted: 'pause',
   idle: 'circle',
@@ -60,6 +61,7 @@ const KIND_ICON: Record<TaskStatusKind, IconName> = {
 const KIND_COLOR: Record<TaskStatusKind, string> = {
   running: 'var(--color-brand)',
   completed: 'var(--color-success)',
+  partial: 'var(--color-warning-amber)',
   failed: 'var(--color-danger)',
   interrupted: 'var(--color-warning-amber)',
   idle: 'var(--color-muted-foreground)',
@@ -155,9 +157,22 @@ export default function TaskStatusBar({ cards, isStreaming }: TaskStatusBarProps
     view.stepCompleted === view.stepTotal
       ? t('taskStatus.allTasksDone', { total: view.stepTotal })
       : ''
+  // 收尾态势标题(2027-01-02 v5,与 Web/RN 同口径):完成/部分完成/失败/中断直接报态势词;
+  // partial 表示还有步骤被跳过或没跑完,不能冒充「已完成」。
+  const settledLabel =
+    view.kind === 'completed'
+      ? t('taskStatus.statusSuccess')
+      : view.kind === 'partial'
+        ? t('taskStatus.statusPartial')
+        : view.kind === 'failed'
+          ? t('taskStatus.statusFailed')
+          : view.kind === 'interrupted'
+            ? t('taskStatus.statusSkipped')
+            : ''
   const headline =
     currentTaskHeadline ||
     allDoneHeadline ||
+    (!view.active && settledLabel) ||
     localizeToolText(view.headline, t) ||
     t('taskStatus.waiting')
   const stepText =

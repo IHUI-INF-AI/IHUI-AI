@@ -640,6 +640,7 @@
     "toolEduCreatePayment": "登記繳費記錄",
     "statusSuccess": "已完成",
     "statusFailed": "執行失敗",
+    "statusPartial": "部分完成",
     "statusRunning": "執行中",
     "statusSkipped": "已跳過",
     "statusStub": "模擬未完成",

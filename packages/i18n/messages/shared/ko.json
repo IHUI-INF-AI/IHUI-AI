@@ -516,6 +516,7 @@
     "toolEduCreatePayment": "납부 기록 등록",
     "statusSuccess": "완료",
     "statusFailed": "실패",
+    "statusPartial": "부분 완료",
     "statusRunning": "실행 중",
     "statusSkipped": "건너뜀",
     "statusStub": "시뮬레이션(미완료)",

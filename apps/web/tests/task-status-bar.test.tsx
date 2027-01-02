@@ -32,6 +32,7 @@ const { mockT, progress, chat } = vi.hoisted(() => {
     stepPending: '待开始',
     statusRunning: '执行中',
     statusSuccess: '已完成',
+    statusPartial: '部分完成',
     statusFailed: '执行失败',
     statusSkipped: '已跳过',
     filesChanged: '{n} 个文件已修改',
@@ -389,6 +390,47 @@ describe('TaskStatusBar - 终态优先级(回归)', () => {
     render(<TaskStatusBar />)
     expect(bar().getAttribute('data-kind')).toBe('completed')
     expect(screen.getByText('步骤 2 / 2')).toBeTruthy()
+  })
+
+  it('有步骤被跳过没跑完 → partial 态,摘要报「部分完成」不冒充「已完成」', () => {
+    progress.planSteps = [
+      step({ step: '甲', status: 'completed' }),
+      step({ step: '乙', status: 'completed' }),
+      step({ step: '丙', status: 'skipped' }),
+    ]
+    render(<TaskStatusBar />)
+    expect(bar().getAttribute('data-kind')).toBe('partial')
+    expect(screen.getByText('部分完成')).toBeTruthy()
+    expect(screen.queryByText('已完成')).toBeNull()
+    expect(screen.getByText('步骤 2 / 3')).toBeTruthy()
+  })
+})
+
+describe('TaskStatusBar - 收尾态势如实(2027-01-02 v5)', () => {
+  beforeEach(resetProgress)
+  afterEach(cleanup)
+
+  it('流式结束时若有步骤被跳过,收尾留存视图仍报「部分完成」+ 步骤 1 / 2', () => {
+    chat.isStreaming = true
+    chat.messages = [
+      {
+        id: 'a1',
+        role: 'assistant',
+        toolCalls: [
+          { id: 'c1', toolName: 'web_search', args: { query: '北京天气' }, status: 'success' },
+          { id: 'c2', toolName: 'web_search', args: { query: '天津天气' }, status: 'cancelled' },
+        ],
+      },
+    ]
+    const { rerender } = render(<TaskStatusBar />)
+    // 流结束且客户端 toolCalls 被收口清空,靠收尾留存视图继续显示
+    chat.isStreaming = false
+    chat.messages = [{ id: 'a2', role: 'assistant', content: '完了' }]
+    rerender(<TaskStatusBar />)
+    expect(bar().getAttribute('data-kind')).toBe('partial')
+    expect(screen.getByText('部分完成')).toBeTruthy()
+    expect(screen.queryByText('已完成')).toBeNull()
+    expect(screen.getByText('步骤 1 / 2')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

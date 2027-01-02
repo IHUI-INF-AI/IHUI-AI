@@ -516,6 +516,7 @@
     "toolEduCreatePayment": "納付を記録",
     "statusSuccess": "完了",
     "statusFailed": "失敗",
+    "statusPartial": "一部完了",
     "statusRunning": "実行中",
     "statusSkipped": "スキップ済み",
     "statusStub": "シミュレーション（未完了）",

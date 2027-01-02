@@ -640,6 +640,7 @@
     "toolEduCreatePayment": "Record a payment",
     "statusSuccess": "Done",
     "statusFailed": "Failed",
+    "statusPartial": "Partially completed",
     "statusRunning": "Running",
     "statusSkipped": "Skipped",
     "statusStub": "Simulated, not finished",

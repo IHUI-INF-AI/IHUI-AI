@@ -43,6 +43,8 @@ type StatusGlyph = { icon: 'check' | 'x' | 'dash' | 'loader'; color: string }
 const KIND_GLYPH: Record<TaskStatusKind, StatusGlyph> = {
   running: { icon: 'loader', color: tokens.brand.DEFAULT },
   completed: { icon: 'check', color: tokens.success.deepText },
+  // 部分完成(还有跳过/没跑完的步):不冒充成功,走警示色虚线
+  partial: { icon: 'dash', color: tokens.warning.amberText },
   ['failed']: { icon: 'x', color: tokens.danger.deepText },
   interrupted: { icon: 'dash', color: tokens.warning.amberText },
   idle: { icon: 'dash', color: tokens.text.secondary },
@@ -146,6 +148,15 @@ export function TaskStatusBar({ planSteps, toolCalls, isStreaming }: TaskStatusB
     detailRef.current?.scrollTo?.({ y: Math.max(0, activeStepIndex - 1) * 26, animated: true })
   }, [activeStepIndex, open])
 
+  // 流式收尾后清单回到顶部,回看从头读起(2027-01-02 v5,与 Web 同口径)
+  const wasStreamingRef = useRef(isStreaming)
+  useEffect(() => {
+    if (wasStreamingRef.current && !isStreaming) {
+      detailRef.current?.scrollTo?.({ y: 0, animated: false })
+    }
+    wasStreamingRef.current = isStreaming
+  }, [isStreaming])
+
   if (!view) return null
 
   // 界面禁止直显英文工具码名:标题/步骤文本里的 read_file 等替换为本地化功能名
@@ -167,9 +178,22 @@ export function TaskStatusBar({ planSteps, toolCalls, isStreaming }: TaskStatusB
     view.stepCompleted === view.stepTotal
       ? t('taskStatus.allTasksDone', { total: view.stepTotal })
       : ''
+  // 收尾态势标题(2027-01-02 v5,与 Web 同口径):完成/部分完成/失败/中断直接报态势词,
+  // 不再拿最后一步的步骤名顶替;partial 专指还有步骤被跳过/没跑完,不能冒充「已完成」。
+  const settledLabel =
+    view.kind === 'completed'
+      ? t('taskStatus.statusSuccess')
+      : view.kind === 'partial'
+        ? t('taskStatus.statusPartial')
+        : view.kind === 'failed'
+          ? t('taskStatus.statusFailed')
+          : view.kind === 'interrupted'
+            ? t('taskStatus.statusSkipped')
+            : ''
   const headline =
     currentTaskHeadline ||
     allDoneHeadline ||
+    (!view.active && settledLabel) ||
     (view.headline ? humanizeToolText(view.headline, translateTool) : '') ||
     t('taskStatus.waiting')
   const stepText =

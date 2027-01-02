@@ -186,8 +186,8 @@ export function summarizeFileChanges(changes: readonly FileChangeStat[]): FileCh
   return { files: changes.length, added, removed, linesKnown }
 }
 
-/** 状态条整体态势 */
-export type TaskStatusKind = 'running' | 'completed' | 'failed' | 'interrupted' | 'idle'
+/** 状态条整体态势(partial = 收尾时还有步骤被跳过/没跑完,不能冒充 completed) */
+export type TaskStatusKind = 'running' | 'completed' | 'partial' | 'failed' | 'interrupted' | 'idle'
 
 /**
  * 步骤清单展开后可见的行数上限(全端同一档:Web 192px / RN 220dp / 小程序 360rpx / 扩展 160px)。
@@ -386,6 +386,9 @@ export function deriveTaskStatusBar(input: TaskStatusBarInput): TaskStatusBarVie
   else if (hasRunningStep) kind = 'running'
   else if (hasFailed) kind = 'failed'
   else if (total > 0 && completed === total) kind = 'completed'
+  // 还有步骤没完成(典型:被跳过的步)但已跑过一部分 —— 明确落到 partial,
+  // 不能悄悄算 idle 或 completed,否则摘要行会把「步骤 9 / 10」说成「已完成」误导用户。
+  else if (total > 0 && completed > 0) kind = 'partial'
   else kind = 'idle'
 
   const inProgressIdx = firstStepInStatus(steps, 'in_progress')

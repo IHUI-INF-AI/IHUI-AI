@@ -117,5 +117,18 @@ describe('TaskStatusBar (mobile-rn)', () => {
     const { getByText } = render(<TaskStatusBar planSteps={tenSteps} isStreaming={true} />)
     expect(getByText('taskStatus.stepsScrollHint')).toBeTruthy()
   })
+
+  it('收尾有步骤被跳过没跑完 → 摘要报部分完成,不冒充已完成(与 Web 同口径)', () => {
+    const partialSteps: PlanStepItem[] = [
+      { id: 'p1', step: '步骤甲', status: 'completed' },
+      { id: 'p2', step: '步骤乙', status: 'skipped' },
+    ]
+    const { getAllByText, queryByText } = render(
+      <TaskStatusBar planSteps={partialSteps} isStreaming={false} />,
+    )
+    expect(getAllByText('taskStatus.statusPartial').length).toBeGreaterThan(0)
+    // 没全部完成时,摘要行不得出现「已完成」态势词
+    expect(queryByText('taskStatus.statusSuccess')).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

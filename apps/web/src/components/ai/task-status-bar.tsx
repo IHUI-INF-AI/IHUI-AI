@@ -55,6 +55,7 @@ import { HookSummaryCard } from './hook-summary-card'
 const KIND_STREAM_STATUS: Record<TaskStatusKind, StreamStatus> = {
   running: 'running',
   completed: 'success',
+  partial: 'skipped',
   failed: 'error',
   interrupted: 'skipped',
   idle: 'pending',
@@ -75,9 +76,18 @@ function settleRetainedView(v: TaskStatusBarViewModel): TaskStatusBarViewModel {
   const failed = steps.some((step) => step.status === 'failed')
   const completed = steps.filter((step) => step.status === 'completed').length
   const total = steps.length
+  // 收尾态势必须如实:有 failed 归失败;全部 completed 才算已完成;还有跳过/未跑完的步归部分完成
+  // (2027-01-02 v5:此前一律归一成 completed,「步骤 9 / 10」也会挂绿勾写「已完成」,误导用户)。
+  const kind = failed
+    ? 'failed'
+    : total > 0 && completed === total
+      ? 'completed'
+      : total > 0
+        ? 'partial'
+        : 'completed'
   return {
     ...v,
-    kind: failed ? 'failed' : 'completed',
+    kind,
     active: false,
     steps,
     stepCompleted: completed,
@@ -212,6 +222,15 @@ export function TaskStatusBar() {
     }
   }, [activeStepIndex, open, stepTotalOfView])
 
+  // 流式跑完停在展开态时,清单里还停在最后一步附近;收尾后回到顶部,用户回看从头读起(2027-01-02 v5)。
+  const prevStreamingForScrollRef = React.useRef(isStreaming)
+  React.useEffect(() => {
+    if (prevStreamingForScrollRef.current && !isStreaming && listRef.current) {
+      listRef.current.scrollTop = 0
+    }
+    prevStreamingForScrollRef.current = isStreaming
+  }, [isStreaming])
+
   // 活动文案按 kind + 名称本地化,不回落到 hook 内硬编码的中文 label。
   // 普通对话(非 agent 线程)流式时 currentTask 为 idle kind → 走默认"执行中",
   // 不能把"等待任务开始"当流式标题(那是空闲态文案)。
@@ -254,11 +273,13 @@ export function TaskStatusBar() {
   const settledLabel =
     view.kind === 'completed'
       ? t('statusSuccess')
-      : view.kind === 'failed'
-        ? t('statusFailed')
-        : view.kind === 'interrupted'
-          ? t('statusSkipped')
-          : ''
+      : view.kind === 'partial'
+        ? t('statusPartial')
+        : view.kind === 'failed'
+          ? t('statusFailed')
+          : view.kind === 'interrupted'
+            ? t('statusSkipped')
+            : ''
   // 当前任务标题(2027-01-02 李总:「计划了 10 个任务,怎么知道 AI 现在进行到第几个、任务名是啥」):
   // 流式执行中且当前有正在做(或下一步待开始)的步骤时,摘要行直接报「第 N / M 个任务:标题」——
   // 序号与标题都取共享层 currentStepIndex/currentStepTitle,不在渲染层重算(各端同一口径)。

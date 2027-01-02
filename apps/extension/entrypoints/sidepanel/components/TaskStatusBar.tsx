@@ -66,6 +66,7 @@ const KIND_GLYPH: Record<
 > = {
   running: { icon: semanticIconComponent('loading'), cls: 'text-primary animate-spin' },
   completed: { icon: semanticIconComponent('success'), cls: 'text-emerald-500' },
+  partial: { icon: CircleDashed, cls: 'text-amber-600 dark:text-amber-400' },
   failed: { icon: semanticIconComponent('error'), cls: 'text-red-500' },
   interrupted: { icon: CircleDashed, cls: 'text-amber-600 dark:text-amber-400' },
   idle: { icon: CircleDashed, cls: 'text-muted-foreground' },
@@ -141,6 +142,15 @@ export function TaskStatusBar({
     }
   }, [activeStepIndex, open])
 
+  // 流式收尾后清单回到顶部,回看从头读起(2027-01-02 v5,与 Web/RN 同口径)
+  const wasStreamingRef = useRef(isStreaming)
+  useEffect(() => {
+    if (wasStreamingRef.current && !isStreaming && listRef.current) {
+      listRef.current.scrollTop = 0
+    }
+    wasStreamingRef.current = isStreaming
+  }, [isStreaming])
+
   // 流式期间"此刻在做什么":优先展示正在跑的工具 / 终端命令,拿不到名称时留空,
   // 让 view.headline(当前步骤标题)顶上 —— 与 web 端 activityLabel 同一优先级。
   // 界面禁止直显英文工具码名:一行话素材(功能名 + 对象)由共享层 describeToolCall 给出,
@@ -197,10 +207,23 @@ export function TaskStatusBar({
     view.stepCompleted === view.stepTotal
       ? t('taskStatus.allTasksDone', { total: view.stepTotal })
       : ''
+  // 收尾态势标题(2027-01-02 v5,与 Web/RN/小程序同口径):完成/部分完成/失败/中断直接报态势词;
+  // partial 指还有步骤被跳过或没跑完,不能冒充「已完成」。
+  const settledLabel =
+    view.kind === 'completed'
+      ? t('taskStatus.statusSuccess')
+      : view.kind === 'partial'
+        ? t('taskStatus.statusPartial')
+        : view.kind === 'failed'
+          ? t('taskStatus.statusFailed')
+          : view.kind === 'interrupted'
+            ? t('taskStatus.statusSkipped')
+            : ''
   const headline =
     currentTaskHeadline ||
     allDoneHeadline ||
     activityLabel ||
+    (!view.active && settledLabel) ||
     (view.headline ? humanizeToolText(view.headline, tTool) : '') ||
     (view.active ? t('taskStatus.activityRunning') : t('taskStatus.waiting'))
   const stepText =
