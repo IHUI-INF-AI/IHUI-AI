@@ -2120,12 +2120,15 @@ class CapturePipeline:
         monitor: int = 0,
         client_cursor: bool = False,
         p2p_direct: bool = False,
+        p2p_only: bool = False,
         keyframe_request: bool = False,
         view_height: int | None = None,
     ):
         self.fps = requested_fps(fps)
         self.bitrate_mbps = float(bitrate_mbps)
         self.monitor = max(0, int(monitor))
+        # 点对点专用：只通过 P2P DataChannel 发帧，严禁把视频倒灌给平台 WS 中继（平台只留信令）。
+        self.p2p_only = bool(p2p_only)
         # 新控制端声明 keyframeReq 才启用帧内刷新 + 按需强制 IDR；老页面仍用每秒周期 IDR。
         self.keyframe_request = bool(keyframe_request)
         # 触控端自己在画面上叠一枚大光标；被控端再叠一层系统光标就会出现两个鼠标。
@@ -3290,12 +3293,14 @@ class Fmp4Pipeline:
         monitor: int = 0,
         client_cursor: bool = False,
         p2p_direct: bool = False,
+        p2p_only: bool = False,
     ) -> None:
         self.fps = requested_fps(fps)
         self.bitrate_mbps = float(bitrate_mbps)
         self.monitor = max(0, int(monitor))
         self.client_cursor = bool(client_cursor)
         self.p2p_direct = bool(p2p_direct)
+        self.p2p_only = bool(p2p_only)
         self.frames: queue.Queue = queue.Queue(maxsize=8)
         self.ready_info: queue.Queue = queue.Queue(maxsize=1)
         self.splitter = Fmp4Splitter()
@@ -5663,6 +5668,7 @@ async def run(
                         req_monitor,
                         client_cursor=bool(spec.get("client_cursor")),
                         p2p_direct=direct_high,
+                        p2p_only=bool(spec.get("p2p_only")),
                     )
                     if bool(spec.get("want_fmp4"))
                     else CapturePipeline(
@@ -5672,6 +5678,7 @@ async def run(
                         req_monitor,
                         client_cursor=bool(spec.get("client_cursor")),
                         p2p_direct=direct_high,
+                        p2p_only=bool(spec.get("p2p_only")),
                         keyframe_request=bool(spec.get("keyframeReq")),
                         view_height=spec.get("view_height"),
                     )
@@ -5714,6 +5721,10 @@ async def run(
                     # P2P 直连优先（2026-12-07）：打洞通了帧走 DataChannel（UDP），
                     # 只有通道拥塞/未就绪才回落到 WS 老路。
                     if p2p.active and p2p.send_unit(item):
+                        continue
+                    if getattr(pipe, "p2p_only", False):
+                        # 点对点专用会话（原生手机/新版控制端）：平台服务器只做信令，
+                        # 未连上或直连断开都直接丢帧，绝不把视频灌进 WS 中继占平台带宽。
                         continue
                     if getattr(pipe, "p2p_direct", False):
                         # 高码率直连管线绝不在直连断开/拥塞时倒灌中继：等观看端回落并重建
@@ -6365,6 +6376,8 @@ async def run(
                 force_rebuild = bool(event.get("rebuild"))
                 # 观看端明确声明当前在 P2P 直连时才放开高码率档；老旧端/中继端不声明即为安全档。
                 want_direct = bool(event.get("direct"))
+                # 新版控制端声明只走点对点：平台 WS 仅保留信令/控制，绝不转发视频帧。
+                req_p2p_only = bool(event.get("p2pOnly"))
                 direct_active = want_direct and p2p.connected
                 # 5.5Mbps 安全档不因 P2P 连上/断开而改变编码参数：旧版观看端每次 P2P
                 # 建立都带 rebuild=true 重发安全档 start，若把 p2p_direct 算进同参比较，
@@ -6382,6 +6395,7 @@ async def run(
                     "client_cursor": want_client_cursor,
                     "keyframeReq": want_keyframe_req,
                     "direct": want_direct,
+                    "p2p_only": req_p2p_only,
                 }
                 # 2026-12-29 生产实修：只要现有管线还在正常推流且屏幕尺寸没变，就沿用
                 # 现有管线，不因 fps/bitrate/width/transport 请求值有差异而重建——
@@ -6399,6 +6413,10 @@ async def run(
                         # 触控端声明的光标模式可以原地切换，不需要停流重建。
                         try:
                             cur_pipe.client_cursor = want_client_cursor
+                        except Exception:  # noqa: BLE001
+                            pass
+                        try:
+                            cur_pipe.p2p_only = req_p2p_only
                         except Exception:  # noqa: BLE001
                             pass
                         same_params = (
@@ -6487,6 +6505,7 @@ async def run(
                             req_monitor,
                             client_cursor=want_client_cursor,
                             p2p_direct=direct_high,
+                            p2p_only=req_p2p_only,
                         )
                         if want_fmp4
                         else CapturePipeline(
@@ -6496,6 +6515,7 @@ async def run(
                             req_monitor,
                             client_cursor=want_client_cursor,
                             p2p_direct=direct_high,
+                            p2p_only=req_p2p_only,
                             keyframe_request=want_keyframe_req,
                             view_height=req_view_height,
                         )

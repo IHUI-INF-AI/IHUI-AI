@@ -187,37 +187,16 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           emit(lastState.ifEmpty { "streaming" }, lastFps.coerceAtLeast(0), true)
         }
       } else if (state == "relay") {
-        val wasP2p = p2pLink == "p2p"
+        // 平台服务器不再承担视频中继：点对点直连失败/断开时不回落 WS 中继，
+        // 直接上报 error 交给上层按退避重连重新打洞（平台只保留登录/信令/心跳）。
         p2pLink = "relay"
-        if (!wasP2p) return
-        Log.i(TAG, "p2p fallback to relay: $detail")
-        main.post {
-          if (p2pLink == "p2p") return@post
-          val sock = ws ?: return@post
-          lastLatencyMs = -1
-          latencySeq += 1
-          highLatencyStreak = 0
-          val now = SystemClock.elapsedRealtime()
-          synchronized(lock) {
-            queue.clear()
-            dropUntilKey = true
-            nextPtsUs = 0L
-            rxLastFrameAtMs = 0L
-            rxMaxGapMs = 0L
-            rxFramesInWindow = 0
-            lastRenderedAt = now
-            lastKeyframeReqAt = 0L
-            stallRecoveryAt = 0L
-            lock.notifyAll()
+        Log.w(TAG, "p2p unavailable ($detail)，不回落服务器中继，交给上层重连重试")
+        if (!streamErrored) {
+          streamErrored = true
+          main.post {
+            if (p2pLink == "p2p") return@post
+            emit("error", 0)
           }
-          try {
-            sendStart(sock, true)
-          } catch (_: Throwable) {
-          }
-          requestKeyframeFromAnyThread(0L)
-          emit(lastState.ifEmpty { "streaming" }, lastFps.coerceAtLeast(0), true)
-          main.removeCallbacks(pingTick)
-          main.postDelayed(pingTick, 1_500)
         }
       }
     }
@@ -1182,7 +1161,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
   @Synchronized
   private fun maybeStartP2P() {
-    if (!interactive || hostOffline || ws == null || !wsOpened) return
+    // 列表实时预览与全屏远控都只走点对点直连：预览不再向平台服务器拉视频流。
+    if (hostOffline || ws == null || !wsOpened) return
     val engine = p2pInstance ?: RemoteP2P(reactCtx, { webRtcFactory }, p2pCallback).also {
       p2pInstance = it
     }
@@ -1442,6 +1422,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         .put("width", width)
         .put("monitor", monitor)
         .put("transport", "avcc")
+        // 平台服务器只做信令：视频只走 P2P DataChannel，被控端禁止把帧写进 WS 中继。
+        .put("p2pOnly", true)
       if (isInteractive) {
         // 桌面被控端自己有真实光标，控制端不叠虚拟箭头；直连成功后 direct=true 告知被控端
         json.put("clientCursor", false)

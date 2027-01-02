@@ -431,6 +431,21 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn("cursor_overlay_state(self.monitor)", source)
         self.assertIn("def state_key", inspect.getsource(host.CursorOverlay))
 
+    def test_p2p_only_never_spills_video_to_ws_relay(self) -> None:
+        # 平台服务器不再承担视频流量：控制端声明 p2pOnly 后，主机端只走 P2P DataChannel，
+        # 直连未建立/断开时直接丢帧，绝不把视频写进平台 WS 中继。
+        init_src = inspect.getsource(host.CapturePipeline.__init__)
+        fmp4_src = inspect.getsource(host.Fmp4Pipeline.__init__)
+        whole = inspect.getsource(host)
+        self.assertIn("p2p_only: bool = False", init_src)
+        self.assertIn("self.p2p_only = bool(p2p_only)", init_src)
+        self.assertIn("p2p_only: bool = False", fmp4_src)
+        self.assertIn("self.p2p_only = bool(p2p_only)", fmp4_src)
+        self.assertIn('req_p2p_only = bool(event.get("p2pOnly"))', whole)
+        self.assertIn('"p2p_only": req_p2p_only', whole)
+        self.assertIn('if getattr(pipe, "p2p_only", False):', whole)
+        self.assertIn("cur_pipe.p2p_only = req_p2p_only", whole)
+
     def test_capture_late_frame_does_not_catch_up_with_burst(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
         # 固定绝对节拍推进（支持 60/90 等目标帧率），落后超过一拍才重置相位，不连追补发突刺。

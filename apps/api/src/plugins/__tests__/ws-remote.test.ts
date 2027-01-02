@@ -281,6 +281,38 @@ describe('远程控制转发 /ws/remote', () => {
     host1.close()
   })
 
+  it('p2pOnly 控制端只收信令/控制文本，平台服务器丢弃旧被控端发来的视频二进制帧', async () => {
+    const host = await open(`${base}?role=host&token=u-22&deviceId=d23`)
+    const hostInbox = collect(host)
+    await hostInbox.next() // host_ready
+
+    const viewer = await open(`${base}?role=viewer&token=u-22&deviceId=d23`)
+    const viewerInbox = collect(viewer)
+    await viewerInbox.next() // paired
+    await hostInbox.next() // viewer_joined
+
+    viewer.send(JSON.stringify({ type: 'start', fps: 60, transport: 'avcc', p2pOnly: true }))
+    const start = JSON.parse(String(await hostInbox.next()))
+    expect(start.type).toBe('start')
+    expect(start.p2pOnly).toBe(true)
+
+    const frame = Buffer.alloc(64)
+    frame[0] = 0x01 // 关键帧二进制帧
+    host.send(frame)
+    host.send(JSON.stringify({ type: 'host_ping', ts: 123 }))
+    const first = await viewerInbox.next()
+    expect(typeof first).toBe('string')
+    expect(JSON.parse(String(first)).type).toBe('host_ping')
+    const leaked = await Promise.race([
+      viewerInbox.next().then((raw) => (Buffer.isBuffer(raw) ? 'binary' : 'text')),
+      new Promise((resolve) => setTimeout(() => resolve('timeout'), 250)),
+    ])
+    expect(leaked).toBe('timeout')
+
+    host.close()
+    viewer.close()
+  })
+
   it('被控端重连后自动向新主机补发控制端 start；控制端 stop 后不再补发', async () => {
     const host1 = await open(`${base}?role=host&token=u-17&deviceId=d17`)
     const host1Inbox = collect(host1)
