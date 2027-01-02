@@ -39,7 +39,6 @@ import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import {
   isNonPaidProviderCode,
-  isPaidModelBlockedForChat,
   mergePlatformDirectPaidChannels,
 } from '../services/ai-paid-channel-policy.js'
 import { mintPaidChannelConsentToken } from '../services/ai-paid-channel-consent-token.js'
@@ -2679,25 +2678,8 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           fallbackToAuto('你选的模型当前不可用，已自动切换为自动选择')
         }
       }
-      // 平台付费模型未获管理员授权:不把 403 弹给用户,后台改走平台自动(可用模型)。
-      if (
-        !poolReady &&
-        parsed.data.channel !== 'pool' &&
-        resolvedModel &&
-        resolvedModel !== 'auto' &&
-        request.userId
-      ) {
-        let paidBlocked = false
-        try {
-          paidBlocked = await isPaidModelBlockedForChat(request, resolvedModel)
-        } catch (e) {
-          request.log.warn(
-            { err: e, model: resolvedModel },
-            '[ai-chat] 付费模型授权自检失败,保持原模型',
-          )
-        }
-        if (paidBlocked) fallbackToAuto('当前模型需要管理员授权，已自动切换为可用模型')
-      }
+      // 平台付费模型未授权走既有「付费授权确认弹窗 + 同意短票自动重试」链路(api-client 的
+      // paidChannelConsentResolver),这里不提前改道自动模型,避免吞掉用户确认弹窗。
       // 容量预检同样前置:首选号池模型 0 容量时,不 503,先换同款/自动候选,再无则回平台自动。
       let poolCapacityProbe: Awaited<ReturnType<typeof probeAccountPoolCapacity>> | null = null
       if (poolReady && resolvedModel && request.userId) {
