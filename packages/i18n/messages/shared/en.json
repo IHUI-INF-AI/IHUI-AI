@@ -569,6 +569,7 @@
     "stepsProgress": "Steps {completed} / {total}",
     "taskCurrent": "Task {current} / {total}: {title}",
     "allTasksDone": "All {total} tasks done, writing the final answer",
+    "stepsScrollHint": "{total} steps · scroll to see all",
     "stepDetails": "Step details",
     "waiting": "Waiting for the task to start",
     "toolIndexCodebase": "Index the codebase",

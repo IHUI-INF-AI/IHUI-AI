@@ -23,6 +23,7 @@ import {
   deriveTaskStatusBar,
   describeToolCall,
   humanizeToolText,
+  TASK_STATUS_STEPS_VISIBLE_ROWS,
   type TaskStatusKind,
   type TaskStatusStepView,
 } from '@ihui/shared/chat'
@@ -277,6 +278,12 @@ export function TaskStatusBar({
               <StepRow key={step.id} step={step} translate={tTool} />
             ))}
           </ul>
+        ) : null}
+        {/* 滚动提示:步骤超过可见行数上限(8 行)时告诉用户清单里还有没显示完的 */}
+        {open && view.stepTotal > TASK_STATUS_STEPS_VISIBLE_ROWS ? (
+          <div className="pl-7 pr-2 pb-2 text-xs text-muted-foreground/70">
+            {t('taskStatus.stepsScrollHint', { total: view.stepTotal })}
+          </div>
         ) : null}
       </div>
     </div>

@@ -21,6 +21,7 @@ import LineIcon, { type IconName } from '@/components/LineIcon'
 import { useI18n } from '@/i18n'
 import {
   deriveTaskStatusBar,
+  TASK_STATUS_STEPS_VISIBLE_ROWS,
   type TaskStatusKind,
   type TaskStatusStepView,
 } from '@ihui/shared/chat'
@@ -214,6 +215,12 @@ export default function TaskStatusBar({ cards, isStreaming }: TaskStatusBarProps
               </View>
             ))}
           </View>
+        ) : null}
+        {/* 滚动提示:步骤超过可见行数上限(8 行)时告诉用户清单里还有没显示完的 */}
+        {open && view.stepTotal > TASK_STATUS_STEPS_VISIBLE_ROWS ? (
+          <Text className="task-status-bar-scroll-hint">
+            {t('taskStatus.stepsScrollHint', { total: view.stepTotal })}
+          </Text>
         ) : null}
       </View>
     </View>

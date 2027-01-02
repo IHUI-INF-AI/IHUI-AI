@@ -22,6 +22,7 @@ vi.mock('@ihui/shared', async () => {
   const toolDisplay = await import('../../../packages/shared/src/chat/tool-display')
   return {
     deriveTaskStatusBar: actual.deriveTaskStatusBar,
+    TASK_STATUS_STEPS_VISIBLE_ROWS: actual.TASK_STATUS_STEPS_VISIBLE_ROWS,
     humanizeToolText: toolDisplay.humanizeToolText,
     toolDisplayKey: toolDisplay.toolDisplayKey,
   }
@@ -103,6 +104,18 @@ describe('TaskStatusBar (mobile-rn)', () => {
     expect(getAllByText('taskStatus.taskCurrent').length).toBeGreaterThan(0)
     // 摘要行已报第 N / M 个任务时,不再并排重复「步骤 x / y」计数
     expect(queryByText('taskStatus.stepsProgress')).toBeNull()
+    // 3 个步骤没超过可见行数上限(8),不出滚动提示
+    expect(queryByText('taskStatus.stepsScrollHint')).toBeNull()
+  })
+
+  it('步骤超过 8 步时显示滚动查看全部提示(与 Web 同口径)', () => {
+    const tenSteps: PlanStepItem[] = Array.from({ length: 10 }, (_, i) => ({
+      id: `t${i + 1}`,
+      step: `步骤${i + 1}`,
+      status: i === 0 ? 'in_progress' : 'pending',
+    }))
+    const { getByText } = render(<TaskStatusBar planSteps={tenSteps} isStreaming={true} />)
+    expect(getByText('taskStatus.stepsScrollHint')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

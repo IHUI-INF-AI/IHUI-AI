@@ -15,6 +15,7 @@ import {
   deriveTaskStatusBar,
   humanizeToolText,
   describeMcpToolActivity,
+  TASK_STATUS_STEPS_VISIBLE_ROWS,
   type TaskStatusBarViewModel,
   type TaskStatusKind,
 } from '@ihui/shared/chat'
@@ -368,6 +369,16 @@ export function TaskStatusBar() {
             )
           })}
         </ul>
+      ) : null}
+
+      {/* 滚动提示:步骤超过可见行数上限(8 行)时告诉用户清单里还没显示完 —— 否则展开只看到 8 条,容易误以为只有这些 */}
+      {open && view.stepTotal > TASK_STATUS_STEPS_VISIBLE_ROWS ? (
+        <div
+          className={cn(STREAM_GROUP_BODY_CLASS, 'pt-1 text-caption text-muted-foreground/70')}
+          data-testid="task-status-bar-scroll-hint"
+        >
+          {t('stepsScrollHint', { total: view.stepTotal })}
+        </div>
       ) : null}
 
       {/* D86 钩子摘要:只在确有失败/被拦时作为详情区的一行提示,正常态不上屏、不再套白底卡片 */}

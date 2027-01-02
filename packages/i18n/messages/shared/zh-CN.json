@@ -569,6 +569,7 @@
     "stepsProgress": "步骤 {completed} / {total}",
     "taskCurrent": "第 {current} / {total} 个任务：{title}",
     "allTasksDone": "全部 {total} 个任务已完成，正在整理回答",
+    "stepsScrollHint": "共 {total} 步 · 上下滚动查看全部",
     "stepDetails": "步骤详情",
     "waiting": "等待任务开始",
     "toolIndexCodebase": "索引代码库",
