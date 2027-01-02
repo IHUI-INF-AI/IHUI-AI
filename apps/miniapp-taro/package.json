@@ -1,6 +1,6 @@
 {
   "name": "@ihui/miniapp-taro",
-  "version": "1.51.9",
+  "version": "1.52.1",
   "license": "BUSL-1.1",
   "private": true,
   "sideEffects": [
@@ -90,3 +90,4 @@
   "author": "李春川 (Li Chunchuan) <IHUI AI (智汇AI)>",
   "homepage": "https://aizhs.top"
 }
+

@@ -112,4 +112,25 @@ describe('任务状态条 - 号池通道 toolCalls 折算步骤', () => {
     fireEvent.click(button)
     expect(container.querySelector('[data-testid="task-status-bar-step-c1"]')).not.toBeNull()
   })
+
+  it('一轮跑完、toolCalls 被收口清空后仍留「已完成 · 步骤 x / y」,点开能回看步骤清单', () => {
+    const { container, rerender } = render(<TaskStatusBar />)
+    expect(container.textContent).toContain(renderKey('stepsProgress', { completed: 1, total: 2 }))
+
+    // 流结束:isStreaming=false,消息里的 toolCalls 被收口(实时 derive 得到 null)
+    harness.chat.isStreaming = false
+    harness.chat.messages = [{ id: 'assistant-2', role: 'assistant', content: '查到了' }]
+    rerender(<TaskStatusBar />)
+
+    const text = container.textContent ?? ''
+    expect(text).toContain(msg('statusSuccess'))
+    expect(text).not.toContain(msg('waiting'))
+    // 流式中没来得及收口的 running 步按已完成看待 ⇒ 2 / 2
+    expect(text).toContain(renderKey('stepsProgress', { completed: 2, total: 2 }))
+    // 收尾后默认收起,点开仍可回看步骤清单
+    expect(container.querySelector('[data-testid="task-status-bar-step-c1"]')).toBeNull()
+    fireEvent.click(container.querySelector('button')!)
+    expect(container.querySelector('[data-testid="task-status-bar-step-c1"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="task-status-bar-step-c2"]')).not.toBeNull()
+  })
 })

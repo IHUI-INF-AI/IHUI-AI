@@ -176,4 +176,51 @@ describe('applyPoolCredentialWriteback', () => {
     await applyPoolCredentialWriteback({ poolAccountId: 'p', baseVersion: 5, expiresAt: null })
     expect(store.updateSets[0]!.tokenExpiresAt).toBeNull()
   })
+
+  it('markHealthy:自动摘除行(unschedulableSource=auto)拿到新票后一并解除临时摘除', async () => {
+    store.selectResults.push([
+      {
+        credVersion: 5,
+        tempUnschedulable: true,
+        refreshFailureCount: 0,
+        extraMetadata: { unschedulableSource: 'auto' },
+      },
+    ])
+    store.updateResults.push([{ credVersion: 6 }])
+    await applyPoolCredentialWriteback({
+      poolAccountId: 'p',
+      baseVersion: 5,
+      accessToken: 'new-token',
+      refreshToken: 'new-refresh',
+      expiresAt: '2027-01-27T14:14:20Z',
+      markHealthy: true,
+    })
+    const patch = store.updateSets[0]!
+    expect(patch.healthStatus).toBe('healthy')
+    expect(patch.tempUnschedulable).toBe(false)
+    expect(patch.tokenEnc).toBe('enc:new-token')
+    expect(patch.refreshTokenEnc).toBe('enc:new-refresh')
+  })
+
+  it('markHealthy:人工摘除行(source=manual)拿新票也不得自动解除摘除', async () => {
+    store.selectResults.push([
+      {
+        credVersion: 5,
+        tempUnschedulable: true,
+        refreshFailureCount: 0,
+        extraMetadata: { unschedulableSource: 'manual' },
+      },
+    ])
+    store.updateResults.push([{ credVersion: 6 }])
+    await applyPoolCredentialWriteback({
+      poolAccountId: 'p',
+      baseVersion: 5,
+      accessToken: 'new-token',
+      expiresAt: '2027-01-27T14:14:20Z',
+      markHealthy: true,
+    })
+    const patch = store.updateSets[0]!
+    expect(patch.healthStatus).toBe('healthy')
+    expect('tempUnschedulable' in patch).toBe(false)
+  })
 })

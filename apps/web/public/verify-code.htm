@@ -48,9 +48,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     innerHTML;本页不校验、不消费验证码,有效期裁决权始终在后端 code-store。
 -->
 <style>
-@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:'HarmonyOS Sans SC UI';src:url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}
+@font-face{font-family:'HarmonyOS Sans SC';src:url('/fonts/HarmonyOS_SansSC_Light.woff2') format('woff2');font-weight:300;font-style:normal;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC';src:url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'HarmonyOS Sans SC';src:url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'HarmonyOS Sans SC';src:url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');font-weight: 600 800;font-style:normal;font-display:swap}
   :root {
     --page-bg: #050506;
     --card-bg: #0A0A0C;
@@ -67,7 +67,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   body {
     background: var(--page-bg);
     color: var(--body);
-    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', 'SimHei', sans-serif;
+    font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', 'SimHei', sans-serif;
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
     display: flex;
@@ -85,7 +85,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   }
   .masthead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 48px; }
   .eyebrow {
-    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 13px;
     letter-spacing: 2px;
     color: var(--dim);
@@ -93,7 +93,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   }
   .eyebrow b { color: var(--accent); font-weight: normal; }
   .sigil {
-    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 64px;
     line-height: 70px;
     font-weight: bold;
@@ -103,14 +103,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   }
   .sigil i { color: var(--accent); font-style: normal; }
   .strap {
-    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 13px;
     letter-spacing: 4px;
     color: var(--dim);
     margin: 6px 0 0;
   }
   .tag {
-    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 14px;
     letter-spacing: 3px;
     color: var(--accent);
@@ -133,7 +133,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     margin: 0 0 22px;
   }
   .box-label {
-    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 12px;
     letter-spacing: 3px;
     color: var(--dim);
@@ -141,7 +141,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   }
   .code {
     display: inline-block;
-    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 44px;
     font-weight: bold;
     letter-spacing: 16px;
@@ -163,7 +163,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .status {
     min-height: 22px;
     margin: 16px 0 20px;
-    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 14px;
     letter-spacing: 1px;
     color: var(--dim);
@@ -171,7 +171,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .status[data-kind="ok"] { color: var(--accent); }
   .status[data-kind="error"] { color: var(--danger); }
   .cta {
-    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'SimHei', sans-serif;
+    font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'SimHei', sans-serif;
     font-weight: bold;
     letter-spacing: 2px;
     color: #0A0A0C;
@@ -202,7 +202,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .foot {
     margin-top: 22px;
     padding-top: 16px;
-    font-family: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 13px;
     line-height: 1.9;
     color: var(--dim);

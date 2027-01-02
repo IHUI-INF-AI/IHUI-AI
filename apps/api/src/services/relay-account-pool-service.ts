@@ -20,7 +20,7 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { asTrimmedString as cstr } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
-import { TERMINAL_VERDICT_KEY } from './relay-credential-revival.js'
+import { TERMINAL_VERDICT_KEY, UNSCHEDULABLE_SOURCE_KEY } from './relay-credential-revival.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -1356,6 +1356,16 @@ export async function importAccounts(
       // NUL 消毒(2026-10-27 实弹:MiniMax recordKey 内嵌 leveldb 键分隔符 \u0000,
       // PG text/jsonb 拒收 NUL ⇒ 透传值里所有字符串统一剥除,不改语义只去非法字节)。
       Object.assign(extra, stripNulDeep(foreignPassthroughMetadata(acc)))
+      // 导入即过期且无续期凭证 ⇒ 本次落库同时自动摘除:必须写明来源=auto,
+      // 否则 isManuallyUnschedulable 会把无来源低失败行误判成人工止血,新票回写后永不解摘。
+      if (down) {
+        const prevMeta = existing[0]?.extraMetadata
+        const prevSource =
+          prevMeta && typeof prevMeta === 'object' && !Array.isArray(prevMeta)
+            ? (prevMeta as Record<string, unknown>)[UNSCHEDULABLE_SOURCE_KEY]
+            : null
+        extra[UNSCHEDULABLE_SOURCE_KEY] = prevSource === 'manual' ? 'manual' : 'auto'
+      }
       // MiniMax Open API Key(sk-api-/sk-cp-)不能走签到引擎(只认 mcode OAuth mmoat_);
       // 显式打上资格标记,推送/对账/重推三腿统一按此跳过,避免 401 判死后永久冷却。
       // 放在透传之后赋值,防止外来载荷伪造/覆盖资格标记。
