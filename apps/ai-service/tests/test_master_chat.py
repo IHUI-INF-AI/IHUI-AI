@@ -3968,7 +3968,7 @@ async def test_run_master_alert_triage_email_recheck_overrides_needs_human(
         )
         assert captured_notify["metadata"]["outcome"] == "self_healed"
         assert captured_notify["metadata"]["resolved"] is True
-        assert "系统核验补充" in captured_notify["text"]
+        assert "系统核验" in captured_notify["text"]
         assert captured_notify["text"].strip().splitlines()[-1] == "处置结论：已自愈"
     finally:
         module._ALERT_TRIAGE_RUNNING.discard(f"user-1:{key}")

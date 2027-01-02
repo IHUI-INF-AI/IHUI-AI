@@ -1749,6 +1749,10 @@ async def _run_master_alert_triage(
     run_key = f"{user_id}:{alert_key}"
     result_title = _alert_triage_result_title(title)
     started_monotonic = time.monotonic()
+    is_alertbridge = (
+        "alertbridge" in (alert_source or "").lower()
+        or "基础设施告警" in (title or "")
+    )
     try:
         prompt = (
             "你是总管。刚收到一条已真实发送到运维邮箱的生产告警，现在由你自动接手排查并尽量解决。\n\n"
@@ -1805,19 +1809,39 @@ async def _run_master_alert_triage(
             "处置结论：已修复｜处置结论：已自愈｜处置结论：误报｜处置结论：需人工确认。\n"
             "如果只是排查、没有真正修好或证据不足，必须输出「处置结论：需人工确认」。"
         )
-        final_text = await _run_master_bounded_tool_task(
-            user_id=user_id,
-            session_prefix="alert-triage",
-            log_tag="master-alert-triage",
-            operation_label="处置告警",
-            title=title,
-            prompt=prompt,
-            max_iterations=_ALERT_TRIAGE_MAX_ITERATIONS,
-            user_role=user_role,
-            recover_conclusion=True,
-            chain_budget_seconds=_ALERT_TRIAGE_CHAIN_BUDGET_SECONDS,
-            fallback_attempt_timeout_seconds=_ALERT_TRIAGE_FALLBACK_TIMEOUT_SECONDS,
-        )
+        early_email_state: tuple[str, str] | None = None
+        if not is_alertbridge:
+            try:
+                early_email_state = await asyncio.to_thread(
+                    _email_alert_live_state, title, alert_source, alert_id or alert_key
+                )
+            except Exception:  # noqa: BLE001 -- 现读复核失败继续走模型排查
+                early_email_state = None
+        if early_email_state and early_email_state[0] == "resolved":
+            logger.info(
+                "[master-alert-triage] 邮箱告警现读复核已恢复，免模型直接收口 alert=%s evidence=%s",
+                alert_key,
+                early_email_state[1],
+            )
+            final_text = (
+                "故障判断：已自愈。\n"
+                f"系统核验：{early_email_state[1]}，告警对应的巡检现场已恢复/清除，不需要人工处置。\n"
+                "处置结论：已自愈"
+            )
+        else:
+            final_text = await _run_master_bounded_tool_task(
+                user_id=user_id,
+                session_prefix="alert-triage",
+                log_tag="master-alert-triage",
+                operation_label="处置告警",
+                title=title,
+                prompt=prompt,
+                max_iterations=_ALERT_TRIAGE_MAX_ITERATIONS,
+                user_role=user_role,
+                recover_conclusion=True,
+                chain_budget_seconds=_ALERT_TRIAGE_CHAIN_BUDGET_SECONDS,
+                fallback_attempt_timeout_seconds=_ALERT_TRIAGE_FALLBACK_TIMEOUT_SECONDS,
+            )
         if len(final_text) > 3500:
             final_text = f"{final_text[:3500]}…"
         outcome, resolved = _classify_alert_triage_outcome(final_text)
@@ -1837,10 +1861,6 @@ async def _run_master_alert_triage(
                     "处置结论：已自愈"
                 )
                 outcome, resolved = "self_healed", True
-        is_alertbridge = (
-            "alertbridge" in (alert_source or "").lower()
-            or "基础设施告警" in (title or "")
-        )
         if is_alertbridge:
             active_names = _alertmanager_active_alert_names()
             title_names = _alert_names_from_title(title)
@@ -1870,7 +1890,9 @@ async def _run_master_alert_triage(
                         "表明该告警已恢复/清除。\n处置结论：已自愈"
                     )
                     outcome, resolved = "self_healed", True
-        if not is_alertbridge:
+        if not is_alertbridge and not (
+            early_email_state and early_email_state[0] == "resolved"
+        ):
             try:
                 email_state = await asyncio.to_thread(
                     _email_alert_live_state, title, alert_source, alert_id or alert_key
