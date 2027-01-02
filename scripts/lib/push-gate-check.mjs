@@ -52,6 +52,7 @@ import { checkButtonHeightRange } from '../check-button-height.mjs'
 import { checkControlAspectRange } from '../check-control-aspect.mjs'
 import { checkRoundedFullRange } from '../check-rounded-full-range.mjs'
 import { checkTextGlyphClipRange } from '../check-text-glyph-clip.mjs'
+import { checkNoGlassRange } from '../check-no-glass-range.mjs'
 import { checkToolbarNowrapTarget } from './toolbar-nowrap-guard.mjs'
 import {
   DESKTOP_SINGLE_VERSION_FILES,
@@ -106,6 +107,7 @@ const UI_REDLINE_GATE_FILES = [
   'scripts/check-control-aspect.mjs',
   'scripts/check-rounded-full.mjs',
   'scripts/check-rounded-full-range.mjs',
+  'scripts/check-no-glass-range.mjs',
   'scripts/lib/rounded-full-rules.mjs',
   'scripts/lib/push-gate-check.mjs',
   'scripts/lib/push-gate-hook.mjs',
@@ -1033,21 +1035,58 @@ function checkRootGuardConsistencyAt({ cwd, env, newrev }) {
  * 立因:当天两度 build-fail —— ① 扫码弹窗回退按钮 t('byokWizard.prev') 挂错命名空间(键只在 shared
  * 词库/根命名空间,publish 下没有);② 清理提交删掉 xlsx「允许留空」五语文案键,引用还在。
  * 两次都是到部署构建才被 i18n-preflight 拦下,白烧多轮构建与 20 分钟级停摆。
+ * 2027-01-02 扩到全部 7 端(根治生产部署再次被 mobile-rn 缺 agentTeams 词条阻断):
+ * 原实现只看 apps/web 源码 + web/shared 词库 json,且只跑默认 --target=web;packages/app 共享屏与
+ * apps/mobile-rn 源码引用缺键完全在射程外,直到部署构建 preflight 才炸。现按单源 target 表
+ * (check-i18n-keys.mjs --print-config)对"本次改动碰到的端"逐端跑 --rev=<newrev> --target=<t>。
  * 判据零复算:直接调单源脚本 scripts/check-i18n-keys.mjs 的 --rev=<newrev> 提交面(2027-01-01 新增该面)。
  * pre-receive 里新对象在接收仓(可能含 quarantine),故把该仓 git 目录当 GIT_DIR 挂给子进程,子进程 cwd
  * 停在主仓(脚本按 cwd 找 packages/i18n 定位仓根,并读仓内豁免/基线文件)。
- * 只在本次推送碰到 Web 源码(*.ts/*.tsx)或 web/shared 词库 json 时才跑(其余推送零开销)。
+ * 只在本次推送碰到某端源码(*.ts/*.tsx)或该端词库 json 时才跑该端(其余推送零开销)。
  * 退出码约定同该脚本:0 通过 / 1 判红(缺失键等) / 2 未判定 —— 未判定照实拦(不写成通过,失效方向多要一次说明)。
  */
 function checkI18nKeysAt({ cwd, env, newrev, changed, stats }) {
-  const relevant = changed.some(({ status, file }) => {
-    if (file.startsWith('packages/i18n/messages/web/') || file.startsWith('packages/i18n/messages/shared/')) {
-      return file.endsWith('.json')
-    }
-    if (status === 'D') return false
-    return file.startsWith('apps/web/') && (file.endsWith('.ts') || file.endsWith('.tsx'))
-  })
-  if (!relevant) return []
+  const scriptPath = path.join(MAIN_REPO_ROOT, 'scripts', 'check-i18n-keys.mjs')
+  let cfg = null
+  try {
+    const cr = spawnSync(process.execPath, [scriptPath, '--print-config'], {
+      cwd: MAIN_REPO_ROOT,
+      env: { ...process.env, ...env },
+      encoding: 'utf8',
+      timeout: 30000,
+      windowsHide: true,
+      maxBuffer: 1 << 24,
+    })
+    if (cr.status !== 0) throw new Error((cr.stderr || cr.stdout || '').trim().slice(0, 200) || `exit=${cr.status}`)
+    cfg = JSON.parse(cr.stdout)
+  } catch (e) {
+    stats.i18n = 'undetermined'
+    return [`i18n 键引用门未判定:取不到端→词库映射表(${String((e && e.message) || e).slice(0, 200)})`]
+  }
+  const targets = []
+  for (const [t, c] of Object.entries(cfg || {})) {
+    const msgPrefixes = Array.isArray(c.stagedMessages) ? c.stagedMessages : []
+    const srcPrefixes = (Array.isArray(c.stagedSource) ? c.stagedSource : [c.stagedSource]).filter(Boolean)
+    const hit = changed.some(({ status, file }) => {
+      if (msgPrefixes.some((p) => file.startsWith(p) && file.endsWith('.json'))) return true
+      // parityOnly 端不做源码引用键检测(check-i18n-keys 的 parityOnly 语义),其 stagedSource 只是占位,
+      // 不能按"源码改了"触发(否则 shared 会被任意 apps/web 改动带进来把少目录的夹具/仓判成未判定)
+      if (c.parityOnly) return false
+      if (status === 'D') return false
+      if (!(file.endsWith('.ts') || file.endsWith('.tsx'))) return false
+      return srcPrefixes.some((p) => file.startsWith(p))
+    })
+    if (hit) targets.push(t)
+  }
+  if (!targets.length) return []
+  // 迷你夹具仓(测试/空仓)根本没有 packages/i18n/messages ⇒ 与旧行为一致跳过,不把"没这目录"当违规;
+  // 真仓若整棵删掉语言包,改动清单里会带 D 状态的 packages/i18n/messages/*.json,targets 非空且走下去按未判定拦下。
+  try {
+    const hasI18nTree = git(['ls-tree', '--name-only', newrev, '--', 'packages/i18n/messages'], { cwd, env }).trim()
+    if (!hasI18nTree) return []
+  } catch {
+    /* 取树失败不静默跳过:落到下面的未判定分支由子进程报 exit 2 拦下 */
+  }
   let gitDir = ''
   try {
     gitDir = git(['rev-parse', '--absolute-git-dir'], { cwd, env }).trim()
@@ -1058,37 +1097,42 @@ function checkI18nKeysAt({ cwd, env, newrev, changed, stats }) {
   const childEnv = { ...process.env, ...env, GIT_DIR: gitDir }
   delete childEnv.GIT_WORK_TREE
   delete childEnv.GIT_INDEX_FILE
-  const r = spawnSync(
-    process.execPath,
-    [path.join(MAIN_REPO_ROOT, 'scripts', 'check-i18n-keys.mjs'), `--rev=${newrev}`],
-    { cwd: MAIN_REPO_ROOT, env: childEnv, encoding: 'utf8', timeout: 240000, windowsHide: true, maxBuffer: 1 << 26 },
-  )
-  if (r.error) {
-    stats.i18n = 'undetermined'
-    return [`i18n 键引用门未判定:${String(r.error.message || r.error).slice(0, 200)}`]
+  const errors = []
+  let verdict = 'ok'
+  for (const target of targets) {
+    const r = spawnSync(
+      process.execPath,
+      [scriptPath, `--rev=${newrev}`, `--target=${target}`],
+      { cwd: MAIN_REPO_ROOT, env: childEnv, encoding: 'utf8', timeout: 240000, windowsHide: true, maxBuffer: 1 << 26 },
+    )
+    if (r.error) {
+      verdict = 'undetermined'
+      errors.push(`i18n 键引用门未判定[${target}]:${String(r.error.message || r.error).slice(0, 200)}`)
+      continue
+    }
+    if (r.status === 0) continue
+    if (r.status !== 1) {
+      verdict = 'undetermined'
+      const tail = `${r.stderr || ''}\n${r.stdout || ''}`.trim().split(/\r?\n/).slice(-3).join(' ').slice(0, 300)
+      errors.push(`i18n 键引用门未判定[${target}](exit=${r.status}):${tail}`)
+      continue
+    }
+    verdict = 'violation'
+    const all = `${r.stdout || ''}\n${r.stderr || ''}`
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .filter((l) => !l.includes('KR(语言包相对父提交丢键)'))
+    const statIdx = all.findIndex((l) => l.includes('统计'))
+    const picked = (statIdx >= 0 ? all.slice(0, statIdx + 1) : all).slice(0, 18)
+    errors.push(
+      `i18n 键引用门[${target}]:本次推送会让部署构建的 i18n 预检失败(缺键/挂错命名空间),推送接收端已拦下。` +
+        `修法:补齐五语缺失的键,或把 t() 改到键所在命名空间;本地自检:node scripts/check-i18n-keys.mjs --rev=${newrev.slice(0, 10)} --target=${target}`,
+      ...picked.map((l) => `  ${l}`),
+    )
   }
-  if (r.status === 0) {
-    stats.i18n = 'ok'
-    return []
-  }
-  if (r.status !== 1) {
-    stats.i18n = 'undetermined'
-    const tail = `${r.stderr || ''}\n${r.stdout || ''}`.trim().split(/\r?\n/).slice(-3).join(' ').slice(0, 300)
-    return [`i18n 键引用门未判定(exit=${r.status}):${tail}`]
-  }
-  stats.i18n = 'violation'
-  const all = `${r.stdout || ''}\n${r.stderr || ''}`
-    .split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .filter((l) => !l.includes('KR(语言包相对父提交丢键)'))
-  const statIdx = all.findIndex((l) => l.includes('统计'))
-  const picked = (statIdx >= 0 ? all.slice(0, statIdx + 1) : all).slice(0, 18)
-  return [
-    `i18n 键引用门:本次推送会让部署构建的 i18n 预检失败(缺键/挂错命名空间),推送接收端已拦下。` +
-      `修法:补齐五语缺失的键,或把 t() 改到键所在命名空间;本地自检:node scripts/check-i18n-keys.mjs --rev=${newrev.slice(0, 10)}`,
-    ...picked.map((l) => `  ${l}`),
-  ]
+  stats.i18n = verdict
+  return errors
 }
 
 /**
@@ -1367,6 +1411,27 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     } else {
       for (const v of controlAspect.violations) {
         errors.push(`控件长宽比红线 ${v.file}:${v.line} [${v.rule}] ${v.detail}`)
+      }
+    }
+  }
+  // 2027-01-02 立(根治生产部署再被 no-glass 阻断): Web 构建 prebuild 跑 scripts/check-no-glass.mjs
+  // 全量硬门,但推送接收端此前没有这道门 —— 提交 63337f8880 写了静止态半透明底(bg-master-soft/60)
+  // 一路进 main,部署构建才失败并触发「生产环境部署失败」告警。这里复用同一份判据(no-glass-scan.mjs)
+  // 做区间守门:只拦本次新增/改写行,存量不误伤;--no-verify / commit-tree / 旁路入库都绕不过。
+  if (redlineCandidates.length) {
+    const noGlass = checkNoGlassRange({
+      root: cwd,
+      base: diffBase || '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
+      target: newrev,
+      only: redlineCandidates,
+      env,
+    })
+    stats.noGlass = noGlass.scanned || 0
+    if (noGlass.error) {
+      errors.push(`液态玻璃/半透明底守门未判定:${noGlass.error}`)
+    } else {
+      for (const v of noGlass.violations) {
+        errors.push(`液态玻璃/半透明底红线 ${v} —— 静止态结构面/半透明底会被 web 构建 prebuild 拦死,改为实色语义令牌`)
       }
     }
   }

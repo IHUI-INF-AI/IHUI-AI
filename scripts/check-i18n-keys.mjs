@@ -192,6 +192,27 @@ const TARGET_CONFIG = {
   },
 }
 const VALID_TARGETS = Object.keys(TARGET_CONFIG)
+// 2027-01-02 立(生产部署 i18n-preflight 被 mobile-rn 缺键阻断后根治):
+// 推送门要按"本次改动碰到了哪些端的源码/词库"决定跑哪些 target, 端→目录/源码前缀的映射
+// 只能从本表这一份单一真相源拿 —— 这里提供 --print-config 只读出口, 调用方禁止另抄一份表。
+if (process.argv.includes('--print-config')) {
+  process.stdout.write(
+    JSON.stringify(
+      Object.fromEntries(
+        VALID_TARGETS.map((t) => [
+          t,
+          {
+            dir: TARGET_CONFIG[t].dir,
+            parityOnly: TARGET_CONFIG[t].parityOnly,
+            stagedMessages: TARGET_CONFIG[t].stagedMessages,
+            stagedSource: TARGET_CONFIG[t].stagedSource,
+          },
+        ]),
+      ),
+    ),
+  )
+  process.exit(0)
+}
 
 /**
  * 解析 --target,**绝不回落到 web**(本门与 i18n-diff 同一条修复)。
