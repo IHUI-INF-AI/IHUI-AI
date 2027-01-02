@@ -20,6 +20,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { readAppVersion, versionToCode } from './app-version-code.mjs'
+import { resolveCredentials } from './submit-store-huawei.mjs'
 
 const execFileAsync = promisify(execFile)
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -237,6 +238,99 @@ async function collectHuawei() {
     `AGC 返回 releaseState=${state ?? '—'}，未登记该状态码的审核/上线语义，不猜测`,
     { version },
   )
+}
+
+/* ------------------------------- 鸿蒙应用商店 ------------------------------- */
+
+const HARMONY_APP_ID = process.env.IHUI_HARMONY_APP_ID || '6917623203991477542'
+
+const HARMONY_RELEASE_STATE = {
+  0: ['online', '已上架'],
+  1: ['rejected', '上架审核不通过'],
+  2: ['blocked', '已下架'],
+  4: ['reviewing', '审核中'],
+  5: ['reviewing', '升级审核中'],
+  7: ['not_submitted', '草稿待提交'],
+  8: ['rejected', '升级审核不通过'],
+  9: ['rejected', '下架审核不通过'],
+  10: ['blocked', '应用被开发者下架'],
+  11: ['blocked', '撤销上架'],
+  12: ['reviewing', '预审中'],
+  13: ['rejected', '预审不通过'],
+}
+
+async function collectHarmony() {
+  const base = { id: 'harmony', category: 'harmony', name: '华为应用市场（鸿蒙）' }
+  const cred = resolveCredentials()
+  if (cred.status !== 'found' || cred.value?.kind !== 'connect-api') {
+    return unjudged(base, `华为 AGC Connect API 凭据未就绪：${String(cred.detail || '未找到可用凭据').slice(0, 160)}`)
+  }
+  const creds = cred.value
+  let token = null
+  try {
+    const tr = await fetchWithTimeout(
+      'https://connect-api.cloud.huawei.com/api/oauth2/v1/token',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({
+          client_id: creds.clientId,
+          client_secret: creds.clientSecret,
+          grant_type: 'client_credentials',
+        }),
+      },
+      20000,
+    )
+    const tj = await tr.json().catch(() => null)
+    if (tr.ok && tj?.access_token) token = String(tj.access_token)
+    else {
+      const code = tj?.ret?.code ?? tj?.error ?? tr.status
+      return unjudged(base, `华为 AGC 取令牌失败（HTTP ${tr.status} / code=${code}）`)
+    }
+  } catch (e) {
+    return unjudged(base, `华为 AGC 令牌接口不可达：${e instanceof Error ? e.message : String(e)}`)
+  }
+  try {
+    const url = `https://connect-api.cloud.huawei.com/api/publish/v3/app-info?appId=${encodeURIComponent(HARMONY_APP_ID)}&lang=zh-CN`
+    const r = await fetchWithTimeout(
+      url,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          client_id: String(creds.clientId),
+          accept: 'application/json',
+        },
+      },
+      20000,
+    )
+    const j = await r.json().catch(() => null)
+    const code = j?.ret?.code
+    const appInfo = j?.appInfo
+    if (!r.ok || code !== 0 || !appInfo) {
+      return unjudged(
+        base,
+        `华为 AGC 鸿蒙应用信息未判定（HTTP ${r.status} / ${code !== undefined ? `ret.code=${code}` : '非 JSON 或无 appInfo'}）`,
+      )
+    }
+    const state = Number(appInfo.releaseState)
+    const version = appInfo.versionNumber || null
+    const mapped = HARMONY_RELEASE_STATE[state]
+    if (mapped) {
+      return makeChannel({
+        ...base,
+        version,
+        status: mapped[0],
+        detail: `AGC 返回 releaseState=${state}（${mapped[1]}）${version ? ` · 版本 ${version}` : ''}`,
+      })
+    }
+    return unjudged(
+      base,
+      `AGC 返回 releaseState=${Number.isFinite(state) ? state : '—'}，未登记该状态码的审核/上线语义，不猜测`,
+      { version },
+    )
+  } catch (e) {
+    return unjudged(base, `华为 AGC 鸿蒙应用信息接口不可达：${e instanceof Error ? e.message : String(e)}`)
+  }
 }
 
 async function collectHonor() {
@@ -1041,8 +1135,13 @@ function staticChannels() {
 async function collectAll() {
   const targetVersion = readAppVersion(ROOT)
   const sessions = loadStoreSessions()
+  const fallbackBase = (id) =>
+    id === 'harmony'
+      ? { id, category: 'harmony', name: '华为应用市场（鸿蒙）' }
+      : { id, category: 'android', name: id }
   const collectors = [
     ['huawei', collectHuawei],
+    ['harmony', collectHarmony],
     ['honor', collectHonor],
     ['oppo', () => collectOppo(targetVersion)],
     ['vivo', collectVivo],
@@ -1058,10 +1157,10 @@ async function collectAll() {
     collectors.map(async ([id, fn]) => {
       try {
         const ch = await fn()
-        return ch?.id ? ch : unjudged({ id, category: 'android', name: id }, '采集器返回空结果')
+        return ch?.id ? ch : unjudged(fallbackBase(id), '采集器返回空结果')
       } catch (e) {
         return unjudged(
-          { id, category: 'android', name: id },
+          fallbackBase(id),
           `采集异常：${e instanceof Error ? e.message : String(e)}`,
         )
       }
@@ -1070,7 +1169,7 @@ async function collectAll() {
   const live = results.map((r, i) => {
     if (r.status === 'fulfilled') return r.value
     const [id] = collectors[i]
-    return unjudged({ id, category: 'android', name: id }, '采集任务异常')
+    return unjudged(fallbackBase(id), '采集任务异常')
   })
   const channels = [...live, ...staticChannels()]
   return {

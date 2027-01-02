@@ -19,7 +19,7 @@ export type ReleaseStatus = 'online' | 'reviewing' | 'rejected' | 'blocked' | 'n
 
 interface ReleaseChannel {
   id: string
-  category: 'miniapp' | 'android' | 'ios'
+  category: 'miniapp' | 'android' | 'harmony' | 'ios'
   name: string
   version: string | null
   status: ReleaseStatus
@@ -50,6 +50,7 @@ const CHANNEL_KEY: Record<string, string> = {
   'kuaishou-miniapp': 'channels.kuaishou-miniapp',
   'baidu-miniapp': 'channels.baidu-miniapp',
   huawei: 'channels.huawei',
+  harmony: 'channels.harmony',
   honor: 'channels.honor',
   oppo: 'channels.oppo',
   vivo: 'channels.vivo',
@@ -103,6 +104,7 @@ export function AppReleaseCard() {
   const readFailed = !!error || (!isLoading && (!snap || !!data?.readError))
   const stale = !!data?.stale
   const miniapp = channels.filter((c) => c.category === 'miniapp')
+  const harmony = channels.filter((c) => c.category === 'harmony')
   const android = channels.filter((c) => c.category === 'android')
   const other = channels.filter((c) => c.category === 'ios')
 
@@ -235,6 +237,16 @@ export function AppReleaseCard() {
                 noVersion={t('noVersion')}
               />
               <div className="grid gap-2.5">
+                {harmony.length > 0 ? (
+                  <ChannelGroup
+                    title={t('groupHarmony')}
+                    channels={harmony}
+                    channelName={channelName}
+                    statusLabel={statusLabel}
+                    versionLabel={(v) => t('version', { version: v })}
+                    noVersion={t('noVersion')}
+                  />
+                ) : null}
                 <ChannelGroup
                   title={t('groupAndroid')}
                   channels={android}
