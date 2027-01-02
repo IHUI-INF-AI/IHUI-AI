@@ -12382,7 +12382,18 @@
         "samsung": "Samsung Galaxy Store",
         "google-play": "Google Play",
         "apkpure": "APKPure",
-        "app-store-ios": "Apple App Store"
+        "app-store-ios": "Apple App Store",
+        "desktop": "Desktop (auto-update feed)",
+        "web": "Web (production site)",
+        "api": "API service",
+        "ai-service": "AI service",
+        "extension": "Browser extension (Chrome Web Store)",
+        "cli": "CLI (npm + binaries)",
+        "sdk-npm": "TypeScript SDK (npm)",
+        "sdk-go": "Go SDK",
+        "sdk-pypi": "Python SDK (PyPI)",
+        "sdk-maven": "Java SDK (Maven Central)",
+        "sdk-nuget": ".NET SDK (NuGet)"
       }
     },
     "relayOverviewPage": {

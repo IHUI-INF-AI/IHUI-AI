@@ -19,7 +19,7 @@ export type ReleaseStatus = 'online' | 'reviewing' | 'rejected' | 'blocked' | 'n
 
 interface ReleaseChannel {
   id: string
-  category: 'miniapp' | 'android' | 'harmony' | 'ios'
+  category: 'miniapp' | 'android' | 'harmony' | 'ios' | 'desktop' | 'service' | 'extension' | 'cli' | 'sdk'
   name: string
   version: string | null
   status: ReleaseStatus
@@ -64,6 +64,17 @@ const CHANNEL_KEY: Record<string, string> = {
   'google-play': 'channels.google-play',
   apkpure: 'channels.apkpure',
   'app-store-ios': 'channels.app-store-ios',
+  desktop: 'channels.desktop',
+  web: 'channels.web',
+  api: 'channels.api',
+  'ai-service': 'channels.ai-service',
+  extension: 'channels.extension',
+  cli: 'channels.cli',
+  'sdk-npm': 'channels.sdk-npm',
+  'sdk-go': 'channels.sdk-go',
+  'sdk-pypi': 'channels.sdk-pypi',
+  'sdk-maven': 'channels.sdk-maven',
+  'sdk-nuget': 'channels.sdk-nuget',
 }
 
 function fmtTime(v?: string | null): string {
@@ -108,7 +119,7 @@ export function AppReleaseCard() {
   const miniapp = channels.filter((c) => c.category === 'miniapp')
   const harmony = channels.filter((c) => c.category === 'harmony')
   const android = channels.filter((c) => c.category === 'android')
-  const other = channels.filter((c) => c.category === 'ios')
+  const other = channels.filter((c) => c.category !== 'miniapp' && c.category !== 'harmony' && c.category !== 'android')
 
   const statusLabel = (status: ReleaseStatus): string => {
     switch (status) {
