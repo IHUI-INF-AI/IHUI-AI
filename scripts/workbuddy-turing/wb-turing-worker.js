@@ -21,7 +21,7 @@ function finish(obj) {
     const binding = require(addonPath);
     const channelId = Number(cfg.channelId) > 0 ? Number(cfg.channelId) : 109144;
     const productName = String(cfg.productName || 'WorkBuddy');
-    const productVersion = String(cfg.productVersion || '5.14.2');
+    const productVersion = String(cfg.productVersion || '5.13.2');
     binding.configure(channelId, productName, productVersion);
     const timeoutMs = Number(cfg.requestTimeoutMs) > 0 ? Number(cfg.requestTimeoutMs) : 30000;
     const budgetMs = Number(cfg.budgetMs) > 0 ? Number(cfg.budgetMs) : Math.max(timeoutMs + 5000, 15000);

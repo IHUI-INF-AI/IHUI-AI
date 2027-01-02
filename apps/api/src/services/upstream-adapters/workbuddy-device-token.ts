@@ -27,7 +27,7 @@ const FAILURE_BACKOFF_MS = 10_000
 const WORKER_TIMEOUT_MS = 45_000
 const DEFAULT_CHANNEL_ID = 109144
 const DEFAULT_PRODUCT_NAME = 'WorkBuddy'
-const DEFAULT_PRODUCT_VERSION = '5.14.2'
+const DEFAULT_PRODUCT_VERSION = '5.13.2'
 const RESULT_PREFIX = '__TURING_RESULT__'
 const REPO_ROOT_FROM_MODULE = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
