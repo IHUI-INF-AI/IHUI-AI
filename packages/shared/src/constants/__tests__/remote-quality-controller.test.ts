@@ -4,7 +4,11 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  REMOTE_BITRATE_CONGESTION_HOLD_MS,
   REMOTE_BITRATE_EVAL_INTERVAL_MS,
+  REMOTE_BITRATE_HIGH_JITTER_MS,
+  REMOTE_BITRATE_HIGH_RTT_MS,
+  REMOTE_BITRATE_LOW_RTT_MS,
   REMOTE_BITRATE_MIN_MBPS,
   REMOTE_BITRATE_RECOVERY_COOLDOWN_MS,
   REMOTE_BITRATE_WARMUP_MS,
@@ -243,6 +247,83 @@ describe('remote-quality-controller 档内自适应码率', () => {
     expect(floor.action).toBe('none')
     expect(floor.capMbps).toBe(REMOTE_BITRATE_MIN_MBPS)
     expect(floor.state.lastChangeAtMs).toBe(state.lastChangeAtMs)
+  })
+
+  it('平滑 RTT 持续超过高水位才降码率，迟滞带内既不降也不再抬', () => {
+    let out = evaluateRemoteBitrate(
+      createRemoteBitrateState(8),
+      { fps: 60, rttMs: REMOTE_BITRATE_HIGH_RTT_MS, jitterMs: 5 },
+      1000,
+    )
+    expect(out.action).toBe('none')
+    out = evaluateRemoteBitrate(
+      out.state,
+      { fps: 60, rttMs: REMOTE_BITRATE_HIGH_RTT_MS, jitterMs: 5 },
+      2000,
+    )
+    expect(out.action).toBe('none')
+    out = evaluateRemoteBitrate(
+      out.state,
+      { fps: 60, rttMs: REMOTE_BITRATE_HIGH_RTT_MS, jitterMs: 5 },
+      3000,
+    )
+    expect(out.action).toBe('down')
+    expect(out.capMbps).toBe(5.76)
+    expect(out.state.lastCongestionAtMs).toBe(3000)
+    // 迟滞带中间值不触发降码率，也不会累计抬码率健康窗口。
+    const mid = evaluateRemoteBitrate(
+      out.state,
+      { fps: 60, rttMs: (REMOTE_BITRATE_LOW_RTT_MS + REMOTE_BITRATE_HIGH_RTT_MS) / 2, jitterMs: 5 },
+      4000,
+    )
+    expect(mid.action).toBe('none')
+    expect(mid.state.highStreak).toBe(0)
+  })
+
+  it('抖动持续超阈值也降码率，拥塞后至少 45 秒观察窗内不抬回', () => {
+    const jitter = REMOTE_BITRATE_HIGH_JITTER_MS
+    let out = evaluateRemoteBitrate(
+      createRemoteBitrateState(8),
+      { fps: 60, rttMs: 40, jitterMs: jitter },
+      1000,
+    )
+    out = evaluateRemoteBitrate(out.state, { fps: 60, rttMs: 40, jitterMs: jitter }, 2000)
+    out = evaluateRemoteBitrate(out.state, { fps: 60, rttMs: 40, jitterMs: jitter }, 3000)
+    expect(out.action).toBe('down')
+    expect(out.capMbps).toBe(5.76)
+    const holdEnd = 3000 + REMOTE_BITRATE_CONGESTION_HOLD_MS
+    let state = out.state
+    for (let t = 4000; t < holdEnd; t += 1000) {
+      const hold = evaluateRemoteBitrate(state, { fps: 60, rttMs: 40, jitterMs: 5 }, t)
+      expect(hold.action).toBe('none')
+      state = hold.state
+    }
+    const afterHold = evaluateRemoteBitrate(state, { fps: 60, rttMs: 40, jitterMs: 5 }, holdEnd)
+    expect(afterHold.action).toBe('up')
+    expect(afterHold.capMbps).toBe(7.2)
+  })
+
+  it('RTT 高于低水位时即使帧率满 60 也不累计抬码率窗口', () => {
+    let out = evaluateRemoteBitrate(
+      createRemoteBitrateState(8),
+      { fps: 60, rttMs: 95, jitterMs: 5 },
+      1000,
+    )
+    out = evaluateRemoteBitrate(out.state, { fps: 60, rttMs: 95, jitterMs: 5 }, 2000)
+    out = evaluateRemoteBitrate(out.state, { fps: 60, rttMs: 95, jitterMs: 5 }, 3000)
+    expect(out.action).toBe('down')
+    let state = out.state
+    for (
+      let t = 3000 + REMOTE_BITRATE_CONGESTION_HOLD_MS;
+      t < 3000 + REMOTE_BITRATE_CONGESTION_HOLD_MS + 8000;
+      t += 1000
+    ) {
+      const outMid = evaluateRemoteBitrate(state, { fps: 60, rttMs: 80, jitterMs: 5 }, t)
+      expect(outMid.action).toBe('none')
+      expect(outMid.state.highStreak).toBe(0)
+      state = outMid.state
+    }
+    expect(state.capMbps).toBe(5.76)
   })
 
   it('预热窗口与评估节拍由共享层统一，Web 与 RN 不再各写一份', () => {

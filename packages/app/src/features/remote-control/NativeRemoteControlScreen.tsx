@@ -47,8 +47,8 @@ export const NATIVE_QUALITY_ORDER: NativeQualityKey[] = REMOTE_QUALITY_ORDER
 
 /**
  * 原生远控目前固定走公网中继（direct=false），被控端中继安全带宽为 8Mbps：
- * 所有档位先按共享口径 min(档位码率, 8Mbps) 起播，再由帧率驱动的 ABR 在档内收放码率，
- * 既保留分辨率/帧率档位，也不会在广域网抖动时卡死。安全上限与 Web 共用共享层单一来源。
+ * 所有档位先按共享口径 min(档位码率, 8Mbps) 起播，再由帧率 / 平滑 RTT / 抖动共同驱动的 ABR
+ * 在档内收放码率，既保留分辨率/帧率档位，也不会在广域网抖动时卡死。安全上限与 Web 共用共享层单一来源。
  */
 export const NATIVE_RELAY_SAFE_BITRATE_MBPS = REMOTE_RELAY_SAFE_BITRATE_MBPS
 
@@ -156,18 +156,38 @@ export function NativeRemoteControlScreen({
   const streamingSinceRef = useRef(0)
   const bitrateEvalAtRef = useRef(0)
   const wsBaseUsedRef = useRef('')
+  const lastLatencySeqRef = useRef(-1)
+  const lastRawLatencyRef = useRef<number | null>(null)
+  const smoothedLatencyRef = useRef<number | null>(null)
+  const latencyJitterRef = useRef<number | null>(null)
 
-  const applyQuality = useCallback((key: NativeQualityKey) => {
-    // 重复点当前已选档位不重建编码管线、也不把 ABR 已收下来的码率重置回最高。
-    if (qualityRef.current === key) return
-    qualityRef.current = key
-    setQuality(key)
-    const startMbps = nativeStartBitrateMbps(NATIVE_QUALITY_PRESETS[key])
-    bitrateStateRef.current = createRemoteBitrateState(startMbps)
-    setBitrateMbps(startMbps)
-    streamingSinceRef.current = 0
-    bitrateEvalAtRef.current = 0
+  const resetLatencySmoothing = useCallback(() => {
+    lastLatencySeqRef.current = -1
+    lastRawLatencyRef.current = null
+    smoothedLatencyRef.current = null
+    latencyJitterRef.current = null
   }, [])
+
+  const applyQuality = useCallback(
+    (key: NativeQualityKey) => {
+      // 重复点当前已选档位不重建编码管线、也不把 ABR 已收下来的码率重置回最高。
+      if (qualityRef.current === key) return
+      const prevKey = qualityRef.current
+      qualityRef.current = key
+      setQuality(key)
+      const startMbps = nativeStartBitrateMbps(NATIVE_QUALITY_PRESETS[key])
+      const prevStartMbps = nativeStartBitrateMbps(NATIVE_QUALITY_PRESETS[prevKey])
+      // 超清↔原画在公网中继下有效编码宽度/起播码率相同（被控端按 effective width 归一，8Mbps 封顶），
+      // 切档只换档位标签，保留已经自适应下来的码率、平滑 RTT 与拥塞观察窗，不能把码率重置回 8Mbps 再冲一次队列。
+      if (startMbps === prevStartMbps) return
+      bitrateStateRef.current = createRemoteBitrateState(startMbps)
+      setBitrateMbps(startMbps)
+      streamingSinceRef.current = 0
+      bitrateEvalAtRef.current = 0
+      resetLatencySmoothing()
+    },
+    [resetLatencySmoothing],
+  )
 
   // 连接失败/等不到首帧也按一次 0 帧窗口计入 ABR：弱网起播连 8Mbps 首帧都拿不到时，
   // 状态机从未进入 streaming，光靠每秒采样永远降不了码率，会反复用同一档位重连死循环。
@@ -191,13 +211,15 @@ export function NativeRemoteControlScreen({
 
   const requestTicket = useCallback(
     async (gen: number) => {
-      // 取新票据前旧连接已被清掉：必须回到 connecting 并把帧率清零，
+      // 取新票据前旧连接已被清掉：必须回到 connecting 并把帧率/延迟读数清零，
       // 不能让上一路流的 streaming 状态和旧帧率继续驱动 HUD 与 ABR 评估。
       streamingSinceRef.current = 0
+      resetLatencySmoothing()
       setStats((prev) => ({
         ...prev,
         state: 'connecting',
         fps: 0,
+        latencyMs: -1,
       }))
       try {
         const res = await fetchApi<{ wsToken: string; expiresIn: number }>('/ws/ticket', {
@@ -207,7 +229,7 @@ export function NativeRemoteControlScreen({
         if (!mountedRef.current || gen !== requestGenRef.current) return
         const ticket = res.success ? res.data?.wsToken : ''
         if (!ticket) {
-          setStats((prev) => ({ ...prev, state: 'error', fps: 0 }))
+          setStats((prev) => ({ ...prev, state: 'error', fps: 0, latencyMs: -1 }))
           scheduleRetry()
           return
         }
@@ -220,11 +242,11 @@ export function NativeRemoteControlScreen({
         setPreviewUrl(url)
       } catch {
         if (!mountedRef.current || gen !== requestGenRef.current) return
-        setStats((prev) => ({ ...prev, state: 'error', fps: 0 }))
+        setStats((prev) => ({ ...prev, state: 'error', fps: 0, latencyMs: -1 }))
         scheduleRetry()
       }
     },
-    [deviceId, scheduleRetry, wsBaseUrl],
+    [deviceId, resetLatencySmoothing, scheduleRetry, wsBaseUrl],
   )
 
   // 票据获取 + 重连；失焦（导航压栈/退出页面）立刻摘掉连接并清掉重连定时器，重新聚焦再取新票据。
@@ -278,8 +300,9 @@ export function NativeRemoteControlScreen({
       const next = event.nativeEvent
       if (next.state === 'error') {
         streamingSinceRef.current = 0
+        resetLatencySmoothing()
         onConnectionError?.(wsBaseUsedRef.current)
-        setStats((prev) => ({ ...prev, state: 'error', fps: 0 }))
+        setStats((prev) => ({ ...prev, state: 'error', fps: 0, latencyMs: -1 }))
         // 同一次故障可能从 WS/看门狗先后上报多条 error：已排重连时不再重复计 ABR 失败样本。
         if (!retryTimerRef.current) {
           evaluateFailedAttempt()
@@ -299,9 +322,43 @@ export function NativeRemoteControlScreen({
       } else {
         streamingSinceRef.current = 0
       }
-      setStats(next)
+      // 延迟读数按原生 pong 序号逐个做 EWMA 平滑，并同步算出抖动供 ABR 使用：
+      // HUD 不再跟着单次蜂窝调度尖峰猛跳，ABR 也能区分「偶发一次尖峰」和「持续队列积压」。
+      let displayLatencyMs = next.latencyMs
+      const rawLatency = next.latencyMs
+      if (typeof rawLatency === 'number' && rawLatency >= 0) {
+        const seq = next.latencySeq
+        const fresh =
+          typeof seq === 'number'
+            ? seq !== lastLatencySeqRef.current
+            : rawLatency !== lastRawLatencyRef.current
+        if (fresh) {
+          if (typeof seq === 'number') lastLatencySeqRef.current = seq
+          lastRawLatencyRef.current = rawLatency
+          const prev = smoothedLatencyRef.current
+          if (prev === null) {
+            smoothedLatencyRef.current = rawLatency
+            latencyJitterRef.current = 0
+          } else {
+            const deviation = Math.abs(rawLatency - prev)
+            const prevJitter = latencyJitterRef.current ?? 0
+            latencyJitterRef.current = prevJitter + (deviation - prevJitter) * 0.3
+            smoothedLatencyRef.current = prev + (rawLatency - prev) * 0.3
+          }
+        }
+        if (smoothedLatencyRef.current !== null) {
+          displayLatencyMs = Math.round(smoothedLatencyRef.current)
+        }
+      }
+      setStats({ ...next, latencyMs: displayLatencyMs })
     },
-    [evaluateFailedAttempt, onConnectionError, onConnectionHealthy, scheduleRetry],
+    [
+      evaluateFailedAttempt,
+      onConnectionError,
+      onConnectionHealthy,
+      resetLatencySmoothing,
+      scheduleRetry,
+    ],
   )
 
   // ABR 独立按 1 秒采样：原生统计只在 fps/延迟变化时上报，网络跌到某个低帧后读数可能保持不变，
@@ -320,7 +377,15 @@ export function NativeRemoteControlScreen({
       if (now - streamingSinceRef.current < REMOTE_BITRATE_WARMUP_MS) return
       if (now - bitrateEvalAtRef.current < REMOTE_BITRATE_EVAL_INTERVAL_MS) return
       bitrateEvalAtRef.current = now
-      const evaluated = evaluateRemoteBitrate(bitrateStateRef.current, { fps: current.fps }, now)
+      const evaluated = evaluateRemoteBitrate(
+        bitrateStateRef.current,
+        {
+          fps: current.fps,
+          rttMs: smoothedLatencyRef.current ?? undefined,
+          jitterMs: latencyJitterRef.current ?? undefined,
+        },
+        now,
+      )
       bitrateStateRef.current = evaluated.state
       if (evaluated.action !== 'none') {
         // 档内收缩/抬回码率：分辨率与档位不变，原生视图会原地换编码器（不清解码队列、不断流）。
@@ -367,9 +432,10 @@ export function NativeRemoteControlScreen({
     }
     streamingSinceRef.current = 0
     bitrateEvalAtRef.current = 0
-    setStats((prev) => ({ ...prev, state: 'connecting', fps: 0 }))
+    resetLatencySmoothing()
+    setStats((prev) => ({ ...prev, state: 'connecting', fps: 0, latencyMs: -1 }))
     setRetryNonce((n) => n + 1)
-  }, [])
+  }, [resetLatencySmoothing])
 
   const preset = NATIVE_QUALITY_PRESETS[quality]
 

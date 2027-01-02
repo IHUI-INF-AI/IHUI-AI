@@ -138,6 +138,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   private var lastSentBitrateMbps = -1.0
   @Volatile private var touchMode = "direct"
   @Volatile private var lastLatencyMs = -1
+  @Volatile private var latencySeq = 0
   // 切档/等被控端重建管线、被控端离线期间为 true：旧解码线程每秒的 streaming(0) 不能把
   // 共享屏刚设的 waiting 又翻回 streaming（否则 HUD 冻帧冒充已连接、ABR 预热也被提前启动）。
   @Volatile private var awaitingReady = false
@@ -945,9 +946,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
   }
 
-  private fun emit(state: String, fps: Int) {
+  private fun emit(state: String, fps: Int, force: Boolean = false) {
     val latency = lastLatencyMs
-    if (state == lastState && fps == lastFps && latency == lastEmittedLatency) return
+    if (!force && state == lastState && fps == lastFps && latency == lastEmittedLatency) return
     lastState = state
     lastFps = fps
     lastEmittedLatency = latency
@@ -958,6 +959,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       map.putInt("width", cfgW)
       map.putInt("height", cfgH)
       map.putInt("latencyMs", latency)
+      map.putInt("latencySeq", latencySeq)
       val dispatcher = UIManagerHelper.getEventDispatcherForReactTag(reactCtx, id) ?: return
       val surfaceId = UIManagerHelper.getSurfaceId(this)
       dispatcher.dispatchEvent(PreviewStatsEvent(surfaceId, id, map))
@@ -1338,11 +1340,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         val sentAt = msg.optLong("t", 0L)
         if (sentAt > 0L) {
           lastLatencyMs = (SystemClock.elapsedRealtime() - sentAt).toInt().coerceIn(0, 9999)
+          latencySeq += 1
           if (lastLatencyMs >= 80) Log.i(TAG, "pong rtt=${lastLatencyMs}ms state=$lastState")
           // error 期间不回放旧状态：每 2 秒一次的 pong 若反复上报 error 会重复计 ABR 失败样本，
           // 或回放 streaming 把共享屏的重连定时器误取消。
           if (!streamErrored) {
-            main.post { emit(lastState.ifEmpty { "streaming" }, lastFps.coerceAtLeast(0)) }
+            main.post { emit(lastState.ifEmpty { "streaming" }, lastFps.coerceAtLeast(0), true) }
           }
         }
       }

@@ -464,5 +464,35 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(screenSource).toContain("type === 'network_congested'")
     expect(screenSource).toContain('reduceRemoteBitrateNow(bitrateStateRef.current, now)')
   })
+
+  it('pong 样本带递增序号并强制上报，共享屏按序号平滑 RTT/抖动并交给 ABR', () => {
+    // 值未变时也要让 JS 收到每个新 pong 样本，否则平滑 RTT 会停在旧值、抖动无法回落。
+    expect(source).toContain('@Volatile private var latencySeq = 0')
+    const pong = source.slice(
+      source.indexOf('"pong" ->'),
+      source.indexOf('private fun handleBinary'),
+    )
+    expect(pong).toContain('latencySeq += 1')
+    expect(pong).toContain(
+      'emit(lastState.ifEmpty { "streaming" }, lastFps.coerceAtLeast(0), true)',
+    )
+    const emit = source.slice(
+      source.indexOf('private fun emit(state: String, fps: Int'),
+      source.indexOf('private fun emitFromAny'),
+    )
+    expect(emit).toContain('force: Boolean = false')
+    expect(emit).toContain('if (!force && state == lastState')
+    expect(emit).toContain('map.putInt("latencySeq", latencySeq)')
+    // 共享屏：按 latencySeq 去重、EWMA 平滑、算抖动，并把平滑 RTT/抖动传给共享 ABR。
+    expect(screenSource).toContain('lastLatencySeqRef')
+    expect(screenSource).toContain('smoothedLatencyRef')
+    expect(screenSource).toContain('latencyJitterRef')
+    expect(screenSource).toContain('latencySeq')
+    expect(screenSource).toContain('rttMs: smoothedLatencyRef.current ?? undefined')
+    expect(screenSource).toContain('jitterMs: latencyJitterRef.current ?? undefined')
+    // 超清↔原画在公网中继下起播码率相同，切档不得把已自适应码率和拥塞观察窗重置回 8Mbps。
+    expect(screenSource).toContain('const prevStartMbps = nativeStartBitrateMbps')
+    expect(screenSource).toContain('if (startMbps === prevStartMbps) return')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

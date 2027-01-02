@@ -86,6 +86,8 @@ export interface RemoteQualitySample {
   fps: number
   kbps?: number
   rttMs?: number | null
+  /** 平滑后的 RTT 抖动幅度（毫秒）；与 rttMs 一起参与码率 ABR 的升降迟滞判据。 */
+  jitterMs?: number | null
 }
 
 export interface RemoteQualityState {
@@ -209,9 +211,10 @@ export function evaluateRemoteQuality(
 }
 
 /**
- * 同档位内的自适应码率（ABR）：不改分辨率与帧率档位，只在帧率掉到低阈值时收缩码率、
- * 恢复稳定后再逐级抬回，避免广域网抖动时直接冻结或被迫降清晰度。
- * 与档位控制器共用同一套低/高帧阈值，Web / RN 禁止另定判据。
+ * 同档位内的自适应码率（ABR）：不改分辨率与帧率档位，在帧率掉到低阈值或平滑延迟/抖动
+ * 持续偏高时收缩码率；只有帧率健康且延迟、抖动都回到低位且过了拥塞观察窗后才逐级抬回，
+ * 避免公网蜂窝下 8↔5.76↔7.2Mbps 周期性锯齿换编码器把延迟反复顶高。
+ * Web / RN 禁止另定判据。
  * 常规档位收缩下限为 1.5Mbps；档位起播码率本身低于该值（流畅档 1.2Mbps）时
  * 以档位值为上限且不再下调，避免把流畅档强行抬高到 1.5Mbps。
  */
@@ -233,6 +236,17 @@ export const REMOTE_BITRATE_DOWNGRADE_STREAK = 3
 /** 降码率后至少稳定 12 秒才允许抬回，防止刚重建管线就再次升档造成来回抖动。 */
 export const REMOTE_BITRATE_RECOVERY_COOLDOWN_MS = 12000
 /**
+ * 延迟/拥塞判据（毫秒）：蜂窝基线 RTT 约 40ms，8Mbps 打满上行转发队列时 RTT 迅速抬到 80~135ms。
+ * 平滑 RTT 或抖动连续 3 个窗口超过高水位就主动收一档；抬回时必须同时低于低水位，
+ * 中间留 20ms 迟滞带，避免卡在阈值边缘反复换编码器。
+ */
+export const REMOTE_BITRATE_HIGH_RTT_MS = 85
+export const REMOTE_BITRATE_LOW_RTT_MS = 65
+export const REMOTE_BITRATE_HIGH_JITTER_MS = 35
+export const REMOTE_BITRATE_LOW_JITTER_MS = 25
+/** 延迟/发送缓冲拥塞降档后的观察窗：45 秒内没有再次拥塞，才允许尝试抬回码率。 */
+export const REMOTE_BITRATE_CONGESTION_HOLD_MS = 45000
+/**
  * 公网中继/非直连链路的安全码率上限（Mbps）：被控端对非 P2P 直连请求会封顶到 8Mbps
  * （host.py 的 RELAY_SAFE_BITRATE_MBPS / p2p_direct 保护），控制端起播与 ABR 必须按同一口径，
  * 不能在原画档请求 30Mbps 却由被控端暗中压到 8Mbps，否则 ABR 会从 30 开始做多轮无效收缩。
@@ -248,6 +262,8 @@ export interface RemoteBitrateState {
   lowStreak: number
   highStreak: number
   lastChangeAtMs: number | null
+  /** 最近一次因延迟/发送缓冲拥塞降码率的时间；抬码率前要过更长的拥塞观察窗。 */
+  lastCongestionAtMs?: number | null
 }
 
 export interface RemoteBitrateEvaluation {
@@ -283,7 +299,12 @@ export function createRemoteBitrateState(maxMbps: number): RemoteBitrateState {
     lowStreak: 0,
     highStreak: 0,
     lastChangeAtMs: null,
+    lastCongestionAtMs: null,
   }
+}
+
+function finiteNonNegative(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
 }
 
 /**
@@ -303,7 +324,14 @@ export function reduceRemoteBitrateNow(
     roundMbps(state.capMbps * REMOTE_BITRATE_DOWN_FACTOR),
   )
   return {
-    state: { ...state, capMbps, lowStreak: 0, highStreak: 0, lastChangeAtMs: nowMs },
+    state: {
+      ...state,
+      capMbps,
+      lowStreak: 0,
+      highStreak: 0,
+      lastChangeAtMs: nowMs,
+      lastCongestionAtMs: nowMs,
+    },
     action: 'down',
     capMbps,
   }
@@ -311,16 +339,24 @@ export function reduceRemoteBitrateNow(
 
 export function evaluateRemoteBitrate(
   state: RemoteBitrateState,
-  sample: Pick<RemoteQualitySample, 'fps'>,
+  sample: Pick<RemoteQualitySample, 'fps' | 'rttMs' | 'jitterMs'>,
   nowMs: number,
 ): RemoteBitrateEvaluation {
   const noChange: RemoteBitrateEvaluation = { state, action: 'none', capMbps: state.capMbps }
   const fps = Number(sample.fps)
   if (!Number.isFinite(fps) || fps < 0) return noChange
+  const rttMs = finiteNonNegative(sample.rttMs)
+  const jitterMs = finiteNonNegative(sample.jitterMs)
+  const latencyCongested =
+    (rttMs !== null && rttMs >= REMOTE_BITRATE_HIGH_RTT_MS) ||
+    (jitterMs !== null && jitterMs >= REMOTE_BITRATE_HIGH_JITTER_MS)
+  const latencyHealthy =
+    (rttMs === null || rttMs <= REMOTE_BITRATE_LOW_RTT_MS) &&
+    (jitterMs === null || jitterMs <= REMOTE_BITRATE_LOW_JITTER_MS)
   const cooling =
     state.lastChangeAtMs !== null && nowMs - state.lastChangeAtMs < REMOTE_QUALITY_COOLDOWN_MS
 
-  if (fps < REMOTE_QUALITY_LOW_FPS) {
+  if (fps < REMOTE_QUALITY_LOW_FPS || latencyCongested) {
     const lowStreak = state.lowStreak + 1
     const highStreak = 0
     if (
@@ -333,7 +369,14 @@ export function evaluateRemoteBitrate(
         roundMbps(state.capMbps * REMOTE_BITRATE_DOWN_FACTOR),
       )
       return {
-        state: { ...state, capMbps, lowStreak: 0, highStreak: 0, lastChangeAtMs: nowMs },
+        state: {
+          ...state,
+          capMbps,
+          lowStreak: 0,
+          highStreak: 0,
+          lastChangeAtMs: nowMs,
+          lastCongestionAtMs: latencyCongested ? nowMs : state.lastCongestionAtMs,
+        },
         action: 'down',
         capMbps,
       }
@@ -342,11 +385,22 @@ export function evaluateRemoteBitrate(
   }
 
   if (fps >= REMOTE_QUALITY_HIGH_FPS) {
+    if (!latencyHealthy) {
+      return {
+        state: { ...state, lowStreak: 0, highStreak: 0 },
+        action: 'none',
+        capMbps: state.capMbps,
+      }
+    }
     const highStreak = state.highStreak + 1
     const lowStreak = 0
+    const congestionHoldActive =
+      state.lastCongestionAtMs != null &&
+      nowMs - state.lastCongestionAtMs < REMOTE_BITRATE_CONGESTION_HOLD_MS
     if (
       highStreak >= REMOTE_BITRATE_UPGRADE_STREAK &&
       state.capMbps < state.maxMbps &&
+      !congestionHoldActive &&
       (state.lastChangeAtMs === null ||
         nowMs - state.lastChangeAtMs >= REMOTE_BITRATE_RECOVERY_COOLDOWN_MS)
     ) {

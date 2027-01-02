@@ -5,6 +5,8 @@ export interface NativeRemoteControlStats {
   width: number
   height: number
   latencyMs?: number
+  /** 原生每次收到 pong 递增的样本序号；共享屏据此只在真正的新 RTT 样本上做平滑与抖动统计。 */
+  latencySeq?: number
 }
 
 export const INITIAL_NATIVE_REMOTE_STATS: NativeRemoteControlStats = {
