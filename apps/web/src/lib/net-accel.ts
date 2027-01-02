@@ -72,6 +72,12 @@ export interface NetAccelStatus {
   nodesCount?: number
   /** 桌面端新版本：总开关已自动完成 8K 干净节点优选（旧版没有该字段，保留旧按钮兜底） */
   auto8k?: boolean
+  /** 实时最快网速：当前自动优选节点实测下载速率（Mbps；0/缺省 = 尚未测出） */
+  liveSpeedMbps?: number
+  /** 实时测速对应的节点名 */
+  liveSpeedNode?: string
+  /** 实时测速最近一次成功时间（毫秒时间戳） */
+  liveSpeedUpdatedAtMs?: number
 }
 
 type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>

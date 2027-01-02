@@ -1867,7 +1867,13 @@
       "mobileSubCopyFailed": "复制失败，请长按或手动选中地址复制",
       "mobileSubAutoUpdate": "节点每 4 小时自动更新；在 Clash Meta 中开启「自动更新订阅」即可持续使用最新可用节点（服务端已返回 4 小时更新间隔）。",
       "mobileSubNodes": "当前 {count} 个节点",
-      "mobileSubUpdatedAt": "最近更新 {time}，当前 {count} 个节点"
+      "mobileSubUpdatedAt": "最近更新 {time}，当前 {count} 个节点",
+      "liveSpeedLabel": "实时最快网速",
+      "liveSpeedValue": "{speed} Mbps",
+      "liveSpeedNode": "节点 {node}",
+      "liveSpeedUpdatedAt": "{time} 实测",
+      "liveSpeedMeasuring": "正在实测最优节点...",
+      "liveSpeedHint": "自动优选节点，约每 10 秒实测更新"
     },
     "devices": {
       "revokeConfirmTitle": "确认撤销",

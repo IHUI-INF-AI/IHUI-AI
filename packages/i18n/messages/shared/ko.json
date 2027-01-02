@@ -1753,7 +1753,13 @@
       "mobileSubCopyFailed": "복사에 실패했습니다. 주소를 선택해 직접 복사하세요.",
       "mobileSubAutoUpdate": "노드는 4시간마다 자동 업데이트됩니다. Clash Meta에서 이 구독의 자동 업데이트를 켜면 항상 최신 사용 가능한 노드를 쓸 수 있습니다(서버가 4시간 업데이트 간격을 반환합니다).",
       "mobileSubNodes": "현재 {count}개 노드",
-      "mobileSubUpdatedAt": "최근 업데이트 {time}, 현재 {count}개 노드"
+      "mobileSubUpdatedAt": "최근 업데이트 {time}, 현재 {count}개 노드",
+      "liveSpeedLabel": "실시간 최고 속도",
+      "liveSpeedValue": "{speed} Mbps",
+      "liveSpeedNode": "노드 {node}",
+      "liveSpeedUpdatedAt": "{time} 측정",
+      "liveSpeedMeasuring": "최적 노드를 측정 중...",
+      "liveSpeedHint": "자동 선택 노드를 약 10초마다 실측 갱신"
     },
     "devices": {
       "revokeConfirmTitle": "해제 확인",

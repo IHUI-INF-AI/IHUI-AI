@@ -74,6 +74,12 @@ const NODES_REFRESH_MIN_HEALTHY_SECS: u64 = 45;
 const NODES_REFRESH_RETRY_SECS: u64 = 15 * 60;
 /// 自动更新脚本整个流程的超时（秒）：拉源 + 实测 300~400 个候选 + 热重载留足余量
 const NODES_REFRESH_TIMEOUT_SECS: u64 = 360;
+/// 实时最快网速测速间隔：界面在轮询状态时，约每 10 秒经当前自动优选节点实测一次（界面关闭不发测速请求）
+const LIVE_SPEED_INTERVAL_MS: u64 = 10_000;
+const LIVE_SPEED_TEST_BYTES: u64 = 1024 * 1024;
+static LIVE_SPEED_RUNNING: AtomicBool = AtomicBool::new(false);
+static LIVE_SPEED_LAST_SPAWN_MS: AtomicU64 = AtomicU64::new(0);
+static LIVE_SPEED_GEN: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -154,6 +160,15 @@ pub struct NetAccelStatus {
     /// 新版本总开关已内置 8K 干净节点自动优选（Web 据此隐藏旧版单独的「一键看 8K」按钮）
     #[serde(default)]
     pub auto8k: bool,
+    /// 实时最快网速：经当前自动优选节点实测下载速率（Mbps；0 = 还没测出/已停止）
+    #[serde(default)]
+    pub live_speed_mbps: f64,
+    /// 实时测速对应的节点名（如 N12）
+    #[serde(default)]
+    pub live_speed_node: String,
+    /// 实时测速最近一次成功时间（毫秒时间戳；0 = 未测过）
+    #[serde(default)]
+    pub live_speed_updated_at_ms: u64,
 }
 
 impl NetAccelStatus {
@@ -172,6 +187,9 @@ impl NetAccelStatus {
             nodes_updated_at_ms: 0,
             nodes_count: 0,
             auto8k: true,
+            live_speed_mbps: 0.0,
+            live_speed_node: String::new(),
+            live_speed_updated_at_ms: 0,
         }
     }
 }
@@ -1266,6 +1284,13 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         "running",
         format!("已启用：{mode}，本机证书 {thumb}，出口 127.0.0.1:{MIXED_PORT}"),
     );
+    LIVE_SPEED_GEN.fetch_add(1, Ordering::SeqCst);
+    LIVE_SPEED_LAST_SPAWN_MS.store(0, Ordering::SeqCst);
+    write_state(|s| {
+        s.live_speed_mbps = 0.0;
+        s.live_speed_node.clear();
+        s.live_speed_updated_at_ms = 0;
+    });
     // 总开关一开，8K 节点优选自动在后台完成；界面不再单设「一键看 8K」按钮。
     if !EXITING.load(Ordering::SeqCst) {
         spawn_auto_optimize_8k();
@@ -1285,8 +1310,15 @@ fn do_disable() {
     #[cfg(windows)]
     win::restore_system_proxy(&data);
     write_enabled_marker(false);
+    LIVE_SPEED_GEN.fetch_add(1, Ordering::SeqCst);
+    LIVE_SPEED_LAST_SPAWN_MS.store(0, Ordering::SeqCst);
     set_phase("idle", "已关闭，系统代理已还原");
-    write_state(|s| s.enabled = false);
+    write_state(|s| {
+        s.enabled = false;
+        s.live_speed_mbps = 0.0;
+        s.live_speed_node.clear();
+        s.live_speed_updated_at_ms = 0;
+    });
 }
 
 fn state_enabled() -> bool {
@@ -1477,6 +1509,9 @@ pub fn net_accel_status() -> NetAccelStatus {
     let (nodes_updated_at_ms, nodes_count) = read_nodes_meta(&data_dir());
     s.nodes_updated_at_ms = nodes_updated_at_ms;
     s.nodes_count = nodes_count;
+    if s.running && !s.watch.active {
+        maybe_spawn_live_speed_probe();
+    }
     s
 }
 
@@ -1610,6 +1645,92 @@ async fn api_get_proxies(client: &reqwest::Client) -> Result<serde_json::Value, 
     }
     let text = res.text().await.map_err(|e| format!("读取内核节点列表失败: {e}"))?;
     serde_json::from_str(&text).map_err(|e| format!("解析内核节点列表失败: {e}"))
+}
+
+/// 实时最快网速单轮测速：先用「♻️ 自动选择」当前选中的最快节点，拿不到就用上次 8K 优选节点/第一个节点兜底，
+/// 经该节点专属本地端口真实下载 1MiB 后返回（节点名, Mbps）。测速复用 `measure_video_bytes_mbps` 单源实现。
+async fn live_speed_probe_once() -> Result<(String, f64), String> {
+    let data = data_dir();
+    let client = api_http()?;
+    let proxies = api_get_proxies(&client).await?;
+    let nodes = extract_node_names(&proxies);
+    if nodes.is_empty() {
+        return Err("没有可用节点".into());
+    }
+    let mut node = proxies
+        .get("proxies")
+        .and_then(|m| m.get(GROUP_AUTO))
+        .and_then(|g| g.get("now"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    if !nodes.iter().any(|n| n == &node) {
+        if let Ok(raw) = std::fs::read_to_string(data.join("auto8k-best.json")) {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+                if let Some(n) = v.get("node").and_then(|x| x.as_str()) {
+                    if nodes.iter().any(|x| x == n) {
+                        node = n.to_string();
+                    }
+                }
+            }
+        }
+    }
+    if !nodes.iter().any(|n| n == &node) {
+        node = nodes[0].clone();
+    }
+    let ports = read_slot_ports(&data)?;
+    let idx = nodes.iter().position(|n| n == &node).unwrap_or(0);
+    let port = *ports
+        .get(idx)
+        .or_else(|| ports.first())
+        .ok_or_else(|| "没有可用节点通道".to_string())?;
+    for url in [
+        "https://speed.cloudflare.com/__down?bytes=1048576",
+        "https://cachefly.cachefly.net/1mb.test",
+    ] {
+        let mbps = measure_video_bytes_mbps(port, url, LIVE_SPEED_TEST_BYTES, 12).await;
+        if mbps > 0.05 {
+            return Ok((node, mbps));
+        }
+    }
+    Err("实时测速未拿到有效数据".into())
+}
+
+/// 界面轮询状态时触发（约 10 秒一次）；后台无界面/8K 优选探测期间不额外抢带宽。
+fn maybe_spawn_live_speed_probe() {
+    if LIVE_SPEED_RUNNING.load(Ordering::SeqCst) {
+        return;
+    }
+    let now = now_ms();
+    let last = LIVE_SPEED_LAST_SPAWN_MS.load(Ordering::SeqCst);
+    if now.saturating_sub(last) < LIVE_SPEED_INTERVAL_MS {
+        return;
+    }
+    if LIVE_SPEED_LAST_SPAWN_MS
+        .compare_exchange(last, now, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return;
+    }
+    if LIVE_SPEED_RUNNING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let gen = LIVE_SPEED_GEN.load(Ordering::SeqCst);
+    tauri::async_runtime::spawn(async move {
+        if let Ok((node, mbps)) = live_speed_probe_once().await {
+            if LIVE_SPEED_GEN.load(Ordering::SeqCst) == gen {
+                let updated = now_ms();
+                write_state(|s| {
+                    if s.running {
+                        s.live_speed_mbps = (mbps * 10.0).round() / 10.0;
+                        s.live_speed_node = node;
+                        s.live_speed_updated_at_ms = updated;
+                    }
+                });
+            }
+        }
+        LIVE_SPEED_RUNNING.store(false, Ordering::SeqCst);
+    });
 }
 
 async fn api_put_selector(

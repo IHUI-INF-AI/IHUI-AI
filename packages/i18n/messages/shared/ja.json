@@ -1753,7 +1753,13 @@
       "mobileSubCopyFailed": "コピーに失敗しました。URL を選択して手動でコピーしてください。",
       "mobileSubAutoUpdate": "ノードは 4 時間ごとに自動更新されます。Clash Meta でこの購読の自動更新を有効にすると、常に最新の利用可能なノードを使えます（サーバーは 4 時間の更新間隔を返します）。",
       "mobileSubNodes": "現在 {count} ノード",
-      "mobileSubUpdatedAt": "最終更新 {time}、現在 {count} ノード"
+      "mobileSubUpdatedAt": "最終更新 {time}、現在 {count} ノード",
+      "liveSpeedLabel": "リアルタイム最高速度",
+      "liveSpeedValue": "{speed} Mbps",
+      "liveSpeedNode": "ノード {node}",
+      "liveSpeedUpdatedAt": "{time} 計測",
+      "liveSpeedMeasuring": "最適ノードを実測中...",
+      "liveSpeedHint": "自動選択ノードを約 10 秒ごとに実測更新"
     },
     "devices": {
       "revokeConfirmTitle": "解除の確認",
