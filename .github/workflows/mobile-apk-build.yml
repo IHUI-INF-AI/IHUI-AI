@@ -193,7 +193,12 @@ jobs:
         # 等桌面/模拟器架构混入 fat APK(原 128MB 胖包含 4 种架构)。ABI 由
         # reactNativeArchitectures 经 -P 透传 Gradle,与本地 build-mobile-rn-release.ps1
         # 同源(见 scripts/check-apk-abi.mjs 门 + 该脚本 [4.5/5] 门)。
-        run: ./gradlew assembleRelease bundleRelease --no-daemon -PallowDebugSigning=true -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+        # ABI 拆包与 AAB 不能同一次 Gradle 调用(AGP 会在 :app:buildReleasePreBundle 报
+        # Multiple shrunk-resources files found):拆分成两次构建。APK 保留逐 ABI 拆包,
+        # AAB 单次调用用 -PihuiDisableAbiSplits=true 临时关闭 splits(详见 withAndroidAbiSplits.cjs)。
+        run: |
+          ./gradlew assembleRelease --no-daemon -PallowDebugSigning=true -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+          ./gradlew bundleRelease --no-daemon -PallowDebugSigning=true -PihuiDisableAbiSplits=true -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
 
       # dev 包固定带 dev- 前缀,文件名本身即定性:任何人从 artifact 下载页看到的都不是
       # ihui-ai-latest.apk;CI 不再有发布 Release 的权限(permissions: contents: read)。
@@ -201,7 +206,12 @@ jobs:
         run: |
           ls apps/mobile-rn/android/app/build/outputs/apk/release/
           ls apps/mobile-rn/android/app/build/outputs/bundle/release/
-          cp apps/mobile-rn/android/app/build/outputs/apk/release/app-release.apk "./ihui-ai-dev-${GITHUB_RUN_NUMBER}.apk"
+          APK_DIR=apps/mobile-rn/android/app/build/outputs/apk/release
+          if [ -f "$APK_DIR/app-arm64-v8a-release.apk" ]; then
+            cp "$APK_DIR/app-arm64-v8a-release.apk" "./ihui-ai-dev-${GITHUB_RUN_NUMBER}.apk"
+          else
+            cp "$APK_DIR/app-release.apk" "./ihui-ai-dev-${GITHUB_RUN_NUMBER}.apk"
+          fi
           cp apps/mobile-rn/android/app/build/outputs/bundle/release/app-release.aab "./ihui-ai-dev-${GITHUB_RUN_NUMBER}.aab"
           ls -lh ./*.apk ./*.aab
 
