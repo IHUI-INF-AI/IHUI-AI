@@ -5691,6 +5691,7 @@ export function OfficeFilePreviewScreen() {
       {showVersions ? (
         <OfficeFileVersionsPanel
           fileId={fileId}
+          fileName={name}
           onRolledBack={() => {
             void load()
           }}
