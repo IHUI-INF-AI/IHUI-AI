@@ -256,7 +256,7 @@ export function NetAccelCard() {
             ) : null}
             {running ? (
               <div
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border p-2.5 text-label"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line-container bg-muted p-2.5 text-label"
                 data-testid="net-accel-live-speed"
               >
                 <span className="inline-flex items-center gap-1.5 font-medium">
@@ -296,7 +296,10 @@ export function NetAccelCard() {
               </div>
             ) : null}
             {running && auto8k ? (
-              <div className="space-y-1 rounded-md border p-2.5" data-testid="net-accel-auto8k">
+              <div
+                className="space-y-1 rounded-md border border-line-container p-2.5"
+                data-testid="net-accel-auto8k"
+              >
                 <p className="text-label font-medium">{t('netAccel.auto8kTitle')}</p>
                 <p
                   data-testid="net-accel-auto8k-status"
@@ -325,7 +328,7 @@ export function NetAccelCard() {
             ) : null}
             {running && !auto8k ? (
               <div
-                className="space-y-2 rounded-md border p-2.5"
+                className="space-y-2 rounded-md border border-line-container p-2.5"
                 data-testid="net-accel-watch-panel"
               >
                 <div className="flex flex-wrap items-center gap-2">
@@ -370,7 +373,10 @@ export function NetAccelCard() {
                 ) : null}
               </div>
             ) : null}
-            <div className="space-y-2 rounded-md border p-2.5" data-testid="net-accel-mobile-sub">
+            <div
+              className="space-y-2 rounded-md border border-line-container p-2.5"
+              data-testid="net-accel-mobile-sub"
+            >
               <p className="flex items-center gap-1.5 text-label font-medium">
                 <Smartphone className="h-4 w-4 text-muted-foreground" aria-hidden />
                 {t('netAccel.mobileSubTitle')}
@@ -379,7 +385,7 @@ export function NetAccelCard() {
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
                 <code
                   data-testid="net-accel-mobile-sub-url"
-                  className="min-w-0 flex-1 select-all break-all rounded-md border bg-muted px-2 py-1.5 font-mono text-[11px] leading-relaxed"
+                  className="min-w-0 flex-1 select-all break-all rounded-md border border-line-container bg-muted px-2 py-1.5 font-mono text-[11px] leading-relaxed"
                 >
                   {NET_ACCEL_MOBILE_SUB_URL}
                 </code>

@@ -964,12 +964,16 @@ _NON_COMPUTER_HOUSEHOLD_RE = re.compile(
 _WHEEL_NO_DIRECTION_CLARIFY_RE = re.compile(
     r"^(?:(?:小方|豆包)[\s,，。.!！、;；:：~～]*)?"
     r"(?:请|帮我|帮忙|麻烦(?:你)?|给我)?\s*"
-    r"(?:轻轻|稍微|微微|慢慢|缓缓)?地?\s*(?:把|将)?\s*(?:这个|当前|整个)?(?:页面|网页|屏幕|内容)"
-    r"(?:轻轻|稍微|微微|慢慢|缓缓)?地?\s*(?:拉动?|划动?|推|滚动?|滑动?|动)(?:一下|一下子|一点|点儿|下)?$"
+    r"(?:轻轻|稍微|微微|慢慢|缓缓)?地?\s*(?:把|将)?\s*"
+    r"(?:(?:这个|当前|整个)?(?:页面|网页|屏幕|内容)|(?:这|那|这一|那一|当前这)页)"
+    r"(?:轻轻|稍微|微微|慢慢|缓缓)?地?\s*(?:拉动?|划动?|推|滚动?|滑动?|翻(?:动)?|动)(?:一下|一下子|一点|点儿|下)?$"
     r"|^(?:(?:小方|豆包)[\s,，。.!！、;；:：~～]*)?"
     r"(?:请|帮我|帮忙|麻烦(?:你)?|给我)?\s*"
-    r"(?:轻轻|稍微|微微|慢慢|缓缓)?地?\s*(?:拉动?|划动?|推|滚动?|滑动?)(?:一下|一下子|一点|点儿|下)?\s*"
-    r"(?:这个|当前|整个)?(?:页面|网页|屏幕|内容)(?:一下|一下子|一点|点儿|下)?$"
+    r"(?:轻轻|稍微|微微|慢慢|缓缓)?地?\s*(?:拉动?|划动?|推|滚动?|滑动?|翻(?:动)?)(?:一下|一下子|一点|点儿|下)?\s*"
+    r"(?:(?:这个|当前|整个)?(?:页面|网页|屏幕|内容)|(?:这|那|这一|那一|当前这)页)(?:一下|一下子|一点|点儿|下)?$"
+    r"|^(?:(?:小方|豆包)[\s,，。.!！、;；:：~～]*)?"
+    r"(?:请|帮我|帮忙|麻烦(?:你)?|给我)?\s*"
+    r"(?:轻轻|稍微|慢慢|缓缓)地?\s*(?:滚(?:动)?|滑动?)(?:一下|一下子|一点|点儿|下)?$"
 )
 
 
@@ -4184,7 +4188,7 @@ def _match_mouse_position_anchor(compact: str) -> tuple[str, str] | None:
 # 方向选屏短语(方向词必须在前,如“左边屏幕/右侧显示器/上面那块屏”);
 # “屏幕右边”是当前屏右边缘,不能被它匹配。
 _DISPLAY_DIRECTION_SELECTOR_RE = re.compile(
-    r"(?:最)?(?P<dir>左|右|上|下)(?:边|侧|面|方)?的?"
+    r"(?<![一两二三四五六七八九十0-9])(?:最)?(?P<dir>左|右|上|下)(?:边|侧|面|方)?的?"
     r"(?:(?:那|这)(?:一)?(?:块|台|个))?(?:屏幕|显示器|屏)的?"
 )
 _SCREEN_ANCHOR_SCOPE_NOISE_RE = re.compile(
@@ -5232,8 +5236,58 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "重新打开刚才关闭的网页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
     "重新打开刚才关掉的网页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
     "重新打开刚关掉的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
-    "重新打开刚关闭的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
     "重新打开刚关掉的网页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开刚才关掉的页面": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开刚才关闭的页面": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开刚关掉的页面": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开刚关闭的页面": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "恢复刚才关掉的页面": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "恢复刚才关的页面": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "恢复刚才关闭的页面": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "把刚才关掉的页面打开": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "把刚才关的页面打开": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "把刚才关闭的页面打开": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "复制这段文字": (("Ctrl", "C"), "复制了"),
+    "复制这段": (("Ctrl", "C"), "复制了"),
+    "复制这段话": (("Ctrl", "C"), "复制了"),
+    "复制一下这段文字": (("Ctrl", "C"), "复制了"),
+    "把这段复制下来": (("Ctrl", "C"), "复制了"),
+    "把这段文字复制下来": (("Ctrl", "C"), "复制了"),
+    "把这段话复制下来": (("Ctrl", "C"), "复制了"),
+    "把这段复制一下": (("Ctrl", "C"), "复制了"),
+    "把这段文字复制一下": (("Ctrl", "C"), "复制了"),
+    "把这段话复制一下": (("Ctrl", "C"), "复制了"),
+    "把页面关掉": (("Ctrl", "W"), "关闭当前标签页了"),
+    "把当前页面关掉": (("Ctrl", "W"), "关闭当前标签页了"),
+    "把网页关掉": (("Ctrl", "W"), "关闭当前标签页了"),
+    "把当前网页关掉": (("Ctrl", "W"), "关闭当前标签页了"),
+    "把这个页面关了": (("Ctrl", "W"), "关闭当前标签页了"),
+    "把这个网页关了": (("Ctrl", "W"), "关闭当前标签页了"),
+    "把这个页面关掉": (("Ctrl", "W"), "关闭当前标签页了"),
+    "把这个网页关掉": (("Ctrl", "W"), "关闭当前标签页了"),
+    "把当前页面关了": (("Ctrl", "W"), "关闭当前标签页了"),
+    "把当前网页关了": (("Ctrl", "W"), "关闭当前标签页了"),
+    "关掉当前页面": (("Ctrl", "W"), "关闭当前标签页了"),
+    "新开一页": (("Ctrl", "T"), "新建标签页了"),
+    "新开个页面": (("Ctrl", "T"), "新建标签页了"),
+    "新开一个页面": (("Ctrl", "T"), "新建标签页了"),
+    "新开个网页": (("Ctrl", "T"), "新建标签页了"),
+    "新开一个网页": (("Ctrl", "T"), "新建标签页了"),
+    "新开个标签页": (("Ctrl", "T"), "新建标签页了"),
+    "再开一页": (("Ctrl", "T"), "新建标签页了"),
+    "再开一个网页": (("Ctrl", "T"), "新建标签页了"),
+    "再开一个标签页": (("Ctrl", "T"), "新建标签页了"),
+    "回退一页": (("Alt", "Left"), "后退了"),
+    "粘贴刚才复制的": (("Ctrl", "V"), "粘贴了"),
+    "粘贴刚复制的": (("Ctrl", "V"), "粘贴了"),
+    "把我刚复制的内容粘过来": (("Ctrl", "V"), "粘贴了"),
+    "把我刚复制的内容贴过来": (("Ctrl", "V"), "粘贴了"),
+    "把刚才复制的内容粘过来": (("Ctrl", "V"), "粘贴了"),
+    "把刚才复制的内容贴过来": (("Ctrl", "V"), "粘贴了"),
+    "把刚复制的内容粘贴出来": (("Ctrl", "V"), "粘贴了"),
+    "把刚复制的内容贴出来": (("Ctrl", "V"), "粘贴了"),
+    "把刚复制的内容贴到输入框": (("Ctrl", "V"), "粘贴了"),
+    "把刚复制的贴到输入框": (("Ctrl", "V"), "粘贴了"),
     "回首页": (("Alt", "Home"), "回到首页了"),
     "回主页": (("Alt", "Home"), "回到首页了"),
     "回到浏览器主页": (("Alt", "Home"), "回到首页了"),
@@ -5798,6 +5852,9 @@ def _keyboard_shortcut_goal(goal: str) -> tuple[dict[str, Any], str] | None:
             "keys": ["Ctrl", "9"],
         }, "好了，切到最后一个标签页了。"
     alias = _KEYBOARD_HOTKEY_ALIASES.get(compact)
+    if alias is None and raw_compact != compact:
+        # “再开一个网页/再开一页”这类口令里的“再”会被连接词清洗掉，先按原词表命中。
+        alias = _KEYBOARD_HOTKEY_ALIASES.get(raw_compact)
     if alias is None:
         unprefixed = _strip_keyboard_switch_prefix(compact)
         if unprefixed != compact and unprefixed.startswith(
@@ -6561,6 +6618,9 @@ def _app_focus_goal(goal: str) -> tuple[dict[str, Any], str] | None:
         "开一下",
         "开个",
         "开启",
+        "调出来",
+        "调出一下",
+        "调出",
         "唤出",
         "唤醒",
         "唤起",
@@ -6727,7 +6787,8 @@ _TYPING_PREFIXES = (
     "键入",
 )
 _TYPING_ACTION_CHAIN_RE = re.compile(
-    r"(?:然后|接着|随后|再)(?:按|点|回车|保存|发送|打开|关闭|切换|复制|粘贴|输入|删除|关掉|写|敲|打|打字|键入)"
+    r"(?:然后|接着|随后|再)(?:按|点|回车|保存|发送|打开|关闭|切换|复制|粘贴|输入|删除|关掉|写|敲|打|打字|键入|"
+    r"输(?!出|入|送|电|血|液|赢|家|球|钱))"
     r"|(?:后|之后|以后|然后|接着|再)?(?:换行|另起一行|回车)[\s,，、]*(?:然后|接着|随后|再)?[\s,，、]*(?:按|点|输入|打字|键入|敲|写|打|保存|发送|打开|关闭|切换|复制|粘贴|删除|关掉)"
 )
 
@@ -6775,6 +6836,13 @@ def _typing_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     )
     if box_in_typing is not None:
         text = f"输入{box_in_typing.group('body').strip()}"
+    box_case_typing = re.fullmatch(
+        r"把(?P<body>.+?)(?P<case>(?:所有(?:字母)?|全部(?:字母)?|全部|全)?(?:大写|小写))"
+        r"(?:地)?(?:输入|打|敲|写)(?:进去)?",
+        text,
+    )
+    if box_case_typing is not None:
+        text = f"输入{box_case_typing.group('body').strip()}{box_case_typing.group('case')}"
     if not text or len(text) > 520:
         return None
     lower = text.lower()
@@ -6817,6 +6885,16 @@ def _typing_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     if case_match is not None and re.search(r"[A-Za-z]", case_match.group("rest")):
         body = case_match.group("rest").strip()
         body = body.upper() if "大" in case_match.group("case") else body.lower()
+    suffix_case_match = re.match(
+        r"^(?P<rest>.+?)(?:的|字母)?(?P<case>所有(?:字母)?(?:大|小)写|全部(?:字母)?(?:大|小)写|"
+        r"全部大写|全大写|全部小写|全小写|大写|小写)$",
+        body,
+    )
+    if suffix_case_match is not None and re.search(
+        r"[A-Za-z]", suffix_case_match.group("rest")
+    ):
+        body = suffix_case_match.group("rest").strip()
+        body = body.upper() if "大" in suffix_case_match.group("case") else body.lower()
     if not body or body.startswith(("到", "进", "在", "给", "框", "法", "并", "再", "然后", "接着")):
         return None
     # 只去掉句末语气词和句号类标点,保留文字内部原有的引号、空格与标点内容。
@@ -7378,7 +7456,7 @@ def _control_action_goal(
 
 _COMPOUND_SPLIT_RE = re.compile(
     r"(?:然后|之后|以后|完成后|完成以后|完成之后|接着|随后|并且|并|再|后|，|,|、)(?=(?:打开|启动|运行|切到|切换到|输入|打字|写入|"
-    r"打上|打出来|打出|写下|写下来|写|敲出|敲|键入|type\s|打|按|点击|点|全选|复制|粘贴|剪切|保存|撤销|重做|刷新|恢复|"
+    r"打上|打出来|打出|写下|写下来|写|敲出|敲|键入|type\s|打|输(?!出|入|送|电|血|液|赢|家|球|钱)|按|点击|点|全选|复制|粘贴|剪切|保存|撤销|重做|刷新|恢复|"
     r"回车|换行|另起一行|确认|取消|关闭|退出|新建|切换|翻到|向上|向下|放大|缩小|左移|右移|全屏|截图|截屏|锁屏|静音|播放|暂停))"
 )
 _COMPOUND_LAUNCH_EXPECT_WINDOW = {
@@ -7449,8 +7527,12 @@ _COMPOUND_TRAILING_KEY_RE = re.compile(
 )
 _COMPOUND_REPEATED_KEY_RE = re.compile(
     r"^(?P<body>.+?)(?:[\s,，、]*(?:然后|接着|随后|并且|并|再|完成后|完成以后|完成之后|后|之后|以后))*[\s,，、]*"
+    r"(?:"
     r"(?:连续|连着|反复|快速|连)?(?:按|敲|点)(?P<count>" + _COMPOUND_COUNT_PATTERN + r")(?:下|次)\s*"
-    r"(?P<key>" + _COMPOUND_KEY_NAMES + r")(?:一下)?$",
+    r"(?P<key>" + _COMPOUND_KEY_NAMES + r")(?:一下)?"
+    r"|(?:连续|连着|反复|快速|连)?(?:按|敲|点)?(?P<key2>" + _COMPOUND_KEY_NAMES + r")\s*"
+    r"(?P<count2>" + _COMPOUND_COUNT_PATTERN + r")(?:下|次)"
+    r")$",
     re.IGNORECASE,
 )
 
@@ -7478,10 +7560,12 @@ def _compound_trailing_key_payloads(clause: str) -> list[dict[str, Any]] | None:
         typing = _typing_goal(repeated.group("body").strip())
         if typing is None:
             return None
-        key_payload = _compound_key_press_payload(repeated.group("key"))
+        key_text = (repeated.group("key") or repeated.group("key2") or "").strip()
+        key_payload = _compound_key_press_payload(key_text)
         if key_payload is None:
             return None
-        count = _COMPOUND_COUNT_VALUES.get(repeated.group("count"))
+        raw_count = repeated.group("count") or repeated.group("count2") or ""
+        count = _COMPOUND_COUNT_VALUES.get(raw_count)
         if count is None:
             return None
         steps = [dict(typing[0]), *[dict(key_payload) for _ in range(count)]]
@@ -7512,7 +7596,10 @@ def _compound_typing_goal(clause: str) -> tuple[dict[str, Any], str] | None:
     parsed = _typing_goal(clause)
     if parsed is not None:
         return parsed
-    bare = re.fullmatch(r"(?:写|敲|打(?![开印字电算听卡工扰扫包折]))(?P<body>.+)", clause)
+    bare = re.fullmatch(
+        r"(?:写|敲|打(?![开印字电算听卡工扰扫包折])|输(?!出|入|送|电|血|液|赢|家|球|钱))(?P<body>.+)",
+        clause,
+    )
     if bare is not None:
         return _typing_goal(f"输入{bare.group('body')}")
     return None
@@ -7526,7 +7613,7 @@ def _compound_newline_payloads(clause: str) -> list[dict[str, Any]] | None:
         r"(?:[\s,，、]*(?:然后|接着|随后|并且|并|再|后|之后|以后))*[\s,，、]*"
         r"(?:换行|另起一行)"
         r"(?:[\s,，、]*(?:再|然后|接着|随后|并|并且))*[\s,，、]*"
-        r"(?P<second>(?:输入|打字|键入|敲|写|打).+)",
+        r"(?P<second>(?:输入|打字|键入|敲|写|打|输(?!出|入|送|电|血|液|赢|家|球|钱)).+)",
         normalized,
     )
     if matched is None:
@@ -7556,7 +7643,7 @@ def _compound_key_between_typing_payloads(clause: str) -> list[dict[str, Any]] |
         r"|(?:按一下|按下|按|敲一下|敲|点一下|点)?(?P<key>" + _COMPOUND_KEY_NAMES + r")"
         r"(?:一下|(?P<after_count>" + _COMPOUND_COUNT_PATTERN + r")(?:下|次))?)"
         r"(?:[\s,，、]*(?:再|然后|接着|随后|并|并且))*[\s,，、]*"
-        r"(?P<second>(?:输入|打字|键入|敲|写|打).+)",
+        r"(?P<second>(?:输入|打字|键入|敲|写|打|输(?!出|入|送|电|血|液|赢|家|球|钱)).+)",
         normalized,
         re.IGNORECASE,
     )
@@ -8308,6 +8395,18 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "声音打开": ("VolumeMute", "好了，解除静音了。"),
     "声音开": ("VolumeMute", "好了，解除静音了。"),
     "把声音开": ("VolumeMute", "好了，解除静音了。"),
+    "太大声了": ("VolumeDown", "好了，音量减了一格。"),
+    "声音太吵了": ("VolumeDown", "好了，音量减了一格。"),
+    "开大声音": ("VolumeUp", "好了，音量加了一格。"),
+    "恢复音量": ("VolumeMute", "好了，解除静音了。"),
+    "音量恢复": ("VolumeMute", "好了，解除静音了。"),
+    "声音调回正常": ("VolumeMute", "好了，解除静音了。"),
+    "声音恢复正常": ("VolumeMute", "好了，解除静音了。"),
+    "解除静音模式": ("VolumeMute", "好了，解除静音了。"),
+    "静音模式关掉": ("VolumeMute", "好了，解除静音了。"),
+    "把静音模式关掉": ("VolumeMute", "好了，解除静音了。"),
+    "关闭静音模式": ("VolumeMute", "好了，解除静音了。"),
+    "关掉静音模式": ("VolumeMute", "好了，解除静音了。"),
 }
 
 
