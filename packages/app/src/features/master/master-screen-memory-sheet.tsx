@@ -68,7 +68,7 @@ export function MasterMemorySheet({
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
   const [forgetTarget, setForgetTarget] = useState<{
     groupKey: string
-    layer?: string
+    layer: string
     scope: string
     id: string
     state: 'pending' | 'busy'

@@ -221,7 +221,7 @@ export function MasterTaskCard({
           <Button
             variant="ghost"
             size="xs"
-            onPress={() => onFollowupRun(run, 'recap')}
+            onPress={() => onFollowupRun?.(run, 'recap')}
             accessibilityLabel={t('masterTasks.recap')}
           >
             {t('masterTasks.recap')}
