@@ -170,6 +170,8 @@ export function resolveAlertTarget(env = process.env, opts = {}) {
 export function mintBearerToken(target, opts = {}) {
   if (!target?.userId || !UUID_RE.test(target.userId)) throw new Error('缺少有效的总管归属用户')
   const script = opts.mintScript || MINT_SCRIPT
+  // 令牌只在本次内存请求里用：默认 10 分钟，可通过 opts.ttlSec 调长，供后台长退避重试使用。
+  const ttlSec = Math.max(60, Number(opts.ttlSec ?? 600) || 600)
   let stdout = ''
   try {
     stdout = execFileSync(
@@ -178,7 +180,7 @@ export function mintBearerToken(target, opts = {}) {
         script,
         '--print',
         '--ttl-sec',
-        '120',
+        String(ttlSec),
         '--user-id',
         target.userId,
         '--role-id',
@@ -206,13 +208,16 @@ export function mintBearerToken(target, opts = {}) {
 
 export async function sendAlertIngest(payload, opts = {}) {
   const endpoint = opts.endpoint || resolveIngestEndpoint()
-  const token = opts.token || mintBearerToken(opts.target)
+  const token = opts.token || mintBearerToken(opts.target, opts)
   const fetchImpl = opts.fetchImpl || fetch
   // 2026-01-02：转交是在邮件送达后独立后台进程里跑的，AI 服务滚动重启/短暂不可达时
-  // 原先只重试 2 次（约 4 秒）就放弃，历史上有 2 条告警转交失败后彻底丢失。这里把默认
-  // 重试拉长到约 3.5 分钟（逐次退避），覆盖常规部署重启窗口；仍硬性跳过 401/403/4xx。
-  const retries = Math.max(0, Number(opts.retries ?? 7))
-  const retryDelaysMs = [1000, 3000, 10000, 20000, 30000, 30000, 30000, 30000]
+  // 先前的 2 次/4 秒与 7 次/3.5 分钟都撑不过长时间维护窗口；后台进程本就不阻塞邮件。
+  // 这里把默认重试扩到约 1 小时（前 7 次快速退避，之后每 5 分钟一次），仍硬性跳过 401/403/4xx。
+  const retries = Math.max(0, Number(opts.retries ?? 20))
+  const retryDelaysMs = [
+    1000, 3000, 10000, 20000, 30000, 60000, 120000,
+    ...Array(13).fill(300000),
+  ]
   const sleep = opts.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)))
   let lastResult = { status: 'failed', error: '未发送' }
   for (let attempt = 0; attempt <= retries; attempt += 1) {
@@ -479,7 +484,8 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   let result
   try {
     const target = resolveAlertTarget(env)
-    const token = mintBearerToken(target)
+    // 令牌覆盖约 1 小时的重试窗口（只在内存里，不落盘）。
+    const token = mintBearerToken(target, { ttlSec: 7200 })
     result = await sendAlertIngest(payload, { endpoint: resolveIngestEndpoint(env), token })
   } catch (e) {
     result = { status: 'failed', error: redactSecrets(e?.message || e).slice(0, 240) }
