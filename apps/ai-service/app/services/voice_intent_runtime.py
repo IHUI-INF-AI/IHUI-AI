@@ -90,6 +90,25 @@ def _extract_window_maximized(payload: Any) -> bool | None:
     return None
 
 
+def _extract_window_topmost(payload: Any) -> bool | None:
+    """从 active_window 回执里找窗口是否始终置顶;找不到返回 None(旧端不支持)。"""
+    if isinstance(payload, dict):
+        for key in ("topmost", "isTopmost", "alwaysOnTop"):
+            value = payload.get(key)
+            if isinstance(value, bool):
+                return value
+        for value in payload.values():
+            found = _extract_window_topmost(value)
+            if found is not None:
+                return found
+    elif isinstance(payload, (list, tuple)):
+        for item in payload:
+            found = _extract_window_topmost(item)
+            if found is not None:
+                return found
+    return None
+
+
 def _extract_cursor_position(payload: Any) -> tuple[int, int] | None:
     """从 active_window 回执里找可选的光标物理坐标(cursorX/cursorY 或 cursor=[x,y])。"""
     if isinstance(payload, dict):
@@ -134,6 +153,7 @@ class IntentSpec:
     explicit: bool = False
     notches: int = 0
     maximized: bool = False
+    topmost: bool = False
     anchor: str = ""
     center: bool = False
 
@@ -149,12 +169,13 @@ class IntentSpec:
             explicit=bool(parsed.get("explicit")),
             notches=int(parsed.get("notches") or 0),
             maximized=bool(parsed.get("maximized")),
+            topmost=bool(parsed.get("topmost")),
             anchor=str(parsed.get("anchor") or ""),
             center=bool(parsed.get("center")),
         )
 
     def axes(self) -> tuple[str, ...]:
-        if self.kind == "window_maximize":
+        if self.kind in ("window_maximize", "window_topmost"):
             return ("state",)
         if self.kind == "window_place":
             return ("place",)
@@ -165,6 +186,8 @@ class IntentSpec:
     def values(self) -> dict[str, int]:
         if self.kind == "window_maximize":
             return {"state": 1 if self.maximized else 0}
+        if self.kind == "window_topmost":
+            return {"state": 1 if self.topmost else 0}
         if self.kind == "window_place":
             return {"place": 9 if self.center else _WINDOW_PLACE_CODES.get(self.anchor, 0)}
         return {"dx": self.dx, "dy": self.dy, "dw": self.dw, "dh": self.dh}
@@ -176,6 +199,13 @@ class IntentSpec:
                 return {"action": "maximize_window"}
             if state < 0:
                 return {"action": "restore_window"}
+            return {}
+        if self.kind == "window_topmost":
+            state = int(delta.get("state") or 0)
+            if state > 0:
+                return {"action": "topmost_window", "enabled": True}
+            if state < 0:
+                return {"action": "topmost_window", "enabled": False}
             return {}
         if self.kind == "window_place":
             if not int(delta.get("place") or 0):
@@ -234,6 +264,7 @@ class VoiceIntentRuntime:
         self._origin_probed = False
         self._window_origin_bounds: tuple[int, int, int, int] | None = None
         self._window_origin_maximized: bool | None = None
+        self._window_origin_topmost: bool | None = None
         self._cursor_origin: tuple[int, int] | None = None
         self._cursor_unsupported = False
 
@@ -263,6 +294,7 @@ class VoiceIntentRuntime:
         self._origin_probed = False
         self._window_origin_bounds = None
         self._window_origin_maximized = None
+        self._window_origin_topmost = None
         self._cursor_origin = None
         return self.generation
 
@@ -359,6 +391,7 @@ class VoiceIntentRuntime:
         if bounds is not None:
             self._window_origin_bounds = bounds
         self._window_origin_maximized = _extract_window_maximized(raw)
+        self._window_origin_topmost = _extract_window_topmost(raw)
         cursor = _extract_cursor_position(raw)
         if cursor is not None:
             self._cursor_origin = cursor
@@ -387,20 +420,31 @@ class VoiceIntentRuntime:
             return True
         spec = self.spec
         now = self._clock()
-        if spec.kind == "window_maximize":
-            if self._window_origin_maximized is None or self._window_origin_bounds is None:
+        if spec.kind in ("window_maximize", "window_topmost"):
+            if spec.kind == "window_maximize":
+                supported = (
+                    self._window_origin_maximized is not None
+                    and self._window_origin_bounds is not None
+                )
+                origin_state = 1 if self._window_origin_maximized else 0
+                on_payload: dict[str, Any] = {"action": "maximize_window"}
+                off_payload: dict[str, Any] = {"action": "restore_window"}
+            else:
+                supported = (
+                    self._window_origin_topmost is not None
+                    and self._window_origin_bounds is not None
+                )
+                origin_state = 1 if self._window_origin_topmost else 0
+                on_payload = {"action": "topmost_window", "enabled": True}
+                off_payload = {"action": "topmost_window", "enabled": False}
+            if not supported:
                 self.applied = {axis: 0 for axis in spec.axes()}
                 return True
-            origin_state = 1 if self._window_origin_maximized else 0
             current_state = 1 if self.applied.get("state") else 0
             if current_state == origin_state:
                 self.applied = {axis: 0 for axis in spec.axes()}
                 return True
-            payload = (
-                {"action": "maximize_window"}
-                if origin_state > current_state
-                else {"action": "restore_window"}
-            )
+            payload = on_payload if origin_state > current_state else off_payload
             ok = False
             error = ""
             for attempt in range(2):
@@ -579,13 +623,18 @@ class VoiceIntentRuntime:
             if not target.kind:
                 return False
             baseline_state: int | None = None
-            if target.kind in ("window_maximize", "window_place", "window_move"):
+            if target.kind in ("window_maximize", "window_topmost", "window_place", "window_move"):
                 await self._capture_desktop_origin()
                 if target.kind == "window_maximize":
                     if self._window_origin_bounds is None or self._window_origin_maximized is None:
                         # 旧桌面端没有最大化状态、或窗口最小化/无有效边界时不做先行
                         return False
                     baseline_state = 1 if self._window_origin_maximized else 0
+                elif target.kind == "window_topmost":
+                    if self._window_origin_bounds is None or self._window_origin_topmost is None:
+                        # 旧桌面端没有置顶状态、或窗口最小化/无有效边界时不做先行
+                        return False
+                    baseline_state = 1 if self._window_origin_topmost else 0
                 elif target.kind == "window_place":
                     # 贴边/贴角/居中会改变窗口位置;必须是明确非最大化且拿到原始边界,
                     # 回滚才能用绝对 move_window 精确还原。
@@ -610,7 +659,7 @@ class VoiceIntentRuntime:
                         self.status = "failed"
                         return False
                 self.applied = {axis: 0 for axis in target.axes()}
-                if target.kind == "window_maximize" and baseline_state is not None:
+                if target.kind in ("window_maximize", "window_topmost") and baseline_state is not None:
                     self.applied["state"] = baseline_state
             else:
                 for axis in target.axes():
