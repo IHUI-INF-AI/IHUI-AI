@@ -400,9 +400,16 @@ _REPORT_FOLLOWUP_BATCH_LIMIT = 10
 # 邮件告警自动转交总管：独立预算，不占用户确认执行的 5 次额度；同一告警 24h 内只接一次。
 _ALERT_TRIAGE_TASKS: set[asyncio.Task[Any]] = set()
 _ALERT_TRIAGE_RUNNING: set[str] = set()
-_ALERT_TRIAGE_DAILY_LIMIT = 8
+# 2027-01-02：8 次/天在告警较多的日子上午就耗尽，之后的真实告警全部只登记不处置
+# （机主追问「为什么不让总管自动修」的直接原因之一）。免费模型零成本，上调到 24 次/天。
+_ALERT_TRIAGE_DAILY_LIMIT = 24
 _ALERT_TRIAGE_MAX_ITERATIONS = 8
 _ALERT_KEY_DEDUP_HOURS = 24
+# 自动处置因模型瞬断/冷却失败时不直接判死：保留 pending 状态，由定时恢复扫描按
+# 5 分钟间隔自动重试（最多 12 次，覆盖约 1 小时），模型恢复后继续把告警修完。
+_ALERT_TRIAGE_RESUME_INTERVAL_SECONDS = 300
+_ALERT_TRIAGE_MAX_RESUME_ATTEMPTS = 12
+_ALERT_TRIAGE_FAILURE_COUNTS: dict[str, int] = {}
 # 待处置状态落 Redis 会话（memory_store）：进程重启时恢复在途告警，避免部署/重启静默吞掉任务。
 _ALERT_TRIAGE_STATE_SESSION = "alert-triage-state"
 
@@ -1375,6 +1382,7 @@ async def _run_master_alert_triage(
         )
         if len(final_text) > 3500:
             final_text = f"{final_text[:3500]}…"
+        _ALERT_TRIAGE_FAILURE_COUNTS.pop(run_key, None)
         duration_ms = max(0, int((time.monotonic() - started_monotonic) * 1000))
         await notify_master(
             user_id=user_id,
@@ -1397,7 +1405,26 @@ async def _run_master_alert_triage(
         except Exception as exc:  # noqa: BLE001
             logger.warning("[master-alert-triage] 标记已完成失败 alert=%s: %s", alert_key, exc)
     except Exception as error:  # noqa: BLE001 -- 失败也要留下可读回报，不能静默吞掉
-        logger.warning("[master-alert-triage] 自动处置失败 alert=%s: %s", alert_key, error)
+        attempts = _ALERT_TRIAGE_FAILURE_COUNTS.get(run_key, 0) + 1
+        _ALERT_TRIAGE_FAILURE_COUNTS[run_key] = attempts
+        if attempts < _ALERT_TRIAGE_MAX_RESUME_ATTEMPTS:
+            # 2027-01-02：模型池瞬断/冷却/兜底超时不是告警本身没救——保留 pending 状态，
+            # 由定时恢复扫描拿到模型恢复后的窗口继续处置，避免一次抖动就把告警判死。
+            logger.warning(
+                "[master-alert-triage] 自动处置第 %d/%d 次失败，保留待重试 alert=%s: %s",
+                attempts,
+                _ALERT_TRIAGE_MAX_RESUME_ATTEMPTS,
+                alert_key,
+                error,
+            )
+            return
+        logger.warning(
+            "[master-alert-triage] 自动处置连续失败 %d 次，写失败回报 alert=%s: %s",
+            attempts,
+            alert_key,
+            error,
+        )
+        _ALERT_TRIAGE_FAILURE_COUNTS.pop(run_key, None)
         duration_ms = max(0, int((time.monotonic() - started_monotonic) * 1000))
         try:
             await notify_master(
@@ -1477,6 +1504,11 @@ async def resume_pending_alert_triages() -> int:
                 continue
             run_key = f"{user_id}:{alert_key}"
             if run_key in _ALERT_TRIAGE_RUNNING:
+                continue
+            if (
+                _ALERT_TRIAGE_FAILURE_COUNTS.get(run_key, 0)
+                >= _ALERT_TRIAGE_MAX_RESUME_ATTEMPTS
+            ):
                 continue
             raw_role = payload.get("user_role", 0)
             user_role = raw_role if isinstance(raw_role, int) else 0

@@ -1613,6 +1613,65 @@ async def test_run_master_alert_triage_keeps_receipt_fallback_when_summary_retry
 
 
 @pytest.mark.asyncio
+async def test_run_master_alert_triage_retries_transient_llm_failure_then_succeeds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """模型瞬断/超时失败不把告警判死：保留 pending，下一轮成功后才写报告和完成态。"""
+    from app.api.v1 import master_chat as module
+
+    notified: list[dict[str, Any]] = []
+    state_calls: list[tuple[Any, ...]] = []
+    attempts = 0
+
+    async def fake_bounded(**_kwargs: Any) -> str:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise RuntimeError(
+                "总管处置告警没有返回可用结果：[LLM 调用失败] auto 自动兜底超时（30s）"
+            )
+        return "故障判断：真实故障；已修复并验证。"
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        notified.append(kwargs)
+        return {"ok": True}
+
+    async def fake_state_add(*args: Any, **_kwargs: Any) -> None:
+        state_calls.append(args)
+
+    monkeypatch.setattr(module, "_run_master_bounded_tool_task", fake_bounded)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(module.memory_store, "add", fake_state_add)
+
+    key = "user-1:email:transient-1"
+    kwargs = dict(
+        user_id="user-1",
+        alert_key="email:transient-1",
+        title="微信总管推送通道中断",
+        text="正文",
+        severity="critical",
+        alert_source="ihui/wechat-hub-watch",
+        alert_id="transient-1",
+        user_role=1,
+    )
+    try:
+        await module._run_master_alert_triage(**kwargs)
+        assert attempts == 1
+        assert notified == [], "瞬断失败先不写失败回报，避免每次重试都刷值班汇报"
+        assert not any(call[1] == "alert_triage_done" for call in state_calls)
+        assert module._ALERT_TRIAGE_FAILURE_COUNTS.get(key) == 1
+
+        await module._run_master_alert_triage(**kwargs)
+        assert attempts == 2
+        assert notified and notified[-1]["metadata"]["autoHandled"] is True
+        assert state_calls and state_calls[-1][1] == "alert_triage_done"
+        assert key not in module._ALERT_TRIAGE_FAILURE_COUNTS
+    finally:
+        module._ALERT_TRIAGE_FAILURE_COUNTS.pop(key, None)
+        module._ALERT_TRIAGE_RUNNING.discard(key)
+
+
+@pytest.mark.asyncio
 async def test_run_master_auto_followup_writes_suggestion_without_tools(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

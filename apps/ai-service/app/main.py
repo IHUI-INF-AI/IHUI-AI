@@ -1158,6 +1158,25 @@ async def lifespan(app: FastAPI) -> Any:
         except Exception as exc:  # noqa: BLE001 - 恢复失败不得阻塞启动
             logger.warning("[master-alert-triage] 启动恢复异常(忽略): %s", exc)
 
+        # 2027-01-02：不只启动时恢复——运行期间模型瞬断/冷却导致处置失败的任务保持 pending，
+        # 由这条定时扫描在模型恢复后继续自动接手，直到处置完成或达到重试上限。
+        async def _resume_alert_triages_loop() -> None:
+            from app.api.v1.master_chat import (
+                _ALERT_TRIAGE_RESUME_INTERVAL_SECONDS,
+                resume_pending_alert_triages,
+            )
+
+            while True:
+                await asyncio.sleep(_ALERT_TRIAGE_RESUME_INTERVAL_SECONDS)
+                try:
+                    resumed = await resume_pending_alert_triages()
+                    if resumed:
+                        logger.info("[master-alert-triage] 定时恢复告警处置: %d 条", resumed)
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("[master-alert-triage] 定时恢复异常(忽略): %s", exc)
+
+        spawn(_resume_alert_triages_loop(), name="resume-alert-triages")
+
     yield
     # P0 修复(2026-08-02):移除 yield 后的 shutdown_telemetry() 重复调用,
     # 保留末尾(所有 cleanup 之后)的 shutdown_telemetry() 作为最后清理,避免重复 shutdown。

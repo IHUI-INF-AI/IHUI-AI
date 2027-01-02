@@ -197,6 +197,8 @@ def test_master_fallback_chain_is_ordered_and_deduped() -> None:
     assert chain[1] == "loomy/spark-x2.6"
     assert chain[2] == "workbuddy/hy4flash-free"
     assert chain[3] == "raccoon/sn-sensenova-6-9-flash"
+    # 2027-01-02：全部免费池候选都失败时，链尾仍有一条实测可用的免密钥兜底模型。
+    assert chain[-1] == "pollinations/openai-fast"
     # step-5 是平台付费模型，零付费口径下必被拦截，不能再把队尾错误盖住真实冷却原因。
     assert "step-5" not in chain
     assert all("openrouter/" not in m or not m.endswith(":free") for m in chain)
