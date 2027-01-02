@@ -14,8 +14,9 @@ import { fileURLToPath } from 'node:url'
 import { __test__ as T } from '../check-typography-face-coverage.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const globalsCss = readFileSync(join(ROOT, 'apps/web/app/globals.css'), 'utf8')
-const fontSlicesCss = readFileSync(join(ROOT, 'apps/web/app/font-slices.css'), 'utf8')
+const readLf = (rel) => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')
+const globalsCss = readLf('apps/web/app/globals.css')
+const fontSlicesCss = readLf('apps/web/app/font-slices.css')
 const faceCss = `${globalsCss}\n${fontSlicesCss}`
 const tokensCss = readFileSync(join(ROOT, 'packages/design-tokens/src/styles/tokens.css'), 'utf8')
 const typoSrc = readFileSync(join(ROOT, 'packages/design-tokens/src/typography.ts'), 'utf8')
