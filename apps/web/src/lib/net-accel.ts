@@ -87,11 +87,19 @@ export interface NetAccelStatus {
   nodesCount?: number
   /** 桌面端新版本：总开关已自动完成 8K 干净节点优选（旧版没有该字段，保留旧按钮兜底） */
   auto8k?: boolean
-  /** 实时最快网速：当前自动优选节点实测下载速率（Mbps；0/缺省 = 尚未测出） */
+  /** 真实 8K 速度区间：最近一次 8K 加速池实测速率（旧版单值，保留兼容） */
   liveSpeedMbps?: number
-  /** 实时测速对应的节点名 */
+  /** 最近 5 次 8K 加速池实测的区间下限（Mbps） */
+  liveSpeedMinMbps?: number
+  /** 最近 5 次 8K 加速池实测的区间上限（Mbps） */
+  liveSpeedMaxMbps?: number
+  /** 当前区间包含的真实样本次数 */
+  liveSpeedSamples?: number
+  /** 样本已足够且区间下限达到 8K 稳定线（≥50 Mbps） */
+  liveSpeedStable?: boolean
+  /** 实测来源（如 80路8K加速池） */
   liveSpeedNode?: string
-  /** 实时测速最近一次成功时间（毫秒时间戳） */
+  /** 最近一次池实测成功时间（毫秒时间戳） */
   liveSpeedUpdatedAtMs?: number
 }
 

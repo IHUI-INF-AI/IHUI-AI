@@ -6,67 +6,59 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  buildCssBundleBody,
-  isLegacyFontOnlyCss,
-  PUBLIC_FONT_STYLE_MARKER,
-  stripLegacyFontFaces,
-} from '../edge-bundle-shared.mjs'
+import { buildCssBundleBody } from '../edge-bundle-shared.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const MANIFEST = join(HERE, '..', '..', 'public-edge', 'fonts', 'manifest.json')
 
 const SAMPLE_CSS = [
-  "@font-face{font-family:'HarmonyOS Sans SC';font-weight:400;src:url('/fonts/slices/a.woff2') format('woff2')}",
-  "@font-face{font-family:'HarmonyOS Sans SC';font-weight: 600 800;src:url('/fonts/b.woff2') format('woff2')}",
+  "@font-face{font-family:'HarmonyOS Sans SC';font-weight:300;src:url('/fonts/slices/HarmonyOS_SansSC_Light-00.woff2') format('woff2')}",
+  "@font-face{font-family:'HarmonyOS Sans SC';font-weight:400;src:url('/fonts/slices/HarmonyOS_SansSC_Regular-00.woff2') format('woff2')}",
+  "@font-face{font-family:'HarmonyOS Sans SC';font-weight:500;src:url('/fonts/slices/HarmonyOS_SansSC_Medium-00.woff2') format('woff2')}",
+  "@font-face{font-family:'HarmonyOS Sans SC';font-weight: 600 800;src:url('/fonts/slices/HarmonyOS_SansSC_Bold-00.woff2') format('woff2')}",
   "@font-face{font-family:'EDIX';src:url('/fonts/EDIX.woff2') format('woff2')}",
   ':root{--font-sans:"HarmonyOS Sans SC",sans-serif}',
 ].join('')
 
-test('合并包剔除 HarmonyOS 字体面但保留 EDIX 等其他字体', () => {
-  const out = stripLegacyFontFaces(SAMPLE_CSS)
-  assert.doesNotMatch(out, /HarmonyOS_SansSC|slices\/a\.woff2|\/fonts\/b\.woff2/)
-  assert.doesNotMatch(out, /font-family:'HarmonyOS Sans SC[^']*'/)
-  assert.match(out, /font-family:'EDIX'/)
-  assert.match(out, /--font-sans:"HarmonyOS Sans SC"/)
-})
-
-test('合并包必须并入公开字体变量覆盖与 Full 兜底字体面，防止回退系统字体', () => {
-  const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'))
-  const raw = buildCssBundleBody([SAMPLE_CSS], manifest.style).toString('utf8')
-  assert.match(raw, new RegExp(`/\\* ${PUBLIC_FONT_STYLE_MARKER} \\*/`))
-  assert.match(raw, /html\[data-ihui-public-font="1"\]/)
-  assert.match(raw, /--font-sans:"IHUI Public Sans","IHUI Public Sans Full"/)
-  assert.match(raw, /font-family:"IHUI Public Sans Full"/)
-  assert.doesNotMatch(raw, /SansSC/)
-})
-
-test('未启用公开字体方案时保留原字体面且不拼覆盖样式', () => {
-  const raw = buildCssBundleBody([SAMPLE_CSS], '').toString('utf8')
-  assert.match(raw, /font-family:'HarmonyOS Sans SC'/)
-  assert.match(raw, /font-family:'HarmonyOS Sans SC'/)
-  assert.doesNotMatch(raw, /IHUI_PUBLIC_FONT_FACE_V1/)
-})
-
-test('公开字体样式缺少变量覆盖时拒绝构建，纯旧字体 CSS 判定保持原口径', () => {
-  assert.throws(() => buildCssBundleBody([SAMPLE_CSS], '/* empty */'), /data-ihui-public-font/)
-  assert.equal(
-    isLegacyFontOnlyCss(
-      "@font-face{font-family:'HarmonyOS Sans SC';src:url('/fonts/slices/a.woff2') format('woff2')}",
-    ),
-    true,
+test('合并包完整保留 HarmonyOS 四档与 EDIX，不再出现旧 Public Sans 方案', () => {
+  const raw = buildCssBundleBody([SAMPLE_CSS]).toString('utf8')
+  assert.equal(raw, `${SAMPLE_CSS}\n`)
+  for (const token of [
+    "font-family:'HarmonyOS Sans SC';font-weight:300",
+    "font-family:'HarmonyOS Sans SC';font-weight:400",
+    "font-family:'HarmonyOS Sans SC';font-weight:500",
+    "font-family:'HarmonyOS Sans SC';font-weight: 600 800",
+    "font-family:'EDIX'",
+    '--font-sans:"HarmonyOS Sans SC",sans-serif',
+  ]) {
+    assert.ok(raw.includes(token), `缺 ${token}`)
+  }
+  assert.doesNotMatch(
+    raw,
+    /IHUI_PUBLIC_FONT_FACE_V1|IHUI Public Sans|PublicFull|PublicRoute|data-ihui-public-font/,
   )
-  assert.equal(isLegacyFontOnlyCss(SAMPLE_CSS), false)
 })
 
-test('默认关闭公开字体子集时完整保留 font-slices.css 的全部字体面（防止切掉全量中文兜底）', () => {
+test('合并包按原样拼接多份 CSS，不丢字面也不夹带旧覆盖样式', () => {
+  const raw = buildCssBundleBody([SAMPLE_CSS, '.x{font-family:"HarmonyOS Sans SC"}']).toString(
+    'utf8',
+  )
+  assert.equal(raw, `${SAMPLE_CSS}\n.x{font-family:"HarmonyOS Sans SC"}\n`)
+  assert.doesNotMatch(raw, /IHUI_PUBLIC_FONT_FACE_V1|Public Sans/)
+})
+
+test('完整保留 font-slices.css 全部 68 个字体面（四档 x 17 切片）', () => {
   const slicesPath = join(HERE, '..', '..', '..', '..', 'apps', 'web', 'app', 'font-slices.css')
   const slicesCss = readFileSync(slicesPath, 'utf8')
-  const raw = buildCssBundleBody([slicesCss], '').toString('utf8')
+  const raw = buildCssBundleBody([slicesCss]).toString('utf8')
   const faceCount = (slicesCss.match(/@font-face/g) || []).length
-  assert.ok(faceCount >= 28, `font-slices.css face count ${faceCount}`)
+  assert.equal(faceCount, 68, `font-slices.css face count ${faceCount}`)
   assert.equal((raw.match(/@font-face/g) || []).length, faceCount)
-  assert.match(raw, /HarmonyOS_SansSC_Regular-00\.woff2/)
-  assert.match(raw, /HarmonyOS_SansSC_Bold-08\.woff2/)
-  assert.doesNotMatch(raw, /IHUI_PUBLIC_FONT_FACE_V1/)
+  for (const tier of ['Light', 'Regular', 'Medium', 'Bold']) {
+    for (let i = 0; i < 17; i += 1) {
+      const idx = String(i).padStart(2, '0')
+      assert.match(raw, new RegExp(`HarmonyOS_SansSC_${tier}-${idx}\\.woff2`))
+    }
+  }
+  assert.match(raw, /font-weight:\s*600 800/)
+  assert.doesNotMatch(raw, /IHUI_PUBLIC_FONT_FACE_V1|PublicFull|PublicRoute/)
 })

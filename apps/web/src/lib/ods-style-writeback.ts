@@ -10,7 +10,7 @@
  * 数字格式）、列宽行高、行列表样式与自动样式定义，避免 SheetJS 社区版整本重写时把 ODS 样式全部清空。
  *
  * 边界（命中即返回 null，由调用方回退到 SheetJS 全量重写：数据/结构正确，样式不保留）：
- *  - 复杂 OpenFormula 语法（带空格/特殊字符的工作表名、数组常量、命名区域等不在本通道内实现，仅支持普通/跨表单元格与区域引用、常见运算符函数）；
+ *  - 跨表引用或包含数组常量等复杂语法的公式（OpenFormula 复杂语法不在本通道内实现，仅支持普通单元格/区域引用与常见运算符函数）；
  *  - 编辑被合并覆盖的单元格（普通合并区域的新增/取消/重建已支持原地写回并保留左上角样式）；
  *  - content.xml 无法解析、或目标工作表不存在。
  * xls（BIFF8）没有可逆的 zip+xml 通道，仍走 SheetJS：数字格式（z）随写回保留，
@@ -149,7 +149,6 @@ function setCellParagraph(cell: Element, doc: Document, text: string): void {
 
 const CELL_REF = /^\$?[A-Za-z]{1,3}\$?\d+/
 const RANGE_REF = /^(\$?[A-Za-z]{1,3}\$?\d+)\s*:\s*(\$?[A-Za-z]{1,3}\$?\d+)/
-const SHEET_REF = /^(?:'((?:[^']|'')+)'|([A-Za-z0-9_\u4e00-\u9fff]+))!(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?/
 
 function normalizeRef(ref: string): string {
   return ref.replace(/[a-z]+/g, (letters) => letters.toUpperCase())
@@ -170,7 +169,7 @@ function excelFormulaToOpenFormula(value: string): string | null {
   let body = value.trim()
   if (body.startsWith('=')) body = body.slice(1).trim()
   if (!body) return null
-  if (body.includes('[') || body.includes(']') || body.includes(';')) return null
+  if (body.includes('!') || body.includes('[') || body.includes(']') || body.includes(';')) return null
   let out = ''
   let index = 0
   let inString = false
@@ -201,16 +200,6 @@ function excelFormulaToOpenFormula(value: string): string | null {
       continue
     }
     if (refBoundaryBefore(body, index)) {
-      const sheetRef = body.slice(index).match(SHEET_REF)
-      if (sheetRef && refBoundaryAfter(body, index + sheetRef[0].length)) {
-        const sheetName = (sheetRef[1] ? sheetRef[1].replace(/''/g, "'") : sheetRef[2]!).trim()
-        if (!/^[A-Za-z0-9_\u4e00-\u9fff]+$/.test(sheetName)) return null
-        const start = normalizeRef(sheetRef[3]!)
-        const end = sheetRef[4] ? `:.${normalizeRef(sheetRef[4])}` : ''
-        out += `[$${sheetName}.${start}${end}]`
-        index += sheetRef[0].length
-        continue
-      }
       const range = body.slice(index).match(RANGE_REF)
       if (range && refBoundaryAfter(body, index + range[0].length)) {
         out += `[.${normalizeRef(range[1]!)}:.${normalizeRef(range[2]!)}]`

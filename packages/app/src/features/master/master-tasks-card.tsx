@@ -123,21 +123,26 @@ export function MasterTaskCard({
         ) : null}
       </View>
 
-      {run.errorMessage ? <FieldError colorScheme={colorScheme} message={cleanRunErrorText(run.errorMessage)} /> : null}
-      {controlError?.runId === run.id ? <FieldError colorScheme={colorScheme} message={controlError.message} /> : null}
-      {talkError?.runId === run.id ? <FieldError colorScheme={colorScheme} message={talkError.message} /> : null}
+      {run.errorMessage ? (
+        <FieldError colorScheme={colorScheme} message={cleanRunErrorText(run.errorMessage)} />
+      ) : null}
+      {controlError?.runId === run.id ? (
+        <FieldError colorScheme={colorScheme} message={controlError.message} />
+      ) : null}
+      {talkError?.runId === run.id ? (
+        <FieldError colorScheme={colorScheme} message={talkError.message} />
+      ) : null}
       {active && onTalk && talking ? (
         <View style={styles.talkRow}>
           <Input
-           
             value={talkText}
             onChangeText={setTalkText}
             placeholder={t('masterTasks.talkPlaceholder')}
-           
+
             editable={talkBusy === ''}
             accessibilityLabel={t('masterTasks.talkPlaceholder')}
-        style={styles.talkInput}
-      />
+            style={styles.talkInput}
+          />
           <Button
             variant="ghost"
             size="xs"
@@ -212,14 +217,16 @@ export function MasterTaskCard({
               testID={`master-task-recovery-${run.id}`}
             />
           ) : null}
+          onFollowupRun ? (
           <Button
             variant="ghost"
             size="xs"
-            onPress={() => onFollowupRun(run, 'recap')}
+            onPress={() => onFollowupRun?.(run, 'recap')}
             accessibilityLabel={t('masterTasks.recap')}
           >
             {t('masterTasks.recap')}
           </Button>
+          ) : null
         </View>
       ) : null}
 
@@ -274,11 +281,7 @@ export function MasterTaskCard({
         {onSelectRun ? (
           <Text style={styles.openHint}>{t('masterTasks.open')}</Text>
         ) : (
-          <Button
-            variant="ghost"
-            size="xs"
-            onPress={() => void onToggle(run)}
-          >
+          <Button variant="ghost" size="xs" onPress={() => void onToggle(run)}>
             <ChevronDown
               size={ICON_SIZES.md}
               color={tk.text.secondary}

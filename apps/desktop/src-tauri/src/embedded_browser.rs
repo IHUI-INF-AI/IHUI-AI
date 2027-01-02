@@ -599,7 +599,7 @@ const BAR_JS: &str = r#"(function () {
     "<path d='M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z' fill='#38bdf8' opacity='0.62' filter='url(#__ihuiAiGlow)'/>",
     "<path d='M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z' fill='url(#__ihuiAiBody)' stroke='#ffffff' stroke-width='2.5' stroke-linejoin='round'/>",
     "<path d='M 3 3 L 16 41 L 21 31 Z' fill='#ffffff' opacity='0.36'/>",
-    "<text x='41' y='55' text-anchor='middle' font-size='21' font-weight='900' font-family='"HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif' fill='#ffffff' stroke='#0c4a6e' stroke-width='1.6' paint-order='stroke'>AI</text>",
+    "<text x='41' y='55' text-anchor='middle' font-size='21' font-weight='800' font-family='"HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif' fill='#ffffff' stroke='#0c4a6e' stroke-width='1.6' paint-order='stroke'>AI</text>",
     "</svg>"
   ].join('');
   var agentCursorPulse = el('span', {
@@ -1223,26 +1223,11 @@ fn new_sentinel_token() -> String {
     format!("{:016x}{:016x}", a.finish(), b.finish())
 }
 
-/// 注入第三方网页的工具条/AI 光标宿在外部文档里，拿不到站内 @font-face；这里用
-/// 仓库自带的完整官方 HarmonyOS Sans SC 常规字库（与桌面壳 desktop-fonts.css 同一份
-/// woff2）以 FontFace 二进制源注入文档，不新建 <style>、不走 URL 请求，第三方站点的
-/// style-src / font-src CSP 都不会拦。工具条会显示标签页标题等动态中文文案，不能只带
-/// 覆盖固定文案的小子集，否则动态标题会逐字回退到系统字体。
-const BAR_OVERLAY_FONT_WOFF2: &[u8] =
-    include_bytes!("../shell/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2");
-
+/// 工具条/AI 光标注入第三方文档时拿不到站内 @font-face，复用桌面浏览器共享的四档
+/// 完整官方 HarmonyOS Sans SC 字库注入（与阅读器同一实现），文档内 300/400/500/600-800
+/// 全部由项目字体显式覆盖，不出现单面 Regular 合成粗体或回退系统字体。
 fn bar_overlay_font_js() -> String {
-    use base64::Engine as _;
-    let b64 = base64::engine::general_purpose::STANDARD.encode(BAR_OVERLAY_FONT_WOFF2);
-    let mut js = String::with_capacity(b64.len() + 512);
-    js.push_str(
-        "(function(){try{if(window.__ihuiBarFontInstalled)return;window.__ihuiBarFontInstalled=true;if(typeof FontFace==='undefined'||!document.fonts||typeof atob!=='function')return;var b=atob('",
-    );
-    js.push_str(&b64);
-    js.push_str(
-        "');var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var f=new FontFace('HarmonyOS Sans SC',a.buffer,{style:'normal',display:'swap'});document.fonts.add(f);try{f.load().catch(function(){});}catch(_){}}catch(_){}})();\n",
-    );
-    js
+    crate::embedded_browser_dock::harmony_font_js("__ihuiBarFontInstalled")
 }
 
 /// 把 per-webview 令牌写进工具条注入脚本(替换占位符)。
@@ -3098,20 +3083,21 @@ mod tests {
     }
 
     #[test]
-    fn bar_js_injects_overlay_harmony_font_face() {
-        assert!(BAR_OVERLAY_FONT_WOFF2.starts_with(b"wOF2"));
-        assert!(
-            BAR_OVERLAY_FONT_WOFF2.len() > 4_000_000,
-            "工具条注入字体须为完整官方字库（29063 码位），动态标签页标题不能回退系统字体"
-        );
+    fn bar_js_injects_overlay_harmony_font_faces() {
         for js in [bar_js_with_token("a"), bar_js_agent_only("a")] {
             assert!(js.contains("new FontFace('HarmonyOS Sans SC',a.buffer"));
             assert!(js.contains("document.fonts.add(f)"));
             assert!(js.contains("window.__ihuiBarFontInstalled"));
+            assert!(js.contains("weight:defs[j][0]"));
+            for weight in ["'300'", "'400'", "'500'", "'600 800'"] {
+                assert!(js.contains(weight), "工具条字体缺四档字重: {weight}");
+            }
             // 仍不新建 style 标签、不写 style 属性,避免被第三方站点 CSP 拦截。
             assert!(!js.contains("createElement('style')"));
             assert!(!js.contains("style=\""));
         }
+        assert!(BAR_JS.contains("font-weight='800'"));
+        assert!(!BAR_JS.contains("font-weight='900'"));
     }
 
     #[test]

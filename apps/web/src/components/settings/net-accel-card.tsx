@@ -168,6 +168,20 @@ export function NetAccelCard() {
   const nodesUpdatedAtMs =
     status?.nodesUpdatedAtMs && status.nodesUpdatedAtMs > 0 ? status.nodesUpdatedAtMs : 0
   const liveSpeedMbps = status?.liveSpeedMbps && status.liveSpeedMbps > 0 ? status.liveSpeedMbps : 0
+  const liveSpeedMin =
+    status?.liveSpeedMinMbps && status.liveSpeedMinMbps > 0 ? status.liveSpeedMinMbps : 0
+  const liveSpeedMax =
+    status?.liveSpeedMaxMbps && status.liveSpeedMaxMbps > 0 ? status.liveSpeedMaxMbps : 0
+  const liveSpeedSamples =
+    status?.liveSpeedSamples && status.liveSpeedSamples > 0 ? status.liveSpeedSamples : 0
+  const hasSpeedRange = liveSpeedMin > 0 && liveSpeedMax > 0
+  const rangeCapable = status != null && 'liveSpeedMaxMbps' in status
+  const liveSpeedStable = status?.liveSpeedStable === true
+  const liveSpeedTone = liveSpeedStable
+    ? 'text-emerald-600'
+    : liveSpeedSamples >= 3
+      ? 'text-red-600'
+      : 'text-muted-foreground'
   const liveSpeedUpdatedAtMs =
     status?.liveSpeedUpdatedAtMs && status.liveSpeedUpdatedAtMs > 0
       ? status.liveSpeedUpdatedAtMs
@@ -285,9 +299,46 @@ export function NetAccelCard() {
               >
                 <span className="inline-flex items-center gap-1.5 font-medium">
                   <Gauge className="h-4 w-4 text-muted-foreground" aria-hidden />
-                  {t('netAccel.liveSpeedLabel')}
+                  {hasSpeedRange || rangeCapable
+                    ? t('netAccel.liveSpeedRangeLabel')
+                    : t('netAccel.liveSpeedLabel')}
                 </span>
-                {liveSpeedMbps > 0 ? (
+                {hasSpeedRange ? (
+                  <>
+                    <span
+                      data-testid="net-accel-live-speed-value"
+                      className={cn('font-semibold tabular-nums', liveSpeedTone)}
+                    >
+                      {liveSpeedSamples > 1
+                        ? t('netAccel.liveSpeedRangeValue', {
+                            min: liveSpeedMin.toFixed(1),
+                            max: liveSpeedMax.toFixed(1),
+                          })
+                        : t('netAccel.liveSpeedValue', { speed: liveSpeedMax.toFixed(1) })}
+                    </span>
+                    <span
+                      className="text-muted-foreground"
+                      data-testid="net-accel-live-speed-source"
+                    >
+                      {t('netAccel.liveSpeedPool', { count: liveSpeedSamples })}
+                    </span>
+                    <span
+                      data-testid="net-accel-live-speed-state"
+                      className={cn('font-medium', liveSpeedTone)}
+                    >
+                      {liveSpeedSamples >= 3
+                        ? liveSpeedStable
+                          ? t('netAccel.liveSpeedStable')
+                          : t('netAccel.liveSpeedNotStable')
+                        : t('netAccel.liveSpeedAccumulating', { count: liveSpeedSamples })}
+                    </span>
+                    {liveSpeedTime ? (
+                      <span className="text-muted-foreground">
+                        {t('netAccel.liveSpeedUpdatedAt', { time: liveSpeedTime })}
+                      </span>
+                    ) : null}
+                  </>
+                ) : liveSpeedMbps > 0 ? (
                   <>
                     <span
                       data-testid="net-accel-live-speed-value"
@@ -313,10 +364,16 @@ export function NetAccelCard() {
                   </>
                 ) : (
                   <span data-testid="net-accel-live-speed-value" className="text-muted-foreground">
-                    {t('netAccel.liveSpeedMeasuring')}
+                    {rangeCapable
+                      ? t('netAccel.liveSpeedRangeMeasuring')
+                      : t('netAccel.liveSpeedMeasuring')}
                   </span>
                 )}
-                <span className="text-muted-foreground">{t('netAccel.liveSpeedHint')}</span>
+                <span className="text-muted-foreground">
+                  {hasSpeedRange || rangeCapable
+                    ? t('netAccel.liveSpeedRangeHint')
+                    : t('netAccel.liveSpeedHint')}
+                </span>
               </div>
             ) : null}
             {running && auto8k ? (

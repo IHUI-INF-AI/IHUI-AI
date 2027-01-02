@@ -149,7 +149,7 @@ document.getElementById("addCard").onclick = () => addNode("card", "Frame", "Con
 document.getElementById("addText").onclick = () => addNode("text", "Heading", "New Heading", 220, 40, "transparent", "inherit");
 document.getElementById("addBtn").onclick = () => addNode("button", "Button", "Action", 130, 40, "#0a84ff", "#ffffff");
 document.getElementById("exportSvg").onclick = async () => {
-  const rects = nodes.map((n) => `<g><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.radius}" fill="${n.bg === "transparent" ? "none" : n.bg}"/><text x="${n.x + n.w/2}" y="${n.y + n.h/2 + 5}" text-anchor="middle" font-family="HarmonyOS Sans SC, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="${n.size}" fill="${n.color === "inherit" ? "#18181b" : n.color}">${String(n.text).replace(/[<>&]/g, "")}</text></g>`).join("");
+  const rects = nodes.map((n) => `<g><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.radius}" fill="${n.bg === "transparent" ? "none" : n.bg}"/><text x="${n.x + n.w/2}" y="${n.y + n.h/2 + 5}" text-anchor="middle" font-family="HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="${n.size}" fill="${n.color === "inherit" ? "#18181b" : n.color}">${String(n.text).replace(/[<>&]/g, "")}</text></g>`).join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="360" viewBox="0 0 520 360"><rect width="520" height="360" fill="#ffffff"/>${rects}</svg>`;
   const dl = await window.claude?.use("downloads");
   if (dl) await dl.save({ filename: "design.svg", data: svg });

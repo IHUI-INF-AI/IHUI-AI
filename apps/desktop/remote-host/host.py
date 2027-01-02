@@ -2121,6 +2121,7 @@ class CapturePipeline:
         client_cursor: bool = False,
         p2p_direct: bool = False,
         keyframe_request: bool = False,
+        view_height: int | None = None,
     ):
         self.fps = requested_fps(fps)
         self.bitrate_mbps = float(bitrate_mbps)
@@ -2133,6 +2134,12 @@ class CapturePipeline:
         # 直连（P2P）建立后按观看端所选档位放开码率上限（8→30Mbps）；中继沿用 8Mbps 安全档，
         # 避免压垮服务器约 8.9Mbps 的公网上行。宽度仍封顶 1920 保证所有档位稳定 60 帧。
         self.p2p_direct = bool(p2p_direct)
+        # 控制端可见画面高度（横屏手机短边像素）：在真正拿到采集首帧后按被控画面自身宽高比
+        # 收紧编码宽度，不依赖 Windows 多显示器枚举顺序（主/副屏索引与 DXGI 顺序可能不一致）。
+        try:
+            self.view_height = max(0, int(view_height or 0))
+        except (TypeError, ValueError):
+            self.view_height = 0
         self.frames: queue.Queue = queue.Queue(maxsize=8)
         self.ready_info: queue.Queue = queue.Queue(maxsize=1)
         self.running = False
@@ -2324,6 +2331,16 @@ class CapturePipeline:
         target_width = self.encode_width if self.encode_width > 0 else max_width
         if max_width > 0 and target_width > max_width:
             target_width = max_width
+        # 以实际采集到的桌面帧宽高比换算控制端显示高度对应的编码宽度（手机 720p 屏 16:9 →
+        # 1280x720）；用首帧真实尺寸，不依赖 Win32 多显示器枚举顺序（主/副屏索引与 DXGI 不一致）。
+        target_width = effective_view_encode_width(
+            target_width,
+            getattr(self, "view_height", 0),
+            w,
+            h,
+            max_width_cap=0,
+            default_width=0,
+        )
         if target_width > 0 and w > target_width:
             out_w = target_width
             out_h = max(2, int(round(h * (out_w / w))) & ~1)
@@ -5643,10 +5660,7 @@ async def run(
                 req_width = spec.get("width")
                 req_width = int(req_width) if req_width is not None else None
                 req_monitor = max(0, int(spec.get("monitor") or 0))
-                screen_w, screen_h = current_monitor_size(req_monitor)
-                width_effective = effective_view_encode_width(
-                    req_width, spec.get("view_height"), screen_w, screen_h
-                )
+                width_effective = effective_encode_width(req_width)
                 direct_active = bool(spec.get("direct")) and p2p.connected
                 direct_high = pipeline_direct_cap_active(direct_active, req_bitrate)
                 newp = (
@@ -5667,6 +5681,7 @@ async def run(
                         client_cursor=bool(spec.get("client_cursor")),
                         p2p_direct=direct_high,
                         keyframe_request=bool(spec.get("keyframeReq")),
+                        view_height=spec.get("view_height"),
                     )
                 )
                 pipeline = newp
@@ -6364,10 +6379,7 @@ async def run(
                 # 就会无意义拆掉正在 60 帧推流的管线，画面卡顿甚至触发 DXGI 重建超时。
                 direct_high = pipeline_direct_cap_active(direct_active, req_bitrate)
                 req_bitrate = clamp_relay_request_bitrate(req_bitrate, direct_active)
-                screen_w, screen_h = current_monitor_size(req_monitor)
-                width_effective = effective_view_encode_width(
-                    req_width, req_view_height, screen_w, screen_h
-                )
+                width_effective = effective_encode_width(req_width)
                 last_start_spec = {
                     "fps": req_fps,
                     "bitrate": req_bitrate,
@@ -6403,6 +6415,8 @@ async def run(
                             and isinstance(cur_pipe, Fmp4Pipeline) == want_fmp4
                             and getattr(cur_pipe, "monitor", 0) == req_monitor
                             and getattr(cur_pipe, "encode_width", None) == width_effective
+                            and int(getattr(cur_pipe, "view_height", 0) or 0)
+                            == int(req_view_height or 0)
                             and (
                                 want_fmp4
                                 or bool(getattr(cur_pipe, "keyframe_request", False))
@@ -6429,6 +6443,8 @@ async def run(
                                 and cur_pipe.fps == req_fps
                                 and getattr(cur_pipe, "monitor", 0) == req_monitor
                                 and getattr(cur_pipe, "encode_width", None) == width_effective
+                                and int(getattr(cur_pipe, "view_height", 0) or 0)
+                                == int(req_view_height or 0)
                                 and bool(getattr(cur_pipe, "keyframe_request", False))
                                 == want_keyframe_req
                                 and hasattr(cur_pipe, "request_bitrate")
@@ -6489,6 +6505,7 @@ async def run(
                             client_cursor=want_client_cursor,
                             p2p_direct=direct_high,
                             keyframe_request=want_keyframe_req,
+                            view_height=req_view_height,
                         )
                     )
                     pipeline = new_pipe

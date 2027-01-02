@@ -52,7 +52,7 @@ export function MasterMemorySheet({
   onRefresh?: () => void
   onWrite?: (text: string) => Promise<boolean>
   onUpdate?: (layer: string, id: string, text: string) => Promise<boolean>
-  onForget?: (layer: string | undefined, scope: string, id: string) => Promise<boolean>
+  onForget?: (layer: string, id: string) => Promise<boolean>
   titleLabel?: string
   emptyLabel?: string
 }) {
@@ -68,7 +68,7 @@ export function MasterMemorySheet({
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
   const [forgetTarget, setForgetTarget] = useState<{
     groupKey: string
-    layer?: string
+    layer: string
     scope: string
     id: string
     state: 'pending' | 'busy'
@@ -339,7 +339,7 @@ export function MasterMemorySheet({
                                   if (!onForget || !forgetTarget) return
                                   const target = forgetTarget
                                   setForgetTarget({ ...target, state: 'busy' })
-                                  const ok = await onForget(target.layer, target.scope, target.id)
+                                  const ok = await onForget(target.layer, target.id)
                                   setForgetTarget(ok ? null : { ...target, state: 'pending' })
                                 }}
                                 accessibilityLabel={t('master.memory.forgetButton')}

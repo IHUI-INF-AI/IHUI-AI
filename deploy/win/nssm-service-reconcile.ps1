@@ -173,9 +173,7 @@ $catalog = [ordered]@{}
   $svc = 'IHUI-GIT-GUARD'
   $catalog[$svc] = @{
     start = 'Auto'; application = '${DEVENV_ROOT}\runtimes\node22-lts\node.exe'; appParameters = '${REPO_ROOT}\scripts\git-guardian.mjs --daemon'; appDirectory = '${REPO_ROOT}'
-    # 2027-01-02:LocalSystem 服务继承的系统 PATH 不含用户级 npm 全局目录,守护派生的 heal-stale-dist 调 `pnpm` 报"不是内部或外部命令" ⇒ 过期 dist 永远自愈不了。这里按本机实际值补 PATH(系统 PATH + 用户 npm 全局目录)。
     appExit = 'Restart'
-    env = @('PATH=C:\Program Files\OpenSSH\;C:\Program Files\PowerShell\7;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files\Git\cmd;C:\Program Files\nodejs\;C:\Program Files\dotnet\;C:\Users\admin\AppData\Roaming\npm')
   }
   $svc = 'IHUI-GUARD-PACEMAKER'
   $catalog[$svc] = @{

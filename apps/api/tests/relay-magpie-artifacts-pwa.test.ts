@@ -125,6 +125,7 @@ describe('artifact PWA app assets', () => {
     expect(swRes.body).toContain('暂时连不上 Magpie')
     expect(swRes.body).toContain('data:font/woff2;base64,')
     expect(swRes.body).toContain('HarmonyOS Sans SC')
+    expect(swRes.body).toContain('h1{font-weight:400}')
     expect(swRes.body).toContain('navigator.onLine!==false')
     expect(swRes.body).not.toContain('fetch(e.request).catch')
 

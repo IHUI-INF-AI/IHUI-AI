@@ -23,7 +23,7 @@
 //! 所有派生进程 `CREATE_NO_WINDOW`（仓库 §0a 16 铁律）；不下载/不执行任何外部脚本。
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -74,12 +74,23 @@ const NODES_REFRESH_MIN_HEALTHY_SECS: u64 = 45;
 const NODES_REFRESH_RETRY_SECS: u64 = 15 * 60;
 /// 自动更新脚本整个流程的超时（秒）：拉源 + 实测 300~400 个候选 + 热重载留足余量
 const NODES_REFRESH_TIMEOUT_SECS: u64 = 360;
-/// 实时最快网速测速间隔：界面在轮询状态时，约每 10 秒经当前自动优选节点实测一次（界面关闭不发测速请求）
-const LIVE_SPEED_INTERVAL_MS: u64 = 10_000;
-const LIVE_SPEED_TEST_BYTES: u64 = 1024 * 1024;
+/// 8K 加速池并发：每节点 4 路（40 节点=160 路连续取流），预取窗口 160 块；实测 160 路持续吞吐约为 80 路的 1.8 倍
+pub const ACCEL_LANE_MULTIPLIER: u32 = 4;
+pub const ACCEL_AHEAD_BLOCKS: usize = 160;
+/// 真实 8K 速度区间：按 8K 加速池同款并发与分块口径，固定 10 秒时间窗口统计完成字节数，取最近 5 次区间。
+/// 完整池采样较吃带宽，界面打开时约每 60 秒采一次；界面关闭不采，正在播放 8K 时不抢带宽。
+const LIVE_SPEED_INTERVAL_MS: u64 = 60_000;
+const LIVE_SPEED_WINDOW: usize = 5;
+const LIVE_SPEED_LANE_BYTES: u64 = 1024 * 1024;
+const LIVE_SPEED_SAMPLE_SECS: u64 = 10;
+const LIVE_SPEED_BLOCK_SLOTS: u64 = 360;
+/// 8K 片源约 45.4 Mbps，稳定线留约 10% 余量；区间下限达到它才判定「稳定可看 8K」
+pub const LIVE_SPEED_STABLE_MIN_MBPS: f64 = 50.0;
+const LIVE_SPEED_STABLE_MIN_SAMPLES: u32 = 3;
 static LIVE_SPEED_RUNNING: AtomicBool = AtomicBool::new(false);
 static LIVE_SPEED_LAST_SPAWN_MS: AtomicU64 = AtomicU64::new(0);
 static LIVE_SPEED_GEN: AtomicU64 = AtomicU64::new(0);
+static LIVE_SPEED_HISTORY: OnceLock<Mutex<VecDeque<f64>>> = OnceLock::new();
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -160,13 +171,25 @@ pub struct NetAccelStatus {
     /// 新版本总开关已内置 8K 干净节点自动优选（Web 据此隐藏旧版单独的「一键看 8K」按钮）
     #[serde(default)]
     pub auto8k: bool,
-    /// 实时最快网速：经当前自动优选节点实测下载速率（Mbps；0 = 还没测出/已停止）
+    /// 真实 8K 速度区间：最近一次 8K 加速池实测速率（Mbps；0 = 还没测出/已停止，保留旧版字段兼容）
     #[serde(default)]
     pub live_speed_mbps: f64,
-    /// 实时测速对应的节点名（如 N12）
+    /// 最近 5 次 8K 加速池实测的区间下限（Mbps）
+    #[serde(default)]
+    pub live_speed_min_mbps: f64,
+    /// 最近 5 次 8K 加速池实测的区间上限（Mbps）
+    #[serde(default)]
+    pub live_speed_max_mbps: f64,
+    /// 当前区间包含的真实样本次数
+    #[serde(default)]
+    pub live_speed_samples: u32,
+    /// 样本已足够且区间下限达到 8K 稳定线（≥50 Mbps）
+    #[serde(default)]
+    pub live_speed_stable: bool,
+    /// 实测来源（8K 加速池路数）
     #[serde(default)]
     pub live_speed_node: String,
-    /// 实时测速最近一次成功时间（毫秒时间戳；0 = 未测过）
+    /// 最近一次池实测成功时间（毫秒时间戳；0 = 未测过）
     #[serde(default)]
     pub live_speed_updated_at_ms: u64,
 }
@@ -188,10 +211,55 @@ impl NetAccelStatus {
             nodes_count: 0,
             auto8k: true,
             live_speed_mbps: 0.0,
+            live_speed_min_mbps: 0.0,
+            live_speed_max_mbps: 0.0,
+            live_speed_samples: 0,
+            live_speed_stable: false,
             live_speed_node: String::new(),
             live_speed_updated_at_ms: 0,
         }
     }
+}
+
+fn live_speed_history() -> &'static Mutex<VecDeque<f64>> {
+    LIVE_SPEED_HISTORY.get_or_init(|| Mutex::new(VecDeque::new()))
+}
+
+fn clear_live_speed_history() {
+    live_speed_history()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
+}
+
+fn round_speed(v: f64) -> f64 {
+    (v * 10.0).round() / 10.0
+}
+
+/// 把滚动样本窗口折算成稳定速度区间（下限、上限，保留 1 位小数）。
+pub fn live_speed_range_of(samples: &VecDeque<f64>) -> (f64, f64) {
+    let mut lo = f64::INFINITY;
+    let mut hi = f64::NEG_INFINITY;
+    for &v in samples {
+        if v.is_finite() && v > 0.0 {
+            lo = lo.min(v);
+            hi = hi.max(v);
+        }
+    }
+    if !lo.is_finite() || !hi.is_finite() {
+        return (0.0, 0.0);
+    }
+    (round_speed(lo), round_speed(hi))
+}
+
+fn reset_live_speed_fields(s: &mut NetAccelStatus) {
+    s.live_speed_mbps = 0.0;
+    s.live_speed_min_mbps = 0.0;
+    s.live_speed_max_mbps = 0.0;
+    s.live_speed_samples = 0;
+    s.live_speed_stable = false;
+    s.live_speed_node.clear();
+    s.live_speed_updated_at_ms = 0;
 }
 
 fn state_slot() -> &'static Mutex<NetAccelStatus> {
@@ -1243,7 +1311,11 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         .arg("--listen")
         .arg(ACCEL_PORT.to_string())
         .arg("--fallback-port")
-        .arg(FALLBACK_PORT.to_string());
+        .arg(FALLBACK_PORT.to_string())
+        .arg("--lanes-mult")
+        .arg(ACCEL_LANE_MULTIPLIER.to_string())
+        .arg("--ahead-blocks")
+        .arg(ACCEL_AHEAD_BLOCKS.to_string());
     let accel = spawn_logged(&mut a, &data.join("accel.out.log"))?;
     let accel_pid = accel.id();
     write_pids(&data, Some(mihomo_pid), Some(accel_pid));
@@ -1286,11 +1358,8 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
     );
     LIVE_SPEED_GEN.fetch_add(1, Ordering::SeqCst);
     LIVE_SPEED_LAST_SPAWN_MS.store(0, Ordering::SeqCst);
-    write_state(|s| {
-        s.live_speed_mbps = 0.0;
-        s.live_speed_node.clear();
-        s.live_speed_updated_at_ms = 0;
-    });
+    clear_live_speed_history();
+    write_state(reset_live_speed_fields);
     // 总开关一开，8K 节点优选自动在后台完成；界面不再单设「一键看 8K」按钮。
     if !EXITING.load(Ordering::SeqCst) {
         spawn_auto_optimize_8k();
@@ -1312,12 +1381,11 @@ fn do_disable() {
     write_enabled_marker(false);
     LIVE_SPEED_GEN.fetch_add(1, Ordering::SeqCst);
     LIVE_SPEED_LAST_SPAWN_MS.store(0, Ordering::SeqCst);
+    clear_live_speed_history();
     set_phase("idle", "已关闭，系统代理已还原");
     write_state(|s| {
         s.enabled = false;
-        s.live_speed_mbps = 0.0;
-        s.live_speed_node.clear();
-        s.live_speed_updated_at_ms = 0;
+        reset_live_speed_fields(s);
     });
 }
 
@@ -1509,7 +1577,7 @@ pub fn net_accel_status() -> NetAccelStatus {
     let (nodes_updated_at_ms, nodes_count) = read_nodes_meta(&data_dir());
     s.nodes_updated_at_ms = nodes_updated_at_ms;
     s.nodes_count = nodes_count;
-    if s.running && !s.watch.active {
+    if s.running && !s.watch.active && !s.watch.playing {
         maybe_spawn_live_speed_probe();
     }
     s
@@ -1647,56 +1715,132 @@ async fn api_get_proxies(client: &reqwest::Client) -> Result<serde_json::Value, 
     serde_json::from_str(&text).map_err(|e| format!("解析内核节点列表失败: {e}"))
 }
 
-/// 实时最快网速单轮测速：先用「♻️ 自动选择」当前选中的最快节点，拿不到就用上次 8K 优选节点/第一个节点兜底，
-/// 经该节点专属本地端口真实下载 1MiB 后返回（节点名, Mbps）。测速复用 `measure_video_bytes_mbps` 单源实现。
-async fn live_speed_probe_once() -> Result<(String, f64), String> {
-    let data = data_dir();
-    let client = api_http()?;
-    let proxies = api_get_proxies(&client).await?;
-    let nodes = extract_node_names(&proxies);
-    if nodes.is_empty() {
-        return Err("没有可用节点".into());
-    }
-    let mut node = proxies
-        .get("proxies")
-        .and_then(|m| m.get(GROUP_AUTO))
-        .and_then(|g| g.get("now"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .to_string();
-    if !nodes.iter().any(|n| n == &node) {
-        if let Ok(raw) = std::fs::read_to_string(data.join("auto8k-best.json")) {
-            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
-                if let Some(n) = v.get("node").and_then(|x| x.as_str()) {
-                    if nodes.iter().any(|x| x == n) {
-                        node = n.to_string();
-                    }
+/// 读取 8K 优选结果里的签名直链：优先未过期的那条，作为 8K 加速池真实吞吐的测试片源。
+fn read_clean_video_url(data: &Path) -> Option<String> {
+    let raw = std::fs::read_to_string(data.join("clean-nodes.json")).ok()?;
+    let list: Vec<serde_json::Value> = serde_json::from_str(&raw).ok()?;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs();
+    let mut fallback = None;
+    for item in list {
+        let Some(url) = item.get("videoUrl").and_then(|x| x.as_str()) else {
+            continue;
+        };
+        if !url.starts_with("https://") {
+            continue;
+        }
+        if fallback.is_none() {
+            fallback = Some(url.to_string());
+        }
+        if let Ok(parsed) = reqwest::Url::parse(url) {
+            let mut expire = 0u64;
+            for (k, v) in parsed.query_pairs() {
+                if k == "expire" {
+                    expire = v.parse().unwrap_or(0);
                 }
+            }
+            if expire == 0 || expire > now + 30 {
+                return Some(url.to_string());
             }
         }
     }
-    if !nodes.iter().any(|n| n == &node) {
-        node = nodes[0].clone();
-    }
-    let ports = read_slot_ports(&data)?;
-    let idx = nodes.iter().position(|n| n == &node).unwrap_or(0);
-    let port = *ports
-        .get(idx)
-        .or_else(|| ports.first())
-        .ok_or_else(|| "没有可用节点通道".to_string())?;
-    for url in [
-        "https://speed.cloudflare.com/__down?bytes=1048576",
-        "https://cachefly.cachefly.net/1mb.test",
-    ] {
-        let mbps = measure_video_bytes_mbps(port, url, LIVE_SPEED_TEST_BYTES, 12).await;
-        if mbps > 0.05 {
-            return Ok((node, mbps));
-        }
-    }
-    Err("实时测速未拿到有效数据".into())
+    fallback
 }
 
-/// 界面轮询状态时触发（约 10 秒一次）；后台无界面/8K 优选探测期间不额外抢带宽。
+/// 真实 8K 加速池端口：优先用自动优选写出的 clean-ports.txt，缺省回落全部节点通道。
+fn read_live_pool_ports(data: &Path) -> Result<Vec<u16>, String> {
+    let base = read_slot_ports(data)?;
+    let clean_raw = std::fs::read_to_string(data.join("clean-ports.txt")).unwrap_or_default();
+    let allowed: HashSet<u16> = base.iter().copied().collect();
+    let clean: Vec<u16> = clean_raw
+        .split_whitespace()
+        .filter_map(|s| s.parse::<u16>().ok())
+        .filter(|p| allowed.contains(p))
+        .collect();
+    if clean.is_empty() {
+        Ok(base)
+    } else {
+        Ok(clean)
+    }
+}
+
+async fn live_speed_range_bytes(
+    client: &reqwest::Client,
+    url: &str,
+    start: u64,
+    end: u64,
+) -> u64 {
+    let range = format!("bytes={start}-{end}");
+    let Ok(res) = client
+        .get(url)
+        .header("Range", range)
+        .header("Accept-Encoding", "identity")
+        .send()
+        .await
+    else {
+        return 0;
+    };
+    if !res.status().is_success() {
+        return 0;
+    }
+    res.bytes().await.map(|b| b.len() as u64).unwrap_or(0)
+}
+
+/// 真实 8K 加速池吞吐采样：与加速器同款「每节点 4 路、每路 1MiB 分块连续预取」，
+/// 用固定 10 秒窗口统计窗口内完成的字节数（避免最慢一路拖住整轮测速，贴近真实连续播放吞吐）。
+/// 返回（加速池路数, 聚合 Mbps）；样本会进入滚动窗口，前端展示最近 5 次真实区间。
+async fn live_speed_probe_once() -> Result<(u32, f64), String> {
+    let data = data_dir();
+    let url = read_clean_video_url(&data).ok_or_else(|| "8K 节点直链尚未就绪".to_string())?;
+    let ports = read_live_pool_ports(&data)?;
+    let port_count = ports.len();
+    let lanes = (port_count * ACCEL_LANE_MULTIPLIER as usize)
+        .min(ACCEL_AHEAD_BLOCKS)
+        .max(1);
+    let clients: Vec<Option<reqwest::Client>> = ports
+        .iter()
+        .map(|p| slot_proxy_client(*p, 10).ok())
+        .collect();
+    let started = Instant::now();
+    let deadline = started + Duration::from_secs(LIVE_SPEED_SAMPLE_SECS);
+    let next_block = Arc::new(AtomicU64::new(0));
+    let mut tasks = FuturesUnordered::new();
+    for lane in 0..lanes {
+        let clients_ref = &clients;
+        let url_l = url.clone();
+        let next_ref = next_block.clone();
+        tasks.push(async move {
+            let mut bytes = 0u64;
+            let mut step = 0usize;
+            while Instant::now() < deadline {
+                let block_idx = next_ref.fetch_add(1, Ordering::Relaxed);
+                let slot = block_idx % LIVE_SPEED_BLOCK_SLOTS;
+                let start = slot * LIVE_SPEED_LANE_BYTES;
+                let end = start + LIVE_SPEED_LANE_BYTES - 1;
+                let port_idx = (lane + step * 7) % port_count;
+                step += 1;
+                let Some(client) = clients_ref[port_idx].clone() else {
+                    continue;
+                };
+                let n = live_speed_range_bytes(&client, &url_l, start, end).await;
+                if n > 0 && Instant::now() <= deadline {
+                    bytes += n;
+                }
+            }
+            bytes
+        });
+    }
+    let mut total_bytes = 0u64;
+    while let Some(n) = tasks.next().await {
+        total_bytes += n;
+    }
+    if total_bytes < 1024 * 1024 {
+        return Err("8K 加速池实测未拿到有效数据".into());
+    }
+    let mbps = total_bytes as f64 * 8.0 / 1_000_000.0 / LIVE_SPEED_SAMPLE_SECS as f64;
+    Ok((lanes as u32, mbps))
+}
+
+/// 界面轮询状态时触发（约每 60 秒一次）；后台无界面/8K 优选探测/正在播放 8K 期间不抢带宽。
 fn maybe_spawn_live_speed_probe() {
     if LIVE_SPEED_RUNNING.load(Ordering::SeqCst) {
         return;
@@ -1717,13 +1861,34 @@ fn maybe_spawn_live_speed_probe() {
     }
     let gen = LIVE_SPEED_GEN.load(Ordering::SeqCst);
     tauri::async_runtime::spawn(async move {
-        if let Ok((node, mbps)) = live_speed_probe_once().await {
+        if let Ok((lanes, mbps)) = live_speed_probe_once().await {
             if LIVE_SPEED_GEN.load(Ordering::SeqCst) == gen {
                 let updated = now_ms();
+                let latest = round_speed(mbps);
+                let (min, max, samples, stable) = {
+                    let mut history =
+                        live_speed_history().lock().unwrap_or_else(|e| e.into_inner());
+                    history.push_back(mbps);
+                    while history.len() > LIVE_SPEED_WINDOW {
+                        history.pop_front();
+                    }
+                    let (lo, hi) = live_speed_range_of(&history);
+                    let count = history.len() as u32;
+                    (
+                        lo,
+                        hi,
+                        count,
+                        count >= LIVE_SPEED_STABLE_MIN_SAMPLES && lo >= LIVE_SPEED_STABLE_MIN_MBPS,
+                    )
+                };
                 write_state(|s| {
                     if s.running {
-                        s.live_speed_mbps = (mbps * 10.0).round() / 10.0;
-                        s.live_speed_node = node;
+                        s.live_speed_mbps = latest;
+                        s.live_speed_min_mbps = min;
+                        s.live_speed_max_mbps = max;
+                        s.live_speed_samples = samples;
+                        s.live_speed_stable = stable;
+                        s.live_speed_node = format!("{lanes}路8K加速池");
                         s.live_speed_updated_at_ms = updated;
                     }
                 });
@@ -3471,7 +3636,22 @@ fn _unused(_: &mut Command) {}
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_nodes_meta, setup_result_line};
+    use super::{
+        live_speed_range_of, parse_nodes_meta, setup_result_line, LIVE_SPEED_STABLE_MIN_MBPS,
+    };
+    use std::collections::VecDeque;
+
+    #[test]
+    fn live_speed_range_uses_real_min_and_max_with_one_decimal() {
+        let history = VecDeque::from(vec![31.26, 44.84, 38.0]);
+        assert_eq!(live_speed_range_of(&history), (31.3, 44.8));
+        let mut cold = VecDeque::new();
+        cold.push_back(49.96);
+        cold.push_back(51.2);
+        let (lo, hi) = live_speed_range_of(&cold);
+        assert!(lo < LIVE_SPEED_STABLE_MIN_MBPS && hi >= LIVE_SPEED_STABLE_MIN_MBPS);
+        assert_eq!(live_speed_range_of(&VecDeque::new()), (0.0, 0.0));
+    }
 
     #[test]
     fn setup_result_line_takes_last_result_json() {

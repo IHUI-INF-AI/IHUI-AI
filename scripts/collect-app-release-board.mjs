@@ -1894,18 +1894,76 @@ async function collectBaiduMiniapp(sessions) {
 
 async function collectMeizu(sessions) {
   const base = { id: 'meizu', category: 'android', name: '魅族应用商店' }
+
+  // 开发者中心会话 Cookie 为内存态 HttpOnly，定时采集用不到浏览器内存；允许用人工实读证据短期兜底（24h 过期，状态码与官方一致）。
+  let observed = null
+  try {
+    const obs = JSON.parse(readFileSync(join(ROOT, 'meizu-observation.json'), 'utf8'))
+    const age = Date.now() - Date.parse(obs.checkedAt || '')
+    if (obs?.appId === 3467017 && Number.isFinite(age) && age >= 0 && age < 24 * 3600e3) observed = obs
+  } catch {}
+  const fromObserved = () => {
+    if (!observed) return null
+    const version = observed.version || null
+    const st = Number(observed.status)
+    if (st === 50) return makeChannel({ ...base, version, status: 'online', detail: `魅族应用商店已上架 v${version}` })
+    if (st === 20 || st === 100) return makeChannel({ ...base, version, status: 'reviewing', detail: `魅族应用商店审核中 v${version}` })
+    if (st === 30) return makeChannel({ ...base, version, status: 'blocked', detail: `魅族应用商店审核未通过 v${version}` })
+    return null
+  }
+
+  const store = sessions?.meizu
+  if (!store?.cookies?.length) return fromObserved() || makeChannel({ ...base, version: null, status: 'blocked', detail: '魅族开放平台会话不存在，无法读取企业认证与应用审核状态' })
+
+  // 魅族开发者中心应用列表接口（2027-01-02 实测）：审核状态码与开放 API 一致。
+  const apiUrl = 'https://developer.meizu.com/console/apps/app/list/data?keyword=&start=0&limit=10'
+  try {
+    const r = await fetchWithTimeout(apiUrl, {
+      headers: {
+        cookie: cookieHeaderFor(store, apiUrl),
+        referer: 'https://developer.meizu.com/console/apps/app/list',
+        'user-agent': 'Mozilla/5.0 Chrome/131.0',
+        'x-requested-with': 'XMLHttpRequest',
+        accept: 'application/json',
+      },
+    }, 15000)
+    const location = String(r.headers.get('location') || '')
+    if (r.status >= 300 && r.status < 400) {
+      let host = ''
+      try { host = new URL(location).hostname } catch {}
+      return fromObserved() || makeChannel({ ...base, version: null, status: 'blocked', detail: `魅族开发者中心登录态已过期（HTTP ${r.status} → ${host || '登录页'}），无法读取应用审核状态` })
+    }
+    if (r.status === 200) {
+      let j = null
+      try { j = await r.json() } catch {}
+      if (j && Number(j.code) === 200) {
+        const apps = Array.isArray(j.value?.data) ? j.value.data : []
+        const app = apps.find((a) => a?.package_name === 'zh.ai.sq') || null
+        if (!app) return fromObserved() || makeChannel({ ...base, version: null, status: 'blocked', detail: '魅族开发者中心名下暂无应用，尚未提交' })
+        const st = Number(app.status)
+        const version = app.version_name || null
+        if (st === 50) return makeChannel({ ...base, version, status: 'online', detail: `魅族应用商店已上架 v${version}` })
+        if (st === 20 || st === 100) return makeChannel({ ...base, version, status: 'reviewing', detail: `魅族应用商店审核中 v${version}` })
+        if (st === 30) return makeChannel({ ...base, version, status: 'blocked', detail: `魅族应用商店审核未通过 v${version}` })
+        return unjudged(base, `魅族开发者中心返回未知应用状态 ${app.status}`)
+      }
+    }
+  } catch (e) {
+    return fromObserved() || unjudged(base, `魅族开发者中心接口请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+
   const r = await probeStoreSession(sessions, 'meizu', 'https://open.flyme.cn/user/auth/ResultStep?type=2&enterpriseType=52&bizCode=102')
-  if (r.missing) return makeChannel({ ...base, version: null, status: 'blocked', detail: '魅族开放平台会话不存在，无法读取企业认证与应用审核状态' })
-  if (r.error) return unjudged(base, `魅族开放平台请求失败：${r.error}`)
+  if (r.missing) return fromObserved() || makeChannel({ ...base, version: null, status: 'blocked', detail: '魅族开放平台会话不存在，无法读取企业认证与应用审核状态' })
+  if (r.error) return fromObserved() || unjudged(base, `魅族开放平台请求失败：${r.error}`)
   if (r.status >= 300 && r.status < 400) {
     let host = ''
     try {
       host = new URL(r.location).hostname
     } catch {}
-    return makeChannel({ ...base, version: null, status: 'blocked', detail: `魅族开放平台登录态已过期（HTTP ${r.status} → ${host || '登录页'}），无法读取企业认证结果` })
+    return fromObserved() || makeChannel({ ...base, version: null, status: 'blocked', detail: `魅族开放平台登录态已过期（HTTP ${r.status} → ${host || '登录页'}），无法读取企业认证结果` })
   }
-  if (/审核通过|已通过|认证成功/.test(r.html)) return unjudged(base, '魅族企业认证页显示已通过，但尚未接入应用版本审核状态接口')
-  return makeChannel({ ...base, version: null, status: 'blocked', detail: `魅族企业认证尚未通过或页面无有效结果（HTTP ${r.status}）` })
+  if (/审核通过|已通过|认证成功/.test(r.html)) return fromObserved() || unjudged(base, '魅族企业认证页显示已通过，但尚未接入应用版本审核状态接口')
+  return fromObserved() || makeChannel({ ...base, version: null, status: 'blocked', detail: `魅族企业认证尚未通过或页面无有效结果（HTTP ${r.status}）` })
 }
 
 async function collectSamsung(sessions) {

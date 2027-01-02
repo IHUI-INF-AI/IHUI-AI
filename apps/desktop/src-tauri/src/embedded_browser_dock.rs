@@ -17735,38 +17735,57 @@ fn reader_config(labels: Option<Value>, dark: Option<bool>) -> Value {
 /// 这里直接内嵌项目完整官方 HarmonyOS Sans SC 四档字库（Light 300 / Regular 400 /
 /// Medium 500 / Bold 600–800，均为全量字节），以 FontFace 二进制源注册为唯一项目字族，
 /// 不依赖第三方站点的 CSP / 外链 / 本机安装字体。
-const READER_FONT_LIGHT_WOFF2: &[u8] =
+pub(crate) const READER_FONT_LIGHT_WOFF2: &[u8] =
     include_bytes!("../shell/fonts/HarmonyOS_SansSC_Light.woff2");
-const READER_FONT_REGULAR_WOFF2: &[u8] =
+pub(crate) const READER_FONT_REGULAR_WOFF2: &[u8] =
     include_bytes!("../shell/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2");
-const READER_FONT_MEDIUM_WOFF2: &[u8] =
+pub(crate) const READER_FONT_MEDIUM_WOFF2: &[u8] =
     include_bytes!("../shell/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2");
-const READER_FONT_BOLD_WOFF2: &[u8] =
+pub(crate) const READER_FONT_BOLD_WOFF2: &[u8] =
     include_bytes!("../shell/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2");
 
-pub(crate) fn reader_font_js() -> String {
-    use base64::Engine as _;
-    let light = base64::engine::general_purpose::STANDARD.encode(READER_FONT_LIGHT_WOFF2);
-    let regular = base64::engine::general_purpose::STANDARD.encode(READER_FONT_REGULAR_WOFF2);
-    let medium = base64::engine::general_purpose::STANDARD.encode(READER_FONT_MEDIUM_WOFF2);
-    let bold = base64::engine::general_purpose::STANDARD.encode(READER_FONT_BOLD_WOFF2);
-    let mut js = String::with_capacity(light.len() + regular.len() + medium.len() + bold.len() + 1200);
-    js.push_str(
-        "(function(){try{if(window.__ihuiReaderFontInstalled)return;window.__ihuiReaderFontInstalled=true;if(typeof FontFace==='undefined'||!document.fonts||typeof atob!=='function')return;var defs=[['300','",
-    );
-    js.push_str(&light);
-    js.push_str("'],['400','");
-    js.push_str(&regular);
-    js.push_str("'],['500','");
-    js.push_str(&medium);
-    js.push_str("'],['600 800','");
-    js.push_str(&bold);
-    js.push_str(
-        "']];for(var j=0;j<defs.length;j++){var b=atob(defs[j][1]);var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var f=new FontFace('HarmonyOS Sans SC',a.buffer,{style:'normal',weight:defs[j][0],display:'swap'});document.fonts.add(f);try{f.load().catch(function(){});}catch(_){}}}catch(_){}})();\n",
-    );
+/// 离线协议按路径取四档字体（页面 CSS 用相对路径 fonts/... 请求）。
+pub(crate) fn offline_font_bytes(name: &str) -> Option<&'static [u8]> {
+    match name {
+        "HarmonyOS_SansSC_Light.woff2" => Some(READER_FONT_LIGHT_WOFF2),
+        "HarmonyOS_SansSC_Regular.gb2312-l12.woff2" => Some(READER_FONT_REGULAR_WOFF2),
+        "HarmonyOS_SansSC_Medium.gb2312-l1.woff2" => Some(READER_FONT_MEDIUM_WOFF2),
+        "HarmonyOS_SansSC_Bold.gb2312-l1.woff2" => Some(READER_FONT_BOLD_WOFF2),
+        _ => None,
+    }
+}
+
+fn harmony_font_defs_js() -> &'static str {
+    use std::sync::OnceLock;
+    static DEFS: OnceLock<String> = OnceLock::new();
+    DEFS.get_or_init(|| {
+        use base64::Engine as _;
+        let light = base64::engine::general_purpose::STANDARD.encode(READER_FONT_LIGHT_WOFF2);
+        let regular = base64::engine::general_purpose::STANDARD.encode(READER_FONT_REGULAR_WOFF2);
+        let medium = base64::engine::general_purpose::STANDARD.encode(READER_FONT_MEDIUM_WOFF2);
+        let bold = base64::engine::general_purpose::STANDARD.encode(READER_FONT_BOLD_WOFF2);
+        format!("[['300','{light}'],['400','{regular}'],['500','{medium}'],['600 800','{bold}']]")
+    })
+}
+
+/// 以二进制 FontFace 注入项目四档完整官方字库，不新建 <style>、不走 URL 请求，
+/// 第三方页面 CSP 的 style-src/font-src 都拦不住。阅读器、浏览器工具条与 AI 光标共用。
+pub(crate) fn harmony_font_js(installed_flag: &str) -> String {
+    let defs = harmony_font_defs_js();
+    let mut js = String::with_capacity(defs.len() + installed_flag.len() + 900);
+    js.push_str("(function(){try{if(window.");
+    js.push_str(installed_flag);
+    js.push_str(")return;window.");
+    js.push_str(installed_flag);
+    js.push_str("=true;if(typeof FontFace==='undefined'||!document.fonts||typeof atob!=='function')return;var defs=");
+    js.push_str(defs);
+    js.push_str(";for(var j=0;j<defs.length;j++){var b=atob(defs[j][1]);var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var f=new FontFace('HarmonyOS Sans SC',a.buffer,{style:'normal',weight:defs[j][0],display:'swap'});document.fonts.add(f);try{f.load().catch(function(){});}catch(_){}}}catch(_){}})();\n");
     js
 }
 
+pub(crate) fn reader_font_js() -> String {
+    harmony_font_js("__ihuiReaderFontInstalled")
+}
 fn render_reader_script(config: &Value) -> String {
     let cfg = serde_json::to_string(config).unwrap_or_else(|_| "{}".to_string());
     let mut js = reader_font_js();
@@ -30353,6 +30372,18 @@ mod tests {
         assert!(js.contains("'500'"));
         assert!(js.contains("'600 800'"));
         assert!(js.contains("__ihuiReaderFontInstalled"));
+        for file in [
+            "HarmonyOS_SansSC_Light.woff2",
+            "HarmonyOS_SansSC_Regular.gb2312-l12.woff2",
+            "HarmonyOS_SansSC_Medium.gb2312-l1.woff2",
+            "HarmonyOS_SansSC_Bold.gb2312-l1.woff2",
+        ] {
+            let bytes = crate::embedded_browser_dock::offline_font_bytes(file)
+                .unwrap_or_else(|| panic!("offline_font_bytes 缺少 {file}"));
+            assert!(bytes.starts_with(b"wOF2"), "{file} 不是 woff2");
+            assert!(bytes.len() > 4_000_000, "{file} 不是完整官方字库");
+        }
+        assert!(crate::embedded_browser_dock::offline_font_bytes("../etc/passwd").is_none());
         let fallback = reader_config(None, None);
         assert_eq!(fallback["labels"]["title"], "阅读模式");
         assert_eq!(fallback["labels"]["fontLarger"], "放大字号");

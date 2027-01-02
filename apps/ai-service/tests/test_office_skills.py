@@ -371,8 +371,18 @@ async def test_chart_and_ppt_real_output(office_dir: Path):
         }
     )
     assert chart["ok"] is True, chart
+    from pathlib import Path as _Path
+    import matplotlib.pyplot as _plt
+    from matplotlib import font_manager as _font_manager
     from PIL import Image
 
+    assert _plt.rcParams["font.family"] == ["sans-serif"]
+    assert _plt.rcParams["font.sans-serif"] == ["HarmonyOS Sans SC"]
+    assert "HarmonyOS_Sans_SC_Bold.ttf" in _Path(
+        _font_manager.findfont(
+            _font_manager.FontProperties(family="HarmonyOS Sans SC", weight="bold")
+        )
+    ).name
     with Image.open(png) as img:
         assert img.width > 100 and img.height > 100
 
@@ -515,9 +525,10 @@ def _make_invoice_pdf(path: Path, number: str, amount: str, tax: str, buyer: str
     from matplotlib import pyplot as plt
     from matplotlib.font_manager import FontProperties
 
+    from app.core.harmony_fonts import harmony_font_path
+
     matplotlib.use("Agg")
-    font_path = Path("C:/Windows/Fonts/msyh.ttc")
-    fp = FontProperties(fname=str(font_path)) if font_path.exists() else None
+    fp = FontProperties(fname=str(harmony_font_path("regular")))
     fig = plt.figure(figsize=(8.27, 11.69))
     lines = [
         ("吉林增值税电子普通发票", 0.92, 18),

@@ -13,7 +13,7 @@
 //   src-tauri/offline/index.html                 唯一被 Rust include_str! 编进 exe 的离线页
 //
 // 关键约束：本文件**不拼侧栏、不拼顶栏、不拼工作区卡**。壳只在 source 里，来自真实页面；
-// 这里只做四件事：换主区插槽、换 AI 面板内容、内联 CSS/字体/品牌图、处理离线链接。
+// 这里只做四件事：换主区插槽、换 AI 面板内容、内联 CSS/品牌图（四档项目字体走 offline 协议按需供字）、处理离线链接。
 //
 // 用法：node apps/desktop/scripts/build-offline-page.mjs
 
@@ -59,22 +59,14 @@ const logoPng = dataUri(path.join(WEB, 'public', 'images', 'logo.png'), 'image/p
 // 每次重建都会把占位图重新编进 exe,造成“智”图标反复出现。此处起禁止再引用任何“智”字占位图。
 const logoIcon = logoPng
 
-const font300 = dataUri(
-  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_Light.woff2'),
-  'font/woff2',
-)
-const font400 = dataUri(
-  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_Regular.gb2312-l12.woff2'),
-  'font/woff2',
-)
-const font500 = dataUri(
-  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_Medium.gb2312-l1.woff2'),
-  'font/woff2',
-)
-const font700 = dataUri(
-  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2'),
-  'font/woff2',
-)
+// 四档项目字体不内联进离线页（否则 20MB+ 会撑爆大文件门）：改为相对路径，
+// 由 Rust offline 协议按请求从内嵌字库字节返回，页面 CSS 仍显式声明全部四档。
+const OFFLINE_FONT_FACES = [
+  { weight: '300', file: 'HarmonyOS_SansSC_Light.woff2' },
+  { weight: '400', file: 'HarmonyOS_SansSC_Regular.gb2312-l12.woff2' },
+  { weight: '500', file: 'HarmonyOS_SansSC_Medium.gb2312-l1.woff2' },
+  { weight: '600 800', file: 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2' },
+]
 
 function inlineImages(html) {
   return html
@@ -97,12 +89,10 @@ function stripExternalFonts(css) {
   return css.replace(/@font-face\s*\{[^}]*\}/g, '')
 }
 
-const fontFaces = `
-@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight:300;font-display:swap;src:url('${font300}') format('woff2')}
-@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight:400;font-display:swap;src:url('${font400}') format('woff2')}
-@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight:500;font-display:swap;src:url('${font500}') format('woff2')}
-@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight: 600 800;font-display:swap;src:url('${font700}') format('woff2')}
-`
+const fontFaces = `\n${OFFLINE_FONT_FACES.map(
+  (face) =>
+    `@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight:${face.weight};font-display:swap;src:url('fonts/${face.file}') format('woff2')}`,
+).join('\n')}\n`
 
 const CUSTOM_CSS = `
 ${fontFaces}
@@ -275,6 +265,16 @@ for (const forbidden of [
 }
 if (html.includes('src="/images/')) throw new Error('离线页仍引用未内联品牌图')
 if (html.includes('url(/') || html.includes('url(../')) throw new Error('离线页 CSS 仍引用外部资源')
+if (/data:font\//.test(html))
+  throw new Error('离线页不得再内联 data:font 字体（改走 offline 协议四档按需供字）')
+for (const face of OFFLINE_FONT_FACES) {
+  if (!html.includes(`url('fonts/${face.file}')`)) {
+    throw new Error(`离线页缺少项目字体声明：${face.file}`)
+  }
+}
+if (!html.includes('font-weight: 600 800') && !html.includes('font-weight:600 800')) {
+  throw new Error('离线页缺少 Bold 600 800 显式字重区间')
+}
 if (!html.includes('id="offline-shell-compact"') || !html.includes('id="offline-shell-wide"')) {
   throw new Error('离线页缺少真实快照双壳根节点')
 }

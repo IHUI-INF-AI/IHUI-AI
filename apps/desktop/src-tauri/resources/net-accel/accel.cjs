@@ -10,7 +10,7 @@
  * 工作方式：mihomo 把 googlevideo.com 的 HTTPS 流量送到本机 127.0.0.1:<listen>。
  * 本进程在本地用「本机专属 leaf 证书」终结 TLS，把视频请求拆成 1MiB 小块，经
  * 127.0.0.1:<ports.txt 里 40 个专属端口>（一节点一端口，CONNECT 隧道 + TLS 到 googlevideo）
- * 并行预取 96 块（约 96MiB 窗口），块就绪即按顺序流式回给播放器/下载器。
+ * 按每节点 4 路并发预取（默认 160 块窗口），块就绪即按顺序流式回给播放器/下载器。
  * 端口健康管理：连续失败/403/502 的端口会被隔离冷却（最长 90 秒），自动换健康端口重试；
  * 没有在线客户端时停止预取，不空烧带宽。
  *
@@ -44,7 +44,8 @@ const DATA = path.resolve(args.data || __dirname)
 const LISTEN_PORT = Number(args.listen || 18899)
 const FALLBACK_PORT = Number(args['fallback-port'] || 17891)
 const BLOCK = 1024 * 1024
-const AHEAD_BLOCKS = 96
+const LANE_MULT = Math.max(1, Number.parseInt(args['lanes-mult'] || '4', 10) || 4)
+const AHEAD_REQUESTED = Math.max(1, Number.parseInt(args['ahead-blocks'] || '160', 10) || 160)
 const LOG = path.join(DATA, 'accel.log')
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -61,8 +62,9 @@ try {
   PORTS = []
 }
 // WARP 免费身份对「单连接」限速约 2~3Mbps，但同一节点开多条并发连接可叠加；
-// 2×加速池端口数通道把全部实测可用节点聚合起来，才够 4320p60 实时播放。
-const LANES = Math.max(PORTS.length * 2, 1)
+// 每节点 4 路（40 节点=160 路）把全部实测可用节点聚合起来，持续吞吐足够稳看 8K。
+const LANES = Math.max(PORTS.length * LANE_MULT, 1)
+const AHEAD_BLOCKS = Math.max(LANES, AHEAD_REQUESTED)
 const ACTIVE_FILE = path.join(DATA, 'clean-ports.txt')
 let ACTIVE_PORTS = PORTS.slice()
 function refreshActivePorts() {
@@ -781,15 +783,17 @@ async function lane(lid) {
         portRelease(port, true)
         port = null
         ok = true
-        log(
-          `lane=${lid}`,
-          idx,
-          `dur=${(nowSec() - t0).toFixed(1)}`,
-          `req=${(nowSec() - tReq).toFixed(1)}`,
-          `len=${data.length}`,
-          `reused=${reused ? 1 : 0}`,
-          `port=${ck.split('\0')[0]}`,
-        )
+        // 只有每 32 块记一条，避免 160 路高并发时同步写磁盘拖慢取流
+        if (idx % 32 === 0)
+          log(
+            `lane=${lid}`,
+            idx,
+            `dur=${(nowSec() - t0).toFixed(1)}`,
+            `req=${(nowSec() - tReq).toFixed(1)}`,
+            `len=${data.length}`,
+            `reused=${reused ? 1 : 0}`,
+            `port=${ck.split('\0')[0]}`,
+          )
         break
       } catch (ex) {
         err = String((ex && ex.message) || ex).slice(0, 110)

@@ -6,7 +6,7 @@
 // 会话级导出/分享能力(W15):会话无关的纯逻辑 + IO 封装,供侧边栏会话"..."菜单调用。
 // - Markdown / JSON 导出:序列化后浏览器 Blob 下载
 // - 快照图:Canvas 手绘对话(浅色固定配色,逐字换行兼容 CJK)
-// - 分享卡片:Canvas 直接绘制(等待项目字体就绪后输出 PNG,避免 SVG 转图片丢字体)
+// - 分享卡片:Canvas 直接绘制(显式加载所需字重项目字体后输出 PNG,避免静默回退系统字体)
 // - 分享链接:POST /api/chat/conversations/{id}/share → 复制 /chat/share/{token}
 // 消息来源按会话 ID 分页拉全量,不依赖前端当前加载的会话。
 
@@ -32,6 +32,7 @@ import {
   IHUI_OFFLINE_FONT_BASE_URL,
   IHUI_STATIC_FONT_STACK,
   ihuiStaticFontsStyleTag,
+  loadIhuiProjectFonts,
 } from '@ihui/shared/design/static-html-fonts'
 
 type ExportRole = 'user' | 'assistant'
@@ -129,13 +130,9 @@ function buildJson(title: string, messages: ExportMessage[]): string {
 }
 
 /** 导出画布前等待页面把项目字体(HarmonyOS Sans SC)加载完,避免首帧回退成系统字体。 */
-async function awaitExportFonts(): Promise<void> {
-  if (typeof document === 'undefined' || !document.fonts?.ready) return
-  try {
-    await document.fonts.ready
-  } catch {
-    // 字体加载失败时继续使用可用回退字体,不阻断导出
-  }
+async function awaitExportFonts(sampleText = ''): Promise<void> {
+  // 快照/分享卡使用 400 正文与 700 粗体；必须按实际字重显式加载，不能只等 ready。
+  await loadIhuiProjectFonts(sampleText, ['400', '700'])
 }
 
 /** 按 canvas 实测宽度逐字折行,超过 maxLines 时末行截断并追加省略号。 */
@@ -186,7 +183,16 @@ async function renderSnapshotBlob(
   messages: ExportMessage[],
   roleLabel: ExportRoleLabel,
 ): Promise<Blob | null> {
-  await awaitExportFonts()
+  const fontSample = [
+    sanitizeText(title),
+    ...messages
+      .filter(isExportableMessage)
+      .slice(0, 200)
+      .map((m) => sanitizeText(m.content).slice(0, SNAPSHOT.maxTextCharsPerMessage)),
+  ]
+    .join('\n')
+    .slice(0, 16000)
+  await awaitExportFonts(fontSample)
   const canvas = document.createElement('canvas')
   canvas.width = SNAPSHOT.width
   const ctx = canvas.getContext('2d')
@@ -334,7 +340,10 @@ export async function downloadConversationShareCard(
   if (messages.length === 0) return false
   const firstUser = messages.find((m) => m.role === 'user')
   const firstAi = messages.find((m) => m.role === 'assistant')
-  await awaitExportFonts()
+  const fontSample = [title, firstUser?.content ?? '', firstAi?.content ?? '', firstAi?.model ?? '']
+    .join('\n')
+    .slice(0, 16000)
+  await awaitExportFonts(fontSample)
   const canvas = document.createElement('canvas')
   canvas.width = SHARE_CARD_WIDTH
   canvas.height = SHARE_CARD_HEIGHT

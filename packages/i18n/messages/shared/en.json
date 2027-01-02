@@ -1986,7 +1986,15 @@
       "liveSpeedNode": "Node {node}",
       "liveSpeedUpdatedAt": "measured {time}",
       "liveSpeedMeasuring": "Measuring the fastest node...",
-      "liveSpeedHint": "Auto-selected node, re-measured about every 10 seconds"
+      "liveSpeedHint": "Auto-selected node, re-measured about every 10 seconds",
+      "liveSpeedRangeLabel": "Real 8K speed range",
+      "liveSpeedRangeValue": "{min}–{max} Mbps",
+      "liveSpeedPool": "8K pool · last {count} tests",
+      "liveSpeedRangeHint": "Measured with the same parallel prefetch as the 8K pool; shows the last 5 results, updated about every 60 seconds",
+      "liveSpeedRangeMeasuring": "Measuring real speed with the 8K pool…",
+      "liveSpeedStable": "Meets the 8K stability line (≥50 Mbps)",
+      "liveSpeedNotStable": "Below the 8K stability line (lower bound must be ≥50 Mbps)",
+      "liveSpeedAccumulating": "Collecting real samples ({count}/3)"
     },
     "devices": {
       "revokeConfirmTitle": "Confirm Revoke",

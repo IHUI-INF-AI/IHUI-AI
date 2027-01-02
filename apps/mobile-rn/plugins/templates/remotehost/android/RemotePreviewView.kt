@@ -1931,10 +1931,14 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val info = MediaCodec.BufferInfo()
     var droppingBacklog = false
     try {
-      // 解码线程按显示优先级跑，避免被 JS/UI 线程抢占造成 1-2 秒停顿后积压几十帧
-      Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY)
+      // 解码线程提到显示紧急优先级：UI/网络线程抢占时仍优先调度出帧，ROM 不允许则回落普通显示优先级。
+      Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
     } catch (_: Throwable) {
-      // 个别 ROM 不允许改优先级，忽略
+      try {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY)
+      } catch (_: Throwable) {
+        // 个别 ROM 不允许改优先级，忽略
+      }
     }
 
     fun onRendered() {
@@ -2131,8 +2135,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           // 若只是还没等到 ready，8 秒仍无任何解码配置也重连一次，避免一直转圈假等待。
           checkFrameStall(SystemClock.elapsedRealtime())
           try {
-            // 解码完成立刻出队：阻塞等最多 3ms（有输出立即醒），不再固定 wait(4) 睡 4ms 才回来收帧。
-            drain(c, 3_000)
+            // 解码完成立刻出队：阻塞等最多 6ms（有输出立即醒），不再固定 wait(4) 睡 4ms 才回来收帧。
+            drain(c, 6_000)
             publishFps()
           } catch (e: MediaCodec.CodecException) {
             Log.w(TAG, "drain codec error: ${e.message}")
@@ -2159,7 +2163,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           val inIdx = c.dequeueInputBuffer(4_000)
           if (inIdx < 0) {
             synchronized(lock) { queue.addFirst(f) }
-            drain(c, 3_000)
+            drain(c, 6_000)
             publishFps()
             continue
           }
@@ -2196,8 +2200,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
               if (f.key) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0,
             )
           }
-          // 送帧后最多阻塞 3ms 等解码输出（有输出立刻返回），避免先睡 4ms 再收帧白加几毫秒。
-          drain(c, 3_000)
+          // 送帧后最多阻塞 6ms 等解码输出（有输出立刻返回），避免先睡 4ms 再收帧白加几毫秒。
+          drain(c, 6_000)
           publishFps()
         } catch (e: MediaCodec.CodecException) {
           Log.w(TAG, "decode codec error: ${e.message}")

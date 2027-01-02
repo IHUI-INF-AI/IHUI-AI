@@ -101,7 +101,7 @@ class P2PDefaultTests(unittest.TestCase):
         source = inspect.getsource(host)
         # 首次起流与异常自动重建两条采集管线创建路径都要用归一化后的有效宽度，
         # 否则自动重建仍会把「原画」原始 width=0 当成独立规格。
-        self.assertEqual(source.count("width_effective = effective_view_encode_width("), 2)
+        self.assertEqual(source.count("width_effective = effective_encode_width(req_width)"), 2)
         self.assertEqual(source.count("width_effective,"), 4)
 
     def test_view_height_caps_encode_width_to_visible_pixels(self) -> None:
@@ -122,6 +122,13 @@ class P2PDefaultTests(unittest.TestCase):
         self.assertIn('event.get("viewHeight")', source)
         self.assertIn('"view_height": req_view_height', source)
         self.assertIn('spec.get("view_height")', source)
+        self.assertIn("view_height=req_view_height", source)
+        # 自适应宽度必须放在采集线程拿到真实首帧后、按实际采集画面宽高比收紧，
+        # 避免多显示器主/副屏枚举顺序与 DXGI 采集屏不一致时算错（如 3440x1440 算出 1720x968）。
+        inner = inspect.getsource(host.CapturePipeline._run_inner)
+        self.assertIn('getattr(self, "view_height", 0)', inner)
+        self.assertIn("w,\n            h,", inner)
+        self.assertNotIn("effective_view_encode_width(\n                    req_width", source)
 
     def test_p2p_drain_wakes_immediately_when_unit_enters_outbox(self) -> None:
         # 空队列不再 sleep(3ms) 轮询：新分片入队必须当场置位事件，帧边界零等待。

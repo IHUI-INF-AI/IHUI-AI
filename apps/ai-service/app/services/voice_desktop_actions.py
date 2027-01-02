@@ -1085,6 +1085,18 @@ def _deterministic_screen_free_goal(goal: str) -> bool:
     )
 
 
+def is_complete_desktop_command(text: str) -> bool:
+    """语音快提交判据:文本已是完整、可确定性执行的桌面口令(不是半句话)。
+
+    只认 ``_deterministic_screen_free_goal`` 能解析出口令的整句;``打开。``、
+    ``鼠标移到。`` 这类半句不会命中,避免用户句中停顿被 400ms 快通道提前提交。
+    """
+    clean = _normalize_text(text)
+    if not clean or len(clean) > MAX_GOAL_CHARS:
+        return False
+    return _deterministic_screen_free_goal(clean)
+
+
 def needs_screen_context(text: str) -> bool:
     """桌面指令与问当前界面的句子才读一次前台窗口,普通闲聊不多付延迟。"""
     clean = _normalize_text(text)

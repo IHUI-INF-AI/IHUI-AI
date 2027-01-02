@@ -1872,7 +1872,15 @@
       "liveSpeedNode": "ノード {node}",
       "liveSpeedUpdatedAt": "{time} 計測",
       "liveSpeedMeasuring": "最適ノードを実測中...",
-      "liveSpeedHint": "自動選択ノードを約 10 秒ごとに実測更新"
+      "liveSpeedHint": "自動選択ノードを約 10 秒ごとに実測更新",
+      "liveSpeedRangeLabel": "実際の 8K 速度範囲",
+      "liveSpeedRangeValue": "{min}–{max} Mbps",
+      "liveSpeedPool": "8K プール · 直近 {count} 回の実測",
+      "liveSpeedRangeHint": "8K プールと同じ並列先読みで実測し、直近 5 回の範囲を約 60 秒ごとに更新",
+      "liveSpeedRangeMeasuring": "8K プールで実際の速度を計測中…",
+      "liveSpeedStable": "8K 安定ライン到達（≥50 Mbps）",
+      "liveSpeedNotStable": "8K 安定ライン未満（範囲下限が ≥50 Mbps 必要）",
+      "liveSpeedAccumulating": "実測サンプルを収集中（{count}/3）"
     },
     "devices": {
       "revokeConfirmTitle": "解除の確認",

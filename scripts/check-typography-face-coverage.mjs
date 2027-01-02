@@ -7,12 +7,13 @@
  * 字体面覆盖与回退链守门(门 313,2026-11-10 立)。
  *
  * 立因(用户报"界面里字体一个粗一个细,看着不像一个字体"):2026-11-10 逐层现读取证,
- * 病灶三处,而本仓此前**没有任何一把门盯着字体这一层**(字号/圆角/描边都有门):
- *   T1 字重面断裂 —— 档位表请求 600,而 'HarmonyOS Sans SC' 家族只有 100/300/400/500/700
- *       五面(HarmonyOS Sans 官方只开放 Thin/Light/Regular/Medium/Bold/Black,无 Semibold),
- *       600 全靠浏览器隐式匹配规则代打;规则一旦被改写就静默变脸。
- *   T2 子集覆盖缩水 —— 品牌字体是子集产物,字符集一旦缩水,动态中文立刻落系统字体换脸。
- *       旧值实测 2292 汉字(GB2312 一级缺 2178),业务样本缺字率实测 13.87%。
+ * 病灶三处,而本仓此前**没有任何一把门盯着字体这一层**(字号/圆角/描边都有门);
+ * 2027-01-02 第55-56批已统一为 HarmonyOS Sans SC 四档完整官方字库（Light 300 / Regular 400 /
+ * Medium 500 / Bold 600 800，29063 码位、20902 汉字），本门保留为防回潮硬闸：
+ *   T1 字重面断裂 —— 现行四档官方完整字库显式声明 300/400/500/600 800，覆盖档位表全部
+ *       300/400/500/600/700/800；任何一面退回缺失或区间收窄都会重新落入浏览器代打/合成假粗。
+ *   T2 子集覆盖缩水 —— 历史窄子集实测仅 2292 汉字(GB2312 一级缺 2178),业务缺字率 13.87%；
+ *       现四档均为官方完整字库，manifest 的 GB2312 档汉字数只作防缩水棘轮基线。
  *   T3 回退链与假粗卫生 —— --font-sans 缺字时若无确定的中文黑体族,会落到"系统默认
  *       sans-serif"(可能被设成宋体/衬线);单面 display 字体(EDIX)不声明字重区间时,
  *       加粗请求走浏览器合成假粗(笔画涨糊),与同版面真 Bold 并存即"不像一个字体"。
@@ -71,7 +72,7 @@ function unquote(v) {
     .trim()
 }
 
-/** font-weight 值 → [lo, hi];normal=400 / bold=700 / "600 700"=[600,700];解析不出给 null */
+/** font-weight 值 → [lo, hi];normal=400 / bold=700 / "600 800"=[600,800];解析不出给 null */
 function parseWeightRange(raw) {
   const t = String(raw ?? '')
     .trim()
@@ -262,15 +263,19 @@ function judge({ globalsCss, tokensCss, typoSrc, manifestText, baselineText, mis
 function runSelfTest() {
   const fails = []
   const css = [
-    "@font-face { font-family: 'HarmonyOS Sans SC'; font-weight: 400; src: url('/fonts/a.woff2'); }",
-    "@font-face { font-family: 'HarmonyOS Sans SC'; font-weight: 600 700; src: url('/fonts/b.woff2'); }",
-    "@font-face { font-family: 'EDIX'; font-weight: 400 700; src: url('/fonts/c.woff2'); }",
+    "@font-face { font-family: 'HarmonyOS Sans SC'; font-weight: 300; src: url('/fonts/a.woff2'); }",
+    "@font-face { font-family: 'HarmonyOS Sans SC'; font-weight: 400; src: url('/fonts/b.woff2'); }",
+    "@font-face { font-family: 'HarmonyOS Sans SC'; font-weight: 500; src: url('/fonts/c.woff2'); }",
+    "@font-face { font-family: 'HarmonyOS Sans SC'; font-weight: 600 800; src: url('/fonts/d.woff2'); }",
+    "@font-face { font-family: 'EDIX'; font-weight: 400 700; src: url('/fonts/e.woff2'); }",
   ].join('\n')
   const faces = parseFontFaces(css)
-  if (faces.length !== 3) fails.push(`@font-face 解析数应为 3,实得 ${faces.length}`)
-  if (parseWeightRange('600 700')[1] !== 700) fails.push('区间解析失败')
+  if (faces.length !== 5) fails.push(`@font-face 解析数应为 5,实得 ${faces.length}`)
+  if (parseWeightRange('600 800')[0] !== 600 || parseWeightRange('600 800')[1] !== 800)
+    fails.push('区间解析失败')
   if (parseWeightRange('normal')[0] !== 400) fails.push('normal 应折成 400')
-  if (findUncoveredWeights(faces, BRAND_FAMILY, [400, 700]).length) fails.push('已覆盖字重被误判')
+  if (findUncoveredWeights(faces, BRAND_FAMILY, [300, 400, 500, 600, 700, 800]).length)
+    fails.push('四档官方字体已覆盖字重被误判')
   if (findUncoveredWeights(faces, BRAND_FAMILY, [450]).join() !== '450')
     fails.push('450 应判未覆盖')
   if (checkDisplaySynthesis(faces).length) fails.push('已声明区间的 display 家族被误判')
@@ -301,13 +306,14 @@ function runSelfTest() {
     fails.push('子集缩水未被判出')
   if (checkSubsetRatchet({ tiers: {}, sentinel: { ok: false } }, baseline).length < 2)
     fails.push('缺档与哨兵未过应各判一条')
-  if (referencedFontPaths(faces).length !== 3) fails.push('字体引用路径解析数应为 3')
+  if (referencedFontPaths(faces).length !== 5) fails.push('字体引用路径解析数应为 5')
   const typo = [
     'export const TYPE_STEPS = { title: { size: 16, lineHeight: 24, weight: 600 } } as const',
-    'export const FONT_WEIGHTS = { regular: 400, medium: 500, semibold: 600, bold: 700 } as const',
+    'export const FONT_WEIGHTS = { light: 300, regular: 400, medium: 500, semibold: 600, bold: 700, heavy: 800 } as const',
   ].join('\n')
   const got = collectRequestedWeights(typo, '@theme { --text-strong--font-weight: 500; }')
-  if (got.join() !== '400,500,600,700') fails.push(`档位字重集合异常(单行形): ${got.join()}`)
+  if (got.join() !== '300,400,500,600,700,800')
+    fails.push(`档位字重集合异常(单行形): ${got.join()}`)
   // 真仓 typography.ts 是多行形;两形都必须被同一把尺子读到,否则门会漏判 400
   const typoMulti = [
     'export const TYPE_STEPS = {',
@@ -315,14 +321,16 @@ function runSelfTest() {
     '  title: { size: 16, lineHeight: 24, weight: 600 },',
     '} as const satisfies Record<string, TypeStep>',
     'export const FONT_WEIGHTS = {',
+    '  light: 300,',
     '  regular: 400,',
     '  medium: 500,',
     '  semibold: 600,',
     '  bold: 700,',
+    '  heavy: 800,',
     '} as const',
   ].join('\n')
   const gotMulti = collectRequestedWeights(typoMulti, '')
-  if (gotMulti.join() !== '400,500,600,700')
+  if (gotMulti.join() !== '300,400,500,600,700,800')
     fails.push(`档位字重集合异常(多行形): ${gotMulti.join()}`)
   for (const line of fails.length ? ['SELF-TEST FAIL', ...fails] : ['SELF-TEST PASS'])
     console.log(line)
@@ -380,8 +388,8 @@ async function main() {
   console.log(`❌ 字体面覆盖对账(${label})发现 ${findings.length} 处:`)
   for (const f of findings) console.log(`  · ${f}`)
   console.log(
-    '  💡 出路:重跑宽子集 `python scripts/subset-fonts.py --src-dir <官方 HarmonyOS_Sans_SC TTF 目录>`' +
-      '(含缺字哨兵),再同步 font-slices.css 的 @font-face;基线只经 --update-baseline 写。',
+    '  💡 出路:现行字库为 HarmonyOS Sans SC 四档官方完整字库（Light 300 / Regular 400 / Medium 500 / Bold 600 800），' +
+      '补回缺失 @font-face/引用文件并保持 font-slices.css 68 切片齐备；禁止再切窄子集，基线只经 --update-baseline 写。',
   )
   return 1
 }
