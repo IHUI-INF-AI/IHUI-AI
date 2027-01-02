@@ -11102,3 +11102,236 @@ def test_batch144_run_desktop_goal_repeat_key_and_anchor_double_click(monkeypatc
         },
     )
 
+
+def test_batch145_control_window_and_browser_spoken_phrases() -> None:
+    """控件点右键/拖过去/按住拖、窗口口语缩放铺满与浏览器无痕查找保存缩放快捷键。"""
+    request = voice_desktop_actions._control_action_request
+    for phrase in ("在保存按钮上点右键", "对着保存按钮点右键", "给保存按钮点右键"):
+        assert request(phrase) == {
+            "kind": "click_label",
+            "target": "保存按钮",
+            "button": "right",
+            "count": 1,
+        }
+    assert request("把保存按钮拖过去取消按钮") == {
+        "kind": "drag_label",
+        "from": "保存按钮",
+        "to": "取消按钮",
+    }
+    assert request("把保存按钮按住往取消按钮拖") == {
+        "kind": "drag_label",
+        "from": "保存按钮",
+        "to": "取消按钮",
+    }
+    assert request("把保存按钮往左拖一点") is None
+    window = voice_desktop_actions._window_move_goal
+    assert window("把窗口弄小一点") == (
+        {"action": "move_window", "dw": -80, "dh": -80},
+        "好了，把窗口缩小了。",
+    )
+    assert window("窗口再大一点") == (
+        {"action": "move_window", "dw": 80, "dh": 80},
+        "好了，把窗口放大了。",
+    )
+    for phrase in ("窗口铺满整个屏幕", "把窗口铺满"):
+        assert window(phrase) == (
+            {"action": "maximize_window"},
+            "好了，把当前窗口最大化了。",
+        )
+    assert window("把窗口缩成最小") == (
+        {"action": "minimize_window"},
+        "好了，把当前窗口最小化了。",
+    )
+    assert window("把窗口高度调小点") == (
+        {"action": "move_window", "dh": -80},
+        "好了，把窗口高度减小了80像素。",
+    )
+    assert window("窗口宽一点") == (
+        {"action": "move_window", "dw": 80},
+        "好了，把窗口宽度增加了80像素。",
+    )
+    assert window("窗口高一点") == (
+        {"action": "move_window", "dh": 80},
+        "好了，把窗口高度增加了80像素。",
+    )
+    assert window("窗口窄一点") == (
+        {"action": "move_window", "dw": -80},
+        "好了，把窗口宽度减小了80像素。",
+    )
+    assert window("窗口低一点") == (
+        {"action": "move_window", "dh": -80},
+        "好了，把窗口高度减小了80像素。",
+    )
+    assert window("窗口别置顶了") == (
+        {"action": "topmost_window", "enabled": False},
+        "好了，取消置顶了。",
+    )
+    keyboard = voice_desktop_actions._keyboard_shortcut_goal
+    for phrase in ("打开无痕窗口", "打开隐身窗口"):
+        assert keyboard(phrase) == (
+            {"action": "keyboard_hotkey", "keys": ["Ctrl", "Shift", "N"]},
+            "好了，打开无痕窗口了。",
+        )
+    assert keyboard("保存当前网页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "S"]},
+        "好了，保存了。",
+    )
+    assert keyboard("打印当前网页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "P"]},
+        "好了，打印了。",
+    )
+    for phrase in ("查找页面内容", "在页面里找内容"):
+        assert keyboard(phrase) == (
+            {"action": "keyboard_hotkey", "keys": ["Ctrl", "F"]},
+            "好了，打开查找了。",
+        )
+    for phrase in ("回到首页", "打开主页"):
+        assert keyboard(phrase) == (
+            {"action": "keyboard_hotkey", "keys": ["Alt", "Home"]},
+            "好了，回到首页了。",
+        )
+    assert keyboard("放大网页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "="]},
+        "好了，放大了。",
+    )
+    assert keyboard("把当前页面放大") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "="]},
+        "好了，放大了。",
+    )
+    assert keyboard("缩小网页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "-"]},
+        "好了，缩小了。",
+    )
+    assert keyboard("把当前页面缩小") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "-"]},
+        "好了，缩小了。",
+    )
+    assert keyboard("恢复网页默认大小") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "0"]},
+        "好了，恢复默认大小了。",
+    )
+    assert keyboard("把网页恢复默认大小") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "0"]},
+        "好了，恢复默认大小了。",
+    )
+    assert keyboard("全屏当前窗口") == (
+        {"action": "keyboard_press", "key": "F11"},
+        "好了，切换全屏了。",
+    )
+
+
+def test_batch145_clipboard_media_app_annotation_typing_and_wheel() -> None:
+    """刚复制的念一遍、解除静音切歌、唤出应用、画笔标注清除、量词输入与整屏滚轮。"""
+    clipboard = voice_desktop_actions._clipboard_goal
+    for phrase in ("把刚复制的念一遍", "念一遍刚刚复制的内容"):
+        assert clipboard(phrase) == ({"action": "clipboard_get"}, None)
+    media = voice_desktop_actions._media_key_goal
+    assert media("解除静音") == (
+        {"action": "keyboard_press", "key": "VolumeMute"},
+        "好了，解除静音了。",
+    )
+    assert media("切下一首歌") == (
+        {"action": "keyboard_press", "key": "MediaNextTrack"},
+        "好了，切到下一首了。",
+    )
+    assert media("切上一首歌") == (
+        {"action": "keyboard_press", "key": "MediaPrevTrack"},
+        "好了，切回上一首了。",
+    )
+    assert media("重新播放") == (
+        {"action": "keyboard_press", "key": "MediaPlayPause"},
+        "好了，按了播放暂停键。",
+    )
+    assert media("音量调到最大") is None
+    app = voice_desktop_actions._app_focus_goal
+    assert app("唤出记事本") == (
+        {"action": "launch_app", "name": "记事本"},
+        "好了，打开记事本了。",
+    )
+    assert app("唤醒计算器") == (
+        {"action": "launch_app", "name": "计算器"},
+        "好了，打开计算器了。",
+    )
+    assert app("把微信切到前面") == (
+        {"action": "activate_window", "window": "微信"},
+        "好了，切到微信了。",
+    )
+    annotation = voice_desktop_actions._annotation_clear_goal
+    for phrase in (
+        "把画的东西擦掉",
+        "去掉画笔痕迹",
+        "把标注都擦掉",
+        "将所有标注清除掉",
+        "擦除标记",
+        "清除掉屏幕上的画笔痕迹",
+        "把涂鸦清掉",
+    ):
+        assert annotation(phrase) == (
+            {"action": "overlay_clear"},
+            "好了，清除屏幕标注了。",
+        )
+    typing = voice_desktop_actions._typing_goal
+    for phrase in ("打一行字：你好", "写一句话你好", "输入文字你好"):
+        assert typing(phrase) == (
+            {"action": "keyboard_type", "text": "你好"},
+            "好了，输入好了。",
+        )
+    assert typing("写一句话") is None
+    wheel = voice_desktop_actions._mouse_wheel_goal
+    assert wheel("往下滚动半屏") == (0, -3, "下", 3)
+    assert wheel("往下滚动两屏") == (0, -12, "下", 12)
+    assert wheel("滚一整屏") == (0, -6, "下", 6)
+    assert wheel("滚半屏") == (0, -3, "下", 3)
+    assert wheel("滚两个屏幕") == (0, -12, "下", 12)
+    assert wheel("向下翻半屏") == (0, -3, "下", 3)
+    assert wheel("往下翻一页") is None
+    assert wheel("页面滚半页") is None
+    assert wheel("把页面往下滚到底") is None
+    keyboard = voice_desktop_actions._keyboard_shortcut_goal
+    for phrase in ("滚回顶部", "滚到页面上方", "拉到最上面", "滚动到顶端", "页面滚到最上头"):
+        assert keyboard(phrase) == (
+            {"action": "keyboard_press", "key": "Home"},
+            "好了，回到顶部了。",
+        )
+    for phrase in ("回到页面底部", "滚到底部去", "网页拉到最底下"):
+        assert keyboard(phrase) == (
+            {"action": "keyboard_press", "key": "End"},
+            "好了，回到底部了。",
+        )
+
+
+def test_batch145_run_desktop_goal_window_spoken_resize_and_fullscreen(monkeypatch) -> None:
+    """口语窗口缩放/铺满/置顶取消与全屏当前窗口走 run_desktop_goal 直接下发既有动作。"""
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("纯当前窗口口语口令不应截屏或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("把窗口弄小一点", user_id=_USER))
+    assert reply == "好了，把窗口缩小了。"
+    assert actions[-1] == {"action": "move_window", "dw": -80, "dh": -80}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口铺满整个屏幕", user_id=_USER)
+    )
+    assert reply == "好了，把当前窗口最大化了。"
+    assert actions[-1] == {"action": "maximize_window"}
+
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("窗口别置顶了", user_id=_USER))
+    assert reply == "好了，取消置顶了。"
+    assert actions[-1] == {"action": "topmost_window", "enabled": False}
+
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("全屏当前窗口", user_id=_USER))
+    assert reply == "好了，切换全屏了。"
+    assert actions[-1] == {"action": "keyboard_press", "key": "F11"}
+

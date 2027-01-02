@@ -28,6 +28,12 @@ test('总管对话流式与全部 /api/master/chat/* 子路径放宽到 180s,避
   assert.equal(upstreamTimeoutMsFor('/api/master/chat/stream?fresh=1'), 180000)
   assert.equal(upstreamTimeoutMsFor('/api/master/chat/abc-123/chat/stream'), 180000)
   assert.equal(upstreamTimeoutMsFor('/api/master/agents/abc-123/chat/stream'), 180000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/runs/abc-123/retry'), 180000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/runs/abc-123/retry?x=1'), 180000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/runs/abc-123/retry/extra'), 8000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/runs/abc-123/retry'), 180000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/runs/abc-123/retry?x=1'), 180000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/runs/abc-123/retry/extra'), 8000)
   // Next rewrite `/api/master/chat/:path*` 把 history 等全部子路径都直转 AI 8803,
   // 后端重启排队时必须与其他 AI 路径一样等待，不能 16s 截成 504。
   assert.equal(upstreamTimeoutMsFor('/api/master/chat/history'), 180000)
