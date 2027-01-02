@@ -210,6 +210,27 @@ def test_runtime_window_partial_refines_translation_delta() -> None:
     assert len(actions) == 2
 
 
+def test_runtime_window_rollback_restores_absolute_origin_bounds() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    async def _observe():
+        return [100, 200, 800, 600]
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, observe_window=_observe)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口往右", generation=generation)) is True
+    assert actions == [{"action": "move_window", "dx": 80}]
+    assert _run(runtime.abort("mismatch")) is True
+    assert actions == [
+        {"action": "move_window", "dx": 80},
+        {"action": "move_window", "x": 100, "y": 200, "width": 800, "height": 600},
+    ]
+    assert runtime.status == "rolled_back"
+
+
 def test_runtime_window_resize_abort_and_mismatch_roll_back() -> None:
     async def _act(payload):
         actions.append(payload)
@@ -236,6 +257,90 @@ def test_runtime_window_resize_abort_and_mismatch_roll_back() -> None:
     assert actions == [
         {"action": "move_window", "dw": 50},
         {"action": "move_window", "dw": -50},
+    ]
+
+
+def test_runtime_matches_final_text_only_exact_full_match() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act)
+    generation = runtime.begin_utterance()
+    assert runtime.matches_final_text("鼠标往右挪一点") is False
+    assert _run(runtime.update_partial("鼠标往右", generation=generation)) is True
+    assert runtime.matches_final_text("鼠标往右挪一点。") is True
+    assert runtime.matches_final_text("鼠标往右移50像素") is False
+    assert runtime.matches_final_text("鼠标往右") is False
+    assert runtime.matches_final_text("你好") is False
+
+
+def test_runtime_verified_final_text_tracks_full_match_and_invalidates_on_change() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("鼠标往右", generation=generation)) is True
+    assert runtime.has_verified_final_text is False
+    # 先行后继续探测到完整句(与当前目标一致)→ 记住候选,静音后可免预转写直接提交
+    assert _run(runtime.update_partial("鼠标往右挪一点。", generation=generation)) is True
+    assert runtime.has_verified_final_text is True
+    assert runtime.verified_final_text == "鼠标往右挪一点。"
+    # 用户停顿后又继续说话时清掉过期候选
+    runtime.clear_verified_final_text()
+    assert runtime.has_verified_final_text is False
+    # 目标数量被修正(80→50)时旧候选作废,并以新完整句为准
+    assert _run(runtime.update_partial("鼠标往右", generation=generation)) is True
+    assert runtime.has_verified_final_text is False
+    assert _run(runtime.update_partial("鼠标往右移50像素", generation=generation)) is True
+    assert runtime.has_verified_final_text is True
+    assert runtime.verified_final_text == "鼠标往右移50像素"
+
+
+def test_runtime_rollback_retries_once_on_transient_failure() -> None:
+    state = {"failed_negative": 0}
+
+    async def _act(payload):
+        actions.append(payload)
+        if payload.get("x", 0) < 0 and state["failed_negative"] == 0:
+            state["failed_negative"] += 1
+            return {"ok": False, "errorCode": "TRANSIENT"}
+        return {"ok": True}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, clock=lambda: 10.0)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("鼠标移到右边", generation=generation)) is True
+    resolution = _run(runtime.resolve_final("你好"))
+    assert resolution is not None
+    assert resolution["metrics"]["status"] == "rolled_back"
+    assert actions == [
+        {"action": "mouse_move", "x": 80, "y": 0, "absolute": False},
+        {"action": "mouse_move", "x": -80, "y": 0, "absolute": False},
+        {"action": "mouse_move", "x": -80, "y": 0, "absolute": False},
+    ]
+    phases = [event["phase"] for event in resolution["metrics"]["events"]]
+    assert phases == ["speculative", "rollback", "discard"]
+
+
+def test_runtime_resolve_after_abort_does_not_reexecute() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("鼠标移到右边", generation=generation)) is True
+    assert _run(runtime.abort("connection_closed")) is True
+    assert _run(runtime.resolve_final("鼠标移到右边一点。")) is None
+    assert actions == [
+        {"action": "mouse_move", "x": 80, "y": 0, "absolute": False},
+        {"action": "mouse_move", "x": -80, "y": 0, "absolute": False},
     ]
 
 

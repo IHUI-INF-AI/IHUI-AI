@@ -106,13 +106,21 @@ def test_ws_speculative_desktop_applies_before_speech_end_and_commits(client, mo
         )
         # 先行动作已发生;稍等片刻后再补最后 200ms 人声,让 leadMs 在假时钟的快速测试里也稳定为正
         time.sleep(0.03)
-        # 再补最后 200ms 人声和 200ms 尾静音触发 200ms 桌控快提交
+        # 再补最后 200ms 人声
         for _ in range(10):
             ws.send_bytes(_VOICE_FRAME)
-        for _ in range(10):
+        # 第 1~5 帧静音(100ms)还不满 120ms 投机快提交阈值,不应提前提交
+        for _ in range(5):
             ws.send_bytes(_SILENCE_FRAME)
+        time.sleep(0.05)
+        ws.send_json({"type": "ping"})
+        _pong, before_commit = _recv_text_until(ws, "pong")
+        assert not any(ev.get("type") == "stt" for ev in before_commit), "100ms 静音时不应提前提交"
+        # 第 6 帧静音 → 120ms,预转写与已先行目标完全一致,投机快提交(比普通桌控快通道早 80ms)
+        ws.send_bytes(_SILENCE_FRAME)
         stt, _ = _recv_text_until(ws, "stt")
         assert stt["text"] == "鼠标移到右边一点。"
+        assert stt["preStt"] is True
         final, _ = _recv_text_until(ws, "final")
         assert final["text"] == "好了，把鼠标往右挪了一点。"
         turn_end, _ = _recv_text_until(ws, "turn_end")
@@ -129,11 +137,63 @@ def test_ws_speculative_desktop_applies_before_speech_end_and_commits(client, mo
         assert ws.receive_json()["type"] == "closed"
 
 
+def test_ws_speculative_verified_partial_skips_silence_pre_stt(client, monkeypatch):
+    """触发先行的分片本身就是完整可逆口令 → 静音 120ms 直接用该完整句提交,不再跑段尾预转写。"""
+    actions: list[dict] = []
+    durations: list[int] = []
+
+    async def _fake_act(payload: dict) -> dict:
+        actions.append(payload)
+        return {"ok": True}
+
+    async def _verified_stt(wav: bytes, _language):
+        duration_ms = max(0, (len(wav) - 44) * 1000 // (16000 * 2))
+        durations.append(duration_ms)
+        return "鼠标往右挪一点。"
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", _fake_act)
+    monkeypatch.setattr(voice_stream, "_stt", _verified_stt)
+
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "autoCommit": True, "speculativeDesktop": True})
+        assert ws.receive_json()["type"] == "started"
+        for _ in range(40):  # 800ms 人声;660ms 处首片就是完整口令
+            ws.send_bytes(_VOICE_FRAME)
+        _wait_for_actions(actions)
+        assert actions == [{"action": "mouse_move", "x": 80, "y": 0, "absolute": False}]
+        for _ in range(5):  # 100ms 静音:不应提前提交
+            ws.send_bytes(_SILENCE_FRAME)
+        time.sleep(0.05)
+        ws.send_json({"type": "ping"})
+        _pong, before = _recv_text_until(ws, "pong")
+        assert not any(ev.get("type") == "stt" for ev in before)
+        ws.send_bytes(_SILENCE_FRAME)  # 第 6 帧静音 120ms → 用已核实完整句直接提交
+        stt, _ = _recv_text_until(ws, "stt")
+        assert stt["text"] == "鼠标往右挪一点。"
+        assert stt["preStt"] is True
+        final, _ = _recv_text_until(ws, "final")
+        assert final["text"] == "好了，把鼠标往右挪了一点。"
+        turn_end, _ = _recv_text_until(ws, "turn_end")
+        speculation = turn_end["metrics"].get("speculation")
+        assert speculation is not None
+        assert speculation["status"] == "committed"
+        assert speculation["verifiedFinal"] is True
+        assert actions == [{"action": "mouse_move", "x": 80, "y": 0, "absolute": False}]
+        assert len(durations) == 1 and durations[0] < 760, (
+            f"已核实完整句后静音期不应再起预转写,实际 STT 调用时长: {durations}"
+        )
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+
+
 def test_ws_speculative_window_move_applies_before_speech_end_and_commits(client, monkeypatch):
     """V0.1:窗口相对平移也进入意图先行运行时,说话结束前先移动,最终一致只执行一次。"""
     actions: list[dict] = []
 
     async def _fake_act(payload: dict) -> dict:
+        if payload.get("action") == "active_window":
+            return {"ok": True, "result": {"window": {"bounds": [100, 100, 800, 600]}}}
         actions.append(payload)
         return {"ok": True}
 
