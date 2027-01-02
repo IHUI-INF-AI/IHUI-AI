@@ -18,6 +18,8 @@ import { execFile } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import https from 'node:https'
+import http from 'node:http'
 import { promisify } from 'node:util'
 import { readAppVersion, versionToCode } from './app-version-code.mjs'
 import { resolveCredentials } from './submit-store-huawei.mjs'
@@ -136,6 +138,55 @@ function formatChinaTime(value) {
       .replace(/\//g, '-')
   } catch {
     return ''
+  }
+}
+
+function isSelfSignedTlsError(e) {
+  const code = e?.cause?.code || e?.code || ''
+  return ['SELF_SIGNED_CERT_IN_CHAIN', 'DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'ERR_TLS_CERT_ALTNAME_INVALID'].includes(code)
+}
+
+function requestInsecureTls(url, opts = {}, timeoutMs = 20000, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    const target = new URL(url)
+    const mod = target.protocol === 'http:' ? http : https
+    const req = mod.request(target, {
+      method: opts.method || 'GET',
+      headers: opts.headers || {},
+      rejectUnauthorized: false,
+      timeout: timeoutMs,
+    }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirects < 3) {
+        res.resume()
+        resolve(requestInsecureTls(new URL(res.headers.location, url).toString(), opts, timeoutMs, redirects + 1))
+        return
+      }
+      const chunks = []
+      res.on('data', (d) => chunks.push(d))
+      res.on('end', () => {
+        const body = Buffer.concat(chunks).toString('utf8')
+        const status = res.statusCode || 0
+        resolve({
+          ok: status >= 200 && status < 300,
+          status,
+          text: async () => body,
+          json: async () => JSON.parse(body),
+        })
+      })
+    })
+    req.on('timeout', () => req.destroy(new Error('请求超时')))
+    req.on('error', reject)
+    req.end()
+  })
+}
+
+// 生产机 hosts 把自有域名指到本机边缘（自签证书）；仅对自有域名读回探测在自签错误时回落，不全局关闭 TLS 校验。
+async function fetchOwnPublic(url, opts = {}, timeoutMs = 20000) {
+  try {
+    return await fetchWithTimeout(url, opts, timeoutMs)
+  } catch (e) {
+    if (!isSelfSignedTlsError(e)) throw e
+    return requestInsecureTls(url, opts, timeoutMs)
   }
 }
 
@@ -1081,7 +1132,7 @@ const GITHUB_HEADERS = { 'user-agent': 'ihui-release-board', accept: 'applicatio
 async function collectDesktop() {
   const base = { id: 'desktop', category: 'ios', name: '桌面端（自动更新源）' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchOwnPublic(
       `${PUBLIC_SITE_URL}/desktop-feed.json`,
       { headers: { accept: 'application/json', 'cache-control': 'no-cache' } },
       20000,
@@ -1106,7 +1157,7 @@ async function collectDesktop() {
 async function collectPublicWeb() {
   const base = { id: 'web', category: 'ios', name: '网页版（生产站点）' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchOwnPublic(
       `${PUBLIC_SITE_URL}/`,
       { headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0 ihui-release-board' } },
       20000,
@@ -1128,7 +1179,7 @@ async function collectPublicWeb() {
 async function collectPublicApi() {
   const base = { id: 'api', category: 'ios', name: '接口服务（API）' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchOwnPublic(
       `${PUBLIC_API_URL}/api/health/ready`,
       { headers: { accept: 'application/json' } },
       20000,
@@ -1159,7 +1210,7 @@ async function collectPublicApi() {
 async function collectPublicAi() {
   const base = { id: 'ai-service', category: 'ios', name: 'AI 服务' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchOwnPublic(
       `${PUBLIC_AI_URL}/health`,
       { headers: { accept: 'application/json' } },
       20000,
