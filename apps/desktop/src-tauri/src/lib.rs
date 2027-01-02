@@ -3931,7 +3931,7 @@ pub(crate) fn schedule_hidden_broker_cloak_show(app: tauri::AppHandle) {
             // 必须等预暖池全部建完且补位线程退出后再 cloak 显形：
             // 提前显形会与 add_child 建 WebView2 控制器抢主线程/可见性状态（实测把
             // 单次 add_child 拖到 9.7s，正好撞上点击把显形推迟 1.9s）。
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
             while std::time::Instant::now() < deadline {
                 if crate::embedded_browser_dock::external_click_recent(600_000) {
                     log::info!("[hidden-broker] 已有外链点击，跳过 cloak 不可见显形");
@@ -3943,7 +3943,7 @@ pub(crate) fn schedule_hidden_broker_cloak_show(app: tauri::AppHandle) {
                 std::thread::sleep(std::time::Duration::from_millis(40));
             }
             if !crate::embedded_browser_dock::prewarm_pool_full(&app) {
-                log::info!("[hidden-broker] 预暖池未在 8s 内建满，跳过 cloak 保持普通隐藏待命");
+                log::info!("[hidden-broker] 预暖池未在 30s 内建满，跳过 cloak 保持普通隐藏待命");
                 return;
             }
             // 留一点主线程队列落定时间，再做隐藏态对屏。
@@ -4007,6 +4007,44 @@ pub(crate) fn schedule_hidden_broker_cloak_show(app: tauri::AppHandle) {
                     while BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst) {
                         cloak_own_caption_overlays(true);
                         std::thread::sleep(std::time::Duration::from_millis(120));
+                    }
+                });
+            // 2027-01-02(1.52.5 常驻再次打开两位数毫秒级):cloak 就绪后再留 800ms 静默窗口，
+            // 确认没有外链点击，就在不可见 cloak 状态下预挂主界面子 webview 并预加载首页；
+            // 用户之后从桌面图标/托盘唤起时 main 已挂载、页面已就绪，只做解除 cloak+置前，
+            // 不再等 260ms 几何计算 + 0.8~1s add_child + 数秒首页加载。窗口保持 cloak 不可见，
+            // 不抢焦点不闪屏；若有外链点击(最近 8s 内)则跳过，保持原轻壳外链快路径。
+            let premain_app = app.clone();
+            let _ = std::thread::Builder::new()
+                .name("ihui-broker-premain".into())
+                .spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(800));
+                    startup_trace(&format!(
+                        "hidden-broker-premain-wake cloak={} ext={} attached={}",
+                        BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst),
+                        crate::embedded_browser_dock::external_click_recent(8000),
+                        cold_shell_main_webview_attached()
+                    ));
+                    if !BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)
+                        || crate::embedded_browser_dock::external_click_recent(8000)
+                        || cold_shell_main_webview_attached()
+                    {
+                        return;
+                    }
+                    let handle = premain_app.clone();
+                    if let Err(e) = premain_app.run_on_main_thread(move || {
+                        startup_trace("hidden-broker-premain-main");
+                        if !BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)
+                            || crate::embedded_browser_dock::external_click_recent(8000)
+                            || cold_shell_main_webview_attached()
+                        {
+                            return;
+                        }
+                        startup_trace("hidden-broker-premain-start");
+                        crate::embedded_browser_dock::prepare_hidden_broker_app_boot(&handle);
+                        let _ = schedule_cold_shell_main_attach_deferred(&handle, 0);
+                    }) {
+                        startup_trace(&format!("hidden-broker-premain-post-err {e}"));
                     }
                 });
         });
@@ -8307,6 +8345,16 @@ static COLD_EXTERNAL_BOOT_ACTIVE: std::sync::atomic::AtomicBool =
 static COLD_EXTERNAL_FAST_DIRECT_HINT: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// 2027-01-02(1.52.5 普通启动/隐藏 broker 共用):preflight 之后一次性探测
+/// fast.aizhs.top:8443 直连入口是否可达；可达时普通启动主窗、隐藏 broker 预挂的主界面
+/// 都直接走直连，避免再先拉慢 www。重复实例在 preflight 即移交退出，不会白吃这 250ms 预算。
+static FAST_DIRECT_HOME_READY: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+pub(crate) fn fast_direct_home_ready() -> bool {
+    FAST_DIRECT_HOME_READY.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 pub(crate) fn cold_external_fast_direct_hint() -> bool {
     COLD_EXTERNAL_FAST_DIRECT_HINT.load(std::sync::atomic::Ordering::SeqCst)
 }
@@ -8693,9 +8741,10 @@ fn attach_cold_shell_main_webview(
     let mut fast_home_direct = false;
     if crate::embedded_browser_dock::cold_external_fast_direct_used()
         || cold_external_fast_direct_hint()
+        || fast_direct_home_ready()
     {
         if let Some(fast) = crate::embedded_browser_dock::fast_direct_rewrite_candidate(&home_url) {
-            log::info!("[cold-boot] 外链已命中桌面直连入口 ⇒ 主界面首页同走直连: {fast}");
+            log::info!("[cold-boot] 直连入口可达 ⇒ 主界面首页同走直连: {fast}");
             home_url = fast;
             fast_home_direct = true;
         }
@@ -11132,42 +11181,6 @@ pub fn run() {
             }
         }
     }
-    // 2027-01-02(1.52.4 普通启动首屏提速):此前只有外链冷启动/隐藏 broker 走直连入口,
-    // 用户最常用的普通双击启动仍强制从 www.aizhs.top 经 Cloudflare 拉首页(本机实测 HTML
-    // 首字节 1.2~2.4s、头部 JS 单文件 4.5~6.1s),而同一路径在 fast.aizhs.top:8443 直连
-    // 仅 0.12~0.26s。这里复用外链同一条 fast_direct_rewrite_candidate 判据:窗口创建前用
-    // 250ms 预算探测直连入口 TCP 可达即把主窗初始 URL 改走直连并补 IHUI-DESKTOP-DIRECT 标记
-    // (web direct-route-boot 对新壳放行、capabilities 已放行 fast 域);探测失败/超时保持原
-    // www 地址与旧 UA 一字不动,离线和受限网络行为零变化。
-    #[cfg(target_os = "windows")]
-    if !crate::cold_external_boot_active() && !silent_launch_requested() {
-        if crate::embedded_browser_dock::fast_direct_reachable(250) {
-            if let Some(win) = context
-                .config_mut()
-                .app
-                .windows
-                .iter_mut()
-                .find(|w| w.label == "main")
-            {
-                let target = match &win.url {
-                    tauri::WebviewUrl::External(u) => {
-                        crate::embedded_browser_dock::fast_direct_rewrite_candidate(u)
-                    }
-                    _ => None,
-                };
-                if let Some(fast) = target {
-                    win.url = tauri::WebviewUrl::External(fast);
-                    let base_ua = win.user_agent.clone().unwrap_or_else(|| {
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".to_string()
-                    });
-                    if !base_ua.contains("IHUI-DESKTOP-DIRECT") {
-                        win.user_agent = Some(format!("{base_ua} IHUI-DESKTOP-DIRECT"));
-                    }
-                    startup_trace("run-home-fast-direct");
-                }
-            }
-        }
-    }
     // 2026-12-31(静默根治·根因):Tauri 的 setup 回调之前就会按配置遍历 app.windows 创建窗口
     // (tauri-2.11.5 app.rs 的 setup 先 `WebviewWindowBuilder::from_config(...).build()?` 再调
     // 用户 setup)。因此只在 setup 里隐藏已经太晚——任何 `--config` 显式写 `visible:true` /
@@ -11296,6 +11309,50 @@ pub fn run() {
     startup_trace("before-preflight");
     startup_guard::preflight(&app_identifier, APP_LOG_FILE_STEM);
     startup_trace("after-preflight");
+    // 2027-01-02(1.52.5 普通启动/隐藏 broker 共用直连入口探测):放在 preflight 之后 ——
+    // 重复点击图标若直接拉起 ihui-app,preflight 会先移交已有实例并退出,不再白吃 250ms 探测；
+    // 冷启动正常路径与隐藏 broker 启动路径则一次性探测 fast.aizhs.top:8443 可达性:
+    //  · 普通可见启动(非外链)命中即把主窗初始 URL/UA 改写为 fast 直连（1.52.4 行为）;
+    //  · 隐藏 broker 命中则只记 FAST_DIRECT_HOME_READY,供空闲预挂主界面时同走直连。
+    #[cfg(target_os = "windows")]
+    {
+        let probe_args: Vec<String> = std::env::args().collect();
+        let is_url_launch = crate::default_browser::url_from_args(&probe_args).is_some();
+        let is_hidden_broker = crate::hidden_broker_boot_active();
+        if !is_url_launch
+            && !silent_launch_requested()
+            && (is_hidden_broker || !crate::cold_external_boot_active())
+        {
+            let fast_ready = crate::embedded_browser_dock::fast_direct_reachable(250);
+            FAST_DIRECT_HOME_READY.store(fast_ready, std::sync::atomic::Ordering::SeqCst);
+            if fast_ready && !crate::cold_external_boot_active() {
+                if let Some(win) = context
+                    .config_mut()
+                    .app
+                    .windows
+                    .iter_mut()
+                    .find(|w| w.label == "main")
+                {
+                    let target = match &win.url {
+                        tauri::WebviewUrl::External(u) => {
+                            crate::embedded_browser_dock::fast_direct_rewrite_candidate(u)
+                        }
+                        _ => None,
+                    };
+                    if let Some(fast) = target {
+                        win.url = tauri::WebviewUrl::External(fast);
+                        let base_ua = win.user_agent.clone().unwrap_or_else(|| {
+                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".to_string()
+                        });
+                        if !base_ua.contains("IHUI-DESKTOP-DIRECT") {
+                            win.user_agent = Some(format!("{base_ua} IHUI-DESKTOP-DIRECT"));
+                        }
+                        startup_trace("run-home-fast-direct");
+                    }
+                }
+            }
+        }
+    }
     // 2026-12-30(三十五压·消除自撞锁长尾)：停靠环境保活预热必须在 preflight **之后** 才起。
     // 此前放在 `before-preflight` 之前：后台 WebView2 浏览器进程 100ms 内就会握住
     // dock-profile/EBWebView/lockfile，紧接着 preflight 把它当成「上次强杀留下的孤儿」清掉，
