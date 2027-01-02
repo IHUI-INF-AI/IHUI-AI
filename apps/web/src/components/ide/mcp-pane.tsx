@@ -209,12 +209,15 @@ export function McpPane() {
           const isActive = activeTab === tab.key
           return (
             <Tooltip key={tab.key} content={t(tab.labelKey)}>
-              <TapTarget
+              <Button
                 type="button"
+                variant="ghost"
+                size="lg"
+                padX="0"
                 className={cn(
-                  'flex h-10 flex-col items-center justify-center gap-0.5 rounded-md text-size-badge transition-colors',
+                  'flex-col gap-0.5 whitespace-normal font-normal text-size-badge',
                   isActive
-                    ? 'bg-accent text-accent-foreground'
+                    ? 'bg-accent text-accent-foreground hover:bg-accent hover:text-accent-foreground'
                     : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
                 )}
                 onClick={() => setActiveTab(tab.key)}
@@ -223,7 +226,7 @@ export function McpPane() {
               >
                 <Icon className="h-4 w-4" />
                 <span>{t(tab.labelKey)}</span>
-              </TapTarget>
+              </Button>
             </Tooltip>
           )
         })}
