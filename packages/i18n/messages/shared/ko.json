@@ -8627,6 +8627,8 @@
       "countFiltered": "{total} / {all}개",
       "noMatch": "“{keyword}”와 일치하는 기억이 없습니다",
       "groupCount": "{count}개",
+      "legacyHint": "초기 기억 저장소, 범위별로 저장",
+      "legacyLabel": "구버전 · {label}",
       "moreHidden": "{count}개 더 접힘",
       "scope": {
         "working": "작업 기억",
@@ -8956,6 +8958,8 @@
         "deployReasonRequired": "2자 이상의 배포 사유를 입력하세요",
         "deployRequestedOk": "배포 요청을 제출했습니다. 파이프라인 실행을 기다리는 중",
         "deploying": "배포 진행 중",
+        "dirty": "미커밋 변경",
+        "dirtyUnavailable": "미커밋 변경을 가져올 수 없습니다(상태 스캔 시간 초과)",
         "empty": "프로젝트 목록이 비어 있습니다",
         "head": "현재 버전",
         "health": "서비스 상태",
@@ -8976,7 +8980,8 @@
         "serviceOk": "정상",
         "servicesDown": "준비되지 않은 서비스가 있습니다",
         "servicesOk": "모든 서비스 정상",
-        "status": "운영 상태"
+        "status": "운영 상태",
+        "truncated": "프로젝트가 많아 목록이 잘렸습니다"
       },
       "todos": {
         "assigned": "배정됨",

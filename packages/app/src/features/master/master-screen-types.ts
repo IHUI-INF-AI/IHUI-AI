@@ -109,6 +109,8 @@ export interface MasterAgentSummary {
 export type MasterMemoryLayer = 'semantic' | 'episodic' | 'procedural' | 'user'
 
 export interface MasterMemoryGroup {
+  /** 渲染与状态键，带来源前缀（engine:/legacy:）；引擎层与旧库同 scope 并存时也不冲突。 */
+  key: string
   scope: string
   /** 引擎四层来源（新增/改写/忘记都按这个 layer 落到对应表）；旧 Redis 分组没有。 */
   layer?: MasterMemoryLayer
@@ -229,10 +231,7 @@ export interface SharedMasterScreenProps {
   onOpenSession?: (sessionId: string) => void
   onDeleteSession?: (sessionId: string) => void
   /** 改会话标题：宿主直接注入 useMasterChat 的 renameSession（失败回执由行内显示）。 */
-  onRenameSession?: (
-    sessionId: string,
-    title: string,
-  ) => Promise<{ ok: boolean; message?: string }>
+  onRenameSession?: (sessionId: string, title: string) => Promise<{ ok: boolean; message?: string }>
   onRefreshSessions?: () => void
   /** 挂载即回放上次会话时为 true:此时给"正在读回上次对话",不冒充空态 */
   restoring?: boolean

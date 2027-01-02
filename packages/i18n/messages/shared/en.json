@@ -8627,6 +8627,8 @@
       "countFiltered": "{total} / {all} items",
       "noMatch": "No memories match “{keyword}”",
       "groupCount": "{count} items",
+      "legacyHint": "Older memory store, grouped by scope",
+      "legacyLabel": "Legacy · {label}",
       "moreHidden": "{count} more not shown",
       "scope": {
         "working": "Working memory",
@@ -8956,6 +8958,8 @@
         "deployReasonRequired": "Enter a deploy reason of at least 2 characters",
         "deployRequestedOk": "Deploy request submitted, waiting for pipeline",
         "deploying": "Deployment in progress",
+        "dirty": "Uncommitted changes",
+        "dirtyUnavailable": "Uncommitted changes unavailable (status scan timed out)",
         "empty": "Project whitelist is empty",
         "head": "Current version",
         "health": "Service health",
@@ -8976,7 +8980,8 @@
         "serviceOk": "OK",
         "servicesDown": "Some services are not ready",
         "servicesOk": "All services OK",
-        "status": "Runtime status"
+        "status": "Runtime status",
+        "truncated": "Many projects — list truncated"
       },
       "todos": {
         "assigned": "Assigned",

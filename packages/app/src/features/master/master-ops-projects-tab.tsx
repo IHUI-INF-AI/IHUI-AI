@@ -13,10 +13,7 @@ import { rnSpacing } from '@ihui/design-tokens'
 import type { MasterRequest } from './master-chat-types'
 import type { createMasterStyles } from './master-styles'
 import { resolveMasterT, useMasterT } from './master-i18n'
-import {
-  useMasterProjects,
-  type ProjectOpsAction,
-} from './use-master-ops'
+import { useMasterProjects, type ProjectOpsAction } from './use-master-ops'
 import { OpsField } from './master-ops-field'
 
 type Styles = ReturnType<typeof createMasterStyles>
@@ -40,6 +37,11 @@ function formatOpsResult(action: ProjectOpsAction, data: Record<string, unknown>
       out.push(`${t('master.opsHub.projects.branch')}: ${str(repo.branch)}`)
     }
     if (str(repo.head)) out.push(`${t('master.opsHub.projects.head')}: ${str(repo.head)}`)
+    if (repo.dirtyAvailable === true && typeof repo.dirtyCount === 'number') {
+      out.push(`${t('master.opsHub.projects.dirty')}: ${repo.dirtyCount}`)
+    } else if (repo.dirtyAvailable === false) {
+      out.push(t('master.opsHub.projects.dirtyUnavailable'))
+    }
     const deploy = asRecord(data.deploy)
     out.push(
       deploy.pendingRequest
@@ -84,8 +86,10 @@ function formatOpsResult(action: ProjectOpsAction, data: Record<string, unknown>
     if (data.requested === true) out.push(t('master.opsHub.projects.deployRequestedOk'))
     else out.push(t('master.opsHub.projects.noDeployRequest'))
     if (data.deployInProgress === true) out.push(t('master.opsHub.projects.deploying'))
-    if (str(data.currentPhase)) out.push(`${t('master.opsHub.projects.phase')}: ${str(data.currentPhase)}`)
-    if (str(data.currentHead)) out.push(`${t('master.opsHub.projects.head')}: ${str(data.currentHead)}`)
+    if (str(data.currentPhase))
+      out.push(`${t('master.opsHub.projects.phase')}: ${str(data.currentPhase)}`)
+    if (str(data.currentHead))
+      out.push(`${t('master.opsHub.projects.head')}: ${str(data.currentHead)}`)
     if (str(data.note)) out.push(str(data.note))
     const warnings = Array.isArray(data.warnings)
       ? data.warnings.filter((item): item is string => typeof item === 'string')
@@ -114,14 +118,15 @@ export function MasterOpsProjectsTab({
   const run = async (
     action: ProjectOpsAction,
     extra?: { confirm?: boolean; reason?: string; lines?: number; keyword?: string },
-  ) => {
+  ): Promise<boolean> => {
     setDeployError('')
     const result = await hook.runOps(action, extra)
     if (!result.ok) {
       hook.setResult(result.message)
-      return
+      return false
     }
     hook.setResult(formatOpsResult(action, result.value))
+    return true
   }
 
   const confirmDeploy = async () => {
@@ -129,7 +134,8 @@ export function MasterOpsProjectsTab({
       setDeployError(t('master.opsHub.projects.deployReasonRequired'))
       return
     }
-    await run('deploy', { confirm: true, reason: deployReason.trim() })
+    const ok = await run('deploy', { confirm: true, reason: deployReason.trim() })
+    if (!ok) return
     setDeployOpen(false)
     setDeployReason('')
   }
@@ -238,6 +244,9 @@ export function MasterOpsProjectsTab({
       ) : null}
 
       <Text style={styles.sheetTitle}>{t('master.opsHub.projects.catalogTitle')}</Text>
+      {hook.treeTruncated ? (
+        <Text style={styles.sheetHint}>{t('master.opsHub.projects.truncated')}</Text>
+      ) : null}
       {hook.loading && hook.items.length === 0 ? (
         <Text style={styles.sheetHint}>{t('master.opsHub.common.loading')}</Text>
       ) : null}
@@ -272,9 +281,7 @@ export function MasterOpsProjectsTab({
             }}
             accessibilityLabel={t('master.opsHub.projects.loadBrief')}
           >
-            <Text style={styles.headerActionText}>
-              {t('master.opsHub.projects.loadBrief')}
-            </Text>
+            <Text style={styles.headerActionText}>{t('master.opsHub.projects.loadBrief')}</Text>
           </Button>
           {briefPath === item.path && hook.brief ? (
             <View style={{ gap: rnSpacing.xs }}>

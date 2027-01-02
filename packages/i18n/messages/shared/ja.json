@@ -8627,6 +8627,8 @@
       "countFiltered": "{total} / {all} 件",
       "noMatch": "「{keyword}」に一致する記憶はありません",
       "groupCount": "{count} 件",
+      "legacyHint": "初期の記憶ストア。スコープごとに保存",
+      "legacyLabel": "旧版 · {label}",
       "moreHidden": "あと {count} 件未展開",
       "scope": {
         "working": "作業記憶",
@@ -8956,6 +8958,8 @@
         "deployReasonRequired": "2文字以上のデプロイ理由を入力してください",
         "deployRequestedOk": "デプロイ要求を送信しました。パイプラインの実行を待っています",
         "deploying": "デプロイ中",
+        "dirty": "未コミットの変更",
+        "dirtyUnavailable": "未コミットの変更は取得できません（状態走査がタイムアウト）",
         "empty": "プロジェクト一覧は空です",
         "head": "現在のバージョン",
         "health": "サービス状態",
@@ -8976,7 +8980,8 @@
         "serviceOk": "正常",
         "servicesDown": "未準備のサービスがあります",
         "servicesOk": "すべてのサービスが正常です",
-        "status": "稼働状況"
+        "status": "稼働状況",
+        "truncated": "プロジェクトが多く、一覧は省略されています"
       },
       "todos": {
         "assigned": "割り当て済み",
