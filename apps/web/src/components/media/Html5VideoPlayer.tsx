@@ -161,14 +161,14 @@ export function Html5VideoPlayer({
         >
           <AlertCircle className="h-8 w-8" aria-hidden />
           <p className="text-body">{t('videoLoadFailed')}</p>
-          <TapTarget
+          <Button variant="ghost" size="auto"
             type="button"
             onClick={() => setNonce((n) => n + 1)}
             aria-label={t('previewRetryAction')}
-            className="rounded-md p-1 text-label underline hover:bg-white/20"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md p-1 text-label underline hover:bg-white/20"
           >
             {t('previewRetryAction')}
-          </TapTarget>
+          </Button>
         </div>
       )}
       {controls && status !== 'error' && (

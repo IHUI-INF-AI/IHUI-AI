@@ -8,7 +8,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowRightCircle } from 'lucide-react'
-import { Loading, Button, Input, Label, cn, TapTarget, StatusPill } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, cn, StatusPill } from '@ihui/ui-react'
 import {
   Dialog,
   DialogContent,
@@ -238,7 +238,7 @@ export function TaskDetailDialog({
         {/* D27(2026-09-20 立):tab 导航条(概览/交付清单/代码变更),样式对齐 ai-side-panel-tools */}
         <div role="tablist" aria-label={td('title')} className="flex gap-1 pb-1.5">
           {DETAIL_TABS.map((key) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2.5" padY="1"
               key={key}
               type="button"
               role="tab"
@@ -247,15 +247,10 @@ export function TaskDetailDialog({
               aria-controls="task-detail-panel"
               data-testid={`task-detail-tab-${key}`}
               onClick={() => setActiveTab(key)}
-              className={cn(
-                'rounded-md px-2.5 py-1 text-label transition-colors',
-                activeTab === key
-                  ? 'bg-accent font-medium text-accent-foreground'
-                  : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
-              )}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label transition-colors', activeTab === key ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground', ))}
             >
               {td(DETAIL_TAB_I18N[key])}
-            </TapTarget>
+            </Button>
           ))}
         </div>
 

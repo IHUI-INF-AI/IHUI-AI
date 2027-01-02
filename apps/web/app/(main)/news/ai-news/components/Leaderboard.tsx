@@ -562,18 +562,14 @@ export function Leaderboard({ entries }: Props) {
             {t('leaderboard.llmSubcatLabel')}
           </span>
           {LLM_SUBCATS.map((sub) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2" padY="0.5"
               key={sub.key}
               type="button"
               onClick={() => setActiveSubcat(sub.key)}
-              className={`rounded-md px-2 py-0.5 text-size-caption font-medium transition-colors ${
-                activeSubcat === sub.key
-                  ? 'bg-foreground text-background'
-                  : 'text-muted-foreground hover:bg-accent'
-              }`}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md .5 text-size-caption font-medium transition-colors ${ activeSubcat === sub.key ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-accent' }`)}
             >
               {t(sub.labelKey)}
-            </TapTarget>
+            </Button>
           ))}
         </div>
       ) : null}

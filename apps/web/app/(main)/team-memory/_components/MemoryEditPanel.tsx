@@ -11,7 +11,7 @@ import { TEAM_MEMORY_KINDS } from '@ihui/types'
  */
 
 import { useTranslations } from 'next-intl'
-import { Loading, Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Input, Textarea } from '@/components/form'
 import type { TeamMemoryKind } from '@ihui/api-client'
 
@@ -58,16 +58,14 @@ export function MemoryEditPanel({
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {KINDS.map((k) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2" padY="1"
               key={k}
               type="button"
               onClick={() => onChange({ ...editing, kind: k })}
-              className={`rounded-md px-2 py-1 text-label ${
-                editing.kind === k ? KIND_BADGE[k] : 'bg-muted text-muted-foreground'
-              }`}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md text-label ${ editing.kind === k ? KIND_BADGE[k] : 'bg-muted text-muted-foreground' }`)}
             >
               {t(`kind.${k}`)}
-            </TapTarget>
+            </Button>
           ))}
         </div>
         <Input

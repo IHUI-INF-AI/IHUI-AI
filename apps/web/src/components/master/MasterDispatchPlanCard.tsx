@@ -19,7 +19,7 @@ import { Check, Copy, Layers, Sparkles, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
-import { TapTarget, Button, StatusPill } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 
 interface DispatchPlanParticipant {
   id: string
@@ -192,18 +192,18 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
           {copied ? <Check className="h-4 w-4" aria-hidden /> : null}
           {copied ? t('confirmDone') : t('confirmRun')}
         </Button>
-        <TapTarget
+        <Button variant="ghost" size="sm" padX="2"
           type="button"
           onClick={() => {
             void copyTextToClipboard(confirmText).then((ok) => {
               if (ok) markCopied()
             })
           }}
-          className="font-[weight:inherit] inline-flex h-8 items-center gap-1 rounded-md px-2 text-label text-master-ink-muted hover:text-master-ink"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal font-[weight:inherit] inline-flex items-center gap-1 rounded-md text-label text-master-ink-muted hover:text-master-ink"
         >
           <Copy className="h-3.5 w-3.5" aria-hidden />
           {t('copyConfirm')}
-        </TapTarget>
+        </Button>
       </div>
     </div>
   )

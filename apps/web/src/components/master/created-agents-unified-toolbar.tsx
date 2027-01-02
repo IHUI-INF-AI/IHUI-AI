@@ -5,7 +5,7 @@
 
 import { useTranslations } from 'next-intl'
 import type { Ref } from 'react'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
 import type { UnifiedStatusFilter } from './created-agents-unified-label'
@@ -28,19 +28,15 @@ export function UnifiedLayoutToggle({
             { key: 'org', label: t('layoutOrg') },
           ] as const
         ).map((option) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="2.5" padY="0.5"
             key={option.key}
             type="button"
             onClick={() => onLayout(option.key)}
             aria-pressed={layout === option.key}
-            className={`rounded px-2.5 py-0.5 text-size-caption transition ${
-              layout === option.key
-                ? 'bg-master-soft-3 text-master-ink'
-                : 'text-master-ink-muted hover:text-master-ink'
-            }`}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded .5 text-size-caption transition ${ layout === option.key ? 'bg-master-soft-3 text-master-ink' : 'text-master-ink-muted hover:text-master-ink' }`)}
           >
             {option.label}
-          </TapTarget>
+          </Button>
         ))}
       </div>
     </div>
@@ -68,20 +64,16 @@ export function UnifiedStatusFilters({
           { key: 'failed', label: t('filterFailed') },
         ] as const
       ).map((option) => (
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="2" padY="0.5"
           key={option.key}
           type="button"
           onClick={() => onChange(option.key)}
           aria-pressed={value === option.key}
-          className={`rounded-md border px-2 py-0.5 text-size-caption transition ${
-            value === option.key
-              ? 'border-line-selected bg-master-soft-3 text-master-ink'
-              : 'border-line-container bg-master-surface text-master-ink-muted hover:text-master-ink'
-          }`}
+          className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md border .5 text-size-caption transition ${ value === option.key ? 'border-line-selected bg-master-soft-3 text-master-ink' : 'border-line-container bg-master-surface text-master-ink-muted hover:text-master-ink' }`)}
         >
           {option.label}
           <span className="ml-1 text-master-ink-faint tabular-nums">{counts[option.key]}</span>
-        </TapTarget>
+        </Button>
       ))}
     </div>
   )

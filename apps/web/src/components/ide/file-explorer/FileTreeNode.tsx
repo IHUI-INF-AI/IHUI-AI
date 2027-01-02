@@ -278,15 +278,15 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
             >
               {t('fileTreeNode.confirm')}
             </Button>
-            <TapTarget
+            <Button type="button" variant="ghost" size="auto" padX="1.5" padY="0.5"
               onClick={(e) => {
                 e.stopPropagation()
                 setDeleting(false)
               }}
-              className="rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-muted"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-label text-muted-foreground hover:bg-muted"
             >
               {t('fileTreeNode.cancel')}
-            </TapTarget>
+            </Button>
           </div>
         ) : (
           renderName()

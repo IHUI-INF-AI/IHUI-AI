@@ -39,7 +39,7 @@ import {
 } from '@ihui/shared/chat/multi-pane'
 
 import { usePaneSplitStore } from '@/stores/pane-split'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** D22 通道键名(从判定层 re-export,组件测试与宿主统一从这里取,不再散落字面量) */
 export const PANE_DROP_CONVERSATION_TYPE = PANE_CONVERSATION_DRAG_TYPE
@@ -255,59 +255,59 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
       <div className="flex items-center gap-0.5 bg-muted-soft px-1 py-0.5" data-pane-header="">
         {!maximized && (
           <>
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
               type="button"
-              className="rounded-md px-1.5 py-0.5 text-label hover:bg-muted"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-label hover:bg-muted"
               data-action="splitRight"
               aria-label={t('splitRight')}
               onClick={() => splitPane(node.id, 'right', null)}
             >
               {t('splitRight')}
-            </TapTarget>
-            <TapTarget
+            </Button>
+            <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
               type="button"
-              className="rounded-md px-1.5 py-0.5 text-label hover:bg-muted"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-label hover:bg-muted"
               data-action="splitDown"
               aria-label={t('splitDown')}
               onClick={() => splitPane(node.id, 'down', null)}
             >
               {t('splitDown')}
-            </TapTarget>
+            </Button>
           </>
         )}
         <span className="flex-1" />
         {!maximized ? (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
             type="button"
-            className="rounded-md px-1.5 py-0.5 text-label hover:bg-muted"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-label hover:bg-muted"
             data-action="maximize"
             aria-label={t('maximize')}
             onClick={() => maximizePane(node.id)}
           >
             {t('maximize')}
-          </TapTarget>
+          </Button>
         ) : (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
             type="button"
-            className="rounded-md px-1.5 py-0.5 text-label hover:bg-muted"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-label hover:bg-muted"
             data-action="restore"
             aria-label={t('restore')}
             onClick={restorePanes}
           >
             {t('restore')}
-          </TapTarget>
+          </Button>
         )}
         {/* closable=false 即"只剩这一格",关闭钮直接不渲染(留死控件等于骗人) */}
         {!maximized && closable && (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
             type="button"
-            className="rounded-md px-1.5 py-0.5 text-label hover:bg-muted"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-label hover:bg-muted"
             data-action="close"
             aria-label={t('closePane')}
             onClick={() => closePane(node.id)}
           >
             {t('closePane')}
-          </TapTarget>
+          </Button>
         )}
       </div>
 
@@ -322,14 +322,14 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
         >
           <span>{t(forkView.titleKey)}</span>
           {forkView.retryable && (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
               type="button"
-              className="rounded-md px-1.5 py-0.5 text-label underline hover:bg-black/5"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-label underline hover:bg-black/5"
               data-action="retryFork"
               onClick={() => clearForkFailure(node.id)}
             >
               {t('retryFork')}
-            </TapTarget>
+            </Button>
           )}
         </div>
       )}

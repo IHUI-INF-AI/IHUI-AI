@@ -273,8 +273,8 @@ function ModelCardGrid({
         可点层用 TapTarget(无外观可点层唯一出口),不覆盖按钮高度宽度,也不自搓外观。
       */}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]">
-        <TapTarget
-          className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+        <Button type="button" variant="ghost" size="auto"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
           onClick={(e) => {
             e.stopPropagation()
             handleViewRanking()
@@ -282,11 +282,11 @@ function ModelCardGrid({
         >
           <Trophy className="h-3.5 w-3.5 text-amber-500" aria-hidden />
           <span>{t('market.viewRanking')}</span>
-        </TapTarget>
+        </Button>
         <div className="flex items-center gap-2.5 [&>span]:translate-y-[var(--text-vcenter-offset)]">
           {canConfigure && !isConfigured ? (
-            <TapTarget
-              className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+            <Button type="button" variant="ghost" size="auto"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
               onClick={(e) => {
                 e.stopPropagation()
                 onConfigure(model)
@@ -294,10 +294,10 @@ function ModelCardGrid({
             >
               <KeyRound className="h-3.5 w-3.5" aria-hidden />
               <span>{t('market.configureKey')}</span>
-            </TapTarget>
+            </Button>
           ) : model.relayPublic ? (
-            <TapTarget
-              className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+            <Button type="button" variant="ghost" size="auto"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
               onClick={(e) => {
                 e.stopPropagation()
                 onRelayKeys()
@@ -305,10 +305,10 @@ function ModelCardGrid({
             >
               <KeyRound className="h-3.5 w-3.5" aria-hidden />
               <span>{t('market.getRelayKey')}</span>
-            </TapTarget>
+            </Button>
           ) : null}
-          <TapTarget
-            className="inline-flex items-center gap-1 rounded-xs font-medium text-primary transition-colors hover:text-primary/80 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+          <Button type="button" variant="ghost" size="auto"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs font-medium text-primary transition-colors hover:text-primary/80 [&>span]:translate-y-[var(--text-vcenter-offset)]"
             onClick={(e) => {
               e.stopPropagation()
               onTry(model)
@@ -317,7 +317,7 @@ function ModelCardGrid({
             <Sparkles className="h-3.5 w-3.5" aria-hidden />
             <span>{t('market.tryNow')}</span>
             <ArrowRight className="h-3 w-3" aria-hidden />
-          </TapTarget>
+          </Button>
         </div>
       </div>
     </Card></TapTarget>
@@ -463,8 +463,8 @@ function ModelCardList({
         名称/价格/徽章各归其位,一行放不下时自然换行,不再挤压信息。
       */}
       <div className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1 pl-12 text-label">
-        <TapTarget
-          className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
+        <Button type="button" variant="ghost" size="auto"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
           onClick={(e) => {
             e.stopPropagation()
             handleViewRanking()
@@ -472,10 +472,10 @@ function ModelCardList({
         >
           <Trophy className="h-3.5 w-3.5 text-amber-500" aria-hidden />
           <span>{t('market.viewRanking')}</span>
-        </TapTarget>
+        </Button>
         {canConfigure && !isConfigured && (
-          <TapTarget
-            className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
+          <Button type="button" variant="ghost" size="auto"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation()
               onConfigure(model)
@@ -483,11 +483,11 @@ function ModelCardList({
           >
             <KeyRound className="h-3.5 w-3.5" aria-hidden />
             <span>{t('market.configureKey')}</span>
-          </TapTarget>
+          </Button>
         )}
         {model.relayPublic && !canConfigure && (
-          <TapTarget
-            className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
+          <Button type="button" variant="ghost" size="auto"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation()
               onRelayKeys()
@@ -495,10 +495,10 @@ function ModelCardList({
           >
             <KeyRound className="h-3.5 w-3.5" aria-hidden />
             <span>{t('market.getRelayKey')}</span>
-          </TapTarget>
+          </Button>
         )}
-        <TapTarget
-          className="inline-flex items-center gap-1 rounded-xs font-medium text-primary transition-colors hover:text-primary/80"
+        <Button type="button" variant="ghost" size="auto"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs font-medium text-primary transition-colors hover:text-primary/80"
           onClick={(e) => {
             e.stopPropagation()
             onTry(model)
@@ -506,7 +506,7 @@ function ModelCardList({
         >
           <Sparkles className="h-3.5 w-3.5" aria-hidden />
           <span>{t('market.tryNow')}</span>
-        </TapTarget>
+        </Button>
       </div>
     </Card></TapTarget>
   )

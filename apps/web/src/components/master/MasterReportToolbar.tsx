@@ -11,7 +11,7 @@
 import { useTranslations } from 'next-intl'
 
 import { REPORT_FILTERS, reportFilterLabel } from '@ihui/shared/master'
-import { Loading, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import type { useMasterReportBatch } from './use-master-report-batch'
 import type { useMasterReportInbox } from './use-master-report-inbox'
@@ -41,7 +41,7 @@ export function MasterReportToolbar({
         {REPORT_FILTERS.map((option) => {
           const active = v.filter === option.value
           return (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2" padY="0.5"
               key={option.value}
               type="button"
               onClick={() => {
@@ -49,17 +49,13 @@ export function MasterReportToolbar({
                 v.setExpandedKey(null)
               }}
               aria-pressed={active}
-              className={`rounded-md border border-line-container px-2 py-0.5 text-size-caption transition ${
-                active
-                  ? 'border-line-container bg-master-soft-3 text-master-ink'
-                  : 'border-line-container bg-master-surface text-master-ink-muted hover:text-master-ink'
-              }`}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md border border-line-container .5 text-size-caption transition ${ active ? 'border-line-container bg-master-soft-3 text-master-ink' : 'border-line-container bg-master-surface text-master-ink-muted hover:text-master-ink' }`)}
             >
               {reportFilterLabel(option.value, rootT)}
               <span className="ml-1 text-master-ink-faint tabular-nums">
                 {v.filterCounts[option.value]}
               </span>
-            </TapTarget>
+            </Button>
           )
         })}
         {v.batchTargets.length > 0 || v.batchFollowupTargets.length > 0 ? (

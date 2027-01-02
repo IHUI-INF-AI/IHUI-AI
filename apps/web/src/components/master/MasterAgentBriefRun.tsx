@@ -6,7 +6,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowRight } from 'lucide-react'
 
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { durationText, isFailureRun, whenText } from './master-failure-brief'
 import { MasterRunErrorNotice } from './master-run-error'
 import { BRIEF_STATUS_KEYS, type DefinitionRun } from './master-agent-brief-model'
@@ -49,15 +49,15 @@ export function MasterAgentBriefRun({
       </p>
       <MasterRunErrorNotice message={run.errorMessage} lines={2} className="mt-1" />
       {isFailureRun(run.status) ? (
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="1" padY="0.5"
           type="button"
           onClick={() => onReviewFailure(run)}
           aria-label={t('whyFailedAria', { name: agentName })}
-          className="mt-1 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-gold transition hover:underline"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal mt-1 inline-flex items-center gap-0.5 rounded-md .5 text-size-caption text-master-gold transition hover:underline"
         >
           {t('whyFailed')}
           <ArrowRight className="h-3 w-3" aria-hidden />
-        </TapTarget>
+        </Button>
       ) : null}
     </li>
   )

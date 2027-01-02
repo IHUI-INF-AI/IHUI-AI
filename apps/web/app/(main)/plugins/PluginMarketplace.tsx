@@ -11,7 +11,7 @@ import { ArrowRight, Check, Gift, Pin, Plus, Power, Search, Shield, Zap } from '
 import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
 
 import { Tooltip } from '@/components/feedback'
-import { Card, TapTarget, Button, NativeSelect } from '@ihui/ui-react'
+import { Card, Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { usePlugins } from '@/hooks/use-plugins'
@@ -362,21 +362,16 @@ export function PluginMarketplace() {
           <span className="text-label text-muted-foreground">{t('sortLabel')}</span>
           <div className="flex rounded-md bg-muted-soft p-0.5">
             {(['default', 'name', 'installed'] as const).map((s) => (
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="2.5" padY="1"
                 key={s}
                 type="button"
                 onClick={() => updatePrefs({ sort: s })}
-                className={cn(
-                  'rounded-md px-2.5 py-1 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
-                  sort === s
-                    ? 'bg-background text-foreground shadow-elevation-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
+                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]', sort === s ? 'bg-background text-foreground shadow-elevation-sm' : 'text-muted-foreground hover:text-foreground', ))}
               >
                 <span>
                   {t(s === 'default' ? 'sortDefault' : s === 'name' ? 'sortName' : 'sortInstalled')}
                 </span>
-              </TapTarget>
+              </Button>
             ))}
           </div>
         </div>
@@ -390,21 +385,16 @@ export function PluginMarketplace() {
           className="flex rounded-md bg-muted-soft p-0.5"
         >
           {sourceTabs.map((tab) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2.5" padY="1"
               key={tab.key}
               type="button"
               aria-pressed={source === tab.key}
               onClick={() => updatePrefs({ source: tab.key })}
-              className={cn(
-                'rounded-md px-2.5 py-1 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
-                source === tab.key
-                  ? 'bg-background text-foreground shadow-elevation-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]', source === tab.key ? 'bg-background text-foreground shadow-elevation-sm' : 'text-muted-foreground hover:text-foreground', ))}
             >
               <span>{tab.label}</span>
               <span className="ml-1 text-size-badge opacity-60">{tab.count}</span>
-            </TapTarget>
+            </Button>
           ))}
         </div>
 

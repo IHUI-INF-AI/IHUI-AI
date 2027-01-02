@@ -18,7 +18,7 @@ import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spe
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { Check, CheckCircle2, History, Settings, Sparkles } from 'lucide-react'
-import { Loading, TapTarget, Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -781,7 +781,7 @@ export function ModelSelector({
               const disabled =
                 item.value === 'personal' && !isAdmin && !hasPersonalPoolRoutes(options)
               return (
-                <TapTarget
+                <Button variant="ghost" size="auto" padX="2" padY="1.5"
                   key={item.value}
                   type="button"
                   role="radio"
@@ -816,16 +816,10 @@ export function ModelSelector({
                     if (keep) onChange(keep.value, keep.channel, item.value)
                     else onChange(AUTO_OPTION.value, 'platform', item.value)
                   }}
-                  className={cn(
-                    'flex-1 rounded-md px-2 py-1.5 text-title font-medium transition-colors',
-                    active
-                      ? 'bg-card text-foreground shadow-elevation-sm'
-                      : 'text-muted-foreground hover:text-foreground',
-                    disabled && 'cursor-not-allowed opacity-40 hover:text-muted-foreground',
-                  )}
+                  className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'flex-1 rounded-md text-title font-medium transition-colors', active ? 'bg-card text-foreground shadow-elevation-sm' : 'text-muted-foreground hover:text-foreground', disabled && 'cursor-not-allowed opacity-40 hover:text-muted-foreground', ))}
                 >
                   {item.label}
-                </TapTarget>
+                </Button>
               )
             })}
           </div>

@@ -583,7 +583,7 @@ function XlsxGrid({
     <div ref={gridRef} className="max-h-[420px] overflow-auto" data-testid="xlsx-grid">
       <div className="flex flex-wrap items-center gap-1 bg-muted-soft px-2 py-1">
         {state.book.SheetNames.map((name) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
             key={name}
             type="button"
             data-testid="xlsx-sheet-tab"
@@ -592,15 +592,10 @@ function XlsxGrid({
               setAnchorCell(null)
               setState((prev) => ({ ...prev, active: name }))
             }}
-            className={cn(
-              'rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
-              name === state.active
-                ? 'bg-muted-soft font-medium text-foreground'
-                : 'text-muted-foreground hover:bg-muted',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-badge transition-colors', name === state.active ? 'bg-muted-soft font-medium text-foreground' : 'text-muted-foreground hover:bg-muted', ))}
           >
             {name}
-          </TapTarget>
+          </Button>
         ))}
         <span className="ml-auto flex items-center gap-2 text-size-badge text-muted-foreground">
           {selectedRef && (

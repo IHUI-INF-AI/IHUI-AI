@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Crown, GitCompareArrows, Trophy } from 'lucide-react'
 
-import { Button, SelectableCard, TapTarget } from '@ihui/ui-react'
+import { Button, SelectableCard } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useBestOfStore } from '@/stores/best-of'
 import type { BestOfCandidate } from '@/api/best-of-api'
@@ -143,17 +143,17 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
             {t('diffToggle')}
           </Button>
         )}
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="2" padY="0.5"
           type="button"
           data-testid="best-of-clear"
           onClick={() => {
             clear()
             setAdoptedId(null)
           }}
-          className="rounded-md px-2 py-0.5 text-muted-foreground transition-colors hover:bg-accent"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-muted-foreground transition-colors hover:bg-accent"
         >
           {t('clear')}
-        </TapTarget>
+        </Button>
       </div>
       {displayTask && (
         <p className="line-clamp-2 text-label text-muted-foreground">

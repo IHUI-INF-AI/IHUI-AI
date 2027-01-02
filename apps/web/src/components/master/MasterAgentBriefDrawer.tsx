@@ -177,13 +177,13 @@ export function MasterAgentBriefDrawer({
               <Activity className="h-3.5 w-3.5" aria-hidden />
               {t('recent')}
             </span>
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="1" padY="0.5"
               type="button"
               onClick={() => void load()}
-              className="rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
             >
               {t('refresh')}
-            </TapTarget>
+            </Button>
           </div>
 
           {loading && !runs ? (
@@ -194,13 +194,13 @@ export function MasterAgentBriefDrawer({
           ) : error ? (
             <p className="mt-3 text-size-caption text-master-ink-faint">
               {t('loadError', { reason: error })}
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="1" padY="0.5"
                 type="button"
                 onClick={() => void load()}
-                className="ml-1 rounded-md px-1 py-0.5 underline underline-offset-2 transition hover:text-master-ink"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ml-1 rounded-md .5 underline underline-offset-2 transition hover:text-master-ink"
               >
                 {t('retry')}
-              </TapTarget>
+              </Button>
             </p>
           ) : !definitionId ? (
             <p className="mt-3 text-size-caption leading-6 text-master-ink-faint">

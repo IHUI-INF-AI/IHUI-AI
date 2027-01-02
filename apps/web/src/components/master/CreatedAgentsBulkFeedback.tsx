@@ -5,7 +5,7 @@
 
 import { X } from 'lucide-react'
 
-import { Loading, TapTarget, Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { MasterButton } from './master-button'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
@@ -77,13 +77,13 @@ export function CreatedAgentsBulkBar({ ctx, t }: { ctx: CreatedAgentsCtx; t: Hea
                 )}
               </>
             )}
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2" padY="1"
               type="button"
               onClick={() => ctx.setSelected(new Set())}
-              className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
             >
               {t('clearSelection')}
-            </TapTarget>
+            </Button>
           </>
         )}
         <span className="text-size-caption text-master-ink-faint">{t('bulkNote')}</span>

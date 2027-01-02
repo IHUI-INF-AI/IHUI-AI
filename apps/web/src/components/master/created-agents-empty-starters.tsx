@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Sparkles } from 'lucide-react'
 
-import { QuickActionButton, TapTarget } from '@ihui/ui-react'
+import { Button, QuickActionButton } from '@ihui/ui-react'
 import { agentAvatarStatus, getMasterStarterPromptItems } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
@@ -122,17 +122,17 @@ export function CreatedAgentsEmptyStart({
           {/* 括号里只会是「原因」（后端中文 / 断网 / 稍后重试），主语留在这一句：
               「你自己那份清单」和下面「现成的清单」是两批数据，不点明会分不清哪批没读到。 */}
           {t('listFailedInline', { reason: listError })}
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="1" padY="0.5"
             type="button"
             onClick={() => {
               void ctx.load(false)
               // 两批清单常常一起失败（未登录/断网/限流）：重试一次把现成的也带上，别只修一半。
               if (!unified && ctx.unifiedError) void loadUnified(false)
             }}
-            className="ml-1 rounded-md px-1 py-0.5 underline underline-offset-2 transition hover:text-master-ink"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ml-1 rounded-md .5 underline underline-offset-2 transition hover:text-master-ink"
           >
             {t('retry')}
-          </TapTarget>
+          </Button>
         </p>
       ) : null}
 
@@ -143,13 +143,13 @@ export function CreatedAgentsEmptyStart({
         // 自己那份清单也失败时已由上一行统一提示，不重复堆第二条「没读到」。
         <p className="flex flex-wrap items-center gap-1 text-size-caption text-master-ink-faint">
           {t('startersFailed')}
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="1" padY="0.5"
             type="button"
             onClick={() => void loadUnified(false)}
-            className="rounded-md px-1 py-0.5 underline underline-offset-2 transition hover:text-master-ink"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 underline underline-offset-2 transition hover:text-master-ink"
           >
             {t('retry')}
-          </TapTarget>
+          </Button>
         </p>
       ) : starters.length === 0 ? null : (
         <div className="w-full max-w-[560px]">
@@ -200,14 +200,14 @@ export function CreatedAgentsEmptyStart({
             })}
           </ul>
           {rest > 0 ? (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="1" padY="0.5"
               type="button"
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
-              className="mt-1 rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal mt-1 rounded-md .5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
             >
               {expanded ? t('collapse') : t('expandRest', { count: rest })}
-            </TapTarget>
+            </Button>
           ) : null}
         </div>
       )}

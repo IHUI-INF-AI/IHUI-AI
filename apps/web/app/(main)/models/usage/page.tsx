@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { BarChart3, Clock, DollarSign, Zap } from 'lucide-react'
 
 import {
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -17,7 +18,6 @@ import {
   TooltipContent,
   TooltipTrigger,
   TooltipProvider,
-  TapTarget,
 } from '@ihui/ui-react'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -200,7 +200,7 @@ function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations> }) {
           {RANGE_KEYS.map((key) => (
             <span
               key={key}
-              className="h-7 rounded-md px-3 text-label font-medium text-muted-foreground"
+              className="rounded-md px-3 text-label font-medium text-muted-foreground"
             >
               {t(`usage.ranges.${key}`)}
             </span>
@@ -374,19 +374,14 @@ export default function UsagePage() {
           {RANGE_KEYS.map((key) => {
             const isActive = activeRangeKey === key
             return (
-              <TapTarget
+              <Button variant="ghost" size="xs" padX="3"
                 key={key}
                 type="button"
-                className={cn(
-                  'h-7 rounded-md px-3 text-label font-medium transition-colors',
-                  isActive
-                    ? 'bg-background text-foreground shadow-elevation-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
+                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label font-medium transition-colors', isActive ? 'bg-background text-foreground shadow-elevation-sm' : 'text-muted-foreground hover:text-foreground', ))}
                 onClick={() => setDays(RANGE_DAYS[key])}
               >
                 {t(`usage.ranges.${key}`)}
-              </TapTarget>
+              </Button>
             )
           })}
         </div>

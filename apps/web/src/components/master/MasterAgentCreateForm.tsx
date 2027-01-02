@@ -21,7 +21,7 @@ import { MasterInlineNotice } from './master-inline-notice'
 import { AgentCreateSeedPanel } from './agent-create-seed-panel'
 import { useAgentCreateModel } from './agent-create-model'
 import type { AgentCreateDraft } from './agent-create-types'
-import { Loading, Button, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { masterRoleLabelKey } from './master-role-label-keys'
@@ -124,18 +124,14 @@ export function MasterAgentCreateForm({
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-md p-0.5">
             {(['personal', 'team'] as const).map((value) => (
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="2.5" padY="1"
                 key={value}
                 type="button"
                 onClick={() => setScope(value)}
-                className={`rounded px-2.5 py-1 text-size-caption transition ${
-                  scope === value
-                    ? 'bg-master-soft-3 text-master-ink'
-                    : 'text-master-ink-muted hover:text-master-ink'
-                }`}
+                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded text-size-caption transition ${ scope === value ? 'bg-master-soft-3 text-master-ink' : 'text-master-ink-muted hover:text-master-ink' }`)}
               >
                 {value === 'personal' ? t('scopePersonal') : t('scopeTeam')}
-              </TapTarget>
+              </Button>
             ))}
           </div>
           {scope === 'team' && (

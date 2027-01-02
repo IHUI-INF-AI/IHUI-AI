@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { cn } from '@/lib/utils'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 interface TerminalStatusIndicatorsProps {
   connected: boolean
@@ -64,13 +64,13 @@ export function TerminalStatusIndicators({
       {/* 断连且有错误 → 手动重连按钮 */}
       {wsError && !connected && onReconnect && (
         <Tooltip content={t('terminalPanel.reconnectTitle')}>
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
             type="button"
             onClick={onReconnect}
-            className="pointer-events-auto shrink-0 rounded-md px-1.5 py-0.5 text-size-caption text-foreground hover:bg-accent"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal pointer-events-auto shrink-0 rounded-md .5 text-size-caption text-foreground hover:bg-accent"
           >
             {t('terminalPanel.reconnect')}
-          </TapTarget>
+          </Button>
         </Tooltip>
       )}
 

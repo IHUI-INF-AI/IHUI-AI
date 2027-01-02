@@ -16,7 +16,6 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-  TapTarget,
 } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -357,15 +356,15 @@ export function InlineDiffCard({
               >
                 {t('diffHunk.stageFile')}
               </Button>
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
                 type="button"
                 onClick={unstageFileHunks}
                 disabled={isApplying || partialBusy || stagedHunks.size === 0}
-                className="shrink-0 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal shrink-0 rounded-md .5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 data-testid="diff-unstage-file"
               >
                 {t('diffHunk.unstageFile')}
-              </TapTarget>
+              </Button>
             </>
           )}
           <span className="shrink-0 rounded-md bg-success-tint px-1.5 py-0.5 text-size-badge tabular-nums text-green-600">
@@ -490,14 +489,14 @@ export function InlineDiffCard({
                 ? t('diffComment.targetLine', { line: commentTarget.line })
                 : t('diffComment.targetFile')}
             </span>
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="1" padY="0.5"
               type="button"
               onClick={() => setCommentTarget(null)}
-              className="shrink-0 rounded-md px-1 py-0.5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-accent/40 hover:text-foreground"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal shrink-0 rounded-md .5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-accent/40 hover:text-foreground"
               data-testid="diff-comment-close"
             >
               {t('diffComment.close')}
-            </TapTarget>
+            </Button>
           </div>
           <DiffCommentPanel
             filePath={diffInfo.file_path}

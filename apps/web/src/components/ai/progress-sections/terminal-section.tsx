@@ -321,15 +321,15 @@ const TerminalItem = React.memo(function TerminalItem({ term }: { term: Terminal
               data-testid={`terminal-copy-output-${term.id}`}
             />
             {liveOutput && (
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="1"
                 type="button"
                 onClick={() => clearTerminalOutput(term.id)}
-                className="rounded-md px-1 text-label text-muted-foreground/70 transition-colors hover:bg-accent/60 hover:text-foreground"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-label text-muted-foreground/70 transition-colors hover:bg-accent/60 hover:text-foreground"
                 aria-label={t('terminal.clearLive')}
                 data-testid={`terminal-clear-live-${term.id}`}
               >
                 {t('terminal.clearLive')}
-              </TapTarget>
+              </Button>
             )}
           </div>
           {outputHasAnsi && outputSpans ? (

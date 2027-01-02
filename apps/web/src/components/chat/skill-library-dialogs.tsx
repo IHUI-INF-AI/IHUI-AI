@@ -211,13 +211,13 @@ export function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProp
         className="thin-scroll w-full resize-none rounded-md border border-line-container bg-background px-2 py-1 text-label leading-snug outline-none focus:border-line-focus"
       />
       <div className="flex items-center justify-end gap-1">
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="2" padY="1"
           type="button"
           onClick={onCancel}
-          className="rounded-md px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {t('cancel')}
-        </TapTarget>
+        </Button>
         <Button
           size="default"
           type="button"
@@ -500,13 +500,13 @@ export function AiSkillInvokeDialog({
         </div>
       )}
       <div className="flex items-center justify-end gap-1">
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="2" padY="1"
           type="button"
           onClick={onCancel}
-          className="rounded-md px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {t('invokeBackToList')}
-        </TapTarget>
+        </Button>
         <Button
           size="default"
           type="button"
@@ -582,13 +582,13 @@ export function AiSkillResultDialog({
         </div>
       )}
       <div className="flex items-center justify-end gap-1">
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="2" padY="1"
           type="button"
           onClick={onClose}
-          className="rounded-md px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {t('invokeBackToList')}
-        </TapTarget>
+        </Button>
         {result.ok && onSendToChat && (
           <Button
             type="button"

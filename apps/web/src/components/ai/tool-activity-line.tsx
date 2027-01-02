@@ -22,7 +22,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import type { ConnectorDirection } from '@ihui/shared/chat'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /** 长输出代码块:默认折叠,点击"展开全部/收起"后完整内容可达(D81 第④项,正面解 G-69/D33 截断即丢) */
 export function ActivityCodeBlock({
@@ -50,15 +50,15 @@ export function ActivityCodeBlock({
         <code>{shown}</code>
       </pre>
       {isLong && (
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="1"
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
           data-testid={`${testId}-toggle`}
-          className="rounded-md px-1 text-size-caption text-primary/80 hover:bg-primary/10"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-caption text-primary/80 hover:bg-primary/10"
         >
           {expanded ? t('hideLines') : t('showAllLines')}
-        </TapTarget>
+        </Button>
       )}
     </div>
   )
@@ -77,14 +77,14 @@ export function ActivitySourcesButton({
   const t = useTranslations('taskStatus')
   const label = count && count > 0 ? `${t('sourcesButton')} (${count})` : t('sourcesButton')
   return (
-    <TapTarget
+    <Button variant="ghost" size="auto" padX="1"
       type="button"
       onClick={onClick}
       data-testid={testId}
-      className="rounded-md px-1 text-size-caption text-primary/80 hover:bg-primary/10"
+      className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-caption text-primary/80 hover:bg-primary/10"
     >
       {label}
-    </TapTarget>
+    </Button>
   )
 }
 

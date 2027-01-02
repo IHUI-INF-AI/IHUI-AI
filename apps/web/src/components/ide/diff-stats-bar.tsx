@@ -8,7 +8,7 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 import type { DiffFileStatus } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import { Columns2, Rows2, Plus, Minus, GitCommit } from 'lucide-react'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 export type DiffFilterType = DiffFileStatus | 'all'
 
@@ -77,18 +77,13 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
       {onFilterChange && (
         <div className="flex items-center gap-0.5">
           {FILTER_OPTIONS.map((opt) => (
-            <TapTarget
+            <Button type="button" variant="ghost" size="auto" padX="1.5" padY="0.5"
               key={opt.value}
               onClick={() => onFilterChange(opt.value)}
-              className={cn(
-                'rounded-md px-1.5 py-0.5 transition-colors',
-                filter === opt.value
-                  ? 'bg-muted text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 transition-colors', filter === opt.value ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground', ))}
             >
               <span>{t(opt.labelKey)}</span>
-            </TapTarget>
+            </Button>
           ))}
         </div>
       )}

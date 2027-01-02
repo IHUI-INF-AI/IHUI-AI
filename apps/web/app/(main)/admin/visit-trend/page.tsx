@@ -20,7 +20,7 @@ import type { TrendGranularity, VisitTrendResponse } from './types'
 import { AdminPageContainer, Empty } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { createNumberFormatter } from '@/lib/format'
 
 const FALLBACK: VisitTrendResponse = {
@@ -74,19 +74,14 @@ export default function VisitTrendPage() {
         <div className="flex items-center gap-1 rounded-md bg-muted-soft p-0.5">
           <ArrowDownUp className="h-3.5 w-3.5 text-muted-foreground" />
           {GRANULARITY_OPTS.map((g) => (
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2.5" padY="1"
               key={g.value}
               type="button"
               onClick={() => setGranularity(g.value)}
-              className={cn(
-                'rounded-md px-2.5 py-1 text-label font-medium transition-colors',
-                granularity === g.value
-                  ? 'bg-background text-foreground shadow-elevation-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label font-medium transition-colors', granularity === g.value ? 'bg-background text-foreground shadow-elevation-sm' : 'text-muted-foreground hover:text-foreground', ))}
             >
               {t(g.labelKey)}
-            </TapTarget>
+            </Button>
           ))}
         </div>
       </div>

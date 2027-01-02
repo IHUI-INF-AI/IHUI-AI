@@ -242,17 +242,17 @@ export function ReplyAnnotationLayer({
             >
               {t('save')}
             </Button>
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2" padY="1"
               type="button"
               onClick={() => {
                 setPopover(null)
                 setDraft('')
               }}
-              className="rounded-md px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
               data-testid="annotation-cancel"
             >
               {t('cancel')}
-            </TapTarget>
+            </Button>
           </div>
         </div>
       )}
@@ -350,17 +350,17 @@ export function ReplyAnnotationLayer({
                         >
                           {t('save')}
                         </Button>
-                        <TapTarget
+                        <Button variant="ghost" size="auto" padX="2" padY="1"
                           type="button"
                           onClick={() => {
                             setEditingId(null)
                             setEditDraft('')
                           }}
-                          className="rounded-md px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
+                          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
                           data-testid={`annotation-edit-cancel-${ann.id}`}
                         >
                           {t('cancel')}
-                        </TapTarget>
+                        </Button>
                       </div>
                     </div>
                   )}

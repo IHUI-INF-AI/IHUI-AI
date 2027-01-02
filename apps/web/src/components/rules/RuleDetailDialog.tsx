@@ -172,45 +172,30 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
         </div>
 
         <div className="flex items-center gap-1">
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="2.5" padY="1"
             type="button"
             onClick={() => setTab('stats')}
-            className={cn(
-              'font-[weight:inherit] rounded-md px-2.5 py-1 text-label transition-colors',
-              tab === 'stats'
-                ? 'bg-neutral-200 dark:bg-neutral-800 text-foreground'
-                : 'text-muted-foreground hover:bg-accent',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'font-[weight:inherit] rounded-md text-label transition-colors', tab === 'stats' ? 'bg-neutral-200 dark:bg-neutral-800 text-foreground' : 'text-muted-foreground hover:bg-accent', ))}
           >
             <Activity className="mr-1 inline h-3 w-3" />
             {t('tabStats')}
-          </TapTarget>
-          <TapTarget
+          </Button>
+          <Button variant="ghost" size="auto" padX="2.5" padY="1"
             type="button"
             onClick={() => setTab('history')}
-            className={cn(
-              'font-[weight:inherit] rounded-md px-2.5 py-1 text-label transition-colors',
-              tab === 'history'
-                ? 'bg-neutral-200 dark:bg-neutral-800 text-foreground'
-                : 'text-muted-foreground hover:bg-accent',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'font-[weight:inherit] rounded-md text-label transition-colors', tab === 'history' ? 'bg-neutral-200 dark:bg-neutral-800 text-foreground' : 'text-muted-foreground hover:bg-accent', ))}
           >
             <History className="mr-1 inline h-3 w-3" />
             {t('tabHistoryCount', { n: history.length })}
-          </TapTarget>
-          <TapTarget
+          </Button>
+          <Button variant="ghost" size="auto" padX="2.5" padY="1"
             type="button"
             onClick={() => setTab('predict')}
-            className={cn(
-              'font-[weight:inherit] rounded-md px-2.5 py-1 text-label transition-colors',
-              tab === 'predict'
-                ? 'bg-neutral-200 dark:bg-neutral-800 text-foreground'
-                : 'text-muted-foreground hover:bg-accent',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'font-[weight:inherit] rounded-md text-label transition-colors', tab === 'predict' ? 'bg-neutral-200 dark:bg-neutral-800 text-foreground' : 'text-muted-foreground hover:bg-accent', ))}
           >
             <TrendingUp className="mr-1 inline h-3 w-3" />
             {t('tabPredict')}
-          </TapTarget>
+          </Button>
         </div>
 
         {loading ? (

@@ -5,7 +5,7 @@
 
 import { useTranslations } from 'next-intl'
 
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -130,14 +130,14 @@ export function AgentChatHistoryPanel({
           />
           {sessions.length < sessionsTotal ? (
             <div className="mt-1 rounded-md bg-master-surface px-2 py-1.5 text-center">
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="2" padY="0.5"
                 type="button"
                 disabled={sessionsLoading || sending}
                 onClick={onLoadMore}
-                className="rounded-md px-2 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft disabled:opacity-60"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-caption text-master-ink-muted transition hover:bg-master-soft disabled:opacity-60"
               >
                 {sessionsLoading ? t('sessionLoadingMore') : t('sessionLoadMore')}
-              </TapTarget>
+              </Button>
               <p className="text-size-badge text-master-ink-faint">
                 {t('sessionLoadedCount', { loaded: sessions.length, total: sessionsTotal })}
               </p>

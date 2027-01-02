@@ -322,14 +322,14 @@ function FileRow({
       >
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate">{t('diffReview.renderError')}</span>
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
           type="button"
           onClick={() => (onRetryRender ?? (() => void fetchDiffFiles()))()}
-          className="shrink-0 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal shrink-0 rounded-md .5 transition-colors hover:bg-muted/60"
           data-testid={`diff-render-retry-${file.id}`}
         >
           <span>{t('diffReview.retry')}</span>
-        </TapTarget>
+        </Button>
       </div>
     )
   }

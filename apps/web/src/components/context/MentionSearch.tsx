@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button, Loading, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -86,21 +86,16 @@ export function MentionSearch({
         aria-label={t('mentionTypeAriaLabel')}
       >
         {TYPE_TABS.map((tab) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="2.5" padY="1"
             key={tab.value}
             type="button"
             role="tab"
             aria-selected={activeType === tab.value}
             onClick={() => onTypeChange(tab.value)}
-            className={cn(
-              'whitespace-nowrap min-[768px]:shrink-0 rounded-md px-2.5 py-1 text-label font-medium transition-colors',
-              activeType === tab.value
-                ? 'bg-cta text-cta-foreground'
-                : 'bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'whitespace-nowrap min-[768px]:shrink-0 rounded-md text-label font-medium transition-colors', activeType === tab.value ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground', ))}
           >
             {tc(tab.labelKey)}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 

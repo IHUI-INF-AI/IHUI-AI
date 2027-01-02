@@ -565,21 +565,16 @@ function ConflictPanel({
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1">
         {SOURCE_CHOICES.map((c) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
             key={c}
             type="button"
             onClick={() => onChoose(block.id, c)}
             aria-pressed={choice === c}
-            className={cn(
-              'rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
-              choice === c
-                ? 'bg-muted text-foreground'
-                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-badge transition-colors', choice === c ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground', ))}
             data-testid={`diff-3way-choose-${c}-${block.id}`}
           >
             <span>{labels[CHOICE_LABEL_KEY[c]]}</span>
-          </TapTarget>
+          </Button>
         ))}
       </div>
     </div>
@@ -714,22 +709,22 @@ export function ThreeWayMergeView({
         </span>
         {conflictTotal > 0 && (
           <>
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
               type="button"
               onClick={() => handleChooseAll('ours')}
-              className="rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 transition-colors hover:bg-muted/60 hover:text-foreground"
               data-testid="diff-3way-all-ours"
             >
               <span>{labels.useOurs}</span>
-            </TapTarget>
-            <TapTarget
+            </Button>
+            <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
               type="button"
               onClick={() => handleChooseAll('theirs')}
-              className="rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 transition-colors hover:bg-muted/60 hover:text-foreground"
               data-testid="diff-3way-all-theirs"
             >
               <span>{labels.useTheirs}</span>
-            </TapTarget>
+            </Button>
           </>
         )}
       </div>

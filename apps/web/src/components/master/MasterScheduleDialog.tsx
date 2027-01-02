@@ -22,7 +22,7 @@ import { useTranslations } from 'next-intl'
 import { ChevronRight, Clock, Plus, ShieldCheck, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Loading, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { MasterScheduleComposer } from './MasterScheduleComposer'
 import { MasterScheduleItemRow } from './MasterScheduleItemRow'
 import { useMasterSchedule } from './use-master-schedule'
@@ -180,20 +180,15 @@ function MasterScheduleDialogBody({
                 { key: 'dispatch', label: t('filterDispatch', { count: s.dispatchCount }) },
               ] as const
             ).map((chip) => (
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
                 key={chip.key}
                 type="button"
                 onClick={() => s.setKindFilter(chip.key)}
                 aria-pressed={s.kindFilter === chip.key}
-                className={cn(
-                  'rounded-md px-1.5 py-0.5 text-size-badge transition',
-                  s.kindFilter === chip.key
-                    ? 'bg-master-soft text-master-ink'
-                    : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink',
-                )}
+                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-badge transition', s.kindFilter === chip.key ? 'bg-master-soft text-master-ink' : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink', ))}
               >
                 {chip.label}
-              </TapTarget>
+              </Button>
             ))}
             <span className="ml-auto text-size-badge text-master-ink-subtle">
               {t('soonestFirst')}
@@ -210,17 +205,17 @@ function MasterScheduleDialogBody({
           ) : s.unavailable ? (
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-size-label leading-5 text-master-ink-subtle">{t('unavailable')}</p>
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="2" padY="1"
                 type="button"
                 onClick={() => {
                   s.setItems(null)
                   s.setUnavailable(false)
                   void s.load()
                 }}
-                className="rounded-md border border-line-container px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md border border-line-container text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
               >
                 {t('reload')}
-              </TapTarget>
+              </Button>
             </div>
           ) : s.items && s.items.length === 0 ? (
             <p className="text-size-label leading-5 text-master-ink-subtle">{t('emptyAll')}</p>

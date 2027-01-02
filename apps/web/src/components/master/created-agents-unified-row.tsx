@@ -25,7 +25,7 @@ import { judgeAgentHealth } from './master-agent-health'
 import { healthHintTextOf, healthLabelTextOf } from './master-health-text'
 import { masterAgentSourceLabel } from './master-agent-source'
 import type { UnifiedAgentItem } from './master-types'
-import { Checkbox, TapTarget } from '@ihui/ui-react'
+import { Button, Checkbox } from '@ihui/ui-react'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
 export function UnifiedAgentRow({
@@ -94,14 +94,14 @@ export function UnifiedAgentRow({
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <TapTarget
+              <Button variant="ghost" size="auto"
                 type="button"
                 onClick={() => setBriefOpen(true)}
                 aria-label={t('briefAria', { name: label.title })}
-                className="truncate text-size-label font-semibold text-master-ink underline-offset-2 transition hover:underline"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal truncate text-size-label font-semibold text-master-ink underline-offset-2 transition hover:underline"
               >
                 {label.title}
-              </TapTarget>
+              </Button>
               {isMaster && (
                 <span
                   data-testid="master-self-badge"

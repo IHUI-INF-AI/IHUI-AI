@@ -33,7 +33,7 @@ import {
   type FeedbackSurveyPayload,
   type SurveyAnswer,
 } from '@ihui/shared/chat/element-pack'
-import { Input, TapTarget } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 
 interface FeedbackSurveyCardProps {
   /** 被评价的那条回复的 id(空/空白 ⇒ 判定层拒建载荷,本卡不渲染) */
@@ -104,22 +104,17 @@ export function FeedbackSurveyCard({
 
       <div className="flex flex-wrap gap-1" role="radiogroup" data-feedback-survey-options="true">
         {SURVEY_ANSWERS.map((option) => (
-          <TapTarget
+          <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
             key={option}
             type="button"
             role="radio"
             aria-checked={answer === option}
             data-feedback-answer={option}
             onClick={() => setAnswer(option)}
-            className={cn(
-              'rounded-md px-1.5 py-0.5 text-size-caption transition-colors',
-              answer === option
-                ? 'bg-muted-soft text-primary'
-                : 'bg-muted-soft text-muted-foreground hover:bg-muted hover:text-foreground',
-            )}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-caption transition-colors', answer === option ? 'bg-muted-soft text-primary' : 'bg-muted-soft text-muted-foreground hover:bg-muted hover:text-foreground', ))}
           >
             {t(surveyAnswerKey(option))}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 
@@ -134,29 +129,24 @@ export function FeedbackSurveyCard({
       />
 
       <div className="flex items-center gap-1">
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
           type="button"
           onClick={() => submit(false)}
           disabled={answer === null}
           data-feedback-action="submit"
-          className={cn(
-            'rounded-md px-1.5 py-0.5 text-size-caption transition-colors',
-            answer === null
-              ? 'cursor-not-allowed bg-muted-soft text-muted-foreground/50'
-              : 'bg-muted-soft text-primary hover:bg-primary/25',
-          )}
+          className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-caption transition-colors', answer === null ? 'cursor-not-allowed bg-muted-soft text-muted-foreground/50' : 'bg-muted-soft text-primary hover:bg-primary/25', ))}
         >
           {t(FEEDBACK_SURVEY_STATE.submitKey)}
-        </TapTarget>
+        </Button>
         {/* 可跳过:明确记「未答」而不是假装答过 */}
-        <TapTarget
+        <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
           type="button"
           onClick={() => submit(true)}
           data-feedback-action="dismiss"
-          className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
         >
           {t(FEEDBACK_SURVEY_STATE.dismissKey)}
-        </TapTarget>
+        </Button>
       </div>
     </div>
   )

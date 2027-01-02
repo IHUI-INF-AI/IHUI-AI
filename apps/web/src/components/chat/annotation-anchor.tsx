@@ -31,7 +31,7 @@ import {
   type AnnotationAnchor,
   type AnnotationAnchorState,
 } from '@ihui/shared/chat/annotation-anchors'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 
 /** D22 文本引用事件名(message-input.tsx 消费者监听的同一通道)。 */
 export const ADD_TEXT_REFERENCE_EVENT = 'ihui:add-text-reference'
@@ -225,37 +225,37 @@ export function AnnotationAnchorCapture({
             >
               {t('addToTask')}
             </Button>
-            <TapTarget
+            <Button variant="ghost" size="auto" padX="2" padY="0.5"
               type="button"
               onClick={() => {
                 onDispose?.(anchor)
                 setState((prev) => applyAnchorAction(prev, 'cancel'))
               }}
-              className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
               data-action="cancel"
             >
               {t('cancel')}
-            </TapTarget>
-            <TapTarget
+            </Button>
+            <Button variant="ghost" size="auto" padX="2" padY="0.5"
               type="button"
               onClick={() => {
                 onDispose?.(anchor)
                 setState((prev) => applyAnchorAction(prev, 'delete'))
               }}
-              className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
               data-action="delete"
             >
               {t('delete')}
-            </TapTarget>
+            </Button>
             {canRelabel(state) && state === 'cancelled' ? (
-              <TapTarget
+              <Button variant="ghost" size="auto" padX="2" padY="0.5"
                 type="button"
                 onClick={() => setState((prev) => applyAnchorAction(prev, 'relabel'))}
-                className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
                 data-action="relabel"
               >
                 {t('relabel')}
-              </TapTarget>
+              </Button>
             ) : null}
           </div>
         </>
