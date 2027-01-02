@@ -17,6 +17,7 @@
 import { padNumber } from '@ihui/shared/utils/pad'
 import ExcelJS from 'exceljs'
 import { applyHarmonyExcelFont } from '../utils/excel-font.js'
+import { applyHarmonyXlsxFontPackage } from '../utils/office-xlsx-font.js'
 
 // =============================================================================
 // 类型定义
@@ -154,7 +155,9 @@ export async function exportToExcel(
 
   // -- 写入 Buffer --
   const buffer = await workbook.xlsx.writeBuffer()
-  const buf = Buffer.from(buffer)
+  const patched = applyHarmonyXlsxFontPackage(Buffer.from(buffer))
+  if (!patched) throw new Error('Excel 导出失败：无法写入项目字体主题')
+  const buf = patched
 
   // 设置文件名（用于 StreamingResponse 推断下载名）
   if (filename) {

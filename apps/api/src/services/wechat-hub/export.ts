@@ -14,6 +14,7 @@ import { dbRead } from '../../db/index.js';
 
 import { AppError } from '../../errors/AppError.js';
 import { applyHarmonyExcelFont } from '../../utils/excel-font.js';
+import { applyHarmonyXlsxFontPackage } from '../../utils/office-xlsx-font.js';
 
 import { assertAccountForUser } from './guards.js';
 
@@ -119,7 +120,9 @@ async function buildExcel(rows: ExportMessageRow[]): Promise<string> {
   }
   applyHarmonyExcelFont(sheet)
   const buffer = await workbook.xlsx.writeBuffer()
-  return Buffer.from(buffer as unknown as ArrayBuffer).toString('base64')
+  const patched = applyHarmonyXlsxFontPackage(Buffer.from(buffer as unknown as ArrayBuffer))
+  if (!patched) throw new AppError('微信消息导出失败：无法写入项目字体主题', 500, 'WECHAT_EXPORT_FONT_FAILED')
+  return patched.toString('base64')
 }
 
 /**
