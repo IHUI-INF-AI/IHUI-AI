@@ -9694,6 +9694,250 @@ def test_media_and_annotation_spoken_variants() -> None:
     assert clear("怎么清除标注") is None
 
 
+def test_mouse_directional_display_selection_and_anchor_parsing() -> None:
+    """方向词在屏幕前的“左边屏幕/右边那块屏”按方向选屏，且不污染锚点与边缘语义。"""
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workWidth": 2560,
+        "workHeight": 1344,
+    }
+    right = {
+        "index": 1,
+        "primary": False,
+        "x": 2560,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "workWidth": 1920,
+        "workHeight": 1040,
+    }
+    left = {
+        "index": 2,
+        "primary": False,
+        "x": -1920,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "workWidth": 1920,
+        "workHeight": 1040,
+    }
+    top = {
+        "index": 3,
+        "primary": False,
+        "x": 0,
+        "y": -1080,
+        "width": 1920,
+        "height": 1080,
+        "workWidth": 1920,
+        "workHeight": 1040,
+    }
+    data = {"display": primary, "displays": [primary, right, left, top]}
+    pick = voice_desktop_actions._pick_mouse_target_display
+    rect = voice_desktop_actions._display_work_rect
+    assert pick("把鼠标移到右边屏幕中间", data) == rect(right)
+    assert pick("把鼠标移到左边那块屏幕右上角", data) == rect(left)
+    assert pick("把鼠标移到上面屏幕中间", data) == rect(top)
+    assert pick("把鼠标移到屏幕右边", data) == rect(primary)
+    assert pick(
+        "把鼠标移到左边屏幕中间", {"display": right, "displays": [primary, right, left]}
+    ) == rect(primary)
+
+    def parse(text: str) -> tuple[str | None, tuple[str, int] | None]:
+        anchor = voice_desktop_actions._mouse_position_anchor(text)
+        click = voice_desktop_actions._mouse_position_click_after_anchor(text, anchor)
+        return anchor, click
+
+    assert parse("点击左边屏幕中间") == ("中间", ("left", 1))
+    assert parse("双击右边屏幕左上角") == ("左上", ("left", 2))
+    assert parse("在左边屏幕右边双击") == ("右边", ("left", 2))
+    assert parse("把鼠标移到右边屏幕左边") == ("左边", None)
+    assert voice_desktop_actions._screen_anchor_relocation_spec("移到左边屏幕中间") == (
+        "中间",
+        None,
+    )
+    assert voice_desktop_actions._screen_anchor_relocation_spec("移到右边屏幕左上角") == (
+        "左上",
+        None,
+    )
+
+
+def test_run_desktop_goal_directional_display_selection_uses_real_layout(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workWidth": 2560,
+        "workHeight": 1344,
+    }
+    secondary = {
+        "index": 1,
+        "primary": False,
+        "x": 2560,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "workWidth": 1920,
+        "workHeight": 1040,
+    }
+    current = {"display": primary}
+    actions: list[dict] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return _layout_shot(current["display"], [primary, secondary])
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom_planner(_arguments: dict) -> dict:
+        raise AssertionError("方向选屏口令不应交给快判模型猜坐标")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom_planner)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到右边屏幕中间", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间了。"
+    assert actions[-1] == {
+        "action": "mouse_move",
+        "x": 3520,
+        "y": 520,
+        "absolute": True,
+    }
+
+    current["display"] = secondary
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标移到左边屏幕中间", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标移到屏幕中间了。"
+    assert actions[-1] == {
+        "action": "mouse_move",
+        "x": 1280,
+        "y": 672,
+        "absolute": True,
+    }
+
+    current["display"] = primary
+    asyncio.run(
+        voice_desktop_actions.run_desktop_goal("点击右边屏幕中间", user_id=_USER)
+    )
+    assert actions[-1] == {
+        "action": "mouse_click",
+        "x": 3520,
+        "y": 520,
+        "button": "left",
+        "count": 1,
+    }
+
+
+def test_control_click_leading_counts_accept_spoken_and_digit_forms() -> None:
+    """点两下保存按钮/点3次导出按钮这类前导计数可按控件确定性点击。"""
+    request = voice_desktop_actions._control_action_request
+    assert request("点两下保存按钮") == {
+        "kind": "click_label",
+        "target": "保存按钮",
+        "button": "left",
+        "count": 2,
+    }
+    assert request("点三下保存按钮") == {
+        "kind": "click_label",
+        "target": "保存按钮",
+        "button": "left",
+        "count": 3,
+    }
+    assert request("按两下保存按钮") == {
+        "kind": "click_label",
+        "target": "保存按钮",
+        "button": "left",
+        "count": 2,
+    }
+    assert request("点2次导出按钮") == {
+        "kind": "click_label",
+        "target": "导出按钮",
+        "button": "left",
+        "count": 2,
+    }
+    assert request("点两下") is None
+    assert request("双击三下保存按钮") is None
+
+
+def test_app_name_stacked_suffixes_and_english_launch_activation() -> None:
+    """应用名多层后缀循环剥离，中文/英文启动与激活都回到既有别名与安全校验。"""
+    parse = voice_desktop_actions._app_focus_goal
+    assert parse("打开记事本应用程序窗口") == (
+        {"action": "launch_app", "name": "记事本"},
+        "好了，打开记事本了。",
+    )
+    assert parse("open notepad app") == (
+        {"action": "launch_app", "name": "记事本"},
+        "好了，打开记事本了。",
+    )
+    assert parse("切到记事本应用程序窗口") == (
+        {"action": "activate_window", "window": "记事本"},
+        "好了，切到记事本了。",
+    )
+    assert parse("switch to notepad app") == (
+        {"action": "activate_window", "window": "notepad"},
+        "好了，切到notepad了。",
+    )
+    assert parse("切回文件资源管理器") == (
+        {"action": "activate_window", "window": "文件资源管理器"},
+        "好了，切到文件资源管理器了。",
+    )
+
+
+def test_window_keyboard_clipboard_annotation_remaining_spoken_gaps() -> None:
+    """窗口跨屏分类词、关闭页面对齐 Ctrl+W、剪贴板“一下”与关闭标注均确定性解析。"""
+    window = voice_desktop_actions._window_move_goal
+    assert window("把窗口移到左边那个屏幕") == (
+        {"action": "move_window", "monitor": "left"},
+        "好了，把窗口移到左边的屏幕了。",
+    )
+    assert window("把窗口移到右边那一块显示器") == (
+        {"action": "move_window", "monitor": "right"},
+        "好了，把窗口移到右边的屏幕了。",
+    )
+
+    keyboard = voice_desktop_actions._keyboard_shortcut_goal
+    for text in ("关闭当前页面", "关掉页面", "关闭网页"):
+        assert keyboard(text) == (
+            {"action": "keyboard_hotkey", "keys": ["Ctrl", "W"]},
+            "好了，关闭当前页面了。",
+        ), text
+    assert keyboard("切换到上一页") is None
+
+    clipboard = voice_desktop_actions._clipboard_goal
+    assert clipboard("帮我复制一下到剪贴板：hello world") == (
+        {"action": "clipboard_set", "content": "hello world"},
+        "好了，复制到剪贴板了。",
+    )
+    assert clipboard("复制“你好世界”到系统剪贴板里") == (
+        {"action": "clipboard_set", "content": "你好世界"},
+        "好了，复制到剪贴板了。",
+    )
+    assert clipboard("复制一下到剪贴板") is None
+
+    clear = voice_desktop_actions._annotation_clear_goal
+    for text in ("关闭一下标注", "把屏幕上的标注关掉", "关掉屏幕标注"):
+        assert clear(text) == (
+            {"action": "overlay_clear"},
+            "好了，清除屏幕标注了。",
+        ), text
+    assert clear("怎么关闭标注") is None
+
+
 
 
 

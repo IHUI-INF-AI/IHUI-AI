@@ -4128,6 +4128,12 @@ def _match_mouse_position_anchor(compact: str) -> tuple[str, str] | None:
     return None
 
 
+# 方向选屏短语(方向词必须在前,如“左边屏幕/右侧显示器/上面那块屏”);
+# “屏幕右边”是当前屏右边缘,不能被它匹配。
+_DISPLAY_DIRECTION_SELECTOR_RE = re.compile(
+    r"(?:最)?(?P<dir>左|右|上|下)(?:边|侧|面|方)?的?"
+    r"(?:(?:那|这)(?:一)?(?:块|台|个))?(?:屏幕|显示器|屏)的?"
+)
 _SCREEN_ANCHOR_SCOPE_NOISE_RE = re.compile(
     r"(?:主屏幕|副屏幕|主显示器|副显示器|第二块屏|第二显示器|另一块屏|另一个屏|"
     r"主屏|副屏|第二屏|显示器|屏幕上|屏幕里|屏幕中|屏幕|区域|位置|地方|的)"
@@ -4161,6 +4167,8 @@ def _screen_anchor_relocation_spec(goal: str) -> tuple[str, tuple[str, int] | No
     if not verb_match:
         return None
     remainder = stripped[verb_match.end() :]
+    # 方向选屏短语先摘掉,避免“左边屏幕右边”里的方向词抢在锚点“右边”前命中。
+    remainder = _DISPLAY_DIRECTION_SELECTOR_RE.sub("", remainder)
     matched = _match_mouse_position_anchor(remainder)
     if matched is None:
         return None
@@ -4204,6 +4212,8 @@ def _screen_anchor_click_spec(goal: str) -> tuple[str, str, int] | None:
     stripped = _strip_action_connectors(_strip_polite_prefixes(compact))
     while stripped.startswith(("在", "于")) and len(stripped) > 1:
         stripped = stripped[1:]
+    # 先摘方向选屏短语,使“点击左边屏幕右边”按“右边”锚点解析且不残留“左边”。
+    stripped = _DISPLAY_DIRECTION_SELECTOR_RE.sub("", stripped)
     matched = _match_mouse_position_anchor(stripped)
     if matched is None:
         return None
@@ -4644,6 +4654,14 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "关掉这个标签页": (("Ctrl", "W"), "关闭当前标签页了"),
     "关闭当前标签": (("Ctrl", "W"), "关闭当前标签页了"),
     "关闭标签": (("Ctrl", "W"), "关闭当前标签页了"),
+    "关闭当前页面": (("Ctrl", "W"), "关闭当前页面了"),
+    "关闭这个页面": (("Ctrl", "W"), "关闭当前页面了"),
+    "关掉这个页面": (("Ctrl", "W"), "关闭当前页面了"),
+    "关闭页面": (("Ctrl", "W"), "关闭当前页面了"),
+    "关掉页面": (("Ctrl", "W"), "关闭当前页面了"),
+    "关闭当前网页": (("Ctrl", "W"), "关闭当前页面了"),
+    "关闭网页": (("Ctrl", "W"), "关闭当前页面了"),
+    "关掉网页": (("Ctrl", "W"), "关闭当前页面了"),
     "历史记录": (("Ctrl", "H"), "打开历史记录了"),
     "浏览历史": (("Ctrl", "H"), "打开历史记录了"),
     "history": (("Ctrl", "H"), "打开历史记录了"),
@@ -5127,7 +5145,7 @@ def _keyboard_shortcut_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     if alias is None:
         unprefixed = _strip_keyboard_switch_prefix(compact)
         if unprefixed != compact and unprefixed.startswith(
-            ("上一个", "下一个", "上一", "下一", "最后一个")
+            ("上一个", "下一个", "上一标签", "下一标签", "最后一个")
         ):
             alias = _KEYBOARD_HOTKEY_ALIASES.get(unprefixed)
     if alias is not None:
@@ -5279,9 +5297,8 @@ _WINDOW_MONITOR_RE = re.compile(
     r"主屏幕|主显示屏|主显示器|主屏"
     r"|下一块屏幕|下一块屏|下一块显示器|下一个显示器|下一台显示器|下一屏"
     r"|上一块屏幕|上一块屏|上一块显示器|上一个显示器|上一台显示器|上一屏"
-    r"|左边(?:的)?(?:那块|这块|那台|这台)?(?:屏幕|显示器)"
-    r"|右边(?:的)?(?:那块|这块|那台|这台)?(?:屏幕|显示器)"
-    r"|左侧屏幕|左侧显示器|右侧屏幕|右侧显示器"
+    r"|(?:左边|左面|左侧|左方)(?:的)?(?:(?:那|这)(?:一)?(?:块|台|个))?(?:屏幕|显示器|屏)"
+    r"|(?:右边|右面|右侧|右方)(?:的)?(?:(?:那|这)(?:一)?(?:块|台|个))?(?:屏幕|显示器|屏)"
     r"|第?[0-9一二三四五六七八九十]+(?:块|台|号|个)?(?:屏|屏幕|显示器)"
     r"|(?:屏幕|显示器)(?:[0-9]+|[一二三四五六七八九十]+)"
     r")(?:去|上)?(?:一下)?$"
@@ -5661,6 +5678,28 @@ _APP_ACTIVATE_BLOCK_NAMES = frozenset(
 )
 
 
+def _strip_app_name_suffixes(value: str) -> str:
+    """循环剥离叠加的应用类别后缀,如“记事本应用程序窗口”“notepad app”。"""
+    text = str(value or "").strip()
+    changed = True
+    while changed and text:
+        changed = False
+        for suffix in ("窗口", "应用", "软件", "程序"):
+            if text.endswith(suffix) and len(text) > len(suffix):
+                text = text[: -len(suffix)].strip()
+                changed = True
+                break
+        if changed:
+            continue
+        lower = text.lower()
+        for suffix in (" application", " app", " program"):
+            if lower.endswith(suffix) and len(text) > len(suffix):
+                text = text[: -len(suffix)].strip()
+                changed = True
+                break
+    return text
+
+
 def _app_focus_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     """识别“打开内置安全应用/切到某个窗口”口令,复用既有 launch_app / activate_window。"""
     raw = _normalize_text(goal).strip().rstrip("。.!！?？,，;；~～")
@@ -5706,7 +5745,7 @@ def _app_focus_goal(goal: str) -> tuple[dict[str, Any], str] | None:
             alias_key = re.sub(r"\s+", " ", alias_key)
         canonical = _APP_LAUNCH_ALIASES.get(alias_key)
         if canonical is None:
-            trimmed_key = re.sub(r"(?:应用|软件|程序|窗口)$", "", alias_key).strip()
+            trimmed_key = _strip_app_name_suffixes(alias_key)
             if trimmed_key != alias_key:
                 canonical = _APP_LAUNCH_ALIASES.get(trimmed_key)
         if canonical is None:
@@ -5727,9 +5766,7 @@ def _app_focus_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     if name_raw is None:
         return None
     name = name_raw.lstrip(" :：").strip().strip("“”\"'‘’")
-    for suffix in ("窗口", "应用", "软件", "程序"):
-        if name.endswith(suffix) and len(name) > len(suffix):
-            name = name[: -len(suffix)].strip()
+    name = _strip_app_name_suffixes(name)
     if (
         not name
         or len(name) > 24
@@ -5844,6 +5881,25 @@ _CONTROL_ORDINAL_RE = re.compile(
 _CONTROL_TRAILING_COUNT_RE = re.compile(
     r"(?P<count>两下|二下|2下|两次|二次|2次|三下|3下|三次|3次|一下|1下|一次|1次)$"
 )
+_CONTROL_LEADING_COUNT_RE = re.compile(
+    r"^(?P<count>两下|二下|2下|两次|二次|2次|三下|3下|三次|3次|一下|1下|一次|1次)\s*"
+)
+_CONTROL_CLICK_COUNT_VALUE = {
+    "一下": 1,
+    "1下": 1,
+    "一次": 1,
+    "1次": 1,
+    "两下": 2,
+    "二下": 2,
+    "2下": 2,
+    "两次": 2,
+    "二次": 2,
+    "2次": 2,
+    "三下": 3,
+    "3下": 3,
+    "三次": 3,
+    "3次": 3,
+}
 
 
 def _clean_control_utterance(goal: str) -> str:
@@ -5956,16 +6012,17 @@ def _control_action_request(goal: str) -> dict[str, Any] | None:
         tail = re.sub(r"^一下\s*", "", tail).strip()
         tail = re.sub(r"[吧呗嘛啊呀哦哈]+$", "", tail).strip()
         count = 2 if "双击" in verb or "两击" in verb else 3 if "三击" in verb else 1
+        leading = _CONTROL_LEADING_COUNT_RE.match(tail)
+        if leading:
+            extra = _CONTROL_CLICK_COUNT_VALUE.get(leading.group("count"), 1)
+            tail = tail[leading.end() :].strip()
+            if extra != 1:
+                if count != 1 and count != extra:
+                    return None
+                count = extra
         trailing = _CONTROL_TRAILING_COUNT_RE.search(tail)
         if trailing:
-            raw_count = trailing.group("count")
-            extra = (
-                2
-                if raw_count in ("两下", "二下", "2下", "两次", "二次", "2次")
-                else 3
-                if raw_count in ("三下", "3下", "三次", "3次")
-                else 1
-            )
+            extra = _CONTROL_CLICK_COUNT_VALUE.get(trailing.group("count"), 1)
             tail = tail[: trailing.start()].strip()
             if extra != 1:
                 if count != 1 and count != extra:
@@ -6354,13 +6411,13 @@ _CLIPBOARD_WRITE_FROM_RE = re.compile(
     r"(?:[:：](?P<tail>.+))?$"
 )
 _CLIPBOARD_WRITE_TO_RE = re.compile(
-    r"^(?:复制|拷贝|写入|写到|放进|放到|存进|存到)"
+    r"^(?:复制|拷贝|写入|写到|放进|放到|存进|存到)(?:一下)?"
     r"(?:到|进|入|在)?(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
     r"[\s:：]*(?P<content>.+)$"
 )
 # 口语里动词在前、内容在中间的说法：“复制你好到剪贴板 / 拷贝一下这段内容进剪贴板”。
 _CLIPBOARD_WRITE_VERB_FIRST_RE = re.compile(
-    r"^(?:复制|拷贝|写入|写到)(?:一下)?(?P<content>.+?)(?:到|进|入)(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?$"
+    r"^(?:复制|拷贝|写入|写到)(?:一下)?(?!一下(?:到|进|入))(?P<content>.+?)(?:到|进|入)(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?$"
 )
 _CLIPBOARD_SENSITIVE_HINT_RE = re.compile(
     r"密码|口令|验证码|私钥|助记词|银行卡|信用卡|password|passwd|token|secret|bearer|api[_-]?key",
@@ -6588,6 +6645,16 @@ _ANNOTATION_CLEAR_PHRASES = frozenset(
         "屏幕标注清除",
         "屏幕标注清空",
         "清除屏幕上的标注",
+        "关闭标注",
+        "关掉标注",
+        "关闭屏幕标注",
+        "关掉屏幕标注",
+        "把标注关闭",
+        "把标注关掉",
+        "把屏幕标注关闭",
+        "把屏幕标注关掉",
+        "把屏幕上的标注关闭",
+        "把屏幕上的标注关掉",
     )
 )
 
@@ -6603,7 +6670,7 @@ def _annotation_clear_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     text = _strip_action_connectors(_strip_polite_prefixes(text)).strip()
     text = re.sub(r"\s+", "", text)
     text = _KEYBOARD_TAIL_PARTICLE_RE.sub("", text).strip()
-    text = re.sub(r"(清除|清掉|取消|去掉|删除|删掉|擦掉)一下", r"\1", text)
+    text = re.sub(r"(清除|清掉|取消|去掉|删除|删掉|擦掉|关闭|关掉)一下", r"\1", text)
     if text not in _ANNOTATION_CLEAR_PHRASES:
         return None
     return ({"action": "overlay_clear"}, "好了，清除屏幕标注了。")
@@ -6650,12 +6717,13 @@ def _mouse_position_anchor(goal: str) -> str | None:
             compact,
         ):
             return None
-    matched = _match_mouse_position_anchor(compact)
+    anchor_compact = _DISPLAY_DIRECTION_SELECTOR_RE.sub("", compact)
+    matched = _match_mouse_position_anchor(anchor_compact)
     if matched is None:
         return None
     anchor, word = matched
-    position = compact.find(word)
-    tail = compact[position + len(word) :] if position >= 0 else ""
+    position = anchor_compact.find(word)
+    tail = anchor_compact[position + len(word) :] if position >= 0 else ""
     if not tail or _MOUSE_ANCHOR_PASSIVE_TAIL_RE.fullmatch(tail):
         return anchor
     if _mouse_click_action_from_tail(tail) is not None:
@@ -6674,14 +6742,15 @@ def _mouse_position_click_after_anchor(goal: str, anchor: str | None) -> tuple[s
     if relocation is not None and relocation[0] == anchor:
         return relocation[1]
     compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
-    matched = _match_mouse_position_anchor(compact)
+    anchor_compact = _DISPLAY_DIRECTION_SELECTOR_RE.sub("", compact)
+    matched = _match_mouse_position_anchor(anchor_compact)
     if matched is None or matched[0] != anchor:
         return None
     _anchor_name, word = matched
-    position = compact.find(word)
+    position = anchor_compact.find(word)
     if position < 0:
         return None
-    return _mouse_click_action_from_tail(compact[position + len(word) :])
+    return _mouse_click_action_from_tail(anchor_compact[position + len(word) :])
 
 
 def _as_finite_number(value: Any) -> float | None:
@@ -6715,7 +6784,7 @@ def _display_work_rect(display: dict[str, Any]) -> tuple[float, float, float, fl
 def _pick_mouse_target_display(
     goal: str, data: dict[str, Any]
 ) -> tuple[float, float, float, float] | None:
-    """按口令里的主屏/副屏字样选目标显示器;没点名就跟随前台窗口所在屏。"""
+    """按口令里的主屏/副屏/方向选屏字样选目标显示器;没点名就跟随前台窗口所在屏。"""
     raw_displays = data.get("displays")
     displays = [
         item
@@ -6730,6 +6799,40 @@ def _pick_mouse_target_display(
             chosen = displays[1]
     elif any(word in compact for word in ("主屏", "主屏幕", "主显示器")):
         chosen = next((item for item in displays if item.get("primary")), None)
+    direction_match = _DISPLAY_DIRECTION_SELECTOR_RE.search(compact)
+    if chosen is None and direction_match is not None:
+        direction = direction_match.group("dir")
+        current = data.get("display")
+        if not isinstance(current, dict) or _display_work_rect(current) is None:
+            current = next((item for item in displays if item.get("primary")), None)
+            if current is None and displays:
+                current = displays[0]
+        current_rect = _display_work_rect(current) if isinstance(current, dict) else None
+        if current_rect is not None:
+            current_cx = current_rect[0] + current_rect[2] / 2.0
+            current_cy = current_rect[1] + current_rect[3] / 2.0
+            best_item: dict[str, Any] | None = None
+            best_score: tuple[float, float] | None = None
+            for item in displays:
+                rect = _display_work_rect(item)
+                if rect is None:
+                    continue
+                dx = (rect[0] + rect[2] / 2.0) - current_cx
+                dy = (rect[1] + rect[3] / 2.0) - current_cy
+                if direction == "左" and dx < -1 and abs(dx) >= abs(dy):
+                    score = (-dx, abs(dy))
+                elif direction == "右" and dx > 1 and abs(dx) >= abs(dy):
+                    score = (dx, abs(dy))
+                elif direction == "上" and dy < -1 and abs(dy) >= abs(dx):
+                    score = (-dy, abs(dx))
+                elif direction == "下" and dy > 1 and abs(dy) >= abs(dx):
+                    score = (dy, abs(dx))
+                else:
+                    continue
+                if best_score is None or score < best_score:
+                    best_item = item
+                    best_score = score
+            chosen = best_item
     if chosen is None:
         current = data.get("display")
         if isinstance(current, dict) and _display_work_rect(current) is not None:
