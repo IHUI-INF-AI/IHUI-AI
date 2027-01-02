@@ -961,6 +961,31 @@ _NON_COMPUTER_HOUSEHOLD_RE = re.compile(
 )
 
 
+_WHEEL_NO_DIRECTION_CLARIFY_RE = re.compile(
+    r"^(?:(?:小方|豆包)[\s,，。.!！、;；:：~～]*)?"
+    r"(?:请|帮我|帮忙|麻烦(?:你)?|给我)?\s*"
+    r"(?:轻轻|稍微|微微|慢慢|缓缓)?地?\s*(?:把|将)?\s*(?:这个|当前|整个)?(?:页面|网页|屏幕|内容)"
+    r"(?:轻轻|稍微|微微|慢慢|缓缓)?地?\s*(?:拉动?|划动?|推|滚动?|滑动?|动)(?:一下|一下子|一点|点儿|下)?$"
+    r"|^(?:(?:小方|豆包)[\s,，。.!！、;；:：~～]*)?"
+    r"(?:请|帮我|帮忙|麻烦(?:你)?|给我)?\s*"
+    r"(?:轻轻|稍微|微微|慢慢|缓缓)?地?\s*(?:拉动?|划动?|推|滚动?|滑动?)(?:一下|一下子|一点|点儿|下)?\s*"
+    r"(?:这个|当前|整个)?(?:页面|网页|屏幕|内容)(?:一下|一下子|一点|点儿|下)?$"
+)
+
+
+def _desktop_clarification_goal(goal: str) -> str | None:
+    """识别“轻轻拉一下页面”这类没给方向的滚动口令,先反问一句而不是误走普通聊天。"""
+    clean = _normalize_text(goal)
+    if not clean or len(clean) > MAX_GOAL_CHARS:
+        return None
+    if any(mark in clean for mark in ("?", "？", "吗")):
+        return None
+    compact = re.sub(r"\s+", "", clean)
+    if _WHEEL_NO_DIRECTION_CLARIFY_RE.fullmatch(compact) is None:
+        return None
+    return "你是想往上还是往下滚？说“往上滚两格”或者“往下滚两格”就行。"
+
+
 def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     """保守判断一句话是否像在让 AI 操作桌面,避免每句闲聊都去调快判模型。"""
     clean = _normalize_text(text)
@@ -977,7 +1002,8 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     # 相对方位/相对位移鼠标口令由确定性通道执行,即使句子里没有“移到/移动”等固定动词
     # (如“把鼠标向左移50像素”),也必须进入桌面指令分支而不是回落普通聊天。
     if (
-        _mouse_relative_move(clean) is not None
+        _desktop_clarification_goal(clean) is not None
+        or _mouse_relative_move(clean) is not None
         or _mouse_position_anchor(clean)
         or _mouse_wheel_goal(clean) is not None
         or _mouse_anchor_drag(clean) is not None
@@ -1036,7 +1062,8 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
 def _deterministic_screen_free_goal(goal: str) -> bool:
     """这些确定性口令执行时不使用屏幕文字摘要,语音回合不应先多读一次 UIA 前台窗口。"""
     return bool(
-        _mouse_relative_move(goal) is not None
+        _desktop_clarification_goal(goal) is not None
+        or _mouse_relative_move(goal) is not None
         or _mouse_position_anchor(goal)
         or _mouse_wheel_goal(goal) is not None
         or _mouse_anchor_drag(goal) is not None
@@ -1134,7 +1161,8 @@ def _needs_visual_action_observation(text: str) -> bool:
     # 相对位置/相对位移鼠标口令只需要布局或相对位移本身,由确定性通道直接执行,
     # 不要再为了“屏幕中间”截整屏做视觉识别(一次 OCR 要白等十几秒)。
     if (
-        _mouse_relative_move(clean) is not None
+        _desktop_clarification_goal(clean) is not None
+        or _mouse_relative_move(clean) is not None
         or _mouse_position_anchor(clean)
         or _mouse_wheel_goal(clean) is not None
         or _mouse_anchor_drag(clean) is not None
@@ -5187,6 +5215,25 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "打印一下当前页面": (("Ctrl", "P"), "打印了"),
     "打印一下页面": (("Ctrl", "P"), "打印了"),
     "重新打开刚才关闭的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "撤销刚才那一步": (("Ctrl", "Z"), "撤销了"),
+    "撤销刚才那步": (("Ctrl", "Z"), "撤销了"),
+    "撤销刚才那一步操作": (("Ctrl", "Z"), "撤销了"),
+    "撤销刚才那步操作": (("Ctrl", "Z"), "撤销了"),
+    "恢复刚才关掉的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "恢复刚才关的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "恢复刚才关闭的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "把刚才关掉的标签页打开": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "把刚才关的标签页打开": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "把刚才关掉的网页打开": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "把刚才关的网页打开": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "把刚才关闭的网页打开": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开刚才关掉的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开刚才关的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开刚才关闭的网页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开刚才关掉的网页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开刚关掉的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开刚关闭的标签页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
+    "重新打开刚关掉的网页": (("Ctrl", "Shift", "T"), "重新打开标签页了"),
     "回首页": (("Alt", "Home"), "回到首页了"),
     "回主页": (("Alt", "Home"), "回到首页了"),
     "回到浏览器主页": (("Alt", "Home"), "回到首页了"),
@@ -6722,8 +6769,8 @@ def _typing_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     if box_typing is not None:
         text = f"输入{box_typing.group('body').strip()}"
     box_in_typing = re.fullmatch(
-        r"在(?P<box>搜索框)(?:里|里面|中)"
-        r"(?:输入|打字|键入|敲|写)(?P<body>.+)",
+        r"(?:在|往|到)?(?P<box>搜索框)(?:里|里面|中)"
+        r"(?:输入|键入|打字|打(?!印|开|电话|字)|敲|写)(?P<body>.+)",
         text,
     )
     if box_in_typing is not None:
@@ -7380,26 +7427,38 @@ def _compound_hotkey_allowed(step: dict[str, Any]) -> bool:
     return normalized in _COMPOUND_SAFE_HOTKEYS
 
 
-_COMPOUND_TRAILING_KEY_RE = re.compile(
-    r"^(?P<body>.+?)(?:然后|再|接着)?(?:按一下|按下|按|敲一下|敲|点一下|点)?(?P<key>"
+_COMPOUND_KEY_NAMES = (
     r"回车键|回车|换行|enter|空格键|空格|tab键|tab|制表符|esc键|esc|退格键|退格|backspace"
-    r")(?:一下)?$",
+)
+_COMPOUND_COUNT_PATTERN = r"10|十|一|1|两|二|2|三|3|四|4|五|5|六|6|七|7|八|8|九|9"
+_COMPOUND_COUNT_VALUES = {
+    "一": 1,
+    "1": 1,
+    "两": 2,
+    "二": 2,
+    "2": 2,
+    "三": 3,
+    "3": 3,
+}
+_COMPOUND_TRAILING_KEY_RE = re.compile(
+    r"^(?P<body>.+?)(?:[\s,，、]*(?:然后|再|接着|完成后|完成以后|完成之后|后|之后|以后))*[\s,，、]*"
+    r"(?:按一下|按下|按|敲一下|敲|点一下|点)?(?P<key>"
+    + _COMPOUND_KEY_NAMES
+    + r")(?:一下)?$",
+    re.IGNORECASE,
+)
+_COMPOUND_REPEATED_KEY_RE = re.compile(
+    r"^(?P<body>.+?)(?:[\s,，、]*(?:然后|接着|随后|并且|并|再|完成后|完成以后|完成之后|后|之后|以后))*[\s,，、]*"
+    r"(?:连续|连着|反复|快速|连)?(?:按|敲|点)(?P<count>" + _COMPOUND_COUNT_PATTERN + r")(?:下|次)\s*"
+    r"(?P<key>" + _COMPOUND_KEY_NAMES + r")(?:一下)?$",
     re.IGNORECASE,
 )
 
 
-def _compound_trailing_key_payloads(clause: str) -> list[dict[str, Any]] | None:
-    """把“输入你好按回车/输入你好回车”拆成键入加回车两步,复用既有 keyboard_type/keyboard_press。"""
-    matched = _COMPOUND_TRAILING_KEY_RE.fullmatch(clause)
-    if matched is None:
+def _compound_key_press_payload(key_text: str) -> dict[str, Any] | None:
+    key_text = str(key_text or "").strip()
+    if not key_text:
         return None
-    typing_clause = matched.group("body").strip()
-    if not typing_clause:
-        return None
-    typing = _typing_goal(typing_clause)
-    if typing is None:
-        return None
-    key_text = matched.group("key").strip()
     key_goal = _keyboard_shortcut_goal(f"按一下{key_text}") or _keyboard_explicit_command(
         f"按一下{key_text}"
     )
@@ -7408,7 +7467,44 @@ def _compound_trailing_key_payloads(clause: str) -> list[dict[str, Any]] | None:
     key_payload = dict(key_goal[0])
     if str(key_payload.get("action") or "") != "keyboard_press":
         return None
-    return [dict(typing[0]), key_payload]
+    return key_payload
+
+
+def _compound_trailing_key_payloads(clause: str) -> list[dict[str, Any]] | None:
+    """把“输入你好按回车/按两次回车/连按三次回车”拆成键入加键位动作,复用既有 keyboard_type/keyboard_press。"""
+    normalized = _strip_polite_prefixes(clause).strip().rstrip("。.!！")
+    repeated = _COMPOUND_REPEATED_KEY_RE.fullmatch(normalized)
+    if repeated is not None:
+        typing = _typing_goal(repeated.group("body").strip())
+        if typing is None:
+            return None
+        key_payload = _compound_key_press_payload(repeated.group("key"))
+        if key_payload is None:
+            return None
+        count = _COMPOUND_COUNT_VALUES.get(repeated.group("count"))
+        if count is None:
+            return None
+        steps = [dict(typing[0]), *[dict(key_payload) for _ in range(count)]]
+        if len(steps) > 4:
+            return None
+        for step in steps[:-1]:
+            step.setdefault("delayMs", 150)
+        return steps
+    matched = _COMPOUND_TRAILING_KEY_RE.fullmatch(normalized)
+    if matched is None:
+        return None
+    typing_clause = matched.group("body").strip()
+    if not typing_clause:
+        return None
+    typing = _typing_goal(typing_clause)
+    if typing is None:
+        return None
+    key_payload = _compound_key_press_payload(matched.group("key"))
+    if key_payload is None:
+        return None
+    steps = [dict(typing[0]), key_payload]
+    steps[0].setdefault("delayMs", 150)
+    return steps
 
 
 def _compound_typing_goal(clause: str) -> tuple[dict[str, Any], str] | None:
@@ -7454,8 +7550,11 @@ def _compound_key_between_typing_payloads(clause: str) -> list[dict[str, Any]] |
     normalized = _strip_polite_prefixes(clause).strip().rstrip("。.!！")
     matched = re.fullmatch(
         r"(?P<first>(?:输入|打字|键入|敲|写).+?)"
-        r"(?:[\s,，、]*(?:然后|接着|再|并|后))*[\s,，、]*"
-        r"(?:按一下|按下|按|敲一下|敲|点一下|点)?(?P<key>tab键?|空格键?|回车键?|换行|enter|esc键?|退格键?|backspace)(?:一下)?"
+        r"(?:[\s,，、]*(?:然后|接着|再|并|完成后|完成以后|完成之后|后|之后|以后))*[\s,，、]*"
+        r"(?:(?:连续|连着|反复|快速|连)?(?:按|敲|点)(?P<count>" + _COMPOUND_COUNT_PATTERN + r")(?:下|次)\s*"
+        r"(?P<repeat_key>" + _COMPOUND_KEY_NAMES + r")(?:一下)?"
+        r"|(?:按一下|按下|按|敲一下|敲|点一下|点)?(?P<key>" + _COMPOUND_KEY_NAMES + r")"
+        r"(?:一下|(?P<after_count>" + _COMPOUND_COUNT_PATTERN + r")(?:下|次))?)"
         r"(?:[\s,，、]*(?:再|然后|接着|随后|并|并且))*[\s,，、]*"
         r"(?P<second>(?:输入|打字|键入|敲|写|打).+)",
         normalized,
@@ -7467,18 +7566,26 @@ def _compound_key_between_typing_payloads(clause: str) -> list[dict[str, Any]] |
     second_typing = _compound_typing_goal(matched.group("second").strip())
     if first_typing is None or second_typing is None:
         return None
-    key_text = matched.group("key").strip()
-    key_goal = _keyboard_shortcut_goal(f"按一下{key_text}") or _keyboard_explicit_command(
-        f"按一下{key_text}"
-    )
-    if key_goal is None:
-        return None
-    key_payload = dict(key_goal[0])
-    if str(key_payload.get("action") or "") != "keyboard_press":
+    key_text = (matched.group("repeat_key") or matched.group("key") or "").strip()
+    key_payload = _compound_key_press_payload(key_text)
+    if key_payload is None:
         return None
     if str(key_payload.get("key") or "") not in ("Enter", "Tab", "Space", "Esc", "Backspace"):
         return None
-    steps = [dict(first_typing[0]), key_payload, dict(second_typing[0])]
+    raw_count = matched.group("count") or matched.group("after_count") or ""
+    if raw_count:
+        count = _COMPOUND_COUNT_VALUES.get(raw_count)
+        if count is None:
+            return None
+    else:
+        count = 1
+    steps = [
+        dict(first_typing[0]),
+        *[dict(key_payload) for _ in range(count)],
+        dict(second_typing[0]),
+    ]
+    if len(steps) > 4:
+        return None
     for step in steps[:-1]:
         step.setdefault("delayMs", 150)
     return steps
@@ -7632,6 +7739,9 @@ def _compound_desktop_steps(goal: str) -> list[dict[str, Any]] | None:
         for step in repeat_steps[:-1]:
             step["delayMs"] = 150
         return repeat_steps
+    trailing_steps = _compound_trailing_key_payloads(raw)
+    if trailing_steps is not None and len(trailing_steps) <= 4:
+        return trailing_steps
     newline_steps = _compound_newline_payloads(raw)
     if newline_steps is not None:
         return newline_steps
@@ -8186,6 +8296,18 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "把音量稍微调小": ("VolumeDown", "好了，音量减了一格。"),
     "稍微调小音量": ("VolumeDown", "好了，音量减了一格。"),
     "声音稍微小": ("VolumeDown", "好了，音量减了一格。"),
+    "太安静了": ("VolumeUp", "好了，音量加了一格。"),
+    "太安静": ("VolumeUp", "好了，音量加了一格。"),
+    "太小声了": ("VolumeUp", "好了，音量加了一格。"),
+    "声音关了": ("VolumeMute", "好了，切换静音了。"),
+    "把声音关了": ("VolumeMute", "好了，切换静音了。"),
+    "把系统声音关掉": ("VolumeMute", "好了，切换静音了。"),
+    "恢复声音": ("VolumeMute", "好了，解除静音了。"),
+    "把声音打开": ("VolumeMute", "好了，解除静音了。"),
+    "打开声音": ("VolumeMute", "好了，解除静音了。"),
+    "声音打开": ("VolumeMute", "好了，解除静音了。"),
+    "声音开": ("VolumeMute", "好了，解除静音了。"),
+    "把声音开": ("VolumeMute", "好了，解除静音了。"),
 }
 
 
@@ -9296,6 +9418,9 @@ async def run_desktop_goal(
     from . import mcp_server
     from .agent_security_prefs import security_principal_scope
 
+    clarification = _desktop_clarification_goal(goal)
+    if clarification is not None:
+        return clarification
     payload: dict[str, Any] = {"goal": goal}
     mouse_relative = _mouse_relative_move(goal)
     mouse_anchor = None if mouse_relative is not None else _mouse_position_anchor(goal)
