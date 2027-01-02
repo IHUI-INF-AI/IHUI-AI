@@ -256,6 +256,10 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   private var lastSentMonitor = -1
   private var lastSentInteractive = false
   private var lastSentBitrateMbps = -1.0
+  @Volatile private var lastSentViewHeight = -1
+  // 原生视图短边像素（横竖屏都是 720 这类屏幕短边）：传给被控端收紧编码高度，
+  // 避免手机 720p 屏白白编解码 1080p 再缩回 720p 显示。
+  @Volatile private var viewShortSide = 0
   @Volatile private var touchMode = "direct"
   @Volatile private var lastLatencyMs = -1
   @Volatile private var latencySeq = 0
@@ -542,17 +546,20 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val sentMonitor: Int
     val sentInteractive: Boolean
     val sentBitrate: Double
+    val sentViewHeight: Int
     synchronized(this) {
       sentFps = lastSentFps
       sentWidth = lastSentWidth
       sentMonitor = lastSentMonitor
       sentInteractive = lastSentInteractive
       sentBitrate = lastSentBitrateMbps
+      sentViewHeight = lastSentViewHeight
     }
     // 本连接 onOpen 还没发出首条 start：交给 onOpen 用最新参数发，不能再清队列/重置等待。
     if (sentFps < 0) return@Runnable
     val sameShape = sentFps == streamFps && sentWidth == streamWidth &&
-      sentMonitor == streamMonitor && sentInteractive == interactive
+      sentMonitor == streamMonitor && sentInteractive == interactive &&
+      sentViewHeight == currentViewHeight()
     val bitrateChanged = sentBitrate > 0.0 && kotlin.math.abs(sentBitrate - streamBitrateMbps) > 0.001
     if (!sameShape) {
       beginAwaitingReady()
@@ -743,6 +750,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val w = width
     val h = height
     if (w <= 0 || h <= 0) return
+    val nextShort = minOf(w, h)
+    if (nextShort != viewShortSide) {
+      viewShortSide = nextShort
+      if (interactive && attached && active && lastSentViewHeight > 0 && nextShort != lastSentViewHeight) {
+        scheduleRestart()
+      }
+    }
     if (interactive && cfgW > 0 && cfgH > 0) {
       val scale = minOf(w.toFloat() / cfgW, h.toFloat() / cfgH)
       val vw = (cfgW * scale).toInt().coerceIn(1, w)
@@ -1167,6 +1181,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       lastSentMonitor = -1
       lastSentInteractive = false
       lastSentBitrateMbps = -1.0
+      lastSentViewHeight = -1
     }
     emitFromAny("connecting", 0)
 
@@ -1369,6 +1384,14 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     emitFromAny("idle", 0)
   }
 
+  private fun currentViewHeight(): Int {
+    if (!interactive) return 0
+    val short = viewShortSide
+    if (short > 0) return short
+    val dm = resources.displayMetrics
+    return minOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(0)
+  }
+
   @Synchronized
   private fun sendStart(webSocket: WebSocket, rebuild: Boolean = false) {
     try {
@@ -1377,6 +1400,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       val width = streamWidth
       val monitor = streamMonitor
       val isInteractive = interactive
+      val viewHeight = currentViewHeight()
       val json = JSONObject()
         .put("type", "start")
         .put("codec", "h264")
@@ -1391,6 +1415,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         json.put("cursorMode", "system")
         json.put("direct", p2pLink == "p2p")
         json.put("keyframeReq", true)
+        // 被控端按这个显示高度换算出刚好覆盖本机画面的编码分辨率（720p 手机→1280x720）。
+        if (viewHeight > 0) json.put("viewHeight", viewHeight)
       }
       if (rebuild) json.put("rebuild", true)
       webSocket.send(json.toString())
@@ -1399,6 +1425,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       lastSentMonitor = monitor
       lastSentInteractive = isInteractive
       lastSentBitrateMbps = bitrate
+      lastSentViewHeight = viewHeight
     } catch (e: Throwable) {
       Log.w(TAG, "send start failed: ${e.message}")
     }
@@ -2104,7 +2131,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           // 若只是还没等到 ready，8 秒仍无任何解码配置也重连一次，避免一直转圈假等待。
           checkFrameStall(SystemClock.elapsedRealtime())
           try {
-            drain(c, 0)
+            // 解码完成立刻出队：阻塞等最多 3ms（有输出立即醒），不再固定 wait(4) 睡 4ms 才回来收帧。
+            drain(c, 3_000)
             publishFps()
           } catch (e: MediaCodec.CodecException) {
             Log.w(TAG, "drain codec error: ${e.message}")
@@ -2131,7 +2159,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           val inIdx = c.dequeueInputBuffer(4_000)
           if (inIdx < 0) {
             synchronized(lock) { queue.addFirst(f) }
-            drain(c, 0)
+            drain(c, 3_000)
             publishFps()
             continue
           }
@@ -2168,7 +2196,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
               if (f.key) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0,
             )
           }
-          drain(c, 0)
+          // 送帧后最多阻塞 3ms 等解码输出（有输出立刻返回），避免先睡 4ms 再收帧白加几毫秒。
+          drain(c, 3_000)
           publishFps()
         } catch (e: MediaCodec.CodecException) {
           Log.w(TAG, "decode codec error: ${e.message}")

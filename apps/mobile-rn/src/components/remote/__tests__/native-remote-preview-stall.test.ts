@@ -549,6 +549,14 @@ describe('原生远控公网中继卡流恢复', () => {
     // 解码完成立刻上屏，不再用应用层 parkNanos 60Hz 节拍攒出几十毫秒队列
     expect(source).not.toContain('LockSupport.parkNanos')
     expect(source).toContain('c.releaseOutputBuffer(outIdx, true)\n          onRendered()')
+    // 把实际显示画面高度带给被控端，让手机 720p 屏按 1280x720 编解码而不是 1080p 再缩回
+    expect(source).toContain('private fun currentViewHeight(): Int')
+    expect(source).toContain('json.put("viewHeight", viewHeight)')
+    expect(source).toContain('lastSentViewHeight = viewHeight')
+    expect(source).toContain('sentViewHeight == currentViewHeight()')
+    // 解码输出最多阻塞等 3ms（有输出立即醒），不再先睡固定 4ms 再回来收帧
+    expect(source).not.toContain('drain(c, 0)')
+    expect(source.match(/drain\(c, 3_000\)/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

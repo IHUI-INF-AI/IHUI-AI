@@ -101,8 +101,27 @@ class P2PDefaultTests(unittest.TestCase):
         source = inspect.getsource(host)
         # 首次起流与异常自动重建两条采集管线创建路径都要用归一化后的有效宽度，
         # 否则自动重建仍会把「原画」原始 width=0 当成独立规格。
-        self.assertEqual(source.count("width_effective = effective_encode_width(req_width)"), 2)
+        self.assertEqual(source.count("width_effective = effective_view_encode_width("), 2)
         self.assertEqual(source.count("width_effective,"), 4)
+
+    def test_view_height_caps_encode_width_to_visible_pixels(self) -> None:
+        # 手机 1612x720 横屏里 16:9 画面只有 1280x720，不能再编解码 1080p 再缩回显示。
+        self.assertEqual(host.effective_view_encode_width(1920, 720, 2560, 1440, 1920, 1920), 1280)
+        # 原画(width=0)也受显示高度约束；大屏/平板高度足够时仍保留 1080p 封顶。
+        self.assertEqual(host.effective_view_encode_width(0, 720, 2560, 1440, 1920, 1920), 1280)
+        self.assertEqual(host.effective_view_encode_width(1920, 1080, 2560, 1440, 1920, 1920), 1920)
+        self.assertEqual(host.effective_view_encode_width(1920, 1600, 2560, 1440, 1920, 1920), 1920)
+        # 16:10 屏按实际宽高比换算，宽度取偶数；未传/非法 viewHeight 或屏幕尺寸未知保持旧行为。
+        self.assertEqual(host.effective_view_encode_width(1920, 900, 1920, 1080, 1920, 1920), 1600)
+        self.assertEqual(host.effective_view_encode_width(1920, 0, 2560, 1440, 1920, 1920), 1920)
+        self.assertEqual(host.effective_view_encode_width(1920, None, 2560, 1440, 1920, 1920), 1920)
+        self.assertEqual(host.effective_view_encode_width(1920, 720, 0, 0, 1920, 1920), 1920)
+        # 显式关闭宽度封顶且原画不缩放的旧语义不变。
+        self.assertEqual(host.effective_view_encode_width(0, 720, 2560, 1440, 0, 1920), 0)
+        source = inspect.getsource(host.run)
+        self.assertIn('event.get("viewHeight")', source)
+        self.assertIn('"view_height": req_view_height', source)
+        self.assertIn('spec.get("view_height")', source)
 
     def test_p2p_drain_wakes_immediately_when_unit_enters_outbox(self) -> None:
         # 空队列不再 sleep(3ms) 轮询：新分片入队必须当场置位事件，帧边界零等待。
