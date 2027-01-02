@@ -198,11 +198,13 @@ async function requestFcmAccessToken(now: number): Promise<string | null> {
     body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
   })
   if (!resp.ok) return null
-  const data = (await resp.json()) as { access_token?: string }
+  const data = (await resp.json()) as { access_token?: string; expires_in?: number }
   if (!data.access_token) return null
+  const expiresIn = Number(data.expires_in)
+  const ttlMs = (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600) * 1000
   cachedFcmAccessToken = {
     token: data.access_token,
-    expireAt: now + 3600 * 1000,
+    expireAt: now + ttlMs,
   }
   return data.access_token
 }
@@ -275,7 +277,7 @@ async function sendFcm(target: PushTarget, message: PushMessage): Promise<PushRe
       if (!resp.ok) {
         const errText = await resp.text()
         if (resp.status === 401 && attempt === 0) {
-          cachedFcmAccessToken = null
+          if (cachedFcmAccessToken?.token === accessToken) cachedFcmAccessToken = null
           continue
         }
         return { provider: 'fcm', success: false, error: `FCM ${resp.status}: ${errText}` }
@@ -346,7 +348,7 @@ async function getGetuiAuthToken(): Promise<string | null> {
   }
   if (getuiAuthTokenInFlight) return getuiAuthTokenInFlight
   const pending = requestGetuiAuthToken().finally(() => {
-    getuiAuthTokenInFlight = null
+    if (getuiAuthTokenInFlight === pending) getuiAuthTokenInFlight = null
   })
   getuiAuthTokenInFlight = pending
   return pending
@@ -620,7 +622,7 @@ async function sendHuawei(target: PushTarget, message: PushMessage): Promise<Pus
       }
       const code = String(data.code ?? '')
       if (HUAWEI_AUTH_EXPIRED_CODES.has(code) && attempt === 0) {
-        cachedHuaweiAccessToken = null
+        if (cachedHuaweiAccessToken?.token === accessToken) cachedHuaweiAccessToken = null
         await new Promise((resolve) => setTimeout(resolve, 1000))
         continue
       }
@@ -679,10 +681,7 @@ let cachedHuaweiHarmonyJwt: { token: string; expireAt: number } | null = null
 export function isHuaweiHarmonyPushConfigured(): boolean {
   return Boolean(
     env.HUAWEI_HARMONY_PUSH_PROJECT_ID &&
-    (env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON ||
-      env.HUAWEI_HARMONY_PUSH_TOKEN ||
-      (env.HUAWEI_HARMONY_PUSH_APP_ID && env.HUAWEI_HARMONY_PUSH_APP_SECRET) ||
-      (env.HUAWEI_PUSH_APP_ID && env.HUAWEI_PUSH_APP_SECRET)),
+    (env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON || env.HUAWEI_HARMONY_PUSH_TOKEN),
   )
 }
 
@@ -827,7 +826,8 @@ async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Prom
       return {
         provider: 'huawei-harmony',
         success: false,
-        error: 'Huawei Harmony access token 获取失败（检查 HarmonyOS 应用 OAuth 凭据）',
+        error:
+          'Huawei Harmony access token 获取失败（检查 HarmonyOS 推送服务账号 JWT 或静态令牌配置）',
       }
     }
 

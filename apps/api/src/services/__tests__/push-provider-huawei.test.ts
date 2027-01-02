@@ -529,5 +529,20 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
     expect(auths).toHaveLength(2)
     expect(auths[0]).not.toBe(auths[1])
   })
+
+  it('仅配置 OAuth AppId/Secret 不算已配置，必须提供服务账号 JWT 或静态令牌', async () => {
+    env.HUAWEI_HARMONY_PUSH_PROJECT_ID = '461323198430636223'
+    env.HUAWEI_HARMONY_PUSH_APP_ID = 'harmony-app-id'
+    env.HUAWEI_HARMONY_PUSH_APP_SECRET = 'harmony-app-secret'
+    env.HUAWEI_PUSH_APP_ID = '115751745'
+    env.HUAWEI_PUSH_APP_SECRET = 'app-level-secret'
+    delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
+    delete env.HUAWEI_HARMONY_PUSH_TOKEN
+    vi.resetModules()
+    const { isHuaweiHarmonyPushConfigured } = await import('../push-provider.js')
+    expect(isHuaweiHarmonyPushConfigured()).toBe(false)
+    env.HUAWEI_HARMONY_PUSH_TOKEN = 'harmony-jwt'
+    expect(isHuaweiHarmonyPushConfigured()).toBe(true)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
