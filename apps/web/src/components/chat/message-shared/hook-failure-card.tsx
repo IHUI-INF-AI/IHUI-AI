@@ -61,6 +61,13 @@ const TONE_BORDER: Record<HookTone, string> = {
   danger: 'bg-destructive-soft',
 }
 
+/** 动作类型 → 词包静态字面量键(避免模板拼接键) */
+const ACTION_LABEL_KEY: Record<HookFailureAction, 'action.none' | 'action.retry' | 'action.inspect'> = {
+  none: 'action.none',
+  retry: 'action.retry',
+  inspect: 'action.inspect',
+}
+
 const TONE_TEXT: Record<HookTone, string> = {
   neutral: 'text-muted-foreground',
   info: 'text-sky-600 dark:text-sky-500',
@@ -289,7 +296,7 @@ function HookFailureRow({
 
           >
             <Wrench className="h-3 w-3" aria-hidden="true" />
-            <span>{t(`action.${knownAction}`)}</span>
+            <span>{t(ACTION_LABEL_KEY[knownAction])}</span>
           </Button>
         </div>
       ) : null}
