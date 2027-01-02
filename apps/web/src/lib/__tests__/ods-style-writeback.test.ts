@@ -114,7 +114,7 @@ describe('ods/xls 写回样式保留', () => {
     expect(sharedBook.Sheets['数据']?.['C2']?.f).toBe('SUM(A2:B2)')
     expect(await readOdsContent(shared!)).toContain('table:formula="of:=SUM([.A2:.B2])"')
 
-    const targetSheet = `<table:table table:name="目标"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="7"><text:p>7</text:p></table:table-cell></table:table-row></table:table><table:table table:name="明细 表"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="9"><text:p>9</text:p></table:table-cell></table:table-row><table:table-row><table:table-cell office:value-type="float" office:value="10"><text:p>10</text:p></table:table-cell></table:table-row></table:table><table:table table:name="O'Brien"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="11"><text:p>11</text:p></table:table-cell></table:table-row></table:table><table:table table:name="A.B"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="12"><text:p>12</text:p></table:table-cell></table:table-row></table:table>`
+    const targetSheet = `<table:table table:name="目标"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="7"><text:p>7</text:p></table:table-cell></table:table-row></table:table><table:table table:name="明细 表"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="9"><text:p>9</text:p></table:table-cell></table:table-row><table:table-row><table:table-cell office:value-type="float" office:value="10"><text:p>10</text:p></table:table-cell></table:table-row></table:table><table:table table:name="O'Brien"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="11"><text:p>11</text:p></table:table-cell></table:table-row></table:table><table:table table:name="A.B"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="12"><text:p>12</text:p></table:table-cell></table:table-row></table:table><table:table table:name="A!B"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="13"><text:p>13</text:p></table:table-cell></table:table-row></table:table><table:table table:name="A$B"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="14"><text:p>14</text:p></table:table-cell></table:table-row></table:table><table:table table:name="A;B"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="15"><text:p>15</text:p></table:table-cell></table:table-row></table:table>`
     const cross = await patchSheetJsWorkbook(await makeStyledOds(targetSheet), 'ods', {
       structure: { rename: [], add: [], delete: [] },
       cells: [
@@ -124,6 +124,9 @@ describe('ods/xls 写回样式保留', () => {
         { sheet: '数据', ref: 'C1', input: { kind: 'formula', value: "=SUM('明细 表'!A1:A2)" } },
         { sheet: '数据', ref: 'C3', input: { kind: 'formula', value: "='O''Brien'!A1+1" } },
         { sheet: '数据', ref: 'D3', input: { kind: 'formula', value: "='A.B'!A1+2" } },
+        { sheet: '数据', ref: 'E3', input: { kind: 'formula', value: "='A!B'!A1+1" } },
+        { sheet: '数据', ref: 'F3', input: { kind: 'formula', value: "='A$B'!A1+2" } },
+        { sheet: '数据', ref: 'G3', input: { kind: 'formula', value: "='A;B'!A1+3" } },
       ],
       merges: [],
     })
@@ -135,6 +138,9 @@ describe('ods/xls 写回样式保留', () => {
     expect(crossContent).toContain(`table:formula="of:=SUM([$'明细 表'.A1:.A2])"`)
     expect(crossContent).toContain(`table:formula="of:=[$'O''Brien'.A1]+1"`)
     expect(crossContent).toContain(`table:formula="of:=[$'A.B'.A1]+2"`)
+    expect(crossContent).toContain(`table:formula="of:=[$'A!B'.A1]+1"`)
+    expect(crossContent).toContain(`table:formula="of:=[$'A$B'.A1]+2"`)
+    expect(crossContent).toContain(`table:formula="of:=[$'A;B'.A1]+3"`)
     expect(crossContent).toContain('#ff0000')
     expect(crossContent).toContain('fo:font-weight="bold"')
     const crossBook = await readSpreadsheetWorkbook(cross!, 'ods')
@@ -144,6 +150,9 @@ describe('ods/xls 写回样式保留', () => {
     expect(crossBook.Sheets['数据']?.['C1']?.f).toBe("SUM('明细 表'!A1:A2)")
     expect(crossBook.Sheets['数据']?.['C3']?.f).toBe("'O''Brien'!A1+1")
     expect(crossBook.Sheets['数据']?.['D3']?.f).toBe("'A.B'!A1+2")
+    expect(crossBook.Sheets['数据']?.['E3']?.f).toBe("'A!B'!A1+1")
+    expect(crossBook.Sheets['数据']?.['F3']?.f).toBe("'A$B'!A1+2")
+    expect(crossBook.Sheets['数据']?.['G3']?.f).toBe("'A;B'!A1+3")
 
     // 数组常量按 OpenFormula 矩阵写法原地写回并保留样式
     const arrayConst = await patchSheetJsWorkbook(original, 'ods', {

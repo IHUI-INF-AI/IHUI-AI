@@ -154,12 +154,21 @@ function normalizeOdsFormulaText(formula: string): string {
 }
 
 function normalizeOdsWorkbookFormulas(book: XlsxTypes.WorkBook): XlsxTypes.WorkBook {
+  const restoreSheetName = (formula: string, sheetName: string): string => {
+    if (!/[$;]/.test(sheetName)) return formula
+    const corrupted = sheetName.replace(/\$/g, '').replace(/;/g, ',')
+    if (book.SheetNames.includes(corrupted)) return formula
+    const quotedFrom = `'${corrupted.replace(/'/g, "''")}'!`
+    const quotedTo = `'${sheetName.replace(/'/g, "''")}'!`
+    return formula.includes(quotedFrom) ? formula.split(quotedFrom).join(quotedTo) : formula
+  }
   for (const name of book.SheetNames) {
     const sheet = book.Sheets[name]
     if (!sheet) continue
     for (const cell of Object.values(sheet)) {
       if (!cell || typeof cell !== 'object' || !('f' in cell) || typeof cell.f !== 'string') continue
-      const normalized = normalizeOdsFormulaText(cell.f)
+      let normalized = normalizeOdsFormulaText(cell.f)
+      for (const sheetName of book.SheetNames) normalized = restoreSheetName(normalized, sheetName)
       if (normalized !== cell.f) cell.f = normalized
     }
   }
