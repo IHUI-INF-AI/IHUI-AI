@@ -379,6 +379,16 @@ const BIFF_BINARY_OPERATORS: Readonly<Record<string, number>> = {
 }
 
 const BIFF_SHEET_REF = /^(?:'((?:[^']|'')+)'|([A-Za-z0-9_\u4e00-\u9fff]+))!(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?/
+const BIFF_ERROR_CODES: Readonly<Record<string, number>> = {
+  '#NULL!': 0x00,
+  '#DIV/0!': 0x07,
+  '#VALUE!': 0x0f,
+  '#REF!': 0x17,
+  '#NAME?': 0x1d,
+  '#NUM!': 0x24,
+  '#N/A': 0x2a,
+}
+const BIFF_ERROR_NAMES = Object.keys(BIFF_ERROR_CODES).sort((a, b) => b.length - a.length)
 
 function parseRefParts(text: string): { row: number; col: number; colAbsolute: boolean; rowAbsolute: boolean } | null {
   const match = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)$/.exec(text)
@@ -709,6 +719,16 @@ class BiffFormulaCompiler {
     return true
   }
 
+  private tryParseErrorCode(): number | null {
+    for (const name of BIFF_ERROR_NAMES) {
+      if (this.source.startsWith(name, this.index)) {
+        this.index += name.length
+        return BIFF_ERROR_CODES[name]!
+      }
+    }
+    return null
+  }
+
   private parseArrayConstant(): boolean {
     if (this.source[this.index] !== '{') return false
     this.index += 1
@@ -716,12 +736,16 @@ class BiffFormulaCompiler {
       | { kind: 'number'; value: number }
       | { kind: 'boolean'; value: boolean }
       | { kind: 'string'; value: string }
+      | { kind: 'error'; code: number }
     const rows: ArrayValue[][] = []
     let current: ArrayValue[] = []
     for (;;) {
       this.skipSpaces()
       let value: ArrayValue
-      if (this.source[this.index] === '"') {
+      const errorCode = this.source[this.index] === '#' ? this.tryParseErrorCode() : null
+      if (errorCode !== null) {
+        value = { kind: 'error', code: errorCode }
+      } else if (this.source[this.index] === '"') {
         this.index += 1
         let text = ''
         let closed = false
@@ -802,6 +826,8 @@ class BiffFormulaCompiler {
             const code = item.value.charCodeAt(i)
             this.extra.push(code & 0xff, (code >>> 8) & 0xff)
           }
+        } else if (item.kind === 'error') {
+          this.extra.push(0x10, item.code, 0, 0, 0, 0, 0, 0, 0)
         } else {
           this.extra.push(0x04, item.value ? 1 : 0, 0, 0, 0, 0, 0, 0, 0)
         }
@@ -838,6 +864,21 @@ class BiffFormulaCompiler {
       if (this.source[this.index] !== ')') throw new Error('missing rparen')
       this.index += 1
       this.emitByte(0x15)
+      return
+    }
+    if (char === '#') {
+      const errorCode = this.tryParseErrorCode()
+      if (errorCode !== null) {
+        this.emitByte(0x1c)
+        this.emitByte(errorCode)
+        return
+      }
+    }
+    const booleanLiteral = /^(TRUE|FALSE)(?![A-Za-z0-9_.(])/.exec(this.source.slice(this.index))
+    if (booleanLiteral) {
+      this.index += booleanLiteral[1]!.length
+      this.emitByte(0x1d)
+      this.emitByte(booleanLiteral[1] === 'TRUE' ? 1 : 0)
       return
     }
     if (this.parseString()) return
