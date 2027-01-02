@@ -50656,6 +50656,10 @@
     "duplicateBlockNameOrdinal": "{name} 副本 {index}"
   },
   "xlsxEdit": {
+    "pivotNativeInsert": "原生透视表",
+    "pivotNativeQueued": "保存时将生成原生透视表，请保存文档",
+    "pivotNativeUnsupported": "当前汇总方式不支持原生透视表（仅支持求和、计数、平均值）",
+    "pivotNativeFailed": "原生透视表生成失败，已保存普通文档",
     "collabConflict": "检测到协作者同时修改了同一部分内容，已保留你的编辑；请刷新或与协作者确认后再保存。",
     "sparkline": "迷你图",
     "sparklineTitle": "在单元格内插入迷你图",

@@ -50641,6 +50641,10 @@
     "duplicateBlockNameOrdinal": "{name} copy {index}"
   },
   "xlsxEdit": {
+    "pivotNativeInsert": "Native PivotTable",
+    "pivotNativeQueued": "A native PivotTable will be created when you save",
+    "pivotNativeUnsupported": "This aggregation is not supported for a native PivotTable (sum, count, average only)",
+    "pivotNativeFailed": "Failed to create the native PivotTable; the regular document was saved",
     "collabConflict": "A collaborator changed the same content at the same time. Your edit was kept; refresh or confirm with them before saving.",
     "commentTitle": "Comment",
     "commentPlaceholder": "Enter a comment for the selected cell",

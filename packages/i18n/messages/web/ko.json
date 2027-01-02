@@ -50646,6 +50646,10 @@
     "duplicateBlockNameOrdinal": "{name} 사본 {index}"
   },
   "xlsxEdit": {
+    "pivotNativeInsert": "기본 피벗 테이블",
+    "pivotNativeQueued": "저장할 때 기본 피벗 테이블이 생성됩니다",
+    "pivotNativeUnsupported": "이 집계 방식은 기본 피벗 테이블을 지원하지 않습니다(합계, 개수, 평균만 지원)",
+    "pivotNativeFailed": "기본 피벗 테이블 생성에 실패했습니다. 일반 문서는 저장되었습니다",
     "collabConflict": "다른 공동 편집자가 같은 내용을 동시에 수정했습니다. 내 편집본은 유지되었습니다. 저장 전에 새로고침하거나 상대방과 확인하세요.",
     "sparkline": "스파크라인",
     "sparklineTitle": "셀에 스파크라인 삽입",

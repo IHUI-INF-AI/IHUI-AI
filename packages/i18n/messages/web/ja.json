@@ -50646,6 +50646,10 @@
     "duplicateBlockNameOrdinal": "{name} のコピー {index}"
   },
   "xlsxEdit": {
+    "pivotNativeInsert": "ネイティブ ピボットテーブル",
+    "pivotNativeQueued": "保存時にネイティブ ピボットテーブルを生成します",
+    "pivotNativeUnsupported": "この集計方法はネイティブ ピボットテーブルに対応していません（合計・個数・平均のみ）",
+    "pivotNativeFailed": "ネイティブ ピボットテーブルの生成に失敗しました。通常の文書は保存されています",
     "collabConflict": "他の共同編集者が同じ内容を同時に変更しました。あなたの編集を保持しています。保存前に再読み込みするか相手に確認してください。",
     "sparkline": "スパークライン",
     "sparklineTitle": "セルにスパークラインを挿入",

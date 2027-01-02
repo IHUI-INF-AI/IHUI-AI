@@ -60,6 +60,7 @@ import {
   patchXlsxSheetSizes,
   patchXlsxSheetStructure,
   recalculateXlsxFormulas,
+  createXlsxPivotTable,
   type XlsxCellEdit,
   type XlsxCellInput,
   type XlsxCellStyleEdit,
@@ -1171,6 +1172,13 @@ export function XlsxEditPanel({
   const [pivotColumnField, setPivotColumnField] = React.useState<number | null>(1)
   const [pivotValueField, setPivotValueField] = React.useState(2)
   const [pivotAggregation, setPivotAggregation] = React.useState<XlsxPivotAggregation>('sum')
+  const [nativePivotPending, setNativePivotPending] = React.useState<{
+    sourceSheet: string
+    rowField: number
+    valueField: number
+    aggregate: 'sum' | 'count' | 'average'
+    range: { startRow: number; startCol: number; rowCount: number; colCount: number }
+  } | null>(null)
   const [formatPainter, setFormatPainter] = React.useState<SpreadsheetCellStyle | null>(null)
   const [condKind, setCondKind] = React.useState<XlsxConditionalKind>('greaterThan')
   const [condValue, setCondValue] = React.useState('')
@@ -3555,6 +3563,17 @@ export function XlsxEditPanel({
         // 保存前复用共享层唯一公式引擎重算并把缓存值写回 <v>；失败则回退当前字节，不阻断保存。
         const recalculated = await recalculateXlsxFormulas(bytes)
         if (recalculated.bytes) bytes = recalculated.bytes
+        if (nativePivotPending) {
+          const pivotSaved = await createXlsxPivotTable(bytes, {
+            sourceSheet: nativePivotPending.sourceSheet,
+            rowField: nativePivotPending.rowField,
+            valueField: nativePivotPending.valueField,
+            aggregate: nativePivotPending.aggregate,
+            range: nativePivotPending.range,
+          })
+          if (pivotSaved.bytes) bytes = pivotSaved.bytes
+          else toast.error(t('pivotNativeFailed'))
+        }
         outputBytes = bytes
       } else {
         const result = await patchSheetJsWorkbook(originalBytes, ext, {
@@ -5529,6 +5548,38 @@ export function XlsxEditPanel({
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t('pivotInsert')}
+                </ToolButton>
+                <ToolButton
+                  title={t('pivotNativeInsert')}
+                  onClick={() => {
+                    const rect = parseXlsxChartRange(pivotRange)
+                    if (!rect || !activeSheet || !sheetsSupported || !pivotResult || pivotResult.recordCount === 0) {
+                      toast.error(t('pivotEmpty'))
+                      return
+                    }
+                    if (pivotAggregation === 'max' || pivotAggregation === 'min') {
+                      toast.error(t('pivotNativeUnsupported'))
+                      return
+                    }
+                    setNativePivotPending({
+                      sourceSheet: activeSheet.name,
+                      rowField: pivotRowField,
+                      valueField: pivotValueField,
+                      aggregate: pivotAggregation,
+                      range: {
+                        startRow: rect.r1,
+                        startCol: rect.c1,
+                        rowCount: rect.r2 - rect.r1 + 1,
+                        colCount: rect.c2 - rect.c1 + 1,
+                      },
+                    })
+                    toast.success(t('pivotNativeQueued'))
+                  }}
+                  disabled={!sheetsSupported || !pivotResult || pivotResult.recordCount === 0}
+                  testId="xlsx-edit-pivot-native-insert"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {t('pivotNativeInsert')}
                 </ToolButton>
               </div>
               {pivotFields.length === 0 ? (

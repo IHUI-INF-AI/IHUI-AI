@@ -50656,6 +50656,10 @@
     "duplicateBlockNameOrdinal": "{name} 副本 {index}"
   },
   "xlsxEdit": {
+    "pivotNativeInsert": "原生樞紐分析表",
+    "pivotNativeQueued": "儲存時將產生原生樞紐分析表，請儲存文件",
+    "pivotNativeUnsupported": "目前彙總方式不支援原生樞紐分析表（僅支援加總、計數、平均值）",
+    "pivotNativeFailed": "原生樞紐分析表產生失敗，已儲存一般文件",
     "collabConflict": "偵測到協作者同時修改了同一部分內容，已保留你的編輯；請重新整理或與協作者確認後再儲存。",
     "sparkline": "迷你圖",
     "sparklineTitle": "在儲存格內插入迷你圖",
