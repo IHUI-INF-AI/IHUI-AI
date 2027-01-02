@@ -25,9 +25,9 @@ import {
   disableNetAccel,
   enableNetAccel,
   getNetAccelStatus,
+  getNetAccelSubscription,
   isNetAccelBusyPhase,
   isNetAccelWatchBusy,
-  NET_ACCEL_MOBILE_SUB_URL,
   watchNetAccel8k,
   type NetAccelStatus,
 } from '@/lib/net-accel'
@@ -51,6 +51,9 @@ export function NetAccelCard() {
   const [error, setError] = React.useState<string | null>(null)
   const [copied, setCopied] = React.useState(false)
   const [copyError, setCopyError] = React.useState<string | null>(null)
+  const [subUrl, setSubUrl] = React.useState('')
+  const [subLoading, setSubLoading] = React.useState(true)
+  const [subError, setSubError] = React.useState<string | null>(null)
   const copyResetRef = React.useRef<number | null>(null)
 
   const load = React.useCallback(async () => {
@@ -61,10 +64,24 @@ export function NetAccelCard() {
     }
   }, [])
 
+  const loadSubscription = React.useCallback(async () => {
+    setSubLoading(true)
+    setSubError(null)
+    try {
+      const sub = await getNetAccelSubscription()
+      setSubUrl(sub.url)
+    } catch (e) {
+      setSubError(errorMessage(e))
+    } finally {
+      setSubLoading(false)
+    }
+  }, [])
+
   React.useEffect(() => {
     if (!desktop) return
     void load()
-  }, [desktop, load])
+    void loadSubscription()
+  }, [desktop, load, loadSubscription])
 
   React.useEffect(
     () => () => {
@@ -118,8 +135,12 @@ export function NetAccelCard() {
   }
 
   const copyMobileSub = async () => {
+    if (!subUrl) {
+      setCopyError(t('netAccel.mobileSubLoadFailed'))
+      return
+    }
     setCopyError(null)
-    const ok = await copyTextToClipboard(NET_ACCEL_MOBILE_SUB_URL)
+    const ok = await copyTextToClipboard(subUrl)
     if (!ok) {
       setCopied(false)
       setCopyError(t('netAccel.mobileSubCopyFailed'))
@@ -180,7 +201,10 @@ export function NetAccelCard() {
             size="icon"
             aria-label={t('netAccel.refresh')}
             disabled={busy}
-            onClick={() => void load()}
+            onClick={() => {
+              void load()
+              void loadSubscription()
+            }}
           >
             <RefreshCw className={cn('h-4 w-4', pending && 'animate-spin')} aria-hidden />
           </Button>
@@ -387,12 +411,15 @@ export function NetAccelCard() {
                   data-testid="net-accel-mobile-sub-url"
                   className="min-w-0 flex-1 select-all break-all rounded-md border border-line-container bg-muted px-2 py-1.5 font-mono text-[11px] leading-relaxed"
                 >
-                  {NET_ACCEL_MOBILE_SUB_URL}
+                  {subLoading
+                    ? t('netAccel.mobileSubLoading')
+                    : subUrl || t('netAccel.mobileSubLoadFailed')}
                 </code>
                 <Button
                   size="sm"
                   className="shrink-0"
                   data-testid="net-accel-copy-mobile-sub"
+                  disabled={subLoading || !subUrl}
                   onClick={() => void copyMobileSub()}
                 >
                   {copied ? (
@@ -406,6 +433,11 @@ export function NetAccelCard() {
               {copyError ? (
                 <p className="text-label text-red-600" data-testid="net-accel-copy-error">
                   {copyError}
+                </p>
+              ) : null}
+              {subError ? (
+                <p className="text-label text-red-600" data-testid="net-accel-sub-error">
+                  {t('netAccel.mobileSubLoadFailed')}：{subError}
                 </p>
               ) : null}
               <p
