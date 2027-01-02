@@ -17,6 +17,7 @@ import {
   LIBREOFFICE_INPUT_EXTS as OFFICE_CONVERT_INPUT_EXTS,
   type EditableCopyTargetExt,
 } from '@ihui/shared/utils/document-capabilities'
+import { convertEditableCopyLocally } from '../utils/office-local-convert.js'
 
 const execFileAsync = promisify(execFile)
 
@@ -185,6 +186,15 @@ async function convertOfficeToFormat(
   const key = `${targetExt}:${ext}:${createHash('sha256').update(input).digest('hex')}`
   const cached = cacheGet(key)
   if (cached) return cached
+
+  // 能自研转换的格式先在进程内完成，不依赖外部 LibreOffice；失败再回退 soffice。
+  if (targetExt !== 'pdf') {
+    const local = await convertEditableCopyLocally(input, ext)
+    if (local) {
+      cachePut(key, local)
+      return local
+    }
+  }
 
   const soffice = discoverSoffice()
   if (!soffice) {
