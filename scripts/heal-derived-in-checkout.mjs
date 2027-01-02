@@ -77,8 +77,8 @@ const checkoutPathOf = (root = ROOT, slot = CHECKOUT_SLOT) => join(root, '.workt
 /** 一次判定的输入族:离线包、四端 ui-routes、样式派生面(tokens) */
 const FAMILIES = ['i18n', 'ui-routes', 'tokens']
 
-/** 离线包一次重生成的量级上限:整包重写 ≈ 955 KB,留一倍余量;超过就是口径异常,不自动背书 */
-const MAX_I18N_BYTES = 2_500_000
+/** 离线包一次重生成的量级上限:整包重写 ≈ 955 KB 起步,2027-01-02 实测正常增长到 2.63 MB 已超旧 2.5 MB 上限;留 ~1.5 倍余量,超过就是口径异常,不自动背书 */
+const MAX_I18N_BYTES = 4_000_000
 
 function git(args, cwd = ROOT, opts = {}) {
   return execFileSync('git', ['-c', 'safe.directory=*', '-C', cwd, ...args], {

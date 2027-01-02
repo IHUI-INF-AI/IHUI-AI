@@ -13932,7 +13932,7 @@ export function sweepMiniappStyleTiers(opts = {}) {
     stdout
       .split(/\r?\n/)
       .map((s) => s.trim())
-      .filter((s) => s.startsWith('结论:LAND-MINIAPP-TIERS'))
+      .filter((s) => /^结论:LAND-MINIAPP-(?:TIERS|FONT)\b/.test(s))
       .pop() ?? ''
   if (!line) {
     logger(

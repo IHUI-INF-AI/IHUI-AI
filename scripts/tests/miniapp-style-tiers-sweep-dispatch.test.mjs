@@ -47,6 +47,13 @@ test('① 有改动 ⇒ ok,并把 files/changes/held 现读出来', () => {
   assert.deepEqual([res.files, res.changes, res.held], [3, 9, 2])
 })
 
+test('①b --font-safe 档结论行(LAND-MINIAPP-FONT)同样必须识别为已判', () => {
+  const { res } = run('结论:LAND-MINIAPP-FONT state=applied files=0 changes=0 held=0\n')
+  assert.equal(res.ok, true)
+  assert.equal(res.state, 'applied')
+  assert.deepEqual([res.files, res.changes, res.held], [0, 0, 0])
+})
+
 test('② 零改动也是 ok(held 是"归属未知不猜",不是失败)', () => {
   const { res } = run('结论:LAND-MINIAPP-TIERS state=dry-run files=0 changes=0 held=214\n')
   assert.equal(res.ok, true)
