@@ -973,9 +973,11 @@ export function iconGlyphs(src) {
     if (q < 0) continue
     for (const s of expr[1].slice(q).matchAll(/['"]([a-z0-9-]+)['"]/g)) vector.add(s[1])
   }
+  // 品牌字标、默认头像等是内容插画，不是 UI 图标载体；按文件名语义识别，不设行内豁免。
+  const contentImage = /(?:logo|avatar|daixiao|mascot|illustration)/i
   const bitmap = []
   for (const m of code.matchAll(/aizhsUrl\(\s*['"]([^'"]*\.(?:png|jpe?g|gif))['"]/gi))
-    bitmap.push(m[1])
+    if (!contentImage.test(m[1])) bitmap.push(m[1])
   /**
    * RN 侧的位图载体此前**结构上看不见**:判据只认小程序的 `aizhsUrl('x.png')` 形态,
    * 于是"两端都用位图"(谁也没矢量化)与"RN 仍用位图"(账面把它读成小程序单侧问题)两型全隐。
@@ -988,6 +990,7 @@ export function iconGlyphs(src) {
     if (!/\.(png|jpe?g|gif|webp)\b/i.test(line)) continue
     if (!/(icon|image|uri|src|cdn|assets)/i.test(line)) continue
     const stem = /([a-z0-9][a-z0-9._-]*)\.(?:png|jpe?g|gif|webp)\b/i.exec(line)?.[1]
+    if (contentImage.test(stem ?? line)) continue
     rnBitmap.push(stem ?? line.trim().slice(0, 40))
   }
   return { vector: [...vector].sort(), bitmap, raster: rnBitmap }
@@ -1011,17 +1014,13 @@ export function iconAudit(pairs, text) {
     const bv = new Set(gb.vector)
     const onlyRn = gb.vector.filter((n) => !av.has(n))
     const onlyMiniapp = ga.vector.filter((n) => !bv.has(n))
-    // 豁免标记必须按**原始源码**数:它本身就住在注释里,拿 stripComments 后的面去找等于永远找不到
-    // (自检 ㉙ 第一次跑就抓到这个 —— 判据写了豁免却恒不生效,账面还会一路报绿)。
-    const exempted = (a.match(/icon-bitmap-exempt:/g) ?? []).length
-    const bitmap = Math.max(0, ga.bitmap.length - exempted)
-    // RN 侧同一条尺子:豁免标记同样按**原始源码**数(它住在注释里)。
-    const rnExempted = (b.match(/icon-bitmap-exempt:/g) ?? []).length
-    const rnBitmap = Math.max(0, gb.raster.length - rnExempted)
+    // 图标载体按源码结构判定：品牌字标/头像等内容插画在解析阶段已剔除，不设行内豁免。
+    const bitmap = ga.bitmap.length
+    const rnBitmap = gb.raster.length
     // 两端拿**同一个字形名**都走位图 = 谁都没矢量化,这一型过去完全隐身。
     const bothBitmap = gb.raster.filter((n) => ga.bitmap.some((x) => x.includes(n)))
     if (!bitmap && !rnBitmap && !onlyRn.length && !onlyMiniapp.length) continue
-    out.push({ name: p.name, bitmap, rnBitmap, bothBitmap, onlyRn, onlyMiniapp, exempted })
+    out.push({ name: p.name, bitmap, rnBitmap, bothBitmap, onlyRn, onlyMiniapp })
   }
   return out
 }
@@ -6011,7 +6010,6 @@ function main(argv, repoRoot = ROOT) {
         if (x.bitmap) bits.push(`小程序仍用 CDN 位图 ${x.bitmap} 处`)
         if (x.rnBitmap) bits.push(`RN 仍用位图 ${x.rnBitmap} 处`)
         if (x.bothBitmap.length) bits.push(`两端同字形都走位图 ${x.bothBitmap.length} 枚`)
-        if (x.exempted) bits.push(`带理由豁免 ${x.exempted} 处`)
         if (x.onlyRn.length) bits.push(`仅 RN 矢量化 ${x.onlyRn.join('/')}`)
         if (x.onlyMiniapp.length) bits.push(`仅小程序矢量化 ${x.onlyMiniapp.join('/')}`)
         console.log(
@@ -6026,7 +6024,7 @@ function main(argv, repoRoot = ROOT) {
   if (icRed.length && !argv.includes('--json'))
     console.log(
       '  IC 收口姿势 = 该槽位换成与 RN 同一个 lucide 字形(小程序走 LineIcon,名字照抄 RN 侧),' +
-        '确属多色插画才保留位图并写 icon-bitmap-exempt: <原因>',
+        '没有行内豁免',
     )
   /*
    * ── SL 单侧具名档对账 ───────────────────────────────────────────

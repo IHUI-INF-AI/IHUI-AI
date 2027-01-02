@@ -158,7 +158,7 @@ export function userInfoCardAvatarStyle<U extends string | number>(
  *     与 RN `rechargeBtn` 同形)、VIP 徽标(`h-4 w-10` = 16×40 位图)→ 文字徽章(取本表 BADGE/SMALL 档,
  *     与 RN `roleBadge` 同形)。**这一换同时消掉守门 128 几何维的"仅小程序档 40"** —— 40 就是那枚
  *     位图徽标的固定宽,它从来不是布局档,而是素材尺寸混进了几何账。
- *     **保留位图的 2 处**各带行内 `icon-bitmap-exempt` 理由:默认头像(多色 3D 吉祥物插画,非线形
+ *     **保留位图的 2 处**属内容插画（不由图标载体门问责）：默认头像(多色 3D 吉祥物插画,非线形
  *     图标)、智汇值行首的品牌标识(须官方真实图标,自造矢量近似属品牌失真)。
  *     行内 `w-4 h-3`(16/12)随保留的品牌标识留在原处,仍是单侧素材档,不进本表。
  *     ⚠️ 换载体后 nickName 行那枚 `LineIcon name="user" size={40}`(小程序端 size 收 rpx ⇒ 20px)
