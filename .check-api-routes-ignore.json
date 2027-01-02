@@ -20,6 +20,21 @@
       "method": "DELETE",
       "pathPattern": "^/api/favorites/aiworld$",
       "reason": "分析器 params.id 误报:前端实际调用 /api/favorites/aiworld/${params.id}(PageClient.tsx:77),归一化丢失 :param;后端有 DELETE /api/favorites/:resourceType/:resourceId(social.ts:401)匹配,非真实 404。"
+    },
+    {
+      "method": "GET",
+      "pathPattern": "^/api/vendor/openjph/openjphjs\\.wasm$",
+      "reason": "BP 腿假阳性(不是 API 调用):apps/web/src/lib/openjph-loader.ts:100 是 fetch('/vendor/openjph/openjphjs.wasm') 取同源静态资源(apps/web/public/vendor/openjph/openjphjs.wasm 实测在位),BP 腿把任意 fetch 的字面量都当传输口并归一补成 /api/...;静态资源不走 API 路由表。"
+    },
+    {
+      "method": "GET",
+      "pathPattern": "^/api/chat-room/rooms/:param/messages$",
+      "reason": "BP 腿假阳性(提取器看不见 fastify-plugin 内部路由):移动端 AssistantScreen.tsx:118 fetchApi('/chat-room/rooms/:id/messages') 经 normalizeUrl 补成 /api/chat-room/...;后端 apps/api/src/plugins/ws-chat.ts 的 wsChat 插件(server.ts:1062 注册)已把 /chat-room/* REST 全部迁到 /api/chat-room/*(ws-chat-idor.test.ts 10 例钉住),提取器只认 server.ts/routes 显式 register(prefix) 的挂载图,看不到插件内部直接声明的路由。"
+    },
+    {
+      "method": "POST",
+      "pathPattern": "^/api/unit/official/session$",
+      "reason": "BP 腿假阳性(提取器不认客户端 prefix):apps/cli/src/commands/official.ts:38 createApiRequest('/api/social-insurance') 之后 client.request('/unit/official/session') 实际请求 /api/social-insurance/unit/official/session(后端 social-insurance.ts:498 有注册,CLI api-endpoints.generated.ts 同路径)。"
     }
   ]
 }
