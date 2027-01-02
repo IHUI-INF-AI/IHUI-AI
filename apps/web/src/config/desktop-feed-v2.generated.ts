@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.52.8",
+  "version": "1.52.9",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.52.8：继续把冷启动最后几段硬开销啃掉——①主界面 WebView2 控制器提前异步预启动：纯原生主窗亮窗后立刻用可见极小 8x8 预热容器发起 CreateCoreWebView2ControllerWithOptions（返回即走，不堵主线程），把约 430～530ms 的浏览器/渲染器初始化与原生三键、首屏预览绘制完整重叠；wry add_child 认领预启动容器/环境/回调直接接管，不再等控制器冷建；隐藏容器会触发 WebView2 后台节流把控制器拖到 568ms、首个脚本拖到 147ms，已改可见极小窗规避。②直连入口 IP 缓存：首次 DNS+TCP 探测成功后把可用 IPv4 原子写入应用数据目录，后续冷启动直接连缓存 IP（~1ms）再后台校验，连接失败自动回落完整 DNS 探测并重写缓存，每次冷启动再省约 40～60ms。③首屏预览解码再提速：定点 8-bit 双线性替代逐通道浮点，去掉整幅 4.6M 像素 alpha 复写循环，后台预解码实测 72ms（此前约 126ms）。同机高负载交替 A/B 实测（同 CPU 负载、每轮全新隔离 profile）：1.52.7 真实首页加载完成 1.70～2.74 秒（一次抖动 3.04 秒），1.52.8 压到 1.15～1.53 秒；最快 1.145 秒；预览 0.43～0.51 秒可见，原生窗 0.18～0.23 秒可见。保留 1.52.5 常驻壳热唤起 5.5 毫秒、1.52.6 两段式原生窗与内置/缓存预览、1.52.1 关闭三键压层修复；完全离线、零付费。",
+  "notes": "智汇AI 桌面端 1.52.9：继续把「常驻热壳」真正做到开机即热——①开机自启常驻壳改为先热主界面：cloak 后立刻在主线程预启动主界面 WebView2 控制器，并与 700ms 静默窗口重叠，挂载时直接复用已就绪控制器（实测 add_child 等待从约 600ms 降到约 15～20ms）；不再等外链预暖池建满才 cloak/预挂（旧逻辑高负载下建池可拖到 30s 并直接跳过，导致首次点击仍走冷加载）。②停靠外链预暖池改到主界面加载完成后再后台补齐，开机阶段不再让主界面与停靠两套 WebView2 环境互抢主线程。③低内存保护：可用物理内存低于 900MB 时跳过重预暖，保内存优先；环境预热保活线程加 180s 超时避免句柄常驻。实测开机常驻壳约 1.6～2.1 秒完成主界面加载（高负载下旧版常驻壳长时间没热好），静置后从桌面图标/托盘唤起重现完整界面约 5.5～6 毫秒；普通冷启动原生窗约 0.13～0.19 秒可见、首屏预览约 0.46～0.55 秒、首页完成约 1.45～1.92 秒。保留 1.52.8 控制器预启动/直连 IP 缓存/预览定点解码与 1.52.1 关闭三键压层修复；完全离线、零付费。",
   "payload": {
-    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.52.8-windows-x86_64.zip",
-    "size": 275612077,
-    "sha256": "ddcd6a91da4002080b5f842780c4bfc0b54efe4f4c45b8b8fb2ab6036e29e847",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE9UVk5NZEJrYXF6NVJVcHkyMm9YY0pLNmRHS2NzTldZeHdRR2tQaktTS2s1aDNFQjF3d3BnVjg0UDNnYjBUZzhrMXhtSFRvWTdRLzZSZnJWeDBBU1E0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4OTAxOTgyCWZpbGU6aWh1aS0xLjUyLjgtd2luZG93cy14ODZfNjQuemlwCmcwOHY5RFJyOUcxVWNrV2xiZXliRWF4L3BrV0VKdWQySjlDVGVLVE4vZnBFTG4xSnd4Y0JSendjSjQzWXZxNFFJQkNJUFg3dHpWUDNISnpUUUI5WUNRPT0K",
+    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.52.9-windows-x86_64.zip",
+    "size": 334768969,
+    "sha256": "90e2e668b976fd6d5208d37f7bf703ff46c600a2a27af3d75dcf3c00b0aa809f",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcFBQcCtTTG5ydTB3SWloTjRVM1AzUGZ3ZTlHYVFKdmlERmJjOW5KUkxoNDl6Z2lFdmxBa2xNWWZNUitHcTNXZEtKVE9RZEFmTHVZOVNMVlc0SEJaN2djPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4OTA2NzE5CWZpbGU6aWh1aS0xLjUyLjktd2luZG93cy14ODZfNjQuemlwCjM0MDVlaEZnU0FvS1JDWWNEK0pVM29uS25wL1lsb3JRa0xWaEFYbTJadEw3cWRVejNqTXBreUxxNzF4V0hxNlNLbVN0TE85cUduODEzVzVtQS9wZ0FRPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

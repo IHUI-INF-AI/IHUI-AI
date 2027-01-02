@@ -21235,6 +21235,7 @@ fn spawn_webview2_environment_prewarm(
                         // 真实控制器建成后即释放句柄退出，修掉旧版保活线程终身每 20ms 空转。
                         let keep_stage = format!("{tag}-env-prewarm-keepalive");
                         crate::startup_trace(&keep_stage);
+                        let keep_started = std::time::Instant::now();
                         loop {
                             unsafe {
                                 let mut msg: windows::Win32::UI::WindowsAndMessaging::MSG =
@@ -21261,7 +21262,9 @@ fn spawn_webview2_environment_prewarm(
                                 }
                                 PrewarmKeepAlive::None => true,
                             };
-                            if release {
+                            // 1.52.9: 被跳过的预暖(如低内存/外链抢先)不能把保活线程和
+                            // 环境句柄挂到进程结束；超时 180s 自动释放，主界面按需时再建。
+                            if release || keep_started.elapsed() >= std::time::Duration::from_secs(180) {
                                 break;
                             }
                             std::thread::sleep(std::time::Duration::from_millis(20));

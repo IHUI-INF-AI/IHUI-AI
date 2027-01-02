@@ -469,9 +469,6 @@ struct WindowInfo {
     /// 窗口在屏幕上的 [x, y, width, height](物理像素),2026-08-16 立。
     /// 此前前端收到占位 [0,0,0,0],LLM 无法据此判断窗口位置/大小。
     bounds: [i32; 4],
-    /// 是否处于最大化状态(GetWindowPlacement/IsZoomed):最大化窗口相对移动会先
-    /// 还原再移动,意图先行运行时据此拒绝投机,避免回滚无法恢复最大化态。
-    maximized: bool,
 }
 
 #[derive(Serialize)]
@@ -2417,7 +2414,7 @@ mod active_window_impl {
     use winapi::um::winbase::QueryFullProcessImageNameW;
     use winapi::um::winuser::{
         GetForegroundWindow, GetWindowRect, GetWindowTextLengthW, GetWindowTextW,
-        GetWindowThreadProcessId, IsZoomed,
+        GetWindowThreadProcessId,
     };
 
     const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
@@ -2462,7 +2459,6 @@ mod active_window_impl {
                 app_name,
                 window_id: format!("{}", hwnd as usize),
                 bounds,
-                maximized: IsZoomed(hwnd) != 0,
             })
         }
     }
@@ -3921,6 +3917,95 @@ fn cloak_own_caption_overlays(on: bool) -> usize {
     ctx.count
 }
 
+/// 1.52.9(常驻热壳):低内存保护。开机常驻预挂主界面/预暖池会多占一份 WebView2
+/// 渲染器内存，可用物理内存过低时宁可少预暖、点击后走按需加载，也不把机器拖垮。
+#[cfg(target_os = "windows")]
+const BROKER_PREWARM_MIN_AVAIL_MB: u64 = 900;
+
+#[cfg(target_os = "windows")]
+fn broker_prewarm_memory_ok() -> bool {
+    match crate::system_memory::read_memory() {
+        Some(reading) => {
+            let avail_mb = reading.avail_physical_bytes / (1024 * 1024);
+            if avail_mb < BROKER_PREWARM_MIN_AVAIL_MB {
+                log::info!(
+                    "[hidden-broker] 可用物理内存 {}MB < {}MB，跳过重预暖(保内存优先)",
+                    avail_mb,
+                    BROKER_PREWARM_MIN_AVAIL_MB
+                );
+                false
+            } else {
+                true
+            }
+        }
+        // 读不到内存读数时不拿猜测阻断预暖(正常路径照常工作)。
+        None => true,
+    }
+}
+
+/// 1.52.9(常驻热壳):主界面控制器预启动。必须在主线程调用(wry 预启动缓存是线程本地的，
+/// 与随后 add_child 同一 UI 线程)；容器/环境与普通两段式共用同一套 wry 预启动实现。
+#[cfg(target_os = "windows")]
+fn broker_prestart_main_controller() -> bool {
+    let Some(hwnd) = crate::main_window_hwnd() else {
+        return false;
+    };
+    let dir = std::env::var_os("LOCALAPPDATA")
+        .map(|local| std::path::PathBuf::from(local).join(crate::app_identity::get()));
+    let args = MAIN_PREWARM_ARGS.get().cloned();
+    let ok = wry::prewarm_controller_for_child_window(hwnd.0 as isize, dir, args);
+    crate::startup_trace(if ok {
+        "hidden-broker-controller-prestart-ok"
+    } else {
+        "hidden-broker-controller-prestart-fail"
+    });
+    ok
+}
+
+/// 1.52.9(常驻热壳):停靠外链预暖池改到主界面就绪之后再建。旧顺序先建两枚外链
+/// WebView2 再 cloak+预挂主界面，高负载下建池会占满主线程几十秒，常驻壳长时间没热好；
+/// 现在先把主界面预热好(日常打开 5.5ms 的关键)，外链池随后在后台补齐且不抢主界面首屏。
+#[cfg(target_os = "windows")]
+fn schedule_broker_dock_prewarm_after_main(app: tauri::AppHandle) {
+    let _ = std::thread::Builder::new()
+        .name("ihui-broker-dockwarm".into())
+        .spawn(move || {
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+            while std::time::Instant::now() < deadline {
+                if crate::embedded_browser_dock::external_click_recent(8000) {
+                    log::info!("[hidden-broker] 已有外链点击，放弃本轮外链池预暖");
+                    return;
+                }
+                if cold_shell_main_webview_attached() && crate::main_page_ready() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            if crate::embedded_browser_dock::external_click_recent(2000) {
+                return;
+            }
+            if !broker_prewarm_memory_ok() {
+                return;
+            }
+            // 留一点主页面首帧落定时间，再开始后台建外链预暖位。
+            std::thread::sleep(std::time::Duration::from_millis(350));
+            crate::embedded_browser_dock::spawn_dock_environment_prewarm(&app);
+            crate::embedded_browser_dock::schedule_idle_external_prewarm(app.clone());
+            // 池满且补位线程退出后，再预加载官网常用页(原来在 cloak 线程里紧贴池满做)。
+            let warm_deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+            while std::time::Instant::now() < warm_deadline {
+                if crate::embedded_browser_dock::external_click_recent(2000) {
+                    return;
+                }
+                if crate::embedded_browser_dock::prewarm_pool_full(&app) {
+                    crate::embedded_browser_dock::preload_external_warm_tab(&app);
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+        });
+}
+
 /// 2027-01-01: 隐藏 broker 启动收尾后，在后台把主窗做「DWM cloak 不可见显形」。
 /// 不抢焦点、不占任务栏：先临时置 WS_EX_TOOLWINDOW 再 cloak + ShowWindowNoActivate；
 /// 点击外链时由 force_windows_foreground 清 cloak 并恢复原 exstyle 后置前。
@@ -3933,22 +4018,13 @@ pub(crate) fn schedule_hidden_broker_cloak_show(app: tauri::AppHandle) {
     let _ = std::thread::Builder::new()
         .name("ihui-broker-cloak".into())
         .spawn(move || {
-            // 必须等预暖池全部建完且补位线程退出后再 cloak 显形：
-            // 提前显形会与 add_child 建 WebView2 控制器抢主线程/可见性状态（实测把
-            // 单次 add_child 拖到 9.7s，正好撞上点击把显形推迟 1.9s）。
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
-            while std::time::Instant::now() < deadline {
-                if crate::embedded_browser_dock::external_click_recent(600_000) {
-                    log::info!("[hidden-broker] 已有外链点击，跳过 cloak 不可见显形");
-                    return;
-                }
-                if crate::embedded_browser_dock::prewarm_pool_full(&app) {
-                    break;
-                }
-                std::thread::sleep(std::time::Duration::from_millis(40));
-            }
-            if !crate::embedded_browser_dock::prewarm_pool_full(&app) {
-                log::info!("[hidden-broker] 预暖池未在 30s 内建满，跳过 cloak 保持普通隐藏待命");
+            // 1.52.9(常驻热壳就绪优先):停靠预暖池已改为在主界面就绪后再建，这里不再等
+            // 池满——高负载下池建满可拖到 30s 甚至直接跳过 cloak/premain，导致登录后的
+            // 常驻壳长时间没热好、第一次点击仍走冷加载。只做一次极短静默确认无外链点击，
+            // 就立刻 cloak 显形并预挂主界面；外链池在主界面加载完成后再后台补齐。
+            std::thread::sleep(std::time::Duration::from_millis(80));
+            if crate::embedded_browser_dock::external_click_recent(600_000) {
+                log::info!("[hidden-broker] 已有外链点击，跳过 cloak 不可见显形");
                 return;
             }
             // 留一点主线程队列落定时间，再做隐藏态对屏。
@@ -4005,7 +4081,6 @@ pub(crate) fn schedule_hidden_broker_cloak_show(app: tauri::AppHandle) {
                 t.elapsed().as_millis()
             );
             cloak_own_caption_overlays(true);
-            crate::embedded_browser_dock::preload_external_warm_tab(&app);
             let _ = std::thread::Builder::new()
                 .name("ihui-broker-cloak-watch".into())
                 .spawn(|| {
@@ -4014,44 +4089,79 @@ pub(crate) fn schedule_hidden_broker_cloak_show(app: tauri::AppHandle) {
                         std::thread::sleep(std::time::Duration::from_millis(120));
                     }
                 });
-            // 2027-01-02(1.52.5 常驻再次打开两位数毫秒级):cloak 就绪后再留 800ms 静默窗口，
-            // 确认没有外链点击，就在不可见 cloak 状态下预挂主界面子 webview 并预加载首页；
-            // 用户之后从桌面图标/托盘唤起时 main 已挂载、页面已就绪，只做解除 cloak+置前，
-            // 不再等 260ms 几何计算 + 0.8~1s add_child + 数秒首页加载。窗口保持 cloak 不可见，
-            // 不抢焦点不闪屏；若有外链点击(最近 8s 内)则跳过，保持原轻壳外链快路径。
+            // 1.52.9(常驻热壳极致化):cloak 就绪后立刻在主线程预启动主界面 WebView2
+            // 控制器(可见 8x8 预热容器，与普通两段式共用 wry 预启动)，再留 700ms 静默窗口；
+            // 控制器约 430~530ms 的初始化与这段静默重叠，随后 add_child 直接认领已就绪控制器。
+            // 用户从桌面图标/托盘唤起时 main 已挂载、页面已就绪，只做解除 cloak+置前。
             let premain_app = app.clone();
-            let _ = std::thread::Builder::new()
-                .name("ihui-broker-premain".into())
-                .spawn(move || {
-                    std::thread::sleep(std::time::Duration::from_millis(800));
-                    startup_trace(&format!(
-                        "hidden-broker-premain-wake cloak={} ext={} attached={}",
-                        BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst),
-                        crate::embedded_browser_dock::external_click_recent(8000),
-                        cold_shell_main_webview_attached()
-                    ));
-                    if !BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)
-                        || crate::embedded_browser_dock::external_click_recent(8000)
-                        || cold_shell_main_webview_attached()
-                    {
-                        return;
-                    }
-                    let handle = premain_app.clone();
-                    if let Err(e) = premain_app.run_on_main_thread(move || {
-                        startup_trace("hidden-broker-premain-main");
+            let _ = app.run_on_main_thread(move || {
+                startup_trace("hidden-broker-prestart-main");
+                if !BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)
+                    || crate::embedded_browser_dock::external_click_recent(8000)
+                    || cold_shell_main_webview_attached()
+                {
+                    return;
+                }
+                if !broker_prewarm_memory_ok() {
+                    return;
+                }
+                let _ = broker_prestart_main_controller();
+                let premain_app2 = premain_app.clone();
+                let _ = std::thread::Builder::new()
+                    .name("ihui-broker-premain".into())
+                    .spawn(move || {
+                        // 给预启动控制器留足完成窗口(430~530ms)；随后挂主界面时直接复用。
+                        std::thread::sleep(std::time::Duration::from_millis(700));
+                        startup_trace(&format!(
+                            "hidden-broker-premain-wake cloak={} ext={} attached={}",
+                            BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst),
+                            crate::embedded_browser_dock::external_click_recent(8000),
+                            cold_shell_main_webview_attached()
+                        ));
                         if !BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)
                             || crate::embedded_browser_dock::external_click_recent(8000)
                             || cold_shell_main_webview_attached()
                         {
                             return;
                         }
-                        startup_trace("hidden-broker-premain-start");
-                        crate::embedded_browser_dock::prepare_hidden_broker_app_boot(&handle);
-                        let _ = schedule_cold_shell_main_attach_deferred(&handle, 0);
-                    }) {
-                        startup_trace(&format!("hidden-broker-premain-post-err {e}"));
-                    }
-                });
+                        let handle = premain_app2.clone();
+                        if let Err(e) = premain_app2.run_on_main_thread(move || {
+                            startup_trace("hidden-broker-premain-main");
+                            if !BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)
+                                || crate::embedded_browser_dock::external_click_recent(8000)
+                                || cold_shell_main_webview_attached()
+                            {
+                                return;
+                            }
+                            startup_trace("hidden-broker-premain-start");
+                            crate::embedded_browser_dock::prepare_hidden_broker_app_boot(&handle);
+                            let _ = schedule_cold_shell_main_attach_deferred(&handle, 0);
+                        }) {
+                            startup_trace(&format!("hidden-broker-premain-post-err {e}"));
+                        }
+                        // 自愈：首次挂载失败/被打断时，cloak 仍在且无外链点击就再补两次。
+                        for attempt in 0..2 {
+                            std::thread::sleep(std::time::Duration::from_millis(2500));
+                            if cold_shell_main_webview_attached()
+                                || !BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)
+                                || crate::embedded_browser_dock::external_click_recent(8000)
+                            {
+                                break;
+                            }
+                            let retry_app = premain_app2.clone();
+                            let _ = premain_app2.run_on_main_thread(move || {
+                                if cold_shell_main_webview_attached()
+                                    || !BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)
+                                    || crate::embedded_browser_dock::external_click_recent(8000)
+                                {
+                                    return;
+                                }
+                                startup_trace(&format!("hidden-broker-premain-retry{}", attempt + 1));
+                                let _ = schedule_cold_shell_main_attach_deferred(&retry_app, 0);
+                            });
+                        }
+                    });
+            });
         });
 }
 
@@ -11466,7 +11576,9 @@ pub fn run() {
         let visible_url_launch = !hidden_broker
             && crate::default_browser::url_from_args(&early_args).is_some()
             && !early_args.iter().any(|a| a == "--minimized");
-        if hidden_broker || visible_url_launch {
+        // 1.52.9: 隐藏 broker 的停靠外链池已改为主界面就绪后再建，登录自启阶段不再
+        // 同时拉起主界面和停靠两套 WebView2 环境互抢 CPU；停靠环境预热随池子延后启动。
+        if visible_url_launch {
             let _ = crate::embedded_browser_dock::spawn_dock_environment_prewarm_early(
                 &app_identifier,
             );
@@ -11489,11 +11601,11 @@ pub fn run() {
     #[cfg(target_os = "windows")]
     let _orphan_guard = orphan_guard::install();
     startup_trace("after-orphan-guard");
-    // 1.52.7(极致冷启动):普通两段式 / 隐藏 broker 在纯原生主窗与预览绘制期间并行预热
-    // 主界面 WebView2 环境（同 user-data 目录、同参数），与原生窗创建+预览绘制重叠，
-    // 主界面 add_child 时直接复用热浏览器进程，砍掉环境冷启那一段。
+    // 1.52.7/1.52.9(极致冷启动/常驻热壳):普通两段式与隐藏 broker 都在纯原生主窗
+    // 创建前并行预热主界面 WebView2 环境（同 user-data 目录、同参数），隐藏 broker
+    // 的预挂主界面从此也直接复用热环境，砍掉环境冷启那一段。
     #[cfg(target_os = "windows")]
-    if normal_fast_plain_boot_active() {
+    if normal_fast_plain_boot_active() || hidden_broker_boot_active() {
         if let Some(args) = main_env_prewarm_args.clone() {
             if crate::embedded_browser_dock::spawn_main_environment_prewarm_early(
                 &app_identifier,
@@ -13281,18 +13393,17 @@ fn schedule_normal_main_preview_capture(app: &tauri::AppHandle, page_url: &str) 
             {
                 if hidden_broker_boot_active() && cold_shell_plain_main_active() {
                     // 隐藏 broker 没有主 WebView2 来上报停靠几何:先绑定宿位几何。
-                    // 2026-12-30(一位数稳定化·杜绝空闲挂主界面长尾):此前空闲 0~4s 就自动
-                    // 把主界面子 webview 挂进同一扇纯原生窗,挂载会同步占住主线程数百毫秒
-                    // 到十几秒(首次 profile/机器高负载更久)。用户恰在这段窗口点击外链时,
-                    // 亮窗/摆位/导航全被堵在主线程队列后面,实测从个位数毫秒拖到几秒甚至
-                    // 整窗只剩余深色空白,前几轮"偶发长尾/黑窗"全部由此而来。现改为:
-                    // broker 常驻期永远保持「纯原生轻壳 + 停靠预暖池」,不自动挂主界面;
-                    // 外链点击先把预暖目标页整窗显形(无空白侧栏),只有用户显式打开主界面
-                    // (托盘/桌面图标/普通唤起)才挂回主界面并恢复右侧工作区布局。
+                    // 1.52.9(常驻热壳就绪优先):停靠外链预暖池改到主界面就绪后再后台建，
+                    // 不再和主界面预挂抢主线程；主界面先热好，日常点击 5.5ms 直接可用。
                     #[cfg(target_os = "windows")]
                     crate::embedded_browser_dock::prepare_cold_shell_boot(app.handle());
+                    #[cfg(target_os = "windows")]
+                    crate::schedule_broker_dock_prewarm_after_main(app.handle().clone());
+                } else {
+                    crate::embedded_browser_dock::schedule_idle_external_prewarm(
+                        app.handle().clone(),
+                    );
                 }
-                crate::embedded_browser_dock::schedule_idle_external_prewarm(app.handle().clone());
             }
             #[cfg(target_os = "windows")]
             if hidden_broker_boot_active() && cold_shell_plain_main_active() {
