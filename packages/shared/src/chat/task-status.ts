@@ -255,6 +255,8 @@ export interface TaskStatusStepView {
   status: PlanStepStatus
   /** 序号(1 起),用于 "步骤 {n}: {step}" 这类 aria 文案 */
   index: number
+  /** 该步骤耗时(毫秒);未知时不带此字段(渲染层不占位、不显示 0) */
+  durationMs?: number
 }
 
 interface TaskStatusBarInput {
@@ -375,12 +377,19 @@ export function deriveTaskStatusBar(input: TaskStatusBarInput): TaskStatusBarVie
     linesKnown: summary.linesKnown,
     hasDetail: total > 0 || summary.files > 0,
     active: kind === 'running',
-    steps: steps.map((step, idx) => ({
-      id: step.id ?? `step-${idx}`,
-      title: step.step,
-      status: step.status,
-      index: idx + 1,
-    })),
+    steps: steps.map((step, idx) => {
+      const view: TaskStatusStepView = {
+        id: step.id ?? `step-${idx}`,
+        title: step.step,
+        status: step.status,
+        index: idx + 1,
+      }
+      // 耗时透传(2027-01-02 细化):有就显示、没有就不带 —— 渲染层据此决定是否出耗时列
+      if (typeof step.durationMs === 'number' && step.durationMs >= 0) {
+        view.durationMs = step.durationMs
+      }
+      return view
+    }),
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

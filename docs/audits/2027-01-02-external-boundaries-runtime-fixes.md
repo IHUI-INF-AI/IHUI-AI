@@ -36,10 +36,15 @@
   - `mp-news-list.png`：AI资讯列表真实数据与自定义 tabbar
   - `mp-news-detail-before-raw-html.png`：修复前原始 HTML 缺陷
   - `mp-news-detail-fixed.png`：修复后清洗段落正文
+  - `mp-market.png`：AI应用（智能体市场真实列表）
+  - `mp-community.png`：社区（智汇AI 真实社区首页）
+  - `mp-company.png`：我的公司（10 部门入口真实列表）
+  - `mp-user.png`：我的（远程控制电脑入口、会员中心与创作区）
+- 说明：旧 `dist`（2027-01-01 19:22 构建）里 `pkg-mirror2` 分包页出现白屏与模拟器 console `Minified React error #130`；本轮按 `build:weapp` 完整重建（含 sync-mobile-rn-image-assets 下沉图片、重新 patch-entry-chunks）后，五个主 Tab 与资讯详情均真实渲染，旧白屏不再复现。
 
 ## 5. 外部边界剩余与未假完成项
 
-- 小程序 `pkg-mirror2` 分包页面（如 `pkg-mirror2/user/index`、`pkg-mirror2/community/index`）在微信开发者工具模拟器仍白屏；模拟器 console 抓到 `Minified React error #130`（元素类型为 undefined）。主包 `pages/news/index` 与分包 `pkg-content/news/detail` 正常。该项需在后续单独排查镜像壳页面在模拟器中的运行时组件解析，本轮未冒充已解决。
+- 小程序五个主 Tab（AI应用/社区/公司/资讯/我的）与资讯详情已在新构建上全部真实渲染；旧构建的 `pkg-mirror2` 白屏问题随完整重建复核通过，不再列为未解决项。
 - `AT6-P3-03` 六万席位 24 小时稳定性/泄漏压测验收：需真实 24 小时连续挂机与多进程临时编排；本轮未伪造 24 小时读数（2027-01-01 李总已定暂缓统一复跑）。
 - `RP-21` 真实手机摄像头对准电脑端协助码二维码扫码配对：需要人手持手机对屏扫码，本轮无法由自动化代劳。
 - `RP-23` 云主机容器缺 `CAP_NET_ADMIN`/`sch_netem`，内核级 `tc netem` 弱网复测需在具备权限宿主机/测试机补跑。

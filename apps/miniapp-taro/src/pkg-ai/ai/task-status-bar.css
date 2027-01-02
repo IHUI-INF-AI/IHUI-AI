@@ -54,6 +54,10 @@
   flex-direction: column;
   gap: calc(var(--spacing-2xs) * 2.5);
   padding: 0 var(--spacing-sm-loose) var(--spacing-sm);
+  /* 极致细化(2027-01-02):限高约 8 行(360rpx),10 个任务时清单内部滚动,不把输入区顶出屏幕 */
+  max-height: 360rpx;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .task-status-step {

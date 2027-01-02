@@ -345,6 +345,7 @@
     "steps": "ステップ {current}/{total}",
     "stepsProgress": "ステップ {completed} / {total}",
     "taskCurrent": "タスク {current} / {total}：{title}",
+    "allTasksDone": "全 {total} 件のタスク完了、回答をまとめています",
     "stepDetails": "ステップ詳細",
     "waiting": "タスクの開始を待っています",
     "toolIndexCodebase": "コードベースをインデックス",

@@ -24,6 +24,7 @@ const { mockT, progress, chat } = vi.hoisted(() => {
     steps: '步骤 {current}/{total}',
     stepsProgress: '步骤 {completed} / {total}',
     taskCurrent: '第 {current} / {total} 个任务：{title}',
+    allTasksDone: '全部 {total} 个任务已完成，正在整理回答',
     stepDetails: '步骤详情',
     addedCount: '+{n}',
     removedCount: '-{n}',
@@ -233,6 +234,18 @@ describe('TaskStatusBar - 数值与文案', () => {
     expect(screen.getByText('第 1 / 1 个任务：唯一在跑的步骤')).toBeTruthy()
   })
 
+  it('全部步骤已完成但流式还在收尾 → 摘要行报「全部 N 个任务已完成，正在整理回答」', () => {
+    progress.isStreaming = true
+    progress.planSteps = Array.from({ length: 10 }, (_, i) =>
+      step({ id: `d${i + 1}`, step: `任务${i + 1}`, status: 'completed' }),
+    )
+    render(<TaskStatusBar />)
+    expect(screen.getByText('全部 10 个任务已完成，正在整理回答')).toBeTruthy()
+    expect(screen.queryByText('执行中')).toBeNull()
+    // 摘要行已表达完成度,不再并排显示「步骤 10 / 10」
+    expect(screen.queryByText('步骤 10 / 10')).toBeNull()
+  })
+
   it('工具码名显示为功能名而非英文代码名(如 read_file → 读取文件内容)', () => {
     progress.isStreaming = true
     progress.currentTask = { kind: 'tool', label: 'x', toolName: 'read_file' }
@@ -422,5 +435,29 @@ describe('TaskStatusBar - 步骤详情形态(2027-01-02 对齐 Qoder 步骤列�
     expect(rows).toHaveLength(2)
     expect(rows[0]?.textContent).toContain('已完成')
     expect(rows[1]?.textContent).toContain('执行中')
+  })
+
+  it('10 个任务:清单限高在内部滚动,当前步带 aria-current,有耗时就显示', () => {
+    progress.isStreaming = true
+    progress.planSteps = Array.from({ length: 10 }, (_, i) =>
+      step({
+        id: `s${i + 1}`,
+        step: `任务${i + 1}`,
+        status: i < 2 ? 'completed' : i === 2 ? 'in_progress' : 'pending',
+        durationMs: i === 0 ? 1200 : undefined,
+      }),
+    )
+    render(<TaskStatusBar />)
+    const list = bar().querySelector('ul')
+    expect(list?.className).toContain('max-h-48')
+    expect(list?.className).toContain('overflow-y-auto')
+    const rows = bar().querySelectorAll('[data-testid^="task-status-bar-step-"]')
+    expect(rows).toHaveLength(10)
+    // 已完成步骤带耗时(1200ms → 1.2s),没有耗时的步骤不出现 0 占位
+    expect(rows[0]?.textContent).toContain('1.2s')
+    // 当前执行中的步骤:aria-current="step";其余步骤不带
+    const currentLi = rows[2]?.closest('li')
+    expect(currentLi?.getAttribute('aria-current')).toBe('step')
+    expect(rows[0]?.closest('li')?.getAttribute('aria-current')).toBeNull()
   })
 })

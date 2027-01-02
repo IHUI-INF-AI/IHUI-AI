@@ -995,6 +995,10 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     clean = _normalize_text(text)
     if not clean or len(clean) > MAX_GOAL_CHARS:
         return False
+    # 剪贴板读取与音量抱怨句本身就带“是什么/怎么”等问句词，但确定性解析器已明确识别，
+    # 必须先放行进桌面通道，否则真实语音入口会在问句守卫处被当成闲聊。
+    if _clipboard_goal(clean) is not None or _media_key_goal(clean) is not None:
+        return True
     if "?" in clean or "？" in clean:
         return False
     if any(hint in clean for hint in _QUESTION_HINTS):
@@ -4924,6 +4928,7 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "页面里查找": (("Ctrl", "F"), "打开查找了"),
     "打开查找": (("Ctrl", "F"), "打开查找了"),
     "替换": (("Ctrl", "H"), "打开替换了"),
+    "查找替换": (("Ctrl", "H"), "打开替换了"),
     "打开替换": (("Ctrl", "H"), "打开替换了"),
     "替换内容": (("Ctrl", "H"), "打开替换了"),
     "find": (("Ctrl", "F"), "打开查找了"),
@@ -5443,7 +5448,6 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "页面缩放重置": (("Ctrl", "0"), "恢复默认大小了"),
     "恢复默认缩放": (("Ctrl", "0"), "恢复默认大小了"),
     "重置缩放": (("Ctrl", "0"), "恢复默认大小了"),
-    "恢复默认大小": (("Ctrl", "0"), "恢复默认大小了"),
     "放大一点网页": (("Ctrl", "="), "放大了"),
     "放大一点页面": (("Ctrl", "="), "放大了"),
     "缩小一点网页": (("Ctrl", "-"), "缩小了"),
@@ -5554,9 +5558,7 @@ _KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
     "pgdn": ("PageDown", "PageDown"),
     "往下翻页": ("PageDown", "向下翻页"),
     "翻页到下一屏": ("PageDown", "向下翻页"),
-    "跳到页面最上面": ("Home", "回到顶部"),
     "滚到页面顶部": ("Home", "回到顶部"),
-    "页面滚到顶部": ("Home", "回到顶部"),
     "滚动到顶部": ("Home", "回到顶部"),
     "滚到顶": ("Home", "回到顶部"),
     "滚到最顶": ("Home", "回到顶部"),
@@ -5571,6 +5573,19 @@ _KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
     "滚到页顶": ("Home", "回到顶部"),
     "往上滚到顶": ("Home", "回到顶部"),
     "往上滚到最顶": ("Home", "回到顶部"),
+    "往上滚动到顶": ("Home", "回到顶部"),
+    "向上滚动到顶": ("Home", "回到顶部"),
+    "向上滚动到最顶": ("Home", "回到顶部"),
+    "滚动到最顶部": ("Home", "回到顶部"),
+    "滚动到页面顶部": ("Home", "回到顶部"),
+    "往上滚一屏": ("PageUp", "向上翻页"),
+    "往下滚动到底": ("End", "回到底部"),
+    "往下滚动到最底": ("End", "回到底部"),
+    "向下滚动到底": ("End", "回到底部"),
+    "滚动到最底部": ("End", "回到底部"),
+    "滚动到页面底部": ("End", "回到底部"),
+    "下拉到页面底部": ("End", "回到底部"),
+    "把页面拉到底部": ("End", "回到底部"),
     "回到顶部": ("Home", "回到顶部"),
     "页面滚到顶部": ("Home", "回到顶部"),
     "到顶部": ("Home", "回到顶部"),
@@ -8608,6 +8623,7 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "unmute": ("VolumeMute", "好了，切换静音了。"),
     "toggle mute": ("VolumeMute", "好了，切换静音了。"),
     "音量加": ("VolumeUp", "好了，音量加了一格。"),
+    "音量加一": ("VolumeUp", "好了，音量加了一格。"),
     "音量增大": ("VolumeUp", "好了，音量加了一格。"),
     "增大音量": ("VolumeUp", "好了，音量加了一格。"),
     "加大音量": ("VolumeUp", "好了，音量加了一格。"),
@@ -8668,6 +8684,7 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "volume up": ("VolumeUp", "好了，音量加了一格。"),
     "louder": ("VolumeUp", "好了，音量加了一格。"),
     "音量减": ("VolumeDown", "好了，音量减了一格。"),
+    "音量减一": ("VolumeDown", "好了，音量减了一格。"),
     "音量减小": ("VolumeDown", "好了，音量减了一格。"),
     "减小音量": ("VolumeDown", "好了，音量减了一格。"),
     "调小音量": ("VolumeDown", "好了，音量减了一格。"),

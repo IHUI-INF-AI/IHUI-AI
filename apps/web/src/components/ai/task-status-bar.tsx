@@ -196,6 +196,21 @@ export function TaskStatusBar() {
       ? settleRetainedView(retained.view)
       : null)
 
+  // 极致细化(2027-01-02):步骤清单最高 8 行(192px),再多就在清单内部滚动 —— 10 个任务也不会把
+  // 输入区顶爆;当前执行中的步骤一变就把它滚进视野,展开看时永远看得到"正在做哪一步"。
+  const listRef = React.useRef<HTMLUListElement | null>(null)
+  const listId = React.useId()
+  const activeStepIndex = view ? view.steps.findIndex((s) => s.status === 'in_progress') : -1
+  const stepTotalOfView = view?.stepTotal ?? 0
+  React.useEffect(() => {
+    if (!open || activeStepIndex < 0) return
+    const runningRow = listRef.current?.querySelector<HTMLElement>('[data-stream-status="running"]')
+    // jsdom 没有 scrollIntoView,守卫一下(生产浏览器一定存在)
+    if (runningRow && typeof runningRow.scrollIntoView === 'function') {
+      runningRow.scrollIntoView({ block: 'nearest' })
+    }
+  }, [activeStepIndex, open, stepTotalOfView])
+
   // 活动文案按 kind + 名称本地化,不回落到 hook 内硬编码的中文 label。
   // 普通对话(非 agent 线程)流式时 currentTask 为 idle kind → 走默认"执行中",
   // 不能把"等待任务开始"当流式标题(那是空闲态文案)。
@@ -254,17 +269,28 @@ export function TaskStatusBar() {
           title: humanizeToolText(view.currentStepTitle, t),
         })
       : ''
+  // 全部步骤已跑完、模型还在写最终回答的收尾窗口:不再笼统显示「执行中」,直接告诉用户全部任务已完成。
+  // 仅普通对话(currentTask.kind === 'idle')时启用:Agent 线程若还有在跑的子活动,仍优先报活动措辞。
+  const allDoneHeadline =
+    view.active &&
+    !currentTaskHeadline &&
+    currentTask.kind === 'idle' &&
+    view.stepTotal > 0 &&
+    view.stepCompleted === view.stepTotal
+      ? t('allTasksDone', { total: view.stepTotal })
+      : ''
   const headline =
     currentTaskHeadline ||
+    allDoneHeadline ||
     activityLabel ||
     settledLabel ||
     (view.headline ? humanizeToolText(view.headline, t) : '') ||
     t('waiting')
   // 步骤计数走 Qoder 的完成度口径「步骤 {completed} / {total}」;无步骤时不渲染计数
-  // (否则流式中会出现"执行中 · 空闲"的矛盾文案);摘要行已报「第 N / M 个任务」时不再重复
-  // 计数,免得「第 4 / 10 个任务」和「步骤 3 / 10」并排摆出两个对不上的数。
+  // (否则流式中会出现"执行中 · 空闲"的矛盾文案);摘要行已报「第 N / M 个任务」或「全部任务已完成」
+  // 时不再重复计数,免得两个数并排打架。
   const stepText =
-    !currentTaskHeadline && view.stepTotal > 0
+    !currentTaskHeadline && !allDoneHeadline && view.stepTotal > 0
       ? t('stepsProgress', { completed: view.stepCompleted, total: view.stepTotal })
       : ''
   const filesText = view.changedFiles > 0 ? t('filesChanged', { n: view.changedFiles }) : ''
@@ -277,6 +303,7 @@ export function TaskStatusBar() {
         type="button"
         onClick={() => setUserOpen(!open)}
         aria-expanded={open}
+        aria-controls={view.stepTotal > 0 ? listId : undefined}
         aria-label={open ? t('collapseDetail') : t('expandDetail')}
         className={cn(
           'group/stream-row w-full hover:bg-transparent hover:text-foreground',
@@ -313,18 +340,28 @@ export function TaskStatusBar() {
       </Button>
 
       {open && view.stepTotal > 0 ? (
-        <ul className={cn(STREAM_GROUP_BODY_CLASS, 'pt-0.5')} aria-label={t('stepDetails')}>
+        <ul
+          ref={listRef}
+          id={listId}
+          className={cn(
+            STREAM_GROUP_BODY_CLASS,
+            'max-h-48 overflow-y-auto overscroll-contain pt-0.5 pr-1',
+          )}
+          aria-label={t('stepDetails')}
+        >
           {view.steps.map((step) => {
             const rowStatus = planStepStreamStatus(step)
+            const stepTitle = humanizeToolText(step.title, t)
             return (
-              <li key={step.id}>
+              <li key={step.id} aria-current={step.status === 'in_progress' ? 'step' : undefined}>
                 <StreamRow
                   status={rowStatus}
                   kind="plan"
-                  title={humanizeToolText(step.title, t)}
+                  title={stepTitle}
                   titleMode="primary"
                   leading={`${step.index}.`}
                   trailing={statusLabel(rowStatus)}
+                  elapsedMs={step.durationMs}
                   testId={`task-status-bar-step-${step.id}`}
                 />
               </li>

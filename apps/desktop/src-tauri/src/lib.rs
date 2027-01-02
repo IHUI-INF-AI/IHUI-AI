@@ -11132,6 +11132,42 @@ pub fn run() {
             }
         }
     }
+    // 2027-01-02(1.52.4 普通启动首屏提速):此前只有外链冷启动/隐藏 broker 走直连入口,
+    // 用户最常用的普通双击启动仍强制从 www.aizhs.top 经 Cloudflare 拉首页(本机实测 HTML
+    // 首字节 1.2~2.4s、头部 JS 单文件 4.5~6.1s),而同一路径在 fast.aizhs.top:8443 直连
+    // 仅 0.12~0.26s。这里复用外链同一条 fast_direct_rewrite_candidate 判据:窗口创建前用
+    // 250ms 预算探测直连入口 TCP 可达即把主窗初始 URL 改走直连并补 IHUI-DESKTOP-DIRECT 标记
+    // (web direct-route-boot 对新壳放行、capabilities 已放行 fast 域);探测失败/超时保持原
+    // www 地址与旧 UA 一字不动,离线和受限网络行为零变化。
+    #[cfg(target_os = "windows")]
+    if !crate::cold_external_boot_active() && !silent_launch_requested() {
+        if crate::embedded_browser_dock::fast_direct_reachable(250) {
+            if let Some(win) = context
+                .config_mut()
+                .app
+                .windows
+                .iter_mut()
+                .find(|w| w.label == "main")
+            {
+                let target = match &win.url {
+                    tauri::WebviewUrl::External(u) => {
+                        crate::embedded_browser_dock::fast_direct_rewrite_candidate(u)
+                    }
+                    _ => None,
+                };
+                if let Some(fast) = target {
+                    win.url = tauri::WebviewUrl::External(fast);
+                    let base_ua = win.user_agent.clone().unwrap_or_else(|| {
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".to_string()
+                    });
+                    if !base_ua.contains("IHUI-DESKTOP-DIRECT") {
+                        win.user_agent = Some(format!("{base_ua} IHUI-DESKTOP-DIRECT"));
+                    }
+                    startup_trace("run-home-fast-direct");
+                }
+            }
+        }
+    }
     // 2026-12-31(静默根治·根因):Tauri 的 setup 回调之前就会按配置遍历 app.windows 创建窗口
     // (tauri-2.11.5 app.rs 的 setup 先 `WebviewWindowBuilder::from_config(...).build()?` 再调
     // 用户 setup)。因此只在 setup 里隐藏已经太晚——任何 `--config` 显式写 `visible:true` /

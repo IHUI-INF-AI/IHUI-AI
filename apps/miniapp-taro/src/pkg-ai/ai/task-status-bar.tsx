@@ -137,6 +137,32 @@ export default function TaskStatusBar({ cards, isStreaming }: TaskStatusBarProps
 
   // 聚合 ± 行数:行数未知(linesKnown=false)时整段不挂载,不显示 0 占位
   const delta = formatDeltaParts(view.addedLines, view.removedLines, t)
+  // 当前任务序号 + 任务名(2027-01-02 跨端同批,与 Web 同口径):流式执行中报「第 N / M 个任务：标题」
+  const currentTaskHeadline =
+    view.active && view.currentStepIndex > 0 && view.currentStepTitle
+      ? t('taskStatus.taskCurrent', {
+          current: view.currentStepIndex,
+          total: view.stepTotal,
+          title: localizeToolText(view.currentStepTitle, t),
+        })
+      : ''
+  // 全部步骤已完成、模型还在写最终回答:报「全部 N 个任务已完成,正在整理回答」
+  const allDoneHeadline =
+    view.active &&
+    !currentTaskHeadline &&
+    view.stepTotal > 0 &&
+    view.stepCompleted === view.stepTotal
+      ? t('taskStatus.allTasksDone', { total: view.stepTotal })
+      : ''
+  const headline =
+    currentTaskHeadline ||
+    allDoneHeadline ||
+    localizeToolText(view.headline, t) ||
+    t('taskStatus.waiting')
+  const stepText =
+    !currentTaskHeadline && !allDoneHeadline && view.stepTotal > 0
+      ? t('taskStatus.stepsProgress', { completed: view.stepCompleted, total: view.stepTotal })
+      : ''
 
   return (
     <View
@@ -157,17 +183,8 @@ export default function TaskStatusBar({ cards, isStreaming }: TaskStatusBarProps
             color={KIND_COLOR[view.kind]}
             className={view.active ? 'tsb-spin' : undefined}
           />
-          <Text className="task-status-bar-headline">
-            {localizeToolText(view.headline, t) || t('taskStatus.waiting')}
-          </Text>
-          <Text className="task-status-bar-meta">
-            {view.stepTotal > 0
-              ? t('taskStatus.stepsProgress', {
-                  completed: view.stepCompleted,
-                  total: view.stepTotal,
-                })
-              : ''}
-          </Text>
+          <Text className="task-status-bar-headline">{headline}</Text>
+          <Text className="task-status-bar-meta">{stepText}</Text>
           {view.changedFiles > 0 ? (
             <Text className="task-status-bar-meta">
               {t('taskStatus.filesChanged', { n: view.changedFiles })}

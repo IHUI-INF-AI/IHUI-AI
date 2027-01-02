@@ -23692,6 +23692,34 @@ pub(crate) fn fast_direct_rewrite_candidate(parsed: &Url) -> Option<Url> {
     Some(rewritten)
 }
 
+/// 2027-01-02(1.52.4 普通启动直连入口):在创建主窗之前，用极小预算探测
+/// `fast.aizhs.top:8443` 的 TCP 连通性（DNS+connect 总预算由调用方给 250ms）。
+/// 独立线程探测+超时等待：DNS 卡住也不阻塞启动，超时即按不可达回落原 www 地址。
+/// 本机实测 fast 直连首字节 ~0.12s、www 经 Cloudflare ~1.5-2.4s，命中后普通启动
+/// 主窗直接把首文档与全部子资源改走直连，不再先等慢 www 的 HTML 再整页替换。
+pub(crate) fn fast_direct_reachable(timeout_ms: u64) -> bool {
+    use std::net::{TcpStream, ToSocketAddrs};
+    use std::sync::mpsc;
+    use std::time::Duration;
+    let (tx, rx) = mpsc::channel::<bool>();
+    let _ = std::thread::Builder::new()
+        .name("ihui-fast-direct-probe".into())
+        .spawn(move || {
+            let mut ok = false;
+            if let Ok(addrs) = (FAST_DIRECT_HOST, FAST_DIRECT_PORT).to_socket_addrs() {
+                let all: Vec<_> = addrs.collect();
+                for addr in all.iter().filter(|a| a.is_ipv4()).chain(all.iter().filter(|a| a.is_ipv6())) {
+                    if TcpStream::connect_timeout(addr, Duration::from_millis(180)).is_ok() {
+                        ok = true;
+                        break;
+                    }
+                }
+            }
+            let _ = tx.send(ok);
+        });
+    rx.recv_timeout(Duration::from_millis(timeout_ms)).unwrap_or(false)
+}
+
 /// 本进程冷启动外链是否已经命中直连入口（供主界面首页同样直连，避免再走慢 www）。
 static COLD_EXTERNAL_FAST_DIRECT_USED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);

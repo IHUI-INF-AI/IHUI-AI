@@ -14664,3 +14664,85 @@ def test_batch154_run_desktop_goal_spoken_closure(monkeypatch) -> None:
             ]
         },
     )
+
+
+def test_batch155_closure_routing_guards_and_final_aliases() -> None:
+    """收口批：问句式桌面口令必须先过路由守卫；补齐滚动到底/顶与查找替换等常用别名。"""
+    looks = voice_desktop_actions.looks_like_desktop_command
+    for goal in (
+        "剪贴板里是什么内容",
+        "剪贴板里是什么",
+        "刚才复制的是什么",
+        "剪贴板里有什么？",
+        "声音怎么这么小",
+        "声音怎么这么小？",
+        "音量咋这么大",
+    ):
+        assert looks(goal) is True, goal
+        assert voice_desktop_actions.needs_screen_context(goal) is False, goal
+    for goal in ("恢复静音", "点击率是什么意思", "打开冰箱门", "音量怎么调"):
+        assert looks(goal) is False, goal
+
+    media = voice_desktop_actions._media_key_goal
+    assert media("音量加一") == (
+        {"action": "keyboard_press", "key": "VolumeUp"},
+        "好了，音量加了一格。",
+    )
+    assert media("音量减一") == (
+        {"action": "keyboard_press", "key": "VolumeDown"},
+        "好了，音量减了一格。",
+    )
+    assert media("暂停") is None
+    assert media("暂停播放") == (
+        {"action": "keyboard_press", "key": "MediaPlayPause"},
+        "好了，按了播放暂停键。",
+    )
+
+    shortcut = voice_desktop_actions._keyboard_shortcut_goal
+    assert shortcut("查找替换") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "H"]},
+        "好了，打开替换了。",
+    )
+    for goal, key in (
+        ("往下滚动到底", "End"),
+        ("向下滚动到底", "End"),
+        ("滚动到页面底部", "End"),
+        ("滚动到最底部", "End"),
+        ("下拉到页面底部", "End"),
+        ("往上滚动到顶", "Home"),
+        ("向上滚动到顶", "Home"),
+        ("滚动到页面顶部", "Home"),
+        ("滚动到最顶部", "Home"),
+    ):
+        assert shortcut(goal) == (
+            {"action": "keyboard_press", "key": key},
+            "好了，回到底部了。" if key == "End" else "好了，回到顶部了。",
+        ), goal
+
+
+def test_batch155_voice_turn_routes_question_form_desktop_commands(monkeypatch) -> None:
+    """收口批：真实语音回合入口对剪贴板问句与音量抱怨句直接投递桌面确定性通道，不误落普通聊天。"""
+    routed: list[str] = []
+
+    async def fake_goal(goal: str, *, user_id: str, observation: str = "") -> str:
+        routed.append(goal)
+        return f"桌面回复:{goal}"
+
+    async def fake_direct(*_args, **_kwargs):
+        yield "普通聊天回复"
+
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", fake_goal)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    async def collect(text: str) -> str:
+        pieces: list[str] = []
+        async for piece in voice_stream._voice_turn_stream(
+            "th_closure155", text, _USER, 0
+        ):
+            pieces.append(str(piece))
+        return "".join(pieces)
+
+    assert asyncio.run(collect("剪贴板里是什么内容")) == "桌面回复:剪贴板里是什么内容"
+    assert asyncio.run(collect("声音怎么这么小")) == "桌面回复:声音怎么这么小"
+    assert asyncio.run(collect("恢复静音")) == "普通聊天回复"
+    assert routed == ["剪贴板里是什么内容", "声音怎么这么小"]
