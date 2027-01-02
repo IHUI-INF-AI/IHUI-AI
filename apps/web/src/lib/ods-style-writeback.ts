@@ -223,8 +223,10 @@ function excelFormulaToOpenFormula(value: string): string | null {
       const sheetRef = body.slice(index).match(SHEET_REF)
       if (sheetRef && refBoundaryAfter(body, index + sheetRef[0].length)) {
         const sheetName = (sheetRef[1] ? sheetRef[1].replace(/''/g, "'") : sheetRef[2]!).trim()
-        if (!sheetName || /['\[\]!$:;,."]/.test(sheetName)) return null
-        const encodedSheet = /^[A-Za-z0-9_\u4e00-\u9fff]+$/.test(sheetName) ? sheetName : `'${sheetName}'`
+        if (!sheetName || /[[\]!;|:]/.test(sheetName)) return null
+        const encodedSheet = /^[A-Za-z0-9_\u4e00-\u9fff]+$/.test(sheetName)
+          ? sheetName
+          : `'${sheetName.replace(/'/g, "''")}'`
         const start = normalizeRef(sheetRef[3]!)
         const end = sheetRef[4] ? `:.${normalizeRef(sheetRef[4])}` : ''
         out += `[$${encodedSheet}.${start}${end}]`
