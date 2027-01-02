@@ -167,7 +167,7 @@ const TOOLS = [
     name: 'JSON 格式化',
     description: '开发调试辅助工具',
     url: 'https://example.com/dev',
-    category: 'dev' as const,
+    category: 'efficiency' as const,
   },
 ]
 
@@ -275,7 +275,7 @@ describe('发现与工具三屏品牌化精修', () => {
     expect(getAllByText('modelPlaza.allTotal[count=2]').length).toBeGreaterThan(0)
   })
 
-  it('工具中心展示三分类品牌区段与工具卡片', () => {
+  it('工具中心展示两分类品牌区段与工具卡片', () => {
     const first = render(
       <ToolsScreen
         t={t}
@@ -286,10 +286,10 @@ describe('发现与工具三屏品牌化精修', () => {
       />,
     )
     expect(first.getByTestId('tools-section-ai')).toBeTruthy()
-    expect(first.getByTestId('tools-section-dev')).toBeTruthy()
     expect(first.getByTestId('tools-section-efficiency')).toBeTruthy()
+    expect(first.queryByTestId('tools-section-dev')).toBeNull()
     expect(first.getByTestId('tool-card-ai-1')).toBeTruthy()
-    expect(first.getAllByTestId('section-header-accent').length).toBe(3)
+    expect(first.getAllByTestId('section-header-accent').length).toBe(2)
     first.unmount()
 
     const web = render(

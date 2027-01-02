@@ -33,6 +33,22 @@ vi.mock('react-native', () => {
     // PageFrame 需要 FlatList 身份判定;本屏不渲染列表,空桩即可。
     FlatList: () => null,
     StyleSheet: { create: <T,>(s: T) => s, flatten: (s: unknown) => s },
+    Easing: { out: (f: unknown) => f, inOut: (f: unknown) => f, linear: (f: unknown) => f },
+    Animated: {
+      View: el('div'),
+      Text: el('span'),
+      Value: class {
+        constructor(public v: number) {}
+        setValue() {}
+        interpolate() {
+          return this
+        }
+      },
+      timing: () => ({ start: (cb?: () => void) => cb?.(), stop: () => undefined }),
+      sequence: () => ({ start: (cb?: () => void) => cb?.(), stop: () => undefined }),
+      spring: () => ({ start: (cb?: () => void) => cb?.(), stop: () => undefined }),
+      parallel: () => ({ start: (cb?: () => void) => cb?.(), stop: () => undefined }),
+    },
   }
 })
 

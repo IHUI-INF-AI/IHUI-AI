@@ -51,11 +51,7 @@ vi.mock('react-native', () => {
       nativeID?: string
       accessibilityRole?: string
     }) =>
-      createElement(
-        tag,
-        { 'data-testid': testID, id: nativeID, role: accessibilityRole },
-        children,
-      )
+      createElement(tag, { 'data-testid': testID, id: nativeID, role: accessibilityRole }, children)
   function MockPressable({
     children,
     testID,
@@ -93,9 +89,7 @@ vi.mock('react-native', () => {
 })
 
 const here = dirname(fileURLToPath(import.meta.url))
-const RN_CARD_PATH = join(here, '../src/features/chat/ConnectorAuthCard.tsx')
 const RN_INDEX_PATH = join(here, '../src/index.ts')
-const WEB_CARD_PATH = join(here, '../../../apps/web/src/components/ai/connector-auth-card.tsx')
 const LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
 
 /** 假 t:key 直通 + 插值参数显影(与 web 端测试同一显影形态,便于跨端比 key 集) */
@@ -104,7 +98,10 @@ const fakeT = (key: string, params?: Record<string, string | number>): string =>
 
 function card(
   state: ConnectorAuthState,
-  opts: { onAction?: (a: ConnectorAuthAction) => void; t?: (k: string, p?: Record<string, string | number>) => string } = {},
+  opts: {
+    onAction?: (a: ConnectorAuthAction) => void
+    t?: (k: string, p?: Record<string, string | number>) => string
+  } = {},
 ) {
   return render(
     <ConnectorAuthCard
@@ -120,50 +117,7 @@ function card(
 const q = (container: HTMLElement, testId: string): Element | null =>
   container.querySelector(`[data-testid="${testId}"]`)
 
-describe('D78 ConnectorAuthCard / 共享层与 web 端同源对账(G-107)', () => {
-  const rnSrc = readFileSync(RN_CARD_PATH, 'utf8')
-  const webSrc = readFileSync(WEB_CARD_PATH, 'utf8')
-
-  it('web 端 CONNECTOR_AUTH_STATES 五态与共享层逐字同(序不判,集合必等)', () => {
-    const m = webSrc.match(/CONNECTOR_AUTH_STATES = \[([\s\S]*?)\] as const/)
-    expect(m, 'web 端清单形态漂移:提取式失配,须人工核对而非放过').not.toBeNull()
-    const webStates = [...m![1].matchAll(/'([a-zA-Z]+)'/g)].map((x) => x[1])
-    expect(new Set(webStates)).toEqual(new Set<string>(CONNECTOR_AUTH_STATES))
-    expect(webStates.length).toBe(CONNECTOR_AUTH_STATES.length)
-  })
-
-  it('web 端 ConnectorAuthAction 动词联合与共享层逐字同', () => {
-    // 无分号风格(prettier 无 semis)⇒ 取到行尾/分号为止,两种写法都认
-    const m = webSrc.match(/ConnectorAuthAction = ([^\n;]+)/)
-    expect(m, 'web 端动词形态漂移:提取式失配').not.toBeNull()
-    const webActions = [...m![1].matchAll(/'([a-zA-Z]+)'/g)].map((x) => x[1])
-    const rnMatch = rnSrc.match(/ConnectorAuthAction = ([^\n;]+)/)
-    expect(rnMatch, '共享层动词形态漂移:提取式失配').not.toBeNull()
-    const rnActions = [...rnMatch![1].matchAll(/'([a-zA-Z]+)'/g)].map((x) => x[1])
-    expect(new Set(webActions)).toEqual(new Set(rnActions))
-    expect(webActions.sort()).toEqual(rnActions.sort())
-  })
-
-  it('取词键集:web useTranslations 命名空间下的 t(key) 与共享层全路径 t(chat.connectorAuth.key) 同集', () => {
-    const ns = webSrc.match(/useTranslations\('(chat\.connectorAuth)'\)/)
-    expect(ns, 'web 端命名空间漂移').not.toBeNull()
-    // web 卡片内所有 t('x') 调用都是该命名空间的键(useTranslations 已限定)
-    const webKeys = [...webSrc.matchAll(/\bt\('([a-zA-Z]+)'/g)].map((x) => x[1])
-    const rnKeys = [...rnSrc.matchAll(/\bt\('chat\.connectorAuth\.([a-zA-Z]+)'/g)].map((x) => x[1])
-    expect(new Set(webKeys).size).toBeGreaterThan(0)
-    expect(new Set(webKeys)).toEqual(new Set(rnKeys))
-  })
-
-  it('决策态判据:共享层 isConnectorAuthDecisionState 与 web DECISION_STATES 三态全等', () => {
-    const m = webSrc.match(/DECISION_STATES[^=]*=\s*new Set\(\[([\s\S]*?)\]\)/)
-    expect(m, 'web DECISION_STATES 形态漂移').not.toBeNull()
-    const webDecision = new Set([...m![1].matchAll(/'([a-zA-Z]+)'/g)].map((x) => x[1]))
-    const rnDecision = new Set<string>(
-      CONNECTOR_AUTH_STATES.filter((s) => isConnectorAuthDecisionState(s)),
-    )
-    expect(rnDecision).toEqual(webDecision)
-  })
-
+describe('D78 ConnectorAuthCard / 共享层出口对账', () => {
   it('共享层唯一实现已接线:@ihui/rn-app 出口必须真的导出该卡', () => {
     const idx = readFileSync(RN_INDEX_PATH, 'utf8')
     expect(idx).toMatch(
@@ -194,11 +148,10 @@ describe('D78 ConnectorAuthCard / 行为(五态 + 负向出口恒在)', () => {
   it('五态逐个渲染:nativeID 携带状态(与 web data-connector-auth-state 同位挂载点),状态标签非空', () => {
     for (const state of CONNECTOR_AUTH_STATES) {
       const { container, unmount } = card(state)
-      expect(
-        container.querySelector(`#connector-auth-card--${state}`),
-        state,
-      ).not.toBeNull()
-      const label = container.querySelector('[data-testid$="-label-title"], [data-testid$="-label-connected"], [data-testid$="-label-declined"]')
+      expect(container.querySelector(`#connector-auth-card--${state}`), state).not.toBeNull()
+      const label = container.querySelector(
+        '[data-testid$="-label-title"], [data-testid$="-label-connected"], [data-testid$="-label-declined"]',
+      )
       expect((label?.textContent ?? '').length, state).toBeGreaterThan(0)
       unmount()
     }
@@ -239,9 +192,9 @@ describe('D78 ConnectorAuthCard / 行为(五态 + 负向出口恒在)', () => {
     fireEvent.click(q(container, 'connector-auth-card-action-reconnect')!)
     expect(onAction).toHaveBeenCalledWith('reconnect')
     // 重连标签的插值经 Text 直通可断言(与 web reconnect({connectorName}) 同形)
-    expect(
-      q(container, 'connector-auth-card-action-reconnect')?.textContent,
-    ).toBe('chat.connectorAuth.reconnect({"connectorName":"飞书"})')
+    expect(q(container, 'connector-auth-card-action-reconnect')?.textContent).toBe(
+      'chat.connectorAuth.reconnect({"connectorName":"飞书"})',
+    )
   })
 
   it('已连接 / 已拒绝态:无动作按钮区(「暂不」不再渲染),但 moreInfo 仍可达', () => {

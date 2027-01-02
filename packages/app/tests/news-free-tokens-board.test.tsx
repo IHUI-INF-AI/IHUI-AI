@@ -55,6 +55,7 @@ vi.mock('@ihui/ui-native', () => ({
   PressScale: (p: { children?: ReactNode; onPress?: () => void }) =>
     createElement('button', { onClick: p.onPress }, p.children),
   useReduceMotionEnabled: () => true,
+  useDialogMaxHeightStyle: () => ({}),
   badgeBox: {},
   badgeTextStyle: {},
   AppModal: (p: { visible?: boolean; children?: ReactNode }) =>

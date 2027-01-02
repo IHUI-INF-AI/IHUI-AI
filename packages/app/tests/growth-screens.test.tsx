@@ -73,6 +73,7 @@ vi.mock('react-native', async (importOriginal) => {
     Platform: { OS: 'ios', select: (o: Record<string, unknown>) => o.ios ?? o.default },
     Animated: {
       View: el('div'),
+      Text: el('span'),
       Value: class {
         constructor(public v: number) {}
         setValue() {}
@@ -80,7 +81,10 @@ vi.mock('react-native', async (importOriginal) => {
           return this
         }
       },
-      timing: () => ({ start: (cb?: () => void) => cb?.() }),
+      timing: () => ({ start: (cb?: () => void) => cb?.(), stop: () => undefined }),
+      sequence: () => ({ start: (cb?: () => void) => cb?.(), stop: () => undefined }),
+      spring: () => ({ start: (cb?: () => void) => cb?.(), stop: () => undefined }),
+      parallel: () => ({ start: (cb?: () => void) => cb?.(), stop: () => undefined }),
     },
     Easing: { out: (f: unknown) => f, inOut: (f: unknown) => f, linear: (f: unknown) => f },
     StyleSheet,

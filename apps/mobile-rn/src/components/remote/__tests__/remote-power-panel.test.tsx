@@ -15,6 +15,7 @@ vi.mock('@ihui/rn-app', () => ({
       value={props.value as string}
       onChangeText={props.onChangeText as (value: string) => void}
       editable={props.editable as boolean}
+      onFocus={() => undefined}
     />
   ),
 }))
@@ -202,4 +203,3 @@ describe('RemotePowerConfirmDialog', () => {
     expect(onSubmit).toHaveBeenCalledWith(0)
   })
 })
-
