@@ -411,7 +411,7 @@ function ThirdPartyLoginArea({
             borderRadius: rnRadiusFor.card,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: tk.brand.DEFAULT,
+            backgroundColor: tk.brand.cta,
           },
           !!opt.brandColor && { backgroundColor: opt.brandColor },
         ]}
@@ -1115,7 +1115,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
                           borderRadius: rnRadius.md,
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor: tk.brand.DEFAULT,
+                          backgroundColor: tk.brand.cta,
                         },
                         !!p.brandColor && { backgroundColor: p.brandColor },
                       ]}
@@ -1382,7 +1382,7 @@ export function LoginScreen(props: LoginScreenProps) {
               <AppImage source={logoSource} style={imageStyles.logoImage} resizeMode="contain" />
             ) : (
               <View style={styles.logoBox}>
-                <Text style={styles.logoText}>IHUI</Text>
+                <Text style={styles.logoBoxText}>IHUI</Text>
               </View>
             ))}
           {welcomeNode ?? <Text style={styles.welcomeText}>IHUI AI</Text>}
@@ -1616,8 +1616,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       height: rnSpacing['2xs'] * 26.5,
       borderRadius: rnRadiusFor.panel,
     },
-    logoText: {
-      color: onBrandText,
+    logoBoxText: {
+      color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,

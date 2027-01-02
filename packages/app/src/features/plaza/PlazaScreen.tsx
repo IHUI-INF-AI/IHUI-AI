@@ -334,7 +334,7 @@ export function PlazaScreen({
             style={styles.fabHit}
             pressedStyle={styles.fabPressed}
           >
-            <Text style={styles.fabIcon}>＋</Text>
+            <Text style={styles.fabCircleIcon}>＋</Text>
           </Button>
         </View>
       </View>
@@ -526,7 +526,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     } as ViewStyle,
-    fabIcon: {
+    fabCircleIcon: {
       color: tk.brand.ctaForeground,
       textAlign: 'center',
       lineHeight: rnType.displayXl.lineHeight,

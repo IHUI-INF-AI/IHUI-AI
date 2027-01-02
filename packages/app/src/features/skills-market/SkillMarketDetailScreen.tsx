@@ -263,7 +263,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgePrimaryText: {
       ...badgeTextStyle,
-      color: tk.brandAccent.deep,
+      color: tk.brand.ctaForeground,
     },
     badge: {
       ...badgeBox,

@@ -207,6 +207,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.brand.cta,
+      color: tk.brand.ctaForeground,
     },
     balanceLabel: {
       fontSize: rnType.body.size,
@@ -255,6 +256,7 @@ function createStyles(tk: AppThemeTokens) {
     popularBadge: {
       ...badgeBox,
       backgroundColor: tk.brand.cta,
+      color: tk.brand.ctaForeground,
     },
     popularText: {
       fontSize: rnType.badge.size,

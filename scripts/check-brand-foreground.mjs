@@ -246,6 +246,16 @@ const R5_EXT = /\.(tsx|jsx|ts)$/
 /** R5 排除面:测试/e2e 里合法描述退役档,不构成 UI 债务 */
 const R5_SKIP_DIR = /(^|\/)(e2e|tests|__tests__|node_modules)\//
 const R5_SKIP_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/
+/**
+ * R8 的「非源码快照」范围外声明(2027-01-02):桌面端离线兜底壳的 CSS 快照
+ * apps/desktop/src-tauri/offline/source/shell.css 是从 www.aizhs.top 抓取的编译后
+ * Tailwind 产物(见同目录 meta.json 的 sourceUrl/capturedAt,71 万字节 1 行),
+ * 里面的 .border-primary / .ring-primary 是工具类定义本体,不是端内源码的描边取用。
+ * 其余扫描面(no-divider / radius-role / radius-single-source / shadow-single-source /
+ * no-glass-scan)都已把它登记为范围外;R8 漏了这一格(存量 1 处/1 文件即此)。
+ * 若该快照未来换成端内真源码,须摘掉本声明回到 R8 射程。
+ */
+const R8_SNAPSHOT_SKIP = /^apps\/desktop\/src-tauri\/offline\/source\//
 /** R5 的两个类名 token */
 const R5_BG_CLASS = 'bg-primary'
 const R5_FG_CLASS = 'text-primary-foreground'
@@ -494,6 +504,7 @@ function isR8Scope(rel) {
   return (
     R8_DIRS.some((d) => p.startsWith(`${d}/`)) &&
     R8_EXT.test(p) &&
+    !R8_SNAPSHOT_SKIP.test(p) &&
     !R5_SKIP_DIR.test(p) &&
     !R5_SKIP_FILE.test(p)
   )

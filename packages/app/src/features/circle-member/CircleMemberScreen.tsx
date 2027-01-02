@@ -93,7 +93,7 @@ export function CircleMemberScreen({
                       : styles.roleBadgeMember,
                 ]}
               >
-                <Text style={styles.roleText}>{t(ROLE_KEYS[item.role])}</Text>
+                <Text style={[styles.roleText, item.role === 'owner' && styles.roleBadgeOwnerText]}>{t(ROLE_KEYS[item.role])}</Text>
               </View>
             </PressableCard>
           )}
@@ -133,6 +133,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
     },
     roleBadgeOwner: { backgroundColor: tk.brand.cta },
+    roleBadgeOwnerText: { color: tk.brand.ctaForeground },
     roleBadgeAdmin: { backgroundColor: tk.success.DEFAULT },
     roleBadgeMember: { backgroundColor: tk.text.secondary },
     roleText: {

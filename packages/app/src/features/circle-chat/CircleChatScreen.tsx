@@ -82,7 +82,7 @@ export function CircleChatScreen({
             <Text
               style={[
                 styles.msgText,
-                item.role === 'user' ? styles.msgTextUser : styles.msgTextOther,
+                item.role === 'user' ? styles.msgUserText : styles.msgTextOther,
               ]}
             >
               {item.content}
@@ -151,10 +151,10 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     msgText: { fontSize: rnType.title.size },
-    msgTextUser: { color: tk.surface.light },
+    msgUserText: { color: tk.brand.ctaForeground },
     msgTextOther: { color: tk.text.primary },
     msgTime: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size },
-    msgTimeUser: { color: tk.surface.light },
+    msgTimeUser: { color: tk.brand.ctaForeground },
     msgTimeOther: { color: tk.text.medium },
     inputRow: {
       flexDirection: 'row',

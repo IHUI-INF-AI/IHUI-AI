@@ -108,7 +108,7 @@ export function AgentChatScreen({
                 <Text
                   style={[
                     styles.msgText,
-                    item.role === 'user' ? styles.msgTextUser : styles.msgTextAssistant,
+                    item.role === 'user' ? styles.msgUserText : styles.msgTextAssistant,
                   ]}
                 >
                   {item.content}
@@ -177,7 +177,7 @@ function createStyles(tk: AppThemeTokens) {
     msgUser: { alignSelf: 'flex-end', backgroundColor: tk.brand.cta },
     msgAssistant: { alignSelf: 'flex-start', backgroundColor: tk.surface.card },
     msgText: { fontSize: rnType.title.size },
-    msgTextUser: { color: tk.brand.ctaForeground },
+    msgUserText: { color: tk.brand.ctaForeground },
     msgTextAssistant: { color: tk.text.primary },
     inputRow: {
       flexDirection: 'row',

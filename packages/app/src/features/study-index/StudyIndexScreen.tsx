@@ -493,6 +493,8 @@ function createStyles(tk: AppThemeTokens) {
       height: '100%',
     } as ViewStyle,
     fabPressed: { opacity: 0.6 } as ViewStyle,
+    // 品牌实底 FAB 的图标前景(与 fabShell 成对,供 R3 配对识别)
+    fabShellIcon: { color: tk.brand.ctaForeground },
     // 区域容器按四层契约保持透明(L1),只留页边距与垂直节奏;曾铺 surface.card,页底上横一条白带。
     searchBar: {
       paddingHorizontal: rnSpacingFor.pagePadX,

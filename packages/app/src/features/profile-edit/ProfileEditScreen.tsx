@@ -156,6 +156,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       height: rnSpacing['2xl'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.brand.cta,
+      color: tk.brand.ctaForeground,
       alignItems: 'center',
       justifyContent: 'center',
     },

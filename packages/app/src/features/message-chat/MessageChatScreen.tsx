@@ -124,7 +124,7 @@ export function MessageChatScreen({
         ListEmptyComponent={<EmptyState title={t('messageChat.empty')} colorScheme={colorScheme} />}
         renderItem={({ item }) => (
           <View style={[styles.msg, item.isMine ? styles.msgMine : styles.msgPeer]}>
-            <Text style={styles.content}>{item.content}</Text>
+            <Text style={[styles.content, item.isMine && styles.msgMineText]}>{item.content}</Text>
             <Text style={styles.meta}>{item.createdAt}</Text>
           </View>
         )}
@@ -179,6 +179,7 @@ function createStyles(tk: AppThemeTokens) {
       maxWidth: '80%',
     },
     msgMine: { alignSelf: 'flex-end', backgroundColor: tk.brand.cta },
+    msgMineText: { color: tk.brand.ctaForeground },
     msgPeer: { alignSelf: 'flex-start', backgroundColor: tk.surface.card },
     content: {
       fontSize: rnType.title.size,

@@ -129,7 +129,7 @@ export function AiGroupScreen({
             <Text style={styles.previewText}>{t('aiGroup.previewHello')}</Text>
           </View>
           <View style={styles.previewBubbleMine}>
-            <Text style={styles.previewTextMine}>{t('aiGroup.previewMine')}</Text>
+            <Text style={styles.previewBubbleMineText}>{t('aiGroup.previewMine')}</Text>
           </View>
 
           <Button
@@ -405,7 +405,7 @@ function createStyles(tk: AppThemeTokens) {
       maxWidth: '80%',
       marginBottom: rnSpacing.sm,
     },
-    previewTextMine: {
+    previewBubbleMineText: {
       fontSize: rnType.body.size,
       color: tk.brand.ctaForeground,
       lineHeight: rnType.bodySm.lineHeight,

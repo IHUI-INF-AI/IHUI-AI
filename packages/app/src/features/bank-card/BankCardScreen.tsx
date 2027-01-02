@@ -262,7 +262,7 @@ export function BankCardScreen({
           return (
             <View style={styles.card}>
               <View style={styles.cardHeader}>
-                <Text style={styles.bankName}>{item.bankName}</Text>
+                <Text style={styles.cardText}>{item.bankName}</Text>
                 <View style={styles.badgeRow}>
                   {item.readOnly ? (
                     <View style={styles.readOnlyBadge}>
@@ -429,7 +429,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    bankName: {
+    cardText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,

@@ -235,7 +235,7 @@ export function KnowledgePlanet({
       {/* 标题栏:知识星球 + 进入星球(对齐原项目 popular-courses-title) */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <View style={styles.headerIcon} />
+          <View style={styles.headerIconDot} />
           <Text style={styles.headerTitle}>{t('webViewPortal.knowledgePlanet')}</Text>
         </View>
         <MoreLink
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   } as ViewStyle,
-  headerIcon: {
+  headerIconDot: {
     width: rnSpacing['2xl'],
     height: rnSpacing['2xl'],
     borderRadius: rnRadiusFor.popover,

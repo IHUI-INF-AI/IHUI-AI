@@ -134,7 +134,7 @@ export function CheckInScreen({
                   <Text
                     style={[
                       styles.calendarDate,
-                      day.signed ? styles.calendarDateSigned : styles.calendarDateUnsigned,
+                      day.signed ? styles.calendarCellSignedText : styles.calendarDateUnsigned,
                     ]}
                   >
                     {day.date.slice(-2)}
@@ -223,7 +223,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     calendarDate: { fontSize: rnType.body.size },
-    calendarDateSigned: { color: tk.surface.light },
+    calendarCellSignedText: { color: tk.brand.ctaForeground },
     calendarDateUnsigned: { color: tk.text.primary },
     calendarMarkReward: {
       marginTop: rnSpacing.sm,
