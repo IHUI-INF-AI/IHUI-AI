@@ -8536,7 +8536,7 @@ export function auditTunnelLegHealth(opts = {}) {
       } else if (verdict === 'warn') {
         // 报数维不影响起点;起点在循环后按 ok/warn 统一清扫 ⇒ 下一轮真退化时从 0 起算
         warns += 1
-        logger(`⚠️ 隧道腿健康报数(${dim},不判红):${String(d?.reason || reading).slice(0, 200)}`)
+        logger(`ℹ️ 隧道腿健康报数(${dim},只报数不判红):${String(d?.reason || reading).slice(0, 200)}`)
       } else if (verdict === 'unjudged') {
         unjudged += 1
         logger(`ℹ️ 隧道腿健康 ${dim}:未判定 —— ${String(d?.reason || '(无原因)').slice(0, 200)}`)
