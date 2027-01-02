@@ -347,11 +347,13 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
           highlighted && 'rounded-xl ring-1 ring-line-selected',
         )}
       >
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="auto"
           aria-expanded={!collapsed}
           data-flow-no-pan
-          className="flex items-center gap-1.5 rounded-md py-0.5 text-size-caption text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus"
+          className="flex items-center justify-start gap-1.5 rounded-md py-0.5 text-size-caption font-normal text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus"
           onClick={() => onToggleCollapse?.(node.id)}
         >
           <THINKING_ICON className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -363,7 +365,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
             className={cn('h-3.5 w-3.5 shrink-0 transition-transform', !collapsed && 'rotate-90')}
             aria-hidden
           />
-        </button>
+        </Button>
         {!collapsed && node.text && (
           <>
             <div className="mt-1.5 rounded-2xl bg-muted-soft px-3.5 py-3">
