@@ -74,9 +74,10 @@ const NODES_REFRESH_MIN_HEALTHY_SECS: u64 = 45;
 const NODES_REFRESH_RETRY_SECS: u64 = 15 * 60;
 /// 自动更新脚本整个流程的超时（秒）：拉源 + 实测 300~400 个候选 + 热重载留足余量
 const NODES_REFRESH_TIMEOUT_SECS: u64 = 360;
-/// 8K 加速池并发：每节点 4 路（40 节点=160 路连续取流），预取窗口 160 块；实测 160 路持续吞吐约为 80 路的 1.8 倍
-pub const ACCEL_LANE_MULTIPLIER: u32 = 4;
-pub const ACCEL_AHEAD_BLOCKS: usize = 160;
+/// 8K 加速池并发：每节点 3 路（40 节点=120 路连续取流），预取窗口 120 块；实测 120 路持续吞吐约 84.7Mbps，
+/// 对 45.4Mbps 的 8K 片源仍有约 1.87 倍余量，同时比 160 路少 40 条 TLS 连接、峰值内存更低
+pub const ACCEL_LANE_MULTIPLIER: u32 = 3;
+pub const ACCEL_AHEAD_BLOCKS: usize = 120;
 /// 真实 8K 速度区间：按 8K 加速池同款并发与分块口径，固定 10 秒时间窗口统计完成字节数，取最近 5 次区间。
 /// 完整池采样较吃带宽，界面打开时约每 60 秒采一次；界面关闭不采，正在播放 8K 时不抢带宽。
 const LIVE_SPEED_INTERVAL_MS: u64 = 60_000;
@@ -1305,7 +1306,11 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
     // 5) 启动本地 8K 加速器（Node，随包运行时）
     let node = find_node(Some(app)).ok_or_else(|| "没找到内置 Node 运行时".to_string())?;
     let mut a = hidden_command(&node);
-    a.arg(&accel_js)
+    // --expose-gc 让加速器在空闲收完连接后主动回收 V8/Buffer 包装对象；限制堆上限与新生代，压低 Node 运行时底噪
+    a.arg("--expose-gc")
+        .arg("--max-old-space-size=64")
+        .arg("--max-semi-space-size=2")
+        .arg(&accel_js)
         .arg("--data")
         .arg(&data)
         .arg("--listen")
@@ -1316,7 +1321,7 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         .arg(ACCEL_LANE_MULTIPLIER.to_string())
         .arg("--ahead-blocks")
         .arg(ACCEL_AHEAD_BLOCKS.to_string());
-    // 分块落盘缓存并发读写多，给 libuv 线程池足够并发，避免 160 路时文件 IO 排队
+    // 分块落盘缓存并发读写多，给 libuv 线程池足够并发，避免 120 路时文件 IO 排队
     a.env("UV_THREADPOOL_SIZE", "32");
     let accel = spawn_logged(&mut a, &data.join("accel.out.log"))?;
     let accel_pid = accel.id();
@@ -1784,7 +1789,7 @@ async fn live_speed_range_bytes(
     if !res.status().is_success() {
         return 0;
     }
-    // 边收边计数，不把 1MiB 整块读进内存：160 路并发测速时避免额外占约 160MiB 峰值内存
+    // 边收边计数，不把 1MiB 整块读进内存：120 路并发测速时避免额外占约 120MiB 峰值内存
     let mut total = 0u64;
     loop {
         match res.chunk().await {
