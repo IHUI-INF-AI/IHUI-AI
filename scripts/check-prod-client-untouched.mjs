@@ -65,7 +65,12 @@ function gitFiles() {
 }
 
 function runRepoScan() {
-  const files = gitFiles().filter((f) => EXTS.has(path.extname(f).toLowerCase()) && !SKIP_DIR_RE.test(f))
+  // 跳过本门自身：selfTest 的 mustFlag / mustPass 样例把要拦/要放的行逐字写在源码里（含进程名与写删动作），
+  // 那是夹具不是可执行自动化；连自己都扫本门会恒红。按精确路径点名豁免（同 check-api-key-leak 的 SELF_FILES 口径）。
+  const SELF_FILE = 'scripts/check-prod-client-untouched.mjs'
+  const files = gitFiles().filter(
+    (f) => EXTS.has(path.extname(f).toLowerCase()) && !SKIP_DIR_RE.test(f) && f !== SELF_FILE,
+  )
   const hits = []
   for (const f of files) {
     let text
