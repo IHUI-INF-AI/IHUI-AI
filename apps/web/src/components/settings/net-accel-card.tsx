@@ -35,6 +35,7 @@ import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 const POLL_MS = 1200
+const LIVE_POLL_MS = 2000
 const RETRY_POLL_MS = 15000
 
 function shortNodeName(name: string): string {
@@ -83,11 +84,12 @@ export function NetAccelCard() {
   const watchRetrying = auto8k && status?.running === true && watch?.phase === 'error'
   React.useEffect(() => {
     if (!desktop) return
-    const delay = pending ? POLL_MS : watchRetrying ? RETRY_POLL_MS : 0
+    const livePolling = status?.running === true && !pending
+    const delay = pending ? POLL_MS : livePolling ? LIVE_POLL_MS : watchRetrying ? RETRY_POLL_MS : 0
     if (!delay) return
     const timer = window.setInterval(() => void load(), delay)
     return () => window.clearInterval(timer)
-  }, [desktop, pending, watchRetrying, load])
+  }, [desktop, pending, watchRetrying, load, status?.running])
 
   const toggle = async (on: boolean) => {
     setBusy(true)
@@ -144,6 +146,18 @@ export function NetAccelCard() {
   const nodesCount = status?.nodesCount && status.nodesCount > 0 ? status.nodesCount : 0
   const nodesUpdatedAtMs =
     status?.nodesUpdatedAtMs && status.nodesUpdatedAtMs > 0 ? status.nodesUpdatedAtMs : 0
+  const liveSpeedMbps = status?.liveSpeedMbps && status.liveSpeedMbps > 0 ? status.liveSpeedMbps : 0
+  const liveSpeedUpdatedAtMs =
+    status?.liveSpeedUpdatedAtMs && status.liveSpeedUpdatedAtMs > 0
+      ? status.liveSpeedUpdatedAtMs
+      : 0
+  const liveSpeedTime = liveSpeedUpdatedAtMs
+    ? new Intl.DateTimeFormat(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }).format(new Date(liveSpeedUpdatedAtMs))
+    : ''
   const nodesTime = nodesUpdatedAtMs
     ? new Intl.DateTimeFormat(undefined, {
         month: 'numeric',
@@ -239,6 +253,47 @@ export function NetAccelCard() {
               <p className="text-label text-muted-foreground" data-testid="net-accel-message">
                 {status.message}
               </p>
+            ) : null}
+            {running ? (
+              <div
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border p-2.5 text-label"
+                data-testid="net-accel-live-speed"
+              >
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Gauge className="h-4 w-4 text-muted-foreground" aria-hidden />
+                  {t('netAccel.liveSpeedLabel')}
+                </span>
+                {liveSpeedMbps > 0 ? (
+                  <>
+                    <span
+                      data-testid="net-accel-live-speed-value"
+                      className="font-semibold tabular-nums text-emerald-600"
+                    >
+                      {t('netAccel.liveSpeedValue', { speed: liveSpeedMbps.toFixed(1) })}
+                    </span>
+                    {status?.liveSpeedNode ? (
+                      <span
+                        className="text-muted-foreground"
+                        data-testid="net-accel-live-speed-node"
+                      >
+                        {t('netAccel.liveSpeedNode', {
+                          node: shortNodeName(status.liveSpeedNode),
+                        })}
+                      </span>
+                    ) : null}
+                    {liveSpeedTime ? (
+                      <span className="text-muted-foreground">
+                        {t('netAccel.liveSpeedUpdatedAt', { time: liveSpeedTime })}
+                      </span>
+                    ) : null}
+                  </>
+                ) : (
+                  <span data-testid="net-accel-live-speed-value" className="text-muted-foreground">
+                    {t('netAccel.liveSpeedMeasuring')}
+                  </span>
+                )}
+                <span className="text-muted-foreground">{t('netAccel.liveSpeedHint')}</span>
+              </div>
             ) : null}
             {running && auto8k ? (
               <div className="space-y-1 rounded-md border p-2.5" data-testid="net-accel-auto8k">

@@ -214,10 +214,11 @@ export function ModelSelector({
 
   React.useEffect(() => {
     if (!authedWithToken) {
-      // 登出/未登录:不展示未验证的静态模型;结束加载态,弹层显示空态与刷新提示。
+      // 登出/未登录:不展示未验证的静态模型;已确认未登录才结束加载态,
+      // 避免「持久化已登录 + accessToken 正在静默续期」的短暂窗口把空态误当成真实目录。
       setOptions([])
       setUseApiOnly(true)
-      setLoading(false)
+      if (!isAuthenticated) setLoading(false)
       return
     }
     let cancelled = false
@@ -255,19 +256,22 @@ export function ModelSelector({
     return () => {
       cancelled = true
     }
-  }, [authedWithToken, applyCatalogModels])
+  }, [authedWithToken, isAuthenticated, applyCatalogModels])
 
   /** 重拉模型列表(手动刷新 / 打开菜单节流复用) */
-  const reloadModels = React.useCallback(async (force = false) => {
-    try {
-      const catalog = await fetchChatModelCatalog(force)
-      // 失败(网络/401)保留当前已验证列表;成功空目录也要覆盖并清空旧模型。
-      if (!catalog.ok) return
-      applyCatalogModels(catalog.models)
-    } catch {
-      // 静默:保留当前列表
-    }
-  }, [applyCatalogModels])
+  const reloadModels = React.useCallback(
+    async (force = false) => {
+      try {
+        const catalog = await fetchChatModelCatalog(force)
+        // 失败(网络/401)保留当前已验证列表;成功空目录也要覆盖并清空旧模型。
+        if (!catalog.ok) return
+        applyCatalogModels(catalog.models)
+      } catch {
+        // 静默:保留当前列表
+      }
+    },
+    [applyCatalogModels],
+  )
 
   const reloadProvidersHealth = React.useCallback(async () => {
     try {
@@ -781,7 +785,11 @@ export function ModelSelector({
               const disabled =
                 item.value === 'personal' && !isAdmin && !hasPersonalPoolRoutes(options)
               return (
-                <Button variant="ghost" size="auto" padX="2" padY="1.5"
+                <Button
+                  variant="ghost"
+                  size="auto"
+                  padX="2"
+                  padY="1.5"
                   key={item.value}
                   type="button"
                   role="radio"
@@ -816,7 +824,16 @@ export function ModelSelector({
                     if (keep) onChange(keep.value, keep.channel, item.value)
                     else onChange(AUTO_OPTION.value, 'platform', item.value)
                   }}
-                  className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'flex-1 rounded-md text-title font-medium transition-colors', active ? 'bg-card text-foreground shadow-elevation-sm' : 'text-muted-foreground hover:text-foreground', disabled && 'cursor-not-allowed opacity-40 hover:text-muted-foreground', ))}
+                  className={
+                    'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' +
+                    cn(
+                      'flex-1 rounded-md text-title font-medium transition-colors',
+                      active
+                        ? 'bg-card text-foreground shadow-elevation-sm'
+                        : 'text-muted-foreground hover:text-foreground',
+                      disabled && 'cursor-not-allowed opacity-40 hover:text-muted-foreground',
+                    )
+                  }
                 >
                   {item.label}
                 </Button>

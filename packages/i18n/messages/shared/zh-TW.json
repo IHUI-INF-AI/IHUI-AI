@@ -1867,7 +1867,13 @@
       "mobileSubCopyFailed": "複製失敗，請長按或手動選取網址複製",
       "mobileSubAutoUpdate": "節點每 4 小時自動更新；在 Clash Meta 中開啟「自動更新訂閱」即可持續使用最新可用節點（伺服器已回傳 4 小時更新間隔）。",
       "mobileSubNodes": "目前 {count} 個節點",
-      "mobileSubUpdatedAt": "最近更新 {time}，目前 {count} 個節點"
+      "mobileSubUpdatedAt": "最近更新 {time}，目前 {count} 個節點",
+      "liveSpeedLabel": "即時最快網速",
+      "liveSpeedValue": "{speed} Mbps",
+      "liveSpeedNode": "節點 {node}",
+      "liveSpeedUpdatedAt": "{time} 實測",
+      "liveSpeedMeasuring": "正在實測最優節點...",
+      "liveSpeedHint": "自動優選節點，約每 10 秒實測更新"
     },
     "devices": {
       "revokeConfirmTitle": "確認撤銷",

@@ -123,6 +123,8 @@ import {
   type MyCreationType,
 } from '@ihui/api-client'
 import { formatModelDisplayLabel } from '@ihui/shared/chat/model-picker'
+import { mediaKindOfModel, mediaToolNameOfKind } from '@ihui/shared/chat/media-model'
+import { executeMediaModelChat } from '../lib/media-model-chat'
 import { appendFlowQuote } from '@ihui/shared/chat/flow-canvas-model'
 import { projectActiveMessages } from '@ihui/shared/chat/message-version-family'
 import { buildVersionInfoByMessageId } from '@ihui/shared/chat/message-version-family-index'
@@ -1904,6 +1906,75 @@ export function ChatScreen() {
           )
     const selectedCategory = normalizeCategory(selectedModelRow?.category)
     if (selectedModelRow && !isConversationalCategory(selectedCategory)) {
+      const mediaKind = mediaKindOfModel(model)
+      if (mediaKind) {
+        // 2027-01-02:非对话媒体模型不再只弹说明——按模态真实调用既有通道（Sana/Agnes 图像、
+        // Agnes 视频、本地 Piper/Edge 语音、本地 SenseVoice 转写、本地 RapidOCR 识图），
+        // 结果写入聊天工具卡；全程零付费，不把媒体模型送进 /chat/completions。
+        const toolName = mediaToolNameOfKind(mediaKind)
+        const toolCallId = nextId()
+        const mediaMsg: ChatMessage = {
+          ...aiMsg,
+          content: '',
+          toolCalls: [
+            {
+              id: toolCallId,
+              toolName,
+              args: { prompt: text, model },
+              status: 'running',
+            },
+          ],
+        }
+        if (regenerateVersion) {
+          setMessages((prev) => [...prev, mediaMsg])
+          setActiveVersionByRoot((prev) => ({ ...prev, [regenerateVersion.rootId]: mediaMsg.id }))
+        } else {
+          setMessages([...history, mediaMsg])
+        }
+        formAnchorIdRef.current = null
+        setIsStreaming(true)
+        void executeMediaModelChat({ text, model, kind: mediaKind, files: inputFiles })
+          .then((outcome) => {
+            const media = outcome.result as {
+              image_url?: unknown
+              audio_url?: unknown
+              video_url?: unknown
+              task_id?: unknown
+            }
+            const mediaFields = {
+              ...(typeof media.image_url === 'string' ? { image_url: media.image_url } : {}),
+              ...(typeof media.audio_url === 'string' ? { audio_url: media.audio_url } : {}),
+              ...(typeof media.video_url === 'string' ? { video_url: media.video_url } : {}),
+              ...(typeof media.task_id === 'string' ? { task_id: media.task_id } : {}),
+            }
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === mediaMsg.id
+                  ? {
+                      ...m,
+                      content: outcome.content,
+                      toolCalls: [
+                        {
+                          id: toolCallId,
+                          toolName: outcome.toolName,
+                          args: outcome.args,
+                          status: outcome.status,
+                          result: outcome.result,
+                          ...mediaFields,
+                          ...(outcome.error ? { error: outcome.error, isError: true } : {}),
+                        },
+                      ],
+                    }
+                  : m,
+              ),
+            )
+          })
+          .finally(() => {
+            setIsStreaming(false)
+            setStreamingAssistantId(null)
+          })
+        return
+      }
       const categoryLabel = t(`chat.${MODEL_CATEGORY_META[selectedCategory].labelKey}`)
       const noticeMsg: ChatMessage = {
         ...aiMsg,

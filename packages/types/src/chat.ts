@@ -207,6 +207,10 @@ export interface ChatAttachmentInput {
   readonly name: string
   readonly mimeType?: string
   readonly size?: number
+  /** 上传响应里的站内访问地址（图片/视频/音频内联引用用；普通聊天正文不消费）。 */
+  readonly url?: string
+  /** 前端引用类型：file=文档附件，image/video/text=内联引用；媒体模型分流据此选附件。 */
+  readonly kind?: 'file' | 'image' | 'video' | 'text'
 }
 
 /**

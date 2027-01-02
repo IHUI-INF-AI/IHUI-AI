@@ -14,6 +14,8 @@
  *   server.register(aiAudioRoutes, { prefix: '/api/ai' })
  */
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import { readFile } from 'node:fs/promises'
+import { findUploadedFile } from '../services/upload-file-registry.js'
 import { wsUpgradeRequiresCredential } from '../plugins/ws-helpers.js'
 import { z } from 'zod'
 import { checkAuth } from '../plugins/auth.js'
@@ -226,6 +228,15 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
     rate: z.string().optional(),
     volume: z.string().optional(),
     pitch: z.string().optional(),
+    /** 聊天选中的具体语音模型；piper/edge 本地免费引擎按模型分流，其余付费外部语音零付费下拒绝。 */
+    model: z.string().optional(),
+    engine: z.enum(['auto', 'piper', 'edge']).optional(),
+  })
+  const mediaRecognizeBody = z.object({
+    file_id: z.string().min(8).max(80),
+    kind: z.enum(['asr', 'ocr']).optional(),
+    model: z.string().optional(),
+    language: z.string().max(16).optional(),
   })
   const asrBody = z.object({
     audio_url: z.string().optional(),
@@ -279,8 +290,26 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
     }
     const body = parsed.data
     const fmt = (body.response_format ?? 'mp3').toLowerCase()
+    const requestedModel = (body.model ?? '').trim().toLowerCase()
+    const isLocalFreeModel =
+      !requestedModel ||
+      requestedModel.includes('piper') ||
+      requestedModel.includes('edge') ||
+      requestedModel.includes('xiaoxiao')
+    if (!isLocalFreeModel) {
+      reply
+        .status(400)
+        .send(
+          error(
+            400,
+            `语音模型「${body.model}」未接入零付费通道，请选用本地 Piper 或 Edge 免费语音模型`,
+          ),
+        )
+      return
+    }
 
-    // 1) 免费 edge-tts:零 key 零成本,不占用 DashScope 额度。
+    // 1) 免费本地语音：piper（完全离线，零 key 零成本）或 edge-tts（免费在线），
+    //    不再把所有语音模型都固定成 edge 晓晓；engine 由所选模型或显式参数决定。
     const edgeVoiceMap: Record<string, string> = {
       longxiaochun: 'zh-CN-YunxiNeural',
       longxiaoxia: 'zh-CN-XiaoxiaoNeural',
@@ -289,6 +318,7 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       longshu: 'zh-CN-YunxiNeural',
     }
     const edgeVoice = edgeVoiceMap[body.voice_id ?? ''] ?? 'zh-CN-XiaoxiaoNeural'
+    const freeEngine = body.engine ?? (requestedModel.includes('piper') ? 'piper' : 'edge')
     let freeError = ''
     try {
       // 2027-01-02:免费 TTS 不需要用户身份,统一走系统内部票调用 ai-service。
@@ -297,7 +327,12 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       const freeResp = await aiServiceFetch(null, '/api/voice/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: body.text, voice: edgeVoice, rate: '+0%' }),
+        body: JSON.stringify({
+          text: body.text,
+          voice: edgeVoice,
+          rate: '+0%',
+          engine: freeEngine === 'auto' ? 'auto' : freeEngine,
+        }),
       })
       const freeCt = freeResp.headers.get('content-type') ?? ''
       if (freeResp.ok && freeCt.includes('audio')) {
@@ -677,9 +712,7 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
     // 1) 音频输入先做 ASR（平台 DashScope Key 属付费通道，先过管理员授权门）
     if (!userText && (body?.audio_base64 || body?.audio_url)) {
       if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'paraformer-v2'))) {
-        return reply
-          .status(403)
-          .send(paidChannelDeniedResponse('dashscope', 'paraformer-v2'))
+        return reply.status(403).send(paidChannelDeniedResponse('dashscope', 'paraformer-v2'))
       }
       const audioRef = body.audio_url ?? `data:audio/wav;base64,${body.audio_base64}`
       const lang = body?.language?.split('-')[0]
@@ -946,6 +979,104 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       logOutboundFailure(request, e)
       const msg = (e as Error).name === 'AbortError' ? '语音识别超时' : (e as Error).message
       reply.status(502).send(error(502, `语音识别异常: ${msg}`))
+    }
+  })
+
+  // ==========================================================================
+  // 6.1 POST /media/recognize — 聊天附件本地 ASR / OCR（按 fileId 取回，零付费）
+  // ==========================================================================
+  // Web/RN/小程序上传附件后已拿到 fileId；这里按登记归属读取原始字节，再转给
+  // ai-service 的本地 SenseVoice（/api/voice/stt）或 RapidOCR（/api/voice/ocr）。
+  // 不经公网下载用户给的 URL（防 SSRF），也不要求客户端直接持有 ai-service 鉴权。
+  server.post('/media/recognize', { bodyLimit: 64 * 1024 }, async (request, reply) => {
+    const parsed = mediaRecognizeBody.safeParse(request.body)
+    if (!parsed.success) {
+      reply.status(400).send(error(400, '请提供有效的 file_id'))
+      return
+    }
+    const userId = request.userId
+    if (!userId) {
+      reply.status(401).send(error(401, '请先登录'))
+      return
+    }
+    const record = findUploadedFile(parsed.data.file_id)
+    if (!record || record.ownerId !== userId) {
+      reply.status(404).send(error(404, '附件不存在或无权读取'))
+      return
+    }
+    const nameLower = record.name.toLowerCase()
+    const mimeLower = record.mimeType.toLowerCase()
+    const kind =
+      parsed.data.kind ??
+      (mimeLower.startsWith('image/') || /\.(png|jpe?g|webp|bmp|tiff?|gif)$/.test(nameLower)
+        ? 'ocr'
+        : 'asr')
+    const maxBytes = kind === 'ocr' ? 32 * 1024 * 1024 : 25 * 1024 * 1024
+    if (record.size > maxBytes) {
+      reply
+        .status(413)
+        .send(
+          error(
+            413,
+            `${kind === 'ocr' ? '图片' : '音频'}超过 ${Math.floor(maxBytes / (1024 * 1024))}MB 上限`,
+          ),
+        )
+      return
+    }
+    const bytes = await readFile(record.storedPath)
+    if (bytes.length === 0) {
+      reply.status(422).send(error(422, '附件内容为空'))
+      return
+    }
+    const fd = new FormData()
+    const blobType = record.mimeType || (kind === 'ocr' ? 'image/png' : 'application/octet-stream')
+    fd.append(
+      'file',
+      new Blob([new Uint8Array(bytes)], { type: blobType }),
+      record.name || (kind === 'ocr' ? 'image.png' : 'audio.wav'),
+    )
+    if (kind === 'asr' && parsed.data.language) fd.append('language', parsed.data.language)
+    const aiPath = kind === 'ocr' ? '/api/voice/ocr' : '/api/voice/stt'
+    try {
+      const resp = await aiServiceFetch(null, aiPath, {
+        method: 'POST',
+        body: fd,
+        timeoutMs: 120_000,
+      })
+      const data = (await resp.json().catch(() => ({}))) as {
+        text?: string
+        model?: string
+        engine?: string
+        stub?: boolean
+        layout?: string
+        detail?: string
+        message?: string
+      }
+      if (!resp.ok) {
+        const detail = data.detail || data.message || `本地识别失败（${resp.status}）`
+        const status = resp.status === 400 || resp.status === 422 ? resp.status : 502
+        reply.status(status).send(error(status, detail))
+        return
+      }
+      const text = (data.text ?? '').trim()
+      if (!text) {
+        reply.status(422).send(error(422, kind === 'ocr' ? '未识别到文字' : '未识别到语音内容'))
+        return
+      }
+      reply.send(
+        success({
+          kind,
+          text,
+          model: data.model ?? parsed.data.model ?? '',
+          engine: data.engine ?? (kind === 'ocr' ? 'rapidocr' : 'sensevoice'),
+          ...(data.stub === true ? { stub: true } : {}),
+          ...(data.layout ? { layout: data.layout } : {}),
+        }),
+      )
+    } catch (e) {
+      logOutboundFailure(request, e)
+      const msg = (e as Error).name === 'AbortError' ? '本地识别超时' : (e as Error).message
+      reply.status(502).send(error(502, `本地识别异常: ${msg}`))
     }
   })
 

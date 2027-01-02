@@ -1867,7 +1867,13 @@
       "mobileSubCopyFailed": "Copy failed. Select the address and copy it manually.",
       "mobileSubAutoUpdate": "Nodes refresh automatically every 4 hours. Enable auto-update for this profile in Clash Meta to keep using the latest working nodes (the server advertises a 4-hour update interval).",
       "mobileSubNodes": "{count} nodes now",
-      "mobileSubUpdatedAt": "Updated {time}, {count} nodes now"
+      "mobileSubUpdatedAt": "Updated {time}, {count} nodes now",
+      "liveSpeedLabel": "Live top speed",
+      "liveSpeedValue": "{speed} Mbps",
+      "liveSpeedNode": "Node {node}",
+      "liveSpeedUpdatedAt": "measured {time}",
+      "liveSpeedMeasuring": "Measuring the fastest node...",
+      "liveSpeedHint": "Auto-selected node, re-measured about every 10 seconds"
     },
     "devices": {
       "revokeConfirmTitle": "Confirm Revoke",

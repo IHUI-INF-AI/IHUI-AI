@@ -217,7 +217,9 @@ def ocr_line_boxes(
     return boxes, width, height, ""
 
 
-def _rapid_ocr_bytes_meta(data: bytes) -> tuple[str | None, str, str, dict[str, Any]]:
+def _rapid_ocr_bytes_meta(
+    data: bytes, *, min_chars: int = MIN_OCR_CHARS
+) -> tuple[str | None, str, str, dict[str, Any]]:
     """RapidOCR 识别 + 版式/位移判定，返回 ``(文字, 引擎, 原因, 元信息)``。
 
     元信息两项，都是**决定要不要升级到看图转写**的依据：
@@ -265,7 +267,7 @@ def _rapid_ocr_bytes_meta(data: bytes) -> tuple[str | None, str, str, dict[str, 
     else:
         lines = [text for _box, text in entries]
     merged = "\n".join(lines)
-    if len(merged.strip()) < MIN_OCR_CHARS:
+    if len(merged.strip()) < min_chars:
         return None, "none", "empty", meta
     return merged, "rapidocr", "", meta
 
@@ -285,7 +287,9 @@ def _rapid_ocr_bytes(data: bytes) -> tuple[str | None, str, str]:
     return text, engine, reason
 
 
-def _tesseract_ocr_file(path: str, langs: str) -> tuple[str | None, str, str]:
+def _tesseract_ocr_file(
+    path: str, langs: str, *, min_chars: int = MIN_OCR_CHARS
+) -> tuple[str | None, str, str]:
     pytesseract, reason = _pytesseract()
     if pytesseract is None:
         return None, "none", reason
@@ -302,11 +306,11 @@ def _tesseract_ocr_file(path: str, langs: str) -> tuple[str | None, str, str]:
                 text = str(pytesseract.image_to_string(path, lang="eng"))
             except Exception:  # noqa: BLE001
                 return None, "none", "missing-langpack:chi_sim"
-            if len(text.strip()) < MIN_OCR_CHARS:
+            if len(text.strip()) < min_chars:
                 return None, "none", "empty"
             return text, "tesseract-eng-only", "fallback-lang:eng"
         return None, "none", f"ocr-failed:{name}"
-    if len(text.strip()) < MIN_OCR_CHARS:
+    if len(text.strip()) < min_chars:
         return None, "none", "empty"
     return text, "tesseract", ""
 
@@ -361,6 +365,38 @@ def _ocr_bytes_detailed(data: bytes) -> tuple[str | None, str, str, dict[str, An
             with open(page_path, "wb") as handle:
                 handle.write(data)
             text, parser, reason = _tesseract_ocr_file(page_path, DEFAULT_LANGS)
+        if text is not None:
+            return text, parser, reason, blank
+        reasons.append(f"tesseract:{reason}")
+    return None, "none", ";".join(reasons), blank
+
+
+def ocr_chat_image_bytes(data: bytes) -> tuple[str | None, str, str, dict[str, Any]]:
+    """聊天图片 OCR：不套用全文索引的 12 字下限，短标签（如「登录」「发票」）也如实返回。
+
+    仍复用同一套 RapidOCR 解码 + 版式重排 + 置信度过滤；只有 RapidOCR 不可用/失败时才回落
+    Tesseract（与 ``_ocr_bytes_detailed`` 同优先级，避免聊天识图和全文 OCR 结论漂移）。
+    """
+    blank: dict[str, Any] = {"layout": "unknown", "moved": 0.0}
+    engines = available_engines()
+    if not engines:
+        _, rapid_reason = _rapidocr()
+        _, tess_reason = _pytesseract()
+        return None, "none", f"{rapid_reason}|{tess_reason}", blank
+    reasons: list[str] = []
+    if "rapidocr" in engines:
+        text, parser, reason, meta = _rapid_ocr_bytes_meta(data, min_chars=1)
+        if text is not None:
+            return text, parser, reason, meta
+        reasons.append(f"rapidocr:{reason}")
+    if "tesseract" in engines:
+        import tempfile  # noqa: PLC0415 - 仅在兜底路径用
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            page_path = os.path.join(tmpdir, "page.png")
+            with open(page_path, "wb") as handle:
+                handle.write(data)
+            text, parser, reason = _tesseract_ocr_file(page_path, DEFAULT_LANGS, min_chars=1)
         if text is not None:
             return text, parser, reason, blank
         reasons.append(f"tesseract:{reason}")

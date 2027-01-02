@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.52.1",
+  "version": "1.52.2",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.52.1：关闭按钮与卡死深度修复——①冷启动缓存预览期点关闭，原生三键始终压在预览之上且预览不再拦截鼠标，点击由紧急关闭监视线程直接瞬时隐藏窗口（实测鼠标真实点击后 0.11 秒从屏幕消失），不再等主线程忙完才响应；②修复排队鼠标事件导致重复投递关闭请求；③完整保留 1.52.0 截屏识字与 1.51.9 网络加速 8K 全自动优选、1.51.8 关闭兜底与退出后台化等全部优化。",
+  "notes": "智汇AI 桌面端 1.52.2：截屏识字真实界面细节再收口——①真实定价卡片标题右对齐徽章（如「创作者版 · 年付 个人」）原被复制成 8 个空格，现收敛为 1 个标准空格，标题中间点与价格单位空格保持正确；②完整保留 1.52.1 冷启动关闭按钮压住预览层并瞬时隐藏、1.52.0 截屏识字标题中间点与价格单位空格、1.51.9 网络加速 8K 全自动优选、1.51.8 关闭兜底等全部改进；完全离线、零付费。",
   "payload": {
-    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.52.1-windows-x86_64.zip",
-    "size": 275440070,
-    "sha256": "15bf36a63a764accab23504de99bb490903ac90af11f8f6d58a4bdf61d9d9ee1",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEdDcTVOTDl2RkZoSW9mQ09LV1JvbGN3cTcrZC9YcVNHWmtQcDR1bEhiMlppWDA2Um5zeHMwMHRxTk1JbjRVcUl1bXhMT3NkUzE5akV4T00zOFZ3bVFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODgyNDA4CWZpbGU6aWh1aS0xLjUyLjEtd2luZG93cy14ODZfNjQuemlwCnRGQWFyd2RpaEJzaDRJY1VvZFJZTU14UzZNNTZBU1JpL2VnczJ1T1ZIelVKTnlWT0xuWDBQWWs3TFptaGxiVHZEQWY0Q2t5TnQ4M3NoTWpJTUthTkNBPT0K",
+    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.52.2-windows-x86_64.zip",
+    "size": 275440089,
+    "sha256": "9bee9813d084faeff75ee3fe009cdc11ff486a87af4cc59fdeea671a7fecb2a2",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEh0ajY4MFE2U0o4d25hM1htVmNxSGRaL2E4ZHdzNXd3Z3c5YitNNlk0bm12djVERmloSEVDMUNFRk0yRDlkSk5IK2ErZGVpVFE5V2VSVlA4MW42a1FFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODgzMTYyCWZpbGU6aWh1aS0xLjUyLjItd2luZG93cy14ODZfNjQuemlwClVhNjdCTEZTSG9CckRQWGxOdllRei8wTmtCbFNrc1FQeHQ1K2g1RGE3VXhzaVBoQk9kZFJmODJJMTdMVUZSMjN2UVdjRm04TjgxZE9vNjFBOXA3bkNnPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

@@ -473,6 +473,69 @@ const AI_SERVICE_DOMAINS = [
   'windsurf.com', 'writesonic.com', 'x.ai', 'you.com', 'z.ai',
 ]
 
+// 国外 AI 服务补充（2027-01-02 李总要求补齐国外平台）：主站/静态资源/代码助手显式走 AI 服务组，
+// 避免只靠旧规则集漏掉 chatgpt.com、oaistatic.com 或 copilot.microsoft.com 被微软直连组带走。
+const FOREIGN_AI_EXTRA_DOMAINS = [
+  'openai.com', 'chatgpt.com', 'oaistatic.com', 'oaiusercontent.com', 'sora.com',
+  'deepmind.google', 'copilot.microsoft.com', 'githubcopilot.com',
+]
+
+// 国外主流流媒体/视频平台补充：显式归到「🌍 国外媒体」，不依赖旧规则集里零散的条目。
+const FOREIGN_MEDIA_EXTRA_DOMAINS = [
+  'disneyplus.com', 'disney.com', 'bamgrid.com', 'dssott.com', 'hotstar.com',
+  'hulu.com', 'huluim.com', 'max.com', 'hbomax.com', 'hbomaxcdn.com', 'hbo.com',
+  'primevideo.com', 'aiv-cdn.net', 'aiv-delivery.net', 'pv-cdn.net', 'amazonvideo.com',
+  'paramountplus.com', 'cbs.com', 'cbsivideo.com', 'peacocktv.com',
+  'crunchyroll.com', 'crunchyrollsvc.com', 'vrv.co', 'funimation.com',
+  'abema.tv', 'abema.io', 'dazn.com', 'daznservices.com', 'viu.com', 'viu.tv',
+  'viki.com', 'rakuten.tv', 'pluto.tv', 'tubitv.com', 'roku.com', 'pbs.org',
+  'bbc.com', 'bbc.co.uk', 'itv.com', 'channel4.com', 'tv.apple.com',
+  'tiktok.com', 'tiktokv.com', 'tiktokcdn.com', 'tiktokcdn-us.com', 'tiktokcdn-eu.com',
+  'musical.ly', 'byteoversea.com', 'tiktokglobalshop.com',
+  'twitch.tv', 'twitchcdn.net', 'ttvnw.net', 'jtvnw.net', 'justin.tv',
+  'spotify.com', 'scdn.co', 'spotifycdn.com', 'spoti.fi',
+  'soundcloud.com', 'sndcdn.com', 'vimeo.com', 'vimeocdn.com',
+]
+
+// 国外主流社交/社区/开发者/云服务/资讯平台补充：显式归到「🚀 节点选择」（默认走实时自动选择）。
+// 只列明确属于境外服务的域名；国内域名、Apple/微软直连组与 Steam 下载 CDN 不在这里重复。
+const FOREIGN_PLATFORM_DOMAINS = [
+  // 社交 / 社区
+  'x.com', 'twitter.com', 'twimg.com', 't.co', 'twitpic.com',
+  'instagram.com', 'cdninstagram.com', 'facebook.com', 'fbcdn.net', 'fb.com', 'fbsbx.com',
+  'messenger.com', 'threads.net', 'threads.com', 'meta.com',
+  'whatsapp.com', 'whatsapp.net', 'wa.me',
+  'snapchat.com', 'snap.com', 'sc-cdn.net', 'sc-static.net', 'snapkit.com',
+  'pinterest.com', 'pinimg.com',
+  'reddit.com', 'redd.it', 'redditstatic.com', 'redditmedia.com', 'reddituploads.com',
+  'bsky.app', 'bsky.social', 'bsky.network', 'cdn.bsky.app',
+  'mastodon.social', 'mastodon.online', 'joinmastodon.org', 'mas.to',
+  'discord.com', 'discord.gg', 'discordapp.com', 'discordapp.net', 'discordcdn.com',
+  'discordsays.com', 'discordstatus.com',
+  'signal.org', 'signal.me', 'whispersystems.org',
+  'medium.com', 'mediumcdn.com', 'tumblr.com', 'tumblr.co',
+  // 开发者 / 效率 / 云服务
+  'github.com', 'githubusercontent.com', 'githubassets.com', 'github.io', 'ghcr.io',
+  'github.dev', 'github.blog', 'gitlab.com', 'bitbucket.org',
+  'notion.site', 'notionusercontent.com', 'figma.com', 'figmafiles.com', 'figmausercontent.com',
+  'slack.com', 'slack-edge.com', 'slack-imgs.com',
+  'zoom.us', 'zoom.com', 'zoomcdn.com',
+  'dropbox.com', 'dropboxapi.com', 'dropboxusercontent.com', 'box.com', 'boxcdn.net',
+  'mega.nz', 'proton.me', 'protonmail.com', 'protonvpn.com',
+  'airtable.com', 'trello.com', 'asana.com', 'atlassian.com', 'atlassian.net', 'jira.com',
+  'canva.com', 'canvausercontent.com', 'duolingo.com',
+  'coursera.org', 'udemy.com', 'khanacademy.org', 'edx.org', 'archive.org',
+  'patreon.com', 'substack.com', 'wordpress.com', 'wp.com', 'wix.com', 'shopify.com',
+  'stripe.com', 'paypal.com', 'wise.com', 'revolut.com',
+  'binance.com', 'coinbase.com', 'kraken.com', 'okx.com',
+  // 电商 / 云 / 资讯
+  'amazon.com', 'amazon.co.jp', 'amazon.co.uk', 'amazon.de', 'amazonaws.com', 'aws.amazon.com',
+  'wikipedia.org', 'wikimedia.org',
+  'nytimes.com', 'wsj.com', 'bloomberg.com', 'reuters.com', 'apnews.com',
+  'cnn.com', 'theguardian.com', 'economist.com', 'ft.com', 'washingtonpost.com',
+  'forbes.com', 'techcrunch.com', 'theverge.com', 'wired.com',
+]
+
 // 分流规则集清单（rule00..rule26）：只读本地文件，不依赖 GitHub 在线拉取（离线/被墙也能起）。
 const RULESET_IDS = Array.from({ length: 27 }, (_, i) => `rule${String(i).padStart(2, '0')}`)
 
@@ -584,6 +647,9 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
     'AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,enzonic.com)),REJECT',
     ...DIRECT_DOMESTIC_AI_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},🎯 全球直连`),
     ...AI_SERVICE_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},🤖 AI服务`),
+    ...FOREIGN_AI_EXTRA_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},🤖 AI服务`),
+    ...FOREIGN_MEDIA_EXTRA_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},🌍 国外媒体`),
+    ...FOREIGN_PLATFORM_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},🚀 节点选择`),
     'RULE-SET,rule00,🎯 全球直连',
     'RULE-SET,rule01,🎯 全球直连',
     'RULE-SET,rule02,🎯 全球直连',
@@ -650,7 +716,7 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
 
   // 分类代理组（名字与老 WarpMihomo 一致，方便对照；默认出口沿用现有节点组，不另起第二套节点池）。
   const extraGroups = [
-    { name: '🚀 节点选择', type: 'select', proxies: ['⚡ 精选快节点', '♻️ 自动选择', '🛰 整合代理', 'DIRECT'] },
+    { name: '🚀 节点选择', type: 'select', proxies: ['♻️ 自动选择', '⚡ 精选快节点', '🛰 整合代理', 'DIRECT'] },
     { name: '🤖 AI服务', type: 'select', proxies: ['🚀 节点选择', '♻️ 自动选择', '⚡ 精选快节点', 'DIRECT'] },
     { name: '🎥 奈飞视频', type: 'select', proxies: ['🚀 节点选择', '♻️ 自动选择', '⚡ 精选快节点', 'DIRECT'] },
     { name: '🌍 国外媒体', type: 'select', proxies: ['🚀 节点选择', '♻️ 自动选择', '⚡ 精选快节点', '🎯 全球直连'] },
