@@ -10969,7 +10969,11 @@ pub fn run() {
         let is_minimized_launch = boost_args.iter().any(|a| a == "--minimized");
         let is_broker_launch = boost_args.iter().any(|a| a == "--broker")
             || (is_minimized_launch && update_restart_broker_requested());
-        if is_url_launch || is_broker_launch {
+        // 2027-01-02(1.52.3 普通启动加载提速):原先只给带 URL 的外链冷启动和 broker 提优先级,
+        // 机器高负载时普通双击启动(用户最常用入口)仍按普通优先级排队,主窗 WebView2 冷建被
+        // 后台编译/模拟器进程挤到 8~10 秒。普通可见启动同样复用同一提优先级+8 秒自动还原链路。
+        let is_interactive_launch = !is_minimized_launch && !is_broker_launch;
+        if is_url_launch || is_broker_launch || is_interactive_launch {
             boost_cold_external_startup_priority();
         }
     }
@@ -11633,16 +11637,11 @@ fn inject_main_post_load_scripts<R: tauri::Runtime>(wv: &tauri::Webview<R>) {
                 .setup(|app, _api| {
                     #[cfg(target_os = "windows")]
                     {
-                        // 2026-12-28(外链秒开对标 Chrome):普通可见启动也预热停靠 WebView2 环境。
-                        // 真机分段实测:不预热时首次停靠标签 add_child 要 432ms~5.4s(冷建停靠
-                        // 浏览器进程+profile),预热后同机 add_child 稳定约 70~90ms。环境预热
-                        // 线程与主窗创建并行,不挡 setup;随后主文档 Started 时再建空白预暖标签
-                        // 常驻保活环境,用户点外链时可直接接管(与隐藏常驻走同一套机制)。
-                        // 外链冷启动不预热：后台环境句柄 drop 后与主线程唯一真实控制器争用同一
-                        // dock-profile，会把 add_child 从 0.4s 拖到 5~11s（详见上方注释）。
-                        if !crate::cold_external_boot_active() {
-                            crate::embedded_browser_dock::spawn_dock_environment_prewarm(app);
-                        }
+                        // 2027-01-02(1.52.2 普通启动卡顿根治):普通启动这里不再抢在主窗创建前
+                        // 同步起停靠 WebView2 环境预热。实测普通启动时这条预热与主窗 WebView2
+                        // 控制器/脚本注入并发争抢运行时，wry-ipc-done 一次阻塞 6.7s、窗口 8.2s
+                        // 才出来；改为 setup 结束主窗已建后静默 2.5s 再后台预热（见 setup 末尾），
+                        // 既不抢首屏主线程，也保留 External 外链的停靠环境预热。
                     }
                     Ok(())
                 })
@@ -13027,6 +13026,16 @@ fn inject_main_post_load_scripts<R: tauri::Runtime>(wv: &tauri::Webview<R>) {
             #[cfg(target_os = "windows")]
             if hidden_broker_boot_active() && cold_shell_plain_main_active() {
                 crate::schedule_hidden_broker_cloak_show(app.handle().clone());
+            }
+            #[cfg(target_os = "windows")]
+            if !crate::cold_external_boot_active() && !hidden_broker_boot_active() {
+                let prewarm_app = app.handle().clone();
+                let _ = std::thread::Builder::new()
+                    .name("ihui-dock-env-warm-defer".into())
+                    .spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_millis(2500));
+                        crate::embedded_browser_dock::spawn_dock_environment_prewarm(&prewarm_app);
+                    });
             }
             startup_trace("setup-end");
             mark_external_urls_ready_and_drain(app.handle());
