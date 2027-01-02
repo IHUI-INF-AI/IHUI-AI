@@ -8,8 +8,9 @@
  * 为什么用 https://www.aizhs.top 而不是 aizhs.top / 本地文件:
  * - 2026-07-27 旧实现用 https://aizhs.top/fonts/ 遇 TLS 失败 + 渲染层 ERR_CACHE_MISS,
  *   2027-01-01 实测改走已配好证书与 access-control-allow-origin:* 的 www 域名;
- * - 微信小程序不支持本地 @font-face,wx.loadFontFace 支持 https / Data URL;
- * - 全量 TTF 4MB+ 不能塞包,走项目已发布的三档 gb2312 woff2(Regular/Medium/Bold);
+ * - 小程序包不能内置数 MB 字库,wx.loadFontFace 支持 https / Data URL;
+ * - 2027-01-02 起三档统一改用官方完整字库(20902 汉字,WOFF2 每档约 4.1MB),
+ *   文件名沿用历史 gb2312 兼容路径,避免再造第二套字体入口;
  * - 2027-01-02 实测 www 上 Regular 旧缓存命中的响应缺少 access-control-allow-origin
  *   (Medium/Bold 正常),统一带字库版本 query 换缓存键,保证三档跨域响应都带 CORS 头。
  * 失败显式处理(2027-01-02 收紧):三档字体任一加载失败都不静默以系统字体渲染页面,
@@ -18,7 +19,7 @@
 import Taro from '@tarojs/taro'
 
 export const HARMONY_FONT_FAMILY = 'HarmonyOS Sans SC'
-const HARMONY_FONT_CACHE_TAG = '?v=20270102'
+const HARMONY_FONT_CACHE_TAG = '?v=20270102-full'
 export const HARMONY_FONT_SOURCES = [
   {
     weight: '400',
