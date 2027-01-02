@@ -3635,3 +3635,73 @@ def test_master_eval_summary_reads_latest_master_report(tmp_path) -> None:
     expected = _Path(__file__).resolve().parents[3] / "benchmarks" / "tool-use" / "reports"
     assert module._MASTER_EVAL_REPORTS_DIR == expected
     assert module._MASTER_EVAL_REPORTS_DIR.is_dir()
+
+
+def test_classify_alert_triage_outcome() -> None:
+    """只有明确结论才算闭环；证据不足/需确认与缺标记都按待人工处理。"""
+    from app.api.v1 import master_chat as module
+
+    assert module._classify_alert_triage_outcome("处置结论：已修复") == ("fixed", True)
+    assert module._classify_alert_triage_outcome("处置结论：已自愈") == ("self_healed", True)
+    assert module._classify_alert_triage_outcome("处置结论：误报") == ("false_positive", True)
+    assert module._classify_alert_triage_outcome("处置结论：需人工确认") == (
+        "needs_human",
+        False,
+    )
+    assert module._classify_alert_triage_outcome(
+        "故障判断：证据不足。未做任何修复性处置，请用户确认。"
+    ) == ("needs_human", False)
+    assert module._classify_alert_triage_outcome("已修复并验证，无需用户确认。") == (
+        "fixed",
+        True,
+    )
+    assert module._classify_alert_triage_outcome("排查完成，等待后续观察。") == ("unknown", False)
+
+
+@pytest.mark.asyncio
+async def test_run_master_alert_triage_marks_inconclusive_report_as_needs_human(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """模型只做了只读排查、没有真正修复时，不能写成「已处置（completed）」。"""
+    from app.api.v1 import master_chat as module
+
+    notified: list[dict[str, Any]] = []
+    state_calls: list[tuple[Any, ...]] = []
+
+    async def fake_bounded(**_kwargs: Any) -> str:
+        return "故障判断：证据不足。\n未做任何修复性处置。\n处置结论：需人工确认"
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        notified.append(kwargs)
+        return {"ok": True}
+
+    async def fake_state_add(*args: Any, **_kwargs: Any) -> None:
+        state_calls.append(args)
+
+    monkeypatch.setattr(module, "_run_master_bounded_tool_task", fake_bounded)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(module.memory_store, "add", fake_state_add)
+
+    key = "user-1:email:inconclusive-1"
+    try:
+        await module._run_master_alert_triage(
+            user_id="user-1",
+            alert_key="email:inconclusive-1",
+            title="调度健康告警",
+            text="正文",
+            severity="warning",
+            alert_source="scheduler-health",
+            alert_id="inconclusive-1",
+            user_role=1,
+        )
+    finally:
+        module._ALERT_TRIAGE_FAILURE_COUNTS.pop(key, None)
+        module._ALERT_TRIAGE_RUNNING.discard(key)
+
+    assert notified
+    assert notified[-1]["title"].startswith("总管告警待确认 · ")
+    assert "暂未确认处置闭环" in notified[-1]["text"]
+    assert notified[-1]["metadata"]["resolved"] is False
+    assert notified[-1]["metadata"]["needsHuman"] is True
+    assert notified[-1]["metadata"]["outcome"] == "needs_human"
+    assert state_calls and state_calls[-1][1] == "alert_triage_done"
