@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as XLSX from '@e965/xlsx'
 import {
+  anydocBlocksToParagraphs,
   convertEditableCopyLocally,
   unzipOfficeBuffer,
   zipOfficeEntries,
@@ -144,6 +145,41 @@ describe('office-local-convert 自研旧格式转换', () => {
       .join('\n')
     expect(slides).toContain('年度总结')
     expect(slides).toContain('下一步计划')
+  })
+
+  it('anydoc 文档块转段落：标题加粗、行内加粗斜体、链接与表格文字保留', () => {
+    const paragraphs = anydocBlocksToParagraphs([
+      {
+        kind: 'heading',
+        level: 1,
+        content: [{ kind: 'text', text: '项目标题' }],
+      },
+      {
+        kind: 'paragraph',
+        content: [
+          { kind: 'text', text: '普通', style: { bold: false, italic: false } },
+          { kind: 'text', text: '加粗', style: { bold: true, italic: false } },
+          { kind: 'text', text: '斜体', style: { bold: false, italic: true } },
+          { kind: 'link', content: [{ kind: 'text', text: '链接' }] },
+        ],
+      },
+      {
+        kind: 'table',
+        table: {
+          grid: [
+            [{ content: [{ kind: 'text', text: '名称' }] }, { content: [{ kind: 'text', text: '数值' }] }],
+            [{ content: [{ kind: 'text', text: '销售额' }] }, { content: [{ kind: 'text', text: '42' }] }],
+          ],
+        },
+      },
+    ])
+    expect(paragraphs).toHaveLength(4)
+    expect(paragraphs[0]?.runs[0]).toMatchObject({ text: '项目标题', bold: true })
+    expect(paragraphs[1]?.runs.map((run) => run.text).join('')).toBe('普通加粗斜体链接')
+    expect(paragraphs[1]?.runs.some((run) => run.bold && run.text === '加粗')).toBe(true)
+    expect(paragraphs[1]?.runs.some((run) => run.italic && run.text === '斜体')).toBe(true)
+    expect(paragraphs[2]?.runs[0]?.text).toBe('名称\t数值')
+    expect(paragraphs[3]?.runs[0]?.text).toBe('销售额\t42')
   })
 
   it('损坏或不支持的输入返回 null，不抛出', async () => {

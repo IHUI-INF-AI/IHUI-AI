@@ -173,7 +173,7 @@ function decodeXml(text: string): string {
     .replace(/&amp;/g, '&')
 }
 
-interface SimpleRun {
+export interface SimpleRun {
   text: string
   bold?: boolean
   italic?: boolean
@@ -182,7 +182,7 @@ interface SimpleRun {
   color?: string
 }
 
-interface SimpleParagraph {
+export interface SimpleParagraph {
   runs: SimpleRun[]
   align?: 'left' | 'center' | 'right' | 'both'
 }
@@ -587,14 +587,14 @@ async function convertOdp(input: Buffer): Promise<Buffer | null> {
   return Buffer.isBuffer(out) ? out : Buffer.from(out instanceof ArrayBuffer ? new Uint8Array(out) : out)
 }
 
-interface AnydocInline {
+export interface AnydocInline {
   kind?: string
   text?: string
   alt?: string
   style?: { bold?: boolean; italic?: boolean }
   content?: AnydocInline[]
 }
-interface AnydocBlock {
+export interface AnydocBlock {
   kind?: string
   level?: number
   content?: AnydocInline[]
@@ -631,7 +631,7 @@ function anydocInlineRuns(inlines?: AnydocInline[]): SimpleRun[] {
   return runs
 }
 
-function anydocBlocksToParagraphs(blocks: ReadonlyArray<AnydocBlock>): SimpleParagraph[] {
+export function anydocBlocksToParagraphs(blocks: ReadonlyArray<AnydocBlock>): SimpleParagraph[] {
   const paragraphs: SimpleParagraph[] = []
   for (const block of blocks) {
     if (block.kind === 'heading') {
