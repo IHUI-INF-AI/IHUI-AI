@@ -385,8 +385,14 @@ const OUT_OF_SCOPE = [
   },
 ]
 
+/**
+ * 判据 C 的「这个文件有没有圆角取用」粗筛。
+ * rx/ry 一支只认 SVG 属性形态(带引号/花括号/数字值),不能裸写 rx/ry 加等号冒号:
+ * 那样会把 Python 的行坐标变量 ry = np.where(...) 读成圆角取用(2027-01-02 实测误报)。
+ * B 判据 B5 的取形本来就是 rx="8" / rx={8},这里与它对齐。
+ */
 const RADIUS_TOKEN_RE =
-  /(border(?:-top|-bottom)?(?:-left|-right)?-radius|borderRadius|\brounded-\[|\b(?:rx|ry)\s*[=:])/
+  /(border(?:-top|-bottom)?(?:-left|-right)?-radius|borderRadius|\brounded-\[|\b(?:rx|ry)\s*[=:]\s*["'{0-9])/
 
 /**
  * B7 的方向词表:`rounded-t` / `rounded-tr-sm` 这类"只写方向"或"方向+档位"都是合法类名。
@@ -1831,6 +1837,8 @@ async function selfTest() {
     'apps/ai-service/app/services/publish/formatter.py': 'css = "border-radius: 6px;"',
     'apps/web/src/components/ok.tsx': 'const s = { a: { borderRadius: rnRadius.lg } }',
     'apps/foo/assets/images/icon.svg': '<rect rx="8" />',
+    // 2027-01-02:Python 里 `ry = np.where(...)` 是行坐标变量,不是 SVG 圆角属性,不得被粗筛读成「未归类」
+    'apps/desktop/remote-host/ocr_worker.py': 'ry = np.where(seg.any(axis=1))[0]',
   }
   const covRes = coverageAudit(Object.keys(fake), (f) => fake[f])
   const covOk =
