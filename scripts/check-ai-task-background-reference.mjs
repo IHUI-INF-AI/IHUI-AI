@@ -28,9 +28,7 @@
  *    ① 同行有 spawn( 包裹(迁移后绝大多数);
  *    ② 同行赋值 `.add(` `append(` ⇒ 归 W2 只报数(赋值形持有的 liveness 线级判不了,见 W2);
  *    ③ 上探 ≤3 行落在列表字面量/gather 参数里 ⇒ 同归 W2;
- *    ④ 豁免台账命中(scripts/data/ai-task-bare-exemptions.json,marker=调用行子串,带 reason+until;
- *      marker 在被审面消失 ⇒ 台账腐烂判红 —— 守门 108「验过才免且会到期」);
- *    ⑤ 同名函数定义 `async def create_task(`(publish.py 真实存在的端点名)不算调用。
+ *    ④ 同名函数定义 `async def create_task(`(publish.py 真实存在的端点名)不算调用。
  * W2(观测位,不判):赋值/集合/列表持有型现读 102 处 —— 局部变量持有没有登记强,理论同陷弱引用,
  *    但要判它需要 liveness;绝对零容忍会把这 102 处当场顶成恒红门(§12e),只拦新增又需要
  *    第二面锚点账。本枚把它们**只报数**,收敛路径 = 后续迁移波逐处改 spawn;W1 的红线先把
@@ -52,7 +50,6 @@ import { catBatch, gitErrText, gitRaw } from './lib/face-reader.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SCOPE = 'apps/ai-service'
 const SINGLE_SOURCE = 'apps/ai-service/app/core/background_tasks.py'
-const EXEMPTIONS_FILE = 'scripts/data/ai-task-bare-exemptions.json'
 const CALL_TOKEN_RE = /\.(?:create_task|ensure_future)\s*\(/
 const DEF_ALIAS_RE = /^\s*(?:async\s+)?def\s+\w*(?:create_task|ensure_future)\b/
 const HOLD_SAME_LINE_RE = /=|\.add\(|append\s*\(|spawn\s*\(/
@@ -94,7 +91,7 @@ function pyCodeLines(text) {
 }
 
 /** W1/W2 单文件判据:返回 {bare:[{line,why}], held:n} —— line 是 1-based 原文行号。 */
-function scanFile(rel, text, exemptions = [], nowIso = new Date().toISOString()) {
+function scanFile(rel, text) {
   const bare = []
   let held = 0
   const rawLines = text.split(/\r?\n/)
@@ -124,41 +121,13 @@ function scanFile(rel, text, exemptions = [], nowIso = new Date().toISOString())
       held++
       continue
     }
-    const ex = exemptions.find(
-      (e) => e.file === rel && typeof e.marker === 'string' && orig.includes(e.marker),
-    )
-    if (ex) {
-      if (ex.until && String(ex.until) < nowIso.slice(0, 10)) {
-        bare.push({ line: i + 1, why: `豁免已过期(${ex.until}):${ex.reason}` })
-        continue
-      }
-      continue
-    }
     bare.push({ line: i + 1, why: '返回值丢弃且无结构持有 —— 事件循环只握弱引用,任务可被 GC' })
   }
   return { bare, held }
 }
 
-/** 台账完整性(§0.8 验过才免且会到期):marker 不再命中被审面 ⇒ 腐烂点名。 */
-function findStaleExemptions(exemptions, readFace) {
-  const stale = []
-  for (const e of exemptions) {
-    if (!e.file || typeof e.marker !== 'string') {
-      stale.push({ ...e, why: '条目形状不合法(file/marker 必填)' })
-      continue
-    }
-    const txt = readFace(e.file)
-    if (txt === null) {
-      stale.push({ ...e, why: '被豁免文件已不存在' })
-      continue
-    }
-    if (!txt.includes(e.marker)) stale.push({ ...e, why: 'marker 已不在被审面(豁免空挂)' })
-  }
-  return stale
-}
-
-/** 判据单源(§0.6):files=[[rel,text]] + exemptions + readFace → 结论对象。 */
-function evaluate(files, exemptions, readFace, nowIso = new Date().toISOString()) {
+/** 判据单源(§0.6):files=[[rel,text]] + readFace → 结论对象;不设任何豁免通道。 */
+function evaluate(files, readFace) {
   const violations = []
   const heldByFile = []
   let py = 0
@@ -170,47 +139,38 @@ function evaluate(files, exemptions, readFace, nowIso = new Date().toISOString()
       return { undetermined: `取不到 ${rel}(不记绿也不冒红)` }
     py++
     if (rel !== SINGLE_SOURCE && /background_tasks import/.test(text)) importer++
-    const r = scanFile(rel, text, exemptions, nowIso)
+    const r = scanFile(rel, text)
     for (const b of r.bare) violations.push({ file: rel, ...b })
     if (r.held > 0) heldByFile.push({ file: rel, n: r.held })
   }
   if (py === 0) return { undetermined: '在射程 py=0(判死,不作通过)' }
-  if (readFace(SINGLE_SOURCE) === null) return { violations, stale: [], heldByFile, py, w3fail: '唯一出口不在被审面(造好没装车=没有)' }
-  if (importer === 0) return { violations, stale: [], heldByFile, py, w3fail: '出口在位但 0 个非测试 importer' }
-  const stale = findStaleExemptions(exemptions, readFace)
-  return { violations, stale, heldByFile, py, importer }
+  if (readFace(SINGLE_SOURCE) === null) return { violations, heldByFile, py, w3fail: '唯一出口不在被审面(造好没装车=没有)' }
+  if (importer === 0) return { violations, heldByFile, py, w3fail: '出口在位但 0 个非测试 importer' }
+  return { violations, heldByFile, py, importer }
 }
 
-/** 12 例成对夹具:每条必拒配不得误拒;摘判据即翻红。 */
+/** 8 例成对夹具:每条必拒配不得误拒;摘判据即翻红。 */
 function selfTest() {
   const fails = []
   const check = (name, cond) => {
     if (!cond) fails.push(name)
   }
-  const EX = [{ file: 'svc.py', marker: 'close()', reason: '测试 helper', until: '2027-01-01' }]
-  check('W1 裸 create_task 判红', scanFile('svc.py', 'async def f():\n    asyncio.create_task(work())\n', []).bare.length === 1)
-  check('spawn 形状不误伤', scanFile('svc.py', 'async def f():\n    spawn(work())\n', []).bare.length === 0)
-  const assigned = scanFile('svc.py', 'async def f():\n    t = asyncio.create_task(w())\n', [])
+  check('W1 裸 create_task 判红', scanFile('svc.py', 'async def f():\n    asyncio.create_task(work())\n').bare.length === 1)
+  check('spawn 形状不误伤', scanFile('svc.py', 'async def f():\n    spawn(work())\n').bare.length === 0)
+  const assigned = scanFile('svc.py', 'async def f():\n    t = asyncio.create_task(w())\n')
   check('赋值型降级只报数', assigned.bare.length === 0 && assigned.held === 1)
   const inList = scanFile(
     'svc.py',
     'async def f():\n    pumps = [\n        asyncio.create_task(a()),\n        asyncio.create_task(b()),\n    ]\n',
-    [],
   )
   check('列表结构持有不误伤', inList.bare.length === 0 && inList.held === 2)
-  const defAlias = scanFile('svc.py', 'async def create_task(body):\n    return 1\n', [])
+  const defAlias = scanFile('svc.py', 'async def create_task(body):\n    return 1\n')
   check('同名 def 不是调用', defAlias.bare.length === 0)
-  const commented = scanFile('svc.py', '# comment mentions asyncio.create_task(x)\nimport asyncio\n', [])
+  const commented = scanFile('svc.py', '# comment mentions asyncio.create_task(x)\nimport asyncio\n')
   check('井号注释行出判', commented.bare.length === 0)
-  const doc = scanFile('svc.py', 'async def f():\n    """doc: asyncio.create_task(x) 提及"""\n    return 1\n', [])
+  const doc = scanFile('svc.py', 'async def f():\n    """doc: asyncio.create_task(x) 提及"""\n    return 1\n')
   check('doc 提及出判', doc.bare.length === 0)
-  const exempt = scanFile('svc.py', 'async def f():\n    asyncio.create_task(mgr.close())\n', EX)
-  check('豁免有效期内放行', exempt.bare.length === 0)
-  const expired = scanFile('svc.py', 'async def f():\n    asyncio.create_task(mgr.close())\n', [{ ...EX[0], until: '2020-01-01' }])
-  check('豁免过期照判红', expired.bare.length === 1)
-  check('台账腐烂(marker 消失)点名', findStaleExemptions(EX, () => '无 close 字样').length === 1)
-  check('台账健康不误报', findStaleExemptions(EX, () => 'has close() ok').length === 0)
-  check('在射程 0 判死', Boolean(evaluate([], [], () => null).undetermined))
+  check('在射程 0 判死', Boolean(evaluate([], () => null).undetermined))
   return fails
 }
 
@@ -251,7 +211,7 @@ function main() {
   if (argv.includes('--self-test')) {
     const fails = selfTest()
     if (fails.length === 0) {
-      console.log('[AI后台任务闸] --self-test 通过(12 例成对夹具)')
+      console.log('[AI后台任务闸] --self-test 通过(8 例成对夹具)')
       process.exit(0)
     }
     for (const f of fails) console.log('  FAIL:', f)
@@ -270,7 +230,7 @@ function main() {
     process.exit(2)
   }
   const prefix = face === 'staged' ? ':' : face === 'head' ? 'HEAD:' : ''
-  const want = [...new Set([...rels, EXEMPTIONS_FILE])]
+  const want = [...new Set(rels)]
   const specs = face === 'worktree' ? want : want.map((r2) => prefix + r2)
   let got
   try {
@@ -286,30 +246,17 @@ function main() {
       return readFileSync(path.join(ROOT, rel), 'utf8')
     return null
   }
-  let exemptions
-  try {
-    const exRaw = readFace(EXEMPTIONS_FILE)
-    exemptions = exRaw === null ? [] : JSON.parse(exRaw)
-    if (!Array.isArray(exemptions)) throw new Error('非数组')
-  } catch (e) {
-    console.log(`[AI后台任务闸] 未判定:豁免台账坏 ${String(e).slice(0, 90)}`)
-    process.exit(2)
-  }
   const files = rels.map((rel) => [rel, readFace(rel)])
-  const res = evaluate(files, exemptions, readFace)
+  const res = evaluate(files, readFace)
   if (res.undetermined) {
     console.log(`[AI后台任务闸] 未判定:${res.undetermined}`)
     process.exit(2)
   }
   for (const v of res.violations) console.log(`  W1 ${v.file}:${v.line} ${v.why}`)
-  for (const s of res.stale) console.log(`  台账 ${s.file}: ${s.why}`)
   const heldN = res.heldByFile.reduce((a, h) => a + h.n, 0)
-  if (res.violations.length + res.stale.length > 0) {
-    console.log(
-      `[AI后台任务闸] ❌ 判红 ${res.violations.length + res.stale.length} 处(W1 真裸 ${res.violations.length} + 台账腐烂 ${res.stale.length})`,
-    )
+  if (res.violations.length > 0) {
+    console.log(`[AI后台任务闸] ❌ 判红 ${res.violations.length} 处(W1 真裸 ${res.violations.length})`)
     console.log('  出路:fire-and-forget 一律 app.core.background_tasks.spawn(...);需要结果就 await')
-    console.log('  确属合法 ⇒ scripts/data/ai-task-bare-exemptions.json 登记(marker=调用行子串,reason+until)')
     process.exit(1)
   }
   if (res.w3fail) {
@@ -317,7 +264,7 @@ function main() {
     process.exit(1)
   }
   console.log(
-    `[AI后台任务闸] ✅ 无判红(py ${res.py} | W1 0 | 持有型 ${heldN} 只报数见头注 W2 | 豁免 ${exemptions.length} | importer ${res.importer})`,
+    `[AI后台任务闸] ✅ 无判红(py ${res.py} | W1 0 | 持有型 ${heldN} 只报数见头注 W2 | importer ${res.importer})`,
   )
   process.exit(0)
 }
@@ -332,5 +279,5 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { pyCodeLines, scanFile, evaluate, findStaleExemptions, selfTest }
+export const __test__ = { pyCodeLines, scanFile, evaluate, selfTest }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

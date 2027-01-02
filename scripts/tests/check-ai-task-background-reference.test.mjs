@@ -9,7 +9,7 @@
 //  ② 未判定语义(取不到、射程 0、W3 装车缺失都必须落非零方向,绝不静默绿);
 //  ③ 形状锁:被迁移文件真无残留裸调 + 出口 importer>0(读源码面,不读口头声称)。
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,7 +28,7 @@ const ok = (name, condOrFn) =>
     assert.ok(condOrFn, name)
   })
 
-ok('__test__ 键齐备(源搬家即红)', ['scanFile', 'evaluate', 'findStaleExemptions', 'pyCodeLines', 'selfTest'].every((k) => typeof G[k] === 'function'))
+ok('__test__ 键齐备(源搬家即红)', ['scanFile', 'evaluate', 'pyCodeLines', 'selfTest'].every((k) => typeof G[k] === 'function'))
 ok('内置 selfTest 全绿', G.selfTest().length === 0)
 
 ok('W1 必拒:三种裸调用', () => {
@@ -54,17 +54,21 @@ ok('注释/doc 出判', () => {
   assert.equal(G.scanFile('a.py', 'def f():\n    """见 asyncio.create_task(x)\n    续"""\n    return 1\n', []).bare.length, 0)
 })
 
-ok('台账生命周期:过期判红 + marker 消失=腐烂点名', () => {
-  const ex = [{ file: 'a.py', marker: 'w()', reason: 'r', until: '2000-01-01' }]
-  assert.equal(G.scanFile('a.py', 'asyncio.create_task(w())\n', ex, '2026-01-01T00:00:00Z').bare.length, 1)
-  assert.equal(G.findStaleExemptions(ex, () => 'no w here').length, 1)
-  assert.equal(G.findStaleExemptions(ex, () => 'has w()').length, 0)
+ok('不设豁免台账:数据文件与读取通道均不得回潮', () => {
+  assert.equal(existsSync(path.join(ROOT, 'scripts/data/ai-task-bare-exemptions.json')), false)
+  const src = readFileSync(path.join(ROOT, 'scripts/check-ai-task-background-reference.mjs'), 'utf8')
+  assert.ok(!src.includes('EXEMPTIONS_FILE'))
+})
+
+ok('裸调用不设豁免:即便外部传入旧豁免参数也照判', () => {
+  const ex = [{ file: 'a.py', marker: 'w()', reason: 'r', until: '2099-01-01' }]
+  assert.equal(G.scanFile('a.py', 'asyncio.create_task(w())\n', ex).bare.length, 1)
 })
 
 ok('未判定方向正确:取不到/射程0/W3缺 ⇒ 非绿', () => {
-  assert.ok(G.evaluate([], [], () => null).undetermined)
-  assert.ok(G.evaluate([['apps/ai-service/x.py', null]], [], () => null).undetermined)
-  const r = G.evaluate([['apps/ai-service/app/s.py', 'import asyncio\n']], [], (f) => (f.endsWith('background_tasks.py') ? null : 'x'))
+  assert.ok(G.evaluate([], () => null).undetermined)
+  assert.ok(G.evaluate([['apps/ai-service/x.py', null]], () => null).undetermined)
+  const r = G.evaluate([['apps/ai-service/app/s.py', 'import asyncio\n']], (f) => (f.endsWith('background_tasks.py') ? null : 'x'))
   assert.ok(r.w3fail || r.violations.length >= 0)
   assert.ok(r.w3fail, '出口缺失必须 w3fail')
 })

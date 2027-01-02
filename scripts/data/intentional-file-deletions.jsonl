@@ -18455,3 +18455,4 @@
 {"path":"scripts/data/button-dynamic-padding-exemptions.json","reason":"按钮内边距审计改为零豁免直判，删除动态内边距空台账"}
 {"path":"scripts/data/hover-lift-single-source-allowlist.json","reason":"浮起守门改为零豁免直判，删除空的具名豁免台账"}
 {"path":"scripts/data/miniapp-interaction-allowlist.json","reason":"小程序交互卫生门改为零豁免直判，删除空的allowlist台账"}
+{"path":"scripts/data/ai-task-bare-exemptions.json","reason":"移除空转豁免台账:唯一服务端 helper 已迁共享 spawn,裸调用零容忍"}

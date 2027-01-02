@@ -6232,8 +6232,8 @@ const checks = [
     onFailHint: [
       '',
       '  💡 事件循环对 create_task 返回值只握弱引用,丢弃 ⇒ 任务半路被 GC 且零报错(workflow 实例永逝/存活监控断线同型)。',
-      '     出口:from app.core.background_tasks import spawn;合法豁免登记 scripts/data/ai-task-bare-exemptions.json(marker=调用行子串+reason+until,marker 消失=腐烂判红)。',
-      '     --self-test 12 例 / 镜像 scripts/tests/check-ai-task-background-reference.test.mjs。',
+      '     出口:from app.core.background_tasks import spawn;不设豁免台账,裸调用一律判红。',
+      '     --self-test 8 例 / 镜像 scripts/tests/check-ai-task-background-reference.test.mjs。',
       '     紧急跳过(不推荐):HUSKY_SKIP_AI_TASK_BG_REF=1 git commit ...',
       '',
     ].join('\n'),
