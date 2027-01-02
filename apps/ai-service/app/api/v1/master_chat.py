@@ -1368,6 +1368,48 @@ def _deploy_window_success_evidence() -> str:
     return ""
 
 
+def _alertmanager_active_alert_names() -> set[str] | None:
+    """读取本机 Alertmanager 当前活动告警名，供基础设施告警闭环核验。
+
+    返回 None 表示探测失败（此时不得据此改动结论）；返回 set 表示现读成功。
+    """
+    try:
+        import urllib.request
+
+        req = urllib.request.Request(
+            "http://127.0.0.1:9093/api/v2/alerts",
+            headers={"Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+        if not isinstance(payload, list):
+            return None
+        names: set[str] = set()
+        for item in payload:
+            if not isinstance(item, dict):
+                continue
+            status = item.get("status") or {}
+            state = str(status.get("state") or "").strip().lower()
+            if state == "unprocessed":
+                continue
+            labels = item.get("labels") or {}
+            name = str(labels.get("alertname") or "").strip()
+            if name:
+                names.add(name)
+        return names
+    except Exception:  # noqa: BLE001 -- 观测失败不阻断主流程
+        return None
+
+
+def _alert_names_from_title(title: str) -> list[str]:
+    """从基础设施告警标题提取可能的 Alertmanager alertname（按出现顺序去重）。"""
+    names: list[str] = []
+    for token in re.findall(r"[A-Za-z][A-Za-z0-9_]{3,}", title or ""):
+        if token not in names:
+            names.append(token)
+    return names
+
+
 _ALERT_TRIAGE_OUTCOME_RE = re.compile(
     r"(?:处置结论|处置状态|处理结论)\s*[:：]\s*([^\n\r]{1,80})"
 )
@@ -1522,11 +1564,17 @@ async def _run_master_alert_triage(
             "部署类告警必须优先用 `project_ops` 的 `deploy_logs` 动作读日志尾部（可传 lines=80、keyword=\"部署完成\" 等筛选），"
             "并用 `project_ops` 的 `status` 看当前/最近部署窗口与结果，例如："
             "`{\"action\":\"deploy_logs\",\"lines\":80}`；不要调用与告警无关的智能体清单或智能体详情工具。"
-            "对于部署失败类告警（告警来源含 deploy 或标题含“部署失败”）：判断依据是 `project_ops action=status` 返回的"
-            "部署窗口信息，特别是 `window.reason` 中“覆盖上一窗口 result=success”这类上一已结束窗口结果，以及当前服务健康；"
+            "【仅适用于部署失败类告警】如果告警来源含 deploy 或标题含“部署失败”，判断依据是 `project_ops action=status` "
+            "返回的部署窗口信息，特别是 `window.reason` 中“覆盖上一窗口 result=success”这类上一已结束窗口结果，以及当前服务健康；"
             "如果最近已关闭的部署窗口结果是 success 且当前服务健康、没有新的失败窗口，就说明告警对应的故障已随最新部署恢复，"
             "应写“故障判断：已自愈”并输出最后一行 `处置结论：已自愈`；不要因为恰好又有一个新部署窗口正在进行 build/restart "
             "就判证据不足或需人工确认。只有最近已关闭窗口 result=failed/error 或服务健康异常时才判为真实故障/需人工确认。"
+            "【非部署类基础设施告警】PostgresDown、ApiHighErrorRate、SloApiErrorBudgetFastBurn、SloApiErrorBudgetSlowBurn、"
+            "LlmTokenCostSurge 等告警绝对不能拿“部署窗口 result=success”当作自愈或误报证据；必须核对该告警自身的真实状态："
+            "PostgresDown 看 project_ops status/health 中数据库检查是否正常；ApiHighErrorRate/Slo* 看 service health 与当前"
+            "是否仍有 5xx 或告警仍在活动（可用 run_command 执行 python 读取 http://127.0.0.1:9093/api/v2/alerts 核对 "
+            "alertname 是否仍 firing）；LlmTokenCostSurge 核对 token 来源模型是否免费及实际费用指标。无法确认告警对象"
+            "本身已恢复时，必须输出 `处置结论：需人工确认`，不得写已自愈或误报。"
             "不要只调一次 health 就结束，至少核对与告警直接相关的日志、状态文件、最近提交或服务/进程状态中的证据。"
             "本机是 Windows，不要用 ps aux/grep 这类 Linux 命令；run_command 白名单只有 git、dir、type、find、"
             "rg、grep、head、tail、cat、ls、node、python、where 等简单命令，禁止使用 tasklist、Get-Process、"
@@ -1580,6 +1628,39 @@ async def _run_master_alert_triage(
                     "处置结论：已自愈"
                 )
                 outcome, resolved = "self_healed", True
+        is_alertbridge = (
+            "alertbridge" in (alert_source or "").lower()
+            or "基础设施告警" in (title or "")
+        )
+        if is_alertbridge:
+            active_names = _alertmanager_active_alert_names()
+            title_names = _alert_names_from_title(title)
+            if active_names is not None and title_names:
+                still_active = [n for n in title_names if n in active_names]
+                if still_active and outcome in ("self_healed", "false_positive"):
+                    logger.warning(
+                        "[master-alert-triage] Alertmanager 仍列为活动告警，拒绝自愈/误报结论 alert=%s names=%s",
+                        alert_key,
+                        still_active,
+                    )
+                    final_text = (
+                        f"{final_text}\n\n"
+                        f"系统核验补充：Alertmanager 当前仍将 {', '.join(still_active)} 列为活动告警，"
+                        "不能判定为已自愈或误报。\n处置结论：需人工确认"
+                    )
+                    outcome, resolved = "needs_human", False
+                elif not still_active and outcome == "needs_human":
+                    logger.info(
+                        "[master-alert-triage] Alertmanager 已无该活动告警，自动收口为已自愈 alert=%s names=%s",
+                        alert_key,
+                        title_names,
+                    )
+                    final_text = (
+                        f"{final_text}\n\n"
+                        f"系统核验补充：Alertmanager 当前活动告警列表中已无 {title_names[0]}，"
+                        "表明该告警已恢复/清除。\n处置结论：已自愈"
+                    )
+                    outcome, resolved = "self_healed", True
         if (
             outcome == "needs_human"
             and is_deploy_alert

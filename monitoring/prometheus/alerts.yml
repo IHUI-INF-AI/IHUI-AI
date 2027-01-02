@@ -172,13 +172,18 @@ groups:
       - alert: LlmTokenCostSurge
         # 量纲修正(BUG-47):描述写的是"15 分钟用量超过 100000 个 token",故用 increase()
         # (15 分钟窗口内 token 个数),不可用 rate()(量纲 token/秒,阈值会被放大 900 倍)。
-        expr: (sum(increase(ihui_llm_tokens_total{job="ai-service"}[15m])) or on() vector(0)) > 100000
+        # 2027-01-02:总管的零定价兜底通道(如 openrouter/*:free)会真实消耗 token 但费用为 0;
+        # 原表达式把免费额度算进"费用突增"造成误报。这里只对非免费模型 token 或真实美元费用报警。
+        expr: |
+          (sum(increase(ihui_llm_cost_usd_total{job="ai-service"}[15m])) or on() vector(0)) > 0.05
+          or
+          (sum(increase(ihui_llm_tokens_total{job="ai-service",model!~".*:free$"}[15m])) or on() vector(0)) > 100000
         for: 5m
         labels:
           severity: warning
         annotations:
           summary: 'LLM token/费用突增'
-          description: '15 分钟窗口内 LLM token 用量 {{ $value }} 个 token 超过阈值 100000 个 token(≈111 token/s),费用可能异常上涨。阈值需按基线人工校准。'
+          description: '15 分钟窗口内非免费模型 LLM token 用量 {{ $value }} 或真实费用突增(阈值 100000 token / $0.05);零定价模型不计入费用告警。'
 
   - name: infrastructure-alerts
     rules:

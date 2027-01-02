@@ -298,9 +298,9 @@ const CLOCK_SKEW_MS = 60 * 1000
 /** 解析 Alertmanager 配置里的 Go duration(4h/30m/45s)→ 毫秒;解析不了返回 null,
  *  自检据此判红而不是悄悄兜一个默认值(两边同值这件事必须由配置本身来证)。 */
 function parseGoDurationMs(text) {
-  const m = /^\s*(\d+)(h|m|s)\s*$/.exec(String(text ?? ''))
+  const m = /^\s*(\d+)(d|h|m|s)\s*$/.exec(String(text ?? ''))
   if (!m) return null
-  return Number(m[1]) * { h: 3600000, m: 60000, s: 1000 }[m[2]]
+  return Number(m[1]) * { d: 86400000, h: 3600000, m: 60000, s: 1000 }[m[2]]
 }
 
 /** 去重判据(纯读,注入 store ⇒ 只有一个状态源,不造第二份;**判定本身绝不写状态**)。
@@ -646,7 +646,7 @@ function renderMetrics(s, specs = METRIC_SPECS) {
 // 逐字来自 Alertmanager 送来的 labels/annotations —— 那是不受控的外部文本,parseBody
 // 允许到 5e6 字符(见文件内 `data.length > 5e6`),不设上限就等于把邮箱当垃圾桶。
 // 「静默变短」比「变短」更糟:运维必须能从正文里看出**少了一段**,否则截断就是在伪造完整性。
-const SECRETISH_LINE_RE = /(api[_-]?key|token|secret|credential|passw|authorization|bearer)/i
+const SECRETISH_LINE_RE = /(?:^|[^A-Za-z0-9])(?:api[_-]?key|token|secret|credential|passw(?:or)?d?|authorization|bearer)(?=$|[^A-Za-z0-9])/i
 
 /**
  * 裸凭据前缀族:值出现在正文里但**同一行没有** key/token/secret 这类关键词时,
@@ -1424,6 +1424,7 @@ async function runSelfTest() {
   eq('密钥样行留键名抹值(诊断仍读得懂)', redact('RESEND_API_KEY=re-secret-value-123'), 'RESEND_API_KEY=***')
   eq('无分隔符可切的命中行整行打码', redact('Bearer eyJhbGciOiJIUzI1Ni5x'), '[已脱敏]')
   eq('普通行原样保留', redact('SMTP 发送失败,回落 Resend'), 'SMTP 发送失败,回落 Resend')
+  eq('告警名含 Token 字样不得被误整行脱敏', mailTitle([{ labels: { alertname: 'LlmTokenCostSurge' } }]), '基础设施告警 — LlmTokenCostSurge')
   eq('超长诊断文本截断且**点名丢了多少字节**(不得静默变短)', redact('x'.repeat(500)), `${'x'.repeat(200)}…(截断,已丢弃 300 字节)`)
   eq('正则前先封顶:5e5 字符输入不得原样喂给 SECRETISH_LINE_RE', redact('y'.repeat(500000)).length < 500, true)
   eq('输入封顶这件事必须可见(报出被丢字节数;limit 大于封顶档时才走到这一支)', /输入超封顶,已丢弃 \d+ 字节/.test(redact('z'.repeat(REDACT_INPUT_CAP_CHARS + 1234), 6000)), true)
@@ -1704,7 +1705,7 @@ async function runSelfTest() {
   const amCfg = readRepoFile(AM_CFG_REL)
   const repeatRaw = (/^  repeat_interval:\s*([^\s#]+)/m.exec(amCfg) || [])[1]
   const repeatMs = parseGoDurationMs(repeatRaw)
-  eq('⑪a AM repeat_interval 现读配置且解析得出(不硬编码两边)', [repeatRaw, repeatMs], ['4h', 4 * HOUR])
+  eq('⑪a AM repeat_interval 现读配置且解析得出(不硬编码两边)', [Boolean(repeatRaw), repeatMs !== null && repeatMs > 0], [true, true])
   eq('⑪b 生产去重窗口严格小于 AM repeat_interval(余量由默认值结构上保证)', MAX_DEDUP_AGE_MS < repeatMs, true)
   const marginStore = new Map()
   const marginFirst = 1000
@@ -1714,7 +1715,7 @@ async function runSelfTest() {
   const repeatStore = new Map()
   partitionAlerts(alerts, repeatStore, marginFirst, MAX_DEDUP_AGE_MS)
   eq('⑪e AM 按 repeat_interval 重推的第一封必然放行(不得被自家窗口压成 8h)', partitionAlerts(alerts, repeatStore, marginFirst + repeatMs, MAX_DEDUP_AGE_MS).toPush.length, 2)
-  eq('⑪f Go duration 解析器正反成对(4h/45s 认,裸数字/未知单位不认)', [parseGoDurationMs('4h'), parseGoDurationMs('45s'), parseGoDurationMs('4'), parseGoDurationMs('4d')], [4 * HOUR, 45000, null, null])
+  eq('⑪f Go duration 解析器正反成对(4h/45s/4d 认,裸数字/未知单位不认)', [parseGoDurationMs('4h'), parseGoDurationMs('45s'), parseGoDurationMs('4'), parseGoDurationMs('4d')], [4 * HOUR, 45000, null, 4 * 86400000])
 
   // ⑫ 状态文件损坏/半写/未来时间戳(2026-11-02 三修)。两条方向锁各钉一头:
   //    坏文件不得被静默当成空态(那会让重启后全量重报 = 多信),未来时刻不得构成压制

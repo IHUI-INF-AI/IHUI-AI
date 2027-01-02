@@ -6,6 +6,8 @@
 # 每 2 分钟由计划任务 IHUI-Boot-Status-Refresh 运行；页面每 30 秒原地 refresh。
 
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 默认安全协议可能落回 TLS1.0，公网 HTTPS 探测会假失败（实测 Invoke-WebRequest 200 但脚本判 warn）。
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
 function Test-Tcp([int]$port) {
   try {
@@ -43,7 +45,13 @@ $webRunning = (Get-Service -Name $webService -ErrorAction SilentlyContinue).Stat
 $webOk = $webRunning -and (Test-Http "http://127.0.0.1:$webPort/")
 
 $postgres = Test-Tcp 8810
-$api = Test-Http 'http://127.0.0.1:8842/health'
+$apiBluegreen = Get-Content (Join-Path $repoRoot 'deploy\run\api-bluegreen.json') -Raw -ErrorAction SilentlyContinue |
+  ConvertFrom-Json
+$apiActive = if ($apiBluegreen.active -eq 'blue') { 'blue' } else { 'green' }
+$apiPort = if ($apiActive -eq 'blue') { 8842 } else { 8843 }
+$apiService = if ($apiActive -eq 'blue') { 'IHUI-API-BLUE' } else { 'IHUI-API-GREEN' }
+$apiRunning = (Get-Service -Name $apiService -ErrorAction SilentlyContinue).Status -eq 'Running'
+$api = $apiRunning -and (Test-Http "http://127.0.0.1:$apiPort/health")
 $apiRouter = Test-Http 'http://127.0.0.1:8802/api/health'
 $webRouter = Test-Http 'http://127.0.0.1:8801/'
 $ai = Test-Tcp 8803
