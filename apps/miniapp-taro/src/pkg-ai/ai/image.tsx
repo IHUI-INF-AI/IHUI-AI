@@ -11,7 +11,7 @@ import LineIcon from '@/components/LineIcon'
 import Taro, { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { fetchModels, generateImage } from '@/api'
-import { categoryOf, splitModelCatalog } from '@/utils/model-catalog'
+import { categoryOf, isHealthyCatalogModel, splitModelCatalog } from '@/utils/model-catalog'
 import { isExecutableMediaModel } from '@ihui/shared/constants/model-catalog'
 import { EmptyState } from '@/components/ScreenStates.taro'
 import { formatAiMessageTime as fmtTime } from './format-time'
@@ -93,7 +93,7 @@ export default function ImagePage() {
     setModelsError(false)
     return fetchModels()
       .then((res) => {
-        const healthy = (res?.models || []).filter((m) => (m.health_status || 'healthy') === 'healthy')
+        const healthy = (res?.models || []).filter(isHealthyCatalogModel)
         const primary = splitModelCatalog(healthy).primary
         const options = primary
           .filter((m) => categoryOf(m) === 'image' && isExecutableMediaModel(m.id, 'image'))

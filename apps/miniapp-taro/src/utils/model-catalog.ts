@@ -162,6 +162,11 @@ interface ModelCatalogSplit<M> {
   archivedCount: number
 }
 
+/** 是否实测健康:与 Web 选择器同口径,只有 health_status 明确为 healthy 才放行;缺失/unknown/pending/down 一律不展示 */
+export function isHealthyCatalogModel(model: { health_status?: string }): boolean {
+  return model.health_status === 'healthy'
+}
+
 /** 用途分类文案 */
 export function categoryLabel(category: ModelUsageCategory, locale: Locale): string {
   return CATEGORY_LABELS[locale][category]
@@ -204,9 +209,8 @@ export function splitModelCatalog<M extends LlmModel>(models: M[]): ModelCatalog
   const primary: M[] = []
 
   for (const model of models) {
-    // 防御过滤：服务端已只下发 healthy，但旧缓存/旧包可能带非 healthy 字段，显式不可用的一律不展示。
-    const health = (model as { health_status?: string }).health_status
-    if (health && health !== 'healthy') continue
+    // 只认实测 healthy:旧缓存/旧包/缺字段一律不展示,与 Web 选择器同一口径。
+    if (!isHealthyCatalogModel(model as { health_status?: string })) continue
     const category = categoryOf(model)
     // 2026-11-21 追加第三判据:图像/视频里没有接通生成通道的(非 agnes 前缀)不展示
     if (isSelectableChatModel(category, tierOf(model), model.id)) primary.push(model)

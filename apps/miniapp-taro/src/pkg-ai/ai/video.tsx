@@ -8,7 +8,7 @@ import { FocusTextarea, OpenTypeButton } from '@/components/FocusField'
 import Taro, { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { fetchModels, generateAgnesVideo, getAgnesVideoTask } from '@/api'
-import { categoryOf, splitModelCatalog } from '@/utils/model-catalog'
+import { categoryOf, isHealthyCatalogModel, splitModelCatalog } from '@/utils/model-catalog'
 import { isExecutableMediaModel } from '@ihui/shared/constants/model-catalog'
 import { logger } from '@/utils/logger'
 import VideoPlayer from '@/components/VideoPlayer'
@@ -102,7 +102,7 @@ export default function VideoPage() {
     setModelsError(false)
     return fetchModels()
       .then((res) => {
-        const healthy = (res?.models || []).filter((m) => (m.health_status || 'healthy') === 'healthy')
+        const healthy = (res?.models || []).filter(isHealthyCatalogModel)
         const primary = splitModelCatalog(healthy).primary
         const options = primary
           .filter((m) => categoryOf(m) === 'video' && isExecutableMediaModel(m.id, 'video'))

@@ -11,7 +11,12 @@ import Taro, { usePullDownRefresh, useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { logger } from '@/utils/logger'
 import { fetchModels, getAgentList } from '@/api'
-import { categoryLabel, categoryOf, splitModelCatalog } from '@/utils/model-catalog'
+import {
+  categoryLabel,
+  categoryOf,
+  isHealthyCatalogModel,
+  splitModelCatalog,
+} from '@/utils/model-catalog'
 import { isExecutableMediaModel } from '@ihui/shared/constants/model-catalog'
 import { REMOTE_ICONS } from '@/constants/remote-icons'
 import ThemeRoot from '@/components/ThemeRoot'
@@ -74,10 +79,6 @@ function iconForCategory(category: CategoryKey): string {
   }
 }
 
-function healthOf(model: { health_status?: string }): string {
-  return model.health_status || 'healthy'
-}
-
 export default function SpecialModelsPage() {
   const tt = useTt()
   const { locale } = useI18n()
@@ -106,7 +107,7 @@ export default function SpecialModelsPage() {
 
         if (modelsRes.status === 'fulfilled') {
           const rawModels = modelsRes.value?.models || []
-          const healthyModels = rawModels.filter((m) => healthOf(m) === 'healthy')
+          const healthyModels = rawModels.filter(isHealthyCatalogModel)
           totalHealthy = healthyModels.length
           const primary = splitModelCatalog(healthyModels).primary
 
