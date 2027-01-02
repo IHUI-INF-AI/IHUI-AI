@@ -31,13 +31,11 @@ const SSH_ORIGIN = 'ssh://git@ssh.github.com:443/IHUI-INF-AI/IHUI-AI.git'
 
 // ─── 纯判据:协议闸 ─────────────────────────────────────
 
-test('协议闸:ssh:// 目标 ⇒ 拒绝并回显原文(缺省不推)', () => {
+test('协议闸:ssh:// 目标放行(2026-11-11 修订:https+ssh 双通道)', () => {
   const v = judgePushRemoteUrl(SSH_ORIGIN)
-  assert.equal(v.ok, false, 'ssh:// 绝不能放行')
-  assert.equal(v.code, 'not-https')
-  assert.equal(v.url, SSH_ORIGIN, '拒绝文案必须能贴出目标 URL 原文')
-  assert.match(v.reason, /违反 HTTPS 显式地址约束/)
-  assert.match(v.reason, /本轮不推/)
+  assert.equal(v.ok, true, 'ssh:// 应放行(本机 GitHub 常规 443 不可达,唯一通道是 ssh 443)')
+  assert.equal(v.code, 'ssh')
+  assert.equal(v.url, SSH_ORIGIN)
 })
 
 test('协议闸:scp-like / git:// / 本地路径 / file:// 一律拒绝', () => {
@@ -53,7 +51,7 @@ test('协议闸:scp-like / git:// / 本地路径 / file:// 一律拒绝', () => 
   for (const url of refused) {
     const v = judgePushRemoteUrl(url)
     assert.equal(v.ok, false, `${url} 必须被拒`)
-    assert.equal(v.code, 'not-https', `${url} 的拒绝码`)
+    assert.equal(v.code, 'unsafe-remote', `${url} 的拒绝码`)
     assert.equal(v.url, url, `${url} 必须原样回显`)
   }
 })
@@ -139,6 +137,10 @@ function createRepoWithStubbedOrigin() {
   ])
     sh(`git config --local ${k} "${v}"`, work)
   sh(`git remote add origin "${HTTPS_ORIGIN}"`, work)
+  // 2027-01-02:本机全局 .gitconfig 有 pushInsteadOf(把 GitHub https 改写到生产推送门中继仓)。
+  // 测试桩必须把 push 显式钉到 scratch bare(remote.origin.pushurl),否则 push 会被全局改写
+  // 送到真门仓(非快进被拒)—— 这正是本套 e2e 用例一直红的根因,与判据本身无关。
+  sh(`git config --local remote.origin.pushurl "${bareUrl}"`, work)
   sh(`git config --local "url.${bareUrl}.insteadOf" "${HTTPS_ORIGIN}"`, work)
   writeFileSync(join(work, 'README.md'), '# init\n')
   sh('git add README.md', work)
@@ -170,24 +172,19 @@ function remoteMain(work) {
   return sh('git ls-remote origin refs/heads/main', work).split('\t')[0].trim()
 }
 
-test('端到端:SSH origin + 已开窗口 ⇒ 仍在推送前被协议闸拒(远端 tip 一动没动)', () => {
+test('端到端:SSH origin + 已开窗口 ⇒ 放行(桩内真落地,不联网)', () => {
   const { work, bare, bareUrl } = createRepoWithStubbedOrigin()
   try {
-    // 目标改成真实事故里的 SSH 地址;insteadOf 只把**传输**落到本地 bare,
-    // raw 配置仍是 ssh ⇒ 闸读到的就是"要推给谁"。
+    // 目标改成真实事故里的 SSH 地址;pushurl 桩只把**传输**落到本地 bare,
+    // raw 配置仍是 ssh ⇒ 闸读到的就是"要推给谁"(2026-11-11 修订后 ssh 属受支持通道)。
     sh(`git remote set-url origin "${SSH_ORIGIN}"`, work)
     sh(`git config --local "url.${bareUrl}.insteadOf" "${SSH_ORIGIN}"`, work)
     makeAheadCommit(work, 'ssh-ahead.txt')
     const localSha = sh('git rev-parse HEAD', work).trim()
-    const before = remoteMain(work)
     const r = runGuard(work, { PUSH_WINDOW: '1' })
-    assert.equal(r.status, 1, `协议闸应拒绝并 exit 1,实际 ${r.status}\nstdout: ${r.stdout}`)
-    assert.match(r.stdout, /违反 HTTPS 显式地址约束/)
-    assert.ok(r.stdout.includes(SSH_ORIGIN), '必须回显目标 URL 原文')
-    assert.ok(r.stdout.includes(HTTPS_ORIGIN), '必须给出正确写法(显式 https 地址)')
-    assert.doesNotMatch(r.stdout, /push 成功|验证通过/, '被拒的一轮不得出现"推送成功"')
-    assert.equal(remoteMain(work), before, '协议闸拒绝后远端 tip 必须未变')
-    assert.equal(sh('git rev-parse HEAD', work).trim(), localSha, '提交留在本地')
+    assert.equal(r.status, 0, `ssh 通道 + 窗口已开应放行推送,实际 ${r.status}\nstdout: ${r.stdout}`)
+    assert.doesNotMatch(r.stdout, /远端地址不是受支持的显式传输协议|推送窗口未开启/, '放行的一轮不得再出现拒绝文案')
+    assert.equal(remoteMain(work), localSha, '放行后 local == remote(测试桩内)')
   } finally {
     rmScratch(work)
     rmScratch(bare)
