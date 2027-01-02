@@ -2,6 +2,10 @@
   "version": 2,
   "note": "本机计划任务的两类人工声明。tasks = 被判「有意停用」的清单:未登记而显示 Disabled 的一律点名待确认;登记了但其实是故障的,等于把真问题关掉,故每条必须写清楚停用理由与替代腿。expectedCadence = 被判「必须无人值守按点跑」的清单(2026-11-26 立):判据拿它跟实测触发器对账 —— 触发器必须是 TimeTrigger/CalendarTrigger、必须真有 Repetition、实测间隔不得慢于声明的 1.5 倍。未登记的任务本维不适用(不冒充通过);登记了却没按点跑的才是 breach。",
   "tasks": {
+    "IHUI-NetAccel-MobileSub": {
+      "ignoreFailure": true,
+      "note": "2027-01-02 登记:手机免费订阅自动刷新任务(免费节点实测 + 临时内核校验 + 原子替换 current.yaml)。任一环节失败都保留旧订阅、手机端照常可用 ⇒ 属非关键维护腿;14:12 单次刷新失败(源 pawdroid TLS 断开 + 临时内核未启动)被放大成『调度 breach』正式告警。按『生产告警只允许真实故障』登记 ignoreFailure:失败只留痕(warn)不发信,细情见 C:\\ProgramData\\ihui-net-accel\\mobile-sub\\update.log。"
+    },
     "IHUI-AI auto-evolve": {
       "ignoreFailure": true,
       "note": "2026-12-26 复核:12-17 换机后该任务动作仍是旧机 D:\\DevEnv\\ihui-jobs 引导器;仓库里的 12-16 重写版引导器指向旧部署循环(同样是 D: 路径且会常驻空转),而现行部署与自治候选分别由 IHUI-DEPLOYLOOP 服务、IHUI-Autonomy-Candidates 任务承担。旧任务不再修复、不重注册,失败只留痕不告警。2027-01-01 复核:该任务既不重注册,就不该再留在 expectedCadence(否则调度哨兵每轮报 breach),已从 expectedCadence 摘除;职责由 IHUI-DEPLOYLOOP 服务与 IHUI-Autonomy-Candidates 任务承担 2027-01-01 确认:任务已停用并在此登记有意停用(不再启用)。",
