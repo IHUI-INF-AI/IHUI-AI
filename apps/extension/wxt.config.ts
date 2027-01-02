@@ -17,6 +17,7 @@ import tailwindcss from '@tailwindcss/vite'
 // 使用的字重切片保持同一组,改源字体时随 Web 一起更新。
 const uiFontDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web/public/fonts')
 const UI_FONT_FILES = [
+  'HarmonyOS_SansSC_Light.woff2',
   'HarmonyOS_SansSC_Regular.gb2312-l12.woff2',
   'HarmonyOS_SansSC_Medium.gb2312-l1.woff2',
   'HarmonyOS_SansSC_Bold.gb2312-l1.woff2',

@@ -128,7 +128,7 @@ export function MasterAgentCreateForm({
                 key={value}
                 type="button"
                 onClick={() => setScope(value)}
-                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded text-size-caption transition ${ scope === value ? 'bg-master-soft-3 text-master-ink' : 'text-master-ink-muted hover:text-master-ink' }`)}
+                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md text-size-caption transition ${ scope === value ? 'bg-master-soft-3 text-master-ink' : 'text-master-ink-muted hover:text-master-ink' }`)}
               >
                 {value === 'personal' ? t('scopePersonal') : t('scopeTeam')}
               </Button>

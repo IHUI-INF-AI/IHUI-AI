@@ -43,16 +43,16 @@ describe('loadHarmonyFonts', () => {
     vi.restoreAllMocks()
   })
 
-  it('微信小程序注册三档 HarmonyOS Sans SC 全局字面', async () => {
+  it('微信小程序注册四档 HarmonyOS Sans SC 全局字面', async () => {
     await loadHarmonyFonts()
-    expect(mocks.loadFontFace).toHaveBeenCalledTimes(3)
-    expect(HARMONY_FONT_SOURCES).toHaveLength(3)
+    expect(mocks.loadFontFace).toHaveBeenCalledTimes(4)
+    expect(HARMONY_FONT_SOURCES).toHaveLength(4)
     expect(mocks.loadFontFace).toHaveBeenCalledWith(
       expect.objectContaining({
         global: true,
         family: HARMONY_FONT_FAMILY,
         source: `url("${HARMONY_FONT_SOURCES[0].url}")`,
-        desc: { weight: '400', style: 'normal' },
+        desc: { weight: '300', style: 'normal' },
       }),
     )
     for (const font of HARMONY_FONT_SOURCES) {
@@ -86,7 +86,7 @@ describe('loadHarmonyFonts', () => {
         showCancel: true,
       }),
     )
-    expect(mocks.loadFontFace).toHaveBeenCalledTimes(6)
+    expect(mocks.loadFontFace).toHaveBeenCalledTimes(8)
     expect(mocks.exitMiniProgram).not.toHaveBeenCalled()
   })
 

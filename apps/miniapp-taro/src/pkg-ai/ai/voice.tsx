@@ -159,7 +159,7 @@ export default function VoicePage() {
         const picked = await resolveVoiceModel()
         if (seq !== runSeqRef.current) return
         if (!picked) {
-          onToast(tt('ai.voice.noModel', '暂无可用对话模型，请稍后再试'), { kind: 'error' })
+          onToast(t('ai.voice.noModel'), { kind: 'error' })
           return
         }
         let sessionId = sessionIdRef.current

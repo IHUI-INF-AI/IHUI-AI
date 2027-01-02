@@ -20,15 +20,16 @@ describe('AI 技能 HTML 沙箱包装', () => {
     expect(out).toContain('正文')
   })
 
-  it('内嵌 HarmonyOS Sans SC 三字重 data URI 字体，且 CSP 允许 font-src data:', () => {
+  it('内嵌 HarmonyOS Sans SC 四字重 data URI 字体，且 CSP 允许 font-src data:', () => {
     const out = wrapSandboxHtml('<h1>周报</h1>')
     expect(out).toContain("font-src data:")
-    expect(out.match(/@font-face\{/g)?.length).toBe(3)
-    expect(out.match(/data:font\/woff2;base64,/g)?.length).toBe(3)
+    expect(out.match(/@font-face\{/g)?.length).toBe(4)
+    expect(out.match(/data:font\/woff2;base64,/g)?.length).toBe(4)
+    expect(out).toContain('font-weight:300')
     expect(out).toContain('font-weight:400')
     expect(out).toContain('font-weight:500')
-    expect(out).toContain('font-weight:600 700')
-    expect(out).toContain('HarmonyOS Sans SC UI')
+    expect(out).toContain('font-weight:600 800')
+    expect(out).toContain('HarmonyOS Sans SC')
     // wOFF2 base64 magic = d09GMg == "wOF2"
     expect(out).toContain("base64,d09GMg")
   })

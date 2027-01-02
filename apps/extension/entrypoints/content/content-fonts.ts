@@ -10,9 +10,10 @@
  * shadow DOM 内的译文也能命中同一字族。
  */
 export const IHUI_CONTENT_FONT_STACK =
-  "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+  "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
 const CONTENT_FONT_FACES = [
+  { weight: '300', file: 'HarmonyOS_SansSC_Light.woff2' },
   { weight: '400', file: 'HarmonyOS_SansSC_Regular.gb2312-l12.woff2' },
   { weight: '500', file: 'HarmonyOS_SansSC_Medium.gb2312-l1.woff2' },
   { weight: '600 800', file: 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2' },
@@ -24,6 +25,6 @@ export function ihuiContentFontFaceCss(): string {
   const getUrl = chrome.runtime.getURL.bind(chrome.runtime)
   return CONTENT_FONT_FACES.map(
     ({ weight, file }) =>
-      `@font-face { font-family: 'HarmonyOS Sans SC UI'; font-style: normal; font-weight: ${weight}; font-display: swap; src: url('${getUrl(`fonts/${file}`)}') format('woff2'); }`,
+      `@font-face { font-family: 'HarmonyOS Sans SC'; font-style: normal; font-weight: ${weight}; font-display: swap; src: url('${getUrl(`fonts/${file}`)}') format('woff2'); }`,
   ).join('\n')
 }

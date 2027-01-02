@@ -59,6 +59,10 @@ const logoPng = dataUri(path.join(WEB, 'public', 'images', 'logo.png'), 'image/p
 // 每次重建都会把占位图重新编进 exe,造成“智”图标反复出现。此处起禁止再引用任何“智”字占位图。
 const logoIcon = logoPng
 
+const font300 = dataUri(
+  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_Light.woff2'),
+  'font/woff2',
+)
 const font400 = dataUri(
   path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_Regular.gb2312-l12.woff2'),
   'font/woff2',
@@ -94,9 +98,10 @@ function stripExternalFonts(css) {
 }
 
 const fontFaces = `
-@font-face{font-family:'HarmonyOS Sans SC UI';font-style:normal;font-weight:400;font-display:swap;src:url('${font400}') format('woff2')}
-@font-face{font-family:'HarmonyOS Sans SC UI';font-style:normal;font-weight:500;font-display:swap;src:url('${font500}') format('woff2')}
-@font-face{font-family:'HarmonyOS Sans SC UI';font-style:normal;font-weight:600 700;font-display:swap;src:url('${font700}') format('woff2')}
+@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight:300;font-display:swap;src:url('${font300}') format('woff2')}
+@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight:400;font-display:swap;src:url('${font400}') format('woff2')}
+@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight:500;font-display:swap;src:url('${font500}') format('woff2')}
+@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight: 600 800;font-display:swap;src:url('${font700}') format('woff2')}
 `
 
 const CUSTOM_CSS = `

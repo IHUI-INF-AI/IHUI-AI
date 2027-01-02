@@ -45,7 +45,7 @@ export function NewsCategoryBar({
             role="tab"
             aria-selected={active}
             onClick={() => onCategoryChange(option.id)}
-            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'shrink-0 whitespace-nowrap rounded-lg text-body-sm transition-colors', active ? 'bg-foreground font-medium text-background shadow-elevation-sm' : 'text-muted-foreground hover:bg-card hover:text-foreground', ))}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'shrink-0 whitespace-nowrap rounded-md text-body-sm transition-colors', active ? 'bg-foreground font-medium text-background shadow-elevation-sm' : 'text-muted-foreground hover:bg-card hover:text-foreground', ))}
           >
             {option.label}
           </Button>

@@ -250,7 +250,7 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
 /**
  * 全局默认字体:HarmonyOS Sans SC(2027-01-01 统一,与 Web/扩展/桌面/H5 同一字体;
  * 不再沿用历史 Uniapp 的阿里妈妈方圆体)。
- * 字体源 = apps/web/public/fonts 的 HarmonyOS_SansSC_* 切片转成的 TTF(见 assets/fonts/HarmonyOS_Sans_SC*.ttf)。
+ * 字体源 = 官方完整 HarmonyOS Sans SC 四个字重 TTF(见 assets/fonts/HarmonyOS_Sans_SC*.ttf)，不做字符子集。
  * 字体家族唯一源 = `RN_FONT_FAMILIES.sans`,不在这里另写一份字面量。
  * 通过 defaultProps.style 注入,所有未显式指定 fontFamily 的 Text/TextInput 默认走此字体;
  * 显式 style 中的 fontFamily 优先级更高,不受影响。
@@ -853,7 +853,7 @@ function AppContent({
  * 为什么需要上限:字体资产异常/远端不可达时不能永远停在无反馈等待;原实现超时后
  * 以系统字体挂载业务树,会让整个 App 变成系统字体并可能在字体稍后加载成功时整页换字。
  * 现在失败/超时都停在 FontLoadFailureScreen(重试会重载应用重新走字体加载),
- * 业务界面只允许在项目 HarmonyOS Sans SC 三档字重全部就绪后挂载。
+ * 业务界面只允许在项目 HarmonyOS Sans SC 四档字重全部就绪后挂载。
  */
 const FONT_GATE_TIMEOUT_MS = 6000
 
@@ -887,14 +887,16 @@ const MIN_LAUNCH_HOLD_MS = 2200
  * 同一个 <LaunchScreen />(品牌飘带 + 极光 + 扫光条),任何等待都有可见反馈,且三处形状一致。
  */
 export default function App() {
-  // 加载 HarmonyOS Sans SC 三个字重(Regular/Medium/Bold);未加载完返回 null 避免字体闪烁
+  // 加载 HarmonyOS Sans SC 四档完整字重(Light/Regular/Medium/Bold);未就绪显示启动屏，字号/字重由原生字体族精确匹配
   /* eslint-disable @typescript-eslint/no-require-imports */
+  const fontLight = require('./assets/fonts/HarmonyOS_Sans_SC_Light.ttf')
   const fontRegular = require('./assets/fonts/HarmonyOS_Sans_SC.ttf')
   const fontMedium = require('./assets/fonts/HarmonyOS_Sans_SC_Medium.ttf')
   const fontBold = require('./assets/fonts/HarmonyOS_Sans_SC_Bold.ttf')
   /* eslint-enable @typescript-eslint/no-require-imports */
   const [fontsLoaded, fontError] = useFonts({
     HarmonyOS_Sans_SC: fontRegular,
+    HarmonyOS_Sans_SC_Light: fontLight,
     HarmonyOS_Sans_SC_Medium: fontMedium,
     HarmonyOS_Sans_SC_Bold: fontBold,
   })
