@@ -88,10 +88,10 @@ export default function ImagePage() {
   const [modelsError, setModelsError] = useState(false)
   const [modelId, setModelId] = useState('')
 
-  const loadModels = useCallback(() => {
+  const loadModels = useCallback((force = false) => {
     setModelsLoading(true)
     setModelsError(false)
-    return fetchModels()
+    return fetchModels({ force })
       .then((res) => {
         const healthy = (res?.models || []).filter(isHealthyCatalogModel)
         const primary = splitModelCatalog(healthy).primary
@@ -206,7 +206,7 @@ export default function ImagePage() {
           <EmptyState
             title={t('ai.image.loadModelsFailed')}
             actionLabel={t('common.retry')}
-            onAction={() => void loadModels()}
+            onAction={() => void loadModels(true)}
           />
         </View>
       ) : !imageModels.length ? (

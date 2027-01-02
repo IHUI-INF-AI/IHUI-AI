@@ -41,6 +41,12 @@ export function OfficeFileVersionsPanel({
   const [error, setError] = useState('')
   const [hint, setHint] = useState('')
   const [compareWith, setCompareWith] = useState<VersionRow | null>(null)
+  const [compareDiff, setCompareDiff] = useState<{
+    added: number
+    removed: number
+    samples: string[]
+  } | null>(null)
+  const [compareBusy, setCompareBusy] = useState(false)
 
   const load = useCallback(async (): Promise<void> => {
     try {
@@ -106,6 +112,55 @@ export function OfficeFileVersionsPanel({
     return rows
   })()
 
+  const toggleCompare = useCallback(
+    async (version: VersionRow): Promise<void> => {
+      if (compareWith?.id === version.id) {
+        setCompareWith(null)
+        setCompareDiff(null)
+        return
+      }
+      setCompareWith(version)
+      setCompareDiff(null)
+      const latest = versions && versions.length > 0 ? versions[0]! : null
+      const isText = /\.(md|txt|csv|json|imind|ibase|iboard)$/i.test(fileName || '')
+      if (!latest || latest.id === version.id || !isText) return
+      setCompareBusy(true)
+      try {
+        const headers: Record<string, string> = {}
+        const token = getToken()
+        if (token) headers.Authorization = `Bearer ${token}`
+        const fetchText = async (row: VersionRow): Promise<string> => {
+          const res = await fetch(
+            `${getBaseUrl()}/api/workspace/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(String(row.version ?? ''))}/content`,
+            { headers },
+          )
+          if (!res.ok) throw new Error('版本内容获取失败')
+          return res.text()
+        }
+        const [older, newer] = await Promise.all([fetchText(version), fetchText(latest)])
+        const oldLines = older.split(/\r?\n/)
+        const newLines = newer.split(/\r?\n/)
+        const oldSet = new Set(oldLines)
+        const newSet = new Set(newLines)
+        const addedLines = newLines.filter((line) => !oldSet.has(line))
+        const removedLines = oldLines.filter((line) => !newSet.has(line))
+        setCompareDiff({
+          added: addedLines.length,
+          removed: removedLines.length,
+          samples: [
+            ...removedLines.slice(0, 3).map((line) => `- ${line.slice(0, 60)}`),
+            ...addedLines.slice(0, 3).map((line) => `+ ${line.slice(0, 60)}`),
+          ],
+        })
+      } catch {
+        setCompareDiff(null)
+      } finally {
+        setCompareBusy(false)
+      }
+    },
+    [compareWith, fileId, fileName, versions],
+  )
+
   const download = useCallback(
     async (version: VersionRow): Promise<void> => {
       if (busy) return
@@ -156,6 +211,22 @@ export function OfficeFileVersionsPanel({
               {row.label}：{row.from} → {row.to}
             </Text>
           ))}
+          {compareBusy ? (
+            <Text className="text-xs text-muted-foreground">正在对比版本内容…</Text>
+          ) : compareDiff ? (
+            <View className="gap-0.5" testID="office-versions-compare-content">
+              <Text className="text-xs text-muted-foreground">
+                内容差异：新增约 {compareDiff.added} 行，删除约 {compareDiff.removed} 行
+              </Text>
+              {compareDiff.samples.map((line, index) => (
+                <Text key={index} className="text-xs text-muted-foreground" numberOfLines={1}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+          ) : (
+            <Text className="text-xs text-muted-foreground">二进制或非文本文件仅展示版本摘要</Text>
+          )}
         </View>
       ) : null}
       {versions === null ? (
@@ -187,9 +258,7 @@ export function OfficeFileVersionsPanel({
               size="auto"
               disabled={busy}
               testID={`office-version-compare-${version.version ?? 'x'}`}
-              onPress={() =>
-                setCompareWith((current) => (current?.id === version.id ? null : version))
-              }
+              onPress={() => void toggleCompare(version)}
             >
               <Text className="text-xs text-primary">
                 {compareWith?.id === version.id ? '取消对比' : '对比'}
