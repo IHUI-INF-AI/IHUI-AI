@@ -98,7 +98,8 @@ async def test_模态模型可见_旧代模态仍按代次隐藏(client):
     """2026-11-20 机主追加:图像/视频等分类模型要能选;
 
     2026-12-03 两代制:seedream-5 最新、seedream-4 前一小代均显示,
-    seedream-3 第 3 代压 legacy 并隐藏;语音/OCR 因无执行通道仍挡在选择器外。
+    seedream-3 第 3 代压 legacy 并隐藏;2026-12-21 机主定档后语音/OCR 等面向用户
+    模态也保留在选择器,只有流水线中间件仍挡在外面。
     """
     resp = await _post(
         client,
@@ -123,11 +124,11 @@ async def test_模态模型可见_旧代模态仍按代次隐藏(client):
     # 第 3 代及更早:按代次压掉
     assert by_id["vendor/seedream-3"]["model_tier"] == "legacy"
     assert by_id["vendor/seedream-3"]["hidden"] is True
-    # 语音/OCR:无执行通道,不进选择器(2026-11-23 定档)
+    # 语音/OCR:2026-12-21 机主定档,面向用户模态保留在选择器
     assert by_id["vendor/step-tts-mini"]["category"] == "tts"
-    assert by_id["vendor/step-tts-mini"]["hidden"] is True
+    assert by_id["vendor/step-tts-mini"]["hidden"] is False
     assert by_id["vendor/whisper-large-v3"]["category"] == "asr"
-    assert by_id["vendor/whisper-large-v3"]["hidden"] is True
+    assert by_id["vendor/whisper-large-v3"]["hidden"] is False
     # 重排类中间件仍挡在选择器外
     assert by_id["vendor/bge-reranker-v2"]["category"] == "rerank"
     assert by_id["vendor/bge-reranker-v2"]["hidden"] is True
