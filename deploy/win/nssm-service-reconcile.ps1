@@ -48,7 +48,27 @@ $NssmExe = Get-IhuiNssmExePath -RepoRoot $RepoRoot
 function Expand-CatalogText {
   param([string]$Text)
   if ($null -eq $Text) { return '' }
-  return $Text.Replace('${REPO_ROOT}', $RepoRoot).Replace('${DEVENV_ROOT}', $DevEnvRoot)
+  return $Text.Replace('${REPO_ROOT}', $RepoRoot).Replace('${DEVENV_ROOT}', $DevEnvRoot).Replace('${API_DATABASE_URL_SSLMODE_DISABLE}', (Get-ApiDatabaseDsnForExporter))
+}
+
+# PG 导出器的 DATA_SOURCE_NAME 只活在机器上(含库密码,不入仓),真值唯一来源是 apps/api/.env 的
+# DATABASE_URL(与 API 连的同一处);本机 PG 未开 SSL,必须补 sslmode=disable,否则导出器报
+# "SSL is not enabled on the server" 连不上 ⇒ pg_up=0、pg_query_max_duration_seconds 整片缺席。
+$script:ApiDsnForExporterCache = $null
+function Get-ApiDatabaseDsnForExporter {
+  if ($null -ne $script:ApiDsnForExporterCache) { return $script:ApiDsnForExporterCache }
+  $envFile = Join-Path $RepoRoot 'apps\api\.env'
+  $dsn = ''
+  if (Test-Path -LiteralPath $envFile) {
+    $line = Get-Content -LiteralPath $envFile -Encoding UTF8 | Where-Object { $_ -match '^DATABASE_URL=' } | Select-Object -First 1
+    if ($line) { $dsn = $line.Substring($line.IndexOf('=') + 1).Trim().Trim('"').Trim("'") }
+  }
+  if ($dsn) {
+    $sep = if ($dsn.Contains('?')) { '&' } else { '?' }
+    $dsn = $dsn + $sep + 'sslmode=disable'
+  }
+  $script:ApiDsnForExporterCache = $dsn
+  return $dsn
 }
 
 # ── 服务定义清单（单一真相源；每个服务名用 $svc = 单独一行声明，服务对账门据此识别建服源）
@@ -88,6 +108,7 @@ $catalog = [ordered]@{}
     appStdout = '${DEVENV_ROOT}\logs\api-blue-nssm.log'; appStderr = '${DEVENV_ROOT}\logs\api-blue-nssm.err.log'
     appExit = 'Restart'
     rotateFiles = 1; rotateOnline = 1; rotateBytes = 10485760
+    priority = 128
   }
   $svc = 'IHUI-API-GREEN'
   $catalog[$svc] = @{
@@ -95,6 +116,7 @@ $catalog = [ordered]@{}
     appStdout = '${DEVENV_ROOT}\logs\api-green-nssm.log'; appStderr = '${DEVENV_ROOT}\logs\api-green-nssm.err.log'
     appExit = 'Restart'
     rotateFiles = 1; rotateOnline = 1; rotateBytes = 10485760
+    priority = 128
   }
   $svc = 'IHUI-API-ROUTER'
   $catalog[$svc] = @{
@@ -102,6 +124,7 @@ $catalog = [ordered]@{}
     appStdout = '${DEVENV_ROOT}\logs\api-router-nssm.log'; appStderr = '${DEVENV_ROOT}\logs\api-router-nssm.err.log'
     appExit = 'Restart'
     rotateFiles = 1; rotateOnline = 1; rotateBytes = 10485760
+    priority = 128
     env = @('IHUI_API_BG_STATE=${REPO_ROOT}\deploy\run\api-bluegreen.json')
   }
   $svc = 'IHUI-API-WATCHDOG'
@@ -196,6 +219,7 @@ $catalog = [ordered]@{}
   $catalog[$svc] = @{
     start = 'Auto'; application = '${DEVENV_ROOT}\monitor\bin\postgres_exporter.exe'; appParameters = '--web.listen-address=127.0.0.1:9187 --no-collector.wal --extend.query-path=${REPO_ROOT}\monitoring\postgres-exporter\queries.yml --no-collector.stat_user_tables --no-collector.database'; appDirectory = '${DEVENV_ROOT}\monitor\bin'
     appExit = 'Restart'
+    env = @('DATA_SOURCE_NAME=${API_DATABASE_URL_SSLMODE_DISABLE}')
   }
   $svc = 'ihui-prometheus'
   $catalog[$svc] = @{

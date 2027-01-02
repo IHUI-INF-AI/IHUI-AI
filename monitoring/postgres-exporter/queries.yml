@@ -20,6 +20,11 @@
 #
 # 排除 usename <> 'beifen':备份账号跑的是 pg_dump/物理备份长事务,属正常业务,
 #   不纳入告警口径(生产库备份用户名为 beifen,2026-10-12 实测确认)。
+# 排除 backend_type <> 'client backend'(2027-01-02 补):逻辑复制 walsender
+#   (START_REPLICATION SLOT "ihui_wal_slot")的 state 也是 active、usename 也是 ihui、
+#   datname 为 NULL、query_start 自建立流起永不更新 ⇒ 不排除就会造出
+#   datname="" 的永久 6 万秒级序列,max() 恒 > 阈值 ⇒ PgSlowQuery/PgVerySlowQuery
+#   每轮误报(生产告警禁止误报)。只认客户端后端,才是"用户在等的慢查询"。
 #
 # 采集方式:由 postgres_exporter 的 --extend.query-path 挂载本文件,
 #   重启 exporter 后 /metrics 出现 pg_query_max_duration_seconds 序列。
@@ -37,6 +42,7 @@ pg_query_max_duration:
            COALESCE(MAX(EXTRACT(EPOCH FROM (now() - query_start))), 0) AS seconds
     FROM pg_stat_activity
     WHERE state = 'active'
+      AND backend_type = 'client backend'
       AND usename <> 'beifen'
     GROUP BY datname
   metrics:
