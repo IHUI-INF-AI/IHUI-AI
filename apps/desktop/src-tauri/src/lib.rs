@@ -8103,6 +8103,15 @@ static PENDING_EXTERNAL_URLS: LazyLock<Mutex<Vec<String>>> =
 static COLD_EXTERNAL_BOOT_ACTIVE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// 极早期解析出的外链是否命中桌面直连（www -> fast）。主界面若在 open_link 之前先行挂载，
+/// 不能等停靠侧写 COLD_EXTERNAL_FAST_DIRECT_USED，这里提前登记同一判据结果。
+static COLD_EXTERNAL_FAST_DIRECT_HINT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+pub(crate) fn cold_external_fast_direct_hint() -> bool {
+    COLD_EXTERNAL_FAST_DIRECT_HINT.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// 2026-12-30(隐藏常驻两位数量级优化):本次 `--minimized` 启动走「纯原生主窗 + 停靠预暖」
 /// 隐藏 broker 形态。与冷启动外链的两段式共用主窗重建/挂载机制,区别在窗口先不显示、
 /// 主界面空闲静默后再后台挂回;停靠预暖位在无主 WebView2 争抢时数百毫秒即可就绪。
@@ -8392,6 +8401,31 @@ fn init_cold_shell_main_window(
     Ok(())
 }
 
+/// 停靠页已显示冷启动整窗缓存预览之后、创建停靠宿位之前调用：把主界面子 WebView
+/// 先行挂到纯原生主窗上并开始拉线上首页，让首页加载与停靠页创建重叠；预览已先出场，
+/// 不再把首帧感知拖到主界面控制器建完。需在 COLD_SHELL_ATTACH_OWNED 置位期间调用。
+#[cfg(target_os = "windows")]
+pub(crate) fn cold_main_preattach_for_dock(app: &tauri::AppHandle) {
+    if !cold_external_boot_active() || !cold_shell_plain_main_active() {
+        return;
+    }
+    if COLD_SHELL_MAIN_ATTACHED.load(std::sync::atomic::Ordering::SeqCst)
+        || !COLD_SHELL_ATTACH_OWNED.load(std::sync::atomic::Ordering::SeqCst)
+    {
+        return;
+    }
+    let main_first = std::env::var("IHUI_COLD_MAIN_FIRST")
+        .map(|v| v != "0")
+        .unwrap_or(true);
+    if !main_first {
+        return;
+    }
+    match attach_cold_shell_main_webview(app) {
+        Ok(()) => startup_trace("cold-shell-main-pre-attached"),
+        Err(e) => log::warn!("[cold-boot] 主界面先行挂载失败，回落停靠页后挂: {e}"),
+    }
+}
+
 /// 冷启动外链「两段式主窗」第二段:把 label 同为 main 的子 webview 挂到已亮的主窗里。
 /// 挂上后 `app.get_webview_window("main")` 与标准配置创建的主窗语义一致(同 label、同
 /// Tauri 事件/IPC 路由),现有全仓主窗 API 零改动;初始 URL 直接取配置里的线上首页。
@@ -8408,7 +8442,9 @@ fn attach_cold_shell_main_webview(
     };
     let mut home_url = tauri::Url::parse(&home).map_err(|e| format!("首页地址解析失败: {e}"))?;
     let mut fast_home_direct = false;
-    if crate::embedded_browser_dock::cold_external_fast_direct_used() {
+    if crate::embedded_browser_dock::cold_external_fast_direct_used()
+        || cold_external_fast_direct_hint()
+    {
         if let Some(fast) = crate::embedded_browser_dock::fast_direct_rewrite_candidate(&home_url) {
             log::info!("[cold-boot] 外链已命中桌面直连入口 ⇒ 主界面首页同走直连: {fast}");
             home_url = fast;
@@ -8419,6 +8455,7 @@ fn attach_cold_shell_main_webview(
     // 否则引导阶段的「渲染端未就绪」窗口期会把真实 deep-link/托盘动作误当无人接收。
     reset_deep_link_gate_for_navigation("main");
     reset_tray_gate_for_navigation("main");
+    let home_url_for_prefetch = home_url.as_str().to_string();
     let mut cfg = app
         .config()
         .app
@@ -8452,6 +8489,12 @@ fn attach_cold_shell_main_webview(
     // 先不带焦点挂载，挂载完成并抬起停靠宿位后，再把聚焦投递到主线程事件队列异步执行，
     // 键盘焦点仍会很快落到主界面，但不再拖住首屏交接。
     let builder = tauri::webview::WebviewBuilder::from_config(&cfg).focused(false);
+    // 主界面首页同样走 wry 首文档/关键子资源内存预取：必须在 wry init 前把提示登记到主线程。
+    #[cfg(target_os = "windows")]
+    if let Some(wait) = crate::cold_prefetch::take_home_wry_hint(&home_url_for_prefetch) {
+        wry::set_resource_prefetch_hint(home_url_for_prefetch.clone(), wait);
+        startup_trace("home-prefetch-hint-attached");
+    }
     let webview = match window.add_child(
         builder,
         tauri::LogicalPosition::<f64>::new(0.0, 0.0),
@@ -8481,12 +8524,9 @@ fn attach_cold_shell_main_webview(
     // 2027-01-01(外链冷启动并行接管):主界面子 webview 已提前/并行挂载完成且目标页也
     // Finished 时，宿位已抬回最上层，立刻撤掉缓存预览让真实页面接棒；若目标页尚在加载，
     // 则留给 dock 的 Finished 回调收预览（双方都就绪才撤，绝不在加载中露白）。
-    if cold_external_first_page_finished() {
-        startup_trace("cold-preview-handoff-after-main-attach");
-        // 此刻就在主线程且宿位已抬回最上层：同步销毁预览窗，避免再投递主线程队列被
-        // 后续 deferred-eval 等长任务压到几百毫秒后（实测延迟 40~460ms）。
-        crate::cold_preview::hide_now();
-    }
+    // 撤预览改为三方就绪：主界面已挂载(本处) ∧ 外链 Finished ∧ 主界面首页 Finished；
+    // 不再在主界面首页还没落屏时就掀开预览露出空白左栏。
+    crate::cold_preview::on_main_attached();
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.set_title(localized_app_name());
         startup_trace("cold-shell-caption-start");
@@ -10226,6 +10266,7 @@ static COLD_EXTERNAL_FIRST_PAGE_FINISHED: std::sync::atomic::AtomicBool =
 
 pub(crate) fn mark_cold_external_first_page_finished() {
     COLD_EXTERNAL_FIRST_PAGE_FINISHED.store(true, std::sync::atomic::Ordering::SeqCst);
+    crate::cold_preview::on_dock_first_finished();
 }
 
 /// 冷启动首条目标页是否已经 Finished（预览撤收与预暖补位共用这一份事实）。
@@ -10862,10 +10903,28 @@ pub fn run() {
         let early_args: Vec<String> = std::env::args().collect();
         if let Some(raw_url) = crate::default_browser::url_from_args(&early_args) {
             if let Ok(parsed) = raw_url.parse::<tauri::Url>() {
+                let external_fast_direct =
+                    crate::embedded_browser_dock::fast_direct_rewrite_candidate(&parsed).is_some();
+                if external_fast_direct {
+                    COLD_EXTERNAL_FAST_DIRECT_HINT.store(true, std::sync::atomic::Ordering::SeqCst);
+                }
                 let target = crate::embedded_browser_dock::fast_direct_rewrite_candidate(&parsed)
                     .unwrap_or(parsed);
                 crate::cold_preview::preload_for_url_async(&target);
                 crate::cold_prefetch::start_for_url(&target);
+                // 并行预取主界面线上首页（与首条外链同一轮极早期起跑）：主界面第二套
+                // WebView2 挂载时直接内存回包，省掉 DNS/TLS/首字节的串行等待。
+                if let Some(home_raw) = COLD_BOOT_HOME_URL.get() {
+                    if let Ok(home_parsed) = home_raw.parse::<tauri::Url>() {
+                        let home_final = if external_fast_direct {
+                            crate::embedded_browser_dock::fast_direct_rewrite_candidate(&home_parsed)
+                                .unwrap_or(home_parsed)
+                        } else {
+                            home_parsed
+                        };
+                        crate::cold_prefetch::start_home_for_url(&home_final);
+                    }
+                }
             }
         }
     }
@@ -11045,6 +11104,7 @@ pub fn run() {
                 // 把健康应用误杀(实测离线那一支约 24–30s 导航到 offline 页,同样落这里)。
                 if label == "main" {
                     MAIN_PAGE_READY.store(true, std::sync::atomic::Ordering::SeqCst);
+                    crate::cold_preview::on_main_page_finished();
                     // 2026-12-13 静置降耗：首页营销装饰动画（状态点/跑马灯/章节呼吸）
                     // 逐帧唤醒合成器，实测单核 20%+。样式由桌面端兜底注入，绕开 CDN
                     // 对同名 CSS chunk 的一年 immutable 缓存，页面更新后立即生效。
@@ -12458,11 +12518,19 @@ pub fn run() {
                     // 两段式主窗:打开外链前先用与 cold-boot.js 同一份引导几何(26% 左栏、
                     // 右侧全高)信任停靠宿位,让外链页在主页尚未挂载时就能显形,不再等首页量边。
                     #[cfg(target_os = "windows")]
+                    let mut cold_main_pre_attached = false;
+                    #[cfg(target_os = "windows")]
                     if cold_shell_plain_main_active() {
                         crate::embedded_browser_dock::prepare_cold_shell_boot(app.handle());
                         // 从 open_link 起直到本分支完成正式挂载前，主窗子 webview 由这里独占，
                         // 停靠页 on_page_load 里触发的 finish 不得提前补挂（防重复 add_child）。
                         COLD_SHELL_ATTACH_OWNED.store(true, std::sync::atomic::Ordering::SeqCst);
+                        // 2027-01-02(极速冷启动·主界面先行):不再在本处抢先挂主界面——那会把
+                        // open_link 里的缓存预览拖到控制器建完才显示(实测 155ms -> 960ms)。改为
+                        // 由停靠页 create_tab_locked 显示完整窗缓存预览之后、建停靠宿位之前调用
+                        // cold_main_preattach_for_dock() 先挂主界面，预览照样 150ms 出场，首页
+                        // 又与停靠页创建重叠。可用 IHUI_COLD_MAIN_FIRST=0 回退。
+                        let _ = &mut cold_main_pre_attached;
                     }
                     startup_trace("setup-cold-open-link-sync-enter");
                     #[cfg(target_os = "windows")]
@@ -12476,9 +12544,14 @@ pub fn run() {
                     // 两段式主窗:停靠外链页已挂上后,立刻把 label=main 的子 webview 挂回
                     // 同一主窗并直接加载线上首页;成功即清引导标志,不再二次 navigate。
                     #[cfg(target_os = "windows")]
-                    let mut cold_shell_attached = false;
+                    let cold_shell_attached = COLD_SHELL_MAIN_ATTACHED.load(std::sync::atomic::Ordering::SeqCst);
                     #[cfg(target_os = "windows")]
-                    if cold_shell_plain_main_active() {
+                    if cold_shell_plain_main_active() && cold_shell_attached {
+                        COLD_SHELL_ATTACH_OWNED.store(false, std::sync::atomic::Ordering::SeqCst);
+                        startup_trace("cold-shell-main-first-dock-done");
+                    }
+                    #[cfg(target_os = "windows")]
+                    if cold_shell_plain_main_active() && !cold_shell_attached {
                         if result.is_ok() {
                             // 2026-12-31 首屏优先：原固定 2000ms 会在目标页尚未 Finished 时
                             // 抢先建主界面第二套 WebView2 控制器，与仍在加载的目标页并发争抢
@@ -12496,7 +12569,10 @@ pub fn run() {
                             let cold_attach_delay_ms: u64 =
                                 if crate::cold_preview::show_overlay_active() {
                                     startup_trace("cold-shell-main-attach-early-schedule");
-                                    120
+                                    std::env::var("IHUI_COLD_ATTACH_DELAY_MS")
+                                        .ok()
+                                        .and_then(|v| v.parse::<u64>().ok())
+                                        .unwrap_or(0)
                                 } else {
                                     12000
                                 };
@@ -12504,16 +12580,13 @@ pub fn run() {
                                 app.handle(),
                                 cold_attach_delay_ms,
                             ) {
-                                Ok(()) => {
-                                    cold_shell_attached = true;
-                                }
+                                Ok(()) => {}
                                 Err(e) => {
                                     log::warn!(
                                         "[cold-boot] 两段式主窗延后挂载排程失败,立即挂载: {e}"
                                     );
                                     match attach_cold_shell_main_webview(app.handle()) {
                                         Ok(()) => {
-                                            cold_shell_attached = true;
                                             complete_cold_shell_boot("open-link-ready-two-phase");
                                         }
                                         Err(e) => {

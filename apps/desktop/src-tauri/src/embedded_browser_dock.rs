@@ -21277,6 +21277,9 @@ fn create_tab_locked(
         if let Some(wait) = crate::cold_prefetch::take_wry_hint(url.as_str()) {
             wry::set_document_prefetch_hint(url.as_str().to_string(), wait);
         }
+        // 预览已出场，立刻抢占主线程挂主界面首页子 webview（与随后停靠宿位/控制器建
+        // 设重叠）；主界面已挂载或未走两段式冷启动时本调用直接返回。
+        crate::cold_main_preattach_for_dock(app);
     }
     let container_spec = container_spec_by_id(app, &container);
     if let Some(old) = app.get_webview(&label) {
@@ -21567,9 +21570,10 @@ fn create_tab_locked(
                     && !crate::hidden_broker_boot_active()
                 {
                     // 2027-01-01(并行接管):主界面已提前挂载完成、只剩目标页还在加载时，
-                    // Finished 即真实首帧落定，留 60ms 让合成器上屏后立刻撤预览。
+                    // Finished 即真实首帧落定；是否立即撤预览由 cold_preview 按「主界面
+                    // 首页也 Finished」三方就绪统一裁决。
                     crate::startup_trace("cold-preview-handoff-after-finished");
-                    crate::cold_preview::schedule_hide(60);
+                    crate::cold_preview::on_dock_first_finished();
                 } else {
                     // 真实页首帧落定后再收起预览（给/WebView2 合成留出时间，避免交接黑闪）。
                     crate::cold_preview::schedule_hide(420);

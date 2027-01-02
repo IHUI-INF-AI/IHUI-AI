@@ -597,6 +597,52 @@ pub(crate) fn raise_if_visible() {
 #[cfg(not(target_os = "windows"))]
 pub(crate) fn raise_if_visible() {}
 
+/// 冷启动接管预览的收尾条件：主界面已挂载 ∧ 首条外链已 Finished ∧ 主界面首页已 Finished，
+/// 三者齐备才撤缓存预览，保证撤掉瞬间露出的就是完整真界面（左侧栏不会空白等首页）。
+static HANDOFF_MAIN_ATTACHED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+static HANDOFF_DOCK_FINISHED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+static HANDOFF_MAIN_PAGE_FINISHED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+fn try_schedule_handoff(delay_ms: u64) {
+    use std::sync::atomic::Ordering;
+    if !show_overlay_active() {
+        return;
+    }
+    if HANDOFF_MAIN_ATTACHED.load(Ordering::SeqCst)
+        && HANDOFF_DOCK_FINISHED.load(Ordering::SeqCst)
+        && HANDOFF_MAIN_PAGE_FINISHED.load(Ordering::SeqCst)
+    {
+        crate::startup_trace("cold-preview-handoff-both-ready");
+        schedule_hide(delay_ms);
+    }
+}
+
+pub(crate) fn on_main_attached() {
+    HANDOFF_MAIN_ATTACHED.store(true, std::sync::atomic::Ordering::SeqCst);
+    // 兜底：条件迟迟不齐（首页异常等）时 6s 后也要撤掉预览，绝不让静态图一直盖着。
+    // 与 show_for_cold_tab 末尾的 6000ms 绝对兜底一致，绝不在真页面尚未首帧合成时掀开。
+    if show_overlay_active() {
+        schedule_hide(6000);
+    }
+    try_schedule_handoff(30);
+}
+
+pub(crate) fn on_dock_first_finished() {
+    HANDOFF_DOCK_FINISHED.store(true, std::sync::atomic::Ordering::SeqCst);
+    // Finished 后停靠页还要等 350ms 才注入 240KB 级页内脚本（让它先完成首帧合成），
+    // 实测 Finished+68ms 就撤预览会露出一整屏空白浏览器壳约 1s；这里等 480ms，
+    // 留出首帧合成时间后再交棒给真实页面。
+    try_schedule_handoff(480);
+}
+
+pub(crate) fn on_main_page_finished() {
+    HANDOFF_MAIN_PAGE_FINISHED.store(true, std::sync::atomic::Ordering::SeqCst);
+    try_schedule_handoff(40);
+}
+
 /// 真实页面加载完成后延迟一小段（让浏览器把首帧组合上去）再收起销毁预览窗。
 /// 销毁 Win32 窗口必须回到创建它的主线程，后台线程只负责计时再投递。
 pub(crate) fn schedule_hide(delay_ms: u64) {

@@ -27,13 +27,26 @@ struct Pending {
     rx: Receiver<wry::PrefetchedDocument>,
 }
 
+/// 主界面首页只预取关键子资源（脚本/样式/字体/首屏图），不拦截/替换首文档：
+/// 首页 HTML 继续由 WebView 带用户 Cookie 向服务器要（语言/主题/货币/登录态全部不受影响）。
+struct HomePending {
+    url: String,
+    rx: Receiver<wry::ResourcePrefetchHint>,
+}
+
 static PENDING: OnceLock<Mutex<Option<Pending>>> = OnceLock::new();
+/// 主界面线上首页的独立子资源预取槽：与首条外链预取并行启动，主界面挂载时由 wry 提示消费。
+static HOME_PENDING: OnceLock<Mutex<Option<HomePending>>> = OnceLock::new();
 
 fn slot() -> &'static Mutex<Option<Pending>> {
     PENDING.get_or_init(|| Mutex::new(None))
 }
 
-/// run() 极早期调用：命中原生公开页面才起后台预取线程；整个进程只第一次生效。
+fn home_slot() -> &'static Mutex<Option<HomePending>> {
+    HOME_PENDING.get_or_init(|| Mutex::new(None))
+}
+
+/// run() 极早期调用：命中自有公开页面才起后台预取线程；整个进程只第一次生效。
 pub(crate) fn start_for_url(url: &Url) {
     if crate::cold_preview::preview_key(url).is_none() {
         return;
@@ -102,6 +115,91 @@ pub(crate) fn start_for_url(url: &Url) {
                     crate::startup_trace("prefetch-miss");
                     log::info!(
                         "[cold-prefetch] 首文档预取未命中/失败，回落正常网络 ({:?})",
+                        started.elapsed()
+                    );
+                }
+            }
+        });
+}
+
+/// 冷启动外链同时并行解析主界面线上首页并预取其关键子资源（JS/CSS/字体/首屏图），
+/// 主界面第二套 WebView 挂载后精确命中的资源直接内存回包，省掉首屏渲染阻塞资源的网络往返；
+/// 首文档 HTML 不替换，仍由 WebView 带 Cookie 正常请求。
+pub(crate) fn start_home_for_url(url: &Url) {
+    if crate::cold_preview::preview_key(url).is_none() {
+        return;
+    }
+    if std::env::var("IHUI_COLD_HOME_PREFETCH").ok().as_deref() == Some("0") {
+        return;
+    }
+    let target = url.to_string();
+    let url_for_thread = target.clone();
+    let (tx, rx) = mpsc::channel::<wry::ResourcePrefetchHint>();
+    if let Ok(mut g) = home_slot().lock() {
+        if g.is_some() {
+            return;
+        }
+        *g = Some(HomePending {
+            url: target.clone(),
+            rx,
+        });
+    } else {
+        return;
+    }
+    crate::startup_trace("home-prefetch-start");
+    let _ = std::thread::Builder::new()
+        .name("ihui-cold-home-prefetch".into())
+        .spawn(move || {
+            let started = std::time::Instant::now();
+            let Some(client) = build_client() else {
+                crate::startup_trace("home-prefetch-miss");
+                return;
+            };
+            match fetch_document(&client, &url_for_thread) {
+                Some(doc) => {
+                    let html_ms = started.elapsed().as_millis();
+                    let base = Url::parse(&url_for_thread).ok();
+                    let resource_urls = base
+                        .as_ref()
+                        .map(|b| extract_resource_urls(&doc.body, b))
+                        .unwrap_or_default();
+                    let wanted = resource_urls.len();
+                    let cache = doc.resource_cache.clone();
+                    log::info!(
+                        "[cold-home-prefetch] 首页资源清单解析完成 {} bytes, {}ms, status={}; 关键子资源 {} 条（只预取子资源，不替换首文档）",
+                        doc.body.len(),
+                        html_ms,
+                        doc.status,
+                        wanted
+                    );
+                    crate::startup_trace("home-prefetch-done");
+                    if tx
+                        .send(wry::ResourcePrefetchHint {
+                            url: doc.url.clone(),
+                            resource_urls: resource_urls.clone(),
+                            resource_cache: cache.clone(),
+                        })
+                        .is_err()
+                    {
+                        return;
+                    }
+                    if wanted > 0 {
+                        let res_started = Instant::now();
+                        let (served, bytes) = prefetch_resources(client, resource_urls, cache);
+                        log::info!(
+                            "[cold-home-prefetch] 首页关键子资源预取完成 {}/{} 条 {} bytes 用时 {}ms",
+                            served,
+                            wanted,
+                            bytes,
+                            res_started.elapsed().as_millis()
+                        );
+                        crate::startup_trace("home-prefetch-res-done");
+                    }
+                }
+                None => {
+                    crate::startup_trace("home-prefetch-miss");
+                    log::info!(
+                        "[cold-home-prefetch] 首页资源清单预取未命中/失败，回落正常网络 ({:?})",
                         started.elapsed()
                     );
                 }
@@ -498,13 +596,33 @@ fn prefetch_resources(
 /// 停靠首条外链建窗（create_tab_locked）里调用：URL 匹配就把等待闭包登记给 wry；
 /// wry 在 Navigate 前最多等 30ms 拿预取结果，拿不到就正常走网络（绝不白等拖慢导航）。
 pub(crate) fn take_wry_hint(url: &str) -> Option<wry::PrefetchWait> {
-    let pending = slot().lock().ok()?.take()?;
+    take_hint(slot(), url, "[cold-prefetch] 打开地址与预取地址不同")
+}
+
+/// 主界面子 WebView 建窗前调用：URL 匹配就登记「只预取子资源」等待闭包（不替换首文档）。
+pub(crate) fn take_home_wry_hint(url: &str) -> Option<wry::ResourcePrefetchWait> {
+    let pending = home_slot().lock().ok()?.take()?;
     if pending.url != url {
         log::info!(
-            "[cold-prefetch] 打开地址与预取地址不同（{} != {}），放弃预取",
-            url,
+            "[cold-home-prefetch] 主界面地址与预取地址不同（{url} != {}），放弃预取",
             pending.url
         );
+        return None;
+    }
+    let rx = pending.rx;
+    Some(Box::new(move || {
+        rx.recv_timeout(Duration::from_millis(PREFETCH_WAIT_MS)).ok()
+    }))
+}
+
+fn take_hint(
+    slot_ref: &'static Mutex<Option<Pending>>,
+    url: &str,
+    mismatch_prefix: &'static str,
+) -> Option<wry::PrefetchWait> {
+    let pending = slot_ref.lock().ok()?.take()?;
+    if pending.url != url {
+        log::info!("{mismatch_prefix}（{url} != {}），放弃预取", pending.url);
         return None;
     }
     let rx = pending.rx;
