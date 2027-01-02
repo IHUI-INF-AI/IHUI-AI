@@ -24,6 +24,7 @@ import {
 import { type MessageMoreMenuItem } from './message-more-menu'
 import { useTranslations } from 'next-intl'
 import {
+  TapTarget,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -870,7 +871,7 @@ const MessageItem = React.memo(function MessageItem({
   }
 
   return (
-    <div
+    <TapTarget asChild><div
       className={cn(
         'group/msg relative flex w-full flex-col gap-1 px-1',
         isUser ? 'items-end' : 'items-start',
@@ -1376,7 +1377,7 @@ const MessageItem = React.memo(function MessageItem({
           t={t}
         />
       )}
-    </div>
+    </div></TapTarget>
   )
 })
 

@@ -2976,7 +2976,7 @@ export function WebWorkPanel() {
         className="hover-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
       >
         {dockTabs.map((t) => (
-          <div
+          <TapTarget asChild key={t.id}><div
             key={t.id}
             draggable
             onDragStart={(e) => {
@@ -3067,7 +3067,7 @@ export function WebWorkPanel() {
             >
               <X aria-hidden className="h-3 w-3" />
             </Button>
-          </div>
+          </div></TapTarget>
         ))}
         <Tooltip content={workPanelLabels.newTab}>
           <Button

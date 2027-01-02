@@ -204,14 +204,14 @@ export function ReplyAnnotationLayer({
 
   return (
     <div className="relative">
-      <div
+      <TapTarget asChild><div
         ref={containerRef}
         role="presentation"
         data-testid="reply-annotation-layer"
         onMouseUp={handleMouseUp}
       >
         {children}
-      </div>
+      </div></TapTarget>
 
       {/* 选区「添加注释」入口 + 输入浮层 */}
       {popover && popover.anchor && (
