@@ -45,6 +45,7 @@ const KOTLIN_FILES = [
   'AudioController.kt',
   'RemotePreviewView.kt',
   'RemotePreviewViewManager.kt',
+  'RemoteP2P.kt',
 ]
 
 const PERMISSIONS = [

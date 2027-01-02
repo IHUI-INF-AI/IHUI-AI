@@ -281,11 +281,14 @@ describe('原生远控公网中继卡流恢复', () => {
     )
   })
 
-  it('HUD 文案如实说明走公网中继与原生硬解，不把中继写成原生直连', () => {
+  it('HUD 文案按真实线路区分直连与中继，不把中继写成原生直连', () => {
     expect(hudSource).not.toContain('原生直连')
     expect(hudSource).not.toContain('直接连接被控电脑')
-    expect(hudSource).toContain('公网中继 · 原生硬解')
+    expect(hudSource).toContain("const linkLabel = direct ? '直连' : '中继'")
+    expect(hudSource).toContain('{linkLabel} · 原生硬解')
+    expect(hudSource).toContain('`${linkLabel}已连接 · 延迟 ${latency}`')
     expect(hudSource).toContain('经公网中继传输')
+    expect(hudSource).toContain('已建立点对点直连，不经过服务器中转')
   })
 
   it('切档或电脑离线等待 ready 期间不再每秒回放 streaming(0)，ready 才解除等待', () => {

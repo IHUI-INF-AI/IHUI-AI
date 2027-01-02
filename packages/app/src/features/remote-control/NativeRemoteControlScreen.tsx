@@ -160,6 +160,7 @@ export function NativeRemoteControlScreen({
   const lastRawLatencyRef = useRef<number | null>(null)
   const smoothedLatencyRef = useRef<number | null>(null)
   const latencyJitterRef = useRef<number | null>(null)
+  const lastLinkRef = useRef<NativeRemoteControlStats['link']>(undefined)
 
   const resetLatencySmoothing = useCallback(() => {
     lastLatencySeqRef.current = -1
@@ -324,6 +325,15 @@ export function NativeRemoteControlScreen({
       }
       // 延迟读数按原生 pong 序号逐个做 EWMA 平滑，并同步算出抖动供 ABR 使用：
       // HUD 不再跟着单次蜂窝调度尖峰猛跳，ABR 也能区分「偶发一次尖峰」和「持续队列积压」。
+      // 中继 ↔ 直连切换时通道基准完全不同（直连 10~30ms、中继 50~80ms），必须清空旧通道平滑值，
+      // 否则切到直连后还会被旧中继样本拖住几秒。
+      if (next.link !== lastLinkRef.current) {
+        lastLinkRef.current = next.link
+        lastLatencySeqRef.current = -1
+        lastRawLatencyRef.current = null
+        smoothedLatencyRef.current = null
+        latencyJitterRef.current = null
+      }
       let displayLatencyMs = next.latencyMs
       const rawLatency = next.latencyMs
       if (typeof rawLatency === 'number' && rawLatency >= 0) {

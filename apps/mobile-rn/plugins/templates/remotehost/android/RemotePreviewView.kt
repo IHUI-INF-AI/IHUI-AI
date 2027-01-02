@@ -28,6 +28,8 @@ import com.facebook.react.bridge.ReactContext
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.uimanager.UIManagerHelper
 import com.facebook.react.uimanager.events.Event
+import com.oney.WebRTCModule.WebRTCModule
+import org.webrtc.PeerConnectionFactory
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -126,6 +128,112 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Volatile private var active = false
   @Volatile private var connectionGen = 0
   @Volatile private var ws: WebSocket? = null
+
+  // —— P2P 直连通道（2027-01-02）：中继必须绕服务器两个来回，公网物理下限就是 48ms 左右；
+  // 网页端已有 WebRTC 打洞直连，手机原生此前只走 WS 中继。这里复用 App 已打包的
+  // react-native-webrtc 原生库（不新建工厂）建立 DataChannel，直连成功就切帧/输入/RTT
+  // 到 UDP，失败静默回落中继。p2pLink 用于 HUD 显示「直连 / 中继」。 ——
+  @Volatile private var p2pLink = "relay"
+  @Volatile private var lastEmittedLink = ""
+  @Volatile private var p2pInstance: RemoteP2P? = null
+  private val webRtcFactory: PeerConnectionFactory? by lazy { resolveWebRtcFactory() }
+  private val p2pCallback = object : RemoteP2P.Callback {
+    override fun onP2POffer(nonce: String, sdp: String, fast: Boolean) {
+      val sock = ws ?: return
+      try {
+        val json = JSONObject()
+          .put("type", "p2p_offer")
+          .put("nonce", nonce)
+          .put("sdp", sdp)
+        if (fast) json.put("fast", true)
+        sock.send(json.toString())
+        Log.i(TAG, "p2p offer sent fast=$fast nonce=${nonce.take(8)}")
+      } catch (e: Throwable) {
+        Log.w(TAG, "p2p offer send failed: ${e.message}")
+      }
+    }
+
+    override fun onP2PState(state: String, detail: String) {
+      if (state == "p2p") {
+        p2pLink = "p2p"
+        Log.i(TAG, "p2p link up detail=$detail")
+        main.post {
+          val sock = ws ?: return@post
+          if (p2pLink != "p2p") return@post
+          lastLatencyMs = -1
+          latencySeq += 1
+          highLatencyStreak = 0
+          val now = SystemClock.elapsedRealtime()
+          synchronized(lock) {
+            queue.clear()
+            dropUntilKey = true
+            nextPtsUs = 0L
+            rxLastFrameAtMs = 0L
+            rxMaxGapMs = 0L
+            rxFramesInWindow = 0
+            lastRenderedAt = now
+            lastKeyframeReqAt = 0L
+            stallRecoveryAt = 0L
+            lock.notifyAll()
+          }
+          try {
+            sendStart(sock, true)
+          } catch (_: Throwable) {
+          }
+          requestKeyframeFromAnyThread(0L)
+          emit(lastState.ifEmpty { "streaming" }, lastFps.coerceAtLeast(0), true)
+        }
+      } else if (state == "relay") {
+        val wasP2p = p2pLink == "p2p"
+        p2pLink = "relay"
+        if (!wasP2p) return
+        Log.i(TAG, "p2p fallback to relay: $detail")
+        main.post {
+          if (p2pLink == "p2p") return@post
+          val sock = ws ?: return@post
+          lastLatencyMs = -1
+          latencySeq += 1
+          highLatencyStreak = 0
+          val now = SystemClock.elapsedRealtime()
+          synchronized(lock) {
+            queue.clear()
+            dropUntilKey = true
+            nextPtsUs = 0L
+            rxLastFrameAtMs = 0L
+            rxMaxGapMs = 0L
+            rxFramesInWindow = 0
+            lastRenderedAt = now
+            lastKeyframeReqAt = 0L
+            stallRecoveryAt = 0L
+            lock.notifyAll()
+          }
+          try {
+            sendStart(sock, true)
+          } catch (_: Throwable) {
+          }
+          requestKeyframeFromAnyThread(0L)
+          emit(lastState.ifEmpty { "streaming" }, lastFps.coerceAtLeast(0), true)
+          main.removeCallbacks(pingTick)
+          main.postDelayed(pingTick, 1_500)
+        }
+      }
+    }
+
+    override fun onP2PVideo(payload: ByteArray) {
+      lastInboundAt = SystemClock.elapsedRealtime()
+      handleBinary(ByteString.of(*payload))
+    }
+
+    override fun onP2PPong(rttMs: Int) {
+      if (p2pLink != "p2p") return
+      lastLatencyMs = rttMs
+      latencySeq += 1
+      highLatencyStreak = 0
+      if (!streamErrored) {
+        main.post { emit(lastState.ifEmpty { "streaming" }, lastFps.coerceAtLeast(0), true) }
+      }
+    }
+  }
 
   // —— 全屏原生远控扩展（2026-12-31）：与预览同一解码/WS 管线，只多开交互与画质参数 ——
   // interactive=true 时接管触摸事件、发 input 事件、按画质参数发送 start；false 保持原预览行为。
@@ -252,12 +360,17 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
   }
 
-  // 交互远控每 2 秒 ping 一次由服务端回 pong，换算成面板显示的往返延迟
+  // 交互远控每 2 秒 ping 一次由被控端回 pong，换算成面板显示的往返延迟；
+  // P2P 直连时改由 DataChannel 自带探针测真实 UDP 往返，不再发这条中继 ping。
   private val pingTick = object : Runnable {
     override fun run() {
       val gen = connectionGen
       val sock = ws
       if (!active || !interactive || sock == null || gen != connectionGen) return
+      if (p2pLink == "p2p") {
+        main.postDelayed(this, 2_000)
+        return
+      }
       val now = SystemClock.elapsedRealtime()
       try {
         sock.send("{\"type\":\"ping\",\"t\":$now}")
@@ -486,7 +599,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       requestLayout()
       applyVideoLayout()
     }
-    if (value) scheduleRestart()
+    if (value) {
+      scheduleRestart()
+      maybeStartP2P()
+    } else {
+      stopP2P()
+      p2pLink = "relay"
+    }
   }
 
   /** 全屏远控用 SurfaceView、其余场景用 TextureView；切换时旧表面由统一生命周期回调安全释放。 */
@@ -954,10 +1073,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
   private fun emit(state: String, fps: Int, force: Boolean = false) {
     val latency = lastLatencyMs
-    if (!force && state == lastState && fps == lastFps && latency == lastEmittedLatency) return
+    val link = p2pLink
+    if (!force && state == lastState && fps == lastFps && latency == lastEmittedLatency &&
+      link == lastEmittedLink) return
     lastState = state
     lastFps = fps
     lastEmittedLatency = latency
+    lastEmittedLink = link
     try {
       val map = Arguments.createMap()
       map.putString("state", state)
@@ -966,6 +1088,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       map.putInt("height", cfgH)
       map.putInt("latencyMs", latency)
       map.putInt("latencySeq", latencySeq)
+      map.putString("link", link)
       val dispatcher = UIManagerHelper.getEventDispatcherForReactTag(reactCtx, id) ?: return
       val surfaceId = UIManagerHelper.getSurfaceId(this)
       dispatcher.dispatchEvent(PreviewStatsEvent(surfaceId, id, map))
@@ -979,10 +1102,39 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     else main.post { emit(state, fps) }
   }
 
+  /** 复用 react-native-webrtc 已初始化的 PeerConnectionFactory：不新建工厂、不重复加载 so。 */
+  private fun resolveWebRtcFactory(): PeerConnectionFactory? {
+    return try {
+      val module = reactCtx.getNativeModule(WebRTCModule::class.java)
+      val field = WebRTCModule::class.java.getDeclaredField("mFactory")
+      field.isAccessible = true
+      field.get(module) as? PeerConnectionFactory
+    } catch (t: Throwable) {
+      Log.w(TAG, "webrtc factory unavailable: ${t.message}")
+      null
+    }
+  }
+
+  @Synchronized
+  private fun maybeStartP2P() {
+    if (!interactive || hostOffline || ws == null || !wsOpened) return
+    val engine = p2pInstance ?: RemoteP2P(reactCtx, { webRtcFactory }, p2pCallback).also {
+      p2pInstance = it
+    }
+    engine.start()
+  }
+
+  @Synchronized
+  private fun stopP2P() {
+    p2pInstance?.stop()
+  }
+
   private fun connect() {
     val url = wsUrl
     if (url.isEmpty()) return
     if (ws != null) return
+    stopP2P()
+    p2pLink = "relay"
     val myGen = ++connectionGen
     wsOpened = false
     lastInboundAt = 0L
@@ -1083,6 +1235,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           main.removeCallbacks(keepaliveTick)
           main.removeCallbacks(pingTick)
           main.removeCallbacks(stallTick)
+          stopP2P()
+          p2pLink = "relay"
           ws = null
           streamErrored = true
           awaitingReady = false
@@ -1101,6 +1255,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           main.removeCallbacks(keepaliveTick)
           main.removeCallbacks(pingTick)
           main.removeCallbacks(stallTick)
+          stopP2P()
+          p2pLink = "relay"
           ws = null
           streamErrored = true
           awaitingReady = false
@@ -1157,6 +1313,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     main.removeCallbacks(stallTick)
     main.removeCallbacks(restartTick)
     main.removeCallbacks(holdRunnable)
+    stopP2P()
+    p2pLink = "relay"
     val old = ws
     ws = null
     try {
@@ -1210,10 +1368,10 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         .put("monitor", monitor)
         .put("transport", "avcc")
       if (isInteractive) {
-        // 桌面被控端自己有真实光标，控制端不叠虚拟箭头；中继不声明直连高码率
+        // 桌面被控端自己有真实光标，控制端不叠虚拟箭头；直连成功后 direct=true 告知被控端
         json.put("clientCursor", false)
         json.put("cursorMode", "system")
-        json.put("direct", false)
+        json.put("direct", p2pLink == "p2p")
         json.put("keyframeReq", true)
       }
       if (rebuild) json.put("rebuild", true)
@@ -1238,6 +1396,10 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   }
 
   private fun sendInput(event: JSONObject) {
+    if (p2pLink == "p2p") {
+      val engine = p2pInstance
+      if (engine != null && engine.sendInput(event)) return
+    }
     val sock = ws ?: return
     try {
       sock.send(JSONObject().put("type", "input").put("event", event).toString())
@@ -1327,6 +1489,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         // 新 ready 或同参数重连后都要立刻要一帧 IDR，别干等周期关键帧。
         if (cfgChanged || awaitingBefore) requestKeyframeFromAnyThread(0L)
         if (hotSwappedCfg) requestKeyframeFromAnyThread(0L)
+        maybeStartP2P()
       }
       "paired" -> {
         // 电脑在线时服务端紧跟 after onOpen 下发 paired：onOpen 已经发过 start，这里严禁再发一次 start
@@ -1334,11 +1497,14 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         val online = msg.optBoolean("hostOnline", true)
         if (!online) {
           hostOffline = true
+          stopP2P()
+          p2pLink = "relay"
           if (!awaitingReady) beginAwaitingReady()
         } else {
           val wasOffline = hostOffline
           hostOffline = false
           if (wasOffline) refreshAwaitingReadyGrace()
+          maybeStartP2P()
         }
       }
       "viewer_joined", "host_online" -> {
@@ -1347,18 +1513,26 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         val wasOffline = hostOffline
         hostOffline = false
         if (wasOffline || awaitingReady) refreshAwaitingReadyGrace()
+        if (msg.optString("type") == "host_online") maybeStartP2P()
       }
       "host_offline" -> {
+        stopP2P()
+        p2pLink = "relay"
         if (!hostOffline) {
           hostOffline = true
           beginAwaitingReady()
         }
+      }
+      "p2p_answer" -> {
+        p2pInstance?.handleAnswer(msg.optString("nonce"), msg.optString("sdp"))
       }
       "viewer_congested" -> {
         Log.i(TAG, "viewer_congested at ${System.currentTimeMillis()}")
         emitControlEvent("network_congested")
       }
       "pong" -> {
+        // 直连状态下只认 DataChannel 自有探针，晚到的中继 pong 不能覆盖直连延迟读数。
+        if (p2pLink == "p2p") return
         val sentAt = msg.optLong("t", 0L)
         if (sentAt > 0L) {
           lastLatencyMs = (SystemClock.elapsedRealtime() - sentAt).toInt().coerceIn(0, 9999)

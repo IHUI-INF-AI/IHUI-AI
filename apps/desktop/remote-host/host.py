@@ -3850,6 +3850,50 @@ def remote_p2p_enabled() -> bool:
     return os.environ.get("IHUI_REMOTE_P2P", "1").strip() != "0"
 
 
+def _patch_aioice_windows_ipv6() -> None:
+    """修 Windows 上 aioice 的 IPv6 发包静默失败（公网直连 P2P 的根因）。
+
+    Windows 的 asyncio UDP 传输层要求 IPv6 目标地址是四元组 (host, port, 0, 0)，
+    aioice 在 datagram_received 里把来源统一压成二元组后再回包，transport.sendto
+    会报 WSAEINVAL(10022) 并把错误丢进 error_received 静默吞掉：表现为手机发来的
+    ICE 请求主机全都收到了、也“回复”了，手机却一条响应/请求都收不到；同网段走
+    IPv4 二元组正常，所以只有公网 IPv6 直连失败。这里只统一补全发送地址形态，
+    不改 STUN 包内容与端口。"""
+    if os.name != "nt":
+        return
+    try:
+        import aioice.ice as _aioice_ice
+
+        proto_cls = _aioice_ice.StunProtocol
+        if getattr(proto_cls, "_ihui_win_ipv6_send_fixed", False):
+            return
+
+        def _norm_addr(addr):
+            if (
+                isinstance(addr, tuple)
+                and len(addr) == 2
+                and isinstance(addr[0], str)
+                and ":" in addr[0]
+            ):
+                return (addr[0], addr[1], 0, 0)
+            return addr
+
+        _orig_send_stun = proto_cls.send_stun
+        _orig_send_data = proto_cls.send_data
+
+        def _send_stun(self, message, addr):
+            return _orig_send_stun(self, message, _norm_addr(addr))
+
+        async def _send_data(self, data, addr):
+            return await _orig_send_data(self, data, _norm_addr(addr))
+
+        proto_cls.send_stun = _send_stun
+        proto_cls.send_data = _send_data
+        proto_cls._ihui_win_ipv6_send_fixed = True
+    except Exception as exc:  # noqa: BLE001 - 补丁失败只退回原有行为，不拖垮被控端
+        print(f"[host] aioice IPv6 发送补丁失败：{exc}", flush=True)
+
+
 def load_aiortc():
     global _AIORTC
     if _AIORTC is not None:
@@ -3865,6 +3909,7 @@ def load_aiortc():
                 RTCSessionDescription,
             )
 
+            _patch_aioice_windows_ipv6()
             _AIORTC = (RTCConfiguration, RTCIceServer, RTCPeerConnection, RTCSessionDescription)
         except Exception:  # noqa: BLE001 - 缺依赖只关 P2P，不拖垮被控端
             _AIORTC = False
@@ -4010,7 +4055,8 @@ def _warm_remote_candidates_once(pc) -> int:
                 if remote_ip.version != local_ip.version:
                     continue
                 try:
-                    udp.sendto(packet, (host, port))
+                    target = (host, port, 0, 0) if os.name == "nt" and remote_ip.version == 6 else (host, port)
+                    udp.sendto(packet, target)
                     sent += 1
                 except Exception:  # noqa: BLE001
                     pass

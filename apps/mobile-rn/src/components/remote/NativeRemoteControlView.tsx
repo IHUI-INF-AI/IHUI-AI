@@ -18,6 +18,8 @@ export interface RemoteControlStats {
   width: number
   height: number
   latencyMs?: number
+  latencySeq?: number
+  link?: 'relay' | 'p2p'
 }
 
 export interface NativeRemoteControlProps {
