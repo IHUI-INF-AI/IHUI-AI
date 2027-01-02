@@ -10,7 +10,8 @@
  * 工作方式：mihomo 把 googlevideo.com 的 HTTPS 流量送到本机 127.0.0.1:<listen>。
  * 本进程在本地用「本机专属 leaf 证书」终结 TLS，把视频请求拆成 1MiB 小块，经
  * 127.0.0.1:<ports.txt 里 40 个专属端口>（一节点一端口，CONNECT 隧道 + TLS 到 googlevideo）
- * 按每节点 4 路并发预取（默认 160 块窗口），块就绪即按顺序流式回给播放器/下载器。
+ * 按每节点 4 路并发预取（默认 160 块窗口），预取块落临时磁盘缓存、进程内不攒 1MiB 大块，
+ * 播放时按 128KiB 小块边读边回传；空闲 15 秒自动清理缓存和上游连接。块就绪即顺序流式回给播放器/下载器。
  * 端口健康管理：连续失败/403/502 的端口会被隔离冷却（最长 90 秒），自动换健康端口重试；
  * 没有在线客户端时停止预取，不空烧带宽。
  *
@@ -18,6 +19,7 @@
  * 读取：<data>/ports.txt、<data>/leaf.crt、<data>/leaf.key；追加日志到 <data>/accel.log
  */
 const fs = require('node:fs')
+const fsp = require('node:fs/promises')
 const http = require('node:http')
 const net = require('node:net')
 const path = require('node:path')
@@ -47,6 +49,20 @@ const BLOCK = 1024 * 1024
 const LANE_MULT = Math.max(1, Number.parseInt(args['lanes-mult'] || '4', 10) || 4)
 const AHEAD_REQUESTED = Math.max(1, Number.parseInt(args['ahead-blocks'] || '160', 10) || 160)
 const LOG = path.join(DATA, 'accel.log')
+// 预取块落盘缓存：1MiB 分块不再常驻 Node 堆，160 路并发时进程内存保持很小；退出/重启自动清空
+const BLOCK_DIR = path.join(DATA, 'block-cache')
+try {
+  fs.rmSync(BLOCK_DIR, { recursive: true, force: true })
+} catch {
+  /* ignore */
+}
+process.on('exit', () => {
+  try {
+    fs.rmSync(BLOCK_DIR, { recursive: true, force: true })
+  } catch {
+    /* ignore */
+  }
+})
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 const CR_RE = /bytes\s+(\d+)-(\d+)\/(\d+|\*)/
@@ -225,6 +241,7 @@ function portRelease(p, ok, hard = false) {
 
 // ---------- 分块任务表 ----------
 const entries = new Map()
+const allConns = new Set() // 所有 lane 建立的上游 TLS 连接，空闲时统一回收释放原生内存
 function getEntry(url, host, path) {
   let e = entries.get(url)
   if (!e) {
@@ -234,6 +251,7 @@ function getEntry(url, host, path) {
       path,
       altKey: altKeyOf(url),
       blocks: new Map(),
+      cacheDir: null,
       claimed: new Set(),
       claimT: new Map(),
       tries: new Map(),
@@ -241,6 +259,7 @@ function getEntry(url, host, path) {
       play: 0,
       ctype: 'video/mp4',
       last: nowSec(),
+      lastClient: nowSec(),
       clients: 0,
       dead: false,
     }
@@ -265,6 +284,36 @@ function cmpCand(a, b) {
     if (a[i] > b[i]) return 1
   }
   return 0
+}
+
+// ---------- 分块磁盘缓存（把内存缓冲降到几十 KB/连接级别） ----------
+function blockFilePath(e, idx) {
+  if (!e.cacheDir) {
+    fs.mkdirSync(BLOCK_DIR, { recursive: true })
+    e.cacheDir = path.join(BLOCK_DIR, `e-${process.pid}-${idOf(e)}`)
+    fs.mkdirSync(e.cacheDir, { recursive: true })
+  }
+  return path.join(e.cacheDir, `${idx}.bin`)
+}
+
+function dropBlock(e, idx) {
+  const b = e.blocks.get(idx)
+  if (!b) return
+  e.blocks.delete(idx)
+  if (b.path) fs.unlink(b.path, () => {})
+}
+
+function pruneBlocks(e, minKeep) {
+  for (const k of [...e.blocks.keys()]) if (k < minKeep) dropBlock(e, k)
+}
+
+function dropEntryCache(e) {
+  e.blocks.clear()
+  if (e.cacheDir) {
+    const dir = e.cacheDir
+    e.cacheDir = null
+    fs.rm(dir, { recursive: true, force: true }, () => {})
+  }
 }
 
 function nextTask() {
@@ -421,18 +470,55 @@ class SocketReader {
 }
 
 // ---------- 上游隧道连接（CONNECT 经本地端口 → TLS → googlevideo） ----------
+function waitSocketReadable(sock) {
+  return new Promise((resolve, reject) => {
+    let done = false
+    const cleanup = () => {
+      sock.off('readable', onReadable)
+      sock.off('end', onEnd)
+      sock.off('close', onEnd)
+      sock.off('error', onErr)
+    }
+    const onReadable = () => {
+      if (done) return
+      done = true
+      cleanup()
+      resolve()
+    }
+    const onEnd = () => {
+      if (done) return
+      done = true
+      cleanup()
+      reject(new Error('EOF'))
+    }
+    const onErr = (e) => {
+      if (done) return
+      done = true
+      cleanup()
+      reject(e || new Error('socket error'))
+    }
+    sock.once('readable', onReadable)
+    sock.once('end', onEnd)
+    sock.once('close', onEnd)
+    sock.once('error', onErr)
+    if (sock.readableLength > 0) onReadable()
+  })
+}
+
 class UpstreamConn {
   constructor(sock, head) {
     this.sock = sock
     this.dead = false
+    this.closed = false
+    allConns.add(this)
     this.reader = new SocketReader(sock)
     if (head && head.length) this.reader.buf = Buffer.concat([head, this.reader.buf])
     this.headers = {}
-    this.closed = false
   }
   close() {
     if (this.closed) return
     this.closed = true
+    allConns.delete(this)
     this.reader.detach()
     try {
       this.sock.destroy()
@@ -459,7 +545,7 @@ class UpstreamConn {
     this.headers = hdrs
     return { status, headers: hdrs }
   }
-  /** 读取视频块响应体（最多 BLOCK+64 字节）；返回 Buffer，必要时把连接标记为用完即弃 */
+  /** 读取视频块响应体（最多 BLOCK+64 字节）；返回 Buffer（仅 chunked 兜底路径使用） */
   async readBlockBody() {
     const te = (this.headers['transfer-encoding'] || '').toLowerCase()
     const hasCl = this.headers['content-length'] !== undefined
@@ -475,6 +561,82 @@ class UpstreamConn {
     const data = await this.reader.readExact(want, 15000)
     if (cl > want || connClose) this.dead = true
     return data
+  }
+  /**
+   * 把响应体边收边写到磁盘文件，不在内存攒完整 1MiB；
+   * 连接空闲时 socket 处于 paused 模式，靠 readable/read 拉取，避免 160 路同时堆内存。
+   */
+  async readBlockBodyToFile(filePath) {
+    const te = (this.headers['transfer-encoding'] || '').toLowerCase()
+    const hasCl = this.headers['content-length'] !== undefined
+    const connClose = (this.headers.connection || '').toLowerCase() === 'close'
+    if (te.includes('chunked') || !hasCl) {
+      // 极少见：回退旧的一次性读取（同样落盘，不留在内存）
+      const data = await this.readBlockBody()
+      await fsp.writeFile(filePath, data)
+      return data.length
+    }
+    const cl = Number(this.headers['content-length'])
+    if (!Number.isFinite(cl) || cl <= 0) throw new Error('bad content-length')
+    const want = Math.min(cl, BLOCK + 64)
+    if (cl > want || connClose) this.dead = true
+    const sock = this.sock
+    const initial = this.reader.buf && this.reader.buf.length ? this.reader.buf : Buffer.alloc(0)
+    this.reader.buf = Buffer.alloc(0)
+    sock.pause()
+    this.reader.detach()
+    let fh = null
+    let written = 0
+    let ok = false
+    let streamErr = null
+    const onSockErr = (e) => {
+      if (!streamErr) streamErr = e || new Error('socket error')
+    }
+    const onSockClose = () => {
+      if (!streamErr) streamErr = new Error('EOF')
+    }
+    sock.on('error', onSockErr)
+    sock.on('close', onSockClose)
+    try {
+      fh = await fsp.open(filePath, 'w')
+      const writePart = async (buf) => {
+        let off = 0
+        while (off < buf.length && written < want) {
+          const take = Math.min(buf.length - off, want - written)
+          await fh.write(buf, off, take)
+          off += take
+          written += take
+        }
+      }
+      if (initial.length) await writePart(initial)
+      while (written < want) {
+        if (streamErr) throw streamErr
+        const chunk = sock.read()
+        if (chunk && chunk.length) {
+          await writePart(chunk)
+          continue
+        }
+        if (sock.readableEnded || sock.destroyed) throw new Error('EOF')
+        await waitSocketReadable(sock)
+        if (streamErr) throw streamErr
+      }
+      if (initial.length > want) this.dead = true
+      ok = true
+      return written
+    } catch (e) {
+      this.dead = true
+      throw e
+    } finally {
+      sock.off('error', onSockErr)
+      sock.off('close', onSockClose)
+      if (fh) await fh.close().catch(() => {})
+      if (ok && !this.dead && !this.closed) {
+        this.reader = new SocketReader(sock)
+        sock.resume()
+      } else {
+        this.close()
+      }
+    }
   }
   /** 丢弃重定向/错误响应体：能喂掉就喂掉保持复用，喂不掉就标记弃用 */
   async drainSmallBody() {
@@ -500,8 +662,7 @@ class UpstreamConn {
   }
 }
 
-function newUpstreamConn(port, host) {
-  return new Promise((resolve, reject) => {
+function newUpstreamConn(port, host) {  return new Promise((resolve, reject) => {
     let settled = false
     const fail = (e) => {
       if (settled) return
@@ -720,7 +881,7 @@ async function lane(lid) {
         const start = idx * BLOCK
         const end = e.total ? Math.min(start + BLOCK - 1, Math.max(e.total - 1, 0)) : start + BLOCK - 1
         if (e.total && start >= e.total) {
-          e.blocks.set(idx, Buffer.alloc(0))
+          e.blocks.set(idx, { path: null, length: 0 })
           e.claimed.delete(idx)
           ok = true
           break
@@ -770,27 +931,58 @@ async function lane(lid) {
         const m = CR_RE.exec(r.headers['content-range'] || '')
         const total = m && m[3] !== '*' ? Number(m[3]) : null
         const ctype = r.headers['content-type'] || ''
-        const data = await conn.readBlockBody()
-        if (!data || data.length === 0) throw new Error('empty body')
+        const binPath = blockFilePath(e, idx)
+        const partPath = `${binPath}.part-${lid}-${attempt}-${process.pid}`
+        let dataLen = 0
+        try {
+          dataLen = await conn.readBlockBodyToFile(partPath)
+          if (!dataLen) throw new Error('empty body')
+          if (e.dead) {
+            fs.unlink(partPath, () => {})
+            e.claimed.delete(idx)
+            if (port !== null) {
+              portRelease(port, true)
+              port = null
+            }
+            ok = true
+            break
+          }
+          if (e.blocks.has(idx) || fs.existsSync(binPath)) {
+            fs.unlink(partPath, () => {})
+          } else {
+            try {
+              await fsp.rename(partPath, binPath)
+            } catch (re) {
+              if (fs.existsSync(binPath)) fs.unlink(partPath, () => {})
+              else {
+                fs.unlink(partPath, () => {})
+                throw re
+              }
+            }
+          }
+        } catch (e) {
+          fs.unlink(partPath, () => {})
+          throw e
+        }
         if (conn.dead || conn.closed) conns.delete(ck)
-        e.blocks.set(idx, data)
+        e.blocks.set(idx, { path: binPath, length: dataLen })
         if (total) e.total = total
         if (ctype && /video|audio|mp4|octet/.test(ctype)) e.ctype = ctype
         e.claimed.delete(idx)
         e.last = nowSec()
         const pb = Math.floor(e.play / BLOCK)
-        for (const k of [...e.blocks.keys()]) if (k < pb - 8) e.blocks.delete(k)
+        pruneBlocks(e, pb - 8)
         portRelease(port, true)
         port = null
         ok = true
-        // 只有每 32 块记一条，避免 160 路高并发时同步写磁盘拖慢取流
+        // 只有每 32 块记一条，避免 160 路高并发时同步写日志拖慢取流
         if (idx % 32 === 0)
           log(
             `lane=${lid}`,
             idx,
             `dur=${(nowSec() - t0).toFixed(1)}`,
             `req=${(nowSec() - tReq).toFixed(1)}`,
-            `len=${data.length}`,
+            `len=${dataLen}`,
             `reused=${reused ? 1 : 0}`,
             `port=${ck.split('\0')[0]}`,
           )
@@ -829,12 +1021,33 @@ function gcLoop() {
   setInterval(() => {
     const now = nowSec()
     for (const e of [...entries.values()]) {
-      if (e.clients <= 0 && now - e.last > 30) {
+      if (e.clients <= 0 && now - (e.lastClient || e.last) > 15) {
         e.dead = true
+        dropEntryCache(e)
         if (entries.get(e.url) === e) entries.delete(e.url)
       }
     }
-  }, 10000)
+    // 没有在线播放时把 160 条上游 TLS 连接一并收掉，释放 socket 占用的原生内存；下次播放再按需重建
+    let live = false
+    for (const e of entries.values()) {
+      if (e.clients > 0) {
+        live = true
+        break
+      }
+    }
+    if (!live && allConns.size) {
+      const n = allConns.size
+      for (const c of [...allConns]) {
+        try {
+          c.close()
+        } catch {
+          /* ignore */
+        }
+      }
+      allConns.clear()
+      log(`closed idle upstream conns=${n}`)
+    }
+  }, 5000)
 }
 function healthLoop() {
   setInterval(() => {
@@ -956,12 +1169,12 @@ async function serveVideo(tlsSock, hostname, reqPath, hdrs, method, reader) {
     while (pos <= b) {
       const bi = Math.floor(pos / BLOCK)
       const dl = nowSec() + 40
-      let data
+      let blk
       while (true) {
         e.play = pos
         e.last = nowSec()
         if (e.blocks.has(bi)) {
-          data = e.blocks.get(bi)
+          blk = e.blocks.get(bi)
           break
         }
         if (!e.claimed.has(bi) && (e.tries.get(bi) || 0) >= 8) e.tries.set(bi, 0)
@@ -969,12 +1182,21 @@ async function serveVideo(tlsSock, hostname, reqPath, hdrs, method, reader) {
         await sleep(25)
       }
       const off = pos - bi * BLOCK
-      const len = Math.min(data.length - off, b - pos + 1)
+      const len = Math.min(blk.length - off, b - pos + 1)
       if (len <= 0) throw new Error('empty chunk')
-      const chunk = data.subarray(off, off + len)
-      await writeAll(tlsSock, chunk)
-      sent += chunk.length
-      pos += chunk.length
+      if (!blk.path) throw new Error('missing block file')
+      // 从磁盘分片读回 128KiB 小块写回播放器，内存不随视频进度增长
+      const rs = fs.createReadStream(blk.path, {
+        start: off,
+        end: off + len - 1,
+        highWaterMark: 128 * 1024,
+      })
+      for await (const chunk of rs) {
+        await writeAll(tlsSock, chunk)
+        sent += chunk.length
+        pos += chunk.length
+      }
+      pruneBlocks(e, bi - 8)
     }
     const dt = nowSec() - tStart
     log(
@@ -984,6 +1206,7 @@ async function serveVideo(tlsSock, hostname, reqPath, hdrs, method, reader) {
   } finally {
     e.clients -= 1
     e.last = nowSec()
+    if (e.clients <= 0) e.lastClient = nowSec()
   }
 }
 

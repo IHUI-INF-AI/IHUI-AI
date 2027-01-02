@@ -1316,6 +1316,8 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         .arg(ACCEL_LANE_MULTIPLIER.to_string())
         .arg("--ahead-blocks")
         .arg(ACCEL_AHEAD_BLOCKS.to_string());
+    // 分块落盘缓存并发读写多，给 libuv 线程池足够并发，避免 160 路时文件 IO 排队
+    a.env("UV_THREADPOOL_SIZE", "32");
     let accel = spawn_logged(&mut a, &data.join("accel.out.log"))?;
     let accel_pid = accel.id();
     write_pids(&data, Some(mihomo_pid), Some(accel_pid));
