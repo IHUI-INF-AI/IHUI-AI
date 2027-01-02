@@ -902,6 +902,7 @@ import NavBar from '../components/NavBar'
 import { appAlert } from '../components/BottomPops'
 import { OfficeFileMembersPanel } from '../components/OfficeFileMembersPanel'
 import { OfficeFileVersionsPanel } from '../components/OfficeFileVersionsPanel'
+import { OfficeTextAiRevision } from '../components/OfficeTextAiRevision'
 import { NavChrome } from '../components/NavChrome'
 
 type OfficeFilePreviewParams = {
@@ -1153,6 +1154,7 @@ export function OfficeFilePreviewScreen() {
     diff: HunkDiff
     accepted: Set<number>
   } | null>(null)
+  const [officeTextAiOpen, setOfficeTextAiOpen] = useState(false)
   const [saveHint, setSaveHint] = useState('')
   const [saveError, setSaveError] = useState('')
 
@@ -2030,6 +2032,332 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
     setDocxAiOpen(false)
     setDocxAiResult(null)
+  }
+
+  const buildNonDocxAiTargets = (): {
+    lines: string[]
+    apply: (nextLines: string[]) => string | null
+  } | null => {
+    if (mindnote) {
+      const ids: string[] = []
+      const lines: string[] = []
+      const walk = (node: MindNoteDoc['root']): void => {
+        ids.push(node.id)
+        lines.push(node.text)
+        node.children.forEach(walk)
+      }
+      walk(mindnote.root)
+      return {
+        lines,
+        apply: (nextLines) => {
+          if (nextLines.length !== ids.length) {
+            return '修订结果条目数量与当前思维笔记节点不一致，请保持每个节点一行'
+          }
+          const textById = new Map<string, string>()
+          ids.forEach((id, index) => textById.set(id, nextLines[index] ?? ''))
+          const mapNode = (node: MindNoteDoc['root']): MindNoteDoc['root'] => ({
+            ...node,
+            text: textById.get(node.id) ?? node.text,
+            children: node.children.map(mapNode),
+          })
+          setMindnote({ ...mindnote, root: mapNode(mindnote.root) })
+          setDirty(true)
+          setSaveHint('')
+          setSaveError('')
+          return null
+        },
+      }
+    }
+    if (board) {
+      const elements = board.elements.filter((item) => item.text.trim())
+      const connectors = (board.connectors ?? []).filter((item) => (item.label ?? '').trim())
+      const lines = [
+        ...elements.map((item) => item.text),
+        ...connectors.map((item) => item.label ?? ''),
+      ]
+      return {
+        lines,
+        apply: (nextLines) => {
+          if (nextLines.length !== lines.length) {
+            return '修订结果条目数量与当前画板文字块不一致，请保持每个文字块一行'
+          }
+          const values = new Map<string, string>()
+          elements.forEach((item, index) => values.set(`e:${item.id}`, nextLines[index] ?? ''))
+          connectors.forEach((item, index) =>
+            values.set(`c:${item.id}`, nextLines[elements.length + index] ?? ''),
+          )
+          const nextBoard = {
+            ...board,
+            elements: board.elements.map((item) => {
+              const nextText = values.get(`e:${item.id}`)
+              return nextText !== undefined ? { ...item, text: nextText } : item
+            }),
+            ...(board.connectors
+              ? {
+                  connectors: board.connectors.map((item) => {
+                    const nextLabel = values.get(`c:${item.id}`)
+                    return nextLabel !== undefined ? { ...item, label: nextLabel } : item
+                  }),
+                }
+              : {}),
+          }
+          setBoard(nextBoard)
+          setDirty(true)
+          setSaveHint('')
+          setSaveError('')
+          return null
+        },
+      }
+    }
+    if (bitable) {
+      const targets: Array<{ tableId: string; recordId: string; fieldId: string; text: string }> =
+        []
+      for (const table of bitable.tables) {
+        const textFields = table.fields.filter((field) => field.type === 'text')
+        for (const record of table.records) {
+          for (const field of textFields) {
+            const value = record.cells[field.id]
+            if (typeof value === 'string' && value.trim()) {
+              targets.push({
+                tableId: table.id,
+                recordId: record.id,
+                fieldId: field.id,
+                text: value,
+              })
+            }
+          }
+        }
+      }
+      const lines = targets.map((item) => item.text)
+      return {
+        lines,
+        apply: (nextLines) => {
+          if (nextLines.length !== targets.length) {
+            return '修订结果条目数量与当前多维表格单元格不一致，请保持每个单元格一行'
+          }
+          const updates = new Map<string, string>()
+          targets.forEach((item, index) =>
+            updates.set(
+              `${item.tableId}\u0000${item.recordId}\u0000${item.fieldId}`,
+              nextLines[index] ?? '',
+            ),
+          )
+          const nextBitable = {
+            ...bitable,
+            tables: bitable.tables.map((table) => ({
+              ...table,
+              records: table.records.map((record) => {
+                let changed = false
+                const cells = { ...record.cells }
+                for (const field of table.fields) {
+                  const key = `${table.id}\u0000${record.id}\u0000${field.id}`
+                  if (!updates.has(key)) continue
+                  const nextValue = updates.get(key)!
+                  if (cells[field.id] !== nextValue) {
+                    cells[field.id] = nextValue
+                    changed = true
+                  }
+                }
+                return changed ? { ...record, cells } : record
+              }),
+            })),
+          }
+          setBitable(nextBitable)
+          setDirty(true)
+          setSaveHint('')
+          setSaveError('')
+          return null
+        },
+      }
+    }
+    if (xlsxSeed) {
+      const targets: Array<{
+        sheetName: string
+        sheetIndex: number
+        row: number
+        col: number
+        text: string
+      }> = []
+      xlsxSeed.sheets.forEach((sheet, sheetIndex) => {
+        sheet.rows.forEach((row, rowIndex) => {
+          row.forEach((cell, colIndex) => {
+            const trimmed = cell.trim()
+            if (!trimmed || trimmed.startsWith('=') || /^-?\d+(?:\.\d+)?$/.test(trimmed)) return
+            targets.push({
+              sheetName: sheet.name,
+              sheetIndex,
+              row: rowIndex,
+              col: colIndex,
+              text: cell,
+            })
+          })
+        })
+      })
+      const lines = targets.map((item) => item.text)
+      return {
+        lines,
+        apply: (nextLines) => {
+          if (nextLines.length !== targets.length) {
+            return '修订结果条目数量与当前表格文本单元格不一致，请保持每个单元格一行'
+          }
+          const updates = new Map<string, string>()
+          targets.forEach((item, index) => {
+            const nextText = nextLines[index] ?? ''
+            if (nextText !== item.text) {
+              updates.set(`${item.sheetIndex}:${item.row}:${item.col}`, nextText)
+            }
+          })
+          if (updates.size === 0) return null
+          setXlsxSeed({
+            ...xlsxSeed,
+            sheets: xlsxSeed.sheets.map((sheet, sheetIndex) => {
+              let sheetChanged = false
+              const rows = sheet.rows.map((row, rowIndex) => {
+                let rowChanged = false
+                const nextRow = row.map((cell, colIndex) => {
+                  const key = `${sheetIndex}:${rowIndex}:${colIndex}`
+                  if (!updates.has(key)) return cell
+                  rowChanged = true
+                  return updates.get(key)!
+                })
+                if (rowChanged) sheetChanged = true
+                return rowChanged ? nextRow : row
+              })
+              return sheetChanged ? { ...sheet, rows } : sheet
+            }),
+          })
+          setXlsxEdits((current) => {
+            const next = new Map(current)
+            for (const item of targets) {
+              const key = `${item.sheetIndex}:${item.row}:${item.col}`
+              if (!updates.has(key)) continue
+              const ref = xlsxCellRef(item.row, item.col)
+              next.set(`${item.sheetName}!${ref}`, {
+                sheet: item.sheetName,
+                ref,
+                kind: 'string',
+                value: updates.get(key)!,
+              })
+            }
+            return next
+          })
+          setDirty(true)
+          setSaveHint('')
+          setSaveError('')
+          return null
+        },
+      }
+    }
+    if (pptxSeed && pptxEditorSeed) {
+      const targets: Array<{
+        kind: 'block' | 'cell'
+        slideIndex: number
+        sourceIndex: number
+        row?: number
+        col?: number
+        text: string
+      }> = []
+      for (const slide of pptxSeed.slides) {
+        for (const block of slide.blocks) {
+          if (block.text.trim()) {
+            targets.push({
+              kind: 'block',
+              slideIndex: slide.slideIndex,
+              sourceIndex: block.sourceIndex,
+              text: block.text,
+            })
+          }
+        }
+        for (const table of slide.tables) {
+          for (const cell of table.cells) {
+            if (cell.text.trim()) {
+              targets.push({
+                kind: 'cell',
+                slideIndex: slide.slideIndex,
+                sourceIndex: table.sourceIndex,
+                row: cell.row,
+                col: cell.col,
+                text: cell.text,
+              })
+            }
+          }
+        }
+      }
+      const lines = targets.map((item) => item.text)
+      return {
+        lines,
+        apply: (nextLines) => {
+          if (nextLines.length !== targets.length) {
+            return '修订结果条目数量与当前演示文稿文本块不一致，请保持每个文本块一行'
+          }
+          const blockUpdates = new Map<string, string>()
+          const cellUpdates = new Map<string, string>()
+          targets.forEach((item, index) => {
+            const nextText = nextLines[index] ?? ''
+            if (nextText === item.text) return
+            if (item.kind === 'block') {
+              blockUpdates.set(`${item.slideIndex}:${item.sourceIndex}`, nextText)
+            } else {
+              cellUpdates.set(
+                `${item.slideIndex}:${item.sourceIndex}:${item.row ?? 0}:${item.col ?? 0}`,
+                nextText,
+              )
+            }
+          })
+          if (blockUpdates.size === 0 && cellUpdates.size === 0) return null
+          setPptxEditorSeed((current) =>
+            current
+              ? {
+                  ...current,
+                  slides: current.slides.map((slide, slideIndex) => ({
+                    ...slide,
+                    blocks: slide.blocks.map((block) => {
+                      const nextText = blockUpdates.get(`${slideIndex}:${block.sourceIndex}`)
+                      return nextText !== undefined ? { ...block, text: nextText } : block
+                    }),
+                    tables: slide.tables.map((table) => ({
+                      ...table,
+                      cells: table.cells.map((cell) => {
+                        const nextText = cellUpdates.get(
+                          `${slideIndex}:${table.sourceIndex}:${cell.row}:${cell.col}`,
+                        )
+                        return nextText !== undefined ? { ...cell, text: nextText } : cell
+                      }),
+                    })),
+                  })),
+                }
+              : current,
+          )
+          setPptxEdits((current) => {
+            const next = new Map(current)
+            for (const [key, text] of blockUpdates) {
+              const [slideRaw, sourceRaw] = key.split(':')
+              const slideIndex = Number(slideRaw)
+              const sourceIndex = Number(sourceRaw)
+              next.set(key, { slideIndex, sourceIndex, text })
+            }
+            return next
+          })
+          setPptxCellEdits((current) => {
+            const next = new Map(current)
+            for (const [key, text] of cellUpdates) {
+              const [slideRaw, sourceRaw, rowRaw, colRaw] = key.split(':')
+              const slideIndex = Number(slideRaw)
+              const sourceIndex = Number(sourceRaw)
+              const row = Number(rowRaw)
+              const col = Number(colRaw)
+              next.set(key, { slideIndex, sourceIndex, row, col, text })
+            }
+            return next
+          })
+          setDirty(true)
+          setSaveHint('')
+          setSaveError('')
+          return null
+        },
+      }
+    }
+    return null
   }
 
   const saveDocx = useCallback(async () => {
@@ -5893,6 +6221,12 @@ export function OfficeFilePreviewScreen() {
     }
   }
 
+  const nonDocxAiTarget = buildNonDocxAiTargets()
+  const nonDocxAiText =
+    nonDocxAiTarget && nonDocxAiTarget.lines.length > 0 ? nonDocxAiTarget.lines.join('\n') : null
+  const applyNonDocxAiText = (merged: string): string | null =>
+    buildNonDocxAiTargets()?.apply(merged.split('\n')) ?? '当前文档没有可修订的文字'
+
   return (
     <View className="flex-1 bg-background">
       <NavChrome>
@@ -5921,6 +6255,16 @@ export function OfficeFilePreviewScreen() {
             <Text className="text-xs text-primary">阅读预览</Text>
           </Button>
         ) : null}
+        {nonDocxAiText !== null ? (
+          <Button
+            variant="ghost"
+            size="auto"
+            testID="office-text-ai-toggle"
+            onPress={() => setOfficeTextAiOpen((open) => !open)}
+          >
+            <Text className="text-xs text-primary">{officeTextAiOpen ? '收起 AI 修订' : 'AI 修订'}</Text>
+          </Button>
+        ) : null}
         <Button variant="ghost" size="auto" onPress={() => setShowVersions((v) => !v)}>
           <Text className="text-xs text-primary">{showVersions ? '收起版本历史' : '版本历史'}</Text>
         </Button>
@@ -5929,6 +6273,13 @@ export function OfficeFilePreviewScreen() {
         </Button>
       </View>
       {showMembers ? <OfficeFileMembersPanel fileId={fileId} /> : null}
+      {officeTextAiOpen && nonDocxAiText !== null ? (
+        <OfficeTextAiRevision
+          sourceText={nonDocxAiText}
+          onApply={applyNonDocxAiText}
+          onClose={() => setOfficeTextAiOpen(false)}
+        />
+      ) : null}
       {showVersions ? (
         <OfficeFileVersionsPanel
           fileId={fileId}
