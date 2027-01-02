@@ -52,6 +52,10 @@ def build_engine():
     params = {
         "Global.log_level": "error",
         "Global.max_side_len": 3000,
+        # Screenshot OCR is upright; disable the 180-degree classifier which
+        # falsely flips small symbol-heavy lines and makes recognition garble
+        # the row in reverse order.
+        "Global.use_cls": False,
         "Global.return_word_box": True,
         "Det.model_type": ModelType.SMALL,
         "Rec.model_type": ModelType.SMALL,
@@ -333,7 +337,7 @@ def _match_font_visual(img, band_bb, token, tok_bb, specs):
         best = None
         fam_scores = {}
         early = False
-        tol = max(6.0, bw * 0.18)
+        tol = max(6.0, bw * (0.32 if specs == _EXACT_FONT_CJK else 0.18))
         for name, path, idx in specs:
             if not os.path.isfile(path):
                 continue
@@ -393,6 +397,1026 @@ def _match_font_visual(img, band_bb, token, tok_bb, specs):
                 "score": round(sc, 4), "space_adv": max(1.0, round(sp, 2))}
     except Exception:
         return None
+
+# ---- exact-font symbol-cluster template decoder --------------------------
+_SYM_RUN_CHARS = set("()[]{}<>（）【】《》@#%&*0Oo1lI日Π·")
+_SYM_TOKEN_CHARS = _SYM_RUN_CHARS | set("ε")
+_SYM_BRACKET_CHARS = set("()[]{}<>（）【】《》")
+_SYM_DECODE_ALPHA = "()[]{}<>@#%&*0Oo1lI|"
+_SYM_FULL2ASCII = str.maketrans({"（": "(", "）": ")", "【": "[", "】": "]", "《": "<", "》": ">"})
+_SYM_TPL_CACHE = {}
+
+def _sym_render(s, path, idx, size):
+    key = (s, path, idx, size)
+    if key in _SYM_TPL_CACHE:
+        return _SYM_TPL_CACHE[key]
+    tpl = None
+    mods = _exact_pil_modules()
+    if mods:
+        Image, ImageDraw, ImageFont = mods
+        try:
+            f = _EXACT_FONT_OBJ.get((path, idx, size))
+            if f is None:
+                f = ImageFont.truetype(path, size, index=idx)
+                _EXACT_FONT_OBJ[(path, idx, size)] = f
+            bb = f.getbbox(s)
+            w = max(1, bb[2] - bb[0]); h = max(1, bb[3] - bb[1])
+            im = Image.new("L", (w + 12, h + 12), 255)
+            ImageDraw.Draw(im).text((6 - bb[0], 6 - bb[1]), s, font=f, fill=0)
+            arr = np.array(im)
+            ys, xs = np.where(arr < 230)
+            if len(xs):
+                tpl = arr[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        except Exception:
+            tpl = None
+    if len(_SYM_TPL_CACHE) > 12000:
+        _SYM_TPL_CACHE.clear()
+    _SYM_TPL_CACHE[key] = tpl
+    return tpl
+
+def _sym_left_corr(P, T):
+    hp, wp = P.shape; ht, wt = T.shape
+    if wt > wp + 1:
+        return None
+    w = min(wt, wp)
+    if w <= 0:
+        return None
+    A = P[:, :w].astype(np.float32)
+    a = A.ravel() - A.mean()
+    na = float(np.linalg.norm(a))
+    if na <= 1e-9:
+        return 0.0
+    best = -9.0
+    max_dy = max(1, hp - ht + 3)
+    for dy in range(-1, max_dy + 1):
+        y0 = max(0, dy); y1 = min(hp, dy + ht)
+        if y1 <= y0:
+            continue
+        B = np.full((hp, w), 255.0, np.float32)
+        B[y0:y1, :] = T[y0 - dy:y1 - dy, :w]
+        b = B.ravel() - B.mean()
+        den = na * float(np.linalg.norm(b))
+        if den <= 1e-9:
+            continue
+        s = float((a * b).sum() / den)
+        if s > best:
+            best = s
+    return best
+
+def _sym_full_corr(P, T):
+    hp, wp = P.shape; ht, wt = T.shape
+    best = -9.0
+    max_dy = max(1, hp - ht + 2)
+    for dy in range(-1, max_dy + 1):
+        for dx in range(-2, 3):
+            h = max(hp, ht + max(0, dy)) + 2
+            w = max(wp, wt + max(0, dx)) + 2
+            A = np.full((h, w), 250.0, np.float32); B = np.full((h, w), 255.0, np.float32)
+            A[:hp, :wp] = P
+            ty = 1 + dy; tx = 1 + dx
+            if ty < 0 or tx < 0 or ty + ht > h or tx + wt > w:
+                continue
+            B[ty:ty + ht, tx:tx + wt] = T
+            a = A.ravel() - A.mean(); b = B.ravel() - B.mean()
+            den = float(np.linalg.norm(a) * np.linalg.norm(b))
+            if den <= 1e-9:
+                continue
+            s = float((a * b).sum() / den)
+            if s > best:
+                best = s
+    return best
+
+def _symbol_template_decode(P, fontcal, hint=""):
+    """Decode a pure punctuation/bracket ink patch with the calibrated exact font."""
+    try:
+        path = fontcal["path"]; idx = int(fontcal.get("index") or 0); size = int(fontcal.get("size") or 0)
+        if size < 6 or size > 64:
+            return None
+        hp, wp = P.shape
+        alpha = _SYM_DECODE_ALPHA
+        hint_ascii = "".join(ch for ch in str(hint or "").translate(_SYM_FULL2ASCII) if ch in alpha)
+        s0 = ""
+        for L in range(1, min(len(hint_ascii), 26) + 1):
+            T = _sym_render(hint_ascii[:L], path, idx, size)
+            if T is None or T.shape[1] > wp + 2 or abs(T.shape[0] - hp) > 3:
+                break
+            c = _sym_left_corr(P, T)
+            if c is not None and c >= 0.99:
+                s0 = hint_ascii[:L]
+            else:
+                break
+        T0 = _sym_render(s0, path, idx, size) if s0 else None
+        if T0 is not None and T0.shape[0] == hp and abs(T0.shape[1] - wp) <= 0:
+            fc0 = _sym_full_corr(P, T0)
+            if fc0 >= 0.992:
+                return s0, float(fc0), -9.0
+        beam = [(1.0, s0, T0.shape[1] if T0 is not None else 0)]
+        done = []
+        maxlen = min(30, len(s0) + 18)
+        for _depth in range(len(s0) + 1, maxlen + 1):
+            cand = []
+            for _sc, s, _wt0 in beam:
+                for ch in alpha:
+                    s2 = s + ch
+                    T = _sym_render(s2, path, idx, size)
+                    if T is None:
+                        continue
+                    wt = T.shape[1]
+                    if wt > wp + 2:
+                        continue
+                    pcs = _sym_left_corr(P, T)
+                    if pcs is None or pcs < 0.90:
+                        continue
+                    if pcs >= 0.992 and abs(T.shape[0] - hp) <= 3 and wt <= wp and _sym_balanced(s2):
+                        done.append((float(pcs), s2, wt))
+                    if wt > wp:
+                        continue
+                    cand.append((pcs, s2, wt))
+            if not cand:
+                break
+            cand.sort(key=lambda x: -x[0])
+            top = cand[0][0]
+            seen = set(); beam = []
+            for it in cand:
+                if it[1] in seen:
+                    continue
+                seen.add(it[1])
+                if it[0] >= top - 0.06:
+                    beam.append(it)
+                if len(beam) >= 5:
+                    break
+            if not beam:
+                break
+        if not done:
+            return None
+        # dedupe identical strings, then prefer exactness and maximal ink coverage
+        best_by_str = {}
+        for sc, s2, wt in done:
+            key = s2
+            if key not in best_by_str or (sc, wt) > (best_by_str[key][0], best_by_str[key][2]):
+                best_by_str[key] = (sc, s2, wt)
+        uniq = list(best_by_str.values())
+        uniq.sort(key=lambda x: (-round(x[0], 4), -x[2], -x[0]))
+        best = uniq[0]
+        second = -9.0
+        for sc, s2, wt in uniq[1:]:
+            if abs(wt - best[2]) <= 2:
+                if sc > second:
+                    second = sc
+        return best[1], float(best[0]), float(second)
+    except Exception:
+        return None
+
+def _decode_symbol_patch_raw(P, fontcal, hint):
+    res = _symbol_template_decode(P, fontcal, hint)
+    if not res:
+        return None
+    decoded, best, second = res
+    if best < 0.992:
+        return None
+    if best - second < 0.004:
+        return None
+    return decoded, float(best), float(second)
+
+def _sym_balanced(s):
+    pairs = {')': '(', ']': '[', '}': '{', '>': '<'}
+    st = []
+    for ch in s:
+        if ch in "([{<":
+            st.append(ch)
+        elif ch in pairs:
+            if not st or st[-1] != pairs[ch]:
+                return False
+            st.pop()
+    return not st
+
+def _decode_symbol_patch(P, fontcal, hint):
+    try:
+        r = _decode_symbol_patch_raw(P, fontcal, hint)
+    except Exception:
+        r = None
+    if r is not None:
+        h = "".join(ch for ch in str(hint or "").translate(_SYM_FULL2ASCII) if ch in _SYM_DECODE_ALPHA)
+        # If the untrimmed patch already yields a balanced cluster, keep it.
+        if _sym_balanced(r[0]) and (not h or r[0].startswith(h[:2]) or len(h) < 2):
+            return r[0]
+    try:
+        mask = P < 230
+        col = mask.any(axis=0)
+        runs = []; st = None
+        for i, v in enumerate(col):
+            if v and st is None:
+                st = i
+            elif not v and st is not None:
+                runs.append((st, i - 1)); st = None
+        if st is not None:
+            runs.append((st, len(col) - 1))
+        if len(runs) < 3:
+            return r[0] if r is not None else None
+        h = "".join(ch for ch in str(hint or "").translate(_SYM_FULL2ASCII) if ch in _SYM_DECODE_ALPHA)
+        cands = []
+        for ldrop in range(0, 3):
+            for rdrop in range(0, 3):
+                if ldrop == 0 and rdrop == 0:
+                    continue
+                if len(runs) <= ldrop + rdrop + 1:
+                    continue
+                xa = runs[ldrop][0]; xb = runs[len(runs) - 1 - rdrop][1]
+                V = P[:, xa:xb + 1]
+                ys = np.where((V < 230).any(axis=1))[0]
+                if len(ys) < 4:
+                    continue
+                V = V[ys.min():ys.max() + 1, :]
+                if V.shape[0] < 4 or V.shape[1] < 4:
+                    continue
+                rr = _decode_symbol_patch_raw(V, fontcal, hint)
+                if rr is None:
+                    continue
+                dec, sc, second = rr
+                if not _sym_balanced(dec):
+                    continue
+                cp = 0
+                for a, b in zip(dec, h):
+                    if a != b:
+                        break
+                    cp += 1
+                # prefer a long shared prefix with the OCR hint, then fewer trims, then score
+                cands.append((cp, -(ldrop + rdrop), sc, second, dec))
+        if cands:
+            cands.sort(reverse=True)
+            return cands[0][4]
+    except Exception:
+        pass
+    return r[0] if r is not None else None
+
+def _sym_match_offset(P, fontcal, dec):
+    try:
+        T = _sym_render(dec, fontcal["path"], int(fontcal.get("index") or 0), int(fontcal["size"]))
+        if T is None:
+            return None
+        hp, wp = P.shape; ht, wt = T.shape
+        if ht > hp or wt > wp:
+            return None
+        B = T.astype(np.float32); b = B.ravel() - B.mean(); nb = float(np.linalg.norm(b))
+        if nb <= 1e-9:
+            return None
+        best = -9.0; best_xy = None
+        for dy in range(0, hp - ht + 1):
+            for dx in range(0, wp - wt + 1):
+                A = P[dy:dy + ht, dx:dx + wt].astype(np.float32)
+                a = A.ravel() - A.mean(); na = float(np.linalg.norm(a))
+                if na <= 1e-9:
+                    continue
+                sc = float((a * b).sum() / (na * nb))
+                if sc > best:
+                    best = sc; best_xy = (dx, dy)
+        if best_xy is None:
+            return None
+        dx, dy = best_xy
+        return dx, dy, wt, ht
+    except Exception:
+        return None
+
+def _trim_ink_patch(gray, x0, x1, y0, y1, size=0, drop_trailing_short=False, drop_after_x=None, with_pos=False):
+    h, w = gray.shape
+    x0 = max(0, int(round(x0))); y0 = max(0, int(round(y0)))
+    x1 = min(w, int(round(x1))); y1 = min(h, int(round(y1)))
+    if x1 - x0 < 3 or y1 - y0 < 3:
+        return (None, None) if with_pos else None
+    sub = gray[y0:y1, x0:x1]
+    mask = sub < 230
+    ys, xs = np.where(mask)
+    if len(xs) == 0:
+        return (None, None) if with_pos else None
+    xa = int(xs.min()); xb = int(xs.max())
+    if drop_trailing_short or drop_after_x is not None:
+        col = mask.any(axis=0)
+        runs = []; st = None
+        for i, v in enumerate(col):
+            if v and st is None:
+                st = i
+            elif not v and st is not None:
+                runs.append((st, i - 1)); st = None
+        if st is not None:
+            runs.append((st, len(col) - 1))
+        while len(runs) > 1 and drop_after_x is not None and (x0 + runs[-1][0]) >= drop_after_x:
+            runs.pop()
+        while len(runs) > 1 and drop_trailing_short and size >= 6:
+            a, b = runs[-1]
+            seg = mask[:, a:b + 1]
+            ry = np.where(seg.any(axis=1))[0]
+            rh = int(ry.max() - ry.min() + 1) if len(ry) else 0
+            if rh <= max(3, int(round(size * 0.45))):
+                runs.pop()
+            else:
+                break
+        if runs:
+            xa = runs[0][0]; xb = runs[-1][1]
+    P = sub[:, xa:xb + 1]
+    ys2 = np.where((P < 230).any(axis=1))[0]
+    if len(ys2) == 0:
+        return (None, None) if with_pos else None
+    P = P[ys2.min():ys2.max() + 1, :]
+    if P.shape[0] < 4 or P.shape[1] < 4:
+        return (None, None) if with_pos else None
+    if with_pos:
+        return P, (x0 + xa, y0 + int(ys2.min()), x0 + xb, y0 + int(ys2.max()))
+    return P
+
+def _extract_latin_symbol_patch(gray, bb, size, with_pos=False):
+    h, w = gray.shape
+    x0, y0, x1, y1 = [float(v) for v in bb]
+    pad = max(3, int(round(size * 0.25)))
+    ya = max(0, int(round(y0)) - pad); yb = min(h, int(round(y1)) + pad + 1)
+    if yb - ya < 3:
+        return (None, None) if with_pos else None
+    xa = max(0, int(round(x0 - 2.0 * size))); xb = min(w, int(round(x1 + 2.0 * size)))
+    band = gray[ya:yb, xa:xb]
+    col = (band < 230).any(axis=0)
+    runs = []; st = None
+    for i, v in enumerate(col):
+        if v and st is None:
+            st = i
+        elif not v and st is not None:
+            runs.append([st + xa, i - 1 + xa]); st = None
+    if st is not None:
+        runs.append([st + xa, len(col) - 1 + xa])
+    if not runs:
+        return (None, None) if with_pos else None
+    mg = max(1, int(round(size * 0.18)))
+    merged = []
+    for r in runs:
+        if merged and r[0] - merged[-1][1] - 1 <= mg:
+            merged[-1][1] = r[1]
+        else:
+            merged.append(r[:])
+    cx = 0.5 * (x0 + x1)
+    seg = None; best = None
+    for a, b in merged:
+        ov = min(b + 1, x1) - max(a, x0)
+        if ov < 0:
+            ov = 0
+        key = (ov, -abs(0.5 * (a + b) - cx))
+        if best is None or key > best:
+            best = key; seg = (a, b)
+    if seg is None:
+        return (None, None) if with_pos else None
+    return _trim_ink_patch(gray, seg[0], seg[1] + 1, ya, yb, with_pos=with_pos)
+
+_SYM_INK_METRIC = {}
+
+def _sym_ink_metric(fontcal, ch):
+    key = (fontcal.get("path"), fontcal.get("index"), fontcal.get("size"), ch)
+    v = _SYM_INK_METRIC.get(key)
+    if v is not None:
+        return v
+    mods = _exact_pil_modules(); f = _exact_font(fontcal)
+    if mods is None or f is None:
+        return None
+    Image, ImageDraw, ImageFont = mods
+    try:
+        size = int(fontcal.get("size") or 12)
+        adv = float(f.getlength(ch))
+        pad = max(4, size * 2)
+        cw = int(adv) + pad * 2 + 4; chh = size * 3 + pad
+        im = Image.new("L", (cw, chh), 250)
+        d = ImageDraw.Draw(im)
+        d.text((pad, pad), ch, font=f, fill=25)
+        arr = np.asarray(im)
+        ys, xs = np.where(arr < 230)
+        if len(xs) == 0:
+            v = (adv, 0.0, adv)
+        else:
+            v = (adv, float(xs.min() - pad), float(xs.max() + 1 - pad))
+    except Exception:
+        v = (float(f.getlength(ch)) if f is not None else 0.0, 0.0, float(f.getlength(ch)) if f is not None else 0.0)
+    _SYM_INK_METRIC[key] = v
+    return v
+
+def _sym_expected_gap(fontcal, a, b, n):
+    try:
+        f = _exact_font(fontcal)
+        if f is None or not a or not b:
+            return None
+        ma = _sym_ink_metric(fontcal, a)
+        mb = _sym_ink_metric(fontcal, b)
+        if ma is None or mb is None:
+            return None
+        sp = float(f.getlength(" "))
+        return float(ma[0] - ma[2] + mb[1] + n * sp)
+    except Exception:
+        return None
+
+def _sym_space_choice(actual_blank, fontcal, a, b, prev_ch, next_ch, no_after, no_before):
+    """Decide 0/1 space from the real blank gap between two ink blobs."""
+    if actual_blank is None or not a or not b:
+        return None
+    try:
+        g0 = _sym_expected_gap(fontcal, a, b, 0)
+        g1 = _sym_expected_gap(fontcal, a, b, 1)
+        if g0 is None or g1 is None:
+            return None
+        val = float(actual_blank) - 1.0
+        d0 = abs(val - g0); d1 = abs(val - g1)
+        # far from one space => definitely no space; close to one => one space
+        return 1 if d1 < d0 else 0
+    except Exception:
+        return None
+
+def _neighbor_ink_cols(gray, left, right, y0, y1, size):
+    h, w = gray.shape
+    y0 = max(0, int(round(y0))); y1 = min(h, int(round(y1)))
+    if y1 - y0 < 2:
+        return None, None
+    band = gray[y0:y1]
+    scan = max(4 * size, 24)
+    prev_col = None
+    x = min(w - 1, int(round(left)) - 1)
+    stop = max(0, x - scan)
+    while x >= stop:
+        if (band[:, x] < 230).any():
+            prev_col = x; break
+        x -= 1
+    next_col = None
+    x = max(0, int(round(right)) + 1)
+    stop = min(w - 1, x + scan)
+    while x <= stop:
+        if (band[:, x] < 230).any():
+            next_col = x; break
+        x += 1
+    return prev_col, next_col
+
+def _glyph_corr(P, T):
+    if P is None or T is None:
+        return -9.0
+    hp, wp = P.shape; ht, wt = T.shape
+    if hp < 2 or wp < 2 or ht < 2 or wt < 2:
+        return -9.0
+    H = max(hp, ht) + 10; W = max(wp, wt) + 10
+    A = np.full((H, W), 250.0, np.float32)
+    ay = (H - hp) // 2; ax = (W - wp) // 2
+    A[ay:ay + hp, ax:ax + wp] = P
+    a = A.ravel() - A.mean(); na = float(np.linalg.norm(a))
+    if na <= 1e-9:
+        return -9.0
+    B0 = np.full((H, W), 250.0, np.float32)
+    best = -9.0
+    for dy in range(-4, 5):
+        for dx in range(-4, 5):
+            by = ay + dy; bx = ax + dx
+            if by < 0 or bx < 0 or by + ht > H or bx + wt > W:
+                continue
+            B = B0.copy()
+            B[by:by + ht, bx:bx + wt] = T
+            b = B.ravel() - B.mean(); nb = float(np.linalg.norm(b))
+            if nb <= 1e-9:
+                continue
+            sc = float((a * b).sum() / (na * nb))
+            if sc > best:
+                best = sc
+    return best
+
+def _extract_punct_patch(gray, chars, idx, size):
+    h, w = gray.shape
+    cb = quad_bbox(chars[idx][2])
+    cx = 0.5 * (cb[0] + cb[2])
+    pad_y = max(3, int(round(size * 0.4)))
+    y0 = max(0, int(round(cb[1])) - pad_y); y1 = min(h, int(round(cb[3])) + pad_y + 1)
+    win = max(6, int(round(size * 1.1)))
+    xa = max(0, int(round(cb[0])) - win); xb = min(w, int(round(cb[2])) + win + 1)
+    if y1 - y0 < 3 or xb - xa < 3:
+        return None
+    band = gray[y0:y1, xa:xb]
+    col = (band < 230).any(axis=0)
+    runs = []; st = None
+    for i, v in enumerate(col):
+        if v and st is None:
+            st = i
+        elif not v and st is not None:
+            runs.append((st + xa, i - 1 + xa)); st = None
+    if st is not None:
+        runs.append((st + xa, len(col) - 1 + xa))
+    if not runs:
+        return None
+    best = None; seg = None
+    for a, b in runs:
+        ov = max(0, min(b + 1, cb[2]) - max(a, cb[0]))
+        key = (ov, -abs(0.5 * (a + b) - cx))
+        if best is None or key > best:
+            best = key; seg = (a, b)
+    if seg is None:
+        return None
+    # if punctuation is isolated in a narrow box, ignore runs far from the box center
+    if abs(0.5 * (seg[0] + seg[1]) - cx) > max(size * 1.6, (cb[2] - cb[0]) * 1.2):
+        return None
+    return _trim_ink_patch(gray, seg[0], seg[1] + 1, y0, y1)
+
+_PUNCT_GROUPS = {
+    "(": ("(", "（"), "（": ("(", "（"),
+    ")": (")", "）"), "）": (")", "）"),
+    "?": ("?", "？"), "？": ("?", "？"),
+    "~": ("~", "～"), "～": ("~", "～"), "∼": ("~", "～"),
+}
+
+def _punct_crop(gray, chars, idx, size):
+    h, w = gray.shape
+    cb = quad_bbox(chars[idx][2])
+    pad_y = max(3, int(round(size * 0.55)))
+    y0 = max(0, int(round(cb[1])) - pad_y); y1 = min(h, int(round(cb[3])) + pad_y + 1)
+    pad_x = max(6, int(round(size * 1.15)))
+    xa = max(0, int(round(cb[0])) - pad_x); xb = min(w, int(round(cb[2])) + pad_x + 1)
+    if y1 - y0 < 4 or xb - xa < 4:
+        return None
+    return gray[y0:y1, xa:xb]
+
+def _best_tpl_in_crop(crop, T):
+    try:
+        h, w = crop.shape
+        th, tw = T.shape
+        if th > h or tw > w or th < 2 or tw < 2:
+            return -9.0
+        C = crop.astype(np.float32)
+        B = T.astype(np.float32); b0 = B.ravel() - B.mean(); nb = float(np.linalg.norm(b0))
+        if nb <= 1e-9:
+            return -9.0
+        best = -9.0
+        for y in range(0, h - th + 1):
+            for x in range(0, w - tw + 1):
+                W = C[y:y + th, x:x + tw]
+                a = W.ravel() - W.mean(); na = float(np.linalg.norm(a))
+                if na <= 1e-9:
+                    continue
+                sc = float((a * b0).sum() / (na * nb))
+                if sc > best:
+                    best = sc
+        return best
+    except Exception:
+        return -9.0
+
+def _visual_repair_punct(text, chars, img, bb, fontcal):
+    if not text or not chars or img is None or not fontcal:
+        return text
+    try:
+        size = int(fontcal.get("size") or 0)
+        if size < 6 or size > 64:
+            return text
+        pos = [i for i, c in enumerate(text) if not c.isspace()]
+        if len(pos) != len(chars):
+            return text
+        out = list(text)
+        path = fontcal["path"]; idx = int(fontcal.get("index") or 0)
+        gray = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        for k, ti in enumerate(pos):
+            ch = text[ti]
+            grp = _PUNCT_GROUPS.get(ch)
+            if not grp:
+                continue
+            crop = _punct_crop(gray, chars, k, size)
+            if crop is None:
+                continue
+            scores = []
+            for cand in grp:
+                T = _sym_render(cand, path, idx, size)
+                if T is None:
+                    continue
+                scores.append((_best_tpl_in_crop(crop, T), cand))
+            if len(scores) < 2:
+                continue
+            scores.sort(reverse=True)
+            if scores[0][0] >= 0.965 and scores[0][0] - scores[1][0] >= 0.015:
+                out[ti] = scores[0][1]
+        return "".join(out)
+    except Exception:
+        return text
+
+def _visual_repair_symbol_runs(text, chars, img, bb, fontcal):
+    """Rebuild tiny bracket/symbol clusters with exact calibrated font templates."""
+    if not text or not chars or not fontcal or img is None or bb is None:
+        return text
+    try:
+        size = int(fontcal.get("size") or 0)
+        if size < 6 or size > 48:
+            return text
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        # -- Case 1: word_results gives one box per non-space character (CJK rows)
+        single_chars = True
+        for c in chars:
+            try:
+                if len(str(c[0]).strip()) != 1:
+                    single_chars = False; break
+            except Exception:
+                single_chars = False; break
+        if single_chars:
+            pos = [i for i, ch in enumerate(text) if not ch.isspace()]
+            if len(pos) != len(chars):
+                return text
+            replaces = []
+            i = 0; npos = len(pos)
+            while i < npos:
+                if text[pos[i]] not in _SYM_RUN_CHARS:
+                    i += 1; continue
+                j = i
+                while j + 1 < npos and text[pos[j + 1]] in _SYM_RUN_CHARS:
+                    j += 1
+                run = "".join(text[pos[k]] for k in range(i, j + 1))
+                if len(run) >= 2 and (any(ch in _SYM_BRACKET_CHARS for ch in run) or (len(run) >= 6 and any(ch in "@#%&*" for ch in run))):
+                    try:
+                        cb0 = quad_bbox(chars[i][2]); cb1 = quad_bbox(chars[j][2])
+                        prev_x1 = quad_bbox(chars[i - 1][2])[2] if i > 0 else cb0[0] - 4 * size
+                        next_x0 = quad_bbox(chars[j + 1][2])[0] if j + 1 < len(chars) else cb1[2] + 4 * size
+                        xL = max(prev_x1 + 0.5, cb0[0] - max(2.5, size * 0.28))
+                        xR = cb1[2] + max(3.0, size * 0.30)
+                        if j + 1 < len(chars) and next_x0 > cb1[2] + 1.0:
+                            # OCR may omit trailing bracket glyphs from the last
+                            # box of a symbol run (e.g. "(){}[]" -> box ends at "}").
+                            # Extend to just before the next real character and
+                            # let ink trimming find the actual cluster extent.
+                            xR = max(xR, next_x0 - 1.0)
+                        if xR - xL >= 3:
+                            P, ppos = _trim_ink_patch(gray, xL, xR, bb[1] - max(2, size * 0.25), bb[3] + max(2, size * 0.25), size=size, drop_trailing_short=True, drop_after_x=None, with_pos=True)
+                            if P is not None:
+                                dec = _decode_symbol_patch(P, fontcal, run)
+                                if dec:
+                                    off = _sym_match_offset(P, fontcal, dec)
+                                    if off:
+                                        dx, dy, tw, th = off
+                                        ppos = (ppos[0] + dx, ppos[1] + dy, ppos[0] + dx + tw - 1, ppos[1] + dy + th - 1)
+                                    a = pos[i]; b = pos[j]
+                                    replaces.append((a, b, dec, ppos))
+                    except Exception:
+                        pass
+                i = j + 1
+            if replaces:
+                out = text
+                for a, b, dec, ppos in sorted(replaces, key=lambda x: -x[0]):
+                    ls = a
+                    while ls > 0 and out[ls - 1] == " ":
+                        ls -= 1
+                    rs = b + 1
+                    while rs < len(out) and out[rs] == " ":
+                        rs += 1
+                    prev_ch = out[ls - 1] if ls > 0 else ""
+                    next_ch = out[rs] if rs < len(out) else ""
+                    nL = None; nR = None
+                    try:
+                        prev_col, next_col = _neighbor_ink_cols(gray, ppos[0], ppos[2], bb[1] - max(2, size * 0.25), bb[3] + max(2, size * 0.25), size)
+                        if prev_ch and prev_col is not None:
+                            nL = _sym_space_choice(ppos[0] - prev_col - 1, fontcal, prev_ch, dec[0], prev_ch, dec[0], NO_SPACE_AFTER, NO_SPACE_BEFORE)
+                        if next_ch and next_col is not None:
+                            nR = _sym_space_choice(next_col - ppos[2] - 1, fontcal, dec[-1], next_ch, dec[-1], next_ch, NO_SPACE_AFTER, NO_SPACE_BEFORE)
+                    except Exception:
+                        pass
+                    left_s = (" " * (a - ls)) if nL is None else (" " * nL if nL > 0 else "")
+                    right_s = (" " * (rs - b - 1)) if nR is None else (" " * nR if nR > 0 else "")
+                    out = out[:ls] + left_s + dec + right_s + out[rs:]
+                return out
+            return text
+        # -- Case 2: one box per word/token (Latin rows)
+        out = text
+        groups = []
+        for ci, c in enumerate(chars):
+            try:
+                och = str(c[0]).strip()
+                if len(och) < 2:
+                    continue
+                if not all(ch in _SYM_TOKEN_CHARS for ch in och):
+                    continue
+                if not (any(ch in _SYM_BRACKET_CHARS for ch in och) or len(och) >= 4 and any(ch in "@#%&*" for ch in och)):
+                    continue
+                if och not in out:
+                    continue
+                cb = quad_bbox(c[2])
+                if groups:
+                    g = groups[-1]
+                    if ci == g["last"] + 1 and cb[0] <= g["bb"][2] + max(2.0, size * 0.8):
+                        g["hint"] += och; g["last"] = ci
+                        g["bb"] = (min(g["bb"][0], cb[0]), min(g["bb"][1], cb[1]),
+                                   max(g["bb"][2], cb[2]), max(g["bb"][3], cb[3]))
+                        continue
+                groups.append({"hint": och, "last": ci, "bb": cb})
+            except Exception:
+                continue
+        for g in groups:
+            try:
+                och = g["hint"]
+                if och not in out:
+                    continue
+                P = _extract_latin_symbol_patch(gray, g["bb"], size)
+                if P is None:
+                    continue
+                dec = _decode_symbol_patch(P, fontcal, och)
+                if dec and dec != och:
+                    out = out.replace(och, dec, 1)
+            except Exception:
+                continue
+        return out
+    except Exception:
+        return text
+
+_EXACT_LAYOUT_ALPHA = list("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+_EXACT_LAYOUT_ALPHA += list("（）【】《》，。；：！？、“”‘’")
+_EXACT_ALT_CHARS = {
+    "<": ("《", "〈"), "《": ("<", "〈"), "〈": ("<", "《"),
+    ">": ("》", "〉"), "》": (">", "〉"), "〉": (">", "》"),
+    "[": ("{", "【"), "{": ("[", "【"), "【": ("[", "{"),
+    "]": ("}", "】"), "}": ("]", "】"), "】": ("]", "}"),
+    "(": ("（", "{"), "（": ("(", "{"), ")": ("）", "}"), "）": (")", "}"),
+    ".": (",", "。", "，"), ",": (".", "，", "。"),
+    "。": (".", ",", "，"), "，": (",", "。", "."),
+    ":": (";", "："), ";": (":", "；"),
+}
+
+def _exact_layout_tpl(fontcal, ch):
+    try:
+        return _sym_render(ch, fontcal["path"], int(fontcal.get("index") or 0), int(fontcal["size"]))
+    except Exception:
+        return None
+
+def _exact_layout_best_pos(gray, fontcal, ch, x_min, x_max, y0, y1, min_score=0.94):
+    T = _exact_layout_tpl(fontcal, ch)
+    if T is None:
+        return None
+    th, tw = T.shape
+    Ta = (255.0 - T.astype(np.float32)) / 255.0
+    xa = max(0, int(x_min)); xb = min(gray.shape[1], int(x_max) + tw)
+    ya = max(0, int(y0)); yb = min(gray.shape[0], int(y1))
+    if xb - xa < tw or yb - ya < th:
+        return None
+    crop = gray[ya:yb, xa:xb].astype(np.float32)
+    try:
+        res = cv2.matchTemplate(crop, Ta, cv2.TM_SQDIFF)
+    except Exception:
+        return None
+    mn, mx, mnl, ml = cv2.minMaxLoc(res)
+    area = float(T.size)
+    best = 1.0 - float(mn) / area
+    if best < min_score:
+        return None
+    ys, xs = np.where(res <= mn + max(1e-6, 0.0015 * area))
+    if len(xs):
+        idx = np.lexsort((ys, xs))[0]
+        lx = int(xs[idx]); ly = int(ys[idx])
+    else:
+        lx, ly = ml
+    return (xa + lx, ya + ly, tw, th, float(best))
+
+def _exact_layout_center_pos(gray, fontcal, ch, center, rad, px1, y0, y1, min_score=0.94):
+    T = _exact_layout_tpl(fontcal, ch)
+    if T is None:
+        return None
+    th, tw = T.shape
+    Ta = (255.0 - T.astype(np.float32)) / 255.0
+    xa = max(0, int(np.floor(center - rad - 1)))
+    xb = min(gray.shape[1], int(np.ceil(center + rad + tw + 1)))
+    ya = max(0, int(y0)); yb = min(gray.shape[0], int(y1))
+    if xb - xa < tw or yb - ya < th:
+        return None
+    crop = gray[ya:yb, xa:xb].astype(np.float32)
+    try:
+        res = cv2.matchTemplate(crop, Ta, cv2.TM_SQDIFF)
+    except Exception:
+        return None
+    area = float(T.size)
+    hres, wres = res.shape
+    xs = np.arange(wres) + xa
+    dist = np.abs(xs - float(center))
+    ok = (dist <= rad) & (xs >= px1 - 1)
+    if not ok.any():
+        return None
+    cols = np.where(ok)[0]
+    sub = res[:, cols]
+    mn = float(sub.min())
+    score = 1.0 - mn / area
+    if score < min_score:
+        return None
+    tol = max(1e-6, 0.0015 * area)
+    ys, cs = np.where(sub <= mn + tol)
+    best_key = None; best_idx = None
+    for yy, ci in zip(ys.tolist(), cs.tolist()):
+        col = int(cols[ci])
+        key = (float(dist[col]), int(col), int(yy))
+        if best_key is None or key < best_key:
+            best_key = key; best_idx = (yy, col)
+    if best_idx is None:
+        return None
+    yy, col = best_idx
+    return (xa + col, ya + yy, tw, th, float(score))
+
+def _visual_exact_layout(text, chars, img, bb, fontcal):
+    """Re-segment an exact-font line with per-glyph template matching.
+
+    Only commits when every expected glyph is located with a near-perfect
+    template score; gaps are then measured from real glyph ink boxes and turned
+    into 0..4 spaces using the calibrated font advances. Missing glyphs whose
+    ink is present between two matched glyphs are recovered from the ASCII /
+    common full-width punctuation pool. Any mismatch leaves the text untouched.
+    """
+    if not text or not chars or img is None or bb is None or not fontcal:
+        return text
+    try:
+        size = int(fontcal.get("size") or 0)
+        if size < 6 or size > 48:
+            return text
+        gray = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        bg = float(np.median(gray))
+        if bg < 245.0:
+            return text
+        ink_thr = min(230.0, bg - 20.0)
+        fg = float(gray.min())
+        if bg - fg < 25.0:
+            return text
+        agray = np.clip((bg - gray.astype(np.float32)) / max(1.0, bg - fg), 0.0, 1.0)
+        seq = [ch for ch in text if not ch.isspace()]
+        if not seq:
+            return text
+        y0 = bb[1] - 1.0; y1 = bb[3] + 1.0
+        cb0 = quad_bbox(chars[0][2])
+        first = _exact_layout_best_pos(agray, fontcal, seq[0], cb0[0] - size * 1.2, cb0[0] + size * 1.2, y0, y1)
+        if first is None:
+            return text
+        got = [(seq[0], first[0], first[0] + first[2] - 1)]
+        max_gap = max(size * 2.2, (fontcal.get("space_adv") or size * 0.3) * 5)
+        f = _exact_font(fontcal)
+        sp = float(f.getlength(" ")) if f is not None else float(fontcal.get("space_adv") or size * 0.3)
+        max_gap = max(size * 2.2, sp * 5)
+        seq_idx = 1
+        while seq_idx < len(seq):
+            orig_ch = seq[seq_idx]
+            pch, pleft, px1 = got[-1]
+            ma = _sym_ink_metric(fontcal, pch); mb = _sym_ink_metric(fontcal, orig_ch)
+            lattice_est = None
+            if ma is not None and mb is not None:
+                est = float(pleft) - float(ma[1]) + float(ma[0]) + float(mb[1])
+                lattice_est = est
+                lo = max(px1 - 1, int(round(est - max(3, size * 0.55))))
+                hi = int(round(est + max(sp * 6, max_gap) + 2))
+            else:
+                lo = max(0, px1 - 1); hi = int(px1 + max_gap)
+            ch_use = orig_ch
+            bp = None
+            if ma is not None and sp > 0:
+                base = float(pleft) - float(ma[1]) + float(ma[0])
+                cands = [(orig_ch, 0.94)]
+                for ac in _EXACT_ALT_CHARS.get(orig_ch, ()):
+                    cands.append((ac, 0.97))
+                best_any = None
+                for nsp in range(9):
+                    best_win = None
+                    for cch, ms in cands:
+                        mbc = _sym_ink_metric(fontcal, cch)
+                        if mbc is None:
+                            continue
+                        center = base + nsp * sp + float(mbc[1])
+                        r = _exact_layout_center_pos(agray, fontcal, cch, center, max(2.0, size * 0.26), px1, y0, y1, min_score=ms)
+                        if r is None or (r[0] < px1 and r[4] < 0.9985):
+                            continue
+                        key = (-r[4], r[0])
+                        if best_win is None or key < best_win[0]:
+                            best_win = (key, cch, r)
+                    if best_win is not None:
+                        early_thr = 0.974 if best_win[1] in "()[]{}<>" else 0.985
+                        if best_win[2][4] >= early_thr:
+                            ch_use = best_win[1]; bp = best_win[2]
+                            break
+                        adj = best_win[2][4] - 0.02 * nsp
+                        k2 = (-adj, nsp, best_win[2][0])
+                        if best_any is None or k2 < best_any[0]:
+                            best_any = (k2, best_win[1], best_win[2])
+                if bp is None and best_any is not None:
+                    ch_use = best_any[1]; bp = best_any[2]
+            else:
+                bp = _exact_layout_best_pos(agray, fontcal, orig_ch, lo, hi, y0, y1, min_score=0.94)
+            if bp is None or (bp[0] < px1 and bp[4] < 0.9985):
+                # OCR occasionally hallucinates an extra glyph before punctuation
+                # (e.g. simsun "测试。" -> "测试式。"). If the next character
+                # matches at the exact zero-space advance from the previous glyph,
+                # drop the unverifiable extra character and continue.
+                skip_ok = False
+                if bp is None and seq_idx + 1 < len(seq) and ma is not None and sp > 0:
+                    nch = seq[seq_idx + 1]
+                    mn = _sym_ink_metric(fontcal, nch)
+                    if mn is not None:
+                        base = float(pleft) - float(ma[1]) + float(ma[0])
+                        center = base + float(mn[1])
+                        r = _exact_layout_center_pos(agray, fontcal, nch, center, max(2.0, size * 0.26), px1, y0, y1, min_score=0.985)
+                        if r is None or (r[0] < px1 and r[4] < 0.9985):
+                            # Current OCR glyph may stand for missing glyph ink
+                            # (e.g. path "\\{Temp}" recognized as "M Temp").
+                            # Match the next OCR character further right and let
+                            # the residual-ink pass rebuild what is actually drawn.
+                            thr = 0.974 if nch in "()[]{}<>" else 0.985
+                            best_next = None
+                            for nsp in range(9):
+                                c2 = base + nsp * sp + float(mn[1])
+                                r2 = _exact_layout_center_pos(agray, fontcal, nch, c2, max(2.0, size * 0.26), px1, y0, y1, min_score=0.94)
+                                if r2 is None or (r2[0] < px1 and r2[4] < 0.9985):
+                                    continue
+                                if r2[4] < thr:
+                                    continue
+                                rank = r2[4] - 0.01 * nsp
+                                if best_next is None or rank > best_next[0]:
+                                    best_next = (rank, r2)
+                            if best_next is not None:
+                                r = best_next[1]
+                        if r is not None and r[4] >= (0.974 if nch in "()[]{}<>" else 0.985) and not (r[0] < px1 and r[4] < 0.9985):
+                            orig_ch = nch; ch_use = nch; bp = r
+                            seq_idx += 1
+                            skip_ok = True
+                if not skip_ok:
+                    return text
+            rx0 = px1 + 1; rx1 = bp[0] - 1
+            if rx1 >= rx0:
+                for _guard in range(4):
+                    if rx1 < rx0:
+                        break
+                    band = gray[int(max(0, y0)):int(y1), rx0:rx1 + 1]
+                    if not band.size:
+                        break
+                    cols = np.where((band < ink_thr).any(axis=0))[0]
+                    if len(cols) == 0:
+                        break
+                    xa0 = rx0 + int(cols.min())
+                    best = None
+                    for cand in _EXACT_LAYOUT_ALPHA:
+                        T = _exact_layout_tpl(fontcal, cand)
+                        if T is None:
+                            continue
+                        th, tw = T.shape
+                        if th < 1 or tw < 2:
+                            continue
+                        if tw > (rx1 - xa0 + 1) + 2:
+                            continue
+                        r = _exact_layout_best_pos(agray, fontcal, cand, max(0, xa0 - 1), min(rx1 + 1, xa0), y0, y1, min_score=0.955)
+                        if r is None:
+                            continue
+                        # A candidate may overlap the previous glyph by one pixel
+                        # (e.g. `{` next to an overhanging paren), but it must
+                        # actually cover ink beyond rx0; otherwise a 1px trailing
+                        # speck of the previous glyph gets a false dot insertion.
+                        if r[0] < rx0 and r[0] + tw - 1 <= rx0:
+                            continue
+                        # Reject tiny templates (`.`/`-`/`'`) that match a few
+                        # dark pixels inside a taller missing glyph's stroke.
+                        trows = np.where((T < 230).any(axis=1))[0]
+                        tpl_h = int(trows[-1] - trows[0] + 1) if trows.size else int(T.shape[0])
+                        sub_a = gray[int(max(0, y0)):int(y1), r[0]:r[0] + tw]
+                        arows = np.where((sub_a < ink_thr).any(axis=1))[0] if sub_a.size else np.array([], dtype=int)
+                        if arows.size:
+                            act_h = int(arows[-1] - arows[0] + 1)
+                            if act_h > tpl_h + max(2, int(round(size * 0.2))):
+                                continue
+                        key = (-r[4], r[0])
+                        if best is None or key < best[0]:
+                            best = (key, cand, r)
+                    if best is None:
+                        break
+                    _, cand, r = best
+                    gx = r[0]; tw = r[2]
+                    if gx + tw - 1 > rx1:
+                        break
+                    got.append((cand, gx, gx + tw - 1))
+                    rx0 = gx + tw
+            got.append((ch_use, bp[0], bp[0] + bp[2] - 1))
+            seq_idx += 1
+        f = _exact_font(fontcal)
+        sp = float(f.getlength(" ")) if f is not None else float(fontcal.get("space_adv") or size * 0.3)
+        if sp and sp > 0 and len(got) >= 3:
+            def _gap_cost(pc, cc, gap):
+                g0 = _sym_expected_gap(fontcal, pc, cc, 0)
+                if g0 is None:
+                    return 99.0
+                return min(abs(gap - (g0 + n * sp)) for n in range(3))
+            for k in range(1, len(got) - 1):
+                ch0, xa0, xb0 = got[k]
+                grp = _PUNCT_GROUPS.get(ch0)
+                if not grp:
+                    continue
+                gapL = xa0 - got[k - 1][2] - 1
+                gapR = got[k + 1][1] - xb0 - 1
+                pc = got[k - 1][0]; nc = got[k + 1][0]
+                bestc = None
+                for cand in grp:
+                    c = _gap_cost(pc, cand, gapL) + _gap_cost(cand, nc, gapR)
+                    if bestc is None or c < bestc[0] - 1e-6:
+                        bestc = (c, cand)
+                if bestc is not None and bestc[1] != ch0:
+                    got[k] = (bestc[1], xa0, xb0)
+        out = []
+        for k, (ch, x0, x1) in enumerate(got):
+            if k > 0:
+                pch, px0, px1 = got[k - 1]
+                gap = x0 - px1 - 1
+                g0 = _sym_expected_gap(fontcal, pch, ch, 0)
+                if g0 is None or sp <= 0:
+                    n = 0
+                else:
+                    n = int(np.floor((gap - g0) / sp + 0.49))
+                    n = max(0, min(4, n))
+                out.append(" " * n)
+            out.append(ch)
+        return "".join(out)
+    except Exception:
+        return text
 
 _VIS_BRACKET_PAIRS = (
     "()", "[]", "{}", "<>",
@@ -556,8 +1580,14 @@ def _visual_repair_confusables(text, chars, img, bb, fontcal):
         return text
 
 def _identify_row_font(img, row_items):
-    """Pick the strongest readable token in a visual row and match its rendered font."""
-    specs = None
+    """Pick a readable token in a visual row and match its rendered font.
+
+    OCR tokens can contain a misread glyph (for example a missing backslash in
+    a path).  Try several candidate tokens, preferring plain words, instead of
+    trusting only the longest one and giving up when it fails to match.
+    """
+    cands = []
+    seen = set()
     best_tok = None
     for it in row_items:
         t = str(it.get("t") or "").strip()
@@ -570,7 +1600,9 @@ def _identify_row_font(img, row_items):
             for tk, chb in zip(toks, chars):
                 letters = sum(1 for c in tk if c.isascii() and c.isalpha())
                 if letters >= 3 and len(tk) >= 4:
-                    score = letters * 10 + len(tk)
+                    plain = 1 if all((c.isascii() and c.isalnum()) for c in tk) else 0
+                    score = letters * 10 + len(tk) + plain * 60
+                    cands.append((score, tk, quad_bbox(chb[2]), _EXACT_FONT_LAT))
                     if best_tok is None or score > best_tok[0]:
                         best_tok = (score, tk, quad_bbox(chb[2]), _EXACT_FONT_LAT)
         # CJK per-character boxes
@@ -581,18 +1613,34 @@ def _identify_row_font(img, row_items):
                 b0 = quad_bbox(chars[m.start()][2])
                 b1 = quad_bbox(chars[m.end() - 1][2])
                 bb = (min(b0[0], b1[0]), min(b0[1], b1[1]), max(b0[2], b1[2]), max(b0[3], b1[3]))
-                score = len(tok) * 12
+                score = len(tok) * 12 + 50
+                cands.append((score, tok, bb, _EXACT_FONT_CJK))
                 if best_tok is None or score > best_tok[0]:
                     best_tok = (score, tok, bb, _EXACT_FONT_CJK)
     if best_tok is None:
         return None
-    _, tok, tok_bb, specs = best_tok
     band = (
         min(it["bb"][0] for it in row_items),
         min(it["bb"][1] for it in row_items),
         max(it["bb"][2] for it in row_items),
         max(it["bb"][3] for it in row_items),
     )
+    cands.sort(key=lambda x: -x[0])
+    first = None
+    for sc, tok, tok_bb, specs in cands[:6]:
+        key = (tok, tuple(round(v, 1) for v in tok_bb), id(specs))
+        if key in seen:
+            continue
+        seen.add(key)
+        cal = _match_font_visual(img, band, tok, tok_bb, specs)
+        if cal:
+            if first is None:
+                first = cal
+            if float(cal.get("score") or 0.0) >= 0.992:
+                return cal
+    if first is not None:
+        return first
+    _, tok, tok_bb, specs = best_tok
     return _match_font_visual(img, band, tok, tok_bb, specs)
 
 def _sep_gap_px(img, bb, x_left, x_right):
@@ -979,6 +2027,7 @@ def normalize_punct(text):
     """Normalize ASCII punctuation that is full-width in CJK context."""
     if not text:
         return text
+    text = text.replace("∼", "~")
     out = []
     stack = []
     n = len(text)
@@ -1197,19 +2246,25 @@ def recognize(engine, raw):
         img = cv2.bitwise_not(orig_img)
     h, w = orig_img.shape[:2]
     det_img, off_x, off_y = _trim_blank_border(img)
+    vis_scale = 1.0
+    if off_x or off_y:
+        if max(det_img.shape[0], det_img.shape[1]) < 1100:
+            vis_scale = 1.5
+            det_img = cv2.resize(det_img, None, fx=vis_scale, fy=vis_scale, interpolation=cv2.INTER_CUBIC)
     out = engine(det_img)
     txts = list(out.txts or ())
     boxes = list(out.boxes if out.boxes is not None else ())
     scores = list(out.scores or ())
     word_results = list(out.word_results or ()) if getattr(out, "word_results", None) else []
     if off_x or off_y:
-        boxes = [np.asarray(b, dtype=np.float64) + np.array([off_x, off_y]) for b in boxes]
+        inv = 1.0 / vis_scale
+        boxes = [np.asarray(b, dtype=np.float64) * inv + np.array([off_x, off_y]) for b in boxes]
         shifted = []
         for chars_i in word_results:
             arr = []
             for ch in chars_i:
                 try:
-                    quad = [[float(p[0]) + off_x, float(p[1]) + off_y] for p in ch[2]]
+                    quad = [[float(p[0]) * inv + off_x, float(p[1]) * inv + off_y] for p in ch[2]]
                     arr.append((ch[0], ch[1], quad))
                 except Exception:
                     arr.append(ch)
@@ -1341,9 +2396,13 @@ def recognize(engine, raw):
             if refined:
                 t, sc = refined
         t = normalize_punct(t)
+        if item_fontcal and chars:
+            t = _visual_repair_punct(t, chars, img, bb, item_fontcal)
         t = space_mixed(t)
         if item_fontcal and chars:
+            t = _visual_repair_symbol_runs(t, chars, img, bb, item_fontcal)
             t = _visual_repair_confusables(t, chars, img, bb, item_fontcal)
+            t = _visual_exact_layout(t, chars, img, bb, item_fontcal)
         items.append({"text": t, "score": round(sc, 4), "bbox": bb, "em": item_em, "cjk": item_cjk, "mh": item_mh, "cjk_adv": item_cjk_adv, "space_adv": item_space_adv, "space_off": item_space_off, "samples": item_samples, "fontcal": item_fontcal})
     # group into visual lines
     items.sort(key=lambda it: ((it["bbox"][1] + it["bbox"][3]) / 2.0, it["bbox"][0]))
