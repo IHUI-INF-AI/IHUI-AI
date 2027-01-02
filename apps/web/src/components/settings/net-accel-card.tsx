@@ -217,7 +217,7 @@ export function NetAccelCard() {
                 <span
                   className={cn(
                     'inline-block h-2 w-2 rounded-full',
-                    running ? 'bg-emerald-500' : 'bg-muted-foreground/50',
+                    running ? 'bg-emerald-500' : 'bg-muted-foreground',
                   )}
                   aria-hidden
                 />
@@ -324,7 +324,7 @@ export function NetAccelCard() {
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
                 <code
                   data-testid="net-accel-mobile-sub-url"
-                  className="min-w-0 flex-1 select-all break-all rounded-md border bg-muted/40 px-2 py-1.5 font-mono text-[11px] leading-relaxed"
+                  className="min-w-0 flex-1 select-all break-all rounded-md border bg-muted px-2 py-1.5 font-mono text-[11px] leading-relaxed"
                 >
                   {NET_ACCEL_MOBILE_SUB_URL}
                 </code>
