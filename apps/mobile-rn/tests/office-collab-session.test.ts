@@ -14,7 +14,7 @@ describe('RN 办公文档实时协同会话', () => {
 
   it('启动即心跳并应用快照状态；广播按序号去重、忽略自己/其它文件/其它作用域', async () => {
     const bodies: Array<Record<string, unknown>> = []
-    let handler: ((evt: unknown) => void) | null = null
+    const capturedHandlers: Array<(evt: unknown) => void> = []
     const closed = vi.fn()
     const fetchImpl = vi.fn(async (input: unknown, init?: { body?: string }) => {
       bodies.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>)
@@ -46,7 +46,8 @@ describe('RN 办公文档实时协同会话', () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
       subscribeImpl: (config, handlers) => {
         expect(config.baseUrl).toBe('wss://ws.test')
-        handler = handlers['office:collab'] ?? null
+        const collabHandler = handlers['office:collab']
+        if (collabHandler) capturedHandlers.push(collabHandler)
         return { close: closed }
       },
       heartbeatIntervalMs: 60_000,
@@ -65,26 +66,61 @@ describe('RN 办公文档实时协同会话', () => {
     expect(onRemoteFields).toHaveBeenCalledWith({ document: { name: '远端' } })
 
     // 旧序号帧丢弃
-    handler?.({
-      data: { fileId: 'file-1', kind: 'state', scope: 'imind', peerId: 'peer-2', seq: 2, fields: { document: { name: '旧' } } },
+    capturedHandlers[0]?.({
+      data: {
+        fileId: 'file-1',
+        kind: 'state',
+        scope: 'imind',
+        peerId: 'peer-2',
+        seq: 2,
+        fields: { document: { name: '旧' } },
+      },
     })
     expect(onRemoteFields).toHaveBeenCalledTimes(1)
     // 自己发出的帧忽略
-    handler?.({
-      data: { fileId: 'file-1', kind: 'state', scope: 'imind', peerId: 'peer-1', seq: 4, fields: { document: { name: '本机' } } },
+    capturedHandlers[0]?.({
+      data: {
+        fileId: 'file-1',
+        kind: 'state',
+        scope: 'imind',
+        peerId: 'peer-1',
+        seq: 4,
+        fields: { document: { name: '本机' } },
+      },
     })
     expect(onRemoteFields).toHaveBeenCalledTimes(1)
     // 其它文件 / 其它作用域忽略
-    handler?.({
-      data: { fileId: 'file-2', kind: 'state', scope: 'imind', peerId: 'peer-2', seq: 5, fields: { document: { name: '别的文件' } } },
+    capturedHandlers[0]?.({
+      data: {
+        fileId: 'file-2',
+        kind: 'state',
+        scope: 'imind',
+        peerId: 'peer-2',
+        seq: 5,
+        fields: { document: { name: '别的文件' } },
+      },
     })
-    handler?.({
-      data: { fileId: 'file-1', kind: 'state', scope: 'iboard', peerId: 'peer-2', seq: 6, fields: { document: { name: '别的格式' } } },
+    capturedHandlers[0]?.({
+      data: {
+        fileId: 'file-1',
+        kind: 'state',
+        scope: 'iboard',
+        peerId: 'peer-2',
+        seq: 6,
+        fields: { document: { name: '别的格式' } },
+      },
     })
     expect(onRemoteFields).toHaveBeenCalledTimes(1)
     // 新序号帧应用
-    handler?.({
-      data: { fileId: 'file-1', kind: 'state', scope: 'imind', peerId: 'peer-2', seq: 7, fields: { document: { name: '新远端' } } },
+    capturedHandlers[0]?.({
+      data: {
+        fileId: 'file-1',
+        kind: 'state',
+        scope: 'imind',
+        peerId: 'peer-2',
+        seq: 7,
+        fields: { document: { name: '新远端' } },
+      },
     })
     expect(onRemoteFields).toHaveBeenLastCalledWith({ document: { name: '新远端' } })
 
@@ -98,7 +134,7 @@ describe('RN 办公文档实时协同会话', () => {
   it('本地改动去抖发送状态补丁；未确认前远端同字段命中冲突且不覆盖本机值，确认后恢复应用', async () => {
     let stateResolve: ((value: Response) => void) | null = null
     const stateCalls: Array<{ url: string; body: Record<string, unknown> }> = []
-    let handler: ((evt: unknown) => void) | null = null
+    const capturedHandlers: Array<(evt: unknown) => void> = []
     const fetchImpl = vi.fn(async (input: unknown, init?: { body?: string }) => {
       const url = String(input)
       const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
@@ -127,7 +163,8 @@ describe('RN 办公文档实时协同会话', () => {
       onConflict,
       fetchImpl: fetchImpl as unknown as typeof fetch,
       subscribeImpl: (_config, handlers) => {
-        handler = handlers['office:collab'] ?? null
+        const collabHandler = handlers['office:collab']
+        if (collabHandler) capturedHandlers.push(collabHandler)
         return { close: vi.fn() }
       },
       heartbeatIntervalMs: 60_000,
@@ -146,8 +183,15 @@ describe('RN 办公文档实时协同会话', () => {
     })
 
     // 待发未确认期间远端同字段补丁命中冲突，保留本机值不覆盖
-    handler?.({
-      data: { fileId: 'file-1', kind: 'state', scope: 'ibase', peerId: 'peer-2', seq: 1, fields: { document: { name: '远端修改' } } },
+    capturedHandlers[0]?.({
+      data: {
+        fileId: 'file-1',
+        kind: 'state',
+        scope: 'ibase',
+        peerId: 'peer-2',
+        seq: 1,
+        fields: { document: { name: '远端修改' } },
+      },
     })
     expect(onConflict).toHaveBeenCalledWith(['document'])
     expect(onRemoteFields).not.toHaveBeenCalled()
@@ -155,8 +199,15 @@ describe('RN 办公文档实时协同会话', () => {
     stateResolve?.(response({ success: true }))
     await flush()
     // 确认后再收到新序号远端补丁正常应用
-    handler?.({
-      data: { fileId: 'file-1', kind: 'state', scope: 'ibase', peerId: 'peer-2', seq: 2, fields: { document: { name: '远端新值' } } },
+    capturedHandlers[0]?.({
+      data: {
+        fileId: 'file-1',
+        kind: 'state',
+        scope: 'ibase',
+        peerId: 'peer-2',
+        seq: 2,
+        fields: { document: { name: '远端新值' } },
+      },
     })
     expect(onRemoteFields).toHaveBeenCalledWith({ document: { name: '远端新值' } })
     session.stop()

@@ -284,6 +284,48 @@ describe('planStepsFromToolCalls - 无 plan_updated 链路的步骤兜底', () =
     expect(steps.map((s) => s.status)).toEqual(['completed', 'failed'])
   })
 
+  it('历史落库形状(name + args JSON 串):标题照常长出,不再产出 undefined 标题', () => {
+    const legacy = [
+      {
+        id: 'l1',
+        name: 'search_web',
+        args: '{"query":"长沙今天天气 气温"}',
+        result: 'ok',
+        isError: false,
+      },
+      { id: 'l2', name: 'read_file', args: '{"path":"a.ts"}', result: 'x', isError: false },
+    ] as unknown as ToolCall[]
+    const steps = planStepsFromToolCalls(legacy)
+    expect(steps.map((s) => s.step)).toEqual(['search_web: 长沙今天天气 气温', 'read_file: a.ts'])
+    expect(steps.every((s) => s.status === 'completed')).toBe(true)
+  })
+
+  it('缺工具名的脏条目直接跳过,不产出空标题步骤', () => {
+    const dirty = [
+      { id: 'x', args: '{"query":"a"}' },
+      { id: 'y' },
+      { id: 'ok', name: 'ping', args: '' },
+    ] as unknown as ToolCall[]
+    const steps = planStepsFromToolCalls(dirty)
+    expect(steps.map((s) => s.step)).toEqual(['ping'])
+    const view = deriveTaskStatusBar({ planSteps: [], toolCalls: dirty, isStreaming: false })
+    expect(view?.steps.every((s) => typeof s.title === 'string' && s.title.length > 0)).toBe(true)
+  })
+
+  it('历史写类工具(name + args JSON 串)也能折叠文件变更', () => {
+    const legacy = [
+      {
+        id: 'w1',
+        name: 'write_file',
+        args: '{"path":"a.ts","content":"l1\\nl2"}',
+        result: null,
+        isError: false,
+      },
+    ] as unknown as ToolCall[]
+    const out = computeFileChanges(legacy)
+    expect(out[0]).toMatchObject({ path: 'a.ts', added: 2 })
+  })
+
   it('deriveTaskStatusBar:planSteps 为空时从 toolCalls 长出步骤与「已完成/总数」', () => {
     const view = deriveTaskStatusBar({
       planSteps: [],

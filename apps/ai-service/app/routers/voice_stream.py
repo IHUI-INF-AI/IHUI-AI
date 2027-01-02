@@ -38,7 +38,7 @@
               {"type":"text","text":"把会议纪要整理成三条要点"}(文字回合:跳过 STT,直接进引擎并语音回复)
               {"type":"ping"}(心跳探测,服务端立即回 pong,不开启回合、不改会话状态)
               {"type":"commit"} / {"type":"interrupt"} / {"type":"close"}
-    上行二进制: PCM 16kHz 单声道 16bit 小端(每次 100ms = 3200 字节为佳,不强制)
+    上行二进制: PCM 16kHz 单声道 16bit 小端(推荐 50ms = 1600 字节/帧;服务端按实际字节计帧时长,兼容旧 100ms = 3200 字节)
     下行文本: ready / pong / frame / stt / final / segment_start / segment_end / turn_end /
               interrupted / error / screen_watch(持续看屏开关与当前前台窗口变化)
     下行二进制: 逐段音频块(piper 出 WAV、edge-tts 出 MP3,客户端按 `audio/*` 解码)
@@ -64,7 +64,6 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from ..core.jwt_auth import verify_access_token
 from ..core.realtime_voice_session import ACCEPTED, BARGED_IN, append_frame
 from ..core.voice_barge_in import (
-    FRAME_HOP_MS,
     MIN_VOICED_MS,
     VOICED_RMS_THRESHOLD,
     policy_payload,
@@ -78,7 +77,10 @@ router = APIRouter()
 # ── 音频契约(客户端必须按这个采样率发帧;不猜、不做重采样) ─────────────────
 SAMPLE_RATE = 16000
 SAMPLE_WIDTH = 2 # s16le
-FRAME_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * FRAME_HOP_MS // 1000  # 100ms = 3200B
+# 推荐上行帧长从 100ms 压到 50ms(1600B):断句/快提交的粒度跟着减半,再省约 100~150ms。
+# 服务端按每帧实际字节数换算时长(_pcm_frame_ms),仍兼容旧版 100ms=3200B 客户端。
+UPLINK_FRAME_MS = 50
+FRAME_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * UPLINK_FRAME_MS // 1000  # 50ms = 1600B
 
 # ── 会话状态机(第一版:输出类动作不启用「先用后动」指纹维,只审输入帧) ───────
 STATE_OPEN = "open"
@@ -1158,20 +1160,19 @@ def _filler_duration_seconds(text: str) -> float:
 #     570ms 阈值按 100ms 帧量化后实际 600ms 一致),不再借用
 #     voice_barge_in.SEGMENT_TAIL_SILENCE_MS —— 那个常量是 TTS 段尾静音余量,
 #     和"用户说完没有"不是同一件事。
-#   · 桌控口令走快通道(VOICE_FAST_DESKTOP_COMMIT_SILENCE_MS,默认 400ms):
-#     静音到 400ms 时,若预转写已完成且文本命中完整桌面口令判据,立刻提交;
-#     普通聊天仍等 600ms,避免把句子中间的 300ms 停顿误切断(官方 zh.wav 实测有
-#     一段 300ms 句内停顿)。400ms 而不是 300ms:给第 1 帧静音(100ms)起的预转写
-#     留 300ms 余量,首轮冷推理也不会错过快通道。
-#   · 预转写提前到第 1 帧静音(默认 100ms):与 400ms 快提交之间留出 300ms
-#     给 SenseVoice 推理(短指令实测约 0.10s),commit 时直接取结果。
-#   · 预转写触发门槛降到 800ms(含 300ms 预卷),覆盖超短口令。
+#   · 桌控口令走快通道(VOICE_FAST_DESKTOP_COMMIT_SILENCE_MS,默认 200ms):
+#     50ms 帧下静音到 200ms(第 4 帧)时,若预转写已完成且文本命中完整桌面口令
+#     判据,立刻提交;普通聊天仍等 600ms,避免把句子中间的 300ms 停顿误切断
+#     (官方 zh.wav 实测有一段 300ms 句内停顿)。预转写第 2 帧(100ms)起跑,
+#     给约 100ms 推理余量,慢时下一帧 250ms 自动补交(不白等)。
+#   · 预转写起点 100ms(50ms 帧第 2 帧;100ms 旧帧第 1 帧),覆盖超短口令;
+#     预转写触发门槛 800ms(含 300ms 预卷),快照松弛 600ms。
 #   · 真正 commit 时若音频只是这个快照加上尾部静音(差 ≤600ms),直接取那次的结果。
 _AUTO_COMMIT_SILENCE_MS = max(
-    FRAME_HOP_MS, int(os.environ.get("VOICE_AUTO_COMMIT_SILENCE_MS") or "600")
+    UPLINK_FRAME_MS, int(os.environ.get("VOICE_AUTO_COMMIT_SILENCE_MS") or "600")
 )
 _FAST_DESKTOP_COMMIT_SILENCE_MS = max(
-    FRAME_HOP_MS, int(os.environ.get("VOICE_FAST_DESKTOP_COMMIT_SILENCE_MS") or "400")
+    UPLINK_FRAME_MS, int(os.environ.get("VOICE_FAST_DESKTOP_COMMIT_SILENCE_MS") or "200")
 )
 _PRE_STT_SILENCE_MS = max(0, int(os.environ.get("VOICE_PRE_STT_SILENCE_MS") or "100"))
 _PRE_STT_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 800 // 1000
@@ -1186,6 +1187,14 @@ _STT_TIMEOUT_SECONDS = float(os.environ.get("VOICE_STT_TIMEOUT") or "5")
 _PRE_STT_FALLBACK_TIMEOUT_SECONDS = float(
     os.environ.get("VOICE_PRE_STT_FALLBACK_TIMEOUT") or "2"
 )
+
+
+def _pcm_frame_ms(pcm: bytes) -> int:
+    """按 PCM 实际字节数换算帧时长(ms):50ms=1600B、100ms=3200B,新旧客户端都按真实时长计。"""
+    if not pcm:
+        return 0
+    bytes_per_second = SAMPLE_RATE * SAMPLE_WIDTH
+    return max(1, int(round(len(pcm) * 1000 / bytes_per_second)))
 
 
 def _pre_stt_fast_desktop_ready(pre: tuple[bytes, asyncio.Task[str]] | None) -> bool:
@@ -2484,7 +2493,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 "sessionId": session_id,
                 "policy": policy_payload(),
                 "sampleRate": SAMPLE_RATE,
-                "frameMs": FRAME_HOP_MS,
+                "frameMs": UPLINK_FRAME_MS,
                 "frameBytes": FRAME_BYTES,
             }
         )
@@ -2518,7 +2527,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                         }
                     )
                     continue
-                # ── 自动断句:有声帧累计清零静音;静音超过段尾基线自动 commit
+                # ── 自动断句:有声帧累计清零静音;静音超过段尾阈值自动 commit
+                frame_ms = _pcm_frame_ms(pcm)
                 level = _rms(pcm)
                 if level >= VOICED_RMS_THRESHOLD:
                     silent_ms = 0
@@ -2530,7 +2540,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     # 思考阶段(本轮还没发出任何音频)用户改口:连续 300ms 人声就取消
                     # 旧回复并保留已缓冲的新发言,后面按正常静音断句开新回合。
                     if turn is not None and not turn.done() and not turn_audio_started:
-                        barge_voiced_ms += FRAME_HOP_MS
+                        barge_voiced_ms += frame_ms
                         if barge_voiced_ms >= MIN_VOICED_MS:
                             await _cancel_turn()
                             await conn.text({"type": "interrupted", "reason": "barge_in"})
@@ -2542,10 +2552,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                         barge_voiced_ms = 0
                 else:
                     barge_voiced_ms = 0
-                    silent_ms += FRAME_HOP_MS
-                    # 静音间隙里先把转写跑起来(2026-12-03):自动断句的判定要等到
-                    # _AUTO_COMMIT_SILENCE_MS(默认 600ms;桌控快通道 400ms),这里第 1 帧
-                    # 静音(100ms)就开工,省的正是用户盯着屏幕干等的那段。
+                    silent_ms += frame_ms
+                    # 静音间隙里先把转写跑起来:自动断句判定到 600ms(桌控快通道 200ms),
+                    # 静音累计到 100ms(50ms 帧第 2 帧)就开工,省的正是用户盯着屏幕干等的那段。
                     # 手动提交(autoCommit=False)同样受益 —— 停顿就是停顿。
                     if (
                         utterance_has_voice

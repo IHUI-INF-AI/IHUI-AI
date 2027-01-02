@@ -1932,7 +1932,7 @@ export function ChatScreen() {
         } else {
           setMessages([...history, mediaMsg])
         }
-        formAnchorIdRef.current = null
+        formAnchorIdRef.current = ''
         setIsStreaming(true)
         setStreamingAssistantId(mediaMsg.id)
         const controller = new AbortController()

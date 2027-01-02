@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.52.5",
+  "version": "1.52.6",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.52.5：常驻壳热唤起提速到个位数毫秒级——隐藏常驻壳空闲时在不可见状态下预挂并预加载主界面，之后从桌面图标/托盘再次打开只解除隐藏直接显示，同机隔离实测窗口解除隐藏 5.5 毫秒、画面就绪 5.5 毫秒（1.52.4 热重开约 0.39 秒显形、2~3 秒才出界面）；保留普通启动直连入口（冷缓存首页加载约 1.03 秒完成）、高优先级启动与关闭按钮压层/紧急隐藏修复。完全离线、零付费。",
+  "notes": "智汇AI 桌面端 1.52.6：普通双击冷启动也改两段式——先建纯原生主窗并立刻亮窗与原生三键（同机隔离实测窗口可见 0.16~0.20 秒，1.52.5 为 0.82~1.25 秒），再把主界面 WebView2 异步挂上直连首页；首次启动内置一份首页预览图，之后每次正常启动自动缓存上一屏真实主界面，纯原生窗亮起即贴出预览（实测首次 0.50 秒可见完整界面，后续约 0.46 秒），真实页面加载完成即无缝撤掉预览。保留 1.52.5 常驻壳热唤起 5.5 毫秒、1.52.4 直连入口与关闭按钮压层修复。完全离线、零付费。",
   "payload": {
-    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.52.5-windows-x86_64.zip",
-    "size": 275439321,
-    "sha256": "bb28bd9d42dc8e48a9f1f30007f6dec9f6bc7600012ef689a6c27664c7a63f2e",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEkxV3hoWmZRZkZWaWVTTEtKbGFaT0czV1lneUxFWFFFajlPWDVoTVp2ZlZZeG1QVTVITjQ1N3RxV1d3bTVhMVV6NHRwWVYrd0Z1ZDVvaHVWWm4walFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODkyOTg0CWZpbGU6aWh1aS0xLjUyLjUtd2luZG93cy14ODZfNjQuemlwCi9YcEk4TktNNExxMHQ5MGFuRnhkbW40dW9ZZTZES1o3WWVGZFZxVTYzemNlbHNhc3VLYzc0Q2w3WEhKQUVLblVpZTJ1YWp5SFczREpwZTVTTVRVVkJBPT0K",
+    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.52.6-windows-x86_64.zip",
+    "size": 275589409,
+    "sha256": "72ad867e2605f23e4f47c7e4dd698d5fcf9a25d2e1433b50b7c7b2593456b075",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEtMeDhoSDZRTEY1aHdqS0xyUWNzUC9BZGVNbjh6a1VoRVl3SlB4RytJbVQzbnBFZ1ZuOTMrZit4WDdvWk9MZGhLbDN6R0ZTSUpOOE5jRlJ1TjlwN1FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODk1NjQ0CWZpbGU6aWh1aS0xLjUyLjYtd2luZG93cy14ODZfNjQuemlwCjNGNEViOUM5am5GUWkrdk1IbUJ6dHJQS085R1lvaDFrNDhYd05KZUlwRUNISlUyTzlFU0lhVnJsbTNWUklZelVqNGhEZjBENW55dmRraXZ1VnY1SERBPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

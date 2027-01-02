@@ -126,8 +126,10 @@ export function computeFileChanges(toolCalls: readonly ToolCall[] | undefined): 
   if (!toolCalls) return out
   const seen = new Set<string>()
   for (const call of toolCalls) {
-    if (call.status !== 'success' || call.error) continue
-    const change = fileChangeForCall(call.toolName, call.args, call.result)
+    // 历史落库的号池 toolCalls 只有 name/args(JSON 串)/isError、没有 status:
+    // 走与步骤同一条状态口径,并把工具名/参数归一后再折叠文件变更。
+    if (toolCallStepStatus(call) !== 'completed' || call.error) continue
+    const change = fileChangeForCall(toolCallName(call), toolCallArgs(call), call.result)
     if (!change || seen.has(change.path)) continue
     seen.add(change.path)
     out.push(change)
@@ -197,6 +199,7 @@ export const TASK_STATUS_STEPS_VISIBLE_ROWS = 8
 const STEP_LABEL_ARG_KEYS = ['command', 'query', 'path', 'file', 'url', 'pattern', 'name'] as const
 
 function toolCallStepLabel(toolName: string, args: Record<string, unknown> | undefined): string {
+  if (!toolName) return ''
   if (args) {
     for (const key of STEP_LABEL_ARG_KEYS) {
       const value = args[key]
@@ -206,6 +209,38 @@ function toolCallStepLabel(toolName: string, args: Record<string, unknown> | und
     }
   }
   return toolName
+}
+
+/**
+ * toolCall 的工具码名归一(2027-01-02 历史回看修复):
+ * 实时 SSE 形状是 `toolName`;号池落库/历史 metadata 的形状只有 `name`(无 toolName)。
+ * 两者都认,取不到返回空串 —— 调用方据此跳过脏条目,绝不让 undefined 溜进渲染层标题。
+ */
+function toolCallName(call: ToolCall): string {
+  const raw = call as unknown as { toolName?: unknown; name?: unknown }
+  if (typeof raw.toolName === 'string' && raw.toolName.trim()) return raw.toolName.trim()
+  if (typeof raw.name === 'string' && raw.name.trim()) return raw.name.trim()
+  return ''
+}
+
+/**
+ * toolCall 的参数归一(2027-01-02):实时形状 args 是对象;号池落库形状 args 是 JSON 字符串
+ * (如 `'{"query":"长沙今天天气 气温"}'`)。字符串尝试 JSON.parse,失败按无结构参数处理、不抛错。
+ */
+function toolCallArgs(call: ToolCall): Record<string, unknown> | undefined {
+  const raw = (call as unknown as { args?: unknown }).args
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw as Record<string, unknown>
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed: unknown = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>
+      }
+    } catch {
+      // 非 JSON 的历史串:按无结构参数处理
+    }
+  }
+  return undefined
 }
 
 /** 工具调用状态 → 步骤状态(与 plan_updated 的三态口径一致) */
@@ -240,9 +275,12 @@ export function planStepsFromToolCalls(toolCalls: readonly ToolCall[] | undefine
   if (!toolCalls || toolCalls.length === 0) return []
   const out: PlanStep[] = []
   toolCalls.forEach((call, index) => {
+    // 工具名/参数先归一:兼容号池落库的历史形状(name + args JSON 串),缺工具名的脏条目直接跳过
+    const label = toolCallStepLabel(toolCallName(call), toolCallArgs(call))
+    if (!label) return
     const step: PlanStep = {
       id: call.id || `step-${index}`,
-      step: toolCallStepLabel(call.toolName, call.args),
+      step: label,
       status: toolCallStepStatus(call),
     }
     if (call.status === 'error' || call.isError) step.error = true

@@ -553,7 +553,8 @@ def test_happy_path_commit_and_stream(client):
         assert ready["policy"]["policy"] == "silence_gap_only"
         assert ready["policy"]["minVoicedMs"] == 300
         assert ready["sampleRate"] == 16000
-        assert ready["frameBytes"] == 3200
+        assert ready["frameMs"] == 50
+        assert ready["frameBytes"] == 1600
 
         ws.send_json({"type": "start", "ttsVoice": "zh-CN-XiaoxiaoNeural", "autoCommit": False})
         started = ws.receive_json()
@@ -1975,8 +1976,12 @@ def _voice_speed_frame() -> bytes:
     return b"\xff\x7f" * 1600
 
 
-def test_desktop_command_fast_commit_at_4th_silence_frame(client, monkeypatch):
-    """完整桌面口令:预转写完成时第 4 帧静音(400ms)就提交,不等 600ms。"""
+def _voice_speed_frame_50ms() -> bytes:
+    return b"\xff\x7f" * 800
+
+
+def test_desktop_command_fast_commit_at_4th_50ms_silence_frame(client, monkeypatch):
+    """50ms 帧下完整桌面口令:第 3 帧静音(150ms)不提交,第 4 帧(200ms)就提交,不等 600ms。"""
     calls: list[int] = []
 
     async def _stt_desktop(wav: bytes, _language):
@@ -1989,21 +1994,22 @@ def test_desktop_command_fast_commit_at_4th_silence_frame(client, monkeypatch):
     monkeypatch.setattr(voice_stream, "_stt", _stt_desktop)
     monkeypatch.setattr(voice_stream.voice_desktop_actions, "run_desktop_goal", _fake_goal)
 
-    silence = b"\x00" * 3200
+    silence = b"\x00" * 1600
     with client.websocket_connect("/api/voice/stream?token=t") as ws:
-        ws.receive_json()  # ready
+        ready = ws.receive_json()  # ready
+        assert ready["frameMs"] == 50 and ready["frameBytes"] == 1600
         ws.send_json({"type": "start", "autoCommit": True})
         ws.receive_json()  # started
-        for _ in range(9):  # 900ms 人声,超过预转写 800ms 门槛
-            ws.send_bytes(_voice_speed_frame())
-        for _ in range(3):  # 300ms 静音:还没到 400ms 快通道
+        for _ in range(20):  # 1000ms 人声(50ms/帧),超过预转写 800ms 门槛
+            ws.send_bytes(_voice_speed_frame_50ms())
+        for _ in range(3):  # 150ms 静音:还没到 200ms 快通道
             ws.send_bytes(silence)
         time.sleep(0.05)
         ws.send_json({"type": "ping"})
         _pong, before = _recv_text_until(ws, "pong")
-        assert not any(ev.get("type") == "stt" for ev in before), "300ms 时不应提交"
+        assert not any(ev.get("type") == "stt" for ev in before), "150ms 时不应提交"
 
-        ws.send_bytes(silence)  # 第 4 帧静音 → 400ms 快提交
+        ws.send_bytes(silence)  # 第 4 帧静音 → 200ms 快提交
         stt, _seen = _recv_text_until(ws, "stt")
         assert stt["text"] == "鼠标移到右边一点。"
         assert stt["preStt"] is True

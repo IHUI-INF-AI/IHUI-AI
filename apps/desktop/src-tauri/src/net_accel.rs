@@ -1770,7 +1770,7 @@ async fn live_speed_range_bytes(
     end: u64,
 ) -> u64 {
     let range = format!("bytes={start}-{end}");
-    let Ok(res) = client
+    let Ok(mut res) = client
         .get(url)
         .header("Range", range)
         .header("Accept-Encoding", "identity")
@@ -1782,7 +1782,15 @@ async fn live_speed_range_bytes(
     if !res.status().is_success() {
         return 0;
     }
-    res.bytes().await.map(|b| b.len() as u64).unwrap_or(0)
+    // 边收边计数，不把 1MiB 整块读进内存：160 路并发测速时避免额外占约 160MiB 峰值内存
+    let mut total = 0u64;
+    loop {
+        match res.chunk().await {
+            Ok(Some(chunk)) => total += chunk.len() as u64,
+            Ok(None) => return total,
+            Err(_) => return 0,
+        }
+    }
 }
 
 /// 真实 8K 加速池吞吐采样：与加速器同款「每节点 4 路、每路 1MiB 分块连续预取」，
