@@ -29,7 +29,7 @@ import { __test__ as amRenderer } from '../render-alertmanager-config.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..')
 
-test('__test__ 出口齐备(§22c 锚点:PS 语句抽取器 / html 判据 / 版式手抄判据 / AM 接收面判据 / 豁免识别缺一不可)', () => {
+test('__test__ 出口齐备(§22c 锚点:PS 语句抽取器 / html 判据 / 版式手抄判据 / AM 接收面判据缺一不可)', () => {
   for (const fn of [
     'extractSendMailStatements',
     'findResendEndpointHits',
@@ -38,13 +38,13 @@ test('__test__ 出口齐备(§22c 锚点:PS 语句抽取器 / html 判据 / 版�
     'scanAlertmanagerSurface',
     'isAlertmanagerSurfacePath',
     'isBrandExitScript',
-    'isExemptAt',
     'judgeText',
     'applyBaseline',
     'audit',
   ]) {
     assert.equal(typeof gate[fn], 'function', `缺少导出 ${fn}`)
   }
+  assert.equal(gate.isExemptAt, undefined, '旧行内豁免识别必须已移除')
   assert.equal(typeof gate.BRAND_EXIT_REL, 'string', 'carve 路径必须可被测试钉死,不得只在实现里硬写')
   assert.equal(typeof gate.BRIDGE_URL, 'string', 'R4 的 bridge 出口必须是导出的常量,不得在判据里硬写')
 })
@@ -72,7 +72,7 @@ test('R1 正反成对:Send-MailMessage 缺 -BodyAsHtml 判红,补上判绿;续�
   assert.equal(stmts[0].endLine, 2, '续行语句必须覆盖到第 2 行')
 })
 
-test('R2 正反成对:Resend 上下文无 html 判红;html 形态与豁免标记判绿;窗口外孤立 html 不赦', () => {
+test('R2 正反成对:Resend 上下文无 html 判红;html 形态判绿;窗口外孤立 html 不赦;旧行内豁免不再放行', () => {
   const s = (rel, t) => gate.judgeText(rel, t).violations.filter((v) => v.rule === 'R2')
   const bad = [
     "$payload = @{ from = 'a@b.c'; subject = $s; text = $t } | ConvertTo-Json",
@@ -100,8 +100,8 @@ test('R2 正反成对:Resend 上下文无 html 判红;html 形态与豁免标记
   assert.equal(s('x.mjs', far).length, 1, '窗口外孤立的 html 不构成豁免 —— 本夹具无 html,仍应判红')
   assert.equal(
     s('deploy/x.ps1', bad.replace("Invoke-RestMethod", "# brand-mail-exempt: 确属有意纯文本\nInvoke-RestMethod")).length,
-    0,
-    '紧邻上行 brand-mail-exempt 标记应豁免',
+    1,
+    '旧 brand-mail-exempt 标记不再豁免',
   )
 })
 
@@ -267,9 +267,9 @@ test('R4 注释行:整行 YAML 注释不计红,但被禁字面量如实计数(�
   assert.ok(st.amCommentLiterals >= 4, `注释内被禁字面量必须如实计数,实得 ${st.amCommentLiterals}`)
 })
 
-test('R4 豁免只有既有两种姿势:行内 brand-mail-exempt 与基线棘轮,不新增白名单目录', () => {
+test('R4 不设行内豁免:旧 brand-mail-exempt 不再放行,只保留只减不增基线棘轮,无白名单目录', () => {
   const hot = AM_CLEAN_TMPL + "\n  - name: 'mail'\n    # brand-mail-exempt: 演练\n    email_configs:\n"
-  assert.equal(r4Of(AM_TMPL_REL, hot).length, 0, '紧邻上行标记可豁免(与 R1-R3 同一识别函数)')
+  assert.equal(r4Of(AM_TMPL_REL, hot).length, 1, '旧 brand-mail-exempt 标记不再豁免')
   const v = [{ path: AM_TMPL_REL, rule: 'R4', line: 12, snippet: '' }]
   const st = gate.newStats()
   assert.equal(gate.applyBaseline(v, { [`${AM_TMPL_REL}#R4`]: 1 }, st).length, 0, '基线棘轮的 key 形态对 R4 同样生效')

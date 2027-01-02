@@ -87,12 +87,12 @@
  *   带 `html:` 的 payload 在第 416-426 行,相距 380 行)。它的传输正确性由
  *   `apps/api/tests/notify-deploy-failure.test.ts`(:291-304 断言 html 含机械风横幅)钉住,
  *   跳过条数如实计入 `brandExitSkipped` 计数,不静默。
- *   ② 行内标记 `brand-mail-exempt: <原因>`(命中行或紧邻上行;PS `#`、JS `//`、YAML `#`)。
+ *   ② 不设行内/文件级豁免标记(旧 `brand-mail-exempt` 已废除,出现不再放行)。
  *   存量走 `scripts/brand-email-channel-baseline.json`(key=`<path>#<规则>` → 容忍条数),
  *   只减不增棘轮:实发条数 ≤ 基线 → 放行并如实计数;超出 → 只把超出部分判红;基线 key
  *   归零 → 输出"余量提示"提醒下调。基线文件缺失按空基线判定(不静默放行),JSON 解析失败
  *   按脚本自身异常 exit 2。
- *   **R4 不新增第三种豁免姿势,也不新增白名单目录** —— 只复用 ② 行内标记与基线棘轮
+ *   **R4 不新增白名单目录**,只复用基线棘轮
  *   (key 形如 `monitoring/alertmanager/alertmanager.yml.tmpl#R4`),且基线**现须为空**:
  *   把 AM 旁路写进基线等于给这条通道发长期通行证,与"结构上已封死"的前提直接矛盾。
  *
@@ -159,7 +159,6 @@ const BRIDGE_URL = 'http://127.0.0.1:9096/alert'
 const AM_CONFIG_EXTS = new Set(['.yml', '.yaml', '.tmpl'])
 
 const SCANNED_EXTS = new Set(['.ps1', '.mjs', '.js', '.cjs', '.ts', '.mts'])
-const EXEMPT_RE = /brand-mail-exempt\s*:/
 const SEND_MAIL_RE = /(^|[^-\w])Send-MailMessage\b/i
 const BODY_AS_HTML_RE = /-BodyAsHtml\b/i
 const RESEND_HOST_RE = /api\.resend\.com/g
@@ -320,15 +319,7 @@ function isCommentLine(line, lang) {
   return t.startsWith('#')
 }
 
-/** 豁免标记识别:命中行本身或紧邻上行为 `brand-mail-exempt:` 注释即豁免。 */
-function isExemptAt(lines, idx) {
-  if (EXEMPT_RE.test(String(lines[idx] ?? ''))) return true
-  if (idx > 0 && EXEMPT_RE.test(String(lines[idx - 1] ?? ''))) return true
-  return false
-}
-
-/**
- * R1 前置:PS 单条调用语句抽取器。找到每个 `Send-MailMessage`,按反引号续行把逻辑语句
+/** R1 前置:PS 单条调用语句抽取器。找到每个 `Send-MailMessage`,按反引号续行把逻辑语句
  * 合并成一条(返回 1 基 startLine / endLine / text),供逐条判 `-BodyAsHtml`。
  */
 function extractSendMailStatements(lines) {
@@ -497,10 +488,6 @@ function judgeFromIdentity(rel, lines, lang, stats = newStats()) {
     const l = String(lines[i])
     if (isCommentLine(l, lang)) continue
     if (!FROM_FIELD_RE.test(l)) continue
-    if (isExemptAt(lines, i)) {
-      stats.exempted += 1
-      continue
-    }
     violations.push({
       path: norm,
       rule: 'R5',
@@ -514,7 +501,7 @@ function judgeFromIdentity(rel, lines, lang, stats = newStats()) {
 }
 
 /**
- * 单文件判定(纯函数)。stats 如实累计:judged / selfExempt / brandExitSkipped / exempted /
+ * 单文件判定(纯函数)。stats 如实累计:judged / selfExempt / brandExitSkipped /
  * resendNonEmails。返回 violations:[{ path, rule, line, snippet }]。
  */
 function judgeText(rel, text, stats = newStats()) {
@@ -545,19 +532,6 @@ function judgeText(rel, text, stats = newStats()) {
   if (norm.endsWith('.ps1') || norm.endsWith('.yml')) {
     for (const stmt of extractSendMailStatements(lines)) {
       if (BODY_AS_HTML_RE.test(stmt.text)) continue
-      let exempt = isExemptAt(lines, stmt.startIdx)
-      if (!exempt) {
-        for (let k = stmt.startIdx; k <= stmt.endIdx; k += 1) {
-          if (EXEMPT_RE.test(String(lines[k]))) {
-            exempt = true
-            break
-          }
-        }
-      }
-      if (exempt) {
-        stats.exempted += 1
-        continue
-      }
       violations.push({ path: norm, rule: 'R1', line: stmt.startLine, snippet: stmt.text })
     }
   }
@@ -568,10 +542,6 @@ function judgeText(rel, text, stats = newStats()) {
     for (const hit of findResendEndpointHits(cleaned)) {
       const i0 = hit.line - 1
       if (sendContextHasHtmlField(lines, i0)) continue
-      if (isExemptAt(lines, i0)) {
-        stats.exempted += 1
-        continue
-      }
       violations.push({ path: norm, rule: 'R2', line: hit.line, snippet: lines[i0] ?? '' })
     }
   }
@@ -584,10 +554,6 @@ function judgeText(rel, text, stats = newStats()) {
       const l = String(lines[i])
       if (isCommentLine(l, lang)) continue
       if (!SEND_ACTION_RE.test(l)) continue
-      if (isExemptAt(lines, i)) {
-        stats.exempted += 1
-        continue
-      }
       first = { line: i + 1, snippet: l }
       break
     }
@@ -596,23 +562,15 @@ function judgeText(rel, text, stats = newStats()) {
 
   // ── R3b:自拼 HTML 正文 / 手抄品牌版式(与是否引用品牌层无关,每文件至多一条) ──
   for (const hit of findLayoutCopyHits(lines, lang)) {
-    if (isExemptAt(lines, hit.idx)) {
-      stats.exempted += 1
-      continue
-    }
     violations.push({ path: norm, rule: 'R3', line: hit.line, snippet: hit.snippet })
   }
 
   // ── R4:Alertmanager 接收面(原生邮件 / IM 中转 receiver / 非 bridge 出口) ──
-  // 只判 AM 语境文件;豁免姿势与 R1-R3 完全一致(行内标记 / 基线棘轮),不新增第三种。
+  // 只判 AM 语境文件;不设行内豁免,存量只走只减不增基线棘轮。
   if (isAlertmanagerSurfacePath(norm)) {
     const { hits, commentLiterals } = scanAlertmanagerSurface(lines)
     stats.amCommentLiterals += commentLiterals
     for (const hit of hits) {
-      if (isExemptAt(lines, hit.idx)) {
-        stats.exempted += 1
-        continue
-      }
       violations.push({ path: norm, rule: 'R4', line: hit.line, snippet: hit.snippet, reason: hit.reason })
     }
   }
@@ -628,7 +586,6 @@ function newStats() {
     judged: 0,
     selfExempt: 0,
     brandExitSkipped: 0,
-    exempted: 0,
     unreadable: 0,
     amCommentLiterals: 0,
     baselineTolerated: 0,
@@ -708,8 +665,7 @@ function render(modeLabel, totalPaths, fresh, stats) {
     lines.push('     ② 确需新增模板:在 `apps/api/src/services/email-templates.ts` 加 render* 函数;')
     lines.push('     ③ 命中的是 R3b(自拼 HTML / 手抄版式):把正文改回**纯文本**交给出口')
     lines.push('        (`--message-file`),版式由 email-templates 单点渲染 —— 接了出口也不许自带一份 HTML;')
-    lines.push('     ④ 仅"确属有意纯文本且不需版式"(如对拍调试)才允许在命中行或紧邻上行加')
-    lines.push('        `brand-mail-exempt: <一句话原因>`;存量红进 ' + BASELINE_REL + '(只减不增)。')
+    lines.push('     ④ 不设行内/文件级豁免标记(旧 brand-mail-exempt 已废除);存量红进 ' + BASELINE_REL + '(只减不增)。')
     lines.push('     ⑤ 命中的是 R4(Alertmanager 接收面):infra 告警到人只有')
     lines.push(`        webhook → bridge → 品牌邮件一条路,唯一合法出口是 ${BRIDGE_URL};`)
     lines.push('        AM 原生 email_configs / smtp_* 与钉钉/飞书/企业微信中转 receiver 均已整体')
@@ -720,7 +676,6 @@ function render(modeLabel, totalPaths, fresh, stats) {
   }
   const notes = []
   if (stats.baselineTolerated > 0) notes.push(`基线放行=${stats.baselineTolerated}`)
-  if (stats.exempted > 0) notes.push(`豁免标记命中=${stats.exempted}`)
   if (stats.selfExempt > 0) notes.push(`自豁免(本门自身与测试,判据含字面量)=${stats.selfExempt}`)
   if (stats.brandExitSkipped > 0) notes.push(`品牌出口自身不判 R2/R3=${stats.brandExitSkipped}(它是版式唯一实现)`)
   if (stats.unreadable > 0) notes.push(`取不到内容=${stats.unreadable}`)
@@ -874,6 +829,11 @@ function selfTestRun() {
   // 真值(恒真)—— 已由共用出口结构封死,用例调用一字不动。
   const { t: check, report } = makeRegistrar()
   const judge = (rel, text) => judgeText(rel, text, newStats()).violations
+  // 临时仓夹具不能被调用方的审计 GIT_DIR/GIT_WORK_TREE 劫持,否则 git -C temp 会写进真实仓。
+  const oldGitDir = process.env.GIT_DIR
+  const oldGitWorkTree = process.env.GIT_WORK_TREE
+  delete process.env.GIT_DIR
+  delete process.env.GIT_WORK_TREE
 
   // ── PS 抽取器 ──
   const ps1Lines = [
@@ -900,8 +860,8 @@ function selfTestRun() {
     !judge(r1red, 'Send-MailMessage -SmtpServer $h `\n    -BodyAsHtml -Body $text').some((v) => v.rule === 'R1'),
   )
   check(
-    '6 R1 绿:紧邻上行 brand-mail-exempt 豁免',
-    !judge(r1red, '# brand-mail-exempt: 有意纯文本\nSend-MailMessage -SmtpServer $h -Body $text').some(
+    '6 R1 红:旧 brand-mail-exempt 标记不再豁免',
+    judge(r1red, '# brand-mail-exempt: 有意纯文本\nSend-MailMessage -SmtpServer $h -Body $text').some(
       (v) => v.rule === 'R1',
     ),
   )
@@ -958,8 +918,8 @@ function selfTestRun() {
       .length === 0,
   )
   check(
-    '14 R2 绿:brand-mail-exempt 标记豁免端点行',
-    !judge(
+    '14 R2 红:旧 brand-mail-exempt 标记不再豁免端点行',
+    judge(
       'x.ps1',
       psPayload.replace("Invoke-RestMethod", "# brand-mail-exempt: 灰度期纯文本\n        Invoke-RestMethod"),
     ).some((v) => v.rule === 'R2'),
@@ -1176,7 +1136,7 @@ function selfTestRun() {
       judge('scripts/doc.mjs', `// ${LAYOUT_HOT.split('\n')[3]}\nconst subject = 'x'`).length === 0,
     )
     check(
-      '41 R3b 绿:命中行紧邻上行 brand-mail-exempt 同样豁免',
+      '41 R3b 红:命中行紧邻上行旧 brand-mail-exempt 不再豁免',
       judge(
         'monitoring/y.cjs',
         [
@@ -1185,7 +1145,7 @@ function selfTestRun() {
           "const head = '<table bgcolor=\"#0A0A0C\">'",
           "const css = 'letter-spacing:3px'",
         ].join('\n'),
-      ).filter((v) => v.rule === 'R3').length === 0,
+      ).filter((v) => v.rule === 'R3').length === 1,
     )
 
     // ══ 发信动作的"派生名":bridge 自己的腿函数就叫 sendMailLeg ══
@@ -1286,8 +1246,8 @@ function selfTestRun() {
       check('53 R4 注释行:不计红(宁漏不误报)但如实计数被禁字面量 ≥4 处', res.violations.length === 0 && st.amCommentLiterals >= 4)
     }
     check(
-      '54 R4 豁免姿势未新增:命中行紧邻上行 brand-mail-exempt 同样放过',
-      r4(AM_REL, AM_CLEAN + "\n  - name: 'mail'\n    # brand-mail-exempt: 演练\n    email_configs:\n").length === 0,
+      '54 R4 红:命中行紧邻上行旧 brand-mail-exempt 不再放行',
+      r4(AM_REL, AM_CLEAN + "\n  - name: 'mail'\n    # brand-mail-exempt: 演练\n    email_configs:\n").length === 1,
     )
     check(
       '55 R4 面反向:非 Alertmanager 语境的 yml 不吃 R4(workflows 只判 R1-R3;compose/prometheus 根本不进面)',
@@ -1425,6 +1385,10 @@ function selfTestRun() {
     )
     return fail ? 1 : 0
   } finally {
+    if (oldGitDir === undefined) delete process.env.GIT_DIR
+    else process.env.GIT_DIR = oldGitDir
+    if (oldGitWorkTree === undefined) delete process.env.GIT_WORK_TREE
+    else process.env.GIT_WORK_TREE = oldGitWorkTree
     rmScratch(root, { bestEffort: true })
   }
 }
@@ -1444,8 +1408,8 @@ const HELP = [
   '判据:R1 Send-MailMessage 缺 -BodyAsHtml / R2 Resend /emails 发送上下文无 html /',
   '      R3 ops 绕过品牌层(R3a 不接品牌层;R3b 自拼 HTML 正文、手抄品牌版式) /',
   `      R4 告警接收面越界(AM 原生 email_configs·smtp_* / IM 中转 receiver / 非 ${BRIDGE_URL} 出口)`,
-  `豁免:品牌出口自身 ${BRAND_EXIT_REL} 不判 R2/R3;命中行或紧邻上行 \`brand-mail-exempt: <原因>\`;`,
-  `      存量:${BASELINE_REL}(只减不增;R4 不新增第三种豁免姿势,且基线现须为空)`,
+  `豁免:品牌出口自身 ${BRAND_EXIT_REL} 不判 R2/R3;本门不设行内/文件级豁免标记(旧 brand-mail-exempt 已废除);`,
+  `      存量:${BASELINE_REL}(只减不增;R4 不设行内豁免,且基线现须为空)`,
   `退出码:0 通过 / 1 检出未基线化违规 / 2 脚本自身异常。紧急跳过:${SKIP_ENV}=1`,
 ].join('\n')
 
@@ -1490,7 +1454,6 @@ export const __test__ = {
   isScannedPath,
   isSelfExempt,
   isBrandExitScript,
-  isExemptAt,
   isAlertmanagerSurfacePath,
   extractSendMailStatements,
   findResendEndpointHits,

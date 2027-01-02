@@ -57,11 +57,21 @@ import { parseEnvText } from './check-env-drift.mjs'
 
 const CHANNELS = Object.freeze({
   portal: { kind: 'web-form', url: 'https://developer.apkpure.com/', verified: true, automatable: false, note: '官方开发者控制台(登录墙,无公开 API);公开提交页 https://apkpure.com/submit-apk 也导向这里 ⇒ 机器不可代做' },
-  mail: { kind: 'email', to: 'developer@apkpure.com', cc: ['support@apkpure.com', 'business@apkpure.com'], verified: true, automatable: true, needs: ['appName', 'packageName', 'packageDownloadUrl(公网可直取 HTTPS)', 'developerContact', 'authorizationStatement'], note: '官方开发联系邮箱为 developer@apkpure.com(支持 support@ 与商务 business@ 抄送);--send --execute 经 Resend 投出纯文本提交请求函;What\'s new 官方公开页未列为必填,有则写入、无则省略' },
+  mail: { kind: 'email', to: 'developer@apkpure.com', cc: ['support@apkpure.com', 'business@apkpure.com'], verified: true, automatable: true, needs: ['appName', 'packageName', 'packageDownloadUrl(公网可直取 HTTPS)', 'developerContact', 'authorizationStatement'], note: '官方开发联系邮箱为 developer@apkpure.com(支持 support@ 与商务 business@ 抄送);--send --execute 经 Resend 投出含纯文本与最小 HTML 兜底的提交请求函;What\'s new 官方公开页未列为必填,有则写入、无则省略' },
   api: { kind: 'rest-api', url: null, verified: false, automatable: false, note: '公开面核不到任何 REST 上传端点 ⇒ 本器零调用,不猜 URL' },
 })
 
-/** 邮件消息(纯函数):字段缺 ⇒ 该行为空并计入 gaps,不编造内容。subject/text 分开,便于 API 投递。 */
+/** HTML 文本转义:纯文本字段表转成最小 HTML 兜底,防止字段里的尖括号/引号破坏正文结构。 */
+function escapeMailHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+}
+
+/** 最小 HTML 兜底正文:转义后原样保留字段表换行,不套告警版式、不引入布局样式。 */
+function buildMailHtml(text) {
+  return `<!doctype html><html><body><pre>${escapeMailHtml(text)}</pre></body></html>`
+}
+
+/** 邮件消息(纯函数):字段缺 ⇒ 该行为空并计入 gaps,不编造内容。subject/text/html 分开,便于 API 投递。 */
 function buildMailMessage({ listing, artifact, downloadUrl, contact, versionNotes }) {
   const notes = versionNotes ?? listing?.whatsNew ?? null
   const rows = [
@@ -80,8 +90,11 @@ function buildMailMessage({ listing, artifact, downloadUrl, contact, versionNote
   const gaps = rows.filter(([, v]) => !v).map(([k]) => k)
   const subject = `[App Submission] ${rows[0][1] ?? '<app name>'} — new version`
   const text = rows.map(([k, v]) => `${k}: ${v ?? ''}`).join('\n')
-  return { subject, text, body: `Subject: ${subject}\n\n${text}`, gaps, sendable: gaps.length === 0 }
+  const html = buildMailHtml(text)
+  return { subject, text, html, body: `Subject: ${subject}\n\n${text}`, gaps, sendable: gaps.length === 0 }
 }
+/** 提交函发信端点。 */
+const MAIL_ENDPOINT = 'https://api.resend.com/emails'
 
 /** 兼容旧调用面:只取 body/gaps/sendable(正文观感与旧版逐字一致)。 */
 function buildMailBody(args) {
@@ -90,12 +103,9 @@ function buildMailBody(args) {
 }
 
 /**
- * 提交函发信端点。守卫 81 的行内豁免说明:这是发给 APKPure 工单系统的**对外业务函件**
- * (纯文本字段表,对方按字段拉包),不是运维告警;豁免的只是「版式层」
- * (不套品牌告警模板),**发件人显示名不豁免** —— 它同样代表品牌对外形象,见 brandFrom。
+ * 发信端点说明:APKPure 工单系统的对外业务函件,字段表既发纯文本也发最小 HTML 兜底
+ * (转义后 `<pre>`,不套运维告警版式);发件人显示名同走 brandFrom,同样代表品牌对外形象。
  */
-// brand-mail-exempt: 商店提交函件是对外业务邮件(纯文本字段表),非运维告警,不套品牌模板
-const MAIL_ENDPOINT = 'https://api.resend.com/emails'
 
 /**
  * 品牌显示名。
@@ -199,7 +209,7 @@ function sendDisposition({ send = false, execute = false } = {}) {
 }
 
 /**
- * 经 Resend 官方 API 投出纯文本提交函(无 html 字段)。
+ * 经 Resend 官方 API 投出提交函(含纯文本与最小 HTML 兜底,不设行内豁免)。
  * 回执三档不得并桶:2xx+id=已发;4xx=未发出(原因点名);5xx/抛错=未判定。
  */
 async function postSubmissionMail({ transport, to = CHANNELS.mail.to, cc = CHANNELS.mail.cc, subject, text, replyTo = null, fetchImpl = fetch, endpoint = MAIL_ENDPOINT } = {}) {
@@ -211,7 +221,8 @@ async function postSubmissionMail({ transport, to = CHANNELS.mail.to, cc = CHANN
     return { status: STATUS.MISSING, detail: '发信凭据里的 From 解析不出邮箱地址 ⇒ 零调用', id: null }
   }
   const ccList = Array.isArray(cc) ? cc.filter(Boolean) : cc ? [cc] : []
-  const payload = { from: brandFromHeader, to: [to], cc: ccList, subject, text }
+  const html = buildMailHtml(text)
+  const payload = { from: brandFromHeader, to: [to], cc: ccList, subject, text, html }
   if (replyTo) payload.reply_to = [replyTo]
   let r
   try {
@@ -426,11 +437,11 @@ function selfTest() {
         const bad = mailTransportState({ env: {}, envFile: '/x/.env', exists: () => true, read: () => { throw Object.assign(new Error('eacces'), { code: 'EACCES' }) } })
         return ok.status === STATUS.FOUND && ok.value.apiKey === 're_file_key_abcdef' && bad.status === STATUS.UNJUDGED
       } },
-    { name: 'A16 投递 payload 纯文本且含直链/SHA/收件人', fn: async () => {
+    { name: 'A16 投递 payload 含纯文本与转义 HTML 且含直链/SHA/收件人', fn: async () => {
         let captured = null
         const m = buildMailMessage({ listing: { appName: '智汇AI', packageName: 'zh.ai.sq', versionName: '1.0.0', authorization: 'rights holder' }, artifact: { bytes: 1, sha256: 'deadbeef' }, downloadUrl: 'https://x/y.apk', contact: 'dev@aizhs.top', versionNotes: 'notes' })
         await postSubmissionMail({ transport: { status: STATUS.FOUND, value: { apiKey: 'k', from: 'f' } }, subject: m.subject, text: m.text, fetchImpl: async (url, opts) => { captured = { url, opts, body: JSON.parse(opts.body) }; return { status: 200, text: async () => '{"id":"i"}' } } })
-        return captured.url === MAIL_ENDPOINT && captured.body.text.includes('https://x/y.apk') && captured.body.text.includes('deadbeef') && captured.body.to[0] === 'developer@apkpure.com' && captured.body.cc.includes('support@apkpure.com') && !('html' in captured.body)
+        return captured.url === MAIL_ENDPOINT && captured.body.text.includes('https://x/y.apk') && captured.body.text.includes('deadbeef') && captured.body.html.includes('https://x/y.apk') && captured.body.html.includes('deadbeef') && captured.body.html.includes('<pre>') && captured.body.to[0] === 'developer@apkpure.com' && captured.body.cc.includes('support@apkpure.com')
       } },
     { name: 'A17 密钥库回退:env 空值不遮蔽 root resend apikey.txt;形态不合规不采用', fn: () => {
         const ok = mailTransportState({ env: {}, envFile: '/x/.env', keyFile: '/k/resend apikey.txt', exists: (p) => p === '/x/.env' || p === '/k/resend apikey.txt', read: (p) => (p === '/x/.env' ? 'RESEND_API_KEY=\nSMTP_FROM=noreply@aizhs.top\n' : 're_filekey_abcdef\n') })
@@ -448,7 +459,7 @@ function selfTest() {
   ])
 }
 
-export const __test__ = { STATUS, CHANNELS, buildMailBody, buildMailMessage, MAIL_ENDPOINT, mailTransportState, defaultMailEnvFile, defaultMailKeyFile, sendDisposition, postSubmissionMail, probeReachability, proxyEnvState, parseArgs, foldExit, existsSync, brandFrom, BRAND_FROM_NAME }
+export const __test__ = { STATUS, CHANNELS, buildMailBody, buildMailMessage, escapeMailHtml, buildMailHtml, MAIL_ENDPOINT, mailTransportState, defaultMailEnvFile, defaultMailKeyFile, sendDisposition, postSubmissionMail, probeReachability, proxyEnvState, parseArgs, foldExit, existsSync, brandFrom, BRAND_FROM_NAME }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {

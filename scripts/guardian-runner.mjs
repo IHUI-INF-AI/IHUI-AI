@@ -2597,7 +2597,7 @@ const checks = [
       '     修复的唯一正确姿势:发信一律经品牌层 —— PowerShell/CI/脚本改调',
       '     `apps/api/scripts/notify-deploy-failure.ts`(版式由 email-templates.ts 单点决定);',
       '     新增版式在 apps/api/src/services/email-templates.ts 加 render* 函数。',
-      '     确属有意的纯文本:命中行或紧邻上行加 `brand-mail-exempt: <原因>`;',
+      '     本门不设行内/文件级豁免标记(旧 brand-mail-exempt 已废除);',
       '     存量红进 scripts/brand-email-channel-baseline.json(只减不增,禁止调高)。',
       '     单独复验:node scripts/check-brand-email-channel.mjs --staged',
       '     自检:node scripts/check-brand-email-channel.mjs --self-test(61 例)',

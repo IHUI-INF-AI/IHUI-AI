@@ -106,7 +106,6 @@ const FAMILY_LIFETIME_DAYS = {
   // 只报数不判红,账面看起来是绿的。
   'arrears-single-source-exempt': 30,
   'ihui-allow-important': 90,
-  'brand-mail-exempt': 30,
   // 守门 137(名字承诺/实现兑现对账)的行内出口:豁免的是"命名没错、判据看不见"的那一类,
   // 命名债本身必须改名收口而不是靠它遮 —— 所以给最短档 30 天,到期由人工重新定性。
   'digest-name-exempt': 30,
@@ -1015,7 +1014,7 @@ function selfTest() {
   )
   ok(
     'G08 判据正则字面量里的标记同属工具面',
-    es('export const RE = /brand-mail-exempt:\\s*\\S/', 'scripts/check-brand-email-channel.mjs')[0]
+    es('export const RE = /arch-exempt:\\s*\\S/', 'scripts/check-brand-email-channel.mjs')[0]
       .toolFace === true,
   )
   // G09–G12 存档面(`.ihui-agent/archive/**` = 被逐字搬走的原文副本)。成对方向同 G01–G08:
@@ -1039,7 +1038,7 @@ function selfTest() {
   )
   ok(
     'G12 存档面的未登记族 ⇒ 不触发 E4(E4 只判被豁免侧真在用的活出口)',
-    redOf(detail(es('// brand-mail-exempt: x', '.ihui-agent/archive/y.md'))) === '',
+    redOf(detail(es('// ghost-family-exempt: x', '.ihui-agent/archive/y.md'))) === '',
   )
   // A01–A03:HEAD 现测锚点(G-174 的出口)。三条要一起读 —— A03 是 A01 的反证:同一组输入
   // 不给锚点必须红,否则 A01 的绿可能只是判据没跑起来。

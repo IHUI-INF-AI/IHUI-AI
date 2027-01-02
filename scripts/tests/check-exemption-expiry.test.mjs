@@ -170,7 +170,7 @@ test('T08 两种挂靠方式与各族拼写都能被同一判据看见(否则同
     ["a('*!important/*!ihui-allow-important:理由*/')", 'ihui-allow-important', 'inline'],
     ['// alpha-plugin-exempt: 默认色板 until 2099-01-01', 'alpha-plugin-exempt', 'prev-line'],
     ['// r7-nest-exempt: 压在图上', 'r7-nest-exempt', 'prev-line'],
-    ['// brand-mail-exempt: 演练', 'brand-mail-exempt', 'prev-line'],
+    ['// table-cell-exempt: 演练', 'table-cell-exempt', 'prev-line'],
     ['// r3-cta-exempt: 端内旧键', 'r3-cta-exempt', 'prev-line'],
     ['// rust-state-exempt: 托盘态', 'rust-state-exempt', 'prev-line'],
     ['// arch-exempt: 循环依赖 until 2099-01-01', 'arch-exempt', 'prev-line'],
@@ -751,6 +751,7 @@ test('T-FAM 已废除的豁免族不得留在登记表里', () => {
     'r7-nest-exempt',
     'handcopy-token-exempt',
     'border-ink-exempt',
+    'brand-mail-exempt',
   ])
     assert.ok(
       !fams.includes(dead),
@@ -766,6 +767,7 @@ test('T-FAM 已废除的豁免族不得留在登记表里', () => {
   assert.equal(gate.isFamilyRegistered('r7-nest-exempt'), false, '旧 R7 嵌套配对豁免已废除,必须与表同形')
   assert.equal(gate.isFamilyRegistered('handcopy-token-exempt'), false, '旧 R8 手抄色值豁免已废除,必须与表同形')
   assert.equal(gate.isFamilyRegistered('border-ink-exempt'), false, '旧 R8 墨档描边豁免已废除,必须与表同形')
+  assert.equal(gate.isFamilyRegistered('brand-mail-exempt'), false, '旧品牌邮件行内豁免已废除,必须与表同形')
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
