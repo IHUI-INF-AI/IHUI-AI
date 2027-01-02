@@ -11,7 +11,6 @@
  *  - odt / odp：解析 OpenDocument content.xml 文字，生成 docx / pptx。
  * 返回 null 表示该格式不在本地能力内或输入损坏，由上层决定是否回退 soffice。
  */
-import { deflateRawSync, inflateRawSync } from 'node:zlib'
 import * as XLSX from '@e965/xlsx'
 import PptxGenJS from 'pptxgenjs'
 import { HARMONY_PPTX_THEME_FONT, applyHarmonyPptxThemeFont } from '@ihui/shared/design/pptx-theme-fonts'
@@ -20,145 +19,11 @@ import {
   harmonyDocxDocumentRelsXml,
   harmonyDocxStylesXml,
 } from './docx-builder.js'
-import { HARMONY_EXCEL_FONT_NAME } from './excel-font.js'
+import { applyHarmonyXlsxFontPackage } from './office-xlsx-font.js'
+import { unzipOfficeBuffer, zipOfficeEntries, type ZipEntryLike } from './office-zip.js'
 
-export interface ZipEntryLike {
-  readonly name: string
-  readonly data: Buffer
-}
-
-const MAX_ZIP_TOTAL = 120 * 1024 * 1024
-
-const CRC_TABLE = (() => {
-  const table = new Uint32Array(256)
-  for (let i = 0; i < 256; i += 1) {
-    let value = i
-    for (let bit = 0; bit < 8; bit += 1) value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1
-    table[i] = value >>> 0
-  }
-  return table
-})()
-
-function crc32(data: Buffer): number {
-  let crc = 0xffffffff
-  for (const byte of data) crc = CRC_TABLE[(crc ^ byte) & 0xff]! ^ (crc >>> 8)
-  return (crc ^ 0xffffffff) >>> 0
-}
-
-/** 读取 store/deflate64 之外的常见 ZIP（method 0/8），损坏或加密返回 null。 */
-export function unzipOfficeBuffer(buf: Buffer): Map<string, Buffer> | null {
-  if (buf.length < 22) return null
-  let eocd = -1
-  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i -= 1) {
-    if (buf.readUInt32LE(i) === 0x06054b50) {
-      eocd = i
-      break
-    }
-  }
-  if (eocd < 0) return null
-  const count = buf.readUInt16LE(eocd + 10)
-  const cdOffset = buf.readUInt32LE(eocd + 16)
-  let ptr = cdOffset
-  let total = 0
-  const entries = new Map<string, Buffer>()
-  for (let i = 0; i < count; i += 1) {
-    if (ptr + 46 > buf.length || buf.readUInt32LE(ptr) !== 0x02014b50) return null
-    const flags = buf.readUInt16LE(ptr + 8)
-    if (flags & 1) return null
-    const method = buf.readUInt16LE(ptr + 10)
-    const compressedSize = buf.readUInt32LE(ptr + 20)
-    const uncompressedSize = buf.readUInt32LE(ptr + 24)
-    const nameLen = buf.readUInt16LE(ptr + 28)
-    const extraLen = buf.readUInt16LE(ptr + 30)
-    const commentLen = buf.readUInt16LE(ptr + 32)
-    const localOffset = buf.readUInt32LE(ptr + 42)
-    if (ptr + 46 + nameLen > buf.length) return null
-    const name = buf.toString('utf8', ptr + 46, ptr + 46 + nameLen)
-    ptr += 46 + nameLen + extraLen + commentLen
-    if (name.endsWith('/')) continue
-    total += uncompressedSize
-    if (total > MAX_ZIP_TOTAL) return null
-    if (localOffset + 30 > buf.length || buf.readUInt32LE(localOffset) !== 0x04034b50) return null
-    const lName = buf.readUInt16LE(localOffset + 26)
-    const lExtra = buf.readUInt16LE(localOffset + 28)
-    const start = localOffset + 30 + lName + lExtra
-    const raw = buf.subarray(start, start + compressedSize)
-    if (method === 0) entries.set(name, Buffer.from(raw))
-    else if (method === 8) {
-      try {
-        entries.set(name, inflateRawSync(raw, { maxOutputLength: MAX_ZIP_TOTAL }))
-      } catch {
-        return null
-      }
-    } else return null
-  }
-  return entries
-}
-
-/** 写出标准 ZIP（deflate 压缩），用于重建 OOXML 包。 */
-export function zipOfficeEntries(entries: ReadonlyArray<ZipEntryLike>): Buffer {
-  const locals: Buffer[] = []
-  const centrals: Buffer[] = []
-  let offset = 0
-  const dosTime = 0
-  const dosDate = ((2027 - 1980) << 9) | (1 << 5) | 1
-  for (const entry of entries) {
-    const name = Buffer.from(entry.name, 'utf8')
-    const raw = entry.data
-    const deflated = deflateRawSync(raw)
-    const useDeflate = deflated.length < raw.length
-    const body = useDeflate ? deflated : raw
-    const method = useDeflate ? 8 : 0
-    const crc = crc32(raw)
-    const local = Buffer.alloc(30 + name.length)
-    local.writeUInt32LE(0x04034b50, 0)
-    local.writeUInt16LE(20, 4)
-    local.writeUInt16LE(0x0800, 6)
-    local.writeUInt16LE(method, 8)
-    local.writeUInt16LE(dosTime, 10)
-    local.writeUInt16LE(dosDate, 12)
-    local.writeUInt32LE(crc, 14)
-    local.writeUInt32LE(body.length, 18)
-    local.writeUInt32LE(raw.length, 22)
-    local.writeUInt16LE(name.length, 26)
-    local.writeUInt16LE(0, 28)
-    name.copy(local, 30)
-    locals.push(local, body)
-
-    const central = Buffer.alloc(46 + name.length)
-    central.writeUInt32LE(0x02014b50, 0)
-    central.writeUInt16LE(20, 4)
-    central.writeUInt16LE(20, 6)
-    central.writeUInt16LE(0x0800, 8)
-    central.writeUInt16LE(method, 10)
-    central.writeUInt16LE(dosTime, 12)
-    central.writeUInt16LE(dosDate, 14)
-    central.writeUInt32LE(crc, 16)
-    central.writeUInt32LE(body.length, 20)
-    central.writeUInt32LE(raw.length, 24)
-    central.writeUInt16LE(name.length, 28)
-    central.writeUInt16LE(0, 30)
-    central.writeUInt16LE(0, 32)
-    central.writeUInt16LE(0, 34)
-    central.writeUInt16LE(0, 36)
-    central.writeUInt32LE(0, 38)
-    central.writeUInt32LE(offset, 42)
-    name.copy(central, 46)
-    centrals.push(central)
-    offset += local.length + body.length
-  }
-  const centralBuf = Buffer.concat(centrals)
-  const end = Buffer.alloc(22)
-  end.writeUInt32LE(0x06054b50, 0)
-  end.writeUInt16LE(0, 4)
-  end.writeUInt16LE(0, 6)
-  end.writeUInt16LE(entries.length, 8)
-  end.writeUInt16LE(entries.length, 10)
-  end.writeUInt32LE(centralBuf.length, 12)
-  end.writeUInt32LE(offset, 16)
-  end.writeUInt16LE(0, 20)
-  return Buffer.concat([...locals, centralBuf, end])
-}
+export { unzipOfficeBuffer, zipOfficeEntries } from './office-zip.js'
+export type { ZipEntryLike } from './office-zip.js'
 
 function escXml(text: string): string {
   return text
@@ -297,32 +162,6 @@ function convertMacroOoxml(input: Buffer, kind: 'docm' | 'xlsm' | 'pptm'): Buffe
     kept.push({ name, data: next })
   }
   return zipOfficeEntries(kept)
-}
-
-/** SheetJS 写出的 xlsx 默认仍带 Calibri/Cambria 字体；只改字体槽，保留单元格数据与数字格式。 */
-function applyHarmonyXlsxFontPackage(input: Buffer): Buffer | null {
-  const entries = unzipOfficeBuffer(input)
-  if (!entries) return null
-  const styles = entries.get('xl/styles.xml')
-  if (styles) {
-    const xml = styles.toString('utf8')
-    const patched = xml.replace(/(<fonts\b[^>]*>[\s\S]*?<\/fonts>)/, (block) =>
-      block.replace(/<name\b[^>]*\bval="[^"]*"[^>]*\/>/g, `<name val="${HARMONY_EXCEL_FONT_NAME}"/>`),
-    )
-    if (patched !== xml) entries.set('xl/styles.xml', Buffer.from(patched, 'utf8'))
-  }
-  for (const [name, data] of entries) {
-    if (!/^xl\/theme\/theme\d+\.xml$/.test(name)) continue
-    const xml = data.toString('utf8')
-    const patched = xml
-      .replace(/<a:(latin|ea|cs)\b[^>]*\/>/g, `<a:$1 typeface="${HARMONY_EXCEL_FONT_NAME}"/>`)
-      .replace(/<a:font\b([^>]*\bscript="(?:Hans|Hant)"[^>]*)\/>/g, (_match, attrs: string) => {
-        const script = /\bscript="(Hans|Hant)"/.exec(attrs)?.[1] ?? 'Hans'
-        return `<a:font script="${script}" typeface="${HARMONY_EXCEL_FONT_NAME}"/>`
-      })
-    if (patched !== xml) entries.set(name, Buffer.from(patched, 'utf8'))
-  }
-  return zipOfficeEntries([...entries.entries()].map(([name, data]) => ({ name, data })))
 }
 
 function convertSpreadsheet(input: Buffer, ext: 'xls' | 'xlsb' | 'ods'): Buffer | null {
