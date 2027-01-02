@@ -22,6 +22,11 @@ import { checkAuth } from '../plugins/auth.js'
 import { verifyAccessToken } from '@ihui/auth'
 import { fileExtOf } from '@ihui/shared/utils/file-ext'
 import { UPLOAD_AUDIO_EXTS } from '@ihui/shared/utils/upload-policy'
+import {
+  freeSpeechEngineOfModel,
+  mediaKindOfModel,
+  mediaModelUnavailableReason,
+} from '@ihui/shared/chat/media-model'
 import { success, error } from '../utils/response.js'
 import { fetchWithinDeadline, isDeadlineAbort } from '../utils/fetch-deadline.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
@@ -275,11 +280,11 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ==========================================================================
-  // 2. POST /audio/speech — TTS(免费 edge-tts 优先,无凭据也可用;DashScope 兜底)
+  // 2. POST /audio/speech — TTS(仅本地免费 Piper / Edge，零付费不回落 DashScope)
   // ==========================================================================
   // 2026-12-21:语音合成分类重新在模型选择器开放,这里把 ai-service 已有的免费
-  // edge-tts 通道(/api/voice/tts,零 key 零成本)接成第一优先;失败且配置了
-  // DASHSCOPE_API_KEY 才回落原 CosyVoice 计费链路。语音模型档不再因缺 key 整类不可用。
+  // edge-tts / Piper 通道(/api/voice/tts,零 key 零成本)接成唯一通道。
+  // 2027-01-02 零付费红线:免费通道失败时直接 502,禁止再回落 DashScope CosyVoice 计费链路。
   // 2026-10-28 DDoS P2:音频 base64 上限 ~33.3MB(zod MAX_AUDIO_BASE64_LENGTH),显式放开脱离全局 2MiB,
   // 使 zod 校验先于 Fastify 413 生效。
   server.post('/audio/speech', { bodyLimit: 34 * 1024 * 1024 }, async (request, reply) => {
@@ -289,14 +294,9 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       return
     }
     const body = parsed.data
-    const fmt = (body.response_format ?? 'mp3').toLowerCase()
-    const requestedModel = (body.model ?? '').trim().toLowerCase()
-    const isLocalFreeModel =
-      !requestedModel ||
-      requestedModel.includes('piper') ||
-      requestedModel.includes('edge') ||
-      requestedModel.includes('xiaoxiao')
-    if (!isLocalFreeModel) {
+    const requestedModel = (body.model ?? '').trim()
+    const freeEngineFromModel = requestedModel ? freeSpeechEngineOfModel(requestedModel) : 'edge'
+    if (requestedModel && !freeEngineFromModel) {
       reply
         .status(400)
         .send(
@@ -318,7 +318,7 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       longshu: 'zh-CN-YunxiNeural',
     }
     const edgeVoice = edgeVoiceMap[body.voice_id ?? ''] ?? 'zh-CN-XiaoxiaoNeural'
-    const freeEngine = body.engine ?? (requestedModel.includes('piper') ? 'piper' : 'edge')
+    const freeEngine = body.engine ?? freeEngineFromModel ?? 'edge'
     let freeError = ''
     try {
       // 2027-01-02:免费 TTS 不需要用户身份,统一走系统内部票调用 ai-service。
@@ -355,91 +355,8 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       freeError = (e as Error)?.message ?? String(e)
     }
 
-    // 2) DashScope CosyVoice 兜底(仅在配置了 key 时)
-    if (!process.env.DASHSCOPE_API_KEY) {
-      reply
-        .status(502)
-        .send(error(502, `语音合成暂不可用（免费语音通道 ${freeError || '无响应'}）`))
-      return
-    }
-    if (!requireDsKey(reply)) return
-    try {
-      await assertPaidChannelRequestAllowed(request, 'dashscope', 'cosyvoice-v2')
-    } catch (e) {
-      if (e instanceof PaidChannelNotAuthorizedError) {
-        return reply
-          .status(403)
-          .send(
-            paidChannelDeniedResponse(
-              e.providerCode ?? 'dashscope',
-              e.modelId ?? 'cosyvoice-v2',
-              e.message,
-            ),
-          )
-      }
-      throw e
-    }
-    // 官方 CosyVoice-v2 按字符计费 2 元/万字符（汉字计 2 字符）：500 字上限成本约 20 分，
-    // 对应 60 分/次定价仍保留 3 倍毛利；免费 edge-tts 通道不受此限制。
-    if (body.text.length > 500) {
-      reply.status(400).send(error(400, '付费语音合成文本最多 500 字，请缩短后重试'))
-      return
-    }
-    if (!(await ensureMediaPointsBalance(request, reply, 'cosyvoice-v2', 'audio', 1))) return
-    const parameters: Record<string, unknown> = { text_type: 'PlainText' }
-    if (body.rate) parameters.rate = body.rate
-    if (body.volume) parameters.volume = body.volume
-    if (body.pitch) parameters.pitch = body.pitch
-
-    const payload = {
-      model: 'cosyvoice-v2',
-      input: { text: body.text, voice: body.voice_id ?? 'longxiaochun' },
-      parameters,
-    }
-
-    try {
-      const resp = await fetchWithTimeout(
-        `${DASHSCOPE_BASE}/services/aigc/text2audio/audio-synthesis`,
-        { method: 'POST', headers: dsHeaders(), body: JSON.stringify(payload) },
-        120_000,
-      )
-      const contentType = resp.headers.get('content-type') ?? ''
-
-      // 音频二进制直返
-      if (contentType.includes('audio') || contentType.includes('octet-stream')) {
-        const buf = Buffer.from(await resp.arrayBuffer())
-        await chargeMediaPoints(request, 'cosyvoice-v2', 'audio', 1, request.id)
-        reply.header('Content-Type', `audio/${fmt}`)
-        reply.header('Content-Disposition', `attachment; filename="speech.${fmt}"`)
-        reply.send(buf)
-        return
-      }
-
-      // JSON 响应(可能为异步任务或错误)。G-815411:!resp.ok 在读 body 之前判;
-      // 成功分支的 abort 不再被折叠成空结果(读失败必须响,不得伪装成空数据)。
-      if (!resp.ok) {
-        await releaseMediaPointsHold(request)
-        const data = await resp.json().catch(() => ({}))
-        const msg = (data as { message?: string }).message ?? `TTS 请求失败 ${resp.status}`
-        reply.status(502).send(error(502, `语音合成失败: ${msg}`))
-        return
-      }
-      const data = await readOutboundJson(resp)
-      const output = (data as { output?: { task_id?: string; task_status?: string } }).output ?? {}
-      if (output.task_id) {
-        await chargeMediaPoints(request, 'cosyvoice-v2', 'audio', 1, request.id)
-        reply.send(success({ task_id: output.task_id, status: output.task_status ?? 'PENDING' }))
-        return
-      }
-      await releaseMediaPointsHold(request)
-      reply.status(502).send(error(502, '语音合成未返回音频数据'))
-    } catch (e) {
-      await releaseMediaPointsHold(request)
-      logOutboundFailure(request, e)
-      const msg =
-        (e as Error).name === 'AbortError' ? '语音合成超时,请缩短文本后重试' : (e as Error).message
-      reply.status(502).send(error(502, `语音合成异常: ${msg}`))
-    }
+    // 零付费红线：免费 Piper / Edge 都失败时只报不可用，绝不回落任何计费引擎。
+    reply.status(502).send(error(502, `语音合成暂不可用（免费语音通道 ${freeError || '无响应'}）`))
   })
 
   // ==========================================================================
@@ -1011,6 +928,26 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       (mimeLower.startsWith('image/') || /\.(png|jpe?g|webp|bmp|tiff?|gif)$/.test(nameLower)
         ? 'ocr'
         : 'asr')
+    const requestedRecognizeModel = (parsed.data.model ?? '').trim()
+    if (requestedRecognizeModel) {
+      const modelKind = mediaKindOfModel(requestedRecognizeModel)
+      if (modelKind !== kind) {
+        reply
+          .status(400)
+          .send(
+            error(
+              400,
+              `模型「${requestedRecognizeModel}」不属于本地${kind === 'ocr' ? '文字识别' : '语音识别'}通道，请选用对应分组的本地免费模型`,
+            ),
+          )
+        return
+      }
+      const unavailable = mediaModelUnavailableReason(kind, requestedRecognizeModel)
+      if (unavailable) {
+        reply.status(400).send(error(400, unavailable))
+        return
+      }
+    }
     const maxBytes = kind === 'ocr' ? 32 * 1024 * 1024 : 25 * 1024 * 1024
     if (record.size > maxBytes) {
       reply

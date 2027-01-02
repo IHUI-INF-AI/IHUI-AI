@@ -126,7 +126,7 @@ import { AI_AGENT_TIP_SHOWN_KEY } from '@/constants/storage'
 import { logger } from '@/utils/logger'
 import { uploadImage } from '@/utils/upload-image'
 import { mediaKindOfModel, mediaToolNameOfKind } from '@ihui/shared/chat/media-model'
-import { executeMediaModelChat } from './media-model-chat'
+import { executeMediaModelChat, type MediaChatOutcome } from './media-model-chat'
 // 模型采样参数(2026-12-07 接活):纯数据/落盘适配在 @/lib/model-config,与 RN 同口径
 import {
   applyModelConfigParam,
@@ -1492,13 +1492,39 @@ export default function ChatPage() {
             }
             scrollToBottom()
             setThinking(true)
+            const controller = new AbortController()
+            abortRef.current = controller
+            const abortedOutcome: MediaChatOutcome = {
+              status: 'error',
+              toolName,
+              args: runningArgs,
+              result: { error: '已停止生成' },
+              error: '已停止生成',
+              content: '已停止生成',
+            }
+            let detachAbort = (): void => {}
+            const abortPromise = new Promise<MediaChatOutcome>((resolve) => {
+              const onAbort = (): void => {
+                resolve(abortedOutcome)
+              }
+              if (controller.signal.aborted) {
+                onAbort()
+                return
+              }
+              controller.signal.addEventListener('abort', onAbort, { once: true })
+              detachAbort = () => controller.signal.removeEventListener('abort', onAbort)
+            })
             try {
-              const outcome = await executeMediaModelChat({
-                text,
-                model: selectedModelId,
-                kind: mediaKind,
-                files: imgsList,
-              })
+              const outcome = await Promise.race([
+                executeMediaModelChat({
+                  text,
+                  model: selectedModelId,
+                  kind: mediaKind,
+                  files: imgsList,
+                  signal: controller.signal,
+                }),
+                abortPromise,
+              ])
               setMessages((prev) =>
                 prev.map((m) => {
                   if (m.id !== mediaMsg.id) return m
@@ -1528,9 +1554,14 @@ export default function ChatPage() {
                   }
                 }),
               )
-              scrollToBottom()
             } finally {
-              setThinking(false)
+              detachAbort()
+              const ownsTurn = abortRef.current === controller || abortRef.current === null
+              if (abortRef.current === controller) abortRef.current = null
+              if (ownsTurn) {
+                setThinking(false)
+                scrollToBottom()
+              }
             }
             return
           }

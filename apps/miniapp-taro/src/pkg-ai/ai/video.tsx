@@ -18,6 +18,7 @@ import { safeDecodeURIComponent } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { resolveWebAssetUrl } from '@/utils/web-asset-url'
 import { Tappable, Button as SharedButton } from '@ihui/ui-native'
 
 type Status = 'idle' | 'pending' | 'running' | 'succeeded' | 'failed'
@@ -69,7 +70,13 @@ function extractVideoUrl(data: unknown): string {
   const obj = data as Record<string, unknown>
   for (const key of ['url', 'videoUrl', 'video_url', 'downloadUrl', 'output']) {
     const v = obj[key]
-    if (typeof v === 'string' && /^https?:\/\//.test(v)) return v
+    if (typeof v !== 'string') continue
+    const trimmed = v.trim()
+    if (!trimmed) continue
+    // 本地免费视频通道返回站内 `/uploads/...` 相对路径；只认 http(s) 会把已出片的成片误判为空。
+    if (/^https?:\/\//.test(trimmed) || trimmed.startsWith('/')) {
+      return resolveWebAssetUrl(trimmed) || trimmed
+    }
   }
   for (const key of ['result', 'data', 'output', 'metadata', 'results']) {
     const nested = obj[key]
@@ -323,7 +330,9 @@ export default function VideoPage() {
 
         {modelsLoading && !models.length ? (
           <View className="px-[24rpx] py-[24rpx]">
-            <Text className="block text-label text-muted-foreground">{t('ai.video.loadingModels')}</Text>
+            <Text className="block text-label text-muted-foreground">
+              {t('ai.video.loadingModels')}
+            </Text>
           </View>
         ) : null}
 
