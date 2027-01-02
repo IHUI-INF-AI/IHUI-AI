@@ -96,6 +96,13 @@ export { CertificateScreen } from './features/certificate/CertificateScreen'
 export { NoticeDetailSheet } from './features/message-center/NoticeDetailSheet' /** 2026-11-06 门 6 还账:会话历史共享屏此前只走深路径,barrel 补出口供 RN 薄壳直取 */
 export { ConversationHistoryScreen } from './features/chat/ConversationHistoryScreen'
 export type { ConversationHistoryGroup } from './features/chat/ConversationHistoryScreen'
+
+export {
+  ConnectorAuthCard,
+  CONNECTOR_AUTH_STATES,
+  isConnectorAuthDecisionState,
+} from './features/chat/ConnectorAuthCard'
+export type { ConnectorAuthAction, ConnectorAuthState } from './features/chat/ConnectorAuthCard'
 export { PersonalHubScreen } from './features/personal-hub/PersonalHubScreen'
 
 export { OrderScreen } from './features/order/OrderScreen'

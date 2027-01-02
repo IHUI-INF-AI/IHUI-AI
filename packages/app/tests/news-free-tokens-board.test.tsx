@@ -56,6 +56,15 @@ vi.mock('@ihui/ui-native', () => ({
     createElement('button', { onClick: p.onPress }, p.children),
   useReduceMotionEnabled: () => true,
   useDialogMaxHeightStyle: () => ({}),
+  DIALOG_HEIGHT_RATIOS: {
+    stats: 0.45,
+    standard: 0.7,
+    articleComment: 0.72,
+    businessForm: 0.78,
+    tall: 0.8,
+    extraTall: 0.85,
+    nearFull: 0.88,
+  },
   badgeBox: {},
   badgeTextStyle: {},
   AppModal: (p: { visible?: boolean; children?: ReactNode }) =>

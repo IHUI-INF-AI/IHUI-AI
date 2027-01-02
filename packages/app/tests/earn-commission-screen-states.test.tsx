@@ -57,6 +57,16 @@ vi.mock('../src/components/BackChevron', () => ({
     createElement('button', { onClick: onPress, 'data-back': '' }, 'back'),
 }))
 
+vi.mock('../src/components/MoneyNumberText', () => ({
+  MoneyNumberText: ({
+    value,
+    format,
+  }: {
+    value?: number
+    format: (value: number | undefined) => string
+  }) => createElement('span', null, format(value)),
+}))
+
 vi.mock('../src/components/ScreenStates', async () => {
   const { screenStatesMock } = await import('./helpers/screen-states-mock')
   return screenStatesMock({
