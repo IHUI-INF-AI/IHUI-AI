@@ -6417,7 +6417,7 @@ function Invoke-RenameFastForward {
             $tipHash = (& git -C $Root rev-parse "$($Tip):$rel" 2>&1 | Out-String).Trim()
             if ($nowHash -ne $tipHash) {
                 & git -C $Root cat-file -e $nowHash 2>$null
-                if ($LASTEXITCODE -ne 0) {
+                if ($LASTEXITCODE -ne 0 -and -not (Test-GeneratedArtifact -Rel $rel -Abs $abs)) {
                     Log "FF-RENAME 拒绝覆盖(内容不在本仓历史中,可能是真人在写): $rel"
                     return $false
                 }
@@ -6484,11 +6484,25 @@ function Invoke-RenameFastForward {
 #   ② 工作区内容 == 本路径近 30 个历史提交里的某个旧 blob(旧版本副本 ⇒ 逐字节备份后写回 tip);
 #   ③ 其余(本仓历史里查不到 = 可能真有人在写)⇒ 一个都不碰,照旧 BLOCKED-WIP。
 # 只动 blockers(= 脏 ∩ 本次要更新),绝不改 HEAD、不碰无关脏文件。
+# 2027-01-02 ④:自动生成的产物(路径 *.generated.* 或文件头带生成器标记)的字节由生成器从源码算出,
+# 陈旧副本不在任何历史提交里是常态,不是"真人在写的手工内容" ⇒ 同 ② 一样备份后对齐到 tip。
+# 实测 2027-01-02 09:21-09:26 连续 5 轮被 ui-routes.generated.ts 的旧生成物挡死在 ③(未复原)。
+function Test-GeneratedArtifact {
+    param([string]$Rel, [string]$Abs)
+    if ($Rel -match '\.generated\.(ts|tsx|js|jsx|mjs|cjs|json)$') { return $true }
+    if ($Abs -and (Test-Path -LiteralPath $Abs)) {
+        try {
+            $text = [System.IO.File]::ReadAllText($Abs)
+            if ($text -match 'IHUI-GEN-PIN-BEGIN|自动生成，请勿手改|@generated|DO NOT EDIT') { return $true }
+        } catch {}
+    }
+    return $false
+}
 function Invoke-StaleCopyRecovery {
     param([string[]]$Blockers, [string]$Tip)
     $stamp = Get-Date -Format 'yyyyMMddHHmmss'
     $bakDir = Join-Path $Root ".ihui-agent/tmp/stale-copy-recovery/$stamp"
-    $recovered = 0; $sameTip = 0; $unknown = @()
+    $recovered = 0; $sameTip = 0; $unknown = @(); $genAligned = 0
     foreach ($rel in $Blockers) {
         $lsOut = (& git -C $Root ls-tree $Tip -- $rel 2>$null | Out-String).Trim()
         if ($lsOut -notmatch '^(\d+) blob ([0-9a-f]{40})') { $unknown += $rel; continue }
@@ -6506,7 +6520,11 @@ function Invoke-StaleCopyRecovery {
             $b = (& git -C $Root rev-parse "${c}:${rel}" 2>$null | Out-String).Trim()
             if ($b -and $b -eq $nowHash) { $isOld = $true; break }
         }
-        if (-not $isOld) { $unknown += $rel; continue }
+        $isGen = $false
+        if (-not $isOld) {
+            $isGen = Test-GeneratedArtifact -Rel $rel -Abs $abs
+            if (-not $isGen) { $unknown += $rel; continue }
+        }
         try {
             New-Item -ItemType Directory -Path $bakDir -Force | Out-Null
             Copy-Item -LiteralPath $abs -Destination (Join-Path $bakDir ($rel -replace '[\\/:]', '_')) -Force
@@ -6517,15 +6535,15 @@ function Invoke-StaleCopyRecovery {
         if (-not (Test-Path -LiteralPath $tmp)) { $unknown += $rel; continue }
         try { [System.IO.File]::Move($tmp, $abs, $true) } catch { $unknown += $rel; continue }
         & git -C $Root update-index --cacheinfo "$mode,$tipHash,$rel" 2>&1 | Out-Null
-        if ($LASTEXITCODE -eq 0) { $recovered++ } else { $unknown += $rel }
+        if ($LASTEXITCODE -eq 0) { if ($isGen) { $genAligned++ } else { $recovered++ } } else { $unknown += $rel }
     }
     if ($unknown.Count -gt 0) {
         Log "STALE-COPY 未复原 $($unknown.Count) 个(内容不是历史旧版本,可能是真人在写):$(($unknown | Select-Object -First 5) -join ' | ')"
     }
-    if ($recovered -gt 0 -or $sameTip -gt 0) {
-        Log "STALE-COPY 已对齐 $recovered 个旧版本副本到 tip(逐文件备份在 $bakDir),另 $sameTip 个内容本就等于 tip 只补 index"
+    if ($recovered -gt 0 -or $sameTip -gt 0 -or $genAligned -gt 0) {
+        Log "STALE-COPY 已对齐 $recovered 个旧版本副本到 tip(逐文件备份在 $bakDir),另 $sameTip 个内容本就等于 tip 只补 index,另 $genAligned 个自动生成产物旧副本已备份并改回 tip 版"
     }
-    return ($unknown.Count -eq 0 -and ($recovered + $sameTip) -gt 0)
+    return ($unknown.Count -eq 0 -and ($recovered + $sameTip + $genAligned) -gt 0)
 }
 
 # 2027-01-01:先清「git 已删、磁盘残留」的未跟踪旧版本尸体(不挡 merge,却会被扫工作树的构建守门命中)。

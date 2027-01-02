@@ -280,7 +280,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
   }, [menu.visible, closeMenu])
 
   return (
-    <div
+    <TapTarget asChild><div
       ref={containerRef}
       className={cn('relative space-y-0.5 rounded-lg bg-card p-1.5', className)}
       data-testid={testId ?? 'subagent-task-tree'}
@@ -560,7 +560,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
           </Button>
         </div>
       )}
-    </div>
+    </div></TapTarget>
   )
 })
 

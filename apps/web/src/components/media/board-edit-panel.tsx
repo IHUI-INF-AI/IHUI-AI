@@ -429,7 +429,7 @@ export function BoardEditPanel({
         </Button>
       </div>
 
-      <div
+      <TapTarget asChild><div
         className="relative min-h-64 overflow-auto rounded-md border border-line-container bg-muted-soft"
         data-testid="board-canvas"
         onPointerMove={handlePointerMove}
@@ -498,7 +498,7 @@ export function BoardEditPanel({
             </div></TapTarget>
           ))}
         </div>
-      </div>
+      </div></TapTarget>
 
       <div className="grid min-h-0 flex-1 grid-cols-[200px_1fr] gap-3 overflow-hidden">
         <div className="flex min-h-0 flex-col gap-1 overflow-y-auto rounded-md border border-line-container p-2">
