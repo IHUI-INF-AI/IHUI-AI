@@ -13,6 +13,18 @@
       "reason": "Android 侧包中转缓存:publish-mobile-apk-from-release.mjs 每次发布把最新 APK 落到 .ihui-agent/tmp/android-apk-relay/ihui-ai-latest.apk(73MB,每次发布重写同一路径),它是『当前可下载的那一版』,删了等于撤掉下载入口;与 ios-ipa-relay/ihui-ai-latest.ipa 同型。",
       "owner": "发布席(android 包中转腿)",
       "reviewBy": "2027-01-31"
+    },
+    {
+      "rel": "craft-feishu-20261229/",
+      "reason": "飞书客户端对标取证(2026-12-29)的 craft-anything 证据原件与脚本工作目录(111MB):docs/benchmark-evidence/2026-12/feishu-office-20261229/README.md 明确写「项目目录 .ihui-agent/tmp/craft-feishu-20261229/feishu.cany(证据原件留本机;66MB 的 evidence bundle 不入库)」,目录内 evidence-show.json 与 feishu.cany/evidence/** 为引用中的 Evidence 原件,清理会断证据链。",
+      "owner": "知识库/办公对标席(2026-12-29)",
+      "reviewBy": "2027-04-01"
+    },
+    {
+      "rel": "feishu-benchmark-20261226/",
+      "reason": "飞书三端(飞书/豆包/即时通讯)能力对标 2026-12-26 的取证产物(195MB,30 文件):dola-lark-map / doubao-feishu-map / messenger-vc-map 与 proj-*/evidence 是 docs/benchmark-evidence/2026-12 的原始证据来源,属证据件而非常规临时物。",
+      "owner": "知识库/办公对标席(2026-12-26)",
+      "reviewBy": "2027-04-01"
     }
   ]
 }
