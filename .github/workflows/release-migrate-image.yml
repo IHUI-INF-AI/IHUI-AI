@@ -1,0 +1,63 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+name: Release Migrate Image
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-migrate-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish-migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Resolve image tags
+        id: vars
+        run: |
+          VERSION=$(node -p "require('./app-version.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "sha=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Check Dockerfile build context
+        run: node scripts/check-dockerfile-copy-paths.mjs
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push migrate image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: ./deploy/docker/Dockerfile.migrate
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/ihui-inf-ai/ihui-migrate:latest
+            ghcr.io/ihui-inf-ai/ihui-migrate:${{ steps.vars.outputs.version }}
+            ghcr.io/ihui-inf-ai/ihui-migrate:${{ steps.vars.outputs.sha }}
+          cache-from: type=gha,scope=ihui-migrate
+          cache-to: type=gha,mode=max,scope=ihui-migrate
+
+      - name: Summary
+        run: |
+          echo "### 迁移工具镜像已推送" >> "$GITHUB_STEP_SUMMARY"
+          echo "镜像: \`ghcr.io/ihui-inf-ai/ihui-migrate:${{ steps.vars.outputs.version }}\`" >> "$GITHUB_STEP_SUMMARY"
