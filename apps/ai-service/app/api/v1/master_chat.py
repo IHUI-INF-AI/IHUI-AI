@@ -18,6 +18,8 @@ import hashlib
 import json
 import logging
 import re
+import shutil
+import subprocess
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -1410,6 +1412,213 @@ def _alert_names_from_title(title: str) -> list[str]:
     return names
 
 
+def _alert_recheck_state_dir() -> Path:
+    return Path(_alert_triage_project_root()) / ".ihui-agent" / "state"
+
+
+def _read_recheck_json(path: Path) -> Any | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except Exception:  # noqa: BLE001 -- 状态读取失败按未判定处理
+        return None
+
+
+def _read_recheck_last_jsonl(path: Path) -> dict[str, Any] | None:
+    try:
+        with path.open("rb") as fh:
+            fh.seek(0, 2)
+            size = fh.tell()
+            fh.seek(max(0, size - 262144))
+            tail = fh.read().decode("utf-8", errors="ignore")
+        for line in reversed(tail.splitlines()):
+            line = line.strip()
+            if not line:
+                continue
+            obj = json.loads(line)
+            if isinstance(obj, dict):
+                return obj
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _read_recheck_log_tail(path: Path, max_bytes: int = 600_000) -> list[str]:
+    try:
+        with path.open("rb") as fh:
+            fh.seek(0, 2)
+            size = fh.tell()
+            fh.seek(max(0, size - max_bytes))
+            return fh.read().decode("utf-8", errors="ignore").splitlines()
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _find_recheck_node() -> str | None:
+    for cand in (
+        shutil.which("node"),
+        shutil.which("node.exe"),
+        r"C:\DevEnv\runtimes\node22-lts\node.exe",
+        r"C:\DevEnv\runtimes\node\node.exe",
+    ):
+        if cand and Path(cand).is_file():
+            return cand
+    return None
+
+
+def _run_recheck_node_script(rel_path: str, args: list[str], timeout: int = 20) -> tuple[int, str] | None:
+    node = _find_recheck_node()
+    root = Path(_alert_triage_project_root())
+    script = root / rel_path
+    if not node or not script.is_file():
+        return None
+    try:
+        proc = subprocess.run(
+            [node, str(script), *args],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
+        return proc.returncode, proc.stdout or proc.stderr or ""
+    except Exception:  # noqa: BLE001 -- 复核脚本不可用按未判定处理
+        return None
+
+
+def _parse_recheck_json(stdout: str) -> dict[str, Any] | None:
+    try:
+        start = stdout.find("{")
+        end = stdout.rfind("}")
+        if start >= 0 and end > start:
+            obj = json.loads(stdout[start : end + 1])
+            return obj if isinstance(obj, dict) else None
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _email_alert_live_state(title: str, alert_source: str, alert_id: str) -> tuple[str, str] | None:
+    """对已知邮箱告警族现读状态，返回 (resolved|active, 证据)；无法判定返回 None。
+
+    解决旧逻辑只能靠模型读工具、证据不足就永久挂在“需人工确认”的问题：这里直接读取
+    各巡检器已落盘的状态或现跑其只读判据脚本，当前已恢复的告警可以确定性收口。
+    """
+    t = title or ""
+    src = (alert_source or "").lower()
+    aid = alert_id or ""
+    state_dir = _alert_recheck_state_dir()
+    if "account-drift" in aid or "account-watch" in src or "[IHUI 账号]" in t:
+        last = _read_recheck_last_jsonl(state_dir / "account-drift.jsonl")
+        if last:
+            if last.get("state") == "ok" and not last.get("addedAll"):
+                return "resolved", f"账号漂移巡检最新状态 ok（{last.get('reason') or '与基线一致'}）"
+            if last.get("addedAll") or last.get("state") not in ("ok", None):
+                return "active", f"账号漂移巡检最新状态 {last.get('state')}，新增 {len(last.get('addedAll') or [])} 条"
+        return None
+    if "host-watch" in src or "主机侧新增发现" in t:
+        obj = _read_recheck_json(state_dir / "host-triage.json") or {}
+        counts = obj.get("counts") or {}
+        high = int(counts.get("high") or 0)
+        c2 = int(counts.get("c2") or 0)
+        webshell = int(counts.get("webshell") or 0)
+        if obj.get("verdict") == "clean" and high == 0 and c2 == 0 and webshell == 0:
+            return "resolved", "主机侧巡检最新 verdict=clean（high=0 / c2=0 / webshell=0）"
+        if high or c2 or webshell:
+            return "active", f"主机侧巡检仍见 high={high} c2={c2} webshell={webshell}"
+        return None
+    if "scheduler-health" in src or ("调度" in t and "失效" in t) or "[IHUI 调度]" in t:
+        confirm = _read_recheck_json(state_dir / "scheduler-health-confirm.json") or {}
+        try:
+            count = int(confirm.get("count") or 0)
+        except Exception:  # noqa: BLE001
+            count = -1
+        if count == 0 and not confirm.get("names"):
+            return "resolved", "调度健康确认最新 count=0 / names=[]"
+        last = _read_recheck_last_jsonl(state_dir / "scheduler-health.jsonl") or {}
+        if last.get("state") == "ok" and not last.get("breaches"):
+            return "resolved", f"调度健康巡检最新 state=ok（{last.get('reason') or '无失效'}）"
+        if last.get("breaches"):
+            return "active", f"调度健康巡检最新 breaches={len(last.get('breaches') or [])} 条"
+        return None
+    if "下载栏运行期真值判红" in t:
+        res = _run_recheck_node_script("scripts/check-downloads-live-health.mjs", ["--json"], timeout=25)
+        if res:
+            obj = _parse_recheck_json(res[1]) or {}
+            state = str(obj.get("state") or "")
+            if state == "ok":
+                return "resolved", "下载栏八端健康巡检现读 state=ok（findings=0）"
+            if state == "red":
+                return "active", f"下载栏八端健康巡检现读 state=red（findings={len(obj.get('findings') or [])}）"
+        return None
+    if "自开发发起腿不健康" in t:
+        obj = _read_recheck_json(state_dir / "autonomy-leg-health-last.json") or {}
+        verdict = str(obj.get("verdict") or "")
+        if verdict == "ok":
+            return "resolved", f"发起腿健康巡检最新 verdict=ok（{str(obj.get('summary') or '')[:80]}）"
+        if verdict == "drift":
+            return "active", "发起腿健康巡检最新 verdict=drift"
+        return None
+    if "服务已停但按台账不得自动重启" in t:
+        res = _run_recheck_node_script("scripts/heal-unresponsive-services.mjs", ["--json"], timeout=35)
+        if res:
+            obj = _parse_recheck_json(res[1]) or {}
+            counts = obj.get("counts") or {}
+            try:
+                offlist = int(counts.get("offlist") or 0)
+            except Exception:  # noqa: BLE001
+                offlist = -1
+            if offlist == 0:
+                return "resolved", f"服务自愈巡检最新名单外故障 0 台（expectedStopped={counts.get('expectedStopped')}）"
+            if offlist > 0:
+                return "active", f"服务自愈巡检仍有名单外故障 {offlist} 台"
+        return None
+    if "安卓官网正式包已下载但发布没收口" in t or "安卓正式包中继" in t:
+        last = ""
+        for line in _read_recheck_log_tail(state_dir / "git-guardian.log"):
+            if "安卓正式包中继" in line or "安卓官网正式包已下载" in line:
+                last = line
+        if last:
+            if "✅ 安卓正式包中继" in last:
+                return "resolved", "安卓正式包中继最近一轮巡检已收口（✅ 下载/对账/发布链已完成）"
+            if "❌" in last:
+                return "active", "安卓正式包中继最近一轮巡检仍判红"
+        return None
+    if "push-channel" in aid or "push-channel" in t:
+        try:
+            proc = subprocess.run(
+                ["git", "-C", str(Path(_alert_triage_project_root())), "rev-list", "--left-right", "--count", "HEAD...refs/remotes/origin/main"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=8,
+            )
+            if proc.returncode == 0:
+                parts = proc.stdout.strip().split()
+                if len(parts) >= 2:
+                    ahead, behind = int(parts[0]), int(parts[1])
+                    if ahead == 0 and behind == 0:
+                        return "resolved", "git HEAD 与 origin/main 已对齐（无未推送提交）"
+                    if ahead > 0:
+                        return "active", f"本地仍有 {ahead} 个未推送提交，推送通道仍被阻塞"
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+    if "生产依赖出现未豁免" in t:
+        res = _run_recheck_node_script("scripts/check-prod-dep-advisories.mjs", ["--json"], timeout=25)
+        if res:
+            rc, out = res
+            obj = _parse_recheck_json(out) or {}
+            red = obj.get("red") or []
+            if rc == 0 and not red:
+                return "resolved", "生产依赖审计现读 clean（未豁免 critical/high 0 条）"
+            if rc == 1 or red:
+                return "active", f"生产依赖审计仍红（未豁免 critical/high {len(red)} 条）"
+        return None
+    return None
+
+
 _ALERT_TRIAGE_OUTCOME_RE = re.compile(
     r"(?:处置结论|处置状态|处理结论)\s*[:：]\s*([^\n\r]{1,80})"
 )
@@ -1661,6 +1870,39 @@ async def _run_master_alert_triage(
                         "表明该告警已恢复/清除。\n处置结论：已自愈"
                     )
                     outcome, resolved = "self_healed", True
+        if not is_alertbridge:
+            try:
+                email_state = await asyncio.to_thread(
+                    _email_alert_live_state, title, alert_source, alert_id or alert_key
+                )
+            except Exception:  # noqa: BLE001 -- 现读复核失败不阻断原处置结论
+                email_state = None
+            if email_state:
+                live_state, live_evidence = email_state
+                if live_state == "resolved" and outcome in ("needs_human", "unknown"):
+                    logger.info(
+                        "[master-alert-triage] 邮箱告警现读复核已恢复，自动收口为已自愈 alert=%s evidence=%s",
+                        alert_key,
+                        live_evidence,
+                    )
+                    final_text = (
+                        f"{final_text}\n\n"
+                        f"系统核验补充：{live_evidence}，现场已恢复/清除。\n"
+                        "处置结论：已自愈"
+                    )
+                    outcome, resolved = "self_healed", True
+                elif live_state == "active" and outcome in ("self_healed", "false_positive"):
+                    logger.warning(
+                        "[master-alert-triage] 邮箱告警现读复核仍活动，拒绝自愈/误报结论 alert=%s evidence=%s",
+                        alert_key,
+                        live_evidence,
+                    )
+                    final_text = (
+                        f"{final_text}\n\n"
+                        f"系统核验补充：{live_evidence}，告警条件仍存在，不能判定为已自愈或误报。\n"
+                        "处置结论：需人工确认"
+                    )
+                    outcome, resolved = "needs_human", False
         if (
             outcome == "needs_human"
             and is_deploy_alert

@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -3797,6 +3798,7 @@ async def test_run_master_alert_triage_marks_inconclusive_report_as_needs_human(
     monkeypatch.setattr(module, "_run_master_bounded_tool_task", fake_bounded)
     monkeypatch.setattr(module, "notify_master", fake_notify)
     monkeypatch.setattr(module.memory_store, "add", fake_state_add)
+    monkeypatch.setattr(module, "_email_alert_live_state", lambda *_args: None)
 
     key = "user-1:email:inconclusive-1"
     try:
@@ -3875,3 +3877,98 @@ async def test_run_master_alert_triage_rejects_garbage_without_verdict(
     finally:
         module._ALERT_TRIAGE_FAILURE_COUNTS.pop(key, None)
         module._ALERT_TRIAGE_RUNNING.discard(key)
+
+
+def test_email_alert_live_state_reads_account_and_host_state(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.api.v1 import master_chat as module
+
+    state = tmp_path / ".ihui-agent" / "state"
+    state.mkdir(parents=True)
+    (state / "account-drift.jsonl").write_text(
+        json.dumps({"state": "ok", "addedAll": [], "reason": "9 条与基线一致"}) + "\n",
+        encoding="utf-8",
+    )
+    (state / "host-triage.json").write_text(
+        json.dumps({"verdict": "clean", "counts": {"high": 0, "c2": 0, "webshell": 0}}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(module, "_alert_triage_project_root", lambda: str(tmp_path))
+    acc = module._email_alert_live_state(
+        "[IHUI 账号] breach — 2 条新增", "ihui/account-watch", "account-drift-breach"
+    )
+    host = module._email_alert_live_state(
+        "主机侧新增发现 — production", "ihui/host-watch", "host-triage-new"
+    )
+    assert acc and acc[0] == "resolved" and "账号漂移" in acc[1]
+    assert host and host[0] == "resolved" and "verdict=clean" in host[1]
+
+
+@pytest.mark.asyncio
+async def test_run_master_alert_triage_email_recheck_overrides_needs_human(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api.v1 import master_chat as module
+
+    captured_notify: dict[str, Any] = {}
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, _explicit: str | None) -> str:
+        return "test-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def fake_chat(**_kwargs: Any) -> object:
+        return object()
+
+    async def fake_clear(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    async def fake_add(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        captured_notify.update(kwargs)
+        return {"ok": True}
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+    monkeypatch.setattr(module.memory_store, "add", fake_add)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "故障判断：证据不足\n处置结论：需人工确认"},
+    )
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(
+        module,
+        "_email_alert_live_state",
+        lambda *_args: ("resolved", "账号漂移巡检最新状态 ok（9 条与基线一致）"),
+    )
+
+    key = "email:account-drift-breach"
+    module._ALERT_TRIAGE_RUNNING.add(f"user-1:{key}")
+    try:
+        await module._run_master_alert_triage(
+            user_id="user-1",
+            alert_key=key,
+            title="[IHUI 账号] breach — 2 条新增",
+            text="正文",
+            severity="critical",
+            alert_source="ihui/account-watch",
+            alert_id="account-drift-breach",
+            user_role=1,
+        )
+        assert captured_notify["metadata"]["outcome"] == "self_healed"
+        assert captured_notify["metadata"]["resolved"] is True
+        assert "系统核验补充" in captured_notify["text"]
+        assert captured_notify["text"].strip().splitlines()[-1] == "处置结论：已自愈"
+    finally:
+        module._ALERT_TRIAGE_RUNNING.discard(f"user-1:{key}")
