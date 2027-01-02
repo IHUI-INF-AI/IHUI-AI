@@ -157,6 +157,26 @@ describe('ods/xls 写回样式保留', () => {
     expect(unmergedBook.Sheets['数据']?.['B1']?.v).toBe('恢复')
   })
 
+  it('ODS 多行多列合并与同表多个合并同时原地写回并保留样式', async () => {
+    const original = await makeStyledOds()
+    const output = await patchSheetJsWorkbook(original, 'ods', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [{ sheet: '数据', ref: 'A2', input: { kind: 'string', value: '合并锚点' } }],
+      merges: [{ sheet: '数据', merges: ['A2:B3', 'C1:C3'] }],
+    })
+    expect(output).not.toBeNull()
+    const content = await readOdsContent(output!)
+    expect(content).toContain('合并锚点')
+    expect(content).toContain('table:number-columns-spanned="2"')
+    expect(content).toContain('table:number-rows-spanned="2"')
+    expect(content).toContain('table:number-rows-spanned="3"')
+    expect(content).toContain('#ff0000')
+    expect(content).toContain('fo:font-weight="bold"')
+    expect(content).toContain('style:name="ce1"')
+    const book = XLSX.read(output!, { type: 'array', cellDates: true })
+    expect(book.Sheets['数据']?.['A2']?.v).toBe('合并锚点')
+  })
+
   it('xls 写回保留编辑与未编辑单元格的数字格式（字体/填充等样式为 SheetJS 社区版边界）', async () => {
     const sheet = XLSX.utils.aoa_to_sheet([['姓名', '分数'], ['张三', 0.86], ['李四', 0.42]])
     sheet['B2']!.z = '0.00%'
