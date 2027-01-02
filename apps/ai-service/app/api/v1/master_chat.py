@@ -1650,6 +1650,17 @@ def _email_alert_live_state(title: str, alert_source: str, alert_id: str) -> tup
             if state:
                 return "active", f"服务配置面现读 {state}"
         return None
+    if "守护代码比进程新" in t or "守护自陈述版本" in t:
+        last = ""
+        for line in _read_recheck_log_tail(state_dir / "git-guardian.log"):
+            if "守护自陈述版本:" in line:
+                last = line
+        if last:
+            if "✅ ok" in last:
+                return "resolved", "守护自陈述版本最新检查 ok，当前进程已加载最新代码"
+            if "STALE" in last:
+                return "active", "守护自陈述版本最新仍为 STALE（旧进程未加载最新代码）"
+        return None
     if "PgSlowQuery" in t or "PgVerySlowQuery" in t or "PostgreSQL 查询延迟" in t:
         try:
             import urllib.parse
