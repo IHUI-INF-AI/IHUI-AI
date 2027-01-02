@@ -101,6 +101,10 @@ _NEVER_PUBLIC_ROOTS: tuple[str, ...] = ("/api/mcp", "/api/agents", "/api/rules",
 _NEVER_PUBLIC_EXACT: tuple[str, ...] = (
     "/api/admin/news/trigger-refresh",
     "/api/admin/news/scheduler-status",
+    # 2027-01-02:生产 .env 仍把 /api/voice/tts 放在公开名单里,中间件跳过解析后,
+    # 路由层 require_request_user_id 对任何 Bearer(含后台系统票)都判 401,免费语音
+    # 合成整条链路恒 502。该端点需 JWT 保护(不再匿名暴露 TTS),配置里写了也强制剔除。
+    "/api/voice/tts",
 )
 
 # 会让整条鉴权链失效的兜底放行写法
