@@ -49,7 +49,7 @@ C_DIVIDER  = '#D1D5DB'
 C_BORDER   = '#E5E7EB'
 C_GRAY_BG  = '#F3F4F6'
 C_GRAY_BG2 = '#F9FAFB'
-FONT = "'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif"
+FONT = "'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif"
 
 LEAF = '<span leaf=""><br></span>'
 
@@ -506,7 +506,7 @@ def md_to_moyu_green_html(md_text: Any, cover: dict[str, Any] | None = None, tit
     title = title or ''
     digest = digest or ''
     out = []
-    out.append('<section style="max-width:677px;margin:0 auto;background:#ffffff;font-family:\'HarmonyOS Sans SC UI\',\'HarmonyOS Sans SC\',\'PingFang SC\',\'Microsoft YaHei\',sans-serif;color:#374151;line-height:1.75;letter-spacing:0.5px;overflow-x:hidden;">')
+    out.append('<section style="max-width:677px;margin:0 auto;background:#ffffff;font-family:\'HarmonyOS Sans SC\',\'PingFang SC\',\'Microsoft YaHei\',sans-serif;color:#374151;line-height:1.75;letter-spacing:0.5px;overflow-x:hidden;">')
     out.append('<section style="margin:0 0 32px;background:#fff;border:1.5px solid rgba(5,150,105,0.15);border-radius:20px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.06);width:100%;">')
     out.append('<section style="padding:32px 28px 28px;">')
     # 眉题 (从 md 第一行 # 标题后提取,不存在则不渲染,不再用删除线占位)

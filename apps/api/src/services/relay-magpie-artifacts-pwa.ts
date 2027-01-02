@@ -11,9 +11,9 @@ import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
 import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
 
-// 离线兜底页无法访问站内字体:内嵌由项目 HarmonyOS Sans SC 抽出的离线页字符子集,零外网也显示项目字体。
+// 离线兜底页无法访问站内字体:内嵌项目完整官方 HarmonyOS Sans SC Regular 字库（29063 码位、20902 汉字），零外网也显示项目字体，不再使用字符子集。
 const OFFLINE_FONT_B64 = readFileSync(
-  fileURLToPath(new URL('../assets/fonts/HarmonyOS_Sans_SC_OfflineSubset.ttf', import.meta.url)),
+  fileURLToPath(new URL('../assets/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2', import.meta.url)),
 ).toString('base64')
 
 const ARTIFACT_PWA_ICON_SIZES = [192, 512] as const
@@ -219,7 +219,7 @@ export function artifactAppWorkerJs(id: string, title: string): string {
       '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
       `<title>${safeTitle || safeId}</title>`,
-      `<style>@font-face{font-family:'HarmonyOS Sans SC UI';src:url(data:font/ttf;base64,${OFFLINE_FONT_B64}) format('truetype');font-weight:400;font-style:normal;font-display:swap}html{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.6 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}main{text-align:center;padding:24px}</style>`,
+      `<style>@font-face{font-family:'HarmonyOS Sans SC';src:url(data:font/woff2;base64,${OFFLINE_FONT_B64}) format('woff2');font-weight:400;font-style:normal;font-display:swap}html{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.6 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}main{text-align:center;padding:24px}</style>`,
       '</head><body><main><h1>暂时连不上 Magpie</h1><p>这个应用需要本机的 Magpie 在运行，3 秒后会自动重试。</p></main>',
       '<script>setTimeout(function(){location.reload()},3000)</script></body></html>',
     ].join(''),

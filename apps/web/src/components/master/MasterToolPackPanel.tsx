@@ -37,6 +37,11 @@ function schemaText(schema: ToolPackToolSchema | undefined): string {
   })
 }
 
+type PendingToolPackCall = {
+  tool: string
+  args: Record<string, unknown>
+}
+
 export function MasterToolPackPanel({
   onClose,
   className,
@@ -61,15 +66,22 @@ export function MasterToolPackPanel({
   const [callTool, setCallTool] = React.useState('')
   const [callArgs, setCallArgs] = React.useState('{}')
   const [callConfirming, setCallConfirming] = React.useState(false)
+  const [pendingCall, setPendingCall] = React.useState<PendingToolPackCall | null>(null)
   const [callRunning, setCallRunning] = React.useState(false)
   const [callError, setCallError] = React.useState('')
   const [callResult, setCallResult] = React.useState<ToolPackCallResult | null>(null)
+  const listSeq = React.useRef(0)
+  const searchSeq = React.useRef(0)
+  const schemaSeq = React.useRef(0)
+  const callSeq = React.useRef(0)
 
   const loadList = React.useCallback(async () => {
+    const seq = ++listSeq.current
     setListLoading(true)
     setListError('')
     try {
       const result = await callMasterToolPack<ToolPackListResult>({ action: 'list' })
+      if (seq !== listSeq.current) return
       const entries = Object.entries(result.packs ?? {}).map(([name, info]) => ({
         name,
         count: Number(info?.count ?? 0),
@@ -78,9 +90,10 @@ export function MasterToolPackPanel({
       setPacks(entries)
       setTotalCount(typeof result.all?.count === 'number' ? result.all.count : null)
     } catch (cause) {
+      if (seq !== listSeq.current) return
       setListError(toolPackErrorText(cause, t('loadFailed')))
     } finally {
-      setListLoading(false)
+      if (seq === listSeq.current) setListLoading(false)
     }
   }, [t])
 
@@ -91,31 +104,39 @@ export function MasterToolPackPanel({
   const runSearch = async () => {
     const text = query.trim()
     if (!text || searching) return
+    const seq = ++searchSeq.current
     setSearching(true)
     setSearchError('')
+    setSearchResult(null)
     try {
       const result = await callMasterToolPack<ToolPackSearchResult>({
         action: 'search',
         query: text,
       })
+      if (seq !== searchSeq.current) return
       setSearchResult(result)
     } catch (cause) {
+      if (seq !== searchSeq.current) return
       setSearchError(toolPackErrorText(cause, t('searchFailed')))
     } finally {
-      setSearching(false)
+      if (seq === searchSeq.current) setSearching(false)
     }
   }
 
   const loadSchema = async (input: { pack?: string; tool?: string }) => {
+    const seq = ++schemaSeq.current
     setSchemaLoading(true)
     setSchemaError('')
+    setSchemaResult(null)
     try {
       const result = await callMasterToolPack<ToolPackSchemaResult>({ action: 'schema', ...input })
+      if (seq !== schemaSeq.current) return
       setSchemaResult(result)
     } catch (cause) {
+      if (seq !== schemaSeq.current) return
       setSchemaError(toolPackErrorText(cause, t('schemaFailed')))
     } finally {
-      setSchemaLoading(false)
+      if (seq === schemaSeq.current) setSchemaLoading(false)
     }
   }
 
@@ -137,34 +158,38 @@ export function MasterToolPackPanel({
       return
     }
     setCallError('')
+    setPendingCall({ tool, args: parsed as Record<string, unknown> })
     setCallConfirming(true)
   }
 
+  const cancelCall = () => {
+    if (callRunning) return
+    setCallConfirming(false)
+    setPendingCall(null)
+  }
+
   const executeCall = async () => {
-    const tool = callTool.trim()
-    if (!tool || callRunning) return
-    let parsed: Record<string, unknown>
-    try {
-      parsed = callArgs.trim() ? (JSON.parse(callArgs) as Record<string, unknown>) : {}
-    } catch {
-      setCallConfirming(false)
-      setCallError(t('callInvalidJson'))
-      return
-    }
+    if (!pendingCall || callRunning) return
+    const seq = ++callSeq.current
+    const { tool, args } = pendingCall
     setCallRunning(true)
     setCallError('')
+    setCallResult(null)
     try {
       const result = await callMasterToolPack<ToolPackCallResult>({
         action: 'call',
         tool,
-        arguments: parsed,
+        arguments: args,
       })
+      if (seq !== callSeq.current) return
       setCallResult(result)
+      setPendingCall(null)
       setCallConfirming(false)
     } catch (cause) {
+      if (seq !== callSeq.current) return
       setCallError(toolPackErrorText(cause, t('callFailed')))
     } finally {
-      setCallRunning(false)
+      if (seq === callSeq.current) setCallRunning(false)
     }
   }
 
@@ -311,6 +336,7 @@ export function MasterToolPackPanel({
                         padX="2"
                         padY="1.5"
                         type="button"
+                        disabled={callConfirming || callRunning}
                         onClick={() => {
                           setCallTool(tool.tool)
                           void loadSchema({ tool: tool.tool })
@@ -366,6 +392,7 @@ export function MasterToolPackPanel({
                     variant="link"
                     size="auto"
                     type="button"
+                    disabled={callConfirming || callRunning}
                     className="mb-1 p-0 text-left text-size-label font-medium text-master-ink"
                     onClick={() => {
                       if (tool.name) {
@@ -395,6 +422,7 @@ export function MasterToolPackPanel({
             <Input
               value={callTool}
               onChange={(event) => setCallTool(event.target.value)}
+              disabled={callConfirming || callRunning}
               placeholder={t('callToolPlaceholder')}
               aria-label={t('callToolPlaceholder')}
               data-testid="master-tool-pack-call-tool"
@@ -402,6 +430,7 @@ export function MasterToolPackPanel({
             <Textarea
               value={callArgs}
               onChange={(event) => setCallArgs(event.target.value)}
+              disabled={callConfirming || callRunning}
               placeholder={t('callArgsPlaceholder')}
               aria-label={t('callArgsPlaceholder')}
               rows={4}
@@ -419,7 +448,7 @@ export function MasterToolPackPanel({
                 data-testid="master-tool-pack-call-confirm"
               >
                 <p className="text-size-label text-master-ink">
-                  {t('callConfirmDesc', { tool: callTool.trim() })}
+                  {t('callConfirmDesc', { tool: pendingCall?.tool ?? '' })}
                 </p>
                 <div className="mt-2 flex items-center gap-1.5">
                   <Button
@@ -436,7 +465,7 @@ export function MasterToolPackPanel({
                     size="xs"
                     type="button"
                     disabled={callRunning}
-                    onClick={() => setCallConfirming(false)}
+                    onClick={cancelCall}
                   >
                     {t('callCancel')}
                   </Button>

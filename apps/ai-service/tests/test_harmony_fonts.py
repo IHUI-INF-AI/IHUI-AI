@@ -20,17 +20,18 @@ IMAGE_RENDER_SOURCES = (
     REPO_APP_DIR / "services" / "doubao_captcha.py",
     REPO_APP_DIR / "services" / "publish" / "baijiahao_web.py",
     REPO_APP_DIR / "services" / "voice_desktop_actions.py",
+    REPO_APP_DIR / "services" / "local_video.py",
 )
 
 
-@pytest.mark.parametrize("weight", ["regular", "medium", "bold"])
+@pytest.mark.parametrize("weight", ["light", "regular", "medium", "bold"])
 def test_harmony_font_path_resolves_inside_project(weight: str) -> None:
     path = harmony_font_path(weight)
     assert path.is_file(), path
     assert FONT_FAMILY.replace(" ", "_") in path.name
 
 
-@pytest.mark.parametrize("weight", ["regular", "bold"])
+@pytest.mark.parametrize("weight", ["light", "regular", "medium", "bold"])
 def test_pillow_loads_project_harmony_font(weight: str) -> None:
     font = load_harmony_pil_font(24, weight)
     family, _style = font.getname()

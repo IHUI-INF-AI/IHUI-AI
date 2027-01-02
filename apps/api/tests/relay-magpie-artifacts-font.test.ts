@@ -9,14 +9,14 @@ describe('Magpie Artifacts 字体统一', () => {
     runInNewContext(ARTIFACT_RUNTIME_JS, { window: win })
     win.Chart = { defaults: { font: { family: 'sans-serif' } } }
     const chart = win.Chart as { defaults: { font: { family: string } } }
-    expect(chart.defaults.font.family).toContain('HarmonyOS Sans SC UI')
+    expect(chart.defaults.font.family).toContain('HarmonyOS Sans SC')
   })
 
   it('运行时给已存在的 Chart 实例默认值补上 HarmonyOS Sans SC', () => {
     const chart = { defaults: { font: { family: 'Arial' } } }
     const win: Record<string, unknown> = { claude: { use: () => null }, Chart: chart }
     runInNewContext(ARTIFACT_RUNTIME_JS, { window: win })
-    expect(chart.defaults.font.family).toContain('HarmonyOS Sans SC UI')
+    expect(chart.defaults.font.family).toContain('HarmonyOS Sans SC')
   })
 
   it('fonts.css 给 body 与 SVG 文本兜底项目字体', () => {
@@ -26,7 +26,7 @@ describe('Magpie Artifacts 字体统一', () => {
     )
     expect(css).toContain('html,body{font-family')
     expect(css).toContain('svg text{font-family')
-    expect(css).toContain('HarmonyOS Sans SC UI')
+    expect(css).toContain('HarmonyOS Sans SC')
     expect(css).not.toContain('kbd, kbd *')
   })
 })

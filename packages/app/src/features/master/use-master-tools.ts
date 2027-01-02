@@ -78,6 +78,9 @@ export function useMasterToolPack(request?: MasterRequest) {
   const [callError, setCallError] = useState('')
   const [callResult, setCallResult] = useState<unknown>(null)
   const refreshSeq = useRef(0)
+  const searchSeq = useRef(0)
+  const schemaSeq = useRef(0)
+  const callSeq = useRef(0)
 
   const refresh = useCallback(async () => {
     if (!request) return
@@ -126,13 +129,18 @@ export function useMasterToolPack(request?: MasterRequest) {
         setSearchError(resolveMasterT()('master.opsHub.tools.queryRequired'))
         return
       }
+      const seq = ++searchSeq.current
       setSearching(true)
       setSearchError('')
+      setSearchItems([])
+      setSearchTotal(null)
+      setSearchTruncated(false)
       try {
         const res = await request<Record<string, unknown>>('/api/master/tool-pack', {
           method: 'POST',
           body: JSON.stringify({ action: 'search', query: keyword }),
         })
+        if (seq !== searchSeq.current) return
         if (!res.success || !res.data) {
           setSearchError(errorText(res, 'master.opsHub.tools.searchFailed'))
           return
@@ -151,9 +159,11 @@ export function useMasterToolPack(request?: MasterRequest) {
         setSearchTotal(typeof data.total === 'number' ? data.total : null)
         setSearchTruncated(data.truncated === true)
       } catch {
-        setSearchError(resolveMasterT()('master.opsHub.tools.searchFailed'))
+        if (seq === searchSeq.current) {
+          setSearchError(resolveMasterT()('master.opsHub.tools.searchFailed'))
+        }
       } finally {
-        setSearching(false)
+        if (seq === searchSeq.current) setSearching(false)
       }
     },
     [request],
@@ -162,13 +172,18 @@ export function useMasterToolPack(request?: MasterRequest) {
   const loadSchema = useCallback(
     async (input: { pack?: string; tool?: string }): Promise<void> => {
       if (!request) return
+      const seq = ++schemaSeq.current
       setSchemaLoading(true)
       setSchemaError('')
+      setSchemaTool(null)
+      setSchemaTools([])
+      setSchemaPack('')
       try {
         const res = await request<Record<string, unknown>>('/api/master/tool-pack', {
           method: 'POST',
           body: JSON.stringify({ action: 'schema', ...input }),
         })
+        if (seq !== schemaSeq.current) return
         if (!res.success || !res.data) {
           setSchemaError(errorText(res, 'master.opsHub.tools.schemaFailed'))
           return
@@ -184,9 +199,11 @@ export function useMasterToolPack(request?: MasterRequest) {
           setSchemaPack(text(data.pack))
         }
       } catch {
-        setSchemaError(resolveMasterT()('master.opsHub.tools.schemaFailed'))
+        if (seq === schemaSeq.current) {
+          setSchemaError(resolveMasterT()('master.opsHub.tools.schemaFailed'))
+        }
       } finally {
-        setSchemaLoading(false)
+        if (seq === schemaSeq.current) setSchemaLoading(false)
       }
     },
     [request],
@@ -201,13 +218,18 @@ export function useMasterToolPack(request?: MasterRequest) {
       if (!name) {
         return { ok: false, message: resolveMasterT()('master.opsHub.tools.toolRequired') }
       }
+      const seq = ++callSeq.current
       setCalling(true)
       setCallError('')
+      setCallResult(null)
       try {
         const res = await request<unknown>('/api/master/tool-pack', {
           method: 'POST',
           body: JSON.stringify({ action: 'call', tool: name, arguments: args }),
         })
+        if (seq !== callSeq.current) {
+          return { ok: false, message: resolveMasterT()('master.opsHub.tools.callFailed') }
+        }
         if (!res.success || res.data === undefined) {
           const message = errorText(res, 'master.opsHub.tools.callFailed')
           setCallError(message)
@@ -217,10 +239,10 @@ export function useMasterToolPack(request?: MasterRequest) {
         return { ok: true, value: res.data }
       } catch {
         const message = resolveMasterT()('master.opsHub.tools.callFailed')
-        setCallError(message)
+        if (seq === callSeq.current) setCallError(message)
         return { ok: false, message }
       } finally {
-        setCalling(false)
+        if (seq === callSeq.current) setCalling(false)
       }
     },
     [request],

@@ -20,9 +20,10 @@ if TYPE_CHECKING:
     from PIL import ImageFont
 
 FONT_FAMILY = "HarmonyOS Sans SC"
-HarmonyWeight = Literal["regular", "medium", "bold"]
+HarmonyWeight = Literal["light", "regular", "medium", "bold"]
 
 _FONT_FILES: dict[HarmonyWeight, str] = {
+    "light": "HarmonyOS_Sans_SC_Light.ttf",
     "regular": "HarmonyOS_Sans_SC.ttf",
     "medium": "HarmonyOS_Sans_SC_Medium.ttf",
     "bold": "HarmonyOS_Sans_SC_Bold.ttf",

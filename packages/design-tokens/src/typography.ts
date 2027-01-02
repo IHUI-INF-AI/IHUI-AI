@@ -201,7 +201,7 @@ export const FONT_STYLES = {
  * 屏里只许组合 `monoIos` / `mono`，不许再写 `'Menlo'` 字面量。
  */
 export const RN_FONT_FAMILIES = {
-  sans: 'HarmonyOS_Sans_SC',
+  sans: 'HarmonyOS Sans SC',
   mono: 'monospace',
   monoIos: 'Menlo',
 } as const

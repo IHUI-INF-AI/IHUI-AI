@@ -64,6 +64,10 @@ const BUNDLED_META: Record<string, { version: string; global?: string; descripti
     version: '1.0',
     description: 'Offline @font-face declarations for HarmonyOS Sans SC (project unified font)',
   },
+  'harmonyos-sans-sc-light.woff2': {
+    version: '20270102',
+    description: 'HarmonyOS Sans SC light webfont (project unified font)',
+  },
   'harmonyos-sans-sc-regular.woff2': {
     version: '1.0',
     description: 'HarmonyOS Sans SC regular webfont (project unified font)',

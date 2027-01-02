@@ -314,6 +314,41 @@ describe('useAgentTeams 共享状态层', () => {
     expect(vi.mocked(api.listInbox).mock.calls.length).toBeGreaterThan(inboxCallsBefore)
   })
 
+  it('转交失败重试复用同一幂等键，换了产物路径才换新键', async () => {
+    const handoffTeam = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('NETWORK_DOWN'))
+      .mockResolvedValue({})
+      .mockResolvedValue({})
+    const api = makeApi({ handoffTeam })
+    const { result } = renderHook(() => useAgentTeams(api, testT))
+
+    await waitFor(() => expect(result.current.teams).toHaveLength(1))
+    act(() => {
+      result.current.onSelectTeam('team-1')
+    })
+    await waitFor(() => expect(result.current.entries).toHaveLength(1))
+
+    await act(async () => {
+      await result.current.onHandoff('reports/final.md', 'agent-1')
+    })
+    await waitFor(() => expect(result.current.error).toBeTruthy())
+    await act(async () => {
+      await result.current.onHandoff('reports/final.md', 'agent-1')
+    })
+    await act(async () => {
+      await result.current.onHandoff('reports/other.md', 'agent-1')
+    })
+
+    const keys = vi
+      .mocked(api.handoffTeam)
+      .mock.calls.map((call) => (call[1] as { idempotencyKey?: string }).idempotencyKey)
+    expect(keys).toHaveLength(3)
+    expect(keys[0]).toBeTruthy()
+    expect(keys[1]).toBe(keys[0])
+    expect(keys[2]).not.toBe(keys[0])
+  })
+
   it('解散需要二次确认，第一次只提示、第二次才真正调用接口', async () => {
     const api = makeApi()
     const { result } = renderHook(() => useAgentTeams(api, testT))

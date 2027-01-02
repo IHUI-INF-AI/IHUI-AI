@@ -18,7 +18,7 @@ const BASE_ICON = join(ROOT, 'apps/desktop/src-tauri/icons/icon.png')
 const OUT_DIR =
   process.env.IHUI_FILE_ICON_OUT || join(ROOT, 'apps/desktop/src-tauri/resources/file-icons')
 const SIZES = [16, 32, 48, 256]
-const FONT = "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+const FONT = "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 const TOP_PATH =
   'M 50 18 Q 128 12 206 18 Q 225 22 229 40 L 241 150 Q 243 170 224 176 Q 128 188 32 176 Q 13 170 15 150 L 27 40 Q 31 22 50 18 Z'
 

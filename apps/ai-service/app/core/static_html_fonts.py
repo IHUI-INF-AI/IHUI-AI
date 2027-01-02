@@ -4,8 +4,8 @@
 
 """AI-service 静态 HTML 与 MCP Apps 的项目统一字体单一真相源。
 
-与 packages/shared/src/design/static-html-fonts.ts 同口径（HarmonyOS Sans SC UI，
-400 / 500 / 600 700 三档切片）：
+与 packages/shared/src/design/static-html-fonts.ts 同口径（HarmonyOS Sans SC，
+Light 300 / Regular 400 / Medium 500 / Bold 600 800 四档完整官方字库）：
 - 独立 HTML 文件（报表 / 图表 / 财务测算）：优先同源 /fonts，下载到本地打开时回退
   https://api.aizhs.top/fonts（带 CORS），两种打开方式都落到项目字体。
 - MCP Apps：受 CSP font-src data: 约束且要求零外网依赖，按需把 woff2 内嵌为 base64。
@@ -19,19 +19,22 @@ from functools import lru_cache
 from pathlib import Path
 
 FONT_STACK = (
-    "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+    "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 )
 REMOTE_FONT_ORIGIN = "https://api.aizhs.top/fonts"
 
 # (相对字体文件名, font-weight 声明) —— 与 static-html-fonts.ts 的 IHUI_STATIC_FONT_FACES 同源
 _FONT_FACES: tuple[tuple[str, str], ...] = (
+    ("HarmonyOS_SansSC_Light.woff2", "300"),
     ("HarmonyOS_SansSC_Regular.gb2312-l12.woff2", "400"),
     ("HarmonyOS_SansSC_Medium.gb2312-l1.woff2", "500"),
-    ("HarmonyOS_SansSC_Bold.gb2312-l1.woff2", "600 700"),
+    ("HarmonyOS_SansSC_Bold.gb2312-l1.woff2", "600 800"),
 )
+# MCP Apps 受单条响应体与内存预算约束：以完整 Regular 覆盖 300–500、完整 Bold 覆盖 600–800，
+# 全字重区间都命中项目同族字库、不回退系统字体（仍保留完整官方字库字节，不做字符子集）。
 _EMBEDDED_FACES: tuple[tuple[str, str], ...] = (
-    ("HarmonyOS_SansSC_Regular.gb2312-l12.woff2", "400"),
-    ("HarmonyOS_SansSC_Bold.gb2312-l1.woff2", "600 700"),
+    ("HarmonyOS_SansSC_Regular.gb2312-l12.woff2", "300 500"),
+    ("HarmonyOS_SansSC_Bold.gb2312-l1.woff2", "600 800"),
 )
 
 
@@ -63,7 +66,7 @@ def font_style_tag() -> str:
             f"url('{REMOTE_FONT_ORIGIN}/{filename}') format('woff2')"
         )
         faces.append(
-            "@font-face{font-family:'HarmonyOS Sans SC UI';"
+            "@font-face{font-family:'HarmonyOS Sans SC';"
             f"src:{src};font-weight:{weight};font-style:normal;font-display:swap}}"
         )
     return (
@@ -124,7 +127,7 @@ def embedded_font_style_tag() -> str:
             continue
         encoded = base64.b64encode(data).decode("ascii")
         faces.append(
-            "@font-face{font-family:'HarmonyOS Sans SC UI';"
+            "@font-face{font-family:'HarmonyOS Sans SC';"
             f"src:url('data:font/woff2;base64,{encoded}') format('woff2');"
             f"font-weight:{weight};font-style:normal;font-display:swap}}"
         )

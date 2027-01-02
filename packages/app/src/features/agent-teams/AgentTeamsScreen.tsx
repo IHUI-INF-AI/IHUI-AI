@@ -113,7 +113,11 @@ export interface AgentTeamsScreenProps {
   onDiscuss: (text: string) => void
   /** 产物转交（真实文件路径 + 可选 SHA-256） */
   handingOff: boolean
-  onHandoff: (artifactPath: string, toMemberId: string, sha256?: string) => void
+  onHandoff: (
+    artifactPath: string,
+    toMemberId: string,
+    sha256?: string,
+  ) => Promise<boolean> | boolean | void
 
   dissolving: boolean
   onDissolve: () => void
@@ -198,7 +202,7 @@ export function AgentTeamsScreen({
     setDispatchText('')
   }
 
-  const submitHandoff = () => {
+  const submitHandoff = async () => {
     const path = handoffPath.trim()
     const sha = handoffSha.trim()
     if (!path || !effectiveHandoffTo || handingOff) return
@@ -207,7 +211,13 @@ export function AgentTeamsScreen({
       return
     }
     setHandoffError('')
-    onHandoff(path, effectiveHandoffTo, sha || undefined)
+    const result = onHandoff(path, effectiveHandoffTo, sha || undefined)
+    if (result && typeof (result as Promise<boolean>).then === 'function') {
+      const ok = await (result as Promise<boolean>)
+      if (!ok) return
+    } else if (result === false) {
+      return
+    }
     setHandoffPath('')
     setHandoffSha('')
   }
@@ -329,6 +339,7 @@ export function AgentTeamsScreen({
                 <Input
                   value={handoffPath}
                   onChangeText={setHandoffPath}
+                  editable={!handingOff}
                   placeholder={t('agentTeams.handoffPathPlaceholder')}
                   accessibilityLabel={t('agentTeams.handoffPathPlaceholder')}
                   testID="agent-teams-handoff-path"
@@ -336,6 +347,7 @@ export function AgentTeamsScreen({
                 <Input
                   value={handoffSha}
                   onChangeText={setHandoffSha}
+                  editable={!handingOff}
                   placeholder={t('agentTeams.handoffShaPlaceholder')}
                   accessibilityLabel={t('agentTeams.handoffShaPlaceholder')}
                   autoCapitalize="none"
@@ -345,7 +357,7 @@ export function AgentTeamsScreen({
                 <Button
                   variant="default"
                   disabled={handingOff || !handoffPath.trim()}
-                  onPress={submitHandoff}
+                  onPress={() => void submitHandoff()}
                   testID="agent-teams-handoff-submit"
                 >
                   {handingOff ? t('agentTeams.handoffSubmitting') : t('agentTeams.handoffSubmit')}

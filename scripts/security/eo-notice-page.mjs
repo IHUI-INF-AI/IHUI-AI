@@ -46,7 +46,7 @@ const ZONE = process.env.IHUI_EO_ZONE_NAME || 'aizhs.top'
  */
 function buildPageContent(_ref) {
   const body = `<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>403 · IHUI AI</title>
-<style>@font-face{font-family:'HarmonyOS Sans SC';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2)format('woff2')}body{margin:0;background:#0b0d10;color:#e6e8ea;font:14px/1.7 'HarmonyOS Sans SC',system-ui,sans-serif}
+<style>@font-face{font-family:'HarmonyOS Sans SC';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Light.woff2) format('woff2');font-weight:300;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2) format('woff2');font-weight:400;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2) format('woff2');font-weight:500;font-display:swap}@font-face{font-family:'HarmonyOS Sans SC';src:url(https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2) format('woff2');font-weight:600 800;font-display:swap}body{margin:0;background:#0b0d10;color:#e6e8ea;font:14px/1.7 'HarmonyOS Sans SC',system-ui,sans-serif}
 .w{max-width:720px;margin:0 auto;padding:44px 20px}h1{font-size:17px;margin:0 0 18px;color:#fff}
 h2{font-size:12px;letter-spacing:.1em;color:#8b949e;margin:20px 0 8px}
 p{margin:6px 0}ul{margin:6px 0 0;padding-left:18px}.p{font-size:15px;color:#fff;margin-top:22px}

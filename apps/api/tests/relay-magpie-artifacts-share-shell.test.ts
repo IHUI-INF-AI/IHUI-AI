@@ -70,7 +70,7 @@ describe('Magpie Artifacts 分享页访客外壳', () => {
     expect(embed.body).not.toContain('data-magpie-share-shell')
     expect(embed.body).toContain('shell page')
     expect(embed.body).toContain('data-ihui-fonts="v1"')
-    expect(embed.body).toContain('HarmonyOS Sans SC UI')
+    expect(embed.body).toContain('HarmonyOS Sans SC')
     expect(embed.body).toContain(`href="/s/${share.id}/_libs/fonts.css"`)
 
     const raw = await app.inject({ method: 'GET', url: `/s/${share.id}/index.html?raw=1` })

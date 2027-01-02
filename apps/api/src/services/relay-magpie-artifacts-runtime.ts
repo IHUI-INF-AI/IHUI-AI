@@ -1058,7 +1058,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
 export const ARTIFACT_RUNTIME_JS = String.raw`(function(){
 "use strict";
-var IHUI_ARTIFACT_FONT_STACK="'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+var IHUI_ARTIFACT_FONT_STACK="'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
 function applyArtifactChartFont(chart){
   try{
     if(!chart)return;
@@ -4375,7 +4375,7 @@ function embedRender(el,target){
     node.className="mp-embed-chip";
     node.textContent=label||"Open";
     if(href&&/^https?:|^\/a\//i.test(href)){node.href=href;node.target="_blank";node.rel="noreferrer"}
-    node.style.cssText="position:absolute;top:8px;right:8px;z-index:2;padding:3px 9px;border-radius:var(--radius-md,6px);font:500 11px/1.4 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;background:#0f172a;color:#f8fafc;text-decoration:none";
+    node.style.cssText="position:absolute;top:8px;right:8px;z-index:2;padding:3px 9px;border-radius:var(--radius-md,6px);font:500 11px/1.4 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;background:#0f172a;color:#f8fafc;text-decoration:none";
     if(root.host&&typeof getComputedStyle==="function"&&getComputedStyle(root.host).position==="static")root.host.style.position="relative";
     chipEl=node;
     root.appendChild(node);
@@ -5246,7 +5246,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
     }
     if(host){
       wrap=document.createElement("div");
-      wrap.style.cssText="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:var(--radius-xl,12px);border:1px solid rgba(128,128,128,.28);background:Canvas;color:CanvasText;box-sizing:border-box;min-height:44px;width:100%;font:13px/1.3 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
+      wrap.style.cssText="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:var(--radius-xl,12px);border:1px solid rgba(128,128,128,.28);background:Canvas;color:CanvasText;box-sizing:border-box;min-height:44px;width:100%;font:13px/1.3 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
       input=document.createElement("input");
       input.type="text";input.placeholder="Ask\u2026";
       input.style.cssText="flex:1;min-width:0;border:0;background:transparent;color:inherit";

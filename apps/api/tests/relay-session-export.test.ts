@@ -306,9 +306,9 @@ describe('main · --apply', () => {
     expect(html).toContain('<!doctype html>')
     expect(html).toContain('<style>')
     expect(html).not.toMatch(/\b(src|href)\s*=/)
-    expect(html).toContain("@font-face{font-family:'HarmonyOS Sans SC UI'")
+    expect(html).toContain("@font-face{font-family:'HarmonyOS Sans SC'")
     expect(html).toContain('data:font/woff2;base64,')
-    expect(html).toContain("font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC'")
+    expect(html).toContain("font-family:'HarmonyOS Sans SC'")
     expect(html).toContain(CONV) // 无标题时用会话 id 占位
     expect(html).toContain('（转写中无标题）')
   })

@@ -24,10 +24,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 :root{color-scheme:light dark;--bg:#f5f7fa;--card:#fff;--fg:#18181b;--mute:#64748b;--line:rgba(0,0,0,.09);--accent:#0a84ff}
 [data-theme="dark"]{--bg:#111318;--card:#191c24;--fg:#f4f4f5;--mute:#94a3b8;--line:rgba(255,255,255,.11)}
 *{box-sizing:border-box}
-body{margin:0;padding:24px;background:var(--bg);color:var(--fg);font:14px/1.5 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
+body{margin:0;padding:24px;background:var(--bg);color:var(--fg);font:14px/1.5 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
 .wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-header h1{margin:0;margin-right:auto;font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;font-size:22px}
+header h1{margin:0;margin-right:auto;font-family:'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;font-size:22px}
 button{border:1px solid var(--line);background:var(--card);color:var(--fg)}
 button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
@@ -61,7 +61,7 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 <script src="/a/_libs/grid.js"></script>
 <script>
 if (window.Chart && Chart.defaults && Chart.defaults.font) {
-  Chart.defaults.font.family = "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  Chart.defaults.font.family = "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
 }
 const DEFAULT_ROWS = [
   { Period: "Q1", Region: "North America", Revenue: 420, Users: 1480, Margin: 34 },

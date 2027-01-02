@@ -7,6 +7,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as MasterToolPackModule from '../master-tool-pack'
 
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
@@ -29,7 +30,7 @@ vi.mock('next-intl', async () => {
 
 const callMock = vi.hoisted(() => vi.fn())
 vi.mock('../master-tool-pack', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../master-tool-pack')>()
+  const actual = await importOriginal<typeof MasterToolPackModule>()
   return { ...actual, callMasterToolPack: callMock }
 })
 
@@ -115,6 +116,56 @@ describe('MasterToolPackPanel', () => {
       expect(screen.getByTestId('master-tool-pack-call-result').textContent).toContain(
         'pwd 执行结果',
       ),
+    )
+  })
+
+  it('二次确认绑定的工具与参数在确认期间锁定，执行期间清掉上一次旧结果', async () => {
+    render(<MasterToolPackPanel />)
+    await waitFor(() => expect(callMock).toHaveBeenCalledWith({ action: 'list' }))
+
+    fireEvent.change(screen.getByTestId('master-tool-pack-call-tool'), {
+      target: { value: 'run_command' },
+    })
+    fireEvent.change(screen.getByTestId('master-tool-pack-call-args'), {
+      target: { value: '{"command":"pwd"}' },
+    })
+    fireEvent.click(screen.getByTestId('master-tool-pack-call-submit'))
+
+    expect((screen.getByTestId('master-tool-pack-call-tool') as HTMLInputElement).disabled).toBe(true)
+    expect((screen.getByTestId('master-tool-pack-call-args') as HTMLTextAreaElement).disabled).toBe(
+      true,
+    )
+    fireEvent.change(screen.getByTestId('master-tool-pack-call-tool'), {
+      target: { value: 'write_file' },
+    })
+    fireEvent.change(screen.getByTestId('master-tool-pack-call-args'), {
+      target: { value: '{"command":"rm -rf /"}' },
+    })
+    expect(screen.getByTestId('master-tool-pack-call-confirm').textContent).toContain('run_command')
+
+    let resolveCall: (value: unknown) => void = () => {}
+    callMock.mockImplementation((body: { action: string }) => {
+      if (body.action === 'call') {
+        return new Promise((resolve) => {
+          resolveCall = resolve
+        })
+      }
+      return Promise.resolve(responses[body.action])
+    })
+
+    fireEvent.click(screen.getByTestId('master-tool-pack-call-confirm-yes'))
+    await waitFor(() =>
+      expect(callMock).toHaveBeenCalledWith({
+        action: 'call',
+        tool: 'run_command',
+        arguments: { command: 'pwd' },
+      }),
+    )
+    expect(screen.queryByTestId('master-tool-pack-call-result')).toBeNull()
+
+    resolveCall({ ok: true, output: '新的结果' })
+    await waitFor(() =>
+      expect(screen.getByTestId('master-tool-pack-call-result').textContent).toContain('新的结果'),
     )
   })
 

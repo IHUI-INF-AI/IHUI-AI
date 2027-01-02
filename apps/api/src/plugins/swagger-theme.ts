@@ -61,7 +61,7 @@ function buildLogoSvg(): string {
       '</linearGradient>',
       '</defs>',
       '<path d="M24 3 L42 14 L42 34 L24 45 L6 34 L6 14 Z" fill="url(#g)"/>',
-      `<text x="24" y="29" font-family="'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" `,
+      `<text x="24" y="29" font-family="'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" `,
       `font-size="14" font-weight="700" fill="${CHART_BG_LIGHT}" text-anchor="middle" letter-spacing="0.5">IHUI</text>`,
       '</svg>',
     ].join(''),
@@ -75,9 +75,9 @@ function buildLogoSvg(): string {
 function buildThemeCss(): string {
   return [
     `/* IHUI 品牌主题覆盖(2026-07-28) */`,
-    `@font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'), url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }`,
-    `@font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'), url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }`,
-    `@font-face { font-family: 'HarmonyOS Sans SC UI'; src: url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'), url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'); font-weight: 600 800; font-style: normal; font-display: swap; }`,
+    `@font-face { font-family: 'HarmonyOS Sans SC'; src: url('/fonts/HarmonyOS_SansSC_Light.woff2') format('woff2'), url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Light.woff2') format('woff2'); font-weight:300; font-style: normal; font-display: swap; }@font-face { font-family: 'HarmonyOS Sans SC'; src: url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'), url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }`,
+    `@font-face { font-family: 'HarmonyOS Sans SC'; src: url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'), url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }`,
+    `@font-face { font-family: 'HarmonyOS Sans SC'; src: url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'), url('https://api.aizhs.top/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'); font-weight: 600 800; font-style: normal; font-display: swap; }`,
     `html, body, .swagger-ui { font-family: ${IHUI_STATIC_FONT_STACK}; }`,
     `.swagger-ui input, .swagger-ui button, .swagger-ui select, .swagger-ui textarea { font-family: inherit; }`,
     `:root {`,
@@ -148,7 +148,7 @@ function buildFaviconSvg(): string {
     [
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">',
       `<rect width="16" height="16" rx="${rnRadius.xs}" fill="${BRAND_PRIMARY}"/>`,
-      `<text x="8" y="11" font-family="'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" font-size="8" font-weight="700" fill="${CHART_BG_LIGHT}" text-anchor="middle">I</text>`,
+      `<text x="8" y="11" font-family="'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif" font-size="8" font-weight="700" fill="${CHART_BG_LIGHT}" text-anchor="middle">I</text>`,
       '</svg>',
     ].join(''),
   )

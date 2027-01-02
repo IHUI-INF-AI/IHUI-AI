@@ -171,7 +171,7 @@ interface ConversationExport {
 
 let embeddedFontFaceCssCache: string | null = null
 
-/** 自包含导出零外链:三档 HarmonyOS Sans SC 字重直接以 data URI 内嵌,离线打开也不再回退系统字体 */
+/** 自包含导出零外链:四档 HarmonyOS Sans SC 字重直接以 data URI 内嵌,离线打开也不再回退系统字体 */
 function embeddedFontFaceCss(): string {
   if (embeddedFontFaceCssCache !== null) return embeddedFontFaceCssCache
   const fontsDir = join(
@@ -184,7 +184,7 @@ function embeddedFontFaceCss(): string {
   )
   embeddedFontFaceCssCache = IHUI_STATIC_FONT_FACES.map((face) => {
     const base64 = readFileSync(join(fontsDir, face.file)).toString('base64')
-    return `@font-face{font-family:'HarmonyOS Sans SC UI';src:url('data:font/woff2;base64,${base64}') format('woff2');font-weight:${face.weight};font-style:normal;font-display:swap}`
+    return `@font-face{font-family:'HarmonyOS Sans SC';src:url('data:font/woff2;base64,${base64}') format('woff2');font-weight:${face.weight};font-style:normal;font-display:swap}`
   }).join('')
   return embeddedFontFaceCssCache
 }

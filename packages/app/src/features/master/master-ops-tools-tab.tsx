@@ -33,46 +33,53 @@ export function MasterOpsToolsTab({ request, styles }: { request: MasterRequest;
   const [callTool, setCallTool] = useState('')
   const [callArgs, setCallArgs] = useState('{}')
   const [confirming, setConfirming] = useState(false)
+  const [pendingCall, setPendingCall] = useState<{
+    tool: string
+    args: Record<string, unknown>
+  } | null>(null)
   const [formError, setFormError] = useState('')
   const [notice, setNotice] = useState('')
 
   const prepareCall = () => {
     setFormError('')
     setNotice('')
-    if (!callTool.trim()) {
+    const tool = callTool.trim()
+    if (!tool) {
       setFormError(t('master.opsHub.tools.toolRequired'))
       return
     }
+    let parsed: unknown
     try {
-      const parsed: unknown = callArgs.trim() ? JSON.parse(callArgs) : {}
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        setFormError(t('master.opsHub.tools.invalidJson'))
-        return
-      }
+      parsed = callArgs.trim() ? JSON.parse(callArgs) : {}
     } catch {
       setFormError(t('master.opsHub.tools.invalidJson'))
       return
     }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      setFormError(t('master.opsHub.tools.invalidJson'))
+      return
+    }
+    setPendingCall({ tool, args: parsed as Record<string, unknown> })
     setConfirming(true)
   }
 
+  const cancelCall = () => {
+    if (hook.calling) return
+    setConfirming(false)
+    setPendingCall(null)
+  }
+
   const confirmCall = async () => {
+    if (!pendingCall || hook.calling) return
     setFormError('')
     setNotice('')
-    let parsed: Record<string, unknown>
-    try {
-      parsed = callArgs.trim() ? (JSON.parse(callArgs) as Record<string, unknown>) : {}
-    } catch {
-      setConfirming(false)
-      setFormError(t('master.opsHub.tools.invalidJson'))
-      return
-    }
-    const result = await hook.runCall(callTool, parsed)
+    const result = await hook.runCall(pendingCall.tool, pendingCall.args)
     if (!result.ok) {
       setFormError(result.message)
       return
     }
     setConfirming(false)
+    setPendingCall(null)
     setNotice(t('master.opsHub.tools.callDone'))
   }
 
@@ -173,7 +180,7 @@ export function MasterOpsToolsTab({ request, styles }: { request: MasterRequest;
           <Button
             variant="outline"
             size="xs"
-            disabled={hook.schemaLoading}
+            disabled={hook.schemaLoading || confirming || hook.calling}
             onPress={() => {
               setCallTool(item.tool)
               void hook.loadSchema({ tool: item.tool })
@@ -232,7 +239,7 @@ export function MasterOpsToolsTab({ request, styles }: { request: MasterRequest;
         value={callTool}
         onChangeText={setCallTool}
         placeholder={t('master.opsHub.tools.toolPlaceholder')}
-        busy={hook.calling}
+        busy={hook.calling || confirming}
       />
       <OpsField
         styles={styles}
@@ -241,7 +248,7 @@ export function MasterOpsToolsTab({ request, styles }: { request: MasterRequest;
         onChangeText={setCallArgs}
         placeholder={t('master.opsHub.tools.argsPlaceholder')}
         multiline
-        busy={hook.calling}
+        busy={hook.calling || confirming}
       />
       {formError ? <Text style={styles.sheetHint}>{formError}</Text> : null}
       {hook.callError ? <Text style={styles.sheetHint}>{hook.callError}</Text> : null}
@@ -249,7 +256,7 @@ export function MasterOpsToolsTab({ request, styles }: { request: MasterRequest;
       {confirming ? (
         <View style={{ gap: rnSpacing.xs, marginTop: rnSpacing.xs }}>
           <Text style={styles.sheetHint}>
-            {t('master.opsHub.tools.confirmHint', { tool: callTool.trim() })}
+            {t('master.opsHub.tools.confirmHint', { tool: pendingCall?.tool ?? '' })}
           </Text>
           <View style={{ flexDirection: 'row', gap: rnSpacing.sm }}>
             <Button
@@ -270,7 +277,7 @@ export function MasterOpsToolsTab({ request, styles }: { request: MasterRequest;
               variant="outline"
               size="xs"
               disabled={hook.calling}
-              onPress={() => setConfirming(false)}
+              onPress={cancelCall}
               accessibilityLabel={t('master.opsHub.tools.cancel')}
               testID="master-ops-tools-call-cancel"
             >
