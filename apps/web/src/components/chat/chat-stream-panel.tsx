@@ -380,6 +380,8 @@ export function ChatStreamPanel({
                 onRejectDiff={messageListProps?.onRejectDiff}
                 versionInfoByMessageId={scrollVersionInfoByMessageId}
                 onSelectMessageVersion={resolveScrollSelectVersion}
+                hasMoreHistory={messageListProps?.hasMoreHistory}
+                onLoadMoreHistory={messageListProps?.onLoadMoreHistory}
               />
             )}
             {messageListAfter}

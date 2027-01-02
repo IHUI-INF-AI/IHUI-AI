@@ -6,6 +6,7 @@
 
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import type { ChatMessage } from '@/stores/chat'
 import { useOptionalPaneId, usePaneChatStore } from '@/stores/chat-pane-context'
@@ -28,6 +29,9 @@ export interface ChatScrollStreamProps {
   onRejectDiff?: (messageId: string, toolCallId: string) => void
   versionInfoByMessageId?: ReadonlyMap<string, MessageVersionInfo>
   onSelectMessageVersion?: (rootId: string, messageId: string) => void
+  /** 历史消息分页：与画布一致，还有更早消息时在顶部给「加载更早消息」入口 */
+  hasMoreHistory?: boolean
+  onLoadMoreHistory?: () => void | Promise<void>
 }
 
 /**
@@ -46,7 +50,11 @@ export function ChatScrollStream({
   onRejectDiff,
   versionInfoByMessageId,
   onSelectMessageVersion,
+  hasMoreHistory,
+  onLoadMoreHistory,
 }: ChatScrollStreamProps) {
+  const t = useTranslations('chat')
+  const [loadingMoreHistory, setLoadingMoreHistory] = React.useState(false)
   const cacheRef = React.useRef<FlowBuildCache>({ byMessageId: new Map() })
   const nodes = React.useMemo(
     () => buildFlowNodes(messages, isStreaming, cacheRef.current),
@@ -111,6 +119,26 @@ export function ChatScrollStream({
       className={cn('min-h-0 flex-1 overflow-y-auto', className)}
     >
       <div className="mx-auto flex w-full flex-col gap-5 py-6">
+        {hasMoreHistory && onLoadMoreHistory ? (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              disabled={loadingMoreHistory}
+              onClick={async () => {
+                setLoadingMoreHistory(true)
+                try {
+                  await Promise.resolve(onLoadMoreHistory())
+                } finally {
+                  setLoadingMoreHistory(false)
+                }
+              }}
+              data-testid="chat-scroll-load-earlier"
+              className="rounded-2xl border border-line-divider bg-background px-3 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-muted disabled:opacity-60"
+            >
+              {loadingMoreHistory ? t('flow.loadHistoryLoading') : t('flow.loadEarlier')}
+            </button>
+          </div>
+        ) : null}
         {nodes.map((node) => {
           const collapsible =
             flowNodeCollapsible(node) ||
