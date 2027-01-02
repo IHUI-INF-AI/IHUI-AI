@@ -147,7 +147,7 @@ export function OptionChip({
     <Tappable
       accessibilityRole={role}
       accessibilityState={
-        role === 'checkbox'
+        role === 'checkbox' || role === 'radio'
           ? { checked: selected, disabled }
           : role === 'menuitem'
             ? { checked: selected, selected, disabled }
