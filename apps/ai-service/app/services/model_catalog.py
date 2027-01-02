@@ -257,15 +257,17 @@ _CATEGORY_RULES: tuple[tuple[ModelCategory, str], ...] = (
         r"embed|bge-|bge_|gte-|e5-|text-similarity|jina-embeddings|"
         r"sentence-transformers|text-embedding|multimodal-embedding|embeddinggemma",
     ),
-    (
-        ModelCategory.TTS,
-        r"tts|text-to-speech|kokoro|cosyvoice|fish-speech|megatts|spark-tts|"
-        r"aura-\d|voice|speech-synth|suno|chattts|moss-ttsd|step-tts|glm-tts|index-tts",
-    ),
+    # ASR 必须先于 TTS 判:sensevoice 含子串 `voice`,若先跑 TTS 规则会被误分到语音合成,
+    # 选择器分组和健康探针分类都会错。
     (
         ModelCategory.ASR,
         r"asr|whisper|transcribe|sensevoice|automatic-speech|nova-3|deepgram|"
         r"fun-asr|paraformer|fire-red-asr|step-asr",
+    ),
+    (
+        ModelCategory.TTS,
+        r"tts|text-to-speech|kokoro|cosyvoice|fish-speech|megatts|spark-tts|"
+        r"aura-\d|voice|speech-synth|suno|chattts|moss-ttsd|step-tts|glm-tts|index-tts",
     ),
     (
         ModelCategory.IMAGE,
