@@ -849,7 +849,7 @@ describe('TagsView 视觉守门', () => {
     const { container } = render(<TagsView />)
     const links = container.querySelectorAll('a')
     expect(links.length, '应有三个 Link').toBe(3)
-    const [pinnedLink, inactiveLink, activeLink] = Array.from(links) as HTMLElement[]
+    const [pinnedLink, inactiveLink, activeLink] = Array.from(links) as unknown as [HTMLElement, HTMLElement, HTMLElement]
     expect(pinnedLink.getAttribute('draggable'), '固定标签可拖拽（仅限固定区内重排）').toBe('true')
     expect(inactiveLink.getAttribute('draggable'), '非 active 标签可拖拽').toBe('true')
     expect(activeLink.getAttribute('draggable'), 'active 标签也可拖拽').toBe('true')

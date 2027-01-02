@@ -83,7 +83,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function assistantMessage(overrides: Partial<ChatMessage> = {}): ChatMessage {
+function assistantMessage(overrides: Omit<Partial<ChatMessage>, 'error'> & { error?: boolean | string } = {}): ChatMessage {
   return {
     id: 'a1',
     role: 'assistant',

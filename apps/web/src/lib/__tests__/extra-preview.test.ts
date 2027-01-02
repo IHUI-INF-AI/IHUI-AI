@@ -128,7 +128,7 @@ describe('raw-preview', () => {
       [1, 1],
       [4, 3],
     ])
-    const jpeg = await rawBlobToJpegBlob(new Blob([container]))
+    const jpeg = await rawBlobToJpegBlob(new Blob([container as unknown as BlobPart]))
     expect(jpeg.type).toBe('image/jpeg')
     expect(jpeg.size).toBe(big.length)
     const out = new Uint8Array(await jpeg.arrayBuffer())
@@ -144,11 +144,11 @@ describe('raw-preview', () => {
     })
     const validNoPreview = new Uint8Array(32)
     validNoPreview.set([0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00])
-    await expect(rawBlobToJpegBlob(new Blob([validNoPreview]))).rejects.toMatchObject({
+    await expect(rawBlobToJpegBlob(new Blob([validNoPreview as unknown as BlobPart]))).rejects.toMatchObject({
       failure: 'unsupported',
     })
     const truncated = jpegStub(4, 3, 1000).slice(0, 300)
-    await expect(rawBlobToJpegBlob(new Blob([truncated]))).rejects.toMatchObject({
+    await expect(rawBlobToJpegBlob(new Blob([truncated as unknown as BlobPart]))).rejects.toMatchObject({
       failure: 'corrupt',
     })
   })
@@ -160,7 +160,7 @@ describe('svgz-preview', () => {
       '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="red"/></svg>',
     )
     const compressed = await gzip(svg)
-    const blob = await svgzBlobToSvgBlob(new Blob([compressed]))
+    const blob = await svgzBlobToSvgBlob(new Blob([compressed as unknown as BlobPart]))
     expect(blob.type).toBe('image/svg+xml')
     expect(await blob.text()).toContain('<svg')
   })
@@ -172,7 +172,7 @@ describe('svgz-preview', () => {
       failure: 'corrupt',
     })
     const notSvg = await gzip(new TextEncoder().encode('hello plain text'))
-    await expect(svgzBlobToSvgBlob(new Blob([notSvg]))).rejects.toMatchObject({
+    await expect(svgzBlobToSvgBlob(new Blob([notSvg as unknown as BlobPart]))).rejects.toMatchObject({
       failure: 'corrupt',
     })
   })
@@ -184,7 +184,7 @@ describe('cur-preview', () => {
       [curWithPng(), 32],
       [curWithDib(), 24],
     ] as const) {
-      const blob = await curBlobToIcoBlob(new Blob([cur]))
+      const blob = await curBlobToIcoBlob(new Blob([cur as unknown as BlobPart]))
       expect(blob.type).toBe('image/x-icon')
       const bytes = new Uint8Array(await blob.arrayBuffer())
       const view = new DataView(bytes.buffer)
@@ -199,11 +199,11 @@ describe('cur-preview', () => {
   it('非 CUR 容器、目录越界或图像数据截断时报损坏', async () => {
     const wrongType = curWithPng()
     new DataView(wrongType.buffer).setUint16(2, 1, true)
-    await expect(curBlobToIcoBlob(new Blob([wrongType]))).rejects.toMatchObject({
+    await expect(curBlobToIcoBlob(new Blob([wrongType as unknown as BlobPart]))).rejects.toMatchObject({
       failure: 'corrupt',
     })
     const truncated = curWithPng().slice(0, 20)
-    await expect(curBlobToIcoBlob(new Blob([truncated]))).rejects.toMatchObject({
+    await expect(curBlobToIcoBlob(new Blob([truncated as unknown as BlobPart]))).rejects.toMatchObject({
       failure: 'corrupt',
     })
   })

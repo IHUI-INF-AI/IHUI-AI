@@ -100,7 +100,7 @@ describe('aiff-preview', () => {
   })
 
   it('Blob 入口返回 audio/wav Blob', async () => {
-    const blob = await aiffBlobToWavBlob(new Blob([makeAiff()]))
+    const blob = await aiffBlobToWavBlob(new Blob([makeAiff() as unknown as BlobPart]))
     expect(blob.type).toBe('audio/wav')
     expect(blob.size).toBe(52)
   })

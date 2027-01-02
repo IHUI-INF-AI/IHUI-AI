@@ -35,7 +35,7 @@ function rgbaAt(decoded: ReturnType<typeof decodeLegacyImageRgba>, x: number, y:
 
 function decode(bytes: Uint8Array, ext: string): ReturnType<typeof decodeLegacyImageRgba> {
   return decodeLegacyImageRgba(
-    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
     ext,
   )
 }

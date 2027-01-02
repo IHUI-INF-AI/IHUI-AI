@@ -364,7 +364,7 @@ describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
       failed: 0,
       items: [{ ...runs[0], status: 'paused' }],
       unavailable: false,
-    })
+    } as never)
     const calls: Array<{ url: string; method?: string }> = []
     vi.stubGlobal(
       'fetch',
@@ -399,7 +399,7 @@ describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
       failed: 0,
       items: [runs[0], { ...runs[1], id: 'run-3', status: 'paused' }],
       unavailable: false,
-    })
+    } as never)
     render(<MasterPulseRail />)
 
     expect(screen.getByText('正在跑')).toBeTruthy()
@@ -414,7 +414,7 @@ describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
       failed: 0,
       items: [{ ...runs[0], status: 'blocked' }],
       unavailable: false,
-    })
+    } as never)
     render(<MasterPulseRail />)
 
     expect(screen.getAllByText('等确认')).toHaveLength(2)

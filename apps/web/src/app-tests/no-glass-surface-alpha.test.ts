@@ -8,21 +8,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error 无类型 JS 扫描器;与生产构建前置守门共用同一份实现
-import {
-  scanAlphaBlurGlow,
-  scanAlphaStructuralBlocks,
-  scanAlphaVarBackgrounds,
-  scanApiArtifactFlatBackdrops,
-  scanArbitraryAlphaUtilityBackgrounds,
-  scanCanvasAlphaFills,
-  scanCssAlphaBackgrounds,
-  scanEmbeddedAlphaBackgrounds,
-  scanLargeFilterBlur,
-  scanNoGlass,
-  scanSemanticAlphaGradientStops,
-  scanStaticAlphaBackgrounds,
-  scanSurfaceAlpha,
-} from '../../../../scripts/lib/no-glass-scan.mjs'
+import { scanAlphaBlurGlow, scanAlphaStructuralBlocks, scanAlphaVarBackgrounds, scanApiArtifactFlatBackdrops, scanArbitraryAlphaUtilityBackgrounds, scanCanvasAlphaFills, scanCssAlphaBackgrounds, scanEmbeddedAlphaBackgrounds, scanLargeFilterBlur, scanNoGlass, scanSemanticAlphaGradientStops, scanStaticAlphaBackgrounds, scanSurfaceAlpha } from '../../../../scripts/lib/no-glass-scan.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '..', '..', '..', '..')

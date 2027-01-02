@@ -18,7 +18,6 @@ vi.mock('next-intl', async () => {
     default?: Record<string, unknown>
   }
   const webAll = webMod.default ?? (webMod as unknown as Record<string, unknown>)
-  const webRoot = webAll.aiProgress
   const resolveNs = (ns?: string): unknown => {
     if (!ns) return root
     let cur: unknown = webAll

@@ -249,7 +249,7 @@ describe('MasterCockpit', () => {
     render(<MasterCockpit />)
     const starters = screen.getAllByTestId('master-home-starter')
     expect(starters.map((el) => el.textContent)).toEqual(['查报错', '查改动', '排今天'])
-    fireEvent.click(starters[0])
+    fireEvent.click(starters[0]!)
     expect(useMasterFollowupStore.getState().pending).toBe(
       '让代码助手查一下最近的构建和测试哪里在报错，先挑最影响交付的修',
     )

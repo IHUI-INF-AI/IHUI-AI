@@ -1364,7 +1364,7 @@ describe('Qoder 平台化(2026-10-10)', () => {
       cookie: 'session_id=abc123; wb_uid=u-9',
       accounts: [{ uid: '14f939c3-889b', nickname: '李总' }],
       cookie_checkin_ok: true,
-    })
+    } as never)
     render(<CheckinPage />)
     await waitFor(() => expect(screen.getAllByText('主账号').length).toBeGreaterThan(0))
     openCaptureMenu()
@@ -1765,7 +1765,7 @@ describe('签到助手页面 · 主窗内嵌浏览器网页登录(自动闭环)'
       cookie: 'session_id=abc123; wb_uid=u-1',
       accounts: [{ uid: '14f939c3-889b', nickname: '李总' }],
       cookie_checkin_ok: true,
-    })
+    } as never)
     await openWebLoginEntry()
     // 看护轮询 2.5s 一拍:等第一拍落地
     await waitFor(() => expect(createAccount).toHaveBeenCalledTimes(1), { timeout: 8000 })
@@ -1807,7 +1807,7 @@ describe('签到助手页面 · 主窗内嵌浏览器网页登录(自动闭环)'
       cookie: 'session_id=xyz; wb_uid=u-2',
       accounts: [{ uid: 'uid-2', nickname: '二号' }],
       cookie_checkin_ok: false,
-    })
+    } as never)
     await openWebLoginEntry()
     // 走系统浏览器路径进入 waiting(粘贴框出现)
     fireEvent.click(screen.getByText('captureWbWebOpen'))

@@ -38,7 +38,7 @@ function encodeBencode(value: BValue): Uint8Array {
     pushText('d')
     for (const key of Object.keys(node).sort()) {
       pushText(`${encoder.encode(key).length}:${key}`)
-      walk(node[key])
+      walk(node[key]!)
     }
     pushText('e')
   }

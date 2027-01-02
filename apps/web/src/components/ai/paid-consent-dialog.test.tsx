@@ -114,7 +114,7 @@ describe('PaidConsentDialog', () => {
     let checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
     expect(checks).toHaveLength(1)
     expect(checks.filter((c) => c.checked)).toHaveLength(1)
-    expect(checks[0].checked).toBe(true)
+    expect(checks[0]!.checked).toBe(true)
     expect(screen.queryByText('DeepSeek 直连')).toBeNull()
     expect(screen.getByRole('button', { name: '同意并继续' })).toBeTruthy()
 
@@ -166,7 +166,7 @@ describe('PaidConsentDialog', () => {
     await screen.findByText('显示全部付费渠道（1 个）')
     let checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
     expect(checks).toHaveLength(65)
-    for (let i = 1; i < 64; i += 1) fireEvent.click(checks[i])
+    for (let i = 1; i < 64; i += 1) fireEvent.click(checks[i]!)
 
     checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
     expect(checks.filter((c) => c.checked)).toHaveLength(64)
@@ -174,12 +174,12 @@ describe('PaidConsentDialog', () => {
     expect(
       screen.getByText('已达到单次最多选择 64 个模型的上限；取消勾选后可改选其他模型。'),
     ).toBeTruthy()
-    expect(checks[64].disabled).toBe(true)
+    expect(checks[64]!.disabled).toBe(true)
 
-    fireEvent.click(checks[0])
+    fireEvent.click(checks[0]!)
     checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
     expect(checks.filter((c) => c.checked)).toHaveLength(63)
-    expect(checks[64].disabled).toBe(false)
+    expect(checks[64]!.disabled).toBe(false)
   })
 
   it('关闭后再次打开同一请求时重新只勾选本次请求的模型', async () => {
@@ -195,7 +195,7 @@ describe('PaidConsentDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: '查看全部付费渠道' }))
     await screen.findByText('显示全部付费渠道（2 个）')
     checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
-    fireEvent.click(checks[1])
+    fireEvent.click(checks[1]!)
     expect(checks.filter((c) => c.checked)).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: '暂不允许' }))

@@ -715,12 +715,12 @@ describe('useRealtimeVoice', () => {
     })
     await waitFor(
       () => {
-        expect(captureDesktopWatchFrame.mock.calls.length).toBeGreaterThanOrEqual(2)
+        expect(vi.mocked(captureDesktopWatchFrame).mock.calls.length).toBeGreaterThanOrEqual(2)
       },
       { timeout: 900 },
     )
     expect(Date.now() - startedAt).toBeLessThan(900)
-    expect(captureDesktopWatchFrame.mock.calls.slice(0, 2)).toEqual([[undefined], [undefined]])
+    expect(vi.mocked(captureDesktopWatchFrame).mock.calls.slice(0, 2)).toEqual([[undefined], [undefined]])
   })
 
   it('同一拍内把多块屏都取完，副屏不再等到下一拍才刷新', async () => {
@@ -771,7 +771,7 @@ describe('useRealtimeVoice', () => {
       },
       { timeout: 2000 },
     )
-    expect(captureDesktopWatchFrame.mock.calls.slice(0, 3)).toEqual([[undefined], [1], [2]])
+    expect(vi.mocked(captureDesktopWatchFrame).mock.calls.slice(0, 3)).toEqual([[undefined], [1], [2]])
     const frames = sock.sent
       .map((s) => (typeof s === 'string' ? s : ''))
       .filter((s) => s.includes('"type":"screen_frame"'))

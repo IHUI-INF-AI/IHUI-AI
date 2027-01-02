@@ -19,12 +19,12 @@ describe('教育后台错误态重试文案缩进守护', () => {
     for (const file of walk(root)) {
       const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
       for (let i = 0; i < lines.length; i++) {
-        if (!lines[i].includes('retryLabel=')) continue
-        const indent = (lines[i].match(/^ */)?.[0] ?? '').length
+        if (!lines[i]!.includes('retryLabel=')) continue
+        const indent = (lines[i]!.match(/^ */)?.[0] ?? '').length
         let ref = -1
         for (let j = i - 1; j >= Math.max(0, i - 8); j--) {
-          if (/^\s*(onRetry=|hint=|message=)/.test(lines[j])) {
-            ref = (lines[j].match(/^ */)?.[0] ?? '').length
+          if (/^\s*(onRetry=|hint=|message=)/.test(lines[j]!)) {
+            ref = (lines[j]!.match(/^ */)?.[0] ?? '').length
             break
           }
         }
