@@ -346,22 +346,36 @@ export const TiptapRichText = React.memo(
           if (!editor || !needle) return []
           const matches: TiptapTextMatch[] = []
           const target = matchCase ? needle : needle.toLowerCase()
+          const segments: Array<{ text: string; startPos: number; endPos: number }> = []
+          let combined = ''
           editor.state.doc.descendants((node, pos) => {
             if (!node.isTextblock) return true
             const text = node.textContent
             if (!text) return false
-            const haystack = matchCase ? text : text.toLowerCase()
-            let cursor = haystack.indexOf(target)
-            while (cursor >= 0) {
-              matches.push({
-                from: pos + 1 + cursor,
-                to: pos + 1 + cursor + needle.length,
-                text: text.slice(cursor, cursor + needle.length),
-              })
-              cursor = haystack.indexOf(target, cursor + needle.length)
-            }
+            segments.push({ text, startPos: pos + 1, endPos: pos + 1 + text.length })
+            combined += text
             return false
           })
+          const posOf = (offset: number, end: boolean): number => {
+            let acc = 0
+            for (const seg of segments) {
+              const segEnd = acc + seg.text.length
+              if (offset < segEnd) return seg.startPos + (offset - acc) + (end ? 1 : 0)
+              if (offset === segEnd && end) return seg.endPos
+              acc = segEnd
+            }
+            return segments[segments.length - 1]?.endPos ?? 0
+          }
+          const haystack = matchCase ? combined : combined.toLowerCase()
+          let cursor = haystack.indexOf(target)
+          while (cursor >= 0) {
+            matches.push({
+              from: posOf(cursor, false),
+              to: posOf(cursor + needle.length - 1, true),
+              text: combined.slice(cursor, cursor + needle.length),
+            })
+            cursor = haystack.indexOf(target, cursor + needle.length)
+          }
           return matches
         },
         selectRange: (from, to) => {
