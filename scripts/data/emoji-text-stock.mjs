@@ -18,8 +18,8 @@
  */
 export const EMOJI_TEXT_STOCK = [
   { file: 'apps/web/src/hooks/use-device-fingerprint.ts', line: 59, label: 'string emoji (user copy)', class: 'violation', reason: '防伪画布水印文案含 🛡,替换需同步防伪图,暂记存量待评估' },
-  { file: 'apps/web/src/hooks/use-device-fingerprint.ts', line: 61, label: 'string emoji (user copy)', class: 'violation', reason: '防伪画布水印文案含 🛡,替换需同步防伪图,暂记存量待评估' },
+  { file: 'apps/web/src/hooks/use-device-fingerprint.ts', line: 63, label: 'string emoji (user copy)', class: 'violation', reason: '防伪画布水印文案含 🛡,替换需同步防伪图,暂记存量待评估' },
   { file: 'packages/app/src/features/agent-market/AgentMarketScreen.tsx', line: 127, label: 'text emoji (visible copy)', class: 'legit', reason: '评分星 ★ 与数值是评分数据展示,属合法用途,不按图标违规处理' },
-  { file: 'apps/web/src/hooks/use-chat/send-message.ts', line: 1111, label: 'string emoji (user copy)', class: 'legit', reason: '系统提示词里引用消息中的 📎 附件标记,属提示词语义,不是 UI 图标' },
+  { file: 'apps/web/src/hooks/use-chat/send-message.ts', line: 1116, label: 'string emoji (user copy)', class: 'legit', reason: '系统提示词里引用消息中的 📎 附件标记,属提示词语义,不是 UI 图标' },
 ]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
