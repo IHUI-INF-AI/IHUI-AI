@@ -1149,6 +1149,50 @@ async def lifespan(app: FastAPI) -> Any:
     # 告警自动处置任务重启恢复(2026-12-27 立):部署/重启会打断在途任务并丢掉内存态，
     # 启动时从独立状态会话把尚未写回结论的告警重新排队，避免告警静默无处置结果。
     if os.environ.get("IHUI_DISABLE_BACKGROUND_SERVICES") != "1":
+        async def _drain_pending_alert_forwards_once() -> bool:
+            """扫描持久待补转交队列，调用转交脚本把超过 1 小时重试窗口的告警补交给总管。"""
+            import shutil
+            from pathlib import Path
+
+            try:
+                repo_root = Path(__file__).resolve().parents[3]
+                pending_dir = repo_root / ".ihui-agent" / "state" / "master-alert-forward-pending"
+                if not pending_dir.is_dir() or not any(pending_dir.glob("*.json")):
+                    return False
+                node = (os.environ.get("IHUI_NODE_BIN") or "").strip() or shutil.which("node")
+                if not node:
+                    for candidate in (
+                        r"C:\Program Files\nodejs\node.exe",
+                        r"D:\DevEnv\runtimes\node\node.exe",
+                        r"C:\DevEnv\runtimes\node\node.exe",
+                    ):
+                        if Path(candidate).is_file():
+                            node = candidate
+                            break
+                script = repo_root / "scripts" / "forward-alert-to-master.mjs"
+                if not node or not script.is_file():
+                    return False
+                proc = await asyncio.create_subprocess_exec(
+                    node,
+                    str(script),
+                    "--drain-pending",
+                    cwd=str(repo_root),
+                    stdout=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.DEVNULL,
+                )
+                try:
+                    await asyncio.wait_for(proc.wait(), timeout=120)
+                except TimeoutError:
+                    try:
+                        proc.kill()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    return False
+                return True
+            except Exception as exc:  # noqa: BLE001 -- 补转交扫描失败不能拖垮主循环
+                logger.warning("[master-alert-forward] 补转交队列扫描异常(忽略): %s", exc)
+                return False
+
         try:
             from app.api.v1.master_chat import resume_pending_alert_triages
 
@@ -1157,6 +1201,11 @@ async def lifespan(app: FastAPI) -> Any:
                 logger.info("[master-alert-triage] 启动恢复未完成的告警处置: %d 条", _resumed_alerts)
         except Exception as exc:  # noqa: BLE001 - 恢复失败不得阻塞启动
             logger.warning("[master-alert-triage] 启动恢复异常(忽略): %s", exc)
+        try:
+            if await _drain_pending_alert_forwards_once():
+                logger.info("[master-alert-forward] 启动扫描已处理待补转交队列")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[master-alert-forward] 启动补转交扫描异常(忽略): %s", exc)
 
         # 2027-01-02：不只启动时恢复——运行期间模型瞬断/冷却导致处置失败的任务保持 pending，
         # 由这条定时扫描在模型恢复后继续自动接手，直到处置完成或达到重试上限。
@@ -1174,6 +1223,11 @@ async def lifespan(app: FastAPI) -> Any:
                         logger.info("[master-alert-triage] 定时恢复告警处置: %d 条", resumed)
                 except Exception as exc:  # noqa: BLE001
                     logger.warning("[master-alert-triage] 定时恢复异常(忽略): %s", exc)
+                try:
+                    if await _drain_pending_alert_forwards_once():
+                        logger.info("[master-alert-forward] 定时扫描已处理待补转交队列")
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("[master-alert-forward] 定时补转交扫描异常(忽略): %s", exc)
 
         spawn(_resume_alert_triages_loop(), name="resume-alert-triages")
 
