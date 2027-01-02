@@ -11,7 +11,7 @@
  *
  * 边界（命中即返回 null，由调用方回退到 SheetJS 全量重写：数据/结构正确，样式不保留）：
  *  - 跨表引用或包含数组常量等复杂语法的公式（OpenFormula 复杂语法不在本通道内实现，仅支持普通单元格/区域引用与常见运算符函数）；
- *  - 任何合并单元格改动（payload.merges 非空）或编辑被合并覆盖的单元格；
+ *  - 编辑被合并覆盖的单元格（普通合并区域的新增/取消/重建已支持原地写回并保留左上角样式）；
  *  - content.xml 无法解析、或目标工作表不存在。
  * xls（BIFF8）没有可逆的 zip+xml 通道，仍走 SheetJS：数字格式（z）随写回保留，
  * 字体/填充/边框等样式社区版不写出，已在 xlsx-edit-panel 中对 xls/ods 禁用样式编辑入口。
@@ -254,12 +254,95 @@ function applyCellInput(cell: Element, input: XlsxCellInput, doc: Document): boo
   }
 }
 
+interface MergeRect {
+  readonly top: number
+  readonly left: number
+  readonly bottom: number
+  readonly right: number
+}
+
+/** 清除原有合并：移除跨度属性，并把被覆盖单元格恢复为普通单元格。 */
+function clearOdsMerges(table: Element, doc: Document): void {
+  for (const cell of Array.from(table.getElementsByTagNameNS(TABLE_NS, 'table-cell'))) {
+    cell.removeAttributeNS(TABLE_NS, 'number-columns-spanned')
+    cell.removeAttributeNS(TABLE_NS, 'number-rows-spanned')
+  }
+  for (const covered of Array.from(table.getElementsByTagNameNS(TABLE_NS, 'covered-table-cell'))) {
+    const parent = covered.parentNode
+    if (!parent) continue
+    const cell = doc.createElementNS(TABLE_NS, 'table:table-cell')
+    for (const attr of Array.from(covered.attributes)) {
+      if (attr.namespaceURI) cell.setAttributeNS(attr.namespaceURI, attr.name, attr.value)
+      else cell.setAttribute(attr.name, attr.value)
+    }
+    parent.replaceChild(cell, covered)
+  }
+}
+
+function parseMergeRect(ref: string): MergeRect | null {
+  const parts = ref.trim().split(':')
+  if (parts.length !== 2) return null
+  const start = parseRowCol(parts[0]!)
+  const end = parseRowCol(parts[1]!)
+  if (!start || !end) return null
+  return {
+    top: Math.min(start.row, end.row),
+    left: Math.min(start.col, end.col),
+    bottom: Math.max(start.row, end.row),
+    right: Math.max(start.col, end.col),
+  }
+}
+
+/** 按最终合并列表原地写入 ODS 合并：左上角保留原样式并写跨度，其余位置落 covered-table-cell。 */
+function applyOdsMerges(table: Element, merges: readonly string[], doc: Document): boolean {
+  clearOdsMerges(table, doc)
+  const occupied = new Set<string>()
+  const rects: MergeRect[] = []
+  for (const ref of merges) {
+    const rect = parseMergeRect(ref)
+    if (!rect) return false
+    rects.push(rect)
+  }
+  for (const rect of rects) {
+    const width = rect.right - rect.left + 1
+    const height = rect.bottom - rect.top + 1
+    if (width === 1 && height === 1) continue
+    for (let rowIndex = rect.top; rowIndex <= rect.bottom; rowIndex += 1) {
+      for (let colIndex = rect.left; colIndex <= rect.right; colIndex += 1) {
+        const key = `${rowIndex}:${colIndex}`
+        if (occupied.has(key)) return false
+        occupied.add(key)
+      }
+    }
+  }
+  for (const rect of rects) {
+    const width = rect.right - rect.left + 1
+    const height = rect.bottom - rect.top + 1
+    if (width === 1 && height === 1) continue
+    for (let rowIndex = rect.top; rowIndex <= rect.bottom; rowIndex += 1) {
+      const row = ensureRow(table, rowIndex, doc)
+      if (!row) return false
+      for (let colIndex = rect.left; colIndex <= rect.right; colIndex += 1) {
+        const cell = ensureCell(row, colIndex, doc, true)
+        if (!cell) return false
+        if (rowIndex === rect.top && colIndex === rect.left) {
+          if (width > 1) cell.setAttributeNS(TABLE_NS, 'table:number-columns-spanned', String(width))
+          if (height > 1) cell.setAttributeNS(TABLE_NS, 'table:number-rows-spanned', String(height))
+          continue
+        }
+        const covered = doc.createElementNS(TABLE_NS, 'table:covered-table-cell')
+        row.replaceChild(covered, cell)
+      }
+    }
+  }
+  return true
+}
+
 export async function patchOdsWorkbookInPlace(
   bytes: Uint8Array,
   payload: OdsPatchPayload,
 ): Promise<Uint8Array | null> {
   if (typeof DOMParser === 'undefined' || typeof XMLSerializer === 'undefined') return null
-  if (payload.merges.length > 0) return null
   if (
     payload.cells.some(
       (edit) =>
@@ -307,6 +390,12 @@ export async function patchOdsWorkbookInPlace(
       row.appendChild(doc.createElementNS(TABLE_NS, 'table:table-cell'))
       table.appendChild(row)
       spreadsheet.appendChild(table)
+    }
+
+    for (const item of payload.merges) {
+      const table = tableByName(item.sheet)
+      if (!table) return null
+      if (!applyOdsMerges(table, item.merges, doc)) return null
     }
 
     for (const edit of payload.cells) {

@@ -126,6 +126,37 @@ describe('ods/xls 写回样式保留', () => {
     expect(fallbackContent).not.toContain('fo:font-weight="bold"')
   })
 
+  it('ODS 合并区域变更原地写回并保留左上角样式，取消合并后可恢复编辑', async () => {
+    const original = await makeStyledOds()
+    const output = await patchSheetJsWorkbook(original, 'ods', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [],
+      merges: [{ sheet: '数据', merges: ['A1:C1'] }],
+    })
+    expect(output).not.toBeNull()
+    const content = await readOdsContent(output!)
+    expect(content).toContain('#ff0000')
+    expect(content).toContain('fo:font-weight="bold"')
+    expect(content).toContain('style:name="ce1"')
+    expect(content).toContain('table:number-columns-spanned="3"')
+    expect(content).toContain('covered-table-cell')
+
+    const unmerged = await patchSheetJsWorkbook(output!, 'ods', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [{ sheet: '数据', ref: 'B1', input: { kind: 'string', value: '恢复' } }],
+      merges: [{ sheet: '数据', merges: [] }],
+    })
+    expect(unmerged).not.toBeNull()
+    const unmergedContent = await readOdsContent(unmerged!)
+    expect(unmergedContent).not.toContain('table:number-columns-spanned')
+    expect(unmergedContent).not.toContain('covered-table-cell')
+    expect(unmergedContent).toContain('恢复')
+    expect(unmergedContent).toContain('#ff0000')
+    expect(unmergedContent).toContain('style:name="ce1"')
+    const unmergedBook = XLSX.read(unmerged!, { type: 'array', cellDates: true })
+    expect(unmergedBook.Sheets['数据']?.['B1']?.v).toBe('恢复')
+  })
+
   it('xls 写回保留编辑与未编辑单元格的数字格式（字体/填充等样式为 SheetJS 社区版边界）', async () => {
     const sheet = XLSX.utils.aoa_to_sheet([['姓名', '分数'], ['张三', 0.86], ['李四', 0.42]])
     sheet['B2']!.z = '0.00%'
