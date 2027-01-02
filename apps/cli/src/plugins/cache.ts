@@ -42,7 +42,7 @@ import * as path from 'node:path';
 import * as crypto from 'node:crypto';
 // G-815:git 派生的唯一封顶出口(timeout / maxBuffer / 净化 env 三件套都在它内部默认给全)。
 // 本文件不再直接 import node:child_process —— 绕过它就没有封顶,而守门 80 的 HOT 清单已含本文件。
-import { GIT_BIN_ENV, GIT_NETWORK_TIMEOUT_MS, execGitCapped, execGitCloneWithRetry } from './git-runner.js';
+import { GIT_BIN_ENV, GIT_NETWORK_TIMEOUT_MS, execGitCappedAsync, execGitCloneWithRetry } from './git-runner.js';
 import { getInstalledPluginsDir, getMarketplaceCacheDir, getRegistryPath } from './paths.js';
 import { captureWriteBaseline, commitAtomicWrite, sleepSync } from '../util/atomic-write.js';
 // G-786:git 入参形状白名单的唯一判据(marketplace.ts 用同一份,不得在此重抄正则)
@@ -257,8 +257,9 @@ function copyDirRecursive(src: string, dest: string, rootSrc?: string): void {
  *     · `clone` 走 `execGitCloneWithRetry`:有限次数 + **只对派生层结构化码**(ETIMEDOUT 等白名单)退避,
  *       重试前复位目标目录(git 拒绝 clone 进非空目录,不复位等于第二轮必撞第一轮的残骸);
  *       安全拒绝类(G-786 的形状白名单)与取消**原样上抛、绝不退避** —— 那是 G-809 点名的面。
- *     · `fetch` / `checkout` 走 `execGitCapped`(封顶但**不重试**):fetch 的"复位"会删掉已 clone 的仓库,
- *       语义与 clone 不同;checkout 是本地操作,失败重跑必然复现。
+ *     · `fetch` / `checkout` 走 `execGitCappedAsync`(封顶、可取消,但**不重试**):fetch 的"复位"会删掉已 clone 的仓库,
+ *       语义与 clone 不同;checkout 是本地操作,失败重跑必然复现。BUG-0040 收口:这两趟原先仍走同步 `execGitCapped`,
+ *       会在 TUI 交互路径上阻塞事件循环最长 GIT_NETWORK_TIMEOUT_MS(120s),abort 无法插队 ⇒ 已改走异步版并把 signal 透传。
  *     旧写法 `{ stdio:'pipe', windowsHide:true }` 三件套全缺(无 timeout / 无 maxBuffer / 完整继承父进程
  *     `GIT_DIR`·`GIT_INDEX_FILE`·`GIT_CONFIG_GLOBAL`·`GIT_SSH_COMMAND`)⇒ 挂起无上限、大输出 ENOBUFS 后
  *     "clone 失败但东西在"、从别处上下文派生时 clone 落到错误的对象库。windowsHide 仍由出口内部给(AGENTS §5b/守门 52)。
@@ -289,11 +290,12 @@ async function performClone(
   args.push('--', url, target);
   await execGitCloneWithRetry(args, target, { timeoutMs: GIT_NETWORK_TIMEOUT_MS, signal });
   if (sha) {
-    // 拉取指定 commit 并 checkout(SHA pin)
-    execGitCapped(['-C', target, 'fetch', '--depth=1', 'origin', '--', sha], {
+    // 拉取指定 commit 并 checkout(SHA pin)。BUG-0040:改走异步可取消出口,与 clone 同为非阻塞;signal 透传
+    await execGitCappedAsync(['-C', target, 'fetch', '--depth=1', 'origin', '--', sha], {
       timeoutMs: GIT_NETWORK_TIMEOUT_MS,
+      signal,
     });
-    execGitCapped(['-C', target, 'checkout', sha]);
+    await execGitCappedAsync(['-C', target, 'checkout', sha], { signal });
   }
 }
 

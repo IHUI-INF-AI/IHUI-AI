@@ -9,31 +9,8 @@
  * remote 模式:实例化 TuiClient 连接远程 server,通过 WebSocket 收发。
  */
 
-import {
-  AgentCore,
-  type AgentCoreOptions,
-  type AgentEvent,
-  type SendMessageResult,
-} from '../server/agent-core.js'
+import { AgentCore, type AgentEvent, type SendMessageResult } from '../server/agent-core.js'
 import { type TuiClient } from './tui-client.js'
-
-type AgentMode = 'local' | 'remote'
-
-interface CreateAgentOptions {
-  mode: AgentMode
-  /** remote 模式必填 */
-  url?: string
-  token?: string
-  /** local 模式必填 */
-  workspacePath?: string
-  model?: string
-  apiUrl?: string
-  apiKey?: string
-  maxIterations?: number
-  permissionMode?: AgentCoreOptions['permissionMode']
-  enableMcp?: boolean
-  allowDangerous?: boolean
-}
 
 type AgentHandle = { mode: 'local'; core: AgentCore } | { mode: 'remote'; client: TuiClient }
 

@@ -8,7 +8,7 @@
  * 票面:cache.ts 的三处 execFileSync(clone / fetch / checkout)缺 timeout / maxBuffer / killSignal /
  * env 净化,修法是收敛到统一的 runGit 出口。落地形态(G-815/G-816 先行收敛,本票验收并钉死):
  *   - cache.ts 本体 **零** child_process 引用,三趟全部走 `./git-runner.js` 的
- *     `execGitCloneWithRetry`(clone)/ `execGitCapped`(fetch / checkout);
+ *     `execGitCloneWithRetry`(clone)/ `execGitCappedAsync`(fetch / checkout,BUG-0040 收口:由同步版改异步可取消);
  *   - git-runner.ts 是本族唯一的 child_process 持有者,`execGitCapped` 即票面所指的 runGit 出口
  *     (timeout / maxBuffer / killSignal / 净化 env 全部在它内部默认给全);
  *   - 门 80(scripts/check-git-read-timeout.mjs)的 HOT 清单已扩射程到 apps/cli/src/plugins/**。
@@ -55,11 +55,11 @@ describe('G-814388 收敛面:cache.ts 零直连派生,三趟全部点名唯一�
     expect(CHILD_PROCESS_IMPORT_RE.test("import { execFileSync } from 'node:child_process';")).toBe(true);
   });
 
-  it('clone / fetch / checkout 三趟分别落在 execGitCloneWithRetry 与 execGitCapped,网络档带 GIT_NETWORK_TIMEOUT_MS', () => {
+  it('clone / fetch / checkout 三趟分别落在 execGitCloneWithRetry 与 execGitCappedAsync,网络档带 GIT_NETWORK_TIMEOUT_MS', () => {
     expect(cacheSrc).toContain("from './git-runner.js'");
     expect(cacheSrc).toContain('execGitCloneWithRetry(');
-    expect(cacheSrc).toContain("execGitCapped(['-C', target, 'fetch'");
-    expect(cacheSrc).toContain("execGitCapped(['-C', target, 'checkout'");
+    expect(cacheSrc).toContain("execGitCappedAsync(['-C', target, 'fetch'");
+    expect(cacheSrc).toContain("execGitCappedAsync(['-C', target, 'checkout'");
     expect(cacheSrc).toContain('GIT_NETWORK_TIMEOUT_MS');
   });
 
