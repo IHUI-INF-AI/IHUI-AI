@@ -16,6 +16,7 @@ import type {
 } from './xlsx-revision'
 import type { SpreadsheetPrintInput } from './spreadsheet-print'
 import { patchOdsWorkbookInPlace } from './ods-style-writeback'
+import { patchXlsWorkbookInPlace } from './xls-style-writeback'
 
 export type SpreadsheetEditExt = 'xlsx' | 'xls' | 'csv' | 'tsv' | 'ods'
 
@@ -143,6 +144,28 @@ function decodeDelimitedText(bytes: Uint8Array): string {
 
 export type SpreadsheetXlsxModule = typeof XlsxTypes
 
+/** SheetJS 读 ODS 时把 `[$目标.A1]` 留成 `[目标.A1]`，还原为界面统一的 `目标!A1` 公式引用。 */
+function normalizeOdsFormulaText(formula: string): string {
+  return formula.replace(
+    /\[\$?([^\[\].]+?)\.(\$?[A-Za-z]{1,3}\$?\d+)(?::\.(\$?[A-Za-z]{1,3}\$?\d+))?\]/g,
+    (_match, sheet: string, start: string, end: string | undefined) =>
+      `${sheet}!${start}${end ? `:${end}` : ''}`,
+  )
+}
+
+function normalizeOdsWorkbookFormulas(book: XlsxTypes.WorkBook): XlsxTypes.WorkBook {
+  for (const name of book.SheetNames) {
+    const sheet = book.Sheets[name]
+    if (!sheet) continue
+    for (const cell of Object.values(sheet)) {
+      if (!cell || typeof cell !== 'object' || !('f' in cell) || typeof cell.f !== 'string') continue
+      const normalized = normalizeOdsFormulaText(cell.f)
+      if (normalized !== cell.f) cell.f = normalized
+    }
+  }
+  return book
+}
+
 export async function readSpreadsheetWorkbook(
   bytes: Uint8Array,
   ext: SpreadsheetPrintExt,
@@ -168,7 +191,8 @@ export async function readSpreadsheetWorkbook(
     const isOle2 = bytes.length >= 8 && ole2.every((value, index) => bytes[index] === value)
     if (!isOle2) throw new Error('invalid-spreadsheet')
   }
-  return mod.read(bytes, { type: 'array', cellStyles: true, cellDates: true })
+  const book = mod.read(bytes, { type: 'array', cellStyles: true, cellDates: true })
+  return ext === 'ods' ? normalizeOdsWorkbookFormulas(book) : book
 }
 
 function normalizeHexColor(value: string | undefined): string | undefined {
@@ -1262,6 +1286,12 @@ export async function patchSheetJsWorkbook(
     if (preserved) return preserved
   }
   const mod = await loadXlsx()
+  // xls 优先走原 BIFF8 工作簿流原地写回，保留原字体/填充/边框/对齐/数字格式等样式记录；
+  // 结构改动或复杂公式等不可原地处理时回退下表整本重写。
+  if (ext === 'xls') {
+    const preserved = await patchXlsWorkbookInPlace(bytes, payload, mod)
+    if (preserved) return preserved
+  }
   let book: XlsxTypes.WorkBook
   try {
     book = await readSpreadsheetWorkbook(bytes, ext)

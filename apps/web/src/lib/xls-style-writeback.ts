@@ -1,0 +1,1047 @@
+import type * as XlsxTypes from 'xlsx'
+
+/**
+ * XLS（BIFF8）样式保真写回。
+ *
+ * 复用现有编辑面板 → patchSheetJsWorkbook 写回通道，不新建第二套编辑器或模型：
+ * 直接复用原 XLS 的 OLE2 复合文档与 Workbook 流，在原工作表中替换改动单元格/合并记录，
+ * 保留原有字体、填充、边框、对齐、数字格式等全部样式记录（XF/FONT/FORMAT/BORDER/FILL）
+ * 以及未改动的数据记录，避免表格库社区版整本重写时只输出默认字体与数字格式。
+ *
+ * 边界（命中即返回 null，由调用方回退到现有整本重写：数据正确，样式不保留）：
+ *  - 跨表引用等需要额外 SUPBOOK/EXTERNSHEET 记录的复杂公式，或不在内置编号表中的函数；
+ *  - 文件不是 OLE2/BIFF8、工作簿流缺失或解析失败。
+ * 已支持：单元格字符串/数字/布尔/清空/同表公式编辑、合并区域增删、工作表重命名/新增/删除，
+ * 并保持原有字体、填充、边框、对齐、数字格式等样式记录与未改动数据不变。
+ */
+
+interface CfbEntry {
+  readonly name: string
+  content?: Uint8Array
+}
+
+interface CfbContainer {
+  readonly FileIndex?: CfbEntry[]
+}
+
+interface CfbApi {
+  read(data: Uint8Array, opts: { type: 'array' }): CfbContainer
+  find(container: CfbContainer, path: string): CfbEntry | null
+  write(container: CfbContainer, opts: { type: 'array' }): Uint8Array | ArrayBuffer
+}
+
+interface BiffRecord {
+  readonly type: number
+  readonly data: Uint8Array
+}
+
+interface BoundSheet {
+  readonly name: string
+  readonly position: number
+  readonly grbit: number
+  readonly dataOffsetInGlobals: number
+}
+
+interface CellTarget {
+  readonly sheet: string
+  readonly row: number
+  readonly col: number
+  readonly input:
+    | { readonly kind: 'empty' }
+    | { readonly kind: 'string'; readonly value: string }
+    | { readonly kind: 'number'; readonly value: number }
+    | { readonly kind: 'boolean'; readonly value: boolean }
+    | { readonly kind: 'formula'; readonly value: string }
+}
+
+export interface XlsPatchPayload {
+  readonly structure: {
+    readonly rename: ReadonlyArray<{ readonly from: string; readonly to: string }>
+    readonly add: readonly string[]
+    readonly delete: readonly string[]
+  }
+  readonly cells: ReadonlyArray<{
+    readonly sheet: string
+    readonly ref: string
+    readonly input: CellTarget['input']
+  }>
+  readonly merges: ReadonlyArray<{ readonly sheet: string; readonly merges: readonly string[] }>
+}
+
+const REC = {
+  EOF: 0x000a,
+  BOF: 0x0809,
+  BOUNDSHEET: 0x0085,
+  NUMBER: 0x0203,
+  RK: 0x027e,
+  MULRK: 0x00bd,
+  LABELSST: 0x00fd,
+  LABEL: 0x0204,
+  RSTRING: 0x00d6,
+  BOOLERR: 0x0205,
+  BLANK: 0x0201,
+  MULBLANK: 0x00be,
+  FORMULA: 0x0006,
+  STRING: 0x0207,
+  MERGECELLS: 0x00e5,
+  INDEX: 0x020b,
+  DBCELL: 0x00d7,
+} as const
+
+const CELL_RECORD_TYPES = new Set<number>([
+  REC.NUMBER,
+  REC.RK,
+  REC.MULRK,
+  REC.LABELSST,
+  REC.LABEL,
+  REC.RSTRING,
+  REC.BOOLERR,
+  REC.BLANK,
+  REC.MULBLANK,
+  REC.FORMULA,
+])
+
+const SINGLE_CELL_RECORD_TYPES = new Set<number>([
+  REC.NUMBER,
+  REC.RK,
+  REC.LABELSST,
+  REC.LABEL,
+  REC.RSTRING,
+  REC.BOOLERR,
+  REC.BLANK,
+  REC.FORMULA,
+])
+
+function u16(data: Uint8Array, offset: number): number {
+  return data[offset]! | (data[offset + 1]! << 8)
+}
+
+function u32(data: Uint8Array, offset: number): number {
+  return (data[offset]! | (data[offset + 1]! << 8) | (data[offset + 2]! << 16) | (data[offset + 3]! << 24)) >>> 0
+}
+
+function writeU16(data: Uint8Array, offset: number, value: number): void {
+  data[offset] = value & 0xff
+  data[offset + 1] = (value >>> 8) & 0xff
+}
+
+function writeU32(data: Uint8Array, offset: number, value: number): void {
+  data[offset] = value & 0xff
+  data[offset + 1] = (value >>> 8) & 0xff
+  data[offset + 2] = (value >>> 16) & 0xff
+  data[offset + 3] = (value >>> 24) & 0xff
+}
+
+function parseCellRef(ref: string): { row: number; col: number } | null {
+  const match = /^([A-Z]{1,3})([1-9]\d*)$/.exec(ref.trim().toUpperCase())
+  if (!match) return null
+  let col = 0
+  for (const char of match[1]!) col = col * 26 + (char.charCodeAt(0) - 64)
+  return { row: Number(match[2]) - 1, col: col - 1 }
+}
+
+function parseRecords(bytes: Uint8Array, start: number, end: number): BiffRecord[] | null {
+  const records: BiffRecord[] = []
+  let offset = start
+  while (offset < end) {
+    if (offset + 4 > end) return null
+    const type = u16(bytes, offset)
+    const length = u16(bytes, offset + 2)
+    const dataStart = offset + 4
+    const dataEnd = dataStart + length
+    if (dataEnd > end) return null
+    records.push({ type, data: bytes.slice(dataStart, dataEnd) })
+    offset = dataEnd
+  }
+  return offset === end ? records : null
+}
+
+function serializeRecords(records: readonly BiffRecord[]): Uint8Array {
+  let length = 0
+  for (const record of records) length += 4 + record.data.length
+  const out = new Uint8Array(length)
+  let offset = 0
+  for (const record of records) {
+    writeU16(out, offset, record.type)
+    writeU16(out, offset + 2, record.data.length)
+    out.set(record.data, offset + 4)
+    offset += 4 + record.data.length
+  }
+  return out
+}
+
+function decodeBiffString(data: Uint8Array, offset: number, cchLengthBytes: 1 | 2): string {
+  const cch = cchLengthBytes === 1 ? data[offset]! : u16(data, offset)
+  const flagOffset = offset + cchLengthBytes
+  const highByte = (data[flagOffset]! & 0x01) === 1
+  const start = flagOffset + 1
+  let text = ''
+  if (highByte) {
+    for (let i = 0; i < cch; i += 1) {
+      const code = u16(data, start + i * 2)
+      text += String.fromCharCode(code)
+    }
+  } else {
+    for (let i = 0; i < cch; i += 1) text += String.fromCharCode(data[start + i]!)
+  }
+  return text
+}
+
+function parseGlobalPart(bytes: Uint8Array): { endOffset: number; boundSheets: BoundSheet[] } | null {
+  let offset = 0
+  const boundSheets: BoundSheet[] = []
+  while (offset + 4 <= bytes.length) {
+    const type = u16(bytes, offset)
+    const length = u16(bytes, offset + 2)
+    const dataStart = offset + 4
+    const dataEnd = dataStart + length
+    if (dataEnd > bytes.length) return null
+    if (type === REC.BOUNDSHEET) {
+      if (length < 8) return null
+      const data = bytes.subarray(dataStart, dataEnd)
+      boundSheets.push({
+        name: decodeBiffString(data, 6, 1),
+        position: u32(data, 0),
+        grbit: u16(data, 4),
+        dataOffsetInGlobals: dataStart,
+      })
+    }
+    offset = dataEnd
+    if (type === REC.EOF) {
+      return boundSheets.length > 0 ? { endOffset: offset, boundSheets } : null
+    }
+  }
+  return null
+}
+
+function encodeUnicodeString(text: string): Uint8Array | null {
+  if (text.length > 0x7fff) return null
+  const bytes = new Uint8Array(3 + text.length * 2)
+  writeU16(bytes, 0, text.length)
+  bytes[2] = 0x01
+  for (let i = 0; i < text.length; i += 1) writeU16(bytes, 3 + i * 2, text.charCodeAt(i))
+  return bytes
+}
+
+function buildStringRecord(row: number, col: number, ixfe: number, text: string): Uint8Array | null {
+  const encoded = encodeUnicodeString(text)
+  if (!encoded) return null
+  const data = new Uint8Array(6 + encoded.length)
+  writeU16(data, 0, row)
+  writeU16(data, 2, col)
+  writeU16(data, 4, ixfe)
+  data.set(encoded, 6)
+  return data
+}
+
+function buildNumberRecord(row: number, col: number, ixfe: number, value: number): Uint8Array {
+  const data = new Uint8Array(14)
+  writeU16(data, 0, row)
+  writeU16(data, 2, col)
+  writeU16(data, 4, ixfe)
+  new DataView(data.buffer, data.byteOffset + 6, 8).setFloat64(0, value, true)
+  return data
+}
+
+function buildBooleanRecord(row: number, col: number, ixfe: number, value: boolean): Uint8Array {
+  const data = new Uint8Array(8)
+  writeU16(data, 0, row)
+  writeU16(data, 2, col)
+  writeU16(data, 4, ixfe)
+  data[6] = value ? 1 : 0
+  data[7] = 0
+  return data
+}
+
+function buildBlankRecord(row: number, col: number, ixfe: number): Uint8Array {
+  const data = new Uint8Array(6)
+  writeU16(data, 0, row)
+  writeU16(data, 2, col)
+  writeU16(data, 4, ixfe)
+  return data
+}
+
+const BIFF_FUNCTION_IDS: Readonly<Record<string, number>> = {
+  COUNT: 0, IF: 1, ISNA: 2, ISERROR: 3, SUM: 4, AVERAGE: 5, MIN: 6, MAX: 7, ROW: 8, COLUMN: 9,
+  NA: 10, STDEV: 12, DOLLAR: 13, FIXED: 14, SIN: 15, COS: 16, TAN: 17, ATAN: 18, PI: 19, SQRT: 20,
+  EXP: 21, LN: 22, LOG10: 23, ABS: 24, INT: 25, SIGN: 26, ROUND: 27, LOOKUP: 28, INDEX: 29, REPT: 30,
+  MID: 31, LEN: 32, VALUE: 33, TRUE: 34, FALSE: 35, AND: 36, OR: 37, NOT: 38, MOD: 39, VAR: 46,
+  TEXT: 48, PV: 56, FV: 57, NPER: 58, PMT: 59, RATE: 60, IRR: 62, RAND: 63, MATCH: 64, DATE: 65,
+  TIME: 66, DAY: 67, MONTH: 68, YEAR: 69, WEEKDAY: 70, HOUR: 71, MINUTE: 72, SECOND: 73, NOW: 74,
+  ROWS: 76, COLUMNS: 77, OFFSET: 78, SEARCH: 82, TYPE: 86, CHOOSE: 100, HLOOKUP: 101, VLOOKUP: 102,
+  LOG: 109, LOWER: 112, UPPER: 113, PROPER: 114, LEFT: 115, RIGHT: 116, EXACT: 117, TRIM: 118,
+  REPLACE: 119, SUBSTITUTE: 120, FIND: 124, ISERR: 126, ISTEXT: 127, ISNUMBER: 128, ISBLANK: 129,
+  N: 131, DATEVALUE: 140, TIMEVALUE: 141, INDIRECT: 148, CLEAN: 162, PRODUCT: 183, FACT: 184,
+  ISNONTEXT: 190, STDEVP: 193, VARP: 194, TRUNC: 197, ISLOGICAL: 198, ROUNDUP: 212, ROUNDDOWN: 213,
+  RANK: 216, CONCATENATE: 336, SUMIF: 345, COUNTIF: 346, IFERROR: 480, COUNTIFS: 481, SUMIFS: 482,
+  AVERAGEIF: 483, AVERAGEIFS: 484,
+}
+
+const BIFF_BINARY_OPERATORS: Readonly<Record<string, number>> = {
+  '+': 0x03,
+  '-': 0x04,
+  '*': 0x05,
+  '/': 0x06,
+  '^': 0x07,
+  '&': 0x08,
+  '<': 0x09,
+  '<=': 0x0a,
+  '=': 0x0b,
+  '>=': 0x0c,
+  '>': 0x0d,
+  '<>': 0x0e,
+}
+
+/** 编译常规 Excel 公式（同表单元格/区域引用、常量、运算符与常见函数）为 BIFF8 rgce 令牌。 */
+class BiffFormulaCompiler {
+  private readonly source: string
+  private readonly output: number[] = []
+  private index = 0
+
+  constructor(formula: string) {
+    const trimmed = formula.trim()
+    this.source = trimmed.startsWith('=') ? trimmed.slice(1).trim() : trimmed
+  }
+
+  compile(): Uint8Array | null {
+    try {
+      this.skipSpaces()
+      if (!this.source) return null
+      this.parseComparison()
+      this.skipSpaces()
+      return this.index === this.source.length ? Uint8Array.from(this.output) : null
+    } catch {
+      return null
+    }
+  }
+
+  private skipSpaces(): void {
+    while (this.index < this.source.length && /\s/.test(this.source[this.index]!)) this.index += 1
+  }
+
+  private emitByte(value: number): void {
+    this.output.push(value & 0xff)
+  }
+
+  private emitU16(value: number): void {
+    this.output.push(value & 0xff, (value >>> 8) & 0xff)
+  }
+
+  private matchOperator(operators: readonly string[]): string | null {
+    this.skipSpaces()
+    for (const op of operators) {
+      if (this.source.startsWith(op, this.index)) {
+        this.index += op.length
+        return op
+      }
+    }
+    return null
+  }
+
+  private parseComparison(): void {
+    this.parseConcat()
+    for (;;) {
+      const op = this.matchOperator(['<=', '>=', '<>', '=', '<', '>'])
+      if (!op) return
+      this.parseConcat()
+      this.emitByte(BIFF_BINARY_OPERATORS[op]!)
+    }
+  }
+
+  private parseConcat(): void {
+    this.parseAdditive()
+    for (;;) {
+      const op = this.matchOperator(['&'])
+      if (!op) return
+      this.parseAdditive()
+      this.emitByte(BIFF_BINARY_OPERATORS[op]!)
+    }
+  }
+
+  private parseAdditive(): void {
+    this.parseMultiplicative()
+    for (;;) {
+      const op = this.matchOperator(['+', '-'])
+      if (!op) return
+      this.parseMultiplicative()
+      this.emitByte(BIFF_BINARY_OPERATORS[op]!)
+    }
+  }
+
+  private parseMultiplicative(): void {
+    this.parsePower()
+    for (;;) {
+      const op = this.matchOperator(['*', '/'])
+      if (!op) return
+      this.parsePower()
+      this.emitByte(BIFF_BINARY_OPERATORS[op]!)
+    }
+  }
+
+  private parsePower(): void {
+    this.parseUnary()
+    const op = this.matchOperator(['^'])
+    if (!op) return
+    this.parsePower()
+    this.emitByte(BIFF_BINARY_OPERATORS[op]!)
+  }
+
+  private parseUnary(): void {
+    this.skipSpaces()
+    const char = this.source[this.index]
+    if (char === '+') {
+      this.index += 1
+      this.parseUnary()
+      this.emitByte(0x12)
+      return
+    }
+    if (char === '-') {
+      this.index += 1
+      this.parseUnary()
+      this.emitByte(0x13)
+      return
+    }
+    this.parsePostfix()
+  }
+
+  private parsePostfix(): void {
+    this.parsePrimary()
+    for (;;) {
+      this.skipSpaces()
+      if (this.source[this.index] !== '%') return
+      this.index += 1
+      this.emitByte(0x14)
+    }
+  }
+
+  private parseNumber(): boolean {
+    const match = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/.exec(this.source.slice(this.index))
+    if (!match) return false
+    const value = Number(match[0])
+    if (!Number.isFinite(value)) throw new Error('bad number')
+    this.index += match[0].length
+    if (Number.isInteger(value) && value >= 0 && value <= 0xffff) {
+      this.emitByte(0x1e)
+      this.emitU16(value)
+    } else {
+      const bytes = new Uint8Array(9)
+      bytes[0] = 0x1f
+      new DataView(bytes.buffer).setFloat64(1, value, true)
+      for (const byte of bytes) this.output.push(byte)
+    }
+    return true
+  }
+
+  private parseString(): boolean {
+    if (this.source[this.index] !== '"') return false
+    this.index += 1
+    let text = ''
+    let closed = false
+    while (this.index < this.source.length) {
+      const char = this.source[this.index]!
+      if (char === '"') {
+        if (this.source[this.index + 1] === '"') {
+          text += '"'
+          this.index += 2
+          continue
+        }
+        this.index += 1
+        closed = true
+        break
+      }
+      text += char
+      this.index += 1
+    }
+    if (!closed || text.length > 255) throw new Error('bad string')
+    this.emitByte(0x17)
+    this.emitByte(text.length)
+    this.emitByte(0x01)
+    for (let i = 0; i < text.length; i += 1) this.emitU16(text.charCodeAt(i))
+    return true
+  }
+
+  private parseCellReference(): { row: number; col: number; colAbsolute: boolean; rowAbsolute: boolean; length: number } | null {
+    const match = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)/.exec(this.source.slice(this.index))
+    if (!match) return null
+    const end = this.index + match[0].length
+    const next = this.source[end] ?? ''
+    if (/[A-Za-z0-9_(]/.test(next)) return null
+    let col = 0
+    for (const char of match[2]!.toUpperCase()) col = col * 26 + (char.charCodeAt(0) - 64)
+    const row = Number(match[4]) - 1
+    if (col < 1 || col > 0x4000 || row < 0 || row > 0xffff) throw new Error('ref out of range')
+    return { row, col: col - 1, colAbsolute: match[1] === '$', rowAbsolute: match[3] === '$', length: match[0].length }
+  }
+
+  private emitRefToken(token: number, row: number, col: number, colAbsolute: boolean, rowAbsolute: boolean): void {
+    const colWord = col | (colAbsolute ? 0 : 0x4000) | (rowAbsolute ? 0 : 0x8000)
+    this.emitByte(token)
+    this.emitU16(row)
+    this.emitU16(colWord)
+  }
+
+  private parseCellOrArea(): boolean {
+    this.skipSpaces()
+    const start = this.parseCellReference()
+    if (!start) return false
+    this.index += start.length
+    const save = this.index
+    this.skipSpaces()
+    if (this.source[this.index] === ':') {
+      this.index += 1
+      this.skipSpaces()
+      const end = this.parseCellReference()
+      if (!end) throw new Error('bad area')
+      this.index += end.length
+      const areaStartRow = Math.min(start.row, end.row)
+      const areaEndRow = Math.max(start.row, end.row)
+      const areaStartCol = Math.min(start.col, end.col)
+      const areaEndCol = Math.max(start.col, end.col)
+      const startColWord = areaStartCol | (start.colAbsolute ? 0 : 0x4000) | (start.rowAbsolute ? 0 : 0x8000)
+      const endColWord = areaEndCol | (end.colAbsolute ? 0 : 0x4000) | (end.rowAbsolute ? 0 : 0x8000)
+      this.emitByte(0x25)
+      this.emitU16(areaStartRow)
+      this.emitU16(areaEndRow)
+      this.emitU16(startColWord)
+      this.emitU16(endColWord)
+      return true
+    }
+    this.index = save
+    this.emitRefToken(0x44, start.row, start.col, start.colAbsolute, start.rowAbsolute)
+    return true
+  }
+
+  private parseFunctionCall(): boolean {
+    const match = /^[A-Za-z_\u4e00-\u9fff][A-Za-z0-9_.\u4e00-\u9fff]*/.exec(this.source.slice(this.index))
+    if (!match) return false
+    const name = match[0].toUpperCase()
+    let cursor = this.index + match[0].length
+    while (cursor < this.source.length && /\s/.test(this.source[cursor]!)) cursor += 1
+    if (this.source[cursor] !== '(') return false
+    if (name === 'TRUE' || name === 'FALSE') {
+      this.index = cursor + 1
+      this.skipSpaces()
+      if (this.source[this.index] !== ')') throw new Error('bad boolean')
+      this.index += 1
+      this.emitByte(0x1d)
+      this.emitByte(name === 'TRUE' ? 1 : 0)
+      return true
+    }
+    const functionId = BIFF_FUNCTION_IDS[name]
+    if (functionId === undefined) throw new Error('unsupported function')
+    this.index = cursor + 1
+    let argc = 0
+    this.skipSpaces()
+    if (this.source[this.index] === ')') {
+      this.index += 1
+    } else {
+      for (;;) {
+        this.parseComparison()
+        argc += 1
+        this.skipSpaces()
+        if (this.source[this.index] === ',') {
+          this.index += 1
+          continue
+        }
+        if (this.source[this.index] === ')') {
+          this.index += 1
+          break
+        }
+        throw new Error('bad args')
+      }
+    }
+    if (argc > 0xff) throw new Error('too many args')
+    this.emitByte(0x42)
+    this.emitByte(argc)
+    this.emitU16(functionId)
+    return true
+  }
+
+  private parsePrimary(): void {
+    this.skipSpaces()
+    const char = this.source[this.index]
+    if (char === '(') {
+      this.index += 1
+      this.parseComparison()
+      this.skipSpaces()
+      if (this.source[this.index] !== ')') throw new Error('missing rparen')
+      this.index += 1
+      this.emitByte(0x15)
+      return
+    }
+    if (this.parseString()) return
+    if (this.parseNumber()) return
+    if (this.parseCellOrArea()) return
+    if (this.parseFunctionCall()) return
+    throw new Error('unexpected token')
+  }
+}
+
+function buildFormulaRecord(row: number, col: number, ixfe: number, formula: string): Uint8Array | null {
+  if (formula.includes('!')) return null
+  const tokens = new BiffFormulaCompiler(formula).compile()
+  if (!tokens || tokens.length === 0 || tokens.length > 0xffff) return null
+  const data = new Uint8Array(22 + tokens.length)
+  writeU16(data, 0, row)
+  writeU16(data, 2, col)
+  writeU16(data, 4, ixfe)
+  writeU16(data, 20, tokens.length)
+  data.set(tokens, 22)
+  return data
+}
+
+function buildCellData(target: CellTarget, ixfe: number): Uint8Array | null {
+  switch (target.input.kind) {
+    case 'empty':
+      return buildBlankRecord(target.row, target.col, ixfe)
+    case 'string':
+      return buildStringRecord(target.row, target.col, ixfe, target.input.value)
+    case 'number':
+      return Number.isFinite(target.input.value)
+        ? buildNumberRecord(target.row, target.col, ixfe, target.input.value)
+        : null
+    case 'boolean':
+      return buildBooleanRecord(target.row, target.col, ixfe, target.input.value)
+    case 'formula':
+      return buildFormulaRecord(target.row, target.col, ixfe, target.input.value)
+    default:
+      return null
+  }
+}
+
+function defaultCellStyle(records: readonly BiffRecord[]): number {
+  const counts = new Map<number, number>()
+  const bump = (ixfe: number) => counts.set(ixfe, (counts.get(ixfe) ?? 0) + 1)
+  for (const record of records) {
+    const data = record.data
+    if (SINGLE_CELL_RECORD_TYPES.has(record.type) && data.length >= 6) {
+      bump(u16(data, 4))
+    } else if (record.type === REC.MULRK && data.length >= 12) {
+      for (let offset = 4; offset < data.length - 2; offset += 6) bump(u16(data, offset))
+    } else if (record.type === REC.MULBLANK && data.length >= 8) {
+      for (let offset = 4; offset < data.length - 2; offset += 2) bump(u16(data, offset))
+    }
+  }
+  let best = 15
+  let bestCount = -1
+  for (const [ixfe, count] of counts) {
+    if (count > bestCount) {
+      best = ixfe
+      bestCount = count
+    }
+  }
+  return best
+}
+
+function collectExistingStyles(records: readonly BiffRecord[], targets: ReadonlyMap<string, CellTarget>): Map<string, number> {
+  const styles = new Map<string, number>()
+  for (const record of records) {
+    const data = record.data
+    if (SINGLE_CELL_RECORD_TYPES.has(record.type) && data.length >= 6) {
+      const key = `${u16(data, 0)}:${u16(data, 2)}`
+      if (targets.has(key)) styles.set(key, u16(data, 4))
+    } else if (record.type === REC.MULRK && data.length >= 12) {
+      const row = u16(data, 0)
+      const colFirst = u16(data, 2)
+      const colLast = u16(data, data.length - 2)
+      let col = colFirst
+      for (let offset = 4; offset < data.length - 2 && col <= colLast; offset += 6, col += 1) {
+        const key = `${row}:${col}`
+        if (targets.has(key)) styles.set(key, u16(data, offset))
+      }
+    } else if (record.type === REC.MULBLANK && data.length >= 8) {
+      const row = u16(data, 0)
+      const colFirst = u16(data, 2)
+      const colLast = u16(data, data.length - 2)
+      let col = colFirst
+      for (let offset = 4; offset < data.length - 2 && col <= colLast; offset += 2, col += 1) {
+        const key = `${row}:${col}`
+        if (targets.has(key)) styles.set(key, u16(data, offset))
+      }
+    }
+  }
+  return styles
+}
+
+function mergeRecordFromRefs(refs: readonly string[]): Uint8Array | null {
+  const data = new Uint8Array(2 + refs.length * 8)
+  writeU16(data, 0, refs.length)
+  let offset = 2
+  for (const ref of refs) {
+    const parts = ref.trim().split(':')
+    if (parts.length !== 2) return null
+    const start = parseCellRef(parts[0]!)
+    const end = parseCellRef(parts[1]!)
+    if (!start || !end) return null
+    writeU16(data, offset, Math.min(start.row, end.row))
+    writeU16(data, offset + 2, Math.max(start.row, end.row))
+    writeU16(data, offset + 4, Math.min(start.col, end.col))
+    writeU16(data, offset + 6, Math.max(start.col, end.col))
+    offset += 8
+  }
+  return data
+}
+
+function findInsertIndex(records: readonly BiffRecord[], row: number, col: number): number {
+  for (let index = 1; index < records.length; index += 1) {
+    const record = records[index]!
+    if (record.type === REC.EOF) return index
+    if (!CELL_RECORD_TYPES.has(record.type) || record.data.length < 4) continue
+    const cellRow = u16(record.data, 0)
+    const cellCol = u16(record.data, 2)
+    if (cellRow > row || (cellRow === row && cellCol > col)) return index
+  }
+  return records.length
+}
+
+function patchWorksheetRecords(
+  records: readonly BiffRecord[],
+  targets: ReadonlyMap<string, CellTarget>,
+  mergeRefs: readonly string[] | undefined,
+): BiffRecord[] | null {
+  const defaultIxfe = defaultCellStyle(records)
+  const existingStyles = collectExistingStyles(records, targets)
+  const replacements = new Map<string, Uint8Array>()
+  for (const [key, target] of targets) {
+    const data = buildCellData(target, existingStyles.get(key) ?? defaultIxfe)
+    if (!data) return null
+    replacements.set(key, data)
+  }
+
+  const next: BiffRecord[] = []
+  const handled = new Set<string>()
+  let skipString = false
+  for (const record of records) {
+    if (skipString) {
+      skipString = false
+      if (record.type === REC.STRING) continue
+    }
+    if (record.type === REC.INDEX || record.type === REC.DBCELL) continue
+    const data = record.data
+    if (record.type === REC.MULRK && data.length >= 12) {
+      const row = u16(data, 0)
+      const colFirst = u16(data, 2)
+      const colLast = u16(data, data.length - 2)
+      let col = colFirst
+      for (let offset = 4; offset < data.length - 2 && col <= colLast; offset += 6, col += 1) {
+        const key = `${row}:${col}`
+        const replacement = replacements.get(key)
+        if (replacement) {
+          next.push({ type: replacementKind(targets.get(key)!), data: replacement })
+          handled.add(key)
+        } else {
+          const rk = new Uint8Array(10)
+          writeU16(rk, 0, row)
+          writeU16(rk, 2, col)
+          writeU16(rk, 4, u16(data, offset))
+          rk.set(data.subarray(offset + 2, offset + 6), 6)
+          next.push({ type: REC.RK, data: rk })
+        }
+      }
+      continue
+    }
+    if (record.type === REC.MULBLANK && data.length >= 8) {
+      const row = u16(data, 0)
+      const colFirst = u16(data, 2)
+      const colLast = u16(data, data.length - 2)
+      let col = colFirst
+      for (let offset = 4; offset < data.length - 2 && col <= colLast; offset += 2, col += 1) {
+        const key = `${row}:${col}`
+        const replacement = replacements.get(key)
+        if (replacement) {
+          next.push({ type: replacementKind(targets.get(key)!), data: replacement })
+          handled.add(key)
+        } else {
+          next.push({ type: REC.BLANK, data: buildBlankRecord(row, col, u16(data, offset)) })
+        }
+      }
+      continue
+    }
+    if (SINGLE_CELL_RECORD_TYPES.has(record.type) && data.length >= 6) {
+      const key = `${u16(data, 0)}:${u16(data, 2)}`
+      const replacement = replacements.get(key)
+      if (replacement) {
+        next.push({ type: replacementKind(targets.get(key)!), data: replacement })
+        handled.add(key)
+        if (record.type === REC.FORMULA) skipString = true
+        continue
+      }
+    }
+    next.push(record)
+  }
+
+  const pending = [...targets.keys()].filter((key) => !handled.has(key))
+  pending.sort((a, b) => {
+    const [rowA, colA] = a.split(':').map(Number) as [number, number]
+    const [rowB, colB] = b.split(':').map(Number) as [number, number]
+    return rowA - rowB || colA - colB
+  })
+  for (const key of pending) {
+    const target = targets.get(key)!
+    const data = replacements.get(key)!
+    const index = findInsertIndex(next, target.row, target.col)
+    next.splice(index, 0, { type: replacementKind(target), data })
+  }
+
+  if (mergeRefs !== undefined) {
+    const withoutMerges = next.filter((record) => record.type !== REC.MERGECELLS)
+    if (mergeRefs.length === 0) return withoutMerges
+    const mergeData = mergeRecordFromRefs(mergeRefs)
+    if (!mergeData) return null
+    withoutMerges.splice(findInsertIndex(withoutMerges, 0xffff, 0xffff), 0, { type: REC.MERGECELLS, data: mergeData })
+    return withoutMerges
+  }
+  return next
+}
+
+function replacementKind(target: CellTarget): number {
+  switch (target.input.kind) {
+    case 'empty':
+      return REC.BLANK
+    case 'string':
+      return REC.LABEL
+    case 'number':
+      return REC.NUMBER
+    case 'boolean':
+      return REC.BOOLERR
+    case 'formula':
+      return REC.FORMULA
+    default:
+      return REC.BLANK
+  }
+}
+
+function encodeBoundSheetName(name: string): Uint8Array | null {
+  if (name.length < 1 || name.length > 255) return null
+  const highByte = /[^\x00-\x7f]/.test(name)
+  const bytes = new Uint8Array(2 + (highByte ? name.length * 2 : name.length))
+  bytes[0] = name.length
+  bytes[1] = highByte ? 0x01 : 0x00
+  if (highByte) {
+    for (let i = 0; i < name.length; i += 1) writeU16(bytes, 2 + i * 2, name.charCodeAt(i))
+  } else {
+    for (let i = 0; i < name.length; i += 1) bytes[2 + i] = name.charCodeAt(i)
+  }
+  return bytes
+}
+
+function buildBoundSheetData(position: number, grbit: number, name: string): Uint8Array | null {
+  const encoded = encodeBoundSheetName(name)
+  if (!encoded) return null
+  const data = new Uint8Array(6 + encoded.length)
+  writeU32(data, 0, position)
+  writeU16(data, 4, grbit)
+  data.set(encoded, 6)
+  return data
+}
+
+function buildBlankSheetSegment(mod: typeof XlsxTypes, cfbApi: CfbApi): Uint8Array | null {
+  try {
+    const book = mod.utils.book_new()
+    const sheet = mod.utils.aoa_to_sheet([['']])
+    mod.utils.book_append_sheet(book, sheet, 'S')
+    const output = mod.write(book, { type: 'array', bookType: 'biff8' })
+    const bytes = output instanceof Uint8Array ? new Uint8Array(output) : new Uint8Array(output as ArrayBuffer)
+    const container = cfbApi.read(bytes, { type: 'array' })
+    const stream = cfbApi.find(container, 'Workbook') ?? cfbApi.find(container, 'Book')
+    if (!stream?.content) return null
+    const streamBytes = new Uint8Array(stream.content)
+    const templateGlobal = parseGlobalPart(streamBytes)
+    if (!templateGlobal || templateGlobal.boundSheets.length === 0) return null
+    const segment = streamBytes.slice(templateGlobal.boundSheets[0]!.position)
+    const records = parseRecords(segment, 0, segment.length)
+    if (!records || records[0]?.type !== REC.BOF || records[0]!.data.length < 4) return null
+    if (u16(records[0]!.data, 2) !== 0x0010) return null
+    return segment
+  } catch {
+    return null
+  }
+}
+
+export async function patchXlsWorkbookInPlace(
+  bytes: Uint8Array,
+  payload: XlsPatchPayload,
+  mod: typeof XlsxTypes,
+): Promise<Uint8Array | null> {
+  const cfbApi = (mod as unknown as { CFB?: CfbApi }).CFB
+  if (!cfbApi) return null
+  try {
+    const container = cfbApi.read(bytes, { type: 'array' })
+    const stream = cfbApi.find(container, 'Workbook') ?? cfbApi.find(container, 'Book')
+    if (!stream?.content) return null
+    const originalStream = new Uint8Array(stream.content)
+    const global = parseGlobalPart(originalStream)
+    if (!global) return null
+    const globalRecords = parseRecords(originalStream, 0, global.endOffset)
+    if (!globalRecords) return null
+    const bounds = [...global.boundSheets].sort((a, b) => a.position - b.position)
+    if (bounds.length === 0 || bounds[0]!.position < global.endOffset || bounds[0]!.position > originalStream.length) return null
+    for (let i = 1; i < bounds.length; i += 1) {
+      if (bounds[i]!.position <= bounds[i - 1]!.position) return null
+    }
+
+    const targetsBySheet = new Map<string, Map<string, CellTarget>>()
+    for (const cell of payload.cells) {
+      const pos = parseCellRef(cell.ref)
+      if (!pos) return null
+      let map = targetsBySheet.get(cell.sheet)
+      if (!map) {
+        map = new Map()
+        targetsBySheet.set(cell.sheet, map)
+      }
+      const key = `${pos.row}:${pos.col}`
+      if (map.has(key)) return null
+      map.set(key, { sheet: cell.sheet, row: pos.row, col: pos.col, input: cell.input })
+    }
+    const mergeBySheet = new Map<string, readonly string[]>()
+    for (const item of payload.merges) {
+      if (mergeBySheet.has(item.sheet)) return null
+      mergeBySheet.set(item.sheet, item.merges)
+    }
+
+    const originalNames = new Set(global.boundSheets.map((item) => item.name))
+    const deleteSet = new Set<string>()
+    for (const name of payload.structure.delete) {
+      if (!originalNames.has(name) || deleteSet.has(name)) return null
+      deleteSet.add(name)
+    }
+    const renameMap = new Map<string, string>()
+    const renameTargets = new Set<string>()
+    for (const item of payload.structure.rename) {
+      if (!originalNames.has(item.from) || deleteSet.has(item.from) || renameMap.has(item.from)) return null
+      if (!item.to || renameTargets.has(item.to)) return null
+      renameMap.set(item.from, item.to)
+      renameTargets.add(item.to)
+    }
+    const finalNames = new Set<string>()
+    for (const bound of global.boundSheets) {
+      if (deleteSet.has(bound.name)) continue
+      const finalName = renameMap.get(bound.name) ?? bound.name
+      if (finalNames.has(finalName)) return null
+      finalNames.add(finalName)
+    }
+    const addedNames: string[] = []
+    for (const name of payload.structure.add) {
+      if (!name || finalNames.has(name) || renameTargets.has(name)) return null
+      finalNames.add(name)
+      addedNames.push(name)
+    }
+    for (const name of targetsBySheet.keys()) if (!finalNames.has(name)) return null
+    for (const name of mergeBySheet.keys()) if (!finalNames.has(name)) return null
+
+    const existingSegments = new Map<string, Uint8Array>()
+    for (let index = 0; index < bounds.length; index += 1) {
+      const bound = bounds[index]!
+      const start = bound.position
+      const end = index + 1 < bounds.length ? bounds[index + 1]!.position : originalStream.length
+      existingSegments.set(bound.name, originalStream.slice(start, end))
+    }
+
+    interface FinalSheet {
+      readonly name: string
+      readonly grbit: number
+      segment: Uint8Array
+    }
+    const finalSheets: FinalSheet[] = []
+    const patchSegment = (segment: Uint8Array, sheetName: string): Uint8Array | null => {
+      const targets = targetsBySheet.get(sheetName)
+      const mergeRefs = mergeBySheet.get(sheetName)
+      if (!targets && mergeRefs === undefined) return segment
+      const records = parseRecords(segment, 0, segment.length)
+      if (!records || records.length < 2 || records[0]!.type !== REC.BOF || records[0]!.data.length < 4) return null
+      if (u16(records[0]!.data, 2) !== 0x0010) return null
+      const patched = patchWorksheetRecords(records, targets ?? new Map(), mergeRefs)
+      return patched ? serializeRecords(patched) : null
+    }
+    for (const bound of global.boundSheets) {
+      if (deleteSet.has(bound.name)) continue
+      const finalName = renameMap.get(bound.name) ?? bound.name
+      const patched = patchSegment(existingSegments.get(bound.name)!, finalName)
+      if (!patched) return null
+      finalSheets.push({ name: finalName, grbit: bound.grbit, segment: patched })
+    }
+    for (const addedName of addedNames) {
+      const blank = buildBlankSheetSegment(mod, cfbApi)
+      if (!blank) return null
+      const patched = patchSegment(blank, addedName)
+      if (!patched) return null
+      finalSheets.push({ name: addedName, grbit: 0, segment: patched })
+    }
+
+    // 先按最终工作表清单重建全局区并写入新的 lbPlyPos，再把各工作表子流依序拼接。
+    const boundDataByName = new Map<string, Uint8Array>()
+    for (const sheet of finalSheets) {
+      const data = buildBoundSheetData(0, sheet.grbit, sheet.name)
+      if (!data) return null
+      boundDataByName.set(sheet.name, data)
+    }
+    let globalLength = 0
+    let boundCursor = 0
+    for (const record of globalRecords) {
+      if (record.type === REC.BOUNDSHEET) {
+        const bound = global.boundSheets[boundCursor]
+        boundCursor += 1
+        if (bound && deleteSet.has(bound.name)) continue
+        const finalName = bound ? renameMap.get(bound.name) ?? bound.name : ''
+        const data = boundDataByName.get(finalName)
+        if (!data) return null
+        globalLength += 4 + data.length
+      } else {
+        globalLength += 4 + record.data.length
+      }
+    }
+    for (const addedName of addedNames) {
+      const data = boundDataByName.get(addedName)
+      if (!data) return null
+      globalLength += 4 + data.length
+    }
+
+    let position = globalLength
+    const sheetPositions = new Map<string, number>()
+    for (const sheet of finalSheets) {
+      sheetPositions.set(sheet.name, position)
+      position += sheet.segment.length
+    }
+
+    const rebuiltGlobalRecords: BiffRecord[] = []
+    boundCursor = 0
+    let lastBoundIndex = -1
+    for (const record of globalRecords) {
+      if (record.type === REC.BOUNDSHEET) {
+        const bound = global.boundSheets[boundCursor]
+        boundCursor += 1
+        if (bound && deleteSet.has(bound.name)) continue
+        const finalName = bound ? renameMap.get(bound.name) ?? bound.name : ''
+        const data = buildBoundSheetData(sheetPositions.get(finalName) ?? 0, bound?.grbit ?? 0, finalName)
+        if (!data) return null
+        rebuiltGlobalRecords.push({ type: REC.BOUNDSHEET, data })
+        lastBoundIndex = rebuiltGlobalRecords.length - 1
+        continue
+      }
+      rebuiltGlobalRecords.push(record)
+    }
+    if (lastBoundIndex < 0) return null
+    const addedBoundRecords: BiffRecord[] = []
+    for (const addedName of addedNames) {
+      const data = buildBoundSheetData(sheetPositions.get(addedName) ?? 0, 0, addedName)
+      if (!data) return null
+      addedBoundRecords.push({ type: REC.BOUNDSHEET, data })
+    }
+    rebuiltGlobalRecords.splice(lastBoundIndex + 1, 0, ...addedBoundRecords)
+    const globalBytes = serializeRecords(rebuiltGlobalRecords)
+    if (globalBytes.length !== globalLength) return null
+
+    const newStream = new Uint8Array(position)
+    newStream.set(globalBytes, 0)
+    let cursor = globalBytes.length
+    for (const sheet of finalSheets) {
+      newStream.set(sheet.segment, cursor)
+      cursor += sheet.segment.length
+    }
+    stream.content = newStream
+    const output = cfbApi.write(container, { type: 'array' })
+    return output instanceof Uint8Array ? new Uint8Array(output) : new Uint8Array(output as ArrayBuffer)
+  } catch {
+    return null
+  }
+}
