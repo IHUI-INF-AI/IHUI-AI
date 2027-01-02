@@ -58,7 +58,7 @@ RUN pnpm run build
 # deploy/relay-standalone/docker-compose.yml 的 migrate 段,都只有 environment + networks)。
 # 用户是**本层自建**而不是借用 base 里的 `node`:与 Dockerfile.api:53 同一形状 ——
 # 借用上游镜像的既有账号 = 把"这个 uid 存在"当成事实来依赖,而那是 base  tag 的实现细节。
-RUN addgroup --system --gid 1001 migratejs && adduser --system --uid 1001 --gid 1001 migratejs
+RUN addgroup -g 1001 -S migratejs && adduser -u 1001 -S migratejs -G migratejs
 USER migratejs
 
 # 使用 tini 处理信号,确保迁移完成后容器正确退出
