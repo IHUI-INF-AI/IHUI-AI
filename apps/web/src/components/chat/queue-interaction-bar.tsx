@@ -330,26 +330,28 @@ export function QueueInteractionBar({
                 onDrop={(event) => handleDrop(event, index)}
               >
                 <Tooltip content={blockedTitleOf('reorder') ?? t('reorderAria')}>
-                  <Button
-                    variant="icon-muted"
-                    size="icon-xs"
-                    type="button"
-                    draggable={actionAllowed('reorder')}
-                    aria-label={t('reorderAria')}
-                    aria-disabled={!actionAllowed('reorder')}
-                    data-blocked-reason={blockedReasonOf('reorder')}
-                    className={cn(
-                      'cursor-grab select-none text-label',
-                      !actionAllowed('reorder') && 'cursor-not-allowed opacity-40',
-                    )}
-                    data-queue-op="reorderHandle"
-                    data-item-id={item.id}
-                    data-index={index}
-                    onDragStart={() => actionAllowed('reorder') && setDragIndex(index)}
-                    onKeyDown={(event) => handleReorderKey(event, index)}
-                  >
-                    <GripVertical className="h-3.5 w-3.5" aria-hidden />
-                  </Button>
+                  <span className="inline-flex">
+                    <Button
+                      variant="icon-muted"
+                      size="icon-xs"
+                      type="button"
+                      draggable={actionAllowed('reorder')}
+                      aria-label={t('reorderAria')}
+                      aria-disabled={!actionAllowed('reorder')}
+                      data-blocked-reason={blockedReasonOf('reorder')}
+                      className={cn(
+                        'cursor-grab select-none text-label',
+                        !actionAllowed('reorder') && 'cursor-not-allowed opacity-40',
+                      )}
+                      data-queue-op="reorderHandle"
+                      data-item-id={item.id}
+                      data-index={index}
+                      onDragStart={() => actionAllowed('reorder') && setDragIndex(index)}
+                      onKeyDown={(event) => handleReorderKey(event, index)}
+                    >
+                      <GripVertical className="h-3.5 w-3.5" aria-hidden />
+                    </Button>
+                  </span>
                 </Tooltip>
                 {editing ? (
                   <>

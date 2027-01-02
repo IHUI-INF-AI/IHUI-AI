@@ -108,7 +108,7 @@ export function MasterStarterRoleTabs({
               data-testid={`master-starter-role-${option}`}
               aria-pressed={active}
               onClick={() => onChange(option)}
-              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded .5 text-size-caption transition ${MASTER_FOCUS_RING} ${ active ? 'bg-master-soft-3 text-master-ink' : 'text-master-ink-muted hover:text-master-ink' }`)}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md text-size-caption transition ${MASTER_FOCUS_RING} ${ active ? 'bg-master-soft-3 text-master-ink' : 'text-master-ink-muted hover:text-master-ink' }`)}
             >
               {t(MASTER_STARTER_ROLE_LABEL_KEYS[option])}
             </Button>

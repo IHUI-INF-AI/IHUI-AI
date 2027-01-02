@@ -2,7 +2,15 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 import { useCallback, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, ICON_SIZES, RN_FONT_FAMILIES, rnRadiusFor, rnSpacing, rnTypeFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  RN_FONT_FAMILIES,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacing,
+  rnTypeFor,
+} from '@ihui/design-tokens'
 import { Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -80,7 +88,7 @@ const styles = StyleSheet.create({
   retryButton: {
     marginTop: rnSpacing.lg,
     minWidth: 120,
-    minHeight: 44,
+    minHeight: rnControlHeight.touch,
     borderRadius: rnRadiusFor.control,
     alignItems: 'center',
     justifyContent: 'center',

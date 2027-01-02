@@ -274,7 +274,7 @@ function ModelCardGrid({
       */}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <Button type="button" variant="ghost" size="auto"
-          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-md text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
           onClick={(e) => {
             e.stopPropagation()
             handleViewRanking()
@@ -286,7 +286,7 @@ function ModelCardGrid({
         <div className="flex items-center gap-2.5 [&>span]:translate-y-[var(--text-vcenter-offset)]">
           {canConfigure && !isConfigured ? (
             <Button type="button" variant="ghost" size="auto"
-              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-md text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
               onClick={(e) => {
                 e.stopPropagation()
                 onConfigure(model)
@@ -297,7 +297,7 @@ function ModelCardGrid({
             </Button>
           ) : model.relayPublic ? (
             <Button type="button" variant="ghost" size="auto"
-              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-md text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
               onClick={(e) => {
                 e.stopPropagation()
                 onRelayKeys()
@@ -308,7 +308,7 @@ function ModelCardGrid({
             </Button>
           ) : null}
           <Button type="button" variant="ghost" size="auto"
-            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs font-medium text-primary transition-colors hover:text-primary/80 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-md font-medium text-primary transition-colors hover:text-primary/80 [&>span]:translate-y-[var(--text-vcenter-offset)]"
             onClick={(e) => {
               e.stopPropagation()
               onTry(model)
@@ -464,7 +464,7 @@ function ModelCardList({
       */}
       <div className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1 pl-12 text-label">
         <Button type="button" variant="ghost" size="auto"
-          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-md text-muted-foreground transition-colors hover:text-foreground"
           onClick={(e) => {
             e.stopPropagation()
             handleViewRanking()
@@ -475,7 +475,7 @@ function ModelCardList({
         </Button>
         {canConfigure && !isConfigured && (
           <Button type="button" variant="ghost" size="auto"
-            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-md text-muted-foreground transition-colors hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation()
               onConfigure(model)
@@ -487,7 +487,7 @@ function ModelCardList({
         )}
         {model.relayPublic && !canConfigure && (
           <Button type="button" variant="ghost" size="auto"
-            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-md text-muted-foreground transition-colors hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation()
               onRelayKeys()
@@ -498,7 +498,7 @@ function ModelCardList({
           </Button>
         )}
         <Button type="button" variant="ghost" size="auto"
-          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-xs font-medium text-primary transition-colors hover:text-primary/80"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal inline-flex items-center gap-1 rounded-md font-medium text-primary transition-colors hover:text-primary/80"
           onClick={(e) => {
             e.stopPropagation()
             onTry(model)

@@ -33,7 +33,7 @@ export function UnifiedLayoutToggle({
             type="button"
             onClick={() => onLayout(option.key)}
             aria-pressed={layout === option.key}
-            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded .5 text-size-caption transition ${ layout === option.key ? 'bg-master-soft-3 text-master-ink' : 'text-master-ink-muted hover:text-master-ink' }`)}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md text-size-caption transition ${ layout === option.key ? 'bg-master-soft-3 text-master-ink' : 'text-master-ink-muted hover:text-master-ink' }`)}
           >
             {option.label}
           </Button>
@@ -69,7 +69,7 @@ export function UnifiedStatusFilters({
           type="button"
           onClick={() => onChange(option.key)}
           aria-pressed={value === option.key}
-          className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md border .5 text-size-caption transition ${ value === option.key ? 'border-line-selected bg-master-soft-3 text-master-ink' : 'border-line-container bg-master-surface text-master-ink-muted hover:text-master-ink' }`)}
+          className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md border text-size-caption transition ${ value === option.key ? 'border-line-selected bg-master-soft-3 text-master-ink' : 'border-line-container bg-master-surface text-master-ink-muted hover:text-master-ink' }`)}
         >
           {option.label}
           <span className="ml-1 text-master-ink-faint tabular-nums">{counts[option.key]}</span>

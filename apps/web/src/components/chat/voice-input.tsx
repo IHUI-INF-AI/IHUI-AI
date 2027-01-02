@@ -434,42 +434,44 @@ function VoiceInputBase(
           </span>
         )}
         <Tooltip content={error ?? (recording ? t('voiceInputStop') : t('voiceInputStart'))}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={toggle}
-            disabled={disabled}
-            aria-label={recording ? t('voiceInputStop') : (error ?? t('voiceInputStart'))}
-            className={cn(
-              'gap-0 shrink-0 justify-center',
-              recording
-                ? 'bg-red-500 text-white hover:bg-red-500/90 hover:text-white'
-                : error
-                  ? 'bg-destructive-soft text-destructive hover:bg-destructive/20 hover:text-destructive'
-                  : 'bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-            )}
-          >
-            {recording ? (
-              <span className="flex h-4 items-center gap-0.5">
-                {[0, 1, 2, 3].map((i) => (
-                  <span
-                    key={`bar-${i}`}
-                    className="w-0.5 rounded bg-white"
-                    style={{
-                      height: '100%',
-                      transformOrigin: 'center',
-                      animation: `voice-wave 0.8s ease-in-out ${i * 0.12}s infinite alternate`,
-                    }}
-                  />
-                ))}
-              </span>
-            ) : error ? (
-              <AlertTriangle className="h-4 w-4" />
-            ) : (
-              <Mic className="h-4 w-4" />
-            )}
-          </Button>
+          <span className="inline-flex">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={toggle}
+              disabled={disabled}
+              aria-label={recording ? t('voiceInputStop') : (error ?? t('voiceInputStart'))}
+              className={cn(
+                'gap-0 shrink-0 justify-center',
+                recording
+                  ? 'bg-red-500 text-white hover:bg-red-500/90 hover:text-white'
+                  : error
+                    ? 'bg-destructive-soft text-destructive hover:bg-destructive/20 hover:text-destructive'
+                    : 'bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+              )}
+            >
+              {recording ? (
+                <span className="flex h-4 items-center gap-0.5">
+                  {[0, 1, 2, 3].map((i) => (
+                    <span
+                      key={`bar-${i}`}
+                      className="w-0.5 rounded bg-white"
+                      style={{
+                        height: '100%',
+                        transformOrigin: 'center',
+                        animation: `voice-wave 0.8s ease-in-out ${i * 0.12}s infinite alternate`,
+                      }}
+                    />
+                  ))}
+                </span>
+              ) : error ? (
+                <AlertTriangle className="h-4 w-4" />
+              ) : (
+                <Mic className="h-4 w-4" />
+              )}
+            </Button>
+          </span>
         </Tooltip>
       </div>
     </>

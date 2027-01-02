@@ -73,6 +73,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof SwitchPrimitives.Root>, 
           PADDING_CLASS[SWITCH_TRACK_PADDING_PX],
           BORDER_CLASS[SWITCH_TRACK_BORDER_W_PX],
           'border-line-container-strong bg-background',
+          // 豁免类别:粗野硬边投影(Neo-Brutalist 实体按键效果,3px 实心偏移,非层级投影)
           'shadow-[3px_3px_0_var(--color-foreground)]',
           'transition-[background,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
           ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
@@ -80,6 +81,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof SwitchPrimitives.Root>, 
           // ON: 高级灰蓝背景 + 保持同一框色(与硬投影同色才不出现双层描边)
           'data-[state=checked]:bg-[var(--color-brand-accent-deep)] data-[state=checked]:border-line-container-strong',
           // 按下: 阴影收缩 + 2px 位移,实体按键反馈
+          // 豁免类别:粗野硬边投影按压态(实体按键效果,1px 实心偏移,非层级投影)
           'active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--color-foreground)]',
           // 无障碍: prefers-reduced-motion 停用过渡与位移,保留阴影设计
           'motion-reduce:transition-none motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0',
