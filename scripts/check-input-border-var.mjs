@@ -37,10 +37,7 @@ if (process.env.HUSKY_SKIP_INPUT_BORDER_VAR === '1') {
 // 必须包含 var(--xxx) 才算嵌套,纯 hsl(120 50% 50%) 不算
 const NESTED_RE = /\b(hsl|rgb|hsla|rgba|hwb|lab|lch|oklab|oklch|color)\(\s*var\(\s*--/g
 
-// 白名单: 某些场景明确允许嵌套(目前没有)
-const ALLOWLIST_FILES = new Set([
-  // 例: 'apps/web/src/styles/legacy-color-tokens.css',
-])
+// 不设文件白名单或行内豁免:所有纳入扫描面的文件都必须通过嵌套检查。
 
 const EXT_ALLOW = new Set(['.tsx', '.ts', '.jsx', '.js', '.css', '.scss', '.mjs'])
 
@@ -94,7 +91,6 @@ const targets = getTargetFiles()
 
 for (const file of targets) {
   const rel = file.replace(/\\/g, '/').replace(/^.*?IHUI-AI\//, '')
-  if (ALLOWLIST_FILES.has(rel)) continue
 
   const abs = isStaged ? path.resolve(file) : file
   if (!fs.existsSync(abs)) continue
