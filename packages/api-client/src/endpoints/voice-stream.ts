@@ -11,7 +11,7 @@
  * (语音会话不适合无脑重连:重连即新会话,上下文要重建)。
  *
  * 协议(与 ai-service `routers/voice_stream.py`、主 API `plugins/ws-voice-stream.ts` 一致):
- *   上行文本: {type:'start',threadId?,sttLanguage?,ttsVoice?,autoCommit?,customInstructions?,modelSpeed?} /
+ *   上行文本: {type:'start',threadId?,sttLanguage?,ttsVoice?,autoCommit?,customInstructions?,modelSpeed?,speculativeDesktop?} /
  *             {type:'text',text}(文字回合:跳过转写,直接生成并语音回复) /
  *             {type:'screen_frame',image,displayIndex?,changedRatio?,displayCount?}(持续看屏变化帧,仅看屏开启时) /
  *             {type:'ping'}(连接打开后每 10 秒一次,探测被代理/运营商静默黑洞的连接) /
@@ -382,6 +382,8 @@ export class VoiceStreamClient {
       modelSpeed?: 'default' | 'fastest'
       /** 看屏续接令牌：同一场看屏会话跨重连沿用，服务端只据此短时续接文字摘要 */
       continuityId?: string
+      /** 意图先行运行时：说话中识别到可逆口令就先行动作，最终一致提交、不一致回滚 */
+      speculativeDesktop?: boolean
     } = {},
   ): void {
     this.sendJson({ type: 'start', ...input })

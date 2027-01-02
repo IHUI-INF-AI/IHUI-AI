@@ -369,6 +369,7 @@ describe('useRealtimeVoice', () => {
     const first = JSON.parse(String(sock.sent[0])) as Record<string, unknown>
     expect(first.type).toBe('start')
     expect(first.autoCommit).toBe(true)
+    expect(first.speculativeDesktop).toBe(true)
     expect(first.customInstructions).toBe('回答尽量简短')
     expect(first.modelSpeed).toBeUndefined()
     expect(result.current.state).toBe('listening')

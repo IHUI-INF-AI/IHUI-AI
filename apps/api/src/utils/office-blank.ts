@@ -21,6 +21,7 @@ import {
 import { applyHarmonyPptxThemeFont } from '@ihui/shared/design/pptx-theme-fonts'
 import { buildDocx, buildEmptyDocx } from './docx-builder.js'
 import { applyHarmonyExcelFont, buildHarmonyEmptyXlsxBuffer } from './excel-font.js'
+import { applyHarmonyXlsxFontPackage } from './office-xlsx-font.js'
 
 export const BLANK_OFFICE_KINDS = ['docx', 'xlsx', 'pptx'] as const
 export type BlankOfficeKind = (typeof BLANK_OFFICE_KINDS)[number]
@@ -164,7 +165,9 @@ async function buildBudgetXlsx(): Promise<Buffer> {
   applyHarmonyExcelFont(sheet)
   sheet.autoFilter = 'A1:E6'
   const content = await workbook.xlsx.writeBuffer()
-  return Buffer.isBuffer(content) ? content : Buffer.from(content)
+  const patched = applyHarmonyXlsxFontPackage(Buffer.isBuffer(content) ? content : Buffer.from(content))
+  if (!patched) throw new Error('预算表模板生成失败：无法写入项目字体主题')
+  return patched
 }
 
 async function buildProjectTrackerXlsx(): Promise<Buffer> {
@@ -206,7 +209,9 @@ async function buildProjectTrackerXlsx(): Promise<Buffer> {
   applyHarmonyExcelFont(sheet)
   sheet.autoFilter = 'A1:F6'
   const content = await workbook.xlsx.writeBuffer()
-  return Buffer.isBuffer(content) ? content : Buffer.from(content)
+  const patched = applyHarmonyXlsxFontPackage(Buffer.isBuffer(content) ? content : Buffer.from(content))
+  if (!patched) throw new Error('项目进度表模板生成失败：无法写入项目字体主题')
+  return patched
 }
 
 async function writeHarmonyPptx(pptx: pptxgen): Promise<Buffer> {
