@@ -5822,15 +5822,15 @@ export function auditTunnelMetrics(opts = {}) {
     const d = parsed.diff && typeof parsed.diff === 'object' ? parsed.diff : {}
     if (d.restarted === true)
       logger(
-        `⚠️ 隧道指标台账报数:cloudflared 进程在本轮与上一轮之间**重启过**(累计计数已归零重来,差分按 null 处理)`,
+        `ℹ️ 隧道指标台账报数(只报数不判红):cloudflared 进程在本轮与上一轮之间**重启过**(累计计数已归零重来,差分按 null 处理)`,
       )
     if (d.popChanged === true)
       logger(
-        `⚠️ 隧道指标台账报数:隧道落点 PoP 变了 ⇒ 上一轮 ${String(parsed.previousPops?.join('/') || '(未读)')} → 本轮 ${String((parsed.pops || []).join('/') || '(未读)')}`,
+        `ℹ️ 隧道指标台账报数(只报数不判红):隧道落点 PoP 变了 ⇒ 上一轮 ${String(parsed.previousPops?.join('/') || '(未读)')} → 本轮 ${String((parsed.pops || []).join('/') || '(未读)')}`,
       )
     if (Number.isFinite(d.errorsDelta) && d.errorsDelta > 0)
       logger(
-        `⚠️ 隧道指标台账报数:本轮新增回源错误 ${d.errorsDelta} 次(累计 ${parsed.requestErrors ?? '(未读)'})`,
+        `ℹ️ 隧道指标台账报数(只报数不判红):本轮新增回源错误 ${d.errorsDelta} 次(累计 ${parsed.requestErrors ?? '(未读)'})`,
       )
     logger(
       `✅ 隧道指标台账:已落一行(腿 ${parsed.haConnections ?? '?'} 条,落点 ${(parsed.pops || []).join('/') || '(未读)'},累计请求 ${parsed.totalRequests ?? '?'},回源错误 ${parsed.requestErrors ?? '?'})⇒ ${String(parsed.ledger || '.ihui-agent/state/tunnel-metrics.jsonl')}`,
@@ -7327,8 +7327,7 @@ export function sweepStaleClosedRows(opts = {}) {
     reading = `摘除 ${kv('stripped') ?? '?'} 条(滞留 ${kv('stale') ?? '?'},另跳过 ${kv('held') ?? '?'} 条仍保护者交人工)`
   else if (state === 'all-held')
     reading =
-      `有滞留 ${kv('stale') ?? '?'} 条,但**全部**被守门 71 判为「仍保护」⇒ 本轮一条未摘,交人工处置` +
-      `(摘了会被按未勾形态还原;这一档不等于"账面干净")`
+      `已完成行 ${kv('stale') ?? '?'} 条**全部**受守门 71 历史裁定保护 ⇒ 按保护集原样保留、不摘不删(只报数不判红,非故障)`
   else if (state === 'undetermined')
     reading = `未判定(${kv('why') ?? '尺子取不到'})⇒ 本轮没判,不等于"账面干净"`
   else if (state === 'refused')
@@ -7337,7 +7336,7 @@ export function sweepStaleClosedRows(opts = {}) {
     reading = `预演档(不应出现在 --apply 派发里):滞留 ${kv('stale') ?? '?'}`
   logger(
     reading !== null
-      ? `${state === 'clean' || state === 'stripped' ? '✅' : '⚠️'} 完成即删清扫轮:${reading}${line ? ` ｜ ${line.slice(0, 160)}` : ''}`
+      ? `${state === 'clean' || state === 'stripped' ? '✅' : state === 'all-held' ? 'ℹ️' : '⚠️'} 完成即删清扫轮:${reading}${line ? ` ｜ ${line.slice(0, 160)}` : ''}`
       : `${r.ok ? '✅' : '⚠️'} 完成即删清扫轮:${line || r.err || '未取到清扫器结论行(SWEEP-RESULT)⇒ 本轮读数未判定,不等于"账面干净"'}`,
   )
   return { ran: true, ok: r.ok, state: state ?? 'no-result-line', summary: line, reading }
@@ -8191,7 +8190,7 @@ export async function sweepDanglingCommitAutotag(opts = {}) {
   // 空转零写零推零日志:clean 那一档不占守护日志、更不占到人通道(§5e-1)
   if (res.state === 'clean') return { ran: true, ok: true, ...res }
   logger(
-    `${res.state === 'tagged' ? '✅' : '⚠️'} 悬空 commit 保活轮:state=${res.state} 打上=${res.tagged ?? '?'} ` +
+    `${res.state === 'tagged' ? '✅' : res.state === 'disabled' ? 'ℹ️' : '⚠️'} 悬空 commit 保活轮:state=${res.state} 打上=${res.tagged ?? '?'} ` +
       `窗内未备份=${res.unbacked ?? '?'} 超窗只报数=${res.outOfWeek ?? '?'} 已在册=${res.already ?? '?'} ` +
       `撞名=${res.conflicts ?? '?'} 让位=${res.deferred ?? '?'} 失败=${res.failed ?? '?'} 推送=${res.push ?? '?'}${
         res.why ? ` —— ${String(res.why).slice(0, 160)}` : ''
