@@ -20,6 +20,7 @@ import {
 import { sleep } from '@ihui/shared/utils/async'
 import {
   freeSpeechEngineOfModel,
+  markdownMediaUrl,
   mediaModelUnavailableReason,
   mediaToolNameOfKind,
   type MediaModelKind,
@@ -76,22 +77,58 @@ function errorOutcome(
   }
 }
 
+function abortError(): Error {
+  const err = new Error('已停止生成')
+  err.name = 'AbortError'
+  return err
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw abortError()
+}
+
+function isAbortError(error: unknown, signal?: AbortSignal): boolean {
+  return Boolean(signal?.aborted) || (error instanceof Error && error.name === 'AbortError')
+}
+
+function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> {
+  if (!signal) return sleep(ms)
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(abortError())
+      return
+    }
+    const onAbort = (): void => {
+      clearTimeout(timer)
+      reject(abortError())
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
 export async function executeMediaModelChat(params: {
   text: string
   model: string
   kind: MediaModelKind
   files: readonly MessageInputFile[]
+  signal?: AbortSignal
 }): Promise<MediaChatOutcome> {
-  const { text, model, kind, files } = params
+  const { text, model, kind, files, signal } = params
   const toolName = mediaToolNameOfKind(kind)
   const args: Record<string, unknown> = { prompt: text, model }
+  if (signal?.aborted) return errorOutcome(toolName, args, '已停止生成')
 
   const unavailable = mediaModelUnavailableReason(kind, model)
   if (unavailable) return errorOutcome(toolName, args, unavailable)
 
   if (kind === 'image') {
     try {
-      const res = await generateImage({ prompt: text, model })
+      const res = await generateImage({ prompt: text, model, ...(signal ? { signal } : {}) })
+      throwIfAborted(signal)
       if (!res.success) {
         return errorOutcome(toolName, args, res.error || '图像生成失败')
       }
@@ -102,9 +139,10 @@ export async function executeMediaModelChat(params: {
         toolName,
         args,
         result: { image_url: imageUrl },
-        content: `已生成图像：${text}`,
+        content: `已生成图像：${text}\n\n![生成图像](${markdownMediaUrl(imageUrl)})`,
       }
     } catch (e) {
+      if (isAbortError(e, signal)) return errorOutcome(toolName, args, '已停止生成')
       return errorOutcome(toolName, args, e instanceof Error ? e.message : '图像生成失败')
     }
   }
@@ -114,25 +152,31 @@ export async function executeMediaModelChat(params: {
       const create = await fetchApi<AgnesVideoTask>('/api/ai/agnes/video', {
         method: 'POST',
         body: JSON.stringify({ model, prompt: text, mode: 'text' }),
+        ...(signal ? { signal } : {}),
       })
+      throwIfAborted(signal)
       if (!create.success) return errorOutcome(toolName, args, create.error || '视频任务创建失败')
       const taskId = create.data?.taskId ?? ''
       if (!taskId) return errorOutcome(toolName, args, '视频任务创建失败：未返回 taskId')
       const runningArgs = { ...args, task_id: taskId }
       for (let i = 0; i < 40; i += 1) {
-        await sleep(4_000)
+        await sleepAbortable(4_000, signal)
         const r = await fetchApi<AgnesVideoTask>(
           `/api/ai/agnes/video/tasks/${encodeURIComponent(taskId)}`,
+          { ...(signal ? { signal } : {}) },
         )
+        throwIfAborted(signal)
         if (!r.success) return errorOutcome(toolName, runningArgs, r.error || '视频任务查询失败')
-        const videoUrl = r.data?.result?.video_url || r.data?.result?.videoUrl
-        if (videoUrl) {
+        const rawVideoUrl = r.data?.result?.video_url || r.data?.result?.videoUrl
+        if (rawVideoUrl) {
+          // 本地免费视频通道返回站内 `/uploads/...` 相对路径，必须补成 RN 可直接播放的绝对地址。
+          const videoUrl = resolveFileUrl(rawVideoUrl)
           return {
             status: 'success',
             toolName,
             args: runningArgs,
             result: { video_url: videoUrl, task_id: taskId },
-            content: `已生成视频：${text}`,
+            content: `已生成视频：${text}\n\n[播放视频](${markdownMediaUrl(videoUrl)})`,
           }
         }
         if (r.data?.status === 'failed') {
@@ -141,6 +185,7 @@ export async function executeMediaModelChat(params: {
       }
       return errorOutcome(toolName, runningArgs, '视频生成超时（160 秒未出片）')
     } catch (e) {
+      if (isAbortError(e, signal)) return errorOutcome(toolName, args, '已停止生成')
       return errorOutcome(toolName, args, e instanceof Error ? e.message : '视频生成失败')
     }
   }
@@ -148,7 +193,12 @@ export async function executeMediaModelChat(params: {
   if (kind === 'speech') {
     try {
       const engine = freeSpeechEngineOfModel(model) ?? 'edge'
-      const audio = await fetchTextToSpeechAudio(text, 'longxiaoxia', { model, engine })
+      const audio = await fetchTextToSpeechAudio(text, 'longxiaoxia', {
+        model,
+        engine,
+        ...(signal ? { signal } : {}),
+      })
+      throwIfAborted(signal)
       const ext = audio.type.includes('wav') ? 'wav' : 'mp3'
       const audioFile = new File(Paths.cache, `media-tts-${Date.now()}.${ext}`)
       audioFile.write(new Uint8Array(await audio.arrayBuffer()))
@@ -157,6 +207,7 @@ export async function executeMediaModelChat(params: {
         type: audio.type || 'audio/mpeg',
         name: `speech.${ext}`,
       })
+      throwIfAborted(signal)
       if (!up.success || !up.data?.path) {
         return errorOutcome(
           toolName,
@@ -164,14 +215,16 @@ export async function executeMediaModelChat(params: {
           up.success ? '语音上传失败：未返回地址' : up.error || '语音上传失败',
         )
       }
+      const audioUrl = resolveFileUrl(up.data.path)
       return {
         status: 'success',
         toolName,
         args,
-        result: { audio_url: resolveFileUrl(up.data.path), text, model, engine },
-        content: `已生成语音：${text}`,
+        result: { audio_url: audioUrl, text, model, engine },
+        content: `已生成语音：${text}\n\n[播放语音](${markdownMediaUrl(audioUrl)})`,
       }
     } catch (e) {
+      if (isAbortError(e, signal)) return errorOutcome(toolName, args, '已停止生成')
       return errorOutcome(toolName, args, e instanceof Error ? e.message : '语音合成失败')
     }
   }
@@ -187,8 +240,10 @@ export async function executeMediaModelChat(params: {
     )
   }
   try {
+    throwIfAborted(signal)
     if (kind === 'asr') {
       const transcript = await voiceSttFromFileUri(input.url)
+      throwIfAborted(signal)
       if (!transcript.trim()) return errorOutcome(toolName, args, '未识别到语音内容')
       return {
         status: 'success',
@@ -204,6 +259,7 @@ export async function executeMediaModelChat(params: {
       type: 'image/jpeg',
       name: imageName,
     })
+    throwIfAborted(signal)
     if (!up.success || !up.data?.id) {
       return errorOutcome(
         toolName,
@@ -216,8 +272,10 @@ export async function executeMediaModelChat(params: {
       {
         method: 'POST',
         body: JSON.stringify({ file_id: up.data.id, kind: 'ocr', model }),
+        ...(signal ? { signal } : {}),
       },
     )
+    throwIfAborted(signal)
     if (!res.success) return errorOutcome(toolName, args, res.error || '图片文字识别失败')
     const recognized = (res.data?.text ?? '').trim()
     if (!recognized) return errorOutcome(toolName, args, '未识别到文字')
@@ -234,6 +292,7 @@ export async function executeMediaModelChat(params: {
       content: `已识别图片文字：\n${recognized}`,
     }
   } catch (e) {
+    if (isAbortError(e, signal)) return errorOutcome(toolName, args, '已停止生成')
     return errorOutcome(
       toolName,
       args,

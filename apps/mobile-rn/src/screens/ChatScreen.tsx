@@ -1933,7 +1933,16 @@ export function ChatScreen() {
         }
         formAnchorIdRef.current = null
         setIsStreaming(true)
-        void executeMediaModelChat({ text, model, kind: mediaKind, files: inputFiles })
+        setStreamingAssistantId(mediaMsg.id)
+        const controller = new AbortController()
+        abortRef.current = controller
+        void executeMediaModelChat({
+          text,
+          model,
+          kind: mediaKind,
+          files: inputFiles,
+          signal: controller.signal,
+        })
           .then((outcome) => {
             const media = outcome.result as {
               image_url?: unknown
@@ -1970,8 +1979,11 @@ export function ChatScreen() {
             )
           })
           .finally(() => {
+            // 已被停止/换档或已开新一轮：旧媒体轮不得把新一轮的流式状态关掉。
+            if (abortRef.current !== controller) return
+            abortRef.current = null
             setIsStreaming(false)
-            setStreamingAssistantId(null)
+            setStreamingAssistantId((current) => (current === mediaMsg.id ? null : current))
           })
         return
       }

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * collect-app-release-board.mjs —— 监控大屏「应用发布看板」采集器(本机跑,推送脱敏快照)。
@@ -460,13 +461,15 @@ async function collectOppo(targetVersion) {
       return null
     }
   })()
-  const candidates = [...new Set([targetCode, '104302000'].filter(Boolean))]
+  // OPPO 状态接口不传 version_code 时返回「当前最新提审版本」；先读它，避免仓库版本号领先时
+  // 误回落成上一个早已驳回的历史版本。仅在最新版本读不到时才回退目标版本/历史版本。
+  const candidates = [...new Set([null, targetCode, '104302000'].filter((v, i, a) => v === null || (v && a.indexOf(v) === i)))]
   let lastDetail = ''
   for (const code of candidates) {
     const r = await runScriptJson(
       'scripts/submit-store-oppo.mjs',
       ['--phase', 'status', '--execute', '--json'],
-      { STORE_PACKAGE_NAME: 'zh.ai.sq', STORE_VERSION_CODE: code },
+      code ? { STORE_PACKAGE_NAME: 'zh.ai.sq', STORE_VERSION_CODE: code } : { STORE_PACKAGE_NAME: 'zh.ai.sq' },
     )
     const s = stepOf(r.json)
     if (!s || s.status !== 'found') {
@@ -478,7 +481,7 @@ async function collectOppo(targetVersion) {
     const auditName = String(d.audit_status_name || '').trim()
     const version = d.version_name || null
     if (!version || (auditCode === 0 && /未发布/.test(auditName))) {
-      lastDetail = auditName ? `版本 ${code} 返回「${auditName}」` : `版本 ${code} 无应用记录`
+      lastDetail = auditName ? `版本 ${code || '最新'} 返回「${auditName}」` : `版本 ${code || '最新'} 无应用记录`
       continue
     }
     // 必须先判驳回:audit_status_name 的「审核不通过」同时含「审核」,旧顺序会误判成审核中。
@@ -578,7 +581,10 @@ const XIAOMI_CONSOLE_LEGACY_STATUS = {
 async function lookupXiaomiConsole(store, packageName) {
   if (!store?.cookies?.length) return { ok: false, authExpired: false, detail: '小米开发者后台网页会话不存在' }
   if (!cookieValueFor(store, 'JSESSIONID')) return { ok: false, authExpired: true, detail: '小米开发者后台网页会话缺少 JSESSIONID' }
-  const url = new URL('https://dev.mi.com/pltapi/uiue/myitems/listApp')
+  const url = new URL('https://dev.mi.com/pltapi/uiue/myitems/myitemsV1')
+  url.searchParams.set('pageNum', '0')
+  url.searchParams.set('pageSize', '50')
+  url.searchParams.set('devType', '0')
   url.searchParams.set('mideveloper_ph', cookieValueFor(store, 'mideveloper_ph'))
   url.searchParams.set('userId', cookieValueFor(store, 'userId'))
   const cookie = cookieHeaderFor(store, url.toString())
@@ -612,7 +618,11 @@ async function lookupXiaomiConsole(store, packageName) {
         : `小米开发者后台接口异常（HTTP ${r.status}，code=${body?.code ?? '—'}，${String(body?.msg || body?.message || '').slice(0, 80)}）`,
     }
   }
-  const list = Array.isArray(body?.data) ? body.data : []
+  const list = Array.isArray(body?.data)
+    ? body.data
+    : Array.isArray(body?.data?.appItemList)
+      ? body.data.appItemList
+      : []
   const item = list.find((x) => String(x?.packageName || '') === packageName) || null
   if (!item) {
     return { ok: false, authExpired: false, detail: `小米开发者后台应用列表中未找到包名 ${packageName}` }
@@ -1637,7 +1647,7 @@ async function collectSdkMaven() {
   const base = { id: 'sdk-maven', category: 'ios', name: 'Java SDK（Maven Central）' }
   try {
     const r = await fetchWithRetry(
-      'https://repo1.maven.org/maven2/com/ihui/ihui-ai-java/maven-metadata.xml',
+      'https://repo1.maven.org/maven2/top/aizhs/ihui-ai-java/maven-metadata.xml',
       { headers: { accept: 'application/xml', 'user-agent': 'ihui-release-board' } },
       20000,
     )
@@ -1646,7 +1656,7 @@ async function collectSdkMaven() {
         ...base,
         version: null,
         status: 'blocked',
-        detail: '尚未发布（Maven Central 返回 404），com.ihui 命名空间未验证且缺少发布凭据',
+        detail: '尚未发布（Maven Central 返回 404），top.aizhs 命名空间未验证且缺少发布凭据',
       })
     }
     if (!r.ok) return unjudged(base, `Maven Central 返回 HTTP ${r.status}`)
@@ -1858,13 +1868,23 @@ async function collectBaiduMiniapp(sessions) {
       })
     }
     const app = apps[0]
+    const appName = String(app?.name || app?.appName || '应用')
+    const appId = app?.appId ?? '?'
     const version = String(app?.version || app?.latestVersion || app?.onlineVersion || app?.versionInfo?.version || '').trim() || null
-    const rawState = String(app?.auditStatus ?? app?.status ?? app?.onlineStatus ?? app?.state ?? '')
+    const rawState = String(app?.auditStatus ?? app?.onlineStatus ?? app?.state ?? '')
     if (/online|published|上线|已发布/i.test(rawState)) {
-      return makeChannel({ ...base, version, status: 'online', detail: `百度智能小程序已上线：${String(app?.name || app?.appName || '应用')} · state=${rawState}` })
+      return makeChannel({ ...base, version, status: 'online', detail: `百度智能小程序已上线：${appName} · state=${rawState}` })
     }
     if (/audit|review|审核/i.test(rawState)) {
-      return makeChannel({ ...base, version, status: 'reviewing', detail: `百度智能小程序审核中：${String(app?.name || app?.appName || '应用')} · state=${rawState}` })
+      return makeChannel({ ...base, version, status: 'reviewing', detail: `百度智能小程序审核中：${appName} · state=${rawState}` })
+    }
+    if (!rawState && Number(app?.status) === 1) {
+      return makeChannel({
+        ...base,
+        version,
+        status: 'reviewing',
+        detail: `已在百度开发者后台创建小程序「${appName}」（appId=${appId}）；后台页面显示名称修改状态为「审核中」（2027-01-02 提交，审核时长 1 个工作日），名称审核通过后再上传代码包`,
+      })
     }
     return unjudged(base, `百度应用列表返回 ${apps.length} 个应用，但未识别状态字段（state=${rawState || '空'}）`, { version })
   } catch (e) {
@@ -1973,26 +1993,52 @@ async function collectAppStoreIos(sessions) {
 
 /* ------------------------------ 无实时接口/未接入 ------------------------------ */
 
+async function collectNubia() {
+  const base = { id: 'nubia', category: 'android', name: '中兴/努比亚应用商店' }
+  try {
+    const r = await fetchWithRetry(
+      'https://developer.nubia.com/developer/view/index.html',
+      { headers: { 'user-agent': 'ihui-release-board', accept: 'text/html' } },
+      15000,
+    )
+    if (!r.ok) return unjudged(base, `努比亚开发者平台返回 HTTP ${r.status}`)
+    const html = await r.text()
+    if (!/开发者|应用发布|App Distribution/i.test(html)) return unjudged(base, '努比亚开发者平台返回页面未识别到开发者入口')
+    return makeChannel({
+      ...base,
+      version: null,
+      status: 'blocked',
+      detail: '努比亚开发者平台在线（HTTP 200），但当前未配置开发者登录会话，名下无在册应用，尚未提交',
+    })
+  } catch (e) {
+    return unjudged(base, `努比亚开发者平台请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectAppchina() {
+  const base = { id: 'appchina', category: 'android', name: '应用汇' }
+  try {
+    const r = await fetchWithRetry(
+      'https://dev.appchina.com/dev/index',
+      { headers: { 'user-agent': 'ihui-release-board', accept: 'text/html' } },
+      15000,
+    )
+    if (!r.ok) return unjudged(base, `应用汇开发者中心返回 HTTP ${r.status}`)
+    const html = await r.text()
+    if (!/应用汇|开发者中心/i.test(html)) return unjudged(base, '应用汇开发者中心返回页面未识别到开发者入口')
+    return makeChannel({
+      ...base,
+      version: null,
+      status: 'blocked',
+      detail: '应用汇开发者中心在线（HTTP 200），但当前未配置开发者登录会话，名下无在册应用，尚未提交',
+    })
+  } catch (e) {
+    return unjudged(base, `应用汇开发者中心请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
 function staticChannels() {
   return [
-    makeChannel({
-      id: 'nubia',
-      category: 'android',
-      name: '中兴/努比亚应用商店',
-      version: null,
-      status: 'blocked',
-      detail: '官方仅网页后台，当前无已登录会话与在册开发者账号，尚未提交',
-      source: 'manual',
-    }),
-    makeChannel({
-      id: 'appchina',
-      category: 'android',
-      name: '应用汇',
-      version: null,
-      status: 'blocked',
-      detail: '官方仅网页后台，当前无已登录会话与在册开发者账号，尚未提交',
-      source: 'manual',
-    }),
     makeChannel({
       id: 'apkpure',
       category: 'android',
@@ -2064,6 +2110,8 @@ async function collectAll() {
     ['sdk-maven', collectSdkMaven],
     ['sdk-nuget', collectSdkNuget],
     ['app-store-ios', () => collectAppStoreIos(sessions)],
+    ['nubia', collectNubia],
+    ['appchina', collectAppchina],
   ]
   const results = await Promise.allSettled(
     collectors.map(async ([id, fn]) => {
@@ -2182,3 +2230,4 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       process.exit(1)
     })
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4028,7 +4028,7 @@ async def _drain_in_flight_desktop_goal(
 _MOUSE_GOAL_PUNCT_RE = re.compile(r"[\s,，。.!！?？、;；:：\"'“”‘’（）()]+")
 _MOUSE_GOAL_SUBJECT_RE = re.compile(r"鼠标|光标|指针")
 _MOUSE_GOAL_MOVE_RE = re.compile(
-    r"移到|移动到|移动至|挪到|挪动到|挪动至|挪至|放到|放在|放至|移至|移去|移回|移往|移向|挪往|挪去|挪回|移进|移上|摆到|放回|"
+    r"移到|移动到|移动至|挪到|挪动到|挪动至|挪至|放到|放在|放至|放|移至|移去|移回|移往|移向|挪往|挪去|挪回|移进|移上|摆在|摆到|摆|放回|"
     r"去到|去至|去往|去|到达|到|走到|走至|走向|走|定位到|定位在|定位|"
     r"回到|回至|回中|归中|回正中间|回正中央|回正中|回中心|回中央|居中|悬停在|悬停到|悬停|停在|停到|停留在|停留到|停一下"
 )
@@ -4460,6 +4460,11 @@ _SCROLL_FILLER_TOKENS = (
     "一点点",
     "一点",
     "一点儿",
+    "一些",
+    "一截",
+    "一段",
+    "一会儿",
+    "一会",
     "点儿",
     "一圈",
     "1圈",
@@ -5288,6 +5293,40 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "把刚复制的内容贴出来": (("Ctrl", "V"), "粘贴了"),
     "把刚复制的内容贴到输入框": (("Ctrl", "V"), "粘贴了"),
     "把刚复制的贴到输入框": (("Ctrl", "V"), "粘贴了"),
+    "打开一个新标签页": (("Ctrl", "T"), "新建标签页了"),
+    "新建一个网页": (("Ctrl", "T"), "新建标签页了"),
+    "开个新标签页": (("Ctrl", "T"), "新建标签页了"),
+    "开一个新标签页": (("Ctrl", "T"), "新建标签页了"),
+    "打开一个新的网页": (("Ctrl", "T"), "新建标签页了"),
+    "把这个标签页关掉": (("Ctrl", "W"), "关闭当前标签页了"),
+    "把当前标签页关了": (("Ctrl", "W"), "关闭当前标签页了"),
+    "粘贴刚刚复制的": (("Ctrl", "V"), "粘贴了"),
+    "粘贴刚刚复制的内容": (("Ctrl", "V"), "粘贴了"),
+    "把刚才复制的粘贴到这里": (("Ctrl", "V"), "粘贴了"),
+    "把刚复制的粘贴到这儿": (("Ctrl", "V"), "粘贴了"),
+    "撤销刚才的输入": (("Ctrl", "Z"), "撤销了"),
+    "撤销刚才输入的内容": (("Ctrl", "Z"), "撤销了"),
+    "撤销上一次操作": (("Ctrl", "Z"), "撤销了"),
+    "撤销上一步操作": (("Ctrl", "Z"), "撤销了"),
+    "全选文字": (("Ctrl", "A"), "全选了"),
+    "选中所有内容": (("Ctrl", "A"), "全选了"),
+    "选中全部内容": (("Ctrl", "A"), "全选了"),
+    "全选整个页面": (("Ctrl", "A"), "全选了"),
+    "查找文字": (("Ctrl", "F"), "打开查找了"),
+    "在页面中查找": (("Ctrl", "F"), "打开查找了"),
+    "页面查找": (("Ctrl", "F"), "打开查找了"),
+    "返回下一页": (("Alt", "Right"), "前进了"),
+    "回到下一页": (("Alt", "Right"), "前进了"),
+    "重新加载网页": (None, "刷新了"),
+    "重新载入页面": (None, "刷新了"),
+    "重新载入": (None, "刷新了"),
+    "重载页面": (None, "刷新了"),
+    "回到上一个窗口": (("Alt", "Shift", "Tab"), "切换到上一个窗口了"),
+    "回到刚才的窗口": (("Alt", "Shift", "Tab"), "切换到上一个窗口了"),
+    "回到刚才那个窗口": (("Alt", "Shift", "Tab"), "切换到上一个窗口了"),
+    "回到上一个应用": (("Alt", "Shift", "Tab"), "切换到上一个窗口了"),
+    "切回刚才那个窗口": (("Alt", "Shift", "Tab"), "切换到上一个窗口了"),
+    "切换回上一个窗口": (("Alt", "Shift", "Tab"), "切换到上一个窗口了"),
     "回首页": (("Alt", "Home"), "回到首页了"),
     "回主页": (("Alt", "Home"), "回到首页了"),
     "回到浏览器主页": (("Alt", "Home"), "回到首页了"),
@@ -5441,7 +5480,19 @@ _KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
     "回到页面最上面": ("Home", "回到顶部"),
     "去顶部": ("Home", "回到顶部"),
     "跳转到顶部": ("Home", "回到顶部"),
+    "返回顶部": ("Home", "回到顶部"),
+    "返回页面顶部": ("Home", "回到顶部"),
+    "回顶部": ("Home", "回到顶部"),
+    "回页面顶部": ("Home", "回到顶部"),
+    "跳到顶部": ("Home", "回到顶部"),
     "回到底部": ("End", "回到底部"),
+    "返回底部": ("End", "回到底部"),
+    "返回页面底部": ("End", "回到底部"),
+    "回页面底部": ("End", "回到底部"),
+    "回底部": ("End", "回到底部"),
+    "跳到底部": ("End", "回到底部"),
+    "跳到最底部": ("End", "回到底部"),
+    "回最底部": ("End", "回到底部"),
     "跳到页面最下面": ("End", "回到底部"),
     "跳到最下面": ("End", "回到底部"),
     "跳到页面底部": ("End", "回到底部"),
@@ -6176,7 +6227,7 @@ def _window_move_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     if compact in ("最大化", "最大化一下", "最大化窗口", "把窗口最大化", "窗口最大化") or re.fullmatch(
         r"(?:把|将|让)?"
         + _WINDOW_SUBJECT_PATTERN
-        + r"(?:最大化|放到最大|变成最大|设为最大化|铺满(?:整个)?(?:屏幕|屏)?)(?:一下)?",
+        + r"(?:最大化|放到最大|变成最大|设为最大化|(?:铺满|占满)(?:整个)?(?:屏幕|屏)?)(?:一下)?",
         compact,
     ) or re.fullmatch(
         r"(?:把|将)?最大化(?:当前|这个|现在这个|当前活动|活动|我的)?窗口(?:一下)?", compact
@@ -6237,7 +6288,7 @@ def _window_move_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     if re.fullmatch(
         r"(?:把|将|让)?"
         + _WINDOW_SUBJECT_PATTERN
-        + r"(?:再)?(?:居中|居中显示|对准(?:到|在)?(?:屏幕)?(?:正中间|正中央|正中|中心|中间|中央)"
+        + r"(?:再)?(?:居中|置中|居中显示|置中显示|对准(?:到|在)?(?:屏幕)?(?:正中间|正中央|正中|中心|中间|中央)"
         r"|(?:放|移|挪|弄|回|调|贴|摆)(?:到|在)?(?:屏幕)?(?:正中间|正中央|正中|中心|中间|中央))(?:一下)?",
         compact,
     ) or re.fullmatch(
@@ -6793,6 +6844,94 @@ _TYPING_ACTION_CHAIN_RE = re.compile(
 )
 
 
+_SPOKEN_CASE_SUFFIX_RE = re.compile(
+    r"^(?P<rest>.+?)(?:的)?(?:变成|改成|转成|切换成|换成|换为|转为|改为|调成|变为)?"
+    r"(?P<case>每(?:个)?单词首字母(?:大|小)写|单词首字母(?:大|小)写|首字母(?:大|小)写|"
+    r"所有(?:字母)?(?:大|小)写|全部(?:字母)?(?:大|小)写|全部(?:大|小)写|全(?:大|小)写|(?:大|小)写)"
+    r"(?:字母|形式|模式|样式)?$"
+)
+
+
+def _apply_spoken_case_transform(text: str, case: str) -> str:
+    """把“首字母大写/每个单词首字母大写/全大写”等口语后缀作用到英文正文。"""
+    if "首字母" in case:
+        if "单词" in case:
+            if "大" in case:
+                return re.sub(r"(?<![A-Za-z])([a-z])", lambda m: m.group(1).upper(), text)
+            return re.sub(r"(?<![A-Za-z])([A-Z])", lambda m: m.group(1).lower(), text)
+        if "大" in case:
+            return re.sub(r"^([^A-Za-z]*)([a-z])", lambda m: m.group(1) + m.group(2).upper(), text, count=1)
+        return re.sub(r"^([^A-Za-z]*)([A-Z])", lambda m: m.group(1) + m.group(2).lower(), text, count=1)
+    if "大" in case:
+        return text.upper()
+    return text.lower()
+
+
+_SPOKEN_PUNCTUATION_VALUES: dict[str, str] = {
+    "逗号": "，",
+    "中文逗号": "，",
+    "全角逗号": "，",
+    "英文逗号": ",",
+    "半角逗号": ",",
+    "句号": "。",
+    "中文句号": "。",
+    "全角句号": "。",
+    "英文句号": ".",
+    "半角句号": ".",
+    "感叹号": "！",
+    "叹号": "！",
+    "中文感叹号": "！",
+    "全角感叹号": "！",
+    "英文感叹号": "!",
+    "英文叹号": "!",
+    "半角感叹号": "!",
+    "问号": "？",
+    "中文问号": "？",
+    "全角问号": "？",
+    "英文问号": "?",
+    "半角问号": "?",
+    "顿号": "、",
+    "中文顿号": "、",
+    "分号": "；",
+    "中文分号": "；",
+    "英文分号": ";",
+    "冒号": "：",
+    "中文冒号": "：",
+    "英文冒号": ":",
+    "左括号": "（",
+    "右括号": "）",
+    "中文左括号": "（",
+    "中文右括号": "）",
+    "英文左括号": "(",
+    "英文右括号": ")",
+    "斜杠": "/",
+    "正斜杠": "/",
+    "反斜杠": "\\",
+    "反斜线": "\\",
+    "百分号": "%",
+    "千分号": "‰",
+    "美元符号": "$",
+    "美元标志": "$",
+    "人民币符号": "¥",
+    "井号": "#",
+    "井字号": "#",
+    "艾特": "@",
+    "艾特符号": "@",
+    "at符号": "@",
+    "星号": "*",
+    "米字号": "*",
+    "加号": "+",
+    "减号": "-",
+    "等号": "=",
+    "下划线": "_",
+    "竖线": "|",
+    "管道符": "|",
+    "波浪号": "~",
+    "插入符号": "^",
+    "与符号": "&",
+}
+
+
 def _typing_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     """识别“输入<文字>”这类对当前焦点输入框的确定性键入,复用既有 keyboard_type。"""
     raw = _normalize_text(goal).strip()
@@ -6837,8 +6976,9 @@ def _typing_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     if box_in_typing is not None:
         text = f"输入{box_in_typing.group('body').strip()}"
     box_case_typing = re.fullmatch(
-        r"把(?P<body>.+?)(?P<case>(?:所有(?:字母)?|全部(?:字母)?|全部|全)?(?:大写|小写))"
-        r"(?:地)?(?:输入|打|敲|写)(?:进去)?",
+        r"把(?P<body>.+?)(?:变成|改成|转成|切换成|换成|换为|转为|改为|调成|变为)?"
+        r"(?P<case>(?:每(?:个)?单词首字母|单词首字母|首字母|所有(?:字母)?|全部(?:字母)?|全部|全)?(?:大|小)写)"
+        r"(?:字母|形式|模式|样式)?(?:地)?(?:输入|打|敲|写)(?:进去)?",
         text,
     )
     if box_case_typing is not None:
@@ -6872,6 +7012,13 @@ def _typing_goal(goal: str) -> tuple[dict[str, Any], str] | None:
         body,
     ).strip()
     body = re.sub(r"^(?:一个|个)(?![人别性体数位子案中])(?=.)", "", body).strip()
+    is_spoken_punctuation = False
+    punctuation_body = re.sub(
+        r"^(?:标点符号|标点|符号)\s*", "", body.rstrip("。.!！;；,，").strip()
+    ).strip()
+    if punctuation_body in _SPOKEN_PUNCTUATION_VALUES:
+        body = _SPOKEN_PUNCTUATION_VALUES[punctuation_body]
+        is_spoken_punctuation = True
     body = re.sub(r"^(?:英文|英语|字母)(?=[A-Za-z0-9])", "", body).strip()
     body = re.sub(r"^(?:英文|英语)(?:[:：]\s*|\s+)(?=[A-Za-z0-9])", "", body).strip()
     body = re.sub(r"^数字(?=[0-9０-９零〇一二两三四五六七八九十百千万亿])", "", body).strip()
@@ -6885,21 +7032,18 @@ def _typing_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     if case_match is not None and re.search(r"[A-Za-z]", case_match.group("rest")):
         body = case_match.group("rest").strip()
         body = body.upper() if "大" in case_match.group("case") else body.lower()
-    suffix_case_match = re.match(
-        r"^(?P<rest>.+?)(?:的|字母)?(?P<case>所有(?:字母)?(?:大|小)写|全部(?:字母)?(?:大|小)写|"
-        r"全部大写|全大写|全部小写|全小写|大写|小写)$",
-        body,
-    )
+    suffix_case_match = _SPOKEN_CASE_SUFFIX_RE.match(body)
     if suffix_case_match is not None and re.search(
         r"[A-Za-z]", suffix_case_match.group("rest")
     ):
         body = suffix_case_match.group("rest").strip()
-        body = body.upper() if "大" in suffix_case_match.group("case") else body.lower()
+        body = _apply_spoken_case_transform(body, suffix_case_match.group("case"))
     if not body or body.startswith(("到", "进", "在", "给", "框", "法", "并", "再", "然后", "接着")):
         return None
     # 只去掉句末语气词和句号类标点,保留文字内部原有的引号、空格与标点内容。
-    body = body.rstrip("。.!！;；,，").strip()
-    body = body.rstrip("吧呗嘛").strip()
+    if not is_spoken_punctuation:
+        body = body.rstrip("。.!！;；,，").strip()
+        body = body.rstrip("吧呗嘛").strip()
     if len(body) >= 2 and body[0] in "“\"'‘「" and body[-1] in "”\"'’」":
         body = body[1:-1].strip()
     if not body or len(body) > 500 or body in (
@@ -7671,7 +7815,7 @@ def _compound_key_between_typing_payloads(clause: str) -> list[dict[str, Any]] |
         *[dict(key_payload) for _ in range(count)],
         dict(second_typing[0]),
     ]
-    if len(steps) > 4:
+    if len(steps) > 5:
         return None
     for step in steps[:-1]:
         step.setdefault("delayMs", 150)
@@ -7757,6 +7901,11 @@ def _compound_clause_payloads(clause: str) -> list[dict[str, Any]] | None:
     trailing = _compound_trailing_key_payloads(clause)
     if trailing is not None:
         return trailing
+    if _COMPOUND_REPEATED_KEY_RE.fullmatch(
+        _strip_polite_prefixes(clause).strip().rstrip("。.!！")
+    ) is not None:
+        # 次数不在白名单(如四次)时不回落成字面键入,保持拒绝边界。
+        return None
     parsed = _typing_goal(clause)
     if parsed is None:
         parsed = _keyboard_shortcut_goal(clause)
@@ -7789,6 +7938,18 @@ def _compound_desktop_steps(goal: str) -> list[dict[str, Any]] | None:
         return None
     if any(mark in raw for mark in ("?", "？", "吗")):
         return None
+    copy_all_text = _strip_action_connectors(_strip_polite_prefixes(raw)).strip().rstrip("。.!！")
+    if re.fullmatch(
+        r"(?:复制|拷贝)(?:一下)?(?:全文|整篇|整页|整个页面|整个网页|全部内容|所有内容|所有文字|"
+        r"所有文本|全部文字|全部文本|整页内容|全文内容)(?:内容|文字|文本)?"
+        r"|(?:把|将)(?:整页|整篇|全文|整个页面|整个网页|全部内容|所有内容|所有文字|所有文本)"
+        r"(?:都)?(?:复制|拷贝)(?:下来)?",
+        copy_all_text,
+    ):
+        return [
+            {"action": "keyboard_hotkey", "keys": ["Ctrl", "A"], "delayMs": 150},
+            {"action": "keyboard_hotkey", "keys": ["Ctrl", "C"]},
+        ]
     repeat_match = re.fullmatch(
         r"(?:连续|连着|反复|快速|连)?(?:"
         r"(?:按|敲|点)(?P<count>两|二|2|三|3)(?:下|次)\s*(?P<key>.+)"
@@ -7926,11 +8087,16 @@ _CLIPBOARD_READ_HINTS = (
     "看看",
     "看一下",
     "看下",
+    "看一眼",
     "瞧瞧",
+    "瞧一眼",
+    "瞅瞅",
+    "瞅一眼",
     "查一下",
     "查查",
     "读一下",
     "读读",
+    "读一读",
     "念一下",
     "念一念",
     "念念",
@@ -7983,12 +8149,13 @@ _CLIPBOARD_EXPLAIN_HINTS = (
     "定义",
 )
 _CLIPBOARD_WRITE_FROM_RE = re.compile(
-    r"^(?:把|将)(?P<content>.+?)(?:复制|拷贝|放|放到|放进|写进|写入|写到|存进|存入|存到|存|加到|加进|粘贴到|粘贴进|粘贴|贴到|贴进|贴)"
+    r"^(?:把|将)(?P<content>.+?)(?:复制|拷贝|放|放到|放进|写进|写入|写到|存进|存入|存到|存|加到|加进|"
+    r"记到|记进|记在|记|粘贴到|粘贴进|粘贴|贴到|贴进|贴)"
     r"(?:到|进|入|在)?(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
     r"(?:[:：](?P<tail>.+))?$"
 )
 _CLIPBOARD_WRITE_TO_RE = re.compile(
-    r"^(?:复制|拷贝|写进|写入|写到|放进|放到|存进|存入|存到)(?:一下)?"
+    r"^(?:复制|拷贝|写进|写入|写到|放进|放到|存进|存入|存到|记到|记进|记)(?:一下)?"
     r"(?:到|进|入|在)?(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
     r"[\s:：]*(?P<content>.+)$"
 )
@@ -7998,13 +8165,14 @@ _CLIPBOARD_WRITE_VERB_FIRST_RE = re.compile(
 )
 _CLIPBOARD_WRITE_TOWARD_RE = re.compile(
     r"^(?:往|向|朝)(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
-    r"(?:写进|写入|写到|写|放进去|放进|放到|放|存进|存入|存到|存|复制进|复制到|复制|粘贴)"
+    r"(?:写进|写入|写到|写|放进去|放进|放到|放|存进|存入|存到|存|复制进|复制到|复制|粘贴|"
+    r"加进去|加进|加到|添加|加)(?:一下)?"
     r"(?P<content>.+)$"
 )
 _CLIPBOARD_WRITE_SUBJECT_FIRST_RE = re.compile(
     r"^(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
     r"(?:写入|写进|写到|写|存入|存进|存到|存|放进去|放进|放到|放|加进去|加进|加到|添加|加|保存|记|装进|装到|装|塞进|塞到|塞)"
-    r"(?P<content>.+)$"
+    r"(?:一下)?(?P<content>.+)$"
 )
 _CLIPBOARD_SENSITIVE_HINT_RE = re.compile(
     r"密码|口令|验证码|私钥|助记词|银行卡|信用卡|password|passwd|token|secret|bearer|api[_-]?key",
@@ -8029,7 +8197,8 @@ _CLIPBOARD_LAST_READ_PATTERNS = (
         r"|讲(?:一遍|一下)?给我听|讲一下)$"
     ),
     re.compile(
-        r"^(?:看看|看一下|看下|查一下|查查|念一下|念一遍|念念|念出来|读一下|读一遍|读出来|说一下)我?(?:刚才|刚刚|刚)?复制的(?:内容|东西|文字|文本|句子)?$"
+        r"^(?:看看|看一下|看下|看一眼|瞧瞧|瞧一眼|瞅瞅|瞅一眼|查一下|查查|念一下|念一遍|念念|念出来|读一下|读一遍|读出来|读读|读一读|说一下)"
+        r"(?:我)?(?:刚才|刚刚|刚)?复制的(?:内容|东西|文字|文本|句子)?$"
     ),
     re.compile(
         r"^(?:看看|看一下|看下|瞧瞧|查一下|查查|查一查|念一下|念一遍|念念|念出来|读一下|读一遍|读出来)"
@@ -8054,6 +8223,7 @@ def _clean_clipboard_content(raw: str) -> str:
     body = raw.strip().rstrip("。.!！;；,，").strip()
     body = body.rstrip("吧呗嘛").strip()
     body = body.lstrip(":：").strip()
+    body = re.sub(r"^一下(?=[\s:：]|$)[\s:：]*", "", body).strip()
     meta_trimmed = re.sub(
         r"^(?:下面|以下|上面)?(?:这|那)?(?:一段(?:话|文字|文本|内容)?|这段(?:文字|文本|内容|话)?|这段话|这句话|这句|一句话|一句)[\s:：,，、-]*",
         "",
@@ -8407,6 +8577,26 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "把静音模式关掉": ("VolumeMute", "好了，解除静音了。"),
     "关闭静音模式": ("VolumeMute", "好了，解除静音了。"),
     "关掉静音模式": ("VolumeMute", "好了，解除静音了。"),
+    "音量高了": ("VolumeDown", "好了，音量减了一格。"),
+    "声音高了": ("VolumeDown", "好了，音量减了一格。"),
+    "声音低了": ("VolumeUp", "好了，音量加了一格。"),
+    "声音太低了": ("VolumeUp", "好了，音量加了一格。"),
+    "音量太大": ("VolumeDown", "好了，音量减了一格。"),
+    "音量太大了": ("VolumeDown", "好了，音量减了一格。"),
+    "音量太小": ("VolumeUp", "好了，音量加了一格。"),
+    "音量太小了": ("VolumeUp", "好了，音量加了一格。"),
+    "声音变得好大": ("VolumeDown", "好了，音量减了一格。"),
+    "退出静音": ("VolumeMute", "好了，解除静音了。"),
+    "退出静音模式": ("VolumeMute", "好了，解除静音了。"),
+    "关闭静音": ("VolumeMute", "好了，解除静音了。"),
+    "把静音取消": ("VolumeMute", "好了，解除静音了。"),
+    "静音取消": ("VolumeMute", "好了，解除静音了。"),
+    "取消静音模式": ("VolumeMute", "好了，解除静音了。"),
+    "解除静音状态": ("VolumeMute", "好了，解除静音了。"),
+    "恢复原来的音量": ("VolumeMute", "好了，解除静音了。"),
+    "把音量调回正常": ("VolumeMute", "好了，解除静音了。"),
+    "声音回到正常": ("VolumeMute", "好了，解除静音了。"),
+    "声音调到正常": ("VolumeMute", "好了，解除静音了。"),
 }
 
 
@@ -8415,6 +8605,14 @@ def _media_key_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     raw = _normalize_text(goal).strip().rstrip("。.!！?？,，;；~～")
     if not raw or len(raw) > 40:
         return None
+    complained = re.fullmatch(
+        r"(?:(?:我的|系统)?(?:声音|音量))(?:怎么|咋)(?:这么|那么|变得这么|变得那么)?(?P<direction>小|低|轻|大|吵)(?:了|啊|呀)?",
+        raw,
+    )
+    if complained is not None:
+        if complained.group("direction") in ("小", "低", "轻"):
+            return ({"action": "keyboard_press", "key": "VolumeUp"}, "好了，音量加了一格。")
+        return ({"action": "keyboard_press", "key": "VolumeDown"}, "好了，音量减了一格。")
     if any(word in raw for word in ("怎么", "如何", "为什么", "为啥", "是什么", "什么意思", "是什么快捷键", "什么键")):
         return None
     if any(word in raw for word in ("别", "不要", "不用", "不准", "禁止")):
@@ -8448,6 +8646,13 @@ _ANNOTATION_CLEAR_PHRASES = frozenset(
         "清除标注",
         "清掉标注",
         "取消标注",
+        "取消批注",
+        "取消刚才的标注",
+        "撤销标注",
+        "撤销刚才的标注",
+        "撤销刚才画的",
+        "把刚才画的撤回",
+        "把刚画的撤回",
         "去掉标注",
         "删除标注",
         "删掉标注",
@@ -8608,6 +8813,14 @@ _ANNOTATION_CLEAR_PHRASES = frozenset(
         "结束标注模式",
         "关闭标注模式",
         "关闭标注工具",
+        "关闭批注模式",
+        "关闭批注工具",
+        "清除刚才画的",
+        "清除刚才画的东西",
+        "把圈出来的去掉",
+        "擦掉这个圈",
+        "清除红框",
+        "把红框擦掉",
         "退出批注",
         "退出批注模式",
         "清除批注",
@@ -8732,7 +8945,23 @@ def _annotation_clear_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     text = re.sub(r"\s+", "", text)
     text = _KEYBOARD_TAIL_PARTICLE_RE.sub("", text).strip()
     text = re.sub(r"(?:了|啦|咯)+$", "", text).strip()
-    if text in ("别画", "别再画", "别涂", "别涂鸦", "不要画", "不要再画"):
+    if text in (
+        "别画",
+        "别再画",
+        "别涂",
+        "别涂鸦",
+        "不要画",
+        "不要再画",
+        "别标",
+        "别再标",
+        "不要标",
+        "别标注",
+        "别再标注",
+        "不要标注",
+        "别批注",
+        "别再批注",
+        "不要批注",
+    ):
         return ({"action": "overlay_clear"}, "好了，清除屏幕标注了。")
     if any(word in raw for word in ("怎么", "如何", "为什么", "为啥", "是什么", "什么意思", "别", "不要", "不用", "不准")):
         return None

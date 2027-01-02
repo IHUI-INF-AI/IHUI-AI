@@ -7,7 +7,7 @@ name: Release SDK
 # 5 语言 SDK 统一发布 CI(参考 release-cli.yml 模式)
 # 触发:push tag sdk-v* 或 workflow_dispatch 手动触发(含 dry-run 选项)
 #   标签前缀与 cli-v* / desktop-v* 对齐;裸 v* 会与仓库其他发版标签互相误触发,故不用。
-# 发布:npm(@ihui-ai/sdk)+ PyPI(ihui-ai)+ Maven Central(com.ihui:ihui-ai-java)+ Go module(github.com/.../sdk/go)
+# 发布:npm(@ihui-ai/sdk)+ PyPI(ihui-ai)+ Maven Central(top.aizhs:ihui-ai-java)+ Go module(github.com/.../sdk/go)
 #       + NuGet(Ihui.AI)
 # 鉴权(*):见下方逐通道登记 —— npm / PyPI / Maven 当前均以长期 token 鉴权
 #   (OIDC trusted publishing 未接线:npm 因不启用 2FA 永久不登记,见 AGENTS.md §0 第 11 条;
@@ -583,7 +583,7 @@ jobs:
           echo "- 包名: \`ihui-ai==$VERSION\`" >> $GITHUB_STEP_SUMMARY
           echo "- 安装: \`pip install ihui-ai\`" >> $GITHUB_STEP_SUMMARY
 
-  # ---------- Job 3: Maven Central com.ihui:ihui-ai-java 发布 ----------
+  # ---------- Job 3: Maven Central top.aizhs:ihui-ai-java 发布 ----------
   maven-publish:
     name: Publish to Maven Central
     needs: [extract, gate]
@@ -633,6 +633,15 @@ jobs:
           EOF
           echo "✅ Maven settings.xml configured"
 
+      - name: Import GPG signing key
+        if: needs.extract.outputs.dry_run == 'false'
+        shell: bash
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          gpg --batch --list-secret-keys --with-colons | grep '^fpr:' | head -1
+
       - name: Compile + verify (dry-run uses verify, not deploy)
         if: needs.extract.outputs.dry_run == 'true'
         working-directory: packages/sdk/java
@@ -648,10 +657,10 @@ jobs:
         shell: bash
         run: |
           VERSION="${{ needs.extract.outputs.version }}"
-          echo "📦 Deploying com.ihui:ihui-ai-java:$VERSION to Maven Central..."
+          echo "📦 Deploying top.aizhs:ihui-ai-java:$VERSION to Maven Central..."
           mvn -B clean deploy -DskipTests=true
           # 回读验证:repo1 上取不到 pom = 没发布。deploy 退出码不算证据。
-          POM="https://repo1.maven.org/maven2/com/ihui/ihui-ai-java/$VERSION/ihui-ai-java-$VERSION.pom"
+          POM="https://repo1.maven.org/maven2/top/aizhs/ihui-ai-java/$VERSION/ihui-ai-java-$VERSION.pom"
           ok=0
           for i in $(seq 1 30); do
             if curl -fsS --max-time 20 "$POM" -o /tmp/ihui-maven.pom; then ok=1; break; fi
@@ -662,20 +671,21 @@ jobs:
           grep -q "<version>$VERSION</version>" /tmp/ihui-maven.pom \
             || { echo "❌ 回读到的 pom 版本号与 $VERSION 不符"; exit 1; }
           echo "✅ Maven Central 回读成功:$POM"
-          echo "proof=com.ihui:ihui-ai-java:$VERSION (repo1 pom 回读确认)" >> "$GITHUB_OUTPUT"
+          echo "proof=top.aizhs:ihui-ai-java:$VERSION (repo1 pom 回读确认)" >> "$GITHUB_OUTPUT"
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_TOKEN: ${{ secrets.MAVEN_TOKEN }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
       - name: Summary
         run: |
           VERSION="${{ needs.extract.outputs.version }}"
           echo "### Maven Central SDK 发布" >> $GITHUB_STEP_SUMMARY
-          echo "- 坐标: \`com.ihui:ihui-ai-java:$VERSION\`" >> $GITHUB_STEP_SUMMARY
+          echo "- 坐标: \`top.aizhs:ihui-ai-java:$VERSION\`" >> $GITHUB_STEP_SUMMARY
           echo "- Maven 引入:" >> $GITHUB_STEP_SUMMARY
           echo '```xml' >> $GITHUB_STEP_SUMMARY
           echo '<dependency>' >> $GITHUB_STEP_SUMMARY
-          echo '  <groupId>com.ihui</groupId>' >> $GITHUB_STEP_SUMMARY
+          echo '  <groupId>top.aizhs</groupId>' >> $GITHUB_STEP_SUMMARY
           echo '  <artifactId>ihui-ai-java</artifactId>' >> $GITHUB_STEP_SUMMARY
           echo "  <version>$VERSION</version>" >> $GITHUB_STEP_SUMMARY
           echo '</dependency>' >> $GITHUB_STEP_SUMMARY
@@ -1031,7 +1041,7 @@ jobs:
           echo "|-----|--------|-------------|" >> $GITHUB_STEP_SUMMARY
           echo "| npm \`@ihui-ai/sdk\` | ${{ needs.npm-publish.result }} | @ihui-ai/sdk@$VERSION |" >> $GITHUB_STEP_SUMMARY
           echo "| PyPI \`ihui-ai\` | ${{ needs.pypi-publish.result }} | ihui-ai==$VERSION |" >> $GITHUB_STEP_SUMMARY
-          echo "| Maven Central | ${{ needs.maven-publish.result }} | com.ihui:ihui-ai-java:$VERSION |" >> $GITHUB_STEP_SUMMARY
+          echo "| Maven Central | ${{ needs.maven-publish.result }} | top.aizhs:ihui-ai-java:$VERSION |" >> $GITHUB_STEP_SUMMARY
           echo "| NuGet | ${{ needs.nuget-publish.result }} | Ihui.AI@$VERSION |" >> $GITHUB_STEP_SUMMARY
           echo "| Go module | ${{ needs.go-publish.result }} | github.com/IHUI-INF-AI/IHUI-AI/packages/sdk/go tag=packages/sdk/go/v$VERSION |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -1042,7 +1052,7 @@ jobs:
           echo "# Python" >> $GITHUB_STEP_SUMMARY
           echo "pip install ihui-ai" >> $GITHUB_STEP_SUMMARY
           echo "# Java (Maven)" >> $GITHUB_STEP_SUMMARY
-          echo "mvn dependency:get -Dartifact=com.ihui:ihui-ai-java:$VERSION" >> $GITHUB_STEP_SUMMARY
+          echo "mvn dependency:get -Dartifact=top.aizhs:ihui-ai-java:$VERSION" >> $GITHUB_STEP_SUMMARY
           echo "# .NET (NuGet)" >> $GITHUB_STEP_SUMMARY
           echo "dotnet add package Ihui.AI" >> $GITHUB_STEP_SUMMARY
           echo "# Go" >> $GITHUB_STEP_SUMMARY

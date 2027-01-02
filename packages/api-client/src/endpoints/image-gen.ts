@@ -76,6 +76,8 @@ interface GenerateImageInput {
   model?: string
   /** 管理员在运行时确认弹窗同意后签发的一次性付费模型短票 */
   paidConsentToken?: string
+  /** 调用方取消信号（聊天停止生成时中止在途请求） */
+  signal?: AbortSignal
 }
 
 /** 公开图库 — GET /api/image-gen/gallery */
@@ -101,11 +103,12 @@ export async function getFavoriteImages<T = ImageGenFavoriteItem>(
 
 /** 创建图像生成任务 — POST /api/image-gen/generate(201 `{ item, imageUrl }`) */
 export async function generateImage(input: GenerateImageInput): Promise<ApiResult<ImageGenResult>> {
-  const { paidConsentToken, ...body } = input
+  const { paidConsentToken, signal, ...body } = input
   return fetchApi<ImageGenResult>('/api/image-gen/generate', {
     method: 'POST',
     headers: paidConsentToken ? { 'x-ihui-paid-consent': paidConsentToken } : undefined,
     body: JSON.stringify(body),
+    ...(signal ? { signal } : {}),
   })
 }
 

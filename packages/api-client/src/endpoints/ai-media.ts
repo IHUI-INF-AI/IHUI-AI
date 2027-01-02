@@ -125,6 +125,8 @@ export interface TextToSpeechOptions {
   /** 聊天选中的语音模型（本地 Piper / Edge 免费档按模型选引擎）。 */
   model?: string
   engine?: 'auto' | 'piper' | 'edge'
+  /** 调用方取消信号（聊天停止生成时中止在途请求） */
+  signal?: AbortSignal
 }
 
 /** 获取真实 TTS 音频二进制,供移动端直接播放。 */
@@ -143,6 +145,7 @@ export async function fetchTextToSpeechAudio(
       ...(options?.engine ? { engine: options.engine } : {}),
     }),
     headers: { 'Content-Type': 'application/json' },
+    ...(options?.signal ? { signal: options.signal } : {}),
   })
 }
 

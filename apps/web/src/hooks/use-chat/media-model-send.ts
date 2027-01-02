@@ -24,6 +24,7 @@ import { generateImage } from '@ihui/api-client'
 import { sleep } from '@ihui/shared/utils/async'
 import {
   freeSpeechEngineOfModel,
+  markdownMediaUrl,
   mediaKindOfModel,
   mediaModelUnavailableReason,
   mediaToolNameOfKind,
@@ -209,12 +210,13 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
       failure = toFriendlyOr(e, '语音合成失败')
     }
     if (audioUrl) {
+      const persistedContent = `已生成语音：${text}\n\n[播放语音](${markdownMediaUrl(audioUrl)})`
       deps.updateToolCall(assistantId, toolCallId, {
         status: 'success',
         audio_url: audioUrl,
         result: { audio_url: audioUrl, text, model, engine: ttsEngine },
       })
-      deps.persist(`已生成语音：${text}`, 'assistant')
+      deps.persist(persistedContent, 'assistant')
       return true
     }
     deps.updateToolCall(assistantId, toolCallId, {
@@ -223,6 +225,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
       error: failure,
       result: { error: failure },
     })
+    deps.persist(failure || '语音合成失败', 'assistant')
     return true
   }
 
@@ -316,12 +319,13 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
         failure = toFriendlyOr(e, '图像生成失败')
       }
       if (imageUrl) {
+        const persistedContent = `已生成图像：${text}\n\n![生成图像](${markdownMediaUrl(imageUrl)})`
         deps.updateToolCall(assistantId, toolCallId, {
           status: 'success',
           image_url: imageUrl,
           result: { image_url: imageUrl },
         })
-        deps.persist(`已生成图像：${text}`, 'assistant')
+        deps.persist(persistedContent, 'assistant')
         return true
       }
       deps.updateToolCall(assistantId, toolCallId, {
@@ -330,6 +334,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
         error: failure,
         result: { error: failure },
       })
+      deps.persist(failure || '图像生成失败', 'assistant')
       if (blockedCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
         openPaidConsentFromError(
           blockedCode,
@@ -375,6 +380,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
       error: failure,
       result: { error: failure },
     })
+    deps.persist(failure || '视频任务创建失败', 'assistant')
     return true
   }
 
@@ -394,13 +400,14 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
       }
       const videoUrl = r.data?.result?.video_url || r.data?.result?.videoUrl
       if (videoUrl) {
+        const persistedContent = `已生成视频：${text}\n\n[播放视频](${markdownMediaUrl(videoUrl)})`
         deps.updateToolCall(assistantId, toolCallId, {
           status: 'success',
           video_url: videoUrl,
           task_id: taskId,
           result: { video_url: videoUrl, task_id: taskId },
         })
-        deps.persist(`已生成视频：${text}`, 'assistant')
+        deps.persist(persistedContent, 'assistant')
         return true
       }
       if (r.data?.status === 'failed') {
@@ -423,6 +430,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
     error: failure,
     result: { task_id: taskId, error: failure },
   })
+  deps.persist(failure, 'assistant')
   return true
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
