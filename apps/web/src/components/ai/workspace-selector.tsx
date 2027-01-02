@@ -16,7 +16,7 @@ import {
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Check, Folder, FolderPlus, X } from 'lucide-react'
+import { Check, ChevronDown, Folder, FolderPlus, X } from 'lucide-react'
 import {
   browseDirectory,
   getRecentWorkspaces,
@@ -28,8 +28,8 @@ import { cn } from '@/lib/utils'
 import { Loading, Button } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { toast } from '@/components/common'
-import { Tooltip } from '@/components/feedback'
-import { isTauri } from '@/lib/tauri-bridge'
+import { isTauri, workspaceAuthorizeRoot, workspacePickRoot } from '@/lib/tauri-bridge'
+import { createTauriWorkspaceHandle } from '@/lib/tauri-workspace-handle'
 import {
   clearBrowserWorkspaceHandle,
   getBrowserWorkspaceHandle,
@@ -37,11 +37,21 @@ import {
   hydrateBrowserWorkspaceHandles,
   isBrowserHandleWorkspaceKey,
   requestBrowserWorkspacePermission,
+  resolveBrowserWorkspaceKeyForHandle,
+  saveBrowserWorkspaceHandle,
 } from '@/lib/workspace-context-loader'
 import { getGlobalEngineMode, resolveEffectiveEngineLeg } from '@ihui/shared/stores'
 import { isRemoteWindow } from '@/lib/api-base-url'
-import { invalidateBrowserWorkspaceContext } from '@/hooks/use-chat/workspace'
+import {
+  invalidateBrowserWorkspaceContext,
+  loadBrowserWorkspaceContextByName,
+} from '@/hooks/use-chat/workspace'
 import { LocalFolderPicker } from '@/components/workspace/local-folder-picker'
+import {
+  basenameOf,
+  detectPickerCapability,
+  pickDirectoryNative,
+} from '@/components/workspace/local-folder-picker-parts'
 
 /**
  * 浏览器端 handle 丢失警告(2026-09-04 立,每次页面加载最多提示一次)。
@@ -52,15 +62,58 @@ let handleLossWarned = false
 let browserPermissionWarned = false
 let remoteShellCloudWarned = false
 
-/** AI 面板顶部"工作区选择器"(参考 主流 AI IDE 顶部 project selector 设计)
+/**
+ * 最近使用的目录(2027-01-02 对标 Qoder「最近使用的目录」/ Trae「打开最近的项目」):
+ * 桌面端本机模式与浏览器句柄模式绑定工作区都不经过服务端 `/fs/open`,服务端
+ * `/fs/recent` 永远收不到它们 —— 所以在本地再记一份,最多 8 条,按路径去重。
+ */
+const LOCAL_RECENT_KEY = 'ihui-workspace-recent-v1'
+const LOCAL_RECENT_MAX = 8
+
+interface LocalRecentWorkspace {
+  path: string
+  name: string
+  lastOpened: number
+}
+
+function readLocalRecents(): LocalRecentWorkspace[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(LOCAL_RECENT_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (it): it is LocalRecentWorkspace =>
+        !!it &&
+        typeof it === 'object' &&
+        typeof (it as LocalRecentWorkspace).path === 'string' &&
+        typeof (it as LocalRecentWorkspace).name === 'string',
+    )
+  } catch {
+    return []
+  }
+}
+
+function writeLocalRecents(list: LocalRecentWorkspace[]): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(LOCAL_RECENT_KEY, JSON.stringify(list.slice(0, LOCAL_RECENT_MAX)))
+  } catch {
+    // 存不进(隐私模式/配额满)不影响当次绑定
+  }
+}
+
+/** AI 面板顶部"项目文件夹选择器"(2027-01-02 对标 Qoder / Trae 重做)
  *
- * - trigger 紧凑图标按钮(h-6 px-1.5),放在 displayTitle 文字旁边
- *   - 空工作区:FolderPlus 图标(提示"添加工作区")
- *   - 已绑定:Folder 图标(amber,提示"切换工作区")
+ * - trigger 是带文字的按钮(不再是只有图标):
+ *   - 未绑定:FolderPlus + 「选择项目文件夹」
+ *   - 已绑定:Folder + 「项目文件夹」
  * - 下拉菜单:
- *   - 最近工作区列表(点击切换)
- *   - "添加工作区"项(触发 LocalFolderPicker)
- *   - 已绑定时显示"清除工作区"项(解绑)
+ *   - 「最近使用的目录」(本地记录 + 服务端最近 + 浏览器句柄名,按最近使用合并去重)
+ *   - 「选择项目文件夹」→ 直接唤系统目录选择器,选中即绑定(桌面 Tauri 走宿主原生选择器;
+ *     浏览器走 showDirectoryPicker;都没有或失败才回退 LocalFolderPicker 兜底对话框)
+ *   - 「清空当前工作目录」(仅已绑定时显示)
  * - 状态通过 useAiPanelStore.activeWorkspace 管理,持久化到 localStorage
  */
 export function WorkspaceSelector() {
@@ -137,6 +190,31 @@ export function WorkspaceSelector() {
   const [menuOpen, setMenuOpen] = React.useState(false)
   // 浏览器端持久化(IndexedDB)的工作区名:刷新后仍可列出并一键切回(2026-11-16)
   const [persistedNames, setPersistedNames] = React.useState<string[]>([])
+  // 本机最近使用的目录(2027-01-02):localStorage 里读回,绑定/切换时写回
+  const [localRecents, setLocalRecents] = React.useState<LocalRecentWorkspace[]>([])
+
+  React.useEffect(() => {
+    setLocalRecents(readLocalRecents())
+  }, [])
+
+  /** 兜底对话框打开(延后到下一事件循环:Radix DropdownMenu 关闭时 portal 卸载是异步的,
+   *  同步 setPickerOpen(true) 会导致 Dialog 与 Menu 卸载冲突、Dialog 渲染为 display:none) */
+  const openFallbackPicker = React.useCallback(() => {
+    window.setTimeout(() => setPickerOpen(true), 0)
+  }, [])
+
+  /** 记一条最近使用的目录(去重置顶,最多 LOCAL_RECENT_MAX 条) */
+  const rememberRecent = React.useCallback((path: string, name: string) => {
+    if (!path) return
+    setLocalRecents((prev) => {
+      const next = [
+        { path, name: name || basenameOf(path), lastOpened: Date.now() },
+        ...prev.filter((it) => it.path !== path),
+      ].slice(0, LOCAL_RECENT_MAX)
+      writeLocalRecents(next)
+      return next
+    })
+  }, [])
 
   /** 解绑当前工作区:清 store + 清浏览器 handle + 清 context 缓存(2026-08-29) */
   const unbindActiveWorkspace = React.useCallback(() => {
@@ -219,23 +297,147 @@ export function WorkspaceSelector() {
     staleTime: 10_000,
   })
 
-  // 服务端最近列表 + 浏览器本地持久化句柄名合并(2026-11-16):
-  // 纯浏览器里 showDirectoryPicker 只给文件夹名,服务端 /fs/recent 永远没有它,
-  // 不合并的话刷新后用户在菜单里看不到自己刚绑过的本地目录。
+  // 三路合并去重(2027-01-02 对标 Qoder「最近使用的目录」):
+  // ① 本机最近使用的目录(桌面端本机模式不经过服务端 /fs/open,服务端表收不到)
+  // ② 服务端 /fs/recent(网页端/服务端工作区)
+  // ③ 浏览器 IndexedDB 句柄名(showDirectoryPicker 只给文件夹名,服务端也没有)
   const recentList: RecentWorkspace[] = React.useMemo(() => {
-    const server = recentData ?? []
-    if (isTauri() || persistedNames.length === 0) return server
-    const known = new Set(server.map((w) => w.path))
-    const extras = persistedNames
-      .filter((name) => !known.has(name))
-      .map((name) => ({ path: name, name, lastOpened: 0 }))
-    return [...server, ...extras]
-  }, [recentData, persistedNames])
+    const merged: RecentWorkspace[] = []
+    const seen = new Set<string>()
+    const push = (w: RecentWorkspace) => {
+      if (!w.path || seen.has(w.path)) return
+      seen.add(w.path)
+      merged.push(w)
+    }
+    localRecents.forEach((w) => push({ path: w.path, name: w.name, lastOpened: w.lastOpened }))
+    ;(recentData ?? []).forEach((w) => push(w))
+    if (!isTauri()) {
+      persistedNames.forEach((name) => push({ path: name, name, lastOpened: 0 }))
+    }
+    return merged
+  }, [localRecents, recentData, persistedNames])
   const hasActive = !!activeWorkspace
 
+  /** 绑定一条工作区(自建选择器兜底、浏览器句柄、桌面本机 root 三条路都汇到这里) */
+  const handlePickerOpened = React.useCallback(
+    (path: string, name: string, perm: WorkspacePermission | null) => {
+      // 读取未绑定工作区时暂存的权限模式(2026-08-31 改:store 响应式,替代 sessionStorage)
+      const pendingMode = useAiPanelStore.getState().pendingPermissionMode ?? undefined
+      // 浏览器句柄型工作区:服务端不持有该路径,无法落 workspace_permissions
+      // ⇒ 权限档只记在本地(默认 accept-edits,与权限弹窗默认档一致)。
+      const handleOnly = !isTauri() && isBrowserHandleWorkspaceKey(path)
+      if (handleOnly) {
+        // 立即进入最近工作区列表(刷新后由 IndexedDB 句柄回填继续列出)
+        setPersistedNames((prev) => (prev.includes(name) ? prev : [...prev, name]))
+      }
+      rememberRecent(path, name)
+      setActiveWorkspace({
+        path,
+        name,
+        mode: pendingMode ?? perm?.mode ?? (handleOnly ? 'accept-edits' : undefined),
+        techStack: perm?.techStack
+          ? perm.techStack
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : undefined,
+      })
+      if (pendingMode) {
+        // 已应用暂存模式,清掉避免下次绑定时重复应用
+        useAiPanelStore.getState().setPendingPermissionMode(null)
+      }
+      // 桌面薄壳加载线上站点 + 云端引擎:本地文件工具必然不可用,绑定后明确提示一次
+      if (!handleOnly) warnRemoteShellCloudOnce()
+      // 2026-07-25 深度遵循统一工程规范
+      // 立即弹权限确认 Dialog,让用户主动选择是否完全访问(避免 AI 静默拿到完全访问权限)。
+      if (!handleOnly && !perm && !pendingMode) {
+        setPendingPermissionSetup({ path, name })
+      } else {
+        setPendingPermissionSetup(null)
+      }
+    },
+    [rememberRecent, setActiveWorkspace, setPendingPermissionSetup, warnRemoteShellCloudOnce],
+  )
+
+  /** 把本机 root 装成工作区(2027-01-02):建本机句柄 + 预热上下文 + 记最近目录。
+   *  新选目录走 handlePickerOpened(同自建选择器那条绑定/权限确认流程);
+   *  切换最近目录只换绑定,不重复弹权限确认。 */
+  const adoptTauriRoot = React.useCallback(
+    (root: string, opts?: { withPermissionSetup?: boolean }) => {
+      const key = basenameOf(root)
+      const handle = createTauriWorkspaceHandle(root, key)
+      saveBrowserWorkspaceHandle(key, handle as unknown as FileSystemDirectoryHandle)
+      void loadBrowserWorkspaceContextByName(key)
+      if (opts?.withPermissionSetup) {
+        handlePickerOpened(root, key, null)
+      } else {
+        rememberRecent(root, key)
+        setActiveWorkspace({ path: root, name: key })
+      }
+    },
+    [handlePickerOpened, rememberRecent, setActiveWorkspace],
+  )
+
+  /** 「选择项目文件夹」主入口(对标 Qoder「添加文件夹」/ Trae「打开文件夹」):
+   *  一步唤系统目录选择器,选中即绑定;没有原生能力或原生失败才回退自建选择器对话框。 */
+  const handleAddFolder = React.useCallback(async () => {
+    setMenuOpen(false)
+    if (isTauri()) {
+      try {
+        const res = await workspacePickRoot()
+        if (res.state === 'ok' && res.root) {
+          adoptTauriRoot(res.root, { withPermissionSetup: true })
+          return
+        }
+        // 用户主动取消 / 等待超时不算错误,也不弹兜底对话框
+        if (res.kind === 'suspicious_input') return
+      } catch {
+        // 宿主通道异常 → 落到下面的兜底对话框
+      }
+      openFallbackPicker()
+      return
+    }
+    if (!detectPickerCapability().showDirectoryPicker) {
+      openFallbackPicker()
+      return
+    }
+    try {
+      const picked = await pickDirectoryNative()
+      if (!picked) return
+      if (picked.handle) {
+        const key = await resolveBrowserWorkspaceKeyForHandle(picked.handle)
+        saveBrowserWorkspaceHandle(key, picked.handle)
+        void loadBrowserWorkspaceContextByName(key)
+        handlePickerOpened(key, key, null)
+        return
+      }
+      openFallbackPicker()
+    } catch {
+      openFallbackPicker()
+    }
+  }, [adoptTauriRoot, handlePickerOpened, openFallbackPicker])
+
   const handleSelect = (ws: RecentWorkspace) => {
+    setMenuOpen(false)
+    rememberRecent(ws.path, ws.name)
+    if (isTauri()) {
+      // 桌面端宿主同一时刻只授权一个 root:先用本机凭证切过去,被拒再唤系统选择器重选
+      void (async () => {
+        try {
+          const auth = await workspaceAuthorizeRoot(ws.path)
+          if (auth.state === 'ok' && auth.root) {
+            adoptTauriRoot(auth.root)
+            return
+          }
+        } catch {
+          // 落到下面的系统选择器重选
+        }
+        openFallbackPicker()
+      })()
+      return
+    }
     setActiveWorkspace({ path: ws.path, name: ws.name })
-    if (!isTauri() && isBrowserHandleWorkspaceKey(ws.path)) {
+    if (isBrowserHandleWorkspaceKey(ws.path)) {
       // 句柄型工作区:菜单项点击本身是用户手势,直接尝试恢复授权(不必重选目录)
       ensureHandlePermission(ws.name)
     } else {
@@ -243,74 +445,45 @@ export function WorkspaceSelector() {
       // 非 Tauri 且无 handle 时提示,否则 AI 读不到文件内容(2026-09-04)
       warnHandleLossOnce(ws.name)
     }
-    setMenuOpen(false)
   }
 
-  const handlePickerOpened = (path: string, name: string, perm: WorkspacePermission | null) => {
-    // 读取未绑定工作区时暂存的权限模式(2026-08-31 改:store 响应式,替代 sessionStorage)
-    const pendingMode = useAiPanelStore.getState().pendingPermissionMode ?? undefined
-    // 浏览器句柄型工作区:服务端不持有该路径,无法落 workspace_permissions
-    // ⇒ 权限档只记在本地(默认 accept-edits,与权限弹窗默认档一致)。
-    const handleOnly = !isTauri() && isBrowserHandleWorkspaceKey(path)
-    if (handleOnly) {
-      // 立即进入最近工作区列表(刷新后由 IndexedDB 句柄回填继续列出)
-      setPersistedNames((prev) => (prev.includes(name) ? prev : [...prev, name]))
-    }
-    setActiveWorkspace({
-      path,
-      name,
-      mode: pendingMode ?? perm?.mode ?? (handleOnly ? 'accept-edits' : undefined),
-      techStack: perm?.techStack
-        ? perm.techStack
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : undefined,
-    })
-    if (pendingMode) {
-      // 已应用暂存模式,清掉避免下次绑定时重复应用
-      useAiPanelStore.getState().setPendingPermissionMode(null)
-    }
-    // 桌面薄壳加载线上站点 + 云端引擎:本地文件工具必然不可用,绑定后明确提示一次
-    if (!handleOnly) warnRemoteShellCloudOnce()
-    // 2026-07-25 深度遵循统一工程规范
-    // 立即弹权限确认 Dialog,让用户主动选择是否完全访问(避免 AI 静默拿到完全访问权限)。
-    if (!handleOnly && !perm && !pendingMode) {
-      setPendingPermissionSetup({ path, name })
-    } else {
-      setPendingPermissionSetup(null)
-    }
-  }
-
-  const triggerLabel = hasActive ? tw('selectWorkspace') : t('addWorkspace')
+  const triggerLabel = hasActive ? t('projectFolder') : t('addWorkspace')
 
   return (
     <>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-        {/* 2026-12-30:悬停提示走全站统一 Tooltip 气泡(此前没有统一气泡,靠全局自动提示层兜底) */}
-        <Tooltip content={triggerLabel}>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size="icon"
-              aria-label={triggerLabel}
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              className="data-[state=open]:bg-accent data-[state=open]:text-accent-foreground"
-              onClick={() => {
-                // 点击触发器 = 用户手势:顺手恢复句柄授权,避免刷新后必须重选目录
-                const ws = useAiPanelStore.getState().activeWorkspace
-                if (ws) ensureHandlePermission(ws.path)
-              }}
-              variant="icon-muted"
-            >
-              {hasActive ? (
-                <Folder className="shrink-0 text-amber-500" />
-              ) : (
-                <FolderPlus className="shrink-0 text-primary" />
-              )}
-            </Button>
-          </DropdownMenuTrigger>
-        </Tooltip>
+        {/* 2027-01-02 对标 Qoder / Trae:入口从「无文字图标钮」改为带文字的 ghost 按钮
+            (与底栏模型选择器同一套 Button variant="ghost" size="sm" 形态):
+            未绑定 FolderPlus +「选择项目文件夹」,已绑定 Folder +「项目文件夹」+ 下箭头 */}
+        <DropdownMenuTrigger asChild>
+          <Button
+            size="sm"
+            padX="2"
+            variant="ghost"
+            aria-label={triggerLabel}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className={cn(
+              'inline-flex min-w-0 shrink-0 items-center gap-1 rounded-md text-label font-medium',
+              'data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
+            )}
+            onClick={() => {
+              // 点击触发器 = 用户手势:顺手恢复句柄授权,避免刷新后必须重选目录
+              const ws = useAiPanelStore.getState().activeWorkspace
+              if (ws) ensureHandlePermission(ws.path)
+            }}
+          >
+            {hasActive ? (
+              <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+            ) : (
+              <FolderPlus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            )}
+            <span className="max-w-28 truncate">
+              {hasActive ? t('projectFolder') : t('addWorkspace')}
+            </span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          </Button>
+        </DropdownMenuTrigger>
         <DropdownMenuContent
           align="center"
           sideOffset={6}
@@ -324,7 +497,7 @@ export function WorkspaceSelector() {
 
           {/* 最近工作区列表 */}
           <div className="max-h-72 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30">
-            {recentLoading ? (
+            {recentLoading && recentList.length === 0 ? (
               <div className="flex items-center justify-center gap-2 px-2 py-4 text-label text-muted-foreground">
                 <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 {tw('loading')}
@@ -362,14 +535,10 @@ export function WorkspaceSelector() {
           </div>
 
           <div className="mt-1 flex flex-col gap-0.5">
-            {/* 添加工作区 */}
+            {/* 选择项目文件夹:一步唤系统目录选择器,选中即绑定(对标 Qoder「添加文件夹」/ Trae「打开文件夹」) */}
             <DropdownMenuItem
               onSelect={() => {
-                setMenuOpen(false)
-                // 延迟打开 picker:Radix DropdownMenu 关闭菜单时 portal 卸载是异步的,
-                // 同步 setPickerOpen(true) 会导致 Dialog 与 Menu 卸载冲突,Dialog 渲染为 display:none。
-                // 用 setTimeout 推到下一个事件循环,确保 Menu 完全卸载后再打开 Dialog。
-                window.setTimeout(() => setPickerOpen(true), 0)
+                void handleAddFolder()
               }}
               className={cn(
                 'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
@@ -380,7 +549,7 @@ export function WorkspaceSelector() {
               <span className="font-medium">{t('addWorkspace')}</span>
             </DropdownMenuItem>
 
-            {/* 清除当前工作区(仅已绑定时显示) */}
+            {/* 清空当前工作目录(仅已绑定时显示) */}
             {hasActive && (
               <DropdownMenuItem
                 onSelect={() => {

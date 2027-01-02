@@ -210,7 +210,9 @@ export function LocalFolderPicker({
       // 这是"跟三家一样"的最后一根线:浏览器靠 showDirectoryPicker 句柄,
       // 桌面端靠 workspace_fs_* IPC 造出的等价句柄。
       if (isTauri() && localRoot) {
-        const key = data.name || basenameOf(localRoot)
+        // 2027-01-02 修:桌面端授权根只有一个(localRoot),绑定必须用 root 与其 basename,
+        // 不能用列表里进到的子目录名(data.name)—— 否则出现「名字是子目录、AI 读的是上一层」。
+        const key = basenameOf(localRoot)
         const handle = createTauriWorkspaceHandle(localRoot, key)
         saveBrowserWorkspaceHandle(key, handle as unknown as FileSystemDirectoryHandle)
         void loadBrowserWorkspaceContextByName(key)
