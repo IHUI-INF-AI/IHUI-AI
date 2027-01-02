@@ -423,6 +423,35 @@ export async function assertPaidChannelRequestAllowed(
   )
 }
 
+/**
+ * 2027-01-03 立:聊天链路发送前「平台付费模型授权」自检。
+ * - 仅对带 `<provider>/` 前缀的平台句柄判定(如 swiftapi_claude/claude-sonnet-5-5);
+ * - 免费/本地/账号池 provider 直接放行;
+ * - 管理员白名单或本次同意短票任一命中即放行;
+ * - 供应商可能按平台总名(swiftapi)或子渠道名(swiftapi_claude)登记,任一命中都算已授权。
+ * 返回 true 表示「被付费授权门拦住」,调用方应后台降级而不是把 403 甩给用户。
+ */
+export async function isPaidModelBlockedForChat(
+  request: {
+    userId?: string
+    headers?: Record<string, string | string[] | undefined>
+  },
+  model: string,
+): Promise<boolean> {
+  const raw = (model ?? '').trim()
+  const slash = raw.indexOf('/')
+  if (slash <= 0) return false
+  const prefix = raw.slice(0, slash)
+  if (isNonPaidProviderCode(prefix, raw)) return false
+  const providers = new Set<string>([prefix])
+  const head = prefix.split('_')[0]
+  if (head) providers.add(head)
+  for (const providerCode of providers) {
+    if (await isPaidChannelRequestAllowed(request, providerCode, raw)) return false
+  }
+  return true
+}
+
 interface PaidRouteRequestLike {
   method?: string
   url?: string

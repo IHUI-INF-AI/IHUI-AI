@@ -57,6 +57,8 @@ import {
   filterRoutesByScope,
   groupModelRoutes,
   hasPersonalPoolRoutes,
+  isModelValueSendable,
+  resolveSendableReplacement,
   type ModelPoolScope,
 } from '@/components/chat/model-route-groups'
 import { useChatStore } from '@/stores/chat'
@@ -358,6 +360,21 @@ export function ModelSelector({
     if (keep) onChangeRef.current(keep.value, keep.channel, 'ops')
     else onChangeRef.current(AUTO_OPTION.value, 'platform', 'ops')
   }, [options, poolScope, value, useApiOnly, isAdmin])
+  // 2027-01-03 立:持久化的号池句柄可能只在另一个归属档存在(如 codearts/glm-5.4 归个人档,
+  // 当前是运营档)—— 旧逻辑只看「目录里有没有这个 id」不校验当前档,trigger 仍显示它,发送却 409。
+  // 目录加载完成后发现当前档不可发送 ⇒ 自动迁到同款模型当前档可用的真实句柄,没有则回自动选择。
+  React.useEffect(() => {
+    if (!useApiOnly || loading || options.length === 0) return
+    if (value === AUTO_OPTION.value) return
+    if (useChatStore.getState().currentModelChannel !== 'pool') return
+    if (isModelValueSendable(options, value, poolScope)) return
+    const replacement = resolveSendableReplacement(options, value, poolScope)
+    if (replacement) {
+      onChangeRef.current(replacement.value, replacement.channel, replacement.poolScope)
+    } else {
+      onChangeRef.current(AUTO_OPTION.value, 'platform', poolScope)
+    }
+  }, [options, value, poolScope, useApiOnly, loading])
   const current = React.useMemo(
     () =>
       isAuto

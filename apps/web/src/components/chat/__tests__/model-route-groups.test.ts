@@ -16,6 +16,8 @@ import {
   filterRoutesByScope,
   groupModelRoutes,
   hasPersonalPoolRoutes,
+  isModelValueSendable,
+  resolveSendableReplacement,
   POOL_SCOPE_GROUP_VENDOR,
 } from '../model-route-groups'
 
@@ -253,6 +255,51 @@ describe('hasPersonalPoolRoutes', () => {
   it('没有个人号池通道 ⇒ 切换键应置灰', () => {
     expect(hasPersonalPoolRoutes([platformRow, opsRow])).toBe(false)
     expect(hasPersonalPoolRoutes([platformRow, opsRow, personalTrae])).toBe(true)
+  })
+})
+
+describe('当前归属档可发送性自检(2027-01-03 立)', () => {
+  const personalOnlyGlm = route({
+    value: 'codearts/glm-5.4',
+    label: 'GLM 5.4',
+    channel: 'pool',
+    poolScope: 'personal',
+    provider: 'codearts',
+    modelKey: '|glm-5.4',
+    bareModel: 'glm-5.4',
+  })
+  const opsGlm = route({
+    value: 'glm-5.4',
+    label: 'GLM 5.4',
+    channel: 'pool',
+    poolScope: 'ops',
+    provider: 'workbuddy',
+    modelKey: '|glm-5.4',
+    bareModel: 'glm-5.4',
+  })
+
+  it('精确句柄只在个人档时,运营档判为不可发送', () => {
+    expect(isModelValueSendable([personalOnlyGlm, opsGlm], 'codearts/glm-5.4', 'ops')).toBe(false)
+    expect(isModelValueSendable([personalOnlyGlm, opsGlm], 'codearts/glm-5.4', 'personal')).toBe(true)
+  })
+
+  it('同款裸名在当前档有通道时可发送', () => {
+    expect(isModelValueSendable([personalOnlyGlm, opsGlm], 'glm-5.4', 'ops')).toBe(true)
+    expect(isModelValueSendable([platformRow, opsRow], 'deepseek-v4-flash', 'ops')).toBe(true)
+  })
+
+  it('不可发送时优先迁到当前档同款可用句柄', () => {
+    expect(resolveSendableReplacement([personalOnlyGlm, opsGlm], 'codearts/glm-5.4', 'ops')).toEqual({
+      value: 'glm-5.4',
+      channel: 'pool',
+      poolScope: 'ops',
+    })
+  })
+
+  it('当前档没有同款模型时返回 null(调用方回自动选择)', () => {
+    expect(
+      resolveSendableReplacement([personalOnlyGlm, opsRow], 'codearts/glm-5.4', 'ops'),
+    ).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

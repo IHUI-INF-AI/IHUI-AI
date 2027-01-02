@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildAutoPoolCandidates,
   isKnownGoodAutoCandidate,
+  pickSameModelPoolFallback,
 } from '../src/services/chat-auto-resolve.js'
 
 describe('isKnownGoodAutoCandidate(自动模式优先预检 default 行)', () => {
@@ -78,5 +79,34 @@ describe('buildAutoPoolCandidates(自动候选链)', () => {
     expect(out).toHaveLength(2)
     expect(out.map((c) => c.source)).toEqual(['own', 'ops'])
     expect(out[0]?.requestModel).toBe('zcode/glm-5.3-flash')
+  })
+})
+
+describe('pickSameModelPoolFallback(选模不可用时的同款回退,2027-01-03 立)', () => {
+  const rows = [
+    { id: 'codearts/glm-5.4', provider: 'codearts', bareModel: 'glm-5.4', poolScope: 'personal' as const },
+    { id: 'trae/glm-5.4', provider: 'trae', bareModel: 'glm-5.4', poolScope: 'ops' as const },
+    { id: 'workbuddy/glm-5.4', provider: 'workbuddy', bareModel: 'glm-5.4', poolScope: 'ops' as const },
+  ]
+
+  it('精确句柄只在个人档:运营档回退到同名裸模型跨端口发送', () => {
+    const ops = pickSameModelPoolFallback(rows, 'codearts/glm-5.4', 'ops')
+    expect(ops).toMatchObject({ requestModel: 'glm-5.4', poolScope: 'ops', source: 'ops' })
+  })
+
+  it('同一归属档内保持真实句柄', () => {
+    const personal = pickSameModelPoolFallback(rows, 'codearts/glm-5.4', 'personal')
+    expect(personal?.requestModel).toBe('codearts/glm-5.4')
+    expect(personal?.poolScope).toBe('personal')
+  })
+
+  it('不跨归属档借用别的档通道', () => {
+    const personalOnly = rows.filter((r) => r.poolScope === 'personal')
+    expect(pickSameModelPoolFallback(personalOnly, 'codearts/glm-5.4', 'ops')).toBeNull()
+  })
+
+  it('当前档没有同款模型时返回 null(调用方走自动候选链)', () => {
+    const other = [{ id: 'trae/glm-5.3-flash', provider: 'trae', bareModel: 'glm-5.3-flash', poolScope: 'ops' as const }]
+    expect(pickSameModelPoolFallback(other, 'codearts/glm-5.4', 'ops')).toBeNull()
   })
 })

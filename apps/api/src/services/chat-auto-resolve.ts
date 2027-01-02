@@ -45,6 +45,7 @@ import { buildInternalCallHeaders } from '../utils/internal-call-headers.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { listUserPoolModels, type UserPoolModelItem } from './relay-account-pool-service.js'
 import {
+  isPoolChatModel,
   poolRoutesForUser,
   rememberPoolChatModels,
   type PoolChatRouteSnapshot,
@@ -118,7 +119,7 @@ interface AutoLiveResolveInput {
   hasTools: boolean
 }
 
-interface AutoPoolCandidate {
+export interface AutoPoolCandidate {
   /** 真正发给号池的模型标识:单端口用真实句柄,多端口用裸名让执行层跨端口 */
   requestModel: string
   /** 带平台前缀的真实句柄,仅用于代次分类 */
@@ -201,6 +202,62 @@ export function isKnownGoodAutoCandidate(
 /** 预检上限:自动模式不能让用户为一条坏链等十几次选号。 */
 const MAX_AUTO_POOL_PROBES = 5
 
+type PoolRowLike = Pick<UserPoolModelItem, 'id' | 'provider' | 'bareModel' | 'poolScope'>
+
+/** 读当前用户的号池通道清单:优先目录接口刚下发的快照,缺失时才回源号池库。单一出处。 */
+async function loadPoolRowsForUser(userId: string): Promise<ReadonlyArray<PoolRowLike>> {
+  const cached = poolRoutesForUser(userId)
+  if (cached.length > 0) return cached
+  const poolRows = await listUserPoolModels(userId, {
+    includeOpsPool: true,
+    splitScopes: true,
+  })
+  rememberPoolChatModels(
+    userId,
+    poolRows.map(
+      (row): PoolChatRouteSnapshot => ({
+        id: row.id,
+        provider: row.provider,
+        bareModel: row.bareModel ?? row.id,
+        poolScope: row.poolScope === 'personal' ? 'personal' : 'ops',
+      }),
+    ),
+  )
+  return poolRows
+}
+
+/**
+ * 2027-01-03 立:用户点名的号池句柄在当前归属档下已不可用时,先找「同一个模型」在该档下
+ * 仍然真实存在的可用句柄(如 codearts/glm-5.4 只在个人档 ⇒ 运营档用裸名 glm-5.4 走
+ * trae/workbuddy 同款模型)。纯函数,不发请求、不判容量(容量由调用方 probe)。
+ */
+export function pickSameModelPoolFallback(
+  rows: ReadonlyArray<PoolRowLike>,
+  requestedModel: string,
+  scope: PoolScope,
+): AutoPoolCandidate | null {
+  const requested = requestedModel.trim().toLowerCase()
+  if (!requested) return null
+  const bare = requested.includes('/') ? requested.slice(requested.lastIndexOf('/') + 1) : requested
+  const candidates = buildAutoPoolCandidates(rows).filter((c) => c.poolScope === scope)
+  const bareOf = (value: string): string => {
+    const v = value.trim().toLowerCase()
+    return v.includes('/') ? v.slice(v.lastIndexOf('/') + 1) : v
+  }
+  const exact = candidates.find(
+    (c) =>
+      c.requestModel.trim().toLowerCase() === requested ||
+      c.handle.trim().toLowerCase() === requested,
+  )
+  if (exact) return exact
+  return (
+    candidates.find(
+      (c) =>
+        c.requestModel.trim().toLowerCase() === bare || bareOf(c.handle) === bare,
+    ) ?? null
+  )
+}
+
 /**
  * 自动模式的服务端决策 + 串联:
  * 1. 目录快照里的号池候选按复杂度排序(复杂任务只认 latest;普通任务本人池优先);
@@ -220,27 +277,7 @@ export async function resolveAutoChatRouteLive(
   }
   try {
     if (!input.userId) return platformResult
-    let rows: ReadonlyArray<
-      Pick<UserPoolModelItem, 'id' | 'provider' | 'bareModel' | 'poolScope'>
-    > = poolRoutesForUser(input.userId)
-    if (rows.length === 0) {
-      const poolRows = await listUserPoolModels(input.userId, {
-        includeOpsPool: true,
-        splitScopes: true,
-      })
-      rememberPoolChatModels(
-        input.userId,
-        poolRows.map(
-          (row): PoolChatRouteSnapshot => ({
-            id: row.id,
-            provider: row.provider,
-            bareModel: row.bareModel ?? row.id,
-            poolScope: row.poolScope === 'personal' ? 'personal' : 'ops',
-          }),
-        ),
-      )
-      rows = poolRows
-    }
+    const rows = await loadPoolRowsForUser(input.userId)
     const candidates = buildAutoPoolCandidates(rows)
     if (candidates.length === 0) return platformResult
 
@@ -315,6 +352,92 @@ export async function resolveAutoChatRouteLive(
     logger.warn(
       `[chat-auto-resolve] auto 串联决策失败,回平台腿(${errorMessage(err)})`,
     )
+    return platformResult
+  }
+}
+
+export interface PoolModelFallbackInput {
+  userId: string
+  requestedModel: string
+  /** 用户当前归属档;缺省按运营档(与前端默认一致) */
+  requestedScope?: PoolScope
+  promptTail: string
+  promptChars: number
+  hasTools: boolean
+  /** 调用方已确认同款模型无容量时跳过同模型探测,直接走自动候选链 */
+  skipSameModel?: boolean
+}
+
+export interface PoolModelFallbackResult {
+  channel: 'pool' | 'platform'
+  model: string | null
+  poolScope?: PoolScope
+  source: 'same_model' | 'auto_pool' | 'platform_auto'
+}
+
+/**
+ * 2027-01-03 立:发送前可用性自检失败(409 不在号池清单 / 503 无容量)时的后台兜底。
+ * 顺序:① 同模型在本归属档下换可用端口(发裸名跨端口);② auto 号池候选链(含 known-good default);
+ * ③ 回平台自动。任何一步都带容量预检,永不抛错,失败方向恒为平台自动。
+ */
+export async function resolvePoolModelFallback(
+  input: PoolModelFallbackInput,
+): Promise<PoolModelFallbackResult> {
+  const platformResult: PoolModelFallbackResult = {
+    channel: 'platform',
+    model: null,
+    source: 'platform_auto',
+  }
+  try {
+    if (!input.userId) return platformResult
+    const scope: PoolScope = input.requestedScope === 'personal' ? 'personal' : 'ops'
+    if (!input.skipSameModel && input.requestedModel) {
+      const same = pickSameModelPoolFallback(
+        await loadPoolRowsForUser(input.userId),
+        input.requestedModel,
+        scope,
+      )
+      if (same) {
+        const probe = await probeAccountPoolCapacity(
+          {
+            model: same.requestModel,
+            stream: true,
+            userId: input.userId,
+            poolScope: same.poolScope,
+          },
+          same.requestModel,
+        )
+        if (probe.hasCapacity) {
+          return {
+            channel: 'pool',
+            model: same.requestModel,
+            poolScope: same.poolScope,
+            source: 'same_model',
+          }
+        }
+      }
+    }
+    const auto = await resolveAutoChatRouteLive({
+      userId: input.userId,
+      promptTail: input.promptTail,
+      promptChars: input.promptChars,
+      hasTools: input.hasTools,
+    })
+    if (auto.channel === 'pool' && auto.model) {
+      const autoScope: PoolScope = auto.source === 'own' ? 'personal' : 'ops'
+      // auto 候选也必须过与显式号池通道同一道目录复核;复核不过退回平台自动。
+      if (await isPoolChatModel(input.userId, auto.model, autoScope)) {
+        return {
+          channel: 'pool',
+          model: auto.model,
+          poolScope: autoScope,
+          source: 'auto_pool',
+        }
+      }
+    }
+    return platformResult
+  } catch (err) {
+    logger.warn(`[chat-auto-resolve] 号池模型不可用兜底失败,回平台自动(${errorMessage(err)})`)
     return platformResult
   }
 }

@@ -176,4 +176,74 @@ export function groupModelRoutes(
 export function hasPersonalPoolRoutes(options: ModelOption[]): boolean {
   return options.some((opt) => opt.channel === 'pool' && opt.poolScope === 'personal')
 }
+
+/** 2027-01-03:该路线在当前归属档下是否真的可发送(号池路线必须归属档一致,平台路线不限) */
+function routeMatchesScope(opt: ModelOption, scope: ModelPoolScope): boolean {
+  return opt.channel !== 'pool' || (opt.poolScope ?? 'ops') === scope
+}
+
+/**
+ * 2027-01-03 立:发送前可用性自检 —— 当前选中值在「当前归属档」下是否真有可发送路线。
+ * 例:codearts/glm-5.4 只挂在个人档,用户当前是运营档 ⇒ 返回 false(旧逻辑只看
+ * optionListContainsValue 会被另一档的同名路线骗过,界面显示 GLM 5.4 却在发送时 409)。
+ */
+export function isModelValueSendable(
+  options: ModelOption[],
+  value: string,
+  scope: ModelPoolScope,
+): boolean {
+  const requested = (value ?? '').trim()
+  if (!requested || requested === 'auto') return true
+  const lower = requested.toLowerCase()
+  const hasNamespace = lower.includes('/')
+  const bare = hasNamespace ? lower.slice(lower.lastIndexOf('/') + 1) : lower
+  for (const opt of options) {
+    const optValue = (opt.value ?? '').toLowerCase()
+    const optBare = (opt.bareModel ?? '').trim().toLowerCase()
+    // 带平台前缀的精确句柄只认同名句柄;裸名才允许按 bareModel 匹配同额模型。
+    const matched = optValue === lower || (!hasNamespace && optBare === bare)
+    if (!matched) continue
+    if (routeMatchesScope(opt, scope)) return true
+  }
+  for (const opt of options) {
+    for (const route of opt.routes ?? []) {
+      const rid = (route.id ?? '').toLowerCase()
+      const rbare = (route.bareModel ?? '').toLowerCase()
+      const matched = rid === lower || (!hasNamespace && rbare === bare)
+      if (!matched) continue
+      if (route.channel !== 'pool' || (route.poolScope ?? 'ops') === scope) return true
+    }
+  }
+  return false
+}
+
+/**
+ * 2027-01-03 立:选中值在当前档不可发送时的替代选项 —— 先找同款模型在当前档仍可用的
+ * 真实路线(如 codearts/glm-5.4 → 裸名 glm-5.4),找不到返回 null(调用方回自动选择)。
+ */
+export function resolveSendableReplacement(
+  options: ModelOption[],
+  value: string,
+  scope: ModelPoolScope,
+): { value: string; channel: 'platform' | 'pool'; poolScope?: ModelPoolScope } | null {
+  const requested = (value ?? '').trim()
+  if (!requested) return null
+  const lower = requested.toLowerCase()
+  const bare = lower.includes('/') ? lower.slice(lower.lastIndexOf('/') + 1) : lower
+  const candidates = options.filter((opt) => routeMatchesScope(opt, scope))
+  const match =
+    candidates.find((opt) => (opt.value ?? '').toLowerCase() === lower) ??
+    candidates.find((opt) => {
+      const optBare = (opt.bareModel ?? '').trim().toLowerCase()
+      const optValue = (opt.value ?? '').toLowerCase()
+      return optBare === bare || optValue === bare || optValue.endsWith(`/${bare}`)
+    })
+  if (!match) return null
+  const channel = match.channel ?? 'platform'
+  return {
+    value: match.value,
+    channel,
+    ...(channel === 'pool' ? { poolScope: match.poolScope ?? scope } : {}),
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

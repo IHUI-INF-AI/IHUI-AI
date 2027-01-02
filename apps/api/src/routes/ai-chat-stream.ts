@@ -39,6 +39,7 @@ import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import {
   isNonPaidProviderCode,
+  isPaidModelBlockedForChat,
   mergePlatformDirectPaidChannels,
 } from '../services/ai-paid-channel-policy.js'
 import { mintPaidChannelConsentToken } from '../services/ai-paid-channel-consent-token.js'
@@ -88,7 +89,7 @@ import { guardModelAdmission } from '../services/org-policy-service.js'
 // 2026-12-02 统一入口:号池通道由服务端判定,执行腿走 relay 转发器(SSE 直吐)
 import { isPoolChatModel } from '../services/pool-model-routing-server.js'
 import { canonicalPoolPublicModelId } from '../services/pool-model-identity.js'
-import { resolveAutoChatRouteLive } from '../services/chat-auto-resolve.js'
+import { resolveAutoChatRouteLive, resolvePoolModelFallback } from '../services/chat-auto-resolve.js'
 import {
   readPromptOverhead,
   rememberPromptOverheadEwma,
@@ -1422,6 +1423,12 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         captureLedgerPayload('budget', evt.payload)
         continue
       }
+      // 2027-01-03:发送前可用性自检把「选模不可用」后台换成了可用模型,这里把标准 fallback 帧
+      // 原样平铺发出(type/primary_model/backup_model/reason),前端 onFallback 横幅复用既有路径。
+      if (evt.key === 'fallback') {
+        emitEvent(session, JSON.stringify(evt.payload))
+        continue
+      }
       emitEvent(session, JSON.stringify(chunk))
     }
 
@@ -2609,20 +2616,142 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       // - channel 缺省(旧客户端):保持原平台腿。号池 id 与平台 id 可能同形,服务端
       //   不能只凭字符串反推归属,通道声明必须由统一目录随行下发。
       const explicitPlatform = parsed.data.channel === 'platform'
-      const poolReady =
+      let poolReady =
         !explicitPlatform && parsed.data.channel === 'pool' && resolvedModel && request.userId
           ? await isPoolChatModel(request.userId, resolvedModel, parsed.data.poolScope)
           : false
-      if (parsed.data.channel === 'pool' && !poolReady) {
-        return reply
-          .status(409)
-          .send(
-            error(
-              409,
-              '这个模型不在你当前可用的号池清单里,请刷新模型列表或切换平台模型',
-              'POOL_MODEL_UNAVAILABLE',
-            ),
+
+      // 2027-01-03 李总定规:选模类错误(409 不在可用号池清单 / 503 无容量 / 付费模型未授权)
+      // 一律不在界面上弹失败卡,发送前做可用性自检并后台自动切到可用模型,下发标准 fallback 帧。
+      const fallbackPromptUser = [...finalMessages].reverse().find((m) => m.role === 'user')
+      const fallbackPromptTail = (
+        typeof fallbackPromptUser?.content === 'string'
+          ? fallbackPromptUser.content
+          : JSON.stringify(fallbackPromptUser?.content ?? '')
+      ).slice(-20_000)
+      const fallbackPromptChars = Math.min(
+        200_000,
+        finalMessages.reduce((sum, m) => {
+          const c = typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? '')
+          return sum + c.length
+        }, 0),
+      )
+      const fallbackHasTools = Array.isArray(tools) && tools.length > 0
+      const fallbackOriginalModel = resolvedModel
+      const pushModelFallbackEvent = (backupModel: string, reason: string): void => {
+        extraFirstEvents.push({
+          key: 'fallback',
+          payload: {
+            type: 'fallback',
+            primary_model: fallbackOriginalModel,
+            backup_model: backupModel,
+            reason,
+          },
+        })
+      }
+      const fallbackToAuto = (reason: string): void => {
+        if (resolvedModel !== 'auto') pushModelFallbackEvent('auto', reason)
+        resolvedModel = 'auto'
+        parsed.data.channel = 'platform'
+        parsed.data.poolScope = undefined
+        poolReady = false
+      }
+      if (parsed.data.channel === 'pool' && !poolReady && request.userId && resolvedModel) {
+        const fb = await resolvePoolModelFallback({
+          userId: request.userId,
+          requestedModel: resolvedModel,
+          requestedScope: parsed.data.poolScope,
+          promptTail: fallbackPromptTail,
+          promptChars: fallbackPromptChars,
+          hasTools: fallbackHasTools,
+        })
+        const fbAllowed =
+          fb.channel === 'pool' && fb.model && fb.poolScope
+            ? !(await guardModelAdmission(request.userId, fb.model))
+            : false
+        if (fb.channel === 'pool' && fb.model && fb.poolScope && fbAllowed) {
+          pushModelFallbackEvent(fb.model, '你选的模型当前不可用，已自动切换到同款可用模型')
+          resolvedModel = fb.model
+          parsed.data.channel = 'pool'
+          parsed.data.poolScope = fb.poolScope
+          poolReady = true
+        } else {
+          fallbackToAuto('你选的模型当前不可用，已自动切换为自动选择')
+        }
+      }
+      // 平台付费模型未获管理员授权:不把 403 弹给用户,后台改走平台自动(可用模型)。
+      if (
+        !poolReady &&
+        parsed.data.channel !== 'pool' &&
+        resolvedModel &&
+        resolvedModel !== 'auto' &&
+        request.userId
+      ) {
+        let paidBlocked = false
+        try {
+          paidBlocked = await isPaidModelBlockedForChat(request, resolvedModel)
+        } catch (e) {
+          request.log.warn(
+            { err: e, model: resolvedModel },
+            '[ai-chat] 付费模型授权自检失败,保持原模型',
           )
+        }
+        if (paidBlocked) fallbackToAuto('当前模型需要管理员授权，已自动切换为可用模型')
+      }
+      // 容量预检同样前置:首选号池模型 0 容量时,不 503,先换同款/自动候选,再无则回平台自动。
+      let poolCapacityProbe: Awaited<ReturnType<typeof probeAccountPoolCapacity>> | null = null
+      if (poolReady && resolvedModel && request.userId) {
+        poolCapacityProbe = await probeAccountPoolCapacity(
+          {
+            model: resolvedModel,
+            messages: finalMessages as Array<{ role: string; content?: unknown }>,
+            stream: true,
+            userId: request.userId,
+            poolScope: parsed.data.poolScope,
+          },
+          resolvedModel,
+        )
+        if (!poolCapacityProbe.hasCapacity) {
+          const fb = await resolvePoolModelFallback({
+            userId: request.userId,
+            requestedModel: resolvedModel,
+            requestedScope: parsed.data.poolScope,
+            promptTail: fallbackPromptTail,
+            promptChars: fallbackPromptChars,
+            hasTools: fallbackHasTools,
+            skipSameModel: true,
+          })
+          const fbAllowed =
+            fb.channel === 'pool' && fb.model && fb.poolScope
+              ? !(await guardModelAdmission(request.userId, fb.model))
+              : false
+          if (fb.channel === 'pool' && fb.model && fb.poolScope && fbAllowed) {
+            pushModelFallbackEvent(fb.model, '你选的模型暂无可用账号，已自动切换到可用模型')
+            resolvedModel = fb.model
+            parsed.data.poolScope = fb.poolScope
+            poolCapacityProbe = await probeAccountPoolCapacity(
+              {
+                model: resolvedModel,
+                messages: finalMessages as Array<{ role: string; content?: unknown }>,
+                stream: true,
+                userId: request.userId,
+                poolScope: parsed.data.poolScope,
+              },
+              resolvedModel,
+            )
+            if (!poolCapacityProbe.hasCapacity) {
+              fallbackToAuto('号池暂无可用账号，已自动切换为自动选择')
+              poolCapacityProbe = null
+            }
+          } else {
+            fallbackToAuto('号池暂无可用账号，已自动切换为自动选择')
+            poolCapacityProbe = null
+          }
+        }
+      }
+      // 预检结果缺失却仍标 poolReady 的逻辑不可能发生;兜底回平台自动,绝不回 503。
+      if (poolReady && !poolCapacityProbe) {
+        fallbackToAuto('号池暂无可用账号，已自动切换为自动选择')
       }
       if (poolReady && resolvedModel) {
         // F-03:号池腿会直接写消息表,归属必须先核,不能只依赖 barrier 的 userMessageId 分支
@@ -2633,30 +2762,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         ) {
           return reply.status(404).send(error(404, '对话不存在'))
         }
-        // 2026-12-03:在 hijack/落用户消息之前做一次容量预判。此前无容量只能
-        // 200 + SSE error,客户端拿不到可重试的 503;现在 0 候选直接标准语义拒绝,
-        // 且不留下只有用户消息、没有助手回答的半截时间线。
-        const poolProbe = await probeAccountPoolCapacity(
-          {
-            model: resolvedModel,
-            messages: finalMessages as Array<{ role: string; content?: unknown }>,
-            stream: true,
-            userId: request.userId,
-            poolScope: parsed.data.poolScope,
-          },
-          resolvedModel,
-        )
-        if (!poolProbe.hasCapacity) {
-          return reply
-            .status(503)
-            .send(
-              error(
-                503,
-                '号池当前没有可调度的账号(可能全部冷却或已达并发上限),请稍后重试或切换平台模型',
-                'POOL_NO_CAPACITY',
-              ),
-            )
-        }
+        const poolProbe = poolCapacityProbe!
         // 2026-12-03:号池计费接平台同一套积分。本人号池是自有账号 ⇒ 0 平台积分;
         // 运营池/他人共享号按平台价扣积分。预检只看首选候选，真实 usage 由
         // streamPoolChat 按「非本人账号轮次」分账后在 onComplete 结算。

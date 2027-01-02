@@ -28,6 +28,8 @@ const mocks = vi.hoisted(() => ({
   persistPoolAssistantMessage: vi.fn(),
   loadRepoWikiContext: vi.fn(),
   loadKnowledgeContext: vi.fn(),
+  resolveAutoChatRouteLive: vi.fn(),
+  resolvePoolModelFallback: vi.fn(),
 }))
 
 vi.mock('../../config/index.js', () => ({
@@ -107,6 +109,11 @@ vi.mock('../../services/pool-chat-stream.js', () => ({
   streamPoolChat: mocks.streamPoolChat,
 }))
 
+vi.mock('../../services/chat-auto-resolve.js', () => ({
+  resolveAutoChatRouteLive: mocks.resolveAutoChatRouteLive,
+  resolvePoolModelFallback: mocks.resolvePoolModelFallback,
+}))
+
 vi.mock('../../services/pool-chat-persist.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   persistPoolAssistantMessage: mocks.persistPoolAssistantMessage,
@@ -167,6 +174,17 @@ beforeEach(() => {
   mocks.persistPoolAssistantMessage.mockReset()
   mocks.loadRepoWikiContext.mockReset().mockResolvedValue(null)
   mocks.loadKnowledgeContext.mockReset().mockResolvedValue(null)
+  mocks.resolveAutoChatRouteLive.mockReset().mockResolvedValue({
+    channel: 'platform',
+    model: null,
+    source: null,
+    complexity: null,
+  })
+  mocks.resolvePoolModelFallback.mockReset().mockResolvedValue({
+    channel: 'platform',
+    model: null,
+    source: 'platform_auto',
+  })
 })
 
 function post(body: Record<string, unknown> = BODY) {
@@ -179,29 +197,75 @@ function post(body: Record<string, unknown> = BODY) {
 }
 
 describe('POST /api/ai/chat/stream 号池入口', () => {
-  it('模型不在号池清单时 409,不探测容量、不转发', async () => {
-    mocks.isPoolChatModel.mockResolvedValue(false)
-
-    const res = await post()
-
-    expect(res.statusCode).toBe(409)
-    expect(res.json().errorCode).toBe('POOL_MODEL_UNAVAILABLE')
-    expect(mocks.probeAccountPoolCapacity).not.toHaveBeenCalled()
-    expect(mocks.streamPoolChat).not.toHaveBeenCalled()
-  })
-
-  it('无容量时 503 POOL_NO_CAPACITY,不扣积分、不转发', async () => {
-    mocks.probeAccountPoolCapacity.mockResolvedValue({
-      hasCapacity: false,
-      billable: false,
+  it('模型不在当前号池清单时不再 409:后台自动切到同款可用模型并下发 fallback 帧', async () => {
+    mocks.isPoolChatModel.mockImplementation(async (_userId: string, model: string) => model !== MODEL)
+    mocks.resolvePoolModelFallback.mockResolvedValue({
+      channel: 'pool',
+      model: 'pool/model-b',
+      poolScope: 'ops',
+      source: 'same_model',
     })
 
     const res = await post()
 
-    expect(res.statusCode).toBe(503)
-    expect(res.json().errorCode).toBe('POOL_NO_CAPACITY')
+    expect(res.statusCode).toBe(200)
+    expect(mocks.resolvePoolModelFallback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: USER,
+        requestedModel: MODEL,
+        requestedScope: undefined,
+      }),
+    )
+    expect(mocks.streamPoolChat).toHaveBeenCalledTimes(1)
+    const input = mocks.streamPoolChat.mock.calls[0]?.[2] as {
+      model: string
+      initialEvents?: Array<Record<string, unknown>>
+    }
+    expect(input.model).toBe('pool/model-b')
+    expect(input.initialEvents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'fallback',
+          primary_model: MODEL,
+          backup_model: 'pool/model-b',
+        }),
+      ]),
+    )
+  })
+
+  it('号池无容量时不再 503:后台切到可用候选继续走号池,不扣积分也不给失败卡', async () => {
+    mocks.probeAccountPoolCapacity
+      .mockResolvedValueOnce({ hasCapacity: false, billable: false })
+      .mockResolvedValueOnce({ hasCapacity: true, billable: false })
+    mocks.resolvePoolModelFallback.mockResolvedValue({
+      channel: 'pool',
+      model: 'pool/model-capacity-b',
+      poolScope: 'ops',
+      source: 'auto_pool',
+    })
+
+    const res = await post()
+
+    expect(res.statusCode).toBe(200)
+    expect(mocks.resolvePoolModelFallback).toHaveBeenCalledWith(
+      expect.objectContaining({ skipSameModel: true }),
+    )
+    expect(mocks.streamPoolChat).toHaveBeenCalledTimes(1)
+    const input = mocks.streamPoolChat.mock.calls[0]?.[2] as {
+      model: string
+      initialEvents?: Array<Record<string, unknown>>
+    }
+    expect(input.model).toBe('pool/model-capacity-b')
+    expect(input.initialEvents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'fallback',
+          primary_model: MODEL,
+          backup_model: 'pool/model-capacity-b',
+        }),
+      ]),
+    )
     expect(mocks.ensureLlmPointsBalance).not.toHaveBeenCalled()
-    expect(mocks.streamPoolChat).not.toHaveBeenCalled()
   })
 
   it('计费候选积分预检失败时保留预检响应,不转发', async () => {
