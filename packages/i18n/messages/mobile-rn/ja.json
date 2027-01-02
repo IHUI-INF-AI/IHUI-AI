@@ -8023,7 +8023,16 @@
     "markedRead": "{count} 件を既読にしました。",
     "nothingUnread": "既読にする未読はありません。",
     "me": "自分",
-    "discussionSummary": "チーム討議のまとめ"
+    "discussionSummary": "チーム討議のまとめ",
+    "handoffDesc": "実際の成果物パスをチーム内エージェントに届けます。SHA-256 チェックサムで改変検知もできます。",
+    "handoffNoAgents": "チームにエージェントがいません。先に追加してください。",
+    "handoffPathPlaceholder": "成果物パス（例：docs/report.pdf）",
+    "handoffShaInvalid": "SHA-256 チェックサムは 64 桁の 16 進数で入力してください。",
+    "handoffShaPlaceholder": "SHA-256 チェックサム（任意、64 桁の 16 進数）",
+    "handoffSubmit": "成果物を引き渡す",
+    "handoffSubmitting": "引き渡し中…",
+    "handoffSuccess": "成果物を引き渡しました。受領はチームメッセージで確認できます。",
+    "handoffTitle": "成果物を引き渡す"
   },
   "hrAttendance": {
     "title": "人事部 · 勤怠",

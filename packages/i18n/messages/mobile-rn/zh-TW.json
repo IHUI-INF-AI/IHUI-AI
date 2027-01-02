@@ -8023,7 +8023,16 @@
     "markedRead": "已把 {count} 則標成已讀。",
     "nothingUnread": "沒有需要標的未讀。",
     "me": "我",
-    "discussionSummary": "全隊研討彙總"
+    "discussionSummary": "全隊研討彙總",
+    "handoffDesc": "把真實產物路徑投遞給隊內智慧體，可附 SHA-256 校驗防止內容被改動。",
+    "handoffNoAgents": "隊裡還沒有智慧體，先拉一個進來再轉交。",
+    "handoffPathPlaceholder": "產物路徑，例如 docs/report.pdf",
+    "handoffShaInvalid": "SHA-256 校驗值必須是 64 位十六進位字元。",
+    "handoffShaPlaceholder": "SHA-256 校驗值（可選，64 位十六進位）",
+    "handoffSubmit": "轉交產物",
+    "handoffSubmitting": "轉交中…",
+    "handoffSuccess": "產物已轉交，隊內訊息裡可以查看回執。",
+    "handoffTitle": "轉交產物"
   },
   "hrAttendance": {
     "title": "人事部 · 考勤",

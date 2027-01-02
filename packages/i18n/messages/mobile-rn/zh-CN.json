@@ -8023,7 +8023,16 @@
     "markedRead": "已把 {count} 条标成已读。",
     "nothingUnread": "没有需要标的未读。",
     "me": "我",
-    "discussionSummary": "全队研讨汇总"
+    "discussionSummary": "全队研讨汇总",
+    "handoffDesc": "把真实产物路径投递给队内智能体，可附 SHA-256 校验防止内容被改动。",
+    "handoffNoAgents": "队里还没有智能体，先拉一个进来再转交。",
+    "handoffPathPlaceholder": "产物路径，例如 docs/report.pdf",
+    "handoffShaInvalid": "SHA-256 校验值必须是 64 位十六进制字符。",
+    "handoffShaPlaceholder": "SHA-256 校验值（可选，64 位十六进制）",
+    "handoffSubmit": "转交产物",
+    "handoffSubmitting": "转交中…",
+    "handoffSuccess": "产物已转交，队内消息里可以查看回执。",
+    "handoffTitle": "转交产物"
   },
   "hrAttendance": {
     "title": "人事部 · 考勤",

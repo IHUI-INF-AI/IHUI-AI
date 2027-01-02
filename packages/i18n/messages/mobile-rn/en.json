@@ -8023,7 +8023,16 @@
     "markedRead": "Marked {count} messages as read.",
     "nothingUnread": "Nothing is unread.",
     "me": "Me",
-    "discussionSummary": "Team discussion summary"
+    "discussionSummary": "Team discussion summary",
+    "handoffDesc": "Deliver a real artifact path to a team agent, optionally with a SHA-256 checksum to detect changes.",
+    "handoffNoAgents": "No agents in this team yet. Add one before handing off.",
+    "handoffPathPlaceholder": "Artifact path, e.g. docs/report.pdf",
+    "handoffShaInvalid": "SHA-256 checksum must be 64 hex characters.",
+    "handoffShaPlaceholder": "SHA-256 checksum (optional, 64 hex chars)",
+    "handoffSubmit": "Hand off artifact",
+    "handoffSubmitting": "Handing off…",
+    "handoffSuccess": "Artifact handed off. The receipt is in team messages.",
+    "handoffTitle": "Hand off an artifact"
   },
   "hrAttendance": {
     "title": "HR · Attendance",
