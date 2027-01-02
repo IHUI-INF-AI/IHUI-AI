@@ -7,10 +7,7 @@
  * 递归提取图片/视频/音频/模型 URL 与文本内容。
  */
 
-
-
-import { fetchRaw } from '../client.js';
-
+import { fetchRaw } from '../client.js'
 
 /** 异步任务状态（对应后端 AsyncTask）。 */
 export interface AsyncTask {
@@ -111,15 +108,12 @@ export function extractText(data: unknown): string {
 
 /** 语音对话结果(后端 /audio/chat 只回文本;音频需另调 fetchTextToSpeechAudio 合成) */
 
-
 /** 语音模型 */
-
 
 /** 发送语音消息(语音对话:后端先 ASR 再对话,只回文本)
  * 门 8 死调用清账(2026-09-28):上一版 POST /api/ai-audio/voice/chat {audio, format} 从未注册;
  * 真路由 = POST /api/ai/audio/chat(ai-audio.ts:488,字段 audio_base64),响应 {user_text, ai_text}
  * 映射进既有 VoiceChatResult.reply,消费方(voiceChatByFile)签名不变。format 参数后端从未接受,摘掉。 */
-
 
 /** 文本转语音 —— 2026-09-28 门 8 死调用清账:删除。
  * 上一版 POST /api/ai-audio/tts 从未注册;真 TTS 面(POST /api/ai/audio/speech)**成功时直返
@@ -127,11 +121,27 @@ export function extractText(data: unknown): string {
  * 能诚实填 TtsResult{audio},而可用的音频通道早已存在(fetchTextToSpeechAudio,走真路由)。
  * 留一个"看起来能用、拿到的永远是解析失败或 task_id"的函数 = 台账里"把没判写成判过了"的 API 版。 */
 
+export interface TextToSpeechOptions {
+  /** 聊天选中的语音模型（本地 Piper / Edge 免费档按模型选引擎）。 */
+  model?: string
+  engine?: 'auto' | 'piper' | 'edge'
+}
+
 /** 获取真实 TTS 音频二进制,供移动端直接播放。 */
-export async function fetchTextToSpeechAudio(text: string, voice = 'longxiaochun'): Promise<Blob> {
+export async function fetchTextToSpeechAudio(
+  text: string,
+  voice = 'longxiaochun',
+  options?: TextToSpeechOptions,
+): Promise<Blob> {
   return fetchRaw('/api/ai/audio/speech', {
     method: 'POST',
-    body: JSON.stringify({ text, voice_id: voice, response_format: 'mp3' }),
+    body: JSON.stringify({
+      text,
+      voice_id: voice,
+      response_format: 'mp3',
+      ...(options?.model ? { model: options.model } : {}),
+      ...(options?.engine ? { engine: options.engine } : {}),
+    }),
     headers: { 'Content-Type': 'application/json' },
   })
 }
@@ -147,7 +157,6 @@ export async function fetchMediaDownload(url: string): Promise<Blob> {
 /** 语音转文本(同步转写走 qwen3-asr 多模态对话端点;paraformer 默认档是异步任务,不适合本同步签名)
  * 门 8 死调用清账(2026-09-28):上一版 POST /api/ai-audio/asr 从未注册;
  * 真路由 = POST /api/ai/audio/recognize(ai-audio.ts:315),响应 {transcription} 映射为 {text}。 */
-
 
 /** 获取语音模型列表
  * 门 8 死调用清账(2026-09-28):上一版 GET /api/ai-audio/models 从未注册;

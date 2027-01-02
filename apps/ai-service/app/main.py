@@ -71,6 +71,7 @@ from app.routers import (
     mcp,
     mcp_official,
     mcp_public,
+    media_ocr,
     memory_graph,
     opencompass,
     orchestration,
@@ -1588,6 +1589,7 @@ def create_app() -> FastAPI:
     app.include_router(agent_runtime.router, prefix="/api", tags=["agent-runtime"])
     app.include_router(voice_stt.router, prefix="/api", tags=["voice"])
     app.include_router(voice_tts.router, prefix="/api", tags=["voice"])
+    app.include_router(media_ocr.router, prefix="/api", tags=["ocr"])
     # 视频生成(可灵/即梦/通义万相/混元,2026-09-08 补建)
     from app.routers import video as video_router
     app.include_router(video_router.router, prefix="/api", tags=["video"])

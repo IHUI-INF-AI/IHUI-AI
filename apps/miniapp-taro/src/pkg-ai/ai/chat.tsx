@@ -125,6 +125,8 @@ import { useUserStore } from '@/stores/user'
 import { AI_AGENT_TIP_SHOWN_KEY } from '@/constants/storage'
 import { logger } from '@/utils/logger'
 import { uploadImage } from '@/utils/upload-image'
+import { mediaKindOfModel, mediaToolNameOfKind } from '@ihui/shared/chat/media-model'
+import { executeMediaModelChat } from './media-model-chat'
 // 模型采样参数(2026-12-07 接活):纯数据/落盘适配在 @/lib/model-config,与 RN 同口径
 import {
   applyModelConfigParam,
@@ -1460,14 +1462,78 @@ export default function ChatPage() {
               (m) =>
                 m.id === selectedModelId ||
                 m.bare_model === selectedModelId ||
-                m.routes?.some(
-                  (r) => r.id === selectedModelId || r.bare_model === selectedModelId,
-                ),
+                m.routes?.some((r) => r.id === selectedModelId || r.bare_model === selectedModelId),
             )
           : undefined
       if (selectedModelRow) {
         const selectedCategory = categoryOf(selectedModelRow)
         if (!isConversationalCategory(selectedCategory)) {
+          const mediaKind = mediaKindOfModel(selectedModelId)
+          if (mediaKind) {
+            // 2027-01-02:非对话媒体模型按模态真实执行（图像/视频/语音/转写/OCR），全程零付费；
+            // 结果以助手正文 + aiCards 工具卡上屏，不把媒体模型送进 /chat/completions。
+            const toolName = mediaToolNameOfKind(mediaKind)
+            const toolCallId = `media_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+            const runningArgs = { prompt: text, model: selectedModelId }
+            const runningCards: AICardsData = {
+              planSteps: [],
+              terminalTasks: [],
+              injections: [],
+              citations: [],
+              toolCalls: [{ id: toolCallId, name: toolName, status: 'running', args: runningArgs }],
+            }
+            const mediaMsg: ChatMessage = { ...assistantMsg, content: '', aiCards: runningCards }
+            if (siblingVersion) {
+              setMessages((prev) => [...prev, mediaMsg])
+            } else {
+              setMessages(
+                baseHistory ? [...history, mediaMsg] : (prev) => [...prev, userMsg!, mediaMsg],
+              )
+            }
+            scrollToBottom()
+            setThinking(true)
+            try {
+              const outcome = await executeMediaModelChat({
+                text,
+                model: selectedModelId,
+                kind: mediaKind,
+                files: imgsList,
+              })
+              setMessages((prev) =>
+                prev.map((m) => {
+                  if (m.id !== mediaMsg.id) return m
+                  const result = outcome.result
+                  const mediaFields: Partial<ChatMessage> = {}
+                  if (typeof result.image_url === 'string') mediaFields.images = [result.image_url]
+                  if (typeof result.video_url === 'string') mediaFields.videos = [result.video_url]
+                  if (typeof result.audio_url === 'string') mediaFields.audioUrl = result.audio_url
+                  const prevCards = m.aiCards ?? runningCards
+                  return {
+                    ...m,
+                    ...mediaFields,
+                    content: outcome.content,
+                    aiCards: {
+                      ...prevCards,
+                      toolCalls: [
+                        {
+                          id: toolCallId,
+                          name: outcome.toolName,
+                          status: outcome.status === 'success' ? 'done' : 'error',
+                          args: outcome.args,
+                          result: outcome.result,
+                          ...(outcome.error ? { isError: true } : {}),
+                        },
+                      ],
+                    },
+                  }
+                }),
+              )
+              scrollToBottom()
+            } finally {
+              setThinking(false)
+            }
+            return
+          }
           const noticeMsg: ChatMessage = {
             ...assistantMsg,
             content: nonChatModelNotice(locale, selectedModelId, selectedCategory),

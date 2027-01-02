@@ -476,12 +476,14 @@ export function useMessageSend(params: UseMessageSendParams): UseMessageSendResu
       // fileId 一并上行,由 API 侧按 fileId 取回原始字节、提正文后注入本轮 LLM 上下文;
       // 图片/视频/文本引用已在正文内联,不重复走服务端解析。
       const attachments: ChatAttachmentInput[] = refs
-        .filter((r) => r.type === 'file' && !!r.fileId)
+        .filter((r) => !!r.fileId)
         .slice(0, 10)
         .map((r) => ({
           fileId: r.fileId as string,
           name: r.label,
           ...(r.size ? { size: r.size } : {}),
+          ...(r.serverUrl ? { url: r.serverUrl } : {}),
+          kind: r.type === 'image' || r.type === 'video' || r.type === 'text' ? r.type : 'file',
         }))
       // D22 引用回复(2026-09-19 立,遵循统一工程规范):quotedMessage 非空时把被引用
       // 消息快照以 markdown 引用块附加到正文(用户/AI 分别标注),发送成功后清除;

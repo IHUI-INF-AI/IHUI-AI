@@ -371,7 +371,10 @@ export function createSendMessage(
     // 2026-11-27 立:文档附件元数据要随 user 消息一起落库。只靠正文里的
     // `> 📎 文件名` 无法在下一轮找回 fileId;metadata.attachments 是会话级文件
     // 续读的唯一索引(网关按 fileId 从上传登记表重新提正文)。
-    const attachmentInputs = opts?.attachments?.slice(0, 10) ?? []
+    // 2027-01-02:媒体引用(图片/视频)也带 fileId 供媒体模型 OCR/ASR 使用，但普通聊天
+    // 只吃文档档，避免给对话 LLM 注入无法提取正文的图片/视频报错块。
+    const allAttachments = opts?.attachments?.slice(0, 10) ?? []
+    const attachmentInputs = allAttachments.filter((a) => !a.kind || a.kind === 'file')
     const attachmentMetadata =
       attachmentInputs.length > 0 ? { attachments: attachmentInputs } : undefined
     // 重新生成模式:跳过斜杠命令拦截/AI 自动模式检测(用户问题来自历史,不应再触发)
@@ -628,11 +631,13 @@ export function createSendMessage(
             text,
             model: mediaModel,
             kind: mediaKind,
+            attachments: allAttachments,
             permissionMode: perm.activeWorkspace?.mode ?? perm.pendingPermissionMode ?? undefined,
             deps: {
               addMessage: (msg) => chatStore.getState().addMessage(msg),
               updateToolCall: (mid, tcid, updates) =>
                 chatStore.getState().updateToolCall(mid, tcid, updates),
+              setMessageContent: (mid, c) => chatStore.getState().editMessageContent(mid, c),
               persist: (c, role) => {
                 if (conversationId) {
                   void persistMessageSafe(
@@ -1231,9 +1236,7 @@ export function createSendMessage(
           ...(mergedSystemPrompt ? { systemPrompt: mergedSystemPrompt } : {}),
           // 2026-11-27:文档类附件只上送 fileId/name,正文提取在 API 侧完成(客户端解不了
           // PDF/旧版 Office 的稳定文本层)。无附件时该 key 不出现,请求体与接线前一致。
-          ...(opts?.attachments && opts.attachments.length > 0
-            ? { attachments: opts.attachments }
-            : {}),
+          ...(attachmentInputs.length > 0 ? { attachments: attachmentInputs } : {}),
         },
         // V3 #58(2026-09-26 立):权限模式档位透传 —— ai-service 工具审批门据此
         // 决定高危工具是否弹审批(bypass-permissions 不拦截;accept-edits 放行

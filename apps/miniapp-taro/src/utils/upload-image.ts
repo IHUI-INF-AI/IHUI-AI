@@ -156,3 +156,47 @@ export async function uploadImage(filePath: string, url = '/files/upload'): Prom
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** 表单上传返回的站内文件记录（供 /api/ai/media/recognize 按 fileId 识别图片）。 */
+export interface UploadedFormFile {
+  id: string
+  path: string
+  url?: string
+}
+
+/**
+ * 通过 `/files/upload/form` 上传文件并取回站内记录（fileId + path）。
+ * 复用同一份凭据兜带与 Taro 上传出口，不另起第二套上传实现。
+ */
+export async function uploadFormFile(
+  filePath: string,
+  options?: { fileName?: string; url?: string },
+): Promise<UploadedFormFile> {
+  const ext = fileExtOf(filePath) || 'bin'
+  const fileName = options?.fileName || `file_${Date.now()}.${ext}`
+  const fullUrl = joinUrl(BASE_URL, options?.url || '/files/upload/form')
+  const reply = await uploadWithFreshCredential((token) =>
+    uploadFileOnce({ fullUrl, filePath, fileName, token }),
+  )
+  if (reply.statusCode < 200 || reply.statusCode >= 300) {
+    throw new Error(`上传失败(${reply.statusCode})`)
+  }
+  let body: {
+    code?: number
+    msg?: string
+    message?: string
+    data?: { file?: { id?: string; path?: string; url?: string }; url?: string }
+  }
+  try {
+    body = JSON.parse(reply.data)
+  } catch {
+    throw new Error('上传响应解析失败')
+  }
+  if (body.code !== 0 && body.code !== 200) {
+    throw new Error(body.msg || body.message || '上传失败')
+  }
+  const file = body.data?.file
+  const id = file?.id || ''
+  if (!id) throw new Error('上传失败：服务端未返回文件标识')
+  return { id, path: file?.path || '', url: file?.url || body.data?.url || '' }
+}
