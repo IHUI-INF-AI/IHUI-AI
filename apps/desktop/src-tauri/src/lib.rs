@@ -11190,6 +11190,12 @@ pub fn run() {
                 .find(|w| w.label == "main")
             {
                 let configured_home = win.url.to_string();
+                if let Ok(home_u) = tauri::Url::parse(&configured_home) {
+                    crate::cold_preview::preload_for_url_async(&home_u);
+                    let prefetch_u = crate::embedded_browser_dock::fast_direct_rewrite_candidate(&home_u)
+                        .unwrap_or(home_u);
+                    crate::cold_prefetch::start_home_for_url(&prefetch_u);
+                }
                 let _ = COLD_BOOT_HOME_URL.set(configured_home);
                 win.visible = false;
                 win.create = false;
@@ -11219,6 +11225,11 @@ pub fn run() {
                 let configured_home = win.url.to_string();
                 if let Ok(home_u) = tauri::Url::parse(&configured_home) {
                     crate::cold_preview::preload_for_url_async(&home_u);
+                    // 1.52.7: 普通冷启动也极早期并行预取首页关键子资源（HTML/JS/CSS/字体/首屏图），
+                    // 与原生窗创建、WebView2 控制器冷建重叠；主界面挂载时 wry 直接内存回包。
+                    let prefetch_u = crate::embedded_browser_dock::fast_direct_rewrite_candidate(&home_u)
+                        .unwrap_or(home_u);
+                    crate::cold_prefetch::start_home_for_url(&prefetch_u);
                 }
                 let _ = COLD_BOOT_HOME_URL.set(configured_home);
                 win.visible = false;
@@ -11303,6 +11314,8 @@ pub fn run() {
     // 以同一份常量起底，再按系统代理追加；子 webview 共用同一份，避免同 profile
     // 参数不一致触发 0x8007139F。
     #[cfg(target_os = "windows")]
+    let mut main_env_prewarm_args: Option<String> = None;
+    #[cfg(target_os = "windows")]
     if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
         let mut args = embedded_browser::WEBVIEW2_BROWSER_ARGS.to_string();
         if let Some(proxy) = auto_refresh::system_proxy_url() {
@@ -11311,7 +11324,20 @@ pub fn run() {
             args.push_str(" --proxy-bypass-list=");
             args.push_str(embedded_browser::PROXY_BYPASS_LIST);
         }
-        std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", args);
+        // 1.52.7: 同时写进 WindowConfig.additional_browser_args，保证 wry 主界面真正拿到
+        // 同一份 V8/缓存/后台参数（而非只依赖可能被 wry 默认参数覆盖的环境变量），并与
+        // 主环境预热线程的 options 逐字一致（同目录不同参数会 0x8007139F）。
+        if let Some(win) = context
+            .config_mut()
+            .app
+            .windows
+            .iter_mut()
+            .find(|w| w.label == "main")
+        {
+            win.additional_browser_args = Some(args.clone());
+        }
+        std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", &args);
+        main_env_prewarm_args = Some(args);
     }
     // 2026-11-20 立(自动更新根治):必须先于任何 reqwest Client 构造清掉空值代理环境变量,
     // 否则 tauri-plugin-updater 的默认 Client 会在 build() 阶段被 `Proxy::all("")` 毒死,
@@ -11436,6 +11462,20 @@ pub fn run() {
     #[cfg(target_os = "windows")]
     let _orphan_guard = orphan_guard::install();
     startup_trace("after-orphan-guard");
+    // 1.52.7(极致冷启动):普通两段式 / 隐藏 broker 在纯原生主窗与预览绘制期间并行预热
+    // 主界面 WebView2 环境（同 user-data 目录、同参数），与原生窗创建+预览绘制重叠，
+    // 主界面 add_child 时直接复用热浏览器进程，砍掉环境冷启那一段。
+    #[cfg(target_os = "windows")]
+    if normal_fast_plain_boot_active() {
+        if let Some(args) = main_env_prewarm_args.clone() {
+            if crate::embedded_browser_dock::spawn_main_environment_prewarm_early(
+                &app_identifier,
+                args,
+            ) {
+                startup_trace("main-env-prewarm-start");
+            }
+        }
+    }
     // 2026-07-26 立:启动时清理 WebView2 缓存(Windows),彻底杜绝桌面端样式不同步问题
     // - 用户反馈"样式没同步":web dev 已更新,但 Tauri WebView2 缓存了旧 CSS chunk
     // - 2026-09-25 收窄:旧写法是 `remove_dir_all(EBWebView)`,而 `cfg(dev)` **确实会被编译**

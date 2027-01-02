@@ -8,6 +8,7 @@
 //! - 绝不冒充"实时页面已加载"：缓存图是独立的临时静态子窗，真实页面 Finished 后
 //!   立即销毁；任何失败（无缓存/解码失败/窗口不可见）都无声跳过，不影响正常链路。
 
+use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
@@ -55,6 +56,14 @@ struct Preloaded {
 }
 
 static PRELOAD: Mutex<Option<Preloaded>> = Mutex::new(None);
+/// 1.52.7: 后台预解码进行中标志 + 完成通知。主线程到点先等一小段复用预解码 DIB，
+/// 避免重复在主线程同步解码/缩放（100% CPU 下实测会多花 ~200ms 并与后台线程抢核）。
+static PRELOAD_LOADING: AtomicBool = AtomicBool::new(false);
+static PRELOAD_CV: std::sync::OnceLock<std::sync::Condvar> = std::sync::OnceLock::new();
+
+fn preload_cv() -> &'static std::sync::Condvar {
+    PRELOAD_CV.get_or_init(|| std::sync::Condvar::new())
+}
 
 #[cfg(target_os = "windows")]
 struct OverlayState {
@@ -168,7 +177,8 @@ pub(crate) fn preload_for_url_async(url: &Url) {
     if !file.is_file() {
         return;
     }
-    let _ = std::thread::Builder::new()
+    PRELOAD_LOADING.store(true, AtomicOrdering::Release);
+    let spawned = std::thread::Builder::new()
         .name("ihui-cold-preview-load".into())
         .spawn(move || {
             // 2027-01-02(1.51.5 首屏预览再压):后台预解码时直接按当前屏幕可用区物理尺寸
@@ -187,7 +197,13 @@ pub(crate) fn preload_for_url_async(url: &Url) {
                     *slot = Some(pre);
                 }
             }
+            PRELOAD_LOADING.store(false, AtomicOrdering::Release);
+            preload_cv().notify_all();
         });
+    if spawned.is_err() {
+        PRELOAD_LOADING.store(false, AtomicOrdering::Release);
+        preload_cv().notify_all();
+    }
 }
 
 #[cfg(target_os = "windows")]
@@ -463,13 +479,32 @@ pub(crate) fn show_for_cold_tab(app: &AppHandle, rect: DockRect, url: &Url) {
         return;
     };
     let pre = match PRELOAD.lock() {
-        Ok(mut slot) => match slot.take() {
-            Some(p) if p.key == key => Some(p),
-            other => {
-                *slot = other;
-                None
+        Ok(mut slot) => {
+            let deadline = std::time::Instant::now() + Duration::from_millis(90);
+            loop {
+                match slot.take() {
+                    Some(p) if p.key == key => break Some(p),
+                    Some(p) => {
+                        *slot = Some(p);
+                        break None;
+                    }
+                    None => {
+                        if !PRELOAD_LOADING.load(AtomicOrdering::Acquire) {
+                            break None;
+                        }
+                        let now = std::time::Instant::now();
+                        if now >= deadline {
+                            break None;
+                        }
+                        let wait = deadline.saturating_duration_since(now);
+                        let (next, _) = preload_cv()
+                            .wait_timeout(slot, wait)
+                            .unwrap_or_else(|e| e.into_inner());
+                        slot = next;
+                    }
+                }
             }
-        },
+        }
         Err(_) => None,
     };
     // 后台预解码线程若被开机高峰挤占（有时几百毫秒才跑完），这里同步兜底一次，

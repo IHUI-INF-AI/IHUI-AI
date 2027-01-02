@@ -21053,6 +21053,40 @@ enum PrewarmKeepAlive {
     None,
     /// 停靠标签真实控制器建成后放（冷启动外链 / 隐藏 broker 首次点外链）。
     DockController,
+    /// 主界面 label=main 子 webview 真实控制器建成后放（1.52.7 普通/常驻启动共用）。
+    MainController,
+}
+
+/// 1.52.7(极致冷启动):主界面 WebView2 环境预热。普通两段式启动/隐藏 broker 在主窗口
+/// 纯原生壳创建与预览绘制期间，后台 STA 线程按与 wry 主界面完全一致的 user-data 目录、
+/// 同一份 additional_browser_args、同语言/滚动条/扩展选项提前拉起 WebView2 浏览器进程并
+/// 保持环境句柄到主界面 add_child 成功；主线程真正建控制器时直接复用这份热环境，把
+/// WebView2 环境+浏览器进程冷启动的数百毫秒从关键路径挪到与原生窗口/预览并行。
+#[cfg(target_os = "windows")]
+static MAIN_ENV_PREWARM_STARTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(target_os = "windows")]
+pub(crate) fn spawn_main_environment_prewarm_early(identifier: &str, args: String) -> bool {
+    use std::sync::atomic::Ordering;
+    if MAIN_ENV_PREWARM_STARTED.load(Ordering::SeqCst) {
+        return false;
+    }
+    let Some(local) = std::env::var_os("LOCALAPPDATA") else {
+        return false;
+    };
+    let dir = std::path::PathBuf::from(local).join(identifier);
+    if std::fs::create_dir_all(&dir).is_err() {
+        return false;
+    }
+    if MAIN_ENV_PREWARM_STARTED.swap(true, Ordering::SeqCst) {
+        return false;
+    }
+    // 与 tauri manager/webview.rs 默认 user_data_dir 同路径（WebView2 会在其下建 EBWebView），
+    // 参数由调用方取自同一份写入 WindowConfig.additional_browser_args 的字符串，保证与
+    // wry 主界面 create_environment 逐字一致（同目录不同参数会 0x8007139F）。
+    spawn_webview2_environment_prewarm("main", dir, args, false, PrewarmKeepAlive::MainController);
+    true
 }
 
 /// 早启版停靠 WebView2 环境预热：在 Tauri Builder/预检/主窗创建之前（`run()` 里拿到
@@ -21222,6 +21256,9 @@ fn spawn_webview2_environment_prewarm(
                             let release = match keep_alive {
                                 PrewarmKeepAlive::DockController => DOCK_ENV_CONTROLLER_READY
                                     .load(std::sync::atomic::Ordering::Acquire),
+                                PrewarmKeepAlive::MainController => {
+                                    crate::cold_shell_main_webview_attached()
+                                }
                                 PrewarmKeepAlive::None => true,
                             };
                             if release {
