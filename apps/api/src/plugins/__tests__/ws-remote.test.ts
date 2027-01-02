@@ -296,9 +296,21 @@ describe('远程控制转发 /ws/remote', () => {
     expect(start.type).toBe('start')
     expect(start.p2pOnly).toBe(true)
 
+    // 音频同样不占平台带宽：p2pOnly 控制端请求开声时服务端直接拒绝，不下发给被控端。
+    viewer.send(JSON.stringify({ type: 'audio_start' }))
+    const audioRejected = JSON.parse(String(await viewerInbox.next()))
+    expect(audioRejected.type).toBe('audio_error')
+    const audioStartForwarded = await Promise.race([
+      hostInbox.next().then(() => 'forwarded'),
+      new Promise((resolve) => setTimeout(() => resolve('timeout'), 150)),
+    ])
+    expect(audioStartForwarded).toBe('timeout')
+
     const frame = Buffer.alloc(64)
     frame[0] = 0x01 // 关键帧二进制帧
     host.send(frame)
+    // 旧被控端仍可能发音频 JSON，平台同样丢弃，只下发控制信令。
+    host.send(JSON.stringify({ type: 'audio', data: 'AAAA' }))
     host.send(JSON.stringify({ type: 'host_ping', ts: 123 }))
     const first = await viewerInbox.next()
     expect(typeof first).toBe('string')
