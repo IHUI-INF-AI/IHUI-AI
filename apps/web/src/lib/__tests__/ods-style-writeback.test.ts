@@ -177,6 +177,25 @@ describe('ods/xls 写回样式保留', () => {
     expect(fallbackContent).not.toContain('fo:font-weight="bold"')
   })
 
+  it('ODS 定义名称公式原地写回并保留原样式', async () => {
+    const namedExpressions =
+      '<table:named-expressions><table:named-range table:name="税率" table:base-cell-address="$数据.$B$2" table:cell-range-address="$数据.$B$2"/></table:named-expressions>'
+    const original = await makeStyledOds(namedExpressions)
+    const output = await patchSheetJsWorkbook(original, 'ods', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [{ sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=B2*税率' } }],
+      merges: [],
+    })
+    expect(output).not.toBeNull()
+    const content = await readOdsContent(output!)
+    expect(content).toContain('table:formula="of:=[.B2]*税率"')
+    expect(content).toContain('table:named-expressions')
+    expect(content).toContain('#ff0000')
+    expect(content).toContain('fo:font-weight="bold"')
+    const book = await readSpreadsheetWorkbook(output!, 'ods')
+    expect(book.Sheets['数据']?.['C2']?.f).toBe('B2*税率')
+  })
+
   it('ODS 合并区域变更原地写回并保留左上角样式，取消合并后可恢复编辑', async () => {
     const original = await makeStyledOds()
     const output = await patchSheetJsWorkbook(original, 'ods', {
