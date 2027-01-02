@@ -1539,11 +1539,11 @@ async def _run_master_alert_triage(
 
 
 async def resume_pending_alert_triages() -> int:
-    """服务启动时恢复上次进程重启前尚未写回处置结论的告警任务。"""
+    """服务启动/定时扫描：恢复未完成告警；额度已满时只登记为延后，额度恢复后自动补处置。"""
     try:
         sessions = await memory_store.list_sessions()
     except Exception as exc:  # noqa: BLE001
-        logger.warning("[master-alert-triage] 启动扫描待恢复任务失败: %s", exc)
+        logger.warning("[master-alert-triage] 扫描待恢复任务失败: %s", exc)
         return 0
     suffix = f":{_ALERT_TRIAGE_STATE_SESSION}"
     user_ids = sorted(
@@ -1555,7 +1555,10 @@ async def resume_pending_alert_triages() -> int:
             and session[: -len(suffix)]
         }
     )
-    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=_ALERT_KEY_DEDUP_HOURS)
+    now = datetime.now(UTC).replace(tzinfo=None)
+    cutoff_pending = now - timedelta(hours=_ALERT_KEY_DEDUP_HOURS)
+    # 额度用尽时延后的告警可能要等次日额度复位，保留 48 小时窗口。
+    cutoff_deferred = now - timedelta(hours=_ALERT_KEY_DEDUP_HOURS * 2)
     resumed = 0
     for user_id in user_ids:
         try:
@@ -1572,13 +1575,25 @@ async def resume_pending_alert_triages() -> int:
                 continue
             alert_key = str(metadata.get("alertKey") or "").strip()
             role = str(row.get("role") or "")
-            if not alert_key or role not in {"alert_triage_pending", "alert_triage_done"}:
+            if not alert_key or role not in {
+                "alert_triage_pending",
+                "alert_triage_deferred",
+                "alert_triage_done",
+            }:
                 continue
-            latest[alert_key] = ("done" if role.endswith("_done") else "pending", row)
+            if role.endswith("_done"):
+                status = "done"
+            elif role.endswith("_deferred"):
+                status = "deferred"
+            else:
+                status = "pending"
+            latest[alert_key] = (status, row)
+        budget_remaining: int | None = None
         for alert_key, (status, row) in latest.items():
-            if status != "pending":
+            if status == "done":
                 continue
             created = _parse_utc_naive(row.get("timestamp"))
+            cutoff = cutoff_deferred if status == "deferred" else cutoff_pending
             if created is not None and created < cutoff:
                 continue
             try:
@@ -1590,11 +1605,48 @@ async def resume_pending_alert_triages() -> int:
             run_key = f"{user_id}:{alert_key}"
             if run_key in _ALERT_TRIAGE_RUNNING:
                 continue
-            if (
+            if status == "pending" and (
                 _ALERT_TRIAGE_FAILURE_COUNTS.get(run_key, 0)
                 >= _ALERT_TRIAGE_MAX_RESUME_ATTEMPTS
             ):
                 continue
+            if status == "deferred":
+                # 延后告警在真正轮到它处置时才占当天额度，避免超过每日上限。
+                if budget_remaining is None:
+                    try:
+                        report_rows = await _load_report_rows(user_id, scan_limit=300)
+                        budget_remaining = _alert_triage_budget(report_rows)["remaining"]
+                    except Exception as exc:  # noqa: BLE001
+                        logger.warning(
+                            "[master-alert-triage] 读取额度失败 user=%s: %s", user_id, exc
+                        )
+                        budget_remaining = 0
+                if budget_remaining <= 0:
+                    continue
+                date_key = datetime.now(CN_TZ).strftime("%Y-%m-%d")
+                try:
+                    await memory_store.add(
+                        DEFAULT_NOTIFY_SESSION,
+                        "alert_triage_run",
+                        f"{date_key}:{alert_key}",
+                        metadata={"source": "alert-triage", "alertKey": alert_key},
+                        user_id=memory_store.scope_user_id(DEFAULT_NOTIFY_SESSION, user_id),
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning(
+                        "[master-alert-triage] 延后告警补记额度失败 alert=%s: %s", alert_key, exc
+                    )
+                    budget_remaining = 0
+                    continue
+                budget_remaining -= 1
+                try:
+                    await _record_alert_triage_state(
+                        user_id=user_id, alert_key=alert_key, status="pending", payload=payload
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning(
+                        "[master-alert-triage] 延后告警转待处置失败 alert=%s: %s", alert_key, exc
+                    )
             raw_role = payload.get("user_role", 0)
             user_role = raw_role if isinstance(raw_role, int) else 0
             _ALERT_TRIAGE_RUNNING.add(run_key)
@@ -1614,7 +1666,11 @@ async def resume_pending_alert_triages() -> int:
                 logger.warning("[master-alert-triage] 恢复排队失败 alert=%s: %s", alert_key, exc)
                 continue
             resumed += 1
-            logger.info("[master-alert-triage] 已恢复未完成的告警处置 alert=%s", alert_key)
+            logger.info(
+                "[master-alert-triage] 已恢复未完成的告警处置 alert=%s%s",
+                alert_key,
+                "（延后补跑）" if status == "deferred" else "",
+            )
     return resumed
 
 
@@ -2804,7 +2860,7 @@ async def master_chat_alert_ingest(
     if over_budget:
         intake_text += (
             f"\n\n（今天的告警自动处置额度已用完 {budget['usedToday']}/{_ALERT_TRIAGE_DAILY_LIMIT}，"
-            "本条仅登记，未自动执行。）"
+            "本条先登记为延后任务，额度恢复后自动补处置。）"
         )
     result = await notify_master(
         user_id=user_id,
@@ -2825,6 +2881,22 @@ async def master_chat_alert_ingest(
         raise HTTPException(status_code=500, detail="值班汇报写入失败")
 
     if over_budget:
+        try:
+            await _record_alert_triage_state(
+                user_id=user_id,
+                alert_key=alert_key,
+                status="deferred",
+                payload={
+                    "title": title,
+                    "text": text,
+                    "severity": severity,
+                    "alert_source": alert_source,
+                    "alert_id": alert_id,
+                    "user_role": resolve_request_role_id(request),
+                },
+            )
+        except Exception as exc:  # noqa: BLE001 -- 延后状态写失败只影响自动补跑，不能回滚已登记告警
+            logger.warning("[master-alert-triage] 保存延后处置状态失败 alert=%s: %s", alert_key, exc)
         return {
             "code": 0,
             "message": "ok",
@@ -2833,6 +2905,7 @@ async def master_chat_alert_ingest(
                 "duplicate": False,
                 "alertKey": alert_key,
                 "autoHandled": False,
+                "deferred": True,
                 "reason": "over_budget",
                 "remaining": 0,
             },
