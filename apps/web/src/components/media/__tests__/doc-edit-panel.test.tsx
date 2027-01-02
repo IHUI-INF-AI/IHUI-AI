@@ -1413,5 +1413,38 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     expect((xml.match(/<w:tc>/g) ?? []).length).toBe(6)
   })
 
+  it('按节编辑页眉文字、加粗与对齐并写回页眉部件', async () => {
+    const bytes = await makeDocx(['第一段'])
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="按节页眉.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+    await screen.findByTestId('doc-edit-section-header-footer')
+    if (!screen.queryByTestId('doc-edit-section-0-header-p0-r0-text')) {
+      fireEvent.click(screen.getByTestId('doc-edit-section-0-header-add-paragraph'))
+    }
+    const input = await screen.findByTestId('doc-edit-section-0-header-p0-r0-text')
+    fireEvent.change(input, { target: { value: '节页眉文字' } })
+    fireEvent.click(screen.getByTestId('doc-edit-section-0-header-p0-r0-bold'))
+    fireEvent.change(screen.getByTestId('doc-edit-section-0-header-p0-alignment'), {
+      target: { value: 'left' },
+    })
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const zip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
+    const headerFiles = Object.keys(zip.files).filter((file) => /^word\/header[^/]*\.xml$/.test(file))
+    expect(headerFiles.length).toBeGreaterThanOrEqual(1)
+    const texts: string[] = []
+    for (const file of headerFiles) texts.push(await zip.file(file)!.async('string'))
+    const combined = texts.join('\n')
+    expect(combined).toContain('节页眉文字')
+    expect(combined).toContain('<w:b/>')
+    expect(combined).toContain('w:jc w:val="left"')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
