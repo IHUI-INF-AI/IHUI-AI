@@ -261,9 +261,9 @@ describe('floatToPcm16', () => {
     expect(out[4]).toBe(-32768)
   })
 
-  it('一帧 50ms 换算成 1600 字节', () => {
-    expect(REALTIME_VOICE_FRAME_MS).toBe(50)
-    expect(REALTIME_VOICE_FRAME_BYTES).toBe(1600)
+  it('一帧 20ms 换算成 640 字节', () => {
+    expect(REALTIME_VOICE_FRAME_MS).toBe(20)
+    expect(REALTIME_VOICE_FRAME_BYTES).toBe(640)
   })
 
   it('看屏连续取帧节拍:画面有变化时下一拍立即续拍,静态仍保持慢节拍', () => {
@@ -868,8 +868,8 @@ describe('useRealtimeVoice', () => {
     expect(getUserMedia).toHaveBeenCalledTimes(1)
     act(() => {
       sock.drop()
-      // 2 次回调各 800 样本(50ms@16k):断线期间缓冲 2 帧,重连后按序补发
-      const event = { inputBuffer: { getChannelData: () => new Float32Array(800).fill(0.25) } }
+      // 2 次回调各 320 样本(20ms@16k):断线期间缓冲 2 帧,重连后按序补发
+      const event = { inputBuffer: { getChannelData: () => new Float32Array(320).fill(0.25) } }
       proc.onaudioprocess?.(event)
       proc.onaudioprocess?.(event)
     })

@@ -15,13 +15,13 @@
  *
  * 本 hook 只做三件事,不新增播放栈、不动既有朗读链路:
  *   ① 采集:getUserMedia → AudioContext(16000Hz) → ScriptProcessor 取 Float32 →
- *      Int16LE,按 50ms(800 样本 = 1600 字节)组帧上行。
+ *      Int16LE,按 20ms(320 样本 = 640 字节)组帧上行。
  *   ② 播放:服务端逐段下发 mp3 → decodeAudioData → 按到达顺序排队播(段间自然衔接,
  *      不重排、不丢段)。
  *   ③ 打断:立即停掉所有在播源并清队,再向服务端发 interrupt —— 先静音再说话,
  *      避免"服务端还在推、客户端已经停了"的那半秒空转。
  *
- * 另外提供一个**不依赖麦克风**的入口 `feedAudioBlob`(上传一段音频按 50ms 实时喂):
+ * 另外提供一个**不依赖麦克风**的入口 `feedAudioBlob`(上传一段音频按 20ms 实时喂):
  * 本机没有可用的录音环境时,用它验证整条链路与首响指标,不假装"已经测过真麦克风"。
  */
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
@@ -79,7 +79,7 @@ interface RealtimeVoiceApi {
   commit: () => void
   /** 语音会话内发一轮文字:跳过转写直接生成并语音回复(与说话共用同一上下文) */
   sendText: (text: string) => boolean
-  /** 无麦克风自测:把一段音频按 50ms 实时喂进去,走完整条链路 */
+  /** 无麦克风自测:把一段音频按 20ms 实时喂进去,走完整条链路 */
   feedAudioBlob: (blob: Blob) => Promise<void>
   /**
    * 显式后台看屏总开关(默认关闭;只有用户主动点开才生效)。
@@ -106,16 +106,16 @@ interface RealtimeVoiceApi {
 const RealtimeVoiceContext = React.createContext<RealtimeVoiceApi | null>(null)
 
 const TARGET_SAMPLE_RATE = 16000
-/** 推荐上行帧长:50ms 粒度让服务端断句/快提交少等约 100~150ms(协议按实际字节兼容旧 100ms 帧) */
-export const REALTIME_VOICE_FRAME_MS = 50
-const FRAME_SAMPLES = (TARGET_SAMPLE_RATE * REALTIME_VOICE_FRAME_MS) / 1000 // 800 @16k
+/** 推荐上行帧长:20ms 更细粒度让末帧残余静音从最多 50ms 降到 20ms,断句/快提交检查也更及时(协议按实际字节兼容旧 50/100ms 帧) */
+export const REALTIME_VOICE_FRAME_MS = 20
+const FRAME_SAMPLES = (TARGET_SAMPLE_RATE * REALTIME_VOICE_FRAME_MS) / 1000 // 320 @16k
 const FRAME_BYTES = FRAME_SAMPLES * 2
-/** ScriptProcessor 回调粒度:256 样本 = 16ms,避免 1024(64ms)把 50ms 帧卡成 64ms 抖动 */
+/** ScriptProcessor 回调粒度:256 样本 = 16ms,和 20ms 组帧配合把发送延迟压在约 1 个回调内 */
 const CAPTURE_CALLBACK_SAMPLES = 256
 /** 语音异常断开自动重连退避(毫秒):最多三次,仍失败才交由用户手动重开 */
 export const VOICE_RECONNECT_DELAYS_MS = [500, 1500, 3000] as const
-/** 重连期间最多缓存 10 秒语音帧(50ms/帧),超出丢最旧,防止断网期间内存无限增长 */
-export const VOICE_RECONNECT_AUDIO_MAX_FRAMES = 200
+/** 重连期间最多缓存 10 秒语音帧(20ms/帧),超出丢最旧,防止断网期间内存无限增长 */
+export const VOICE_RECONNECT_AUDIO_MAX_FRAMES = 500
 /** 持续看屏连续取帧节拍:画面有变化时下一拍不设固定等待(立即续拍,节奏由桌面桥取帧耗时决定),静态画面保持 2.5 秒低开销轮询 */
 export const VOICE_WATCH_ACTIVE_INTERVAL_MS = 0
 export const VOICE_WATCH_IDLE_INTERVAL_MS = 2500
@@ -529,7 +529,7 @@ function useRealtimeVoiceController(
     if (queue.length > VOICE_RECONNECT_AUDIO_MAX_FRAMES) queue.shift()
   }, [])
 
-  /** 把累积样本凑满 50ms 才发一帧(不足留着,不硬拆) */
+  /** 把累积样本凑满 20ms 才发一帧(不足留着,不硬拆) */
   const enqueueSamples = React.useCallback(
     (samples: Int16Array) => {
       pendingRef.current.push(samples)
@@ -1231,7 +1231,7 @@ function useRealtimeVoiceController(
       const buf = await blob.arrayBuffer()
       const decoded = await ctx.decodeAudioData(buf)
       const f32 = decoded.getChannelData(0)
-      // 按 50ms 实时节拍喂,模拟真实说话(不能一次灌完:服务端 VAD 依赖帧间隔)
+      // 按 20ms 实时节拍喂,模拟真实说话(不能一次灌完:服务端 VAD 依赖帧间隔)
       for (let i = 0; i < f32.length; i += FRAME_SAMPLES) {
         if (stoppedRef.current) return
         const slice = f32.subarray(i, Math.min(i + FRAME_SAMPLES, f32.length))

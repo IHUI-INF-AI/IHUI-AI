@@ -44,16 +44,51 @@ def test_pre_stt_fast_desktop_ready_requires_done_task_and_complete_text() -> No
 
 
 def test_speed_thresholds_fast_desktop_shorter_than_default() -> None:
-    assert voice_stream.UPLINK_FRAME_MS == 50
-    assert voice_stream.FRAME_BYTES == 1600
+    assert voice_stream.UPLINK_FRAME_MS == 20
+    assert voice_stream.FRAME_BYTES == 640
     assert voice_stream._FAST_DESKTOP_COMMIT_SILENCE_MS == 200
     assert voice_stream._AUTO_COMMIT_SILENCE_MS == 600
     assert voice_stream._PRE_STT_SILENCE_MS == 100
 
 
 def test_pcm_frame_ms_counts_actual_bytes_for_new_and_legacy_frames() -> None:
-    """服务端按实际字节计帧时长:50ms 新帧与旧 100ms 帧都准,兼容不重配的旧客户端。"""
+    """服务端按实际字节计帧时长:20ms=640B、50ms=1600B、100ms=3200B 都按真实时长计,兼容旧客户端。"""
+    assert voice_stream._pcm_frame_ms(b"\x00" * 640) == 20
     assert voice_stream._pcm_frame_ms(b"\x00" * 1600) == 50
     assert voice_stream._pcm_frame_ms(b"\x00" * 3200) == 100
     assert voice_stream._pcm_frame_ms(b"") == 0
     assert voice_stream._pcm_frame_ms(b"\x00" * 2048) == 64
+
+
+def test_cut_speakable_splits_ack_prefix_only_for_fast_first_segment() -> None:
+    """固定开场确认词可单独成首段提前合成;非确认词的短碎片仍不提前切。"""
+    pieces, rest = voice_stream._cut_speakable("好了，把鼠标往右挪了一点。", first=True)
+    assert pieces == ["好了，", "把鼠标往右挪了一点。"]
+    assert rest == ""
+    pieces_again, _ = voice_stream._cut_speakable("春天来了，冰雪消融，柳树发芽。", first=True)
+    assert pieces_again[0] != "春天来了，"
+    assert len(pieces_again[0]) >= 7
+
+
+def test_prepare_speak_prewarm_audio_caches_fixed_opening_phrases(monkeypatch) -> None:
+    """启动期预合成开场短句并缓存;重复调用不重复合成。"""
+    from app.core import tts_piper
+
+    calls: list[str] = []
+
+    async def _fake_warmup() -> bool:
+        return True
+
+    async def _fake_synth(text: str) -> bytes:
+        calls.append(text)
+        return b"WAV:" + text.encode("utf-8")
+
+    monkeypatch.setattr(tts_piper, "warmup", _fake_warmup)
+    monkeypatch.setattr(tts_piper, "synthesize_wav", _fake_synth)
+    monkeypatch.setattr(voice_stream, "_speak_prewarm_audio", {})
+    asyncio.run(voice_stream.prepare_speak_prewarm_audio())
+    assert calls == list(voice_stream._TTS_PREWARM_PHRASES)
+    assert voice_stream._speak_prewarm_audio["好了，"] == b"WAV:" + "好了，".encode("utf-8")
+    calls.clear()
+    asyncio.run(voice_stream.prepare_speak_prewarm_audio())
+    assert calls == [], "已缓存的开场短句不应重复合成"

@@ -122,6 +122,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             # 填充音也放在启动期一次性预生成:否则首条 WS 连接的预热任务会和
             # 首个回合现场的填充合成抢同一个 PiperVoice,生产出现过 6 秒超时。
             await voice_stream.prepare_filler_audio()
+            # 高频开场短句「好了，/好的，…」同样启动期预合成:桌面快路径提交后
+            # 第一段音频不再等 piper 合成,直接下发。
+            await voice_stream.prepare_speak_prewarm_audio()
             logger.info("[voice-app] TTS 预热完成")
     except Exception:  # noqa: BLE001 - 预热失败不能拖垮启动
         logger.warning("[voice-app] TTS 预热失败，首段将付冷启动", exc_info=True)

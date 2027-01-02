@@ -16,7 +16,7 @@
  *             {type:'screen_frame',image,displayIndex?,changedRatio?,displayCount?}(持续看屏变化帧,仅看屏开启时) /
  *             {type:'ping'}(连接打开后每 10 秒一次,探测被代理/运营商静默黑洞的连接) /
  *             commit / interrupt / close(可带 keepScreenContinuity 保留显式后台看屏续接)
- *   上行二进制: PCM 16kHz 单声道 16bit 小端,建议 50ms 一帧(1600 字节;服务端按实际字节兼容旧 100ms 帧)
+ *   上行二进制: PCM 16kHz 单声道 16bit 小端,建议 20ms 一帧(640 字节;服务端按实际字节兼容旧 50/100ms 帧)
  *   下行文本: ready / started / pong / frame / stt / final / segment_start / segment_end /
  *             turn_end / interrupted / closed / error / screen_watch(持续看屏状态与当前前台窗口)
  *   下行二进制: 逐段音频块(piper 出 WAV / edge-tts 出 MP3,按 audio/* 解码)

@@ -553,8 +553,8 @@ def test_happy_path_commit_and_stream(client):
         assert ready["policy"]["policy"] == "silence_gap_only"
         assert ready["policy"]["minVoicedMs"] == 300
         assert ready["sampleRate"] == 16000
-        assert ready["frameMs"] == 50
-        assert ready["frameBytes"] == 1600
+        assert ready["frameMs"] == 20
+        assert ready["frameBytes"] == 640
 
         ws.send_json({"type": "start", "ttsVoice": "zh-CN-XiaoxiaoNeural", "autoCommit": False})
         started = ws.receive_json()
@@ -1976,12 +1976,12 @@ def _voice_speed_frame() -> bytes:
     return b"\xff\x7f" * 1600
 
 
-def _voice_speed_frame_50ms() -> bytes:
-    return b"\xff\x7f" * 800
+def _voice_speed_frame_20ms() -> bytes:
+    return b"\xff\x7f" * 320
 
 
-def test_desktop_command_fast_commit_at_4th_50ms_silence_frame(client, monkeypatch):
-    """50ms 帧下完整桌面口令:第 3 帧静音(150ms)不提交,第 4 帧(200ms)就提交,不等 600ms。"""
+def test_desktop_command_fast_commit_at_10th_20ms_silence_frame(client, monkeypatch):
+    """20ms 帧下完整桌面口令:第 9 帧静音(180ms)不提交,第 10 帧(200ms)就提交,不等 600ms。"""
     calls: list[int] = []
 
     async def _stt_desktop(wav: bytes, _language):
@@ -1994,22 +1994,22 @@ def test_desktop_command_fast_commit_at_4th_50ms_silence_frame(client, monkeypat
     monkeypatch.setattr(voice_stream, "_stt", _stt_desktop)
     monkeypatch.setattr(voice_stream.voice_desktop_actions, "run_desktop_goal", _fake_goal)
 
-    silence = b"\x00" * 1600
+    silence = b"\x00" * 640
     with client.websocket_connect("/api/voice/stream?token=t") as ws:
         ready = ws.receive_json()  # ready
-        assert ready["frameMs"] == 50 and ready["frameBytes"] == 1600
+        assert ready["frameMs"] == 20 and ready["frameBytes"] == 640
         ws.send_json({"type": "start", "autoCommit": True})
         ws.receive_json()  # started
-        for _ in range(20):  # 1000ms 人声(50ms/帧),超过预转写 800ms 门槛
-            ws.send_bytes(_voice_speed_frame_50ms())
-        for _ in range(3):  # 150ms 静音:还没到 200ms 快通道
+        for _ in range(50):  # 1000ms 人声(20ms/帧),超过预转写 800ms 门槛
+            ws.send_bytes(_voice_speed_frame_20ms())
+        for _ in range(9):  # 180ms 静音:还没到 200ms 快通道
             ws.send_bytes(silence)
         time.sleep(0.05)
         ws.send_json({"type": "ping"})
         _pong, before = _recv_text_until(ws, "pong")
-        assert not any(ev.get("type") == "stt" for ev in before), "150ms 时不应提交"
+        assert not any(ev.get("type") == "stt" for ev in before), "180ms 时不应提交"
 
-        ws.send_bytes(silence)  # 第 4 帧静音 → 200ms 快提交
+        ws.send_bytes(silence)  # 第 10 帧静音 → 200ms 快提交
         stt, _seen = _recv_text_until(ws, "stt")
         assert stt["text"] == "鼠标移到右边一点。"
         assert stt["preStt"] is True
@@ -2050,4 +2050,46 @@ def test_ordinary_chat_waits_for_default_6th_silence_frame(client, monkeypatch):
         _recv_text_until(ws, "final")
         _recv_text_until(ws, "turn_end")
         assert len(calls) == 1
+
+def test_speak_worker_emits_prewarmed_ack_without_waiting_for_tts(client, monkeypatch):
+    """开场确认词有预热缓存时不再调用 TTS,首段音频直接下发,剩余正文再合成。"""
+    prewarm = _pcm_wav(90)
+    tts_calls: list[str] = []
+
+    async def _fake_tts(text: str, _voice: str) -> bytes:
+        tts_calls.append(text)
+        return _pcm_wav(140)
+
+    async def _acked_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        yield "好了，把鼠标往右挪了一点。"
+
+    monkeypatch.setattr(voice_stream, "_speak_prewarm_audio", {"好了，": prewarm})
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_direct_stream", _acked_direct)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_json({"type": "text", "text": "你好"})
+        segments: list[str] = []
+        bins: list[bytes] = []
+        final_text = ""
+        while True:
+            msg = ws.receive()
+            if msg.get("bytes") is not None:
+                bins.append(msg["bytes"])
+                continue
+            if not msg.get("text"):
+                continue
+            ev = json.loads(msg["text"])
+            if ev["type"] == "segment_start":
+                segments.append(ev["text"])
+            elif ev["type"] == "final":
+                final_text = ev["text"]
+            elif ev["type"] == "turn_end":
+                break
+    assert segments == ["好了，", "把鼠标往右挪了一点。"]
+    assert bins[0] == prewarm, "开场确认词应直接用预合成音频,不等现场 TTS"
+    assert tts_calls == ["把鼠标往右挪了一点。"], "预热词不应再调 TTS"
+    assert final_text == "好了，把鼠标往右挪了一点。"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

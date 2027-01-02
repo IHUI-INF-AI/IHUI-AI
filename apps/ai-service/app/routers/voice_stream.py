@@ -38,7 +38,7 @@
               {"type":"text","text":"把会议纪要整理成三条要点"}(文字回合:跳过 STT,直接进引擎并语音回复)
               {"type":"ping"}(心跳探测,服务端立即回 pong,不开启回合、不改会话状态)
               {"type":"commit"} / {"type":"interrupt"} / {"type":"close"}
-    上行二进制: PCM 16kHz 单声道 16bit 小端(推荐 50ms = 1600 字节/帧;服务端按实际字节计帧时长,兼容旧 100ms = 3200 字节)
+    上行二进制: PCM 16kHz 单声道 16bit 小端(推荐 20ms = 640 字节/帧;服务端按实际字节计帧时长,兼容旧 50/100ms 帧)
     下行文本: ready / pong / frame / stt / final / segment_start / segment_end / turn_end /
               interrupted / error / screen_watch(持续看屏开关与当前前台窗口变化)
     下行二进制: 逐段音频块(piper 出 WAV、edge-tts 出 MP3,客户端按 `audio/*` 解码)
@@ -77,10 +77,11 @@ router = APIRouter()
 # ── 音频契约(客户端必须按这个采样率发帧;不猜、不做重采样) ─────────────────
 SAMPLE_RATE = 16000
 SAMPLE_WIDTH = 2 # s16le
-# 推荐上行帧长从 100ms 压到 50ms(1600B):断句/快提交的粒度跟着减半,再省约 100~150ms。
-# 服务端按每帧实际字节数换算时长(_pcm_frame_ms),仍兼容旧版 100ms=3200B 客户端。
-UPLINK_FRAME_MS = 50
-FRAME_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * UPLINK_FRAME_MS // 1000  # 50ms = 1600B
+# 推荐上行帧长从 100ms→50ms→20ms(640B):每帧更细,用户真实停顿时落在最后一帧
+# 有声帧里的残余静音最多从 50ms 降到 20ms,且断句/快提交检查粒度更细。
+# 服务端按每帧实际字节数换算时长(_pcm_frame_ms),兼容旧 50ms=1600B、100ms=3200B 客户端。
+UPLINK_FRAME_MS = 20
+FRAME_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * UPLINK_FRAME_MS // 1000  # 20ms = 640B
 
 # ── 会话状态机(第一版:输出类动作不启用「先用后动」指纹维,只审输入帧) ───────
 STATE_OPEN = "open"
@@ -1129,6 +1130,24 @@ _MID_FILLER_LEAD_SECONDS = 0.30
 _MID_FILLER_MAX_SECONDS = 8.0
 # 预热阶段填好;键是文本,值是完整 WAV 字节。空字典表示预生成失败,回落现场合成。
 _filler_audio: dict[str, bytes] = {}
+# 极速开场:桌面/助手高频回复都以「好了，/好的，」开头。首段允许提前在确认词后切开,
+# 再配合启动期预合成,提交后第一段音频零等待直接下发;正文剩余部分在首段播放期间合成。
+_FIRST_ACK_PREFIXES: tuple[str, ...] = (
+    "好了，",
+    "好了,",
+    "好的，",
+    "好的,",
+    "好，",
+    "可以，",
+    "收到，",
+    "明白了，",
+    "嗯，",
+    "行，",
+)
+_TTS_PREWARM_PHRASES: tuple[str, ...] = ("好了，", "好的，", "可以，", "收到，", "明白了，")
+# 启动期预合成好的固定开场短句;键是文本,值是完整 WAV 字节(为空时回落现场合成)。
+_speak_prewarm_audio: dict[str, bytes] = {}
+
 
 
 def _wav_duration_seconds(raw: bytes) -> float:
@@ -1161,12 +1180,12 @@ def _filler_duration_seconds(text: str) -> float:
 #     voice_barge_in.SEGMENT_TAIL_SILENCE_MS —— 那个常量是 TTS 段尾静音余量,
 #     和"用户说完没有"不是同一件事。
 #   · 桌控口令走快通道(VOICE_FAST_DESKTOP_COMMIT_SILENCE_MS,默认 200ms):
-#     50ms 帧下静音到 200ms(第 4 帧)时,若预转写已完成且文本命中完整桌面口令
+#     20ms 帧下静音到 200ms(第 10 帧)时,若预转写已完成且文本命中完整桌面口令
 #     判据,立刻提交;普通聊天仍等 600ms,避免把句子中间的 300ms 停顿误切断
-#     (官方 zh.wav 实测有一段 300ms 句内停顿)。预转写第 2 帧(100ms)起跑,
-#     给约 100ms 推理余量,慢时下一帧 250ms 自动补交(不白等)。
-#   · 预转写起点 100ms(50ms 帧第 2 帧;100ms 旧帧第 1 帧),覆盖超短口令;
-#     预转写触发门槛 800ms(含 300ms 预卷),快照松弛 600ms。
+#     (官方 zh.wav 实测有一段 300ms 句内停顿)。预转写 100ms(第 5 帧)起跑,
+#     给约 100ms 推理余量,慢时下一帧 220ms 自动补交(不白等)。
+#   · 预转写起点 100ms(20ms 帧第 5 帧;50/100ms 旧帧按实际字节同样在 100ms 左右),
+#     覆盖超短口令;预转写触发门槛 800ms(含 300ms 预卷),快照松弛 600ms。
 #   · 真正 commit 时若音频只是这个快照加上尾部静音(差 ≤600ms),直接取那次的结果。
 _AUTO_COMMIT_SILENCE_MS = max(
     UPLINK_FRAME_MS, int(os.environ.get("VOICE_AUTO_COMMIT_SILENCE_MS") or "600")
@@ -1190,7 +1209,7 @@ _PRE_STT_FALLBACK_TIMEOUT_SECONDS = float(
 
 
 def _pcm_frame_ms(pcm: bytes) -> int:
-    """按 PCM 实际字节数换算帧时长(ms):50ms=1600B、100ms=3200B,新旧客户端都按真实时长计。"""
+    """按 PCM 实际字节数换算帧时长(ms):20ms=640B、50ms=1600B、100ms=3200B,新旧客户端都按真实时长计。"""
     if not pcm:
         return 0
     bytes_per_second = SAMPLE_RATE * SAMPLE_WIDTH
@@ -1243,6 +1262,10 @@ def _refine_cut_position(buf: str, cap: int, min_chars: int) -> int:
 
 def _next_segment_cut(seg: str, *, is_first: bool) -> int | None:
     """返回当前缓冲区可切下来的第一个段长;还不能切返回 None。"""
+    if is_first:
+        for ack in _FIRST_ACK_PREFIXES:
+            if seg.startswith(ack):
+                return len(ack)
     min_chars = _FIRST_SEGMENT_MIN_CHARS if is_first else _SEGMENT_MIN_CHARS
     soft_min = _FIRST_PAUSE_MIN_CHARS if is_first else _SOFT_BREAK_MIN_CHARS
     hard_cap = _FIRST_HARD_CUT_CHARS if is_first else _MAX_SEGMENT_CHARS
@@ -1329,6 +1352,26 @@ async def prepare_filler_audio() -> None:
                 pass
     except Exception:  # noqa: BLE001 - 预热是优化不是前提
         logger.debug("[voice-stream] 填充音预热失败", exc_info=True)
+
+
+async def prepare_speak_prewarm_audio() -> None:
+    """启动期预合成固定开场短句「好了，/好的，…」,让桌面快路径提交后第一段音频零合成等待。"""
+    try:
+        from app.core import tts_piper
+
+        if not await tts_piper.warmup():
+            return
+        for text in _TTS_PREWARM_PHRASES:
+            if text in _speak_prewarm_audio:
+                continue
+            try:
+                audio = await tts_piper.synthesize_wav(text)
+                if audio:
+                    _speak_prewarm_audio[text] = audio
+            except Exception:  # noqa: BLE001 - 单条失败不影响其他句
+                pass
+    except Exception:  # noqa: BLE001 - 预热是优化不是前提
+        logger.debug("[voice-stream] 开场短句预热失败", exc_info=True)
 
 
 async def _warm_engines() -> None:
@@ -2058,7 +2101,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             return
 
         # 先看能不能复用边说边转写的结果(2026-12-03):命中就不用再编码 WAV、
-        # 不用再排一次模型。判据是"commit 音频 = 快照 + 最多 400ms 尾巴",
+        # 不用再排一次模型。判据是"commit 音频 = 快照 + 最多 600ms 尾巴",
         # 多出来的只会是尾部静音,对文本没有影响。
         if not is_text_turn and pre is not None:
             snap, task = pre
@@ -2235,7 +2278,11 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     segment = _clean_speakable(segment)
                     if not segment:
                         continue
-                if is_filler:
+                prewarmed_audio = None if is_filler else _speak_prewarm_audio.get(segment)
+                if prewarmed_audio is not None:
+                    # 启动期已合成的固定开场短句:提交后直接发首段音频,不再排队等 piper。
+                    audio = prewarmed_audio
+                elif is_filler:
                     try:
                         # 预生成命中就零延迟,否则现场合成。
                         pre = _filler_audio.get(segment)
@@ -2554,7 +2601,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     barge_voiced_ms = 0
                     silent_ms += frame_ms
                     # 静音间隙里先把转写跑起来:自动断句判定到 600ms(桌控快通道 200ms),
-                    # 静音累计到 100ms(50ms 帧第 2 帧)就开工,省的正是用户盯着屏幕干等的那段。
+                    # 静音累计到 100ms(20ms 帧第 5 帧)就开工,省的正是用户盯着屏幕干等的那段。
                     # 手动提交(autoCommit=False)同样受益 —— 停顿就是停顿。
                     if (
                         utterance_has_voice
