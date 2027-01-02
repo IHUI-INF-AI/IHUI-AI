@@ -1008,7 +1008,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
       flexShrink: 1,
     },
     modelCtx: {
@@ -1043,7 +1043,7 @@ function createStyles(tk: AppThemeTokens) {
     upstreamName: {
       fontSize: rnType.label.size,
       color: tk.text.primary,
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
       flex: 1,
       minWidth: rnSpacing.none,
     },
