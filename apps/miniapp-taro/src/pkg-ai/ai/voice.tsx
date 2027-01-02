@@ -12,7 +12,7 @@ import { chatStream, fetchModels, type ChatMessage } from '@/api'
 import { createConversation, groupChatModelsByScope } from '@ihui/api-client'
 import { voiceSttFromTaro } from '@ihui/api-client/endpoints/voice-stt.taro'
 import { useTtsPlayback } from '@/utils/tts-playback'
-import { categoryOf, splitModelCatalog } from '@/utils/model-catalog'
+import { categoryOf, isHealthyCatalogModel, splitModelCatalog } from '@/utils/model-catalog'
 import { getToken } from '@/utils/auth'
 import { AI_SERVICE_BASE_URL } from '@/utils/api-config'
 import ThemeRoot from '@/components/ThemeRoot'
@@ -111,9 +111,7 @@ export default function VoicePage() {
     if (modelPromiseRef.current) return modelPromiseRef.current
     modelPromiseRef.current = fetchModels()
       .then((res) => {
-        const healthy = (res?.models || []).filter(
-          (m) => (m.health_status || 'healthy') === 'healthy',
-        )
+        const healthy = (res?.models || []).filter(isHealthyCatalogModel)
         const primary = splitModelCatalog(healthy).primary
         const rows = groupChatModelsByScope(primary, 'ops')
         const row = rows.find((m) => {

@@ -895,6 +895,7 @@
     "modelHistorySearch": "搜尋歷史模型",
     "modelHistoryEmpty": "沒有符合的模型",
     "modelCatalogEmpty": "暫無可驗證可用的模型，請點擊重新整理重測",
+    "nonChatModelNotice": "「{model}」屬於{category}模型，不能在對話裡直接聊天；請使用對應的功能頁。本輪沒有發送請求，也不會計費。",
     "modelCategoryChat": "對話推理",
     "modelCategoryVision": "視覺理解",
     "modelCategoryEmbedding": "向量嵌入",

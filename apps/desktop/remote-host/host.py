@@ -656,6 +656,28 @@ def pipeline_direct_cap_active(direct: bool, bitrate_mbps: float) -> bool:
     return bool(direct) and float(bitrate_mbps) > RELAY_SAFE_BITRATE_MBPS
 
 
+def effective_encode_width(
+    req_width: int | None,
+    max_width_cap: int | None = None,
+    default_width: int | None = None,
+) -> int:
+    """把画质档位宽度折算成实际生效的编码宽度上限。
+
+    控制端「原画」档传 width=0（不限宽），「超清」档传 1920；而 AVCC/fMP4 编码
+    默认都受 IHUI_AVCC_MAX_WIDTH(默认 1920)封顶，两者实际输出完全相同。若直接拿原始
+    width 比较是不是同一套参数，切档时会被误判成参数变化而重建整条采集管线（黑屏跳帧）。
+    这里统一折算成最终生效值，保证同参数切档原地复用、不重建。
+    """
+    if max_width_cap is None:
+        max_width_cap = int(os.environ.get("IHUI_AVCC_MAX_WIDTH", "1920") or "0")
+    if default_width is None:
+        default_width = int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
+    raw_width = default_width if req_width is None else int(req_width)
+    if max_width_cap > 0:
+        return max_width_cap if raw_width <= 0 else min(raw_width, max_width_cap)
+    return raw_width
+
+
 def pipeline_screen_ok(pipe: object, monitor: int) -> bool:
     """复用已有采集管线前，确认它抓的尺寸还是当前屏幕尺寸。"""
     width = int(getattr(pipe, "width", 0) or 0)
@@ -5486,6 +5508,7 @@ async def run(
                 req_bitrate = float(spec.get("bitrate") or bitrate_mbps)
                 req_width = spec.get("width")
                 req_width = int(req_width) if req_width is not None else None
+                width_effective = effective_encode_width(req_width)
                 req_monitor = max(0, int(spec.get("monitor") or 0))
                 direct_active = bool(spec.get("direct")) and p2p.connected
                 direct_high = pipeline_direct_cap_active(direct_active, req_bitrate)
@@ -5493,7 +5516,7 @@ async def run(
                     Fmp4Pipeline(
                         req_fps,
                         req_bitrate,
-                        req_width,
+                        width_effective,
                         req_monitor,
                         client_cursor=bool(spec.get("client_cursor")),
                         p2p_direct=direct_high,
@@ -5502,7 +5525,7 @@ async def run(
                     else CapturePipeline(
                         req_fps,
                         req_bitrate,
-                        req_width,
+                        width_effective,
                         req_monitor,
                         client_cursor=bool(spec.get("client_cursor")),
                         p2p_direct=direct_high,
@@ -6198,9 +6221,7 @@ async def run(
                 # 建立都带 rebuild=true 重发 8Mbps start，若把 p2p_direct 算进同参比较，
                 # 就会无意义拆掉正在 60 帧推流的管线，画面卡顿甚至触发 DXGI 重建超时。
                 direct_high = pipeline_direct_cap_active(direct_active, req_bitrate)
-                width_effective = (
-                    req_width if req_width is not None else int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
-                )
+                width_effective = effective_encode_width(req_width)
                 last_start_spec = {
                     "fps": req_fps,
                     "bitrate": req_bitrate,
@@ -6307,7 +6328,7 @@ async def run(
                         Fmp4Pipeline(
                             req_fps,
                             req_bitrate,
-                            req_width,
+                            width_effective,
                             req_monitor,
                             client_cursor=want_client_cursor,
                             p2p_direct=direct_high,
@@ -6316,7 +6337,7 @@ async def run(
                         else CapturePipeline(
                             req_fps,
                             req_bitrate,
-                            req_width,
+                            width_effective,
                             req_monitor,
                             client_cursor=want_client_cursor,
                             p2p_direct=direct_high,

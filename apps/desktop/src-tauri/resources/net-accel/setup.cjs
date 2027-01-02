@@ -751,11 +751,46 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
 // ---------- 主流程 ----------
 async function main() {
   fs.mkdirSync(DATA, { recursive: true })
-  const nodesFile = path.join(RES, 'nodes.json')
+  // 节点清单：优先用「自动更新」写进数据目录的最新名单 nodes-live.json（由 nodes-refresh.cjs
+  // 从免费公开源拉取并实测筛选），没有/不合法时回落安装包自带的 nodes.json。校验不通过绝不采用。
+  const bundledNodesFile = path.join(RES, 'nodes.json')
+  const liveNodesFile = path.join(DATA, 'nodes-live.json')
+  let nodesFile = bundledNodesFile
+  let nodesSource = 'bundled'
+  if (fs.existsSync(liveNodesFile)) {
+    try {
+      const live = JSON.parse(fs.readFileSync(liveNodesFile, 'utf8'))
+      const valid =
+        Array.isArray(live) &&
+        live.length > 0 &&
+        live.every(
+          (n) =>
+            n &&
+            typeof n === 'object' &&
+            typeof n.name === 'string' &&
+            n.name.startsWith('N') &&
+            typeof n.type === 'string' &&
+            typeof n.server === 'string' &&
+            n.server.length > 0 &&
+            Number.isFinite(Number(n.port)) &&
+            Number(n.port) > 0
+        )
+      if (valid) {
+        nodesFile = liveNodesFile
+        nodesSource = 'live'
+      } else {
+        log('WARN 数据目录里的自动更新节点名单不合法，本次沿用随包节点清单')
+      }
+    } catch {
+      log('WARN 数据目录里的自动更新节点名单读取失败，本次沿用随包节点清单')
+    }
+  }
   const tplFile = path.join(RES, 'warp_tpl.json')
   if (!fs.existsSync(nodesFile)) throw new Error('缺少节点清单 ' + nodesFile)
   if (!fs.existsSync(tplFile)) throw new Error('缺少 WARP 模板 ' + tplFile)
   const nodes = JSON.parse(fs.readFileSync(nodesFile, 'utf8'))
+  if (!Array.isArray(nodes) || nodes.length === 0) throw new Error('节点清单为空 ' + nodesFile)
+  log(`STEP 节点清单来源：${nodesSource === 'live' ? '自动更新名单 nodes-live.json' : '随包 nodes.json'}（${nodes.length} 个）`)
   const tpl = JSON.parse(fs.readFileSync(tplFile, 'utf8'))
 
   // 1) 证书（本机专属，存在即复用；叶子证书 15 天内到期或 CA 缺失则重签）
@@ -859,6 +894,7 @@ async function main() {
     ok: true,
     identities: ids.length,
     nodes: nodes.length,
+    nodesSource,
     slots: ports.length,
     accelPort: ACCEL_PORT,
     apiPort: API_PORT,

@@ -166,6 +166,11 @@ import { createSmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batche
 import type { SmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
 import type { ChatMessage, CompactBoundary, ContextLedger } from '@ihui/shared'
 import {
+  MODEL_CATEGORY_META,
+  isConversationalCategory,
+  normalizeCategory,
+} from '@ihui/shared/constants/model-catalog'
+import {
   applyStreamError,
   isErrorTurn,
   resendTargetText,
@@ -1886,6 +1891,32 @@ export function ChatScreen() {
       ...(baseHistory ?? (regenerateVersion ? visibleMessages : messages)),
       ...(userMsg ? [userMsg] : []),
     ]
+    // 2026-12-21 机主定档:非对话模型保留在目录里;聊天页选中后由发送侧明确说明,
+    // 不把 TTS/OCR/图像/视频模型发给聊天补全协议,不建会话、不调上游、不计费。
+    const selectedModelRow =
+      model === 'auto'
+        ? undefined
+        : models.find(
+            (m) =>
+              m.id === model ||
+              m.bare_model === model ||
+              m.routes?.some((r) => r.id === model || r.bare_model === model),
+          )
+    const selectedCategory = normalizeCategory(selectedModelRow?.category)
+    if (selectedModelRow && !isConversationalCategory(selectedCategory)) {
+      const categoryLabel = t(`chat.${MODEL_CATEGORY_META[selectedCategory].labelKey}`)
+      const noticeMsg: ChatMessage = {
+        ...aiMsg,
+        content: t('chat.nonChatModelNotice', { model, category: categoryLabel }),
+      }
+      if (regenerateVersion) {
+        setMessages((prev) => [...prev, noticeMsg])
+        setActiveVersionByRoot((prev) => ({ ...prev, [regenerateVersion.rootId]: noticeMsg.id }))
+      } else {
+        setMessages([...history, noticeMsg])
+      }
+      return
+    }
     if (regenerateVersion) {
       // 函数式追加：接在 retryFlowMessage 给族根补 siblingIndex=0 的 updater 之后，避免旧闭包覆盖根坐标。
       setMessages((prev) => [...prev, aiMsg])

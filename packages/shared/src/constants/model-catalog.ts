@@ -85,8 +85,8 @@ export function normalizeTier(value: string | undefined | null): ModelTier {
   return DEFAULT_MODEL_TIER
 }
 
-/** 是否对话类模型(聊天选择器默认展示的) */
-function isConversationalCategory(category: ModelUsageCategory): boolean {
+/** 是否对话类模型(聊天选择器默认展示的;false = TTS/ASR/图像/视频/OCR 等模态用途,发送侧需给出说明或专用结果) */
+export function isConversationalCategory(category: ModelUsageCategory): boolean {
   return MODEL_CATEGORY_META[category]?.conversational ?? true
 }
 

@@ -895,6 +895,7 @@
     "modelHistorySearch": "이전 모델 검색",
     "modelHistoryEmpty": "일치하는 모델이 없습니다",
     "modelCatalogEmpty": "검증된 사용 가능한 모델이 없습니다. 새로고침하여 다시 확인하세요.",
+    "nonChatModelNotice": "\"{model}\"은(는) {category} 모델이라 대화에서 직접 채팅할 수 없습니다. 해당 기능 페이지를 이용해 주세요. 이번 요청은 전송되지 않았으며 요금도 청구되지 않았습니다.",
     "modelCategoryChat": "대화·추론",
     "modelCategoryVision": "비전 이해",
     "modelCategoryEmbedding": "임베딩",

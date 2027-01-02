@@ -101,6 +101,10 @@ export interface NativeRemoteControlScreenProps {
   renderView: (props: NativeRemoteControlViewRenderProps) => ReactNode
   /** 注入端内原生 HUD 浮层（安全区、剪贴板等平台能力留在宿主）。 */
   renderHud: (props: NativeRemoteControlHudRenderProps) => ReactNode
+  /** 原生建连/流异常时上报本次使用的 WS 基址，宿主可据此把失效直连短时熔断回主入口。 */
+  onConnectionError?: (wsBaseUsed: string) => void
+  /** 原生流恢复/进入播放时上报本次使用的 WS 基址。 */
+  onConnectionHealthy?: (wsBaseUsed: string) => void
 }
 
 function viewerWsBase(wsBaseUrl: string): string {
@@ -113,6 +117,8 @@ export function NativeRemoteControlScreen({
   focused = true,
   onOpenWebFallback,
   onExit,
+  onConnectionError,
+  onConnectionHealthy,
   renderView,
   renderHud,
 }: NativeRemoteControlScreenProps) {
@@ -149,6 +155,7 @@ export function NativeRemoteControlScreen({
   )
   const streamingSinceRef = useRef(0)
   const bitrateEvalAtRef = useRef(0)
+  const wsBaseUsedRef = useRef('')
 
   const applyQuality = useCallback((key: NativeQualityKey) => {
     // 重复点当前已选档位不重建编码管线、也不把 ABR 已收下来的码率重置回最高。
@@ -205,6 +212,7 @@ export function NativeRemoteControlScreen({
           return
         }
         const wsBase = typeof wsBaseUrl === 'function' ? wsBaseUrl() : wsBaseUrl
+        wsBaseUsedRef.current = wsBase
         const url =
           `${viewerWsBase(wsBase)}/ws/remote?role=viewer` +
           `&token=${encodeURIComponent(ticket)}` +
@@ -270,6 +278,7 @@ export function NativeRemoteControlScreen({
       const next = event.nativeEvent
       if (next.state === 'error') {
         streamingSinceRef.current = 0
+        onConnectionError?.(wsBaseUsedRef.current)
         setStats((prev) => ({ ...prev, state: 'error', fps: 0 }))
         // 同一次故障可能从 WS/看门狗先后上报多条 error：已排重连时不再重复计 ABR 失败样本。
         if (!retryTimerRef.current) {
@@ -281,6 +290,7 @@ export function NativeRemoteControlScreen({
       if (next.state === 'idle') return
       if (next.state === 'streaming') {
         retryAttemptRef.current = 0
+        onConnectionHealthy?.(wsBaseUsedRef.current)
         // 断流后看门狗已排了重连定时器，但被控端晚到的画面可能先恢复：撤销定时器，别把好流拆掉重连。
         if (retryTimerRef.current) {
           clearTimeout(retryTimerRef.current)
@@ -291,7 +301,7 @@ export function NativeRemoteControlScreen({
       }
       setStats(next)
     },
-    [evaluateFailedAttempt, scheduleRetry],
+    [evaluateFailedAttempt, onConnectionError, onConnectionHealthy, scheduleRetry],
   )
 
   // ABR 独立按 1 秒采样：原生统计只在 fps/延迟变化时上报，网络跌到某个低帧后读数可能保持不变，

@@ -9,7 +9,7 @@ import { useCallback, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { NativeRemoteControlHud } from '../components/remote/NativeRemoteControlHud'
 import { NativeRemoteControlView } from '../components/remote/NativeRemoteControlView'
-import { resolveNativeRemoteWsBase } from '../lib/direct-ws'
+import { reportNativeRemoteWsFailure, resolveNativeRemoteWsBase } from '../lib/direct-ws'
 import { lockRemoteLandscape, restorePortraitOrientation } from '../lib/remote-orientation'
 import { tokens } from '../theme/active-tokens'
 
@@ -52,6 +52,7 @@ export function NativeRemoteControlScreen({
       <SharedNativeRemoteControlScreen
         deviceId={deviceId}
         wsBaseUrl={resolveNativeRemoteWsBase}
+        onConnectionError={reportNativeRemoteWsFailure}
         focused={focused}
         onOpenWebFallback={onOpenWebFallback}
         onExit={handleExit}

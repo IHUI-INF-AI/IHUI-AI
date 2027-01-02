@@ -105,6 +105,26 @@ const HISTORY_LABELS: Record<Locale, string> = {
   ko: '이전 모델',
 }
 
+/** 聊天页选中非对话模型(2026-12-21 机主定档保留在目录里)后的明确说明 */
+const NON_CHAT_MODEL_NOTICE: Record<Locale, string> = {
+  'zh-CN': '「{model}」属于{category}模型，不能在对话里直接聊天；请使用对应的功能页。本轮没有发送请求，也不会计费。',
+  'zh-TW': '「{model}」屬於{category}模型，不能在對話裡直接聊天；請使用對應的功能頁。本輪沒有發送請求，也不會計費。',
+  en: '"{model}" is a {category} model and cannot chat in the conversation. Please use the matching feature page. Nothing was sent and no charge was incurred.',
+  ja: '「{model}」は{category}モデルのため、会話では直接チャットできません。対応する機能ページをご利用ください。今回はリクエストを送信しておらず、課金も発生しません。',
+  ko: '"{model}"은(는) {category} 모델이라 대화에서 직접 채팅할 수 없습니다. 해당 기능 페이지를 이용해 주세요. 이번 요청은 전송되지 않았으며 요금도 청구되지 않았습니다.',
+}
+
+/** 非对话模型在聊天页被选中后的本地说明(不发起上游请求、不计费) */
+export function nonChatModelNotice(
+  locale: Locale,
+  model: string,
+  category: ModelUsageCategory,
+): string {
+  const categoryLabel = CATEGORY_LABELS[locale]?.[category] ?? CATEGORY_LABELS['zh-CN'][category]
+  const template = NON_CHAT_MODEL_NOTICE[locale] ?? NON_CHAT_MODEL_NOTICE['zh-CN']
+  return template.replace('{model}', model).replace('{category}', categoryLabel)
+}
+
 /**
  * 折叠区开合状态文案。
  * 项目守门(11h)禁止在 UI 图标位使用 emoji / 符号字符,小程序端也没有
@@ -140,6 +160,11 @@ interface ModelCatalogSplit<M> {
   archived: ModelCategoryGroup<M>[]
   /** 折叠区模型总数 */
   archivedCount: number
+}
+
+/** 是否实测健康:与 Web 选择器同口径,只有 health_status 明确为 healthy 才放行;缺失/unknown/pending/down 一律不展示 */
+export function isHealthyCatalogModel(model: { health_status?: string }): boolean {
+  return model.health_status === 'healthy'
 }
 
 /** 用途分类文案 */
@@ -184,9 +209,8 @@ export function splitModelCatalog<M extends LlmModel>(models: M[]): ModelCatalog
   const primary: M[] = []
 
   for (const model of models) {
-    // 防御过滤：服务端已只下发 healthy，但旧缓存/旧包可能带非 healthy 字段，显式不可用的一律不展示。
-    const health = (model as { health_status?: string }).health_status
-    if (health && health !== 'healthy') continue
+    // 只认实测 healthy:旧缓存/旧包/缺字段一律不展示,与 Web 选择器同一口径。
+    if (!isHealthyCatalogModel(model as { health_status?: string })) continue
     const category = categoryOf(model)
     // 2026-11-21 追加第三判据:图像/视频里没有接通生成通道的(非 agnes 前缀)不展示
     if (isSelectableChatModel(category, tierOf(model), model.id)) primary.push(model)

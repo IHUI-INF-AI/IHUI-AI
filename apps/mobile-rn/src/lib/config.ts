@@ -130,12 +130,13 @@ export const DIRECT_API_BASE_URL =
         : ''
 
 /**
- * 原生远控（OkHttp/MediaCodec）公网中继专用直连通道（2027-01-02）：
- * fast.aizhs.top:8444 由 Caddy 直接在 Go 进程内把 /ws/remote* 反代到 API 路由 127.0.0.1:8802，
- * 不经过带大堆缓存/预热/GC 的公网边缘 Node（实测边缘每 30~60 秒停顿 0.3~1.0 秒会让手机收包断流再突发补帧）。
- * 仅在已启用国内直连传输（DIRECT_API_BASE_URL 非空）时启用；未启用时回落稳定主入口。
+ * 原生远控（OkHttp/MediaCodec）公网中继专用直连通道（2027-01-02 修）：
+ * 统一走公网可达的 TLS 入口 fast.aizhs.top:8443（/ws/remote* 由边缘直连 API 路由 8802，
+ * 远控活跃期间边缘会暂停预热与整堆 GC）。
+ * 注意：本机 Caddy 的 8444 TCP 只做内网/HTTP3 使用，光猫对外只放行 8443 TCP 与 8444 UDP；
+ * 手机蜂窝网络连 8444 TCP 会直接超时并卡在「正在连接电脑…」，禁止再把 8444 TCP 当公网通道。
  */
-export const DIRECT_REMOTE_WS_BASE_URL = DIRECT_API_BASE_URL ? 'wss://fast.aizhs.top:8444' : ''
+export const DIRECT_REMOTE_WS_BASE_URL = DIRECT_API_BASE_URL
 
 const ENV_DIRECT_WEB_BASE_URL = process.env.EXPO_PUBLIC_WEB_DIRECT_BASE_URL
 export const DIRECT_WEB_BASE_URL =
