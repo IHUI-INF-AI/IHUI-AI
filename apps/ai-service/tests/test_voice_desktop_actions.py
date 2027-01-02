@@ -10001,7 +10001,10 @@ def test_batch140_wheel_window_keyboard_clipboard_media_spoken_variants() -> Non
     ):
         parsed = window(text)
         assert parsed is not None and parsed[0] == expected, text
-    assert window("把窗口移到副屏") is None
+    assert window("把窗口移到副屏") == (
+        {"action": "move_window", "displayRole": "secondary"},
+        "好了，把窗口移到副屏了。",
+    )
 
     keyboard = voice_desktop_actions._keyboard_shortcut_goal
     assert keyboard("关掉当前网页") == (
@@ -10138,6 +10141,227 @@ def test_batch140_run_desktop_goal_spoken_window_and_switch_execute(monkeypatch)
         "action": "keyboard_hotkey",
         "keys": ["Alt", "Shift", "Tab"],
     }
+
+
+def test_batch141_control_hold_drag_and_click_spoken_variants() -> None:
+    """“按住…拖到…”优先走拖拽,拖放动词与“点下/按下”点击不再截出怪目标。"""
+    request = voice_desktop_actions._control_action_request
+    for text in (
+        "按住保存按钮拖到取消按钮",
+        "按住鼠标左键拖动保存按钮到取消按钮",
+        "用鼠标把保存按钮拖到取消按钮",
+        "拖放保存按钮到取消按钮",
+        "拖一下保存按钮到取消按钮",
+    ):
+        assert request(text) == {
+            "kind": "drag_label",
+            "from": "保存按钮",
+            "to": "取消按钮",
+        }, text
+    assert request("把保存按钮拖到取消按钮上") == {
+        "kind": "drag_label",
+        "from": "保存按钮",
+        "to": "取消按钮上",
+    }
+    for verb in ("点下", "按下"):
+        assert request(f"{verb}保存按钮") == {
+            "kind": "click_label",
+            "target": "保存按钮",
+            "button": "left",
+            "count": 1,
+        }, verb
+    assert request("点一下那个保存按钮") == {
+        "kind": "click_label",
+        "target": "那个保存按钮",
+        "button": "left",
+        "count": 1,
+    }
+    assert request("拖动窗口到右边屏幕") is None
+    assert request("拖动鼠标到保存按钮") is None
+
+
+def test_batch141_spoken_variants_wheel_window_keyboard_clipboard_media_app_relative() -> None:
+    """滚轮滑推拨、窗口副屏/居右/平移/收起、键盘网页别名、剪贴板写进、媒体与相对鼠标补全。"""
+    wheel = voice_desktop_actions._mouse_wheel_goal
+    assert wheel("页面往下滑三格") == (0, -3, "下", 3)
+    assert wheel("往下拨两格") == (0, -2, "下", 2)
+    assert wheel("把页面往下推三格") == (0, -3, "下", 3)
+    assert wheel("把页面往上滑一下") == (0, 1, "上", 1)
+    assert wheel("往下翻一页") is None
+
+    window = voice_desktop_actions._window_move_goal
+    for text in (
+        "把窗口移到副屏",
+        "窗口移到副屏幕",
+        "把窗口移到副显示器",
+        "把窗口移到另一块屏",
+        "把窗口移到另一个屏幕",
+    ):
+        assert window(text) == (
+            {"action": "move_window", "displayRole": "secondary"},
+            "好了，把窗口移到副屏了。",
+        ), text
+    assert window("把窗口移到主屏") == (
+        {"action": "move_window", "monitor": "primary"},
+        "好了，把窗口移到主屏了。",
+    )
+    assert window("把窗口移到第二块屏幕") == (
+        {"action": "move_window", "displayIndex": 1},
+        "好了，把窗口移到第2块屏了。",
+    )
+    assert window("窗口居右") == (
+        {"action": "move_window", "anchor": "right"},
+        "好了，把窗口靠右了。",
+    )
+    assert window("把窗口向左平移100像素") == (
+        {"action": "move_window", "dx": -100, "dy": 0},
+        "好了，把窗口往左移了100像素。",
+    )
+    assert window("收起所有窗口") == (
+        {"action": "show_desktop"},
+        "好了，回到桌面了。",
+    )
+
+    keyboard = voice_desktop_actions._keyboard_shortcut_goal
+    for text in ("关闭这个网页", "关闭当前网页"):
+        assert keyboard(text) == (
+            {"action": "keyboard_hotkey", "keys": ["Ctrl", "W"]},
+            "好了，关闭当前页面了。",
+        ), text
+    for text in ("打开浏览器历史记录", "看看历史记录"):
+        assert keyboard(text) == (
+            {"action": "keyboard_hotkey", "keys": ["Ctrl", "H"]},
+            "好了，打开历史记录了。",
+        ), text
+    assert keyboard("打开下载页") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "J"]},
+        "好了，打开下载内容了。",
+    )
+    for text in ("输入回车", "敲回车"):
+        assert keyboard(text) == (
+            {"action": "keyboard_press", "key": "Enter"},
+            "好了，按了回车。",
+        ), text
+
+    clipboard = voice_desktop_actions._clipboard_goal
+    for text in ("把你好写进剪贴板", "把你好存入剪贴板"):
+        assert clipboard(text) == (
+            {"action": "clipboard_set", "content": "你好"},
+            "好了，复制到剪贴板了。",
+        ), text
+    assert clipboard("剪贴板是什么") is None
+
+    media = voice_desktop_actions._media_key_goal
+    for text, key in (
+        ("调大一点音量", "VolumeUp"),
+        ("降低一点音量", "VolumeDown"),
+        ("声音关掉", "VolumeMute"),
+        ("切到下一曲", "MediaNextTrack"),
+        ("换下一曲", "MediaNextTrack"),
+        ("回到上一首", "MediaPrevTrack"),
+        ("继续播放音乐", "MediaPlayPause"),
+    ):
+        parsed = media(text)
+        assert parsed is not None and parsed[0] == {
+            "action": "keyboard_press",
+            "key": key,
+        }, text
+    for text in ("暂停一下", "播放音乐", "停止播放", "音量调到最大", "别静音", "不要调小音量"):
+        assert media(text) is None, text
+
+    app = voice_desktop_actions._app_focus_goal
+    assert app("打开一下记事本") == (
+        {"action": "launch_app", "name": "记事本"},
+        "好了，打开记事本了。",
+    )
+    assert app("把微信窗口切到前台") == (
+        {"action": "activate_window", "window": "微信"},
+        "好了，切到微信了。",
+    )
+    assert app("把当前窗口切到前台") is None
+    assert app("打开微信") is None
+    assert app("打开 Chrome") is None
+
+    relative = voice_desktop_actions._mouse_relative_move
+    assert relative("鼠标向右平移50像素") == (50, 0, "右", True)
+    assert relative("鼠标向右移动2厘米") is None
+    assert relative("鼠标往左移两下") is None
+
+
+def test_batch141_window_secondary_display_resolves_layout(monkeypatch) -> None:
+    """窗口移到副屏先读布局找非主屏下标再执行;单屏不动并说人话,主屏不在 0 号也能找准。"""
+    from app.services import mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workX": 0,
+        "workY": 0,
+        "workWidth": 2560,
+        "workHeight": 1400,
+    }
+    secondary = {
+        "index": 1,
+        "primary": False,
+        "x": 2560,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "workX": 2560,
+        "workY": 0,
+        "workWidth": 1920,
+        "workHeight": 1040,
+    }
+    current_layout: dict = {}
+    actions: list[dict] = []
+    observe_arguments: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def fake_observe(arguments: dict) -> dict:
+        observe_arguments.append(dict(arguments))
+        return {"ok": True, "result": {"data": dict(current_layout)}}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("窗口移副屏应读布局并复用 move_window,不应截屏或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+
+    current_layout = {"display": primary, "displays": [primary, secondary]}
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口移到副屏", user_id=_USER)
+    )
+    assert reply == "好了，把窗口移到副屏了。"
+    assert actions == [{"action": "move_window", "displayIndex": 1}]
+    assert observe_arguments[-1].get("includeWindow") is False
+
+    actions.clear()
+    current_layout = {"display": primary, "displays": [primary]}
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口移到副屏", user_id=_USER)
+    )
+    assert reply == "当前只读到一块屏幕，没找到副屏，窗口先没动。"
+    assert actions == []
+
+    secondary_first = {**secondary, "index": 0}
+    primary_second = {**primary, "index": 1}
+    current_layout = {
+        "display": primary_second,
+        "displays": [secondary_first, primary_second],
+    }
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把窗口移到副屏", user_id=_USER)
+    )
+    assert reply == "好了，把窗口移到副屏了。"
+    assert actions == [{"action": "move_window", "displayIndex": 0}]
 
 
 
