@@ -144,10 +144,10 @@ function decodeDelimitedText(bytes: Uint8Array): string {
 
 export type SpreadsheetXlsxModule = typeof XlsxTypes
 
-/** SheetJS 读 ODS 时把 `[$目标.A1]` 留成 `[目标.A1]`，还原为界面统一的 `目标!A1` 公式引用。 */
+/** SheetJS 读 ODS 时把 `[$目标.A1]` / `[$'我的 表'.A1]` 留成 `[目标.A1]` / `['我的 表'.A1]`，还原为界面统一的 `目标!A1` / `'我的 表'!A1`。 */
 function normalizeOdsFormulaText(formula: string): string {
   return formula.replace(
-    /\[\$?([^\[\].]+?)\.(\$?[A-Za-z]{1,3}\$?\d+)(?::\.(\$?[A-Za-z]{1,3}\$?\d+))?\]/g,
+    /\[\$?('(?:[^']|'')+'|[^\[\].]+?)\.(\$?[A-Za-z]{1,3}\$?\d+)(?::\.(\$?[A-Za-z]{1,3}\$?\d+))?\]/g,
     (_match, sheet: string, start: string, end: string | undefined) =>
       `${sheet}!${start}${end ? `:${end}` : ''}`,
   )

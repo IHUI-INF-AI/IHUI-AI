@@ -10,7 +10,7 @@
  * 数字格式）、列宽行高、行列表样式与自动样式定义，避免 SheetJS 社区版整本重写时把 ODS 样式全部清空。
  *
  * 边界（命中即返回 null，由调用方回退到 SheetJS 全量重写：数据/结构正确，样式不保留）：
- *  - 复杂 OpenFormula 语法（带空格/特殊字符的工作表名、数组常量、命名区域等不在本通道内实现，仅支持普通/跨表单元格与区域引用、常见运算符函数）；
+ *  - 复杂 OpenFormula 语法（数组常量、命名区域或含引号/方括号等极特殊字符的工作表名不在本通道内实现；普通/跨表单元格与区域引用、带空格/连字符等工作表名及常见运算符函数已支持）；
  *  - 编辑被合并覆盖的单元格（普通合并区域的新增/取消/重建已支持原地写回并保留左上角样式）；
  *  - content.xml 无法解析、或目标工作表不存在。
  * xls（BIFF8）由 ./xls-style-writeback 复用同一载荷原地修补 Workbook 流；本文件只处理 ODS。
@@ -203,10 +203,11 @@ function excelFormulaToOpenFormula(value: string): string | null {
       const sheetRef = body.slice(index).match(SHEET_REF)
       if (sheetRef && refBoundaryAfter(body, index + sheetRef[0].length)) {
         const sheetName = (sheetRef[1] ? sheetRef[1].replace(/''/g, "'") : sheetRef[2]!).trim()
-        if (!/^[A-Za-z0-9_\u4e00-\u9fff]+$/.test(sheetName)) return null
+        if (!sheetName || /['\[\]!$:;,."]/.test(sheetName)) return null
+        const encodedSheet = /^[A-Za-z0-9_\u4e00-\u9fff]+$/.test(sheetName) ? sheetName : `'${sheetName}'`
         const start = normalizeRef(sheetRef[3]!)
         const end = sheetRef[4] ? `:.${normalizeRef(sheetRef[4])}` : ''
-        out += `[$${sheetName}.${start}${end}]`
+        out += `[$${encodedSheet}.${start}${end}]`
         index += sheetRef[0].length
         continue
       }

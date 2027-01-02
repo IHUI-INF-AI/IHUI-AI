@@ -114,12 +114,14 @@ describe('ods/xls 写回样式保留', () => {
     expect(sharedBook.Sheets['数据']?.['C2']?.f).toBe('SUM(A2:B2)')
     expect(await readOdsContent(shared!)).toContain('table:formula="of:=SUM([.A2:.B2])"')
 
-    const targetSheet = `<table:table table:name="目标"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="7"><text:p>7</text:p></table:table-cell></table:table-row></table:table>`
+    const targetSheet = `<table:table table:name="目标"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="7"><text:p>7</text:p></table:table-cell></table:table-row></table:table><table:table table:name="明细 表"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="9"><text:p>9</text:p></table:table-cell></table:table-row><table:table-row><table:table-cell office:value-type="float" office:value="10"><text:p>10</text:p></table:table-cell></table:table-row></table:table>`
     const cross = await patchSheetJsWorkbook(await makeStyledOds(targetSheet), 'ods', {
       structure: { rename: [], add: [], delete: [] },
       cells: [
         { sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=目标!A1+1' } },
         { sheet: '数据', ref: 'A2', input: { kind: 'formula', value: '=SUM(目标!A1:A2)' } },
+        { sheet: '数据', ref: 'B1', input: { kind: 'formula', value: "='明细 表'!A1+1" } },
+        { sheet: '数据', ref: 'C1', input: { kind: 'formula', value: "=SUM('明细 表'!A1:A2)" } },
       ],
       merges: [],
     })
@@ -127,16 +129,20 @@ describe('ods/xls 写回样式保留', () => {
     const crossContent = await readOdsContent(cross!)
     expect(crossContent).toContain('table:formula="of:=[$目标.A1]+1"')
     expect(crossContent).toContain('table:formula="of:=SUM([$目标.A1:.A2])"')
+    expect(crossContent).toContain(`table:formula="of:=[$'明细 表'.A1]+1"`)
+    expect(crossContent).toContain(`table:formula="of:=SUM([$'明细 表'.A1:.A2])"`)
     expect(crossContent).toContain('#ff0000')
     expect(crossContent).toContain('fo:font-weight="bold"')
     const crossBook = await readSpreadsheetWorkbook(cross!, 'ods')
     expect(crossBook.Sheets['数据']?.['C2']?.f).toBe('目标!A1+1')
     expect(crossBook.Sheets['数据']?.['A2']?.f).toBe('SUM(目标!A1:A2)')
+    expect(crossBook.Sheets['数据']?.['B1']?.f).toBe("'明细 表'!A1+1")
+    expect(crossBook.Sheets['数据']?.['C1']?.f).toBe("SUM('明细 表'!A1:A2)")
 
-    // 边界说明：带空格/特殊字符的工作表名等复杂公式无法原地转换，退回 SheetJS 全量重写，原样式定义不保留
+    // 边界说明：数组常量等不支持语法回退 SheetJS 全量重写，原样式定义不保留
     const fallback = await patchSheetJsWorkbook(original, 'ods', {
       structure: { rename: [], add: [], delete: [] },
-      cells: [{ sheet: '数据', ref: 'C2', input: { kind: 'formula', value: "='其他 表'!A1" } }],
+      cells: [{ sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=SUM([1,2])' } }],
       merges: [],
     })
     expect(fallback).not.toBeNull()
