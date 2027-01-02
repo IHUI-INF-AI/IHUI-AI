@@ -1129,6 +1129,32 @@ const PUBLIC_AI_URL = (process.env.IHUI_PUBLIC_AI_URL || 'https://ai.aizhs.top')
 const GITHUB_API_REPO = 'IHUI-INF-AI/IHUI-AI'
 const GITHUB_HEADERS = { 'user-agent': 'ihui-release-board', accept: 'application/vnd.github+json' }
 
+async function collectAndroidSite() {
+  const base = { id: 'android-site', category: 'android', name: '官网安卓安装包（直下）' }
+  try {
+    const r = await fetchOwnPublic(
+      `${PUBLIC_SITE_URL}/downloads/mobile/ihui-ai-latest.apk.redirect.json`,
+      { headers: { accept: 'application/json', 'cache-control': 'no-cache' } },
+      20000,
+    )
+    if (!r.ok) return unjudged(base, `官网安装包指针返回 HTTP ${r.status}`)
+    const j = await r.json()
+    const version = String(j?.version || '').trim()
+    if (!/^\d+\.\d+\.\d+/.test(version)) return unjudged(base, '官网安装包指针未返回合法版本号')
+    const vc = j?.versionCode ? ` · versionCode=${j.versionCode}` : ''
+    const size = Number(j?.size) > 0 ? ` · ${(Number(j.size) / 1048576).toFixed(1)} MB` : ''
+    const file = String(j?.url || '').split('/').pop() || '—'
+    return makeChannel({
+      ...base,
+      version,
+      status: 'online',
+      detail: `官网直下安装包 v${version}${vc}${size}（${file}）`,
+    })
+  } catch (e) {
+    return unjudged(base, `官网安装包指针请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
 async function collectDesktop() {
   const base = { id: 'desktop', category: 'ios', name: '桌面端（自动更新源）' }
   try {
@@ -1231,6 +1257,11 @@ async function collectPublicAi() {
   }
 }
 
+async function collectMigrate() {
+  const base = { id: 'migrate', category: 'ios', name: '迁移工具（Docker 镜像）' }
+  return unjudged(base, '内部迁移工具镜像随 v* 版本标签构建到 GHCR，无公开版本回读接口，不猜测是否已发布')
+}
+
 async function collectExtension() {
   const base = { id: 'extension', category: 'ios', name: '浏览器扩展（Chrome Web Store）' }
   return unjudged(base, 'Chrome Web Store 仅提供后台上传，未接入发布凭据与实时回读接口，不猜测是否已上架')
@@ -1326,6 +1357,93 @@ async function collectSdkGo() {
     })
   } catch (e) {
     return unjudged(base, `GitHub 标签接口请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectCliWinget() {
+  const base = { id: 'cli-winget', category: 'ios', name: 'CLI 分发 · winget' }
+  try {
+    const r = await fetchWithTimeout(
+      'https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/i/IHUI/IHUI',
+      { headers: GITHUB_HEADERS },
+      15000,
+    )
+    if (r.status === 404) {
+      return makeChannel({ ...base, version: null, status: 'blocked', detail: '尚未发布：微软 winget-pkgs 公开清单未找到 IHUI.IHUI（返回 404）' })
+    }
+    if (!r.ok) return unjudged(base, `winget-pkgs 清单接口返回 HTTP ${r.status}`)
+    const list = await r.json()
+    const versions = Array.isArray(list) ? list.map((x) => String(x?.name || '')).filter((v) => /^\d+\.\d+\.\d+$/.test(v)) : []
+    if (versions.length === 0) return unjudged(base, 'winget-pkgs 返回目录但未解析到版本目录')
+    const version = versions.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop()
+    return makeChannel({ ...base, version, status: 'online', detail: `winget-pkgs 公开清单已发布 v${version}` })
+  } catch (e) {
+    return unjudged(base, `winget-pkgs 清单请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectCliScoop() {
+  const base = { id: 'cli-scoop', category: 'ios', name: 'CLI 分发 · Scoop' }
+  try {
+    const r = await fetchWithTimeout(
+      'https://raw.githubusercontent.com/ScoopInstaller/Main/master/bucket/ihui.json',
+      { headers: { 'user-agent': 'ihui-release-board', accept: 'application/json' } },
+      15000,
+    )
+    if (r.status === 404) {
+      return makeChannel({ ...base, version: null, status: 'blocked', detail: '尚未发布：Scoop 官方主桶未找到 ihui.json（返回 404）' })
+    }
+    if (!r.ok) return unjudged(base, `Scoop 主桶清单返回 HTTP ${r.status}`)
+    const j = await r.json()
+    const version = String(j?.version || '').trim()
+    if (!/^\d+\.\d+\.\d+/.test(version)) return unjudged(base, 'Scoop 清单未返回合法版本号')
+    return makeChannel({ ...base, version, status: 'online', detail: `Scoop 官方主桶已发布 v${version}` })
+  } catch (e) {
+    return unjudged(base, `Scoop 主桶清单请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectCliHomebrew() {
+  const base = { id: 'cli-homebrew', category: 'ios', name: 'CLI 分发 · Homebrew' }
+  try {
+    const r = await fetchWithTimeout(
+      'https://formulae.brew.sh/api/formula/ihui.json',
+      { headers: { 'user-agent': 'ihui-release-board', accept: 'application/json' } },
+      15000,
+    )
+    if (r.status === 404) {
+      return makeChannel({ ...base, version: null, status: 'blocked', detail: '尚未发布：Homebrew 官方 formula 未找到 ihui（返回 404）' })
+    }
+    if (!r.ok) return unjudged(base, `Homebrew formula 接口返回 HTTP ${r.status}`)
+    const j = await r.json()
+    const version = String(j?.versions?.stable || j?.version || '').trim()
+    if (!/^\d+\.\d+\.\d+/.test(version)) return unjudged(base, 'Homebrew formula 未返回合法版本号')
+    return makeChannel({ ...base, version, status: 'online', detail: `Homebrew 官方 formula 已发布 v${version}` })
+  } catch (e) {
+    return unjudged(base, `Homebrew formula 请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectCliSnap() {
+  const base = { id: 'cli-snap', category: 'ios', name: 'CLI 分发 · Snap' }
+  try {
+    const r = await fetchWithTimeout(
+      'https://api.snapcraft.io/v2/snaps/info/ihui',
+      { headers: { 'user-agent': 'ihui-release-board', accept: 'application/json', 'Snap-Device-Series': '16' } },
+      15000,
+    )
+    if (r.status === 404) {
+      return makeChannel({ ...base, version: null, status: 'blocked', detail: '尚未发布：Snapcraft 商店未找到 ihui（返回 404）' })
+    }
+    if (!r.ok) return unjudged(base, `Snapcraft 商店接口返回 HTTP ${r.status}`)
+    const j = await r.json()
+    const channels = Array.isArray(j?.['channel-map']) ? j['channel-map'] : []
+    const stable = channels.find((x) => x?.channel?.track === 'latest' && x?.channel?.risk === 'stable') || channels[0]
+    const version = String(stable?.version || '').trim()
+    if (!/^\d+\.\d+\.\d+/.test(version)) return unjudged(base, 'Snapcraft 返回结果未解析到版本号')
+    return makeChannel({ ...base, version, status: 'online', detail: `Snapcraft 商店已发布 v${version}` })
+  } catch (e) {
+    return unjudged(base, `Snapcraft 商店请求失败：${e instanceof Error ? e.message : String(e)}`)
   }
 }
 
@@ -1493,12 +1611,18 @@ async function collectAll() {
   const fallbackBase = (id) =>
     ({
       harmony: { id, category: 'harmony', name: '华为应用市场（鸿蒙）' },
+      'android-site': { id, category: 'android', name: '官网安卓安装包（直下）' },
       desktop: { id, category: 'ios', name: '桌面端（自动更新源）' },
       web: { id, category: 'ios', name: '网页版（生产站点）' },
       api: { id, category: 'ios', name: '接口服务（API）' },
       'ai-service': { id, category: 'ios', name: 'AI 服务' },
+      migrate: { id, category: 'ios', name: '迁移工具（Docker 镜像）' },
       extension: { id, category: 'ios', name: '浏览器扩展（Chrome Web Store）' },
       cli: { id, category: 'ios', name: '命令行工具 CLI（npm + 二进制）' },
+      'cli-winget': { id, category: 'ios', name: 'CLI 分发 · winget' },
+      'cli-scoop': { id, category: 'ios', name: 'CLI 分发 · Scoop' },
+      'cli-homebrew': { id, category: 'ios', name: 'CLI 分发 · Homebrew' },
+      'cli-snap': { id, category: 'ios', name: 'CLI 分发 · Snap' },
       'sdk-npm': { id, category: 'ios', name: 'TS SDK（npm）' },
       'sdk-go': { id, category: 'ios', name: 'Go SDK' },
       'sdk-pypi': { id, category: 'ios', name: 'Python SDK（PyPI）' },
@@ -1518,12 +1642,18 @@ async function collectAll() {
     ['alipay-miniapp', () => collectAlipayMiniapp(sessions)],
     ['douyin-miniapp', () => collectDouyinMiniapp(sessions)],
     ['kuaishou-miniapp', () => collectKuaishouMiniapp(sessions)],
+    ['android-site', collectAndroidSite],
     ['desktop', collectDesktop],
     ['web', collectPublicWeb],
     ['api', collectPublicApi],
     ['ai-service', collectPublicAi],
+    ['migrate', collectMigrate],
     ['extension', collectExtension],
     ['cli', collectCli],
+    ['cli-winget', collectCliWinget],
+    ['cli-scoop', collectCliScoop],
+    ['cli-homebrew', collectCliHomebrew],
+    ['cli-snap', collectCliSnap],
     ['sdk-npm', collectSdkNpm],
     ['sdk-go', collectSdkGo],
     ['sdk-pypi', collectSdkPypi],
