@@ -90,7 +90,11 @@ import {
   terminalVerdictOf,
   terminalVerdictSnapshotOf,
   shouldReviveTerminal,
+  isAutoUnschedulableRow,
+  unschedulableSourceOf,
+  UNSCHEDULABLE_SOURCE_KEY,
   type RevivalEvidenceRow,
+  type UnschedulableSource,
 } from './relay-credential-revival.js'
 import { RELAY_PROVIDERS } from './relay-account-format.js'
 import {
@@ -1105,18 +1109,10 @@ export function revivableCandidatesOf<
  * `'manual'`,巡检自动摘除写 `'auto'`。历史行没有标记,按「未达自动摘除失败阈值」
  * 反推为人工 —— 自动摘除必然累计到 REFRESH_FAILURE_LIMIT。
  */
-export const UNSCHEDULABLE_SOURCE_KEY = 'unschedulableSource'
-export type UnschedulableSource = 'manual' | 'auto'
-
-/** 读来源标记:只认两个合法字面量;缺失/坏形态 ⇒ null(不宽松转换)。 */
-export function unschedulableSourceOf(row: {
-  extraMetadata?: unknown
-}): UnschedulableSource | null {
-  const meta = row.extraMetadata
-  if (meta === null || typeof meta !== 'object' || Array.isArray(meta)) return null
-  const raw = (meta as Record<string, unknown>)[UNSCHEDULABLE_SOURCE_KEY]
-  return raw === 'manual' || raw === 'auto' ? raw : null
-}
+// 摘除来源判据单源在 relay-credential-revival(凭证回写也要用同一份);
+// 这里保留同名再导出,历史调用方与测试的导入面不变。
+export { UNSCHEDULABLE_SOURCE_KEY, unschedulableSourceOf }
+export type { UnschedulableSource }
 
 /**
  * 这枚号的摘除是不是人工做的(唯一判据)。
@@ -1127,11 +1123,7 @@ export function isManuallyUnschedulable(row: {
   refreshFailureCount?: number | null
   extraMetadata?: unknown
 }): boolean {
-  if (row.tempUnschedulable !== true) return false
-  const source = unschedulableSourceOf(row)
-  if (source === 'manual') return true
-  if (source === 'auto') return false
-  return (row.refreshFailureCount ?? 0) < REFRESH_FAILURE_LIMIT
+  return row.tempUnschedulable === true && !isAutoUnschedulableRow(row, REFRESH_FAILURE_LIMIT)
 }
 
 /**

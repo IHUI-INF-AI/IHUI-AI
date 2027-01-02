@@ -100,6 +100,38 @@ export function shouldReviveTerminal(row: RevivalEvidenceRow | null | undefined)
   return terminalVerdictOf(row) !== null && hasFreshCredentials(row)
 }
 
+export const UNSCHEDULABLE_SOURCE_KEY = 'unschedulableSource'
+export type UnschedulableSource = 'manual' | 'auto'
+
+/** 读来源标记:只认两个合法字面量;缺失/坏形态 ⇒ null(不宽松转换)。 */
+export function unschedulableSourceOf(row: {
+  extraMetadata?: unknown
+}): UnschedulableSource | null {
+  const meta = row.extraMetadata
+  if (meta === null || typeof meta !== 'object' || Array.isArray(meta)) return null
+  const raw = (meta as Record<string, unknown>)[UNSCHEDULABLE_SOURCE_KEY]
+  return raw === 'manual' || raw === 'auto' ? raw : null
+}
+
+/**
+ * 自动摘除判据(人工摘除的反面):显式 auto,或缺来源标记但失败数已达自动摘除阈值。
+ * 与调度器 autoUnschedulableCondition 的 SQL 同口径;凭证回写成功(markHealthy)时
+ * 只允许自动摘除的行随之解除封锁,人工止血的号必须保持摘除。
+ */
+export function isAutoUnschedulableRow(
+  row: {
+    tempUnschedulable?: unknown
+    refreshFailureCount?: unknown
+    extraMetadata?: unknown
+  },
+  refreshFailureLimit = 3,
+): boolean {
+  if (row.tempUnschedulable !== true) return false
+  const source = unschedulableSourceOf(row)
+  if (source === 'auto') return true
+  return source === null && (asFiniteNumber(row.refreshFailureCount) ?? 0) >= refreshFailureLimit
+}
+
 /**
  * 把留痕从 extra_metadata 里摘掉(纯函数,不改入参、不丢其它键)。
  * 复活成功后调用;留痕不摘会让下一轮解摘继续拿旧版本比,形成假阳性。

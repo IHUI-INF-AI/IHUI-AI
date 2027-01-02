@@ -17,6 +17,7 @@ import { and, eq } from 'drizzle-orm'
 import { aiRelayAccountPool } from '@ihui/database'
 import { db } from '../db/index.js'
 import { encryptField } from '../utils/crypto.js'
+import { isAutoUnschedulableRow } from './relay-credential-revival.js'
 
 interface CredentialWritebackInput {
   /** 号池账号 id(签到侧 device_map.pool_account_id) */
@@ -67,7 +68,12 @@ export async function applyPoolCredentialWriteback(
   input: CredentialWritebackInput,
 ): Promise<CredentialWritebackResult> {
   const [current] = await db
-    .select({ credVersion: aiRelayAccountPool.credVersion })
+    .select({
+      credVersion: aiRelayAccountPool.credVersion,
+      tempUnschedulable: aiRelayAccountPool.tempUnschedulable,
+      refreshFailureCount: aiRelayAccountPool.refreshFailureCount,
+      extraMetadata: aiRelayAccountPool.extraMetadata,
+    })
     .from(aiRelayAccountPool)
     .where(eq(aiRelayAccountPool.id, input.poolAccountId))
     .limit(1)
@@ -99,6 +105,11 @@ export async function applyPoolCredentialWriteback(
     patch.lastErrorMessage = null
     patch.refreshFailureCount = 0
     patch.consecutiveFailures = 0
+    // 导入时因过期被判 down 并临时摘除的行(unschedulableSource=auto)在拿到有效新票后
+    // 必须能回到调度池;人工止血(source=manual)仍由人解除,自动通道不碰。
+    if (isAutoUnschedulableRow(current)) {
+      patch.tempUnschedulable = false
+    }
   }
 
   // 条件写(读后写间隙防护):版本仍匹配才落;0 行 = 并发方刚写过,按 conflict 丢弃

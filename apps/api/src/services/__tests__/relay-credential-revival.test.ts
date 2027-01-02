@@ -19,10 +19,12 @@ import {
   TERMINAL_VERDICT_KEY,
   healthRevivalPatchOf,
   hasFreshCredentials,
+  isAutoUnschedulableRow,
   shouldReviveTerminal,
   stripTerminalVerdict,
   terminalVerdictOf,
   terminalVerdictSnapshotOf,
+  unschedulableSourceOf,
 } from '../relay-credential-revival.js'
 
 const SNAP = { id: 'codearts-sts5.1806', credVersion: 17, at: '2026-11-15T01:15:01.434Z' }
@@ -180,6 +182,47 @@ describe('healthRevivalPatchOf', () => {
       lastErrorMessage: null,
       tempUnschedulable: false,
     })
+  })
+})
+
+describe('unschedulableSourceOf / isAutoUnschedulableRow', () => {
+  it('只认 manual/auto 两个字面量,缺失或坏形态为 null', () => {
+    expect(unschedulableSourceOf({ extraMetadata: { unschedulableSource: 'auto' } })).toBe('auto')
+    expect(unschedulableSourceOf({ extraMetadata: { unschedulableSource: 'manual' } })).toBe(
+      'manual',
+    )
+    expect(unschedulableSourceOf({ extraMetadata: { unschedulableSource: 'other' } })).toBeNull()
+    expect(unschedulableSourceOf({ extraMetadata: null })).toBeNull()
+    expect(unschedulableSourceOf({ extraMetadata: [] })).toBeNull()
+  })
+
+  it('显式 auto 或无来源且失败达阈判为自动摘除;manual 与低失败无来源不自动解除', () => {
+    expect(
+      isAutoUnschedulableRow({
+        tempUnschedulable: true,
+        refreshFailureCount: 0,
+        extraMetadata: { unschedulableSource: 'auto' },
+      }),
+    ).toBe(true)
+    expect(
+      isAutoUnschedulableRow({ tempUnschedulable: true, refreshFailureCount: 3 }),
+    ).toBe(true)
+    expect(
+      isAutoUnschedulableRow({
+        tempUnschedulable: true,
+        refreshFailureCount: 9,
+        extraMetadata: { unschedulableSource: 'manual' },
+      }),
+    ).toBe(false)
+    expect(
+      isAutoUnschedulableRow({ tempUnschedulable: true, refreshFailureCount: 0 }),
+    ).toBe(false)
+    expect(
+      isAutoUnschedulableRow({
+        tempUnschedulable: false,
+        extraMetadata: { unschedulableSource: 'auto' },
+      }),
+    ).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
