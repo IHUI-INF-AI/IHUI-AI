@@ -2898,6 +2898,7 @@ class ConversationService:
         allow_auto_fallback: bool = True,
         persist_user_message: bool = True,
         kind_guard_prompt: str | None = None,
+        chain_budget_seconds: float | None = None,
     ) -> ConversationResult:
         """完整对话流程:intent → tool select → LLM → tool exec → response。
 
@@ -2943,7 +2944,14 @@ class ConversationService:
         # 「工具轮 + 总结轮」两次模型调用，旧实现每轮各自再给 180 秒，外层 240 秒硬超时
         # 会在第二轮降级途中把整个请求取消成 504，已执行的工具回执全丢。共享一个起点后，
         # 预算耗尽会收口成如实说明 + 工具回执，保证总耗时始终早于外层 240 秒。
-        model_chain_deadline = start + _model_chain_budget_seconds()
+        # 2027-01-02：后台告警自动处置没有 HTTP 180 秒上限，允许调用方显式给更长预算；
+        # 实测 OpenRouter 免费档多轮工具排查每次约 20 秒，沿用 170 秒会在第 6 轮被截断。
+        _chain_budget = (
+            float(chain_budget_seconds)
+            if chain_budget_seconds is not None and float(chain_budget_seconds) > 0
+            else _model_chain_budget_seconds()
+        )
+        model_chain_deadline = start + _chain_budget
         # 等价替代弃用的 datetime.utcnow()（naive UTC 语义不变，2026-09-19 技术债清理）
         sid = session_id or f"conv-{int(datetime.now(UTC).replace(tzinfo=None).timestamp())}"
         # AIS-032:HTTP 路由传入的已认证主体是唯一身份来源。session_id 只是会话键:

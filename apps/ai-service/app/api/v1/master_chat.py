@@ -404,6 +404,10 @@ _ALERT_TRIAGE_RUNNING: set[str] = set()
 # （机主追问「为什么不让总管自动修」的直接原因之一）。免费模型零成本，上调到 24 次/天。
 _ALERT_TRIAGE_DAILY_LIMIT = 24
 _ALERT_TRIAGE_MAX_ITERATIONS = 8
+# 2027-01-02：后台自动处置最多 8 轮工具调用，OpenRouter 零定价模型每轮实测约 18~30 秒，
+# 对话层默认 170 秒整链预算会在第 6 轮截断（iter=6「降级候选总预算已用尽」）；后台任务
+# 没有页面 180 秒等待上限，单独给足 8 轮工具排查+总结预算，避免每次都差最后一轮失败。
+_ALERT_TRIAGE_CHAIN_BUDGET_SECONDS = 480.0
 _ALERT_KEY_DEDUP_HOURS = 24
 # 自动处置因模型瞬断/冷却失败时不直接判死：保留 pending 状态，由定时恢复扫描按
 # 5 分钟间隔自动重试（最多 12 次，覆盖约 1 小时），模型恢复后继续把告警修完。
@@ -943,6 +947,7 @@ async def _call_master_once(
     user_role: int = 0,
     strict_tool_use: bool = True,
     kind_guard_prompt: str | None = None,
+    chain_budget_seconds: float | None = None,
 ) -> dict[str, Any]:
     """跑一次总管后台会话，并保证临时会话与档位上下文一定清理。"""
     session_id = f"{session_prefix}-{uuid.uuid4().hex[:12]}"
@@ -962,6 +967,7 @@ async def _call_master_once(
             skip_intent=True,
             strict_tool_use=strict_tool_use,
             kind_guard_prompt=kind_guard_prompt,
+            chain_budget_seconds=chain_budget_seconds,
         )
     finally:
         reset_current_tier(tier_token)
@@ -1127,6 +1133,7 @@ async def _run_master_bounded_tool_task(
     max_iterations: int,
     user_role: int = 0,
     recover_conclusion: bool = False,
+    chain_budget_seconds: float | None = None,
 ) -> str:
     """总管带工具的后台有界任务：单一模型调用/重试/工具回执收口实现。
 
@@ -1152,6 +1159,7 @@ async def _run_master_bounded_tool_task(
             allowed_tools=list(MASTER_TOOL_NAMES),
             max_iterations=max_iterations,
             user_role=user_role,
+            chain_budget_seconds=chain_budget_seconds,
         )
         first_data = data if isinstance(data, dict) else {}
         final_text = _usable_master_text(first_data)
@@ -1196,6 +1204,7 @@ async def _run_master_bounded_tool_task(
                     allowed_tools=list(MASTER_TOOL_NAMES),
                     max_iterations=max_iterations,
                     user_role=user_role,
+                    chain_budget_seconds=chain_budget_seconds,
                 )
                 final_text = _usable_master_text(data) or _tool_activity_summary(data)
                 if not final_text:
@@ -1476,6 +1485,7 @@ async def _run_master_alert_triage(
             max_iterations=_ALERT_TRIAGE_MAX_ITERATIONS,
             user_role=user_role,
             recover_conclusion=True,
+            chain_budget_seconds=_ALERT_TRIAGE_CHAIN_BUDGET_SECONDS,
         )
         if len(final_text) > 3500:
             final_text = f"{final_text[:3500]}…"

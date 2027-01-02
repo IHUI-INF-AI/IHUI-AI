@@ -3826,8 +3826,10 @@ async def test_run_master_alert_triage_rejects_garbage_without_verdict(
 
     notified: list[dict[str, Any]] = []
     state_calls: list[tuple[Any, ...]] = []
+    seen_kwargs: dict[str, Any] = {}
 
-    async def fake_bounded(**_kwargs: Any) -> str:
+    async def fake_bounded(**kwargs: Any) -> str:
+        seen_kwargs.update(kwargs)
         return "我是总管。请继续执行后续操作。 rappeler la prochaine étape."
 
     async def fake_notify(**kwargs: Any) -> dict[str, Any]:
@@ -3856,6 +3858,10 @@ async def test_run_master_alert_triage_rejects_garbage_without_verdict(
         assert notified == [], "没有明确结论的垃圾回复不能写成值班汇报"
         assert not any(call[1] == "alert_triage_done" for call in state_calls)
         assert module._ALERT_TRIAGE_FAILURE_COUNTS.get(key) == 1
+        assert (
+            seen_kwargs.get("chain_budget_seconds")
+            == module._ALERT_TRIAGE_CHAIN_BUDGET_SECONDS
+        )
     finally:
         module._ALERT_TRIAGE_FAILURE_COUNTS.pop(key, None)
         module._ALERT_TRIAGE_RUNNING.discard(key)
