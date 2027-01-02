@@ -231,7 +231,7 @@ export function MasterToolPackPanel({
               {packs.map((pack) => (
                 <li
                   key={pack.name}
-                  className="flex items-center gap-2 rounded-md bg-master-soft/50 px-2 py-1.5"
+                  className="flex items-center gap-2 rounded-md bg-master-soft px-2 py-1.5"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-size-label font-medium text-master-ink">
@@ -352,13 +352,13 @@ export function MasterToolPackPanel({
           ) : !schemaResult ? (
             <p className="text-size-label text-master-ink-subtle">{t('schemaEmpty')}</p>
           ) : schemaResult.tool ? (
-            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-master-soft/60 p-2 text-size-caption text-master-ink">
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-master-soft p-2 text-size-caption text-master-ink">
               {schemaText(schemaResult.tool)}
             </pre>
           ) : (
             <ul className="space-y-1">
               {(schemaResult.tools ?? []).map((tool, index) => (
-                <li key={tool.name ?? index} className="rounded-md bg-master-soft/40 p-2">
+                <li key={tool.name ?? index} className="rounded-md bg-master-soft p-2">
                   <Button
                     variant="link"
                     size="auto"
@@ -458,7 +458,7 @@ export function MasterToolPackPanel({
                 {t('resultTitle')}
               </div>
               <pre
-                className="max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-md bg-master-soft/60 p-2 text-size-caption text-master-ink"
+                className="max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-md bg-master-soft p-2 text-size-caption text-master-ink"
                 data-testid="master-tool-pack-call-result"
               >
                 {prettyToolPackJson(callResult)}
