@@ -47,6 +47,23 @@ export interface AgentTeamListRow {
   memberCount: number
 }
 
+/** 团队树视图：本团队 + 直接子团队（与 apps/api 的 TeamTreeView 同形）。 */
+export interface AgentTeamTreeView {
+  team: AgentTeam
+  memberCount: number
+  childCount: number
+  children: Array<{ team: AgentTeam; memberCount: number }>
+}
+
+/** 全树广播结果：total = 去重后的收件人数；inserted + duplicated = total。 */
+export interface AgentTeamTreeBroadcastResult {
+  rootTeamId: string
+  teamCount: number
+  total: number
+  inserted: number
+  duplicated: number
+}
+
 /** 收件箱条目:文本消息、产物转交(handoff)、系统消息三种都落在这张表。 */
 export interface AgentTeamInboxEntry {
   id: string
