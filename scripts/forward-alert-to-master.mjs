@@ -42,7 +42,7 @@ const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const TARGET_CACHE = join(STATE_DIR, 'master-alert-target.json')
 const FORWARD_LOG = join(STATE_DIR, 'master-alert-forward.jsonl')
 const PENDING_DIR = join(STATE_DIR, 'master-alert-forward-pending')
-const PENDING_MAX_AGE_MS = 48 * 60 * 60 * 1000
+const PENDING_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 const PENDING_LOCK_STALE_MS = 10 * 60 * 1000
 const MINT_SCRIPT = join(ROOT, 'benchmarks', 'tool-use', 'mint_e2e_token.mjs')
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -141,7 +141,14 @@ export async function drainPendingForwards(env = process.env, opts = {}) {
       }
       const firstMs = Date.parse(String(meta?.firstFailedAt || meta?.enqueuedAt || ''))
       if (Number.isFinite(firstMs) && Date.now() - firstMs > PENDING_MAX_AGE_MS) {
-        unlinkSync(file)
+        // 超期不直接丢弃：移入 expired 子目录保留原始载荷，便于后续人工核查。
+        const expiredDir = join(dir, 'expired')
+        try {
+          mkdirSync(expiredDir, { recursive: true })
+          renameSync(file, join(expiredDir, name))
+        } catch {
+          continue
+        }
         if (opts.logFile !== null) {
           appendForwardLog(
             { ...summarizeForLog(payload), status: 'expired', reason: 'pending_too_old' },
@@ -601,6 +608,42 @@ async function runSelfTest() {
       drained === 1 &&
         pendingAttempts === 1 &&
         fs.readdirSync(tmpDir).filter((f) => f.endsWith('.json')).length === 0,
+    )
+
+    const expiredPendingDir = pathMod.join(tmpDir, 'expired-pending-src')
+    fs.mkdirSync(expiredPendingDir)
+    fs.writeFileSync(
+      pathMod.join(expiredPendingDir, 'pending-old.json'),
+      JSON.stringify({
+        payload: p,
+        enqueuedAt: '2026-12-20T00:00:00.000Z',
+        firstFailedAt: '2026-12-20T00:00:00.000Z',
+        attempts: 2,
+      }),
+      'utf8',
+    )
+    let expiredFetchCalls = 0
+    const expiredDrained = await drainPendingForwards(
+      {},
+      {
+        pendingDir: expiredPendingDir,
+        logFile: pathMod.join(tmpDir, 'expired-log.jsonl'),
+        target: { userId: '00000000-0000-4000-8000-000000000001', roleId: 1 },
+        token: 'unit-test-token',
+        endpoint: 'http://127.0.0.1:8803/api/v1/ai/master/chat/alerts/ingest',
+        sleep: async () => {},
+        retries: 0,
+        fetchImpl: async () => {
+          expiredFetchCalls += 1
+          throw new Error('should not fetch')
+        },
+      },
+    )
+    check(
+      '超期待补交载荷移入归档目录不直接删除',
+      expiredDrained === 0 &&
+        expiredFetchCalls === 0 &&
+        fs.existsSync(pathMod.join(expiredPendingDir, 'expired', 'pending-old.json')),
     )
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true })
