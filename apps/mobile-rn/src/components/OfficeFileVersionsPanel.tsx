@@ -3,12 +3,14 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
-import { fetchApi } from '@ihui/api-client'
+import * as FileSystem from 'expo-file-system/legacy'
+import { fetchApi, getBaseUrl, getToken } from '@ihui/api-client'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { EmptyState } from '@ihui/rn-app'
 import { Button } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useShare } from '../share/share-service'
 
 type VersionRow = {
   id: string
@@ -25,12 +27,15 @@ type VersionRow = {
  */
 export function OfficeFileVersionsPanel({
   fileId,
+  fileName,
   onRolledBack,
 }: {
   fileId: string
+  fileName?: string
   onRolledBack?: () => void
 }) {
   const { resolvedTheme } = useTheme()
+  const share = useShare()
   const [versions, setVersions] = useState<VersionRow[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -77,6 +82,41 @@ export function OfficeFileVersionsPanel({
     [busy, load, onRolledBack],
   )
 
+  const download = useCallback(
+    async (version: VersionRow): Promise<void> => {
+      if (busy) return
+      setBusy(true)
+      setError('')
+      setHint('')
+      try {
+        const dir = FileSystem.cacheDirectory
+        if (!dir) throw new Error('当前设备无法写入缓存目录')
+        const number = version.version ?? 'x'
+        const safeName = (fileName || 'office-file').replace(/[\\/:*?"<>|]/g, '_')
+        const uri = `${dir}${safeName}-v${number}`
+        const headers: Record<string, string> = {}
+        const token = getToken()
+        if (token) headers.Authorization = `Bearer ${token}`
+        await FileSystem.downloadAsync(
+          `${getBaseUrl()}/api/workspace/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(String(number))}/content`,
+          uri,
+          { headers },
+        )
+        const outcome = await share(
+          { title: `${safeName}-v${number}`, fileUri: uri },
+          { channel: 'system' },
+        )
+        if (outcome === 'failed') setError('下载失败')
+        else setHint('已准备该版本文件，可在系统面板中保存或分享')
+      } catch (e) {
+        setError(e instanceof Error ? e.message : '下载失败')
+      } finally {
+        setBusy(false)
+      }
+    },
+    [busy, fileId, fileName, share],
+  )
+
   return (
     <View
       className="mx-2 mb-2 gap-2 rounded-xl border border-line-container p-2"
@@ -108,6 +148,17 @@ export function OfficeFileVersionsPanel({
                 .filter(Boolean)
                 .join(' · ') || '无说明'}
             </Text>
+            <Button
+              variant="ghost"
+              size="auto"
+              disabled={busy}
+              testID={`office-version-download-${version.version ?? 'x'}`}
+              onPress={() => void download(version)}
+            >
+              <Text className={busy ? 'text-xs text-muted-foreground' : 'text-xs text-primary'}>
+                下载
+              </Text>
+            </Button>
             <Button
               variant="ghost"
               size="auto"

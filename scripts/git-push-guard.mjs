@@ -1052,7 +1052,10 @@ if (skipPush) {
 // 取 remote.origin.url **原文**(不取 `git remote get-url` 的 insteadOf 展开结果):
 // 闸判的是"配置里声明的目标地址",而 get-url 会把测试桩/镜像重写展开成本地路径。
 const originUrl = run('git config --get remote.origin.url', { allowFail: true })
-const urlVerdict = judgePushRemoteUrl(originUrl)
+// 2027-01-02:唯一允许的本地路径 = 本仓自己的主干推送门中继裸仓(origin 现已直接指向它;
+// 进它 = 进 pre-receive 全量门 + 转发 GitHub,不比 https 少一门)。别的本地路径照旧拒绝。
+const gateRepoPath = resolve(process.cwd(), 'deploy', 'run', 'push-gate', 'github.git')
+const urlVerdict = judgePushRemoteUrl(originUrl, { gateRepoPath })
 if (!urlVerdict.ok) {
   log('err', `目标远端原文: ${originUrl === null ? '(取不到)' : originUrl}`)
   log('err', urlVerdict.reason)

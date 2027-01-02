@@ -14,6 +14,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { PickableGroup, PickableMesh } from './scene-pick-target'
 import {
   ANATOMY_LAYERS,
   FASCIA_CATEGORY_COLOR,
@@ -156,33 +157,18 @@ function GlbFileLayer({
   }, [scene, shellMaterial, pickable])
   if (!scene) return null
 
-  const handleClick = (e: {
-    stopPropagation: () => void
-    object: THREE.Object3D
-    point: THREE.Vector3
-  }) => {
-    if (!pickable) return
-    e.stopPropagation()
-    const id = extractAnatomyId(e.object)
-    if (!id) return
-    onPick(id, [e.point.x, e.point.y, e.point.z])
-  }
-
   return (
-    <group
+    <PickableGroup
       visible={visible}
-      onClick={handleClick}
-      onPointerOver={(e) => {
-        if (!pickable) return
-        e.stopPropagation()
-        document.body.style.cursor = 'pointer'
-      }}
-      onPointerOut={() => {
-        document.body.style.cursor = ''
+      pickable={pickable}
+      onPick={(e) => {
+        const id = extractAnatomyId(e.object)
+        if (!id) return
+        onPick(id, [e.point.x, e.point.y, e.point.z])
       }}
     >
       <primitive object={scene} />
-    </group>
+    </PickableGroup>
   )
 }
 
@@ -240,9 +226,8 @@ function TubeOverlay({
 
   if (!visible) return null
 
-  const emit = (e: { stopPropagation: () => void; point: THREE.Vector3 }, id: string) => {
-    e.stopPropagation()
-    onPick({ kind, id }, [e.point.x, e.point.y, e.point.z])
+  const emit = (point: THREE.Vector3, id: string) => {
+    onPick({ kind, id }, [point.x, point.y, point.z])
   }
 
   return (
@@ -251,7 +236,11 @@ function TubeOverlay({
         const active = activeId === t.id
         return (
           <group key={t.key}>
-            <mesh geometry={t.main} onClick={(e) => emit(e, t.id)}>
+            <PickableMesh
+              geometry={t.main}
+              pointerFeedback={false}
+              onPick={(e) => emit(e.point, t.id)}
+            >
               <meshStandardMaterial
                 color={active ? '#f59e0b' : t.color}
                 emissive={active ? '#f59e0b' : t.color}
@@ -260,20 +249,10 @@ function TubeOverlay({
                 opacity={active ? 1 : 0.8}
                 roughness={0.45}
               />
-            </mesh>
-            <mesh
-              geometry={t.hit}
-              onClick={(e) => emit(e, t.id)}
-              onPointerOver={(e) => {
-                e.stopPropagation()
-                document.body.style.cursor = 'pointer'
-              }}
-              onPointerOut={() => {
-                document.body.style.cursor = ''
-              }}
-            >
+            </PickableMesh>
+            <PickableMesh geometry={t.hit} onPick={(e) => emit(e.point, t.id)}>
               <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-            </mesh>
+            </PickableMesh>
           </group>
         )
       })}
