@@ -49879,6 +49879,13 @@
     "close": "Close"
   },
   "docEdit": {
+    "newTableTitle": "New blank table",
+    "newTableRows": "Rows",
+    "newTableCols": "Columns",
+    "newTableInsert": "Insert at end",
+    "newTableQueued": "Added to the pending changes; save to apply",
+    "newTablePending": "Pending: {rows} rows × {cols} columns",
+    "newTableHint": "After saving, a blank table will be inserted at the end of the document; reopen the document to edit it.",
     "collabConflict": "A collaborator changed the same content at the same time. Your edit was kept; refresh or confirm with them before saving.",
     "undoAction": "Undo",
     "redoAction": "Redo",

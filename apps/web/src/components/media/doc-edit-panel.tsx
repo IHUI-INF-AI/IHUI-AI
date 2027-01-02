@@ -711,6 +711,12 @@ export function DocEditPanel({
     focusCol: number
     dragging: boolean
   } | null>(null)
+  const [newTableRows, setNewTableRows] = React.useState('2')
+  const [newTableCols, setNewTableCols] = React.useState('3')
+  const [appendTableRequest, setAppendTableRequest] = React.useState<{
+    rows: number
+    cols: number
+  } | null>(null)
   const [originalImageSources, setOriginalImageSources] = React.useState<number[]>([])
   const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
   const [imageSizeDrafts, setImageSizeDrafts] = React.useState<Record<string, UiDocImageDraft>>({})
@@ -2204,26 +2210,28 @@ export function DocEditPanel({
           deletedImageSources.length +
           addedImages.length >
         0
+      const editedTableEdits = modifiedTables.map((table) => {
+        const draft = tableDraftOf(table)
+        return {
+          tableIndex: table.sourceIndex,
+          rows: draft.rows,
+          rowOrigins: draft.rowOrigins,
+          colOrigins: draft.colOrigins,
+          cellStyles: draft.cellStyles,
+          colWidths: draft.colWidths,
+          rowHeights: draft.rowHeights,
+          tableAlign: draft.tableAlign,
+          repeatHeader: draft.repeatHeader,
+          cellPadding: draft.cellPadding,
+          tableBorders: draft.tableBorders,
+          merges: draft.merges,
+        }
+      })
       const tablePatch: DocxTablePatch | undefined =
-        modifiedTables.length > 0
+        editedTableEdits.length > 0 || appendTableRequest
           ? {
-              tables: modifiedTables.map((table) => {
-                const draft = tableDraftOf(table)
-                return {
-                  tableIndex: table.sourceIndex,
-                  rows: draft.rows,
-                  rowOrigins: draft.rowOrigins,
-                  colOrigins: draft.colOrigins,
-                  cellStyles: draft.cellStyles,
-                  colWidths: draft.colWidths,
-                  rowHeights: draft.rowHeights,
-                  tableAlign: draft.tableAlign,
-                  repeatHeader: draft.repeatHeader,
-                  cellPadding: draft.cellPadding,
-                  tableBorders: draft.tableBorders,
-                  merges: draft.merges,
-                }
-              }),
+              ...(editedTableEdits.length > 0 ? { tables: editedTableEdits } : {}),
+              ...(appendTableRequest ? { appendTable: appendTableRequest } : {}),
             }
           : undefined
       const result = await patchDocxRichParagraphs(
@@ -3270,6 +3278,69 @@ export function DocEditPanel({
                 ) : null}
               </div>
               <p className="mt-2 text-size-badge text-muted-foreground">{t('pageHint')}</p>
+            </details>
+            <details
+              className="group mb-4 rounded-lg bg-muted-soft p-3"
+              data-testid="doc-edit-new-table"
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                  aria-hidden
+                />
+                <Table2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="font-medium">{t('newTableTitle')}</span>
+              </summary>
+              <div className="mt-2 flex flex-wrap items-end gap-2 text-size-badge">
+                <label className="flex items-center gap-1 text-muted-foreground">
+                  {t('newTableRows')}
+                  <Input
+                    type="number"
+                    min={1}
+                    max={200}
+                    value={newTableRows}
+                    onChange={(event) => setNewTableRows(event.target.value)}
+                    data-testid="doc-edit-new-table-rows"
+                    className="h-7 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
+                  />
+                </label>
+                <label className="flex items-center gap-1 text-muted-foreground">
+                  {t('newTableCols')}
+                  <Input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={newTableCols}
+                    onChange={(event) => setNewTableCols(event.target.value)}
+                    data-testid="doc-edit-new-table-cols"
+                    className="h-7 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
+                  />
+                </label>
+                <Button
+                  size="xs"
+                  type="button"
+                  onClick={() => {
+                    const rows = Math.min(200, Math.max(1, Math.round(Number(newTableRows) || 0)))
+                    const cols = Math.min(100, Math.max(1, Math.round(Number(newTableCols) || 0)))
+                    setNewTableRows(String(rows))
+                    setNewTableCols(String(cols))
+                    setAppendTableRequest({ rows, cols })
+                    toast.success(t('newTableQueued'))
+                  }}
+                  data-testid="doc-edit-new-table-insert"
+                >
+                  {t('newTableInsert')}
+                </Button>
+                {appendTableRequest ? (
+                  <span className="text-muted-foreground" data-testid="doc-edit-new-table-pending">
+                    {t('newTablePending', {
+                      rows: appendTableRequest.rows,
+                      cols: appendTableRequest.cols,
+                    })}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-2 text-size-badge text-muted-foreground">{t('newTableHint')}</p>
             </details>
             {tables.length > 0 ? (
               <details

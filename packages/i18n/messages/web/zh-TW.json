@@ -49894,6 +49894,13 @@
     "close": "關閉"
   },
   "docEdit": {
+    "newTableTitle": "新增空白表格",
+    "newTableRows": "列數",
+    "newTableCols": "欄數",
+    "newTableInsert": "插入到文末",
+    "newTableQueued": "已加入待儲存內容，儲存後生效",
+    "newTablePending": "待儲存：{rows} 列 × {cols} 欄",
+    "newTableHint": "儲存後將在文件結尾插入空白表格；再次開啟文件後可繼續編輯該表格。",
     "collabConflict": "偵測到協作者同時修改了同一部分內容，已保留你的編輯；請重新整理或與協作者確認後再儲存。",
     "undoAction": "復原",
     "redoAction": "重做",

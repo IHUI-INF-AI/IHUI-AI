@@ -49884,6 +49884,13 @@
     "close": "닫기"
   },
   "docEdit": {
+    "newTableTitle": "빈 표 새로 만들기",
+    "newTableRows": "행 수",
+    "newTableCols": "열 수",
+    "newTableInsert": "문서 끝에 삽입",
+    "newTableQueued": "저장 대기 항목에 추가했습니다. 저장하면 반영됩니다",
+    "newTablePending": "저장 대기: {rows}행 × {cols}열",
+    "newTableHint": "저장하면 문서 끝에 빈 표가 삽입됩니다. 다시 열면 표를 계속 편집할 수 있습니다.",
     "collabConflict": "다른 공동 편집자가 같은 내용을 동시에 수정했습니다. 내 편집본은 유지되었습니다. 저장 전에 새로고침하거나 상대방과 확인하세요.",
     "undoAction": "실행 취소",
     "redoAction": "다시 실행",
