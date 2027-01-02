@@ -10,8 +10,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const apiOrThrowMock = vi.hoisted(() => vi.fn())
+const clientIdState = vi.hoisted(() => ({ seq: 0 }))
 vi.mock('@/lib/api', () => ({ apiOrThrow: apiOrThrowMock }))
-vi.mock('@/lib/client-id', () => ({ createClientId: () => 'cid-1' }))
+vi.mock('@/lib/client-id', () => ({ createClientId: () => `cid-${++clientIdState.seq}` }))
 
 import zh from '@ihui/i18n/messages/web/zh-CN.json'
 import { handoffAgentTeam } from '@/lib/agent-team'
@@ -44,6 +45,7 @@ function controller(refreshInbox: () => Promise<void>): MasterTeamsController {
 }
 
 beforeEach(() => {
+  clientIdState.seq = 0
   apiOrThrowMock.mockReset()
   apiOrThrowMock.mockResolvedValue({ id: 'entry-1' })
 })
@@ -84,6 +86,42 @@ describe('团队产物转交', () => {
     )
     await waitFor(() => expect(screen.getByTestId('master-team-handoff-notice')).toBeTruthy())
     expect(refreshInbox).toHaveBeenCalledWith('team-1')
+  })
+
+  it('同一份转交失败重试复用同一幂等键，换了路径才生成新键并保留输入', async () => {
+    const refreshInbox = vi.fn(async () => {})
+    apiOrThrowMock.mockRejectedValueOnce(new Error('网络断开'))
+    render(<MasterTeamHandoffCard team={controller(refreshInbox)} />)
+
+    fireEvent.change(screen.getByTestId('master-team-handoff-recipient'), {
+      target: { value: 'agent-1' },
+    })
+    const pathInput = screen.getByTestId('master-team-handoff-path') as HTMLInputElement
+    fireEvent.change(pathInput, { target: { value: 'reports/a.md' } })
+
+    fireEvent.click(screen.getByTestId('master-team-handoff-submit'))
+    await waitFor(() => expect(screen.getByTestId('master-team-handoff-error')).toBeTruthy())
+    expect(pathInput.value).toBe('reports/a.md')
+
+    fireEvent.click(screen.getByTestId('master-team-handoff-submit'))
+    await waitFor(() => expect(screen.getByTestId('master-team-handoff-notice')).toBeTruthy())
+    const bodyAt = (index: number): Record<string, unknown> => {
+      const init = apiOrThrowMock.mock.calls[index]?.[1] as { body?: string } | undefined
+      return JSON.parse(init?.body ?? '{}') as Record<string, unknown>
+    }
+    const firstBody = bodyAt(0)
+    const secondBody = bodyAt(1)
+    expect(firstBody.idempotencyKey).toBe('handoff_cid-1')
+    expect(secondBody.idempotencyKey).toBe('handoff_cid-1')
+    expect(refreshInbox).toHaveBeenCalledWith('team-1')
+
+    fireEvent.change(screen.getByTestId('master-team-handoff-path'), {
+      target: { value: 'reports/b.md' },
+    })
+    fireEvent.click(screen.getByTestId('master-team-handoff-submit'))
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(3))
+    const thirdBody = bodyAt(2)
+    expect(thirdBody.idempotencyKey).toBe('handoff_cid-2')
   })
 
   it('团队成员里没有智能体时明说，不摆一个点了必败的表单', () => {

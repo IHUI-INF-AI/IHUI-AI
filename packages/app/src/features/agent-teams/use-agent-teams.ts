@@ -119,6 +119,7 @@ export function useAgentTeams(api: AgentTeamsApi, t: TFunction): AgentTeamsScree
   const aliveRef = useRef(true)
   const selectedIdRef = useRef<string | null>(null)
   selectedIdRef.current = selectedId
+  const handoffKeyRef = useRef<{ signature: string; key: string } | null>(null)
 
   useEffect(() => {
     aliveRef.current = true
@@ -397,9 +398,15 @@ export function useAgentTeams(api: AgentTeamsApi, t: TFunction): AgentTeamsScree
   )
 
   const handleHandoff = useCallback(
-    async (artifactPath: string, toMemberId: string, sha256?: string) => {
+    async (artifactPath: string, toMemberId: string, sha256?: string): Promise<boolean> => {
       const id = selectedIdRef.current
-      if (!id || handingOff) return
+      if (!id || handingOff) return false
+      const signature = `${id}\u0000${toMemberId}\u0000${artifactPath.trim()}\u0000${(sha256 ?? '').trim().toLowerCase()}`
+      let pending = handoffKeyRef.current
+      if (!pending || pending.signature !== signature) {
+        pending = { signature, key: makeIdempotencyKey('handoff') }
+        handoffKeyRef.current = pending
+      }
       setHandingOff(true)
       setNotice(null)
       try {
@@ -407,13 +414,20 @@ export function useAgentTeams(api: AgentTeamsApi, t: TFunction): AgentTeamsScree
           artifactPath,
           ...(sha256 ? { sha256 } : {}),
           toMember: toMemberId,
-          idempotencyKey: makeIdempotencyKey('handoff'),
+          idempotencyKey: pending.key,
         })
-        if (!aliveRef.current) return
+        handoffKeyRef.current = null
+        if (!aliveRef.current) return false
         setNotice(t('agentTeams.handoffSuccess'))
-        await refreshInbox()
+        try {
+          await refreshInbox()
+        } catch {
+          // 转交已经成功，通讯刷新失败不能反过来把成功回执改写成失败。
+        }
+        return true
       } catch (err) {
         if (aliveRef.current) setError(describeError(err))
+        return false
       } finally {
         if (aliveRef.current) setHandingOff(false)
       }
@@ -542,7 +556,7 @@ export function useAgentTeams(api: AgentTeamsApi, t: TFunction): AgentTeamsScree
     onDiscuss: (text) => void handleDiscuss(text),
     handingOff,
     onHandoff: (artifactPath, toMemberId, sha256) =>
-      void handleHandoff(artifactPath, toMemberId, sha256),
+      handleHandoff(artifactPath, toMemberId, sha256),
     dissolving,
     onDissolve: () => void handleDissolve(),
   }

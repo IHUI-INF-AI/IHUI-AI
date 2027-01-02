@@ -93,6 +93,83 @@ describe('useMasterToolPack', () => {
     })
   })
 
+  it('旧搜索响应晚到时不覆盖新结果，新调用开始先清空上一次旧结果', async () => {
+    const pending: Array<{
+      action: string
+      query?: string
+      tool?: string
+      resolve: (value: unknown) => void
+    }> = []
+    const request = vi.fn((_url: string, init?: { body?: string }) => {
+      const body = JSON.parse(init?.body ?? '{}') as {
+        action: string
+        query?: string
+        tool?: string
+      }
+      return new Promise((resolve) => {
+        pending.push({ ...body, resolve })
+      })
+    })
+    const { result } = renderHook(() => useMasterToolPack(request as unknown as MasterRequest))
+    await waitFor(() => expect(pending).toHaveLength(1))
+    await act(async () => {
+      pending[0].resolve({ success: true, data: { packs: {}, all: { count: 0 } } })
+    })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    let slowSearch: Promise<void> = Promise.resolve()
+    act(() => {
+      slowSearch = result.current.search('旧词')
+    })
+    await waitFor(() => expect(pending).toHaveLength(2))
+    let fastSearch: Promise<void> = Promise.resolve()
+    act(() => {
+      fastSearch = result.current.search('新词')
+    })
+    await waitFor(() => expect(pending).toHaveLength(3))
+    await act(async () => {
+      pending[2].resolve({
+        success: true,
+        data: { total: 1, tools: [{ tool: 'new_tool', packs: [], description: '新' }] },
+      })
+      await fastSearch
+    })
+    expect(result.current.searchItems[0]?.tool).toBe('new_tool')
+    expect(result.current.searching).toBe(false)
+
+    await act(async () => {
+      pending[1].resolve({
+        success: true,
+        data: { total: 1, tools: [{ tool: 'old_tool', packs: [], description: '旧' }] },
+      })
+      await slowSearch
+    })
+    expect(result.current.searchItems[0]?.tool).toBe('new_tool')
+
+    let firstCall: Promise<unknown> = Promise.resolve()
+    act(() => {
+      firstCall = result.current.runCall('run_command', { command: 'pwd' })
+    })
+    await waitFor(() => expect(pending).toHaveLength(4))
+    await act(async () => {
+      pending[3].resolve({ success: true, data: { ok: true, output: '旧结果' } })
+      await firstCall
+    })
+    expect(result.current.callResult).toEqual({ ok: true, output: '旧结果' })
+
+    let secondCall: Promise<unknown> = Promise.resolve()
+    act(() => {
+      secondCall = result.current.runCall('run_command', { command: 'ls' })
+    })
+    await waitFor(() => expect(pending).toHaveLength(5))
+    expect(result.current.callResult).toBeNull()
+    await act(async () => {
+      pending[4].resolve({ success: true, data: { ok: true, output: '新结果' } })
+      await secondCall
+    })
+    expect(result.current.callResult).toEqual({ ok: true, output: '新结果' })
+  })
+
   it('搜索空词本地拦下，调用被拒时保留失败原因', async () => {
     const request = vi.fn(async () => ({
       success: false,

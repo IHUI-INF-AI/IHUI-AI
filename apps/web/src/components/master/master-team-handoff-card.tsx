@@ -25,8 +25,12 @@ export function MasterTeamHandoffCard({ team }: { team: MasterTeamsController })
   const [notice, setNotice] = React.useState('')
   const [error, setError] = React.useState('')
   const teamId = selected?.team.id ?? ''
+  const teamIdRef = React.useRef(teamId)
+  teamIdRef.current = teamId
+  const idempotencyRef = React.useRef<{ signature: string; key: string } | null>(null)
 
   React.useEffect(() => {
+    idempotencyRef.current = null
     setRecipient('')
     setArtifactPath('')
     setSha256('')
@@ -44,21 +48,35 @@ export function MasterTeamHandoffCard({ team }: { team: MasterTeamsController })
 
   const submit = async () => {
     if (!canSubmit) return
+    const targetTeamId = selected.team.id
+    const signature = `${targetTeamId}\u0000${recipient}\u0000${artifactPath.trim()}\u0000${trimmedSha.toLowerCase()}`
+    let pending = idempotencyRef.current
+    if (!pending || pending.signature !== signature) {
+      pending = { signature, key: `handoff_${createClientId()}` }
+      idempotencyRef.current = pending
+    }
     setBusy(true)
     setNotice('')
     setError('')
     try {
-      await handoffAgentTeam(selected.team.id, {
+      await handoffAgentTeam(targetTeamId, {
         artifactPath: artifactPath.trim(),
         toMember: { memberKind: 'agent', memberId: recipient },
         ...(trimmedSha ? { sha256: trimmedSha } : {}),
-        idempotencyKey: `handoff_${createClientId()}`,
+        idempotencyKey: pending.key,
       })
+      idempotencyRef.current = null
+      if (teamIdRef.current !== targetTeamId) return
       setArtifactPath('')
       setSha256('')
       setNotice(t('teamsHandoffSuccess'))
-      await refreshInbox(selected.team.id)
+      try {
+        await refreshInbox(targetTeamId)
+      } catch {
+        // 转交已经成功，通讯刷新失败不能反过来把成功回执改写成失败。
+      }
     } catch (cause) {
+      if (teamIdRef.current !== targetTeamId) return
       setError(toFriendlyOr(cause, t('teamsHandoffFailed')))
     } finally {
       setBusy(false)
@@ -82,6 +100,7 @@ export function MasterTeamHandoffCard({ team }: { team: MasterTeamsController })
             <NativeSelect
               value={recipient}
               onChange={(event) => setRecipient(event.target.value)}
+              disabled={busy}
               aria-label={t('teamsHandoffRecipientAria')}
               data-testid="master-team-handoff-recipient"
               className="h-8 w-32 shrink-0 rounded-md border border-line-container bg-master-surface px-2 text-size-label text-master-ink outline-none transition focus:border-line-focus"
@@ -96,6 +115,7 @@ export function MasterTeamHandoffCard({ team }: { team: MasterTeamsController })
             <Input
               value={artifactPath}
               onChange={(event) => setArtifactPath(event.target.value)}
+              disabled={busy}
               placeholder={t('teamsHandoffPathPlaceholder')}
               aria-label={t('teamsHandoffPathAria')}
               data-testid="master-team-handoff-path"
@@ -107,6 +127,7 @@ export function MasterTeamHandoffCard({ team }: { team: MasterTeamsController })
             <Input
               value={sha256}
               onChange={(event) => setSha256(event.target.value)}
+              disabled={busy}
               placeholder={t('teamsHandoffShaPlaceholder')}
               aria-label={t('teamsHandoffShaAria')}
               data-testid="master-team-handoff-sha"

@@ -88,7 +88,11 @@ export function MasterRunRecoveryActions({
       setReassigning(false)
       setReassignTo('')
       setNotice(t('retrySuccess') || '已重新派出')
-      await onRetried?.()
+      try {
+        await onRetried?.()
+      } catch {
+        // 重试请求已经成功；宿主刷新失败只影响列表刷新，不能倒过来误报“重试失败”。
+      }
     } catch (error) {
       setErrorText(describeRetryError?.(error) || t('retryFailed') || '重试失败')
     } finally {
@@ -170,6 +174,7 @@ export function MasterRunRecoveryActions({
           <Input
             value={reassignTo}
             onChange={(event) => setReassignTo(event.target.value)}
+            disabled={busy}
             placeholder={t('reassignPlaceholder') || '填写接手智能体名称或 ID'}
             aria-label={t('reassignPlaceholder') || '接手智能体'}
             data-testid="master-recovery-reassign-input"
