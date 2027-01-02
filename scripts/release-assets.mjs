@@ -181,7 +181,7 @@ function buildNotes(sdkVersion, goTag, cliVersion, ref, rows, cliTagState) {
     `| Go module | ✅ 可 go get | tag \`${goTag}\`(Go 子目录模块必须带完整子路径前缀) |`,
     '| npm `@ihui-ai/sdk` | ❌ 未发布 | 缺 NPM_TOKEN / 首包无法走 OIDC,见 docs/RELEASE.md |',
     '| PyPI `ihui-ai` | ❌ 未发布 | 缺 PYPI_TOKEN |',
-    '| Maven `com.ihui:ihui-ai-java` | ❌ 未发布 | 缺 MAVEN_USERNAME / MAVEN_TOKEN |',
+    '| Maven `top.aizhs:ihui-ai-java` | ✅ 0.1.0 | Maven Central 可回读（release-sdk.yml maven-publish） |',
     '| .NET | ❌ 无通道 | 仓库未配 NuGet 发布 workflow |',
     '',
     '## 资产 sha256(与 Release 附件一一对应)',

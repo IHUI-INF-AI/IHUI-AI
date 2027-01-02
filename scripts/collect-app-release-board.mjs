@@ -1656,7 +1656,7 @@ async function collectSdkMaven() {
         ...base,
         version: null,
         status: 'blocked',
-        detail: '尚未发布（Maven Central 返回 404），top.aizhs 命名空间未验证且缺少发布凭据',
+        detail: '尚未发布（Maven Central 返回 404）',
       })
     }
     if (!r.ok) return unjudged(base, `Maven Central 返回 HTTP ${r.status}`)
