@@ -515,6 +515,19 @@ test('缺失判据先于「取不到返回码」:缺一条任务不会因为没�
   assert.equal(unknown.verdict, 'undetermined')
 })
 
+test('无权读取受保护任务(Access is denied) ⇒ undetermined,不得判 breach 或当成被删除', () => {
+  const r = classifyTask({ name: 'IHUI-Security-Audit', accessDenied: true }, { now: NOW })
+  assert.equal(r.verdict, 'undetermined')
+  assert.match(r.reason, /无权读取|Access is denied/)
+  const out = judgeSchedulerHealth(
+    [t({ name: 'GOOD' }), { name: 'IHUI-Security-Audit', accessDenied: true }],
+    { now: NOW },
+  )
+  assert.equal(out.state, SCHEDULER_STATE.UNDETERMINED)
+  assert.equal(out.breaches.length, 0)
+  assert.deepEqual(out.undetermined, ['IHUI-Security-Audit'])
+})
+
 test('缺失条目不污染健康汇总:混在正常任务里也只点它一条', () => {
   const out = judgeSchedulerHealth(
     [t({ name: 'GOOD' }), { name: 'GONE', declaredButMissing: true }],

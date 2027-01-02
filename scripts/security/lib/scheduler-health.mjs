@@ -340,6 +340,17 @@ function parseTaskTime(s) {
 export function classifyTask(entry, opts = {}) {
   const name = String(entry?.name || '(unnamed)')
   const now = toMs(opts.now) ?? Date.now()
+  /* 2027-01-02 立(非 SYSTEM/非提权人工运行误报根治):受保护任务对普通账户是 Access is denied,
+     枚举清单里自然看不到它 —— 这与「任务真被删了」外观相同、后果天差地别。调用方对枚举不到的
+     在册任务做一次定向查询:报拒绝访问 ⇒ 置 accessDenied,这里判 undetermined(没判≠判红),
+     不进 breach、不写确认计数、不发信。真被删除时定向查询能读到任务不存在 ⇒ 仍走下面的 breach。 */
+  if (entry && entry.accessDenied === true) {
+    return {
+      name,
+      verdict: 'undetermined',
+      reason: '当前进程无权读取这条受保护任务(Access is denied,多为非 SYSTEM/非提权的人工运行)⇒ 未判定,不当作被删除',
+    }
+  }
   /* 声明在册但本机枚举不到:删掉一个哨兵是最省力的攻击动作,必须比「取不到返回码」先判。
      这一型没有 Last Result、没有 Last Run、没有 Status —— 若走下面的 undetermined 分支,
      它就是「一条永远不出现在报告里的红」。 */

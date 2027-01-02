@@ -29,7 +29,7 @@
 import { sleepSync, makeLedgerAppender } from '../lib/script-utils.mjs'
 import { makeRootCapturedRunner } from '../lib/exec-utils.mjs'
 import { REPO_ROOT } from '../lib/legacy-paths.mjs'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -421,6 +421,35 @@ function sendAlert(result, remediation) {
 }
 
 /**
+ * 2027-01-02 立:在册任务在批量清单里枚举不到时,定向探一次判断是「真没有」还是「没权限看」。
+ * 非 SYSTEM/非提权手工运行(如会话里 `--json` 查一眼)看不到受保护任务(schtasks 报 Access is denied),
+ * 旧实现把它们全判成「被删除」breach,还会写确认计数;同一次运行每 20 秒重跑两轮就凑成 confirmed
+ * 误发「调度 breach」告警。这里只把「拒绝访问」识别为 accessDenied(undetermined),其他情况维持原判。
+ */
+function taskQueryAccessDenied(name) {
+  try {
+    // 取原始字节:本机 schtasks 报错是 GBK(中文「错误: 拒绝访问。」),按 utf8 读会乱码匹配不到
+    const r = spawnSync('schtasks', ['/query', '/tn', `\\${name}`], {
+      windowsHide: true,
+      timeout: 15000,
+      encoding: 'buffer',
+    })
+    if (r.status === 0) return false
+    const dec = (buf) => {
+      try {
+        return new TextDecoder('gbk').decode(buf || new Uint8Array())
+      } catch {
+        return String(buf || '')
+      }
+    }
+    const out = `${dec(r.stderr)}\n${dec(r.stdout)}`
+    return /access is denied|拒绝访问/i.test(out)
+  } catch {
+    return false
+  }
+}
+
+/**
  * 把枚举结果 + 台账 + 启动失败事件合成判据条目。抽成函数是为了让「先治后报」那一段
  * 在补跑之后能用同一把尺子重新量一次 —— 两处各写一份拼装逻辑,迟早会漂。
  */
@@ -459,9 +488,14 @@ function buildEntries(base, roster, bootAt, now) {
   })
 
   /* 声明在册但本机没有这条任务 ⇒ 补一条「缺失」条目。
-     否则「删掉一个哨兵」是最安静的动作:它消失之后,报告里连一行都不会留。 */
+     否则「删掉一个哨兵」是最安静的动作:它消失之后,报告里连一行都不会留。
+     2027-01-02 补:枚举不到 ≠ 被删除 —— 受保护任务(如安全哨兵)对非 SYSTEM/非提权账户返回
+     Access is denied,schtasks 批量清单里根本不出现。定向探一次:拒绝访问 ⇒ accessDenied
+     (classifyTask 判 undetermined,不报 breach、不写确认计数、不触发发信);其他失败仍按缺失。 */
   for (const n of Object.keys(roster.expectedCadence)) {
-    if (!base.some((t) => t.name === n)) entries.push({ name: n, declaredButMissing: true })
+    if (!base.some((t) => t.name === n)) {
+      entries.push(taskQueryAccessDenied(n) ? { name: n, accessDenied: true } : { name: n, declaredButMissing: true })
+    }
   }
 
   /* 启动失败维(第二十五件,2026-11-26):把 id=104/101 的次数挂到条目上。
