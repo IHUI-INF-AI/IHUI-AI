@@ -2312,7 +2312,7 @@ export function DocEditPanel({
   React.useEffect(() => {
     if (!registerSaveHandle) return
     registerSaveHandle({
-      isDirty: () => historyRef.current.past.length > 0,
+      isDirty: () => historyRef.current.past.length > 0 || appendTableRequest !== null,
       save: () => save(),
     })
     return () => registerSaveHandle(null)
