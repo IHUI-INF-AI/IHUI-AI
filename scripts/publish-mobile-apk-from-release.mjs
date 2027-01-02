@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * publish-mobile-apk-from-release.mjs — 安卓官网正式包中继(2026-12-30 立)。
@@ -338,6 +339,15 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
     out(`[apk-relay] 已是最新:${versionDoc.version}(${versionDoc.buildNumber}),无需发布`)
     return 0
   }
+  // 2027-01-02:release 资产版本低于站点腿已发布版本时不得降级发布(实测 android-nightly 仍挂 1.51.2/105102000,
+  // 站点腿已是 1.51.5/105105000 ⇒ 旧逻辑仍每轮拿旧包走发布链,被站点腿/登记拒绝 exit 1 ⇒ git-guardian 每小时误报
+  // 「已下载但发布没收口」)。版本号是单调构建号:候选 buildNumber <= 已发布 versionCode 且非 --force ⇒ 直接 noop。
+  const pointerCode = Number(pointer?.versionCode)
+  const candidateCode = Number(versionDoc.buildNumber)
+  if (!args.force && pointer && Number.isFinite(pointerCode) && Number.isFinite(candidateCode) && candidateCode <= pointerCode) {
+    out(`[apk-relay] 不降级:release 资产 ${versionDoc.version}(${versionDoc.buildNumber}) 不高于站点腿已发布 ${pointer.version}(${pointer.versionCode}) ⇒ 跳过(确需回退用 --force)`)
+    return 0
+  }
   out(`[apk-relay] 发现待发布版本 ${versionDoc.version}(${versionDoc.buildNumber}) ${versionDoc.size}B(站点腿当前=${pointer ? `${pointer.version}(${pointer.versionCode})` : '无指针'})`)
   if (args.dryRun) {
     out('[apk-relay] --dry-run:只打印计划,未下载未发布')
@@ -394,3 +404,4 @@ export const __test__ = {
   sweepMobileDownloads,
   buildChildEnv,
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

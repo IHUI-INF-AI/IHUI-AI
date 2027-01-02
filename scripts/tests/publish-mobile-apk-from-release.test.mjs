@@ -1,5 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 
 /**
  * publish-mobile-apk-from-release.mjs 的判据测试(2026-12-30 立)。
@@ -121,3 +123,42 @@ test('G2 --dry-run 只演练不删;回收异常不阻断中继', async () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('G3 release 资产版本低于站点腿已发布版本 ⇒ 不降级发布、不告警退出 0(2027-01-02 安卓官网包每小时误报根因)', async () => {
+  const { root } = makeSiteDir()
+  try {
+    const lines = []
+    const releaseDoc = {
+      tag_name: 'android-nightly',
+      assets: [
+        { name: 'ihui-ai-latest.apk', browser_download_url: 'https://x/a.apk', size: 100 },
+        { name: 'android-version.json', browser_download_url: 'https://x/v.json', size: 10 },
+      ],
+    }
+    const versionDoc = { version: '1.51.2', buildNumber: '105102000', size: 100, sha256: 'a'.repeat(64) }
+    const rc = await main([], {
+      repoRoot: root,
+      out: (m) => lines.push(m),
+      err: (m) => lines.push(m),
+      env: {},
+      egressSource: { source: 'none' },
+      githubToken: () => '',
+      sweepMobileDownloads: async () => ({ ok: true }),
+      sweepDesktopUpdateAssets: async () => ({ ok: true }),
+      fetchJsonOutcome: async (url) => ({
+        ok: true,
+        doc: String(url).includes('/releases/tags/') ? releaseDoc : versionDoc,
+      }),
+      fetchImpl: async () => {
+        throw new Error('不降级分支不该下载/发布任何东西')
+      },
+      readPublishedPointer: () => ({ version: '1.51.5', versionCode: '105105000' }),
+    })
+    assert.equal(rc, 0, '旧 release 资产不得进入发布链被拒绝后 exit 1')
+    assert.ok(lines.some((l) => /不降级/.test(l)), '必须明确打出不降级跳过结论')
+    assert.ok(!lines.some((l) => /发现待发布版本/.test(l)), '不降级时不应进入待发布流程')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
