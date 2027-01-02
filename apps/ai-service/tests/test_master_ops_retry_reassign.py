@@ -102,6 +102,15 @@ async def test_background_retry_marks_dispatch_async() -> None:
     assert result["run"]["status"] == "queued"
 
 
+def test_http_background_flag_survives_payload_build() -> None:
+    tool = _tool()
+    payload = tool._build_payload(
+        {"action": "run_retry", "runId": "run-1", "background": True}
+    )
+    assert payload["background"] is True
+    assert "background" not in ops_module.INPUT_SCHEMA["properties"]
+
+
 @pytest.mark.asyncio
 async def test_default_retry_keeps_snapshot_execution_mode() -> None:
     tool = _tool()

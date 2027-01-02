@@ -3600,11 +3600,10 @@ LV2:五族(ab_test_tracker / meta_learner / federated_learner / memory_decay / u
      风格"而是"把全站调轻的数值源旁路掉"。
   💡 修法:① 普通容器卡 ⇒ 散写位移/浮起阴影删掉即可(Card 基座与 main 内 bg-card 容器由源自动接管,
         非 bg-card 的卡显式挂 `ui-lift`);bg/border 的 subtle 变色与静态 shadow 不在射程;
-     ② 图片 hover 推开 / 图标微缩放 / 按钮档 / 1px chip 微动 ⇒ 属非容器身份,往
-        scripts/data/hover-lift-single-source-allowlist.json 登记 file/liftCalls/reason(≥10字)/until,
-        计数必须与被审面逐文件命中**配平**(多了判红,少了判清单腐烂);
+     ② 图片 hover 推开 / 图标微缩放 / 按钮档 / 1px chip 微动 ⇒ 属非容器身份,改用已有共享具名类
+        (ui-icon-nudge / ui-hover-rise-in / ui-hover-elevation-md / ui-chrome-hover-lift),不留散写、不设豁免;
      ③ 整页级大壳不该浮 ⇒ 挂 .ui-lift-off 退出,也不要回来散写。
-     取证:node scripts/check-hover-lift-single-source.mjs --self-test(18 例,含变异自证)
+     取证:node scripts/check-hover-lift-single-source.mjs --self-test(11 例,含变异自证)
      镜像:node --test scripts/tests/check-hover-lift-single-source.test.mjs
   💡 应急放行:HUSKY_SKIP_HOVER_LIFT_SINGLE_SOURCE=1 git commit ...(不推荐;跳过会留痕)
 ```

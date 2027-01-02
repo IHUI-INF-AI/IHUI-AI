@@ -1209,11 +1209,20 @@ class AgentOpsTool:
             # (core.tool_argument_hygiene):模型 strict 面会给每个字段填值,缺的写
             # 字符串 "None";此前这里只判 `is not None`,于是 definitionId="None"
             # 漏进 payload,先于 name 命中解析,还会攒进 agent_runs.metadata。
-            if key == "action" or key not in _ALLOWED_ARGS or _is_blank_tool_value(value):
+            if key == "action" or _is_blank_tool_value(value):
+                continue
+            # background 是 HTTP 控制面的内部排队开关，不属于公开工具 schema；
+            # 但必须穿过 _build_payload，否则重试路由的 background=True 会被丢成同步等待。
+            internal_retry_background = action == "run_retry" and key == "background"
+            if key not in _ALLOWED_ARGS and not internal_retry_background:
                 continue
             if action_args is not None and key not in action_args:
                 continue
-            payload[key] = coerce_schema_value(value, INPUT_SCHEMA["properties"].get(key))
+            payload[key] = (
+                bool(value)
+                if internal_retry_background
+                else coerce_schema_value(value, INPUT_SCHEMA["properties"].get(key))
+            )
         if action == "run_list":
             # api 的 run_list 只认 offset（整数），不认 cursor；此前 cursor 被原样透传后
             # 被 zod 静默忽略、回执也没有 nextCursor，模型翻第二页永远拿到同一批。
