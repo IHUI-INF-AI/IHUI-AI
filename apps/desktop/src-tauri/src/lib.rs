@@ -469,6 +469,9 @@ struct WindowInfo {
     /// 窗口在屏幕上的 [x, y, width, height](物理像素),2026-08-16 立。
     /// 此前前端收到占位 [0,0,0,0],LLM 无法据此判断窗口位置/大小。
     bounds: [i32; 4],
+    /// 是否处于最大化状态(GetWindowPlacement/IsZoomed):最大化窗口相对移动会先
+    /// 还原再移动,意图先行运行时据此拒绝投机,避免回滚无法恢复最大化态。
+    maximized: bool,
 }
 
 #[derive(Serialize)]
@@ -2414,7 +2417,7 @@ mod active_window_impl {
     use winapi::um::winbase::QueryFullProcessImageNameW;
     use winapi::um::winuser::{
         GetForegroundWindow, GetWindowRect, GetWindowTextLengthW, GetWindowTextW,
-        GetWindowThreadProcessId,
+        GetWindowThreadProcessId, IsZoomed,
     };
 
     const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
@@ -2459,6 +2462,7 @@ mod active_window_impl {
                 app_name,
                 window_id: format!("{}", hwnd as usize),
                 bounds,
+                maximized: IsZoomed(hwnd) != 0,
             })
         }
     }

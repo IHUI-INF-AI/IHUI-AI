@@ -1963,6 +1963,14 @@ async fn execute_read_only(action: &str, params: &Value) -> Result<Value, Comput
                 .map_err(ComputerError::execution)?;
             let mut value = serde_json::to_value(value)
                 .map_err(|e| ComputerError::execution(format!("序列化活动窗口失败: {e}")))?;
+            // 附带当前光标物理坐标(可选字段):实时语音意图先行在相对移动前记下起点,
+            // 回滚时可绝对还原;旧调用方忽略新增字段即可。
+            if let Some((cursor_x, cursor_y)) = crate::desktop_cursor_overlay::cursor_position() {
+                if let Some(obj) = value.as_object_mut() {
+                    obj.insert("cursorX".to_string(), Value::from(cursor_x.round() as i64));
+                    obj.insert("cursorY".to_string(), Value::from(cursor_y.round() as i64));
+                }
+            }
             if params
                 .get("includeWindows")
                 .and_then(Value::as_bool)

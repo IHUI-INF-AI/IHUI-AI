@@ -1198,13 +1198,13 @@ _PRE_STT_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 800 // 1000
 _PRE_STT_SLACK_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 600 // 1000  # 快照后最多再补 600ms
 # 意图先行运行时 V0(2027-01-02):说话过程中按节拍对增长中的音频做分片转写,
 # 够早识别出可逆口令(相对鼠标移动/滚轮)就立即先行动作,最终转写一致则直接提交、
-# 不一致或变成普通聊天则回滚。单轮最多 6 次分片(约每 150~200ms 一次,覆盖 2 秒内说清的口令),
-# 已有先行动作就停止分片(避免在句尾和段尾预转写抢同一把 SenseVoice 推理锁);
+# 不一致或变成普通聊天则回滚。V0.3 起首片提前到 450ms、增长 120ms/间隔 120ms、单轮最多 8 片,
+# 让方向词更早被听到;已有先行动作就停止分片(避免在句尾和段尾预转写抢同一把 SenseVoice 推理锁);
 # 若触发先行的那一片本身已是完整可逆口令,运行时会记住它,静音后可免预转写直接提交。
-_SPEC_PARTIAL_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 650 // 1000
-_SPEC_PARTIAL_GROWTH_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 150 // 1000
-_SPEC_PARTIAL_INTERVAL_S = 0.18
-_SPEC_PARTIAL_MAX_CALLS = 6
+_SPEC_PARTIAL_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 450 // 1000
+_SPEC_PARTIAL_GROWTH_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 120 // 1000
+_SPEC_PARTIAL_INTERVAL_S = 0.12
+_SPEC_PARTIAL_MAX_CALLS = 8
 # 完整句候选只在其快照之后最多再补 350ms 音频时可信:再多说明用户又说了新内容
 # (如“然后点击”),此时改走段尾预转写拿整句,避免拿旧完整句误提交.
 _SPEC_VERIFIED_TAIL_TOLERANCE_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 350 // 1000

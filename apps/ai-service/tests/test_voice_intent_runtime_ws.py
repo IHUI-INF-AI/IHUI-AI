@@ -78,6 +78,8 @@ def test_ws_speculative_desktop_applies_before_speech_end_and_commits(client, mo
     actions: list[dict] = []
 
     async def _fake_act(payload: dict) -> dict:
+        if payload.get("action") == "active_window":
+            return {"ok": True, "result": {"window": {"bounds": [100, 100, 800, 600], "maximized": False}}}
         actions.append(payload)
         return {"ok": True}
 
@@ -143,6 +145,8 @@ def test_ws_speculative_verified_partial_skips_silence_pre_stt(client, monkeypat
     durations: list[int] = []
 
     async def _fake_act(payload: dict) -> dict:
+        if payload.get("action") == "active_window":
+            return {"ok": True, "result": {"window": {"bounds": [100, 100, 800, 600], "maximized": False}}}
         actions.append(payload)
         return {"ok": True}
 
@@ -158,7 +162,7 @@ def test_ws_speculative_verified_partial_skips_silence_pre_stt(client, monkeypat
         ws.receive_json()  # ready
         ws.send_json({"type": "start", "autoCommit": True, "speculativeDesktop": True})
         assert ws.receive_json()["type"] == "started"
-        for _ in range(40):  # 800ms 人声;660ms 处首片就是完整口令
+        for _ in range(30):  # 600ms 人声;450ms 处首片就是完整口令,尾差仍在新鲜窗口内
             ws.send_bytes(_VOICE_FRAME)
         _wait_for_actions(actions)
         assert actions == [{"action": "mouse_move", "x": 80, "y": 0, "absolute": False}]
@@ -193,7 +197,7 @@ def test_ws_speculative_window_move_applies_before_speech_end_and_commits(client
 
     async def _fake_act(payload: dict) -> dict:
         if payload.get("action") == "active_window":
-            return {"ok": True, "result": {"window": {"bounds": [100, 100, 800, 600]}}}
+            return {"ok": True, "result": {"window": {"bounds": [100, 100, 800, 600], "maximized": False}}}
         actions.append(payload)
         return {"ok": True}
 
@@ -242,6 +246,8 @@ def test_ws_speculative_desktop_rolls_back_when_final_is_plain_chat(client, monk
     actions: list[dict] = []
 
     async def _fake_act(payload: dict) -> dict:
+        if payload.get("action") == "active_window":
+            return {"ok": True, "result": {"window": {"bounds": [100, 100, 800, 600], "maximized": False}}}
         actions.append(payload)
         return {"ok": True}
 

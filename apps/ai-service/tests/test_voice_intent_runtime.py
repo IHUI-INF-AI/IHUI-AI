@@ -360,3 +360,75 @@ def test_runtime_generation_and_seal_block_stale_partial_results() -> None:
     assert new_generation != old_generation
     assert _run(runtime.update_partial("鼠标移到右边", generation=old_generation)) is False
     assert actions == []
+
+
+def test_reversible_intent_yi_dian_fuzzy_phrase_is_not_one_pixel() -> None:
+    """口语“往右一点/向右一点”的“一点”是模糊量,不能把“一”当成 1 像素。"""
+    for text, expected in (
+        ("鼠标往右一点。", (80, 0)),
+        ("鼠标往左一点。", (-80, 0)),
+        ("鼠标往上一点。", (0, -80)),
+        ("鼠标往下一点。", (0, 80)),
+        ("鼠标向右一点", (80, 0)),
+        ("鼠标往右边一点。", (80, 0)),
+        ("把鼠标往右一点", (80, 0)),
+    ):
+        parsed = voice_desktop_actions.reversible_desktop_intent(text)
+        assert parsed is not None and parsed["kind"] == "mouse_move", text
+        assert (parsed["dx"], parsed["dy"]) == expected, (text, parsed)
+        assert parsed["explicit"] is False, (text, parsed)
+    for text, expected in (("窗口往右一点。", 80), ("窗口往左一点。", -80)):
+        parsed = voice_desktop_actions.reversible_desktop_intent(text)
+        assert parsed is not None and parsed["kind"] == "window_move", text
+        assert (parsed["dx"], parsed["dy"], parsed["dw"], parsed["dh"]) == (expected, 0, 0, 0), text
+    # 明确数量仍然按真实像素数走
+    explicit = voice_desktop_actions.reversible_desktop_intent("鼠标往右移50像素")
+    assert explicit is not None and explicit["explicit"] is True and explicit["dx"] == 50
+    explicit_one = voice_desktop_actions.reversible_desktop_intent("鼠标往右移1像素")
+    assert explicit_one is not None and explicit_one["explicit"] is True and explicit_one["dx"] == 1
+
+
+def test_runtime_mouse_rollback_restores_captured_absolute_cursor() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    async def _observe():
+        return {
+            "window": {"bounds": [100, 100, 800, 600], "maximized": False},
+            "cursorX": 1900,
+            "cursorY": 520,
+        }
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, observe_window=_observe)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("鼠标往右", generation=generation)) is True
+    assert actions == [{"action": "mouse_move", "x": 80, "y": 0, "absolute": False}]
+    resolution = _run(runtime.resolve_final("你好"))
+    assert resolution is not None and resolution["reply"] is None
+    assert resolution["metrics"]["status"] == "rolled_back"
+    assert actions == [
+        {"action": "mouse_move", "x": 80, "y": 0, "absolute": False},
+        {"action": "mouse_move", "x": 1900, "y": 520, "absolute": True},
+    ]
+    rollback_event = next(e for e in resolution["metrics"]["events"] if e["phase"] == "rollback")
+    assert rollback_event["absolute"] == {"x": 1900, "y": 520}
+
+
+def test_runtime_window_maximized_refuses_speculation() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    async def _observe():
+        return {"window": {"bounds": [0, 0, 1920, 1080], "maximized": True}}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, observe_window=_observe)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口往右", generation=generation)) is False
+    assert actions == [], "最大化窗口不发起投机移动,交回最终原链路"
+    assert runtime.status == "idle"
+    resolution = _run(runtime.resolve_final("窗口往右挪一点。"))
+    assert resolution is None and actions == []

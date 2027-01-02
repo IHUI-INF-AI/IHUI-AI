@@ -58,6 +58,56 @@ def _extract_window_bounds(payload: Any) -> tuple[int, int, int, int] | None:
     return None
 
 
+def _extract_window_maximized(payload: Any) -> bool:
+    """从 active_window 回执里找窗口是否最大化;缺省按否处理。"""
+    if isinstance(payload, dict):
+        for key in ("maximized", "isMaximized"):
+            value = payload.get(key)
+            if isinstance(value, bool):
+                return value
+        state = payload.get("windowState")
+        if isinstance(state, str) and state.lower() == "maximized":
+            return True
+        for value in payload.values():
+            found = _extract_window_maximized(value)
+            if found:
+                return True
+    elif isinstance(payload, (list, tuple)):
+        return any(_extract_window_maximized(item) for item in payload)
+    return False
+
+
+def _extract_cursor_position(payload: Any) -> tuple[int, int] | None:
+    """从 active_window 回执里找可选的光标物理坐标(cursorX/cursorY 或 cursor=[x,y])。"""
+    if isinstance(payload, dict):
+        raw_x = payload.get("cursorX")
+        raw_y = payload.get("cursorY")
+        if (
+            isinstance(raw_x, (int, float))
+            and isinstance(raw_y, (int, float))
+            and not isinstance(raw_x, bool)
+            and not isinstance(raw_y, bool)
+        ):
+            return int(round(float(raw_x))), int(round(float(raw_y)))
+        cursor = payload.get("cursor")
+        if (
+            isinstance(cursor, (list, tuple))
+            and len(cursor) == 2
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in cursor)
+        ):
+            return int(round(float(cursor[0]))), int(round(float(cursor[1])))
+        for value in payload.values():
+            found = _extract_cursor_position(value)
+            if found is not None:
+                return found
+    elif isinstance(payload, (list, tuple)):
+        for item in payload:
+            found = _extract_cursor_position(item)
+            if found is not None:
+                return found
+    return None
+
+
 @dataclass(frozen=True)
 class IntentSpec:
     """一条可逆桌面意图的规范化参数(只描述可反向抵消的相对动作)。"""
@@ -139,7 +189,11 @@ class VoiceIntentRuntime:
         self.last_error: str | None = None
         self.events: list[dict[str, Any]] = []
         self.verified_final_text: str | None = None
+        self._origin_probed = False
         self._window_origin_bounds: tuple[int, int, int, int] | None = None
+        self._window_origin_maximized = False
+        self._cursor_origin: tuple[int, int] | None = None
+        self._cursor_unsupported = False
 
     async def _call_desktop_act(self, payload: dict[str, Any]) -> dict[str, Any]:
         if self._act is not None:
@@ -164,7 +218,10 @@ class VoiceIntentRuntime:
         self.last_error = None
         self.events = []
         self.verified_final_text = None
+        self._origin_probed = False
         self._window_origin_bounds = None
+        self._window_origin_maximized = False
+        self._cursor_origin = None
         return self.generation
 
     def note_voiced(self, at: float | None = None) -> None:
@@ -222,14 +279,17 @@ class VoiceIntentRuntime:
             return True, ""
         return await self._invoke_desktop(payload)
 
-    async def _capture_window_origin(self) -> None:
-        """窗口类先行动作前记一次原始绝对位置/大小,回滚时按绝对坐标精确还原。
+    async def _capture_desktop_origin(self, *, need_cursor: bool = False) -> None:
+        """先行前观察一次桌面原始状态:窗口绝对边界/最大化标记与可选光标坐标。
 
-        观察失败不影响先行;没有原始边界时回滚仍按四轴反向相对量兜底。
+        观察失败不影响先行;没有原始边界时光标/窗口回滚仍按反向相对量兜底。
+        旧版桌面端不返回 cursorX/cursorY 时,本连接后续纯鼠标口令不再白跑观察。
         """
-        if self._window_origin_bounds is not None:
+        if self._origin_probed:
             return
-        bounds: tuple[int, int, int, int] | None = None
+        if need_cursor and self._cursor_unsupported and self._window_origin_bounds is None:
+            return
+        raw: Any = None
         if self._observe_window is not None:
             try:
                 raw = await self._observe_window()
@@ -237,19 +297,32 @@ class VoiceIntentRuntime:
                 raise
             except Exception:  # noqa: BLE001 - 观察失败走相对回滚兜底
                 raw = None
-            bounds = _extract_window_bounds(raw if isinstance(raw, dict) else {"bounds": raw})
+            if isinstance(raw, (list, tuple)) and len(raw) == 4:
+                raw = {"bounds": raw}
         elif self._act is None:
             try:
-                result = await self._call_desktop_act({"action": "active_window"})
+                raw = await self._call_desktop_act({"action": "active_window"})
             except asyncio.CancelledError:
                 raise
             except Exception:  # noqa: BLE001 - 观察失败走相对回滚兜底
-                result = {}
-            bounds = _extract_window_bounds(result)
+                raw = {}
         else:
             return
+        self._origin_probed = True
+        if not isinstance(raw, dict):
+            if self._act is None and self._observe_window is None:
+                self._cursor_unsupported = True
+            return
+        bounds = _extract_window_bounds(raw)
         if bounds is not None:
             self._window_origin_bounds = bounds
+        self._window_origin_maximized = _extract_window_maximized(raw)
+        cursor = _extract_cursor_position(raw)
+        if cursor is not None:
+            self._cursor_origin = cursor
+            self._cursor_unsupported = False
+        elif self._act is None and self._observe_window is None:
+            self._cursor_unsupported = True
 
     @staticmethod
     def _event_motion(delta: dict[str, int]) -> dict[str, int]:
@@ -271,6 +344,27 @@ class VoiceIntentRuntime:
         spec = self.spec
         rollback = {axis: -value for axis, value in self.applied.items() if value}
         now = self._clock()
+        if spec.kind == "mouse_move" and self._cursor_origin is not None:
+            x0, y0 = self._cursor_origin
+            ok_abs, err_abs = await self._invoke_desktop(
+                {"action": "mouse_move", "x": x0, "y": y0, "absolute": True}
+            )
+            if ok_abs:
+                self.events.append(
+                    {
+                        "phase": "rollback",
+                        "kind": spec.kind,
+                        "dx": 0,
+                        "dy": 0,
+                        "absolute": {"x": x0, "y": y0},
+                        "at": now,
+                        "reason": reason,
+                    }
+                )
+                self.applied = {axis: 0 for axis in self.applied}
+                self._cursor_origin = None
+                return True
+            logger.debug("[voice-intent] 绝对鼠标位置还原失败,回落相对反向: %s", err_abs)
         if spec.kind == "window_move" and self._window_origin_bounds is not None:
             x0, y0, w0, h0 = self._window_origin_bounds
             ok_abs, err_abs = await self._invoke_desktop(
@@ -315,6 +409,8 @@ class VoiceIntentRuntime:
             self.applied = {axis: 0 for axis in self.applied}
             if spec.kind == "window_move":
                 self._window_origin_bounds = None
+            elif spec.kind == "mouse_move":
+                self._cursor_origin = None
             return True
         self.events.append(
             {
@@ -343,6 +439,12 @@ class VoiceIntentRuntime:
             target = IntentSpec.from_parsed(parsed)
             if not target.kind:
                 return False
+            if target.kind == "window_move":
+                await self._capture_desktop_origin()
+                if self._window_origin_maximized:
+                    # 最大化窗口的先行动作会先被还原成普通窗口再移动,绝对回滚无法恢复
+                    # 最大化状态;这种窗口不发投机动作,交回最终一致后的原链路处理。
+                    return False
             previous_values = (
                 self.spec.values()
                 if self.spec is not None and self.spec.kind == target.kind
@@ -372,8 +474,8 @@ class VoiceIntentRuntime:
                 if not parsed.get("provisional"):
                     self.verified_final_text = str(text).strip()
                 return True
-            if target.kind == "window_move":
-                await self._capture_window_origin()
+            if target.kind == "mouse_move":
+                await self._capture_desktop_origin(need_cursor=True)
             ok, error = await self._apply_delta(target, delta)
             if not ok:
                 self.status = "failed"
