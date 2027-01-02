@@ -1986,7 +1986,15 @@
       "liveSpeedNode": "節點 {node}",
       "liveSpeedUpdatedAt": "{time} 實測",
       "liveSpeedMeasuring": "正在實測最優節點...",
-      "liveSpeedHint": "自動優選節點，約每 10 秒實測更新"
+      "liveSpeedHint": "自動優選節點，約每 10 秒實測更新",
+      "liveSpeedRangeLabel": "真實 8K 速度區間",
+      "liveSpeedRangeValue": "{min}–{max} Mbps",
+      "liveSpeedPool": "8K 加速池 · 最近 {count} 次實測",
+      "liveSpeedRangeHint": "依 8K 加速池同款並行預取真實測速，顯示最近 5 次區間，約每 60 秒更新",
+      "liveSpeedRangeMeasuring": "正在用 8K 加速池真實測速…",
+      "liveSpeedStable": "達到 8K 穩定線（≥50 Mbps）",
+      "liveSpeedNotStable": "低於 8K 穩定線（區間下限需 ≥50 Mbps）",
+      "liveSpeedAccumulating": "正在累積真實樣本（{count}/3）"
     },
     "devices": {
       "revokeConfirmTitle": "確認撤銷",

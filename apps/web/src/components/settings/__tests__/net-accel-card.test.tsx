@@ -353,7 +353,112 @@ describe('NetAccelCard', () => {
     )
   })
 
-  it('运行中展示实时最快网速、节点和实测时间，并提示约每 10 秒自动更新', async () => {
+  it('运行中展示真实 8K 速度区间、样本次数与达标状态', async () => {
+    accel.getNetAccelStatus.mockResolvedValue(
+      status({
+        enabled: true,
+        running: true,
+        phase: 'running',
+        liveSpeedMinMbps: 52.4,
+        liveSpeedMaxMbps: 68.9,
+        liveSpeedSamples: 5,
+        liveSpeedStable: true,
+        liveSpeedUpdatedAtMs: 1767348754000,
+      }),
+    )
+    render(<NetAccelCard />)
+    await waitFor(() => expect(screen.getByTestId('net-accel-live-speed')).toBeTruthy())
+    expect(screen.getByTestId('net-accel-live-speed-value').textContent).toBe(
+      'netAccel.liveSpeedRangeValue',
+    )
+    expect(screen.getByTestId('net-accel-live-speed-source').textContent).toBe(
+      'netAccel.liveSpeedPool',
+    )
+    expect(screen.getByTestId('net-accel-live-speed-state').textContent).toBe(
+      'netAccel.liveSpeedStable',
+    )
+    expect(screen.queryByTestId('net-accel-live-speed-node')).toBeNull()
+    expect(screen.getByTestId('net-accel-live-speed').textContent).toContain(
+      'netAccel.liveSpeedRangeLabel',
+    )
+    expect(screen.getByTestId('net-accel-live-speed').textContent).toContain(
+      'netAccel.liveSpeedRangeHint',
+    )
+  })
+
+  it('真实区间下限低于 8K 稳定线时明确提示不足', async () => {
+    accel.getNetAccelStatus.mockResolvedValue(
+      status({
+        enabled: true,
+        running: true,
+        phase: 'running',
+        liveSpeedMinMbps: 31.8,
+        liveSpeedMaxMbps: 45.4,
+        liveSpeedSamples: 5,
+        liveSpeedStable: false,
+        liveSpeedUpdatedAtMs: 1767348754000,
+      }),
+    )
+    render(<NetAccelCard />)
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-live-speed-state').textContent).toBe(
+        'netAccel.liveSpeedNotStable',
+      ),
+    )
+    expect(screen.getByTestId('net-accel-live-speed-value').textContent).toBe(
+      'netAccel.liveSpeedRangeValue',
+    )
+  })
+
+  it('真实样本不足 3 次时展示积累进度，不提前判稳定', async () => {
+    accel.getNetAccelStatus.mockResolvedValue(
+      status({
+        enabled: true,
+        running: true,
+        phase: 'running',
+        liveSpeedMinMbps: 41.2,
+        liveSpeedMaxMbps: 44.8,
+        liveSpeedSamples: 2,
+        liveSpeedStable: false,
+        liveSpeedUpdatedAtMs: 1767348754000,
+      }),
+    )
+    render(<NetAccelCard />)
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-live-speed-state').textContent).toBe(
+        'netAccel.liveSpeedAccumulating',
+      ),
+    )
+    expect(screen.getByTestId('net-accel-live-speed-value').textContent).toBe(
+      'netAccel.liveSpeedRangeValue',
+    )
+  })
+
+  it('新版桌面端尚未测出区间时展示正在用 8K 加速池真实测速', async () => {
+    accel.getNetAccelStatus.mockResolvedValue(
+      status({
+        enabled: true,
+        running: true,
+        phase: 'running',
+        liveSpeedMbps: 0,
+        liveSpeedMinMbps: 0,
+        liveSpeedMaxMbps: 0,
+        liveSpeedSamples: 0,
+        liveSpeedStable: false,
+      }),
+    )
+    render(<NetAccelCard />)
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-live-speed-value').textContent).toBe(
+        'netAccel.liveSpeedRangeMeasuring',
+      ),
+    )
+    expect(screen.getByTestId('net-accel-live-speed').textContent).toContain(
+      'netAccel.liveSpeedRangeLabel',
+    )
+  })
+
+  it('旧版桌面端仍展示原来的单节点实时网速与节点名', async () => {
     accel.getNetAccelStatus.mockResolvedValue(
       status({
         enabled: true,
