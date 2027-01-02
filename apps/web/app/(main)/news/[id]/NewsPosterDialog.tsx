@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from '@ihui/ui-react'
 import type { NewsArticleDetail } from '@ihui/shared/news'
+import { loadIhuiProjectFonts } from '@ihui/shared/design/static-html-fonts'
 import { drawNewsPoster } from './news-reader-poster'
 import { copyTextToClipboard } from './news-reader'
 
@@ -42,9 +43,19 @@ export function NewsPosterDialog({
     let frame = 0
     const draw = async () => {
       try {
-        await document.fonts.ready
+        const fontSample = [
+          article.title,
+          article.summary ?? '',
+          article.recommendReason ?? '',
+          article.categoryName ?? '',
+          ...(article.topicTags ?? []),
+        ]
+          .join('\n')
+          .slice(0, 16000)
+        await loadIhuiProjectFonts(fontSample, ['400', '500', '600', '700'])
       } catch {
-        // 字体加载失败时继续使用回退字体,不阻断海报生成
+        if (!cancelled) setStatus('error')
+        return
       }
       if (cancelled) return
       frame = window.requestAnimationFrame(() => {

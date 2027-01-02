@@ -53,6 +53,27 @@ export function ihuiStaticFontsStyleTag(nonce?: string, baseUrl = '/fonts'): str
 
 const FONT_STYLE_ATTR = 'data-ihui-fonts="v1"'
 
+/**
+ * Canvas 导出/海报绘制前显式加载所需字重：只等 document.fonts.ready 不会加载页面尚未用到的字重，
+ * 容易静默落系统字体。加载不到项目字面时显式抛错，禁止无声回退。
+ */
+export async function loadIhuiProjectFonts(
+  text: string,
+  weights: readonly string[] = ['400', '500', '600', '700'],
+): Promise<void> {
+  if (typeof document === 'undefined') return
+  const fontSet = document.fonts
+  if (!fontSet?.load || !fontSet.ready) return
+  const sample = (text || 'IHUI AI 智汇AI').trim().slice(0, 16000) || 'IHUI AI 智汇AI'
+  const loaded = await Promise.all(
+    weights.map((weight) => fontSet.load(`${weight} 16px ${IHUI_STATIC_FONT_STACK}`, sample)),
+  )
+  await fontSet.ready
+  if (loaded.some((faces) => !faces || faces.length === 0)) {
+    throw new Error('项目字体未就绪，已中止导出以避免回退系统字体')
+  }
+}
+
 export function hasIhuiStaticFontsStyleTag(html: string): boolean {
   return html.includes(FONT_STYLE_ATTR)
 }

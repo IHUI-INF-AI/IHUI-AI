@@ -50,7 +50,7 @@ if (process.env.IHUI_SKIP_INSTALLER_ASSETS === '1') {
 //   唯一圆角 token:--global-border-radius(导轨步骤标记/按钮/输入容器/窗口四角统一)。
 //   按钮高度唯一档位(web <Button> size 表):CTA/浏览 lg = h-10 40px · 输入框 sm = h-8 32px
 //   开关 Switch = h-7 28px(与 web <Switch size="lg"> 逐像素对齐,见 switchScene)
-//   渲染管线:SVG(内嵌 icon.png 抠底 logo,系统字体微软雅黑) → sharp → RGB raw → 24bit BMP
+//   渲染管线:SVG(内嵌 icon.png 抠底 logo,文字经 outlineHarmonySvgText 用 HarmonyOS Sans SC 官方字库转轮廓) → sharp → RGB raw → 24bit BMP
 //
 // ⚠️ 版面几何(W/H/RAIL_W/C_L/C_R/BTN_Y/CTA_X/进度条与百分比槽位)与
 //    apps/desktop/src-tauri/windows/ihui-ui.nsi 的运行期控件坐标严格一一对应。
@@ -129,7 +129,7 @@ const VERSION = JSON.parse(readFileSync(join(ROOT, 'apps/desktop/package.json'),
 const { palette: C, radius: RADIUS } = readInstallerPalette(
   join(ROOT, 'packages/design-tokens/src/styles/tokens.css'),
 );
-const FONT = 'HarmonyOS Sans SC, HarmonyOS Sans SC, Microsoft YaHei, PingFang SC, sans-serif';
+const FONT = 'HarmonyOS Sans SC, sans-serif';
 
 // ---- 版面几何(逻辑像素,100% 档)----
 // 这里只保留**本生成器真正用来画图**的常量;运行期控件坐标的真相在

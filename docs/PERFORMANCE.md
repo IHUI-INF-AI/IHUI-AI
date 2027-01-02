@@ -38,7 +38,7 @@
 |------|------|
 | `scripts/locustfile.py` | Locust 压测脚本(4 类核心端点) |
 | `apps/web/lighthouserc.json` | Lighthouse CI 性能预算门禁 |
-| `scripts/subset-fonts.py` + `scripts/font-subset-chars.txt` | 字体子集化(中文字体体积优化) |
+| `apps/web/app/font-slices.css` + `apps/web/public/fonts/slices/` | 四档官方完整字库按 unicode-range 68 切片按需加载（历史 `subset-fonts.py` 不再用于缩减字库） |
 | `apps/api/src/plugins/metrics.ts` | Prometheus 指标收集 + `/metrics` 端点 |
 | `apps/api/src/plugins/n1-detector.ts` | N+1 查询检测器 |
 | `apps/api/src/plugins/slow-sql-killer.ts` | 慢 SQL 杀手(超时中止) |
@@ -365,45 +365,22 @@ gh workflow run ws-loadtest.yml -f users=500 -f run-time=120s
 
 **失败处理**:error 级别断言失败 → CI 阻塞 PR 合并;warn 级别 → 仅提醒。
 
-### 7.3 字体子集化(2026-11-10 起为「按字重分档」)
+### 7.3 字体方案：HarmonyOS Sans SC 四档官方完整字库（全端统一）
 
-中文字体(HarmonyOS Sans SC)单面源文件 8MB,必须子集化。
+2027-01-02 第55-56批起，项目所有用户可见面统一为项目自定 **HarmonyOS Sans SC** 四档官方完整字库（不再做源码/常用字窄子集，也不接受系统字体回退或“允许差异登记”当终态）：
 
-**为什么分档**:旧实现只把「源代码里出现过的字符」打进子集(实测 4016 码位 / 汉字 2292,
-GB2312 一级 3755 字缺 2178)。运行时动态中文(用户昵称、知识库标题、AI 回答)因此成片落回退链,
-换成交互式系统字体渲染 —— 同一行里两种字面并存,就是界面「一粗一个细、不像一个字体」的主病灶
-(2026-11-10 真 Chromium 夹具复现,业务文本缺字率实测 4%–26%)。
+| 档 | 字重声明 | 官方完整字库文件 | 实测体积 | 覆盖 |
+|----|----------|------------------|----------|------|
+| Light | 300 | `HarmonyOS_SansSC_Light.woff2` | 4,273,920 B | 29063 码位 / 20902 汉字 |
+| Regular | 400 | `HarmonyOS_SansSC_Regular.gb2312-l12.woff2` | 4,228,784 B | 29063 码位 / 20902 汉字 |
+| Medium | 500 | `HarmonyOS_SansSC_Medium.gb2312-l1.woff2` | 4,305,148 B | 29063 码位 / 20902 汉字 |
+| Bold | 600–800 | `HarmonyOS_SansSC_Bold.gb2312-l1.woff2` | 4,349,580 B | 29063 码位 / 20902 汉字 |
 
-| 档 | 产物文件 | 字符集 | 实测体积 | 用途 |
-|----|----------|--------|----------|------|
-| Regular(400) | `HarmonyOS_SansSC_Regular.gb2312-l12.woff2` | 源码扫描 ∪ GB2312 一级 ∪ 二级(8703 码位) | 982 KB | 正文,动态中文全覆盖 |
-| Medium(500) | `HarmonyOS_SansSC_Medium.gb2312-l1.woff2` | 源码扫描 ∪ GB2312 一级(5766 码位) | 582 KB | 强调/次级标题 |
-| Bold(600–700) | `HarmonyOS_SansSC_Bold.gb2312-l1.woff2` | 同上 | 585 KB | 标题;本家族官方无 Semibold 面,600 由该面代打(已在 `@font-face` 显式声明 `font-weight: 600 700`) |
-| Thin(100) / Light(300) | `HarmonyOS_SansSC_{Thin,Light}.subset.woff2` | 源码扫描窄档 | 373 / 375 KB | 全站几乎不用,不为它付体积 |
-| 营销首页专用 | 已删除（2027-01-02 第55批） | 统一改用完整官方四档字库，不再保留窄子集 | — | 全项目字体统一收口，见 `apps/web/app/globals.css` / `apps/web/app/font-slices.css` |
-
-| 文件 | 用途 |
-|------|------|
-| `scripts/subset-fonts.py` | 子集化唯一出口(pyftsubset;含前置自检 + 缺字哨兵自检) |
-| `scripts/font-subset-chars.txt` | 宽档并集字符清单(8703 码位,供守门与工具读取) |
-| `scripts/font-subset-unicode-range.txt` | 并集 unicode-range 描述 |
-| `scripts/data/font-subset-manifest.json` | 逐面码位数/体积/哨兵结果(守门对账用) |
-
-**重新生成**(需官方 `HarmonyOS_Sans_SC_*.ttf` 源文件;仓库不入库源字体):
-
-```bash
-pip install fonttools brotli
-python scripts/subset-fonts.py --self-test          # 判据自检(不碰真字体)
-python scripts/subset-fonts.py --dry-run            # 只统计
-python scripts/subset-fonts.py --src-dir "<HarmonyOS_Sans_SC 目录>"
-# 产物文件名带 tier 段;哨兵词缺字即非零退出,防子集无声缩水回潮
-```
-
-**CSS 引用**:见 `apps/web/app/globals.css` 的 `@font-face { font-family: 'HarmonyOS Sans SC'; … }`
-声明块(按内容锚点定位,不写行号 —— 行号一次 append 就挪位)。
-
-**跨端**:小程序 / RN 未自托管本字体,走系统字体(见 AGENTS §4 跨端样式同步铁律);
-本节的分档只作用于 web 端 `--font-sans` 首位家族。
+- 文件名里的 `gb2312` 段仅为兼容既有引用保留，内容已是官方完整字库（`fullOfficial: true`）。
+- **Web 按需切片加载**：`apps/web/app/font-slices.css` 把每档按 `unicode-range` 切成 17 片，四档共 68 个 `@font-face`（`apps/web/public/fonts/slices/`），浏览器只下载页面实际用到的切片；`globals.css` 另有 EDIX 品牌字体与用户主动开启的阅读障碍友好外观 Lexend（外观例外，不混入正文）。
+- **跨端统一**：Web、静态 HTML、制品页、浏览器扩展、桌面壳/离线页/内置浏览器阅读器与工具条/AI 光标/8K 影院页、RN 沙箱字体、小程序 H5 字体、AI-service 图片字幕/PPT/Excel/Word/Chart（matplotlib 仅注册四档项目字库，无系统字体回退）、MCP Apps（四档 woff2 内嵌 base64）、边缘公共页 CSS 合并包、安装器资源（文字转 HarmonyOS Sans SC 轮廓）全部落到同一套四档官方字节；旧 IHUI Public Sans 公开页字体方案已删除。
+- **离线与导出**：桌面离线页通过 `offline` 协议按路径 `/fonts/<file>` 从内嵌四档字节供字，不再内联 `data:font`；Canvas 导出/海报绘制前用 `document.fonts.load` 显式加载实际字重（400/500/600/700），加载不到直接报错，禁止静默落系统字体。
+- **守门**：`node scripts/check-typography-face-coverage.mjs --staged`（门 313）对账四档字重区间、68 切片引用文件存在性与历史子集基线；`scripts/data/font-subset-manifest.json` 仅作历史防缩水基线保留，`scripts/subset-fonts.py` 为历史子集工具，**不得再用于缩减现行四档字库**。
 
 ### 7.4 图片优化
 

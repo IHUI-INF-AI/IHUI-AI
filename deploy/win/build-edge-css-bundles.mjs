@@ -4,15 +4,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 构建 fast.aizhs.top 公开页首屏 CSS 合并包：
-// 默认保留 Next 构建产物中的全部 HarmonyOS Sans SC / HarmonyOS Sans SC 字体面（含 28 个 slices），
-// 合并为单个渲染阻塞请求；仅显式设置 IHUI_LOCAL_EDGE_PUBLIC_FONTS=1 才启用旧 IHUI Public Sans 子集方案。
+// 完整保留 Next 构建产物中的全部 HarmonyOS Sans SC 四档字体面（含 68 个 unicode-range 切片）与 EDIX，
+// 合并为单个渲染阻塞请求；旧公开页字体方案已彻底移除，不再提供开关。
 // 产物写到 deploy/win/public-edge/css-bundles/，由 ihui-local-edge.mjs 的 /__edge/css/* 路由下发。
 // 若后续构建改动 CSS 链接表，边缘校验链接列表不一致会自动回退原 CSS 链接，不会破版。
 
 import {
   brotliQ11,
   buildCssBundleBody,
-  isLegacyFontOnlyCss,
   mapLimit,
   readActiveBuildInfo,
   stylesheetLinks,
@@ -39,8 +38,6 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(HERE, '..', '..')
 const startBuild = readActiveBuildInfo(REPO_ROOT)
 const OUT_DIR = process.env.IHUI_EDGE_CSS_OUT_DIR || join(HERE, 'public-edge', 'css-bundles')
-const PUBLIC_FONT_DIR =
-  process.env.IHUI_LOCAL_EDGE_PUBLIC_FONT_DIR || join(HERE, 'public-edge', 'fonts')
 const BASE =
   process.env.IHUI_EDGE_BUILD_BASE ||
   (startBuild.port ? `http://127.0.0.1:${startBuild.port}` : 'http://127.0.0.1:8801')
@@ -160,29 +157,6 @@ async function request(client, path, headers) {
     }
   }
   throw lastErr
-}
-
-// 公开字体样式（IHUI Public Sans Full 兜底字体面 + html[data-ihui-public-font] 变量覆盖）。
-// 合并包剔除了 HarmonyOS 字体面，必须同时并入这份样式；否则 data-ihui-public-font 无规则可命中，
-// 全页会回退系统字体（Windows 为 Microsoft YaHei）。
-function loadPublicFontStyle() {
-  if (process.env.IHUI_LOCAL_EDGE_PUBLIC_FONTS !== '1') return ''
-  const manifestPath = join(PUBLIC_FONT_DIR, 'manifest.json')
-  let manifest
-  try {
-    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-  } catch (err) {
-    throw new Error(`public font manifest unavailable (${manifestPath}): ${err.message}`)
-  }
-  if (
-    !manifest ||
-    manifest.version !== 1 ||
-    typeof manifest.style !== 'string' ||
-    !manifest.style.includes('html[data-ihui-public-font')
-  ) {
-    throw new Error(`public font manifest invalid: ${manifestPath}`)
-  }
-  return manifest.style
 }
 
 // 2026-12-21：与 JS 合并包构建器同口径，直接从活跃构建产物的 page_client-reference-manifest.js
@@ -334,7 +308,6 @@ async function main() {
   const existing = existsSync(join(OUT_DIR, 'manifest.json'))
     ? JSON.parse(readFileSync(join(OUT_DIR, 'manifest.json'), 'utf8'))
     : { routes: {} }
-  const publicFontStyle = loadPublicFontStyle()
   const linksByRoute = new Map()
   const builtRoutes = []
   const routeFetchHeaders = {
@@ -478,17 +451,11 @@ async function main() {
   const outputs = new Map()
   const bundleByKey = new Map()
   function bundleFor(links) {
-    const skipped = publicFontStyle
-      ? links.filter((h) => isLegacyFontOnlyCss(cssCache.get(h).toString('utf8')))
-      : []
-    const kept = links.filter((h) => !skipped.includes(h))
-    if (!kept.length) throw new Error('no css kept')
-    const key = kept.join('|')
+    const skipped = []
+    if (!links.length) throw new Error('no css kept')
+    const key = links.join('|')
     if (bundleByKey.has(key)) return { bundle: bundleByKey.get(key), skipped }
-    const raw = buildCssBundleBody(
-      kept.map((h) => cssCache.get(h).toString('utf8')),
-      publicFontStyle,
-    )
+    const raw = buildCssBundleBody(links.map((h) => cssCache.get(h).toString('utf8')))
     const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12)
     const name = `css-${hash}.css`
     if (!outputs.has(name)) {

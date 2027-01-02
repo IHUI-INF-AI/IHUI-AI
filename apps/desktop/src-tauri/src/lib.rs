@@ -11637,6 +11637,23 @@ fn inject_main_post_load_scripts<R: tauri::Runtime>(wv: &tauri::Webview<R>) {
                     .body(Vec::<u8>::new())
                     .expect("offline protocol: 302");
             }
+            if let Some(font_name) = path.strip_prefix("/fonts/") {
+                return match crate::embedded_browser_dock::offline_font_bytes(font_name) {
+                    Some(bytes) => tauri::http::Response::builder()
+                        .status(200)
+                        .header("Content-Type", "font/woff2")
+                        .header("Cache-Control", "no-store")
+                        .header("Access-Control-Allow-Origin", "*")
+                        .body(bytes.to_vec())
+                        .expect("offline protocol: font"),
+                    None => tauri::http::Response::builder()
+                        .status(tauri::http::StatusCode::NOT_FOUND)
+                        .header("Content-Type", "text/plain; charset=utf-8")
+                        .header("Cache-Control", "no-store")
+                        .body(b"not found".to_vec())
+                        .expect("offline protocol: font 404"),
+                };
+            }
             tauri::http::Response::builder()
                 .status(200)
                 .header("Content-Type", "text/html; charset=utf-8")

@@ -219,7 +219,7 @@ export function artifactAppWorkerJs(id: string, title: string): string {
       '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
       `<title>${safeTitle || safeId}</title>`,
-      `<style>@font-face{font-family:'HarmonyOS Sans SC';src:url(data:font/woff2;base64,${OFFLINE_FONT_B64}) format('woff2');font-weight:400;font-style:normal;font-display:swap}html{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.6 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}main{text-align:center;padding:24px}</style>`,
+      `<style>@font-face{font-family:'HarmonyOS Sans SC';src:url(data:font/woff2;base64,${OFFLINE_FONT_B64}) format('woff2');font-weight:400;font-style:normal;font-display:swap}html{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.6 'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif}main{text-align:center;padding:24px}h1{font-weight:400}</style>`,
       '</head><body><main><h1>暂时连不上 Magpie</h1><p>这个应用需要本机的 Magpie 在运行，3 秒后会自动重试。</p></main>',
       '<script>setTimeout(function(){location.reload()},3000)</script></body></html>',
     ].join(''),

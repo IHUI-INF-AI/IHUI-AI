@@ -8,7 +8,7 @@
 Light 300 / Regular 400 / Medium 500 / Bold 600 800 四档完整官方字库）：
 - 独立 HTML 文件（报表 / 图表 / 财务测算）：优先同源 /fonts，下载到本地打开时回退
   https://api.aizhs.top/fonts（带 CORS），两种打开方式都落到项目字体。
-- MCP Apps：受 CSP font-src data: 约束且要求零外网依赖，按需把 woff2 内嵌为 base64。
+- MCP Apps：受 CSP font-src data: 约束且要求零外网依赖，把四档完整官方 woff2 全部内嵌为 base64。
 """
 
 from __future__ import annotations
@@ -30,12 +30,9 @@ _FONT_FACES: tuple[tuple[str, str], ...] = (
     ("HarmonyOS_SansSC_Medium.gb2312-l1.woff2", "500"),
     ("HarmonyOS_SansSC_Bold.gb2312-l1.woff2", "600 800"),
 )
-# MCP Apps 受单条响应体与内存预算约束：以完整 Regular 覆盖 300–500、完整 Bold 覆盖 600–800，
-# 全字重区间都命中项目同族字库、不回退系统字体（仍保留完整官方字库字节，不做字符子集）。
-_EMBEDDED_FACES: tuple[tuple[str, str], ...] = (
-    ("HarmonyOS_SansSC_Regular.gb2312-l12.woff2", "300 500"),
-    ("HarmonyOS_SansSC_Bold.gb2312-l1.woff2", "600 800"),
-)
+# MCP Apps 零外网、受 CSP font-src data: 约束：四档官方完整字库全部内嵌，
+# 与 Web/桌面/报告 HTML 完全同口径（Light 300 / Regular 400 / Medium 500 / Bold 600 800）。
+_EMBEDDED_FACES: tuple[tuple[str, str], ...] = _FONT_FACES
 
 
 # kbd 快捷键徽标属于界面文字（浏览器/Tailwind 默认等宽），不列入排除，随正文统一项目字体；

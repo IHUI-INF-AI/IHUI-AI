@@ -38,7 +38,10 @@ def test_embedded_font_style_tag_is_self_contained_woff2() -> None:
     tag = embedded_font_style_tag()
     assert 'data-ihui-fonts="v1"' in tag
     assert "data:font/woff2;base64," in tag
+    assert tag.count("data:font/woff2;base64,") == 4
     assert "font-family:'HarmonyOS Sans SC'" in tag
+    for weight in ("300", "400", "500", "600 800"):
+        assert f"font-weight:{weight}" in tag
     assert "https://" not in tag
     assert "http://" not in tag
 
