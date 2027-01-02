@@ -4636,6 +4636,197 @@ def _mouse_wheel_goal(goal: str) -> tuple[int, int, str, int] | None:
     return notches, 0, "右", notches
 
 
+def _relative_mouse_reply(relative: tuple[int, int, str, bool]) -> str:
+    """相对鼠标位移的统一口语回执(既有执行与投机提交共用一份)。"""
+    dx, dy, direction, explicit = relative
+    magnitude = max(abs(dx), abs(dy))
+    return (
+        f"好了，把鼠标往{direction}移了{magnitude}像素。"
+        if explicit
+        else f"好了，把鼠标往{direction}挪了一点。"
+    )
+
+
+def _mouse_wheel_reply(wheel: tuple[int, int, str, int]) -> str:
+    """滚轮口令的统一口语回执(既有执行与投机提交共用一份)。"""
+    _dx, _dy, direction, notches = wheel
+    if notches == 1:
+        return f"好了，滚轮往{direction}滚了一下。"
+    return f"好了，滚轮往{direction}滚了{notches}格。"
+
+
+_REVERSIBLE_PARTIAL_BANNED_RE = re.compile(
+    r"什么|怎么|为什么|为啥|哪|吗|点击|点开|双击|右击|拖|打开|关闭|删除|最小化|最大化|"
+    r"截图|截屏|标注|输入|粘贴|复制|窗口|桌面|中间|中心|角落|屏幕|显示器|任务栏"
+)
+_MOUSE_PARTIAL_SUBJECT_RE = re.compile(
+    r"^(?:把|将)?(?:我的|我)?(?:鼠标|光标|指针)(?:光标|指针|箭头)?(?P<rest>.*)$"
+)
+_MOUSE_PARTIAL_DIR_RE = re.compile(
+    r"^(?:(?:移动|平移|移|挪动|挪|走|动|去|到|向|往|朝|网)(?:到|向|往|朝)?)?"
+    r"(?P<dir>右上|右下|左上|左下|右|左|上|下)(?:方向|方|边|面|侧|角)?(?P<tail>.*)$"
+)
+_PARTIAL_MOUSE_TAIL_RE = re.compile(
+    r"^(?:(?:移动|平移|移|挪动|挪|走|动|推|拉|过去|去|到|了|啊|呀|吧|嘛|哈|呗|"
+    r"一点|一点儿|一点点|一些|点儿|一下|一挪动|一挪|一移|一动|就行|就好))*$"
+)
+
+
+def _partial_reversible_intent(goal: str) -> dict[str, Any] | None:
+    """识别还没说完的可逆口令前缀(只用于投机先行执行,范围很窄)。
+
+    只接鼠标相对位移和滚轮滚动两类;遇到疑问、复合动作或不可逆词直接放弃,
+    前缀里没出现的数量先用保守临时值(鼠标默认 80 像素、滚轮先 1 格),等最终
+    转写再按真实目标补齐或回滚。
+    """
+    compact = _compact_goal_text(goal)
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", compact)
+    if not compact or len(compact) > 60:
+        return None
+    if _REVERSIBLE_PARTIAL_BANNED_RE.search(compact):
+        return None
+    stripped = _strip_action_connectors(_strip_polite_prefixes(compact))
+
+    mouse_match = _MOUSE_PARTIAL_SUBJECT_RE.match(stripped)
+    if mouse_match is not None:
+        rest = mouse_match.group("rest")
+        dir_match = _MOUSE_PARTIAL_DIR_RE.match(rest)
+        if dir_match is None:
+            return None
+        direction = dir_match.group("dir")
+        tail = dir_match.group("tail")
+        explicit = False
+        magnitude: int | None = None
+        unit_match = re.search(
+            r"(?P<num>[0-9]+|[零〇一二两三四五六七八九十百千]+)(?:个)?(?:像素|px)",
+            tail,
+            re.IGNORECASE,
+        )
+        if unit_match is not None:
+            magnitude = _parse_relative_mouse_number(unit_match.group("num"))
+            explicit = True
+            tail = tail[: unit_match.start()] + tail[unit_match.end() :]
+        else:
+            digits_match = re.search(r"[0-9]+", tail)
+            if digits_match is not None:
+                magnitude = _parse_relative_mouse_number(digits_match.group(0))
+                explicit = True
+                tail = tail[: digits_match.start()] + tail[digits_match.end() :]
+        if explicit and (
+            magnitude is None or not (1 <= magnitude <= _RELATIVE_MOUSE_MAX_PX)
+        ):
+            return None
+        if not _PARTIAL_MOUSE_TAIL_RE.fullmatch(tail):
+            return None
+        sign_x, sign_y = _RELATIVE_MOUSE_SIGNS.get(direction, (0, 0))
+        if sign_x == 0 and sign_y == 0:
+            return None
+        final_magnitude = magnitude if magnitude is not None else _RELATIVE_MOUSE_DEFAULT_PX
+        return {
+            "kind": "mouse_move",
+            "dx": sign_x * final_magnitude,
+            "dy": sign_y * final_magnitude,
+            "direction": direction,
+            "explicit": explicit,
+            "provisional": True,
+        }
+
+    if not re.search(r"滚轮|滑轮|滚动|滚|滑动|滑|翻", stripped):
+        return None
+    direction_match = _SCROLL_DIRECTION_RE.search(stripped)
+    if direction_match is None:
+        return None
+    direction = str(
+        direction_match.group("wheel")
+        or direction_match.group("fw")
+        or direction_match.group("pre")
+        or direction_match.group("post")
+        or direction_match.group("post2")
+        or ""
+    )
+    direction = {"前": "上", "后": "下"}.get(direction, direction)
+    if direction not in ("上", "下", "左", "右"):
+        return None
+    leftover = stripped[: direction_match.start()] + stripped[direction_match.end() :]
+    for token in _SCROLL_FILLER_TOKENS:
+        leftover = leftover.replace(token, "")
+    count_match = _SCROLL_COUNT_RE.search(stripped)
+    notches: int | None = None
+    if count_match is not None:
+        parsed = _parse_relative_mouse_number(count_match.group(1))
+        if parsed is not None and parsed > 0:
+            notches = min(parsed, 20)
+    leftover = _SCROLL_LEFTOVER_NUMBER_RE.sub("", leftover)
+    if leftover:
+        return None
+    provisional_notches = notches if notches is not None else 1
+    if direction == "上":
+        dx, dy = 0, provisional_notches
+    elif direction == "下":
+        dx, dy = 0, -provisional_notches
+    elif direction == "左":
+        dx, dy = -provisional_notches, 0
+    else:
+        dx, dy = provisional_notches, 0
+    return {
+        "kind": "mouse_scroll",
+        "dx": dx,
+        "dy": dy,
+        "direction": direction,
+        "notches": provisional_notches,
+        "explicit": count_match is not None,
+        "provisional": True,
+    }
+
+
+def reversible_desktop_intent(
+    goal: str, *, allow_partial: bool = False
+) -> dict[str, Any] | None:
+    """返回可逆桌面动作的规范化意图(意图先行运行时唯一的解析入口)。
+
+    完整口令复用 ``_mouse_relative_move`` / ``_mouse_wheel_goal`` 现有解析;
+    ``allow_partial=True`` 时允许识别话还没说完的前缀,只用临时数量先做可回滚
+    的先行执行。点击、拖拽、打开、关闭等不可逆动作永远不在这里放行。
+    """
+    clean = _normalize_text(goal)
+    if not clean or len(clean) > MAX_GOAL_CHARS:
+        return None
+    compact = _compact_goal_text(clean)
+    if not compact:
+        return None
+    relative = _mouse_relative_move(clean)
+    if relative is not None:
+        dx, dy, direction, explicit = relative
+        return {
+            "kind": "mouse_move",
+            "dx": dx,
+            "dy": dy,
+            "direction": direction,
+            "explicit": explicit,
+            "provisional": False,
+            "reply": _relative_mouse_reply(relative),
+        }
+    wheel = _mouse_wheel_goal(clean)
+    if wheel is not None:
+        dx, dy, direction, notches = wheel
+        return {
+            "kind": "mouse_scroll",
+            "dx": dx,
+            "dy": dy,
+            "direction": direction,
+            "notches": notches,
+            "explicit": True,
+            "provisional": False,
+            "reply": _mouse_wheel_reply(wheel),
+        }
+    if not allow_partial:
+        return None
+    partial = _partial_reversible_intent(clean)
+    if partial is not None:
+        partial.setdefault("reply", "")
+    return partial
+
+
 _DRAG_BUTTON_PHRASE_RE = re.compile(
     r"(?:按住|按着|按下|按|用)?(?:鼠标)?(?:左键|右键|中键)"
 )
@@ -9715,11 +9906,8 @@ async def _run_mouse_wheel_goal(
     """执行一次纯滚轮口令,直接复用既有 mouse_scroll 动作。"""
     from .agent_security_prefs import security_principal_scope
 
-    dx, dy, direction, notches = wheel
-    if notches == 1:
-        success_reply = f"好了，滚轮往{direction}滚了一下。"
-    else:
-        success_reply = f"好了，滚轮往{direction}滚了{notches}格。"
+    dx, dy, _direction, _notches = wheel
+    success_reply = _mouse_wheel_reply(wheel)
     with security_principal_scope(user_id):
         return await _execute_direct_desktop_action(
             {"action": "mouse_scroll", "deltaX": dx, "deltaY": dy},
@@ -9933,13 +10121,7 @@ async def _run_mouse_move_goal(
         else:
             success_reply = f"好了，把鼠标移到{label}了。"
     elif relative is not None:
-        dx, dy, direction, explicit = relative
-        magnitude = max(abs(dx), abs(dy))
-        success_reply = (
-            f"好了，把鼠标往{direction}移了{magnitude}像素。"
-            if explicit
-            else f"好了，把鼠标往{direction}挪了一点。"
-        )
+        success_reply = _relative_mouse_reply(relative)
     else:
         return desktop_failure_reply({})
     with security_principal_scope(user_id):

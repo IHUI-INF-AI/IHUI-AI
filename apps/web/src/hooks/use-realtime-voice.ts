@@ -973,6 +973,7 @@ function useRealtimeVoiceController(
           const client = await ensureClient()
           client.start({
             autoCommit: true,
+            speculativeDesktop: true,
             continuityId: watchContinuityId,
             ...(isReconnect && voiceThreadIdRef.current
               ? { threadId: voiceThreadIdRef.current }
