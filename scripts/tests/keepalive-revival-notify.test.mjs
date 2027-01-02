@@ -18,8 +18,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { __test__ as keepalive } from '../relay-account-keepalive.mjs'
 
-const { alertTargetsOf, alertIdOf, repeatHoursOf, revivalTransitionsOf, revivalAlertIdOf } =
-  keepalive
+const {
+  alertTargetsOf,
+  alertIdOf,
+  repeatHoursOf,
+  revivalTransitionsOf,
+  revivalAlertIdOf,
+  dropRtDeadDuplicates,
+} = keepalive
 
 function row(over = {}) {
   return {
@@ -129,5 +135,55 @@ test('R9 判死态 30 天、自救态 7 天;留痕缺失/坏掉一律回落自�
   assert.equal(repeatHoursOf(row({ terminalVerdict: 'yes' })), 168)
   // 结构锁:终态窗口必须远长于自救窗口(两者写反就是"判死号按周轰炸")
   assert.ok(repeatHoursOf(terminal) > repeatHoursOf(row({ terminalVerdict: null })))
+})
+
+test('R10 低余额守护暂停的 qoder 号(健康)不告警;真 down 仍告警', () => {
+  const paused = row({
+    id: 'qoder-low',
+    providerCode: 'qoder',
+    tempUnschedulable: true,
+    healthStatus: 'healthy',
+    balanceGuardPaused: true,
+  })
+  const reallyDown = row({
+    id: 'qoder-down',
+    providerCode: 'qoder',
+    tempUnschedulable: true,
+    healthStatus: 'down',
+    balanceGuardPaused: true,
+  })
+  const out = alertTargetsOf([paused, reallyDown])
+  assert.equal(out.length, 1)
+  assert.equal(out[0].id, 'qoder-down')
+})
+
+test('R11 已被 worker 首次判死告警的 rtDead 号,保活腿不再重复发第二封', () => {
+  const alerted = row({
+    id: 'wb-1',
+    providerCode: 'workbuddy',
+    uid: '14f939c3-889b-4ea2-88b7-ca4582f3b435',
+    healthStatus: 'down',
+    tempUnschedulable: true,
+    rtDeadCurrent: true,
+  })
+  const notYetAlerted = row({
+    id: 'wb-2',
+    providerCode: 'workbuddy',
+    uid: 'aaaaaaaa-889b-4ea2-88b7-ca4582f3b435',
+    healthStatus: 'down',
+    tempUnschedulable: true,
+    rtDeadCurrent: true,
+  })
+  const out = dropRtDeadDuplicates(
+    [alerted, notYetAlerted],
+    new Set(['workbuddy:14f939c3-889b-4ea2-88b7-ca4582f3b435']),
+  )
+  assert.deepEqual(
+    out.map((r) => r.id),
+    ['wb-2'],
+  )
+  // 非 rtDead 的普通摘除号不受去重影响
+  const normal = row({ id: 'normal', rtDeadCurrent: false })
+  assert.equal(dropRtDeadDuplicates([normal], new Set(['trae:533740363190089'])).length, 1)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

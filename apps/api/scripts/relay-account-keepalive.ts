@@ -331,6 +331,16 @@ export interface KeepAliveRow {
   clientActiveAt: string | null
   /** 上游判死留痕(2026-11-21);null = 没有判死记录 = 失败仍可被退避自救。 */
   terminalVerdict: { id: string; credVersion: number; at: string } | null
+  /**
+   * 是否仅被 qoder 余额守护按低余额暂停调度（tempUnschedulable + qoderBalanceGuard.reason=low-balance）。
+   * 这类号是策略性挡流量、不是掉线；健康态下不得触发「号池永久保活告警」邮件（2027-01-02 收口）。
+   */
+  balanceGuardPaused: boolean
+  /**
+   * 当前凭据的 refresh token 是否已被上游判死（keepalive.rtDeadAt 当前代次）。
+   * 判死有专属首次喊人邮件（worker 的 relay-keepalive-rt-dead），本腿不得再发第二封重复告警。
+   */
+  rtDeadCurrent: boolean
 }
 
 export async function listKeepAliveForever(): Promise<KeepAliveRow[]> {
@@ -354,7 +364,15 @@ export async function listKeepAliveForever(): Promise<KeepAliveRow[]> {
     .from(aiRelayAccountPool)
     .where(scheduler.keepAliveForeverCondition())
   return rows.map((r) => {
-    const meta = (r.extraMetadata ?? {}) as Record<string, unknown>
+    const rawMeta = r.extraMetadata
+    const meta =
+      rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta)
+        ? (rawMeta as Record<string, unknown>)
+        : {}
+    const guard =
+      meta.qoderBalanceGuard && typeof meta.qoderBalanceGuard === 'object'
+        ? (meta.qoderBalanceGuard as Record<string, unknown>)
+        : null
     return {
       id: r.id,
       providerCode: r.providerCode,
@@ -375,6 +393,11 @@ export async function listKeepAliveForever(): Promise<KeepAliveRow[]> {
       } as never),
       clientActiveAt:
         typeof meta[CLIENT_ACTIVE_AT_KEY] === 'string' ? meta[CLIENT_ACTIVE_AT_KEY] : null,
+      balanceGuardPaused: guard?.reason === 'low-balance',
+      rtDeadCurrent: scheduler.rtDeadAtCurrentCredential({
+        extraMetadata: r.extraMetadata,
+        credVersion: r.credVersion,
+      }),
     }
   })
 }

@@ -89,6 +89,10 @@ function parseArgs(argv) {
  * 它们是运营池/应用上架账号,`seedStoreAccounts` 刻意写 `temp_unschedulable=true` +
  * `healthStatus='unknown'`,续期保活照常,但**设计上不参与 AI 调度** ⇒ 摘除是正确态,
  * 不是掉线。省略该参数 = 不过滤(向后兼容测试与旧调用者)。
+ *
+ * `balanceGuardPaused`(qoder 余额守护按低余额暂停调度,2027-01-02 收口):这是策略性
+ * 挡流量、不是掉线;健康态下不发「号池永久保活告警」邮件(否则 16 枚 qoder 号每 7 天
+ * 轮流灌邮箱)。仅当该号同时 healthStatus='down'(真有故障)时才照常喊人。
  */
 function alertTargetsOf(keepAlive, excludeProviders = []) {
   const rows = Array.isArray(keepAlive) ? keepAlive : []
@@ -97,7 +101,40 @@ function alertTargetsOf(keepAlive, excludeProviders = []) {
     (r) =>
       r &&
       !ex.has(r.providerCode) &&
+      !(r.balanceGuardPaused === true && r.healthStatus !== 'down') &&
       (r.tempUnschedulable === true || r.healthStatus === 'down'),
+  )
+}
+
+/**
+ * 已经由 worker 的 `relay-keepalive-rt-dead` 首次判死告警喊过人的号(2027-01-02 收口)。
+ * 「号池永久保活告警」腿不得就同一枚号、同一故障再发第二封重复邮件；未被告警过的
+ * rtDead 号仍照常走本腿兜底(worker 停了也不会漏)。
+ */
+const RT_DEAD_ALERTED_STATE = path.join(
+  ROOT,
+  '.ihui-agent',
+  'state',
+  'relay-keepalive-rt-dead-alerted.json',
+)
+
+function readRtDeadAlertedKeys() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(RT_DEAD_ALERTED_STATE, 'utf8'))
+    const alerted = parsed && typeof parsed === 'object' ? parsed.alerted : null
+    if (alerted && typeof alerted === 'object' && !Array.isArray(alerted)) {
+      return new Set(Object.keys(alerted))
+    }
+  } catch {
+    /* 文件不存在/损坏 ⇒ 按未告警处理(兜底照发,不静默漏掉) */
+  }
+  return new Set()
+}
+
+function dropRtDeadDuplicates(targets, alertedKeys) {
+  const keys = alertedKeys instanceof Set ? alertedKeys : new Set(alertedKeys ?? [])
+  return (Array.isArray(targets) ? targets : []).filter(
+    (r) => !(r && r.rtDeadCurrent === true && keys.has(`${r.providerCode}:${r.uid}`)),
   )
 }
 
@@ -460,7 +497,8 @@ async function main(argv) {
     process.stderr.write(`⚠️ 商店号清单未装载(${storeCodes.why})⇒ 本轮不排除,告警维持旧口径(多喊一次)\n`)
   }
   const exclude = storeCodes.ok ? storeCodes.codes : []
-  const targets = alertTargetsOf(run.json?.keepAlive, exclude)
+  const rawTargets = alertTargetsOf(run.json?.keepAlive, exclude)
+  const targets = dropRtDeadDuplicates(rawTargets, readRtDeadAlertedKeys())
   let sent = 0
   let suppressed = 0
   if (targets.length > 0) {
@@ -528,5 +566,6 @@ export const __test__ = {
   repeatHoursOf,
   revivalTransitionsOf,
   revivalAlertIdOf,
+  dropRtDeadDuplicates,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

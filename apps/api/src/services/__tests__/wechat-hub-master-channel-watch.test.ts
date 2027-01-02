@@ -120,7 +120,7 @@ describe('checkMasterChannelHealth', () => {
     expect(calls).toHaveLength(2)
   })
 
-  it('推送上下文过期要持续 45 分钟才告警（短时过期不打扰）', async () => {
+  it('推送上下文过期/额度用尽只留痕，不发告警邮件（平台固定上限，不是生产故障）', async () => {
     const stateFile = tempStateFile()
     const calls: number[] = []
     const blocked = [
@@ -135,10 +135,22 @@ describe('checkMasterChannelHealth', () => {
       calls.push(1)
     }
     const t0 = 5_000_000
-    await checkMasterChannelHealth(blocked, { now: t0, stateFile, notify })
-    await checkMasterChannelHealth(blocked, { now: t0 + 44 * 60_000, stateFile, notify })
-    expect(calls).toHaveLength(0)
+    let result = await checkMasterChannelHealth(blocked, { now: t0, stateFile, notify })
+    expect(result.unhealthy).toBe(true)
+    expect(result.alerted).toBe(false)
     await checkMasterChannelHealth(blocked, { now: t0 + 45 * 60_000, stateFile, notify })
+    await checkMasterChannelHealth(blocked, { now: t0 + 24 * 60 * 60_000, stateFile, notify })
+    expect(calls).toHaveLength(0)
+    // 掉线计时不被推送暂停污染：随后真掉线仍需从头计 15 分钟
+    const down = [row({ status: 'error', lastError: 'fetch failed' })]
+    await checkMasterChannelHealth(down, { now: t0 + 25 * 60 * 60_000, stateFile, notify })
+    expect(calls).toHaveLength(0)
+    result = await checkMasterChannelHealth(down, {
+      now: t0 + 25 * 60 * 60_000 + 15 * 60_000,
+      stateFile,
+      notify,
+    })
+    expect(result.alertedNow).toBe(true)
     expect(calls).toHaveLength(1)
   })
 
