@@ -80,7 +80,7 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
             <Button type="button" variant="ghost" size="auto" padX="1.5" padY="0.5"
               key={opt.value}
               onClick={() => onFilterChange(opt.value)}
-              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 transition-colors', filter === opt.value ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground', ))}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md transition-colors', filter === opt.value ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground', ))}
             >
               <span>{t(opt.labelKey)}</span>
             </Button>

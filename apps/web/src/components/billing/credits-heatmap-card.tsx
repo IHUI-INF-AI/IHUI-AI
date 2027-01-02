@@ -103,7 +103,7 @@ export function CreditsHeatmapCard({
               aria-selected={mode === m}
               data-heatmap-tab={m}
               onClick={() => setMode(m)}
-              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-caption transition-colors', mode === m ? 'bg-muted-soft text-primary' : 'text-muted-foreground hover:bg-muted', ))}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-size-caption transition-colors', mode === m ? 'bg-muted-soft text-primary' : 'text-muted-foreground hover:bg-muted', ))}
             >
               {t(m === 'heatmap' ? 'tab.heatmap' : 'tab.sessions')}
             </Button>

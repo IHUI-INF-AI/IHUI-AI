@@ -213,7 +213,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
               key={key}
               type="button"
               onClick={() => setExt(key)}
-              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`font-[weight:inherit] rounded-md .5 text-label transition-colors ${ ext === key ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted' }`)}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`font-[weight:inherit] rounded-md text-label transition-colors ${ ext === key ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted' }`)}
             >
               {t(`filter_${key}` as 'filter_all')}
             </Button>

@@ -129,7 +129,7 @@ export function CreatedAgentsEmptyStart({
               // 两批清单常常一起失败（未登录/断网/限流）：重试一次把现成的也带上，别只修一半。
               if (!unified && ctx.unifiedError) void loadUnified(false)
             }}
-            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ml-1 rounded-md .5 underline underline-offset-2 transition hover:text-master-ink"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ml-1 rounded-md underline underline-offset-2 transition hover:text-master-ink"
           >
             {t('retry')}
           </Button>
@@ -146,7 +146,7 @@ export function CreatedAgentsEmptyStart({
           <Button variant="ghost" size="auto" padX="1" padY="0.5"
             type="button"
             onClick={() => void loadUnified(false)}
-            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 underline underline-offset-2 transition hover:text-master-ink"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md underline underline-offset-2 transition hover:text-master-ink"
           >
             {t('retry')}
           </Button>
@@ -204,7 +204,7 @@ export function CreatedAgentsEmptyStart({
               type="button"
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
-              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal mt-1 rounded-md .5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal mt-1 rounded-md text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
             >
               {expanded ? t('collapse') : t('expandRest', { count: rest })}
             </Button>

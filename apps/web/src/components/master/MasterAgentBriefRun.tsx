@@ -53,7 +53,7 @@ export function MasterAgentBriefRun({
           type="button"
           onClick={() => onReviewFailure(run)}
           aria-label={t('whyFailedAria', { name: agentName })}
-          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal mt-1 inline-flex items-center gap-0.5 rounded-md .5 text-size-caption text-master-gold transition hover:underline"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal mt-1 inline-flex items-center gap-0.5 rounded-md text-size-caption text-master-gold transition hover:underline"
         >
           {t('whyFailed')}
           <ArrowRight className="h-3 w-3" aria-hidden />

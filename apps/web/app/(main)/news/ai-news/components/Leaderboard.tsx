@@ -566,7 +566,7 @@ export function Leaderboard({ entries }: Props) {
               key={sub.key}
               type="button"
               onClick={() => setActiveSubcat(sub.key)}
-              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md .5 text-size-caption font-medium transition-colors ${ activeSubcat === sub.key ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-accent' }`)}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md text-size-caption font-medium transition-colors ${ activeSubcat === sub.key ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-accent' }`)}
             >
               {t(sub.labelKey)}
             </Button>

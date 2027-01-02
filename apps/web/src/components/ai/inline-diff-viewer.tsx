@@ -570,7 +570,7 @@ function ConflictPanel({
             type="button"
             onClick={() => onChoose(block.id, c)}
             aria-pressed={choice === c}
-            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-badge transition-colors', choice === c ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground', ))}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-size-badge transition-colors', choice === c ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground', ))}
             data-testid={`diff-3way-choose-${c}-${block.id}`}
           >
             <span>{labels[CHOICE_LABEL_KEY[c]]}</span>
@@ -712,7 +712,7 @@ export function ThreeWayMergeView({
             <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
               type="button"
               onClick={() => handleChooseAll('ours')}
-              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md transition-colors hover:bg-muted/60 hover:text-foreground"
               data-testid="diff-3way-all-ours"
             >
               <span>{labels.useOurs}</span>
@@ -720,7 +720,7 @@ export function ThreeWayMergeView({
             <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
               type="button"
               onClick={() => handleChooseAll('theirs')}
-              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md transition-colors hover:bg-muted/60 hover:text-foreground"
               data-testid="diff-3way-all-theirs"
             >
               <span>{labels.useTheirs}</span>

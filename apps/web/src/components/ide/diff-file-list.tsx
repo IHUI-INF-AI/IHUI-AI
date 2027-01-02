@@ -325,7 +325,7 @@ function FileRow({
         <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
           type="button"
           onClick={() => (onRetryRender ?? (() => void fetchDiffFiles()))()}
-          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal shrink-0 rounded-md .5 transition-colors hover:bg-muted/60"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal shrink-0 rounded-md transition-colors hover:bg-muted/60"
           data-testid={`diff-render-retry-${file.id}`}
         >
           <span>{t('diffReview.retry')}</span>

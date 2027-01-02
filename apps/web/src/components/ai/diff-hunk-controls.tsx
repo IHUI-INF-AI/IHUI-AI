@@ -83,7 +83,7 @@ export function HunkHeader({
         onClick={staged ? onUnstage : onStage}
         disabled={disabled}
         aria-label={staged ? t('diffHunk.unstageHunk') : t('diffHunk.stageHunk')}
-        className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'shrink-0 rounded-md .5 text-size-badge transition-colors', staged ? 'text-amber-500 hover:bg-amber-500/15' : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground', 'disabled:cursor-not-allowed disabled:opacity-50', ))}
+        className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'shrink-0 rounded-md text-size-badge transition-colors', staged ? 'text-amber-500 hover:bg-amber-500/15' : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground', 'disabled:cursor-not-allowed disabled:opacity-50', ))}
         data-testid={`diff-hunk-stage-${hunk.id}`}
       >
         {staged ? t('diffHunk.unstageHunk') : t('diffHunk.stageHunk')}

@@ -134,7 +134,7 @@ export function AgentChatHistoryPanel({
                 type="button"
                 disabled={sessionsLoading || sending}
                 onClick={onLoadMore}
-                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-caption text-master-ink-muted transition hover:bg-master-soft disabled:opacity-60"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-caption text-master-ink-muted transition hover:bg-master-soft disabled:opacity-60"
               >
                 {sessionsLoading ? t('sessionLoadingMore') : t('sessionLoadMore')}
               </Button>

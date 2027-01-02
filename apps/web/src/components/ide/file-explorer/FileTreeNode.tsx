@@ -283,7 +283,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
                 e.stopPropagation()
                 setDeleting(false)
               }}
-              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-label text-muted-foreground hover:bg-muted"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-label text-muted-foreground hover:bg-muted"
             >
               {t('fileTreeNode.cancel')}
             </Button>

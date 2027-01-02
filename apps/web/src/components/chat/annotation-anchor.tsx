@@ -231,7 +231,7 @@ export function AnnotationAnchorCapture({
                 onDispose?.(anchor)
                 setState((prev) => applyAnchorAction(prev, 'cancel'))
               }}
-              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
               data-action="cancel"
             >
               {t('cancel')}
@@ -242,7 +242,7 @@ export function AnnotationAnchorCapture({
                 onDispose?.(anchor)
                 setState((prev) => applyAnchorAction(prev, 'delete'))
               }}
-              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-badge text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
               data-action="delete"
             >
               {t('delete')}
@@ -251,7 +251,7 @@ export function AnnotationAnchorCapture({
               <Button variant="ghost" size="auto" padX="2" padY="0.5"
                 type="button"
                 onClick={() => setState((prev) => applyAnchorAction(prev, 'relabel'))}
-                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
                 data-action="relabel"
               >
                 {t('relabel')}

@@ -111,7 +111,7 @@ export function FeedbackSurveyCard({
             aria-checked={answer === option}
             data-feedback-answer={option}
             onClick={() => setAnswer(option)}
-            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-caption transition-colors', answer === option ? 'bg-muted-soft text-primary' : 'bg-muted-soft text-muted-foreground hover:bg-muted hover:text-foreground', ))}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-size-caption transition-colors', answer === option ? 'bg-muted-soft text-primary' : 'bg-muted-soft text-muted-foreground hover:bg-muted hover:text-foreground', ))}
           >
             {t(surveyAnswerKey(option))}
           </Button>
@@ -134,7 +134,7 @@ export function FeedbackSurveyCard({
           onClick={() => submit(false)}
           disabled={answer === null}
           data-feedback-action="submit"
-          className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-caption transition-colors', answer === null ? 'cursor-not-allowed bg-muted-soft text-muted-foreground/50' : 'bg-muted-soft text-primary hover:bg-primary/25', ))}
+          className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-size-caption transition-colors', answer === null ? 'cursor-not-allowed bg-muted-soft text-muted-foreground/50' : 'bg-muted-soft text-primary hover:bg-primary/25', ))}
         >
           {t(FEEDBACK_SURVEY_STATE.submitKey)}
         </Button>
@@ -143,7 +143,7 @@ export function FeedbackSurveyCard({
           type="button"
           onClick={() => submit(true)}
           data-feedback-action="dismiss"
-          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
         >
           {t(FEEDBACK_SURVEY_STATE.dismissKey)}
         </Button>
