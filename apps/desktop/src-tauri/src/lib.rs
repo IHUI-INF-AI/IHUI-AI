@@ -8296,6 +8296,15 @@ pub(crate) fn finish_cold_external_boot(app: &tauri::AppHandle, reason: &str) {
     let Ok(home_url) = tauri::Url::parse(&home) else {
         return;
     };
+    // 两段式主窗子 webview 已挂载时，它创建时就是把线上首页作为初始 URL 直接加载的；
+    // 这里只清引导标志，绝不再 navigate 一次把已加载好的首页整页重载成空白。
+    if cold_shell_plain_main_active()
+        && COLD_SHELL_MAIN_ATTACHED.load(std::sync::atomic::Ordering::SeqCst)
+    {
+        complete_cold_shell_boot(&format!("skip-renavigate-{reason}"));
+        startup_trace("cold-boot-finish-skip-renavigate-main-attached");
+        return;
+    }
     startup_trace("cold-boot-home-navigate");
     log::info!("[cold-boot] 停靠页已开始加载({reason}) ⇒ 主窗从本地引导页转入线上首页 {home}");
     if let Some(win) = app.get_webview_window("main") {
@@ -8421,7 +8430,14 @@ pub(crate) fn cold_main_preattach_for_dock(app: &tauri::AppHandle) {
         return;
     }
     match attach_cold_shell_main_webview(app) {
-        Ok(()) => startup_trace("cold-shell-main-pre-attached"),
+        Ok(()) => {
+            startup_trace("cold-shell-main-pre-attached");
+            // 主界面已直接以线上首页为初始 URL 挂载，必须立刻结束引导页阶段；
+            // 否则停靠页 Started 触发的 finish_cold_external_boot 会把同一首页再
+            // navigate 一次（实测 1.51.3 首次加载 1.19s 完成后于 1.76s 二次整页重载，
+            // 预览在 2.17s 撤走时主界面恰好又变空白，真实首页拖到 4.3~4.9s 才落屏）。
+            complete_cold_shell_boot("main-pre-attach");
+        }
         Err(e) => log::warn!("[cold-boot] 主界面先行挂载失败，回落停靠页后挂: {e}"),
     }
 }
