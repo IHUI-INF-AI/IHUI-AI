@@ -450,7 +450,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     logTime: {
       fontSize: rnType.badge.size,
       color: tk.text.medium,
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
     },
     logLevel: {
       fontSize: rnType.badge.size,

@@ -175,7 +175,7 @@ convRow: {
     taskRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['xs-loose'] },
     taskSession: {
       flex: 1,
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
       fontSize: rnType.caption.size,
       color: tokens.text.secondary,
     },
@@ -208,7 +208,7 @@ convRow: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tokens.text.primary,
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
     },
     patchScroll: {
       maxHeight: 220,

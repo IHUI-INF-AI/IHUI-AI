@@ -300,7 +300,7 @@ function createStyles(tk: AppThemeTokens) {
     cardPrompt: {
       fontSize: rnType.label.size,
       lineHeight: rnType.bodySm.lineHeight,
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
       color: tk.text.secondary,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['xs-loose'],

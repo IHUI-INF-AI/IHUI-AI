@@ -569,12 +569,12 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeTextStyle,
     },
     mono: {
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
       fontSize: rnType.label.size,
       color: tk.text.secondary,
     },
     monoSmall: {
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
       flex: 1,
@@ -628,7 +628,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
     },
     secret: {
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
       paddingVertical: rnSpacing['xs-loose'],

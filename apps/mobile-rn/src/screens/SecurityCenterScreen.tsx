@@ -598,7 +598,7 @@ function makeStyles() {
       backgroundColor: rnLightTokens.surface.light,
     },
     secret: {
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
       fontSize: rnType.bodySm.size,
       color: tokens.text.primary,
       paddingVertical: rnSpacing.xs,
@@ -617,7 +617,7 @@ function makeStyles() {
     },
     backupGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     backupCode: {
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
       fontSize: rnType.bodySm.size,
       color: tokens.text.primary,
       width: '45%',

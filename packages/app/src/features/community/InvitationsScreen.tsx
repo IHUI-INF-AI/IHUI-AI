@@ -322,7 +322,7 @@ function createStyles(tk: AppThemeTokens) {
     codeText: {
       fontSize: rnType.strong.size,
       lineHeight: rnType.strong.lineHeight,
-      fontFamily: RN_FONT_FAMILIES.mono,
+      fontFamily: RN_FONT_FAMILIES.sans,
       color: tk.text.primary,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,

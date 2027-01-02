@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.primary,
-    fontFamily: RN_FONT_FAMILIES.mono,
+    fontFamily: RN_FONT_FAMILIES.sans,
   },
   removeText: {
     fontSize: rnType.label.size,
