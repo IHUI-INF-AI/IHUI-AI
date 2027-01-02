@@ -995,20 +995,11 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     clean = _normalize_text(text)
     if not clean or len(clean) > MAX_GOAL_CHARS:
         return False
-    # 剪贴板读取与音量抱怨句本身就带“是什么/怎么”等问句词，但确定性解析器已明确识别，
-    # 必须先放行进桌面通道，否则真实语音入口会在问句守卫处被当成闲聊。
-    if _clipboard_goal(clean) is not None or _media_key_goal(clean) is not None:
-        return True
-    if "?" in clean or "？" in clean:
-        return False
-    if any(hint in clean for hint in _QUESTION_HINTS):
-        return False
-    if _NON_COMPUTER_HOUSEHOLD_RE.fullmatch(re.sub(r"\s+", "", clean)):
-        return False
+    # 确定性解析器本身已对解释/假设/否定句做了守卫；只要它明确识别出口令（包括
+    # 剪贴板问句、音量抱怨句以及带句末问号的指令），就必须先放行进桌面通道，
+    # 不能被外层问号/问句词守卫误当普通闲聊。
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
     control_request = _control_action_request(clean)
-    # 相对方位/相对位移鼠标口令由确定性通道执行,即使句子里没有“移到/移动”等固定动词
-    # (如“把鼠标向左移50像素”),也必须进入桌面指令分支而不是回落普通聊天。
     if (
         _desktop_clarification_goal(clean) is not None
         or _mouse_relative_move(clean) is not None
@@ -1031,6 +1022,12 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         )
     ):
         return True
+    if "?" in clean or "？" in clean:
+        return False
+    if any(hint in clean for hint in _QUESTION_HINTS):
+        return False
+    if _NON_COMPUTER_HOUSEHOLD_RE.fullmatch(re.sub(r"\s+", "", clean)):
+        return False
     if "剪贴板" in clean:
         return True
     if "标注" in clean and any(

@@ -14746,3 +14746,30 @@ def test_batch155_voice_turn_routes_question_form_desktop_commands(monkeypatch) 
     assert asyncio.run(collect("声音怎么这么小")) == "桌面回复:声音怎么这么小"
     assert asyncio.run(collect("恢复静音")) == "普通聊天回复"
     assert routed == ["剪贴板里是什么内容", "声音怎么这么小"]
+
+
+def test_batch155_followup_routing_guard_consistency() -> None:
+    """维护修订：已解析的确定性口令即使带句末问号也先走桌面通道，解释类问句仍不抢。"""
+    looks = voice_desktop_actions.looks_like_desktop_command
+    for goal in (
+        "打开记事本？",
+        "打开记事本?",
+        "把窗口最大化？",
+        "剪切这段文字？",
+        "鼠标移到右边一点？",
+        "取消标注？",
+        "往下滚动到底？",
+    ):
+        assert looks(goal) is True, goal
+    for goal in (
+        "剪贴板是什么意思",
+        "标注是什么意思",
+        "这是什么意思？",
+        "怎么打开记事本",
+        "今天天气怎么样",
+        "输入hello变成大写？",
+        "恢复静音？",
+    ):
+        assert looks(goal) is False, goal
+    assert voice_desktop_actions.needs_screen_context("打开记事本？") is False
+    assert voice_desktop_actions.needs_screen_context("把窗口最大化？") is False
