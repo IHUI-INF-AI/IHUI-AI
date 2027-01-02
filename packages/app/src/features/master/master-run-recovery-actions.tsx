@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { rnSpacing } from '@ihui/design-tokens'
 import { Button, Input } from '@ihui/ui-native'
+import { FieldError } from '../../components/FieldError'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
@@ -68,7 +69,6 @@ export function MasterRunRecoveryActions({
         },
         input: { color: tk.text.primary },
         notice: { color: tk.text.secondary },
-        error: { color: tk.danger.deepText },
       }),
     [tk],
   )
@@ -193,11 +193,7 @@ export function MasterRunRecoveryActions({
           {notice}
         </Text>
       ) : null}
-      {errorText ? (
-        <Text style={styles.error} testID={testID ? `${testID}-error` : undefined}>
-          {errorText}
-        </Text>
-      ) : null}
+      <FieldError message={errorText} testID={testID ? `${testID}-error` : undefined} />
       {editing ? (
         <View style={styles.editor}>
           <Input

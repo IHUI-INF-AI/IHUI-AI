@@ -15,7 +15,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RefreshCw, Search, Wrench, X } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, Input, SearchInput, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {
   callMasterToolPack,
@@ -263,27 +263,25 @@ export function MasterToolPackPanel({
         >
           <h3 className="mb-2 text-size-label font-medium text-master-ink">{t('searchTitle')}</h3>
           <div className="flex items-center gap-1.5">
-            <input
+            <SearchInput
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') void runSearch()
-              }}
+              onSubmit={() => void runSearch()}
               placeholder={t('searchPlaceholder')}
               aria-label={t('searchPlaceholder')}
               data-testid="master-tool-pack-search-input"
-              className="h-8 min-w-0 flex-1 rounded-md border border-line-divider bg-master-surface px-2 text-size-label text-master-ink outline-none focus:border-master-ink"
+              wrapperClassName="min-w-0 flex-1"
             />
             <Button
               variant="outline"
-              size="xs"
+              size="default"
               type="button"
               disabled={searching || !query.trim()}
               onClick={() => void runSearch()}
-              className="gap-1"
+              className="shrink-0 gap-1"
               data-testid="master-tool-pack-search-submit"
             >
-              <Search className="h-3 w-3" aria-hidden />
+              <Search className="h-3.5 w-3.5" aria-hidden />
               {searching ? t('searching') : t('searchAction')}
             </Button>
           </div>
@@ -306,23 +304,25 @@ export function MasterToolPackPanel({
                 <ul className="space-y-1">
                   {(searchResult.tools ?? []).map((tool) => (
                     <li key={tool.tool}>
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="auto"
                         type="button"
                         onClick={() => {
                           setCallTool(tool.tool)
                           void loadSchema({ tool: tool.tool })
                         }}
-                        className="w-full rounded-md px-2 py-1.5 text-left hover:bg-master-soft"
+                        className="flex w-full flex-col items-start gap-0.5 whitespace-normal rounded-md px-2 py-1.5 text-left font-normal"
                       >
-                        <div className="text-size-label font-medium text-master-ink">
+                        <span className="text-size-label font-medium text-master-ink">
                           {tool.tool}
-                        </div>
+                        </span>
                         {tool.description ? (
-                          <div className="line-clamp-2 text-size-caption text-master-ink-subtle">
+                          <span className="line-clamp-2 text-size-caption text-master-ink-subtle">
                             {tool.description}
-                          </div>
+                          </span>
                         ) : null}
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -359,9 +359,11 @@ export function MasterToolPackPanel({
             <ul className="space-y-1">
               {(schemaResult.tools ?? []).map((tool, index) => (
                 <li key={tool.name ?? index} className="rounded-md bg-master-soft/40 p-2">
-                  <button
+                  <Button
+                    variant="link"
+                    size="auto"
                     type="button"
-                    className="mb-1 text-left text-size-label font-medium text-master-ink hover:underline"
+                    className="mb-1 p-0 text-left text-size-label font-medium text-master-ink"
                     onClick={() => {
                       if (tool.name) {
                         setCallTool(tool.name)
@@ -370,7 +372,7 @@ export function MasterToolPackPanel({
                     }}
                   >
                     {tool.name}
-                  </button>
+                  </Button>
                   <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all text-size-caption text-master-ink-muted">
                     {schemaText(tool)}
                   </pre>
@@ -387,22 +389,21 @@ export function MasterToolPackPanel({
           <h3 className="text-size-label font-medium text-master-ink">{t('callTitle')}</h3>
           <p className="mb-2 mt-1 text-size-caption text-master-ink-subtle">{t('callDesc')}</p>
           <div className="space-y-2">
-            <input
+            <Input
               value={callTool}
               onChange={(event) => setCallTool(event.target.value)}
               placeholder={t('callToolPlaceholder')}
               aria-label={t('callToolPlaceholder')}
               data-testid="master-tool-pack-call-tool"
-              className="h-8 w-full rounded-md border border-line-divider bg-master-surface px-2 text-size-label text-master-ink outline-none focus:border-master-ink"
             />
-            <textarea
+            <Textarea
               value={callArgs}
               onChange={(event) => setCallArgs(event.target.value)}
               placeholder={t('callArgsPlaceholder')}
               aria-label={t('callArgsPlaceholder')}
               rows={4}
               data-testid="master-tool-pack-call-args"
-              className="w-full rounded-md border border-line-divider bg-master-surface p-2 font-mono text-size-caption text-master-ink outline-none focus:border-master-ink"
+              className="font-mono"
             />
             {callError ? (
               <p className="text-size-label text-master-red" role="alert">
