@@ -734,15 +734,16 @@ test('T28 E5 端到端有牙:临时索引新增无 until 抑制必红、新增�
  * 这是"清单腐烂"那一型的镜像:本仓 RN_ONLY_BRAND_KEYS / waivers 空表都记过同一条。
  * 反向的一半(写了就红)由门 77 的镜像 T-B8 钉 —— 两条合起来才是"通道死了"的完整证据。
  */
-test('T-FAM 已废除的圆角豁免族不得留在登记表里', () => {
+test('T-FAM 已废除的豁免族不得留在登记表里', () => {
   const fams = Object.keys(gate.FAMILY_LIFETIME_DAYS)
-  for (const dead of ['radius-exempt', 'radius-role-exempt', 'alpha-plugin-exempt'])
+  for (const dead of ['radius-exempt', 'radius-role-exempt', 'alpha-plugin-exempt', 'statusbar-exempt'])
     assert.ok(
       !fams.includes(dead),
       `${dead} 仍在 FAMILY_LIFETIME_DAYS ⇒ 门 108 还在替一条已废除的出口发寿命`,
     )
   assert.equal(gate.isFamilyRegistered('radius-exempt'), false, 'isFamilyRegistered 必须与表同形')
   assert.equal(gate.isFamilyRegistered('alpha-plugin-exempt'), false, '旧 alpha 豁免已废除,必须与表同形')
+  assert.equal(gate.isFamilyRegistered('statusbar-exempt'), false, '旧状态栏行内豁免已废除,必须与表同形')
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

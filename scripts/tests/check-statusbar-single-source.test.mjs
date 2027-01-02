@@ -8,8 +8,8 @@
  * 与 --self-test 的分工:self-test 验**判据**;本文件验**接线**——
  * 判据存在而永不调用 = 没有(守门 70/76/81 的同型教训)。故这里全是"门是否真装上车"的断言。
  *
- * 另含两条"豁免面不得变成逃生舱"的源码级断言(M1 Modal / M2 行内 exempt 是本门最容易被
- * 改坏的两侧:放宽过头=门失效，收紧过头=假红逼人 --no-verify)。
+ * 另含一条"范围定义不得变成逃生舱"的源码级断言(M1 Modal 是本门唯一保留的范围定义:
+ * 放宽过头=门失效，收紧过头=假红逼人 --no-verify)。行内豁免 M2 已彻底废除。
  */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -28,7 +28,6 @@ test('源脚本必须 export __test__ 且含核心判据(§22c phase B)', () => 
     'scan',
     'stripComments',
     'findMagicPads',
-    'collectExemptLines',
     'CURRENT_HEIGHT_RE',
     'SBAR_LAYOUT_USE_RE',
     'MODAL_RE',
@@ -82,10 +81,11 @@ test('M1 豁免面不得外溢:只有真 JSX `<Modal` 才免检，注释里提�
   assert.equal(gate.MODAL_RE.test("const doc = '<Modal'"), false, '字符串成了逃生舱')
 })
 
-test('M2 行内豁免必须带原因且逐行生效(整文件免检就是原来的洞)', () => {
-  assert.equal(gate.collectExemptLines('a // statusbar-exempt:').size, 0)
-  assert.equal(gate.collectExemptLines('a // statusbar-exempt: 与封面同高').size, 1)
-  assert.equal(gate.collectExemptLines('a\nb // statusbar-exempt: 原因\nc').size, 1)
+test('M2 行内豁免机制已彻底清除(旧 statusbar-exempt 标记不再放行)', () => {
+  assert.equal('collectExemptLines' in gate, false)
+  const src = readFileSync(join(ROOT, 'scripts/check-statusbar-single-source.mjs'), 'utf8')
+  assert.equal(/EXEMPT_LINE_RE/.test(src), false)
+  assert.equal(/notes\.exempt/.test(src), false)
 })
 
 test('S2 只拦"布局取值"，共享层"调用方注入、默认 0"的 prop 声明不得判红', () => {

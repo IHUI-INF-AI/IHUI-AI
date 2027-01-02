@@ -29,7 +29,7 @@
  *      或包在 bg-white + 内距容器里;RN QRCode/QRCodeSvg 必须显式恒白 backgroundColor,
  *      qrImage/qrImg 样式必须恒白底(禁止跟随暗色主题翻转)。
  *
- * 行内豁免:同一行或上一行写 `image-border-exempt: <不少于6字的原因>` 方可豁免(验过才免,会过期)。
+ * 无行内或文件级豁免;旧 image-border-exempt 标记已废除,不再放行任何媒体描边。
  *
  * 取材纪律:--staged 判索引面、默认 HEAD、--worktree 仅人工;取不到一律 exit 2。
  * 用法:
@@ -1047,13 +1047,6 @@ function analyzeText(text, file = '') {
   return hits
 }
 
-function isExempt(rawText, line) {
-  const lines = rawText.split(/\r?\n/)
-  const cur = lines[line - 1] ?? ''
-  const prev = lines[line - 2] ?? ''
-  return /image-border-exempt:\s*\S{6,}/.test(cur) || /image-border-exempt:\s*\S{6,}/.test(prev)
-}
-
 function selfTest() {
   const cases = [
     {
@@ -1471,7 +1464,7 @@ function main() {
   const totals = Object.fromEntries(RULES.map((r) => [r.id, 0]))
   for (const p of files) {
     const raw = texts[p]
-    const found = analyzeText(raw, p).filter((h) => !isExempt(raw, h.line))
+    const found = analyzeText(raw, p)
     for (const h of found) {
       if (!(h.rule in totals)) continue
       totals[h.rule] += 1

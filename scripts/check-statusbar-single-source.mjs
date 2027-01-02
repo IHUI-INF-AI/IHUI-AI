@@ -38,13 +38,12 @@
  *          卡片间距，为零存量换一条会误伤的判据不划算。两者都属于"绕门最顺手"的通道，
  *          真出现回潮时按实例补，而不是先建一条宽判据逼人写豁免。
  *
- * 豁免面(两类，都必须"报数不静默"):
+ * 豁免面(仅保留范围定义，必须"报数不静默"):
  *  M1 **RN `<Modal>` 类文件不判红** —— Modal 渲染在导航树**之外的原生窗口**，不继承 App.tsx
  *     那个 SafeAreaView，所以它们**必须**自带 `insets.top`(Drawer/SideMenu/BottomPops/
  *     HandPlatePops/GlobalFloatBox/PrivacyPolicyModal)。按判据判它们等于逼端内写豁免注释，
  *     所以这里只如实计数。识别用**剥注释后的代码**，故"文档里提了一句 Modal"不配豁免。
- *  M2 行内豁免 `statusbar-exempt: <一句话原因>` —— **逐行生效**(不是整文件免检，
- *     一行标记救不了同文件其余 47 处)，且**必须带原因**(裸标记不豁免)，与 §4 圆角豁免同风格。
+ *  无行内或文件级豁免;旧 `statusbar-exempt` 标记已废除,不再放行任何顶距取值。
  *
  * 内容口径：全量判 **HEAD blob**，`--staged` 判**索引 blob** —— 共享工作树常年滞后 HEAD，
  * 按磁盘算会在恒红/假绿之间来回跳(与守门 77/83 同取向)。
@@ -117,8 +116,6 @@ const SBAR_LAYOUT_USE_RE = new RegExp(
 )
 /** RN Modal 渲染在本树之外，必须自带 inset —— 命中即豁免 S2/S3(只报数) */
 const MODAL_RE = /<Modal[\s/>]|\bModal\./
-/** 行内豁免必须带原因:裸 `statusbar-exempt:` 不生效(与 §4 radius-exempt 同口径) */
-const EXEMPT_LINE_RE = /statusbar-exempt:\s*\S.{0,}/
 const TOP_OBJECT_RE = new RegExp(`(?:^|[{,\\s])(${TOP_STYLE_KEYS.join('|')})\\s*:\\s*\\{`, 'g')
 const MAGIC_PAD_RE = /paddingTop\s*:\s*(\d+)\b/
 
@@ -255,20 +252,9 @@ function stripComments(src) {
 
 /** 字符偏移 → 1-based 行号 */
 
-/** 收集带原因的行内豁免行号(逐行生效，不是整文件免检) */
-function collectExemptLines(raw) {
-  const lines = new Set()
-  raw.split('\n').forEach((l, idx) => {
-    // 必须有非空原因；`statusbar-exempt:` 后面啥都没写不算豁免
-    const m = l.match(EXEMPT_LINE_RE)
-    if (m && m[0].replace('statusbar-exempt:', '').trim().length > 0) lines.add(idx + 1)
-  })
-  return lines
-}
-
 /** 从 openIdx(指向 '{')起花括号配平,返回对象体文本;不配对返回 null */
 
-/** 找页面根/页头样式对象里的魔法顶距，返回命中数组(带行号，供逐行豁免与准确报告) */
+/** 找页面根/页头样式对象里的魔法顶距，返回命中数组(带行号，供准确报告) */
 function findMagicPads(code) {
   const hits = []
   for (const m of code.matchAll(TOP_OBJECT_RE)) {
@@ -303,7 +289,6 @@ function scan(root = ROOT, face = 'head') {
   const v = { s1: [], s2: [], s3: [] }
   const notes = {
     unreadable: 0,
-    exempt: 0,
     modalFiles: 0,
     modalSuppressed: [],
     totalFiles: 0,
@@ -337,7 +322,6 @@ function scan(root = ROOT, face = 'head') {
       continue
     }
     const code = stripComments(raw)
-    const exemptLines = collectExemptLines(raw)
     // M1:Modal 类文件在导航树**之外**渲染，不继承单点，自带 inset 是**正确写法**而非违规。
     //     不判红，但命中必须如实计数 —— 静默放过等于豁免面无人看得见。
     const isModal = MODAL_RE.test(code)
@@ -347,25 +331,13 @@ function scan(root = ROOT, face = 'head') {
 
     for (const m of code.matchAll(CURRENT_HEIGHT_SCAN)) {
       const line = lineOf(code, m.index)
-      if (exemptLines.has(line)) {
-        notes.exempt++
-        continue
-      }
       sink(v.s2, `${line} 第二顶距源 ${m[0]}`)
     }
     for (const m of code.matchAll(SBAR_LAYOUT_USE_RE)) {
       const line = lineOf(code, m.index)
-      if (exemptLines.has(line)) {
-        notes.exempt++
-        continue
-      }
       sink(v.s2, `${line} 第二顶距源 statusBarHeight(布局取值)`)
     }
     for (const h of findMagicPads(code)) {
-      if (exemptLines.has(h.line) || exemptLines.has(h.keyLine)) {
-        notes.exempt++
-        continue
-      }
       sink(v.s3, `L${h.line} ${h.key}{{ paddingTop: ${h.value} }} —— 状态栏量级魔法顶距`)
     }
   }
@@ -386,7 +358,6 @@ function report(res) {
     // 两条豁免面都必须"报数不静默":看不见豁免面 = 不知道这门到底管了多少
     `  M1 Modal 树外文件 ${notes.modalFiles} 个(不继承单点，自带 inset 属正确写法)，其中 ${notes.modalSuppressed.length} 处顶距取值未判红、如实计数`,
   ]
-  if (notes.exempt) lines.push(`  M2 行内豁免 statusbar-exempt 放过:${notes.exempt} 处`)
   if (notes.unreadable) lines.push(`  (取不到内容、未判定:${notes.unreadable} 个 —— 不计通过)`)
   for (const arr of [v.s1, v.s2, v.s3]) for (const x of arr) lines.push(`  ✗ ${x}`)
   return { lines, total }
@@ -570,15 +541,6 @@ function selfTest() {
       MODAL_RE.test(stripComments('// <Modal')) === false,
     )
     t(
-      'M2 行内豁免:必须带原因，裸标记不生效',
-      collectExemptLines('a // statusbar-exempt:').size === 0 &&
-        collectExemptLines('a // statusbar-exempt: 与封面同高').size === 1,
-    )
-    t(
-      'M2 行内豁免:逐行生效，不是整文件免检',
-      collectExemptLines('a\nb // statusbar-exempt: 原因\nc').size === 1,
-    )
-    t(
       '路径分隔符归一(Windows 反斜杠不影响)',
       !SCAN_DIRS.some((d) => d.includes(sep)) && !MECHANISM_FILE.includes(sep),
     )
@@ -619,7 +581,7 @@ function selfTest() {
     r = scan(GITROOT, 'head')
     t('E2E 单点被摘必红', r.violations.s1.length === 1, r.violations.s1[0] ?? '')
 
-    // 端到端 5:行内豁免放过
+    // 端到端 5:旧行内豁免标记不再放行
     put(MECHANISM_FILE, GOOD_MECH)
     put(
       'packages/app/src/features/x/XScreen.tsx',
@@ -627,7 +589,7 @@ function selfTest() {
     )
     commitAll()
     r = scan(GITROOT, 'head')
-    t('E2E 带原因的行内豁免应放过', r.violations.s3.length === 0 && r.notes.exempt === 1)
+    t('E2E 旧 statusbar-exempt 标记不得放行', r.violations.s3.length === 1)
 
     // 端到端 6/7:**任务书点名的成对阳性对照** —— 同一段代码，非 Modal 必红、Modal 必放过
     // 顺带钉住"一次 git grep 预筛"的侧漏风险:旁边放一个不含任何判据字面量的文件，
@@ -675,7 +637,7 @@ function selfTest() {
       JSON.stringify(r.violations.s2),
     )
 
-    // 端到端 9:一行豁免救不了同文件另一处(整文件免检就是原来的洞)
+    // 端到端 9:旧标记不得救同文件任何一处
     // 两处都用**受管键**(header/page)；写成 footer 之类不在本门视野内，测不出东西
     put(
       'packages/app/src/features/x/XScreen.tsx',
@@ -684,8 +646,10 @@ function selfTest() {
     commitAll()
     r = scan(GITROOT, 'head')
     t(
-      'E2E 逐行豁免:被标那行放过、同文件另一处仍红',
-      r.violations.s3.length === 1 && /L3 page/.test(r.violations.s3[0]),
+      'E2E 旧豁免标记行与同文件另一处都必须判红',
+      r.violations.s3.length === 2 &&
+        r.violations.s3.some((x) => /L2 header/.test(x)) &&
+        r.violations.s3.some((x) => /L3 page/.test(x)),
       JSON.stringify(r.violations.s3),
     )
     t('E2E 无 Modal 文件时不吞顶距:modalSuppressed 归零', r.notes.modalSuppressed.length === 0)
@@ -740,7 +704,7 @@ function main(argv) {
       `\n共 ${total} 处违规。顶距唯一源 = ${MECHANISM_FILE} 的 <SafeAreaView edges={['top']}>。`,
     )
     console.log(
-      '改法:删掉本文件里的状态栏顶距(取值一律交给单点);确属例外写 `statusbar-exempt: <一句话原因>`。',
+      '改法:删掉本文件里的状态栏顶距(取值一律交给单点);不提供行内或文件级豁免(旧 statusbar-exempt 标记已废除)。',
     )
     return 1
   }
@@ -766,7 +730,6 @@ export const __test__ = {
   stripComments,
   objectBody,
   findMagicPads,
-  collectExemptLines,
   lineOf,
   CURRENT_HEIGHT_RE,
   SBAR_LAYOUT_USE_RE,

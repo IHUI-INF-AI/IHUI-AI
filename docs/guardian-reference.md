@@ -1460,7 +1460,7 @@
      ② S2 第二取值口 —— `StatusBar.currentHeight` 在 iOS 恒为 undefined(⇒ 0)见即红;
         `statusBarHeight` 只拦"布局取值"(paddingTop/top/marginTop/= …),共享层"调用方注入、默认 0"的声明不判红。
      ③ S3 魔法顶距 —— 页头/根容器上 `paddingTop: 24..60` 的字面量就是在蒙状态栏高度;
-        删掉它,顶距由单点负责;确属设计需要的顶距请写 `statusbar-exempt: <一句话原因>`(逐行生效,必须带原因)。
+        删掉它,顶距由单点负责;不提供行内或文件级豁免(旧 statusbar-exempt 标记已废除)。
      泄压阀 M1:含 JSX <Modal 的文件渲染在导航树外、不继承单点,其顶距命中只报数不判红(--all 逐条列出);
         注释里提 <Modal 不配豁免。
      单独复验:node scripts/check-statusbar-single-source.mjs

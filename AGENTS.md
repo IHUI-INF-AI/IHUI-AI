@@ -253,7 +253,7 @@
 - **常驻开关图标画状态、不画动作(强制,2026-11-21 立;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:带 `aria-pressed` 的按钮真值态必须画开启态图标;置顶族统一用 `apps/web/src/components/common/pin-toggle-icon.tsx` 的 `<PinToggleIcon pressed={…}/>`;守门 `check-toggle-icon-semantics.mjs`(无行内豁免,旧 `toggle-icon-exempt` 标记出现即判红)。细则见归档。
 - **圆角容器内 absolute 子元素避让**:父 `rounded-xl`+`overflow-hidden` 时贴边子元素禁 `h-full/w-full`,用 `top-<radius> bottom-<radius>` 映射(lg→2/xl→3/2xl→4)。
 - **浮动弹层内边距四档**:内容面板 `p-3`、菜单列表 `p-1`、轻提示 `px-2 py-1`、复合面板外层零 padding 行级自带;禁止自创中间值,同族组件必须同档。
-- **状态栏避让单一源头(97)**:唯一注入点 `apps/mobile-rn/App.tsx` 的 `<SafeAreaView edges={['top']}>`;`packages/app` 不碰顶距;禁 `StatusBar.currentHeight`/`statusBarHeight` 取值与 24..60 魔法顶距;豁免 `statusbar-exempt: <原因>`。守门 `check-statusbar-single-source.mjs`。
+- **状态栏避让单一源头(97)**:唯一注入点 `apps/mobile-rn/App.tsx` 的 `<SafeAreaView edges={['top']}>`;`packages/app` 不碰顶距;禁 `StatusBar.currentHeight`/`statusBarHeight` 取值与 24..60 魔法顶距;无行内/文件级豁免(旧 `statusbar-exempt` 标记已废除)。守门 `check-statusbar-single-source.mjs`。
 - **聚焦反馈(门 212)**:描边的输入/选择控件必须有聚焦反馈,三端各自书写语言全覆盖,证据窗 = 元素自己的属性区;存量按该文件 HEAD 自身棘轮只报数;RN `focusedStyle` 禁几何键。
 - **侧边栏可见性三层分治(2026-10-20;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:`adminOnly`/`permission` 管能不能看,`advancedOnly` 只管降噪,禁合并;唯一组合点 `useNavVisibilityFilter`,分档状态源 `apps/web/src/stores/nav-visibility.ts`。细则见归档。
 ### 跨端样式同步铁律(强制)

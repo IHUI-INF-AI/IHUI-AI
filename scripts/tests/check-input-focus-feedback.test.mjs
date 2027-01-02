@@ -98,7 +98,7 @@ test('T2 取材面形状锁:catBatch/selectFace 在位,散写 git show 与磁盘
   assert.match(src, /from '\.\/lib\/face-reader\.mjs'/, '必须引共用取材层')
   assert.match(src, /\b(?:catBatch|readFaceShared|readFace)\(/, '没有真调用层的读取入口 ⇒ 门 118 判半接线')
   assert.match(src, /selectFace\(/, '判定面选择必须由层统一(少一个面=悄悄多一面)')
-  assert.match(src, /readWorktreeFile\(/, '--worktree 逃生舱也必须走层')
+  assert.match(src, /\b(?:readWorktreeFile|makeRootFaceReader)\(/, '--worktree 逃生舱也必须走层')
   assert.doesNotMatch(src, /['"]show['"]\s*,/, '散写 git show 取被审内容 = 第二份取材实现')
   assert.doesNotMatch(src, /readFileSync\(\s*join\(\s*ROOT/, '磁盘直读被审内容 = 恒红/假绿来回跳')
   // 索引面与 HEAD 面必须是两个不同的规格串;写死一个 = --staged 与全量同面(假绿的一成因)。

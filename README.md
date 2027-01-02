@@ -56,6 +56,7 @@ divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`
 Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mjs`](./scripts/check-skin-surface-coverage.mjs): every new `--color-*` role must declare its skin behavior, with exemptions tracked in `scripts/data/skin-surface-exemptions.json`.
 AI collaboration entry coverage is enforced by [`scripts/check-ai-entry-coverage.mjs`](./scripts/check-ai-entry-coverage.mjs): every user-visible page and empty/error state must expose an AI handoff path, and the gate lists `[missing]` pages when coverage drifts.
 Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./scripts/check-wip-snapshot-merge.mjs): `salvage/*-wip-*` branches are full-file snapshots of older main, and restoring them wholesale silently overwrites files main has changed since the fork point — run `--branch <ref>` before any bulk restore and merge file by file.
+Top safe-area inset handling is enforced by [`scripts/check-statusbar-single-source.mjs`](./scripts/check-statusbar-single-source.mjs): the single `SafeAreaView edges={['top']}` injection point in `apps/mobile-rn/App.tsx` owns the inset, and no inline or file-level exemption remains (the retired `statusbar-exempt` marker no longer bypasses any check).
 <!-- BEGIN GENERATED NUMBERS (node scripts/gen-doc-numbers.mjs --markdown) -->
 | 指标 | 现值 | 取数键 |
 | ---- | ---- | ------ |
