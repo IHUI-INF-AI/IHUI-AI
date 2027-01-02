@@ -5,11 +5,14 @@
 import { describe, expect, it } from 'vitest'
 import type { WebSocketLike } from '@ihui/api-client'
 import {
+  __resetNativeRemoteWsStateForTests,
   createDirectWebSocketFactory,
+  reportNativeRemoteWsFailure,
   resolveDirectWsBase,
   resolveNativeRemoteWsBase,
   rewriteWsUrlToDirect,
 } from '../direct-ws'
+import { DIRECT_REMOTE_WS_BASE_URL } from '../config'
 
 const PRIMARY = 'https://api.aizhs.top'
 const DIRECT = 'https://fast.aizhs.top:8443'
@@ -182,8 +185,14 @@ describe('国内 IPv6 直连优先 WebSocket', () => {
     expect(resolveDirectWsBase(PRIMARY, '', true)).toBe(PRIMARY)
   })
 
-  it('原生远控直连时优先走 8444 专用直连通道绕开公网边缘，直连不可用回落稳定主入口', () => {
-    const dedicated = 'wss://fast.aizhs.top:8444'
+  it('原生远控默认走公网 8443 直连入口，禁止再依赖外网不通的 8444 TCP', () => {
+    expect(DIRECT_REMOTE_WS_BASE_URL).not.toContain(':8444')
+    expect(DIRECT_REMOTE_WS_BASE_URL === '' || DIRECT_REMOTE_WS_BASE_URL === DIRECT).toBe(true)
+  })
+
+  it('原生远控直连时使用直达入口，直连不可用回落稳定主入口', () => {
+    __resetNativeRemoteWsStateForTests()
+    const dedicated = 'https://fast.aizhs.top:8443'
     expect(resolveNativeRemoteWsBase('https://www.aizhs.top', dedicated, true)).toBe(dedicated)
     expect(resolveNativeRemoteWsBase('https://www.aizhs.top', dedicated, false)).toBe(
       'https://www.aizhs.top',
@@ -191,6 +200,19 @@ describe('国内 IPv6 直连优先 WebSocket', () => {
     expect(resolveNativeRemoteWsBase('https://www.aizhs.top', '', true)).toBe(
       'https://www.aizhs.top',
     )
+  })
+
+  it('原生远控直连建连失败后短时熔断回主入口，主入口失败不误伤直连', () => {
+    __resetNativeRemoteWsStateForTests()
+    const primary = 'https://www.aizhs.top'
+    const direct = 'https://fast.aizhs.top:8443'
+    expect(resolveNativeRemoteWsBase(primary, direct, true)).toBe(direct)
+    reportNativeRemoteWsFailure(primary)
+    expect(resolveNativeRemoteWsBase(primary, direct, true)).toBe(direct)
+    reportNativeRemoteWsFailure(direct)
+    expect(resolveNativeRemoteWsBase(primary, direct, true)).toBe(primary)
+    __resetNativeRemoteWsStateForTests()
+    expect(resolveNativeRemoteWsBase(primary, direct, true)).toBe(direct)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

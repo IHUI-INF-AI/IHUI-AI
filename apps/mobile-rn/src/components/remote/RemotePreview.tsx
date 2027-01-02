@@ -17,7 +17,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { resolveNativeRemoteWsBase } from '../../lib/direct-ws'
+import { reportNativeRemoteWsFailure, resolveNativeRemoteWsBase } from '../../lib/direct-ws'
 import { tokens } from '../../theme/active-tokens'
 
 /**
@@ -69,6 +69,7 @@ export function RemotePreview({ deviceId, active }: { deviceId: string; active: 
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const retryAttemptRef = useRef(0)
   const requestGenRef = useRef(0)
+  const wsBaseUsedRef = useRef('')
 
   activeRef.current = active
 
@@ -112,8 +113,10 @@ export function RemotePreview({ deviceId, active }: { deviceId: string; active: 
           scheduleRetry()
           return
         }
+        const wsBase = resolveNativeRemoteWsBase()
+        wsBaseUsedRef.current = wsBase
         const url =
-          `${viewerWsBase(resolveNativeRemoteWsBase())}/ws/remote?role=viewer` +
+          `${viewerWsBase(wsBase)}/ws/remote?role=viewer` +
           `&token=${encodeURIComponent(ticket)}` +
           `&deviceId=${encodeURIComponent(deviceId)}`
         setPreviewUrl(url)
@@ -145,6 +148,7 @@ export function RemotePreview({ deviceId, active }: { deviceId: string; active: 
       const next = event.nativeEvent
       if (next.state === 'idle') return
       if (next.state === 'error') {
+        reportNativeRemoteWsFailure(wsBaseUsedRef.current)
         setState('error')
         setFps(0)
         scheduleRetry()

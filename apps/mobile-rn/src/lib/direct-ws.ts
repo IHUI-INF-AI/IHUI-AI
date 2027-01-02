@@ -39,9 +39,10 @@ function toWebSocketBase(base: string): string {
 
 /**
  * 原生远控（OkHttp/MediaCodec）不走 JS WebSocket 代理，单次连接只能带一个基址。
- * 直连已确认可达时优先国内直连入口（fast.aizhs.top:8444 远控专用直连通道，实测 20~50ms），
+ * 直连已确认可达时优先国内直连入口 fast.aizhs.top:8443（公网可达的 TLS 入口，
+ * /ws/remote* 直达 API 路由且远控活跃时边缘跳过预热与整堆 GC），
  * 否则回落稳定主入口（www，Cloudflare 隧道实测多 0.5~1.5s，公网中继会严重积压）。
- * 换票请求本身走 fetchApi 的直连优先 + 回退，失败后状态会刷新，下一次重连自动切回稳定入口。
+ * 建连失败后由宿主上报并短时熔断回主入口；换票请求走 fetchApi 的直连优先 + 回退。
  */
 export function resolveDirectWsBase(
   primaryBase: string,
@@ -53,17 +54,49 @@ export function resolveDirectWsBase(
     : primaryBase
 }
 
+/** 原生远控直连建连失败后的熔断时间：期间改用稳定主入口，避免在不可达网络上反复空等连接超时。 */
+const NATIVE_REMOTE_DIRECT_FAIL_COOLDOWN_MS = 60_000
+let nativeRemoteDirectFailedUntil = 0
+let lastNativeRemoteWsBase = ''
+let lastNativeRemoteDirectBase = ''
+
 /**
  * 读取当前直连健康态，返回原生远控本次建连应使用的 WS 基址。
- * 直连健康时走 8444 专用通道直连 API（绕开公网边缘 Node 的 GC 停顿）；
- * 未配置直连或直连健康探针失败时回落稳定主入口（www）。
+ * 直连健康时走公网直达入口；未配置、直连健康探针失败或刚建连失败熔断期间回落稳定主入口。
  */
 export function resolveNativeRemoteWsBase(
   primaryBase: string = WS_BASE_URL,
   directRemoteWsBase: string = DIRECT_REMOTE_WS_BASE_URL || DIRECT_API_BASE_URL,
   directReachable: boolean = isDirectReachable(),
 ): string {
-  return resolveDirectWsBase(primaryBase, directRemoteWsBase, directReachable)
+  const directUsable =
+    directReachable && Boolean(directRemoteWsBase) && Date.now() >= nativeRemoteDirectFailedUntil
+  const base = resolveDirectWsBase(primaryBase, directRemoteWsBase, directUsable)
+  lastNativeRemoteWsBase = base
+  lastNativeRemoteDirectBase = directRemoteWsBase ? toWebSocketBase(directRemoteWsBase) : ''
+  return base
+}
+
+/**
+ * 原生远控/预览上报连接错误时调用：如果刚使用的是直连通道，则短时熔断并回退主入口；
+ * 走主入口本身失败时不熔断直连，避免把仅剩的直连可用路径也误伤。
+ */
+export function reportNativeRemoteWsFailure(baseUsed?: string): void {
+  const used = toWebSocketBase(baseUsed || lastNativeRemoteWsBase || '')
+  if (!used) return
+  const directBases = [DIRECT_REMOTE_WS_BASE_URL, DIRECT_API_BASE_URL, lastNativeRemoteDirectBase]
+    .filter(Boolean)
+    .map((base) => toWebSocketBase(base))
+  if (directBases.includes(used)) {
+    nativeRemoteDirectFailedUntil = Date.now() + NATIVE_REMOTE_DIRECT_FAIL_COOLDOWN_MS
+  }
+}
+
+/** 单测隔离用：清空原生远控直连熔断状态。 */
+export function __resetNativeRemoteWsStateForTests(): void {
+  nativeRemoteDirectFailedUntil = 0
+  lastNativeRemoteWsBase = ''
+  lastNativeRemoteDirectBase = ''
 }
 
 /** 把 http(s) 基址对应的 ws(s) URL 改写到直连域名；非主基址或空配置返回 null。 */

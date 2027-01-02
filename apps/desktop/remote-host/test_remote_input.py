@@ -80,6 +80,23 @@ class P2PDefaultTests(unittest.TestCase):
         self.assertIn("pipeline_direct_cap_active(direct_active, req_bitrate)", source)
         self.assertIn("or req_bitrate <= RELAY_SAFE_BITRATE_MBPS", source)
 
+    def test_ultra_and_original_width_normalize_to_same_avcc_cap(self) -> None:
+        # 中继 8Mbps 下「超清」(1920)与「原画」(0=不限宽)都受默认 1920 封顶；
+        # 归一化后切档不会误触重建采集管线。
+        self.assertEqual(host.effective_encode_width(1920, 1920, 1920), 1920)
+        self.assertEqual(host.effective_encode_width(0, 1920, 1920), 1920)
+        self.assertEqual(host.effective_encode_width(None, 1920, 1920), 1920)
+        self.assertEqual(host.effective_encode_width(2560, 1920, 1920), 1920)
+        self.assertEqual(host.effective_encode_width(1280, 1920, 1920), 1280)
+        # 显式关闭宽度封顶时保持原语义：0 仍是原生全宽，2560 仍是 2560。
+        self.assertEqual(host.effective_encode_width(0, 0, 1920), 0)
+        self.assertEqual(host.effective_encode_width(2560, 0, 1920), 2560)
+        source = inspect.getsource(host)
+        # 首次起流与异常自动重建两条采集管线创建路径都要用归一化后的有效宽度，
+        # 否则自动重建仍会把「原画」原始 width=0 当成独立规格。
+        self.assertEqual(source.count("width_effective = effective_encode_width(req_width)"), 2)
+        self.assertEqual(source.count("width_effective,"), 4)
+
     def test_p2p_drain_wakes_immediately_when_unit_enters_outbox(self) -> None:
         # 空队列不再 sleep(3ms) 轮询：新分片入队必须当场置位事件，帧边界零等待。
         p = host.P2PSession(lambda _event: None)

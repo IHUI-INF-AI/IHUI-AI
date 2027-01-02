@@ -96,7 +96,8 @@ export async function startHosting(
     name: deviceLabel(),
     platform: Platform.OS,
   })
-  const wsUrl = `${resolveNativeRemoteWsBase()}/ws/remote?${params.toString()}`
+  const wsBase = resolveNativeRemoteWsBase().replace(/\/+$/, '').replace(/^http/i, 'ws')
+  const wsUrl = `${wsBase}/ws/remote?${params.toString()}`
   return native.start(wsUrl, options?.fps ?? 60, options?.bitrate ?? 8_000_000)
 }
 
