@@ -34,6 +34,8 @@ COPY scripts/lib/patch-lint-staged-stdio.mjs scripts/lib/
 COPY scripts/sync-mobile-app-json-version.mjs scripts/
 COPY scripts/install-git-hooks.mjs scripts/
 COPY scripts/workspace-anchor.mjs scripts/
+COPY scripts/install-guard.mjs scripts/
+COPY scripts/install-pnpm-guard-shim.mjs scripts/
 
 # 复制 packages 和 cli 源码(分层利用缓存)
 COPY packages/ ./packages/

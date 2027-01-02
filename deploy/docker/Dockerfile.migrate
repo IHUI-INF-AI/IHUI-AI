@@ -23,6 +23,8 @@ COPY scripts/lib/patch-lint-staged-stdio.mjs scripts/lib/
 COPY scripts/sync-mobile-app-json-version.mjs scripts/
 COPY scripts/install-git-hooks.mjs scripts/
 COPY scripts/workspace-anchor.mjs scripts/
+COPY scripts/install-guard.mjs scripts/
+COPY scripts/install-pnpm-guard-shim.mjs scripts/
 COPY tsconfig.base.json ./
 COPY packages/database/package.json ./packages/database/
 COPY packages/eslint-config/package.json ./packages/eslint-config/

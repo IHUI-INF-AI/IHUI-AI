@@ -220,14 +220,23 @@ async function fetchOwnPublic(url, opts = {}, timeoutMs = 25000, attempts = 2) {
   throw lastErr
 }
 
-async function fetchWithTimeout(url, opts = {}, timeoutMs = 25000) {
-  const ac = new AbortController()
-  const timer = setTimeout(() => ac.abort(), timeoutMs)
-  try {
-    return await fetch(url, { ...opts, signal: ac.signal })
-  } finally {
-    clearTimeout(timer)
+async function fetchWithTimeout(url, opts = {}, timeoutMs = 25000, attempts = 2) {
+  let lastErr
+  for (let i = 0; i < attempts; i += 1) {
+    const ac = new AbortController()
+    const timer = setTimeout(() => ac.abort(), timeoutMs)
+    try {
+      return await fetch(url, { ...opts, signal: ac.signal })
+    } catch (e) {
+      lastErr = e
+      if (e?.name === 'AbortError' || i >= attempts - 1) throw e
+      clearTimeout(timer)
+      await sleepMs(900)
+    } finally {
+      clearTimeout(timer)
+    }
   }
+  throw lastErr
 }
 
 function makeChannel({ id, category, name, version = null, status, detail, source = 'live', checkedAt = nowIso() }) {
@@ -1165,7 +1174,21 @@ const PUBLIC_SITE_URL = (process.env.IHUI_PUBLIC_SITE_URL || 'https://www.aizhs.
 const PUBLIC_API_URL = (process.env.IHUI_PUBLIC_API_URL || 'https://api.aizhs.top').replace(/\/+$/, '')
 const PUBLIC_AI_URL = (process.env.IHUI_PUBLIC_AI_URL || 'https://ai.aizhs.top').replace(/\/+$/, '')
 const GITHUB_API_REPO = 'IHUI-INF-AI/IHUI-AI'
-const GITHUB_HEADERS = { 'user-agent': 'ihui-release-board', accept: 'application/vnd.github+json' }
+const GITHUB_TOKEN = (() => {
+  if (process.env.IHUI_APP_RELEASE_GITHUB_TOKEN) return String(process.env.IHUI_APP_RELEASE_GITHUB_TOKEN).trim()
+  try {
+    const root = secretsRoot()
+    const file = root ? join(root, 'github-token.txt') : ''
+    return file && existsSync(file) ? readFileSync(file, 'utf8').trim() : ''
+  } catch {
+    return ''
+  }
+})()
+const GITHUB_HEADERS = {
+  'user-agent': 'ihui-release-board',
+  accept: 'application/vnd.github+json',
+  ...(GITHUB_TOKEN ? { authorization: `Bearer ${GITHUB_TOKEN}` } : {}),
+}
 
 async function collectAndroidSite() {
   const base = { id: 'android-site', category: 'android', name: '官网安卓安装包（直下）' }
@@ -1434,6 +1457,22 @@ async function collectSdkGo() {
   }
 }
 
+async function findOpenUpstreamPr(query) {
+  try {
+    const r = await fetchWithRetry(
+      `https://api.github.com/search/issues?q=${encodeURIComponent(query)}&per_page=5`,
+      { headers: GITHUB_HEADERS },
+      15000,
+    )
+    if (!r.ok) return null
+    const j = await r.json()
+    const hit = (Array.isArray(j?.items) ? j.items : []).find((x) => x?.pull_request)
+    return hit ? { number: hit.number, url: String(hit.html_url || '') } : null
+  } catch {
+    return null
+  }
+}
+
 async function collectCliWinget() {
   const base = { id: 'cli-winget', category: 'ios', name: 'CLI 分发 · winget' }
   try {
@@ -1443,6 +1482,15 @@ async function collectCliWinget() {
       15000,
     )
     if (r.status === 404) {
+      const pr = await findOpenUpstreamPr('repo:microsoft/winget-pkgs is:pr is:open author:IHUI-INF-AI IHUI.IHUI')
+      if (pr) {
+        return makeChannel({
+          ...base,
+          version: '1.0.0',
+          status: 'reviewing',
+          detail: `winget 官方清单 PR #${pr.number} 已提交，等待微软社区仓库审核合并：${pr.url}`,
+        })
+      }
       return makeChannel({ ...base, version: null, status: 'blocked', detail: '尚未发布：微软 winget-pkgs 公开清单未找到 IHUI.IHUI（返回 404）' })
     }
     if (!r.ok) return unjudged(base, `winget-pkgs 清单接口返回 HTTP ${r.status}`)
@@ -1465,6 +1513,15 @@ async function collectCliScoop() {
       15000,
     )
     if (r.status === 404) {
+      const pr = await findOpenUpstreamPr('repo:ScoopInstaller/Main is:pr is:open author:IHUI-INF-AI ihui')
+      if (pr) {
+        return makeChannel({
+          ...base,
+          version: '1.0.0',
+          status: 'reviewing',
+          detail: `Scoop 官方主桶 PR #${pr.number} 已提交，等待仓库审核合并：${pr.url}`,
+        })
+      }
       return makeChannel({ ...base, version: null, status: 'blocked', detail: '尚未发布：Scoop 官方主桶未找到 ihui.json（返回 404）' })
     }
     if (!r.ok) return unjudged(base, `Scoop 主桶清单返回 HTTP ${r.status}`)
@@ -1486,7 +1543,25 @@ async function collectCliHomebrew() {
       15000,
     )
     if (r.status === 404) {
-      return makeChannel({ ...base, version: null, status: 'blocked', detail: '尚未发布：Homebrew 官方 formula 未找到 ihui（返回 404）' })
+      const tap = await fetchWithRetry(
+        'https://raw.githubusercontent.com/IHUI-INF-AI/homebrew-ihui/main/Formula/ihui.rb',
+        { headers: { 'user-agent': 'ihui-release-board' } },
+        15000,
+      )
+      if (tap.ok) {
+        const text = await tap.text()
+        const m = text.match(/version\s+"(\d+\.\d+\.\d+)"/) || text.match(/cli-v(\d+\.\d+\.\d+)/)
+        const v = m ? m[1] : ''
+        if (v) {
+          return makeChannel({
+            ...base,
+            version: v,
+            status: 'online',
+            detail: `Homebrew tap IHUI-INF-AI/homebrew-ihui 已发布 v${v}（brew tap IHUI-INF-AI/homebrew-ihui && brew install ihui）`,
+          })
+        }
+      }
+      return makeChannel({ ...base, version: null, status: 'blocked', detail: '尚未发布：Homebrew 官方 formula 与自建 tap 均未找到 ihui' })
     }
     if (!r.ok) return unjudged(base, `Homebrew formula 接口返回 HTTP ${r.status}`)
     const j = await r.json()
@@ -1665,7 +1740,9 @@ async function collectGooglePlay() {
         })
       }
     }
-    const prod = releases.filter((x) => x.track === 'production')
+    const codeOf = (rel) => Math.max(0, ...(Array.isArray(rel.versionCodes) ? rel.versionCodes.map((n) => Number(n) || 0) : [0]))
+    const ordered = [...releases].sort((a, b) => codeOf(a) - codeOf(b))
+    const prod = ordered.filter((x) => x.track === 'production')
     const versionFrom = (rel) => {
       const m = String(rel.name || '').match(/^\s*(\d+(?:\.\d+){1,3})\s*\(/)
       return m ? m[1] : (rel.versionCodes?.[0] || null)
@@ -1681,7 +1758,7 @@ async function collectGooglePlay() {
       })
     }
     if (releases.length) {
-      const latest = releases[releases.length - 1]
+      const latest = ordered[ordered.length - 1]
       const version = versionFrom(latest)
       const names = [...new Set(releases.map((x) => x.track))].join('、')
       return makeChannel({

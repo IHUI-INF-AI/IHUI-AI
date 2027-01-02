@@ -22,8 +22,8 @@
     ]
   ],
   "checkver": {
-    "url": "https://api.github.com/repos/IHUI-INF-AI/IHUI-AI/releases/latest",
-    "jsonpath": "$.tag_name",
+    "url": "https://api.github.com/repos/IHUI-INF-AI/IHUI-AI/releases",
+    "jsonpath": "$..tag_name",
     "regex": "cli-v([\\d.]+)"
   },
   "autoupdate": {
