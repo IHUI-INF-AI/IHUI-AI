@@ -459,8 +459,8 @@ export async function probeUsdtChainHealth(): Promise<UsdtChainHealth[]> {
         })
         return
       }
+      const startedAt = Date.now()
       for (const url of urls) {
-        const startedAt = Date.now()
         try {
           const res = await rpcFetch(url, {
             method: 'POST',
@@ -974,7 +974,8 @@ export async function createUsdtPayment(
   if (!config.supportedNetworks.includes(upperNetwork)) {
     throw Object.assign(new Error(`${upperNetwork} 充值通道暂未开放`), { statusCode: 400 })
   }
-  const address = config[USDT_ADDRESS_CONFIG_KEY[upperNetwork]]
+  const addressKey = USDT_ADDRESS_CONFIG_KEY[upperNetwork]
+  const address = addressKey ? config[addressKey] : undefined
   if (!address) {
     const envName = USDT_ADDRESS_ENV[upperNetwork] ?? `${upperNetwork}_ADDRESS`
     throw Object.assign(

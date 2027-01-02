@@ -11,7 +11,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { ELEVATION_CSS } from '@ihui/design-tokens'
 import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
 import { staticHtmlButtonsStyleTag } from '@ihui/shared/design/static-html-buttons'
-import { IHUI_STATIC_FONT_STACK, ihuiStaticFontFaceCss, ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
+import { ihuiStaticFontFaceCss, ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { staticHtmlTooltipScript } from '@ihui/shared/design/static-html-tooltip'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import {

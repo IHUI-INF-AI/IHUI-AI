@@ -903,7 +903,7 @@ async function callAlipayOpenAccount(
  * JSESSIONID / spanner 必须合并回快照，否则下一轮又会掉线。
  */
 async function touchAlipaySession(
-  snapshot: StoreSessionSnapshot,
+  _snapshot: StoreSessionSnapshot,
   cookies: StoreCookie[],
   deps: StoreProbeDeps,
 ): Promise<{ ok: boolean; cookies: StoreCookie[]; changed: boolean; detail: string }> {

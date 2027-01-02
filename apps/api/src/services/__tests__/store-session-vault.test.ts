@@ -617,7 +617,7 @@ describe('OPPO / 荣耀云端续期', () => {
       method = String(init?.method ?? '')
       body = String(init?.body ?? '')
       const headers = (init?.headers ?? {}) as Record<string, string>
-      referer = headers.Referer
+      referer = headers.Referer ?? ''
       expect(headers.Cookie).toContain('OPPOSID=old-sid')
       return new Response(
         JSON.stringify({ code: 0, message: '请求成功', data: { info: { company_name: '智汇AI社区', dev_id: 1267328360 } } }),
@@ -669,8 +669,8 @@ describe('OPPO / 荣耀云端续期', () => {
     const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
       called = String(url)
       const headers = (init?.headers ?? {}) as Record<string, string>
-      referer = headers.Referer
-      cookieHeader = headers.Cookie
+      referer = headers.Referer ?? ''
+      cookieHeader = headers.Cookie ?? ''
       return new Response(
         JSON.stringify({ stat: 'ok', data: { oid: '2088212716196315', name: '测试' } }),
         {

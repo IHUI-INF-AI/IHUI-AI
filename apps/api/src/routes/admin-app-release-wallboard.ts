@@ -179,7 +179,7 @@ const adminAppReleaseWallboardRoutes: FastifyPluginAsync = async (server) => {
 
   server.get('/ops-wallboard/app-release', { config: WALLBOARD_NETWORK }, async (_request, reply) => {
     const data = readSnapshot()
-    return reply.send(success({ generatedAt: new Date().toISOString(), ...data }))
+    return reply.send(success({ ...data, generatedAt: new Date().toISOString() }))
   })
 
   server.post('/ops-wallboard/app-release', { config: WALLBOARD_NETWORK }, async (request, reply) => {
