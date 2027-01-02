@@ -172,6 +172,37 @@ test('⑥ 内容不是合法 uuid ⇒ 同 ④(具名原因=形状不合法),拒�
   }
 })
 
+test('⑬ 需要本机提取的来源:缺归属必须在提取/授权登录之前就拒绝,不白耗一次短信授权(2027-01-02)', async () => {
+  const { home } = mkHome(undefined)
+  const errLines = []
+  const origErr = process.stderr.write.bind(process.stderr)
+  process.stderr.write = (chunk, enc, cb) => {
+    errLines.push(String(chunk))
+    if (typeof enc === 'function') enc()
+    else if (typeof cb === 'function') cb()
+    return true
+  }
+  const t0 = Date.now()
+  try {
+    const r = await runMain(['--from', 'workbuddy', '--plugin-login', '--no-health'], home)
+    assert.equal(r.exit, 2, '缺归属 ⇒ 提取前就拒绝(exit 2)')
+    assert.equal(r.calls.length, 0)
+    assert.ok(Date.now() - t0 < 10_000, '不得进入插件授权轮询(未发起任何交互/短信授权)')
+    assert.match(errLines.join(''), /未取到个人池归属/)
+  } finally {
+    process.stderr.write = origErr
+    rmScratch(home)
+  }
+})
+
+test('⑭ ownerRejectionNotice 判据:仅 source=none 且非 --ops-pool/--prod-only 才拒', () => {
+  const none = { owner: null, source: 'none', reason: 'missing', file: 'X' }
+  assert.match(Cli.ownerRejectionNotice(none, {}) ?? '', /未取到个人池归属/)
+  assert.equal(Cli.ownerRejectionNotice(none, { opsPool: true }), null)
+  assert.equal(Cli.ownerRejectionNotice(none, { prodOnly: true }), null)
+  assert.equal(Cli.ownerRejectionNotice({ owner: 'u', source: 'explicit-flag' }, {}), null)
+})
+
 test('⑦ --json 机器面透传:归属值脱敏,来源如实(explicit-flag|default-owner-file|none)', () => {
   const base = { dryRun: false, health: true, json: true }
   const fileArgs = Cli.buildImporterArgs('trae', base, {

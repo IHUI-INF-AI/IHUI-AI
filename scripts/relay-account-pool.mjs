@@ -331,6 +331,23 @@ function ownerNoticeLine(decision) {
   )
 }
 
+/**
+ * 归属拒绝文案(单一真相源,2027-01-02 抽出):取不到个人池归属且非 --ops-pool / --prod-only ⇒
+ * 返回拒绝文案,否则 null。需要本机提取/交互登录的来源必须在提取**之前**先过这道拒绝 ——
+ * 2027-01-02 立因:此前拒绝排在提取之后,操作者做完一次短信授权的 WorkBuddy 插件登录
+ * 才被告知缺 pool-owner;重跑再授权一次,同账号连续两次授权把刚签发的 refresh token 链
+ * 吊销(上游 invalid_grant revoked)。--file 路径仍排在输入解析/校验之后(空文件/形态坏等
+ * 未判定出口优先),两处调用同一份判据。
+ */
+function ownerRejectionNotice(decision, options) {
+  if (!(decision.source === 'none' && !options.opsPool && !options.prodOnly)) return null
+  return (
+    `❌ 首次导入强制落个人池:未取到个人池归属(原因=${POOL_OWNER_REASON_TEXT[decision.reason] ?? decision.reason}:${decision.file})。\n` +
+    '   请显式带 --owner <users.id>,或在 ~/.wb-switch/pool-owner 写入本人 users.id。\n' +
+    '   运营池仅经「共享到运营池」按钮填充,不再静默落入。\n'
+  )
+}
+
 function resolveTsx() {
   const candidates = [
     path.join(API_DIR, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
@@ -754,6 +771,16 @@ async function main(argv, injectedDeps = {}) {
   if (!(options.prodOnly && decision.source === 'none')) {
     process.stdout.write(ownerNoticeLine(decision))
   }
+  // 2027-01-02:需要从本机提取(含 WorkBuddy 插件授权登录)的来源,归属拒绝必须排在**提取之前** ——
+  // 否则会先让操作者做完一次短信授权、再告知缺 pool-owner;重跑又授权一次,同账号连续两次
+  // 授权把刚签发的 refresh token 链吊销。--file 路径仍在输入解析/校验之后才拒(见下)。
+  if (options.from) {
+    const earlyRejection = ownerRejectionNotice(decision, options)
+    if (earlyRejection) {
+      process.stderr.write(earlyRejection)
+      return 2
+    }
+  }
 
   if (options.from === 'workbuddy') {
     let extracted
@@ -992,16 +1019,16 @@ async function main(argv, injectedDeps = {}) {
 
   // 首次导入强制落个人池(李总 2026-10-31 永久指令 + 2026-11-07 共享模型):
   // 取不到个人池归属(无 --owner、无本机 pool-owner 文件)⇒ 拒绝导入,而非静默落运营池。
-  // 放在输入解析/校验之后:空文件 / 全注释 / 形态坏等"未判定"出口优先,本处只拦"确有可用
-  // 凭据却无个人归属"的情形。运营池仅由用户经「共享到运营池」按钮填充(全局开放标记模型),
-  // 不再接受直接导入;显式 --ops-pool 仍保留为运维逃生口(需本人明确意图),不在此拒绝之列。
-  if (decision.source === 'none' && !options.opsPool && !options.prodOnly) {
-    process.stderr.write(
-      `❌ 首次导入强制落个人池:未取到个人池归属(原因=${POOL_OWNER_REASON_TEXT[decision.reason] ?? decision.reason}:${decision.file})。\n` +
-        '   请显式带 --owner <users.id>,或在 ~/.wb-switch/pool-owner 写入本人 users.id。\n' +
-        '   运营池仅经「共享到运营池」按钮填充,不再静默落入。\n',
-    )
-    return 2
+  // --file 路径放这里(输入解析/校验之后:空文件 / 全注释 / 形态坏等"未判定"出口优先);
+  // 需要本机提取的来源已在提取前同一判据先拒(ownerRejectionNotice,2027-01-02)。
+  // 运营池仅由用户经「共享到运营池」按钮填充(全局开放标记模型),不再接受直接导入;
+  // 显式 --ops-pool 仍保留为运维逃生口(需本人明确意图),不在此拒绝之列。
+  {
+    const rejection = ownerRejectionNotice(decision, options)
+    if (rejection) {
+      process.stderr.write(rejection)
+      return 2
+    }
   }
 
   // 推生产侧健康检查默认跳过(Trae 这类 IDE 号要等 model_list 5xx 回落,单号就几十秒),
@@ -1072,6 +1099,7 @@ export const __test__ = {
   FROM_PROVIDERS,
   resolveOwnerDecision,
   ownerNoticeLine,
+  ownerRejectionNotice,
   buildImporterArgs,
   main,
   helpText,
