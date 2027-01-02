@@ -1157,6 +1157,7 @@
      R2 品牌键覆盖 —— rn-tokens 的 brand 命名空间里每个键,必须被某条映射声明,或在 RN_ONLY_BRAND_KEYS
         写明"web 无对应变量"的理由(豁免项若已不存在同样算红,防清单腐烂)。
      R3 悬空引用 —— tokens.brand.<key> / tk.brand.<key> 必须命中已声明键集合(默认判 HEAD,--staged 判索引)。
+     R8 手抄色值 —— 已派生进 RN 令牌表的色值不得在共享 RN 组件再写一份字面量(只拦本次新增;不设行内/文件级豁免,旧 handcopy-token-exempt 不再放行)。
      R9–R11 非色档同源 —— tokens.css 的 css-tokens 受管块必须逐值与 TS 源一致:
         R9 间距 SPACING_STEPS / R10 字号 TYPE_STEPS + FONT_WEIGHTS / R11 阴影 ELEVATION_CSS。
         受管块是派生态,禁止手改;改值只能改 TS 源后跑 node scripts/sync-css-tokens.mjs --write。

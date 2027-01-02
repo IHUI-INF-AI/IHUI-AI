@@ -144,6 +144,34 @@ try {
     }
   })
 
+  // 2027-01-02 实测:门体里 `export const ...` 后面的正则字面量若含 `from './lib/...'`,
+  // 旧正则 [^']+ 只排单引号 ⇒ 从双引号 import 的收尾引号一路吞到正则里的单引号,产出跨行假路径。
+  check('双引号 import 只收自身,且 export 里的正则字面量不得被当成 import 边', () => {
+    const d = mkScratch('closure-dq-')
+    try {
+      const w = (rel, text) => {
+        const p = join(d, rel)
+        mkdirSync(dirname(p), { recursive: true })
+        writeFileSync(p, text, 'utf8')
+      }
+      w(
+        'gate.mjs',
+        [
+          'import { x } from "./lib/dq.mjs"',
+          "export const probe = (s) => /from '\\.\\/lib\\/not-an-edge\\.mjs'/.test(s)",
+          'export const go = () => x + probe',
+          '',
+        ].join('\n'),
+      )
+      w('lib/dq.mjs', 'export const x = 1\n')
+      const got = [...relativeImportClosure(d, 'gate.mjs')].sort()
+      assert.deepEqual(got, ['gate.mjs', 'lib/dq.mjs'], `闭包多收了假边:${got.join(' | ')}`)
+      assert.ok(!got.some((k) => k.includes('\n')), '闭包键里不得出现跨行假路径')
+    } finally {
+      rmScratch(d)
+    }
+  })
+
   // 装车证明:本仓真门 `check-rn-global-css-sync.mjs` 的闭包里必须有共用层 ——
   // 没有这一条,工具就只是"被写过一次",而它的**存在理由**(迁移后夹具不用手改)无人看守。
   check('装车证明:真门的闭包推导结果含 lib/face-reader.mjs,且被测门真的 import 了本工具', () => {

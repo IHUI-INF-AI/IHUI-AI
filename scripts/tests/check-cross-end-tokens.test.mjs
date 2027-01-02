@@ -554,7 +554,7 @@ async function buildRepo(tag) {
     if (rel.endsWith('tailwind-alpha-plugin.ts'))
       // 夹具只带一个源文件 ⇒ 必须配一张同样小的表,否则"腐烂"是夹具造的,不是判据抓的
       content = content.replace(
-        /export const ALPHA_USAGE = \{[\s\S]*?\n\}/,
+        /export const ALPHA_USAGE = \{[\s\S]*?\}(?:\s*satisfies\s+\w+)?/,
         "export const ALPHA_USAGE = {\n  primary: { bg: ['10'] },\n}",
       )
     put(rel, content)
@@ -795,7 +795,7 @@ test('R8 正向对照:组件里写回同值 hex 必须命中,且大小写同视(
   assert.equal(r8hits("const s = { color: '#123456' }").hits.length, 0)
 })
 
-test('R8 注释里的色值不得当用量(否则会拿散文逼人造豁免)', () => {
+test('R8 注释里的色值不得当用量(否则会拿散文逼人造第二真相)', () => {
   assert.equal(r8hits('// 历史 #C41E7A → 已改走 token').hits.length, 0)
   assert.equal(r8hits('/* 原来是 #517bff */\nconst a = 1').hits.length, 0)
   // 反向对照:同一行"注释 + 真字面量"时,代码那一枚仍须被抓到(注释不得顺手救掉代码),
@@ -807,15 +807,12 @@ test('R8 注释里的色值不得当用量(否则会拿散文逼人造豁免)', 
   }
 })
 
-test('R8 行内豁免必须带原因,且只救本行或紧邻上一行(逐行,不救全文件)', () => {
-  const withReason = "color: '#517bff', // handcopy-token-exempt: 遮罩上刻意固定"
-  assert.equal(r8hits(withReason).hits[0].exempt, true)
-  assert.equal(r8hits("color: '#517bff', // handcopy-token-exempt:").hits[0].exempt, false)
-  assert.equal(
-    r8hits("color: '#517bff', // handcopy-token-exempt:   ").hits[0].exempt,
-    false,
-    '只写空格不算原因',
-  )
+test('R8 不设行内/文件级豁免:旧 handcopy-token-exempt 标记不再放行,也不产生 exempt 字段', () => {
+  const withOldMarker = "color: '#517bff', // handcopy-token-exempt: 遮罩上刻意固定"
+  const hit = r8hits(withOldMarker).hits[0]
+  assert.equal(hit.hex, '#517bff', '旧标记行仍必须按真实用量命中')
+  assert.equal('exempt' in hit, false, '结果中不得再存在豁免字段')
+  assert.equal(m0.__test__.HAND_COPY_EXEMPT_RE, undefined, '源码常量不得再导出豁免正则')
   const far = [
     "color: '#517bff', // 这一行没有标记",
     'const pad1 = 1',
@@ -824,26 +821,25 @@ test('R8 行内豁免必须带原因,且只救本行或紧邻上一行(逐行,�
   ].join('\n')
   const h = r8hits(far).hits
   assert.equal(h.length, 1)
-  assert.equal(h[0].exempt, false, '隔行的豁免不得生效(一行标记救整文件 = 没有判据)')
+  assert.equal(h[0].hex, '#517bff')
 })
 
 test('R8 棘轮:HEAD 存量不得钉红无关提交,本次新引入的那一枚照红(否则恒红门逼人 --no-verify)', () => {
-  const mk = (rel, hex, exempt = false) => ({
+  const mk = (rel, hex) => ({
     rel,
     key: hex,
     hex,
-    exempt,
     ln: 1,
     line: '',
     via: {},
   })
-  const eff = [mk('a.tsx', '#c41e7a'), mk('b.tsx', '#1888ee'), mk('c.tsx', '#517bff', true)]
-  const headKeys = new Set(['a.tsx #c41e7a']) // a 是存量,b 是本次新写,c 已带原因豁免
+  const eff = [mk('a.tsx', '#c41e7a'), mk('b.tsx', '#1888ee')]
+  const headKeys = new Set(['a.tsx #c41e7a']) // a 是存量,b 是本次新写
   const { fresh, inherited } = m0.__test__.pickFreshHandCopies(eff, headKeys)
   assert.deepEqual(
     fresh.map((f) => f.rel),
     ['b.tsx'],
-    '只有"本次新引入且未豁免"的才判红',
+    '只有本次新引入的才判红',
   )
   assert.equal(inherited, 1, '存量必须如实计数,不得静默消失')
   // 全量档没有"上一枚提交"可言 ⇒ 一律照判(与 R7 同一取向)
@@ -870,7 +866,7 @@ test('R8 纯黑/纯白刻意不入禁用集(仓内合同允许把 #FFFFFF 当常
   })
   assert.equal(idx.has('#ffffff'), false, '纯白不得进禁用集')
   assert.equal(idx.has('#000000'), false, '纯黑不得进禁用集(#000 归一后同)')
-  assert.equal(idx.has('#c41e7a'), true, '其余同值档照判 —— 豁免面不得扩大到全部')
+  assert.equal(idx.has('#c41e7a'), true, '其余同值档照判 —— 中性值排除面不得扩大到全部')
   // 源与副本不同值的那一档不得被收录(本门不替 R4 的漂移/登记分歧背书"组件也该抄这个值")
   assert.equal(idx.has('#eeeeee'), false, '与源不同值的档(正被 R4 判红/已登记分歧)不得被本门收录')
 })

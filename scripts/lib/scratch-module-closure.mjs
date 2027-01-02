@@ -60,7 +60,7 @@ export function relativeImportClosure(scriptsDir, entryRel, seen = new Set()) {
     return seen
   }
   for (const m of maskCommentLines(text).matchAll(
-    /(?:^|\n)\s*(?:import|export)\b[^'"]*?from\s*['"](\.[^']+)['"]|(?:^|\n)\s*import\s*['"](\.[^']+)['"]/g,
+    /(?:^|\n)\s*(?:import|export)\b[^'"]*?from\s*['"](\.[^'"]+)['"]|(?:^|\n)\s*import\s*['"](\.[^'"]+)['"]/g,
   )) {
     const spec = m[1] || m[2]
     if (!spec) continue

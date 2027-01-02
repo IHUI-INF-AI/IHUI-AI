@@ -114,13 +114,6 @@ const FAMILY_LIFETIME_DAYS = {
   // 或删掉这条静默接受未知字段的入站面),不是结构性定性;到期只判红点名、绝不自动摘除。
   'inbound-strict-exempt': 30,
   /**
-   * 守门 93 R8(手抄色值对账)的合法例外通道:某处确实要写死一个"源头已有"的色值时,
-   * 必须写 `handcopy-token-exempt: <原因>`。取 **60 天** —— 它属于**待偿的迁移债**(改调用点要跨包回归,
-   * 所以比 `glyph-arrow-exempt` 的 30 天长),而不是 `back-label-exempt` 那种"结构性定性"
-   * (那种取 365,短到期只会逼人删标记、删了又被原判据红,两道门互咬)。
-   */
-  'handcopy-token-exempt': 60,
-  /**
    * 守门 83 R8(描边不得取墨档)的合法例外通道。取 **30 天**,与 `glyph-arrow-exempt` /
    * `statusbar-exempt` 同档 —— 这一族的典型用法是**待偿**:该处确实要留一道墨色边,但要改成
    * `border.*` / `brandAccent.*` 或干脆删掉(零消费者死件),所以短周期逼办。
@@ -1032,8 +1025,8 @@ function selfTest() {
     detail(xpTool).totals.toolFace === 1 && detail(xpTool).totals.undated === 0,
   )
   ok(
-    'G08 判据正则字面量里的标记同属工具面(门 93 R8 那一型)',
-    es('export const RE = /handcopy-token-exempt:\\s*\\S/', 'scripts/check-cross-end-tokens.mjs')[0]
+    'G08 判据正则字面量里的标记同属工具面',
+    es('export const RE = /brand-mail-exempt:\\s*\\S/', 'scripts/check-brand-email-channel.mjs')[0]
       .toolFace === true,
   )
   // G09–G12 存档面(`.ihui-agent/archive/**` = 被逐字搬走的原文副本)。成对方向同 G01–G08:

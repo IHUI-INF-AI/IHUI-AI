@@ -1995,10 +1995,9 @@ export async function runR7({ face, quiet }) {
  *    scripts/check-mobile-rn-style-parity.mjs 的基线棘轮管,两端互补不互替);
  * ③ 存量按 HEAD 棘轮只报数 —— 与无关提交过不去的 blocking 红只会逼人 --no-verify、
  *    连带废掉全部守门(§12e 同型),本次新引入的那一枚才判红。
- * 行内出口:`handcopy-token-exempt: <原因>`,须带原因,且只救本行或紧邻上一行(同 R6 口径)。
+ * 本门不设行内/文件级豁免:旧 handcopy-token-exempt 等标记一律不再放行,源里已有同值档就必须改走该档令牌。
  */
 export const HAND_COPY_SCAN_FACES = ['packages/app/src']
-export const HAND_COPY_EXEMPT_RE = /handcopy-token-exempt:\s*\S/
 /**
  * 纯黑 / 纯白刻意**不入禁用集**(归一后已把 #fff / #000 展开成六位)。
  * 理由不是"判不出来",而是本仓合同明确允许把它们当常量写:rn-tokens.ts 的 surface.light 文档块原文
@@ -2041,7 +2040,7 @@ export function indexDerivedColors({ leavesByConst, cssLight, cssDark, paletteLe
   return idx
 }
 
-/** 从(已剥注释的)源码里抽出与派生面同值的 hex 字面量。`original` 必须是剥注释前的原文(豁免写在注释里)。 */
+/** 从(已剥注释的)源码里抽出与派生面同值的 hex 字面量;`original` 只用于保留报错行原文。 */
 export function extractHandCopiedColors(masked, original, valueIndex) {
   const hits = []
   const rawLines = original.split('\n')
@@ -2054,15 +2053,11 @@ export function extractHandCopiedColors(masked, original, valueIndex) {
     const via = valueIndex.get(norm)
     if (!via) continue
     const line = masked.slice(0, m.index).split('\n').length - 1
-    const exempt =
-      HAND_COPY_EXEMPT_RE.test(rawLines[line] || '') ||
-      HAND_COPY_EXEMPT_RE.test(rawLines[line - 1] || '')
     hits.push({
       hex: norm,
       key: norm,
       ln: line + 1,
       line: (rawLines[line] || '').trim().slice(0, 120),
-      exempt,
       via,
     })
   }
@@ -2071,7 +2066,7 @@ export function extractHandCopiedColors(masked, original, valueIndex) {
 
 /** 棘轮对账:本次判定面上出现、而 HEAD 那一面没有的 (文件, 色值) 才判红。 */
 export function pickFreshHandCopies(effHits, headHitKeys) {
-  if (headHitKeys === null) return { fresh: effHits.filter((h) => !h.exempt), inherited: 0 }
+  if (headHitKeys === null) return { fresh: effHits, inherited: 0 }
   const fresh = []
   let inherited = 0
   for (const h of effHits) {
@@ -2079,7 +2074,7 @@ export function pickFreshHandCopies(effHits, headHitKeys) {
       inherited++
       continue
     }
-    if (!h.exempt) fresh.push(h)
+    fresh.push(h)
   }
   return { fresh, inherited }
 }
@@ -2127,7 +2122,6 @@ export async function runR8({ face, quiet }) {
   const sHead = face === 'head' ? null : scanOne('head')
   const headKeys = sHead ? new Set(sHead.map((h) => `${h.rel} ${h.key}`)) : null
   const { fresh, inherited } = pickFreshHandCopies(sEff, headKeys)
-  const exempted = sEff.filter((h) => h.exempt).length
 
   const failures = []
   for (const h of fresh.slice(0, 12))
@@ -2136,8 +2130,8 @@ export async function runR8({ face, quiet }) {
       detail:
         `${h.line} —— 这个色值已由 tokens.css 经 scripts/sync-rn-tokens.mjs 派生进 RN 令牌表` +
         `(档:${h.via.rnPath} ← ${h.via.cssVar}),组件里再写一份字面量就是第二真相:源改色时它不跟随。` +
-        `改法是取同一份主题袋(tk.modelType.* / tk.agentName.DEFAULT,或 mobile-rn 的 tokens.*)。` +
-        `确属不该同源时写行内 handcopy-token-exempt: <原因>`,
+        `改法是取同一份主题袋(tk.modelType.* / tk.agentName.DEFAULT,或 mobile-rn 的 tokens.*);` +
+        `本门不设行内/文件级豁免,源里已有同值档就必须改走该档令牌。`,
     })
   if (fresh.length > 12)
     failures.push({ tag: 'R8 手抄色值回潮', detail: `…另有 ${fresh.length - 12} 处` })
@@ -2147,7 +2141,6 @@ export async function runR8({ face, quiet }) {
     checked: sEff.length,
     fresh: fresh.length,
     inherited,
-    exempted,
     values: valueIndex.size,
     // 派生进来的档名清单(供取证与镜像测试用)。不返回它的话,"本票那几档到底有没有进禁用集"
     // 这一格只能靠"工作树面比 HEAD 面大"来判 —— 那是**会随提交翻转**的断言:提交一入库两面等值,
@@ -2158,8 +2151,7 @@ export async function runR8({ face, quiet }) {
   if (!quiet)
     console.log(
       `  · R8:${counts.files} 文件(禁用值集 ${counts.values} 条,派生自 RN 令牌表 ↔ tokens.css 同值档)里抽到 ` +
-        `${counts.checked} 处同值 hex 字面量(本次新引入 ${counts.fresh}${face === 'head' ? '' : `,HEAD 存量 ${inherited} 不计=棘轮`},` +
-        `已豁免 ${counts.exempted})` +
+        `${counts.checked} 处同值 hex 字面量(本次新引入 ${counts.fresh}${face === 'head' ? '' : `,HEAD 存量 ${inherited} 不计=棘轮`})` +
         (emptyFace ? ' —— ⚠️ 扫描面为空,本判据本轮未生效(不记为通过)' : '') +
         `,口径 ${face}`,
     )
@@ -2619,7 +2611,7 @@ async function cli() {
     '  值不一致 = 两端有一侧改了没同步,请人工决策对齐方向;R2/R3 = 品牌色不得在端内自立一档(AGENTS §4 跨端同源);' +
       'R6 = 新写/新登记的 /alpha 形态必须两边对上(AGENTS §4「新增颜色档必须同时进这个插件」的唯一判据);' +
       'R7 = 裸 rpx 长度必须加显式 type 前缀(覆盖面 = text/border + border 八方向 + 裸 divide + ring + outline;divide-x/y、w/p/gap 与一切 px/rem 形态本就落对属性,不得拦)。' +
-      'R8 = 已由 tokens.css 派生进 RN 令牌表的色值不得在共享 RN 组件里再写一份字面量(禁用集是派生出来的,不是手工清单;存量走 HEAD 棘轮,只拦本次新引入)。' +
+      'R8 = 已由 tokens.css 派生进 RN 令牌表的色值不得在共享 RN 组件里再写一份字面量(禁用集是派生出来的,不是手工清单;存量走 HEAD 棘轮,只拦本次新引入;不设行内/文件级豁免)。' +
       'R9/R10/R11 = tokens.css 的 css-tokens 受管块必须逐值与 TS 源同源(间距 SPACING_STEPS / 字号 TYPE_STEPS+FONT_WEIGHTS / 阴影 ELEVATION_CSS);它是派生态,改值只能改 TS 再跑 node scripts/sync-css-tokens.mjs --write。',
   )
   process.exit(1)
