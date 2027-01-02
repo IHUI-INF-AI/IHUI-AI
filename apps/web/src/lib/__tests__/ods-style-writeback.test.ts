@@ -70,7 +70,7 @@ describe('ods/xls 写回样式保留', () => {
     // 数据内容正确
     const book = XLSX.read(output!, { type: 'array', cellDates: true })
     expect(book.SheetNames).toEqual(['汇总', '新表'])
-    const sheet = book.Sheets['汇总']
+    const sheet = book.Sheets['汇总']!
     expect(sheet['A1']?.v).toBe('名称')
     expect(sheet['B2']?.v).toBe(0.5)
     expect(sheet['A2']?.v).toBe('王五')
