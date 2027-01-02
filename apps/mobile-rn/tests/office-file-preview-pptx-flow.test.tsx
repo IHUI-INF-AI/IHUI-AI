@@ -18,6 +18,11 @@ import {
   serializeMindNote,
 } from '@ihui/shared/utils/mindnote-model'
 import { createBoardDoc, serializeBoard } from '@ihui/shared/utils/board-model'
+import {
+  createBitableDoc,
+  parseBitable,
+  serializeBitable,
+} from '@ihui/shared/utils/bitable-model'
 import { OfficeFilePreviewScreen } from '../src/screens/OfficeFilePreviewScreen'
 
 let collabHeartbeatData: {
@@ -78,6 +83,7 @@ vi.mock('lucide-react-native', () => ({
   Diamond: () => null,
   Dot: () => null,
   Square: () => null,
+  X: () => null,
 }))
 
 vi.mock('expo-file-system/legacy', () => ({
@@ -149,6 +155,7 @@ vi.mock('@ihui/rn-app', () => ({
   getTokens: () => ({
     surface: { onBrand: '#ffffff' },
     text: { primary: '#111111', secondary: '#555555', tertiary: '#888888' },
+    danger: { DEFAULT: '#dc2626' },
   }),
 }))
 
@@ -740,5 +747,49 @@ describe('OfficeFilePreviewScreen 办公文档实时协同', () => {
     })
     const status = await screen.findByTestId('office-collab-status')
     expect(status.textContent).toContain('2 人在线协同')
+  })
+})
+
+describe('OfficeFilePreviewScreen 多维表格字段配置', () => {
+  it('把文本字段改为多选、编辑/新增选项并保存写回新版本', async () => {
+    routeParams.name = '字段配置.ibase'
+    const fixture = serializeBitable(createBitableDoc('字段配置'))
+    const fetchMock = vi.fn(async (input: unknown, init?: { method?: string }) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/versions')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      return { ok: true, status: 200, text: async () => fixture }
+    })
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => ({ success: true, data: collabHeartbeatData }),
+          })
+        : fetchMock(input, init),
+    )
+
+    render(createElement(OfficeFilePreviewScreen))
+    expect(await screen.findByDisplayValue('负责人')).toBeTruthy()
+    // 默认字段顺序：任务名称(0) 状态(1) 负责人(2) 截止日期(3) 已完成(4)
+    fireEvent.click(screen.getAllByText('设置')[2]!)
+    expect(await screen.findByText('字段设置「负责人」')).toBeTruthy()
+    fireEvent.click(screen.getByText('多选'))
+    expect(await screen.findByDisplayValue('选项一')).toBeTruthy()
+    fireEvent.change(screen.getByDisplayValue('选项一'), { target: { value: '甲方' } })
+    fireEvent.click(screen.getByText('＋ 添加选项'))
+    fireEvent.change(screen.getByDisplayValue('选项3'), { target: { value: '乙方' } })
+    fireEvent.click(screen.getByText('保存选项'))
+    fireEvent.click(screen.getByText('保存'))
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('已保存为新版本')).toBeTruthy()
+    const writeCall = vi.mocked(FileSystem.writeAsStringAsync).mock.calls.at(-1)
+    const saved = parseBitable(String(writeCall?.[1]))
+    const field = saved.tables[0]?.fields.find((item) => item.name === '负责人')
+    expect(field?.type).toBe('multi_select')
+    expect(field?.options).toEqual(['甲方', '选项二', '乙方'])
   })
 })

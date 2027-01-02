@@ -104,6 +104,7 @@ import {
   updateBitableField,
   updateBitableView,
   type BitableDoc,
+  type BitableFieldType,
 } from '@ihui/shared/utils/bitable-model'
 import {
   classifyCellInput,
@@ -208,6 +209,20 @@ import {
   type PptxTextSeed,
   type PptxTextStyleInfo,
 } from '@ihui/shared/utils/pptx-text-model'
+
+const RN_BITABLE_FIELD_TYPE_OPTIONS: ReadonlyArray<{
+  readonly type: BitableFieldType
+  readonly label: string
+}> = [
+  { type: 'text', label: '文本' },
+  { type: 'number', label: '数字' },
+  { type: 'single_select', label: '单选' },
+  { type: 'multi_select', label: '多选' },
+  { type: 'person', label: '人员' },
+  { type: 'date', label: '日期' },
+  { type: 'checkbox', label: '复选框' },
+  { type: 'attachment', label: '附件' },
+]
 
 function formatBitableCell(value: unknown): string {
   if (value === null || value === undefined) return ''
@@ -1122,6 +1137,8 @@ export function OfficeFilePreviewScreen() {
   const [selectedRecordIds, setSelectedRecordIds] = useState<string[]>([])
   const [bitableQuery, setBitableQuery] = useState('')
   const [multiPicker, setMultiPicker] = useState<{ recordId: string; fieldId: string } | null>(null)
+  const [bitableFieldConfigId, setBitableFieldConfigId] = useState<string | null>(null)
+  const [bitableOptionDrafts, setBitableOptionDrafts] = useState<string[] | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveHint, setSaveHint] = useState('')
@@ -5530,6 +5547,11 @@ export function OfficeFilePreviewScreen() {
     Array.isArray(multiPickerRecord.cells[multiPickerField.id])
       ? (multiPickerRecord.cells[multiPickerField.id] as string[])
       : []
+  const bitableConfigField =
+    activeTable && bitableFieldConfigId
+      ? (activeTable.fields.find((field) => field.id === bitableFieldConfigId) ?? null)
+      : null
+  const bitableConfigOptions = bitableOptionDrafts ?? bitableConfigField?.options ?? []
 
   const xlsxCanSave =
     xlsxEdits.size > 0 ||
@@ -10412,6 +10434,18 @@ export function OfficeFilePreviewScreen() {
                               variant="ghost"
                               size="auto"
                               onPress={() => {
+                                setBitableOptionDrafts(null)
+                                setBitableFieldConfigId((current) =>
+                                  current === field.id ? null : field.id,
+                                )
+                              }}
+                            >
+                              <Text className="px-1 text-xs text-primary">设置</Text>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="auto"
+                              onPress={() => {
                                 setDirty(true)
                                 setSaveHint('')
                                 setSaveError('')
@@ -10730,6 +10764,128 @@ export function OfficeFilePreviewScreen() {
               </View>
               <Button variant="ghost" size="auto" onPress={() => setMultiPicker(null)}>
                 <Text className="text-xs text-primary">关闭选择</Text>
+              </Button>
+            </View>
+          ) : null}
+          {activeTable && bitableConfigField ? (
+            <View className="mt-2 gap-2 rounded border border-line-container p-2">
+              <Text className="text-xs font-medium text-muted-foreground">
+                字段设置「{bitableConfigField.name}」
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {RN_BITABLE_FIELD_TYPE_OPTIONS.map((option) => {
+                  const active = bitableConfigField.type === option.type
+                  return (
+                    <Button
+                      key={option.type}
+                      variant="ghost"
+                      size="auto"
+                      onPress={() => {
+                        setDirty(true)
+                        setSaveHint('')
+                        setSaveError('')
+                        setBitableOptionDrafts(null)
+                        setBitable((current) =>
+                          current
+                            ? updateBitableField(current, activeTable.id, bitableConfigField.id, {
+                                type: option.type,
+                              })
+                            : current,
+                        )
+                      }}
+                    >
+                      <Text
+                        className={
+                          active
+                            ? 'rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground'
+                            : 'rounded-md border border-line-container px-2 py-1 text-xs text-muted-foreground'
+                        }
+                      >
+                        {option.label}
+                      </Text>
+                    </Button>
+                  )
+                })}
+              </View>
+              {bitableConfigField.type === 'single_select' ||
+              bitableConfigField.type === 'multi_select' ||
+              bitableConfigField.type === 'person' ? (
+                <View className="gap-1">
+                  <Text className="text-xs text-muted-foreground">字段选项</Text>
+                  {bitableConfigOptions.map((option, optionIndex) => (
+                    <View
+                      key={`bitable-option-${bitableConfigField.id}-${optionIndex}`}
+                      className="flex-row items-center gap-1"
+                    >
+                      <Input
+                        plain
+                        className="flex-1 rounded-md border border-line-container px-1 text-xs text-foreground"
+                        value={option}
+                        onChangeText={(text) => {
+                          setBitableOptionDrafts(
+                            bitableConfigOptions.map((item, index) =>
+                              index === optionIndex ? text : item,
+                            ),
+                          )
+                        }}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="auto"
+                        onPress={() => {
+                          setBitableOptionDrafts(
+                            bitableConfigOptions.filter((_, index) => index !== optionIndex),
+                          )
+                        }}
+                      >
+                        <Text className="text-xs text-destructive">删除选项</Text>
+                      </Button>
+                    </View>
+                  ))}
+                  <View className="flex-row gap-3">
+                    <Button
+                      variant="ghost"
+                      size="auto"
+                      onPress={() => {
+                        setBitableOptionDrafts([
+                          ...bitableConfigOptions,
+                          `选项${bitableConfigOptions.length + 1}`,
+                        ])
+                      }}
+                    >
+                      <Text className="text-xs text-primary">＋ 添加选项</Text>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="auto"
+                      onPress={() => {
+                        setDirty(true)
+                        setSaveHint('')
+                        setSaveError('')
+                        setBitable((current) =>
+                          current
+                            ? updateBitableField(current, activeTable.id, bitableConfigField.id, {
+                                options: bitableConfigOptions,
+                              })
+                            : current,
+                        )
+                        setBitableOptionDrafts(null)
+                      }}
+                    >
+                      <Text className="text-xs text-primary">保存选项</Text>
+                    </Button>
+                  </View>
+                </View>
+              ) : null}
+              <Button
+                variant="ghost"
+                size="auto"
+                onPress={() => {
+                  setBitableFieldConfigId(null)
+                  setBitableOptionDrafts(null)
+                }}
+              >
+                <Text className="text-xs text-primary">收起字段设置</Text>
               </Button>
             </View>
           ) : null}
