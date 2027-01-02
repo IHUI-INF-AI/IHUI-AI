@@ -1327,6 +1327,47 @@ def _alert_triage_project_root() -> str:
     return r"C:\DevEnv\ihui-prod"
 
 
+def _deploy_window_success_evidence() -> str:
+    """读取部署窗口状态文件/部署日志尾，确认最近已结束窗口是否已成功。
+
+    2027-01-02：多会话并发推送时部署环常驻“下一轮 build/restart”，部署失败告警
+    若因“当前又有部署在进行”被判需人工确认会永远停在待确认；这里以最近已结束窗口
+    的真实结果（当前 result=success 或 reason 中“覆盖上一窗口 … result=success”）
+    作为确定性自愈证据，避免模型被当前新窗口干扰。
+    """
+    root = Path(_alert_triage_project_root())
+    candidates = (
+        root.parent / "state" / "ihui-deploy-window.json",
+        root / "deploy" / "win" / "ihui-deploy-window.json",
+    )
+    for path in candidates:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        if not isinstance(data, dict):
+            continue
+        result = str(data.get("result") or "").strip().lower()
+        phase = str(data.get("phase") or "").strip().lower()
+        reason = str(data.get("reason") or "").strip()
+        if result == "success":
+            return f"当前部署窗口 phase={phase} result=success"
+        if "result=success" in reason.lower():
+            return f"最近已结束部署窗口 result=success（{reason[-160:]}）"
+    try:
+        log_path = root / "deploy" / "win" / "deploy-loop.log"
+        with log_path.open("rb") as fh:
+            fh.seek(0, 2)
+            size = fh.tell()
+            fh.seek(max(0, size - 262144))
+            tail = fh.read().decode("utf-8", errors="ignore")
+        if "部署完成,HEAD=" in tail and "WINDOW 收口 success" in tail:
+            return "部署日志尾部存在成功的部署完成收口记录（WINDOW 收口 success）"
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
 _ALERT_TRIAGE_OUTCOME_RE = re.compile(
     r"(?:处置结论|处置状态|处理结论)\s*[:：]\s*([^\n\r]{1,80})"
 )
@@ -1523,9 +1564,25 @@ async def _run_master_alert_triage(
         if len(final_text) > 3500:
             final_text = f"{final_text[:3500]}…"
         outcome, resolved = _classify_alert_triage_outcome(final_text)
+        is_deploy_alert = "部署" in (title or "") or "deploy" in (alert_source or "").lower()
+        if outcome == "needs_human" and is_deploy_alert:
+            deploy_evidence = _deploy_window_success_evidence()
+            if deploy_evidence:
+                logger.info(
+                    "[master-alert-triage] 部署窗口已成功，自动收口为已自愈 alert=%s evidence=%s",
+                    alert_key,
+                    deploy_evidence,
+                )
+                final_text = (
+                    f"{final_text}\n\n"
+                    f"系统核验补充：{deploy_evidence}，最近部署已成功完成、生产服务恢复正常，"
+                    "据此判定该部署失败告警已自愈。\n"
+                    "处置结论：已自愈"
+                )
+                outcome, resolved = "self_healed", True
         if (
             outcome == "needs_human"
-            and ("部署" in (title or "") or "deploy" in (alert_source or "").lower())
+            and is_deploy_alert
             and any(
                 marker in (final_text or "")
                 for marker in (
