@@ -58,6 +58,72 @@
       "reason": "2026-12-13 登记:测试用 PG 实例(nssm 未托管、无 Application 声明),仅在联调时手工起停。停着是设计内。",
       "since": "2026-12-13",
       "reviewBy": "2027-04-01"
+    },
+    {
+      "name": "IHUI-API-WATCHDOG",
+      "reason": "nssm 目录 start=Manual(按需启动);本机自 2026-12-17 安装起系统日志只有 7045/7040、无 7036 启动记录(从未拉起)。API 双色看门现由计划任务 IHUI-AI API-Upstream-Guardian(scripts/api-upstream-guardian.mjs)承担,本服务是 2026-12-09 的旧看门壳,停着是设计内。",
+      "since": "2026-12-17",
+      "reviewBy": "2027-04-01"
+    },
+    {
+      "name": "IHUI-Direct-Gateway",
+      "reason": "nssm 目录 start=Manual(按需启动);载荷 C:\\ProgramData\\ihui-direct\\direct-gateway.mjs 不在仓内(本机直连网关的一次性件),自 2026-12-17 安装起未启动过,停着是设计内。",
+      "since": "2026-12-17",
+      "reviewBy": "2027-04-01"
+    },
+    {
+      "name": "IHUI-Firewall-Watchdog",
+      "reason": "nssm 目录 start=Manual(按需启动);防火墙规则看门腿(deploy/win/ihui-firewall-watchdog.ps1)按需拉起,自 2026-12-17 安装起未启动过,停着是设计内。",
+      "since": "2026-12-17",
+      "reviewBy": "2027-04-01"
+    },
+    {
+      "name": "IHUI-GUARD-PACEMAKER",
+      "reason": "nssm 目录 start=Manual(按需启动);同脚本 scripts/guardian-pacemaker.mjs 已由计划任务 IHUI-Guardian-Pacemaker 调度,本服务只是备用手工拉起,自 2026-12-17 安装起未启动过,停着是设计内。",
+      "since": "2026-12-17",
+      "reviewBy": "2027-04-01"
+    },
+    {
+      "name": "IHUI-LOGIN-WATCH",
+      "reason": "nssm 目录 start=Manual(按需启动);登录链路巡检腿(scripts/ops/login-watch.mjs)按需拉起,自 2026-12-17 安装起未启动过,停着是设计内。",
+      "since": "2026-12-17",
+      "reviewBy": "2027-04-01"
+    },
+    {
+      "name": "IHUI-TUNNEL-WATCH",
+      "reason": "nssm 目录 start=Manual(按需启动);隧道看门腿(scripts/ops/watch-tunnel.ps1)按需拉起,自 2026-12-17 安装起未启动过,停着是设计内。",
+      "since": "2026-12-17",
+      "reviewBy": "2027-04-01"
+    },
+    {
+      "name": "ihui-loki",
+      "reason": "监控栈组件(Loki 日志聚合);nssm 目录 start=Manual(按需启动),本机监控栈 2026-12-17 安装时即设为按需、从未拉起;需要看日志时手工 Start-Service,停着是设计内。",
+      "since": "2026-12-17",
+      "reviewBy": "2027-04-01"
+    },
+    {
+      "name": "ihui-pg-exporter",
+      "reason": "监控栈组件(PG exporter);nssm 目录 start=Manual(按需启动),自安装起未启动过,需要监控时手工 Start-Service,停着是设计内。",
+      "since": "2026-12-17",
+      "reviewBy": "2027-04-01"
+    },
+    {
+      "name": "ihui-prometheus",
+      "reason": "监控栈组件(Prometheus);nssm 目录 start=Manual(按需启动),自安装起未启动过,需要看板/抓取时手工 Start-Service,停着是设计内。",
+      "since": "2026-12-17",
+      "reviewBy": "2027-04-01"
+    },
+    {
+      "name": "ihui-redis-exporter",
+      "reason": "监控栈组件(Redis exporter);nssm 目录 start=Manual(按需启动),自安装起未启动过,需要监控时手工 Start-Service,停着是设计内。",
+      "since": "2026-12-17",
+      "reviewBy": "2027-04-01"
+    },
+    {
+      "name": "ihui-windows-exporter",
+      "reason": "监控栈组件(windows_exporter);nssm 目录 start=Manual(按需启动),自安装起未启动过,需要监控时手工 Start-Service,停着是设计内。",
+      "since": "2026-12-17",
+      "reviewBy": "2027-04-01"
     }
   ],
   "blueGreen": {

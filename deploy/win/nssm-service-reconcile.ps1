@@ -250,7 +250,7 @@ $catalog = [ordered]@{}
   }
   $svc = 'IHUI-TMP-CHROME'
   $catalog[$svc] = @{
-    start = 'Manual'; application = 'C:\Users\admin\AppData\Local\Google\Chrome\Application\chrome.exe'; appParameters = '--headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --hide-scrollbars --window-size=1440,900 --remote-debugging-port=9333 --user-data-dir=D:\tmp\cdp\profile about:blank'; appDirectory = 'D:\tmp\cdp'
+    start = 'Manual'; application = 'C:\Users\admin\AppData\Local\Google\Chrome\Application\chrome.exe'; appParameters = '--headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --hide-scrollbars --window-size=1440,900 --remote-debugging-port=9333 --user-data-dir=C:\tmp\cdp\profile about:blank'; appDirectory = 'C:\tmp\cdp'
     appExit = 'Restart'
   }
   $svc = 'IHUI-TUNNEL-WATCH'
