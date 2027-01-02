@@ -1196,6 +1196,14 @@ _FAST_DESKTOP_COMMIT_SILENCE_MS = max(
 _PRE_STT_SILENCE_MS = max(0, int(os.environ.get("VOICE_PRE_STT_SILENCE_MS") or "100"))
 _PRE_STT_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 800 // 1000
 _PRE_STT_SLACK_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 600 // 1000  # 快照后最多再补 600ms
+# 意图先行运行时 V0(2027-01-02):说话过程中按节拍对增长中的音频做分片转写,
+# 够早识别出可逆口令(相对鼠标移动/滚轮)就立即先行动作,最终转写一致则直接提交、
+# 不一致或变成普通聊天则回滚。单轮最多 6 次分片(约每 150~200ms 一次,覆盖 2 秒内说清的口令),
+# 已有先行动作就停止分片,避免跟段尾预转写抢推理锁。
+_SPEC_PARTIAL_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 650 // 1000
+_SPEC_PARTIAL_GROWTH_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 150 // 1000
+_SPEC_PARTIAL_INTERVAL_S = 0.18
+_SPEC_PARTIAL_MAX_CALLS = 6
 # 单次转写的等待上限(2026-12-03 现场):预转写的线程取消不掉,提交时若它还在
 # 跑,主路径要么排队等锁、要么被拖到十几秒。5 秒是"正常 0.1~0.4 秒"的十几倍余量,
 # 到点还没出字说明撞上病态排队,退回预转写结果比让用户对着沉默强。
@@ -2029,8 +2037,118 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     # (快照字节, 转写任务):边说边转写,commit 时能命中就省掉整段等待。
     pre_stt: tuple[bytes, asyncio.Task[str]] | None = None
 
+    # 意图先行运行时 V0:只有 start 帧显式 speculativeDesktop=true 才启用,
+    # 旧客户端/既有测试默认关闭;状态都在本连接闭包内。
+    intent_runtime: Any = None
+    spec_partial_task: asyncio.Task[Any] | None = None
+    spec_partial_started_at = 0.0
+    spec_partial_last_len = 0
+    spec_partial_calls = 0
+    spec_utterance_open = False
+
+    async def _abort_spec(reason: str) -> None:
+        """取消未结算的先行意图并回滚未提交动作(已提交的不再反悔)。"""
+        nonlocal spec_partial_task
+        if spec_partial_task is not None and not spec_partial_task.done():
+            spec_partial_task.cancel()
+        spec_partial_task = None
+        if intent_runtime is None:
+            return
+        try:
+            await intent_runtime.abort(reason)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 回滚收尾失败只记日志,不炸连接
+            logger.warning("[voice-stream] 意图先行收尾失败(%s): %s", reason, exc)
+
+    def _begin_spec_utterance() -> None:
+        """开口第一帧:开新一轮意图账本,上一轮状态/旧分片结果作废。"""
+        nonlocal spec_partial_task, spec_partial_started_at, spec_partial_last_len
+        nonlocal spec_partial_calls, spec_utterance_open
+        if intent_runtime is None:
+            return
+        if spec_partial_task is not None and not spec_partial_task.done():
+            spec_partial_task.cancel()
+        spec_partial_task = None
+        spec_partial_started_at = 0.0
+        spec_partial_last_len = 0
+        spec_partial_calls = 0
+        spec_utterance_open = True
+        intent_runtime.begin_utterance()
+
+    def _schedule_spec_partial() -> None:
+        """说话中按节拍起分片转写;已有先行动作或提交已封口就不再起。"""
+        nonlocal spec_partial_task, spec_partial_started_at, spec_partial_last_len
+        nonlocal spec_partial_calls
+        if intent_runtime is None or turn is not None:
+            return
+        if not spec_utterance_open or not utterance_has_voice or silent_ms != 0:
+            return
+        if intent_runtime.has_active_spec or intent_runtime.sealed:
+            return
+        if spec_partial_calls >= _SPEC_PARTIAL_MAX_CALLS:
+            return
+        if len(buffer) < _SPEC_PARTIAL_MIN_BYTES:
+            return
+        if (
+            spec_partial_calls > 0
+            and len(buffer) - spec_partial_last_len < _SPEC_PARTIAL_GROWTH_BYTES
+        ):
+            return
+        now = time.monotonic()
+        if (
+            spec_partial_started_at > 0.0
+            and now - spec_partial_started_at < _SPEC_PARTIAL_INTERVAL_S
+        ):
+            return
+        if spec_partial_task is not None and not spec_partial_task.done():
+            return
+        snap = bytes(buffer)
+        try:
+            wav = _pcm_to_wav(snap)
+        except Exception:  # noqa: BLE001 - 编码失败就不投机,commit 照常
+            return
+        generation = intent_runtime.generation
+
+        async def _partial_worker(
+            *, _generation: int = generation, _wav: bytes = wav
+        ) -> None:
+            try:
+                text = (
+                    await asyncio.wait_for(
+                        _stt(_wav, stt_language), timeout=_STT_TIMEOUT_SECONDS
+                    )
+                    or ""
+                ).strip()
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - 分片转写失败不影响主链路
+                logger.debug("[voice-stream] 意图先行分片转写失败", exc_info=True)
+                return
+            if not text or intent_runtime is None:
+                return
+            try:
+                applied = await intent_runtime.update_partial(
+                    text, generation=_generation
+                )
+                if applied:
+                    logger.info(
+                        "[voice-stream] 意图先行触发 gen=%s 文本=%r",
+                        _generation,
+                        text[:30],
+                    )
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - 先行动作异常交回正常回合
+                logger.debug("[voice-stream] 意图先行更新失败", exc_info=True)
+
+        spec_partial_started_at = now
+        spec_partial_last_len = len(snap)
+        spec_partial_calls += 1
+        spec_partial_task = asyncio.ensure_future(_partial_worker())
+
     async def _cancel_turn() -> None:
-        nonlocal turn
+        nonlocal turn, spec_utterance_open
         if turn is not None:
             if not turn.done():
                 turn.cancel()
@@ -2039,6 +2157,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             except (asyncio.CancelledError, Exception):
                 pass
         turn = None
+        spec_utterance_open = False
+        await _abort_spec("turn_cancelled")
 
     def _cancel_pre_stt() -> None:
         nonlocal pre_stt
@@ -2093,6 +2213,15 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         transcript = ""
         stt_hit = False
         is_text_turn = typed_text is not None
+        spec_resolution: dict[str, Any] | None = None
+        spec_reply: str | None = None
+        if turn_task is not None and intent_runtime is not None and not is_text_turn:
+            def _settle_spec_callback(_task: asyncio.Task[Any]) -> None:
+                # 回合异常结束/被取消且没走到 resolve_final 时,兜底回滚未提交动作
+                if intent_runtime is not None and intent_runtime.status in ("leading", "failed"):
+                    asyncio.ensure_future(_abort_spec("turn_ended_unsettled"))
+
+            turn_task.add_done_callback(_settle_spec_callback)
         if is_text_turn:
             transcript = (typed_text or "").strip()
             if not transcript:
@@ -2183,6 +2312,21 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             except Exception as e:  # noqa: BLE001 - STT 失败不炸连接
                 await sink.text({"type": "error", "stage": "stt", "message": f"{type(e).__name__}: {e}"})
                 return
+
+        if not is_text_turn and intent_runtime is not None:
+            try:
+                spec_resolution = await intent_runtime.resolve_final(transcript)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - 结算失败就回滚交回正常链路
+                logger.warning("[voice-stream] 意图先行结算异常: %s", exc)
+                try:
+                    await intent_runtime.abort("resolve_error")
+                except Exception:  # noqa: BLE001
+                    pass
+                spec_resolution = None
+            if spec_resolution:
+                spec_reply = str(spec_resolution.get("reply") or "") or None
 
         stt_ms = round((time.perf_counter() - t0) * 1000, 1)
         if not transcript:
@@ -2435,15 +2579,25 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         reply_parts: list[str] = []
         error_frame: dict[str, Any] | None = None
         try:
-            async for piece in _voice_turn_stream(
-                thread_id,
-                transcript,
-                user_id,
-                role_id,
-                screen_cache,
-                screen_watcher,
-                live_screen,
-            ):
+            if spec_reply is not None:
+                async def _spec_reply_stream():
+                    # 先行动作已在提交前完成,回执直接复用最终口令的同一份文案
+                    with contextlib.suppress(Exception):
+                        screen_cache.clear()
+                    yield spec_reply
+
+                turn_stream = _spec_reply_stream()
+            else:
+                turn_stream = _voice_turn_stream(
+                    thread_id,
+                    transcript,
+                    user_id,
+                    role_id,
+                    screen_cache,
+                    screen_watcher,
+                    live_screen,
+                )
+            async for piece in turn_stream:
                 if first_reply[0] is None:
                     first_reply[0] = round((time.perf_counter() - t0) * 1000, 1)
                 reply_parts.append(piece)
@@ -2504,17 +2658,20 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             await sink.text(error_frame)
 
         total_ms = round((time.perf_counter() - t0) * 1000, 1)
+        turn_metrics: dict[str, Any] = {
+            "sttMs": stt_ms,
+            "engineMs": reply_ms,
+            "firstAudioMs": first_audio[0],
+            "totalMs": total_ms,
+            "segments": emitted[0],
+            "frames": len(ledger),
+        }
+        if spec_resolution is not None:
+            turn_metrics["speculation"] = spec_resolution.get("metrics") or {}
         await sink.text(
             {
                 "type": "turn_end",
-                "metrics": {
-                    "sttMs": stt_ms,
-                    "engineMs": reply_ms,
-                    "firstAudioMs": first_audio[0],
-                    "totalMs": total_ms,
-                    "segments": emitted[0],
-                    "frames": len(ledger),
-                },
+                "metrics": turn_metrics,
             }
         )
 
@@ -2562,6 +2719,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     turn = None
                     turn_audio_started = False
                     barge_voiced_ms = 0
+                    spec_utterance_open = False
                 # ── 帧审计:不通过就丢弃该帧(不静默放行,回一条 frame 事件说明为什么)
                 verdict = _audit_frame(pcm)
                 if verdict["verdict"] not in (ACCEPTED, BARGED_IN):
@@ -2580,6 +2738,10 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 if level >= VOICED_RMS_THRESHOLD:
                     silent_ms = 0
                     utterance_has_voice = True
+                    if intent_runtime is not None and turn is None:
+                        if not spec_utterance_open:
+                            _begin_spec_utterance()
+                        intent_runtime.note_voiced()
                     # 用户又开口了:上一段静音期的预转写快照已经过期(少了新说出的
                     # 内容),立刻作废,避免下一次提交复用旧快照把新说的字吞掉。
                     if pre_stt is not None:
@@ -2627,12 +2789,17 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     buffer.clear()
                     silent_ms = 0
                     utterance_has_voice = False
+                    if intent_runtime is not None:
+                        intent_runtime.seal_for_commit()
+                    spec_utterance_open = False
                     grabbed = pre_stt
                     pre_stt = None
                     if len(pcm_all) <= _MAX_UTTERANCE_BYTES:
                         turn_audio_started = False
                         barge_voiced_ms = 0
                         turn = asyncio.ensure_future(_run_turn(pcm_all, grabbed))
+                    else:
+                        await _abort_spec("utterance_too_long")
                     continue
 
                 if turn is not None and not turn.done():
@@ -2644,6 +2811,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     del buffer[: len(buffer) - _PREROLL_BYTES]
                 if len(buffer) > _MAX_UTTERANCE_BYTES:
                     del buffer[: len(buffer) - _MAX_UTTERANCE_BYTES]
+                _schedule_spec_partial()
                 continue
 
             raw = message.get("text")
@@ -2664,6 +2832,11 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 tts_voice = str(payload_obj.get("ttsVoice") or _VOICE_WHITELIST_FALLBACK)
                 stt_language = payload_obj.get("sttLanguage") or None
                 auto_commit = bool(payload_obj.get("autoCommit", True))
+                if payload_obj.get("speculativeDesktop") is True:
+                    # 意图先行运行时 V0:客户端显式开启才启用(旧客户端默认关闭)
+                    from ..services.voice_intent_runtime import VoiceIntentRuntime
+
+                    intent_runtime = VoiceIntentRuntime(user_id)
                 wanted = payload_obj.get("threadId")
                 if wanted:
                     thread_id = str(wanted)
@@ -2732,10 +2905,15 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 utterance_has_voice = False
                 turn_audio_started = False
                 barge_voiced_ms = 0
+                if intent_runtime is not None:
+                    intent_runtime.seal_for_commit()
+                spec_utterance_open = False
                 grabbed = pre_stt
                 pre_stt = None
                 if pcm_all:
                     turn = asyncio.ensure_future(_run_turn(pcm_all, grabbed))
+                else:
+                    await _abort_spec("empty_commit")
                 continue
 
             if kind == "text":
@@ -2760,6 +2938,10 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     await _cancel_turn()
                     await conn.text({"type": "interrupted", "reason": "text"})
                 _cancel_pre_stt()
+                if intent_runtime is not None:
+                    intent_runtime.seal_for_commit()
+                await _abort_spec("text_turn")
+                spec_utterance_open = False
                 buffer.clear()
                 silent_ms = 0
                 utterance_has_voice = False
@@ -2970,6 +3152,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         if not detached_pending:
             await _cancel_turn()
         _cancel_pre_stt()
+        await _abort_spec("connection_closed")
         if thread_id and not detached_pending:
             entry = _VOICE_CUSTOM_INSTRUCTIONS.get(thread_id)
             if entry and entry[0] == session_id:
