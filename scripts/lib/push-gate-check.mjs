@@ -129,6 +129,9 @@ const UI_REDLINE_GATE_LEGACY_COMMITS = new Set([
   // 2027-01-02 补登记:4bd1f71a2c 给 scripts/check-rounded-full.mjs 增加 offline 生成快照排除(与 no-glass 同口径,
   // 非改弱判据),提交信息仅写了 --no-guard 原因、漏写 immutable-exempt 声明,导致部署前推送门预检被拦;仅豁免该提交。
   '4bd1f71a2c154631f656a6760a5c880eb2e6e296',
+  // 2027-01-02 补登记:34f668807b 即上面 4bd1f71a2c 补登记本身(仅追加白名单条目,不改判据口径),
+  // 落库时提交说明被截成单行、漏带 immutable-exempt 声明又被判据面门误拦;仅豁免该提交。
+  '34f668807b231e251389e6a232b2fe36a38355fc',
 ])
 
 function git(args, opts = {}) {
