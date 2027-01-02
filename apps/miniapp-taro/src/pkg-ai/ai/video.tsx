@@ -97,10 +97,10 @@ export default function VideoPage() {
   const [history, setHistory] = useState<HistoryItem[]>([])
   const pendingRef = useRef<{ prompt: string; vendor: string } | null>(null)
 
-  const loadModels = useCallback(() => {
+  const loadModels = useCallback((force = false) => {
     setModelsLoading(true)
     setModelsError(false)
-    return fetchModels()
+    return fetchModels({ force })
       .then((res) => {
         const healthy = (res?.models || []).filter(isHealthyCatalogModel)
         const primary = splitModelCatalog(healthy).primary
@@ -313,7 +313,7 @@ export default function VideoPage() {
               <EmptyState
                 title={t('ai.video.loadModelsFailed')}
                 actionLabel={t('common.retry')}
-                onAction={() => void loadModels()}
+                onAction={() => void loadModels(true)}
               />
             ) : (
               <EmptyState title={t('ai.video.emptyModels')} />

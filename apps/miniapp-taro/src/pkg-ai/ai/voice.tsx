@@ -102,6 +102,8 @@ export default function VoicePage() {
   const discardStopRef = useRef(false)
   const modelRef = useRef<VoiceModelPick | null>(null)
   const modelPromiseRef = useRef<Promise<VoiceModelPick | null> | null>(null)
+  // 对话失败后下一次重选模型要绕过服务端快照强制刷新,否则可能再次拿到刚失效的同一档。
+  const forceNextModelRef = useRef(false)
   const sendTextRef = useRef<
     (text: string, voice?: { audio?: string; duration?: number }) => Promise<void>
   >(async () => {})
@@ -109,7 +111,9 @@ export default function VoicePage() {
   const resolveVoiceModel = useCallback((): Promise<VoiceModelPick | null> => {
     if (modelRef.current) return Promise.resolve(modelRef.current)
     if (modelPromiseRef.current) return modelPromiseRef.current
-    modelPromiseRef.current = fetchModels()
+    const force = forceNextModelRef.current
+    forceNextModelRef.current = false
+    modelPromiseRef.current = fetchModels({ force })
       .then((res) => {
         const healthy = (res?.models || []).filter(isHealthyCatalogModel)
         const primary = splitModelCatalog(healthy).primary
@@ -203,6 +207,7 @@ export default function VoicePage() {
         logger.error('ai/voice', '发送语音消息', e)
         // 模型或旧会话失效时清掉缓存，下一次重试重新拉健康目录并建新会话。
         modelRef.current = null
+        forceNextModelRef.current = true
         sessionIdRef.current = ''
         onToast(tt('ai.voice.chatFailed', '对话失败,请重试'), { kind: 'error' })
       } finally {
