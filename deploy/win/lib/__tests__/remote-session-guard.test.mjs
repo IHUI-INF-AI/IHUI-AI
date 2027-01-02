@@ -90,3 +90,23 @@ test('pruneStaleRemoteSessionFiles 清过期 10 分钟以上的在场文件与�
     assert.equal(existsSync(join(dir, 'edge-live.json')), true)
     assert.equal(existsSync(join(dir, tmpName)), false)
   }))
+
+test('waitForRemoteSessionsIdle 超过 maxWaitMs 不再无限等(返回 false 且留日志)', () =>
+  withTempDir(async () => {
+    writeRemoteSessionPresence('edge-y', 1)
+    let t = 1_000_000
+    const logs = []
+    const ok = await waitForRemoteSessionsIdle({
+      quietMs: 100,
+      pollMs: 10,
+      maxWaitMs: 1000,
+      logEveryMs: 0,
+      log: (m) => logs.push(m),
+      now: () => t,
+      sleep: async () => {
+        t += 200
+      },
+    })
+    assert.equal(ok, false, '到等待上限应返回 false(不再等,按原计划继续)')
+    assert.ok(logs.some((m) => m.includes('等待上限')), '应留一条到上限不再等的日志')
+  }))

@@ -846,6 +846,9 @@ async function main() {
   if (target !== oldColor && !isWebForm) {
     await waitForRemoteSessionsIdle({
       quietMs: 3000,
+      // 2027-01-02:等远控让路的等待上限 30 分钟(远控持续不断或客户端在两个边缘实例间反复重连、
+      // 凑不出连续 3 秒空闲时,不能把整轮部署一直挂到 180 分钟墙钟预算被 taskkill 判挂死)。
+      maxWaitMs: 30 * 60_000,
       log: (m) => log('INFO', `[REMOTE-GUARD] ${m}`),
     })
   }
