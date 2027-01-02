@@ -193,17 +193,18 @@ def test_legacy_weak_env_model_is_migrated_but_explicit_still_wins(
 
 def test_master_fallback_chain_is_ordered_and_deduped() -> None:
     chain = tier_mod.master_fallback_models("doubao/person-deepseek-v4-1-flash-261017")
-    assert chain[0] == "loomy/deepseek-v4.1-flash-1214"
-    assert chain[1] == "loomy/spark-x2.6"
-    assert chain[2] == "workbuddy/hy4flash-free"
-    assert chain[3] == "raccoon/sn-sensenova-6-9-flash"
-    # 2027-01-02：全部免费池候选都失败时，链尾仍有一条实测可调用工具的零定价兜底模型。
-    assert chain[-1] == "openrouter/nvidia/nemotron-3.5-lightning:free"
+    # 2027-01-02：实测可用、零定价且能调用工具的模型放降级链首位，避免前序慢候选吃光
+    # 整链 170 秒预算后仍轮不到可用兜底；其余直连候选保留在后按序降级。
+    assert chain[0] == "openrouter/nvidia/nemotron-3.5-lightning:free"
+    assert chain[1] == "loomy/deepseek-v4.1-flash-1214"
+    assert chain[2] == "loomy/spark-x2.6"
+    assert chain[3] == "workbuddy/hy4flash-free"
+    assert chain[4] == "raccoon/sn-sensenova-6-9-flash"
     # step-5 是平台付费模型，零付费口径下必被拦截，不能再把队尾错误盖住真实冷却原因。
     assert "step-5" not in chain
-    # OpenRouter 免费档只允许链尾这一枚兜底，不把其它同族免费档扩散进主降级链。
+    # OpenRouter 免费档只允许链首这一枚零定价兜底，不把其它同族免费档扩散进主降级链。
     assert all(
-        "openrouter/" not in m or not m.endswith(":free") or m == chain[-1]
+        "openrouter/" not in m or not m.endswith(":free") or m == chain[0]
         for m in chain
     )
     # 2026-12-30：除默认主模型外，个人池未共享的 doubao/person-* 别名已移出自动链。
@@ -246,9 +247,9 @@ def test_master_model_plan_demotes_cooling_primary_and_recovers() -> None:
         primary, rest = tier_mod.master_model_plan(
             "doubao/person-deepseek-v4-1-flash-261017"
         )
-        assert primary == "loomy/deepseek-v4.1-flash-1214"
+        assert primary == "openrouter/nvidia/nemotron-3.5-lightning:free"
         assert rest[-1] == "doubao/person-deepseek-v4-1-flash-261017"
-        assert "loomy/deepseek-v4.1-flash-1214" not in rest
+        assert "openrouter/nvidia/nemotron-3.5-lightning:free" not in rest
         tier_mod.mark_master_model_healthy(
             "doubao/person-deepseek-v4-1-flash-261017"
         )

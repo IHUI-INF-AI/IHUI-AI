@@ -47,12 +47,16 @@ MODEL_TIER_VALUES: Final = (MODEL_TIER_AUTO, MODEL_TIER_FAST, MODEL_TIER_STRONG)
 # 修复账号池服务调用豁免后，实测 1.9s 原生返回 tool_calls（实际落到同款 Loomy
 # DeepSeek V4.1 Flash），因此默认值保持李总原定不变。全部候选不产生付费。
 DEFAULT_MASTER_CHAT_MODEL: Final = "doubao/person-deepseek-v4-1-flash-261017"
-# 主模型调用异常/空回包/号池冷却时的降级顺序：先显式直连 Loomy 同款 DeepSeek V4.1
-# Flash 与同池 Spark X2.6（均实测原生支持总管工具面），再 WorkBuddy 免费档与小浣熊。
-# 2026-12-30 清理：除默认主模型外，其余 `doubao/person-*` 个人池未共享别名服务调用
-# 必然 0 候选，不再放进自动降级链白耗重试；OpenRouter `:free` 共享每日额度耗尽
-# 整族 429，仍不进入自动链。
+# 主模型调用异常/空回包/号池冷却时的降级顺序：2027-01-02 实测前 11 个候选在免费池
+# 大面积冷却/401/504 时同轮全部失败，且整链只有 170 秒预算，把可用兜底放链尾会被前序
+# 超时吃光预算（实测 5 分钟仍未轮到）。因此把实测可调用工具、零定价的 OpenRouter
+# 免费档放在降级链首位，仅主模型失败时启用；其余直连候选保留在后，免费额度耗尽或
+# 该档 429 时仍会按序继续降级。除默认主模型外，`doubao/person-*` 未共享别名不进入链。
 MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
+    # 2027-01-02：真实总管人格 20k + 精简工具面实测可返回 tool_calls 且工具执行成功；
+    # Pollinations Classic 16,000 字符窗口装不下总管提示词（必 413），已移出总管链。
+    # OpenRouter 零定价模型（pricing prompt/completion=0），共享每日免费额度耗尽时 429。
+    "openrouter/nvidia/nemotron-3.5-lightning:free",
     "loomy/deepseek-v4.1-flash-1214",
     "loomy/spark-x2.6",
     "workbuddy/hy4flash-free",
@@ -64,13 +68,6 @@ MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
     "minimax-m4",
     "hy4flash",
     "glm-5.4",
-    # 2027-01-02：免费号池大面积冷却时，前 11 个候选同轮全部失败（豆包/WorkBuddy/
-    # Loomy/DeepSeek 超时或冷却，kimi/glm 401，raccoon/hy4flash 未配置渠道）⇒ 总管
-    # 自动处置告警没有可用模型可跑。Pollinations Classic 免费档限制 messages+tools
-    # 合计 16,000 字符（总管人格 20k+，必 413），不能做总管兜底。
-    # 改为 OpenRouter 零定价模型（pricing prompt/completion=0，实测可发出工具调用），
-    # 放在链尾只做最后兜底，不抢主链日常流量；共享每日免费额度耗尽时返回 429 自然失败。
-    "openrouter/nvidia/nemotron-3.5-lightning:free",
 )
 # 2026-12-30：step-5 属平台付费模型，零付费口径下必定被 PaidChannelNotAuthorizedError
 # 拦截；留在降级链尾部只会把最后一条错误覆盖成「付费未授权」，掩盖前面真正的冷却原因。
