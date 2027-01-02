@@ -1367,7 +1367,10 @@ def _classify_alert_triage_outcome(text: str) -> tuple[str, bool]:
             return canonical
     verdict = _normalize_alert_triage_verdict(matches[-1]) if matches else ""
     if not verdict:
-        tail = raw[-1600:]
+        # 只看最后一个非空行：报告中间可能引用旧值班汇报标题（里面含“需人工确认”），
+        # 不能把引用文字误当成模型对本次告警的结论；结论/请示应落在文末最后一行。
+        tail_lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+        tail = tail_lines[-1][-400:] if tail_lines else ""
         if any(k in tail for k in _ALERT_TRIAGE_NEEDS_HUMAN_HINTS):
             return "needs_human", False
         if any(k in tail for k in ("已修复", "修复完成", "已解决", "并修复", "修复了", "修复：")):

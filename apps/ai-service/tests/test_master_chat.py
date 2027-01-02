@@ -3766,6 +3766,12 @@ def test_classify_alert_triage_outcome() -> None:
     assert module._classify_alert_triage_outcome(
         "处置结论：已修复｜处置结论：已自愈｜处置结论：误报｜处置结论：需人工确认"
     ) == ("needs_human", False)
+    # 2027-01-02：报告中间引用旧汇报标题里的“需人工确认”不能误当本次处置结论。
+    assert module._classify_alert_triage_outcome(
+        "好的，我来帮你看看最近几天的运行情况。\n"
+        "- 旧汇报：总管告警待确认 — 暂未确认处置闭环，需人工确认\n"
+        "请问你更想看运行列表，还是运行汇总数据？"
+    ) == ("unknown", False)
 
 
 @pytest.mark.asyncio
