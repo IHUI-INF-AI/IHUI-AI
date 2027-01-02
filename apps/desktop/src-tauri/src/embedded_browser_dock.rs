@@ -22757,6 +22757,20 @@ async fn call_dock_cdp_method(
     serde_json::from_str(&raw).map_err(|e| format!("{method} 返回无法解析: {e}"))
 }
 
+/// 1.52.6:抓当前主界面可视区域 JPEG（CDP Page.captureScreenshot），供普通冷启动
+/// 首屏预览缓存使用。只在正常启动首页 Finished 后延迟调用一次，失败静默跳过。
+#[cfg(target_os = "windows")]
+pub(crate) async fn capture_webview_jpeg(
+    wv: &tauri::webview::Webview,
+) -> Result<Value, String> {
+    call_dock_cdp_method(
+        wv,
+        "Page.captureScreenshot",
+        r#"{"format":"jpeg","quality":80,"fromSurface":true}"#.to_string(),
+    )
+    .await
+}
+
 /// 调用指定扁平 CDP 会话（如 ServiceWorker 目标）的方法并解析 JSON 返回值。
 /// WebView2 159 上旧的 `Target.sendMessageToTarget` 非扁平投递会返回
 /// `0x80070057 参数错误`，导致被 `waitForDebuggerOnStart` 暂停的 ServiceWorker 无法注入

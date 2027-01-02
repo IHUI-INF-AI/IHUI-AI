@@ -132,7 +132,25 @@ pub(crate) fn preview_key(url: &Url) -> Option<String> {
 }
 
 fn preview_file(key: &str) -> Option<std::path::PathBuf> {
-    Some(preview_root()?.join(format!("{key}.jpg")))
+    let root = preview_root()?;
+    let file = root.join(format!("{key}.jpg"));
+    // 2027-01-02(1.52.6 首次启动也有预览):新装/升级后还没抓过真实主界面截图时，
+    // 给首页回退一份随包内置的首页首屏图；后续正常启动抓到真实截图会原子覆盖它，
+    // 下一次启动始终优先展示用户自己的上一屏界面。
+    if key == "index" && !file.is_file() {
+        const DEFAULT_PREVIEW: &[u8] = include_bytes!("../resources/startup-preview.jpg");
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let tmp = root.join(format!("index.jpg.{stamp}.tmp"));
+        if std::fs::write(&tmp, DEFAULT_PREVIEW).is_ok() {
+            if std::fs::rename(&tmp, &file).is_err() {
+                let _ = std::fs::remove_file(&tmp);
+            }
+        }
+    }
+    Some(file)
 }
 
 /// 极早期（run() 里、窗口诞生前）在后台线程读图解码为 BGRA，主线程到点只做一次

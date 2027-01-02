@@ -8369,6 +8369,17 @@ pub(crate) fn hidden_broker_boot_active() -> bool {
     HIDDEN_BROKER_BOOT.load(std::sync::atomic::Ordering::SeqCst)
 }
 
+/// 2027-01-02(1.52.6 普通冷启动两段式):普通双击启动也先用纯原生主窗秒亮，再异步挂
+/// 主界面子 WebView2 并加载首页；窗口与原生三键无需等待 WebView2 冷建（实测 Tauri 在
+/// setup 前同步建主 WebView2 占 530~1000ms）。与隐藏 broker/外链两段式共用同一套
+/// 纯原生主窗、挂载与窗口事件同步实现。
+static NORMAL_FAST_PLAIN_BOOT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+pub(crate) fn normal_fast_plain_boot_active() -> bool {
+    NORMAL_FAST_PLAIN_BOOT.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// 在 Tauri AppHandle 可用之前预判「这次 `--minimized` 是否真的按隐藏启动」:
 /// 判据与 setup 的 `should_start_hidden` + 首次迁移完全同源(prefs 缺失且带 `--minimized`
 /// 会在 setup 迁移成 launch_minimized=true)。不能在 setup 顶部直接读 AppHandle 偏好:
@@ -8600,7 +8611,7 @@ pub(crate) fn finish_cold_external_boot(app: &tauri::AppHandle, reason: &str) {
 fn init_cold_shell_main_window(
     app: &mut tauri::App,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    if !cold_external_boot_active() {
+    if !cold_external_boot_active() && !normal_fast_plain_boot_active() {
         return Ok(());
     }
     let args: Vec<String> = std::env::args().collect();
@@ -8682,6 +8693,31 @@ fn init_cold_shell_main_window(
     startup_trace("cold-shell-caption-early-done");
     spawn_cold_close_emergency_watch();
     log::info!("[cold-boot] 两段式主窗第一段就绪:纯原生 Window 已亮窗(尚无 WebView2)，原生窗控已先行就绪");
+    if normal_fast_plain_boot_active() {
+        if let Some(home) = COLD_BOOT_HOME_URL.get() {
+            if let Ok(home_url) = tauri::Url::parse(home) {
+                if let Ok(sz) = window.inner_size() {
+                    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+                    let rect = crate::embedded_browser_dock::DockRect {
+                        x: 0.0,
+                        y: 0.0,
+                        width: sz.width as f64 / scale,
+                        height: sz.height as f64 / scale,
+                    };
+                    crate::cold_preview::show_for_cold_tab(app.handle(), rect, &home_url);
+                    startup_trace(if crate::cold_preview::show_overlay_active() {
+                        "normal-fast-preview-shown"
+                    } else {
+                        "normal-fast-preview-absent"
+                    });
+                }
+            }
+        }
+        match schedule_cold_shell_main_attach_deferred(app.handle(), 0) {
+            Ok(()) => startup_trace("normal-fast-main-attach-scheduled"),
+            Err(e) => log::warn!("[normal-fast] 主界面挂载排程失败: {e}"),
+        }
+    }
     Ok(())
 }
 
@@ -11179,6 +11215,34 @@ pub fn run() {
                 startup_trace("hidden-broker-config-switched");
                 log::info!("[hidden-broker] 隐藏常驻启动:改为纯原生主窗 + 停靠预暖优先，主界面空闲后再挂");
             }
+        } else if !silent_launch_requested()
+            && !args.iter().any(|a| a == "--minimized" || a == "--broker")
+            && crate::default_browser::url_from_args(&args).is_none()
+            && file_open_arg(&args).is_none()
+            && !args
+                .iter()
+                .any(|a| a.to_ascii_lowercase().starts_with("ihui://"))
+        {
+            // 2027-01-02(1.52.6 普通冷启动两段式):普通双击不再让 Tauri 在 setup 前同步
+            // 建完整 WebView2 主窗（实测占 530~1000ms 才轮到原生窗口/界面）。改为先建
+            // 纯原生主窗并立刻亮窗 + 原生三键，再把主界面子 webview 挂上并直连首页。
+            if let Some(win) = context
+                .config_mut()
+                .app
+                .windows
+                .iter_mut()
+                .find(|w| w.label == "main")
+            {
+                let configured_home = win.url.to_string();
+                if let Ok(home_u) = tauri::Url::parse(&configured_home) {
+                    crate::cold_preview::preload_for_url_async(&home_u);
+                }
+                let _ = COLD_BOOT_HOME_URL.set(configured_home);
+                win.visible = false;
+                win.create = false;
+                NORMAL_FAST_PLAIN_BOOT.store(true, std::sync::atomic::Ordering::SeqCst);
+                startup_trace("normal-fast-plain-switched");
+            }
         }
     }
     // 2026-12-31(静默根治·根因):Tauri 的 setup 回调之前就会按配置遍历 app.windows 创建窗口
@@ -11437,6 +11501,49 @@ fn inject_main_post_load_scripts<R: tauri::Runtime>(wv: &tauri::Webview<R>) {
                     );
 }
 
+/// 2027-01-02(1.52.6 普通启动首屏预览缓存):正常启动首页加载完成后延迟抓一张主界面
+/// 截图写入 cold_preview 缓存（index.jpg），下一次普通冷启动在纯原生主窗亮起时即可先
+/// 显示这张上一屏真实界面，真实 WebView2 加载完成后无缝撤掉预览，不再经历数百毫秒空窗。
+#[cfg(target_os = "windows")]
+static NORMAL_PREVIEW_CAPTURE_SCHEDULED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+fn schedule_normal_main_preview_capture(app: &tauri::AppHandle, page_url: &str) {
+    #[cfg(target_os = "windows")]
+    {
+        if !normal_fast_plain_boot_active() {
+            return;
+        }
+        let Ok(url) = tauri::Url::parse(page_url) else { return };
+        if crate::cold_preview::preview_key(&url).is_none() {
+            return;
+        }
+        if NORMAL_PREVIEW_CAPTURE_SCHEDULED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(2600)).await;
+            let Some(wv) = app.get_webview("main") else { return };
+            match crate::embedded_browser_dock::capture_webview_jpeg(&wv).await {
+                Ok(shot) => {
+                    let Some(b64) = shot.get("data").and_then(|v| v.as_str()) else { return };
+                    use base64::Engine as _;
+                    let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(b64) else { return };
+                    if crate::cold_preview::save_screenshot(&url, &bytes) {
+                        startup_trace("normal-preview-cached");
+                    }
+                }
+                Err(e) => log::debug!("[normal-fast] 预览截图跳过: {e}"),
+            }
+        });
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, page_url);
+    }
+}
+
     tauri::Builder::default()
         // ⚠️ 2026-10-16 修「启动后左上 logo / 右上窗控隔好久才出来」(用户报):
         // 主窗 visible:false 创建,点亮原先挂在 auto_refresh 探活落定 —— 探活只证后端
@@ -11484,6 +11591,10 @@ fn inject_main_post_load_scripts<R: tauri::Runtime>(wv: &tauri::Webview<R>) {
                 if label == "main" {
                     MAIN_PAGE_READY.store(true, std::sync::atomic::Ordering::SeqCst);
                     crate::cold_preview::on_main_page_finished();
+                    if normal_fast_plain_boot_active() {
+                        crate::cold_preview::on_dock_first_finished();
+                        schedule_normal_main_preview_capture(wv.app_handle(), payload.url().as_str());
+                    }
                     let cold_handoff_pending = crate::cold_preview::show_overlay_active();
                     if cold_handoff_pending {
                         // 1.51.6(撤预览再压·空出主线程):1.51.5 实测 both-ready→hidden 间隔 108ms，
