@@ -784,6 +784,16 @@ def _argument_prescription(
     }
 
 
+def is_tool_arg_validation_enabled() -> bool:
+    """统一入口参数校验开关；TOOL_ARG_VALIDATION=off/0/false/no 时跳过。"""
+    return os.environ.get("TOOL_ARG_VALIDATION", "on").strip().lower() not in (
+        "off",
+        "0",
+        "false",
+        "no",
+    )
+
+
 def validate_tool_arguments(
     schema: Any, arguments: dict[str, Any], *, tool_name: str = ""
 ) -> dict[str, Any] | None:
@@ -797,12 +807,7 @@ def validate_tool_arguments(
     单一真相源（2026-12-10 下沉）：计划器多步入口、invoke_tool 内层调用、
     AgentLoopV2 主链直调三处共用本实现，不再各抄一份判据。
     """
-    if os.environ.get("TOOL_ARG_VALIDATION", "on").strip().lower() in (
-        "off",
-        "0",
-        "false",
-        "no",
-    ):
+    if not is_tool_arg_validation_enabled():
         return None
     if not isinstance(schema, dict):
         return None
