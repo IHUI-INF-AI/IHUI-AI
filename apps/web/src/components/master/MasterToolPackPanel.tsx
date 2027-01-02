@@ -444,7 +444,7 @@ export function MasterToolPackPanel({
             ) : null}
             {callConfirming ? (
               <div
-                className="rounded-md border border-master-gold/40 bg-master-gold-soft p-2"
+                className="rounded-md bg-master-gold-soft p-2"
                 data-testid="master-tool-pack-call-confirm"
               >
                 <p className="text-size-label text-master-ink">

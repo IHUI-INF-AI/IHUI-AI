@@ -11,11 +11,13 @@ import type { ArticleDetailScreenProps } from '../../../types'
 afterEach(cleanup)
 
 const t = ((key: string) => key) as unknown as ArticleDetailScreenProps['t']
+const lightScheme: 'light' = 'light'
 
 describe('ArticleDetailScreen 正文渲染', () => {
   it('不把原始 HTML/隐藏注释直接显示，按段落显示清洗后的正文', () => {
     render(
       <ArticleDetailScreen
+        colorScheme={lightScheme}
         t={t}
         loading={false}
         error=""
