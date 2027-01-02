@@ -46,6 +46,9 @@ const UPDATE_PUBKEYS_B64: [&str; 2] = [
     "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI1RDdFNjdFQTJCMURCMDgKUldRSTI3R2lmdWJYdFJuYXhoQ1pQekNOcUNKOUplWWQ1QVJPK25OakFrL2NmS0ZrREZDbThwbEUK",
 ];
 const DEFAULT_FEED_URL: &str = "https://aizhs.top/desktop-feed.json";
+/// 2027-01-02: 国内 fast 镜像的同路径更新源(与官方源逐字节一致，实测 ~70ms 稳定 200)。
+/// 官方裸域走 Cloudflare 橙云隧道跨境回源，首跳 2~12s、偶发超时/502。
+const FAST_FEED_MIRROR_URL: &str = "https://fast.aizhs.top:8443/desktop-feed.json";
 const MAX_FEED_BYTES: u64 = 2 * 1024 * 1024;
 // 2026-12-31:内置 Python 被控端运行时(remote-host)约 280MB/3892 文件随 v2 包分发,
 // 加现有 node/cli/tool-host/wallboard 后总解压量可超过 500MB;上限放宽到能稳稳装下。
@@ -1789,12 +1792,36 @@ fn build_feed_candidates(official: &str, proxy: Option<&str>, channel: &str) -> 
 }
 
 fn feed_candidates() -> Vec<String> {
-    let official = std::env::var("IHUI_FEED_URL").unwrap_or_else(|_| DEFAULT_FEED_URL.to_string());
+    let official_override = std::env::var("IHUI_FEED_URL").ok();
+    let official = official_override
+        .clone()
+        .unwrap_or_else(|| DEFAULT_FEED_URL.to_string());
     let channel = normalize_update_channel(
         &std::env::var("IHUI_UPDATE_CHANNEL").unwrap_or_else(|_| "stable".to_string()),
     );
     let proxy = std::env::var("IHUI_UPDATE_PROXY").ok();
-    build_feed_candidates(&official, proxy.as_deref(), channel)
+    let list = build_feed_candidates(&official, proxy.as_deref(), channel);
+    if official_override.is_some() {
+        return list;
+    }
+    prefer_fast_mirror(list, channel)
+}
+
+/// 2027-01-02(更新源根治): 默认官方源 `https://aizhs.top/desktop-feed.json` 走 Cloudflare
+/// 橙云隧道跨境回源——实测首跳 2~12s、偶发 12~30s 超时或 502(客户端 update.log 曾连续
+/// 58 次 `feed HTTP 502 Bad Gateway`，卡在 1.47.1 拿不到 1.50.9 的卡死修复)；而同源国内
+/// fast 镜像 `https://fast.aizhs.top:8443/desktop-feed.json` 与官方逐字节一致、~70ms。
+/// 默认(未被 IHUI_FEED_URL 覆盖)时把镜像提到最前、官方源留作兜底；已含 fast 的
+/// 候选表原样返回(不重复追加)。纯函数便于单测。
+fn prefer_fast_mirror(candidates: Vec<String>, channel: &str) -> Vec<String> {
+    if candidates.iter().any(|u| u.contains("fast.aizhs.top")) {
+        return candidates;
+    }
+    let mirror = append_update_channel(FAST_FEED_MIRROR_URL, channel);
+    let mut out = Vec::with_capacity(candidates.len() + 1);
+    out.push(mirror);
+    out.extend(candidates);
+    out
 }
 
 async fn fetch_feed_once(url: &str) -> Result<Feed, String> {
@@ -2869,6 +2896,31 @@ mod tests {
         let candidates =
             build_feed_candidates("https://aizhs.top/desktop-feed.json", Some("   "), "stable");
         assert_eq!(candidates, vec!["https://aizhs.top/desktop-feed.json".to_string()]);
+    }
+
+    #[test]
+    fn 默认候选把fast镜像提到最前_官方源留兜底() {
+        // 2027-01-02: 官方裸域走 CF 橙云跨境 2~12s 且偶发 502/超时; fast 镜像同内容 ~70ms。
+        let out = prefer_fast_mirror(vec![DEFAULT_FEED_URL.to_string()], "stable");
+        assert_eq!(
+            out,
+            vec![FAST_FEED_MIRROR_URL.to_string(), DEFAULT_FEED_URL.to_string()]
+        );
+        // 灰度通道:镜像同样要带 channel 参数,且不能丢官方源。
+        let beta = prefer_fast_mirror(
+            vec![format!("{DEFAULT_FEED_URL}?channel=beta")],
+            "beta",
+        );
+        assert_eq!(
+            beta,
+            vec![
+                format!("{FAST_FEED_MIRROR_URL}?channel=beta"),
+                format!("{DEFAULT_FEED_URL}?channel=beta"),
+            ]
+        );
+        // 已含 fast 的候选表(例如本地代理已经是 fast)不重复追加。
+        let already = vec![FAST_FEED_MIRROR_URL.to_string(), DEFAULT_FEED_URL.to_string()];
+        assert_eq!(prefer_fast_mirror(already.clone(), "stable"), already);
     }
 
     #[test]
