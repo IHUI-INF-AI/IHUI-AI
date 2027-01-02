@@ -78,6 +78,17 @@ test('协议闸:显式 https 放行;大小写与尾随空白不影响;空值 = �
   assert.equal(HTTPS_REMOTE_HINT, HTTPS_ORIGIN, '正确写法必须与硬约束逐字一致')
 })
 
+test('协议闸:本仓主干推送门中继仓(显式 gateRepoPath)唯一放行;不给 or 别的本地路径照旧拒', () => {
+  const gateWin = 'C:\\DevEnv\\ihui-prod\\deploy\\run\\push-gate\\github.git'
+  const gatePosix = 'C:/DevEnv/ihui-prod/deploy/run/push-gate/github.git'
+  const ok = judgePushRemoteUrl(gateWin, { gateRepoPath: gatePosix })
+  assert.equal(ok.ok, true, '本仓推送门中继仓应放行')
+  assert.equal(ok.code, 'local-gate')
+  assert.equal(judgePushRemoteUrl(gateWin).ok, false, '没给 gateRepoPath 的本地路径一律拒')
+  assert.equal(judgePushRemoteUrl('C:\\repo\\bare.git', { gateRepoPath: gateWin }).ok, false, '别的本地路径不得借道')
+  assert.equal(judgePushRemoteUrl('/tmp/ihui-bare.git', { gateRepoPath: gateWin }).ok, false, '别的本地路径不得借道(2)')
+})
+
 // ─── 纯判据:窗口闸 ─────────────────────────────────────
 
 test('窗口闸:缺省 = 无窗口 ⇒ 拒绝,且文案点名"提交已落地本地"', () => {
@@ -221,7 +232,7 @@ test('端到端:https origin + PUSH_WINDOW=1 ⇒ 放行(桩内真落地,不联�
 // ─── 装车反向锁:判据在、主流程没用它 = 没有 ─────────────
 test('装车锁:guard 必须真调这两道闸,且读的是 origin URL 原文', () => {
   assert.match(GUARD_SRC, /from '\.\/lib\/push-window-gate\.mjs'/, 'guard 未引用闸模块')
-  assert.ok(GUARD_SRC.includes('judgePushRemoteUrl(originUrl)'), '协议闸未被主流程调用')
+  assert.ok(GUARD_SRC.includes('judgePushRemoteUrl(originUrl,'), '协议闸未被主流程调用')
   assert.ok(GUARD_SRC.includes('judgePushWindow(process.env)'), '窗口闸未被主流程调用')
   assert.ok(
     GUARD_SRC.includes("git config --get remote.origin.url"),

@@ -52,7 +52,7 @@ const SAFE_REMOTE_SCHEMES = [
  * @param {string|null|undefined} url
  * @returns {{ok:boolean, code:string, url:string|null, reason:string}}
  */
-export function judgePushRemoteUrl(url) {
+export function judgePushRemoteUrl(url, opts = {}) {
   const raw = String(url ?? '').trim()
   if (!raw) {
     return {
@@ -64,6 +64,14 @@ export function judgePushRemoteUrl(url) {
   }
   for (const scheme of SAFE_REMOTE_SCHEMES) {
     if (scheme.re.test(raw)) return { ok: true, code: scheme.code, url: raw, reason: '' }
+  }
+  // 2027-01-02 补:本机主干推送门的中继裸仓(仅此一例,且必须与调用方给的 gateRepoPath 归一化后字面相等)。
+  //   背景:origin 已改为指向本仓自己的 deploy/run/push-gate/github.git(它带 pre-receive 全量门并转发
+  //   GitHub),而白名单只认 https/ssh ⇒ 自动收敛的"官方通道推送"被协议闸永久拒(本地路径) ⇒ 分叉后
+  //   本地合并完推不出去,只能靠人工推。放行条件只有一条:配置原文 == gateRepoPath;其它本地路径照旧拒绝。
+  if (opts && typeof opts.gateRepoPath === 'string' && opts.gateRepoPath) {
+    const norm = (p) => String(p).trim().replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+    if (norm(raw) === norm(opts.gateRepoPath)) return { ok: true, code: 'local-gate', url: raw, reason: '' }
   }
   return {
     ok: false,
