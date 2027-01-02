@@ -50,11 +50,11 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
         </div>
         {m.guest ? null : (
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={() => void m.load()}
-            className="flex text-master-ink-muted hover:bg-master-soft"
+            className="text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
             aria-label={t('refreshAria')}
           >
             {m.loading ? (

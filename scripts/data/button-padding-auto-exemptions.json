@@ -1,9 +1,0 @@
-{
-  "schema": "button-padding-auto-exemptions/v1",
-  "generatedAt": "2027-01-01",
-  "baselineCommit": "14d81dce53896eab8d23bf44ac3718d7204ac016",
-  "caliber": "node scripts/audit-web-button-tiers.mjs --list（<Button> 静态 className 含 px- / py- 前缀词元且非 bare+描边结构例外的行；按 file + className 多重集与清单对账，行号随改动漂移不作键）",
-  "rule": "静态内边距覆盖已清零：Button 的内边距统一走基座 padX/padY 档；清单必须保持 0 条，新增覆盖由 audit-web-button-tiers --check 判红。",
-  "count": 0,
-  "items": []
-}

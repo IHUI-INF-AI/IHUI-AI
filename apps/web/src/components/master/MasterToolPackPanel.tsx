@@ -179,21 +179,22 @@ export function MasterToolPackPanel({
           <Button
             variant="ghost"
             size="xs"
+            padX="1.5"
             type="button"
             onClick={() => void loadList()}
-            className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            className="gap-1 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
           >
             <RefreshCw className={cn('h-3 w-3', listLoading && 'animate-spin')} aria-hidden />
             {t('refresh')}
           </Button>
           {onClose ? (
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={onClose}
               aria-label={t('closeAria')}
-              className="flex text-master-ink-muted hover:bg-master-soft"
+              className="text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
             >
               <X className="h-4 w-4" aria-hidden />
             </Button>
@@ -307,12 +308,14 @@ export function MasterToolPackPanel({
                       <Button
                         variant="ghost"
                         size="auto"
+                        padX="2"
+                        padY="1.5"
                         type="button"
                         onClick={() => {
                           setCallTool(tool.tool)
                           void loadSchema({ tool: tool.tool })
                         }}
-                        className="flex w-full flex-col items-start gap-0.5 whitespace-normal rounded-md px-2 py-1.5 text-left font-normal"
+                        className="flex w-full flex-col items-start gap-0.5 whitespace-normal rounded-md text-left font-normal"
                       >
                         <span className="text-size-label font-medium text-master-ink">
                           {tool.tool}

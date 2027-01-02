@@ -16,12 +16,11 @@
  *        (如 `variant={mode === 'preview' ? undefined : 'bare'}`);动态 DOM 直调
  *        `buttonVariants({ variant: 'bare' })`。
  *     P. 内边距覆盖 —— `<Button>` 静态 className 含 `px-` / `py-` 前缀 词元(排除 bare + 描边结构例外),
- *        逐条与 `scripts/data/button-padding-auto-exemptions.json` 登记清单对账。
+ *        命中即判红(不设豁免清单,内边距统一走基座 padX/padY 档)。
  *     R. RN/小程序 bare —— apps/mobile-rn、apps/miniapp-taro、packages/ui-native/src、packages/app
  *        里的 Button bare 存量(RN_BARE,目标 0;2026-12-31 三端归零,只计 bare 不套 Web padding 口径)。
  *     D. DYN_PAD —— 动态 className(如 cn("px-2 py-1 ...", 条件)、模板字符串 className、buttonVariants({ className }))的
- *        字符串字面量/模板字面片段里带 px-/py- 词元的命中,逐条与 `scripts/data/button-dynamic-padding-exemptions.json` 登记清单对账;
- *        未登记的动态命中计入 --check(2027-01-01 第十七轮:剩余项逐条登记原因后收口,与静态口径同法)。
+ *        字符串字面量/模板字面片段里带 px-/py- 词元的命中,命中即判红(不设豁免清单)。
  *
  * 判定面(AGENTS §0.4 同名约定):
  *   缺省判 HEAD blob;`--staged` 判索引 blob;`--worktree` 判工作区磁盘(仅人工逃生舱)。
@@ -30,14 +29,13 @@
  *   node scripts/audit-web-button-tiers.mjs            # 摘要 + bare / 未登记明细
  *   node scripts/audit-web-button-tiers.mjs --list     # 追加列出全部内边距覆盖行
  *   node scripts/audit-web-button-tiers.mjs --json     # 机器可读
- *   node scripts/audit-web-button-tiers.mjs --check    # bare>0、未登记内边距覆盖(含动态 DYN)或 RN_BARE>0 时 exit 1
+ *   node scripts/audit-web-button-tiers.mjs --check    # bare>0、内边距覆盖(含动态 DYN)或 RN_BARE>0 时 exit 1
  *   node scripts/audit-web-button-tiers.mjs --self-test
  *
  * 退出码:0 通过/仅报告;1 `--check` 命中;2 未判定(取不到被审面)。
  */
 import { createRequire } from 'node:module'
 import { hasFlag } from './lib/cli-args.mjs'
-import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
 import { faceTextMap, listFaceFiles, selectFace, Undetermined } from './lib/face-reader.mjs'
@@ -53,11 +51,9 @@ const TARGETS = [
   'packages/ui-react/src',
 ]
 const EXCLUDE_RE = /(\.test\.|\.spec\.|__tests__[/\\]|\.stories\.)/
-const EXEMPTIONS_REL = 'scripts/data/button-padding-auto-exemptions.json'
-const DYN_EXEMPTIONS_REL = 'scripts/data/button-dynamic-padding-exemptions.json'
 /**
  * RN / 小程序 / 共享层也清了 Button 的 bare(2026-12-31 三端归零,RN 288 处分三批收编为 ghost)。
- * 这些目录只计 bare 存量(RN_BARE,目标 0),不套 Web 的 className 内边距豁免对账口径。
+ * 这些目录只计 bare 存量(RN_BARE,目标 0),不套 Web 的 className 内边距覆盖口径。
  */
 const RN_TARGETS = ['apps/mobile-rn', 'apps/miniapp-taro', 'packages/ui-native/src', 'packages/app']
 /** 与历史口径一致:className 里出现 `px-` / `py-` 词元(含 `max-md:px-2` 这类带变体前缀的)即视为内边距覆盖。 */
@@ -238,55 +234,6 @@ export function scanButtonTiers(rel, src, externalPadNames = []) {
   return { bare, padding, dynPadding }
 }
 
-const exemptionKey = (x) => `${x.file}\u0000${x.className}`
-
-function countByKey(list) {
-  const m = new Map()
-  for (const x of list) m.set(exemptionKey(x), (m.get(exemptionKey(x)) || 0) + 1)
-  return m
-}
-
-/**
- * 把扫描命中与豁免登记清单逐条对账(按 file + className 多重集;行号会随改动漂移,不作键)。
- * @param {{file:string,className:string}[]} findings
- * @param {{file:string,className:string}[]} items
- */
-export function reconcileExemptions(findings, items) {
-  // 未被登记兜住的命中 ⇒ unregistered
-  const pool = countByKey(items)
-  const unregistered = []
-  for (const x of findings) {
-    const k = exemptionKey(x)
-    const n = pool.get(k) || 0
-    if (n > 0) pool.set(k, n - 1)
-    else unregistered.push(x)
-  }
-  // 登记了但当前扫描已不存在的条 ⇒ stale
-  const remainFindings = countByKey(findings)
-  const stale = []
-  for (const x of items) {
-    const k = exemptionKey(x)
-    const n = remainFindings.get(k) || 0
-    if (n > 0) remainFindings.set(k, n - 1)
-    else stale.push(x)
-  }
-  return { unregistered, stale }
-}
-
-export function loadExemptions(root = ROOT) {
-  const p = resolve(root, EXEMPTIONS_REL)
-  if (!existsSync(p)) return { items: [], missing: true }
-  const json = JSON.parse(readFileSync(p, 'utf8'))
-  return { items: Array.isArray(json.items) ? json.items : [], missing: false }
-}
-
-export function loadDynamicExemptions(root = ROOT) {
-  const p = resolve(root, DYN_EXEMPTIONS_REL)
-  if (!existsSync(p)) return { items: [], missing: true }
-  const json = JSON.parse(readFileSync(p, 'utf8'))
-  return { items: Array.isArray(json.items) ? json.items : [], missing: false }
-}
-
 function collectLiteralTextsForAudit(e, out) {
   if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) {
     out.push(e.text)
@@ -451,40 +398,8 @@ function selfTest() {
     console.error(`SELF_TEST_FAIL imported-const-ref: want 1, got ${importedDyn}`)
     fail++
   }
-  const eq = reconcileExemptions(
-    [{ file: 'a.tsx', className: 'px-2' }],
-    [{ file: 'a.tsx', className: 'px-2' }],
-  )
-  if (eq.unregistered.length !== 0 || eq.stale.length !== 0) {
-    console.error('SELF_TEST_FAIL reconcile-equal')
-    fail++
-  }
-  const un = reconcileExemptions(
-    [
-      { file: 'a.tsx', className: 'px-2' },
-      { file: 'a.tsx', className: 'py-1' },
-    ],
-    [{ file: 'a.tsx', className: 'px-2' }],
-  )
-  if (un.unregistered.length !== 1 || un.stale.length !== 0) {
-    console.error('SELF_TEST_FAIL reconcile-unregistered')
-    fail++
-  }
-  const st = reconcileExemptions(
-    [{ file: 'a.tsx', className: 'px-2' }],
-    [
-      { file: 'a.tsx', className: 'px-2' },
-      { file: 'b.tsx', className: 'py-1' },
-    ],
-  )
-  if (st.unregistered.length !== 0 || st.stale.length !== 1) {
-    console.error('SELF_TEST_FAIL reconcile-stale')
-    fail++
-  }
   if (fail) process.exit(1)
-  console.log(
-    `✅ 自测通过(${cases.length} 例 + 动态 ${dynCases.length} 例 + 对账 3 例 + 导入常量 1 例)`,
-  )
+  console.log(`✅ 自测通过(${cases.length} 例 + 动态 ${dynCases.length} 例 + 导入常量 1 例;不设豁免清单)`)
   process.exit(0)
 }
 
@@ -565,29 +480,14 @@ function main() {
     )
     process.exit(2)
   }
-  const { items, missing } = loadExemptions()
-  const { unregistered, stale } = reconcileExemptions(padding, items)
-  const { items: dynItems, missing: dynMissing } = loadDynamicExemptions()
-  const { unregistered: dynUnregistered, stale: dynStale } = reconcileExemptions(
-    dynPadding,
-    dynItems,
-  )
   const summary = {
     face,
     filesScanned: files.length,
     bare: bare.length,
     padding: padding.length,
-    registered: items.length,
-    unregistered: unregistered.length,
-    stale: stale.length,
     rnFilesScanned: rnFiles.length,
     rnBare: rnBare.length,
     dynamicPadding: dynPadding.length,
-    dynamicRegistered: dynItems.length,
-    dynamicUnregistered: dynUnregistered.length,
-    dynamicStale: dynStale.length,
-    exemptionsFileMissing: missing,
-    dynamicExemptionsFileMissing: dynMissing,
   }
   if (hasFlag('--json')) {
     console.log(
@@ -596,12 +496,8 @@ function main() {
           ...summary,
           bareItems: bare,
           paddingItems: padding,
-          unregisteredItems: unregistered,
-          staleItems: stale,
           rnBareItems: rnBare,
           dynamicPaddingItems: dynPadding,
-          dynamicUnregisteredItems: dynUnregistered,
-          dynamicStaleItems: dynStale,
         },
         null,
         2,
@@ -609,40 +505,26 @@ function main() {
     )
   } else {
     console.log(
-      `WEB_BUTTON_TIERS face=${face} files=${files.length} BARE=${bare.length} PAD=${padding.length} REGISTERED=${items.length} UNREGISTERED=${unregistered.length} STALE=${stale.length} DYN_PAD=${dynPadding.length} DYN_REG=${dynItems.length} DYN_UNREG=${dynUnregistered.length} DYN_STALE=${dynStale.length} RN_BARE=${rnBare.length}${missing ? ' (豁免清单缺失)' : ''}${dynMissing ? ' (动态豁免清单缺失)' : ''}`,
+      `WEB_BUTTON_TIERS face=${face} files=${files.length} BARE=${bare.length} PAD=${padding.length} DYN_PAD=${dynPadding.length} RN_BARE=${rnBare.length}`,
     )
     for (const x of bare)
       console.log(`  BARE ${x.file}:${x.line} [${x.size || '-'}|bare] ${x.className}`)
     for (const x of rnBare)
       console.log(`  RN_BARE ${x.file}:${x.line} [${x.size || '-'}|bare] ${x.className}`)
-    for (const x of unregistered) {
+    for (const x of padding) {
       console.log(
-        `  UNREGISTERED ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
+        `  PAD ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
       )
     }
-    for (const x of dynUnregistered) {
+    for (const x of dynPadding) {
       console.log(
-        `  DYN_UNREGISTERED ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
+        `  DYN_PAD ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
       )
-    }
-    if (hasFlag('--list')) {
-      for (const x of padding) {
-        console.log(
-          `  PAD ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
-        )
-      }
-      for (const x of dynPadding) {
-        console.log(
-          `  DYN_PAD ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
-        )
-      }
-      for (const x of stale) console.log(`  STALE-EXEMPTION ${x.file} ${x.className}`)
-      for (const x of dynStale) console.log(`  DYN_STALE-EXEMPTION ${x.file} ${x.className}`)
     }
   }
   if (
     hasFlag('--check') &&
-    (bare.length > 0 || unregistered.length > 0 || rnBare.length > 0 || dynUnregistered.length > 0)
+    (bare.length > 0 || padding.length > 0 || rnBare.length > 0 || dynPadding.length > 0)
   )
     process.exit(1)
 }

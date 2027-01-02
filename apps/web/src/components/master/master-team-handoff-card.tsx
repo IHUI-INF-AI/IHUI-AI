@@ -115,12 +115,13 @@ export function MasterTeamHandoffCard({ team }: { team: MasterTeamsController })
             />
             <Button
               type="button"
-              variant="bare"
+              variant="outline"
               size="sm"
+              padX="2.5"
               data-testid="master-team-handoff-submit"
               disabled={!canSubmit}
               onClick={() => void submit()}
-              className="shrink-0 gap-1 border border-line-container bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40"
+              className="shrink-0 gap-1 bg-master-canvas text-size-label text-master-ink shadow-none transition hover:bg-master-soft-2 hover:text-master-ink disabled:opacity-40"
             >
               {busy ? t('teamsHandoffSubmitting') : t('teamsHandoffSubmit')}
             </Button>
