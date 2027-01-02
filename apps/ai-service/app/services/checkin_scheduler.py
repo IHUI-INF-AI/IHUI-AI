@@ -2727,6 +2727,7 @@ class CheckinScheduler:
             return
         ok = 0
         failed: list[str] = []
+        transport_failed = 0
         for row in enabled:
             try:
                 token = checkin_store.decrypt_stored_jwt(row["jwt_enc"])
@@ -2737,6 +2738,8 @@ class CheckinScheduler:
             if result.get("ok"):
                 ok += 1
             else:
+                if int(result.get("http_status") or 0) == 0:
+                    transport_failed += 1
                 failed.append(f"#{row['id']}({result.get('message') or result.get('http_status')})")
         if failed:
             logger.warning(
@@ -2747,8 +2750,17 @@ class CheckinScheduler:
             )
             # 2026-12-28 立:心跳成功=0（已启用号一个都保不住）说明服务端保活链路已失效,
             # 必须走出到人的唯一告警出口,不能像 12-18~12-23 那样静默 6 天没人知道。
-            if ok == 0 and enabled:
+            # 2027-01-02 修:纯网络/DNS 传输失败(http_status=0,例如 getaddrinfo failed)不代表登录态失效,
+            # 不能据此发“豆包号池全部过期”严重告警(误报);只有存在非传输失败时才判定登录态链路失效。
+            if ok == 0 and enabled and transport_failed < len(enabled):
                 await self._alert_doubao_beat_all_failed(len(enabled), failed)
+            elif ok == 0 and enabled:
+                logger.warning(
+                    "[checkin_scheduler] 豆包会话心跳:本轮 %d/%d 全部为网络传输失败,DNS/出网恢复后自然续上;"
+                    "不判定登录态失效,不触发告警",
+                    transport_failed,
+                    len(enabled),
+                )
         else:
             logger.info("[checkin_scheduler] 豆包会话心跳:成功 %d/%d", ok, len(enabled))
 
