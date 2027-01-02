@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } fr
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
+  InlineLinkText,
   Button,
   buttonForeground,
   cardSurface,
@@ -90,13 +91,13 @@ function ReportItemCard({
         </View>
       ) : null}
       {url ? (
-        <Text
+        <InlineLinkText
           style={styles.itemLink}
           onPress={() => void openExternal(url)}
           accessibilityRole="link"
         >
           {t('newsDesk.readOriginal')}
-        </Text>
+        </InlineLinkText>
       ) : null}
     </Tappable>
   )

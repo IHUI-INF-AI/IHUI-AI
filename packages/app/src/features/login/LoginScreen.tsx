@@ -40,6 +40,7 @@ import type {
   ThirdPartyPlatform,
 } from '@ihui/types'
 import {
+  InlineLinkText,
   AppImage,
   buttonForeground,
   Checkbox,
@@ -331,23 +332,23 @@ function AgreementRow({
         />
         <Text style={styles.agreementText}>
           {t('auth.agreePrefix')}
-          <Text
+          <InlineLinkText
             style={styles.agreementLink}
             onPress={onOpenTerms}
             accessibilityRole="link"
             accessibilityLabel={t('auth.termsOfService')}
           >
             {t('auth.termsOfService')}
-          </Text>
+          </InlineLinkText>
           {t('auth.and')}
-          <Text
+          <InlineLinkText
             style={styles.agreementLink}
             onPress={onOpenPrivacy}
             accessibilityRole="link"
             accessibilityLabel={t('auth.privacyPolicy')}
           >
             {t('auth.privacyPolicy')}
-          </Text>
+          </InlineLinkText>
         </Text>
         {rightNode}
       </View>

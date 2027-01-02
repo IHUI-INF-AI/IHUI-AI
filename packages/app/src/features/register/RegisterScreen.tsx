@@ -16,7 +16,7 @@ import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, Checkbox, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
+import { InlineLinkText, cardSurface, Button, Checkbox, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
 
 /**
@@ -227,23 +227,23 @@ export function RegisterScreen({
                 />
                 <Text style={styles.agreementText}>
                   {t('auth.agreePrefix')}
-                  <Text
+                  <InlineLinkText
                     style={styles.agreementLink}
                     onPress={onOpenTerms}
                     accessibilityRole="link"
                     accessibilityLabel={t('auth.termsOfService')}
                   >
                     {t('auth.termsOfService')}
-                  </Text>
+                  </InlineLinkText>
                   {t('auth.and')}
-                  <Text
+                  <InlineLinkText
                     style={styles.agreementLink}
                     onPress={onOpenPrivacy}
                     accessibilityRole="link"
                     accessibilityLabel={t('auth.privacyPolicy')}
                   >
                     {t('auth.privacyPolicy')}
-                  </Text>
+                  </InlineLinkText>
                 </Text>
               </View>
               {showAgreeErr && !agreed ? (

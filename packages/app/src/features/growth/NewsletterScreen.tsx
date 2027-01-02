@@ -16,7 +16,7 @@ import {
 } from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
-import { cardSurface, Checkbox, Input, Tappable, OptionChip, Button } from '@ihui/ui-native'
+import { InlineLinkText, cardSurface, Checkbox, Input, Tappable, OptionChip, Button } from '@ihui/ui-native'
 
 import {
   NEWSLETTER_INTERESTS,
@@ -197,9 +197,9 @@ export function NewsletterScreen({
                 />
                 <Text style={styles.agreeText}>
                   {t('newsletter.form.privacyPrefix')}{' '}
-                  <Text style={styles.privacyLink} onPress={onOpenPrivacy} accessibilityRole="link">
+                  <InlineLinkText style={styles.privacyLink} onPress={onOpenPrivacy} accessibilityRole="link">
                     {t('newsletter.form.privacyLink')}
-                  </Text>
+                  </InlineLinkText>
                 </Text>
               </View>
 

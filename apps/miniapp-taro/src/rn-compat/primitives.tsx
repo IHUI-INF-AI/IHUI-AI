@@ -536,6 +536,7 @@ export function Text(props: RNBaseProps) {
     <TaroText
       className={typeof props.className === 'string' ? props.className : undefined}
       style={toTaroStyle({ ...flattenStyle(props.style), ...lineClamp })}
+      hoverClass={typeof props.hoverClass === 'string' ? props.hoverClass : undefined}
       onClick={onClick}
       selectable={props.selectable as boolean | undefined}
     >

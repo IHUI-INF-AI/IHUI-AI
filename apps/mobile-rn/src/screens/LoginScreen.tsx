@@ -100,7 +100,7 @@ import { rnAuthStore } from '../stores/auth-store'
 // 顶层类型导入(用于 navigation 类型推断)
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
-import { CloseButton, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
+import { InlineLinkText, CloseButton, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
 
 /**
  * mobile-rn 登录页(2026-07-30 重构:3-tab + 协议同意 + 第三方登录区 + 忘记密码 + 注册链接)
@@ -1371,23 +1371,23 @@ export function LoginScreen() {
             <View style={styles.agreementModalBody}>
               <Text style={styles.agreementModalText}>{tStatic('uiText.loginTermsNotice')}</Text>
               <View style={styles.agreementModalLinks}>
-                <Text
+                <InlineLinkText
                   style={styles.agreementModalLink}
                   onPress={openAgreementFromModal}
                   accessibilityRole="link"
                   accessibilityLabel={tStatic('agreement.titleTermsOfService')}
                 >
                   {tStatic('agreement.titleTermsOfService')}
-                </Text>
+                </InlineLinkText>
                 <Text style={styles.agreementModalLinkSeparator}>{t('auth.and')}</Text>
-                <Text
+                <InlineLinkText
                   style={styles.agreementModalLink}
                   onPress={openPrivacyFromModal}
                   accessibilityRole="link"
                   accessibilityLabel={tStatic('agreement.privacyPolicy')}
                 >
                   {tStatic('agreement.privacyPolicy')}
-                </Text>
+                </InlineLinkText>
               </View>
             </View>
             <View style={styles.agreementModalFooter}>
