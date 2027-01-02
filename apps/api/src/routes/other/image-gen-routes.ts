@@ -182,7 +182,7 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
               ),
             )
         }
-        const model = bareModel || 'pollinations/sana'
+        const model = bareModel || 'sana'
         const swiftApiModel = isSwiftApiImageModel(model)
         const size = body.data.size?.trim()
         pollinationsImage = model.toLowerCase() === 'sana'

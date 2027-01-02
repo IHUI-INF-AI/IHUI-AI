@@ -309,34 +309,40 @@ describe('image-gen generate route — POST /api/image-gen/generate', () => {
     expect(mockCallVendor).not.toHaveBeenCalled()
   })
 
-  it('pollinations/sana 免费出图 → 不拦截授权/不预检积分/不扣费,回真实可拉取的 imageUrl', async () => {
-    mockAuthed()
-    const item = { id: 'gc-sana', gcType: 'image', content: '一只猫', status: 1 }
-    enqueue([item])
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        new Response(new Uint8Array([255, 216, 255]), {
-          status: 200,
-          headers: { 'content-type': 'image/jpeg' },
-        }),
-      )
-    vi.stubGlobal('fetch', fetchMock)
-    try {
-      const res = await server.inject({
-        method: 'POST',
-        url: `${PREFIX}/image-gen/generate`,
-        payload: { prompt: '一只猫', model: 'pollinations/sana', size: '512x512' },
-      })
-      expect(res.statusCode).toBe(201)
-      expect(res.json().data.imageUrl).toContain('https://image.pollinations.ai/prompt/')
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-      expect(mockPaidAllowed).not.toHaveBeenCalled()
-      expect(mockEnsure).not.toHaveBeenCalled()
-      expect(mockCharge).not.toHaveBeenCalled()
-      expect(insertCalls.count).toBe(1)
-    } finally {
-      vi.unstubAllGlobals()
+  it('pollinations/sana 免费出图（显式模型与不传模型默认）→ 不拦截授权/不预检积分/不扣费,回真实可拉取的 imageUrl', async () => {
+    for (const payload of [
+      { prompt: '一只猫', model: 'pollinations/sana', size: '512x512' },
+      { prompt: '一只猫', size: '512x512' },
+    ]) {
+      mockAuthed()
+      insertCalls.count = 0
+      const item = { id: 'gc-sana', gcType: 'image', content: '一只猫', status: 1 }
+      enqueue([item])
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(
+          new Response(new Uint8Array([255, 216, 255]), {
+            status: 200,
+            headers: { 'content-type': 'image/jpeg' },
+          }),
+        )
+      vi.stubGlobal('fetch', fetchMock)
+      try {
+        const res = await server.inject({
+          method: 'POST',
+          url: `${PREFIX}/image-gen/generate`,
+          payload,
+        })
+        expect(res.statusCode).toBe(201)
+        expect(res.json().data.imageUrl).toContain('https://image.pollinations.ai/prompt/')
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+        expect(mockPaidAllowed).not.toHaveBeenCalled()
+        expect(mockEnsure).not.toHaveBeenCalled()
+        expect(mockCharge).not.toHaveBeenCalled()
+        expect(insertCalls.count).toBe(1)
+      } finally {
+        vi.unstubAllGlobals()
+      }
     }
   })
 })
