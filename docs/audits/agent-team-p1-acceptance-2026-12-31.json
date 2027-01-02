@@ -1,0 +1,257 @@
+{
+  "meta": {
+    "tool": "at6-p0-02-loadtest-agent-team",
+    "run_id": "p1final2",
+    "started_at": "2026-12-30T18:24:52+00:00",
+    "finished_at": "2026-12-30T18:35:12+00:00",
+    "total_duration_s": 620.56,
+    "api_url": "http://127.0.0.1:8899",
+    "orchestration_url": "http://127.0.0.1:8898",
+    "team_id": "c840970d-ec4b-477d-8487-d8f4b646be03",
+    "seats": 1000,
+    "config": {
+      "seats": 1000,
+      "hb_rounds": 3,
+      "hb_batch_size": 250,
+      "p2p_rate": 100.0,
+      "p2p_duration": 600.0,
+      "sender_mode": "seat",
+      "broadcast_mode": "batch",
+      "broadcast_batch_size": 500,
+      "broadcast_concurrency": 32,
+      "hb_interval": 30.0,
+      "tasks": 1000,
+      "claim_concurrency": 200,
+      "race_attempts": 50
+    }
+  },
+  "suites": {
+    "setup": {
+      "offered_units": 1000,
+      "ok_units": 1000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 1000,
+      "ok_requests": 1000,
+      "duration_s": 7.77,
+      "throughput_per_s": 128.7,
+      "request_throughput_per_s": 128.7,
+      "latency_ms": {
+        "count": 1000,
+        "avg_ms": 119.69,
+        "p50_ms": 113.91,
+        "p95_ms": 160.62,
+        "p99_ms": 286.71,
+        "max_ms": 407.79
+      },
+      "errors": {},
+      "team_id": "c840970d-ec4b-477d-8487-d8f4b646be03",
+      "dissolved": true
+    },
+    "heartbeat": {
+      "offered_units": 3000,
+      "ok_units": 3000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 12,
+      "ok_requests": 12,
+      "duration_s": 0.377,
+      "throughput_per_s": 7952.88,
+      "request_throughput_per_s": 31.81,
+      "latency_ms": {
+        "count": 12,
+        "avg_ms": 104.4,
+        "p50_ms": 107.9,
+        "p95_ms": 117.42,
+        "p99_ms": 120.32,
+        "max_ms": 121.04
+      },
+      "errors": {},
+      "rounds": 3,
+      "batch_size": 250,
+      "server_stats_before": {
+        "total": 0,
+        "online": 0,
+        "onlineWindowMs": 90000
+      },
+      "server_stats": {
+        "total": 1000,
+        "online": 1000,
+        "onlineWindowMs": 90000
+      },
+      "server_stats_ok": true,
+      "online_delta": 1000
+    },
+    "heartbeat_keepalive": {
+      "offered_units": 20000,
+      "ok_units": 20000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 80,
+      "ok_requests": 80,
+      "duration_s": 612.191,
+      "throughput_per_s": 32.67,
+      "request_throughput_per_s": 0.13,
+      "latency_ms": {
+        "count": 80,
+        "avg_ms": 114.6,
+        "p50_ms": 113.63,
+        "p95_ms": 170.93,
+        "p99_ms": 186.24,
+        "max_ms": 205.63
+      },
+      "errors": {},
+      "rounds": 20,
+      "interval_s": 30.0
+    },
+    "p2p": {
+      "offered_units": 60000,
+      "ok_units": 60000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 60000,
+      "ok_requests": 60000,
+      "duration_s": 600.005,
+      "throughput_per_s": 100.0,
+      "request_throughput_per_s": 100.0,
+      "latency_ms": {
+        "count": 60000,
+        "avg_ms": 29.76,
+        "p50_ms": 16.51,
+        "p95_ms": 117.44,
+        "p99_ms": 299.23,
+        "max_ms": 512.96
+      },
+      "errors": {},
+      "offered_messages": 60000,
+      "rate_per_s": 100.0,
+      "duration_target_s": 600.0,
+      "sender_mode": "seat"
+    },
+    "broadcast": {
+      "offered_units": 1000,
+      "ok_units": 1000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 2,
+      "ok_requests": 2,
+      "duration_s": 0.11,
+      "throughput_per_s": 9086.65,
+      "request_throughput_per_s": 18.17,
+      "latency_ms": {
+        "count": 2,
+        "avg_ms": 103.48,
+        "p50_ms": 103.48,
+        "p95_ms": 106.53,
+        "p99_ms": 106.8,
+        "max_ms": 106.87
+      },
+      "errors": {},
+      "recipients": 1000,
+      "mode": "batch",
+      "batches": 2,
+      "batch_size": 500,
+      "sender_mode": "seat"
+    },
+    "claim_create": {
+      "offered_units": 1000,
+      "ok_units": 1000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 1000,
+      "ok_requests": 1000,
+      "duration_s": 3.056,
+      "throughput_per_s": 327.21,
+      "request_throughput_per_s": 327.21,
+      "latency_ms": {
+        "count": 1000,
+        "avg_ms": 94.42,
+        "p50_ms": 68.65,
+        "p95_ms": 240.84,
+        "p99_ms": 370.41,
+        "max_ms": 616.24
+      },
+      "errors": {}
+    },
+    "claim": {
+      "offered_units": 1000,
+      "ok_units": 1000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 1000,
+      "ok_requests": 1000,
+      "duration_s": 2.874,
+      "throughput_per_s": 347.99,
+      "request_throughput_per_s": 347.99,
+      "latency_ms": {
+        "count": 1000,
+        "avg_ms": 524.28,
+        "p50_ms": 374.62,
+        "p95_ms": 1482.82,
+        "p99_ms": 2444.35,
+        "max_ms": 2852.36
+      },
+      "errors": {},
+      "winners": 1000,
+      "unique_winner_tasks": 1000,
+      "duplicate_claims": 0,
+      "empty_responses": 0,
+      "unexpected_errors": 0,
+      "owner_mismatches": 0,
+      "zero_conflict": true,
+      "same_task_race": {
+        "attempts": 50,
+        "winners": 1,
+        "codes": {
+          "0": 1,
+          "409": 49
+        },
+        "one_winner": true
+      }
+    }
+  },
+  "inbox_verification": {
+    "pages": 305,
+    "expected_p2p": 60000,
+    "found_p2p": 60000,
+    "missing_p2p": 0,
+    "expected_broadcast": 1000,
+    "found_broadcast": 1000,
+    "missing_broadcast": 0,
+    "expected_sender_mode": "seat",
+    "agent_sender_entries": 61000,
+    "sender_mismatch": 0,
+    "sender_ok": true,
+    "zero_loss": true,
+    "error": null
+  },
+  "online_verification": {
+    "expected_online": 1000,
+    "server_stats_ok": true,
+    "server_stats": {
+      "total": 1000,
+      "online": 1000,
+      "onlineWindowMs": 90000
+    },
+    "online": 1000,
+    "keepalive_rounds": 20,
+    "keepalive_interval_s": 30.0,
+    "all_online": true
+  },
+  "memory": {
+    "client": {
+      "samples": 1243,
+      "start_mb": 54.3,
+      "end_mb": 65.8,
+      "peak_mb": 67.0,
+      "delta_mb": 11.5
+    },
+    "pid:5092": {
+      "samples": 1243,
+      "start_mb": 710.2,
+      "end_mb": 928.0,
+      "peak_mb": 2023.3,
+      "delta_mb": 217.8
+    }
+  }
+}

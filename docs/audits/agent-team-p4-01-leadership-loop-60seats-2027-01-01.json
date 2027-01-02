@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "checks": {
+    "final_received": true,
+    "final_from_master": true,
+    "final_covers_all_departments": true,
+    "all_leaders_aggregated": true,
+    "all_seats_completed": true,
+    "reply_routes_complete": true,
+    "aggregation_count_exact": true,
+    "agent_inboxes_consumed": true,
+    "hq_roster_ok": true
+  },
+  "passed": 9,
+  "total": 9,
+  "evidence": {
+    "unread_total": 0,
+    "runId": "loop60batch",
+    "taskId": "task-loop60batch",
+    "seatCount": 60,
+    "deptCount": 2,
+    "groupCount": 3,
+    "leaderCount": 6,
+    "bootstrapSeconds": 1.42,
+    "loopSeconds": 4.92,
+    "finalEntry": {
+      "id": "9f1933aa-f53b-47a2-9014-09b17651fa7f",
+      "fromMemberId": "leadtree-loop60batch-master",
+      "text": "【最终汇总 #task-loop60batch】全树完成 2/2；leadtree-loop60batch-dept-lead-00=【层级汇报 #task-loop60batch】leadtree-loop60batch-dept-lead-00：完成 2/2；leadtree-loop60batch-group-lead-0000=【层级汇报 #task-loop60…；leadtree-loop60batch-dept-lead-01=【层级汇报 #task-loop60batch】leadtree-loop60batch-dept-lead-01：完成 1/1；leadtree-loop60batch-group-lead-0001=【层级汇报 #task-loop60…"
+    },
+    "leaderAggregations": {
+      "leadtree-loop60batch-master": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop60batch-dept-lead-00": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop60batch-dept-lead-01": {
+        "reported": true,
+        "replies": 1,
+        "children": 1
+      },
+      "leadtree-loop60batch-group-lead-0000": {
+        "reported": true,
+        "replies": 20,
+        "children": 20
+      },
+      "leadtree-loop60batch-group-lead-0001": {
+        "reported": true,
+        "replies": 20,
+        "children": 20
+      },
+      "leadtree-loop60batch-group-lead-0002": {
+        "reported": true,
+        "replies": 20,
+        "children": 20
+      }
+    },
+    "seatCompleted": 60,
+    "repliesRouted": 65,
+    "aggregations": 6
+  },
+  "requests": 608,
+  "dissolved": true
+}

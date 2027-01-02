@@ -1,0 +1,114 @@
+{
+  "stamp": "1798685944",
+  "streamPrefix": "ihui:p2-02-verify",
+  "shards": 4,
+  "checks": [
+    "team_and_seats_ready",
+    "async_publish_and_replay_idempotent_ok",
+    "pending_rows_in_daily_partition_ok",
+    "queued_backpressure_429_ok",
+    "hop_depth_over_3_rejected_400",
+    "stats_before_worker_ok",
+    "worker_started",
+    "worker_delivered_103_acked_zero_pending",
+    "inbox_entries_match_preassigned_ids_and_created_at",
+    "db_messages_all_delivered_attempts_1",
+    "post_delivery_replay_no_duplicate_rows",
+    "dirty_stream_entry_dead_lettered_and_acked",
+    "partition_routing_and_prune_ok"
+  ],
+  "teamId": "d2ff1058-8e08-4c2e-8201-2b50b8c0d747",
+  "firstPublish": {
+    "total": 3,
+    "inserted": 3,
+    "duplicated": 0
+  },
+  "replayPublish": {
+    "total": 3,
+    "inserted": 0,
+    "duplicated": 3
+  },
+  "pendingRows": [
+    {
+      "id": "54e02911-6a67-4b46-b5d9-129dd89b136a",
+      "status": "pending",
+      "topic": "team:alpha",
+      "hopDepth": 2,
+      "partition": "agent_messages_20261231"
+    },
+    {
+      "id": "5a856418-0264-47f6-b58b-9b511857fba9",
+      "status": "pending",
+      "topic": "team:alpha",
+      "hopDepth": 2,
+      "partition": "agent_messages_20261231"
+    },
+    {
+      "id": "eb8745e4-3f37-4f65-9ec7-6c75403d1d41",
+      "status": "pending",
+      "topic": "team:alpha",
+      "hopDepth": 2,
+      "partition": "agent_messages_20261231"
+    }
+  ],
+  "queuedBackpressure": {
+    "status": 429,
+    "errorCode": "INBOX_RECIPIENT_BACKPRESSURED"
+  },
+  "statsBeforeWorker": {
+    "messages": {
+      "pending": 103,
+      "delivered": 0,
+      "failed": 0,
+      "dead": 0
+    },
+    "streamTotalLength": 103,
+    "streamPending": 0
+  },
+  "workerPid": 4572,
+  "statsAfterDelivery": {
+    "messages": {
+      "pending": 0,
+      "delivered": 103,
+      "failed": 0,
+      "dead": 0
+    },
+    "streamPending": 0,
+    "streamConsumers": 4
+  },
+  "inboxCounts": {
+    "seatA": 2,
+    "seatB": 1,
+    "seatC": 100
+  },
+  "dbMessageStatus": [
+    [
+      "delivered",
+      103,
+      1,
+      1,
+      103
+    ]
+  ],
+  "deadLetter": {
+    "deadLength": 1,
+    "reason": "message_not_found",
+    "messageId": "b9f8c681-d328-4fc9-a887-8b04ea9dbf60"
+  },
+  "partitionChecks": {
+    "tomorrowPartition": "agent_messages_20270101",
+    "routedTableoid": "agent_messages_20270101",
+    "prunedDropped": 1
+  },
+  "ok": true,
+  "cleanupDb": "done",
+  "cleanupRedis": {
+    "deletedKeys": [
+      "ihui:p2-02-verify:s0",
+      "ihui:p2-02-verify:s1",
+      "ihui:p2-02-verify:s2",
+      "ihui:p2-02-verify:s3",
+      "ihui:p2-02-verify:dead"
+    ]
+  }
+}

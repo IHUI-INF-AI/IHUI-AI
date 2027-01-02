@@ -1,0 +1,411 @@
+{
+  "stamp": "1798695250",
+  "run_id": "p21798695250",
+  "stream_prefix": "ihui:p2-accept-1798695250",
+  "args": {
+    "seats": 10000,
+    "team_count": 0,
+    "rate": 1100.0,
+    "duration": 60.0,
+    "batch_size": 500,
+    "workers": 4,
+    "shards": 8,
+    "worker_batch": 500,
+    "worker_block_ms": 200,
+    "hb_interval": 30.0,
+    "min_throughput": 1000.0,
+    "setup_concurrency": 32,
+    "no_verify_inbox": false,
+    "raw_out": "C:\\IHUI-AI\\docs\\audits\\agent-team-p2-acceptance-2026-12-31.json",
+    "verify_out": "C:\\IHUI-AI\\docs\\audits\\agent-team-p2-acceptance-verify-2026-12-31.json",
+    "md_out": "C:\\IHUI-AI\\docs\\audits\\agent-team-p2-acceptance-2026-12-31.md"
+  },
+  "checks": {
+    "setup_zero_loss": true,
+    "heartbeat_zero_loss": true,
+    "publish_zero_loss": true,
+    "online_target_met": true,
+    "throughput_target_met": true,
+    "publish_p99_under_1s": true,
+    "async_drained": true,
+    "zero_loss_inbox": true,
+    "db_all_delivered": true,
+    "db_inbox_equals_delivered": true,
+    "redis_no_pending": true
+  },
+  "api": {
+    "pid": 33356,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Doubao\\User Data\\Profile 2\\.doubao\\agent_mode\\workspace\\.sessions\\38462429432735746\\agents\\m_0cwrj44pSoa\\loadtest-tmp\\api-p2-1798695250.log",
+    "readyAt": 1798695618.4893894
+  },
+  "workers": [
+    {
+      "idx": 0,
+      "pid": 4692,
+      "log": "C:\\Users\\Administrator\\AppData\\Local\\Doubao\\User Data\\Profile 2\\.doubao\\agent_mode\\workspace\\.sessions\\38462429432735746\\agents\\m_0cwrj44pSoa\\loadtest-tmp\\worker-p2-1798695250-0.log",
+      "consumerName": "agent-msg-lichunchuan-4692-p0of4-499bad88",
+      "ownedShards": [
+        0,
+        4
+      ],
+      "pool": "0/4"
+    },
+    {
+      "idx": 1,
+      "pid": 33840,
+      "log": "C:\\Users\\Administrator\\AppData\\Local\\Doubao\\User Data\\Profile 2\\.doubao\\agent_mode\\workspace\\.sessions\\38462429432735746\\agents\\m_0cwrj44pSoa\\loadtest-tmp\\worker-p2-1798695250-1.log",
+      "consumerName": "agent-msg-lichunchuan-33840-p1of4-12653d1d",
+      "ownedShards": [
+        1,
+        5
+      ],
+      "pool": "1/4"
+    },
+    {
+      "idx": 2,
+      "pid": 4048,
+      "log": "C:\\Users\\Administrator\\AppData\\Local\\Doubao\\User Data\\Profile 2\\.doubao\\agent_mode\\workspace\\.sessions\\38462429432735746\\agents\\m_0cwrj44pSoa\\loadtest-tmp\\worker-p2-1798695250-2.log",
+      "consumerName": "agent-msg-lichunchuan-4048-p2of4-0f2de1f0",
+      "ownedShards": [
+        2,
+        6
+      ],
+      "pool": "2/4"
+    },
+    {
+      "idx": 3,
+      "pid": 27940,
+      "log": "C:\\Users\\Administrator\\AppData\\Local\\Doubao\\User Data\\Profile 2\\.doubao\\agent_mode\\workspace\\.sessions\\38462429432735746\\agents\\m_0cwrj44pSoa\\loadtest-tmp\\worker-p2-1798695250-3.log",
+      "consumerName": "agent-msg-lichunchuan-27940-p3of4-648b200c",
+      "ownedShards": [
+        3,
+        7
+      ],
+      "pool": "3/4"
+    }
+  ],
+  "loadtest": {
+    "returncode": 0,
+    "elapsed_s": 130.59,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Doubao\\User Data\\Profile 2\\.doubao\\agent_mode\\workspace\\.sessions\\38462429432735746\\agents\\m_0cwrj44pSoa\\loadtest-tmp\\loadtest-p2-1798695250.log",
+    "raw_json": "C:\\IHUI-AI\\docs\\audits\\agent-team-p2-acceptance-2026-12-31.json"
+  },
+  "db_verification": {
+    "teams": 21,
+    "messages_total": 66000,
+    "messages_delivered": 66000,
+    "messages_pending": 0,
+    "messages_failed": 0,
+    "messages_dead": 0,
+    "inbox_total": 66000,
+    "members_total": 10021,
+    "seat_sender_messages": 66000,
+    "seats_total": 10000,
+    "seats_online_90s": 10000
+  },
+  "redis_verification": {
+    "streams": [
+      {
+        "key": "ihui:p2-accept-1798695250:s0",
+        "length": 0,
+        "pending": 0,
+        "consumers": 1,
+        "lag": 0
+      },
+      {
+        "key": "ihui:p2-accept-1798695250:s1",
+        "length": 6201,
+        "pending": 0,
+        "consumers": 1,
+        "lag": 0
+      },
+      {
+        "key": "ihui:p2-accept-1798695250:s2",
+        "length": 15438,
+        "pending": 0,
+        "consumers": 1,
+        "lag": 0
+      },
+      {
+        "key": "ihui:p2-accept-1798695250:s3",
+        "length": 6678,
+        "pending": 0,
+        "consumers": 1,
+        "lag": 0
+      },
+      {
+        "key": "ihui:p2-accept-1798695250:s4",
+        "length": 6201,
+        "pending": 0,
+        "consumers": 1,
+        "lag": 0
+      },
+      {
+        "key": "ihui:p2-accept-1798695250:s5",
+        "length": 12402,
+        "pending": 0,
+        "consumers": 1,
+        "lag": 0
+      },
+      {
+        "key": "ihui:p2-accept-1798695250:s6",
+        "length": 9540,
+        "pending": 0,
+        "consumers": 1,
+        "lag": 0
+      },
+      {
+        "key": "ihui:p2-accept-1798695250:s7",
+        "length": 9540,
+        "pending": 0,
+        "consumers": 1,
+        "lag": 0
+      }
+    ],
+    "dead_length": 0
+  },
+  "ok": true,
+  "raw_summary": {
+    "message_async": {
+      "offered_units": 66000,
+      "ok_units": 66000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 139,
+      "ok_requests": 139,
+      "duration_s": 60.011,
+      "throughput_per_s": 1099.8,
+      "request_throughput_per_s": 2.32,
+      "latency_ms": {
+        "count": 139,
+        "avg_ms": 96.45,
+        "p50_ms": 83.11,
+        "p95_ms": 157.76,
+        "p99_ms": 318.69,
+        "max_ms": 524.31
+      },
+      "errors": {},
+      "offered_messages": 66000,
+      "rate_per_s": 1100.0,
+      "duration_target_s": 60.0,
+      "batch_size": 500,
+      "sender_mode": "seat",
+      "teams": 21
+    },
+    "heartbeat": {
+      "offered_units": 10000,
+      "ok_units": 10000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 40,
+      "ok_requests": 40,
+      "duration_s": 0.695,
+      "throughput_per_s": 14385.23,
+      "request_throughput_per_s": 57.54,
+      "latency_ms": {
+        "count": 40,
+        "avg_ms": 226.37,
+        "p50_ms": 234.93,
+        "p95_ms": 282.42,
+        "p99_ms": 314.64,
+        "max_ms": 314.67
+      },
+      "errors": {},
+      "rounds": 1,
+      "batch_size": 250,
+      "server_stats_before": {
+        "total": 0,
+        "online": 0,
+        "onlineWindowMs": 90000
+      },
+      "server_stats": {
+        "total": 10000,
+        "online": 10000,
+        "onlineWindowMs": 90000
+      },
+      "server_stats_ok": true,
+      "online_delta": 10000
+    },
+    "setup": {
+      "offered_units": 10021,
+      "ok_units": 10021,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 10021,
+      "ok_requests": 10021,
+      "duration_s": 38.916,
+      "throughput_per_s": 257.51,
+      "request_throughput_per_s": 257.51,
+      "latency_ms": {
+        "count": 10021,
+        "avg_ms": 118.75,
+        "p50_ms": 110.74,
+        "p95_ms": 159.79,
+        "p99_ms": 260.59,
+        "max_ms": 1102.63
+      },
+      "errors": {},
+      "team_id": "808b8ccb-f361-42a1-8e7a-b96a96e561f4",
+      "team_ids": [
+        "808b8ccb-f361-42a1-8e7a-b96a96e561f4",
+        "d7305d0d-0c70-4811-91ca-1342effcee1a",
+        "fe21dacb-4199-4276-8c25-0b65589cd430",
+        "ae5a44b0-19a1-4479-adc8-5a634f4b0e2f",
+        "5017eccc-2f75-4feb-a627-d93f56c9b01f",
+        "acf37ec0-ccc4-49c1-9301-43e3660550d2",
+        "fec83ed1-c863-40a8-958c-16a1207c5c44",
+        "93957310-1d39-4a35-94cd-7e8a14219f15",
+        "39af2739-d52e-4977-8a55-3962d34828b0",
+        "1c6f36f0-2c51-40f8-8736-a0047b6f3ce7",
+        "519a0260-c4d3-4fea-a278-998492b9f70b",
+        "bb21e731-5b89-4c37-a534-dabbcd02fd2b",
+        "fe399026-0ef2-4493-a5f9-3a604cba846b",
+        "3d9eaddf-8f1b-45b7-a216-ada8ecd1cc90",
+        "2ee740da-38af-4f3a-846a-c64ab668d2f1",
+        "fed10582-25e1-4a7e-b89a-049856ad2855",
+        "0d2fa17f-cc61-4bf6-bf57-35d7cebc0618",
+        "af5ef3de-a2bf-4941-8e7a-fa710f11b7f4",
+        "8fa1923f-660c-4f8a-ac21-c2050587aef7",
+        "7b9130e2-d1e4-4a50-89a9-b78b928108e9",
+        "b8121329-92e2-46b4-82a7-732f619a4cdc"
+      ],
+      "team_count": 21
+    },
+    "online_verification": {
+      "expected_online": 10000,
+      "server_stats_ok": true,
+      "server_stats": {
+        "total": 10000,
+        "online": 10000,
+        "onlineWindowMs": 90000
+      },
+      "online": 10000,
+      "keepalive_rounds": 2,
+      "keepalive_interval_s": 30.0,
+      "all_online": true
+    },
+    "async_delivery": {
+      "baseline_messages": {
+        "pending": 0,
+        "delivered": 0,
+        "failed": 0,
+        "dead": 0
+      },
+      "expected_delivered": 66000,
+      "final_messages": {
+        "pending": 0,
+        "delivered": 66000,
+        "failed": 0,
+        "dead": 0
+      },
+      "delivered_delta": 66000,
+      "pending_delta": 0,
+      "failed_delta": 0,
+      "dead_delta": 0,
+      "drained": true,
+      "waited_s": 13.47,
+      "drain_timeout_s": 240.0,
+      "streams": {
+        "group": "ihui:p2-accept-1798695250:workers",
+        "deadKey": "ihui:p2-accept-1798695250:dead",
+        "deadLength": 0,
+        "shards": [
+          {
+            "shard": 0,
+            "key": "ihui:p2-accept-1798695250:s0",
+            "length": 0,
+            "pending": 0,
+            "consumers": 1,
+            "lag": 0,
+            "lastDeliveredId": "0-0"
+          },
+          {
+            "shard": 1,
+            "key": "ihui:p2-accept-1798695250:s1",
+            "length": 6201,
+            "pending": 0,
+            "consumers": 1,
+            "lag": 0,
+            "lastDeliveredId": "1798695736430-137"
+          },
+          {
+            "shard": 2,
+            "key": "ihui:p2-accept-1798695250:s2",
+            "length": 15438,
+            "pending": 0,
+            "consumers": 1,
+            "lag": 0,
+            "lastDeliveredId": "1798695738987-275"
+          },
+          {
+            "shard": 3,
+            "key": "ihui:p2-accept-1798695250:s3",
+            "length": 6678,
+            "pending": 0,
+            "consumers": 1,
+            "lag": 0,
+            "lastDeliveredId": "1798695736874-99"
+          },
+          {
+            "shard": 4,
+            "key": "ihui:p2-accept-1798695250:s4",
+            "length": 6201,
+            "pending": 0,
+            "consumers": 1,
+            "lag": 0,
+            "lastDeliveredId": "1798695738597-137"
+          },
+          {
+            "shard": 5,
+            "key": "ihui:p2-accept-1798695250:s5",
+            "length": 12402,
+            "pending": 0,
+            "consumers": 1,
+            "lag": 0,
+            "lastDeliveredId": "1798695738167-116"
+          },
+          {
+            "shard": 6,
+            "key": "ihui:p2-accept-1798695250:s6",
+            "length": 9540,
+            "pending": 0,
+            "consumers": 1,
+            "lag": 0,
+            "lastDeliveredId": "1798695737722-339"
+          },
+          {
+            "shard": 7,
+            "key": "ihui:p2-accept-1798695250:s7",
+            "length": 9540,
+            "pending": 0,
+            "consumers": 1,
+            "lag": 0,
+            "lastDeliveredId": "1798695737287-329"
+          }
+        ]
+      },
+      "publish_ok_units": 66000
+    },
+    "async_verification": {
+      "pages": 339,
+      "teams": 21,
+      "expected": 66000,
+      "found": 66000,
+      "missing": 0,
+      "expected_sender_mode": "seat",
+      "sender_mismatch": 0,
+      "zero_loss": true,
+      "error": null
+    }
+  },
+  "cleanup_db": "done",
+  "cleanup_redis": {
+    "deleted": 8
+  },
+  "cleanup_check": {
+    "teams_left": 0,
+    "seats_left": 0,
+    "redis_keys_left": 0
+  },
+  "raw_exists": true
+}

@@ -1,0 +1,64 @@
+{
+  "ok": true,
+  "checks": {
+    "final_received": true,
+    "final_from_master": true,
+    "final_covers_all_departments": true,
+    "all_leaders_aggregated": true,
+    "all_seats_completed": true,
+    "reply_routes_complete": true,
+    "aggregation_count_exact": true,
+    "agent_inboxes_consumed": true,
+    "hq_roster_ok": true
+  },
+  "passed": 9,
+  "total": 9,
+  "evidence": {
+    "unread_total": 0,
+    "runId": "loop8teamwide",
+    "taskId": "task-loop8teamwide",
+    "seatCount": 8,
+    "deptCount": 2,
+    "groupCount": 2,
+    "leaderCount": 5,
+    "bootstrapSeconds": 0.48,
+    "loopSeconds": 0.81,
+    "finalEntry": {
+      "id": "5ed0287b-3e1c-4853-aff1-816c6db5ba3e",
+      "fromMemberId": "leadtree-loop8teamwide-master",
+      "text": "【最终汇总 #task-loop8teamwide】全树完成 2/2；leadtree-loop8teamwide-dept-lead-00=完成 1/1；leadtree-loop8teamwide-group-lead-0000=完成 4/4；leadtree-loop8teamwide-seat-00000=完成 1/1；已完成：请全树完成自动闭环演练（loop8teamwide）；leadtree-loop8teamwide-seat-00001=完成 1/1；已完成：请全树完成自动闭环演练（loop8teamwide）；leadtree-loop8teamwide-seat-00002=完成 1/1；已完成：请全树完成自动闭环演练（loop8teamwide）；leadtree-loop8teamwide-seat-00003=完成 1/1；已完成：请全树完成自动闭环演练（loop8teamwide）；leadtree-loop8teamwide-dept-lead-01=完成 1/1；leadtree-loop8teamwide-group-lead-0001=完成 4/4；leadtree-loop8teamwide-seat-00004=完成 1/1；已完成：请全树完成自动闭环演练（loop8teamwide）；leadtree-loop8teamwide-seat"
+    },
+    "leaderAggregations": {
+      "leadtree-loop8teamwide-master": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop8teamwide-dept-lead-00": {
+        "reported": true,
+        "replies": 1,
+        "children": 1
+      },
+      "leadtree-loop8teamwide-dept-lead-01": {
+        "reported": true,
+        "replies": 1,
+        "children": 1
+      },
+      "leadtree-loop8teamwide-group-lead-0000": {
+        "reported": true,
+        "replies": 4,
+        "children": 4
+      },
+      "leadtree-loop8teamwide-group-lead-0001": {
+        "reported": true,
+        "replies": 4,
+        "children": 4
+      }
+    },
+    "seatCompleted": 8,
+    "repliesRouted": 12,
+    "aggregations": 5
+  },
+  "requests": 145,
+  "dissolved": true
+}

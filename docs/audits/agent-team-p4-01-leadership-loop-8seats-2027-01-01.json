@@ -1,0 +1,74 @@
+{
+  "ok": true,
+  "checks": {
+    "final_received": true,
+    "final_from_master": true,
+    "final_covers_all_departments": true,
+    "all_leaders_aggregated": true,
+    "all_seats_completed": true,
+    "reply_routes_complete": true,
+    "aggregation_count_exact": true,
+    "agent_inboxes_consumed": true,
+    "hq_roster_ok": true
+  },
+  "passed": 9,
+  "total": 9,
+  "evidence": {
+    "unread_total": 0,
+    "runId": "loop2",
+    "taskId": "task-loop2",
+    "seatCount": 8,
+    "deptCount": 2,
+    "groupCount": 4,
+    "leaderCount": 7,
+    "bootstrapSeconds": 0.62,
+    "loopSeconds": 1.39,
+    "finalEntry": {
+      "id": "aef3aba2-5b0b-4e98-8e5c-5f600f0d4aea",
+      "fromMemberId": "leadtree-loop2-master",
+      "text": "【最终汇总 #task-loop2】全树完成 2/2；leadtree-loop2-dept-lead-00=【层级汇报 #task-loop2】leadtree-loop2-dept-lead-00：完成 2/2；leadtree-loop2-group-lead-0000=【层级汇报 #task-loop2】leadtree-loop2-gro…；leadtree-loop2-dept-lead-01=【层级汇报 #task-loop2】leadtree-loop2-dept-lead-01：完成 2/2；leadtree-loop2-group-lead-0001=【层级汇报 #task-loop2】leadtree-loop2-gro…"
+    },
+    "leaderAggregations": {
+      "leadtree-loop2-master": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop2-dept-lead-00": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop2-dept-lead-01": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop2-group-lead-0000": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop2-group-lead-0001": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop2-group-lead-0002": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop2-group-lead-0003": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      }
+    },
+    "seatCompleted": 8,
+    "repliesRouted": 14,
+    "aggregations": 7
+  },
+  "requests": 185,
+  "dissolved": true
+}

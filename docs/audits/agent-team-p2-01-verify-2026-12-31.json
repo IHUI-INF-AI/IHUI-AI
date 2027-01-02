@@ -1,0 +1,130 @@
+{
+  "stamp": "1798684491",
+  "teams": {
+    "root": {
+      "id": "1e2bd20d-7acc-4ebd-ac84-fa15193ae595",
+      "name": "AT6-P2-01验证-总部-1798684491",
+      "status": "active",
+      "ownerId": "b07874d2-8329-48c6-bd43-c7d34706c04a",
+      "parentTeamId": null,
+      "depth": 0,
+      "path": "/1e2bd20d-7acc-4ebd-ac84-fa15193ae595",
+      "createdAt": "2026-12-31T02:34:51.573Z",
+      "dissolvedAt": null
+    },
+    "dept": {
+      "id": "25cb027c-30c9-4249-8770-2e3ee813d6e7",
+      "name": "AT6-P2-01验证-研发部-1798684491",
+      "status": "active",
+      "ownerId": "b07874d2-8329-48c6-bd43-c7d34706c04a",
+      "parentTeamId": "1e2bd20d-7acc-4ebd-ac84-fa15193ae595",
+      "depth": 1,
+      "path": "/1e2bd20d-7acc-4ebd-ac84-fa15193ae595/25cb027c-30c9-4249-8770-2e3ee813d6e7",
+      "createdAt": "2026-12-31T02:34:51.607Z",
+      "dissolvedAt": null
+    },
+    "group": {
+      "id": "f862b456-2503-47b8-b521-6da51f30763f",
+      "name": "AT6-P2-01验证-研发一组-1798684491",
+      "status": "active",
+      "ownerId": "b07874d2-8329-48c6-bd43-c7d34706c04a",
+      "parentTeamId": "25cb027c-30c9-4249-8770-2e3ee813d6e7",
+      "depth": 2,
+      "path": "/1e2bd20d-7acc-4ebd-ac84-fa15193ae595/25cb027c-30c9-4249-8770-2e3ee813d6e7/f862b456-2503-47b8-b521-6da51f30763f",
+      "createdAt": "2026-12-31T02:34:51.628Z",
+      "dissolvedAt": null
+    },
+    "dept2": {
+      "id": "7f0fd23d-dc5a-425e-82de-c7793a30e1c5",
+      "name": "AT6-P2-01验证-内容部-1798684491",
+      "status": "active",
+      "ownerId": "b07874d2-8329-48c6-bd43-c7d34706c04a",
+      "parentTeamId": "1e2bd20d-7acc-4ebd-ac84-fa15193ae595",
+      "depth": 1,
+      "path": "/1e2bd20d-7acc-4ebd-ac84-fa15193ae595/7f0fd23d-dc5a-425e-82de-c7793a30e1c5",
+      "createdAt": "2026-12-31T02:34:51.643Z",
+      "dissolvedAt": null
+    }
+  },
+  "checks": [
+    "create_tree_fields_ok",
+    "add_members_ok",
+    "team_tree_ok",
+    "broadcast_and_replay_ok",
+    "inbox_delivery_and_dedup_ok",
+    "backpressure_429_ok",
+    "non_lead_403_ok",
+    "db_consistency_ok"
+  ],
+  "tree": {
+    "team": {
+      "id": "1e2bd20d-7acc-4ebd-ac84-fa15193ae595",
+      "name": "AT6-P2-01验证-总部-1798684491",
+      "status": "active",
+      "ownerId": "b07874d2-8329-48c6-bd43-c7d34706c04a",
+      "parentTeamId": null,
+      "depth": 0,
+      "path": "/1e2bd20d-7acc-4ebd-ac84-fa15193ae595",
+      "createdAt": "2026-12-31T02:34:51.573Z"
+    },
+    "memberCount": 2,
+    "childCount": 2,
+    "children": [
+      {
+        "id": "25cb027c-30c9-4249-8770-2e3ee813d6e7",
+        "name": "AT6-P2-01验证-研发部-1798684491",
+        "status": "active",
+        "parentTeamId": "1e2bd20d-7acc-4ebd-ac84-fa15193ae595",
+        "depth": 1,
+        "path": "/1e2bd20d-7acc-4ebd-ac84-fa15193ae595/25cb027c-30c9-4249-8770-2e3ee813d6e7",
+        "memberCount": 3,
+        "createdAt": "2026-12-31T02:34:51.607Z"
+      },
+      {
+        "id": "7f0fd23d-dc5a-425e-82de-c7793a30e1c5",
+        "name": "AT6-P2-01验证-内容部-1798684491",
+        "status": "active",
+        "parentTeamId": "1e2bd20d-7acc-4ebd-ac84-fa15193ae595",
+        "depth": 1,
+        "path": "/1e2bd20d-7acc-4ebd-ac84-fa15193ae595/7f0fd23d-dc5a-425e-82de-c7793a30e1c5",
+        "memberCount": 1,
+        "createdAt": "2026-12-31T02:34:51.643Z"
+      }
+    ]
+  },
+  "broadcast": {
+    "first": {
+      "rootTeamId": "1e2bd20d-7acc-4ebd-ac84-fa15193ae595",
+      "teamCount": 3,
+      "total": 4,
+      "inserted": 4,
+      "duplicated": 0
+    },
+    "replay": {
+      "rootTeamId": "1e2bd20d-7acc-4ebd-ac84-fa15193ae595",
+      "teamCount": 3,
+      "total": 4,
+      "inserted": 0,
+      "duplicated": 4
+    }
+  },
+  "inbox_counts": {
+    "root_seat": 1,
+    "a": 1,
+    "b_dept": 1,
+    "b_group": 0,
+    "c_group": 1
+  },
+  "backpressure": {
+    "httpStatus": 429,
+    "errorCode": "INBOX_RECIPIENT_BACKPRESSURED",
+    "message": "子树中有收件人的未读收件箱已满，请等消化后再重试广播"
+  },
+  "db": {
+    "tree_rows_verified": 4,
+    "inbox_rows": 103,
+    "broadcast_rows": 4,
+    "broadcast_distinct_keys": 4
+  },
+  "cleanup": "ok"
+}

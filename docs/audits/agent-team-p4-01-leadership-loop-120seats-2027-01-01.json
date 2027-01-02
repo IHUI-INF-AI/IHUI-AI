@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "checks": {
+    "final_received": true,
+    "final_from_master": true,
+    "final_covers_all_departments": true,
+    "all_leaders_aggregated": true,
+    "all_seats_completed": true,
+    "reply_routes_complete": true,
+    "aggregation_count_exact": true,
+    "agent_inboxes_consumed": true,
+    "hq_roster_ok": true
+  },
+  "passed": 9,
+  "total": 9,
+  "evidence": {
+    "unread_total": 0,
+    "runId": "loop120b",
+    "taskId": "task-loop120b",
+    "seatCount": 120,
+    "deptCount": 1,
+    "groupCount": 2,
+    "leaderCount": 4,
+    "bootstrapSeconds": 1.66,
+    "loopSeconds": 8.92,
+    "finalEntry": {
+      "id": "f023821d-a01f-431a-ad59-aa34e3e0c3b7",
+      "fromMemberId": "leadtree-loop120b-master",
+      "text": "【最终汇总 #task-loop120b】全树完成 1/1；leadtree-loop120b-dept-lead-00=完成 2/2；leadtree-loop120b-group-lead-0000=完成 60/60；leadtree-loop120b-seat-00000=完成 1/1；已完成：请全树完成自动…；leadtree-loop120b-seat-00001=完成 1/1；已完成：请全树完成自动…；leadtree-loop120b-seat-00002=完成 1/1；已完成：请全树完成自动…；leadtree-loop120b-seat-00003=完成 1/1；已完成：请全树完成自动…；leadtree-loop120b-seat-00004=完成 1/1；已完成：请全树完成自动…；leadtree-loop120b-seat-00005=完成 1/1；已完成：请全树完成自动…；leadtree-loop120b-seat-00006=完成 1/1；已完成：请全树完成自动…；leadtree-loop120b-seat-00007=完成 1/1；已完成：请全树完成自动…；leadtree-loop120b-seat-00008=完成 1/1；已完成：请全树完成自动…；leadtree-loop120b-seat-00009=完成 1/1；已完成：请全树完成自动…"
+    },
+    "leaderAggregations": {
+      "leadtree-loop120b-master": {
+        "reported": true,
+        "replies": 1,
+        "children": 1
+      },
+      "leadtree-loop120b-dept-lead-00": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop120b-group-lead-0000": {
+        "reported": true,
+        "replies": 60,
+        "children": 60
+      },
+      "leadtree-loop120b-group-lead-0001": {
+        "reported": true,
+        "replies": 60,
+        "children": 60
+      }
+    },
+    "seatCompleted": 120,
+    "repliesRouted": 123,
+    "aggregations": 4
+  },
+  "requests": 920,
+  "dissolved": true
+}

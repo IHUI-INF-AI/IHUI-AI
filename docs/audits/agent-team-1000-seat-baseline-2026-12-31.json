@@ -1,0 +1,215 @@
+{
+  "meta": {
+    "tool": "at6-p0-02-loadtest-agent-team",
+    "run_id": "lt1000b",
+    "started_at": "2026-12-30T17:28:39+00:00",
+    "finished_at": "2026-12-30T17:29:13+00:00",
+    "total_duration_s": 34.39,
+    "api_url": "http://127.0.0.1:8899",
+    "orchestration_url": "http://127.0.0.1:8898",
+    "team_id": "161ff7b5-7e16-4585-9976-365a3fd54775",
+    "seats": 1000,
+    "config": {
+      "seats": 1000,
+      "hb_rounds": 3,
+      "hb_batch_size": 250,
+      "p2p_rate": 20.0,
+      "p2p_duration": 15.0,
+      "broadcast_concurrency": 32,
+      "tasks": 1000,
+      "claim_concurrency": 200,
+      "race_attempts": 50
+    }
+  },
+  "suites": {
+    "setup": {
+      "offered_units": 1000,
+      "ok_units": 1000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 1000,
+      "ok_requests": 1000,
+      "duration_s": 6.439,
+      "throughput_per_s": 155.29,
+      "request_throughput_per_s": 155.29,
+      "latency_ms": {
+        "count": 1000,
+        "avg_ms": 99.71,
+        "p50_ms": 92.69,
+        "p95_ms": 156.7,
+        "p99_ms": 218.83,
+        "max_ms": 271.1
+      },
+      "errors": {},
+      "team_id": "161ff7b5-7e16-4585-9976-365a3fd54775"
+    },
+    "heartbeat": {
+      "offered_units": 3000,
+      "ok_units": 3000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 12,
+      "ok_requests": 12,
+      "duration_s": 0.322,
+      "throughput_per_s": 9304.77,
+      "request_throughput_per_s": 37.22,
+      "latency_ms": {
+        "count": 12,
+        "avg_ms": 90.69,
+        "p50_ms": 89.73,
+        "p95_ms": 105.56,
+        "p99_ms": 109.21,
+        "max_ms": 110.12
+      },
+      "errors": {},
+      "rounds": 3,
+      "batch_size": 250,
+      "server_stats_before": {
+        "total": 1010,
+        "online": 0,
+        "onlineWindowMs": 90000
+      },
+      "server_stats": {
+        "total": 2010,
+        "online": 1000,
+        "onlineWindowMs": 90000
+      },
+      "server_stats_ok": true,
+      "online_delta": 1000
+    },
+    "p2p": {
+      "offered_units": 300,
+      "ok_units": 300,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 300,
+      "ok_requests": 300,
+      "duration_s": 14.965,
+      "throughput_per_s": 20.05,
+      "request_throughput_per_s": 20.05,
+      "latency_ms": {
+        "count": 300,
+        "avg_ms": 9.22,
+        "p50_ms": 8.87,
+        "p95_ms": 13.54,
+        "p99_ms": 18.0,
+        "max_ms": 23.93
+      },
+      "errors": {},
+      "offered_messages": 300,
+      "rate_per_s": 20.0,
+      "duration_target_s": 15.0
+    },
+    "broadcast": {
+      "offered_units": 1000,
+      "ok_units": 1000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 1000,
+      "ok_requests": 1000,
+      "duration_s": 4.8,
+      "throughput_per_s": 208.35,
+      "request_throughput_per_s": 208.35,
+      "latency_ms": {
+        "count": 1000,
+        "avg_ms": 151.01,
+        "p50_ms": 146.72,
+        "p95_ms": 218.73,
+        "p99_ms": 238.08,
+        "max_ms": 248.69
+      },
+      "errors": {},
+      "recipients": 1000
+    },
+    "claim_create": {
+      "offered_units": 1000,
+      "ok_units": 1000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 1000,
+      "ok_requests": 1000,
+      "duration_s": 5.113,
+      "throughput_per_s": 195.58,
+      "request_throughput_per_s": 195.58,
+      "latency_ms": {
+        "count": 1000,
+        "avg_ms": 158.7,
+        "p50_ms": 107.92,
+        "p95_ms": 461.95,
+        "p99_ms": 679.81,
+        "max_ms": 1005.89
+      },
+      "errors": {}
+    },
+    "claim": {
+      "offered_units": 1000,
+      "ok_units": 1000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 1000,
+      "ok_requests": 1000,
+      "duration_s": 2.376,
+      "throughput_per_s": 420.89,
+      "request_throughput_per_s": 420.89,
+      "latency_ms": {
+        "count": 1000,
+        "avg_ms": 427.02,
+        "p50_ms": 261.78,
+        "p95_ms": 1459.61,
+        "p99_ms": 2085.94,
+        "max_ms": 2318.4
+      },
+      "errors": {},
+      "winners": 1000,
+      "unique_winner_tasks": 1000,
+      "duplicate_claims": 0,
+      "empty_responses": 0,
+      "unexpected_errors": 0,
+      "owner_mismatches": 0,
+      "zero_conflict": true,
+      "same_task_race": {
+        "attempts": 50,
+        "winners": 1,
+        "codes": {
+          "0": 1,
+          "409": 49
+        },
+        "one_winner": true
+      }
+    }
+  },
+  "inbox_verification": {
+    "pages": 7,
+    "expected_p2p": 300,
+    "found_p2p": 300,
+    "missing_p2p": 0,
+    "expected_broadcast": 1000,
+    "found_broadcast": 1000,
+    "missing_broadcast": 0,
+    "zero_loss": true,
+    "error": null
+  },
+  "memory": {
+    "client": {
+      "samples": 71,
+      "start_mb": 54.2,
+      "end_mb": 62.7,
+      "peak_mb": 63.8,
+      "delta_mb": 8.5
+    },
+    "pid:42892": {
+      "samples": 71,
+      "start_mb": 876.1,
+      "end_mb": 1041.4,
+      "peak_mb": 1041.4,
+      "delta_mb": 165.3
+    },
+    "pid:24968": {
+      "samples": 71,
+      "start_mb": 132.4,
+      "end_mb": 136.4,
+      "peak_mb": 136.4,
+      "delta_mb": 4.0
+    }
+  }
+}

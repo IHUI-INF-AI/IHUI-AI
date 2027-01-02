@@ -1,0 +1,234 @@
+{
+  "stamp": "1798689574",
+  "streamPrefix": "ihui:p2-04-verify",
+  "shards": 4,
+  "checks": [
+    "public_observability_requires_auth",
+    "online_seats_and_90s_window_match_db",
+    "backlog_and_stream_length_visible_before_worker",
+    "throughput_and_latency_percentiles_visible_after_delivery",
+    "dead_letter_stream_entry_visible",
+    "window_parameter_and_internal_ops_ok",
+    "backlog_and_stream_lag_visible_when_worker_stopped",
+    "created_at_index_present_on_partitions"
+  ],
+  "seatsSeeded": {
+    "online": 3,
+    "stale": 1,
+    "baselineAfterSeed": {
+      "online": 3,
+      "total": 4
+    }
+  },
+  "beforeWorker": {
+    "generatedAt": "2026-12-31T03:59:35.767Z",
+    "windowSec": 60,
+    "seats": {
+      "online": 3,
+      "total": 4,
+      "onlineWindowMs": 90000
+    },
+    "throughput": {
+      "published": 5,
+      "delivered": 0,
+      "publishedPerSec": 0.08,
+      "deliveredPerSec": 0
+    },
+    "latency": {
+      "p50Ms": null,
+      "p95Ms": null,
+      "p99Ms": null,
+      "samples": 0
+    },
+    "backlog": {
+      "pending": 5,
+      "failed": 0,
+      "total": 5,
+      "streamPending": 0,
+      "streamLag": 5
+    },
+    "dead": {
+      "messages": 0,
+      "streamEntries": 0
+    },
+    "streams": {
+      "shards": 4,
+      "activeShards": 0,
+      "consumers": 0,
+      "length": 5,
+      "group": "ihui:p2-04-verify:workers"
+    },
+    "messages": {
+      "pending": 5,
+      "delivered": 0,
+      "failed": 0,
+      "dead": 0
+    }
+  },
+  "worker": {
+    "pid": 34868,
+    "consumerName": "agent-msg-lichunchuan-34868-p0of1-f2edc4f1",
+    "ownedShards": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "afterWorker": {
+    "generatedAt": "2026-12-31T03:59:50.549Z",
+    "windowSec": 60,
+    "seats": {
+      "online": 3,
+      "total": 4,
+      "onlineWindowMs": 90000
+    },
+    "throughput": {
+      "published": 5,
+      "delivered": 5,
+      "publishedPerSec": 0.08,
+      "deliveredPerSec": 0.08
+    },
+    "latency": {
+      "p50Ms": 14522,
+      "p95Ms": 14522,
+      "p99Ms": 14522,
+      "samples": 5
+    },
+    "backlog": {
+      "pending": 0,
+      "failed": 0,
+      "total": 0,
+      "streamPending": 0,
+      "streamLag": 0
+    },
+    "dead": {
+      "messages": 0,
+      "streamEntries": 0
+    },
+    "streams": {
+      "shards": 4,
+      "activeShards": 4,
+      "consumers": 4,
+      "length": 5,
+      "group": "ihui:p2-04-verify:workers"
+    },
+    "messages": {
+      "pending": 0,
+      "delivered": 5,
+      "failed": 0,
+      "dead": 0
+    }
+  },
+  "afterDeadLetter": {
+    "dead": {
+      "messages": 0,
+      "streamEntries": 1
+    },
+    "streamPending": 0
+  },
+  "internalOpsSeats": {
+    "online": 3,
+    "total": 4,
+    "onlineWindowMs": 90000
+  },
+  "afterStopWorker": {
+    "backlog": {
+      "pending": 2,
+      "failed": 0,
+      "total": 2,
+      "streamPending": 0,
+      "streamLag": 2
+    },
+    "streams": {
+      "shards": 4,
+      "activeShards": 4,
+      "consumers": 4,
+      "length": 8,
+      "group": "ihui:p2-04-verify:workers"
+    }
+  },
+  "finalSnapshot": {
+    "generatedAt": "2026-12-31T03:59:54.673Z",
+    "windowSec": 60,
+    "seats": {
+      "online": 3,
+      "total": 4,
+      "onlineWindowMs": 90000
+    },
+    "throughput": {
+      "published": 7,
+      "delivered": 5,
+      "publishedPerSec": 0.12,
+      "deliveredPerSec": 0.08
+    },
+    "latency": {
+      "p50Ms": 14522,
+      "p95Ms": 14522,
+      "p99Ms": 14522,
+      "samples": 5
+    },
+    "backlog": {
+      "pending": 2,
+      "failed": 0,
+      "total": 2,
+      "streamPending": 0,
+      "streamLag": 2
+    },
+    "dead": {
+      "messages": 0,
+      "streamEntries": 1
+    },
+    "streams": {
+      "shards": 4,
+      "activeShards": 4,
+      "consumers": 4,
+      "length": 8,
+      "group": "ihui:p2-04-verify:workers"
+    },
+    "messages": {
+      "pending": 2,
+      "delivered": 5,
+      "failed": 0,
+      "dead": 0
+    }
+  },
+  "createdAtIndexes": [
+    [
+      "agent_messages_20261229",
+      "agent_messages_20261229_created_at_idx"
+    ],
+    [
+      "agent_messages_20261230",
+      "agent_messages_20261230_created_at_idx"
+    ],
+    [
+      "agent_messages_20261231",
+      "agent_messages_20261231_created_at_idx"
+    ],
+    [
+      "agent_messages_20270101",
+      "agent_messages_20270101_created_at_idx"
+    ],
+    [
+      "agent_messages_20270102",
+      "agent_messages_20270102_created_at_idx"
+    ],
+    [
+      "agent_messages_default",
+      "agent_messages_default_created_at_idx"
+    ]
+  ],
+  "ok": true,
+  "cleanupDbTeams": "done",
+  "cleanupDbSeats": "done",
+  "cleanupRedis": {
+    "deletedKeys": [
+      "ihui:p2-04-verify:s0",
+      "ihui:p2-04-verify:s1",
+      "ihui:p2-04-verify:s2",
+      "ihui:p2-04-verify:s3",
+      "ihui:p2-04-verify:dead"
+    ]
+  }
+}

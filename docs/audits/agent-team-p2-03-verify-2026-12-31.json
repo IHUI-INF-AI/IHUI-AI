@@ -1,0 +1,103 @@
+{
+  "stamp": "1798688092",
+  "streamPrefix": "ihui:p2-03-verify",
+  "shards": 4,
+  "poolSize": 2,
+  "checks": [
+    "teams_cover_all_4_shards_twice",
+    "hash_team_routing_matches_per_shard_lengths",
+    "worker_pool_owned_shards_and_consumer_names_ok",
+    "each_shard_consumed_by_owned_worker_only",
+    "inbox_and_db_reconcile_ok",
+    "worker_slot_1_stopped",
+    "slot0_still_delivers_slot1_msg_waits_in_stream",
+    "restarted_slot1_delivers_queued_shard1_msg"
+  ],
+  "teamCount": 13,
+  "teamsByShard": {
+    "0": 4,
+    "1": 2,
+    "2": 3,
+    "3": 4
+  },
+  "publishedTotal": 26,
+  "streamLengthByShardBeforeWorker": {
+    "0": 8,
+    "1": 4,
+    "2": 6,
+    "3": 8
+  },
+  "workerBootSec": 20.759,
+  "workersInitial": {
+    "0": {
+      "pid": 20348,
+      "consumerName": "agent-msg-lichunchuan-20348-p0of2-1060f32b",
+      "ownedShards": [
+        0,
+        2
+      ],
+      "pool": "0/2"
+    },
+    "1": {
+      "pid": 25044,
+      "consumerName": "agent-msg-lichunchuan-25044-p1of2-a2d09df5",
+      "ownedShards": [
+        1,
+        3
+      ],
+      "pool": "1/2"
+    }
+  },
+  "deliveryFinishAfterBothReadySec": 3.37,
+  "note": "workerBootSec 是两个 tsx 临时 worker 进程冷启动耗时；32 条消息在消费者就绪后很快投递完（轮询间隔 0.25s）",
+  "consumersByShard": {
+    "0": "agent-msg-lichunchuan-20348-p0of2-1060f32b",
+    "1": "agent-msg-lichunchuan-25044-p1of2-a2d09df5",
+    "2": "agent-msg-lichunchuan-20348-p0of2-1060f32b",
+    "3": "agent-msg-lichunchuan-25044-p1of2-a2d09df5"
+  },
+  "dbMessageStatus": [
+    [
+      "delivered",
+      26,
+      1,
+      1,
+      26
+    ]
+  ],
+  "failoverWhileSlot1Down": {
+    "delivered": 27,
+    "pending": 1,
+    "shard0StreamLength": 9,
+    "shard1StreamLength": 5,
+    "seatAInbox": 3,
+    "seatBInbox": 2
+  },
+  "workersAfterRestart": {
+    "1": {
+      "pid": 20048,
+      "consumerName": "agent-msg-lichunchuan-20048-p1of2-c4e39e52",
+      "ownedShards": [
+        1,
+        3
+      ]
+    }
+  },
+  "restartDelivery": {
+    "pending": 0,
+    "delivered": 28,
+    "failed": 0,
+    "dead": 0
+  },
+  "ok": true,
+  "cleanupDb": "done",
+  "cleanupRedis": {
+    "deletedKeys": [
+      "ihui:p2-03-verify:s0",
+      "ihui:p2-03-verify:s1",
+      "ihui:p2-03-verify:s2",
+      "ihui:p2-03-verify:s3",
+      "ihui:p2-03-verify:dead"
+    ]
+  }
+}

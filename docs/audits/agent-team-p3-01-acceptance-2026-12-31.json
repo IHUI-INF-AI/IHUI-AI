@@ -1,0 +1,340 @@
+{
+  "meta": {
+    "tool": "at6-p0-02-loadtest-agent-team",
+    "run_id": "p31798698051",
+    "started_at": "2026-12-31T06:31:17+00:00",
+    "finished_at": "2026-12-31T06:34:39+00:00",
+    "total_duration_s": 201.27,
+    "api_url": "http://127.0.0.1:8899",
+    "api_urls": [
+      "http://127.0.0.1:8899",
+      "http://127.0.0.1:8900"
+    ],
+    "orchestration_url": "http://127.0.0.1:8899",
+    "team_id": "86ce4545-c280-44df-abe1-1a8b2b86921e",
+    "team_ids": [
+      "86ce4545-c280-44df-abe1-1a8b2b86921e",
+      "b820d25b-f60d-4e4a-a979-0059a0987e9a",
+      "97a3eb26-42fa-4102-bba5-89124fec866c",
+      "06cdc8a1-c6f9-44da-a78a-6d898f04d42f",
+      "043154db-bad3-4fb5-8a91-f92fcb0c02b6",
+      "de547020-2b96-477b-be54-23e60795d541",
+      "a14356d3-d66a-439a-ae29-7667734ccb3c",
+      "5d77c8bb-1ee9-477b-bfcc-53375a49b593",
+      "a1b9dfbb-f079-4dbd-bee1-b029250e8c58",
+      "882d07a0-3d17-43da-a961-867ca62bb16f",
+      "41b8a62d-7724-4b7f-b599-abfdfc404eb8",
+      "5b16af4d-fc3e-4b63-80ab-817ecf7351a2",
+      "a1c07c3e-c2a2-41be-9f12-b0ffd51b98da",
+      "7407c308-9050-4978-8360-c7520f878fee",
+      "89411b08-e2d6-4989-85af-e0a5e2253c5d",
+      "0314b964-0b88-42dc-803c-d966fcd79fc1",
+      "44bc0604-338c-4712-8f60-f78d1702e0c9",
+      "23e2f301-d9a2-4ed9-a5a6-128466df8be0",
+      "bdfb6ed4-b52f-4d1e-95ef-631b15e318a0",
+      "d7283fbb-c922-475a-8778-d6a22bd24b7d",
+      "d9d6b2ee-390e-4697-a1d1-5db595fc7f97"
+    ],
+    "seats": 10000,
+    "config": {
+      "seats": 10000,
+      "hb_rounds": 1,
+      "hb_batch_size": 250,
+      "p2p_rate": 0.0,
+      "p2p_duration": 0.0,
+      "sender_mode": "seat",
+      "broadcast_mode": "single",
+      "broadcast_batch_size": 500,
+      "broadcast_concurrency": 32,
+      "hb_interval": 30.0,
+      "tasks": 0,
+      "claim_concurrency": 200,
+      "race_attempts": 50,
+      "team_count": 21,
+      "message_mode": "async",
+      "msg_rate": 2200.0,
+      "msg_duration": 60.0,
+      "msg_batch_size": 500,
+      "msg_concurrency": 24
+    }
+  },
+  "suites": {
+    "setup": {
+      "offered_units": 10021,
+      "ok_units": 10021,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 10021,
+      "ok_requests": 10021,
+      "duration_s": 54.294,
+      "throughput_per_s": 184.57,
+      "request_throughput_per_s": 184.57,
+      "latency_ms": {
+        "count": 10021,
+        "avg_ms": 170.82,
+        "p50_ms": 168.0,
+        "p95_ms": 317.25,
+        "p99_ms": 485.78,
+        "max_ms": 1175.52
+      },
+      "errors": {},
+      "team_id": "86ce4545-c280-44df-abe1-1a8b2b86921e",
+      "team_ids": [
+        "86ce4545-c280-44df-abe1-1a8b2b86921e",
+        "b820d25b-f60d-4e4a-a979-0059a0987e9a",
+        "97a3eb26-42fa-4102-bba5-89124fec866c",
+        "06cdc8a1-c6f9-44da-a78a-6d898f04d42f",
+        "043154db-bad3-4fb5-8a91-f92fcb0c02b6",
+        "de547020-2b96-477b-be54-23e60795d541",
+        "a14356d3-d66a-439a-ae29-7667734ccb3c",
+        "5d77c8bb-1ee9-477b-bfcc-53375a49b593",
+        "a1b9dfbb-f079-4dbd-bee1-b029250e8c58",
+        "882d07a0-3d17-43da-a961-867ca62bb16f",
+        "41b8a62d-7724-4b7f-b599-abfdfc404eb8",
+        "5b16af4d-fc3e-4b63-80ab-817ecf7351a2",
+        "a1c07c3e-c2a2-41be-9f12-b0ffd51b98da",
+        "7407c308-9050-4978-8360-c7520f878fee",
+        "89411b08-e2d6-4989-85af-e0a5e2253c5d",
+        "0314b964-0b88-42dc-803c-d966fcd79fc1",
+        "44bc0604-338c-4712-8f60-f78d1702e0c9",
+        "23e2f301-d9a2-4ed9-a5a6-128466df8be0",
+        "bdfb6ed4-b52f-4d1e-95ef-631b15e318a0",
+        "d7283fbb-c922-475a-8778-d6a22bd24b7d",
+        "d9d6b2ee-390e-4697-a1d1-5db595fc7f97"
+      ],
+      "team_count": 21
+    },
+    "heartbeat": {
+      "offered_units": 10000,
+      "ok_units": 10000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 40,
+      "ok_requests": 40,
+      "duration_s": 0.608,
+      "throughput_per_s": 16443.54,
+      "request_throughput_per_s": 65.77,
+      "latency_ms": {
+        "count": 40,
+        "avg_ms": 174.25,
+        "p50_ms": 176.39,
+        "p95_ms": 220.25,
+        "p99_ms": 226.05,
+        "max_ms": 227.63
+      },
+      "errors": {},
+      "rounds": 1,
+      "batch_size": 250,
+      "server_stats_before": {
+        "total": 0,
+        "online": 0,
+        "onlineWindowMs": 90000
+      },
+      "server_stats": {
+        "total": 10000,
+        "online": 10000,
+        "onlineWindowMs": 90000
+      },
+      "server_stats_ok": true,
+      "online_delta": 10000
+    },
+    "heartbeat_keepalive": {
+      "offered_units": 40000,
+      "ok_units": 40000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 160,
+      "ok_requests": 160,
+      "duration_s": 145.914,
+      "throughput_per_s": 274.13,
+      "request_throughput_per_s": 1.1,
+      "latency_ms": {
+        "count": 160,
+        "avg_ms": 170.73,
+        "p50_ms": 167.17,
+        "p95_ms": 237.53,
+        "p99_ms": 246.55,
+        "max_ms": 254.5
+      },
+      "errors": {},
+      "rounds": 4,
+      "interval_s": 30.0
+    },
+    "message_async": {
+      "offered_units": 132000,
+      "ok_units": 132000,
+      "failed_units": 0,
+      "loss_rate": 0.0,
+      "requests": 278,
+      "ok_requests": 278,
+      "duration_s": 60.003,
+      "throughput_per_s": 2199.88,
+      "request_throughput_per_s": 4.63,
+      "latency_ms": {
+        "count": 278,
+        "avg_ms": 101.3,
+        "p50_ms": 94.67,
+        "p95_ms": 157.15,
+        "p99_ms": 213.88,
+        "max_ms": 368.65
+      },
+      "errors": {},
+      "offered_messages": 132000,
+      "rate_per_s": 2200.0,
+      "duration_target_s": 60.0,
+      "batch_size": 500,
+      "sender_mode": "seat",
+      "teams": 21
+    }
+  },
+  "inbox_verification": null,
+  "async_delivery": {
+    "baseline_messages": {
+      "pending": 0,
+      "delivered": 0,
+      "failed": 0,
+      "dead": 0
+    },
+    "expected_delivered": 132000,
+    "final_messages": {
+      "pending": 0,
+      "delivered": 132000,
+      "failed": 0,
+      "dead": 0
+    },
+    "delivered_delta": 132000,
+    "pending_delta": 0,
+    "failed_delta": 0,
+    "dead_delta": 0,
+    "drained": true,
+    "waited_s": 78.35,
+    "drain_timeout_s": 300.0,
+    "streams": {
+      "group": "ihui:p3-01-accept-1798698051:workers",
+      "deadKey": "ihui:p3-01-accept-1798698051:dead",
+      "deadLength": 0,
+      "shards": [
+        {
+          "shard": 0,
+          "key": "ihui:p3-01-accept-1798698051:s0",
+          "length": 25060,
+          "pending": 0,
+          "consumers": 1,
+          "lag": 0,
+          "lastDeliveredId": "1798698792745-141"
+        },
+        {
+          "shard": 1,
+          "key": "ihui:p3-01-accept-1798698051:s1",
+          "length": 0,
+          "pending": 0,
+          "consumers": 1,
+          "lag": 0,
+          "lastDeliveredId": "0-0"
+        },
+        {
+          "shard": 2,
+          "key": "ihui:p3-01-accept-1798698051:s2",
+          "length": 18695,
+          "pending": 0,
+          "consumers": 1,
+          "lag": 0,
+          "lastDeliveredId": "1798698793341-91"
+        },
+        {
+          "shard": 3,
+          "key": "ihui:p3-01-accept-1798698051:s3",
+          "length": 35964,
+          "pending": 3964,
+          "consumers": 1,
+          "lag": 0,
+          "lastDeliveredId": "1798698869267-86"
+        },
+        {
+          "shard": 4,
+          "key": "ihui:p3-01-accept-1798698051:s4",
+          "length": 18603,
+          "pending": 0,
+          "consumers": 1,
+          "lag": 0,
+          "lastDeliveredId": "1798698790399-141"
+        },
+        {
+          "shard": 5,
+          "key": "ihui:p3-01-accept-1798698051:s5",
+          "length": 6201,
+          "pending": 0,
+          "consumers": 1,
+          "lag": 0,
+          "lastDeliveredId": "1798698790606-141"
+        },
+        {
+          "shard": 6,
+          "key": "ihui:p3-01-accept-1798698051:s6",
+          "length": 12879,
+          "pending": 0,
+          "consumers": 1,
+          "lag": 0,
+          "lastDeliveredId": "1798698792970-42"
+        },
+        {
+          "shard": 7,
+          "key": "ihui:p3-01-accept-1798698051:s7",
+          "length": 19080,
+          "pending": 0,
+          "consumers": 1,
+          "lag": 0,
+          "lastDeliveredId": "1798698793177-57"
+        }
+      ]
+    },
+    "publish_ok_units": 132000
+  },
+  "async_verification": {
+    "pages": 678,
+    "teams": 21,
+    "expected": 132000,
+    "found": 132000,
+    "missing": 0,
+    "expected_sender_mode": "seat",
+    "sender_mismatch": 0,
+    "zero_loss": true,
+    "error": null
+  },
+  "online_verification": {
+    "expected_online": 10000,
+    "server_stats_ok": true,
+    "server_stats": {
+      "total": 10000,
+      "online": 10000,
+      "onlineWindowMs": 90000
+    },
+    "online": 10000,
+    "keepalive_rounds": 4,
+    "keepalive_interval_s": 30.0,
+    "all_online": true
+  },
+  "memory": {
+    "client": {
+      "samples": 399,
+      "start_mb": 58.7,
+      "end_mb": 82.2,
+      "peak_mb": 118.7,
+      "delta_mb": 23.5
+    },
+    "pid:30680": {
+      "samples": 399,
+      "start_mb": 1053.5,
+      "end_mb": 1255.1,
+      "peak_mb": 1631.4,
+      "delta_mb": 201.6
+    },
+    "pid:22928": {
+      "samples": 399,
+      "start_mb": 1063.0,
+      "end_mb": 1365.1,
+      "peak_mb": 1895.9,
+      "delta_mb": 302.1
+    }
+  }
+}

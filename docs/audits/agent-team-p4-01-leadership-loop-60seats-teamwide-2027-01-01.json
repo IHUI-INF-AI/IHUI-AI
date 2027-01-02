@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "checks": {
+    "final_received": true,
+    "final_from_master": true,
+    "final_covers_all_departments": true,
+    "all_leaders_aggregated": true,
+    "all_seats_completed": true,
+    "reply_routes_complete": true,
+    "aggregation_count_exact": true,
+    "agent_inboxes_consumed": true,
+    "hq_roster_ok": true
+  },
+  "passed": 9,
+  "total": 9,
+  "evidence": {
+    "unread_total": 0,
+    "runId": "loop60teamwide",
+    "taskId": "task-loop60teamwide",
+    "seatCount": 60,
+    "deptCount": 2,
+    "groupCount": 3,
+    "leaderCount": 6,
+    "bootstrapSeconds": 1.47,
+    "loopSeconds": 3.41,
+    "finalEntry": {
+      "id": "897ea323-db06-44c0-b585-a108b9bfab52",
+      "fromMemberId": "leadtree-loop60teamwide-master",
+      "text": "【最终汇总 #task-loop60teamwide】全树完成 2/2；leadtree-loop60teamwide-dept-lead-00=完成 2/2；leadtree-loop60teamwide-group-lead-0000=完成 20/20；leadtree-loop60teamwide-seat-00000=完成 1/1；已完成：请全树完成自动闭环演练（loop60teamwide）；leadtree-loop60teamwide-seat-00001=完成 1/1；已完成：请全树完成自动闭环演练（loop60teamwide）；leadtree-loop60teamwide-seat-00002=完成 1/1；已完成：请全树完成自动闭环演练（loop60teamwide）；leadtree-loop60teamwide-seat-00003=完成 1/1；已完成：请全树完成自动闭环演练（loop60teamwide）；leadtree-loop60teamwide-seat-00004=完成 1/1；已完成：请全树完成自动闭环演练（loop60teamwide）；leadtree-loop60teamwide-seat-00005=完成 1/1；已完成：请全树完成自动闭环演练（loop60teamwide）；leadtree-loop60teamwide-sea"
+    },
+    "leaderAggregations": {
+      "leadtree-loop60teamwide-master": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop60teamwide-dept-lead-00": {
+        "reported": true,
+        "replies": 2,
+        "children": 2
+      },
+      "leadtree-loop60teamwide-dept-lead-01": {
+        "reported": true,
+        "replies": 1,
+        "children": 1
+      },
+      "leadtree-loop60teamwide-group-lead-0000": {
+        "reported": true,
+        "replies": 20,
+        "children": 20
+      },
+      "leadtree-loop60teamwide-group-lead-0001": {
+        "reported": true,
+        "replies": 20,
+        "children": 20
+      },
+      "leadtree-loop60teamwide-group-lead-0002": {
+        "reported": true,
+        "replies": 20,
+        "children": 20
+      }
+    },
+    "seatCompleted": 60,
+    "repliesRouted": 65,
+    "aggregations": 6
+  },
+  "requests": 372,
+  "dissolved": true
+}
