@@ -26,6 +26,11 @@ COPY scripts/workspace-anchor.mjs scripts/
 COPY scripts/install-guard.mjs scripts/
 COPY scripts/lib/install-lock.mjs scripts/lib/
 COPY scripts/install-pnpm-guard-shim.mjs scripts/
+COPY scripts/app-version-code.mjs scripts/
+COPY scripts/lib/cli-args.mjs scripts/lib/
+COPY scripts/lib/pwsh-bin.mjs scripts/lib/
+COPY scripts/lib/script-utils.mjs scripts/lib/
+COPY scripts/lib/selftest-registrant.mjs scripts/lib/
 COPY apps/web/package.json ./apps/web/
 # 复制 @ihui/web 的 workspace 传递闭包(原清单引用了不存在的 packages/config、packages/ui、
 # packages/ui-primitives,且遗漏 app/i18n/ui-react/tsconfig → docker build 必挂,2026-09-10 修正)。

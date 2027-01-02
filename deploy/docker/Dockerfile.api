@@ -26,6 +26,11 @@ COPY scripts/workspace-anchor.mjs scripts/
 COPY scripts/install-guard.mjs scripts/
 COPY scripts/lib/install-lock.mjs scripts/lib/
 COPY scripts/install-pnpm-guard-shim.mjs scripts/
+COPY scripts/app-version-code.mjs scripts/
+COPY scripts/lib/cli-args.mjs scripts/lib/
+COPY scripts/lib/pwsh-bin.mjs scripts/lib/
+COPY scripts/lib/script-utils.mjs scripts/lib/
+COPY scripts/lib/selftest-registrant.mjs scripts/lib/
 COPY apps/api/package.json ./apps/api/
 # 仅复制 @ihui/api 的 workspace 传递闭包(pnpm frozen-lockfile 容忍"缺失项目",
 # 只需在场项目的 specifier 与锁文件一致)。原清单引用了不存在的 packages/config,

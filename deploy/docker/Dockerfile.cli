@@ -37,6 +37,11 @@ COPY scripts/workspace-anchor.mjs scripts/
 COPY scripts/install-guard.mjs scripts/
 COPY scripts/lib/install-lock.mjs scripts/lib/
 COPY scripts/install-pnpm-guard-shim.mjs scripts/
+COPY scripts/app-version-code.mjs scripts/
+COPY scripts/lib/cli-args.mjs scripts/lib/
+COPY scripts/lib/pwsh-bin.mjs scripts/lib/
+COPY scripts/lib/script-utils.mjs scripts/lib/
+COPY scripts/lib/selftest-registrant.mjs scripts/lib/
 
 # 复制 packages 和 cli 源码(分层利用缓存)
 COPY packages/ ./packages/
