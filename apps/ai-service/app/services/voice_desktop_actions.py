@@ -4793,6 +4793,23 @@ def _window_toggle_intent(goal: str, *, allow_prefix: bool = False) -> dict[str,
     return None
 
 
+_WINDOW_PLACE_ANCHORS = frozenset(
+    {"left", "right", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"}
+)
+
+
+def _is_reversible_window_place(action: dict[str, Any]) -> bool:
+    """只收纯贴边/贴角/居中且不改窗口大小的 move_window 口令(回滚用原始绝对边界还原)。"""
+    if not isinstance(action, dict) or action.get("action") != "move_window":
+        return False
+    keys = set(action) - {"action"}
+    if keys == {"anchor"}:
+        return isinstance(action.get("anchor"), str) and action["anchor"] in _WINDOW_PLACE_ANCHORS
+    if keys == {"center"}:
+        return action.get("center") is True
+    return False
+
+
 def _partial_reversible_intent(goal: str) -> dict[str, Any] | None:
     """识别还没说完的可逆口令前缀(只用于投机先行执行,范围很窄)。
 
@@ -4898,9 +4915,10 @@ def reversible_desktop_intent(
 
     完整口令复用 ``_mouse_relative_move`` / ``_mouse_wheel_goal`` /
     ``_window_move_goal`` 与 ``_window_toggle_intent`` 现有解析,窗口相对平移/缩放
-    直接可逆,最大化/还原仅在运行时读到明确最大化状态后才先行并按原状态切回;
+    直接可逆,贴边/贴角/居中(不改大小)与最大化/还原需要运行时读到明确窗口状态
+    且捕获原始边界后才先行并按原状态还原;
     ``allow_partial=True`` 时允许识别话还没说完的前缀,只用临时数量先做可回滚
-    的先行执行。点击、拖拽、打开、关闭、窗口最小化/贴边/跨屏等不可逆
+    的先行执行。点击、拖拽、打开、关闭、窗口最小化/跨屏等不可逆
     或不可精确抵消动作永远不在这里放行。
     """
     clean = _normalize_text(goal)
@@ -4948,6 +4966,15 @@ def reversible_desktop_intent(
                 "dw": int(action_payload.get("dw") or 0),
                 "dh": int(action_payload.get("dh") or 0),
                 "direction": "",
+                "explicit": True,
+                "provisional": False,
+                "reply": reply,
+            }
+        if _is_reversible_window_place(action_payload):
+            return {
+                "kind": "window_place",
+                "anchor": str(action_payload.get("anchor") or ""),
+                "center": bool(action_payload.get("center")),
                 "explicit": True,
                 "provisional": False,
                 "reply": reply,

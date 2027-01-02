@@ -30,6 +30,16 @@ logger = logging.getLogger(__name__)
 
 DesktopActCallable = Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]
 WindowObserverCallable = Callable[[], Awaitable[Any]]
+_WINDOW_PLACE_CODES = {
+    "left": 1,
+    "right": 2,
+    "top": 3,
+    "bottom": 4,
+    "top-left": 5,
+    "top-right": 6,
+    "bottom-left": 7,
+    "bottom-right": 8,
+}
 
 
 def _extract_window_bounds(payload: Any) -> tuple[int, int, int, int] | None:
@@ -124,6 +134,8 @@ class IntentSpec:
     explicit: bool = False
     notches: int = 0
     maximized: bool = False
+    anchor: str = ""
+    center: bool = False
 
     @classmethod
     def from_parsed(cls, parsed: dict[str, Any]) -> IntentSpec:
@@ -137,11 +149,15 @@ class IntentSpec:
             explicit=bool(parsed.get("explicit")),
             notches=int(parsed.get("notches") or 0),
             maximized=bool(parsed.get("maximized")),
+            anchor=str(parsed.get("anchor") or ""),
+            center=bool(parsed.get("center")),
         )
 
     def axes(self) -> tuple[str, ...]:
         if self.kind == "window_maximize":
             return ("state",)
+        if self.kind == "window_place":
+            return ("place",)
         if self.kind == "window_move":
             return ("dx", "dy", "dw", "dh")
         return ("dx", "dy")
@@ -149,6 +165,8 @@ class IntentSpec:
     def values(self) -> dict[str, int]:
         if self.kind == "window_maximize":
             return {"state": 1 if self.maximized else 0}
+        if self.kind == "window_place":
+            return {"place": 9 if self.center else _WINDOW_PLACE_CODES.get(self.anchor, 0)}
         return {"dx": self.dx, "dy": self.dy, "dw": self.dw, "dh": self.dh}
 
     def action_payload(self, delta: dict[str, int]) -> dict[str, Any]:
@@ -158,6 +176,14 @@ class IntentSpec:
                 return {"action": "maximize_window"}
             if state < 0:
                 return {"action": "restore_window"}
+            return {}
+        if self.kind == "window_place":
+            if not int(delta.get("place") or 0):
+                return {}
+            if self.center:
+                return {"action": "move_window", "center": True}
+            if self.anchor:
+                return {"action": "move_window", "anchor": self.anchor}
             return {}
         dx = int(delta.get("dx") or 0)
         dy = int(delta.get("dy") or 0)
@@ -352,6 +378,8 @@ class VoiceIntentRuntime:
                 motion[key] = value
         if "state" in delta:
             motion["state"] = int(delta.get("state") or 0)
+        if "place" in delta:
+            motion["place"] = int(delta.get("place") or 0)
         return motion
 
     async def _rollback_locked(self, reason: str) -> bool:
@@ -436,11 +464,18 @@ class VoiceIntentRuntime:
                 self._cursor_origin = None
                 return True
             logger.debug("[voice-intent] 绝对鼠标位置还原失败,回落相对反向: %s", err_abs)
-        if spec.kind == "window_move" and self._window_origin_bounds is not None:
+        if spec.kind in ("window_move", "window_place") and self._window_origin_bounds is not None:
             x0, y0, w0, h0 = self._window_origin_bounds
-            ok_abs, err_abs = await self._invoke_desktop(
-                {"action": "move_window", "x": x0, "y": y0, "width": w0, "height": h0}
-            )
+            abs_payload = {"action": "move_window", "x": x0, "y": y0, "width": w0, "height": h0}
+            ok_abs = False
+            err_abs = ""
+            attempts = 2 if spec.kind == "window_place" else 1
+            for attempt in range(attempts):
+                ok_abs, err_abs = await self._invoke_desktop(abs_payload)
+                if ok_abs:
+                    break
+                if attempt + 1 < attempts:
+                    await asyncio.sleep(0)
             if ok_abs:
                 self.events.append(
                     {
@@ -449,14 +484,47 @@ class VoiceIntentRuntime:
                         "dx": 0,
                         "dy": 0,
                         "absolute": {"x": x0, "y": y0, "width": w0, "height": h0},
-                        "at": now,
+                        "at": self._clock(),
                         "reason": reason,
                     }
                 )
                 self.applied = {axis: 0 for axis in self.applied}
                 self._window_origin_bounds = None
                 return True
+            if spec.kind == "window_place":
+                # 贴边/居中动作本身不能通过相对反向抵消;绝对还原失败直接记失败
+                self.events.append(
+                    {
+                        "phase": "rollback_failed",
+                        "kind": spec.kind,
+                        "dx": 0,
+                        "dy": 0,
+                        "absolute": {"x": x0, "y": y0, "width": w0, "height": h0},
+                        "at": self._clock(),
+                        "reason": reason,
+                        "error": err_abs,
+                    }
+                )
+                self.last_error = err_abs
+                logger.warning("[voice-intent] 窗口位置回滚失败(%s): %s", reason, err_abs)
+                return False
             logger.debug("[voice-intent] 绝对窗口还原失败,回落相对反向: %s", err_abs)
+        if spec.kind == "window_place":
+            error = "window_origin_bounds_missing"
+            self.events.append(
+                {
+                    "phase": "rollback_failed",
+                    "kind": spec.kind,
+                    "dx": 0,
+                    "dy": 0,
+                    "at": self._clock(),
+                    "reason": reason,
+                    "error": error,
+                }
+            )
+            self.last_error = error
+            logger.warning("[voice-intent] 窗口位置回滚缺少原始边界(%s)", reason)
+            return False
         ok = False
         error = ""
         # 回滚是安全收尾:瞬时失败/桥接抖动最多立即重试一次,仍失败才落 rollback_failed
@@ -511,15 +579,19 @@ class VoiceIntentRuntime:
             if not target.kind:
                 return False
             baseline_state: int | None = None
-            if target.kind == "window_maximize":
+            if target.kind in ("window_maximize", "window_place", "window_move"):
                 await self._capture_desktop_origin()
-                if self._window_origin_bounds is None or self._window_origin_maximized is None:
-                    # 旧桌面端没有最大化状态、或窗口最小化/无有效边界时不做先行
-                    return False
-                baseline_state = 1 if self._window_origin_maximized else 0
-            elif target.kind == "window_move":
-                await self._capture_desktop_origin()
-                if self._window_origin_maximized:
+                if target.kind == "window_maximize":
+                    if self._window_origin_bounds is None or self._window_origin_maximized is None:
+                        # 旧桌面端没有最大化状态、或窗口最小化/无有效边界时不做先行
+                        return False
+                    baseline_state = 1 if self._window_origin_maximized else 0
+                elif target.kind == "window_place":
+                    # 贴边/贴角/居中会改变窗口位置;必须是明确非最大化且拿到原始边界,
+                    # 回滚才能用绝对 move_window 精确还原。
+                    if self._window_origin_bounds is None or self._window_origin_maximized is not False:
+                        return False
+                elif self._window_origin_maximized:
                     # 最大化窗口的先行动作会先被还原成普通窗口再移动,绝对回滚无法恢复
                     # 最大化状态;这种窗口不发投机动作,交回最终一致后的原链路处理。
                     return False

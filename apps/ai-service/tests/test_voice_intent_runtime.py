@@ -59,14 +59,14 @@ def test_reversible_intent_window_relative_move_and_resize_only() -> None:
     assert (resize["dw"], resize["dh"]) == (80, 80)
     assert resize["reply"] == "好了，把窗口放大了。"
 
-    # 贴边/居中/最小化/跨屏/关闭/复合点击都不属于可精确反向抵消的相对动作
+    # 最小化/跨屏/关闭/复合点击/带改大小的贴边都不属于可精确反向抵消的动作
     for text in (
-        "窗口居中",
-        "窗口靠右",
         "窗口最小化",
         "关闭窗口",
         "窗口往右点击",
         "窗口往右移50像素然后点击",
+        "窗口贴左边然后点击",
+        "窗口贴左边宽度500像素",
     ):
         assert voice_desktop_actions.reversible_desktop_intent(text, allow_partial=True) is None
 
@@ -548,3 +548,79 @@ def test_runtime_window_maximize_refuses_without_maximized_state() -> None:
     assert _run(runtime.update_partial("窗口最大化", generation=generation)) is False
     assert actions == []
     assert runtime.status == "idle"
+
+
+def test_reversible_intent_window_place_phrases() -> None:
+    for text, anchor, center, reply in (
+        ("窗口贴左边", "left", False, "好了，把窗口靠左了。"),
+        ("窗口靠右", "right", False, "好了，把窗口靠右了。"),
+        ("窗口移到左边", "left", False, "好了，把窗口靠左了。"),
+        ("窗口贴左上角", "top-left", False, "好了，把窗口贴到屏幕左上角了。"),
+        ("窗口居中", "", True, "好了，把窗口居中了。"),
+        ("窗口放中间", "", True, "好了，把窗口居中了。"),
+    ):
+        parsed = voice_desktop_actions.reversible_desktop_intent(text)
+        assert parsed is not None and parsed["kind"] == "window_place", text
+        assert parsed["anchor"] == anchor and parsed["center"] is center, (text, parsed)
+        assert parsed["reply"] == reply, text
+
+
+def test_runtime_window_place_speculates_commits_and_rolls_back_absolute() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    async def _observe():
+        return {"window": {"bounds": [120, 80, 900, 650], "maximized": False}}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, observe_window=_observe)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口靠左", generation=generation)) is True
+    assert actions == [{"action": "move_window", "anchor": "left"}]
+    resolution = _run(runtime.resolve_final("窗口靠左。"))
+    assert resolution is not None and resolution["reply"] == "好了，把窗口靠左了。"
+    assert resolution["metrics"]["status"] == "committed"
+    assert actions == [{"action": "move_window", "anchor": "left"}]
+
+    actions2: list[dict] = []
+
+    async def _act2(payload):
+        actions2.append(payload)
+        return {"ok": True}
+
+    runtime2 = VoiceIntentRuntime("u1", act=_act2, observe_window=_observe)
+    generation = runtime2.begin_utterance()
+    assert _run(runtime2.update_partial("窗口居中", generation=generation)) is True
+    assert actions2 == [{"action": "move_window", "center": True}]
+    resolution = _run(runtime2.resolve_final("你好"))
+    assert resolution is not None and resolution["reply"] is None
+    assert resolution["metrics"]["status"] == "rolled_back"
+    assert actions2 == [
+        {"action": "move_window", "center": True},
+        {"action": "move_window", "x": 120, "y": 80, "width": 900, "height": 650},
+    ]
+
+
+def test_runtime_window_place_refuses_maximized_or_legacy_window() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    actions: list[dict] = []
+
+    async def _observe_max():
+        return {"window": {"bounds": [0, 0, 1920, 1080], "maximized": True}}
+
+    runtime = VoiceIntentRuntime("u1", act=_act, observe_window=_observe_max)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口靠左", generation=generation)) is False
+    assert actions == []
+
+    async def _observe_legacy():
+        return {"window": {"bounds": [100, 100, 800, 600]}}
+
+    runtime2 = VoiceIntentRuntime("u1", act=_act, observe_window=_observe_legacy)
+    generation = runtime2.begin_utterance()
+    assert _run(runtime2.update_partial("窗口居中", generation=generation)) is False
+    assert actions == []
