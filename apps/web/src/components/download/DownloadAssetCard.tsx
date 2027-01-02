@@ -6,10 +6,9 @@
 
 import { Download, HardDrive, Monitor } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
 import { assetNameFromHref, isSafeAssetName } from '@/lib/desktop-download-leg'
 import { AppleIcon } from '@/lib/downloads'
-import { TapTarget, Card } from '@ihui/ui-react'
+import { Button, Card } from '@ihui/ui-react'
 import {
   formatFileSize,
   type DownloadAsset,
@@ -84,34 +83,33 @@ export function DownloadAssetCard({
         )}
       </div>
       <div className="border-t border-line-divider p-3 sm:px-4">
-        <TapTarget asChild><a
-          href={legHref}
-          target={isExternal ? '_blank' : undefined}
-          rel={isExternal ? 'noopener noreferrer' : undefined}
-          onClick={(e) => {
-            trackDownload(platform, 'detail_page', asset.href)
-            if (!isExternal) return
-            // 与侧栏下载栏同一口径(2026-12-30):桌面壳主窗会拦掉 target=_blank/window.open,
-            // 浏览器里给附件开新标签页只会留下空白页。桌面端改走系统默认浏览器;
-            // 安卓安装包在浏览器里同页发起下载(附件响应不会离开当前页)。
-            if (isTauri()) {
-              e.preventDefault()
-              void openExternalUrl(new URL(legHref, window.location.origin).toString())
-              return
-            }
-            if (platform === 'android-apk') {
-              e.preventDefault()
-              window.location.assign(legHref)
-            }
-          }}
-          className={cn(
-            'inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-md bg-cta px-4 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-          )}
-        >
-          <Download className="h-4 w-4" aria-hidden="true" />
-          <span>{t('downloadNow')}</span>
-          <span className="sr-only">— {label}</span>
-        </a></TapTarget>
+        <Button asChild variant="default" size="lg" className="w-full shrink-0 gap-1.5 text-body shadow-none">
+          <a
+            href={legHref}
+            target={isExternal ? '_blank' : undefined}
+            rel={isExternal ? 'noopener noreferrer' : undefined}
+            onClick={(e) => {
+              trackDownload(platform, 'detail_page', asset.href)
+              if (!isExternal) return
+              // 与侧栏下载栏同一口径(2026-12-30):桌面壳主窗会拦掉 target=_blank/window.open,
+              // 浏览器里给附件开新标签页只会留下空白页。桌面端改走系统默认浏览器;
+              // 安卓安装包在浏览器里同页发起下载(附件响应不会离开当前页)。
+              if (isTauri()) {
+                e.preventDefault()
+                void openExternalUrl(new URL(legHref, window.location.origin).toString())
+                return
+              }
+              if (platform === 'android-apk') {
+                e.preventDefault()
+                window.location.assign(legHref)
+              }
+            }}
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>{t('downloadNow')}</span>
+            <span className="sr-only">— {label}</span>
+          </a>
+        </Button>
       </div>
     </Card>
   )

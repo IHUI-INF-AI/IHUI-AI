@@ -942,16 +942,17 @@ function MarketPluginCard({
               <span>{invokeLabel}</span>
             </Button>
           ) : (
-            <TapTarget asChild><a
-              href={plugin.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onRecordClick}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+            <Button
+              asChild
+              variant="default"
+              size="sm"
+              className="shrink-0 gap-1 text-label shadow-none [&>span]:translate-y-[var(--text-vcenter-offset)]"
             >
-              <span>{visitLabel}</span>
-              <ExternalLink className="h-3 w-3" />
-            </a></TapTarget>
+              <a href={plugin.url} target="_blank" rel="noopener noreferrer" onClick={onRecordClick}>
+                <span>{visitLabel}</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </Button>
           )}
         </div>
       </Card>

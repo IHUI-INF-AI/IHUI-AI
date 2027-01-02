@@ -509,14 +509,21 @@ export function SiteFooter({ className }: { className?: string }) {
               - gap-2 + pt-1 */}
           <div className="site-footer-promo space-y-1">
             <h4 className={SECTION_TITLE}>{t('officialPromotion')}</h4>
-            <a
-              href={TELEGRAM_COMMUNITY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="footer-telegram-community"
-              aria-label={t('telegramCommunityTitle')}
-              className="flex items-center justify-between gap-2 rounded-md bg-cta px-2.5 py-1.5 text-cta-foreground transition-opacity hover:opacity-90"
+            <Button
+              asChild
+              variant="default"
+              size="auto"
+              padX="2.5"
+              padY="1.5"
+              className="flex w-full items-center justify-between gap-2 shadow-none hover:bg-cta hover:opacity-90"
             >
+              <a
+                href={TELEGRAM_COMMUNITY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="footer-telegram-community"
+                aria-label={t('telegramCommunityTitle')}
+              >
               <span className="flex min-w-0 items-center gap-2">
                 <Image
                   src="/footer/tuiguangpingtai/telegram-72.png"
@@ -535,8 +542,9 @@ export function SiteFooter({ className }: { className?: string }) {
                   </span>
                 </span>
               </span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
-            </a>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+              </a>
+            </Button>
             <div className="flex flex-wrap gap-1">
               {PROMOTIONS.map((p) => (
                 <PlatformIcon

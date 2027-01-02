@@ -23,7 +23,7 @@ import {
   extractMasterAgentLinks,
   type MasterAgentLinkToolCall,
 } from '@ihui/shared/master/attachments'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 export { extractMasterAgentLinks }
 type AgentLinkToolCall = MasterAgentLinkToolCall
@@ -43,25 +43,31 @@ function MasterAgentLinksImpl({ toolCalls }: { toolCalls?: readonly AgentLinkToo
       {links.map((link) => {
         const label = link.displayName || t('fallbackAgentName')
         return (
-          <TapTarget asChild key={link.id}><a
+          <Button
+            asChild
             key={link.id}
-            href={`/master?talk=${encodeURIComponent(link.id)}`}
-            data-testid="master-agent-link"
-            data-agent-id={link.id}
-            data-tooltip={t('talkWithAgent', { name: label })}
-            onClick={(event) => {
-              if (!onMasterPage()) return
-              // 在驾驶舱里就地叫起单聊抽屉，不整页刷新；其余页面走既有 ?talk= 直达入口。
-              event.preventDefault()
-              window.dispatchEvent(
-                new CustomEvent('master:talk-definition', { detail: { id: link.id } }),
-              )
-            }}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            variant="ghost"
+            size="xs"
+            className="gap-1 text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-            <span>{label}</span>
-          </a></TapTarget>
+            <a
+              href={`/master?talk=${encodeURIComponent(link.id)}`}
+              data-testid="master-agent-link"
+              data-agent-id={link.id}
+              data-tooltip={t('talkWithAgent', { name: label })}
+              onClick={(event) => {
+                if (!onMasterPage()) return
+                // 在驾驶舱里就地叫起单聊抽屉，不整页刷新；其余页面走既有 ?talk= 直达入口。
+                event.preventDefault()
+                window.dispatchEvent(
+                  new CustomEvent('master:talk-definition', { detail: { id: link.id } }),
+                )
+              }}
+            >
+              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>{label}</span>
+            </a>
+          </Button>
         )
       })}
     </div>
