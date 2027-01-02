@@ -216,6 +216,28 @@ vi.mock('@ihui/ui-react', () => {
       )
     }
   return {
+    Loading: () => <span data-testid="loading-indicator" />,
+    StatusPill: Passthrough('status-pill'),
+    TapTarget: ({ children }: React.PropsWithChildren<Record<string, unknown>>) => <>{children}</>,
+    useEscStackId: () => 'test-esc-stack',
+    mergeEscStackRef: () => () => undefined,
+    guardEscKeyDown: () => undefined,
+    useWorkspacePopperBoundary: () => null,
+    Checkbox: ({
+      checked,
+      onCheckedChange,
+      ...rest
+    }: {
+      checked?: boolean
+      onCheckedChange?: (v: boolean) => void
+    } & Record<string, unknown>) => (
+      <input
+        type="checkbox"
+        checked={checked ?? false}
+        onChange={(e) => onCheckedChange?.(e.target.checked)}
+        {...rest}
+      />
+    ),
     Button: ({ children, ...rest }: React.PropsWithChildren<Record<string, unknown>>) => (
       <button {...rest}>{children}</button>
     ),
