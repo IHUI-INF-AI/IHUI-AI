@@ -1,0 +1,114 @@
+// @vitest-environment jsdom
+import JSZip from 'jszip'
+import * as XLSX from 'xlsx'
+import { describe, expect, it } from 'vitest'
+import { patchSheetJsWorkbook } from '../spreadsheet-workbook'
+
+const ODS_CONTENT = `<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2">
+<office:automatic-styles>
+<style:style style:name="co1" style:family="table-column"><style:table-column-properties fo:break-before="auto" style:column-width="2.5cm"/></style:style>
+<style:style style:name="ro1" style:family="table-row"><style:table-row-properties style:row-height="0.6cm"/></style:style>
+<style:style style:name="ce1" style:family="table-cell" style:parent-style-name="Default"><style:table-cell-properties fo:background-color="#ffff00"/><style:text-properties fo:font-weight="bold" fo:color="#ff0000" fo:font-size="14pt"/></style:style>
+<style:style style:name="ce2" style:family="table-cell" style:parent-style-name="Default"><style:text-properties fo:font-style="italic"/></style:style>
+</office:automatic-styles>
+<office:body><office:spreadsheet><table:table table:name="数据">
+<table:table-column table:style-name="co1"/>
+<table:table-row table:style-name="ro1"><table:table-cell table:style-name="ce1" office:value-type="string"><text:p>姓名</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>分数</text:p></table:table-cell></table:table-row>
+<table:table-row table:style-name="ro1"><table:table-cell office:value-type="string"><text:p>张三</text:p></table:table-cell><table:table-cell table:style-name="ce2" office:value-type="float" office:value="0.86"><text:p>0.86</text:p></table:table-cell></table:table-row>
+</table:table></office:spreadsheet></office:body></office:document-content>`
+
+async function makeStyledOds(): Promise<Uint8Array> {
+  const zip = new JSZip()
+  zip.file('mimetype', 'application/vnd.oasis.opendocument.spreadsheet', { compression: 'STORE' })
+  zip.file('content.xml', ODS_CONTENT)
+  zip.file(
+    'styles.xml',
+    `<?xml version="1.0" encoding="UTF-8"?><office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2"><office:styles><style:default-style style:family="table-cell"><style:text-properties style:font-name="Arial"/></style:default-style></office:styles></office:document-styles>`,
+  )
+  zip.file(
+    'META-INF/manifest.xml',
+    `<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.spreadsheet"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/></manifest:manifest>`,
+  )
+  return zip.generateAsync({ type: 'uint8array' })
+}
+
+async function readOdsContent(bytes: Uint8Array): Promise<string> {
+  const zip = await JSZip.loadAsync(bytes)
+  return zip.file('content.xml')!.async('string')
+}
+
+describe('ods/xls 写回样式保留', () => {
+  it('ODS 编辑单元格后原地保留原样式定义、样式引用、列宽行高与数字格式', async () => {
+    const original = await makeStyledOds()
+    const output = await patchSheetJsWorkbook(original, 'ods', {
+      structure: { rename: [{ from: '数据', to: '汇总' }], add: ['新表'], delete: [] },
+      cells: [
+        { sheet: '汇总', ref: 'A1', input: { kind: 'string', value: '名称' } },
+        { sheet: '汇总', ref: 'B2', input: { kind: 'number', value: 0.5 } },
+        { sheet: '汇总', ref: 'A2', input: { kind: 'string', value: '王五' } },
+        { sheet: '汇总', ref: 'C2', input: { kind: 'string', value: '新增列' } },
+      ],
+      merges: [],
+    })
+    expect(output).not.toBeNull()
+    const content = await readOdsContent(output!)
+    // 自动样式定义（粗体红字黄底、斜体、列宽、行高）原样保留
+    expect(content).toContain('style:name="ce1"')
+    expect(content).toContain('fo:font-weight="bold"')
+    expect(content).toContain('style:name="ce2"')
+    expect(content).toContain('style:name="co1"')
+    expect(content).toContain('style:name="ro1"')
+    // 被编辑的有样式单元格保留 style-name 引用
+    expect(content).toMatch(/<table:table-cell[^>]*table:style-name="ce1"[^>]*office:value-type="string"[^>]*>.*?名称/s)
+    expect(content).toMatch(/<table:table-cell[^>]*table:style-name="ce2"[^>]*office:value-type="float"[^>]*office:value="0.5"/s)
+    expect(content).toContain('table:style-name="ro1"')
+    expect(content).toContain('table:style-name="co1"')
+    // 工作表重命名与新增
+    expect(content).toContain('table:name="汇总"')
+    expect(content).toContain('table:name="新表"')
+    // 数据内容正确
+    const book = XLSX.read(output!, { type: 'array', cellDates: true })
+    expect(book.SheetNames).toEqual(['汇总', '新表'])
+    const sheet = book.Sheets['汇总']
+    expect(sheet['A1']?.v).toBe('名称')
+    expect(sheet['B2']?.v).toBe(0.5)
+    expect(sheet['A2']?.v).toBe('王五')
+    expect(sheet['C2']?.v).toBe('新增列')
+  })
+
+  it('ODS 公式编辑退回 SheetJS 全量重写（数据正确，样式不保留的边界）', async () => {
+    const original = await makeStyledOds()
+    const output = await patchSheetJsWorkbook(original, 'ods', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [{ sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=B2*2' } }],
+      merges: [],
+    })
+    expect(output).not.toBeNull()
+    const book = XLSX.read(output!, { type: 'array', cellDates: true })
+    expect(book.Sheets['数据']?.['C2']?.f).toBe('B2*2')
+    const content = await readOdsContent(output!)
+    // 边界说明：SheetJS 社区版全量重写不写出原自动样式定义，原字体/颜色/填充样式不保留
+    expect(content).not.toContain('#ff0000')
+    expect(content).not.toContain('fo:font-weight="bold"')
+  })
+
+  it('xls 写回保留编辑与未编辑单元格的数字格式（字体/填充等样式为 SheetJS 社区版边界）', async () => {
+    const sheet = XLSX.utils.aoa_to_sheet([['姓名', '分数'], ['张三', 0.86], ['李四', 0.42]])
+    sheet['B2']!.z = '0.00%'
+    sheet['B3']!.z = '0.00%'
+    const book = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(book, sheet, '数据')
+    const original = new Uint8Array(XLSX.write(book, { type: 'array', bookType: 'biff8' }) as ArrayBuffer)
+    const output = await patchSheetJsWorkbook(original, 'xls', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [{ sheet: '数据', ref: 'B2', input: { kind: 'number', value: 0.5 } }],
+      merges: [],
+    })
+    expect(output).not.toBeNull()
+    const restored = XLSX.read(output!, { type: 'array', cellStyles: true, cellDates: true })
+    expect(restored.Sheets['数据']?.['B2']?.v).toBe(0.5)
+    expect(restored.Sheets['数据']?.['B2']?.z).toBe('0.00%')
+    expect(restored.Sheets['数据']?.['B3']?.z).toBe('0.00%')
+  })
+})

@@ -1,0 +1,250 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * ODS 样式保真写回（2027-01-02）。
+ *
+ * 复用现有编辑面板 → patchSheetJsWorkbook 写回通道，不新建第二套编辑器或模型：
+ * 直接在原 ODS 的 content.xml 上按单元格位置落值，保留原有单元格样式（字体/颜色/填充/边框/
+ * 数字格式）、列宽行高、行列表样式与自动样式定义，避免 SheetJS 社区版整本重写时把 ODS 样式全部清空。
+ *
+ * 边界（命中即返回 null，由调用方回退到 SheetJS 全量重写：数据/结构正确，样式不保留）：
+ *  - 编辑公式单元格（OpenFormula 语法转换不在本通道内实现）；
+ *  - 任何合并单元格改动（payload.merges 非空）或编辑被合并覆盖的单元格；
+ *  - content.xml 无法解析、或目标工作表不存在。
+ * xls（BIFF8）没有可逆的 zip+xml 通道，仍走 SheetJS：数字格式（z）随写回保留，
+ * 字体/填充/边框等样式社区版不写出，已在 xlsx-edit-panel 中对 xls/ods 禁用样式编辑入口。
+ */
+import type { XlsxCellInput } from './xlsx-revision'
+
+const TABLE_NS = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0'
+const OFFICE_NS = 'urn:oasis:names:tc:opendocument:xmlns:office:1.0'
+const TEXT_NS = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0'
+
+interface OdsCellEdit {
+  readonly sheet: string
+  readonly ref: string
+  readonly input: XlsxCellInput
+}
+
+export interface OdsPatchPayload {
+  readonly structure: {
+    readonly rename: ReadonlyArray<{ readonly from: string; readonly to: string }>
+    readonly add: readonly string[]
+    readonly delete: readonly string[]
+  }
+  readonly cells: readonly OdsCellEdit[]
+  readonly merges: ReadonlyArray<{ readonly sheet: string; readonly merges: readonly string[] }>
+}
+
+function parseRowCol(ref: string): { row: number; col: number } | null {
+  const match = /^([A-Z]{1,3})([1-9]\d*)$/.exec(ref.trim().toUpperCase())
+  if (!match) return null
+  let col = 0
+  for (const char of match[1]!) col = col * 26 + (char.charCodeAt(0) - 64)
+  return { row: Number(match[2]) - 1, col: col - 1 }
+}
+
+function repeatedCount(element: Element, attrName: string): number {
+  const raw = element.getAttributeNS(TABLE_NS, attrName)
+  if (!raw) return 1
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 1
+}
+
+/** 把带 table:number-*-repeated 的重复元素在 offset 位置拆成单个，返回该单个元素。 */
+function isolateRepeated(element: Element, attrName: string, repeat: number, offset: number): Element {
+  const parent = element.parentNode
+  if (!parent) return element
+  if (offset > 0) {
+    const before = element.cloneNode(true) as Element
+    before.setAttributeNS(TABLE_NS, `table:${attrName}`, String(offset))
+    parent.insertBefore(before, element)
+  }
+  const tail = repeat - offset - 1
+  if (tail > 0) {
+    const after = element.cloneNode(true) as Element
+    after.setAttributeNS(TABLE_NS, `table:${attrName}`, String(tail))
+    parent.insertBefore(after, element.nextSibling)
+  }
+  element.removeAttributeNS(TABLE_NS, attrName)
+  return element
+}
+
+function ensureRow(table: Element, rowIndex: number, doc: Document): Element | null {
+  let cursor = 0
+  let lastRow: Element | null = null
+  for (const child of Array.from(table.children)) {
+    if (child.localName !== 'table-row') continue
+    lastRow = child
+    const repeat = repeatedCount(child, 'number-rows-repeated')
+    if (rowIndex < cursor + repeat) {
+      return isolateRepeated(child, 'number-rows-repeated', repeat, rowIndex - cursor)
+    }
+    cursor += repeat
+  }
+  if (rowIndex - cursor > 8192) return null
+  const insertBefore = lastRow ? lastRow.nextSibling : null
+  let created: Element | null = null
+  while (cursor <= rowIndex) {
+    const row = doc.createElementNS(TABLE_NS, 'table:table-row')
+    if (insertBefore) table.insertBefore(row, insertBefore)
+    else table.appendChild(row)
+    if (cursor === rowIndex) created = row
+    cursor += 1
+  }
+  return created
+}
+
+function ensureCell(row: Element, colIndex: number, doc: Document, create: boolean): Element | null {
+  let cursor = 0
+  let lastCell: Element | null = null
+  for (const child of Array.from(row.children)) {
+    const local = child.localName
+    if (local !== 'table-cell' && local !== 'covered-table-cell') continue
+    lastCell = child
+    const repeat = repeatedCount(child, 'number-columns-repeated')
+    if (colIndex < cursor + repeat) {
+      const cell = isolateRepeated(child, 'number-columns-repeated', repeat, colIndex - cursor)
+      if (cell.localName === 'covered-table-cell') return null
+      return cell
+    }
+    cursor += repeat
+  }
+  if (!create) return null
+  if (colIndex - cursor > 16384) return null
+  const insertBefore = lastCell ? lastCell.nextSibling : null
+  let created: Element | null = null
+  while (cursor <= colIndex) {
+    const cell = doc.createElementNS(TABLE_NS, 'table:table-cell')
+    if (insertBefore) row.insertBefore(cell, insertBefore)
+    else row.appendChild(cell)
+    if (cursor === colIndex) created = cell
+    cursor += 1
+  }
+  return created
+}
+
+function clearCellValue(cell: Element): void {
+  const attributes: ReadonlyArray<readonly [string, string]> = [
+    [OFFICE_NS, 'value-type'],
+    [OFFICE_NS, 'value'],
+    [OFFICE_NS, 'boolean-value'],
+    [OFFICE_NS, 'date-value'],
+    [OFFICE_NS, 'string-value'],
+    [OFFICE_NS, 'time-value'],
+    [OFFICE_NS, 'currency'],
+    [TABLE_NS, 'formula'],
+  ]
+  for (const [namespace, local] of attributes) cell.removeAttributeNS(namespace, local)
+  while (cell.firstChild) cell.removeChild(cell.firstChild)
+}
+
+function setCellParagraph(cell: Element, doc: Document, text: string): void {
+  const paragraph = doc.createElementNS(TEXT_NS, 'text:p')
+  paragraph.textContent = text
+  cell.appendChild(paragraph)
+}
+
+function applyCellInput(cell: Element, input: XlsxCellInput, doc: Document): boolean {
+  clearCellValue(cell)
+  switch (input.kind) {
+    case 'empty':
+      return true
+    case 'string':
+      cell.setAttributeNS(OFFICE_NS, 'office:value-type', 'string')
+      setCellParagraph(cell, doc, input.value)
+      return true
+    case 'number':
+      if (!Number.isFinite(input.value)) return false
+      cell.setAttributeNS(OFFICE_NS, 'office:value-type', 'float')
+      cell.setAttributeNS(OFFICE_NS, 'office:value', String(input.value))
+      setCellParagraph(cell, doc, String(input.value))
+      return true
+    case 'boolean':
+      cell.setAttributeNS(OFFICE_NS, 'office:value-type', 'boolean')
+      cell.setAttributeNS(OFFICE_NS, 'office:boolean-value', input.value ? 'true' : 'false')
+      setCellParagraph(cell, doc, input.value ? 'TRUE' : 'FALSE')
+      return true
+    default:
+      return false
+  }
+}
+
+export async function patchOdsWorkbookInPlace(
+  bytes: Uint8Array,
+  payload: OdsPatchPayload,
+): Promise<Uint8Array | null> {
+  if (typeof DOMParser === 'undefined' || typeof XMLSerializer === 'undefined') return null
+  if (payload.merges.length > 0) return null
+  if (
+    payload.cells.some(
+      (edit) =>
+        edit.input.kind !== 'empty' &&
+        edit.input.kind !== 'string' &&
+        edit.input.kind !== 'number' &&
+        edit.input.kind !== 'boolean',
+    )
+  ) {
+    return null
+  }
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    const zip = await JSZipImpl.loadAsync(bytes)
+    const contentEntry = zip.file('content.xml')
+    if (!contentEntry) return null
+    const doc = new DOMParser().parseFromString(await contentEntry.async('string'), 'application/xml')
+    if (doc.getElementsByTagName('parsererror').length > 0) return null
+    const spreadsheet = doc.getElementsByTagNameNS(OFFICE_NS, 'spreadsheet')[0]
+    if (!spreadsheet) return null
+    const tables = (): Element[] =>
+      Array.from(spreadsheet.children).filter(
+        (child) => child.localName === 'table' && child.namespaceURI === TABLE_NS,
+      )
+    const tableByName = (name: string): Element | undefined =>
+      tables().find((table) => table.getAttributeNS(TABLE_NS, 'name') === name)
+
+    for (const name of payload.structure.delete) {
+      const table = tableByName(name)
+      if (table) spreadsheet.removeChild(table)
+    }
+    for (const rename of payload.structure.rename) {
+      const table = tableByName(rename.from)
+      if (table) table.setAttributeNS(TABLE_NS, 'table:name', rename.to)
+    }
+    for (const name of payload.structure.add) {
+      if (tableByName(name)) continue
+      const table = doc.createElementNS(TABLE_NS, 'table:table')
+      table.setAttributeNS(TABLE_NS, 'table:name', name)
+      const column = doc.createElementNS(TABLE_NS, 'table:table-column')
+      column.setAttributeNS(TABLE_NS, 'table:number-columns-repeated', '1')
+      table.appendChild(column)
+      const row = doc.createElementNS(TABLE_NS, 'table:table-row')
+      row.appendChild(doc.createElementNS(TABLE_NS, 'table:table-cell'))
+      table.appendChild(row)
+      spreadsheet.appendChild(table)
+    }
+
+    for (const edit of payload.cells) {
+      const table = tableByName(edit.sheet)
+      const position = parseRowCol(edit.ref)
+      if (!table || !position) return null
+      const row = ensureRow(table, position.row, doc)
+      if (!row) return null
+      const cell = ensureCell(row, position.col, doc, edit.input.kind !== 'empty')
+      if (!cell) {
+        if (edit.input.kind === 'empty') continue
+        return null
+      }
+      if (!applyCellInput(cell, edit.input, doc)) return null
+    }
+
+    zip.file('content.xml', new XMLSerializer().serializeToString(doc))
+    const mimeEntry = zip.file('mimetype')
+    if (mimeEntry) zip.file('mimetype', await mimeEntry.async('string'), { compression: 'STORE' })
+    return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+  } catch {
+    return null
+  }
+}
