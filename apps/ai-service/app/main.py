@@ -1150,7 +1150,7 @@ async def lifespan(app: FastAPI) -> Any:
     # 启动时从独立状态会话把尚未写回结论的告警重新排队，避免告警静默无处置结果。
     if os.environ.get("IHUI_DISABLE_BACKGROUND_SERVICES") != "1":
         async def _drain_pending_alert_forwards_once() -> bool:
-            """扫描持久待补转交队列，调用转交脚本把超过 1 小时重试窗口的告警补交给总管。"""
+            """扫描持久待补转交队列，调用转交脚本补交短重试失败或中途被重启打断的告警。"""
             import shutil
             from pathlib import Path
 
@@ -1171,6 +1171,9 @@ async def lifespan(app: FastAPI) -> Any:
                             break
                 script = repo_root / "scripts" / "forward-alert-to-master.mjs"
                 if not node or not script.is_file():
+                    logger.warning(
+                        "[master-alert-forward] 存在待补转交告警但找不到 node 或转交脚本，暂不扫描"
+                    )
                     return False
                 proc = await asyncio.create_subprocess_exec(
                     node,
@@ -1181,12 +1184,16 @@ async def lifespan(app: FastAPI) -> Any:
                     stderr=asyncio.subprocess.DEVNULL,
                 )
                 try:
-                    await asyncio.wait_for(proc.wait(), timeout=120)
+                    rc = await asyncio.wait_for(proc.wait(), timeout=240)
                 except TimeoutError:
                     try:
                         proc.kill()
                     except Exception:  # noqa: BLE001
                         pass
+                    logger.warning("[master-alert-forward] 补转交扫描超时，本轮中止，下一轮继续")
+                    return False
+                if rc != 0:
+                    logger.warning("[master-alert-forward] 补转交脚本退出码 %s，下一轮继续", rc)
                     return False
                 return True
             except Exception as exc:  # noqa: BLE001 -- 补转交扫描失败不能拖垮主循环
