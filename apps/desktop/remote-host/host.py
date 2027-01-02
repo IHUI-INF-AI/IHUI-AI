@@ -686,6 +686,38 @@ def effective_encode_width(
     return raw_width
 
 
+def effective_view_encode_width(
+    req_width: int | None,
+    view_height: int | None,
+    screen_width: int | None,
+    screen_height: int | None,
+    max_width_cap: int | None = None,
+    default_width: int | None = None,
+) -> int:
+    """按控制端实际显示高度收紧编码宽度，避免手机小屏白白编解码 1080p 再缩回 720p。
+
+    2027-01-02 真机实测：手机横屏全屏远控画面实际只有 1280x720，被控端却仍按 1920x1080
+    编码，手机解码后再缩到 1280x720 显示——多出 2.25 倍像素的缩放、编码、解码和 Surface
+    缩放开销。控制端在 start 里带上自己可见画面高度 viewHeight 后，按被控屏宽高比换算
+    刚好覆盖该高度的编码宽度（1280x720 手机屏 → 1280x720 编解码），端到端再省几毫秒；
+    未带 viewHeight 的旧客户端、竖向小窗或关闭宽度封顶时保持原逻辑不变。
+    """
+    base = effective_encode_width(req_width, max_width_cap, default_width)
+    if base <= 0:
+        return base
+    try:
+        vh = int(view_height or 0)
+        sw = int(screen_width or 0)
+        sh = int(screen_height or 0)
+    except (TypeError, ValueError):
+        return base
+    if vh <= 0 or sw <= 0 or sh <= 0:
+        return base
+    want = int(round(vh * sw / sh)) & ~1
+    want = max(320, want)
+    return min(base, want)
+
+
 def pipeline_screen_ok(pipe: object, monitor: int) -> bool:
     """复用已有采集管线前，确认它抓的尺寸还是当前屏幕尺寸。"""
     width = int(getattr(pipe, "width", 0) or 0)
@@ -5610,8 +5642,11 @@ async def run(
                 req_bitrate = float(spec.get("bitrate") or bitrate_mbps)
                 req_width = spec.get("width")
                 req_width = int(req_width) if req_width is not None else None
-                width_effective = effective_encode_width(req_width)
                 req_monitor = max(0, int(spec.get("monitor") or 0))
+                screen_w, screen_h = current_monitor_size(req_monitor)
+                width_effective = effective_view_encode_width(
+                    req_width, spec.get("view_height"), screen_w, screen_h
+                )
                 direct_active = bool(spec.get("direct")) and p2p.connected
                 direct_high = pipeline_direct_cap_active(direct_active, req_bitrate)
                 newp = (
@@ -6302,6 +6337,11 @@ async def run(
                 want_fmp4 = str(event.get("transport") or "") == "fmp4"
                 req_width = event.get("width")
                 req_width = int(req_width) if req_width is not None else None
+                req_view_height = event.get("viewHeight")
+                try:
+                    req_view_height = int(req_view_height) if req_view_height is not None else None
+                except (TypeError, ValueError):
+                    req_view_height = None
                 req_monitor = max(0, int(event.get("monitor") or 0))
                 active_input_monitor["index"] = req_monitor
                 # 光标模式由被控端能力决定：本机有真实系统鼠标时必须由被控端叠真实光标，
@@ -6324,11 +6364,15 @@ async def run(
                 # 就会无意义拆掉正在 60 帧推流的管线，画面卡顿甚至触发 DXGI 重建超时。
                 direct_high = pipeline_direct_cap_active(direct_active, req_bitrate)
                 req_bitrate = clamp_relay_request_bitrate(req_bitrate, direct_active)
-                width_effective = effective_encode_width(req_width)
+                screen_w, screen_h = current_monitor_size(req_monitor)
+                width_effective = effective_view_encode_width(
+                    req_width, req_view_height, screen_w, screen_h
+                )
                 last_start_spec = {
                     "fps": req_fps,
                     "bitrate": req_bitrate,
                     "width": req_width,
+                    "view_height": req_view_height,
                     "monitor": req_monitor,
                     "want_fmp4": want_fmp4,
                     "client_cursor": want_client_cursor,
