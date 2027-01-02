@@ -1387,5 +1387,31 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     expect(xml).toContain('<w:gridSpan w:val="2"/>')
   })
 
+
+  it('可将新建空白表格加入待保存并在保存时写入文末', async () => {
+    const bytes = await makeDocx(['第一段'])
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="新建表格.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+    await screen.findByTestId('doc-edit-new-table-insert')
+    fireEvent.change(screen.getByTestId('doc-edit-new-table-rows'), { target: { value: '3' } })
+    fireEvent.change(screen.getByTestId('doc-edit-new-table-cols'), { target: { value: '2' } })
+    fireEvent.click(screen.getByTestId('doc-edit-new-table-insert'))
+    expect(screen.getByTestId('doc-edit-new-table-pending').textContent).toContain('3')
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const zip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect((xml.match(/<w:tbl>/g) ?? []).length).toBe(1)
+    expect((xml.match(/<w:tr>/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:tc>/g) ?? []).length).toBe(6)
+  })
+
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
