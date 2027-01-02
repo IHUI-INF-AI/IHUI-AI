@@ -48,13 +48,23 @@ const SNAPSHOT_FILE =
 const STALE_AFTER_MS = 20 * 60 * 1000
 const WALLBOARD_NETWORK = { network: { allowExternal: true } }
 
-const CATEGORIES = new Set(['miniapp', 'android', 'harmony', 'ios'])
+const CATEGORIES = new Set([
+  'miniapp',
+  'android',
+  'harmony',
+  'ios',
+  'desktop',
+  'service',
+  'extension',
+  'cli',
+  'sdk',
+])
 const STATUSES = new Set(['online', 'reviewing', 'rejected', 'blocked', 'not_submitted', 'unknown'])
 const SOURCES = new Set(['live', 'snapshot', 'manual', 'unjudged'])
 
 export interface AppReleaseChannel {
   id: string
-  category: 'miniapp' | 'android' | 'harmony' | 'ios'
+  category: 'miniapp' | 'android' | 'harmony' | 'ios' | 'desktop' | 'service' | 'extension' | 'cli' | 'sdk'
   name: string
   version: string | null
   status: 'online' | 'reviewing' | 'rejected' | 'blocked' | 'not_submitted' | 'unknown'

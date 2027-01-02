@@ -8226,8 +8226,9 @@ pub(crate) fn schedule_cold_shell_main_attach_deferred(
                     startup_trace("cold-shell-main-webview-attach-deferred-start");
                     match attach_cold_shell_main_webview(&handle_main) {
                         Ok(()) => {
+                            startup_trace("cold-shell-main-webview-attach-deferred-done");
                             log::info!(
-                                "[cold-boot] 两段式主窗第二段延后挂载完成(等外链页就绪后)"
+                                "[cold-boot] 两段式主窗第二段延后挂载完成(停靠页优先)"
                             );
                             complete_cold_shell_boot("open-link-ready-deferred");
                         }
@@ -8287,15 +8288,20 @@ pub(crate) fn finish_cold_external_boot(app: &tauri::AppHandle, reason: &str) {
         startup_trace("hidden-broker-keep-light");
         return;
     }
-    if !COLD_EXTERNAL_BOOT_ACTIVE.swap(false, std::sync::atomic::Ordering::SeqCst) {
+    if !COLD_EXTERNAL_BOOT_ACTIVE.load(std::sync::atomic::Ordering::SeqCst) {
         return;
     }
-    let Some(home) = COLD_BOOT_HOME_URL.get().cloned() else {
+    // 2027-01-02(1.51.5 停靠页优先):停靠页先建、主界面由 schedule_cold_shell_main_attach_deferred
+    // 排程挂载期间，绝不能在这里提前清引导标志并打「转首页」日志——那会留下误报的
+    // cold-boot-home-navigate，且让随后真正挂载时缺 cold-shell-home-loading 记录。
+    // 独占挂载权仍在时安静等待，由延后挂载成功分支调用 complete_cold_shell_boot 收尾。
+    if cold_shell_plain_main_active()
+        && !COLD_SHELL_MAIN_ATTACHED.load(std::sync::atomic::Ordering::SeqCst)
+        && COLD_SHELL_ATTACH_OWNED.load(std::sync::atomic::Ordering::SeqCst)
+    {
+        startup_trace("cold-boot-finish-deferred-attach-pending");
         return;
-    };
-    let Ok(home_url) = tauri::Url::parse(&home) else {
-        return;
-    };
+    }
     // 两段式主窗子 webview 已挂载时，它创建时就是把线上首页作为初始 URL 直接加载的；
     // 这里只清引导标志，绝不再 navigate 一次把已加载好的首页整页重载成空白。
     if cold_shell_plain_main_active()
@@ -8305,6 +8311,15 @@ pub(crate) fn finish_cold_external_boot(app: &tauri::AppHandle, reason: &str) {
         startup_trace("cold-boot-finish-skip-renavigate-main-attached");
         return;
     }
+    if !COLD_EXTERNAL_BOOT_ACTIVE.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    let Some(home) = COLD_BOOT_HOME_URL.get().cloned() else {
+        return;
+    };
+    let Ok(home_url) = tauri::Url::parse(&home) else {
+        return;
+    };
     startup_trace("cold-boot-home-navigate");
     log::info!("[cold-boot] 停靠页已开始加载({reason}) ⇒ 主窗从本地引导页转入线上首页 {home}");
     if let Some(win) = app.get_webview_window("main") {
@@ -8322,7 +8337,10 @@ pub(crate) fn finish_cold_external_boot(app: &tauri::AppHandle, reason: &str) {
             startup_trace("cold-boot-finish-skip-main-attach");
         } else {
             match attach_cold_shell_main_webview(app) {
-                Ok(()) => log::info!("[cold-boot] 两段式兜底补挂主窗子 webview 成功({reason})"),
+                Ok(()) => {
+                    complete_cold_shell_boot(&format!("two-phase-fallback-{reason}"));
+                    log::info!("[cold-boot] 两段式兜底补挂主窗子 webview 成功({reason})");
+                }
                 Err(e) => log::warn!("[cold-boot] 两段式兜底补挂主窗子 webview 失败: {e}"),
             }
         }
@@ -8423,9 +8441,15 @@ pub(crate) fn cold_main_preattach_for_dock(app: &tauri::AppHandle) {
     {
         return;
     }
+    // 2027-01-02(1.51.5 外链冷启动再压·停靠页优先):1.51.4 默认在这里先挂主界面，
+    // 两套 WebView2 控制器（各约 400ms 主线程同步创建）串行排队，停靠外链页要等
+    // 主界面挂完+宿位建完才真正开始导航，实测真实页面交接 4.5s。改为默认先建停靠页，
+    // open_link 返回后立刻（0ms 延迟）再挂主界面：停靠页导航提前约 0.7s 起跑，同机
+    // 对比真实页面交接从 ~4.5s 压到 ~2.4s；主界面仍以线上首页为初始 URL，只加载一次。
+    // 需要回退旧顺序时显式设 IHUI_COLD_MAIN_FIRST=1。
     let main_first = std::env::var("IHUI_COLD_MAIN_FIRST")
-        .map(|v| v != "0")
-        .unwrap_or(true);
+        .map(|v| v == "1")
+        .unwrap_or(false);
     if !main_first {
         return;
     }

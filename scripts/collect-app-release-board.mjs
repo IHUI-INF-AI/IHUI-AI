@@ -1069,6 +1069,293 @@ async function collectKuaishouMiniapp(sessions) {
   }
 }
 
+/* --------------------------- 桌面端/服务/开发者发布轨道 --------------------------- */
+
+const PUBLIC_SITE_URL = (process.env.IHUI_PUBLIC_SITE_URL || 'https://www.aizhs.top').replace(/\/+$/, '')
+const PUBLIC_API_URL = (process.env.IHUI_PUBLIC_API_URL || 'https://api.aizhs.top').replace(/\/+$/, '')
+const PUBLIC_AI_URL = (process.env.IHUI_PUBLIC_AI_URL || 'https://ai.aizhs.top').replace(/\/+$/, '')
+const GITHUB_API_REPO = 'IHUI-INF-AI/IHUI-AI'
+const GITHUB_HEADERS = { 'user-agent': 'ihui-release-board', accept: 'application/vnd.github+json' }
+
+async function collectDesktop() {
+  const base = { id: 'desktop', category: 'desktop', name: '桌面端（自动更新源）' }
+  try {
+    const r = await fetchWithTimeout(
+      `${PUBLIC_SITE_URL}/desktop-feed.json`,
+      { headers: { accept: 'application/json', 'cache-control': 'no-cache' } },
+      20000,
+    )
+    if (!r.ok) return unjudged(base, `桌面端更新源返回 HTTP ${r.status}`)
+    const j = await r.json()
+    const version = String(j?.version || '').trim()
+    if (!/^\d+\.\d+\.\d+/.test(version)) return unjudged(base, '桌面端更新源未返回合法版本号')
+    const schema = j?.schema ? `schema=${j.schema}` : '旧版结构'
+    const channel = j?.channel ? ` · 渠道 ${j.channel}` : ''
+    return makeChannel({
+      ...base,
+      version,
+      status: 'online',
+      detail: `桌面端自动更新源已发布 v${version}（${schema}${channel}）`,
+    })
+  } catch (e) {
+    return unjudged(base, `桌面端更新源请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectPublicWeb() {
+  const base = { id: 'web', category: 'service', name: '网页版（生产站点）' }
+  try {
+    const r = await fetchWithTimeout(
+      `${PUBLIC_SITE_URL}/`,
+      { headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0 ihui-release-board' } },
+      20000,
+    )
+    if (!r.ok) return unjudged(base, `生产站点返回 HTTP ${r.status}`)
+    const html = await r.text()
+    if (!/<html[\s>]/i.test(html)) return unjudged(base, '生产站点返回内容不是网页')
+    return makeChannel({
+      ...base,
+      version: null,
+      status: 'online',
+      detail: '生产站点首页 HTTP 200 可访问；构建版本未通过公开接口暴露，不猜测',
+    })
+  } catch (e) {
+    return unjudged(base, `生产站点请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectPublicApi() {
+  const base = { id: 'api', category: 'service', name: '接口服务（API）' }
+  try {
+    const r = await fetchWithTimeout(
+      `${PUBLIC_API_URL}/api/health/ready`,
+      { headers: { accept: 'application/json' } },
+      20000,
+    )
+    const j = await r.json().catch(() => null)
+    if (!r.ok) return unjudged(base, `接口健康检查返回 HTTP ${r.status}`)
+    const checks = j?.checks && typeof j.checks === 'object' ? j.checks : {}
+    const bad = Object.entries(checks)
+      .filter(([, v]) => v && typeof v === 'object' && v.status && v.status !== 'ok')
+      .map(([k]) => k)
+    if (j?.status !== 'ready' || bad.length) {
+      return unjudged(
+        base,
+        `接口健康检查未就绪（status=${j?.status ?? '—'}${bad.length ? ` · 异常项 ${bad.join('/')}` : ''}）`,
+      )
+    }
+    return makeChannel({
+      ...base,
+      version: null,
+      status: 'online',
+      detail: `健康检查 ready：${Object.keys(checks).join('/') || '基础检查'} 均正常；版本号未通过公开接口暴露`,
+    })
+  } catch (e) {
+    return unjudged(base, `接口健康检查请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectPublicAi() {
+  const base = { id: 'ai-service', category: 'service', name: 'AI 服务' }
+  try {
+    const r = await fetchWithTimeout(
+      `${PUBLIC_AI_URL}/health`,
+      { headers: { accept: 'application/json' } },
+      20000,
+    )
+    const j = await r.json().catch(() => null)
+    if (!r.ok) return unjudged(base, `AI 服务健康检查返回 HTTP ${r.status}`)
+    if (j && j.status && j.status !== 'ok') {
+      return unjudged(base, `AI 服务健康检查异常（status=${j.status}）`)
+    }
+    return makeChannel({
+      ...base,
+      version: null,
+      status: 'online',
+      detail: `健康检查 HTTP 200${j?.service ? `（${j.service}）` : ''}；版本号未通过公开接口暴露`,
+    })
+  } catch (e) {
+    return unjudged(base, `AI 服务健康检查请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectExtension() {
+  const base = { id: 'extension', category: 'extension', name: '浏览器扩展（Chrome Web Store）' }
+  return unjudged(base, 'Chrome Web Store 仅提供后台上传，未接入发布凭据与实时回读接口，不猜测是否已上架')
+}
+
+async function collectCli() {
+  const base = { id: 'cli', category: 'cli', name: '命令行工具 CLI（npm + 二进制）' }
+  try {
+    const r = await fetchWithTimeout(
+      'https://registry.npmjs.org/ihui-cli/latest',
+      { headers: { accept: 'application/json', 'user-agent': 'ihui-release-board' } },
+      20000,
+    )
+    if (r.status === 404) {
+      return makeChannel({ ...base, version: null, status: 'blocked', detail: 'npm 尚未发布 ihui-cli（registry 返回 404）' })
+    }
+    if (!r.ok) return unjudged(base, `npm registry 返回 HTTP ${r.status}`)
+    const j = await r.json()
+    const version = String(j?.version || '').trim()
+    if (!version) return unjudged(base, 'npm registry 未返回版本号')
+    let ghNote = ''
+    try {
+      const gr = await fetchWithTimeout(
+        `https://api.github.com/repos/${GITHUB_API_REPO}/releases/tags/cli-v${version}`,
+        { headers: GITHUB_HEADERS },
+        15000,
+      )
+      if (gr.ok) {
+        const g = await gr.json()
+        const count = Array.isArray(g?.assets) ? g.assets.length : 0
+        ghNote = ` · GitHub Release cli-v${version} 资产 ${count} 个`
+      } else if (gr.status === 404) {
+        ghNote = ' · GitHub Release 未找到对应标签'
+      } else {
+        ghNote = ` · GitHub Release 查询 HTTP ${gr.status}`
+      }
+    } catch {
+      ghNote = ' · GitHub 二进制未判定'
+    }
+    return makeChannel({ ...base, version, status: 'online', detail: `npm 最新 v${version}${ghNote}` })
+  } catch (e) {
+    return unjudged(base, `npm registry 请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectSdkNpm() {
+  const base = { id: 'sdk-npm', category: 'sdk', name: 'TS SDK（npm）' }
+  try {
+    const r = await fetchWithTimeout(
+      'https://registry.npmjs.org/@ihui-ai%2Fsdk/latest',
+      { headers: { accept: 'application/json', 'user-agent': 'ihui-release-board' } },
+      20000,
+    )
+    if (r.status === 404) {
+      return makeChannel({ ...base, version: null, status: 'blocked', detail: '尚未发布（npm registry 返回 404）' })
+    }
+    if (!r.ok) return unjudged(base, `npm registry 返回 HTTP ${r.status}`)
+    const j = await r.json()
+    const version = String(j?.version || '').trim()
+    if (!version) return unjudged(base, 'npm registry 未返回版本号')
+    return makeChannel({ ...base, version, status: 'online', detail: `npm 最新 v${version}` })
+  } catch (e) {
+    return unjudged(base, `npm registry 请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectSdkGo() {
+  const base = { id: 'sdk-go', category: 'sdk', name: 'Go SDK' }
+  try {
+    const r = await fetchWithTimeout(
+      `https://api.github.com/repos/${GITHUB_API_REPO}/git/matching-refs/tags/packages%2Fsdk%2Fgo%2Fv`,
+      { headers: GITHUB_HEADERS },
+      15000,
+    )
+    if (!r.ok) return unjudged(base, `GitHub 标签接口返回 HTTP ${r.status}`)
+    const refs = await r.json()
+    if (!Array.isArray(refs) || refs.length === 0) {
+      return makeChannel({
+        ...base,
+        version: null,
+        status: 'blocked',
+        detail: '尚未发布：公开仓库未发现 packages/sdk/go/v* 标签',
+      })
+    }
+    const tags = refs.map((x) => String(x?.ref || '')).filter(Boolean)
+    const last = tags[tags.length - 1] || ''
+    const m = last.match(/packages\/sdk\/go\/v(\d+\.\d+\.\d+[^\s]*)$/)
+    return makeChannel({
+      ...base,
+      version: m ? m[1] : null,
+      status: 'online',
+      detail: `Go 模块标签已发布：${last.replace('refs/tags/', '')}`,
+    })
+  } catch (e) {
+    return unjudged(base, `GitHub 标签接口请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectSdkPypi() {
+  const base = { id: 'sdk-pypi', category: 'sdk', name: 'Python SDK（PyPI）' }
+  try {
+    const r = await fetchWithTimeout(
+      'https://pypi.org/pypi/ihui-ai/json',
+      { headers: { accept: 'application/json', 'user-agent': 'ihui-release-board' } },
+      20000,
+    )
+    if (r.status === 404) {
+      return makeChannel({
+        ...base,
+        version: null,
+        status: 'blocked',
+        detail: '尚未发布（PyPI 返回 404），缺少 PYPI_TOKEN 发布凭据',
+      })
+    }
+    if (!r.ok) return unjudged(base, `PyPI 返回 HTTP ${r.status}`)
+    const j = await r.json()
+    const version = String(j?.info?.version || '').trim()
+    if (!version) return unjudged(base, 'PyPI 未返回版本号')
+    return makeChannel({ ...base, version, status: 'online', detail: `PyPI 最新 v${version}` })
+  } catch (e) {
+    return unjudged(base, `PyPI 请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectSdkMaven() {
+  const base = { id: 'sdk-maven', category: 'sdk', name: 'Java SDK（Maven Central）' }
+  try {
+    const r = await fetchWithTimeout(
+      'https://repo1.maven.org/maven2/com/ihui/ihui-ai-java/maven-metadata.xml',
+      { headers: { accept: 'application/xml', 'user-agent': 'ihui-release-board' } },
+      20000,
+    )
+    if (r.status === 404) {
+      return makeChannel({
+        ...base,
+        version: null,
+        status: 'blocked',
+        detail: '尚未发布（Maven Central 返回 404），com.ihui 命名空间未验证且缺少发布凭据',
+      })
+    }
+    if (!r.ok) return unjudged(base, `Maven Central 返回 HTTP ${r.status}`)
+    const xml = await r.text()
+    const m = xml.match(/<latest>([^<]+)<\/latest>/) || xml.match(/<release>([^<]+)<\/release>/)
+    if (!m) return unjudged(base, 'Maven Central 元数据未解析到版本号')
+    return makeChannel({ ...base, version: m[1].trim(), status: 'online', detail: `Maven Central 最新 v${m[1].trim()}` })
+  } catch (e) {
+    return unjudged(base, `Maven Central 请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function collectSdkNuget() {
+  const base = { id: 'sdk-nuget', category: 'sdk', name: '.NET SDK（NuGet）' }
+  try {
+    const r = await fetchWithTimeout(
+      'https://api.nuget.org/v3-flatcontainer/ihui.ai/index.json',
+      { headers: { accept: 'application/json', 'user-agent': 'ihui-release-board' } },
+      20000,
+    )
+    if (r.status === 404) {
+      return makeChannel({
+        ...base,
+        version: null,
+        status: 'blocked',
+        detail: '尚未发布（NuGet 返回 404），缺少 NUGET_API_KEY 发布凭据',
+      })
+    }
+    if (!r.ok) return unjudged(base, `NuGet 返回 HTTP ${r.status}`)
+    const j = await r.json()
+    const versions = Array.isArray(j?.versions) ? j.versions : []
+    const version = versions.length ? String(versions[versions.length - 1]) : ''
+    if (!version) return unjudged(base, 'NuGet 未返回版本号')
+    return makeChannel({ ...base, version, status: 'online', detail: `NuGet 最新 v${version}` })
+  } catch (e) {
+    return unjudged(base, `NuGet 请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
 /* ------------------------------ 无实时接口/未接入 ------------------------------ */
 
 function staticChannels() {
@@ -1152,9 +1439,20 @@ async function collectAll() {
   const targetVersion = readAppVersion(ROOT)
   const sessions = loadStoreSessions()
   const fallbackBase = (id) =>
-    id === 'harmony'
-      ? { id, category: 'harmony', name: '华为应用市场（鸿蒙）' }
-      : { id, category: 'android', name: id }
+    ({
+      harmony: { id, category: 'harmony', name: '华为应用市场（鸿蒙）' },
+      desktop: { id, category: 'desktop', name: '桌面端（自动更新源）' },
+      web: { id, category: 'service', name: '网页版（生产站点）' },
+      api: { id, category: 'service', name: '接口服务（API）' },
+      'ai-service': { id, category: 'service', name: 'AI 服务' },
+      extension: { id, category: 'extension', name: '浏览器扩展（Chrome Web Store）' },
+      cli: { id, category: 'cli', name: '命令行工具 CLI（npm + 二进制）' },
+      'sdk-npm': { id, category: 'sdk', name: 'TS SDK（npm）' },
+      'sdk-go': { id, category: 'sdk', name: 'Go SDK' },
+      'sdk-pypi': { id, category: 'sdk', name: 'Python SDK（PyPI）' },
+      'sdk-maven': { id, category: 'sdk', name: 'Java SDK（Maven Central）' },
+      'sdk-nuget': { id, category: 'sdk', name: '.NET SDK（NuGet）' },
+    })[id] || { id, category: 'android', name: id }
   const collectors = [
     ['huawei', collectHuawei],
     ['harmony', collectHarmony],
@@ -1168,6 +1466,17 @@ async function collectAll() {
     ['alipay-miniapp', () => collectAlipayMiniapp(sessions)],
     ['douyin-miniapp', () => collectDouyinMiniapp(sessions)],
     ['kuaishou-miniapp', () => collectKuaishouMiniapp(sessions)],
+    ['desktop', collectDesktop],
+    ['web', collectPublicWeb],
+    ['api', collectPublicApi],
+    ['ai-service', collectPublicAi],
+    ['extension', collectExtension],
+    ['cli', collectCli],
+    ['sdk-npm', collectSdkNpm],
+    ['sdk-go', collectSdkGo],
+    ['sdk-pypi', collectSdkPypi],
+    ['sdk-maven', collectSdkMaven],
+    ['sdk-nuget', collectSdkNuget],
   ]
   const results = await Promise.allSettled(
     collectors.map(async ([id, fn]) => {

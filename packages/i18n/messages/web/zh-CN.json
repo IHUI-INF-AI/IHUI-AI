@@ -12382,7 +12382,18 @@
         "samsung": "三星 Galaxy Store",
         "google-play": "Google Play",
         "apkpure": "APKPure",
-        "app-store-ios": "Apple App Store"
+        "app-store-ios": "Apple App Store",
+        "desktop": "桌面端（自动更新源）",
+        "web": "网页版（生产站点）",
+        "api": "接口服务（API）",
+        "ai-service": "AI 服务",
+        "extension": "浏览器扩展（Chrome Web Store）",
+        "cli": "命令行工具 CLI（npm + 二进制）",
+        "sdk-npm": "TS SDK（npm）",
+        "sdk-go": "Go SDK",
+        "sdk-pypi": "Python SDK（PyPI）",
+        "sdk-maven": "Java SDK（Maven Central）",
+        "sdk-nuget": ".NET SDK（NuGet）"
       }
     },
     "relayOverviewPage": {

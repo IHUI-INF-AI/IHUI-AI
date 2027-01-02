@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.51.4",
+  "version": "1.51.5",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.51.4：根治外链纯冷启动主界面首页被重复整页重载的问题——1.51.3 主界面先行挂载已直接加载线上首页并完成，但引导页标志未同步清除，停靠页开始加载时又把主界面导航到同一首页一次，导致预览撤走后主界面空白重载约 2~3 秒、真实首页拖到 4.3~5.6 秒才落屏。1.51.4 在主界面先行挂载成功时立刻结束引导页阶段，并在引导收尾处兜底跳过已挂载主界面的重复导航；隔离实测首页只加载一次（约 1.2 秒完成），预览约 0.3~0.5 秒先出场，停靠外链页完成后约 2.7~3.5 秒直接交接完整真实界面，无空白。延续整窗缓存预览、首页关键子资源内存直供、关闭/退出移出主线程、更新器 16 线程并发刷盘、外链 IPv4 直连预取与网络加速·8K 全部优化。完全离线、零付费。",
+  "notes": "智汇AI 桌面端 1.51.5：外链纯冷启动改「停靠页优先」并行顺序并优化首屏预览——1.51.4 主界面先行挂载导致主界面/停靠页两套 WebView2 控制器在主线程串行排队（各约 400ms），停靠外链页要等主界面挂完+停靠宿位建完才真正开始导航，实测真实页面交接 4.5s。1.51.5 默认先建停靠页并立刻发起导航，open_link 返回后 0ms 续挂主界面，双页面并行加载；同时把缓存预览的按屏裁切缩放移到后台预解码线程完成，主线程直接挂预建位图。隔离同机高负载对比实测真实页面交接由 4.557s 压到 2.10~2.19s（快一半以上）、缓存预览出场由 ~380ms 压到 ~187ms（预解码缩放 106ms），且首页仍只加载一次、不残留误报引导日志。延续整窗缓存预览、首页关键子资源内存直供、关闭/退出移出主线程、更新器 16 线程并发刷盘、外链 IPv4 直连预取与网络加速·8K 全部优化。完全离线、零付费。",
   "payload": {
-    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.51.4-windows-x86_64.zip",
-    "size": 275737390,
-    "sha256": "840ca8517954974ddd280ba80eab2ffe5a2f7c5b5058ea91168c1bd705213ae5",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEQ3TDlIcW5yN2owWWxMdGFBaEVPTEUveWFRczVEVlYyTUx5WGwxKzMxdWROa2hHL3hVc3o4QnVPd1NMc3JVZEZaQ2FPdWswNCttY0ZocUZMaW02WHdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODYyNTM1CWZpbGU6aWh1aS0xLjUxLjQtd2luZG93cy14ODZfNjQuemlwCkZ4c0hEcXZDZTIxSURLSlZnYWR1UkhWMDBVMXVlUGE3dU9MdWtXb2gvYWM0RWVIZ0lmMlcwaEw0NHFscFdDdGV4Uk8rZk1sb1QzSTJMQjVnYjlGOEJnPT0K",
+    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.51.5-windows-x86_64.zip",
+    "size": 275739066,
+    "sha256": "7bcef5e6fabd29dcde2355206abeaa8d8467fb82bf3df5debddc19e8d1089338",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEhWaU1HZ0M5U0xNdVhWMy9BbWdXdTg0VExZMWNOWGVsTFRTbUFTZWliTm1OTXdtcElrK0k5NC8vbDlHZ1BCTENhL3VidFpZUUhZQW5nT0V2OE45OEFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODY1OTYwCWZpbGU6aWh1aS0xLjUxLjUtd2luZG93cy14ODZfNjQuemlwCkU3SXVoRzl0cXcyRWZYMWFSSkl3eXROc0FqRk8vcXBicU13UEdvOXpOWWhMY2ppNnpuTHdKanlEdjRxalN6Zmx3VDJHdDNGUzQ0VjZOWGpGYTRVRUN3PT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
