@@ -328,7 +328,7 @@ test('T18 变异取证:门里自己写一份正则绕过调用 ⇒ T16/T17 必�
   // 变异方式:**整块字符串 replace + 先断言命中恰好 1 次**(不用行号 splice ——
   // 行号 splice 会吃闭括号导致 SyntaxError,本轮已在别票踩过两次)。
   // 变异内容:把"从 _load_lifecycle.py 取判据"换成"门内自带正则判定"。
-  const ANCHOR = 'export function judgeSources({ root = ROOT, python, criterionSrc, cases }) {'
+  const ANCHOR = 'function judgeSources({ root = ROOT, python, criterionSrc, cases }) {'
   assert.equal(
     gateSrc.split(ANCHOR).length - 1,
     1,
