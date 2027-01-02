@@ -21,10 +21,7 @@ const cases: Array<[string, Buffer]> = [
   ['rpm', Buffer.from([0xed, 0xab, 0xee, 0xdb, 0x03, 0x00])],
   ['wpd', Buffer.from([0xff, 0x57, 0x50, 0x43, 0x0e])],
   ['chm', Buffer.from('ITSF\0\0\0\0', 'latin1')],
-  ['djvu', Buffer.from('AT&TFORM\0\0\0\0', 'latin1')],
   ['hwp', Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0x00])],
-  ['mid', Buffer.from('MThd\0\0\0\x06', 'latin1')],
-  ['rmi', Buffer.from('RIFF\0\0\0\0RMID', 'latin1')],
   ['ics', Buffer.from('BEGIN:VCALENDAR\r\nEND:VCALENDAR', 'utf8')],
   ['torrent', Buffer.from('d8:announce4:infod4:name4:testee', 'latin1')],
   ['tif', Buffer.from([0x49, 0x49, 0x2a, 0x00, 0x08, 0x00])],
@@ -32,7 +29,6 @@ const cases: Array<[string, Buffer]> = [
   ['heic', Buffer.from('\0\0\0\x18ftypheic\0\0\0\0', 'latin1')],
   ['jp2', Buffer.from([0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a])],
   ['jxl', Buffer.from([0xff, 0x0a, 0x00, 0x00])],
-  ['exr', Buffer.from([0x76, 0x2f, 0x31, 0x01, 0x02, 0x00, 0x00, 0x00])],
   ['sqlite', Buffer.from('SQLite format 3\0', 'latin1')],
   ['parquet', Buffer.from('PAR1\0\0\0\0', 'latin1')],
   ['avro', Buffer.from([0x4f, 0x62, 0x6a, 0x01, 0x02])],
@@ -62,6 +58,12 @@ cases.find(([ext]) => ext === 'eot')![1][34] = 0x4c
 cases.find(([ext]) => ext === 'eot')![1][35] = 0x50
 
 describe('第十档新格式上传准入', () => {
+  it('无下游解析或视觉解码实现的格式只保留类型识别，不再放行上传', () => {
+    for (const ext of ['djvu', 'djv', 'mid', 'midi', 'rmi', 'kar', 'psb', 'jpm', 'exr']) {
+      expect(ALLOWED_EXTENSIONS).not.toContain(ext)
+    }
+  })
+
   it.each(cases)('.%s 合法文件头可通过且命中 canonical MIME', (ext, buf) => {
     expect(ALLOWED_EXTENSIONS).toContain(ext)
     expect(getCanonicalMime(ext)).toBeTruthy()

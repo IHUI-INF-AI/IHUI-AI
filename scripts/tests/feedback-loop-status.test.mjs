@@ -115,7 +115,7 @@ test('③ 坏行逐条点名且不连坐其它行', () => {
 
 test('④ --json 结构 + 末行机器行', () => {
   const box = happyBox()
-  const run = spawnSync(process.execPath, [SRC, '--state-dir', box, '--json'], { cwd: ROOT, encoding: 'utf8' })
+  const run = spawnSync(process.execPath, [SRC, '--state-dir', box, '--since-hours', '5000', '--json'], { cwd: ROOT, encoding: 'utf8' })
   assert.equal(run.status, 0, run.stderr)
   const lines = run.stdout.trim().split(/\r?\n/)
   const last = lines[lines.length - 1]
@@ -315,6 +315,51 @@ test('⑬ 观察维(canary-unproven)不压死同 sha 主裁决;没有主裁决�
 
 // ⑭ 票号必须按边界匹配(2026-10-29 补):原判据 `subject.includes(no)` 会把 'O680' 认成 'O68' 的修复,
 // 把别人的提交记成本事故已修 —— 假阳比漏判更坏(它让闭环表看起来全绿)。这里只收紧,不放宽任何阶段。
+test('⑮ 观察类信号(低于契约样本数/严重度门槛)标 observed 计入闭环，不再挂 open', () => {
+  const box = makeBox()
+  writeLines(join(box, SOURCE_FILES.signals), [
+    { ...signal('obs-1'), severity: 'warn', message: 'single warning' },
+  ])
+  for (const f of [SOURCE_FILES.feedback, SOURCE_FILES.dispatch, SOURCE_FILES.decisions]) {
+    writeFileSync(join(box, f), '', 'utf8')
+  }
+  const r = buildStatus({ stateDir: box, now: NOW })
+  const one = r.incidents.find((i) => i.identity === 'obs-1')
+  assert.ok(one, '未生成观察类事故')
+  assert.equal(one.status, 'observed', one.why)
+  assert.equal(one.evidence.observationOnly, true)
+  assert.match(one.why, /观察类信号/)
+  assert.equal(r.summary.open, 0)
+  assert.equal(r.summary.closed, 1)
+})
+
+test('⑯ deploy_outcome 最后失败之后已有成功部署 ⇒ 自动 verified 闭环', () => {
+  const box = makeBox()
+  writeLines(join(box, SOURCE_FILES.signals), [
+    {
+      at: at(1),
+      source: 'deploy_outcome',
+      kind: 'runtime_error',
+      severity: 'critical',
+      message: 'deploy fail',
+      route: 'deploy/build-fail',
+    },
+  ])
+  for (const f of [SOURCE_FILES.feedback, SOURCE_FILES.dispatch]) writeFileSync(join(box, f), '', 'utf8')
+  writeLines(join(box, SOURCE_FILES.decisions), [
+    { ts: at(2), action: 'fail', sha: 'c'.repeat(40), reason: '构建失败' },
+    { ts: at(4), action: 'pass', sha: DEPLOY_SHA, reason: '健康门禁通过' },
+  ])
+  const r = buildStatus({ stateDir: box, now: NOW })
+  const one = r.incidents[0]
+  assert.equal(one.status, 'verified', one.why)
+  assert.equal(one.stages.deployed, 'yes')
+  assert.equal(one.stages.verified, 'yes')
+  assert.equal(one.evidence.autoVerifiedByDeploySha, DEPLOY_SHA)
+  assert.equal(r.summary.open, 0)
+  assert.equal(r.summary.closed, 1)
+})
+
 test('⑭ 票号边界:O68 不得认成 O680 的修复;D16 不得命中 D160', () => {
   const box = bypassBox({ ticket: '- [ ] O68 [deploy-feedback] build-fail /deploy/build-fail' })
   const wrong = buildStatus({

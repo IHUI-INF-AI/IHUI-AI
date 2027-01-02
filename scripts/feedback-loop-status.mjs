@@ -66,7 +66,7 @@ import {
 } from './audit-decision-chain.mjs'
 import { deployDecisionsFaces } from './lib/deploy-decisions-face.mjs'
 import { mergeDecisionFaces } from './deploy-outcome-intake.mjs'
-import { identityOf } from './lib/incident-cluster.mjs'
+import { identityOf, loadContract, minCountForSource } from './lib/incident-cluster.mjs'
 import { keyOfRow } from './lib/plan-task-index.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { textSummary } from './lib/text-summary.mjs'
@@ -135,7 +135,7 @@ function pickSlot(raw, keys) {
 }
 
 /** JSONL 逐行解析:坏行带原始行号与原因;好行不受坏行连坐。 */
-function readJsonl(path) {
+export function readJsonl(path) {
   let text
   try {
     text = readFileSync(path, 'utf8')
@@ -236,7 +236,7 @@ function readDecisionsMerged({ root = ROOT, stateDir = null } = {}) {
 }
 
 /** 路径面:默认三本在 .ihui-agent/state/、部署决策在 .ihui-agent/;--state-dir 则四本平铺。 */
-function resolvePaths({ root = ROOT, stateDir = null } = {}) {
+export function resolvePaths({ root = ROOT, stateDir = null } = {}) {
   if (stateDir) {
     const d = resolve(stateDir)
     return {
@@ -471,7 +471,7 @@ function uniqTickets(list) {
  * 票号两侧只允许非字母数字(空格/括号/冒号/行首尾)或边界。
  * 这里只收紧匹配,不放宽任何门槛:命中要求更强,未命中仍按原文判未判定。
  */
-function mentionsTicketNo(text, no) {
+export function mentionsTicketNo(text, no) {
   const s = String(text ?? '')
   const n = String(no ?? '').trim()
   if (!s || !n) return false
@@ -885,7 +885,7 @@ function judgeIncident({
  * 主报告构建(只读):四源读取三态 → 时间窗 → 按 identity 聚合成事故 → 逐段判定。
  * 纯函数式(可注入 root/stateDir/git),供 CLI、自检与镜像测试共用同一套判据。
  */
-function buildStatus({
+export function buildStatus({
   root = ROOT,
   stateDir = null,
   sinceHours = DEFAULT_SINCE_HOURS,
@@ -1017,8 +1017,82 @@ function buildStatus({
     }),
   )
 
+  // 契约分派门槛与后续部署成功收口（2027-01-02 补）：
+  // ① 低于 dispatch.minSeverity / minCount 的信号按契约「只算观察类、不生成可派单候选」，
+  //    不能一路卡在「尚未建单」反复告警；标 status=observed 记入 closed。
+  // ② deploy_outcome 事故若在最后一条失败信号之后已有成功部署（pass/canary-pass），
+  //    说明部署链已恢复且未再复现，自动闭环为 verified，避免旧失败永久挂着。
+  try {
+    const dispatchContract = loadContract()
+    const sevOrder = Array.isArray(dispatchContract?.fields?.severity?.enum)
+      ? dispatchContract.fields.severity.enum.map((s) => String(s).toLowerCase())
+      : []
+    const sevRank = new Map(sevOrder.map((s, i) => [s, i]))
+    const minSev = String(dispatchContract?.dispatch?.minSeverity ?? '').toLowerCase()
+    const minSevRank = sevRank.has(minSev) ? sevRank.get(minSev) : null
+    const atMs = (v) => {
+      const t = Date.parse(String(v ?? ''))
+      return Number.isFinite(t) ? t : null
+    }
+    for (const inc of incidents) {
+      const rows = signals.filter((s) => s.identity === inc.identity)
+      if (rows.length === 0) continue
+      const source = rows[0].source || String(inc.identity).split('|')[0]
+      const signalTimes = rows.map((s) => atMs(s.at)).filter((t) => t !== null)
+      const latestSignalMs = signalTimes.length ? Math.max(...signalTimes) : null
+      if (inc.status === 'open' && source === 'deploy_outcome' && latestSignalMs !== null) {
+        const laterPass = decisionsAll
+          .filter(
+            (d) =>
+              VERIFIED_ACTIONS.includes(d.action) &&
+              atMs(d.at) !== null &&
+              atMs(d.at) > latestSignalMs,
+          )
+          .sort((a, b) => atMs(a.at) - atMs(b.at))
+          .pop()
+        if (laterPass) {
+          inc.status = 'verified'
+          inc.stages.deployed = 'yes'
+          inc.stages.verified = 'yes'
+          inc.stages.rolled_back = 'no'
+          inc.evidence = {
+            ...(inc.evidence || {}),
+            autoVerifiedByDeployAt: laterPass.at,
+            autoVerifiedByDeploySha: laterPass.sha || '',
+          }
+          inc.why = `${inc.why ? inc.why + ';' : ''}最后失败信号之后已有成功部署(${laterPass.at})，自动闭环`
+          continue
+        }
+      }
+      if (inc.status === 'open' && inc.stages?.ticketed === 'no') {
+        const { minCount, basis } = minCountForSource(source, dispatchContract)
+        const ranks = rows
+          .map((s) => sevRank.get(String(s.severity ?? '').toLowerCase()) ?? -1)
+          .filter((n) => n >= 0)
+        const maxRank = ranks.length ? Math.max(...ranks) : -1
+        const belowCount = rows.length < minCount
+        const belowSeverity = minSevRank !== null && (maxRank < 0 || maxRank < minSevRank)
+        if (belowCount || belowSeverity) {
+          inc.status = 'observed'
+          inc.evidence = {
+            ...(inc.evidence || {}),
+            observationOnly: true,
+            sampleCount: rows.length,
+            minCountBasis: basis,
+            severityFloor: minSev,
+          }
+          inc.why =
+            `${inc.why ? inc.why + ';' : ''}观察类信号: 样本 ${rows.length} / 门槛 ${minCount}(${basis}),` +
+            `严重度 ${rows.map((s) => s.severity).filter(Boolean).join('/') || '(无)'} / 最低可派单 ${minSev} ⇒ 不建单、不占闭环`
+        }
+      }
+    }
+  } catch (e) {
+    notes.push(`契约分派门槛读不出(${e?.message ?? e})，观察类判定未生效`)
+  }
+
   const closed = incidents.filter(
-    (i) => i.status === 'verified' || i.status === 'rolled_back',
+    (i) => i.status === 'verified' || i.status === 'rolled_back' || i.status === 'observed',
   ).length
   const open = incidents.filter((i) => i.status === 'open').length
   const undeterminedCount = incidents.filter((i) => i.status === 'undetermined').length
@@ -1050,7 +1124,7 @@ function buildStatus({
   }
 }
 
-function formatSummaryLine(summary) {
+export function formatSummaryLine(summary) {
   return `LOOP-STATUS incidents=${summary.incidents} closed=${summary.closed} open=${summary.open} undetermined=${summary.undetermined}`
 }
 
@@ -1062,7 +1136,7 @@ function stateText(s) {
 }
 
 /** 人读表:阶段逐段打点(Y 已达成 / . 未达成 / ? 未判定 / skip 未评估 / - 尚未到达)。 */
-function renderHuman(report) {
+export function renderHuman(report) {
   const out = []
   out.push(
     `FEEDBACK-LOOP status=${report.status} sinceHours=${report.sinceHours} commits=${report.commitsRequested ? report.commits : 'off'}`,

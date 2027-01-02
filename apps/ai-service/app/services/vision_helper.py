@@ -26,11 +26,22 @@ import httpx
 
 from ..core.llm_gateway import llm_gateway
 
+try:  # 可选依赖：注册 HEIF/HEIC 与 JPEG XL 解码器，缺失时退化为不支持该档
+    import pillow_heif
+
+    pillow_heif.register_heif_opener()
+except Exception:  # pragma: no cover - 依赖未装时不影响其它格式
+    pass
+try:  # 可选依赖：pillow-jxl-plugin 导入即向 Pillow 注册 JXL opener
+    import pillow_jxl  # noqa: F401
+except Exception:  # pragma: no cover
+    pass
+
 logger = logging.getLogger(__name__)
 
 _MAX_IMAGE_SIZE = 10 * 1024 * 1024  # 10MB
 
-# 后缀 → MIME(支持 png/jpg/jpeg/gif/webp/bmp)
+# 后缀 → MIME(视觉管线支持的上传图片档；非原生格式先转 PNG 再送模型)
 _EXT_TO_MIME: dict[str, str] = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -38,7 +49,67 @@ _EXT_TO_MIME: dict[str, str] = {
     ".gif": "image/gif",
     ".webp": "image/webp",
     ".bmp": "image/bmp",
+    ".avif": "image/avif",
+    ".ico": "image/x-icon",
+    ".tif": "image/tiff",
+    ".tiff": "image/tiff",
+    ".psd": "image/vnd.adobe.photoshop",
+    ".heic": "image/heic",
+    ".heif": "image/heif",
+    ".jp2": "image/jp2",
+    ".j2k": "image/x-jp2-codestream",
+    ".jpf": "image/jpx",
+    ".jpx": "image/jpx",
+    ".jxl": "image/jxl",
 }
+
+# 多模态模型原生可直接消费的 MIME；其余支持档先统一转成 PNG。
+_VISION_NATIVE_MIMES = frozenset(
+    {"image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp"}
+)
+
+
+def _prepare_image_for_vision(data: bytes, mime: str) -> tuple[bytes, str]:
+    """把非模型原生支持的图片档转成 PNG，保证所有登记图片档真能被视觉管线处理。"""
+    normalized = (mime or "").split(";")[0].strip().lower()
+    if normalized in _VISION_NATIVE_MIMES:
+        return data, normalized or "image/png"
+    # 第一优先 Pillow（AVIF/ICO/TIFF/PSD/HEIC/HEIF/JXL/JPEG2000 等）
+    try:
+        from io import BytesIO
+
+        from PIL import Image
+
+        with Image.open(BytesIO(data)) as im:
+            # 直接取首帧；PSD 等单帧格式没有 seek 序列，调用 seek(0) 会抛 EOFError。
+            frame = im
+            if frame.mode in ("RGBA", "LA", "PA") or (
+                frame.mode == "P" and "transparency" in frame.info
+            ):
+                rgba = frame.convert("RGBA")
+                canvas = Image.new("RGB", rgba.size, (255, 255, 255))
+                canvas.paste(rgba, mask=rgba.split()[-1])
+                frame = canvas
+            elif frame.mode not in ("RGB", "L"):
+                frame = frame.convert("RGB")
+            out = BytesIO()
+            frame.save(out, format="PNG")
+            return out.getvalue(), "image/png"
+    except Exception as pil_err:
+        # 第二后备 OpenCV（部分 Pillow 未覆盖的 JPEG2000 变体）
+        try:
+            import cv2
+            import numpy as np
+
+            arr = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+            if arr is None:
+                raise pil_err
+            ok, buf = cv2.imencode(".png", arr)
+            if not ok:
+                raise pil_err
+            return bytes(buf.tobytes()), "image/png"
+        except Exception:
+            raise ValueError(f"cannot decode image ({normalized or 'unknown'}): {pil_err}") from pil_err
 
 
 def is_data_uri(s: str) -> bool:
@@ -91,7 +162,7 @@ def read_local_image(path: str) -> tuple[bytes, str]:
     data = p.read_bytes()
     if len(data) > _MAX_IMAGE_SIZE:
         raise ValueError(f"file too large ({len(data)} bytes > {_MAX_IMAGE_SIZE})")
-    return data, mime
+    return _prepare_image_for_vision(data, mime)
 
 
 def encode_base64(data: bytes, mime_type: str) -> str:
@@ -133,9 +204,9 @@ async def download_image(url: str, timeout: int = 30) -> tuple[bytes, str]:
         data = resp.content
         ctype = resp.headers.get("content-type", "").split(";")[0].strip().lower()
         if ctype.startswith("image/"):
-            return data, ctype
+            return _prepare_image_for_vision(data, ctype)
         ext = Path(urlparse(url).path).suffix.lower()
-        return data, _EXT_TO_MIME.get(ext, "image/png")
+        return _prepare_image_for_vision(data, _EXT_TO_MIME.get(ext, "image/png"))
 
 
 def _map_validation_error(message: str) -> str:

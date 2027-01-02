@@ -1,0 +1,8 @@
+{
+  "name": "html-minifier-terser",
+  "version": "8.0.1",
+  "description": "Safe local replacement for html-minifier-terser (no-op minify; upstream 8.0.1 not released)",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true
+}

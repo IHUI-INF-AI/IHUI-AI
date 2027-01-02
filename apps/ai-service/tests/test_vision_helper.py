@@ -19,10 +19,14 @@
 from __future__ import annotations
 
 import base64
+from io import BytesIO
 from pathlib import Path
+import struct
 from unittest.mock import AsyncMock, patch
 
 from app.services.vision_helper import (
+    _EXT_TO_MIME,
+    _prepare_image_for_vision,
     analyze_image,
     encode_base64,
     is_data_uri,
@@ -172,6 +176,61 @@ def test_encode_base64_and_read_local_mime(tmp_path):
     jpeg = tmp_path / "p.jpeg"
     jpeg.write_bytes(b"\xff\xd8\xff\xe0")
     assert read_local_image(str(jpeg))[1] == "image/jpeg"
+
+
+def test_extended_image_formats_are_converted_for_vision(tmp_path):
+    """扩展图片档经真实解码统一转 PNG，确保登记的支持档不是空头承诺。"""
+    from PIL import Image
+
+    im = Image.new("RGB", (8, 8), (200, 30, 30))
+    samples: list[tuple[str, str, bytes]] = []
+
+    for ext, fmt in (("tif", "TIFF"), ("ico", "ICO"), ("jp2", "JPEG2000")):
+        buf = BytesIO()
+        im.save(buf, format=fmt)
+        samples.append((ext, _EXT_TO_MIME[f".{ext}"], buf.getvalue()))
+
+    buf = BytesIO()
+    im.save(buf, format="JPEG2000", no_jp2=True)
+    samples.append(("j2k", _EXT_TO_MIME[".j2k"], buf.getvalue()))
+
+    # 最小合法 PSD（8x8 RGB raw）：Pillow 单帧无 seek 序列，验证不再被 seek(0) 误伤。
+    header = b"8BPS" + struct.pack(">H", 1) + b"\0" * 6 + struct.pack(">HIIHH", 3, 8, 8, 8, 3)
+    raw = bytes([200, 30, 30]) * 64
+    psd = header + struct.pack(">I", 0) * 3 + struct.pack(">H", 0) + raw
+    samples.append(("psd", _EXT_TO_MIME[".psd"], psd))
+
+    for ext, mime, data in samples:
+        path = tmp_path / f"sample.{ext}"
+        path.write_bytes(data)
+        out, out_mime = read_local_image(str(path))
+        assert out_mime == "image/png", ext
+        assert Image.open(BytesIO(out)).format == "PNG", ext
+
+    assert all(ext not in _EXT_TO_MIME for ext in (".psb", ".exr", ".jpm"))
+
+
+def test_optional_heif_jxl_avif_decoders_convert_for_vision(tmp_path):
+    """HEIC/HEIF/AVIF/JXL 走已安装解码器转 PNG；解码器缺失环境显式跳过。"""
+    import pytest
+    from PIL import Image
+
+    pytest.importorskip("pillow_heif")
+    pytest.importorskip("pillow_jxl")
+
+    im = Image.new("RGB", (8, 8), (30, 120, 200))
+    cases = [("heic", "HEIF"), ("heif", "HEIF"), ("avif", "AVIF"), ("jxl", "JXL")]
+    for ext, fmt in cases:
+        buf = BytesIO()
+        try:
+            im.save(buf, format=fmt)
+        except Exception as exc:  # pragma: no cover - 编码器缺特性时跳过
+            pytest.skip(f"{fmt} 编码不可用: {exc}")
+        path = tmp_path / f"sample.{ext}"
+        path.write_bytes(buf.getvalue())
+        out, out_mime = read_local_image(str(path))
+        assert out_mime == "image/png", ext
+        assert Image.open(BytesIO(out)).format == "PNG", ext
 
 
 def httpx_error():

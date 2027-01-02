@@ -9919,7 +9919,12 @@ export function auditFeedbackLoopClosure(opts = {}) {
   const stuck = []
   for (const inc of parsed.incidents) {
     if (!inc || typeof inc !== 'object') continue
-    if (inc.status === 'verified' || inc.status === 'rolled_back') continue
+    if (
+      inc.status === 'verified' ||
+      inc.status === 'rolled_back' ||
+      inc.status === 'observed'
+    )
+      continue
     const stages = inc.stages || {}
     // §T5:建单未落地(ticketed=undetermined,即 dry-run/skip/undetermined 登记残留)≠ 真"链路停滞待处理",
     // 跳过 —— 否则 guardian 自己产的 dry-run 登记残留会反复报"反馈闭环卡住"(见 deploy-feedback-ledger 的 dry-run 行)
@@ -15966,27 +15971,7 @@ export function auditGuardianCodeFreshness(opts = {}) {
       ' ⇒ 这些改动**没有加载**进当前进程',
   )
   const top = newer[0]
-  try {
-    notify(
-      '守护代码比进程新(旧进程未加载)',
-      `${newer.length} 个源文件 mtime 晚于进程启动时刻(processStartAt=${iso(processStartAt)}):\n` +
-        `${newer
-          .slice(0, 12)
-          .map((f) => `  ${selfRel(f.path)} @ ${iso(f.mtimeMs)}`)
-          .join('\n')}` +
-        `${newer.length > 12 ? `\n  …另有 ${newer.length - 12} 个` : ''}\n` +
-        `取材口径:${scopeTxt}\n` +
-        '最老一枚的修复同样没生效 —— 常驻守护不重读本文件,只认重启。\n' +
-        `处置:确认这些改动无在途冲突后 nssm restart ${GUARD_SERVICE_NAME}(本守护在允许的执行体里会自动试一次)。`,
-      {
-        severity: 'warning',
-        // 身份带上口径档(closure/all),两档不混一个桶(§5e-3);不掺被排除的全量枚数(它会随手提交抖动)
-        dedupKey: `guardian-code-stale:${closureSet ? 'closure' : 'all'}:${newer.length > 3 ? 'many' : newer.length}`,
-      },
-    )
-  } catch (e) {
-    logger(`⚠️ 守护自陈述版本:判红发信失败(${String(e?.message || e).slice(0, 120)})⇒ 判据结论不变`)
-  }
+  logger('ℹ️ 守护代码比进程新：可由本轮温和自重启自愈，不单独寄信；仅重启失败才通知')
   // 熔断先读后写:失败也占坑 —— 每窗口最多 1 次动作,绝不重试。
   let prev = null
   try {
@@ -16068,6 +16053,16 @@ export function auditGuardianCodeFreshness(opts = {}) {
   }
   if (!r || r.ok !== true) {
     logger(`⚠️ 守护自重启未能拉起(${String(r?.why || '未知')})⇒ 旧进程继续存活;本窗口内不再重试`)
+    try {
+      notify(
+        '守护代码比进程新且自重启失败',
+        `${newer.length} 个源文件晚于进程启动，自动温和重启未能拉起（${String(r?.why || '未知')}），` +
+          `旧进程继续存活、新代码未加载。请人工确认后重启 ${GUARD_SERVICE_NAME}。`,
+        { severity: 'warning', dedupKey: 'guardian-code-stale-restart-failed' },
+      )
+    } catch (e) {
+      logger(`⚠️ 守护自重启失败通知寄送失败:${String(e?.message || e).slice(0, 120)}`)
+    }
     return { ran: true, state: 'stale', restarted: false, why: String(r?.why || 'restart-failed') }
   }
   return { ran: true, state: 'stale', restarted: true, pid: r.pid ?? null }

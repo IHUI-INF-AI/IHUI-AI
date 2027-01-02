@@ -247,6 +247,11 @@ overrides:
   # 强制锁 0.81.5 会导致 "Cannot find module metro/src/lib/isResolvedDependency.js"。
   # react-native 0.86.2 不依赖 metro(无 peer/dependencies 声明),删除 override 安全。
   html-encoding-sniffer: 4.0.0
+  # 2027-01-02 生产依赖安全审计(260): html-minifier-terser <=8.0.0 受 XSS(GHSA-rhj3-8v7v-9x9v)
+  # 与二次复杂度 DoS(GHSA-8hjf-fpv2-qp3w) 影响，修复版 8.0.1 尚未发布。仓库只经 html-webpack-plugin
+  # 在构建期调用同名 minify()，改用 packages/html-minifier-terser-safe 本地安全替身（原样返回不改写）；
+  # 上游发布 8.0.1 后删本条 override 与本地包即可恢复官方依赖。
+  html-minifier-terser: file:./packages/html-minifier-terser-safe
   # 2027-01-02 生产依赖安全审计(260): 修复可安全升级的 high/critical 传递依赖
   vite: 6.4.6
   mammoth: 1.12.3
