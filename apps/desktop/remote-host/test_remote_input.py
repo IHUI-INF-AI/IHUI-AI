@@ -445,6 +445,8 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn('"p2p_only": req_p2p_only', whole)
         self.assertIn('if getattr(pipe, "p2p_only", False):', whole)
         self.assertIn("cur_pipe.p2p_only = req_p2p_only", whole)
+        self.assertIn('if last_start_spec and last_start_spec.get("p2p_only"):', whole)
+        self.assertIn("平台只做信令，不转发音频媒体", whole)
 
     def test_capture_late_frame_does_not_catch_up_with_burst(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)

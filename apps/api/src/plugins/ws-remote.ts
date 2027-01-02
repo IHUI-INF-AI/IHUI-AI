@@ -782,12 +782,14 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
             return
           }
           const raw = data.toString()
+          let hostMsgType: string | undefined
           if (raw.startsWith('{')) {
             try {
               const msg = JSON.parse(raw) as { type?: string; code?: string } & Record<
                 string,
                 unknown
               >
+              hostMsgType = typeof msg.type === 'string' ? msg.type : undefined
               if (msg.type === 'pair_code' && typeof msg.code === 'string') {
                 const ok = registerPairCode(msg.code, userId, deviceId)
                 sendJson(socket, { type: 'pair_code_ack', ok, code: msg.code })
@@ -809,12 +811,16 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
             }
           }
           for (const viewer of room.viewers) {
-            if (viewer.readyState === 1) {
-              try {
-                viewer.send(data, { binary: false })
-              } catch {
-                // 控制端正在断开，close 事件会负责清理
-              }
+            if (
+              viewer.readyState !== 1 ||
+              (hostMsgType === 'audio' && viewerP2POnly.has(viewer))
+            ) {
+              continue
+            }
+            try {
+              viewer.send(data, { binary: false })
+            } catch {
+              // 控制端正在断开，close 事件会负责清理
             }
           }
         })
@@ -926,6 +932,14 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
             if (msg.type === 'stop') {
               // 控制端主动停流后不再需要补发：被控端重连不该把已停的流重新拉起。
               viewerStartPayloads.delete(socket)
+            }
+            if (msg.type === 'audio_start' && viewerP2POnly.has(socket)) {
+              // 新版控制端只走点对点：音频同样不占平台带宽，直接在服务端拒绝开声。
+              sendJson(socket, {
+                type: 'audio_error',
+                message: '平台不转发音频媒体，已关闭声音回传',
+              })
+              return
             }
             if (msg.type === 'viewer_keepalive') {
               sendJson(socket, { type: 'viewer_keepalive_ack', t: msg.t ?? Date.now() })

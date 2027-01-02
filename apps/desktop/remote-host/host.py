@@ -6397,6 +6397,22 @@ async def run(
                     "direct": want_direct,
                     "p2p_only": req_p2p_only,
                 }
+                # 点对点专用会话不承载音频媒体：切到 p2p_only 时立刻停掉已开的声音回传。
+                if req_p2p_only and audio_state.get("on"):
+                    try:
+                        if audio_state.get("streamer") is not None:
+                            audio_state["streamer"].stop()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    audio_state["on"] = False
+                    await main_ws.send(
+                        json.dumps(
+                            {
+                                "type": "audio_error",
+                                "message": "平台只做信令，不转发音频媒体，声音已关闭",
+                            }
+                        )
+                    )
                 # 2026-12-29 生产实修：只要现有管线还在正常推流且屏幕尺寸没变，就沿用
                 # 现有管线，不因 fps/bitrate/width/transport 请求值有差异而重建——
                 # 控制端在 onopen / paired / viewer_joined 会发多次 start，重连也可能
@@ -6577,8 +6593,20 @@ async def run(
                 trim_working_set()
                 print("[host] 停止推流", flush=True)
             elif kind == "audio_start":
-                load_soundcard()
-                if _soundcard is None:
+                if last_start_spec and last_start_spec.get("p2p_only"):
+                    if audio_state.get("streamer") is not None:
+                        audio_state["streamer"].stop()
+                    audio_state["on"] = False
+                    await main_ws.send(
+                        json.dumps(
+                            {
+                                "type": "audio_error",
+                                "message": "平台只做信令，不转发音频媒体，已关闭声音回传",
+                            }
+                        )
+                    )
+                    print("[host] p2p_only 会话拒绝音频回传（平台不承载媒体）", flush=True)
+                elif not load_soundcard():
                     await main_ws.send(
                         json.dumps({"type": "audio_error", "message": "被控端缺少 soundcard，声音不可用"})
                     )
