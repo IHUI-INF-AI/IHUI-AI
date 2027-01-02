@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.51.9",
+  "version": "1.52.0",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.51.9：网络加速·8K 全自动再升级——总开关开启后自动重试验证并第一时间锁定可解析 4320p 的免验证入口，随即对全部免费加速节点实测 8K 下载速度、自动筛选最快节点池并切换使用，不再被 YouTube「确认您不是机器人」拦死；设置页新增手机端（Clash Meta）永久订阅地址与一键复制，订阅每 4 小时自动更新最新最优节点，电脑与手机共用整理后的连通节点。同时包含 1.51.8 关闭按钮即刻响应与冷启动退出提速、外链冷启动 30ms 级交接、截屏识字 HarmonyOS 中黑字重与符号簇修复等全部改进。完全离线、零付费。",
+  "notes": "智汇AI 桌面端 1.52.0：截屏识字再升级——针对真实界面定价卡片等深色渐变区域补齐标题中间点与价格/单位空格，「专业版 · 年付」「创作者版 · 体验月」「¥19.90 / 月」「¥1,699.00 / 年」等逐字还原；重调深色背景精确字形排版触发范围，修复 4K 深底符号密集行回归；系统字体与 HarmonyOS Sans SC 四档共 885 项评测全部通过，并兼容保留千分位金额与 4K 小字、符号密集、路径反斜杠、括号全半角、多行串扰等既有能力。同步包含 1.51.9 网络加速·8K 全自动优选与手机永久订阅、1.51.8 关闭按钮即刻响应与冷启动退出提速、外链冷启动 30ms 级交接等全部改进。完全离线、零付费。",
   "payload": {
-    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.51.9-windows-x86_64.zip",
-    "size": 307226939,
-    "sha256": "3d604049b1521ad53366221c425e3f2b552bd025830d2b436bf93fa3de574404",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE85dksxeDlHMDN1eDVWSXZ3MERERmZiODhIQmg2QUpKelFtcmRZb3ZXdHYwcm5ObldNU3VqNkYrTTg2ZlIyQkFObVREbXFCUzBVSVJPcTVpMUMrM3dRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODc3Mzk1CWZpbGU6aWh1aS0xLjUxLjktd2luZG93cy14ODZfNjQuemlwCnRJUmFteVJqTkgzeW0waTAwcUV5VzdzSFQ1WmxxK3BvQ25YZVVta2c3eVRaZmdjQVNvczA4L3krdUFNWDRXY05OaUc3aEZvNzlQc3lIeHJPWUszWEN3PT0K",
+    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.52.0-windows-x86_64.zip",
+    "size": 307237544,
+    "sha256": "9b3be4bf06c015615ba8c185763a627e892a53e0224feee17f33ee7954580342",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcFA0NFZQS3Z5UFJhbWdWZTg1SEphYnVtN29Ya0NWbVhqRVowYmFQU0hnakFXaEQ4YndZd0FpMDV3dnhqRWxNWlJ2K2tNVjJHM1BDbmdJRjlPYmZwNEFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODgxNjc1CWZpbGU6aWh1aS0xLjUyLjAtd2luZG93cy14ODZfNjQuemlwCmk5Z1lDZDFOVnEvazlOa0hhUklhOThxZEg2YUJ6OGhFUWFyZ3hiTWJtNzA0ZE1CV1dUTy8yYTRXYUs4Wkd4ZHQwNzlLL1VKR1dxQ2NEUklLMWdyNEFBPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
