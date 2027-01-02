@@ -624,13 +624,21 @@ export async function streamPoolChat(
 
   try {
     let activeModel = input.model
-    for (let round = 0; round < maxRounds; round += 1) {
+    // 工具轮次用尽不再判整轮失败(2027-01-02 深修):最多 maxRounds 轮工具后,
+    // 追加一轮「不带 tools 的最终作答轮」(isSummaryRound),让模型基于已收集的工具结果
+    // 直接输出答案并正常收尾 —— 用户不该因为「工具调用轮次已达上限」看到失败卡。
+    for (let round = 0; round < maxRounds + 1; round += 1) {
+      const isSummaryRound = round >= maxRounds
       // 2026-12-25:每轮调上游前先拉取已入队的引导(本轮开始前或上一轮工具执行期间追加的),
       // 作为 user 消息并入上下文并回发 steer(injected) 回执。
       applyPoolSteers(await takePoolSteers())
       const consentHeader = request.headers['x-ihui-paid-consent']
       const paidConsentToken = Array.isArray(consentHeader) ? consentHeader[0] : consentHeader
-      const forwardOnce = (model: string, poolScope: PoolChatInput['poolScope']) =>
+      const forwardOnce = (
+        model: string,
+        poolScope: PoolChatInput['poolScope'],
+        opts?: { disableTools?: boolean },
+      ) =>
         forwardToChannel({
           model,
           messages: messages as Array<{ role: string; content?: unknown; [key: string]: unknown }>,
@@ -644,23 +652,31 @@ export async function streamPoolChat(
           topP: input.topP,
           reasoningEffort: input.reasoningEffort,
           caller: { agent: 'ihui-app' },
-          tools: tools.length ? tools : undefined,
-          toolChoice: tools.length ? input.toolChoice : undefined,
+          tools: !opts?.disableTools && tools.length ? tools : undefined,
+          toolChoice:
+            !opts?.disableTools && tools.length
+              ? input.toolChoice
+              : opts?.disableTools
+                ? 'none'
+                : undefined,
           signal: controller.signal,
         })
-      // 2026-12-24:所选号池模型在写出任何内容前就转发失败/抛错时,自动切到目录 known-good 的
-      // default 行再试一次 —— 普通用户不该因为模型通道坏掉看到一张错误卡。
-      const mayFallbackDefault =
-        activeModel !== 'default' && round === 0 && roundContentParts.length === 0
+      // 2027-01-02 深修:所选号池模型只要还没切过兜底,无论第几轮(任何一轮上游抛错/转发失败/
+      // 返回 !ok),都自动切换到目录 known-good 的 default 行重试 —— 不能只在首轮兜底,
+      // 也不能把「号池通道执行失败」直接甩给用户。
+      const mayFallbackDefault = activeModel !== 'default'
       let result: Awaited<ReturnType<typeof forwardOnce>> = null
       try {
-        result = await forwardOnce(activeModel, input.poolScope)
+        result = await forwardOnce(activeModel, input.poolScope, { disableTools: isSummaryRound })
         // 2026-12-04 立:号池上游「并发会话数已达上限(3个)」是账号侧的瞬时占用(前几轮的会话
         // 还没随空闲释放),不是这一帧请求本身坏。此处尚未向上游写出任何字节,退避后原样重发
         // 是安全的;不重发会把整班长会话(CLI 无头工具回路)判死,一次瞬时占用顶掉一张票。
         for (
           let retry = 0;
-          retry < 2 && result && !result.ok && /并发会话数已达上限|TM\.00001041/.test(result.reason);
+          retry < 2 &&
+          result &&
+          !result.ok &&
+          /并发会话数已达上限|TM\.00001041/.test(result.reason);
           retry += 1
         ) {
           request.log.warn(
@@ -669,19 +685,25 @@ export async function streamPoolChat(
           )
           await new Promise((resolve) => setTimeout(resolve, 30_000))
           if (controller.signal.aborted) return
-          result = await forwardOnce(activeModel, input.poolScope)
+          result = await forwardOnce(activeModel, input.poolScope, {
+            disableTools: isSummaryRound,
+          })
         }
       } catch (e) {
-        if (!mayFallbackDefault) throw e
+        if (activeModel === 'default') throw e
         request.log.warn(
-          { err: e, model: activeModel },
+          { err: e, model: activeModel, round },
           '[pool-chat] 号池模型转发异常,准备切换 default 兜底',
         )
       }
-      const paidBlocked = (result as { errorCode?: string } | null | undefined)?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'
+      const paidBlocked =
+        (result as { errorCode?: string } | null | undefined)?.errorCode ===
+        'PAID_CHANNEL_NOT_AUTHORIZED'
       if (mayFallbackDefault && !paidBlocked && (!result || !result.ok)) {
         try {
-          const fallbackResult = await forwardOnce('default', 'ops')
+          const fallbackResult = await forwardOnce('default', 'ops', {
+            disableTools: isSummaryRound,
+          })
           if (fallbackResult && fallbackResult.ok) {
             activeModel = 'default'
             result = fallbackResult
@@ -786,6 +808,30 @@ export async function streamPoolChat(
       lastRoundText = stats.responseText.trim()
 
       if (stats.streamError && stats.writtenFrames === 0) {
+        // 本轮上游流一帧都没写出就断了:先自动切 default 重试同一轮,不把上游流异常甩给用户。
+        if (activeModel !== 'default') {
+          try {
+            const fallbackResult = await forwardOnce('default', 'ops', {
+              disableTools: isSummaryRound,
+            })
+            if (fallbackResult && fallbackResult.ok) {
+              activeModel = 'default'
+              writeSse(reply, {
+                type: 'fallback',
+                primary_model: input.model,
+                backup_model: 'default',
+                reason: '当前模型通道暂时不可用,已为你自动切换默认通道',
+              })
+              round -= 1
+              continue
+            }
+          } catch (e) {
+            request.log.warn(
+              { err: e, model: input.model },
+              '[pool-chat] 上游流异常后 default 兜底转发也失败',
+            )
+          }
+        }
         finalContent = [...roundContentParts, lastRoundText].filter(Boolean).join('\n\n')
         writeSse(reply, {
           type: 'error',
@@ -797,6 +843,15 @@ export async function streamPoolChat(
       }
 
       const calls = extractToolCalls(toolCalls)
+      // 收口轮(工具轮次用尽后的最终作答轮):不带 tools 再请模型作答一次,直接按正常回答收尾;
+      // 即使上游仍冒出 tool_calls 也忽略(不再执行工具、不再报「轮次已达上限」),绝不让用户看到失败卡。
+      if (isSummaryRound) {
+        finalContent = [...roundContentParts, stats.responseText.trim()]
+          .filter(Boolean)
+          .join('\n\n')
+        await finish()
+        return
+      }
       if (calls.length === 0) {
         const finalText = stats.responseText.trim()
         // 2026-12-25:正文刚流完时若用户点了「引导」,不直接收尾:把本轮回答留作
@@ -891,7 +946,24 @@ export async function streamPoolChat(
           args,
           serverSource: 'mcp',
         })
-        const { result, isError } = await callMcpTool(request, call.name ?? '', args)
+        // 2027-01-02 深修:单个工具调用抛错/超时(如 ai-service 瞬断)不得把整轮对话打成
+        // 「号池通道执行失败」——降级成一条 isError 工具结果回灌给模型,由模型自行换策略继续;
+        // 整轮只有在模型确实无路可走时才会失败,而不是被一次工具网络抖动顶死。
+        let toolOutcome: { result: unknown; isError: boolean }
+        try {
+          toolOutcome = await callMcpTool(request, call.name ?? '', args)
+        } catch (toolErr) {
+          const reason = toolErr instanceof Error ? toolErr.message : String(toolErr)
+          request.log.warn(
+            { toolName: call.name, err: reason, round },
+            '[pool-chat] 工具调用异常,已降级为工具错误结果回灌给模型',
+          )
+          toolOutcome = {
+            result: { error: `工具 ${call.name ?? ''} 调用失败: ${reason}` },
+            isError: true,
+          }
+        }
+        const { result, isError } = toolOutcome
         allToolCalls.push({
           id: toolCallId,
           name: call.name ?? '',
@@ -915,19 +987,29 @@ export async function streamPoolChat(
       }
     }
 
-    // 工具轮已经流出说明文字;达到上限也要把这部分落库,不让客户端刷新后只剩半轮。
-    // 每轮 assistantText 在发起工具前已进 roundContentParts,这里不能再叠 lastRoundText。
+    // 正常情况下收口轮已在循环内正常 finish;这里只兜底极端路径(例如 maxRounds 被动态扩到
+    // 收口轮之后):已有正文就按正常收尾落库+[DONE],不再发「轮次已达上限」错误卡。
     finalContent = roundContentParts.filter(Boolean).join('\n\n')
+    if (finalContent.trim()) {
+      await finish()
+      return
+    }
     writeSse(reply, {
       type: 'error',
-      message: '工具调用轮次已达上限(4 轮),请拆分任务后重试',
-      code: 'POOL_TOOL_ROUND_LIMIT',
+      message: '本轮没有生成内容,请稍后重试',
+      code: 'POOL_EMPTY_ANSWER',
     })
     await persistPartial()
   } catch (e) {
     request.log.error(e, '[pool-chat] 号池流式执行失败')
-    finalContent = roundContentParts.filter(Boolean).join('\n\n')
+    finalContent = [...roundContentParts, lastRoundText].filter(Boolean).join('\n\n')
     if (!controller.signal.aborted) {
+      // 2027-01-02 深修:已经产出部分正文时,后台按正常收尾([DONE]+落库)结束,
+      // 不把「号池通道执行失败」甩到用户脸上(前端收到 error 帧会把整轮显示成失败卡)。
+      if (finalContent.trim()) {
+        await finish()
+        return
+      }
       writeSse(reply, {
         type: 'error',
         message: '号池通道执行失败,请稍后重试或切换平台模型',

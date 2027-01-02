@@ -384,11 +384,11 @@ export function deriveTaskStatusBar(input: TaskStatusBarInput): TaskStatusBarVie
   if (streaming) kind = 'running'
   else if (sessionTerminal) kind = sessionTerminal
   else if (hasRunningStep) kind = 'running'
-  else if (hasFailed) kind = 'failed'
+  // 2027-01-02 深修(李总定规:步骤级失败由后台自动恢复,不许把可恢复的中间失败放大成整轮「执行失败」):
+  // 只要已经有跑完的步骤,就按 completed / partial 如实报进度;只有一步都没成且确有失败时才算 failed。
   else if (total > 0 && completed === total) kind = 'completed'
-  // 还有步骤没完成(典型:被跳过的步)但已跑过一部分 —— 明确落到 partial,
-  // 不能悄悄算 idle 或 completed,否则摘要行会把「步骤 9 / 10」说成「已完成」误导用户。
   else if (total > 0 && completed > 0) kind = 'partial'
+  else if (hasFailed) kind = 'failed'
   else kind = 'idle'
 
   const inProgressIdx = firstStepInStatus(steps, 'in_progress')

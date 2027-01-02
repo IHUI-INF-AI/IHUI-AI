@@ -217,10 +217,25 @@ describe('deriveTaskStatusBar - 进度推导', () => {
     expect(view?.percent).toBe(67)
   })
 
-  it('error 标记视同失败态(后端旧事件兼容)', () => {
-    const withError = [step({ step: 'a', status: 'completed' }), step({ step: 'b', error: true })]
+  it('error 标记视同失败态:一步都没成且有失败步骤才算整轮失败(后端旧事件兼容)', () => {
+    const withError = [
+      step({ step: 'a', status: 'failed' }),
+      step({ step: 'b', status: 'failed', error: true }),
+    ]
     const view = deriveTaskStatusBar({ planSteps: withError, isStreaming: false })
     expect(view?.kind).toBe('failed')
+  })
+
+  it('个别步骤失败但已有完成步骤 → partial,不把可恢复的步骤失败放大成整轮执行失败', () => {
+    const mixed = [
+      step({ id: 'm1', step: 'a', status: 'completed' }),
+      step({ id: 'm2', step: 'b', status: 'failed', error: true }),
+      step({ id: 'm3', step: 'c', status: 'completed' }),
+    ]
+    const view = deriveTaskStatusBar({ planSteps: mixed, isStreaming: false })
+    expect(view?.kind).toBe('partial')
+    expect(view?.stepCompleted).toBe(2)
+    expect(view?.stepTotal).toBe(3)
   })
 
   it('overviewStatus 优先于本地推断', () => {
