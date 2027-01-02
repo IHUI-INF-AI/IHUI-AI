@@ -21,7 +21,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from .model_catalog import MODALITY_CATEGORIES
+from .model_catalog import MIDDLEWARE_CATEGORIES, MODALITY_CATEGORIES
 
 #: 模态用途的字符串值集合(与 model_catalog.MODALITY_CATEGORIES 同源,禁另写一份)
 _MODALITY_CATEGORY_VALUES = frozenset(c.value for c in MODALITY_CATEGORIES)
@@ -111,15 +111,13 @@ def filter_frontier(models: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return kept
 
 
-#: 选择器挡在门外的用途(2026-11-20 立,2026-11-23 按机主要求扩到"不能调通的一律不展示")。
-#: 1. 流水线中间件:embedding / rerank / guard / other,选中后聊天产不出可读回复。
-#: 2. 当前没有产品执行通道的模态:tts / asr / ocr。目录里有条目,但聊天发送侧没有
-#:    语音合成 / 语音识别 / 文字识别端点,选中只会回"没有可用通道"说明卡。
-#: 图像 / 视频 / 视觉继续展示;图像视频还须有真实生成通道(前端 isExecutableMediaModel)。
-#: 与 shared `SELECTOR_EXCLUDED_CATEGORIES` 同口径(改动必须同笔对齐)。
-_SELECTOR_EXCLUDED_CATEGORIES = frozenset(
-    {"embedding", "rerank", "guard", "other", "tts", "asr", "ocr"}
-)
+#: 选择器挡在门外的用途(2026-12-21 机主定档:视频、音频等所有面向用户的用途分类都保留)。
+#: 只挡流水线中间件:embedding / rerank / guard / other(选中后聊天产不出可读回复)。
+#: 语音合成(tts)、语音识别(asr)、文字识别(ocr)、图像、视频等面向用户的用途全部保留分组;
+#: 通道是否接通由发送侧按模型类型给出真实生成结果或明确说明,不再因为暂时没接通把整类藏掉。
+#: 直接复用 model_catalog.MIDDLEWARE_CATEGORIES(单一真相源),与 shared
+#: `SELECTOR_EXCLUDED_CATEGORIES` 同口径(改动必须同笔对齐)。
+_SELECTOR_EXCLUDED_CATEGORIES = frozenset(c.value for c in MIDDLEWARE_CATEGORIES)
 
 
 def is_hidden_from_selector(model: dict[str, Any]) -> bool:
@@ -129,9 +127,8 @@ def is_hidden_from_selector(model: dict[str, Any]) -> bool:
       1. 命中 ``LEGACY_MODEL_IDS`` —— 与 ``/llm/models`` 出口同一份清单裁决;
       2. ``model_tier == "legacy"`` —— 两代制判旧的(最新 + 前一小代之外的版本),
          清单没收但确实旧一代的也一并藏掉;
-      3. 用途落在 ``_SELECTOR_EXCLUDED_CATEGORIES`` —— 嵌入/重排/审核类中间件
-         不进聊天选择器;语音/OCR 因没有产品执行通道同样不进(2026-11-23 定档);
-         图像/视频/视觉继续展示。
+      3. 用途落在 ``_SELECTOR_EXCLUDED_CATEGORIES`` —— 只拦嵌入/重排/审核/未归类等
+         流水线中间件;语音/OCR/图像/视频等面向用户的模态保留(2026-12-21 机主定档)。
 
     刻意**不改** ``/llm/models`` 目录本身:模型市场、Agent 创建器、图像/视频工具要按用途
     看全量目录,只在"选择器"这一消费面收窄。``MODEL_CATALOG_HIDE_LEGACY=0`` 时整体恢复

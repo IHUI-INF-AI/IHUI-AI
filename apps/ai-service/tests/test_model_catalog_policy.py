@@ -151,19 +151,34 @@ def test_restore_modality_entries_leaves_middleware_hidden():
     assert restore_modality_entries(originals, []) == []
 
 
-def test_selector_hides_speech_and_ocr_without_channel(monkeypatch):
-    """2026-11-23 机主定档:不能调通的模型一律不展示。
+def test_selector_keeps_user_facing_modalities_and_hides_middleware(monkeypatch):
+    """2026-12-21 机主定档:视频、音频等所有面向用户的用途分类都要保留。
 
-    真实调用探测:26 条 tts/asr/ocr 全部失败,产品侧也没有语音/OCR 执行端点;
-    选中只会回"没有可用通道"说明卡。对话/视觉/可执行媒体仍展示。
+    只挡 embedding/rerank/guard/other 流水线中间件;tts/asr/ocr/image/video 与对话/视觉
+    都保留在选择器,通道是否接通由发送侧给出真实结果或明确说明。
+    与 shared `SELECTOR_EXCLUDED_CATEGORIES` 同口径。
     """
     monkeypatch.delenv("MODEL_CATALOG_HIDE_LEGACY", raising=False)
-    for category in ("tts", "asr", "ocr"):
-        assert is_hidden_from_selector(
-            {"id": f"x/{category}-model", "category": category}
-        ) is True
-    for category in ("chat", "vision", "image", "video"):
+    for category in ("chat", "vision", "image", "video", "tts", "asr", "ocr"):
         assert is_hidden_from_selector(
             {"id": f"x/{category}-model", "category": category}
         ) is False
+    for category in ("embedding", "rerank", "guard", "other"):
+        assert is_hidden_from_selector(
+            {"id": f"x/{category}-model", "category": category}
+        ) is True
+
+
+def test_selector_still_hides_legacy_models(monkeypatch):
+    """面向用户模态保留不等于放行历史旧档,legacy 两条判据继续生效。"""
+    monkeypatch.delenv("MODEL_CATALOG_HIDE_LEGACY", raising=False)
+    assert is_hidden_from_selector(
+        {"id": "workbuddy/kimi-k2.5", "category": "chat"}
+    ) is True
+    assert is_hidden_from_selector(
+        {"id": "x/old-chat", "category": "chat", "model_tier": "legacy"}
+    ) is True
+    assert is_hidden_from_selector(
+        {"id": "x/old-tts", "category": "tts", "model_tier": "legacy"}
+    ) is True
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
