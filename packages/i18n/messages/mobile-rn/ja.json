@@ -895,6 +895,7 @@
     "modelHistorySearch": "過去のモデルを検索",
     "modelHistoryEmpty": "一致するモデルがありません",
     "modelCatalogEmpty": "検証済みの利用可能なモデルがありません。更新して再確認してください。",
+    "nonChatModelNotice": "「{model}」は{category}モデルのため、会話では直接チャットできません。対応する機能ページをご利用ください。今回はリクエストを送信しておらず、課金も発生しません。",
     "modelCategoryChat": "対話・推論",
     "modelCategoryVision": "画像理解",
     "modelCategoryEmbedding": "埋め込み",

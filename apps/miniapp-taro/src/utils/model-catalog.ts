@@ -105,6 +105,26 @@ const HISTORY_LABELS: Record<Locale, string> = {
   ko: '이전 모델',
 }
 
+/** 聊天页选中非对话模型(2026-12-21 机主定档保留在目录里)后的明确说明 */
+const NON_CHAT_MODEL_NOTICE: Record<Locale, string> = {
+  'zh-CN': '「{model}」属于{category}模型，不能在对话里直接聊天；请使用对应的功能页。本轮没有发送请求，也不会计费。',
+  'zh-TW': '「{model}」屬於{category}模型，不能在對話裡直接聊天；請使用對應的功能頁。本輪沒有發送請求，也不會計費。',
+  en: '"{model}" is a {category} model and cannot chat in the conversation. Please use the matching feature page. Nothing was sent and no charge was incurred.',
+  ja: '「{model}」は{category}モデルのため、会話では直接チャットできません。対応する機能ページをご利用ください。今回はリクエストを送信しておらず、課金も発生しません。',
+  ko: '"{model}"은(는) {category} 모델이라 대화에서 직접 채팅할 수 없습니다. 해당 기능 페이지를 이용해 주세요. 이번 요청은 전송되지 않았으며 요금도 청구되지 않았습니다.',
+}
+
+/** 非对话模型在聊天页被选中后的本地说明(不发起上游请求、不计费) */
+export function nonChatModelNotice(
+  locale: Locale,
+  model: string,
+  category: ModelUsageCategory,
+): string {
+  const categoryLabel = CATEGORY_LABELS[locale]?.[category] ?? CATEGORY_LABELS['zh-CN'][category]
+  const template = NON_CHAT_MODEL_NOTICE[locale] ?? NON_CHAT_MODEL_NOTICE['zh-CN']
+  return template.replace('{model}', model).replace('{category}', categoryLabel)
+}
+
 /**
  * 折叠区开合状态文案。
  * 项目守门(11h)禁止在 UI 图标位使用 emoji / 符号字符,小程序端也没有

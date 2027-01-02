@@ -89,6 +89,8 @@ import {
   type StreamFollowState,
 } from '@ihui/shared/chat'
 import type { CompactBoundary } from '@ihui/shared'
+import { isConversationalCategory } from '@ihui/shared/constants/model-catalog'
+import { categoryOf, nonChatModelNotice } from '@/utils/model-catalog'
 import {
   applyBudgetStopEvent,
   type BudgetStopView,
@@ -1449,6 +1451,38 @@ export default function ChatPage() {
         ...(baseHistory ?? messages).filter((m) => !isErrorTurn(m)),
         ...(userMsg ? [userMsg] : []),
       ]
+      // 2026-12-21 机主定档:非对话模型保留在目录里;聊天页选中后由发送侧明确说明,
+      // 不把 TTS/OCR/图像/视频模型发给聊天补全协议,不建会话、不调上游、不计费。
+      const selectedModelId = resolveRoundModel(currentModel, currentModelRef.current)
+      const selectedModelRow =
+        selectedModelId && selectedModelId !== 'auto'
+          ? models.find(
+              (m) =>
+                m.id === selectedModelId ||
+                m.bare_model === selectedModelId ||
+                m.routes?.some(
+                  (r) => r.id === selectedModelId || r.bare_model === selectedModelId,
+                ),
+            )
+          : undefined
+      if (selectedModelRow) {
+        const selectedCategory = categoryOf(selectedModelRow)
+        if (!isConversationalCategory(selectedCategory)) {
+          const noticeMsg: ChatMessage = {
+            ...assistantMsg,
+            content: nonChatModelNotice(locale, selectedModelId, selectedCategory),
+          }
+          if (siblingVersion) {
+            setMessages((prev) => [...prev, noticeMsg])
+          } else {
+            setMessages(
+              baseHistory ? [...history, noticeMsg] : (prev) => [...prev, userMsg!, noticeMsg],
+            )
+          }
+          scrollToBottom()
+          return
+        }
+      }
       if (siblingVersion) {
         // 族根指针回落默认:重新生成后激活版本 = 新插入的这一条
         setActiveVersionByRoot((prev) => {

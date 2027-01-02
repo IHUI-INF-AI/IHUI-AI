@@ -895,6 +895,7 @@
     "modelHistorySearch": "Search legacy models",
     "modelHistoryEmpty": "No matching models",
     "modelCatalogEmpty": "No verified models are available. Refresh to recheck.",
+    "nonChatModelNotice": "\"{model}\" is a {category} model and cannot chat in the conversation. Please use the matching feature page. Nothing was sent and no charge was incurred.",
     "modelCategoryChat": "Chat",
     "modelCategoryVision": "Vision",
     "modelCategoryEmbedding": "Embedding",
