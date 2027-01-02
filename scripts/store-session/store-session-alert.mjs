@@ -262,9 +262,11 @@ async function main() {
   for (const code of watched) {
     const row = byCode.get(code)
     const label = row?.label || code
-    const down = row?.healthStatus === 'down'
+    const health = typeof row?.healthStatus === 'string' ? row.healthStatus : ''
+    const healthy = health === 'healthy'
+    const down = health === 'down'
     const prev = state.providers[code] || {}
-    if (!down && prev.recoveryPending) {
+    if (healthy && prev.recoveryPending) {
       // 2027-01-01:上轮恢复通知没送出去(通知通道瞬时不可用,实测遇到过)⇒ 本轮补发,送达才清 pending,
       // 不再像旧版那样一次失败就永久丢掉「已恢复」这条消息。
       try {
@@ -296,7 +298,7 @@ async function main() {
         continue
       }
       downItems.push({ code, label, err: row.lastErrorMessage ? `：${row.lastErrorMessage}` : '' })
-    } else if (prev.down) {
+    } else if (prev.down && healthy) {
       try {
         sendAdminAlert(`✅ 商店会话已恢复\n${label} 已重新在线，云端继续自动续期。`)
         state.providers[code] = { ...prev, down: false, recoveredAtMs: now }
@@ -316,6 +318,10 @@ async function main() {
         }
         out.skipped.push(`${code}(恢复通知失败:${String(e).slice(0, 80)})`)
       }
+    } else if (!down && !healthy) {
+      // 平台探活结果未判定（unknown/error 等）不能当成已恢复：既不能发「已恢复」误导消息，
+      // 也不能清掉先前 down:true 的记录；原样留痕等下一轮拿到 healthy 再判。
+      out.skipped.push(`${code}(健康状态未判定:${health || 'unknown'})`)
     }
   }
   if (downItems.length) {
@@ -337,6 +343,8 @@ async function main() {
       }
       for (const item of downItems) {
         state.providers[item.code] = { ...(state.providers[item.code] || {}), alertedAtMs: now, down: true }
+        delete state.providers[item.code].recoveryPending
+        delete state.providers[item.code].recoveryNotifyFailedAtMs
         out.alerts.push(item.code)
       }
       if (fallbackNote) out.skipped.push(fallbackNote)
