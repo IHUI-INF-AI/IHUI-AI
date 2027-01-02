@@ -431,6 +431,13 @@ const DIRECT_CN_DOMAINS = [
   'volcengine.com',
   'volccdn.com',
   'feishu.cn',
+  // 网易 UU 远程 / 网易系：控制信令与中继域名永远真实解析并直连，不能被 fake-ip/TUN 拐进代理。
+  '163.com',
+  '126.com',
+  '126.net',
+  '127.net',
+  'netease.com',
+  'netease.im',
 ]
 
 // 国产大模型厂商域名（老 WarpMihomo「全球直连」清单里的同类项）：国产模型永远直连，不绕境外节点。
@@ -473,6 +480,19 @@ const RULESET_IDS = Array.from({ length: 27 }, (_, i) => `rule${String(i).padSta
 // 一旦被 TUN 假 IP 接管走代理出口，WebSocket 会被代理缓冲/掐断，表现为页面白屏、
 // 远程控制连不上或周期性成批卡顿。必须进入 fake-ip-filter + 首条 DIRECT 规则。
 const DIRECT_SELF_DOMAINS = ['aizhs.top']
+
+// UU 远程（网易 GameViewer）的进程必须永远直连：被控端串流、输入和 P2P 打洞全走这些进程，
+// 一旦 TUN 把它们的 TCP/UDP 接进代理出口，直连打洞会退化成中继并出现周期性卡顿。
+const DIRECT_REMOTE_PROCESSES = [
+  'GameViewer.exe',
+  'GameViewerServer.exe',
+  'GameViewerService.exe',
+  'GameViewerHealthd.exe',
+  'UUDpiGuard.exe',
+  'uuyc-cli.exe',
+  'uuyc-mux.exe',
+  'GameViewerLauncher.exe',
+]
 
 // TUN 模式下 DNS 用 fake-ip；这套国内/豆包/自有域名走真实解析（直连规则才不会被假 IP 干扰）。
 const DNS_FAKE_IP_FILTER = [
@@ -557,6 +577,7 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
   // 谷歌FCM/微软/苹果/电报 → AI 规则集 → 油管(googlevideo 走本地 8K 加速) → 奈飞/国外媒体 → 节点选择 →
   // 国内域名/IP 直连 → 未命中走「漏网之鱼」（代理出口，和旧配置一致）。
   const rules = [
+    ...DIRECT_REMOTE_PROCESSES.map((p) => `PROCESS-NAME,${p},DIRECT`),
     ...DIRECT_SELF_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},DIRECT`),
     ...DIRECT_CN_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},DIRECT`),
     'DOMAIN-SUFFIX,challenges.cloudflare.com,DIRECT',
@@ -651,7 +672,8 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
     ipv6: true,
     'unified-delay': true,
     'tcp-concurrent': true,
-    'find-process-mode': 'off',
+    // 顶部的 UU 远程 PROCESS-NAME 直连规则需要进程匹配；strict 只在命中进程规则时查表，开销最小。
+    'find-process-mode': 'strict',
     'external-controller': `127.0.0.1:${API_PORT}`,
     'geo-auto-update': false,
     'rule-providers': ruleProviders,
