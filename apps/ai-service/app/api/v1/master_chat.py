@@ -1299,8 +1299,16 @@ def _alert_triage_project_root() -> str:
 
 
 _ALERT_TRIAGE_OUTCOME_RE = re.compile(
-    r"(?:处置结论|处置状态|处理结论)\s*[:：]\s*([^\n\r]{1,40})"
+    r"(?:处置结论|处置状态|处理结论)\s*[:：]\s*([^\n\r]{1,80})"
 )
+_ALERT_TRIAGE_CANONICAL_OUTCOMES = {
+    "已修复": ("fixed", True),
+    "修复完成": ("fixed", True),
+    "已解决": ("fixed", True),
+    "已自愈": ("self_healed", True),
+    "误报": ("false_positive", True),
+    "需人工确认": ("needs_human", False),
+}
 _ALERT_TRIAGE_NEEDS_HUMAN_HINTS = (
     "需人工",
     "待人工",
@@ -1319,16 +1327,34 @@ _ALERT_TRIAGE_NEEDS_HUMAN_HINTS = (
 )
 
 
+def _normalize_alert_triage_verdict(value: str) -> str:
+    """只取结论词本体：去 Markdown 装饰、句末标点与括号解释，避免误判。"""
+    verdict = str(value or "").strip().strip("*`#> ").strip()
+    verdict = re.sub(r"[。.!！；;]+$", "", verdict).strip()
+    for sep in ("（", "(", "——", " - "):
+        if sep in verdict:
+            verdict = verdict.split(sep, 1)[0].strip()
+    return verdict
+
+
 def _classify_alert_triage_outcome(text: str) -> tuple[str, bool]:
     """把总管回复归类为处置结论；只有真正有结论才算闭环。
 
     2026-01-02：此前只要模型返回任意文字就写「已处置（completed）」，历史报告里
     出现大量「证据不足、未做任何修复」也被标成完成。这里要求明确结论，缺失或
     带待确认/证据不足等措辞时标记为 needs_human，报告标题也如实写「待确认」。
+    模型若复述提示词里的多个候选，只认后面单独成行的精确结论词，防止把整段
+    选项误当成最后一项。
     """
     raw = (text or "").strip()
     matches = _ALERT_TRIAGE_OUTCOME_RE.findall(raw)
-    verdict = matches[-1].strip() if matches else ""
+    for candidate in reversed(matches):
+        canonical = _ALERT_TRIAGE_CANONICAL_OUTCOMES.get(
+            _normalize_alert_triage_verdict(candidate)
+        )
+        if canonical is not None:
+            return canonical
+    verdict = _normalize_alert_triage_verdict(matches[-1]) if matches else ""
     if not verdict:
         tail = raw[-1600:]
         if any(k in tail for k in _ALERT_TRIAGE_NEEDS_HUMAN_HINTS):
@@ -1434,11 +1460,8 @@ async def _run_master_alert_triage(
             "5. 不要把告警再转发成邮件，不要触发新的告警邮件，不要创建会无限互相触发的自动任务。\n"
             f"约束：最多 {_ALERT_TRIAGE_MAX_ITERATIONS} 轮工具调用。完成后用简洁中文汇报："
             "故障判断（真实故障/已自愈/误报/证据不足）、已经做了什么、验证结果、是否仍需用户确认；"
-            "并在最后单独一行严格输出以下四选一（不要附加其他文字）：\n"
-            "处置结论：已修复\n"
-            "处置结论：已自愈\n"
-            "处置结论：误报\n"
-            "处置结论：需人工确认\n"
+            "并在最后单独一行只输出四选一之一（不要复述整段选项、不要附加其他文字）："
+            "处置结论：已修复｜处置结论：已自愈｜处置结论：误报｜处置结论：需人工确认。\n"
             "如果只是排查、没有真正修好或证据不足，必须输出「处置结论：需人工确认」。"
         )
         final_text = await _run_master_bounded_tool_task(
