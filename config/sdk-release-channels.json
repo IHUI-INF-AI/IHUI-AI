@@ -7,7 +7,7 @@
   "releaseTrigger": {
     "tag": "sdk-v<semver>",
     "repo": "origin",
-    "note": "唯一触发器(on.push.tags: sdk-v*)。推 tag 是 owner 动作,对所有通道共享,不构成任何单一通道的 blocker。Go 通道的发布物本体是另一枚 tag packages/sdk/go/v<semver>(子目录模块约定),由 CI 的 go-publish job 负责推。⚠️ 2026-10-31 现读:push 事件没有 language 入参 ⇒ gate 步 LANGUAGE 缺省=all ⇒ 任一通道缺 secret 时整轮在 gate 判红、五个 *-publish job 全部不执行(现读缺 PYPI_TOKEN / MAVEN_USERNAME / MAVEN_TOKEN / NUGET_API_KEY 四项)。单通道首发路径 = gh workflow run release-sdk.yml + tag=<sdk-vX.Y.Z> + dry_run=false + confirm_real_release=yes + language=<通道 id>(gate 只判被选通道)。"
+    "note": "唯一触发器(on.push.tags: sdk-v*)。2027-01-02 现读:npm / PyPI / Maven 三通道已真实发布并可回读;仍缺的是 NUGET_API_KEY(缺它会令 push tag 时 gate 判红)。单通道首发路径 = gh workflow run release-sdk.yml + tag=<sdk-vX.Y.Z> + dry_run=false + confirm_real_release=yes + language=<通道 id>(gate 只判被选通道)。"
   },
   "outOfScopeNotes": [
     "homebrew cask 的 sha256 回填需要真实 release 资产(gh release 产物)才能做,属发布后动作,不在本台账五通道判据内。",
@@ -37,9 +37,9 @@
       "id": "pypi",
       "job": "pypi-publish",
       "coordinate": "ihui-ai",
-      "status": "blocked-by-credential",
-      "blocker": "secrets.PYPI_TOKEN 未配置(同上实测);项目名 ihui-ai 在 pypi.org 尚无人认领(JSON API 回读 404)—— 这是有利形态:首次上传即完成认领,不存在被抢注后的申诉链。",
-      "unblockAction": "① pypi.org 注册我方账号(PyPI 无『先占名后上传』机制,认领 = 首次成功上传);② 生成 API token(整账号或限定 ihui-ai 项目)→ gh secret set PYPI_TOKEN --repo IHUI-INF-AI/IHUI-AI;③ token 有效性无法在不上传的前提下探测(官方无 dry-run 端点),唯一判据仍是发布后 JSON API 回读 —— gate 步对此只判『非空』并如实写明不构成可用证明。",
+      "status": "ready",
+      "blocker": null,
+      "unblockAction": "已解除(2027-01-02 实测):pypi.org 账号 ihui-ai 注册完成、邮箱 502319984@qq.com 验证通过、2FA/TOTP 已启用;API Token 已写入 GitHub Secret PYPI_TOKEN;release-sdk.yml 的 pypi-publish 已真实发布 ihui-ai 0.1.0,JSON API 回读 200 且版本号 0.1.0。",
       "requiredSecrets": ["PYPI_TOKEN"],
       "verifyCommand": "curl -sS -o /dev/null -w \"%{http_code}\\n\" https://pypi.org/pypi/ihui-ai/json",
       "probe": {
@@ -48,26 +48,26 @@
         "presentOn": [200],
         "absentOn": [404]
       },
-      "statusVerifiedAt": "2026-09-26",
-      "lastRealProbe": "absent(HTTP 404,curl 实测 2026-09-26)"
+      "statusVerifiedAt": "2027-01-02",
+      "lastRealProbe": "present(HTTP 200,2027-01-02 实测:pypi.org/pypi/ihui-ai/0.1.0/json 可回读,latest 0.1.0,许可证 Apache-2.0;GitHub Actions run 53279689612 的 Publish to PyPI 成功)"
     },
     {
       "id": "maven",
       "job": "maven-publish",
-      "coordinate": "com.ihui:ihui-ai-java",
-      "status": "blocked-by-external-ownership",
-      "blocker": "groupId 命名空间 com.ihui 尚未在 Sonatype Central Portal 完成域名验证(需要 aizhs.top 的 DNS 管理权挂验证记录 —— 属外部账号/域名侧动作,不是补一条 secret 能解的);MAVEN_USERNAME / MAVEN_TOKEN 亦未配置(同上实测)。repo1.maven.org/maven2/com/ihui/ 回读 404,该命名空间无人发过物。",
-      "unblockAction": "① 用 aizhs.top 的管理权在 Central Portal 添加/验证 namespace com.ihui(DNS TXT);② 生成 Central Publishing User Token → gh secret set MAVEN_USERNAME / MAVEN_TOKEN;③ 有效性判据 = 发布后 repo1 的 pom 回读(首传含自动发布可延数小时,Central 索引延迟不是失败)。",
-      "requiredSecrets": ["MAVEN_USERNAME", "MAVEN_TOKEN"],
-      "verifyCommand": "curl -sS -o /dev/null -w \"%{http_code}\\n\" https://repo1.maven.org/maven2/com/ihui/ihui-ai-java/",
+      "coordinate": "top.aizhs:ihui-ai-java",
+      "status": "ready",
+      "blocker": null,
+      "unblockAction": "已解除(2027-01-02 实测):Sonatype Central Portal 账号 ihui-ai 已注册并验证 aizhs.top 的 top.aizhs 命名空间;发布用户令牌已写入 GitHub Secrets MAVEN_USERNAME / MAVEN_TOKEN,GPG 签名密钥已写入 GPG_PRIVATE_KEY / GPG_PASSPHRASE;release-sdk.yml 的 maven-publish 已真实发布 top.aizhs:ihui-ai-java:0.1.0,repo1 元数据与 pom 回读 200。",
+      "requiredSecrets": ["MAVEN_USERNAME", "MAVEN_TOKEN", "GPG_PRIVATE_KEY", "GPG_PASSPHRASE"],
+      "verifyCommand": "curl -sS -o /dev/null -w \"%{http_code}\\n\" https://repo1.maven.org/maven2/top/aizhs/ihui-ai-java/maven-metadata.xml",
       "probe": {
         "kind": "http-status",
-        "url": "https://repo1.maven.org/maven2/com/ihui/ihui-ai-java/",
+        "url": "https://repo1.maven.org/maven2/top/aizhs/ihui-ai-java/maven-metadata.xml",
         "presentOn": [200],
         "absentOn": [404]
       },
-      "statusVerifiedAt": "2026-09-26",
-      "lastRealProbe": "absent(HTTP 404,curl 实测 2026-09-26)"
+      "statusVerifiedAt": "2027-01-02",
+      "lastRealProbe": "present(HTTP 200,2027-01-02 实测:repo1 maven-metadata.xml 返回 latest/release=0.1.0,ihui-ai-java-0.1.0.pom 回读 200 且 groupId=top.aizhs;GitHub Actions run 53285919641 的 Publish to Maven Central 成功)"
     },
     {
       "id": "nuget",

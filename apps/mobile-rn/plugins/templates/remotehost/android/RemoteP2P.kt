@@ -47,6 +47,8 @@ class RemoteP2P(
     /** "p2p" 直连已通；"relay" 回落或打洞失败。 */
     fun onP2PState(state: String, detail: String)
     fun onP2PVideo(payload: ByteArray)
+    /** 无序不可靠通道丢片导致帧号跳号时通知上层补关键帧；missing=跳过的帧数。 */
+    fun onP2PFrameGap(missing: Int) {}
     fun onP2PPong(rttMs: Int)
   }
 
@@ -80,6 +82,7 @@ class RemoteP2P(
   private val lock = Any()
   private val segLock = Any()
   private val segments = LinkedHashMap<Long, SegmentEntry>()
+  private var lastDeliveredFid = 0L
   private val rttSamples = ArrayDeque<Int>()
 
   private var enabled = false
@@ -208,7 +211,10 @@ class RemoteP2P(
     connectedAt = 0L
     lastPongAt = 0L
     lastVideoAt = 0L
-    synchronized(segLock) { segments.clear() }
+    synchronized(segLock) {
+      segments.clear()
+      lastDeliveredFid = 0L
+    }
     try {
       oldVideo?.unregisterObserver()
       oldVideo?.close()
@@ -309,15 +315,22 @@ class RemoteP2P(
       return
     }
     pc = created
-    val init = DataChannel.Init().apply { ordered = true }
+    // 视频通道走「无序 + 不重传」（SCTP 部分可靠），对应开源串流把视频当 RTP 发的做法：
+    // 丢一个分片直接丢这一帧，绝不像可靠有序通道那样把后面所有新帧一起卡住等重传。
+    // input 通道保留可靠有序，键鼠按下/抬起与文本输入不能丢、不能乱序。
+    val videoInit = DataChannel.Init().apply {
+      ordered = false
+      maxRetransmits = 0
+    }
+    val inputInit = DataChannel.Init().apply { ordered = true }
     val vChannel = try {
-      created.createDataChannel("video", init)
+      created.createDataChannel("video", videoInit)
     } catch (t: Throwable) {
       Log.w(TAG, "p2p create video channel failed: ${t.message}")
       null
     }
     val iChannel = try {
-      created.createDataChannel("input", init)
+      created.createDataChannel("input", inputInit)
     } catch (t: Throwable) {
       Log.w(TAG, "p2p create input channel failed: ${t.message}")
       null
@@ -604,14 +617,18 @@ class RemoteP2P(
     if (cnt <= 0 || idx >= cnt || cnt > 4096) return
     val part = bytes.copyOfRange(8, n)
     var payload: ByteArray? = null
+    var gap = 0
     synchronized(segLock) {
+      if (fid <= lastDeliveredFid) return
       var entry = segments[fid]
       if (entry == null) {
         entry = SegmentEntry(arrayOfNulls<ByteArray>(cnt), 0)
         segments[fid] = entry
-        if (segments.size > 8) {
-          val oldest = segments.keys.firstOrNull { it != fid }
-          if (oldest != null) segments.remove(oldest)
+        // 无序到达可能先来新帧：始终淘汰帧号最小的未完成帧，最多保留 6 帧（约 100ms）。
+        while (segments.size > 6) {
+          val oldest = segments.keys.minOrNull() ?: break
+          if (oldest == fid) break
+          segments.remove(oldest)
         }
       }
       if (entry.parts.size != cnt) {
@@ -633,11 +650,17 @@ class RemoteP2P(
           System.arraycopy(p, 0, out, off, p.size)
           off += p.size
         }
+        if (fid <= lastDeliveredFid) return
+        if (lastDeliveredFid > 0L && fid > lastDeliveredFid + 1) {
+          gap = (fid - lastDeliveredFid - 1).coerceAtMost(999L).toInt()
+        }
+        lastDeliveredFid = fid
         payload = out
       }
     }
     val completed = payload ?: return
     lastVideoAt = SystemClock.elapsedRealtime()
+    if (gap > 0) callback.onP2PFrameGap(gap)
     callback.onP2PVideo(completed)
   }
 

@@ -36,7 +36,7 @@
 | TypeScript | `packages/sdk/src/` | `pnpm add @ihui-ai/sdk` | `agents / ai / audio / files / generation / images / index / knowledge / memory / messages / streaming / threed / tools / user / videos` | Node 20+ / 浏览器 fetch | 0.1.0 | Beta |
 | Python | `packages/sdk/python/ihui_ai/` | `pip install ihui-ai` | `modules/{agents,ai,audio,files,generation,images,knowledge,memory,messages,threed,tools,user,videos}` + `async_client` + `streaming` | Python ≥ 3.10 | 0.1.0 | Beta |
 | Go | `packages/sdk/go/` | `go get github.com/IHUI-INF-AI/IHUI-AI/packages/sdk/go` | `internal/client` + `internal/model` + `internal/module`(13 模块) | Go 1.21+ | 0.1.0 | Beta |
-| Java | `packages/sdk/java/` | Maven `<dependency>com.ihui:ihui-ai-java:0.1.0</dependency>` | `com.ihui.ai.sdk.module/*`(13 Api)+ `model/*` | JDK 11+ | 0.1.0 | Beta |
+| Java | `packages/sdk/java/` | Maven `<dependency>top.aizhs:ihui-ai-java:0.1.0</dependency>` | `com.ihui.ai.sdk.module/*`(13 Api)+ `model/*` | JDK 11+ | 0.1.0 | Beta |
 | .NET | `packages/sdk/dotnet/` | NuGet `dotnet add package aizhs.top` | `Client/` + `Models/` + `Modules/`(13 Api) | .NET 8 (net8.0) | 0.1.0 | Beta |
 
 > "Beta" 表示 API 表面已稳定,但语义化版本尚未到 1.0,允许补丁版本内做不兼容的字段调整。
@@ -447,7 +447,7 @@ if err != nil {
 ### Gradle
 
 ```groovy
-implementation 'com.ihui:ihui-ai-java:0.1.0'
+implementation 'top.aizhs:ihui-ai-java:0.1.0'
 ```
 
 ### 配置与初始化(Builder)
@@ -864,14 +864,14 @@ SDK 变更记录见根 [docs/CHANGELOG.md](./CHANGELOG.md) 的 `packages/sdk` �
 
 | 通道 | 载体 | 触发 | 当前状态 |
 | --- | --- | --- | --- |
-| npm | `@ihui-ai/sdk` | `sdk-v*` tag → `release-sdk.yml` | 通道已接通,包未发布 |
-| PyPI | `ihui-ai` | 同上 | 通道已接通,包未发布 |
-| Go module | `github.com/IHUI-INF-AI/IHUI-AI/packages/sdk/go` | git tag | 通道已接通,tag 未打 |
-| Maven | `com.ihui:ihui-ai-java` | 同上 | **暂缓**(见下) |
-| NuGet | `aizhs.top` | 同上 | 通道已接通,包未发布 |
+| npm | `@ihui-ai/sdk` | `sdk-v*` tag → `release-sdk.yml` | 已发布 0.1.0 |
+| PyPI | `ihui-ai` | 同上 | 已发布 0.1.0（2027-01-02） |
+| Go module | `github.com/IHUI-INF-AI/IHUI-AI/packages/sdk/go` | git tag | 已打 tag `packages/sdk/go/v0.1.0` |
+| Maven | `top.aizhs:ihui-ai-java` | 同上 | 已发布 0.1.0（2027-01-02，Central Portal 命名空间 top.aizhs） |
+| NuGet | `Ihui.AI` | 同上 | 通道已接通,包未发布（缺 NUGET_API_KEY） |
 
 - 首次公开发布随 `sdk-v0.1.0` tag 进行,5 语言(除 Java)同步发版、版本号一致;发布前后以 [RELEASE.md](./RELEASE.md) "发布状态"表回读注册表为准,不以本文档口径为准。
-- **Java SDK 暂缓**:实现已随仓库分发(`packages/sdk/java/`),公开 Maven 通道待 API 表面锁定 1.0 后与其他语言一并评估,避免 0.x 字段调整期对外发出不稳定构件。
+- **Java SDK 已发布**:`top.aizhs:ihui-ai-java:0.1.0` 已于 2027-01-02 发布到 Maven Central，repo1 的 maven-metadata.xml 与 pom 已回读确认；源码位于 `packages/sdk/java/`。
 - 示例站(接入样例)随首次公开发布上线,当前示例以本文档各语言章节代码块为准。
 
 ### 差异化叙事(对外口径)

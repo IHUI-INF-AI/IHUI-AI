@@ -1015,6 +1015,14 @@ def avcc_nvenc_options(
         "zerolatency": "1",
         "surfaces": "4",
         "g": "60",
+        # 对齐开源 Sunshine / Moonlight 的最低延迟组合：显式锁死单遍、零提前量、无 B 帧参考，
+        # 并打开 nonref_p（自动插入非参考 P 帧）——P2P 视频通道改成不可靠无序后，单包丢失只会
+        # 掉这一帧的画面，不会让后续 P 帧继续引用缺失帧而花屏到下一次 IDR。
+        "rc-lookahead": "0",
+        "multipass": "disabled",
+        "b_ref_mode": "disabled",
+        "nonref_p": "1",
+        "lookahead_level": "0",
         # 注意：h264_nvenc 只认 no-scenecut（布尔开关），sc_threshold 会被 FFmpeg 静默忽略；
         # 禁场景切换额外强插大关键帧，避免除周期 IDR 外多出不可控尖峰。
         "no-scenecut": "1",
@@ -4126,7 +4134,11 @@ class P2PSession:
     def _bind(self, ch) -> None:
         if ch.label == "video":
             self.video = ch
-            print("[host] P2P 视频通道已建立", flush=True)
+            print(
+                f"[host] P2P 视频通道已建立（ordered={getattr(ch, 'ordered', '?')} "
+                f"maxRetransmits={getattr(ch, 'maxRetransmits', '?')}）",
+                flush=True,
+            )
         elif ch.label == "input":
             self.input = ch
 
@@ -4263,6 +4275,11 @@ class P2PSession:
                 return False
         except Exception:  # noqa: BLE001
             return False
+        # 极低延迟兜底：事件循环被长任务占住时，绝不把几百毫秒前的旧分片继续发往手机。
+        # 未发完的旧帧整批丢弃，下一帧从新画面开始；接收端按帧号跳帧并补关键帧。
+        if self._outbox_bytes > 128 * 1024:
+            self._outbox.clear()
+            self._outbox_bytes = 0
         self.frame_id = self.frame_id + 1 if self.frame_id < 0xFFFFFFFF else 1
         fid = self.frame_id
         total = len(data)

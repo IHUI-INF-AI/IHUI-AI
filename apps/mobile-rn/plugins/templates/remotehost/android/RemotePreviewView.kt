@@ -7,6 +7,8 @@ import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.SurfaceTexture
 import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.os.Build
 import android.os.Handler
@@ -41,7 +43,6 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.util.ArrayDeque
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.locks.LockSupport
 
 /**
  * 手机端远控总览页的实时预览小窗（Android 原生，2026-12-21）。
@@ -66,10 +67,10 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     private const val FALLBACK_WIDTH = 1280
     private const val FALLBACK_HEIGHT = 720
     private const val MAX_QUEUE_FRAMES = 240
-    // 网络突发会在手机上堆出几十帧陈画面：队列超过上限就临时「只解码不上屏」
-    // 快速把积压压回低水位，解码参考链照常延续，画面仍然按 60Hz 出最新内容。
-    private const val LATENCY_HIGH_FRAMES = 18
-    private const val LATENCY_LOW_FRAMES = 8
+    // 低延迟队列水位（对齐开源串流的最小缓冲思路）：积压超过 6 帧（约 100ms）就只解码不上屏，
+    // 压回 1 帧（约 17ms）再显示；不再允许 18 帧（300ms）旧画面挂在队列里拖慢操作响应。
+    private const val LATENCY_HIGH_FRAMES = 6
+    private const val LATENCY_LOW_FRAMES = 1
     // 端到端 pong RTT 连续 3 次（约 6 秒）高于 600ms 判定传输通道僵死/严重积压：
     // 典型场景是 Wi-Fi↔5G 切换后旧 TCP 连接半死或中继缓冲积压，帧仍在慢慢到达所以卡流看门狗不会触发，
     // 但画面会一直落后 1 秒。主动换一条干净连接，由共享屏按退避重新取票重连。
@@ -222,6 +223,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     override fun onP2PVideo(payload: ByteArray) {
       lastInboundAt = SystemClock.elapsedRealtime()
       handleBinary(ByteString.of(*payload))
+    }
+
+    override fun onP2PFrameGap(missing: Int) {
+      // 无序不可靠通道丢片时立即补要 IDR（优先走 P2P input 通道直达被控端），
+      // 避免丢参考帧后花屏一直拖到 4 秒一次的帧内刷新周期；1 秒最多补一次，防止连续丢包放大 IDR 突发。
+      requestKeyframeFromAnyThread(1_000L)
     }
 
     override fun onP2PPong(rttMs: Int) {
@@ -472,12 +479,23 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
   /** 向被控端索要下一帧 IDR，节流跨主线程/解码线程/WS 线程安全；发送失败留给看门狗/重连兜底。 */
   private fun requestKeyframeFromAnyThread(minIntervalMs: Long): Boolean {
-    val sock = ws ?: return false
     val now = SystemClock.elapsedRealtime()
     synchronized(keyframeReqLock) {
       if (lastKeyframeReqAt > 0L && now - lastKeyframeReqAt < minIntervalMs) return false
       lastKeyframeReqAt = now
     }
+    // P2P 直连时关键帧请求走 input DataChannel 直达被控端，省掉绕服务器一圈（约 50ms 中继延迟）。
+    if (p2pLink == "p2p") {
+      val engine = p2pInstance
+      if (engine != null) {
+        try {
+          if (engine.sendInput(JSONObject().put("type", "__keyframe_req"))) return true
+        } catch (_: Throwable) {
+          // 回落 WS 请求
+        }
+      }
+    }
+    val sock = ws ?: return false
     try {
       sock.send("{\"type\":\"keyframe_req\"}")
       return true
@@ -1717,18 +1735,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   ): MediaCodec {
     val w = if (width > 0) width else FALLBACK_WIDTH
     val h = if (height > 0) height else FALLBACK_HEIGHT
-    val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h)
-    format.setByteBuffer("csd-0", ByteBuffer.wrap(withStartCode(sps)))
-    format.setByteBuffer("csd-1", ByteBuffer.wrap(withStartCode(pps)))
-    format.setInteger(MediaFormat.KEY_FRAME_RATE, TARGET_FPS)
-    // 原画 1080P 满屏细节的 IDR 可能超过 2MB，给解码器 4MB 输入缓冲，避免关键帧被反复拒收。
-    format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 4 * 1024 * 1024)
+    val mime = MediaFormat.MIMETYPE_VIDEO_AVC
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      try {
-        format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
-      } catch (_: Throwable) {
-        // 个别解码器不认这个键，忽略即可
-      }
       try {
         // 告诉合成器这条流是 60fps，避免 120Hz 屏/动态刷新率把节奏拉花
         surf.setFrameRate(TARGET_FPS.toFloat(), Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
@@ -1736,10 +1744,116 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         // 个别 ROM 不支持 setFrameRate，忽略
       }
     }
-    val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-    codec.configure(format, surf, null, 0)
-    codec.start()
-    return codec
+
+    fun makeFormat(aggressive: Boolean, codecName: String): MediaFormat {
+      val format = MediaFormat.createVideoFormat(mime, w, h)
+      format.setByteBuffer("csd-0", ByteBuffer.wrap(withStartCode(sps)))
+      format.setByteBuffer("csd-1", ByteBuffer.wrap(withStartCode(pps)))
+      format.setInteger(MediaFormat.KEY_FRAME_RATE, TARGET_FPS)
+      // 原画 1080P 满屏细节的 IDR 可能超过 2MB，给解码器 4MB 输入缓冲，避免关键帧被反复拒收。
+      format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 4 * 1024 * 1024)
+      if (aggressive) {
+        // 参考开源 Moonlight Android 的 MediaCodecHelper：优先官方 KEY_LOW_LATENCY，
+        // 再按芯片厂商补私有低延迟键（本机 MediaTek 用 vdec-lowlatency），非高通还设实时优先级。
+        // configure() 不认这些键会抛异常，外层自动退回标准配置，不影响出流。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          try {
+            format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+          } catch (_: Throwable) {
+          }
+        }
+        try {
+          val lower = codecName.lowercase()
+          if (!lower.contains("qti") && !lower.contains("qcom")) {
+            format.setInteger(MediaFormat.KEY_PRIORITY, 0)
+          }
+          when {
+            lower.contains("mtk") -> format.setInteger("vdec-lowlatency", 1)
+            lower.contains("qti") || lower.contains("qcom") ->
+              format.setInteger("vendor.qti-ext-dec-low-latency.enable", 1)
+            lower.contains("hisi") || lower.contains("kirin") -> {
+              format.setInteger("vendor.hisi-ext-low-latency-video-dec.video-scene-for-low-latency-req", 1)
+              format.setInteger("vendor.hisi-ext-low-latency-video-dec.video-scene-for-low-latency-rdy", -1)
+            }
+            lower.contains("exynos") -> format.setInteger("vendor.rtc-ext-dec-low-latency.enable", 1)
+            lower.contains("amlogic") -> format.setInteger("vendor.low-latency.enable", 1)
+          }
+        } catch (_: Throwable) {
+        }
+      }
+      return format
+    }
+
+    fun tryStart(codecName: String?, aggressive: Boolean): MediaCodec? {
+      var created: MediaCodec? = null
+      return try {
+        val c = if (codecName != null) MediaCodec.createByCodecName(codecName)
+        else MediaCodec.createDecoderByType(mime)
+        created = c
+        c.configure(makeFormat(aggressive, codecName ?: Build.HARDWARE), surf, null, 0)
+        c.start()
+        c
+      } catch (t: Throwable) {
+        Log.w(TAG, "decoder ${codecName ?: "default"} aggressive=$aggressive failed: ${t.message}")
+        try {
+          created?.release()
+        } catch (_: Throwable) {
+        }
+        null
+      }
+    }
+
+    // 遍历全部 AVC 解码器：优先广告 FEATURE_LowLatency 的，其次硬件解码器，最后软件解码器；
+    // 有些机型首个解码器不支持低延迟（Moonlight decoder-errata #15），不能只认 createDecoderByType 的默认选择。
+    val preferred = ArrayList<String>()
+    val hardware = ArrayList<String>()
+    val software = ArrayList<String>()
+    try {
+      for (info in MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos) {
+        if (info.isEncoder) continue
+        val types = info.supportedTypes ?: continue
+        if (types.none { it.equals(mime, true) }) continue
+        var lowLatency = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          try {
+            lowLatency = info.getCapabilitiesForType(mime)
+              .isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_LowLatency)
+          } catch (_: Throwable) {
+          }
+        }
+        val n = info.name
+        val soft = n.startsWith("OMX.google.", true) || n.startsWith("c2.android.", true) ||
+          n.contains("AVCDecoder", true)
+        when {
+          lowLatency -> preferred.add(n)
+          soft -> software.add(n)
+          else -> hardware.add(n)
+        }
+      }
+    } catch (_: Throwable) {
+    }
+    preferred.addAll(hardware)
+    preferred.addAll(software)
+    for (name in preferred.distinct()) {
+      val c = tryStart(name, true)
+      if (c != null) {
+        Log.i(TAG, "decoder selected ${c.name} aggressive=true")
+        return c
+      }
+      val fallback = tryStart(name, false)
+      if (fallback != null) {
+        Log.i(TAG, "decoder selected ${fallback.name} aggressive=false")
+        return fallback
+      }
+    }
+    for (aggressive in booleanArrayOf(true, false)) {
+      val c = tryStart(null, aggressive)
+      if (c != null) {
+        Log.i(TAG, "decoder selected default ${c.name} aggressive=$aggressive")
+        return c
+      }
+    }
+    throw IllegalStateException("no usable AVC decoder")
   }
 
   private fun releaseCodec(codec: MediaCodec) {
@@ -1788,8 +1902,6 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     var windowStart = SystemClock.elapsedRealtime()
     var streaming = false
     val info = MediaCodec.BufferInfo()
-    var nextPresentNs = 0L
-    val frameIntervalNs = 1_000_000_000L / TARGET_FPS
     var droppingBacklog = false
     try {
       // 解码线程按显示优先级跑，避免被 JS/UI 线程抢占造成 1-2 秒停顿后积压几十帧
@@ -1865,27 +1977,17 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         if (outIdx < 0) break
         val render = info.size > 0 && (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0
         if (render) {
-          // 固定 60Hz 节拍呈现：此前「积压 >12 帧就放开节拍追平」在移动网络/WARP 的
-          // 突发到达下会变成 17↔104fps 来回抖（一次追平后立刻又积压）。现在正常时
-          // 每帧至少间隔 1/60 秒；积压超过高水位则只解码不上屏，快速压回低水位，
-          // 既不冻画面、也不让延迟滚到 1 秒以上。
+          // 开源低延迟客户端（Moonlight/Parsec）做法：解码完成立刻交给 SurfaceFlinger 按屏幕
+          // VSync 上屏，不做应用层 60Hz 节拍等待——节拍等待会让解码线程每帧睡满 16.7ms，
+          // 网络微突发全部堆成 3~9 帧（50~150ms）延迟，还因发端 61~62fps 超额输入周期性丢帧。
+          // 队列超过高水位时只解码不上屏，快速追到只剩最新一帧，保持低延迟且参考链不断。
           val pending = synchronized(lock) { queue.size }
           if (pending > LATENCY_HIGH_FRAMES) droppingBacklog = true
           if (droppingBacklog) {
             c.releaseOutputBuffer(outIdx, false)
-            if (pending <= LATENCY_LOW_FRAMES) {
-              droppingBacklog = false
-              nextPresentNs = 0L
-            }
+            if (pending <= LATENCY_LOW_FRAMES) droppingBacklog = false
             break
           }
-          val now = System.nanoTime()
-          if (nextPresentNs == 0L || now - nextPresentNs > frameIntervalNs) {
-            nextPresentNs = now
-          }
-          val waitNs = nextPresentNs - now
-          if (waitNs > 0) LockSupport.parkNanos(waitNs)
-          nextPresentNs += frameIntervalNs
           c.releaseOutputBuffer(outIdx, true)
           onRendered()
           break

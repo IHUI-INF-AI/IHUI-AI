@@ -33,7 +33,7 @@ IHUI-AI 平台官方 Java SDK,完整封装 105 个 `/v1/*` 对外开放 API 端�
 ### Gradle
 
 ```groovy
-implementation 'com.ihui:ihui-ai-java:0.1.0'
+implementation 'top.aizhs:ihui-ai-java:0.1.0'
 ```
 
 ## 快速开始
