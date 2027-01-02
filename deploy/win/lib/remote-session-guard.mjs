@@ -150,7 +150,8 @@ const defaultSleep = (ms) => new Promise((r) => setTimeout(r, ms))
  * 只延后、不失败：拿不到目录按空闲处理；日志每 logEveryMs 打一次避免刷屏。
  */
 export async function waitForRemoteSessionsIdle(opts = {}) {
-  const { quietMs = 3000, pollMs = 500, log = () => {}, logEveryMs = 10000, now = () => Date.now(), sleep = defaultSleep } = opts
+  const { quietMs = 3000, pollMs = 500, log = () => {}, logEveryMs = 10000, now = () => Date.now(), sleep = defaultSleep, maxWaitMs = 0 } = opts
+  const startedAt = now()
   let idleSince = 0
   let lastLogAt = 0
   for (;;) {
@@ -158,6 +159,13 @@ export async function waitForRemoteSessionsIdle(opts = {}) {
     const active = listActiveRemoteSessions(at)
     if (active.length > 0) {
       idleSince = 0
+      // 2027-01-02 加等待上限(默认 0 = 无限,旧行为不变):远控会话长时间不断(或在两个边缘实例间
+      // 来回重连,永远凑不出连续 quietMs 空闲)时不能把整轮部署一直挂着 —— 外层墙钟预算 180 分钟
+      // 到点会把整轮 taskkill 判挂死。到上限后不再等,按原计划继续(远控可能断线一次,客户端会自动重连)。
+      if (maxWaitMs > 0 && at - startedAt >= maxWaitMs) {
+        log(`远程控制会话已持续超过等待上限 ${Math.round(maxWaitMs / 60000)} 分钟，不再等待：按原计划继续，远控可能断线一次`)
+        return false
+      }
       if (at - lastLogAt >= logEveryMs) {
         lastLogAt = at
         const viewers = active.reduce((sum, s) => sum + s.count, 0)
