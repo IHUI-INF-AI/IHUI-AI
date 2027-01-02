@@ -216,6 +216,16 @@ def preflight() -> list:
     return problems
 
 
+def load_official_charset(src_dir: Path) -> set:
+    """2027-01-02 起宽档不再按 GB2312/源码扫描裁字：直接取官方完整 SC TTF 的全部 cmap 码位。"""
+    from fontTools.ttLib import TTFont
+
+    font = TTFont(str(src_dir / "HarmonyOS_Sans_SC_Regular.ttf"), lazy=True)
+    chars = {chr(cp) for cp in font.getBestCmap()}
+    font.close()
+    return chars
+
+
 def subset_one_weight(src_dir: Path, name: str, weight: int, tier: str, charset: set, dry: bool):
     tag = f"{name.lower()}-{tier}"
     src = src_dir / f"HarmonyOS_Sans_SC_{name}.ttf"
@@ -226,13 +236,23 @@ def subset_one_weight(src_dir: Path, name: str, weight: int, tier: str, charset:
     if dry:
         return {"weight": name, "css_weight": weight, "tier": weight and tier,
                 "src_kb": src.stat().st_size // 1024, "chars": len(charset), "dst": dst.name}
-    text = "".join(sorted(charset))
-    cmd = [
-        sys.executable, "-m", "fontTools.subset", str(src),
-        f"--output-file={dst}", f"--text={text}", "--flavor=woff2",
-        "--no-hinting", "--desubroutinize", "--layout-features=*",
-        "--drop-tables+=DSIG", "--name-IDs=1,2,3,4,6",
-    ]
+    if tier in (TIER_L1, TIER_L12):
+        # 宽档（Regular/Medium/Bold）输出官方完整字库；不能用 --text 塞 2.9 万字符（会超 Windows 命令行上限）。
+        cmd = [
+            sys.executable, "-m", "fontTools.subset", str(src),
+            f"--output-file={dst}", "--flavor=woff2", "--unicodes=*",
+            "--layout-features=*", "--name-IDs=*", "--name-languages=*",
+            "--notdef-glyph", "--notdef-outline", "--recommended-glyphs",
+            "--drop-tables+=DSIG",
+        ]
+    else:
+        text = "".join(sorted(charset))
+        cmd = [
+            sys.executable, "-m", "fontTools.subset", str(src),
+            f"--output-file={dst}", f"--text={text}", "--flavor=woff2",
+            "--no-hinting", "--desubroutinize", "--layout-features=*",
+            "--drop-tables+=DSIG", "--name-IDs=1,2,3,4,6",
+        ]
     try:
         subprocess.run(cmd, check=True, capture_output=True)
     except subprocess.CalledProcessError as exc:
@@ -241,7 +261,8 @@ def subset_one_weight(src_dir: Path, name: str, weight: int, tier: str, charset:
                 "stderr": err, "dst": dst.name, "tag": tag}
     size = dst.stat().st_size if dst.exists() else 0
     return {"weight": name, "css_weight": weight, "tier": tier, "chars": len(charset),
-            "bytes": size, "kb": round(size / 1024), "dst": dst.name, "tag": tag}
+            "bytes": size, "kb": round(size / 1024), "dst": dst.name, "tag": tag,
+            **({"fullOfficial": True} if tier in (TIER_L1, TIER_L12) else {})}
 
 
 def check_sentinel(charsets: dict) -> dict:
@@ -329,9 +350,11 @@ def main():
     print(f"      源码字符 {len(used)} 个")
 
     print("[3/5] 组装分档字符集...")
-    charsets = {}
+    official_full = load_official_charset(src_dir)
+    charsets = {TIER_NARROW: build_charset(used, TIER_NARROW)}
+    for tier in (TIER_L1, TIER_L12):
+        charsets[tier] = official_full
     for tier in (TIER_NARROW, TIER_L1, TIER_L12):
-        charsets[tier] = build_charset(used, tier)
         cjk = sum(1 for c in charsets[tier] if "\u4e00" <= c <= "\u9fff")
         print(f"      {tier:<12} 码位={len(charsets[tier])} 汉字={cjk}")
 

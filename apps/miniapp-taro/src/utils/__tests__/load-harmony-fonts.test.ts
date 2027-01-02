@@ -60,7 +60,7 @@ describe('loadHarmonyFonts', () => {
       expect(parsed.origin).toBe('https://www.aizhs.top')
       expect(parsed.pathname.startsWith('/fonts/')).toBe(true)
       expect(parsed.pathname.endsWith('.woff2')).toBe(true)
-      expect(parsed.search).toBe('?v=20270102')
+      expect(parsed.search).toBe('?v=20270102-full')
     }
   })
 

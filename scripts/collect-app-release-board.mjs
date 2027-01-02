@@ -181,13 +181,42 @@ function requestInsecureTls(url, opts = {}, timeoutMs = 20000, redirects = 0) {
 }
 
 // 生产机 hosts 把自有域名指到本机边缘（自签证书）；仅对自有域名读回探测在自签错误时回落，不全局关闭 TLS 校验。
-async function fetchOwnPublic(url, opts = {}, timeoutMs = 20000) {
-  try {
-    return await fetchWithTimeout(url, opts, timeoutMs)
-  } catch (e) {
-    if (!isSelfSignedTlsError(e)) throw e
-    return requestInsecureTls(url, opts, timeoutMs)
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function fetchWithRetry(url, opts = {}, timeoutMs = 20000, attempts = 2) {
+  let lastErr
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      return await fetchWithTimeout(url, opts, timeoutMs)
+    } catch (e) {
+      lastErr = e
+      if (i < attempts - 1) await sleepMs(800)
+    }
   }
+  throw lastErr
+}
+
+async function fetchOwnPublic(url, opts = {}, timeoutMs = 25000, attempts = 2) {
+  let lastErr
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      return await fetchWithTimeout(url, opts, timeoutMs)
+    } catch (e) {
+      if (isSelfSignedTlsError(e)) {
+        try {
+          return await requestInsecureTls(url, opts, timeoutMs)
+        } catch (e2) {
+          lastErr = e2
+        }
+      } else {
+        lastErr = e
+      }
+      if (i < attempts - 1) await sleepMs(800)
+    }
+  }
+  throw lastErr
 }
 
 async function fetchWithTimeout(url, opts = {}, timeoutMs = 25000) {
@@ -1270,7 +1299,7 @@ async function collectExtension() {
 async function collectCli() {
   const base = { id: 'cli', category: 'ios', name: '命令行工具 CLI（npm + 二进制）' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchWithRetry(
       'https://registry.npmjs.org/ihui-cli/latest',
       { headers: { accept: 'application/json', 'user-agent': 'ihui-release-board' } },
       20000,
@@ -1284,7 +1313,7 @@ async function collectCli() {
     if (!version) return unjudged(base, 'npm registry 未返回版本号')
     let ghNote = ''
     try {
-      const gr = await fetchWithTimeout(
+      const gr = await fetchWithRetry(
         `https://api.github.com/repos/${GITHUB_API_REPO}/releases/tags/cli-v${version}`,
         { headers: GITHUB_HEADERS },
         15000,
@@ -1310,7 +1339,7 @@ async function collectCli() {
 async function collectSdkNpm() {
   const base = { id: 'sdk-npm', category: 'ios', name: 'TS SDK（npm）' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchWithRetry(
       'https://registry.npmjs.org/@ihui-ai%2Fsdk/latest',
       { headers: { accept: 'application/json', 'user-agent': 'ihui-release-board' } },
       20000,
@@ -1331,7 +1360,7 @@ async function collectSdkNpm() {
 async function collectSdkGo() {
   const base = { id: 'sdk-go', category: 'ios', name: 'Go SDK' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchWithRetry(
       `https://api.github.com/repos/${GITHUB_API_REPO}/git/matching-refs/tags/packages%2Fsdk%2Fgo%2Fv`,
       { headers: GITHUB_HEADERS },
       15000,
@@ -1363,7 +1392,7 @@ async function collectSdkGo() {
 async function collectCliWinget() {
   const base = { id: 'cli-winget', category: 'ios', name: 'CLI 分发 · winget' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchWithRetry(
       'https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/i/IHUI/IHUI',
       { headers: GITHUB_HEADERS },
       15000,
@@ -1385,7 +1414,7 @@ async function collectCliWinget() {
 async function collectCliScoop() {
   const base = { id: 'cli-scoop', category: 'ios', name: 'CLI 分发 · Scoop' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchWithRetry(
       'https://raw.githubusercontent.com/ScoopInstaller/Main/master/bucket/ihui.json',
       { headers: { 'user-agent': 'ihui-release-board', accept: 'application/json' } },
       15000,
@@ -1406,7 +1435,7 @@ async function collectCliScoop() {
 async function collectCliHomebrew() {
   const base = { id: 'cli-homebrew', category: 'ios', name: 'CLI 分发 · Homebrew' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchWithRetry(
       'https://formulae.brew.sh/api/formula/ihui.json',
       { headers: { 'user-agent': 'ihui-release-board', accept: 'application/json' } },
       15000,
@@ -1427,7 +1456,7 @@ async function collectCliHomebrew() {
 async function collectCliSnap() {
   const base = { id: 'cli-snap', category: 'ios', name: 'CLI 分发 · Snap' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchWithRetry(
       'https://api.snapcraft.io/v2/snaps/info/ihui',
       { headers: { 'user-agent': 'ihui-release-board', accept: 'application/json', 'Snap-Device-Series': '16' } },
       15000,
@@ -1450,7 +1479,7 @@ async function collectCliSnap() {
 async function collectSdkPypi() {
   const base = { id: 'sdk-pypi', category: 'ios', name: 'Python SDK（PyPI）' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchWithRetry(
       'https://pypi.org/pypi/ihui-ai/json',
       { headers: { accept: 'application/json', 'user-agent': 'ihui-release-board' } },
       20000,
@@ -1476,7 +1505,7 @@ async function collectSdkPypi() {
 async function collectSdkMaven() {
   const base = { id: 'sdk-maven', category: 'ios', name: 'Java SDK（Maven Central）' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchWithRetry(
       'https://repo1.maven.org/maven2/com/ihui/ihui-ai-java/maven-metadata.xml',
       { headers: { accept: 'application/xml', 'user-agent': 'ihui-release-board' } },
       20000,
@@ -1502,7 +1531,7 @@ async function collectSdkMaven() {
 async function collectSdkNuget() {
   const base = { id: 'sdk-nuget', category: 'ios', name: '.NET SDK（NuGet）' }
   try {
-    const r = await fetchWithTimeout(
+    const r = await fetchWithRetry(
       'https://api.nuget.org/v3-flatcontainer/ihui.ai/index.json',
       { headers: { accept: 'application/json', 'user-agent': 'ihui-release-board' } },
       20000,
@@ -1705,7 +1734,7 @@ async function mintAdminToken() {
 
 async function pushSnapshot(snapshot) {
   const token = await mintAdminToken()
-  const r = await fetchWithTimeout(
+  const r = await fetchWithRetry(
     `${API_BASE}/api/admin/ops-wallboard/app-release`,
     {
       method: 'POST',

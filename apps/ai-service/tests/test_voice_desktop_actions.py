@@ -10364,6 +10364,305 @@ def test_batch141_window_secondary_display_resolves_layout(monkeypatch) -> None:
     assert actions == [{"action": "move_window", "displayIndex": 0}]
 
 
+def test_batch142_control_subject_first_and_anchor_relative_drag_parsing() -> None:
+    """控件主谓倒装/语速副词/从字起点，以及从屏幕锚点起手往某方向拖N像素。"""
+    request = voice_desktop_actions._control_action_request
+    click_save = {
+        "kind": "click_label",
+        "target": "保存按钮",
+        "button": "left",
+        "count": 1,
+    }
+    for text in (
+        "去点保存按钮",
+        "轻轻点一下保存按钮",
+        "保存按钮点一下",
+        "把保存按钮点一下",
+        "在保存按钮上点一下",
+    ):
+        assert request(text) == click_save, text
+    for text in ("快速双击保存按钮", "按两下保存按钮", "连按两下保存按钮", "快速点两下保存按钮"):
+        assert request(text) == {**click_save, "count": 2}, text
+    assert request("连按保存按钮") is None
+    assert request("连续点击保存按钮") is None
+    assert request("连点保存按钮") is None
+    assert voice_desktop_actions.looks_like_desktop_command("点导出") is False
+    assert voice_desktop_actions.looks_like_desktop_command("点外卖") is False
+    assert request("从保存按钮拖到取消按钮") == {
+        "kind": "drag_label",
+        "from": "保存按钮",
+        "to": "取消按钮",
+    }
+    strip_suffix = voice_desktop_actions._strip_drag_destination_suffix
+    assert strip_suffix("取消按钮那里") == "取消按钮"
+    assert strip_suffix("取消按钮那边") == "取消按钮"
+    assert strip_suffix("取消按钮左边") == "取消按钮"
+
+    anchor_drag = voice_desktop_actions._mouse_anchor_relative_drag
+    assert anchor_drag("从屏幕右上角向下拖200像素") == (
+        "右上",
+        0,
+        200,
+        "下",
+        True,
+        "left",
+    )
+    assert anchor_drag("把鼠标从中间往右拖300像素") == ("中间", 300, 0, "右", True, "left")
+    assert anchor_drag("从屏幕中间向上拖100像素") == ("中间", 0, -100, "上", True, "left")
+    assert anchor_drag("按住右键从屏幕左下角往右上拖50像素") == (
+        "左下",
+        50,
+        -50,
+        "右上",
+        True,
+        "right",
+    )
+    assert anchor_drag("从屏幕左上角向右下拖100像素") == ("左上", 100, 100, "右下", True, "left")
+    assert anchor_drag("从屏幕右上角向下拖一点") == ("右上", 0, 80, "下", False, "left")
+    assert anchor_drag("从屏幕右上角向下拖到右下角") is None
+    assert anchor_drag("从屏幕右上角向下拖") is None
+    assert anchor_drag("从屏幕右上角向右拖300像素") == ("右上", 300, 0, "右", True, "left")
+    relative_drag = voice_desktop_actions._mouse_relative_drag
+    assert relative_drag("鼠标向右拖2厘米") is None
+    assert relative_drag("鼠标向右拖两下") is None
+
+
+def test_batch142_spoken_variants_wheel_window_keyboard_clipboard_media_app_anchor() -> None:
+    """滚轮半格、窗口左右屏/整体缩放、键盘删除回退全选开发者工具、剪贴板元话语与媒体返回应用。"""
+    wheel = voice_desktop_actions._mouse_wheel_goal
+    assert wheel("滚轮往下滚半格") == (0, -1, "下", 1)
+    assert wheel("把页面往下滚到底") is None
+    assert wheel("往下翻一页") is None
+
+    window = voice_desktop_actions._window_move_goal
+    for text in ("把窗口移到左屏", "把窗口移到左侧屏"):
+        assert window(text) == (
+            {"action": "move_window", "monitor": "left"},
+            "好了，把窗口移到左边的屏幕了。",
+        ), text
+    for text in ("把窗口移到右屏", "把窗口移到右侧显示器"):
+        assert window(text) == (
+            {"action": "move_window", "monitor": "right"},
+            "好了，把窗口移到右边的屏幕了。",
+        ), text
+    assert window("把窗口移到左边屏幕中间") == (
+        {"action": "move_window", "monitor": "left"},
+        "好了，把窗口移到左边的屏幕了。",
+    )
+    assert window("把窗口放大一点") == (
+        {"action": "move_window", "dw": 80, "dh": 80},
+        "好了，把窗口放大了。",
+    )
+    assert window("把窗口缩小一点") == (
+        {"action": "move_window", "dw": -80, "dh": -80},
+        "好了，把窗口缩小了。",
+    )
+
+    keyboard = voice_desktop_actions._keyboard_shortcut_goal
+    for text in ("按删除",):
+        assert keyboard(text) == (
+            {"action": "keyboard_press", "key": "Delete"},
+            "好了，按了删除键。",
+        ), text
+    for text in ("回退一格", "回退"):
+        assert keyboard(text) == (
+            {"action": "keyboard_press", "key": "Backspace"},
+            "好了，按了退格键。",
+        ), text
+    assert keyboard("返回") == (
+        {"action": "keyboard_hotkey", "keys": ["Alt", "Left"]},
+        "好了，后退了。",
+    )
+    assert keyboard("全部选中") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "A"]},
+        "好了，全选了。",
+    )
+    assert keyboard("打开devtools") == (
+        {"action": "keyboard_press", "key": "F12"},
+        "好了，打开开发者工具了。",
+    )
+    for text in ("全屏显示", "窗口全屏", "窗口退出全屏"):
+        assert keyboard(text) == (
+            {"action": "keyboard_press", "key": "F11"},
+            "好了，切换全屏了。",
+        ), text
+    assert keyboard("新建标签") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "T"]},
+        "好了，新建标签页了。",
+    )
+    assert keyboard("放大一点") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "="]},
+        "好了，放大了。",
+    )
+    assert keyboard("缩小一点") == (
+        {"action": "keyboard_hotkey", "keys": ["Ctrl", "-"]},
+        "好了，缩小了。",
+    )
+    for text in ("页面滚到底", "滚轮滚到底"):
+        assert keyboard(text) == (
+            {"action": "keyboard_press", "key": "End"},
+            "好了，回到底部了。",
+        ), text
+    for text in ("窗口分屏到左边", "把窗口放到左边半屏", "窗口最大化到左半屏"):
+        assert keyboard(text) == (
+            {"action": "keyboard_hotkey", "keys": ["Win", "Left"]},
+            "好了，把窗口放到左半屏了。",
+        ), text
+    assert keyboard("窗口分屏到右边") == (
+        {"action": "keyboard_hotkey", "keys": ["Win", "Right"]},
+        "好了，把窗口放到右半屏了。",
+    )
+
+    clipboard = voice_desktop_actions._clipboard_goal
+    for text in (
+        "把你好加到剪贴板",
+        "把你好粘贴到剪贴板",
+        "复制这段文字：你好到剪贴板",
+        "复制这段内容你好到剪贴板",
+        "把这段文字你好复制到剪贴板",
+    ):
+        assert clipboard(text) == (
+            {"action": "clipboard_set", "content": "你好"},
+            "好了，复制到剪贴板了。",
+        ), text
+    assert clipboard("复制这段文字到剪贴板") is None
+    assert clipboard("剪贴板是什么") is None
+
+    media = voice_desktop_actions._media_key_goal
+    for text, key in (
+        ("声音开大点", "VolumeUp"),
+        ("音量提高一点", "VolumeUp"),
+        ("声音关小点", "VolumeDown"),
+        ("接着播放", "MediaPlayPause"),
+        ("开始播放音乐", "MediaPlayPause"),
+        ("关闭音乐", "MediaPlayPause"),
+        ("切换到下一曲", "MediaNextTrack"),
+        ("切歌", "MediaNextTrack"),
+        ("换一首", "MediaNextTrack"),
+    ):
+        parsed = media(text)
+        assert parsed is not None and parsed[0] == {
+            "action": "keyboard_press",
+            "key": key,
+        }, text
+    for text in ("暂停一下", "播放音乐", "停止播放", "音量调到最大", "别静音", "不要调小音量"):
+        assert media(text) is None, text
+
+    app = voice_desktop_actions._app_focus_goal
+    for text, window_name in (
+        ("返回资源管理器", "资源管理器"),
+        ("返回记事本", "记事本"),
+        ("回到记事本", "记事本"),
+        ("回到微信", "微信"),
+    ):
+        assert app(text) == (
+            {"action": "activate_window", "window": window_name},
+            f"好了，切回{window_name}了。",
+        ), text
+    assert app("打开记事本一下") == (
+        {"action": "launch_app", "name": "记事本"},
+        "好了，打开记事本了。",
+    )
+    assert app("打开画图一下") == (
+        {"action": "launch_app", "name": "画图"},
+        "好了，打开画图了。",
+    )
+    assert app("把当前窗口切到前台") is None
+    assert app("返回上一页") is None
+    assert app("打开微信") is None
+    assert app("打开Chrome") is None
+
+    anchor = voice_desktop_actions._mouse_position_anchor
+    assert anchor("鼠标去到屏幕中间") == "中间"
+    assert anchor("鼠标定位到屏幕中间") == "中间"
+    assert anchor("把鼠标放到屏幕那里") is None
+
+
+def test_batch142_run_desktop_goal_anchor_relative_drag_executes(monkeypatch) -> None:
+    """从锚点起手相对拖拽走 run_desktop_goal:先读布局换算绝对坐标,再复用既有 mouse_drag。"""
+    from app.services import mcp_server
+
+    primary = {
+        "index": 0,
+        "primary": True,
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "workX": 0,
+        "workY": 0,
+        "workWidth": 2560,
+        "workHeight": 1400,
+    }
+    actions: list[dict] = []
+    observe_arguments: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def fake_observe(arguments: dict) -> dict:
+        observe_arguments.append(dict(arguments))
+        return {"ok": True, "result": {"data": {"display": primary, "displays": [primary]}}}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("锚点相对拖拽应直接读布局并复用 mouse_drag,不应截屏或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("把鼠标从中间往右拖300像素", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标从屏幕中间往右拖了300像素。"
+    assert actions == [
+        {
+            "action": "mouse_drag",
+            "x": 1280,
+            "y": 700,
+            "toX": 1580,
+            "toY": 700,
+            "button": "left",
+        }
+    ]
+    assert observe_arguments[-1].get("includeWindow") is False
+
+    actions.clear()
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "按住右键从屏幕左下角往右上拖50像素", user_id=_USER
+        )
+    )
+    assert reply == "好了，按住右键把鼠标从屏幕左下角往右上拖了50像素。"
+    assert actions == [
+        {
+            "action": "mouse_drag",
+            "x": 77,
+            "y": 1358,
+            "toX": 127,
+            "toY": 1308,
+            "button": "right",
+        }
+    ]
+
+    actions.clear()
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("从屏幕右上角向下拖一点", user_id=_USER)
+    )
+    assert reply == "好了，把鼠标从屏幕右上角往下拖了一点。"
+    assert actions == [
+        {
+            "action": "mouse_drag",
+            "x": 2483,
+            "y": 42,
+            "toX": 2483,
+            "toY": 122,
+            "button": "left",
+        }
+    ]
+
+
 
 
 

@@ -6,6 +6,7 @@ import { Text, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import { fetchApi, getBaseUrl, getToken } from '@ihui/api-client'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { computeHunkDiff } from '@ihui/shared/utils/hunk-diff'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { EmptyState } from '@ihui/rn-app'
 import { Button } from '@ihui/ui-native'
@@ -138,19 +139,16 @@ export function OfficeFileVersionsPanel({
           return res.text()
         }
         const [older, newer] = await Promise.all([fetchText(version), fetchText(latest)])
-        const oldLines = older.split(/\r?\n/)
-        const newLines = newer.split(/\r?\n/)
-        const oldSet = new Set(oldLines)
-        const newSet = new Set(newLines)
-        const addedLines = newLines.filter((line) => !oldSet.has(line))
-        const removedLines = oldLines.filter((line) => !newSet.has(line))
+        const diff = computeHunkDiff(older, newer)
+        const changedRows = diff.rows.filter((row) => row.op !== 'equal')
         setCompareDiff({
-          added: addedLines.length,
-          removed: removedLines.length,
-          samples: [
-            ...removedLines.slice(0, 3).map((line) => `- ${line.slice(0, 60)}`),
-            ...addedLines.slice(0, 3).map((line) => `+ ${line.slice(0, 60)}`),
-          ],
+          added: changedRows.filter((row) => row.op === 'insert').length,
+          removed: changedRows.filter((row) => row.op === 'delete').length,
+          samples: changedRows.slice(0, 12).map((row) =>
+            row.op === 'delete'
+              ? `- ${(row.oldLine?.text ?? '').slice(0, 60)}`
+              : `+ ${(row.newLine?.text ?? '').slice(0, 60)}`,
+          ),
         })
       } catch {
         setCompareDiff(null)
@@ -219,7 +217,15 @@ export function OfficeFileVersionsPanel({
                 内容差异：新增约 {compareDiff.added} 行，删除约 {compareDiff.removed} 行
               </Text>
               {compareDiff.samples.map((line, index) => (
-                <Text key={index} className="text-xs text-muted-foreground" numberOfLines={1}>
+                <Text
+                  key={index}
+                  className={
+                    line.startsWith('+')
+                      ? 'text-xs text-primary'
+                      : 'text-xs text-muted-foreground'
+                  }
+                  numberOfLines={1}
+                >
                   {line}
                 </Text>
               ))}
