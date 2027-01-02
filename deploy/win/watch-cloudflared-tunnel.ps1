@@ -77,6 +77,25 @@ function Get-ProbeCode([string]$u, [int]$MaxSec) {
 }
 function Resolve-PublicIps([string]$hostName) {
   $ips = New-Object System.Collections.Generic.List[string]
+  # 2027-01-02(根治看门误重启): 本机 TUN/NetAccel 会劫持 UDP/53 —— 实测 Resolve-DnsName
+  # -Server 1.1.1.1 返回 hosts 里的 127.0.0.1(被下面过滤成空)→ 公网探针整轮 dns-fail →
+  # 看门把健康隧道当故障每 300s 重启一次(每次中断都让公网 502，桌面端更新检查正好撞上)。
+  # 优先走 DNS-over-HTTPS(HTTPS 不被 53 劫持)；DoH 也拿不到再退回原 UDP 解析。
+  foreach ($doh in @('https://1.1.1.1/dns-query', 'https://dns.alidns.com/resolve')) {
+    foreach ($qt in @('A', 'AAAA')) {
+      try {
+        $raw = & 'C:\Windows\System32\curl.exe' -sS -m 6 -H 'accept: application/dns-json' ($doh + '?name=' + $hostName + '&type=' + $qt) 2>$null
+        if (-not $raw) { continue }
+        $j = (($raw | ForEach-Object { [string]$_ }) -join '') | ConvertFrom-Json -ErrorAction Stop
+        foreach ($ans in @($j.Answer)) {
+          if ($ans -and $ans.data -and (($ans.type -eq 1) -or ($ans.type -eq 28))) { [void]$ips.Add([string]$ans.data) }
+        }
+      } catch {}
+    }
+    $clean = @($ips | Where-Object { $_ -and $_ -ne '127.0.0.1' -and $_ -ne '::1' } | Select-Object -Unique -First 4)
+    if ($clean.Count -gt 0) { return $clean }
+    $ips.Clear()
+  }
   foreach ($srv in @('1.1.1.1', '223.5.5.5', '8.8.8.8')) {
     try {
       $rows = Resolve-DnsName -Name $hostName -Type A -Server $srv -DnsOnly -ErrorAction Stop 2>$null
@@ -131,11 +150,13 @@ function Test-CloudflareEdgeTcp {
 function Get-TunnelHealth {
   $parts = New-Object System.Collections.Generic.List[string]
   $codes = New-Object System.Collections.Generic.List[string]
+  $dnsFailCount = 0
   foreach ($u in $ProbeUrls) {
     $r = Get-PublicProbeCode $u $TimeoutSec
     $c = [string]$r.code
     [void]$parts.Add("$u=$c@$($r.note)")
     [void]$codes.Add([string]$c)
+    if ([string]$r.note -eq 'dns-fail') { $dnsFailCount++ }
   }
   $local = Get-ProbeCode $LocalReadyUrl $LocalTimeoutSec
   [void]$parts.Add("localReady=$local")
@@ -174,6 +195,9 @@ function Get-TunnelHealth {
     # 公网异常且本机源站直连也异常 -> 源站问题，重启 cloudflared 帮倒忙；
     # 或公网只是源站类 5xx 且本机源站/localReady 正常 -> 源站抖动，也不重启。
     OriginOnly = ($hasPublicBad -and (($originBad) -or ($hasOriginBad -and (-not $hasNonOriginBad) -and (-not $localBad))))
+    # 2027-01-02: 探针自己 DNS 解析不出公网 IP(dns-fail)= 取不到输入 = 未判定，不是
+    # 「公网挂了」。全部域名都 dns-fail 时不得据此重启隧道(§0.3 没判≠判过)。
+    DnsUnjudged = ($dnsFailCount -gt 0 -and $dnsFailCount -eq $codes.Count)
   }
 }
 function Save-WatchState([int64]$t, [string]$r, [int]$localFailStreak = 0, [int]$publicFailStreak = 0) {
@@ -298,6 +322,14 @@ function Get-AnyReplicaReady() {
   return $false
 }
 $health = Get-TunnelHealth
+if ($health.DnsUnjudged -and (-not $health.LocalBad) -and (-not $health.OriginBad)) {
+  # 公网探针拿不到公网 IP(dns-fail) 而本机 localReady/源站都正常：取不到输入=未判定，
+  # 按 §0.3 不记绿也不冒红，更不重启(unjudged 绝不能变成「动手」)。2027-01-02 立。
+  if ($lastResult -ne 'dnsfail') {
+    Write-WatchLog ("公网探针 DNS 解析失败(dns-fail)，本轮未判定、不重启 -> " + $health.Detail)
+  }
+  Complete-WatchRun $lastRestart 'dnsfail' 0 0
+}
 if ($health.Healthy) {
   if ($lastResult -ne 'ok') { Write-WatchLog ("ok " + $health.Detail) }
   Complete-WatchRun $lastRestart 'ok' 0 0
