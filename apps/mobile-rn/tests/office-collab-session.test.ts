@@ -132,7 +132,7 @@ describe('RN 办公文档实时协同会话', () => {
   })
 
   it('本地改动去抖发送状态补丁；未确认前远端同字段命中冲突且不覆盖本机值，确认后恢复应用', async () => {
-    let stateResolve: ((value: Response) => void) | null = null
+    const stateResolvers: Array<(value: Response) => void> = []
     const stateCalls: Array<{ url: string; body: Record<string, unknown> }> = []
     const capturedHandlers: Array<(evt: unknown) => void> = []
     const fetchImpl = vi.fn(async (input: unknown, init?: { body?: string }) => {
@@ -144,7 +144,7 @@ describe('RN 办公文档实时协同会话', () => {
       if (url.includes('/collab/state')) {
         stateCalls.push({ url, body })
         return new Promise<Response>((resolve) => {
-          stateResolve = resolve
+          stateResolvers.push(resolve)
         })
       }
       return response({ success: true })
@@ -196,7 +196,7 @@ describe('RN 办公文档实时协同会话', () => {
     expect(onConflict).toHaveBeenCalledWith(['document'])
     expect(onRemoteFields).not.toHaveBeenCalled()
 
-    stateResolve?.(response({ success: true }))
+    stateResolvers[0]?.(response({ success: true }))
     await flush()
     // 确认后再收到新序号远端补丁正常应用
     capturedHandlers[0]?.({
