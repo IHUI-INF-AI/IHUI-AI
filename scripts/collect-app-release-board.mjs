@@ -1893,22 +1893,66 @@ async function collectSamsung(sessions) {
   const root = secretsRoot()
   const file = root ? join(root, 'samsung-galaxy-store-credentials.json') : ''
   let creds = null
+  let privateKey = ''
   try {
     if (file && existsSync(file)) creds = JSON.parse(readFileSync(file, 'utf8'))
+    if (creds) {
+      if (creds.privateKey) privateKey = String(creds.privateKey).replace(/\\n/g, '\n')
+      else {
+        const keyPath = creds.privateKeyPath || 'samsung-galaxy-store-private-key.pem'
+        const abs = resolve(dirname(file), String(keyPath))
+        if (existsSync(abs)) privateKey = readFileSync(abs, 'utf8')
+      }
+    }
   } catch {
     creds = null
   }
-  if (!creds) return unjudged(base, '三星服务账号凭据文件不存在或无法解析')
-  const contentId = creds.contentId ?? creds.content_id ?? null
-  if (!contentId) {
-    return makeChannel({
-      ...base,
-      version: null,
-      status: 'blocked',
-      detail: '三星服务账号已配置，但 contentId 为空：Seller Portal 尚未创建应用，无法提交或查询审核状态',
-    })
+  if (!creds || !creds.serviceAccount || !privateKey) {
+    return unjudged(base, '三星服务账号凭据文件不存在、无法解析或缺少私钥')
   }
-  return unjudged(base, `三星 contentId=${contentId} 已配置，但应用状态探测尚未接入`)
+  try {
+    const now = Math.floor(Date.now() / 1000)
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+    const unsigned = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iss: creds.serviceAccount, scopes: ['publishing'], iat: now, exp: now + 900 })}`
+    const sig = crypto.createSign('RSA-SHA256').update(unsigned).sign(privateKey).toString('base64url')
+    const jwtr = await fetchWithTimeout('https://devapi.samsungapps.com/auth/accessToken', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${unsigned}.${sig}`, 'Content-Type': 'application/json' },
+    }, 15000)
+    if (!jwtr.ok) return unjudged(base, `三星服务账号鉴权失败：HTTP ${jwtr.status}`)
+    const jwj = await jwtr.json()
+    const token = jwj?.createdItem?.accessToken ?? jwj?.accessToken ?? null
+    if (!token) return unjudged(base, '三星服务账号鉴权返回 200 但没有 accessToken')
+    const headers = { Authorization: `Bearer ${token}`, 'service-account-id': creds.serviceAccount }
+    const contentId = creds.contentId ?? creds.content_id ?? null
+    const url = contentId
+      ? `https://devapi.samsungapps.com/seller/contentInfo?contentId=${encodeURIComponent(contentId)}`
+      : 'https://devapi.samsungapps.com/seller/contentInfo?contentId='
+    const info = await fetchWithTimeout(url, { headers }, 15000)
+    if (!info.ok) return unjudged(base, `三星 contentInfo 返回 HTTP ${info.status}`)
+    const raw = await info.json()
+    const apps = Array.isArray(raw) ? raw : Array.isArray(raw?.contentList) ? raw.contentList : raw?.contentId ? [raw] : []
+    if (!apps.length) {
+      return makeChannel({
+        ...base,
+        version: null,
+        status: 'blocked',
+        detail: '三星服务账号实时鉴权成功，但 contentInfo 列表为空：Seller Portal 尚未创建应用，无法提交或查询审核状态',
+      })
+    }
+    const app0 = apps[0]
+    const state = String(app0?.contentStatus || app0?.status || '')
+    const version = String(app0?.versionName || app0?.version || '').trim() || null
+    if (/FOR_SALE|SALE|ONLINE|PUBLISHED/i.test(state)) {
+      return makeChannel({ ...base, version, status: 'online', detail: `三星 Galaxy Store 已上架：contentStatus=${state}` })
+    }
+    if (/REGISTER|REVIEW|AUDIT|INSPECT/i.test(state)) {
+      return makeChannel({ ...base, version, status: 'reviewing', detail: `三星 Galaxy Store 审核中：contentStatus=${state}` })
+    }
+    return unjudged(base, `三星 contentInfo 返回 ${apps.length} 个应用，但状态未识别（contentStatus=${state || '空'}）`, { version })
+  } catch (e) {
+    return unjudged(base, `三星接口请求失败：${e instanceof Error ? e.message : String(e)}`)
+  }
 }
 
 async function collectAppStoreIos(sessions) {
