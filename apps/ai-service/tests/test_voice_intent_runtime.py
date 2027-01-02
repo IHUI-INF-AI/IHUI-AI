@@ -64,7 +64,6 @@ def test_reversible_intent_window_relative_move_and_resize_only() -> None:
         "窗口居中",
         "窗口靠右",
         "窗口最小化",
-        "窗口最大化",
         "关闭窗口",
         "窗口往右点击",
         "窗口往右移50像素然后点击",
@@ -432,3 +431,120 @@ def test_runtime_window_maximized_refuses_speculation() -> None:
     assert runtime.status == "idle"
     resolution = _run(runtime.resolve_final("窗口往右挪一点。"))
     assert resolution is None and actions == []
+
+
+def test_reversible_intent_window_maximize_and_restore_phrases() -> None:
+    for text in ("窗口最大化", "把窗口最大化", "将当前窗口最大化", "最大化窗口", "窗口最大化吧"):
+        parsed = voice_desktop_actions.reversible_desktop_intent(text)
+        assert parsed is not None and parsed["kind"] == "window_maximize", text
+        assert parsed["maximized"] is True and parsed["provisional"] is False, text
+        assert parsed["reply"] == "好了，把窗口最大化了。", text
+    for text in ("窗口还原", "还原窗口", "把窗口恢复", "窗口取消最大化", "退出最大化"):
+        parsed = voice_desktop_actions.reversible_desktop_intent(text)
+        assert parsed is not None and parsed["kind"] == "window_maximize", text
+        assert parsed["maximized"] is False and parsed["provisional"] is False, text
+        assert parsed["reply"] == "好了，把窗口还原了。", text
+    prefix = voice_desktop_actions.reversible_desktop_intent("窗口最大", allow_partial=True)
+    assert prefix is not None and prefix["kind"] == "window_maximize"
+    assert prefix["provisional"] is True and prefix["maximized"] is True
+    assert voice_desktop_actions.reversible_desktop_intent("窗口最大", allow_partial=False) is None
+    for text in ("窗口最大化然后点击", "窗口最小化", "最大化什么", "窗口最大了", "最大"):
+        assert voice_desktop_actions.reversible_desktop_intent(text, allow_partial=True) is None, text
+
+
+def test_runtime_window_maximize_speculates_commits_and_noops_when_already_max() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    async def _observe():
+        return {"window": {"bounds": [100, 100, 800, 600], "maximized": False}}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, observe_window=_observe)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口最大化", generation=generation)) is True
+    assert actions == [{"action": "maximize_window"}]
+    resolution = _run(runtime.resolve_final("窗口最大化。"))
+    assert resolution is not None and resolution["reply"] == "好了，把窗口最大化了。"
+    assert resolution["metrics"]["status"] == "committed"
+    assert actions == [{"action": "maximize_window"}]
+
+    # 已经最大化的窗口再收到最大化:不重复发动作,但可正常提交回执
+    async def _observe_max():
+        return {"window": {"bounds": [0, 0, 1920, 1080], "maximized": True}}
+
+    actions2: list[dict] = []
+
+    async def _act2(payload):
+        actions2.append(payload)
+        return {"ok": True}
+
+    runtime2 = VoiceIntentRuntime("u1", act=_act2, observe_window=_observe_max)
+    generation = runtime2.begin_utterance()
+    assert _run(runtime2.update_partial("窗口最大化", generation=generation)) is True
+    assert actions2 == []
+    resolution = _run(runtime2.resolve_final("窗口最大化。"))
+    assert resolution is not None and resolution["metrics"]["status"] == "committed"
+    assert actions2 == []
+
+
+def test_runtime_window_maximize_mismatch_restores_original_state() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    async def _observe_normal():
+        return {"window": {"bounds": [100, 100, 800, 600], "maximized": False}}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, observe_window=_observe_normal)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口最大", generation=generation)) is True
+    assert actions == [{"action": "maximize_window"}]
+    resolution = _run(runtime.resolve_final("你好"))
+    assert resolution is not None and resolution["reply"] is None
+    assert resolution["metrics"]["status"] == "rolled_back"
+    assert actions == [
+        {"action": "maximize_window"},
+        {"action": "restore_window"},
+    ]
+    rollback_event = next(e for e in resolution["metrics"]["events"] if e["phase"] == "rollback")
+    assert rollback_event["state"] == 0
+
+    # 原来已最大化,口令“窗口还原”先行 restore,最终不匹配时必须重新最大化
+    async def _observe_max():
+        return {"window": {"bounds": [0, 0, 1920, 1080], "maximized": True}}
+
+    actions2: list[dict] = []
+
+    async def _act2(payload):
+        actions2.append(payload)
+        return {"ok": True}
+
+    runtime2 = VoiceIntentRuntime("u1", act=_act2, observe_window=_observe_max)
+    generation = runtime2.begin_utterance()
+    assert _run(runtime2.update_partial("窗口还原", generation=generation)) is True
+    assert actions2 == [{"action": "restore_window"}]
+    resolution = _run(runtime2.resolve_final("你好"))
+    assert resolution is not None and resolution["metrics"]["status"] == "rolled_back"
+    assert actions2 == [
+        {"action": "restore_window"},
+        {"action": "maximize_window"},
+    ]
+
+
+def test_runtime_window_maximize_refuses_without_maximized_state() -> None:
+    async def _act(payload):
+        actions.append(payload)
+        return {"ok": True}
+
+    async def _observe_legacy():
+        return {"window": {"bounds": [100, 100, 800, 600]}}
+
+    actions: list[dict] = []
+    runtime = VoiceIntentRuntime("u1", act=_act, observe_window=_observe_legacy)
+    generation = runtime.begin_utterance()
+    assert _run(runtime.update_partial("窗口最大化", generation=generation)) is False
+    assert actions == []
+    assert runtime.status == "idle"

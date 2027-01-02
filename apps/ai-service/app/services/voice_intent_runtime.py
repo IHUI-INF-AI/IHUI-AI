@@ -58,23 +58,26 @@ def _extract_window_bounds(payload: Any) -> tuple[int, int, int, int] | None:
     return None
 
 
-def _extract_window_maximized(payload: Any) -> bool:
-    """从 active_window 回执里找窗口是否最大化;缺省按否处理。"""
+def _extract_window_maximized(payload: Any) -> bool | None:
+    """从 active_window 回执里找窗口是否最大化;找不到返回 None(旧端不支持)。"""
     if isinstance(payload, dict):
         for key in ("maximized", "isMaximized"):
             value = payload.get(key)
             if isinstance(value, bool):
                 return value
         state = payload.get("windowState")
-        if isinstance(state, str) and state.lower() == "maximized":
-            return True
+        if isinstance(state, str) and state.lower() in ("maximized", "normal", "restored"):
+            return state.lower() == "maximized"
         for value in payload.values():
             found = _extract_window_maximized(value)
-            if found:
-                return True
+            if found is not None:
+                return found
     elif isinstance(payload, (list, tuple)):
-        return any(_extract_window_maximized(item) for item in payload)
-    return False
+        for item in payload:
+            found = _extract_window_maximized(item)
+            if found is not None:
+                return found
+    return None
 
 
 def _extract_cursor_position(payload: Any) -> tuple[int, int] | None:
@@ -120,6 +123,7 @@ class IntentSpec:
     direction: str = ""
     explicit: bool = False
     notches: int = 0
+    maximized: bool = False
 
     @classmethod
     def from_parsed(cls, parsed: dict[str, Any]) -> IntentSpec:
@@ -132,17 +136,29 @@ class IntentSpec:
             direction=str(parsed.get("direction") or ""),
             explicit=bool(parsed.get("explicit")),
             notches=int(parsed.get("notches") or 0),
+            maximized=bool(parsed.get("maximized")),
         )
 
     def axes(self) -> tuple[str, ...]:
+        if self.kind == "window_maximize":
+            return ("state",)
         if self.kind == "window_move":
             return ("dx", "dy", "dw", "dh")
         return ("dx", "dy")
 
     def values(self) -> dict[str, int]:
+        if self.kind == "window_maximize":
+            return {"state": 1 if self.maximized else 0}
         return {"dx": self.dx, "dy": self.dy, "dw": self.dw, "dh": self.dh}
 
     def action_payload(self, delta: dict[str, int]) -> dict[str, Any]:
+        if self.kind == "window_maximize":
+            state = int(delta.get("state") or 0)
+            if state > 0:
+                return {"action": "maximize_window"}
+            if state < 0:
+                return {"action": "restore_window"}
+            return {}
         dx = int(delta.get("dx") or 0)
         dy = int(delta.get("dy") or 0)
         if self.kind == "mouse_move":
@@ -191,7 +207,7 @@ class VoiceIntentRuntime:
         self.verified_final_text: str | None = None
         self._origin_probed = False
         self._window_origin_bounds: tuple[int, int, int, int] | None = None
-        self._window_origin_maximized = False
+        self._window_origin_maximized: bool | None = None
         self._cursor_origin: tuple[int, int] | None = None
         self._cursor_unsupported = False
 
@@ -220,7 +236,7 @@ class VoiceIntentRuntime:
         self.verified_final_text = None
         self._origin_probed = False
         self._window_origin_bounds = None
-        self._window_origin_maximized = False
+        self._window_origin_maximized = None
         self._cursor_origin = None
         return self.generation
 
@@ -334,14 +350,69 @@ class VoiceIntentRuntime:
             value = int(delta.get(key) or 0)
             if value:
                 motion[key] = value
+        if "state" in delta:
+            motion["state"] = int(delta.get("state") or 0)
         return motion
 
     async def _rollback_locked(self, reason: str) -> bool:
-        if self.spec is None or not any(self.applied.values()):
-            if self.spec is not None:
-                self.applied = {axis: 0 for axis in self.spec.axes()}
+        if self.spec is None:
             return True
         spec = self.spec
+        now = self._clock()
+        if spec.kind == "window_maximize":
+            if self._window_origin_maximized is None or self._window_origin_bounds is None:
+                self.applied = {axis: 0 for axis in spec.axes()}
+                return True
+            origin_state = 1 if self._window_origin_maximized else 0
+            current_state = 1 if self.applied.get("state") else 0
+            if current_state == origin_state:
+                self.applied = {axis: 0 for axis in spec.axes()}
+                return True
+            payload = (
+                {"action": "maximize_window"}
+                if origin_state > current_state
+                else {"action": "restore_window"}
+            )
+            ok = False
+            error = ""
+            for attempt in range(2):
+                ok, error = await self._invoke_desktop(payload)
+                if ok:
+                    break
+                if attempt == 0:
+                    await asyncio.sleep(0)
+            if ok:
+                self.events.append(
+                    {
+                        "phase": "rollback",
+                        "kind": spec.kind,
+                        "dx": 0,
+                        "dy": 0,
+                        "state": origin_state,
+                        "at": self._clock(),
+                        "reason": reason,
+                    }
+                )
+                self.applied = {axis: 0 for axis in spec.axes()}
+                return True
+            self.events.append(
+                {
+                    "phase": "rollback_failed",
+                    "kind": spec.kind,
+                    "dx": 0,
+                    "dy": 0,
+                    "state": origin_state,
+                    "at": self._clock(),
+                    "reason": reason,
+                    "error": error,
+                }
+            )
+            self.last_error = error
+            logger.warning("[voice-intent] 回滚失败(%s): %s", reason, error)
+            return False
+        if not any(self.applied.values()):
+            self.applied = {axis: 0 for axis in spec.axes()}
+            return True
         rollback = {axis: -value for axis, value in self.applied.items() if value}
         now = self._clock()
         if spec.kind == "mouse_move" and self._cursor_origin is not None:
@@ -439,7 +510,14 @@ class VoiceIntentRuntime:
             target = IntentSpec.from_parsed(parsed)
             if not target.kind:
                 return False
-            if target.kind == "window_move":
+            baseline_state: int | None = None
+            if target.kind == "window_maximize":
+                await self._capture_desktop_origin()
+                if self._window_origin_bounds is None or self._window_origin_maximized is None:
+                    # 旧桌面端没有最大化状态、或窗口最小化/无有效边界时不做先行
+                    return False
+                baseline_state = 1 if self._window_origin_maximized else 0
+            elif target.kind == "window_move":
                 await self._capture_desktop_origin()
                 if self._window_origin_maximized:
                     # 最大化窗口的先行动作会先被还原成普通窗口再移动,绝对回滚无法恢复
@@ -460,6 +538,8 @@ class VoiceIntentRuntime:
                         self.status = "failed"
                         return False
                 self.applied = {axis: 0 for axis in target.axes()}
+                if target.kind == "window_maximize" and baseline_state is not None:
+                    self.applied["state"] = baseline_state
             else:
                 for axis in target.axes():
                     self.applied.setdefault(axis, 0)

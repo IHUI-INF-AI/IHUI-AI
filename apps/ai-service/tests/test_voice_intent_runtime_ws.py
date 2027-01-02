@@ -286,3 +286,49 @@ def test_ws_speculative_desktop_rolls_back_when_final_is_plain_chat(client, monk
         ], "最终变成普通聊天时必须按反向位移回滚先行动作"
         ws.send_json({"type": "close"})
         assert ws.receive_json()["type"] == "closed"
+
+
+def test_ws_speculative_window_maximize_via_maximized_state_field(client, monkeypatch):
+    """V0.4:桌面端报告未最大化 → 说话中先 maximize_window,最终一致只执行一次。"""
+    actions: list[dict] = []
+
+    async def _fake_act(payload: dict) -> dict:
+        if payload.get("action") == "active_window":
+            return {
+                "ok": True,
+                "result": {
+                    "window": {"bounds": [100, 100, 800, 600], "maximized": False},
+                },
+            }
+        actions.append(payload)
+        return {"ok": True}
+
+    async def _maximize_stt(wav: bytes, _language):
+        return "窗口最大化。"
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", _fake_act)
+    monkeypatch.setattr(voice_stream, "_stt", _maximize_stt)
+
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "autoCommit": True, "speculativeDesktop": True})
+        assert ws.receive_json()["type"] == "started"
+        for _ in range(30):  # 600ms 人声,450ms 分片即可识别完整口令
+            ws.send_bytes(_VOICE_FRAME)
+        _wait_for_actions(actions)
+        assert actions == [{"action": "maximize_window"}], "窗口最大化应在说话结束前先行"
+        for _ in range(6):  # 120ms 静音,完整句候选新鲜,直接提交
+            ws.send_bytes(_SILENCE_FRAME)
+        stt, _ = _recv_text_until(ws, "stt")
+        assert stt["text"] == "窗口最大化。"
+        final, _ = _recv_text_until(ws, "final")
+        assert final["text"] == "好了，把窗口最大化了。"
+        turn_end, _ = _recv_text_until(ws, "turn_end")
+        speculation = turn_end["metrics"].get("speculation")
+        assert speculation is not None
+        assert speculation["status"] == "committed"
+        assert speculation["kind"] == "window_maximize"
+        assert speculation["verifiedFinal"] is True
+        assert actions == [{"action": "maximize_window"}], "最终一致时不能再重复最大化"
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"

@@ -4734,6 +4734,65 @@ def _is_reversible_window_action(action: dict[str, Any]) -> bool:
     return changed
 
 
+_WINDOW_MAXIMIZE_PHRASE_RE = re.compile(
+    r"^(?:(?:把|将|让)?(?:(?:当前|这个|现在这个|当前活动|活动|我的)?窗口)"
+    r"(?:最大化|放到最大|变成最大|撑满|铺满)"
+    r"|(?:最大化|放到最大|变成最大|撑满|铺满)(?:(?:当前|这个|现在这个|当前活动|活动|我的)?窗口))$"
+)
+_WINDOW_RESTORE_PHRASE_RE = re.compile(
+    r"^(?:(?:把|将|让)?(?:(?:当前|这个|现在这个|当前活动|活动|我的)?窗口)"
+    r"(?:还原|恢复|还原到原来|恢复原样|取消最大化|退出最大化)"
+    r"|(?:还原|恢复)(?:(?:当前|这个|现在这个|当前活动|活动|我的)?窗口)"
+    r"|(?:取消最大化|退出最大化)(?:(?:当前|这个|现在这个|当前活动|活动|我的)?窗口)?)$"
+)
+
+
+def _window_toggle_intent(goal: str, *, allow_prefix: bool = False) -> dict[str, Any] | None:
+    """识别“窗口最大化/还原窗口”这类可切换窗口状态的口令。
+
+    只有运行时能从桌面端读到明确的最大化状态时才先行;回滚按原始状态切回。
+    allow_prefix=True 仅放行“窗口最大/窗口还原”这类足够明确的前缀。
+    """
+    compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
+    if not compact or len(compact) > 40:
+        return None
+    stripped = _strip_polite_prefixes(compact)
+    if _WINDOW_MAXIMIZE_PHRASE_RE.fullmatch(stripped):
+        return {
+            "kind": "window_maximize",
+            "maximized": True,
+            "explicit": True,
+            "provisional": False,
+            "reply": "好了，把窗口最大化了。",
+        }
+    if _WINDOW_RESTORE_PHRASE_RE.fullmatch(stripped):
+        return {
+            "kind": "window_maximize",
+            "maximized": False,
+            "explicit": True,
+            "provisional": False,
+            "reply": "好了，把窗口还原了。",
+        }
+    if allow_prefix:
+        if re.fullmatch(r"(?:把|将|让)?(?:(?:当前|这个|现在这个|我的)?窗口)最大", stripped):
+            return {
+                "kind": "window_maximize",
+                "maximized": True,
+                "explicit": False,
+                "provisional": True,
+                "reply": "",
+            }
+        if re.fullmatch(r"(?:把|将|让)?(?:(?:当前|这个|现在这个|我的)?窗口)还原", stripped):
+            return {
+                "kind": "window_maximize",
+                "maximized": False,
+                "explicit": False,
+                "provisional": True,
+                "reply": "",
+            }
+    return None
+
+
 def _partial_reversible_intent(goal: str) -> dict[str, Any] | None:
     """识别还没说完的可逆口令前缀(只用于投机先行执行,范围很窄)。
 
@@ -4745,6 +4804,9 @@ def _partial_reversible_intent(goal: str) -> dict[str, Any] | None:
     compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", compact)
     if not compact or len(compact) > 60:
         return None
+    toggle_prefix = _window_toggle_intent(goal, allow_prefix=True)
+    if toggle_prefix is not None:
+        return toggle_prefix
     if _REVERSIBLE_PARTIAL_BANNED_RE.search(compact):
         return None
     stripped = _strip_action_connectors(_strip_polite_prefixes(compact))
@@ -4835,9 +4897,10 @@ def reversible_desktop_intent(
     """返回可逆桌面动作的规范化意图(意图先行运行时唯一的解析入口)。
 
     完整口令复用 ``_mouse_relative_move`` / ``_mouse_wheel_goal`` /
-    ``_window_move_goal`` 现有解析,窗口只收相对平移/缩放(dx/dy/dw/dh);
+    ``_window_move_goal`` 与 ``_window_toggle_intent`` 现有解析,窗口相对平移/缩放
+    直接可逆,最大化/还原仅在运行时读到明确最大化状态后才先行并按原状态切回;
     ``allow_partial=True`` 时允许识别话还没说完的前缀,只用临时数量先做可回滚
-    的先行执行。点击、拖拽、打开、关闭、窗口最小化/最大化/贴边/跨屏等不可逆
+    的先行执行。点击、拖拽、打开、关闭、窗口最小化/贴边/跨屏等不可逆
     或不可精确抵消动作永远不在这里放行。
     """
     clean = _normalize_text(goal)
@@ -4846,6 +4909,9 @@ def reversible_desktop_intent(
     compact = _compact_goal_text(clean)
     if not compact:
         return None
+    toggle = _window_toggle_intent(clean)
+    if toggle is not None:
+        return toggle
     relative = _mouse_relative_move(clean)
     if relative is not None:
         dx, dy, direction, explicit = relative
