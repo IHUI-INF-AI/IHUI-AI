@@ -1317,7 +1317,7 @@ async def test_resume_pending_alert_triages_restarts_unfinished_only(
 
 @pytest.mark.asyncio
 async def test_alert_ingest_respects_daily_budget(monkeypatch: pytest.MonkeyPatch) -> None:
-    """当天自动处置额度用完时仍登记值班汇报，但不再自动跑总管。"""
+    """当天自动处置额度用完时仍登记值班汇报，并记为延后任务等额度恢复补跑。"""
     from datetime import datetime
 
     from app.api.v1 import master_chat as module
@@ -1337,24 +1337,114 @@ async def test_alert_ingest_respects_daily_budget(monkeypatch: pytest.MonkeyPatc
 
     notified: list[dict[str, Any]] = []
     spawned: list[dict[str, Any]] = []
+    state_added: list[tuple[Any, ...]] = []
 
     async def fake_notify(**kwargs: Any) -> dict[str, Any]:
         notified.append(kwargs)
         return {"ok": True, "written": True}
 
+    async def fake_add(*args: Any, **_kwargs: Any) -> None:
+        state_added.append(args)
+
     monkeypatch.setattr(module, "require_request_user_id", fake_require)
     monkeypatch.setattr(module, "_load_report_rows", fake_load)
     monkeypatch.setattr(module, "notify_master", fake_notify)
     monkeypatch.setattr(module, "_spawn_master_alert_triage", lambda **kw: spawned.append(kw))
+    monkeypatch.setattr(module.memory_store, "add", fake_add)
     request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat/alerts/ingest"})
     result = await module.master_chat_alert_ingest(
         request, MasterAlertIngestRequest(title="告警", text="正文", alert_id="a1")
     )
     assert result["data"]["accepted"] is True
     assert result["data"]["autoHandled"] is False
+    assert result["data"]["deferred"] is True
     assert result["data"]["reason"] == "over_budget"
     assert "额度已用完" in notified[0]["text"]
+    assert "自动补处置" in notified[0]["text"]
     assert spawned == []
+    deferred = [args for args in state_added if args[1] == "alert_triage_deferred"]
+    assert deferred and "告警" in deferred[0][2] and "正文" in deferred[0][2]
+
+
+@pytest.mark.asyncio
+async def test_resume_deferred_alert_promotes_when_budget_allows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """延后告警在当天额度有剩余时自动补记额度并转待处置；额度仍满时不补跑。"""
+    import json
+    from datetime import UTC, datetime
+
+    from app.api.v1 import master_chat as module
+
+    payload = {
+        "title": "延后告警",
+        "text": "告警正文",
+        "severity": "warning",
+        "alert_source": "ihui-deployloop",
+        "alert_id": "deferred-1",
+        "user_role": 1,
+    }
+    now_iso = datetime.now(UTC).replace(tzinfo=None).isoformat(timespec="seconds")
+    state_rows = [
+        {
+            "role": "alert_triage_deferred",
+            "content": json.dumps(payload, ensure_ascii=False),
+            "metadata": {"alertKey": "email:deferred-1"},
+            "timestamp": now_iso,
+        }
+    ]
+    report_rows: list[dict[str, Any]] = []
+    added: list[tuple[Any, ...]] = []
+    spawned: list[dict[str, Any]] = []
+
+    async def fake_list_sessions() -> list[str]:
+        return ["user-1:alert-triage-state"]
+
+    async def fake_get(session_id: str, limit: int = 100, *, user_id: str | None = None) -> list[dict[str, Any]]:
+        assert session_id == "alert-triage-state"
+        return state_rows
+
+    async def fake_load(_user_id: str | None, scan_limit: int = 300) -> list[dict[str, Any]]:
+        return report_rows
+
+    async def fake_add(*args: Any, **_kwargs: Any) -> None:
+        added.append(args)
+        if args[1] == "alert_triage_run":
+            date_key = datetime.now(module.CN_TZ).strftime("%Y-%m-%d")
+            report_rows.append(
+                {"role": "alert_triage_run", "content": f"{date_key}:email:deferred-1", "metadata": {}}
+            )
+
+    monkeypatch.setattr(module.memory_store, "list_sessions", fake_list_sessions)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+    monkeypatch.setattr(module.memory_store, "add", fake_add)
+    monkeypatch.setattr(module, "_load_report_rows", fake_load)
+    monkeypatch.setattr(module, "_spawn_master_alert_triage", lambda **kw: spawned.append(kw))
+    try:
+        first = await module.resume_pending_alert_triages()
+        assert first == 1
+        assert [item["alert_key"] for item in spawned] == ["email:deferred-1"]
+        assert any(args[1] == "alert_triage_run" for args in added)
+        assert any(args[1] == "alert_triage_pending" for args in added)
+    finally:
+        module._ALERT_TRIAGE_RUNNING.discard("user-1:email:deferred-1")
+
+    # 当天额度已用完时，新的延后任务不会再补跑。
+    date_key = datetime.now(module.CN_TZ).strftime("%Y-%m-%d")
+    report_rows.extend(
+        {"role": "alert_triage_run", "content": f"{date_key}:prefill-{i}", "metadata": {}}
+        for i in range(module._ALERT_TRIAGE_DAILY_LIMIT)
+    )
+    spawned.clear()
+    added.clear()
+    state_rows[0]["role"] = "alert_triage_deferred"
+    try:
+        second = await module.resume_pending_alert_triages()
+        assert second == 0
+        assert spawned == []
+        assert added == []
+    finally:
+        module._ALERT_TRIAGE_RUNNING.discard("user-1:email:deferred-1")
 
 
 @pytest.mark.asyncio
