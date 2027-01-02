@@ -249,6 +249,24 @@ test('S6 自有守护口径:心跳/会话新鲜/qoder 看号池刷新腿,workbud
   }
   const qoderLeg = S.judgeQoderRefreshLegState(rawQoderLeg, now)
   assert.equal(qoderLeg.verdict, 'ok')
+  // 长任务运行中(有 runningLeg)心跳阈值放宽到 10 分钟，避免高负载下心跳定时器被饿 3 分钟误报红；
+  // 超过 10 分钟仍判 breach，进程死亡仍由 alive 单独判红。
+  const busySnapshot = {
+    ...snapshot,
+    heartbeatAgeMs: 6 * 60_000,
+    state: { ...state, runningLeg: 'session-sync' },
+  }
+  assert.equal(
+    S.judgeDaemonDims({ snapshot: busySnapshot, kind: 'qoder', now, qoderRefreshLeg: rawQoderLeg })
+      .daemon_running.verdict,
+    'ok',
+  )
+  const longHungSnapshot = { ...busySnapshot, heartbeatAgeMs: 11 * 60_000 }
+  assert.equal(
+    S.judgeDaemonDims({ snapshot: longHungSnapshot, kind: 'qoder', now, qoderRefreshLeg: rawQoderLeg })
+      .daemon_running.verdict,
+    'breach',
+  )
   // 客户端回灌腿未判定 + 号池刷新腿 ok ⇒ overall ok(不再留下「客户端不在就 unjudged」的路径)
   assert.equal(
     S.judgeOverall(

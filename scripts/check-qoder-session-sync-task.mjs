@@ -361,6 +361,11 @@ function judgeDaemonDims({
 } = {}) {
   const dims = {}
   const hbAge = snapshot?.heartbeatAgeMs
+  // 长任务（如 session-sync 实测 8 分钟、pool-sync 4 分钟）执行期间机器可能高负载，
+  // 30 秒心跳定时器偶发被饿到 >3 分钟，进程实际仍活着并在干活；有 runningLeg 时把
+  // 心跳判红阈值放宽到 10 分钟（仍远低于卡死无人管，且进程死亡由 alive 单独判红）。
+  const runningLeg = typeof snapshot?.state?.runningLeg === 'string' ? snapshot.state.runningLeg : ''
+  const hbLimitMs = runningLeg ? 10 * 60 * 1000 : 3 * 60 * 1000
   if (!snapshot?.alive) {
     dims.daemon_running = {
       verdict: 'breach',
@@ -368,10 +373,12 @@ function judgeDaemonDims({
     }
   } else if (!Number.isFinite(hbAge)) {
     dims.daemon_running = { verdict: 'unjudged', reason: '守护心跳时间不可解析' }
-  } else if (hbAge > 3 * 60 * 1000) {
+  } else if (hbAge > hbLimitMs) {
     dims.daemon_running = {
       verdict: 'breach',
-      reason: '自有守护心跳超过 3 分钟未刷新',
+      reason: runningLeg
+        ? `自有守护在执行长任务(${runningLeg})时心跳超过 10 分钟未刷新`
+        : '自有守护心跳超过 3 分钟未刷新',
       reading: `age=${Math.round(hbAge / 1000)}s`,
     }
   } else {
