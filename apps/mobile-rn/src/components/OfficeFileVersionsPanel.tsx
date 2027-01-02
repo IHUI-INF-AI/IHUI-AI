@@ -7,6 +7,7 @@ import * as FileSystem from 'expo-file-system/legacy'
 import { fetchApi, getBaseUrl, getToken } from '@ihui/api-client'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 import { computeHunkDiff } from '@ihui/shared/utils/hunk-diff'
+import { extractOfficeVersionText, officeVersionBinaryKind } from '@ihui/shared/utils/office-version-text'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { EmptyState } from '@ihui/rn-app'
 import { Button } from '@ihui/ui-native'
@@ -124,21 +125,46 @@ export function OfficeFileVersionsPanel({
       setCompareDiff(null)
       const latest = versions && versions.length > 0 ? versions[0]! : null
       const isText = /\.(md|txt|csv|json|imind|ibase|iboard)$/i.test(fileName || '')
-      if (!latest || latest.id === version.id || !isText) return
+      const binaryKind = officeVersionBinaryKind(fileName || '')
+      if (!latest || latest.id === version.id || (!isText && !binaryKind)) return
       setCompareBusy(true)
       try {
         const headers: Record<string, string> = {}
         const token = getToken()
         if (token) headers.Authorization = `Bearer ${token}`
-        const fetchText = async (row: VersionRow): Promise<string> => {
+        const fetchResponse = async (row: VersionRow): Promise<Response> => {
           const res = await fetch(
             `${getBaseUrl()}/api/workspace/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(String(row.version ?? ''))}/content`,
             { headers },
           )
           if (!res.ok) throw new Error('版本内容获取失败')
-          return res.text()
+          return res
         }
-        const [older, newer] = await Promise.all([fetchText(version), fetchText(latest)])
+        const fetchText = async (row: VersionRow): Promise<string> => (await fetchResponse(row)).text()
+        let older: string
+        let newer: string
+        if (binaryKind) {
+          const [olderBytes, newerBytes] = await Promise.all([
+            fetchResponse(version)
+              .then((res) => res.arrayBuffer())
+              .then((buf) => new Uint8Array(buf)),
+            fetchResponse(latest)
+              .then((res) => res.arrayBuffer())
+              .then((buf) => new Uint8Array(buf)),
+          ])
+          const [olderText, newerText] = await Promise.all([
+            extractOfficeVersionText(fileName || '', olderBytes),
+            extractOfficeVersionText(fileName || '', newerBytes),
+          ])
+          if (olderText === null || newerText === null) {
+            setCompareDiff(null)
+            return
+          }
+          older = olderText
+          newer = newerText
+        } else {
+          ;[older, newer] = await Promise.all([fetchText(version), fetchText(latest)])
+        }
         const diff = computeHunkDiff(older, newer)
         const changedRows = diff.rows.filter((row) => row.op !== 'equal')
         setCompareDiff({

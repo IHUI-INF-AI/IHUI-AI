@@ -37,6 +37,19 @@ vi.mock('expo-file-system/legacy', () => ({
 }))
 vi.mock('../src/context/ThemeContext', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
 vi.mock('../src/share/share-service', () => ({ useShare: () => vi.fn(async () => 'shared') }))
+const officeVersionMock = vi.hoisted(() => ({
+  extract: vi.fn(async (_name: string, bytes: Uint8Array) => new TextDecoder().decode(bytes)),
+  kind: vi.fn((name: string) => {
+    if (/\.docx$/i.test(name)) return 'docx'
+    if (/\.pptx$/i.test(name)) return 'pptx'
+    if (/\.xlsx$/i.test(name)) return 'xlsx'
+    return null
+  }),
+}))
+vi.mock('@ihui/shared/utils/office-version-text', () => ({
+  officeVersionBinaryKind: (name: string) => officeVersionMock.kind(name),
+  extractOfficeVersionText: (name: string, bytes: Uint8Array) => officeVersionMock.extract(name, bytes),
+}))
 vi.mock('@ihui/rn-app', () => ({ EmptyState: () => null }))
 vi.mock('@ihui/ui-native', () => ({
   Button: (props: {
@@ -63,6 +76,8 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   fetchApiMock.mockClear()
+  officeVersionMock.extract.mockClear()
+  officeVersionMock.kind.mockClear()
 })
 
 describe('RN 版本面板内容级对比', () => {
@@ -93,11 +108,36 @@ describe('RN 版本面板内容级对比', () => {
     expect(String(fetchMock.mock.calls[1]?.[0])).toContain('/api/workspace/files/file-1/versions/3/content')
   })
 
-  it('二进制格式不拉取内容对比，明确展示仅版本摘要的可读边界说明', async () => {
-    const fetchMock = vi.fn()
+  it('Office 二进制格式拉取两版本内容并提取正文做行级差异', async () => {
+    const oldBytes = new TextEncoder().encode('第一段\n旧内容\n保持不变')
+    const newBytes = new TextEncoder().encode('第一段\n新内容\n新增内容\n保持不变')
+    const fetchMock = vi.fn(async (input: unknown) => {
+      const url = String(input)
+      const bytes = url.includes('/versions/2/content') ? oldBytes : newBytes
+      return {
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+      }
+    })
     vi.stubGlobal('fetch', fetchMock)
 
     render(createElement(OfficeFileVersionsPanel, { fileId: 'file-1', fileName: '方案.docx' }))
+    fireEvent.click(await screen.findByTestId('office-version-compare-2'))
+    await waitFor(() => expect(screen.getByTestId('office-versions-compare-content')).toBeTruthy())
+    expect(screen.getByText('内容差异：新增约 2 行，删除约 1 行')).toBeTruthy()
+    expect(screen.getByText('- 旧内容')).toBeTruthy()
+    expect(screen.getByText('+ 新内容')).toBeTruthy()
+    expect(screen.getByText('+ 新增内容')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(officeVersionMock.extract).toHaveBeenCalledTimes(2)
+  })
+
+  it('无法识别或解析的二进制文件仍展示摘要边界且不拉内容', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(createElement(OfficeFileVersionsPanel, { fileId: 'file-1', fileName: '压缩包.zip' }))
     fireEvent.click(await screen.findByTestId('office-version-compare-2'))
     expect(await screen.findByText('二进制或非文本文件仅展示版本摘要')).toBeTruthy()
     expect(screen.queryByTestId('office-versions-compare-content')).toBeNull()
