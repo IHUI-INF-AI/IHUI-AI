@@ -24,6 +24,7 @@ COPY scripts/sync-mobile-app-json-version.mjs scripts/
 COPY scripts/install-git-hooks.mjs scripts/
 COPY scripts/workspace-anchor.mjs scripts/
 COPY scripts/install-guard.mjs scripts/
+COPY scripts/lib/install-lock.mjs scripts/lib/
 COPY scripts/install-pnpm-guard-shim.mjs scripts/
 COPY apps/web/package.json ./apps/web/
 # 复制 @ihui/web 的 workspace 传递闭包(原清单引用了不存在的 packages/config、packages/ui、
