@@ -143,6 +143,28 @@ function decodeDelimitedText(bytes: Uint8Array): string {
 
 export type SpreadsheetXlsxModule = typeof XlsxTypes
 
+/** SheetJS 读 ODS 时把 `[$目标.A1]` 留成 `[目标.A1]`，还原为界面统一的 `目标!A1` 公式引用。 */
+function normalizeOdsFormulaText(formula: string): string {
+  return formula.replace(
+    /\[\$?([^\[\].]+?)\.(\$?[A-Za-z]{1,3}\$?\d+)(?::\.(\$?[A-Za-z]{1,3}\$?\d+))?\]/g,
+    (_match, sheet: string, start: string, end: string | undefined) =>
+      `${sheet}!${start}${end ? `:${end}` : ''}`,
+  )
+}
+
+function normalizeOdsWorkbookFormulas(book: XlsxTypes.WorkBook): XlsxTypes.WorkBook {
+  for (const name of book.SheetNames) {
+    const sheet = book.Sheets[name]
+    if (!sheet) continue
+    for (const cell of Object.values(sheet)) {
+      if (!cell || typeof cell !== 'object' || !('f' in cell) || typeof cell.f !== 'string') continue
+      const normalized = normalizeOdsFormulaText(cell.f)
+      if (normalized !== cell.f) cell.f = normalized
+    }
+  }
+  return book
+}
+
 export async function readSpreadsheetWorkbook(
   bytes: Uint8Array,
   ext: SpreadsheetPrintExt,
@@ -168,7 +190,8 @@ export async function readSpreadsheetWorkbook(
     const isOle2 = bytes.length >= 8 && ole2.every((value, index) => bytes[index] === value)
     if (!isOle2) throw new Error('invalid-spreadsheet')
   }
-  return mod.read(bytes, { type: 'array', cellStyles: true, cellDates: true })
+  const book = mod.read(bytes, { type: 'array', cellStyles: true, cellDates: true })
+  return ext === 'ods' ? normalizeOdsWorkbookFormulas(book) : book
 }
 
 function normalizeHexColor(value: string | undefined): string | undefined {

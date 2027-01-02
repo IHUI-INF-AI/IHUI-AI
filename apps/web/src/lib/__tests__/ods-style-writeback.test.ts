@@ -2,7 +2,7 @@
 import JSZip from 'jszip'
 import * as XLSX from 'xlsx'
 import { describe, expect, it } from 'vitest'
-import { patchSheetJsWorkbook } from '../spreadsheet-workbook'
+import { patchSheetJsWorkbook, readSpreadsheetWorkbook } from '../spreadsheet-workbook'
 
 const ODS_CONTENT = `<?xml version="1.0" encoding="UTF-8"?>
 <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" office:version="1.2">
@@ -19,10 +19,10 @@ const ODS_CONTENT = `<?xml version="1.0" encoding="UTF-8"?>
 <table:table-row table:style-name="ro1"><table:table-cell office:value-type="string"><text:p>张三</text:p></table:table-cell><table:table-cell table:style-name="ce2" office:value-type="float" office:value="0.86"><text:p>0.86</text:p></table:table-cell><table:table-cell table:style-name="ce2" office:value-type="float" office:value="1"><text:p>1</text:p></table:table-cell></table:table-row>
 </table:table></office:spreadsheet></office:body></office:document-content>`
 
-async function makeStyledOds(): Promise<Uint8Array> {
+async function makeStyledOds(extraSheets = ''): Promise<Uint8Array> {
   const zip = new JSZip()
   zip.file('mimetype', 'application/vnd.oasis.opendocument.spreadsheet', { compression: 'STORE' })
-  zip.file('content.xml', ODS_CONTENT)
+  zip.file('content.xml', ODS_CONTENT.replace('</office:spreadsheet>', `${extraSheets}</office:spreadsheet>`))
   zip.file(
     'styles.xml',
     `<?xml version="1.0" encoding="UTF-8"?><office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2"><office:styles><style:default-style style:family="table-cell"><style:text-properties style:font-name="Arial"/></style:default-style></office:styles></office:document-styles>`,
@@ -86,7 +86,7 @@ describe('ods/xls 写回样式保留', () => {
     expect(sheet['C2']?.v).toBe('新增列')
   })
 
-  it('ODS 公式编辑原地写回 OpenFormula 并保留原样式，跨表复杂公式仍回退全量重写', async () => {
+  it('ODS 公式编辑原地写回 OpenFormula 并保留原样式，跨表普通公式支持且特殊表名仍回退', async () => {
     const original = await makeStyledOds()
     const output = await patchSheetJsWorkbook(original, 'ods', {
       structure: { rename: [], add: [], delete: [] },
@@ -114,10 +114,29 @@ describe('ods/xls 写回样式保留', () => {
     expect(sharedBook.Sheets['数据']?.['C2']?.f).toBe('SUM(A2:B2)')
     expect(await readOdsContent(shared!)).toContain('table:formula="of:=SUM([.A2:.B2])"')
 
-    // 边界说明：跨表引用等复杂公式无法原地转换，退回 SheetJS 全量重写，原样式定义不保留
+    const targetSheet = `<table:table table:name="目标"><table:table-column table:style-name="co1"/><table:table-row><table:table-cell office:value-type="float" office:value="7"><text:p>7</text:p></table:table-cell></table:table-row></table:table>`
+    const cross = await patchSheetJsWorkbook(await makeStyledOds(targetSheet), 'ods', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [
+        { sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=目标!A1+1' } },
+        { sheet: '数据', ref: 'A2', input: { kind: 'formula', value: '=SUM(目标!A1:A2)' } },
+      ],
+      merges: [],
+    })
+    expect(cross).not.toBeNull()
+    const crossContent = await readOdsContent(cross!)
+    expect(crossContent).toContain('table:formula="of:=[$目标.A1]+1"')
+    expect(crossContent).toContain('table:formula="of:=SUM([$目标.A1:.A2])"')
+    expect(crossContent).toContain('#ff0000')
+    expect(crossContent).toContain('fo:font-weight="bold"')
+    const crossBook = await readSpreadsheetWorkbook(cross!, 'ods')
+    expect(crossBook.Sheets['数据']?.['C2']?.f).toBe('目标!A1+1')
+    expect(crossBook.Sheets['数据']?.['A2']?.f).toBe('SUM(目标!A1:A2)')
+
+    // 边界说明：带空格/特殊字符的工作表名等复杂公式无法原地转换，退回 SheetJS 全量重写，原样式定义不保留
     const fallback = await patchSheetJsWorkbook(original, 'ods', {
       structure: { rename: [], add: [], delete: [] },
-      cells: [{ sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=其他!A1' } }],
+      cells: [{ sheet: '数据', ref: 'C2', input: { kind: 'formula', value: "='其他 表'!A1" } }],
       merges: [],
     })
     expect(fallback).not.toBeNull()
