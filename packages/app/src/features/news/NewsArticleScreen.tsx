@@ -17,7 +17,7 @@ import type { NewsArticleItem, NewsArticleScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { htmlToParagraphs } from '../agreement/agreement-type'
-import { sanitizeNewsArticleContent } from '@ihui/shared/news'
+import { cleanNewsMarkdownLine, sanitizeNewsArticleContent } from '@ihui/shared/news'
 import { PageShell } from '../../components/PageShell'
 import { NewsArticleInsightPanel, NewsStoryTracePanel } from './NewsIntelPanels'
 import { NewsCover } from './NewsCover'
@@ -25,19 +25,6 @@ import { NewsCover } from './NewsCover'
 import { Button, cardSurface } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 export type { NewsArticleItem }
-
-/**
- * 正文段落清洗:后端正文混有 markdown 标题(`## 背景`)与列表标记(`- ` / `1. `),
- * `htmlToParagraphs` 只剥 HTML 标签,这些标记会原样裸露成正文文字。RN 端不引 markdown
- * 渲染器,这里只去掉行首的标题井号 / 项目符号 / 有序序号,保留句内文本不动。
- */
-function cleanMarkdownLine(line: string): string {
-  return line
-    .replace(/^\s*#{1,6}\s+/, '')
-    .replace(/^\s*[-*•]\s+/, '')
-    .replace(/^\s*\d+[.)]\s+/, '')
-    .trim()
-}
 
 /** ISO → `YYYY-MM-DD`(web 用 formatDateOnly,RN 端统一短日期,与知识库阅读屏同格式) */
 
@@ -81,7 +68,7 @@ export function NewsArticleScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
   const content = sanitizeNewsArticleContent(article?.content ?? '')
   const paragraphs = useMemo(
-    () => (content ? htmlToParagraphs(content).map(cleanMarkdownLine).filter(Boolean) : []),
+    () => (content ? htmlToParagraphs(content).map(cleanNewsMarkdownLine).filter(Boolean) : []),
     [content],
   )
 
@@ -242,7 +229,12 @@ export function NewsArticleScreen({
               </Text>
             ))
           ) : (
-            <EmptyState bare title={t('news.emptyContent')} colorScheme={colorScheme} barePadding="xl" />
+            <EmptyState
+              bare
+              title={t('news.emptyContent')}
+              colorScheme={colorScheme}
+              barePadding="xl"
+            />
           )}
         </View>
 

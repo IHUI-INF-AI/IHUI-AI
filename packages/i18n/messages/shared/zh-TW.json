@@ -56,7 +56,16 @@
     "dissolve": "解散團隊",
     "dissolving": "正在解散…",
     "memberCount": "{count} 名成員",
-    "refresh": "重新整理"
+    "refresh": "重新整理",
+    "handoffTitle": "轉交產物",
+    "handoffDesc": "把真實產物路徑投遞給隊內智慧體，可附 SHA-256 校驗防止內容被改動。",
+    "handoffNoAgents": "隊裡還沒有智慧體，先拉一個進來再轉交。",
+    "handoffPathPlaceholder": "產物路徑，例如 docs/report.pdf",
+    "handoffShaPlaceholder": "SHA-256 校驗值（可選，64 位十六進位）",
+    "handoffSubmit": "轉交產物",
+    "handoffSubmitting": "轉交中…",
+    "handoffSuccess": "產物已轉交，隊內訊息裡可以查看回執。",
+    "handoffShaInvalid": "SHA-256 校驗值必須是 64 位十六進位字元。"
   },
   "knowledgePlanet": {
     "title": "知識星球",

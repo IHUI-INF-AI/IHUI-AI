@@ -56,7 +56,16 @@
     "dissolve": "Dissolve team",
     "dissolving": "Dissolving…",
     "memberCount": "{count} members",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "handoffTitle": "Hand off an artifact",
+    "handoffDesc": "Deliver a real artifact path to a team agent, optionally with a SHA-256 checksum to detect changes.",
+    "handoffNoAgents": "No agents in this team yet. Add one before handing off.",
+    "handoffPathPlaceholder": "Artifact path, e.g. docs/report.pdf",
+    "handoffShaPlaceholder": "SHA-256 checksum (optional, 64 hex chars)",
+    "handoffSubmit": "Hand off artifact",
+    "handoffSubmitting": "Handing off…",
+    "handoffSuccess": "Artifact handed off. The receipt is in team messages.",
+    "handoffShaInvalid": "SHA-256 checksum must be 64 hex characters."
   },
   "knowledgePlanet": {
     "title": "Knowledge Planet",

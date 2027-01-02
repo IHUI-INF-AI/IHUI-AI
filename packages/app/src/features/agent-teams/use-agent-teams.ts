@@ -371,9 +371,7 @@ export function useAgentTeams(api: AgentTeamsApi, t: TFunction): AgentTeamsScree
             }),
           )
         } else if (state === 'skipped') {
-          setNotice(
-            result.discussion?.reason ?? t('agentTeams.discussSkippedFallback'),
-          )
+          setNotice(result.discussion?.reason ?? t('agentTeams.discussSkippedFallback'))
         } else {
           const agents = result.discussion?.agents
           const rounds = result.discussion?.rounds
@@ -418,7 +416,7 @@ export function useAgentTeams(api: AgentTeamsApi, t: TFunction): AgentTeamsScree
         })
         handoffKeyRef.current = null
         if (!aliveRef.current) return false
-        setNotice(t('agentTeams.handoffSuccess'))
+        setNotice(t('agentTeamBoard.handoffSuccess'))
         try {
           await refreshInbox()
         } catch {
