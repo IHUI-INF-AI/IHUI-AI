@@ -2696,6 +2696,8 @@ def recognize(engine, raw):
                         k = count_spaces_px(px, em_pair, cjk_pair, pl, mh_pair, ink_h, cjk_adv=cjk_adv_pair, space_adv=sadv if not cjk_pair else None, off=soff if not cjk_pair else None)
                     else:
                         k = 1
+                    if k > 4 and pl and cf and _is_cjk(pl) and _is_cjk(cf):
+                        k = 1
                     parts.append(" " * max(1, k))
             parts.append(it["text"])
             prev = it
