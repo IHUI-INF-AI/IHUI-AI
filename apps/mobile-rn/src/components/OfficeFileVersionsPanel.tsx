@@ -40,6 +40,7 @@ export function OfficeFileVersionsPanel({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [hint, setHint] = useState('')
+  const [compareWith, setCompareWith] = useState<VersionRow | null>(null)
 
   const load = useCallback(async (): Promise<void> => {
     try {
@@ -81,6 +82,29 @@ export function OfficeFileVersionsPanel({
     },
     [busy, load, onRolledBack],
   )
+
+  const latestVersion = versions && versions.length > 0 ? versions[0]! : null
+  const compareRows = (() => {
+    if (!compareWith || !latestVersion) return []
+    const a = compareWith
+    const b = latestVersion
+    if (a.id === b.id) return []
+    const rows: Array<{ label: string; from: string; to: string }> = [
+      { label: '版本号', from: `v${a.version ?? '?'}`, to: `v${b.version ?? '?'}` },
+      {
+        label: '大小',
+        from: typeof a.size === 'number' ? formatFileSize(a.size) : '未知',
+        to: typeof b.size === 'number' ? formatFileSize(b.size) : '未知',
+      },
+      {
+        label: '时间',
+        from: a.createdAt ? formatDateByTemplate(a.createdAt, 'YYYY-MM-DD HH:mm') : '未知',
+        to: b.createdAt ? formatDateByTemplate(b.createdAt, 'YYYY-MM-DD HH:mm') : '未知',
+      },
+      { label: '说明', from: a.changeLog || '无说明', to: b.changeLog || '无说明' },
+    ]
+    return rows
+  })()
 
   const download = useCallback(
     async (version: VersionRow): Promise<void> => {
@@ -124,6 +148,16 @@ export function OfficeFileVersionsPanel({
     >
       {error ? <Text className="text-xs text-destructive">{error}</Text> : null}
       {hint ? <Text className="text-xs text-primary">{hint}</Text> : null}
+      {compareRows.length > 0 ? (
+        <View className="gap-1 rounded-lg border border-line-container p-2" testID="office-versions-compare">
+          <Text className="text-xs font-medium text-foreground">版本对比</Text>
+          {compareRows.map((row) => (
+            <Text key={row.label} className="text-xs text-muted-foreground">
+              {row.label}：{row.from} → {row.to}
+            </Text>
+          ))}
+        </View>
+      ) : null}
       {versions === null ? (
         <Text className="text-xs text-muted-foreground">加载版本历史…</Text>
       ) : versions.length === 0 ? (
@@ -148,6 +182,19 @@ export function OfficeFileVersionsPanel({
                 .filter(Boolean)
                 .join(' · ') || '无说明'}
             </Text>
+            <Button
+              variant="ghost"
+              size="auto"
+              disabled={busy}
+              testID={`office-version-compare-${version.version ?? 'x'}`}
+              onPress={() =>
+                setCompareWith((current) => (current?.id === version.id ? null : version))
+              }
+            >
+              <Text className="text-xs text-primary">
+                {compareWith?.id === version.id ? '取消对比' : '对比'}
+              </Text>
+            </Button>
             <Button
               variant="ghost"
               size="auto"
