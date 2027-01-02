@@ -1499,7 +1499,7 @@ export default function ChatPage() {
             // 媒体轮不走 chatStream 回调落库：与媒体执行并行建会话，结果出来后把
             // 用户提问与带 Markdown 链接的助手结果写入服务端历史，刷新/换端可回看。
             const roundSessionPromise = (async (): Promise<string> => {
-              let roundSessionId = sessionId
+              let roundSessionId = conversationId
               if (!siblingVersion && !roundSessionId) {
                 try {
                   const created = await createConversation({
