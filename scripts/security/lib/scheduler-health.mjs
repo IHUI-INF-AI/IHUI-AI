@@ -573,6 +573,25 @@ export function judgeSchedulerHealth(entries, opts = {}) {
   return { state, rows, breaches, warns, undetermined, total: rows.length, reason }
 }
 
+/**
+ * 调度 breach 二次确认计数（纯函数，2027-01-02 立）。
+ * 只有同一组失效任务在「新的一次失败运行」上再次命中才累加；同一枚 Last Result
+ * 被短周期体检反复轮询看到时指纹 stamp 不变，计数保持不增，避免低频任务单次抖动
+ * 在重试前被放大成 confirmed 误报。
+ * @param {{sig?:string,count?:number,stamp?:string}|null} prev
+ * @param {string} sig
+ * @param {string} stamp
+ * @returns {{count:number,confirmed:boolean}}
+ */
+export function nextSchedulerConfirmation(prev, sig, stamp) {
+  let count = 1
+  if (prev && prev.sig === sig) {
+    const sameRun = typeof prev.stamp === 'string' && prev.stamp === stamp
+    count = sameRun ? Number(prev.count || 1) : Number(prev.count || 0) + 1
+  }
+  return { count, confirmed: count >= 2 }
+}
+
 /** 给每条 breach / warn 一句可执行的下一步。 */
 export function remediationForScheduler(result) {
   const out = []

@@ -21,6 +21,7 @@ import {
   judgeRepetition,
   judgeCadence,
   repetitionIntervalMin,
+  nextSchedulerConfirmation,
   MIN_DURATION_DAYS,
   SCHEDULER_STATE,
   STALE_FACTOR,
@@ -686,6 +687,30 @@ test('开机型的常驻任务(无 Repetition、从 XML 取不到间隔)不再�
   )
   assert.equal(result.state, SCHEDULER_STATE.OK)
   assert.equal(result.breaches.length, 0)
+})
+
+test('调度告警二次确认:同一枚失败运行(lastRun 不变)被反复轮询不得累加 confirmed', () => {
+  const sig = 'IHUI-NetAccel-MobileSub'
+  const stamp = 'IHUI-NetAccel-MobileSub@2027/1/2 13:43:13'
+  // 首次发现
+  let r = nextSchedulerConfirmation(null, sig, stamp)
+  assert.deepEqual(r, { count: 1, confirmed: false })
+  // 10 分钟后同一枚 Last Result 又被看到:不得升级发信
+  r = nextSchedulerConfirmation({ sig, count: 1, stamp }, sig, stamp)
+  assert.deepEqual(r, { count: 1, confirmed: false })
+  // 再来十轮也一样
+  for (let i = 0; i < 10; i++) r = nextSchedulerConfirmation({ sig, count: r.count, stamp }, sig, stamp)
+  assert.equal(r.confirmed, false)
+  // 任务真的又跑了一次且仍失败(lastRun 前进)⇒ 才确认
+  const stamp2 = 'IHUI-NetAccel-MobileSub@2027/1/2 15:43:13'
+  r = nextSchedulerConfirmation({ sig, count: 1, stamp }, sig, stamp2)
+  assert.deepEqual(r, { count: 2, confirmed: true })
+  // 换了另一组失效任务 ⇒ 重新从 1 计数
+  r = nextSchedulerConfirmation({ sig, count: 2, stamp: stamp2 }, 'IHUI-Other', 'IHUI-Other@t')
+  assert.deepEqual(r, { count: 1, confirmed: false })
+  // 旧版确认状态没有 stamp 字段:视为新一次命中,不能因升级后缺字段把旧确认态当同一次
+  r = nextSchedulerConfirmation({ sig, count: 1 }, sig, stamp)
+  assert.deepEqual(r, { count: 2, confirmed: true })
 })
 
 

@@ -8430,13 +8430,26 @@ if (-not (Test-HealthGate)) {
         $frPs = Resolve-DeployInterpreter
         $frState = 'undetermined'
         $frTxt = 'FRESHNESS|state=undetermined|port=8842,8843|pids=|reason=invoke-failed'
+        # 2027-01-02 修:只校验当前活跃色的监听者是否为本轮新进程。
+        # 旧写法同时查 8842;8843,而刚切流后旧色进程会按设计继续排空最多 200s(它必然是旧进程)⇒
+        # 每轮切流当轮必被误判 stale(实测 14:29 新 green 已在答 200,却因排空中的旧 blue 被判失败)。
+        # 活跃色由状态文件原子写入,读不到时回退两色全查(保守,不放松判定)。
+        $frPorts = '8842;8843'
+        try {
+            $stActiveFile = Join-Path $Root 'deploy\run\api-bluegreen.json'
+            if (Test-Path -LiteralPath $stActiveFile) {
+                $stActiveJson = Get-Content -LiteralPath $stActiveFile -Raw -Encoding UTF8 | ConvertFrom-Json
+                if ($stActiveJson.active -eq 'green') { $frPorts = '8843' }
+                elseif ($stActiveJson.active -eq 'blue') { $frPorts = '8842' }
+            }
+        } catch { Log "WARN  读取 api 活跃色失败(实听者身份校验按两色全查继续):$($_.Exception.Message)" }
         # 2026-11-04:stale 从「ALERT 后继续」升级为本轮失败。重试只是隔 10s 复测一次(进程身份
         # 不会因为等 10s 自己变新),2 次仍 stale 即确定性失败 —— 新代码没上岗绝不能刷绿。
         for ($frTry = 1; $frTry -le 2 -and -not $apiSameCodePre; $frTry++) {
             $frTxt = ''
             try {
                 if (-not $frPs) { throw '找不到带 cmdlet 的解释器(见 Resolve-DeployInterpreter)' }
-                $frRaw = & $frPs -NoProfile -ExecutionPolicy Bypass -File $freshPs -Ports '8842;8843' -SinceIso $ScriptStartIso 2>&1
+                $frRaw = & $frPs -NoProfile -ExecutionPolicy Bypass -File $freshPs -Ports $frPorts -SinceIso $ScriptStartIso 2>&1
                 $frTxt = ('' + (($frRaw | Where-Object { $_ -match 'FRESHNESS\|' } | Select-Object -First 1)))
             } catch { $frTxt = 'FRESHNESS|state=undetermined|port=8842,8843|pids=|reason=invoke-failed' }
             if ($frTxt -notmatch 'FRESHNESS\|') { $frTxt = 'FRESHNESS|state=undetermined|port=8842,8843|pids=|reason=no-contract-line' }

@@ -108,6 +108,9 @@ function parseArgs(argv) {
     // 内部子进程模式:只负责等待排空后恢复指定旧色为待命;deploy 调用方永不直接传。
     finishOld: false,
     oldColor: '',
+    // defer-drain 子进程出生时的状态文件 updatedAt:排空期间若已有新一轮切换更新状态,
+    // 旧子进程必须放弃待命恢复,不能把新一轮刚停/刚起的目标色服务再重启一次。
+    fromUpdatedAt: '',
   }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -134,6 +137,7 @@ function parseArgs(argv) {
     else if (a === '--defer-drain') out.deferDrain = true
     else if (a === '--finish-old') out.finishOld = true
     else if (a === '--old-color') out.oldColor = String(next() || '').toLowerCase()
+    else if (a === '--from-updated-at') out.fromUpdatedAt = String(next() || '')
   }
   if (!['auto', 'blue', 'green'].includes(out.target)) out.target = 'auto'
   if (!['blue', 'green'].includes(out.oldColor)) out.oldColor = ''
@@ -486,6 +490,77 @@ function readState() {
   }
 }
 
+/** 读状态文件的 updatedAt(状态切换代际):defer-drain 子进程用它判断自己是否已被新一轮切换接管。 */
+function readStateUpdatedAt() {
+  try {
+    return String(JSON.parse(fs.readFileSync(args.stateFile, 'utf8')).updatedAt || '')
+  } catch {
+    return ''
+  }
+}
+
+// ── 切换互斥锁(2027-01-02 补)──────────────────────────────────────────────────
+// 事故:上一轮 defer-drain 子进程还在排空时,下一轮部署已开始给同色停服务/起新代码;
+// 旧子进程排空结束只复核 active !== oldColor 就 startService(oldColor),把新一轮正在
+// 停/刚起的服务又重启一遍 ⇒ 新一轮 waitService(STOPPED) 30s 超时,整轮 FAIL。
+// 用进程级锁把「主切换/预热」与「后台待命恢复」串起来:主流程持锁期间 finish-old 不启服务;
+// 排空释放时若代际已变(状态文件 updatedAt 不再是出生时那枚)也放弃恢复。
+function switchLockFile() {
+  return args.stateFile.replace(/\.json$/i, '') + '.switch.lock'
+}
+function readSwitchLock() {
+  try {
+    return JSON.parse(fs.readFileSync(switchLockFile(), 'utf8'))
+  } catch {
+    return null
+  }
+}
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (e) {
+    return !!(e && e.code === 'EPERM')
+  }
+}
+function switchLockHeldByOther() {
+  const cur = readSwitchLock()
+  return !!(cur && Number(cur.pid) !== process.pid && pidAlive(Number(cur.pid)))
+}
+function acquireSwitchLock() {
+  const file = switchLockFile()
+  const deadline = Date.now() + 60000
+  for (;;) {
+    try {
+      const fd = fs.openSync(file, 'wx')
+      try {
+        fs.writeSync(fd, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }))
+      } finally {
+        fs.closeSync(fd)
+      }
+      return
+    } catch (e) {
+      if (!e || e.code !== 'EEXIST') throw e
+    }
+    const cur = readSwitchLock()
+    const alive = cur && Number(cur.pid) !== process.pid && pidAlive(Number(cur.pid))
+    if (!alive) {
+      try { fs.unlinkSync(file) } catch {}
+      continue
+    }
+    if (Date.now() >= deadline) throw new Error(`另一个蓝绿切换仍在进行(pid=${cur.pid}),等待 60 秒仍未释放`)
+    log('INFO', `另一个蓝绿切换正在进行(pid=${cur.pid}),等待其结束再继续`)
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500)
+  }
+}
+function releaseSwitchLock() {
+  try {
+    const cur = readSwitchLock()
+    if (cur && Number(cur.pid) === process.pid) fs.unlinkSync(switchLockFile())
+  } catch {}
+}
+
 /** Windows 上父进程轮询 Get-Content 会短暂占住状态文件，rename 可能瞬时 EPERM/EBUSY。
  *  有界重试（短退避）避免把一次读取竞争误判成蓝绿切换失败；其它错误仍立即抛出。 */
 function renameAtomicSync(from, to) {
@@ -721,6 +796,15 @@ async function main() {
       log('WARN', `[async-old] 状态已变:${oc} 当前是活跃色 ⇒ 跳过待命重启,不中断线上服务`)
       return 0
     }
+    if (switchLockHeldByOther()) {
+      log('WARN', `[async-old] 检测到新一轮蓝绿切换/预热正在进行 ⇒ 放弃把旧色 ${oc} 恢复待命,避免与其停启服务打架`)
+      return 0
+    }
+    const nowUpdatedAt = readStateUpdatedAt()
+    if (args.fromUpdatedAt && nowUpdatedAt && nowUpdatedAt !== args.fromUpdatedAt) {
+      log('WARN', `[async-old] 状态已被新一轮切换更新(${args.fromUpdatedAt} → ${nowUpdatedAt})⇒ 放弃旧色 ${oc} 待命恢复`)
+      return 0
+    }
     try {
       startService(SERVICES[oc])
       log('INFO', `[async-old] 旧色 ${oc} 已重启为待命热备(不跑进程内定时任务)`)
@@ -731,6 +815,8 @@ async function main() {
     return 0
   }
 
+  if (!args.dryRun) acquireSwitchLock()
+  try {
   let state = readState()
 
   // ── 0. 状态自愈 ────────────────────────────────────────────────────────────
@@ -884,6 +970,7 @@ async function main() {
         '--svc-green', args.svcGreen,
         '--port-blue', String(args.portBlue),
         '--port-green', String(args.portGreen),
+        '--from-updated-at', readStateUpdatedAt(),
       ]
       try {
         const child = spawn(process.execPath, childArgs, { detached: true, stdio: 'ignore', windowsHide: true })
@@ -916,6 +1003,9 @@ async function main() {
     log('INFO', `原地重启完成:活跃=${target}(:${targetPort}) 另一色=${otherColor} 保持自动待命`)
   }
   return 0
+  } finally {
+    if (!args.dryRun) releaseSwitchLock()
+  }
 }
 
 // 双形态入口(AGENTS §22d):顶层直接跑 main() 会让测试 import 时就执行一次真实切换,
@@ -938,5 +1028,6 @@ export const __test__ = {
   decideColorStart,
   currentCodeSha,
   runGateCmd,
+  switchLockHeldByOther,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

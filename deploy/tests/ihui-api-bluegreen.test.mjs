@@ -222,4 +222,15 @@ test('C8 --code-sha 显式传入本次实际部署 SHA 时优先于当前 HEAD(�
   const src = fs.readFileSync(new URL('../win/ihui-api-bluegreen.mjs', import.meta.url), 'utf8')
   assert.match(src, /if \(\/\^\[0-9a-f\]\{40,64\}\$\/\.test\(args\.codeSha\)\) return args\.codeSha/, 'currentCodeSha 必须先认显式 codeSha')
 })
+
+test('C9 切换互斥锁:主切换持锁期间后台待命恢复不得重启旧色,状态代际变化也放弃恢复(2027-01-02 实测停旧色30s超时事故回归锁)', () => {
+  assert.equal(parseArgs(['--finish-old', '--from-updated-at', '2027-01-02T14:29:04.062+08:00']).fromUpdatedAt, '2027-01-02T14:29:04.062+08:00')
+  assert.equal(parseArgs([]).fromUpdatedAt, '')
+  const src = fs.readFileSync(new URL('../win/ihui-api-bluegreen.mjs', import.meta.url), 'utf8')
+  assert.match(src, /if \(!args\.dryRun\) acquireSwitchLock\(\)/, '主切换必须先持互斥锁')
+  assert.match(src, /if \(switchLockHeldByOther\(\)\)/, 'finish-old 必须检测主切换锁并跳过待命恢复')
+  assert.match(src, /nowUpdatedAt !== args\.fromUpdatedAt/, 'finish-old 必须核对状态代际,已被新一轮切换接管则放弃')
+  assert.match(src, /'--from-updated-at', readStateUpdatedAt\(\)/, 'defer-drain 子进程必须携带出生时的状态代际')
+  assert.match(src, /finally \{\s*\r?\n\s*if \(!args\.dryRun\) releaseSwitchLock\(\)/, '主切换无论成功失败都必须释放锁')
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

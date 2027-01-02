@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url'
 import {
   judgeSchedulerHealth,
   mergeTaskRows,
+  nextSchedulerConfirmation,
   remediationForScheduler,
   repetitionIntervalMin,
   SCHEDULER_STATE,
@@ -360,17 +361,11 @@ function confirmSchedulerBreach(result, tasks = []) {
   const sig = [...result.breaches].sort().join('|')
   const stamp = failureRunStamp(result, tasks)
   const prev = readConfirm()
-  let count = 1
-  if (prev && prev.sig === sig) {
-    // 2027-01-02:同一枚 Last Result 被短周期体检反复轮询到不算「第二次确认」。
-    // 低频任务(如半小时/一小时一跑)单次失败后 Last Result 会一直停在 1，
-    // 旧口径按轮询次数累加会在任务还没重试前就 confirmed 发信(实测 MobileSub 单次刷新失败被放大成误报)。
-    // 新口径:只有任务真的又跑了一次(lastRun 前进)且仍失败才累加;同一次失败保持 count 不增。
-    const sameRun = typeof prev.stamp === 'string' && prev.stamp === stamp
-    count = sameRun ? Number(prev.count || 1) : Number(prev.count || 0) + 1
-  }
+  // 判据单一真相源在 lib/scheduler-health.mjs 的 nextSchedulerConfirmation(纯函数,有单测):
+  // 同一枚 Last Result 被短周期轮询反复看到不算第二次确认,必须任务真的又跑了一次且仍失败才累加。
+  const { count, confirmed } = nextSchedulerConfirmation(prev, sig, stamp)
   writeConfirm({ sig, count, at: new Date().toISOString(), names: [...result.breaches].sort(), stamp })
-  return { sig, count, confirmed: count >= 2 }
+  return { sig, count, confirmed }
 }
 
 function resetSchedulerConfirm() {
