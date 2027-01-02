@@ -28,9 +28,6 @@ const MIN_VIEWPORT_COVERAGE = 0.98
 const DIM_MARKER_SELECTOR = '[data-window-controls-dim]'
 const FIXED_LAYER_SELECTOR = '[class~="fixed"][class~="inset-0"]'
 const ABSOLUTE_LAYER_SELECTOR = '[class~="absolute"][class~="inset-0"]'
-/** 标记为 wc-dim-exempt 的全屏遮罩对压暗层豁免:它本身就是窗口控制自身的交互
- *  (关闭询问弹窗),其遮罩不该回压触发它的控件(否则点 × 闪一下灰又复原)。 */
-const EXEMPT_CLASS = 'wc-dim-exempt'
 
 interface QueryableRoot {
   querySelectorAll(selectors: string): ArrayLike<Element>
@@ -113,10 +110,6 @@ export function detectModalOverlayColor(root?: Document | DocumentFragment): str
 
   for (const layer of Array.from(scope.querySelectorAll(FIXED_LAYER_SELECTOR))) {
     if (isOwnDimLayer(layer)) continue
-    // 关闭询问弹窗的遮罩显式豁免:它自身的全屏 z-modal 遮罩若被当普通模态处理,
-    // 会瞬间把触发它 的三按钮压暗,再被 desktop-close-ask 抑制 → 取消方向 1000ms 灰化淡出
-    // (用户可见闪灰)。豁免后压暗层永不激活,从根上消除该闪灰。
-    if (layer.classList.contains(EXEMPT_CLASS)) continue
     // 遮罩进入关闭淡出相(Radix Overlay data-state=closed,或自绘全屏遮罩显式置位)时立即失活:
     // Radix Overlay 关闭时先翻 data-state=closed,再跑 --duration-unified 淡出、留 DOM ~1000ms,
     // 期间 computed 仍有底色 → 若仍当激活遮罩,三按钮会比页面多灰整整一拍(深色尤甚)。
