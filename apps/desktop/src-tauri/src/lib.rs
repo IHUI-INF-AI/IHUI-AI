@@ -8359,6 +8359,9 @@ pub(crate) fn hidden_broker_boot_active() -> bool {
 static NORMAL_FAST_PLAIN_BOOT: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+#[cfg(target_os = "windows")]
+static MAIN_PREWARM_ARGS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
 pub(crate) fn normal_fast_plain_boot_active() -> bool {
     NORMAL_FAST_PLAIN_BOOT.load(std::sync::atomic::Ordering::SeqCst)
 }
@@ -8671,6 +8674,24 @@ fn init_cold_shell_main_window(
     let _ = window.show();
     let _ = window.set_focus();
     startup_trace("cold-shell-plain-window-shown");
+    // 1.52.8(极致冷启动): 普通两段式主窗亮窗后立刻异步发起主界面子 WebView2 控制器创建，
+    // 让 ~400~550ms 的浏览器/渲染器初始化与原生三键、首屏预览绘制重叠；后续 add_child
+    // 认领同一 parent 下预启动的容器/环境/回调，直接等结果接管。
+    if normal_fast_plain_boot_active() {
+        #[cfg(target_os = "windows")]
+        if let Some(hwnd) = main_window_hwnd() {
+            let dir = std::env::var_os("LOCALAPPDATA").map(|local| {
+                std::path::PathBuf::from(local).join(crate::app_identity::get())
+            });
+            let args = MAIN_PREWARM_ARGS.get().cloned();
+            let ok = wry::prewarm_controller_for_child_window(hwnd.0 as isize, dir, args);
+            startup_trace(if ok {
+                "normal-fast-controller-prestart-ok"
+            } else {
+                "normal-fast-controller-prestart-fail"
+            });
+        }
+    }
     startup_trace("cold-shell-caption-early-start");
     window_chrome::enable_native_caption_buttons(&window);
     startup_trace("cold-shell-caption-early-done");
@@ -11337,6 +11358,7 @@ pub fn run() {
             win.additional_browser_args = Some(args.clone());
         }
         std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", &args);
+        let _ = MAIN_PREWARM_ARGS.set(args.clone());
         main_env_prewarm_args = Some(args);
     }
     // 2026-11-20 立(自动更新根治):必须先于任何 reqwest Client 构造清掉空值代理环境变量,

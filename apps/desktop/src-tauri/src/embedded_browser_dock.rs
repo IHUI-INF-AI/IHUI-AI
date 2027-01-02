@@ -23768,20 +23768,61 @@ pub(crate) fn fast_direct_rewrite_candidate(parsed: &Url) -> Option<Url> {
 /// 本机实测 fast 直连首字节 ~0.12s、www 经 Cloudflare ~1.5-2.4s，命中后普通启动
 /// 主窗直接把首文档与全部子资源改走直连，不再先等慢 www 的 HTML 再整页替换。
 pub(crate) fn fast_direct_reachable(timeout_ms: u64) -> bool {
-    use std::net::{TcpStream, ToSocketAddrs};
+    use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
     use std::sync::mpsc;
     use std::time::Duration;
     let (tx, rx) = mpsc::channel::<bool>();
     let _ = std::thread::Builder::new()
         .name("ihui-fast-direct-probe".into())
         .spawn(move || {
+            // 1.52.8(冷启动再压): 首次 DNS+TCP 探测成功后把直连 IPv4 落到应用数据目录，
+            // 后续冷启动直接连上次可用 IP（~1ms），省掉每次进程重新 DNS 解析的 40~60ms；
+            // 连接失败自动回落完整 DNS+TCP 探测并重写缓存，网络换网/入口 IP 变更不受影响。
+            let cache_path = std::env::var_os("LOCALAPPDATA").map(|local| {
+                std::path::PathBuf::from(local)
+                    .join(crate::app_identity::get())
+                    .join("fast-direct-ip.txt")
+            });
             let mut ok = false;
-            if let Ok(addrs) = (FAST_DIRECT_HOST, FAST_DIRECT_PORT).to_socket_addrs() {
-                let all: Vec<_> = addrs.collect();
-                for addr in all.iter().filter(|a| a.is_ipv4()).chain(all.iter().filter(|a| a.is_ipv6())) {
-                    if TcpStream::connect_timeout(addr, Duration::from_millis(180)).is_ok() {
-                        ok = true;
-                        break;
+            if let Some(path) = cache_path.as_ref() {
+                if let Ok(raw) = std::fs::read_to_string(path) {
+                    if let Ok(ip) = raw.trim().parse::<IpAddr>() {
+                        if ip.is_ipv4()
+                            && TcpStream::connect_timeout(
+                                &SocketAddr::new(ip, FAST_DIRECT_PORT),
+                                Duration::from_millis(120),
+                            )
+                            .is_ok()
+                        {
+                            ok = true;
+                        }
+                    }
+                }
+            }
+            if !ok {
+                if let Ok(addrs) = (FAST_DIRECT_HOST, FAST_DIRECT_PORT).to_socket_addrs() {
+                    let all: Vec<_> = addrs.collect();
+                    for addr in all
+                        .iter()
+                        .filter(|a| a.is_ipv4())
+                        .chain(all.iter().filter(|a| a.is_ipv6()))
+                    {
+                        if TcpStream::connect_timeout(addr, Duration::from_millis(180)).is_ok() {
+                            ok = true;
+                            if let Some(path) = cache_path.as_ref() {
+                                let ip = addr.ip();
+                                if ip.is_ipv4() {
+                                    if let Some(parent) = path.parent() {
+                                        let _ = std::fs::create_dir_all(parent);
+                                    }
+                                    let tmp = path.with_extension("tmp");
+                                    if std::fs::write(&tmp, ip.to_string()).is_ok() {
+                                        let _ = std::fs::rename(&tmp, path);
+                                    }
+                                }
+                            }
+                            break;
+                        }
                     }
                 }
             }
