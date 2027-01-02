@@ -150,7 +150,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
             clear()
             setAdoptedId(null)
           }}
-          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-muted-foreground transition-colors hover:bg-accent"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-muted-foreground transition-colors hover:bg-accent"
         >
           {t('clear')}
         </Button>

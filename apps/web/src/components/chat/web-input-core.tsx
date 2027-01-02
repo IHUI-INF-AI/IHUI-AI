@@ -315,7 +315,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
               type="button"
               aria-label={t('predictiveEditApply')}
               onClick={applyPrediction}
-              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal shrink-0 rounded-md .5 text-primary transition-colors hover:bg-accent"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal shrink-0 rounded-md text-primary transition-colors hover:bg-accent"
             >
               {t('predictiveEditApply')}
             </Button>

@@ -592,7 +592,7 @@ function XlsxGrid({
               setAnchorCell(null)
               setState((prev) => ({ ...prev, active: name }))
             }}
-            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-badge transition-colors', name === state.active ? 'bg-muted-soft font-medium text-foreground' : 'text-muted-foreground hover:bg-muted', ))}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-size-badge transition-colors', name === state.active ? 'bg-muted-soft font-medium text-foreground' : 'text-muted-foreground hover:bg-muted', ))}
           >
             {name}
           </Button>

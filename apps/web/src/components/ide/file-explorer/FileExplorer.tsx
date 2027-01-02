@@ -268,7 +268,7 @@ export function FileExplorer() {
           <Button type="button" variant="ghost" size="auto" padX="2" padY="0.5"
             key={tab}
             onClick={() => setSubTab(tab)}
-            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-label transition-colors duration-150', subTab === tab ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground', ))}
+            className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-label transition-colors duration-150', subTab === tab ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground', ))}
           >
             {tabLabel(tab)}
           </Button>
@@ -406,7 +406,7 @@ export function FileExplorer() {
                             e.stopPropagation()
                             setDeletingNode(null)
                           }}
-                          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-label text-muted-foreground hover:bg-muted"
+                          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-label text-muted-foreground hover:bg-muted"
                         >
                           {t('fileExplorer.cancel')}
                         </Button>

@@ -67,7 +67,7 @@ export function TerminalStatusIndicators({
           <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
             type="button"
             onClick={onReconnect}
-            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal pointer-events-auto shrink-0 rounded-md .5 text-size-caption text-foreground hover:bg-accent"
+            className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal pointer-events-auto shrink-0 rounded-md text-size-caption text-foreground hover:bg-accent"
           >
             {t('terminalPanel.reconnect')}
           </Button>

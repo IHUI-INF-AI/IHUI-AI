@@ -268,7 +268,7 @@ export function UnifiedSuggestionPanel({
                       <Button variant="ghost" size="auto" padX="1" padY="0.5"
                         type="button"
                         onClick={() => onRetry(section.source)}
-                        className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                        className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                       >
                         <span>{t('retryLabel')}</span>
                       </Button>

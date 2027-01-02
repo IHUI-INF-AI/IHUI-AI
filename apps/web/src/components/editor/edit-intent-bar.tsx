@@ -90,7 +90,7 @@ export function EditIntentBar({
           type="button"
           onClick={() => onApplySelected(selected)}
           disabled={selected.length === 0}
-          className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'shrink-0 rounded-md .5 transition-colors', selected.length === 0 ? 'cursor-not-allowed text-muted-foreground/50' : 'text-primary hover:bg-accent', ))}
+          className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'shrink-0 rounded-md transition-colors', selected.length === 0 ? 'cursor-not-allowed text-muted-foreground/50' : 'text-primary hover:bg-accent', ))}
         >
           {t('predictiveEditApplySelected')}
         </Button>

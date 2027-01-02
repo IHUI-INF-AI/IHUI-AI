@@ -67,7 +67,7 @@ export function CheckpointHistoryPanel({
                 type="button"
                 data-testid={`checkpoint-scope-${s}`}
                 onClick={() => setScope(s)}
-                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( ' .5 text-label transition-colors', scope === s ? 'bg-cta text-cta-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground', ))}
+                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'text-label transition-colors', scope === s ? 'bg-cta text-cta-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground', ))}
               >
                 {label}
               </Button>

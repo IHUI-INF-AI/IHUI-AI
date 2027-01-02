@@ -233,7 +233,7 @@ export function BusinessFormCard({
             attendeesExpanded ? (
               <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
                 type="button"
-                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-[11px] text-muted-foreground/70 hover:text-foreground"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-[11px] text-muted-foreground/70 hover:text-foreground"
                 data-attendees-collapse=""
                 onClick={() => setAttendeesExpanded(false)}
               >
@@ -242,7 +242,7 @@ export function BusinessFormCard({
             ) : (
               <Button variant="ghost" size="auto" padX="1.5" padY="0.5"
                 type="button"
-                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-[11px] text-muted-foreground/70 hover:text-foreground"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-[11px] text-muted-foreground/70 hover:text-foreground"
                 data-attendees-expand=""
                 onClick={() => setAttendeesExpanded(true)}
               >

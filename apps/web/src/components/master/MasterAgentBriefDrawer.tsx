@@ -180,7 +180,7 @@ export function MasterAgentBriefDrawer({
             <Button variant="ghost" size="auto" padX="1" padY="0.5"
               type="button"
               onClick={() => void load()}
-              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
+              className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
             >
               {t('refresh')}
             </Button>
@@ -197,7 +197,7 @@ export function MasterAgentBriefDrawer({
               <Button variant="ghost" size="auto" padX="1" padY="0.5"
                 type="button"
                 onClick={() => void load()}
-                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ml-1 rounded-md .5 underline underline-offset-2 transition hover:text-master-ink"
+                className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ml-1 rounded-md underline underline-offset-2 transition hover:text-master-ink"
               >
                 {t('retry')}
               </Button>

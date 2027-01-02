@@ -49,7 +49,7 @@ export function MasterReportToolbar({
                 v.setExpandedKey(null)
               }}
               aria-pressed={active}
-              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md border border-line-container .5 text-size-caption transition ${ active ? 'border-line-container bg-master-soft-3 text-master-ink' : 'border-line-container bg-master-surface text-master-ink-muted hover:text-master-ink' }`)}
+              className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (`rounded-md border border-line-container text-size-caption transition ${ active ? 'border-line-container bg-master-soft-3 text-master-ink' : 'border-line-container bg-master-surface text-master-ink-muted hover:text-master-ink' }`)}
             >
               {reportFilterLabel(option.value, rootT)}
               <span className="ml-1 text-master-ink-faint tabular-nums">

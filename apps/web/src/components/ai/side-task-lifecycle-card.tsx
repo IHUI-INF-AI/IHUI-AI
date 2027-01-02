@@ -199,7 +199,7 @@ export function SideTaskLifecycleCard({
                   type="button"
                   onClick={() => onAction?.('cancelClose')}
                   data-action="cancelClose"
-                  className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md .5 text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
+                  className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal rounded-md text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
                 >
                   {t('closeConfirm.cancel')}
                 </Button>

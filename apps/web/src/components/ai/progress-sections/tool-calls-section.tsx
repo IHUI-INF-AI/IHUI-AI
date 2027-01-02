@@ -511,7 +511,7 @@ export const ToolCallsSection = React.memo(function ToolCallsSection({
                   type="button"
                   onClick={() => setStatusFilter(f)}
                   aria-pressed={statusFilter === f}
-                  className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-caption transition-colors', statusFilter === f ? 'bg-muted-soft text-primary' : 'text-muted-foreground/60 hover:bg-accent/40 hover:text-foreground', ))}
+                  className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-size-caption transition-colors', statusFilter === f ? 'bg-muted-soft text-primary' : 'text-muted-foreground/60 hover:bg-accent/40 hover:text-foreground', ))}
                   data-testid={`tool-filter-${f}`}
                 >
                   {t(STATUS_FILTER_TKEY[f])} {count}

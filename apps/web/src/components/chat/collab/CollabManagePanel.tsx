@@ -163,7 +163,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
     <div className="text-label" data-testid="collab-manage-panel">
       <Button variant="ghost" size="auto" padX="1" padY="0.5"
         type="button"
-        className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal flex items-center gap-1 rounded .5 text-muted-foreground hover:text-foreground"
+        className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal flex items-center gap-1 rounded-md text-muted-foreground hover:text-foreground"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >

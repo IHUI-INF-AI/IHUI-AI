@@ -185,7 +185,7 @@ function MasterScheduleDialogBody({
                 type="button"
                 onClick={() => s.setKindFilter(chip.key)}
                 aria-pressed={s.kindFilter === chip.key}
-                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md .5 text-size-badge transition', s.kindFilter === chip.key ? 'bg-master-soft text-master-ink' : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink', ))}
+                className={'hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal ' + (cn( 'rounded-md text-size-badge transition', s.kindFilter === chip.key ? 'bg-master-soft text-master-ink' : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink', ))}
               >
                 {chip.label}
               </Button>

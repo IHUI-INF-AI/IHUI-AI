@@ -267,7 +267,7 @@ export function MasterPulseActiveRuns({
         <Button variant="ghost" size="auto" padX="1" padY="0.5"
           type="button"
           onClick={() => onOpen?.('tasks', { statusGroup: 'running' })}
-          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal mt-1 inline-flex items-center gap-0.5 rounded-md .5 text-size-caption text-master-ink-subtle transition hover:text-master-ink"
+          className="hover:bg-transparent hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal mt-1 inline-flex items-center gap-0.5 rounded-md text-size-caption text-master-ink-subtle transition hover:text-master-ink"
         >
           {t('moreActive', { count: activeRuns.length - 4 })}
           <ChevronRight className="h-3 w-3" aria-hidden />
