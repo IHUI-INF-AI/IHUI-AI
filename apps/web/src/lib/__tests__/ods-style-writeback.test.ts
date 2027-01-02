@@ -139,7 +139,27 @@ describe('ods/xls 写回样式保留', () => {
     expect(crossBook.Sheets['数据']?.['B1']?.f).toBe("'明细 表'!A1+1")
     expect(crossBook.Sheets['数据']?.['C1']?.f).toBe("SUM('明细 表'!A1:A2)")
 
-    // 边界说明：数组常量等不支持语法回退 SheetJS 全量重写，原样式定义不保留
+    // 数组常量按 OpenFormula 矩阵写法原地写回并保留样式
+    const arrayConst = await patchSheetJsWorkbook(original, 'ods', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [
+        { sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=SUM({1,2;3,4})' } },
+        { sheet: '数据', ref: 'A2', input: { kind: 'formula', value: '=COUNTA({"a","b"})' } },
+      ],
+      merges: [],
+    })
+    expect(arrayConst).not.toBeNull()
+    const arrayContent = await readOdsContent(arrayConst!)
+    expect(arrayContent).toContain('xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2"')
+    expect(arrayContent).toContain('table:formula="of:=SUM({1;2|3;4})"')
+    expect(arrayContent).toContain('table:formula="of:=COUNTA({&quot;a&quot;;&quot;b&quot;})"')
+    expect(arrayContent).toContain('#ff0000')
+    expect(arrayContent).toContain('fo:font-weight="bold"')
+    const arrayBook = await readSpreadsheetWorkbook(arrayConst!, 'ods')
+    expect(arrayBook.Sheets['数据']?.['C2']?.f).toBe('SUM({1,2;3,4})')
+    expect(arrayBook.Sheets['数据']?.['A2']?.f).toBe('COUNTA({"a","b"})')
+
+    // 边界说明：方括号等不支持语法回退 SheetJS 全量重写，原样式定义不保留
     const fallback = await patchSheetJsWorkbook(original, 'ods', {
       structure: { rename: [], add: [], delete: [] },
       cells: [{ sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=SUM([1,2])' } }],

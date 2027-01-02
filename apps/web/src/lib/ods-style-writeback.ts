@@ -169,10 +169,11 @@ function excelFormulaToOpenFormula(value: string): string | null {
   let body = value.trim()
   if (body.startsWith('=')) body = body.slice(1).trim()
   if (!body) return null
-  if (body.includes('[') || body.includes(']') || body.includes(';')) return null
+  if (body.includes('[') || body.includes(']')) return null
   let out = ''
   let index = 0
   let inString = false
+  let braceDepth = 0
   while (index < body.length) {
     const char = body[index]!
     if (inString) {
@@ -194,8 +195,27 @@ function excelFormulaToOpenFormula(value: string): string | null {
       index += 1
       continue
     }
+    if (char === '{') {
+      braceDepth += 1
+      out += char
+      index += 1
+      continue
+    }
+    if (char === '}') {
+      if (braceDepth <= 0) return null
+      braceDepth -= 1
+      out += char
+      index += 1
+      continue
+    }
     if (char === ',') {
       out += ';'
+      index += 1
+      continue
+    }
+    if (char === ';') {
+      if (braceDepth <= 0) return null
+      out += '|'
       index += 1
       continue
     }
@@ -227,7 +247,7 @@ function excelFormulaToOpenFormula(value: string): string | null {
     out += char
     index += 1
   }
-  if (inString || !out.trim()) return null
+  if (inString || braceDepth !== 0 || !out.trim()) return null
   return out
 }
 
@@ -423,6 +443,9 @@ export async function patchOdsWorkbookInPlace(
       if (!applyCellInput(cell, edit.input, doc)) return null
     }
 
+    if (!doc.documentElement.hasAttribute('xmlns:of')) {
+      doc.documentElement.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:of', 'urn:oasis:names:tc:opendocument:xmlns:of:1.2')
+    }
     zip.file('content.xml', new XMLSerializer().serializeToString(doc))
     const mimeEntry = zip.file('mimetype')
     if (mimeEntry) zip.file('mimetype', await mimeEntry.async('string'), { compression: 'STORE' })
