@@ -493,7 +493,7 @@ export function MasterScreen() {
           method: 'POST',
           ...(target ? { body: JSON.stringify({ reassignTo: target }) } : {}),
         })
-        if (!res.success) throw new Error(res.message || res.error || 'RETRY_FAILED')
+        if (!res.success) throw new Error(res.message || 'RETRY_FAILED')
       }}
       onOpenHealth={() => navigation.navigate('MasterHealth')}
       healthLabel={t('masterHealth.title')}

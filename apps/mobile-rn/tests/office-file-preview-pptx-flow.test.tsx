@@ -20,11 +20,7 @@ import {
   serializeMindNote,
 } from '@ihui/shared/utils/mindnote-model'
 import { createBoardDoc, serializeBoard } from '@ihui/shared/utils/board-model'
-import {
-  createBitableDoc,
-  parseBitable,
-  serializeBitable,
-} from '@ihui/shared/utils/bitable-model'
+import { createBitableDoc, parseBitable, serializeBitable } from '@ihui/shared/utils/bitable-model'
 import { OfficeFilePreviewScreen } from '../src/screens/OfficeFilePreviewScreen'
 
 let collabHeartbeatData: {
@@ -647,19 +643,19 @@ describe('OfficeFilePreviewScreen 思维笔记本地撤销重做', () => {
     const inputs = await screen.findAllByPlaceholderText('输入节点内容')
     expect(inputs).toHaveLength(2)
     fireEvent.change(inputs[1]!, { target: { value: '改后的第一项' } })
-    expect(
-      (screen.getAllByPlaceholderText('输入节点内容')[1] as HTMLInputElement).value,
-    ).toBe('改后的第一项')
+    expect((screen.getAllByPlaceholderText('输入节点内容')[1] as HTMLInputElement).value).toBe(
+      '改后的第一项',
+    )
 
     fireEvent.click(screen.getByText('撤销'))
-    expect(
-      (screen.getAllByPlaceholderText('输入节点内容')[1] as HTMLInputElement).value,
-    ).toBe('第一项')
+    expect((screen.getAllByPlaceholderText('输入节点内容')[1] as HTMLInputElement).value).toBe(
+      '第一项',
+    )
 
     fireEvent.click(screen.getByText('重做'))
-    expect(
-      (screen.getAllByPlaceholderText('输入节点内容')[1] as HTMLInputElement).value,
-    ).toBe('改后的第一项')
+    expect((screen.getAllByPlaceholderText('输入节点内容')[1] as HTMLInputElement).value).toBe(
+      '改后的第一项',
+    )
 
     fireEvent.click(screen.getByText('保存'))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
@@ -730,7 +726,7 @@ describe('OfficeFilePreviewScreen 办公文档实时协同', () => {
       cells: [],
       states: { imind: { document: remote } },
     }
-    const fetchMock = vi.fn(async (input: unknown) => {
+    const fetchMock = vi.fn(async (input: unknown, _init?: { method?: string }) => {
       const url = String(input)
       if (url.includes('/versions') || url.includes('/members')) {
         return { ok: true, status: 200, json: async () => ({}) }
@@ -803,7 +799,6 @@ describe('OfficeFilePreviewScreen 多维表格字段配置', () => {
     expect(field?.options).toEqual(['甲方', '选项二', '乙方'])
   })
 })
-
 
 describe('OfficeFilePreviewScreen Word AI 修订', () => {
   const DOCX_BASE64 =

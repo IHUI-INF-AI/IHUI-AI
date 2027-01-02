@@ -78,6 +78,7 @@ const A4_LAYOUT: DocxPageLayout = {
   lineNumbering: null,
   watermark: '',
   columns: 1,
+  sections: [],
 }
 
 describe('DOCX A4 纸面与分页', () => {
@@ -154,7 +155,9 @@ describe('DOCX A4 纸面与分页', () => {
       }
     }
     for (const paragraphIndex of model.bodyParagraphIndexes) {
-      expect(paragraphText.get(paragraphIndex)).toBe(model.paragraphByIndex.get(paragraphIndex)?.text)
+      expect(paragraphText.get(paragraphIndex)).toBe(
+        model.paragraphByIndex.get(paragraphIndex)?.text,
+      )
     }
     expect(tableRows.size).toBe(model.tables[0]?.rows.length)
     expect(pageIndexForParagraphOffset(pages, 0, 0)).toBe(0)
@@ -175,7 +178,9 @@ describe('DOCX A4 纸面与分页', () => {
     expect(pages.length).toBeGreaterThan(1)
     const slices: DocxPageItem[] = pages.flat()
     const rejoined = slices
-      .filter((item): item is Extract<DocxPageItem, { type: 'paragraph' }> => item.type === 'paragraph')
+      .filter(
+        (item): item is Extract<DocxPageItem, { type: 'paragraph' }> => item.type === 'paragraph',
+      )
       .map((item) => longParagraph.text.slice(item.textStart, item.textEnd))
       .join('')
     expect(rejoined).toBe(longParagraph.text)
@@ -219,7 +224,9 @@ describe('预览内查找与分段高亮', () => {
     const bodyMatches = findDocxMatches(model, pages, '正文内容')
     expect(bodyMatches).toHaveLength(26)
     expect(bodyMatches[0]!.pageIndex).toBe(0)
-    expect(bodyMatches[bodyMatches.length - 1]!.pageIndex).toBeGreaterThanOrEqual(bodyMatches[0]!.pageIndex)
+    expect(bodyMatches[bodyMatches.length - 1]!.pageIndex).toBeGreaterThanOrEqual(
+      bodyMatches[0]!.pageIndex,
+    )
   })
 
   it('PPTX / XLSX 只读模型与查找：幻灯片文本块、工作表单元格', async () => {
@@ -233,7 +240,12 @@ describe('预览内查找与分段高亮', () => {
     expect(pptxModel.slides[0]?.blocks[0]?.key).toBe('pptx:0:block:0')
     const pptxMatches = findPptxMatches(pptxModel, '正文')
     expect(pptxMatches).toHaveLength(1)
-    expect(pptxMatches[0]).toMatchObject({ pageIndex: 0, blockKey: 'pptx:0:block:1', start: 1, end: 3 })
+    expect(pptxMatches[0]).toMatchObject({
+      pageIndex: 0,
+      blockKey: 'pptx:0:block:1',
+      start: 1,
+      end: 3,
+    })
 
     const xlsxModel = await buildXlsxPreviewModel(fixtureBytes('office-preview-sample.xlsx.b64'))
     expect(xlsxModel.kind).toBe('xlsx')
@@ -261,7 +273,9 @@ describe('缩放规则单一来源（Web 与 RN 共用 packages/shared）', () =
     expect(clampOfficePreviewZoom(9)).toBe(2)
     expect(clampOfficePreviewZoom(0.01)).toBe(0.4)
     expect(officePreviewZoomStorageKey('docx', 'file-1')).toBe('ihui:file-viewer:docx-zoom:file-1')
-    expect(officePreviewZoomStorageKey('office', 'file-1')).toBe('ihui:file-viewer:office-zoom:file-1')
+    expect(officePreviewZoomStorageKey('office', 'file-1')).toBe(
+      'ihui:file-viewer:office-zoom:file-1',
+    )
   })
 
   it('Web 缩放条与查看器都从共享模块取规则，不再各写一份常量/存储键', () => {
