@@ -20,6 +20,13 @@ import {
 import { createBoardDoc, serializeBoard } from '@ihui/shared/utils/board-model'
 import { OfficeFilePreviewScreen } from '../src/screens/OfficeFilePreviewScreen'
 
+let collabHeartbeatData: {
+  seq: number
+  peers: Array<{ peerId: string; name: string; sheetName: string | null; ref: string | null }>
+  cells: unknown[]
+  states?: Record<string, unknown>
+} = { seq: 0, peers: [], cells: [], states: {} }
+
 const FIXTURE_PPTX_BASE64 =
   'UEsDBAoAAAAAAI2Un10AAAAAAAAAAAAAAAAEAAAAcHB0L1BLAwQKAAAAAACNlJ9dTfzwCBEBAAARAQAAFAAAAHBwdC9wcmVzZW50YXRpb24ueG1sPHA6cHJlc2VudGF0aW9uIHhtbG5zOnA9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9wcmVzZW50YXRpb25tbC8yMDA2L21haW4iIHhtbG5zOnI9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9vZmZpY2VEb2N1bWVudC8yMDA2L3JlbGF0aW9uc2hpcHMiPjxwOnNsZElkTHN0PjxwOnNsZElkIGlkPSIyNTYiIHI6aWQ9InJJZDEiLz48L3A6c2xkSWRMc3Q+PHA6c2xkU3ogY3g9IjEyMTkyMDAwIiBjeT0iNjg1ODAwMCIvPjwvcDpwcmVzZW50YXRpb24+UEsDBAoAAAAAAI2Un10AAAAAAAAAAAAAAAAKAAAAcHB0L19yZWxzL1BLAwQKAAAAAACNlJ9dNkmhlekAAADpAAAAHwAAAHBwdC9fcmVscy9wcmVzZW50YXRpb24ueG1sLnJlbHM8UmVsYXRpb25zaGlwcyB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3BhY2thZ2UvMjAwNi9yZWxhdGlvbnNoaXBzIj48UmVsYXRpb25zaGlwIElkPSJySWQxIiBUeXBlPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzL3NsaWRlIiBUYXJnZXQ9InNsaWRlcy9zbGlkZTEueG1sIi8+PC9SZWxhdGlvbnNoaXBzPlBLAwQKAAAAAACNlJ9dAAAAAAAAAAAAAAAACwAAAHBwdC9zbGlkZXMvUEsDBAoAAAAAAI2Un11fWy0ROAIAADgCAAAVAAAAcHB0L3NsaWRlcy9zbGlkZTEueG1sPHA6c2xkIHhtbG5zOnA9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9wcmVzZW50YXRpb25tbC8yMDA2L21haW4iIHhtbG5zOmE9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9kcmF3aW5nbWwvMjAwNi9tYWluIiB4bWxuczpyPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzIj48cDpjU2xkPjxwOnNwVHJlZT48cDpzcD48cDpudlNwUHI+PHA6Y052UHIgaWQ9IjIiIG5hbWU9Iuagh+mimCAxIi8+PHA6Y052U3BQci8+PHA6bnZQci8+PC9wOm52U3BQcj48cDpzcFByPjxhOnhmcm0+PGE6b2ZmIHg9IjAiIHk9IjAiLz48YTpleHQgY3g9IjEyMTkyMDAwIiBjeT0iNjg1ODAwMCIvPjwvYTp4ZnJtPjwvcDpzcFByPjxwOnR4Qm9keT48YTpib2R5UHIvPjxhOmxzdFN0eWxlLz48YTpwPjxhOnI+PGE6clByIGxhbmc9InpoLUNOIiBzej0iMzIwMCIgYj0iMSIvPjxhOnQ+6ZSA5ZSu5qaC6KeIPC9hOnQ+PC9hOnI+PC9hOnA+PC9wOnR4Qm9keT48L3A6c3A+PC9wOnNwVHJlZT48L3A6Y1NsZD48L3A6c2xkPlBLAQIUAAoAAAAAAI2Un10AAAAAAAAAAAAAAAAEAAAAAAAAAAAAEAAAAAAAAABwcHQvUEsBAhQACgAAAAAAjZSfXU388AgRAQAAEQEAABQAAAAAAAAAAAAAAAAAIgAAAHBwdC9wcmVzZW50YXRpb24ueG1sUEsBAhQACgAAAAAAjZSfXQAAAAAAAAAAAAAAAAoAAAAAAAAAAAAQAAAAZQEAAHBwdC9fcmVscy9QSwECFAAKAAAAAACNlJ9dNkmhlekAAADpAAAAHwAAAAAAAAAAAAAAAACNAQAAcHB0L19yZWxzL3ByZXNlbnRhdGlvbi54bWwucmVsc1BLAQIUAAoAAAAAAI2Un10AAAAAAAAAAAAAAAALAAAAAAAAAAAAEAAAALMCAABwcHQvc2xpZGVzL1BLAQIUAAoAAAAAAI2Un11fWy0ROAIAADgCAAAVAAAAAAAAAAAAAAAAANwCAABwcHQvc2xpZGVzL3NsaWRlMS54bWxQSwUGAAAAAAYABgB1AQAARwUAAAAA'
 
@@ -94,6 +101,7 @@ vi.mock('@react-navigation/native', () => ({
 vi.mock('@ihui/api-client', () => ({
   getBaseUrl: () => 'https://api.test',
   getToken: () => 'token',
+  subscribeUserBroadcast: () => ({ close: () => undefined }),
 }))
 
 vi.mock('@ihui/ui-native', () => ({
@@ -174,6 +182,7 @@ function base64ToUint8Array(base64: string): Uint8Array {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  collabHeartbeatData = { seq: 0, peers: [], cells: [], states: {} }
 })
 
 /** 办公屏默认先进入独立只读预览；既有编辑流程回归先点「编辑」切回编辑态。 */
@@ -194,7 +203,18 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
       const copy = originalBytes.slice()
       return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
     })
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
 
     await renderOfficeScreenInEditMode()
 
@@ -224,7 +244,18 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
       const copy = originalBytes.slice()
       return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
     })
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
 
     await renderOfficeScreenInEditMode()
 
@@ -263,7 +294,18 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
       const copy = originalBytes.slice()
       return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
     })
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
 
     await renderOfficeScreenInEditMode()
 
@@ -304,7 +346,18 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
       const copy = originalBytes.slice()
       return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
     })
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
 
     await renderOfficeScreenInEditMode()
 
@@ -351,7 +404,18 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
       const copy = originalBytes.slice()
       return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
     })
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
 
     await renderOfficeScreenInEditMode()
 
@@ -391,7 +455,18 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
       const copy = originalBytes.slice()
       return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
     })
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
 
     await renderOfficeScreenInEditMode()
 
@@ -433,7 +508,18 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
       const copy = originalBytes.slice()
       return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
     })
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
 
     await renderOfficeScreenInEditMode()
 
@@ -477,7 +563,18 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
       const copy = originalBytes.slice()
       return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
     })
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
 
     await renderOfficeScreenInEditMode()
 
@@ -516,7 +613,18 @@ describe('OfficeFilePreviewScreen 思维笔记本地撤销重做', () => {
       }
       return { ok: true, status: 200, text: async () => fixture }
     })
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
 
     render(createElement(OfficeFilePreviewScreen))
     const inputs = await screen.findAllByPlaceholderText('输入节点内容')
@@ -555,7 +663,18 @@ describe('OfficeFilePreviewScreen 画板本地撤销重做', () => {
       }
       return { ok: true, status: 200, text: async () => fixture }
     })
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () =>
+              String(input).includes('/heartbeat')
+                ? { success: true, data: collabHeartbeatData }
+                : { success: true },
+          })
+        : fetchMock(input, init),
+    )
 
     render(createElement(OfficeFilePreviewScreen))
     const nameInput = (await screen.findByPlaceholderText('画板名称')) as HTMLInputElement
@@ -576,3 +695,50 @@ describe('OfficeFilePreviewScreen 画板本地撤销重做', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('OfficeFilePreviewScreen 办公文档实时协同', () => {
+  it('思维笔记接入协同房间：心跳返回远端状态后应用远端文档并显示在线人数', async () => {
+    routeParams.name = '协同大纲.imind'
+    let local = createMindNoteDoc('协同大纲')
+    local = addMindNoteChild(local, local.root.id, '本地节点')
+    let remote = createMindNoteDoc('协同大纲')
+    remote = addMindNoteChild(remote, remote.root.id, '远端节点')
+    const fixture = serializeMindNote(local)
+    collabHeartbeatData = {
+      seq: 1,
+      peers: [
+        { peerId: 'peer-self', name: '我', sheetName: null, ref: null },
+        { peerId: 'peer-2', name: '小王', sheetName: null, ref: null },
+      ],
+      cells: [],
+      states: { imind: { document: remote } },
+    }
+    const fetchMock = vi.fn(async (input: unknown) => {
+      const url = String(input)
+      if (url.includes('/versions') || url.includes('/members')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      return { ok: true, status: 200, text: async () => fixture }
+    })
+    vi.stubGlobal('fetch', (input: unknown, init?: { method?: string }) =>
+      String(input).includes('/collab/')
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => ({ success: true, data: collabHeartbeatData }),
+          })
+        : fetchMock(input, init),
+    )
+
+    render(createElement(OfficeFilePreviewScreen))
+    expect(await screen.findAllByPlaceholderText('输入节点内容')).toHaveLength(2)
+    await waitFor(() => {
+      const values = screen
+        .getAllByPlaceholderText('输入节点内容')
+        .map((element) => (element as HTMLInputElement).value)
+      expect(values).toContain('远端节点')
+    })
+    const status = await screen.findByTestId('office-collab-status')
+    expect(status.textContent).toContain('2 人在线协同')
+  })
+})

@@ -27,6 +27,7 @@ import * as FileSystem from 'expo-file-system/legacy'
 import * as ImagePicker from '@/platform/image-picker'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
+import { useRnOfficeCollabDocument } from '../hooks/use-office-collab-document'
 import { AppImage, Button, Input, Loading } from '@ihui/ui-native'
 import { ICON_SIZES, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useShare } from '../share/share-service'
@@ -936,6 +937,8 @@ export function OfficeFilePreviewScreen() {
   const [boardHistoryState, setBoardHistoryState] = useState({ canUndo: false, canRedo: false })
   boardRef.current = board
   const [bitable, setBitable] = useState<BitableDoc | null>(null)
+  const bitableRef = useRef<BitableDoc | null>(null)
+  bitableRef.current = bitable
   const [officeBytes, setOfficeBytes] = useState<Uint8Array | null>(null)
   const [docxSeed, setDocxSeed] = useState<{
     original: string
@@ -1123,6 +1126,70 @@ export function OfficeFilePreviewScreen() {
   const [saving, setSaving] = useState(false)
   const [saveHint, setSaveHint] = useState('')
   const [saveError, setSaveError] = useState('')
+
+  // 办公文档实时协同（2027-01-02）：思维笔记/画板/多维表格三族文本 JSON 文档接入统一协同房间。
+  const collabScope: 'imind' | 'iboard' | 'ibase' | null = lowerFileName.endsWith('.imind')
+    ? 'imind'
+    : lowerFileName.endsWith('.iboard')
+      ? 'iboard'
+      : lowerFileName.endsWith('.ibase')
+        ? 'ibase'
+        : null
+  const collabDocument =
+    collabScope === 'imind'
+      ? mindnote
+      : collabScope === 'iboard'
+        ? board
+        : collabScope === 'ibase'
+          ? bitable
+          : null
+  const collabFields = useMemo(() => ({ document: collabDocument }), [collabDocument])
+  const handleCollabRemoteFields = useCallback(
+    (fields: Record<string, unknown>): void => {
+      const remote = fields.document
+      if (!remote || typeof remote !== 'object') return
+      if (collabScope === 'imind') {
+        const candidate = remote as MindNoteDoc
+        if (
+          !candidate.root ||
+          typeof candidate.root !== 'object' ||
+          !Array.isArray(candidate.root.children)
+        ) {
+          return
+        }
+        mindnoteRef.current = candidate
+        setMindnote(candidate)
+      } else if (collabScope === 'iboard') {
+        const candidate = remote as BoardDoc
+        if (
+          !Array.isArray(candidate.elements) ||
+          (candidate.connectors !== undefined && !Array.isArray(candidate.connectors))
+        ) {
+          return
+        }
+        boardRef.current = candidate
+        setBoard(candidate)
+      } else if (collabScope === 'ibase') {
+        const candidate = remote as BitableDoc
+        if (!Array.isArray(candidate.tables) || candidate.tables.length === 0) return
+        bitableRef.current = candidate
+        setBitable(candidate)
+      } else {
+        return
+      }
+      setDirty(true)
+      setSaveHint('')
+      setSaveError('')
+    },
+    [collabScope],
+  )
+  const collab = useRnOfficeCollabDocument({
+    fileId: collabScope && collabDocument ? fileId : undefined,
+    scope: collabScope ?? 'imind',
+    fields: collabFields,
+    onRemoteFields: handleCollabRemoteFields,
+    onConflict: () => setSaveHint('协作者同时修改，已保留本机内容'),
+  })
 
   // 思维笔记本地撤销/重做：复用共享 history-stack 纯函数，仅本端做状态接线。
   const applyMindnote = useCallback((updater: (current: MindNoteDoc) => MindNoteDoc): void => {
@@ -5670,6 +5737,14 @@ export function OfficeFilePreviewScreen() {
         className="flex-row justify-end gap-4 px-2"
         style={{ paddingTop: rnSpacingFor.pagePadTop }}
       >
+        {collabScope && collab.connected ? (
+          <Text
+            testID="office-collab-status"
+            className="mr-auto text-xs text-muted-foreground"
+          >
+            {collab.peers.length > 1 ? `${collab.peers.length} 人在线协同` : '协同已连接'}
+          </Text>
+        ) : null}
         {officeReadOnlyKind && officeBytes && officeEditMode ? (
           <Button
             variant="ghost"
