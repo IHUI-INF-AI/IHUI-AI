@@ -432,6 +432,35 @@ describe('TaskStatusBar - 收尾态势如实(2027-01-02 v5)', () => {
     expect(screen.queryByText('已完成')).toBeNull()
     expect(screen.getByText('步骤 1 / 2')).toBeTruthy()
   })
+
+  it('个别工具步骤失败但已有完成步骤 → 报「部分完成」,不许把整轮显示成「执行失败」', () => {
+    chat.isStreaming = true
+    chat.messages = [
+      {
+        id: 'a1',
+        role: 'assistant',
+        toolCalls: [
+          { id: 'c1', toolName: 'web_search', args: { query: '北京天气' }, status: 'success' },
+          {
+            id: 'c2',
+            toolName: 'web_search',
+            args: { query: '上海天气' },
+            status: 'error',
+            isError: true,
+          },
+          { id: 'c3', toolName: 'web_search', args: { query: '广州天气' }, status: 'success' },
+        ],
+      },
+    ]
+    const { rerender } = render(<TaskStatusBar />)
+    chat.isStreaming = false
+    chat.messages = [{ id: 'a2', role: 'assistant', content: '最终回答' }]
+    rerender(<TaskStatusBar />)
+    expect(bar().getAttribute('data-kind')).toBe('partial')
+    expect(screen.getByText('部分完成')).toBeTruthy()
+    expect(screen.queryByText('执行失败')).toBeNull()
+    expect(screen.getByText('步骤 2 / 3')).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 

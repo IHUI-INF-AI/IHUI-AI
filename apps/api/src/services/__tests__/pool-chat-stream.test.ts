@@ -14,12 +14,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { EventEmitter } from 'node:events'
 
 const hoisted = vi.hoisted(() => ({
-  forwardResults: [] as Array<Record<string, unknown> | null>,
+  forwardResults: [] as Array<Record<string, unknown> | null | Error>,
   forwardArgs: [] as Array<Record<string, unknown>>,
   pipeLines: [] as string[][],
   responseTexts: [] as string[],
   toolResult: { ok: true, content: [{ type: 'text', text: 'done' }] },
   pipeHook: null as null | (() => void),
+  toolThrow: false,
 }))
 
 vi.mock('../../config/index.js', () => ({
@@ -31,7 +32,9 @@ vi.mock('../../plugins/cors-origin.js', () => ({
 vi.mock('../relay-upstream-forwarder.js', () => ({
   forwardToChannel: vi.fn(async (args: Record<string, unknown>) => {
     hoisted.forwardArgs.push(args)
-    return hoisted.forwardResults.shift() ?? null
+    const next = hoisted.forwardResults.shift() ?? null
+    if (next instanceof Error) throw next
+    return next
   }),
   pipeChannelStream: vi.fn(async (_resp: unknown, opts: { writeLine: (line: string) => void }) => {
     hoisted.pipeHook?.()
@@ -55,6 +58,9 @@ vi.mock('../relay-upstream-forwarder.js', () => ({
 vi.mock('../../utils/ai-service-fetch.js', () => ({
   aiServiceFetch: async (request: unknown, path: string) => {
     void request
+    if (hoisted.toolThrow && path.includes('/tools/call')) {
+      throw new Error('ai-service tool call timeout')
+    }
     // 2027-01-02:号池通道的清单请求必须带 include_hidden_aliases=true —— ai-service 默认
     // 隐藏旧别名(search_web 等),查找表不带就查不到 schema,模型看不到联网搜索工具。
     if (path.startsWith('/api/mcp/tools')) {
@@ -128,6 +134,7 @@ beforeEach(() => {
   hoisted.pipeLines = []
   hoisted.responseTexts = []
   hoisted.pipeHook = null
+  hoisted.toolThrow = false
 })
 
 describe('streamPoolChat', () => {
@@ -305,16 +312,20 @@ describe('streamPoolChat', () => {
     })
   })
 
-  it('工具轮达上限:已流出正文仍落库,但不补 [DONE]', async () => {
-    hoisted.forwardResults = Array.from({ length: 4 }, () => ({
+  it('工具轮次用尽不再报错:自动追加不带 tools 的收口轮拿到最终回答并正常收尾', async () => {
+    // 4 轮工具 + 第 5 轮(收口轮,无 tools)正常回答
+    hoisted.forwardResults = Array.from({ length: 5 }, () => ({
       ok: true,
       response: new Response(''),
       channel: { providerCode: 'workbuddy' },
     }))
-    hoisted.pipeLines = Array.from({ length: 4 }, (_, i) => [
-      `data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-${i}","function":{"name":"hr_employee_lookup","arguments":"{}"}}]}}]}\n\n`,
-    ])
-    hoisted.responseTexts = ['第一轮说明', '第二轮说明', '第三轮说明', '第四轮说明']
+    hoisted.pipeLines = [
+      ...Array.from({ length: 4 }, (_, i) => [
+        `data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-${i}","function":{"name":"hr_employee_lookup","arguments":"{}"}}]}}]}\n\n`,
+      ]),
+      ['data: {"choices":[{"delta":{"content":"十城结果汇总"}}]}\n\n'],
+    ]
+    hoisted.responseTexts = ['第一轮说明', '第二轮说明', '第三轮说明', '第四轮说明', '十城结果汇总']
     const { reply, chunks } = makeReply()
     const onComplete = vi.fn(async (_result: { content?: string }) => {})
     await streamPoolChat(request, reply, {
@@ -323,12 +334,88 @@ describe('streamPoolChat', () => {
       agentTools: ['hr_employee_lookup'],
       onComplete,
     })
-    expect(frame(chunks, 'error')).toHaveLength(1)
-    expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(0)
+    // 不再出现「轮次已达上限」错误卡,而是正常 [DONE] 收尾
+    expect(frame(chunks, 'error')).toHaveLength(0)
+    expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(1)
+    // 收口轮不再携带 tools,并明确 toolChoice='none',让模型只能直接作答
+    expect(hoisted.forwardArgs).toHaveLength(5)
+    expect(hoisted.forwardArgs[4]?.tools).toBeUndefined()
+    expect(hoisted.forwardArgs[4]?.toolChoice).toBe('none')
+    // 前四轮工具调用照常执行(每轮 1 次),第五轮不要再执行工具
+    expect(frame(chunks, 'tool-call-start')).toHaveLength(4)
     expect(onComplete).toHaveBeenCalledTimes(1)
     expect(onComplete.mock.calls[0]?.[0]?.content).toBe(
-      '第一轮说明\n\n第二轮说明\n\n第三轮说明\n\n第四轮说明',
+      '第一轮说明\n\n第二轮说明\n\n第三轮说明\n\n第四轮说明\n\n十城结果汇总',
     )
+  })
+
+  it('单个工具调用抛错不再打死整轮:降级成 isError 工具结果回灌,模型继续作答', async () => {
+    hoisted.toolThrow = true
+    hoisted.forwardResults = [
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+    ]
+    hoisted.pipeLines = [
+      [
+        'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-1","function":{"name":"hr_employee_lookup","arguments":"{}"}}]}}]}\n\n',
+      ],
+      ['data: {"choices":[{"delta":{"content":"换个方式继续答"}}]}\n\n'],
+    ]
+    hoisted.responseTexts = ['先查一下', '换个方式继续答']
+    const { reply, chunks } = makeReply()
+    await streamPoolChat(request, reply, {
+      model: 'workbuddy/hy4flash-free',
+      messages: [],
+      agentTools: ['hr_employee_lookup'],
+    })
+    const results = frame(chunks, 'tool-result')
+    expect(results).toHaveLength(1)
+    expect(results[0]?.isError).toBe(true)
+    expect(frame(chunks, 'error')).toHaveLength(0)
+    expect(chunks.join('')).toContain('换个方式继续答')
+    expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(1)
+    // 回灌给模型的工具消息里带着可读的错误原因(不是把异常丢出去)
+    const secondMessages = (hoisted.forwardArgs[1]?.messages ?? []) as Array<
+      Record<string, unknown>
+    >
+    expect(secondMessages.some((m) => m.role === 'tool' && m.tool_call_id === 'call-1')).toBe(true)
+    expect(String(secondMessages.find((m) => m.role === 'tool')?.content)).toContain(
+      'ai-service tool call timeout',
+    )
+  })
+
+  it('中途轮上游抛错也自动切 default 兜底继续(不再只在首轮兜底)', async () => {
+    hoisted.forwardResults = [
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+      new Error('upstream stream reset'),
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+    ]
+    hoisted.pipeLines = [
+      [
+        'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-1","function":{"name":"hr_employee_lookup","arguments":"{}"}}]}}]}\n\n',
+      ],
+      ['data: {"choices":[{"delta":{"content":"兜底通道继续完成回答"}}]}\n\n'],
+    ]
+    hoisted.responseTexts = ['先查一下', '兜底通道继续完成回答']
+    const { reply, chunks } = makeReply()
+    const onComplete = vi.fn(async (_result: { content?: string }) => {})
+    await streamPoolChat(request, reply, {
+      model: 'workbuddy/hy4flash-free',
+      messages: [],
+      agentTools: ['hr_employee_lookup'],
+      onComplete,
+    })
+    // 第 2 轮先打原模型(抛错) → 自动切 default(ops) 第 3 次转发
+    expect(hoisted.forwardArgs).toHaveLength(3)
+    expect(hoisted.forwardArgs[2]?.model).toBe('default')
+    expect(hoisted.forwardArgs[2]?.poolScope).toBe('ops')
+    const fallbacks = frame(chunks, 'fallback')
+    expect(fallbacks).toHaveLength(1)
+    expect(fallbacks[0]?.backup_model).toBe('default')
+    expect(frame(chunks, 'error')).toHaveLength(0)
+    expect(chunks.join('')).toContain('兜底通道继续完成回答')
+    expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(1)
+    expect(onComplete.mock.calls[0]?.[0]?.content).toBe('先查一下\n\n兜底通道继续完成回答')
   })
 
   it('付费通道未授权:透传机器可读错误码、渠道/模型与本次同意短票', async () => {
