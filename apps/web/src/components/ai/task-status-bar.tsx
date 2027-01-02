@@ -15,6 +15,7 @@ import {
   deriveTaskStatusBar,
   humanizeToolText,
   describeMcpToolActivity,
+  type TaskStatusBarViewModel,
   type TaskStatusKind,
 } from '@ihui/shared/chat'
 import { useAgentProgress } from '@/hooks/use-agent-progress'
@@ -61,6 +62,27 @@ const KIND_STREAM_STATUS: Record<TaskStatusKind, StreamStatus> = {
 const EMPTY_PLAN_STEPS: NonNullable<ChatMessage['planSteps']> = []
 const EMPTY_TOOL_CALLS: NonNullable<ChatMessage['toolCalls']> = []
 
+/**
+ * 留存视图按「已收尾」态势归一:流式中没来得及收口的 in_progress 步按已完成看待,
+ * 失败步保留失败 —— 一轮跑完后摘要行仍显示「已完成 · 步骤 x / y」,点开能回看清单。
+ */
+function settleRetainedView(v: TaskStatusBarViewModel): TaskStatusBarViewModel {
+  if (v.kind !== 'running' && v.kind !== 'idle') return v
+  const steps = v.steps.map((step) =>
+    step.status === 'in_progress' ? { ...step, status: 'completed' as const } : step,
+  )
+  const failed = steps.some((step) => step.status === 'failed')
+  const completed = steps.filter((step) => step.status === 'completed').length
+  const total = steps.length
+  return {
+    ...v,
+    kind: failed ? 'failed' : 'completed',
+    active: false,
+    steps,
+    stepCompleted: completed,
+    percent: total > 0 ? Math.round((completed / total) * 100) : 0,
+  }
+}
 function findLatestActivityMessage(messages: readonly ChatMessage[]): ChatMessage | null {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const message = messages[i]
@@ -125,7 +147,7 @@ export function TaskStatusBar() {
     return computeFileChanges(planToolCalls.length > 0 ? planToolCalls : undefined)
   }, [fromAgentRuntime, agentProgress.changes, planToolCalls])
 
-  const view = React.useMemo(
+  const liveView = React.useMemo(
     () =>
       deriveTaskStatusBar({
         // 条件式移进回调:原写法 `?? []` 在 planMessage 为空时每轮产出新数组,
@@ -149,6 +171,30 @@ export function TaskStatusBar() {
       planToolCalls,
     ],
   )
+
+  // 收尾留存(2026-01-02 对齐 Qoder 收尾形态):一轮跑完时客户端消息里的 toolCalls 会被
+  // 收口/清掉(落库只留 summary),实时 derive 随即得到 null ⇒ 摘要行一闪而过,结束后就
+  // 看不到「已完成 · 步骤 x / y」了。这里把流式期间最后一次有细节的视图留一份:流式结束
+  // 且实时视图为空时,按「已收尾」态势继续渲染,点开仍能回看步骤清单;新一轮开跑或切换
+  // 会话即作废,不串上一轮的账。
+  const retainedRef = React.useRef<{
+    conversationId: string | null
+    view: TaskStatusBarViewModel
+  } | null>(null)
+  const prevStreamingRef = React.useRef(isStreaming)
+  React.useEffect(() => {
+    const justStarted = isStreaming && !prevStreamingRef.current
+    prevStreamingRef.current = isStreaming
+    if (justStarted) retainedRef.current = null
+    if (liveView && liveView.hasDetail) retainedRef.current = { conversationId, view: liveView }
+  }, [conversationId, isStreaming, liveView])
+
+  const retained = retainedRef.current
+  const view =
+    liveView ??
+    (!isStreaming && retained && retained.conversationId === conversationId
+      ? settleRetainedView(retained.view)
+      : null)
 
   // 活动文案按 kind + 名称本地化,不回落到 hook 内硬编码的中文 label。
   // 普通对话(非 agent 线程)流式时 currentTask 为 idle kind → 走默认"执行中",
@@ -187,8 +233,21 @@ export function TaskStatusBar() {
 
   if (!view) return null
 
+  // 收尾态标题用态势词(已完成 / 执行失败 / 已跳过),不拿步骤标题或「等待任务开始」顶替 ——
+  // 流式期间 activityLabel 恒为「执行中」,收尾后由态势词接管,与 Qoder 的「已完成 · 步骤 x / y」同形。
+  const settledLabel =
+    view.kind === 'completed'
+      ? t('statusSuccess')
+      : view.kind === 'failed'
+        ? t('statusFailed')
+        : view.kind === 'interrupted'
+          ? t('statusSkipped')
+          : ''
   const headline =
-    activityLabel || (view.headline ? humanizeToolText(view.headline, t) : '') || t('waiting')
+    activityLabel ||
+    settledLabel ||
+    (view.headline ? humanizeToolText(view.headline, t) : '') ||
+    t('waiting')
   // 步骤计数走 Qoder 的完成度口径「步骤 {completed} / {total}」;无步骤时不渲染计数
   // (否则流式中会出现"执行中 · 空闲"的矛盾文案)
   const stepText =
