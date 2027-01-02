@@ -18142,6 +18142,7 @@
       "undoPartialWarning": "部分文件未能回退，任务记录保留"
     },
     "addWorkspace": "添加工作区",
+    "projectFolder": "项目文件夹",
     "assistant": "助手",
     "back": "返回",
     "clearWorkspace": "清除工作区",

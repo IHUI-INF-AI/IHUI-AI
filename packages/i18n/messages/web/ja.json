@@ -18142,6 +18142,7 @@
       "undoPartialWarning": "一部のファイルは戻せませんでした。タスク記録は保持されます"
     },
     "addWorkspace": "ワークスペースを追加",
+    "projectFolder": "プロジェクトフォルダ",
     "assistant": "アシスタント",
     "back": "戻る",
     "clearWorkspace": "ワークスペースを解除",

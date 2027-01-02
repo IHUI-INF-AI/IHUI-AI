@@ -53,7 +53,9 @@ test('被审面取不到 ⇒ 未判定(既不记绿也不冒红,§0.3)', () => {
 test('A1+A2:没有镜像动作、或镜像排在换流之后,都各自翻红', () => {
   const gray = readFileSync(GRAY_PS1, 'utf8')
   const d = readFileSync(DEPLOY_PS1, 'utf8')
-  const noMirror = d.replace(/& robocopy\.exe/g, '& 已摘镜像.exe')
+  const noMirror = d
+    .replace(/-FilePath 'robocopy\.exe'/g, "-FilePath '已摘镜像.exe'")
+    .replace(/& robocopy\.exe/g, '& 已摘镜像.exe')
   assert.notEqual(noMirror, d, '夹具前提:deploy 里没有 robocopy 调用')
   assert.ok(
     ids(artifactGaps({ deployText: noMirror, grayText: gray })).includes('A1'),
@@ -61,7 +63,9 @@ test('A1+A2:没有镜像动作、或镜像排在换流之后,都各自翻红', (
   )
   const lines = d.split(/\r?\n/)
   const mirrorIdx = lines.findIndex(
-    (l) => /& robocopy\.exe/.test(l) && /\.next-(?:staging|canary)|\$grayCanaryDist/.test(l),
+    (l) =>
+      (/& robocopy\.exe/.test(l) && /\.next-(?:staging|canary)|\$grayCanaryDist/.test(l)) ||
+      /Start-Process[^\n]*robocopy\.exe/i.test(l),
   )
   const moveIdx = lines.findIndex((l) =>
     /Move-Item\s+"\$WebDir\\\.next-staging"|\[IO\.Directory\]::Move\("\$WebDir\\\.next-staging"/.test(l),

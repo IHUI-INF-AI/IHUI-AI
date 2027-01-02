@@ -70,13 +70,30 @@ export function artifactGaps({ deployText = null, grayText = null } = {}) {
     if (re.test(where)) gaps.push({ id, why, fix })
   }
 
-  need(
-    'A1',
-    /& robocopy\.exe/,
-    dCode,
-    'deploy 侧没有把 staging 镜像给灰度槽位的动作 ⇒ 灰度实例在换流后必然拿不到产物',
-    '在 `Move-Item "$WebDir\\.next-staging"` 之前加 `& robocopy.exe …  /MIR`',
+  const dLines = dCode.split(/\r?\n/)
+  // 2026-12-31 起 deploy 为了和静态搬运并行，把灰度镜像改成
+  //   Start-Process -FilePath 'robocopy.exe' -ArgumentList $grayMirrorArgs ...
+  // 再由 $grayMirrorProc.WaitForExit 在换位前回收；判定器同时认旧的行内 `& robocopy.exe`
+  // 写法与新的异步写法，且 A2b 必须钉住「换位前确实等过镜像退出」。
+  const isDirectMirror = (l) =>
+    /& robocopy\.exe/.test(l) && /\.next-(?:staging|canary)|\$grayCanaryDist/.test(l)
+  const isAsyncMirrorAt = (lines, idx) => {
+    const l = lines[idx] || ''
+    if (!/Start-Process[^\n]*robocopy\.exe/i.test(l)) return false
+    const ctx = lines.slice(Math.max(0, idx - 8), idx + 3).join('\n')
+    return /\$grayCanaryDist|\.next-canary/.test(ctx) && /\.next-staging/.test(ctx)
+  }
+  const mirrorAt = dLines.findIndex((l, idx) => isDirectMirror(l) || isAsyncMirrorAt(dLines, idx))
+  const moveAt = dLines.findIndex((l) =>
+    /Move-Item\s+"\$WebDir\\\.next-staging"|\[IO\.Directory\]::Move\("\$WebDir\\\.next-staging"/.test(l),
   )
+  if (mirrorAt < 0) {
+    gaps.push({
+      id: 'A1',
+      why: 'deploy 侧没有把 staging 镜像给灰度槽位的动作 ⇒ 灰度实例在换流后必然拿不到产物',
+      fix: '在换流搬走之前对 .next-staging → .next-canary 做 /MIR 镜像（& robocopy.exe 或受 WaitForExit 回收的 Start-Process robocopy.exe 均可）',
+    })
+  }
   need(
     'A1b',
     /Join-Path \$WebDir '\.next-canary'/,
@@ -85,13 +102,6 @@ export function artifactGaps({ deployText = null, grayText = null } = {}) {
     "目标目录必须与 gray 侧的 $GrayDist 同名同值:`$grayCanaryDist = Join-Path $WebDir '.next-canary'`",
   )
 
-  const dLines = dCode.split(/\r?\n/)
-  const mirrorAt = dLines.findIndex(
-    (l) => /& robocopy\.exe/.test(l) && /\.next-(?:staging|canary)|\$grayCanaryDist/.test(l),
-  )
-  const moveAt = dLines.findIndex((l) =>
-    /Move-Item\s+"\$WebDir\\\.next-staging"|\[IO\.Directory\]::Move\("\$WebDir\\\.next-staging"/.test(l),
-  )
   if (mirrorAt < 0 || moveAt < 0) {
     gaps.push({
       id: 'A2',
@@ -106,13 +116,32 @@ export function artifactGaps({ deployText = null, grayText = null } = {}) {
     })
   }
 
-  // A3 只在镜像调用那一段里判:整文件搜 "-ge 8" 会被 deploy 里别的退出码分流糊过去(实测会)。
-  const mirrorBlock = mirrorAt >= 0 ? dLines.slice(mirrorAt, mirrorAt + 13).join('\n') : null
+  // 异步镜像（Start-Process robocopy.exe）必须在换位前 WaitForExit；只启动不等待时
+  // 换位会把尚未复制完的 .next-canary 搬走/截断，灰度候选就会缺产物或只拿到半份。
+  if (mirrorAt >= 0 && moveAt > mirrorAt && !isDirectMirror(dLines[mirrorAt])) {
+    const waitedBeforeMove = dLines
+      .slice(mirrorAt + 1, moveAt)
+      .some((l) => /WaitForExit\s*\(/.test(l) && /\$grayMirrorProc|Process/.test(l))
+    if (!waitedBeforeMove) {
+      gaps.push({
+        id: 'A2b',
+        why: '灰度镜像用 Start-Process 异步启动，但换位前没有 WaitForExit 回收 ⇒ 会在镜像未完成时搬走 staging',
+        fix: '换位前必须 $grayMirrorProc.WaitForExit(...) 并读取 ExitCode，再判 >=8 的失败档',
+      })
+    }
+  }
+
+  // A3 只在镜像调用到换位之间这一段里判:整文件搜 "-ge 8" 会被 deploy 里别的退出码分流糊过去(实测会)。
+  let mirrorBlock = null
+  if (mirrorAt >= 0) {
+    const endAt = moveAt > mirrorAt ? Math.min(dLines.length, moveAt + 3) : Math.min(dLines.length, mirrorAt + 160)
+    mirrorBlock = dLines.slice(mirrorAt, endAt).join('\n')
+  }
   if (!mirrorBlock) {
     gaps.push({
       id: 'A3',
       why: '取不到镜像调用那一段 ⇒ 无法判退出码有没有分档(未判定不记绿)',
-      fix: '保持 `& robocopy.exe` 这一行可被行级定位',
+      fix: '保持 `& robocopy.exe` 或 `Start-Process ... robocopy.exe` 这一行可被行级定位',
     })
   } else {
     need(
@@ -359,7 +388,10 @@ function selfTest() {
       want: 'A1',
       side: 'deploy',
       name: '摘掉镜像',
-      text: (s) => s.replace(/& robocopy\.exe/g, '& 已摘镜像.exe'),
+      text: (s) =>
+        s
+          .replace(/-FilePath 'robocopy\.exe'/g, "-FilePath '已摘镜像.exe'")
+          .replace(/& robocopy\.exe/g, '& 已摘镜像.exe'),
     },
     {
       want: 'A1b',
@@ -374,7 +406,9 @@ function selfTest() {
       text: (s) => {
         const lines = s.split(/\r?\n/)
         const mi = lines.findIndex(
-          (l) => /& robocopy\.exe/.test(l) && /\.next-(?:staging|canary)|\$grayCanaryDist/.test(l),
+          (l) =>
+            (/& robocopy\.exe/.test(l) && /\.next-(?:staging|canary)|\$grayCanaryDist/.test(l)) ||
+            /Start-Process[^\n]*robocopy\.exe/i.test(l),
         )
         if (mi < 0) throw new Error('夹具前提:找不到可挪的 robocopy 行')
         const [line] = lines.splice(mi, 1)
@@ -385,6 +419,12 @@ function selfTest() {
         lines.splice(si + 1, 0, line)
         return lines.join('\n')
       },
+    },
+    {
+      want: 'A2b',
+      side: 'deploy',
+      name: '摘掉异步镜像换位前的 WaitForExit 等待',
+      text: (s) => s.replace(/\[void\]\$grayMirrorProc\.WaitForExit\(120000\)/, '# 已摘异步等待'),
     },
     {
       want: 'A3',

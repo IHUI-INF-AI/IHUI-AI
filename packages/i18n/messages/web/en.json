@@ -18142,6 +18142,7 @@
       "undoPartialWarning": "Some files were not rolled back; task history preserved"
     },
     "addWorkspace": "Add Workspace",
+    "projectFolder": "Project folder",
     "assistant": "Assistant",
     "back": "Back",
     "clearWorkspace": "Clear Workspace",

@@ -121,12 +121,18 @@ function collect({ minutes, maxEvents }) {
     'try {',
     "  $null=Get-WinEvent -LogName 'Security' -MaxEvents 1 -ErrorAction Stop",
     `  $since=(Get-Date).AddMinutes(-${minutes})`,
-    "  $ev=Get-WinEvent -FilterHashtable @{LogName='Security'; StartTime=$since} -MaxEvents " +
-      `${maxEvents} -ErrorAction SilentlyContinue`,
-    `  $ids=@(${ids})`,
-    // 2027-01-02:ID 白名单改哈希集判断。旧写法 $ids -contains $id 是逐元素线性扫(30 个 ID × 最多 2 万条
-    // 事件 = 60 万次 PowerShell 比较),整段脚本在负载高时冲过 240s 超时 ⇒ 任务 Last Result=2 反复判红。
+    // 2027-01-03:改 FilterXPath（服务端按 EventID + UTC 时间过滤）替代全量拉 StartTime 窗口再在
+    // PowerShell 里逐条筛。旧写法在 Security 日志 512MB/20k 上限下常把 20k 原始事件全量拉回，
+    // 并发构建高峰反复冲过 420s 超时（近 600 轮台账 174 次 undetermined/ETIMEDOUT）⇒ 任务
+    // Last Result=2 被调度哨兵判 breach。XPath 里混入从未产生的 EventID 不会整批返空
+    // （System 日志已实测 999999 混入仍返回 7040），保留 idset 双保险。
+    '  $ids=@(' + ids + ')',
     '  $idset=@{}; foreach($__i in $ids){ $idset[[int]$__i]=$true }',
+    '  $idExpr=(($ids | ForEach-Object { "EventID=$_" }) -join " or ")',
+    '  $sinceUtc=$since.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")',
+    '  $xpath="*[System[($idExpr) and TimeCreated[@SystemTime>=\'$sinceUtc\']]]"',
+    '  $ev=$null',
+    '  try { $ev=Get-WinEvent -LogName \'Security\' -FilterXPath $xpath -MaxEvents ' + maxEvents + ' -ErrorAction SilentlyContinue } catch {}',
     '  $arr=New-Object System.Collections.ArrayList',
     '  foreach($e in $ev){',
     '    try{ $id=[int]$e.Id } catch { continue }',
@@ -320,7 +326,9 @@ function main(argv = process.argv.slice(2)) {
       console.log(`? undetermined — ${result.reason}`)
       console.log(`   → 先手工跑:Get-WinEvent -LogName Security -MaxEvents 1(看是否权限/日志被关)`)
     }
-    return 2
+    // --alert 是计划任务档：按 README 契约「监控器不替被监控对象承担失败」，退出码恒 0；
+    // 未判定已写入运行台账与告警面，不再用退出码 2 把调度哨兵误引成「任务 Last Result=2 失效」。
+    return alert ? 0 : 2
   }
 
   const fresh = filterAfterCursor(got.events, cursor.lastRecordId)

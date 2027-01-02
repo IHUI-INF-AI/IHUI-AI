@@ -18142,6 +18142,7 @@
       "undoPartialWarning": "일부 파일 되돌리기 실패, 작업 기록 유지"
     },
     "addWorkspace": "워크스페이스 추가",
+    "projectFolder": "프로젝트 폴더",
     "assistant": "어시스턴트",
     "back": "뒤로",
     "clearWorkspace": "워크스페이스 해제",
