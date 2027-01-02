@@ -64,7 +64,6 @@ export function CourseQAAskScreen({
           <Text style={styles.btnText}>{t('courseQAAsk.submit')}</Text>
         </Button>
         {success ? (
-          /* back-label-exempt: 提交成功后的返回按钮，不是页头返回导航 */
           <Button style={styles.backBtn} variant="secondary" onPress={onBack}>
             <ChevronLeft size={ICON_SIZES.md} color={tk.text.primary} />
             <Text style={styles.backBtnText}>{t('common.back')}</Text>

@@ -129,7 +129,6 @@ export default function VipEnterprisePage() {
           {done ? (
             <View className="vip-enterprise-done">
               <Text className="vip-enterprise-done-text">{done}</Text>
-              {/* back-label-exempt: 提交成功后的返回按钮，不是页头返回导航 */}
               <SharedButton
                 size="lg"
                 variant="secondary"
