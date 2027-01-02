@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2027-01-02T11:19:02.602Z",
+  "sealedAt": "2027-01-02T11:40:06.122Z",
   "sealedBy": "root-guard --seal",
-  "reason": "2027-01-02 服务自愈读取门153完整rc2未判定报告,恢复expected-stopped识别",
+  "reason": "2027-01-02 追认两枚服务/部署判据改动签名并登记盘根10项机器目录白名单",
   "targets": [
     {
       "id": "guardian-runner",
