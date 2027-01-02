@@ -91,10 +91,15 @@ function renderKey(key: string, values: Record<string, string | number>): string
 describe('任务状态条 - 号池通道 toolCalls 折算步骤', () => {
   afterEach(() => cleanup())
 
-  it('无 planSteps 时从 toolCalls 长出「步骤 1 / 2」,流式默认展开步骤明细', () => {
+  it('无 planSteps 时从 toolCalls 长出「第 N / M 个任务:标题」,流式默认展开步骤明细', () => {
     const { container } = render(<TaskStatusBar />)
     const text = container.textContent ?? ''
-    expect(text).toContain(renderKey('stepsProgress', { completed: 1, total: 2 }))
+    // 摘要行直接报当前第几个任务与任务名(2027-01-02 李总:计划了 10 个任务要能看到做到哪了)
+    expect(text).toContain(
+      renderKey('taskCurrent', { current: 2, total: 2, title: '搜索网页: 穿衣建议' }),
+    )
+    // 摘要行已带序号与总数,不再并排重复「步骤 x / y」完成度计数
+    expect(text).not.toContain(renderKey('stepsProgress', { completed: 1, total: 2 }))
     // 默认展开:两条步骤行都在,标题里的英文码名被 humanize 成本地化功能名
     expect(container.querySelector('[data-testid="task-status-bar-step-c1"]')).not.toBeNull()
     expect(container.querySelector('[data-testid="task-status-bar-step-c2"]')).not.toBeNull()
@@ -115,7 +120,9 @@ describe('任务状态条 - 号池通道 toolCalls 折算步骤', () => {
 
   it('一轮跑完、toolCalls 被收口清空后仍留「已完成 · 步骤 x / y」,点开能回看步骤清单', () => {
     const { container, rerender } = render(<TaskStatusBar />)
-    expect(container.textContent).toContain(renderKey('stepsProgress', { completed: 1, total: 2 }))
+    expect(container.textContent).toContain(
+      renderKey('taskCurrent', { current: 2, total: 2, title: '搜索网页: 穿衣建议' }),
+    )
 
     // 流结束:isStreaming=false,消息里的 toolCalls 被收口(实时 derive 得到 null)
     harness.chat.isStreaming = false

@@ -335,6 +335,7 @@
     "idle": "대기",
     "steps": "단계 {current}/{total}",
     "stepsProgress": "단계 {completed} / {total}",
+    "taskCurrent": "작업 {current} / {total}: {title}",
     "stepDetails": "단계 상세",
     "waiting": "작업 시작을 기다리는 중",
     "toolIndexCodebase": "코드베이스 색인",

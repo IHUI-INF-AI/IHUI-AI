@@ -277,6 +277,14 @@ export interface TaskStatusBarViewModel {
   headline: string
   /** 当前步骤序号(1 起;0 表示尚未开始或无步骤) */
   stepCurrent: number
+  /**
+   * 当前任务序号(1 起;0 表示没有当前任务 —— 无步骤,或步骤已全部跑完只剩收尾输出)。
+   * 与 stepCurrent 的分工:stepCurrent 是「已完成数兜底」的进度口径(CLI 进度条用);
+   * currentStepIndex 只认 in_progress / pending,供界面摘要行报「第 N / M 个任务」。
+   */
+  currentStepIndex: number
+  /** 当前任务标题(原始步骤文本,渲染层过 humanizeToolText);没有当前任务时为空串 */
+  currentStepTitle: string
   stepTotal: number
   /** 已完成步骤数(供 "步骤 {{completed}} / {{total}}" 这类完成度文案用,与 percent 同源) */
   stepCompleted: number
@@ -337,6 +345,12 @@ export function deriveTaskStatusBar(input: TaskStatusBarInput): TaskStatusBarVie
   const inProgressIdx = firstStepInStatus(steps, 'in_progress')
   const stepCurrent = inProgressIdx >= 0 ? inProgressIdx + 1 : completed
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0
+  // 当前任务(2027-01-02:「计划了 10 个任务,怎么知道 AI 进行到第几个、任务名是啥」):
+  // 有正在做的步就取它;没有就取下一步待开始的(pending);全部做完或无步骤 → 0/空。
+  const currentIdx =
+    inProgressIdx >= 0 ? inProgressIdx : steps.findIndex((step) => step.status === 'pending')
+  const currentStepIndex = currentIdx >= 0 ? currentIdx + 1 : 0
+  const currentStepTitle = currentIdx >= 0 ? (steps[currentIdx]?.step ?? '') : ''
 
   const runningStep = inProgressIdx >= 0 ? steps[inProgressIdx] : undefined
   const headline =
@@ -350,6 +364,8 @@ export function deriveTaskStatusBar(input: TaskStatusBarInput): TaskStatusBarVie
     kind,
     headline,
     stepCurrent,
+    currentStepIndex,
+    currentStepTitle,
     stepTotal: total,
     stepCompleted: completed,
     percent,

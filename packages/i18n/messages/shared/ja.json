@@ -335,6 +335,7 @@
     "idle": "待機中",
     "steps": "ステップ {current}/{total}",
     "stepsProgress": "ステップ {completed} / {total}",
+    "taskCurrent": "タスク {current} / {total}：{title}",
     "stepDetails": "ステップ詳細",
     "waiting": "タスクの開始を待っています",
     "toolIndexCodebase": "コードベースをインデックス",
