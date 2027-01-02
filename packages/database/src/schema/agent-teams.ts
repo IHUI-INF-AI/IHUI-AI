@@ -4,8 +4,10 @@
 
 import { sql } from 'drizzle-orm'
 import {
+  type AnyPgColumn,
   check,
   index,
+  integer,
   jsonb,
   pgTable,
   timestamp,
@@ -65,13 +67,25 @@ export const agentTeams = pgTable(
     name: varchar('name', { length: 128 }).notNull(),
     /** active | dissolved:解散后不可再收发/转交 */
     status: varchar('status', { length: 16 }).notNull().default('active'),
+    /** AT6-P2-01 团队树：上级团队（根为 NULL）；广播只沿树向子树下发 */
+    parentTeamId: uuid('parent_team_id').references((): AnyPgColumn => agentTeams.id, {
+      onDelete: 'set null',
+    }),
+    /** 团队树层级：根=0（总部）→1（部门）→2（小组）；上限见 AGENT_TEAM_TREE_MAX_DEPTH */
+    depth: integer('depth').notNull().default(0),
+    /** 物化路径 `/{rootId}/.../{selfId}`，前缀匹配即可一次取回整棵子树 */
+    path: varchar('path', { length: 512 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     dissolvedAt: timestamp('dissolved_at', { withTimezone: true }),
   },
   (t) => ({
     ownerIdx: index('agent_teams_owner_idx').on(t.ownerId),
+    parentIdx: index('agent_teams_parent_idx').on(t.parentTeamId),
+    pathIdx: index('agent_teams_path_idx').on(t.path),
     /** 拒绝 active|dissolved 之外的第三值,避免"半解散"状态漏判 */
     statusCheck: check('agent_teams_status_check', sql`${t.status} in ('active', 'dissolved')`),
+    depthCheck: check('agent_teams_depth_check', sql`${t.depth} >= 0 AND ${t.depth} <= 8`),
+    pathCheck: check('agent_teams_path_check', sql`${t.path} <> ''`),
   }),
 )
 

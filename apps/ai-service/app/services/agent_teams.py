@@ -34,17 +34,20 @@ D121 片一新增(团队共享任务列表,2026-10-23):
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import threading
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from .agent_orchestrator import agent_orchestrator
 from .dag_scheduler import KANBAN_TASK_STATUSES
+from .team_task_store import PgTeamTaskStore
 from .ttl_json_store import (
     iso_now,
     json_archive_blocks_replace,
@@ -747,13 +750,26 @@ def _is_valid_task_record(record: Any) -> bool:
     )
 
 
-class TeamTaskBoard:
-    """团队级共享任务板(内存主副本 + TTL JSON 存档)。
+def _iso_text(value: Any) -> str:
+    """时间字段统一成 ISO8601（秒级 UTC）：PG 返回 datetime，旧 JSON 存档是字符串。"""
+    if isinstance(value, datetime):
+        return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return str(value or "")
 
-    并发认领的唯一性怎么保证:认领是"读当前 owner + 判定 + 置位"三步,三步在
-    同一个 `threading.RLock` 临界区里完成,临界区内**没有任何 await**
-    (asyncio 只在 await 处让出),所以 N 个协程并发 claim 时只有一个能把空 owner
-    置成自己。为此 `_claim_locked` 刻意保持同步,发事件放在锁外。
+
+class TeamTaskBoard:
+    """团队级共享任务板（PG 行存储 + 旧 JSON 存档兜底）。
+
+    存储后端（AT6-P1-03）：
+    - 配了数据库（IHUI_TEAM_TASK_DSN / DATABASE_URL）→ Postgres，认领靠数据库行锁：
+      按 id 认领是单条条件 UPDATE；`claim_next` 是 `FOR UPDATE SKIP LOCKED` 领取最早待办；
+    - 显式传 `file_path`（测试 / 本地无库）→ 沿用原「内存主副本 + TTL JSON 单文件」。
+    业务判定（状态词、换手事件、id 生成）只在本文一处，两个后端共用。
+
+    JSON 后端的并发认领唯一性怎么保证：认领是"读当前 owner + 判定 + 置位"三步，三步在
+    同一个 `threading.RLock` 临界区里完成，临界区内**没有任何 await**
+    (asyncio 只在 await 处让出)，所以 N 个协程并发 claim 时只有一个能把空 owner
+    置成自己。为此 `_claim_locked` 刻意保持同步，发事件放在锁外。
     """
 
     def __init__(
@@ -761,15 +777,31 @@ class TeamTaskBoard:
         file_path: str | Path | None = None,
         sink: TeamEventSink | None = None,
         retention_days: int | None = None,
+        store: PgTeamTaskStore | None = None,
     ) -> None:
         self._file = Path(file_path) if file_path is not None else _TEAM_TASK_FILE
         self._sink: TeamEventSink = sink or _emit_team_event_to_hub
         self._retention_days = (
             _TEAM_TASK_RETENTION_DAYS if retention_days is None else retention_days
         )
+        # 显式传 store → 用它；显式传 file_path → 走 JSON（测试/本地）；
+        # 都没传 → 配了数据库就用 PG，没配才退回 JSON 并告警（不静默假装持久化）。
+        if store is None and file_path is None and PgTeamTaskStore.dsn_configured():
+            store = PgTeamTaskStore()
+        self._pg = store
+        if self._pg is None and file_path is None:
+            logger.warning(
+                "[agent_teams] 团队任务板未配置数据库，退回本地 JSON 单文件"
+                "（多进程/重启不可靠；生产请配 DATABASE_URL）"
+            )
         self._records: dict[str, dict[str, Any]] = {}
         self._loaded = False
         self._lock = threading.RLock()
+
+    @property
+    def backend(self) -> str:
+        """当前存储后端：postgres / json（观测与运维排查用）。"""
+        return "postgres" if self._pg is not None else "json"
 
     # ---- 存档 ----
 
@@ -821,12 +853,14 @@ class TeamTaskBoard:
             title=str(record.get("title", "")),
             status=str(record.get("status", "todo")),
             owner=str(record.get("owner", "") or ""),
-            created_at=str(record.get("created_at", "")),
-            updated_at=str(record.get("updated_at", "")),
+            created_at=_iso_text(record.get("created_at")),
+            updated_at=_iso_text(record.get("updated_at")),
         )
 
     def list_tasks(self, team_id: str) -> list[TeamTaskItem]:
         """列某团队全部任务(按创建时刻、再按 id 稳定排序)。"""
+        if self._pg is not None:
+            return [self._to_item(row) for row in self._pg.list_records(team_id)]
         with self._lock:
             self._ensure_loaded()
             records = [
@@ -838,6 +872,9 @@ class TeamTaskBoard:
         return [self._to_item(r) for r in records]
 
     def get_task(self, team_id: str, task_id: str) -> TeamTaskItem | None:
+        if self._pg is not None:
+            row = self._pg.get_record(team_id, task_id)
+            return self._to_item(row) if row is not None else None
         with self._lock:
             self._ensure_loaded()
             record = self._find(team_id, task_id)
@@ -856,6 +893,16 @@ class TeamTaskBoard:
         """新建任务。status 必须是 kanban 词汇之一(单一真相源 KANBAN_TASK_STATUSES)。"""
         if status not in KANBAN_TASK_STATUSES:
             raise ValueError(f"status 不在 kanban 词汇表内: {status}")
+        if self._pg is not None:
+            new_id = task_id or f"tt-{uuid.uuid4().hex[:12]}"
+            row = self._pg.insert_record(
+                task_id=new_id,
+                team_id=team_id,
+                title=title,
+                status=status,
+                owner=owner or "",
+            )
+            return self._to_item(row)
         now = iso_now()
         with self._lock:
             self._ensure_loaded()
@@ -894,14 +941,62 @@ class TeamTaskBoard:
         return TeamTaskMutation(ok=True, reason="claimed", task=self._to_item(record))
 
     async def claim(self, team_id: str, task_id: str, owner: str) -> TeamTaskMutation:
-        """认领任务(并发安全:临界区内无 await,只有一个赢家)。"""
-        with self._lock:
-            self._ensure_loaded()
-            outcome = self._claim_locked(team_id, task_id, owner)
-        if outcome.ok:
-            task = outcome.task
-            if task is not None and outcome.reason == "claimed":
-                await self._emit_handoff(task, "", owner, "claim")
+        """认领任务(并发安全:PG 靠条件 UPDATE 行锁 / JSON 靠临界区内无 await)。"""
+        if self._pg is not None:
+            # 同步连接池调用放线程里跑：Proactor 事件循环不被数据库往返卡住，
+            # 多个认领可同时在连接池的不同连接上排队（池上限 8）。
+            outcome_reason, row = await asyncio.to_thread(
+                self._pg.claim_record, team_id, task_id, owner
+            )
+            outcome = TeamTaskMutation(
+                ok=outcome_reason in ("claimed", "already_owned"),
+                reason=outcome_reason,
+                task=self._to_item(row) if row is not None else None,
+            )
+        else:
+            with self._lock:
+                self._ensure_loaded()
+                outcome = self._claim_locked(team_id, task_id, owner)
+        if outcome.ok and outcome.reason == "claimed" and outcome.task is not None:
+            await self._emit_handoff(outcome.task, "", owner, "claim")
+        return outcome
+
+    async def claim_next(self, team_id: str, owner: str) -> TeamTaskMutation:
+        """从团队待办池领取最早一条(triage/todo/ready 且无人持有) —— 6 万席位并发领活入口。
+
+        PG 后端走 `FOR UPDATE SKIP LOCKED` 单语句，并发席位各拿各的、互不阻塞；
+        没有可领的任务返回 ok=False / reason="empty"。
+        """
+        if self._pg is not None:
+            row = await asyncio.to_thread(self._pg.claim_next_record, team_id, owner)
+            if row is None:
+                return TeamTaskMutation(ok=False, reason="empty")
+            outcome = TeamTaskMutation(ok=True, reason="claimed", task=self._to_item(row))
+        else:
+            with self._lock:
+                self._ensure_loaded()
+                candidates = sorted(
+                    (
+                        record
+                        for record in self._records.values()
+                        if str(record.get("team_id", "")) == team_id
+                        and not str(record.get("owner", "") or "")
+                        and str(record.get("status", "")) in ("triage", "todo", "ready")
+                    ),
+                    key=lambda r: (str(r.get("created_at", "")), str(r.get("id", ""))),
+                )
+                if not candidates:
+                    return TeamTaskMutation(ok=False, reason="empty")
+                record = candidates[0]
+                record["owner"] = owner
+                record["status"] = "in_progress"
+                record["updated_at"] = iso_now()
+                self._persist()
+                outcome = TeamTaskMutation(
+                    ok=True, reason="claimed", task=self._to_item(record)
+                )
+        if outcome.task is not None:
+            await self._emit_handoff(outcome.task, "", owner, "claim")
         return outcome
 
     async def update(
@@ -917,6 +1012,23 @@ class TeamTaskBoard:
         """改标题/状态/持有者。**owner 发生变更**时发换手事件(改标题/状态不发)。"""
         if status is not None and status not in KANBAN_TASK_STATUSES:
             raise ValueError(f"status 不在 kanban 词汇表内: {status}")
+        if self._pg is not None:
+            outcome_reason, before_owner, row = await asyncio.to_thread(
+                self._pg.update_record,
+                team_id,
+                task_id,
+                title=title,
+                status=status,
+                owner=owner,
+            )
+            if outcome_reason == "not_found" or row is None:
+                return TeamTaskMutation(ok=False, reason="not_found")
+            task = self._to_item(row)
+            if outcome_reason == "unchanged":
+                return TeamTaskMutation(ok=True, reason="unchanged", task=task)
+            if owner is not None and owner != before_owner:
+                await self._emit_handoff(task, before_owner, owner, reason or "handoff")
+            return TeamTaskMutation(ok=True, reason="updated", task=task)
         with self._lock:
             self._ensure_loaded()
             record = self._find(team_id, task_id)
@@ -944,6 +1056,8 @@ class TeamTaskBoard:
         return TeamTaskMutation(ok=True, reason="updated", task=task)
 
     def delete(self, team_id: str, task_id: str) -> bool:
+        if self._pg is not None:
+            return self._pg.delete_record(team_id, task_id)
         with self._lock:
             self._ensure_loaded()
             if self._find(team_id, task_id) is None:

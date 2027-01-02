@@ -40,6 +40,7 @@ import { assertInternalSecretAuthModeAtStartup } from './plugins/internal-secret
 import { createShutdownSignalHandler } from './lib/shutdown-signals.js'
 import { startWorkers } from './workers/index.js'
 import { startSchedulerWorker } from './workers/scheduler-worker.js'
+import { startAgentMessageWorker } from './workers/agent-message-worker.js'
 import { initVendorConfigs } from './lifecycle/init-vendor-configs.js'
 import { initOtel } from './plugins/otel.js'
 import { isWechatPayConfigured, isPlatformCertConfigured } from './services/wechat-pay.js'
@@ -633,6 +634,8 @@ async function start() {
   const workers = enableWorker ? startWorkers(server) : null
   const schedulerWorker: Worker | null = enableWorker ? startSchedulerWorker(server) : null
   const pushRetrySweeper = enableWorker ? startNotificationPushRetrySweeper(server) : null
+  // AT6-P2-02：消息传输层消费组 worker（ENABLE_WORKER=false 或 AGENT_MESSAGE_FABRIC_WORKER=false 时不启）
+  const agentMessageWorker = enableWorker ? startAgentMessageWorker(server) : null
 
   // R4 重构产物：启动后异步初始化 AI 厂商配置（不阻塞 listen）
   // 数据库不可用或表未创建时静默降级，不影响服务启动
@@ -704,6 +707,7 @@ async function start() {
       syncStopPhase('stopHrApprovalEscalationScheduler', stopHrApprovalEscalationScheduler),
       syncStopPhase('stopAiTaskCronScheduler', stopAiTaskCronScheduler),
       syncStopPhase('stopNotificationPushRetrySweeper', () => pushRetrySweeper?.stop()),
+      syncStopPhase('stopAgentMessageWorker', () => agentMessageWorker?.stop()),
       syncStopPhase('stopPricingGuardScheduler', stopPricingGuardScheduler),
       syncStopPhase('stopOpsWatchReaderScheduler', stopOpsWatchReaderScheduler),
       syncStopPhase('stopAgentAutomationScheduler', stopAgentAutomationScheduler),

@@ -7,6 +7,7 @@ import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { success } from '../utils/response.js'
 import {
+  AGENT_TEAM_INBOX_BATCH_MAX,
   AgentTeamError,
   agentTeamService,
   type AgentTeamService,
@@ -16,6 +17,12 @@ import {
   dispatchTeamDiscussion,
   dispatchTeamMessage,
 } from '../services/agent-team-dispatch.js'
+import { getAgentMessageProducerRuntime } from '../services/agent-message-fabric-runtime.js'
+import {
+  agentTeamObservabilityService,
+  AGENT_TEAM_OBSERVABILITY_WINDOW_SEC_MAX,
+  AGENT_TEAM_OBSERVABILITY_WINDOW_SEC_DEFAULT,
+} from '../services/agent-team-observability-service.js'
 
 const memberRefSchema = z.object({
   memberKind: z.enum(['agent', 'human']),
@@ -24,6 +31,8 @@ const memberRefSchema = z.object({
 
 const createTeamBody = z.object({
   name: z.string().min(1).max(128),
+  /** AT6-P2-01 团队树：给了就建成该团队的子团队（调用者须是父团队 lead） */
+  parentTeamId: z.uuid().optional(),
 })
 
 const addMemberBody = memberRefSchema.extend({
@@ -56,10 +65,30 @@ const handoffBody = z.object({
   idempotencyKey: z.string().min(1).max(128),
 })
 
+/**
+ * 收件箱批量投递（AT6-P1-04）：一次 1..500 条，每条自带幂等键。
+ * 发送人恒为当前登录成员（不收 fromMember，杜绝冒名）；不触发智能体执行（派单走单条接口）。
+ */
+const inboxBatchItemSchema = z.object({
+  toMember: memberRefSchema,
+  kind: z.enum(['message', 'system']).default('message'),
+  payload: z.record(z.string(), z.unknown()).default({}),
+  idempotencyKey: z.string().min(1).max(128),
+})
+const sendInboxBatchBody = z.object({
+  items: z.array(inboxBatchItemSchema).min(1).max(AGENT_TEAM_INBOX_BATCH_MAX),
+})
+
 /** 全队两轮研讨：任务原文给全队，第 1 轮各自产出、汇总后第 2 轮接力。 */
 const discussBody = z.object({
   text: z.string().trim().min(1).max(4000),
   idempotencyKey: z.string().min(1).max(128),
+})
+
+/** AT6-P2-01 全树广播：仅本团队 lead 可发，正文与幂等键口径同服务层。 */
+const broadcastTreeBody = z.object({
+  text: z.string().trim().min(1).max(4000),
+  idempotencyKey: z.string().trim().min(1).max(128),
 })
 
 const idParam = z.object({ id: z.uuid() })
@@ -85,6 +114,11 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
   /** AgentTeamError 的唯一下行口径:details 原样带回,拒绝原因可被调用方逐字段读取 */
   const fail = (reply: FastifyReply, e: unknown): FastifyReply => {
     if (e instanceof AgentTeamError) {
+      // AT6-P1-05:限流/背压 429 同时写标准 Retry-After 头(秒,向上取整),调用方可直接照做
+      const retryAfterMs = e.details?.retryAfterMs
+      if (e.statusCode === 429 && typeof retryAfterMs === 'number' && retryAfterMs > 0) {
+        reply.header('Retry-After', String(Math.max(1, Math.ceil(retryAfterMs / 1000))))
+      }
       return reply.status(e.statusCode).send({
         code: e.statusCode,
         message: e.message,
@@ -122,15 +156,62 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
+  /**
+   * AT6-P2-04 观测看板：在线席位 / 消息吞吐 / p50-p95-p99 延迟 / 积压 / 死信。
+   * 登录后可读的平台级聚合快照；数据口径统一在 agentTeamObservabilityService。
+   * 静态路径必须放在 `/agent-teams/:id` 之前，避免被参数路由吞掉。
+   */
+  server.get('/agent-teams/observability', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    try {
+      const query = z
+        .object({
+          windowSec: z.coerce
+            .number()
+            .int()
+            .min(1)
+            .max(AGENT_TEAM_OBSERVABILITY_WINDOW_SEC_MAX)
+            .optional(),
+        })
+        .parse(request.query)
+      const runtime = await getAgentMessageProducerRuntime(server)
+      const streamStats = await runtime.stream.stats()
+      const snapshot = await agentTeamObservabilityService.snapshot({
+        ...(query.windowSec !== undefined
+          ? { windowSec: query.windowSec }
+          : { windowSec: AGENT_TEAM_OBSERVABILITY_WINDOW_SEC_DEFAULT }),
+        streamStats,
+      })
+      return reply.send(success(snapshot))
+    } catch (e) {
+      return fail(reply, e)
+    }
+  })
+
   server.post('/agent-teams', async (request, reply) => {
     await requireAuth(request, reply)
     if (!request.userId) return
     try {
       const body = createTeamBody.parse(request.body)
-      return reply.send(success(await service.createTeam(request.userId, body.name)))
+      return reply.send(
+        success(
+          await service.createTeam(
+            request.userId,
+            body.name,
+            body.parentTeamId ? { parentTeamId: body.parentTeamId } : {},
+          ),
+        ),
+      )
     } catch (e) {
       return fail(reply, e)
     }
+  })
+
+  /** 分页查询参数(AT6-P1-01):limit 1..200,缺省 50;cursor 取上一页返回的 nextCursor */
+  const pageQuerySchema = z.object({
+    limit: z.coerce.number().int().min(1).max(200).optional(),
+    cursor: z.string().min(1).max(512).optional(),
   })
 
   server.get('/agent-teams/:id', async (request, reply) => {
@@ -138,7 +219,37 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
     if (!request.userId) return
     try {
       const { id } = idParam.parse(request.params)
-      return reply.send(success(await service.getTeam(request.userId, id)))
+      const query = pageQuerySchema.parse(request.query)
+      const view = await service.getTeam(request.userId, id, {
+        ...(query.limit !== undefined ? { limit: query.limit } : {}),
+        ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
+      })
+      return reply.send(success(view))
+    } catch (e) {
+      return fail(reply, e)
+    }
+  })
+
+  /** AT6-P2-01 团队树视图：本团队 + 直接子团队（各自在队人数）；需本团队 human 成员。 */
+  server.get('/agent-teams/:id/tree', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    try {
+      const { id } = idParam.parse(request.params)
+      return reply.send(success(await service.getTeamTree(request.userId, id)))
+    } catch (e) {
+      return fail(reply, e)
+    }
+  })
+
+  /** AT6-P2-01 全树广播：沿团队树把一条消息投到整棵子树所有在队成员收件箱；仅本团队 lead 可发。 */
+  server.post('/agent-teams/:id/broadcast-tree', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    try {
+      const { id } = idParam.parse(request.params)
+      const body = broadcastTreeBody.parse(request.body)
+      return reply.send(success(await service.broadcastTree(request.userId, id, body)))
     } catch (e) {
       return fail(reply, e)
     }
@@ -239,6 +350,19 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
+  /** 收件箱批量投递（AT6-P1-04）：1..500 条，每条自带幂等键，整批校验后一条多行 INSERT 落库 */
+  server.post('/agent-teams/:id/inbox/batch', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    try {
+      const { id } = idParam.parse(request.params)
+      const body = sendInboxBatchBody.parse(request.body)
+      return reply.send(success(await service.sendInboxBatch(request.userId, id, body.items)))
+    } catch (e) {
+      return fail(reply, e)
+    }
+  })
+
   server.get('/agent-teams/:id/inbox', async (request, reply) => {
     await requireAuth(request, reply)
     if (!request.userId) return
@@ -248,6 +372,8 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
         .object({
           toMemberKind: z.enum(['agent', 'human']).optional(),
           toMemberId: z.string().min(1).max(128).optional(),
+          limit: z.coerce.number().int().min(1).max(200).optional(),
+          cursor: z.string().min(1).max(512).optional(),
         })
         .refine((q) => (q.toMemberKind === undefined) === (q.toMemberId === undefined), {
           message: 'toMemberKind 与 toMemberId 必须同时提供',
@@ -257,7 +383,12 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
         query.toMemberKind && query.toMemberId
           ? { memberKind: query.toMemberKind, memberId: query.toMemberId }
           : undefined
-      return reply.send(success({ entries: await service.listInbox(request.userId, id, to) }))
+      // AT6-P1-01:收件箱改为游标分页(默认 50、上限 200),返回 nextCursor 供翻页
+      const page = await service.listInboxPage(request.userId, id, to, {
+        ...(query.limit !== undefined ? { limit: query.limit } : {}),
+        ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
+      })
+      return reply.send(success({ entries: page.items, nextCursor: page.nextCursor }))
     } catch (e) {
       return fail(reply, e)
     }
@@ -291,10 +422,21 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
     try {
       const { id } = idParam.parse(request.params)
       const body = discussBody.parse(request.body)
-      const view = await service.getTeam(request.userId, id)
-      const agentIds = view.members
-        .filter((member) => member.memberKind === 'agent')
-        .map((member) => member.memberId)
+      // AT6-P1-01:成员列表分页后,全队研讨要顺着游标翻完所有页,不能只看第一页的智能体
+      const agentIds: string[] = []
+      let cursor: string | undefined
+      for (;;) {
+        const view = await service.getTeam(request.userId, id, {
+          limit: 200,
+          ...(cursor ? { cursor } : {}),
+        })
+        for (const member of view.members) {
+          if (member.memberKind === 'agent') agentIds.push(member.memberId)
+        }
+        const next = view.membersNextCursor
+        if (!next || next === cursor) break
+        cursor = next
+      }
       if (agentIds.length === 0) {
         return reply.send(
           success({

@@ -9,6 +9,7 @@ import { buildServer } from './server.js'
 import { stopRelayChannelRouterSweep } from './services/relay-channel-router.js'
 import { startWorkers } from './workers/index.js'
 import { startSchedulerWorker } from './workers/scheduler-worker.js'
+import { startAgentMessageWorker } from './workers/agent-message-worker.js'
 import { initOtel } from './plugins/otel.js'
 import {
   ensurePaymentMockGateway,
@@ -50,6 +51,8 @@ async function startWorkerProcess(): Promise<void> {
 
   const workers: Worker[] = startWorkers(server)
   const schedulerWorker: Worker = startSchedulerWorker(server)
+  // AT6-P2-02：消息传输层消费组 worker（AGENT_MESSAGE_FABRIC_WORKER=false 时不启）
+  const agentMessageWorker = startAgentMessageWorker(server)
 
   // 票 G-998162:本地真 HTTP mock 支付网关(联调验证档)。仅 IHUI_PAY_MOCK=1 时启动,
   // 不设环境变量时零影响。provider baseURL 注入走 WX_API_BASE(??= origin,显式配置优先);
@@ -74,12 +77,15 @@ async function startWorkerProcess(): Promise<void> {
   const healthServer = http.createServer((req, res) => {
     if (req.url === '/health' && req.method === 'GET') {
       const allRunning =
-        workersRunning && workers.every((w) => !w.closing) && !schedulerWorker.closing
+        workersRunning &&
+        workers.every((w) => !w.closing) &&
+        !schedulerWorker.closing &&
+        (!agentMessageWorker || agentMessageWorker.isRunning())
       res.writeHead(allRunning ? 200 : 503, { 'Content-Type': 'application/json' })
       res.end(
         JSON.stringify({
           status: allRunning ? 'ok' : 'shutting-down',
-          workers: workers.length + 1,
+          workers: workers.length + 1 + (agentMessageWorker ? 1 : 0),
         }),
       )
     } else {
@@ -108,6 +114,7 @@ async function startWorkerProcess(): Promise<void> {
     await Promise.allSettled([
       ...workers.map((w) => w.close()),
       schedulerWorker.close(),
+      agentMessageWorker?.stop(),
       // F-524:mock 网关此前未保存句柄,worker 关停时没有关闭路径
       gatewayHandle?.close(),
     ])

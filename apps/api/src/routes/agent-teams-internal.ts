@@ -21,12 +21,23 @@ import { z } from 'zod'
 
 import { checkInternalServiceToken } from '../plugins/internal-service-token.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
-import { AgentTeamError, agentTeamService, type TeamView } from '../services/agent-team-service.js'
+import {
+  AGENT_TEAM_INBOX_BATCH_MAX,
+  AgentTeamError,
+  agentTeamService,
+  type AgentTeamSenderOptions,
+  type TeamView,
+} from '../services/agent-team-service.js'
 import {
   DISCUSSION_ROUNDS,
   dispatchTeamDiscussion,
   dispatchTeamMessage,
 } from '../services/agent-team-dispatch.js'
+import { getAgentMessageProducerRuntime } from '../services/agent-message-fabric-runtime.js'
+import {
+  agentTeamObservabilityService,
+  AGENT_TEAM_OBSERVABILITY_WINDOW_SEC_MAX,
+} from '../services/agent-team-observability-service.js'
 
 const opsSchema = z
   .object({
@@ -34,30 +45,64 @@ const opsSchema = z
       'list',
       'create',
       'get',
+      'team_tree',
+      'broadcast_tree',
       'add_member',
       'remove_member',
       'dissolve',
       'list_inbox',
       'send_message',
+      'send_message_batch',
+      /** AT6-P2-02 异步批量投递：落 agent_messages 分区表 + Redis Streams，消费组异步写收件箱 */
+      'send_message_batch_async',
+      /** AT6-P2-02 消息传输层观测：消息状态计数 + 各分片流积压/待确认/死信数 */
+      'message_fabric_stats',
+      /** AT6-P2-04 观测看板快照：在线席位 / 吞吐 / p99 / 积压 / 死信 */
+      'observability',
       'discuss',
       'mark_inbox_read',
       'handoff',
     ]),
     teamId: z.uuid().optional(),
     name: z.string().min(1).max(128).optional(),
+    /** AT6-P2-01：create 时给了就建成该团队的子团队（调用者须是父团队 lead） */
+    parentTeamId: z.uuid().optional(),
     memberKind: z.enum(['agent', 'human']).optional(),
     memberId: z.string().min(1).max(128).optional(),
     role: z.enum(['lead', 'member']).optional(),
     includeDissolved: z.boolean().optional(),
-    limit: z.number().int().min(1).max(50).optional(),
+    /** 分页:limit 1..200(缺省 50);cursor 取上一页返回的 nextCursor(AT6-P1-01) */
+    limit: z.number().int().min(1).max(200).optional(),
+    cursor: z.string().min(1).max(512).optional(),
     /** 收件箱的收/发双方；省略 to 时 list_inbox 返回全团队流水。 */
     toMemberKind: z.enum(['agent', 'human']).optional(),
     toMemberId: z.string().min(1).max(128).optional(),
     fromMemberKind: z.enum(['agent', 'human']).optional(),
     fromMemberId: z.string().min(1).max(128).optional(),
     text: z.string().min(1).max(4000).optional(),
+    /** AT6-P1-07 批量投递：1..AGENT_TEAM_INBOX_BATCH_MAX 条，复用服务层 sendInboxBatch */
+    items: z
+      .array(
+        z
+          .object({
+            toMemberKind: z.enum(['agent', 'human']),
+            toMemberId: z.string().min(1).max(128),
+            text: z.string().min(1).max(4000),
+            idempotencyKey: z.string().min(1).max(128).optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(AGENT_TEAM_INBOX_BATCH_MAX)
+      .optional(),
     /** send_message 后是否让收件智能体立刻执行（2026-12-08）。缺省只投递。 */
     dispatch: z.boolean().optional(),
+    /** AT6-P2-02 异步消息传输：可选主题（team:* / role:* / cap:*），整批共用 */
+    topic: z.string().min(1).max(128).optional(),
+    /** AT6-P2-02 异步消息传输：转发跳数 0..3，整批共用（缺省 0） */
+    hopDepth: z.number().int().min(0).max(3).optional(),
+    /** AT6-P2-04 观测看板：吞吐/延迟统计窗口秒数（1..3600，缺省 60） */
+    windowSec: z.number().int().min(1).max(AGENT_TEAM_OBSERVABILITY_WINDOW_SEC_MAX).optional(),
     /** discuss 的研讨轮数，缺省 2，夹在 1..2。 */
     rounds: z.number().int().min(1).max(2).optional(),
     entryId: z.uuid().optional(),
@@ -79,6 +124,26 @@ function requireField<T>(value: T | undefined | null, name: string): T {
   return value
 }
 
+/**
+ * 席位级发送身份（AT6-P1-06）：fromMemberKind 与 fromMemberId 要么都给，要么都不给
+ * （都不给 = 以当前登录人本人发送，与旧行为一致）；只给一个直接 400。
+ */
+function senderOptionsOf(body: {
+  fromMemberKind?: 'agent' | 'human'
+  fromMemberId?: string
+}): AgentTeamSenderOptions | undefined {
+  const { fromMemberKind, fromMemberId } = body
+  if (fromMemberKind === undefined && fromMemberId === undefined) return undefined
+  if (fromMemberKind === undefined || fromMemberId === undefined) {
+    throw new AgentTeamError(
+      400,
+      'TEAM_ACTION_INVALID',
+      'fromMemberKind 与 fromMemberId 必须同时提供',
+    )
+  }
+  return { sender: { memberKind: fromMemberKind, memberId: fromMemberId } }
+}
+
 /** 对话面只暴露人能读懂的字段；内部字段（行 id、leftAt 等）不往模型上下文里塞。 */
 function presentTeam(teamView: TeamView) {
   const activeMembers = teamView.members.filter((member) => !member.leftAt)
@@ -88,16 +153,21 @@ function presentTeam(teamView: TeamView) {
       name: teamView.team.name,
       status: teamView.team.status,
       ownerId: teamView.team.ownerId,
+      parentTeamId: teamView.team.parentTeamId,
+      depth: teamView.team.depth,
+      path: teamView.team.path,
       createdAt: teamView.team.createdAt,
       dissolvedAt: teamView.team.dissolvedAt,
     },
-    memberCount: activeMembers.length,
+    memberCount: teamView.memberCount ?? activeMembers.length,
     members: activeMembers.map((member) => ({
       memberKind: member.memberKind,
       memberId: member.memberId,
       role: member.role,
       joinedAt: member.joinedAt,
     })),
+    // AT6-P1-01:成员列表也是分页的;有下一页时把这个游标原样回传给 get 的 cursor
+    ...(teamView.membersNextCursor ? { membersNextCursor: teamView.membersNextCursor } : {}),
   }
 }
 
@@ -167,6 +237,9 @@ export async function agentTeamsInternalRoutes(server: FastifyInstance): Promise
                 name: row.team.name,
                 status: row.team.status,
                 ownerId: row.team.ownerId,
+                parentTeamId: row.team.parentTeamId,
+                depth: row.team.depth,
+                path: row.team.path,
                 memberCount: row.memberCount,
                 createdAt: row.team.createdAt,
                 dissolvedAt: row.team.dissolvedAt,
@@ -178,13 +251,67 @@ export async function agentTeamsInternalRoutes(server: FastifyInstance): Promise
 
       if (body.action === 'create') {
         const name = requireField(body.name, 'name')
-        const created = await agentTeamService.createTeam(userId, name)
+        const created = await agentTeamService.createTeam(
+          userId,
+          name,
+          body.parentTeamId ? { parentTeamId: body.parentTeamId } : {},
+        )
         return reply.send(success({ action: 'create', result: presentTeam(created) }))
+      }
+
+      if (body.action === 'team_tree') {
+        const teamId = requireField(body.teamId, 'teamId')
+        const tree = await agentTeamService.getTeamTree(userId, teamId)
+        return reply.send(
+          success({
+            action: 'team_tree',
+            result: {
+              team: {
+                id: tree.team.id,
+                name: tree.team.name,
+                status: tree.team.status,
+                ownerId: tree.team.ownerId,
+                parentTeamId: tree.team.parentTeamId,
+                depth: tree.team.depth,
+                path: tree.team.path,
+                createdAt: tree.team.createdAt,
+              },
+              memberCount: tree.memberCount,
+              childCount: tree.childCount,
+              children: tree.children.map((child) => ({
+                id: child.team.id,
+                name: child.team.name,
+                status: child.team.status,
+                parentTeamId: child.team.parentTeamId,
+                depth: child.team.depth,
+                path: child.team.path,
+                memberCount: child.memberCount,
+                createdAt: child.team.createdAt,
+              })),
+            },
+          }),
+        )
+      }
+
+      if (body.action === 'broadcast_tree') {
+        const teamId = requireField(body.teamId, 'teamId')
+        const text = requireField(body.text, 'text')
+        const senderOptions = senderOptionsOf(body)
+        const result = await agentTeamService.broadcastTree(
+          userId,
+          teamId,
+          { text, idempotencyKey: body.idempotencyKey ?? `tree_${randomUUID()}` },
+          senderOptions,
+        )
+        return reply.send(success({ action: 'broadcast_tree', result }))
       }
 
       if (body.action === 'get') {
         const teamId = requireField(body.teamId, 'teamId')
-        const team = await agentTeamService.getTeam(userId, teamId)
+        const team = await agentTeamService.getTeam(userId, teamId, {
+          ...(body.limit !== undefined ? { limit: body.limit } : {}),
+          ...(body.cursor !== undefined ? { cursor: body.cursor } : {}),
+        })
         return reply.send(success({ action: 'get', result: presentTeam(team) }))
       }
 
@@ -213,13 +340,106 @@ export async function agentTeamsInternalRoutes(server: FastifyInstance): Promise
           body.toMemberKind && body.toMemberId
             ? { memberKind: body.toMemberKind, memberId: body.toMemberId }
             : undefined
-        const entries = await agentTeamService.listInbox(userId, teamId, to)
+        const page = await agentTeamService.listInboxPage(userId, teamId, to, {
+          ...(body.limit !== undefined ? { limit: body.limit } : {}),
+          ...(body.cursor !== undefined ? { cursor: body.cursor } : {}),
+        })
         return reply.send(
           success({
             action: 'list_inbox',
-            result: { total: entries.length, entries: entries.map(presentInboxEntry) },
+            result: {
+              total: page.items.length,
+              entries: page.items.map(presentInboxEntry),
+              nextCursor: page.nextCursor,
+            },
           }),
         )
+      }
+
+      if (body.action === 'send_message_batch') {
+        const teamId = requireField(body.teamId, 'teamId')
+        const items = requireField(body.items, 'items')
+        const senderOptions = senderOptionsOf(body)
+        const sent = await agentTeamService.sendInboxBatch(
+          userId,
+          teamId,
+          items.map((item) => ({
+            toMember: { memberKind: item.toMemberKind, memberId: item.toMemberId },
+            kind: 'message' as const,
+            payload: { text: item.text },
+            idempotencyKey: item.idempotencyKey ?? `tool_${randomUUID()}`,
+          })),
+          senderOptions,
+        )
+        return reply.send(
+          success({
+            action: 'send_message_batch',
+            result: {
+              total: sent.total,
+              inserted: sent.inserted,
+              duplicated: sent.duplicated,
+              items: sent.items.map((item) => ({
+                index: item.index,
+                idempotencyKey: item.idempotencyKey,
+                duplicated: item.duplicated,
+                entry: presentInboxEntry(item.entry),
+              })),
+            },
+          }),
+        )
+      }
+
+      if (body.action === 'send_message_batch_async') {
+        const teamId = requireField(body.teamId, 'teamId')
+        const items = requireField(body.items, 'items')
+        const senderOptions = senderOptionsOf(body)
+        const runtime = await getAgentMessageProducerRuntime(server)
+        const sent = await agentTeamService.enqueueInboxBatch(
+          userId,
+          teamId,
+          items.map((item) => ({
+            toMember: { memberKind: item.toMemberKind, memberId: item.toMemberId },
+            kind: 'message' as const,
+            payload: { text: item.text },
+            idempotencyKey: item.idempotencyKey ?? `tool_${randomUUID()}`,
+            ...(body.topic !== undefined ? { topic: body.topic } : {}),
+            ...(body.hopDepth !== undefined ? { hopDepth: body.hopDepth } : {}),
+          })),
+          senderOptions,
+          runtime.fabric,
+        )
+        return reply.send(
+          success({
+            action: 'send_message_batch_async',
+            result: {
+              total: sent.total,
+              inserted: sent.inserted,
+              duplicated: sent.duplicated,
+              items: sent.items.map((item) => ({
+                index: item.index,
+                idempotencyKey: item.idempotencyKey,
+                duplicated: item.duplicated,
+                entry: presentInboxEntry(item.entry),
+              })),
+            },
+          }),
+        )
+      }
+
+      if (body.action === 'message_fabric_stats') {
+        const runtime = await getAgentMessageProducerRuntime(server)
+        const stats = await runtime.fabric.stats()
+        return reply.send(success({ action: 'message_fabric_stats', result: stats }))
+      }
+
+      if (body.action === 'observability') {
+        const runtime = await getAgentMessageProducerRuntime(server)
+        const streamStats = await runtime.stream.stats()
+        const snapshot = await agentTeamObservabilityService.snapshot({
+          ...(body.windowSec !== undefined ? { windowSec: body.windowSec } : {}),
+          streamStats,
+        })
+        return reply.send(success({ action: 'observability', result: snapshot }))
       }
 
       if (body.action === 'send_message') {
@@ -227,14 +447,20 @@ export async function agentTeamsInternalRoutes(server: FastifyInstance): Promise
         const toMemberKind = requireField(body.toMemberKind, 'toMemberKind')
         const toMemberId = requireField(body.toMemberId, 'toMemberId')
         const text = requireField(body.text, 'text')
-        const sent = await agentTeamService.sendInbox(userId, teamId, {
-          // sendInbox 只认当前登录成员为发件人，fromMember 传当前人不影响判定。
-          fromMember: { memberKind: 'human', memberId: userId },
-          toMember: { memberKind: toMemberKind, memberId: toMemberId },
-          kind: 'message',
-          payload: { text },
-          idempotencyKey: body.idempotencyKey ?? `tool_${randomUUID()}`,
-        })
+        const senderOptions = senderOptionsOf(body)
+        const sent = await agentTeamService.sendInbox(
+          userId,
+          teamId,
+          {
+            // 公共面发送人恒为当前登录成员；内部面若要指定 agent 席位，只走第 4 个参数 senderOptions。
+            fromMember: { memberKind: 'human', memberId: userId },
+            toMember: { memberKind: toMemberKind, memberId: toMemberId },
+            kind: 'message',
+            payload: { text },
+            idempotencyKey: body.idempotencyKey ?? `tool_${randomUUID()}`,
+          },
+          senderOptions,
+        )
         const entry = presentInboxEntry(sent.entry)
 
         // 派单三前置与公共路由同源:智能体收件人、非幂等重放、正文非空。跳过原因逐条明说。

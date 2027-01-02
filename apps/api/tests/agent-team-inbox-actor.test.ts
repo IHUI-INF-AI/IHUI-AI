@@ -114,6 +114,10 @@ const mocks = vi.hoisted(() => {
       return members.filter((m) => m.teamId === teamId && m.leftAt === null)
     },
 
+    async countActiveMembers(teamId: string) {
+      return members.filter((m) => m.teamId === teamId && m.leftAt === null).length
+    },
+
     async insertMember(input: {
       teamId: string
       memberKind: 'human' | 'agent'
@@ -164,10 +168,28 @@ const mocks = vi.hoisted(() => {
       return { entry, duplicated: false }
     },
 
-    async listInbox(
+    /** AT6-P1-05 背压：按收件人统计未读条数 */
+    async countUnreadInboxByRecipient(
       teamId: string,
-      to?: { memberKind: 'human' | 'agent'; memberId: string },
+      refs: Array<{ memberKind: 'human' | 'agent'; memberId: string }>,
     ) {
+      const pending = new Map<string, number>()
+      for (const ref of refs) {
+        const label = `${ref.memberKind}:${ref.memberId}`
+        if (pending.has(label)) continue
+        const n = inbox.filter(
+          (e) =>
+            e.teamId === teamId &&
+            e.toMemberKind === ref.memberKind &&
+            e.toMemberId === ref.memberId &&
+            e.readAt === null,
+        ).length
+        if (n > 0) pending.set(label, n)
+      }
+      return pending
+    },
+
+    async listInbox(teamId: string, to?: { memberKind: 'human' | 'agent'; memberId: string }) {
       return inbox.filter(
         (e) =>
           e.teamId === teamId &&
@@ -199,9 +221,10 @@ const mocks = vi.hoisted(() => {
   return { repo, inbox, markReadCalls, reset, authenticate: vi.fn() }
 })
 
-vi.mock('../src/db/agent-team-queries.js', () => ({
-  postgresAgentTeamRepository: mocks.repo,
-}))
+vi.mock('../src/db/agent-team-queries.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/db/agent-team-queries.js')>()
+  return { ...actual, postgresAgentTeamRepository: mocks.repo }
+})
 
 vi.mock('../src/plugins/auth.js', () => ({
   authenticate: mocks.authenticate,

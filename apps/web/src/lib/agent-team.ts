@@ -30,7 +30,10 @@ import type {
   AgentTeamListRow,
   AgentTeamMember,
   AgentTeamMemberKind,
+  AgentTeamObservabilitySnapshot,
   AgentTeamRole,
+  AgentTeamTreeBroadcastResult,
+  AgentTeamTreeView,
   AgentTeamView,
 } from '@ihui/shared/agent-teams'
 
@@ -207,6 +210,30 @@ export function markTeamInboxRead(id: string, entryId: string): Promise<AgentTea
 /** 一次把投给自己的未读清空，返回实际清掉的条数。 */
 export function markAllTeamInboxRead(id: string): Promise<{ marked: number }> {
   return request(`/api/agent-teams/${encodeURIComponent(id)}/inbox/read-all`, { method: 'POST' })
+}
+
+/** AT6-P2-04 运行观测快照：在线席位 / 吞吐 / p50-p95-p99 / 积压 / 死信。 */
+export function getAgentTeamObservability(
+  windowSec?: number,
+): Promise<AgentTeamObservabilitySnapshot> {
+  const query = windowSec ? `?windowSec=${encodeURIComponent(String(windowSec))}` : ''
+  return request(`/api/agent-teams/observability${query}`)
+}
+
+/** AT6-P2-01 团队树视图：当前团队 + 直接下级团队。 */
+export function getAgentTeamTree(id: string): Promise<AgentTeamTreeView> {
+  return request(`/api/agent-teams/${encodeURIComponent(id)}/tree`)
+}
+
+/** AT6-P2-01 全树广播：仅本团队 lead 可发，幂等键由调用方生成。 */
+export function broadcastAgentTeamTree(
+  id: string,
+  input: { text: string; idempotencyKey: string },
+): Promise<AgentTeamTreeBroadcastResult> {
+  return request(`/api/agent-teams/${encodeURIComponent(id)}/broadcast-tree`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 

@@ -422,3 +422,7 @@ export * from './health.js'
 // AI 路由组(2026-12-20):group/<slug> 多成员策略路由与成员表
 export * from './ai-relay-routing-groups.js'
 export * from './wiki.js'
+// 6 万席位专项(2026-12-31):席位心跳表 agent_instances(分层联邦 hq/dept/group/seat)
+export * from './agent-instances.js'
+// 6 万席位专项(2026-12-31):消息传输分区表 agent_messages(AT6-P2-02)
+export * from './agent-messages.js'

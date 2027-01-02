@@ -34,6 +34,7 @@ vi.mock('../src/services/agent-team-dispatch.js', () => ({
 
 vi.mock('../src/services/agent-team-service.js', () => ({
   AgentTeamError: class AgentTeamError extends Error {},
+  AGENT_TEAM_INBOX_BATCH_MAX: 500,
   agentTeamService: {
     getTeam,
     sendInbox,

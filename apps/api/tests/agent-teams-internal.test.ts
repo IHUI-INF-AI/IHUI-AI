@@ -22,6 +22,11 @@ const { dispatchTeamMessage, dispatchTeamDiscussion } = vi.hoisted(() => ({
   dispatchTeamDiscussion: vi.fn(),
 }))
 
+// AT6-P2-02：内部 ops 的异步发布走消息传输层运行时；路由测试用替身，不连真 Redis。
+const { getAgentMessageProducerRuntime } = vi.hoisted(() => ({
+  getAgentMessageProducerRuntime: vi.fn(),
+}))
+
 vi.mock('../src/plugins/internal-service-token.js', () => ({
   checkInternalServiceToken: (...args: unknown[]) => checkInternalServiceToken(...args),
 }))
@@ -32,8 +37,13 @@ vi.mock('../src/services/agent-team-dispatch.js', () => ({
   dispatchTeamDiscussion: (...args: unknown[]) => dispatchTeamDiscussion(...args),
 }))
 
+vi.mock('../src/services/agent-message-fabric-runtime.js', () => ({
+  getAgentMessageProducerRuntime: (...args: unknown[]) => getAgentMessageProducerRuntime(...args),
+}))
+
 import { agentTeamsInternalRoutes } from '../src/routes/agent-teams-internal.js'
 import { agentTeamService } from '../src/services/agent-team-service.js'
+import { agentTeamObservabilityService } from '../src/services/agent-team-observability-service.js'
 
 const TEAM = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -75,6 +85,7 @@ afterEach(() => {
   checkInternalServiceToken.mockReset()
   dispatchTeamMessage.mockReset()
   dispatchTeamDiscussion.mockReset()
+  getAgentMessageProducerRuntime.mockReset()
 })
 
 describe('agent-teams internal ops', () => {
@@ -231,7 +242,9 @@ describe('agent-teams internal ops', () => {
       readAt: null,
       createdAt: new Date('2026-12-08T00:02:00.000Z'),
     }
-    const listInbox = vi.spyOn(agentTeamService, 'listInbox').mockResolvedValue([entry] as never)
+    const listInbox = vi
+      .spyOn(agentTeamService, 'listInboxPage')
+      .mockResolvedValue({ items: [entry], nextCursor: null } as never)
     const app = await buildApp()
 
     const response = await app.inject({
@@ -241,10 +254,11 @@ describe('agent-teams internal ops', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(listInbox).toHaveBeenCalledWith('user-1', TEAM.id, undefined)
+    expect(listInbox).toHaveBeenCalledWith('user-1', TEAM.id, undefined, {})
     expect(response.json().data.result).toMatchObject({
       total: 1,
       entries: [{ kind: 'message', text: '把周报框架先搭出来', read: false }],
+      nextCursor: null,
     })
     await app.close()
   })
@@ -455,4 +469,285 @@ describe('agent-teams internal ops', () => {
     await app.close()
   })
 })
+
+describe('席位级发送身份与批量投递 ops（AT6-P1-06 / AT6-P1-07）', () => {
+  it('send_message 带 fromMemberKind/fromMemberId：第 4 参数把席位原样传给服务层', async () => {
+    const entry = {
+      id: '33333333-3333-4333-8333-333333333341',
+      teamId: TEAM.id,
+      fromMemberKind: 'agent',
+      fromMemberId: 'seat-1',
+      toMemberKind: 'agent',
+      toMemberId: 'agent-2',
+      kind: 'message',
+      payload: { text: '席位发言' },
+      readAt: null,
+      createdAt: new Date('2026-12-08T00:07:00.000Z'),
+    }
+    const send = vi
+      .spyOn(agentTeamService, 'sendInbox')
+      .mockResolvedValue({ entry, duplicated: false } as never)
+    const app = await buildApp()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/internal/agent-teams/ops',
+      payload: {
+        action: 'send_message',
+        teamId: TEAM.id,
+        toMemberKind: 'agent',
+        toMemberId: 'agent-2',
+        text: '席位发言',
+        fromMemberKind: 'agent',
+        fromMemberId: 'seat-1',
+      },
+    })
+
+    expect(response.statusCode).toBe(200)
+    const [, , , options] = send.mock.calls[0] ?? []
+    expect(options).toEqual({ sender: { memberKind: 'agent', memberId: 'seat-1' } })
+    expect(response.json().data.result.entry).toMatchObject({
+      fromMemberKind: 'agent',
+      fromMemberId: 'seat-1',
+      text: '席位发言',
+    })
+    await app.close()
+  })
+
+  it('fromMemberKind 与 fromMemberId 只给一个：400 TEAM_ACTION_INVALID，不触达服务层', async () => {
+    const send = vi.spyOn(agentTeamService, 'sendInbox')
+    const app = await buildApp()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/internal/agent-teams/ops',
+      payload: {
+        action: 'send_message',
+        teamId: TEAM.id,
+        toMemberKind: 'agent',
+        toMemberId: 'agent-2',
+        text: '半个身份',
+        fromMemberKind: 'agent',
+      },
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(response.json().errorCode).toBe('TEAM_ACTION_INVALID')
+    expect(send).not.toHaveBeenCalled()
+    await app.close()
+  })
+
+  it('send_message_batch：逐条转成批量项（缺省幂等键 tool_ 前缀），返回批量摘要', async () => {
+    const entry1 = {
+      id: '33333333-3333-4333-8333-333333333342',
+      teamId: TEAM.id,
+      fromMemberKind: 'agent',
+      fromMemberId: 'seat-1',
+      toMemberKind: 'agent',
+      toMemberId: 'agent-1',
+      kind: 'message',
+      payload: { text: '批次一' },
+      readAt: null,
+      createdAt: new Date('2026-12-08T00:08:00.000Z'),
+    }
+    const entry2 = {
+      ...entry1,
+      id: '33333333-3333-4333-8333-333333333343',
+      toMemberId: 'agent-2',
+      payload: { text: '批次二' },
+    }
+    const batch = vi.spyOn(agentTeamService, 'sendInboxBatch').mockResolvedValue({
+      total: 2,
+      inserted: 1,
+      duplicated: 1,
+      items: [
+        { index: 0, idempotencyKey: 'fixed-key', entry: entry1, duplicated: false },
+        { index: 1, idempotencyKey: 'tool_generated', entry: entry2, duplicated: true },
+      ],
+    } as never)
+    const app = await buildApp()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/internal/agent-teams/ops',
+      payload: {
+        action: 'send_message_batch',
+        teamId: TEAM.id,
+        fromMemberKind: 'agent',
+        fromMemberId: 'seat-1',
+        items: [
+          {
+            toMemberKind: 'agent',
+            toMemberId: 'agent-1',
+            text: '批次一',
+            idempotencyKey: 'fixed-key',
+          },
+          { toMemberKind: 'agent', toMemberId: 'agent-2', text: '批次二' },
+        ],
+      },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(batch).toHaveBeenCalledTimes(1)
+    const [actor, teamId, items, options] = batch.mock.calls[0] ?? []
+    expect(actor).toBe('user-1')
+    expect(teamId).toBe(TEAM.id)
+    expect(options).toEqual({ sender: { memberKind: 'agent', memberId: 'seat-1' } })
+    expect(items).toHaveLength(2)
+    expect(items?.[0]).toMatchObject({
+      toMember: { memberKind: 'agent', memberId: 'agent-1' },
+      kind: 'message',
+      payload: { text: '批次一' },
+      idempotencyKey: 'fixed-key',
+    })
+    expect(String(items?.[1]?.idempotencyKey)).toMatch(/^tool_/)
+    expect(response.json().data.result).toMatchObject({
+      total: 2,
+      inserted: 1,
+      duplicated: 1,
+    })
+    expect(response.json().data.result.items[1]).toMatchObject({
+      index: 1,
+      duplicated: true,
+      entry: { fromMemberKind: 'agent', fromMemberId: 'seat-1', text: '批次二' },
+    })
+    await app.close()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('AT6-P2-02 内部 ops：异步批量投递与消息传输观测', () => {
+  it('send_message_batch_async 透传 topic/hopDepth 与发布器，返回逐条结果', async () => {
+    const fabric = { kind: 'fabric-publisher' }
+    getAgentMessageProducerRuntime.mockResolvedValue({ fabric })
+    const entry = {
+      id: '44444444-4444-4444-8444-444444444444',
+      teamId: TEAM.id,
+      fromMemberKind: 'human',
+      fromMemberId: 'user-1',
+      toMemberKind: 'agent',
+      toMemberId: 'agent-1',
+      kind: 'message',
+      idempotencyKey: 'async-key',
+      payload: { text: '异步批次' },
+      readAt: null,
+      createdAt: new Date('2026-12-31T12:00:00.000Z'),
+    }
+    const enqueue = vi.spyOn(agentTeamService, 'enqueueInboxBatch').mockResolvedValue({
+      total: 1,
+      inserted: 1,
+      duplicated: 0,
+      items: [{ index: 0, idempotencyKey: 'async-key', entry, duplicated: false }],
+    } as never)
+    const app = await buildApp()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/internal/agent-teams/ops',
+      payload: {
+        action: 'send_message_batch_async',
+        teamId: TEAM.id,
+        topic: 'team:alpha',
+        hopDepth: 2,
+        items: [
+          {
+            toMemberKind: 'agent',
+            toMemberId: 'agent-1',
+            text: '异步批次',
+            idempotencyKey: 'async-key',
+          },
+        ],
+      },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(getAgentMessageProducerRuntime).toHaveBeenCalledTimes(1)
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    const [actor, teamId, items, options, publisher] = enqueue.mock.calls[0] ?? []
+    expect(actor).toBe('user-1')
+    expect(teamId).toBe(TEAM.id)
+    expect(options).toBeUndefined()
+    expect(publisher).toBe(fabric)
+    expect(items?.[0]).toMatchObject({
+      toMember: { memberKind: 'agent', memberId: 'agent-1' },
+      kind: 'message',
+      payload: { text: '异步批次' },
+      idempotencyKey: 'async-key',
+      topic: 'team:alpha',
+      hopDepth: 2,
+    })
+    expect(response.json().data.result).toMatchObject({
+      total: 1,
+      inserted: 1,
+      duplicated: 0,
+      items: [
+        { index: 0, idempotencyKey: 'async-key', duplicated: false, entry: { text: '异步批次' } },
+      ],
+    })
+    await app.close()
+  })
+
+  it('hopDepth 越界（>3）由 zod 直接 400，不触达服务层', async () => {
+    const enqueue = vi.spyOn(agentTeamService, 'enqueueInboxBatch')
+    const app = await buildApp()
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/internal/agent-teams/ops',
+      payload: {
+        action: 'send_message_batch_async',
+        teamId: TEAM.id,
+        hopDepth: 4,
+        items: [{ toMemberKind: 'agent', toMemberId: 'agent-1', text: '越界' }],
+      },
+    })
+    expect(response.statusCode).toBe(400)
+    expect(enqueue).not.toHaveBeenCalled()
+    expect(getAgentMessageProducerRuntime).not.toHaveBeenCalled()
+    await app.close()
+  })
+
+  it('message_fabric_stats 返回消息状态计数与各分片流观测', async () => {
+    const stats = {
+      messages: { pending: 1, delivered: 2, failed: 0, dead: 0 },
+      streams: { group: 'g', deadKey: 'd', deadLength: 0, shards: [] },
+      config: { maxAttempts: 5, maxHopDepth: 3 },
+    }
+    getAgentMessageProducerRuntime.mockResolvedValue({
+      fabric: { stats: vi.fn().mockResolvedValue(stats) },
+    })
+    const app = await buildApp()
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/internal/agent-teams/ops',
+      payload: { action: 'message_fabric_stats' },
+    })
+    expect(response.statusCode).toBe(200)
+    expect(response.json().data.result).toEqual(stats)
+    await app.close()
+  })
+
+  it('observability 动作把流统计与窗口秒数交给观测服务并返回快照', async () => {
+    const streamStats = { group: 'g', deadKey: 'd', deadLength: 3, shards: [] }
+    const snapshot = {
+      generatedAt: '2026-12-31T12:00:00.000Z',
+      windowSec: 120,
+      seats: { online: 10, total: 20, onlineWindowMs: 90_000 },
+    }
+    getAgentMessageProducerRuntime.mockResolvedValue({
+      stream: { stats: vi.fn().mockResolvedValue(streamStats) },
+    })
+    const snap = vi
+      .spyOn(agentTeamObservabilityService, 'snapshot')
+      .mockResolvedValue(snapshot as never)
+    const app = await buildApp()
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/internal/agent-teams/ops',
+      payload: { action: 'observability', windowSec: 120 },
+    })
+    expect(response.statusCode).toBe(200)
+    expect(snap).toHaveBeenCalledWith({ windowSec: 120, streamStats })
+    expect(response.json().data).toEqual({ action: 'observability', result: snapshot })
+    await app.close()
+  })
+})

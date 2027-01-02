@@ -14,6 +14,7 @@ import type {
   AgentTeamMember,
 } from '@ihui/database'
 import type {
+  AgentTeamPageCursor,
   AgentTeamRepository,
   InsertInboxInput,
   InsertMemberInput,
@@ -45,12 +46,23 @@ class MemoryAgentTeamRepository implements AgentTeamRepository {
   private members: AgentTeamMember[] = []
   private inbox: AgentTeamInboxEntry[] = []
 
-  async createTeamWithLead(input: { ownerId: string; name: string }) {
+  async createTeamWithLead(input: {
+    id?: string
+    ownerId: string
+    name: string
+    parentTeamId?: string | null
+    depth?: number
+    path?: string
+  }) {
+    const id = input.id ?? randomUUID()
     const team: AgentTeam = {
-      id: randomUUID(),
+      id,
       ownerId: input.ownerId,
       name: input.name,
       status: 'active',
+      parentTeamId: input.parentTeamId ?? null,
+      depth: input.depth ?? 0,
+      path: input.path ?? `/${id}`,
       createdAt: new Date(),
       dissolvedAt: null,
     }
@@ -124,10 +136,43 @@ class MemoryAgentTeamRepository implements AgentTeamRepository {
     )
   }
 
-  async listMembers(teamId: string, options?: { activeOnly?: boolean }) {
-    return this.members.filter(
-      (m) => m.teamId === teamId && (!(options?.activeOnly ?? true) || m.leftAt === null),
-    )
+  async findActiveMemberKeys(
+    teamId: string,
+    refs: Array<{ memberKind: AgentTeamMember['memberKind']; memberId: string }>,
+  ) {
+    const keys = new Set<string>()
+    for (const m of this.members) {
+      if (m.teamId !== teamId || m.leftAt !== null) continue
+      for (const ref of refs) {
+        if (m.memberKind === ref.memberKind && m.memberId === ref.memberId) {
+          keys.add(`${m.memberKind}:${m.memberId}`)
+        }
+      }
+    }
+    return keys
+  }
+
+  async listMembers(
+    teamId: string,
+    options?: { activeOnly?: boolean; limit?: number; after?: AgentTeamPageCursor },
+  ) {
+    // 按加入顺序稳定排序（时间相同保持插入顺序，与真实查询 asc(joined_at), asc(id) 的常见场景一致）
+    const rows = this.members
+      .filter((m) => m.teamId === teamId && (!(options?.activeOnly ?? true) || m.leftAt === null))
+      .sort((a, b) => a.joinedAt.getTime() - b.joinedAt.getTime())
+    const after = options?.after
+    const rest = after
+      ? rows.filter(
+          (m) =>
+            m.joinedAt.getTime() > after.at.getTime() ||
+            (m.joinedAt.getTime() === after.at.getTime() && m.id > after.id),
+        )
+      : rows
+    return options?.limit !== undefined ? rest.slice(0, options.limit) : rest
+  }
+
+  async countActiveMembers(teamId: string) {
+    return this.members.filter((m) => m.teamId === teamId && m.leftAt === null).length
   }
 
   async countActiveLeads(teamId: string) {
@@ -244,15 +289,56 @@ class MemoryAgentTeamRepository implements AgentTeamRepository {
     return { entry, duplicated: false }
   }
 
+  async insertInboxBatch(inputs: InsertInboxInput[]) {
+    const results: Array<{ entry: AgentTeamInboxEntry; duplicated: boolean }> = []
+    for (const input of inputs) {
+      results.push(await this.insertInbox(input))
+    }
+    return results
+  }
+
+  /** AT6-P1-05 背压：按收件人统计未读条数（测试用内存版，与 PG 的 GROUP BY 同口径） */
+  async countUnreadInboxByRecipient(
+    teamId: string,
+    refs: Array<{ memberKind: string; memberId: string }>,
+  ) {
+    const pending = new Map<string, number>()
+    for (const ref of refs) {
+      const label = `${ref.memberKind}:${ref.memberId}`
+      if (pending.has(label)) continue
+      const n = this.inbox.filter(
+        (e) =>
+          e.teamId === teamId &&
+          e.toMemberKind === ref.memberKind &&
+          e.toMemberId === ref.memberId &&
+          e.readAt === null,
+      ).length
+      if (n > 0) pending.set(label, n)
+    }
+    return pending
+  }
+
   async listInbox(
     teamId: string,
     to?: { memberKind: AgentTeamMember['memberKind']; memberId: string },
+    options?: { limit?: number; after?: AgentTeamPageCursor },
   ) {
-    return this.inbox.filter(
-      (e) =>
-        e.teamId === teamId &&
-        (!to || (e.toMemberKind === to.memberKind && e.toMemberId === to.memberId)),
-    )
+    const rows = this.inbox
+      .filter(
+        (e) =>
+          e.teamId === teamId &&
+          (!to || (e.toMemberKind === to.memberKind && e.toMemberId === to.memberId)),
+      )
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+    const after = options?.after
+    const rest = after
+      ? rows.filter(
+          (e) =>
+            e.createdAt.getTime() > after.at.getTime() ||
+            (e.createdAt.getTime() === after.at.getTime() && e.id > after.id),
+        )
+      : rows
+    return options?.limit !== undefined ? rest.slice(0, options.limit) : rest
   }
 
   async findInboxById(teamId: string, id: string) {
@@ -285,6 +371,103 @@ class MemoryAgentTeamRepository implements AgentTeamRepository {
   async countInboxByKey(teamId: string, idempotencyKey: string) {
     return this.inbox.filter((e) => e.teamId === teamId && e.idempotencyKey === idempotencyKey)
       .length
+  }
+
+  /** AT6-P2-01：直接子团队 + 在队人数（与 PG 相关子查询同口径） */
+  async listChildTeams(parentTeamId: string, options?: { includeDissolved?: boolean }) {
+    const rows: Array<{ team: AgentTeam; memberCount: number }> = []
+    for (const team of this.teams.values()) {
+      if (team.parentTeamId !== parentTeamId) continue
+      if (!(options?.includeDissolved ?? false) && team.status !== 'active') continue
+      rows.push({
+        team,
+        memberCount: this.members.filter((m) => m.teamId === team.id && m.leftAt === null).length,
+      })
+    }
+    return rows
+  }
+
+  /** 子树团队：自己 + path 前缀匹配的活跃团队（不含已解散） */
+  private subtreeTeams(rootTeamId: string, rootPath: string): AgentTeam[] {
+    return [...this.teams.values()].filter(
+      (t) =>
+        t.status === 'active' &&
+        (t.id === rootTeamId || (t.path.startsWith(`${rootPath}/`) && t.path !== rootPath)),
+    )
+  }
+
+  /** AT6-P2-01：子树里未读已满上限的 (团队,成员) 槽位数 */
+  async countSubtreeRecipientsOverLimit(rootTeamId: string, rootPath: string, limit: number) {
+    let saturated = 0
+    for (const team of this.subtreeTeams(rootTeamId, rootPath)) {
+      for (const m of this.members) {
+        if (m.teamId !== team.id || m.leftAt !== null) continue
+        const unread = this.inbox.filter(
+          (e) =>
+            e.teamId === team.id &&
+            e.toMemberKind === m.memberKind &&
+            e.toMemberId === m.memberId &&
+            e.readAt === null,
+        ).length
+        if (unread >= limit) saturated += 1
+      }
+    }
+    return saturated
+  }
+
+  /** AT6-P2-01：子树在队成员按 (kind,id) 去重，取层级最浅（同层取最早加入）的团队 */
+  async listSubtreeMembers(rootTeamId: string, rootPath: string) {
+    const picked = new Map<
+      string,
+      {
+        teamId: string
+        memberKind: AgentTeamMember['memberKind']
+        memberId: string
+        depth: number
+        joinedAt: number
+      }
+    >()
+    for (const team of this.subtreeTeams(rootTeamId, rootPath)) {
+      for (const m of this.members) {
+        if (m.teamId !== team.id || m.leftAt !== null) continue
+        const label = `${m.memberKind}:${m.memberId}`
+        const current = picked.get(label)
+        if (
+          !current ||
+          team.depth < current.depth ||
+          (team.depth === current.depth && m.joinedAt.getTime() < current.joinedAt)
+        ) {
+          picked.set(label, {
+            teamId: team.id,
+            memberKind: m.memberKind,
+            memberId: m.memberId,
+            depth: team.depth,
+            joinedAt: m.joinedAt.getTime(),
+          })
+        }
+      }
+    }
+    return [...picked.values()].map(({ teamId, memberKind, memberId }) => ({
+      teamId,
+      memberKind,
+      memberId,
+    }))
+  }
+
+  /** AT6-P2-01：跨团队多行写入，幂等键冲突跳过 */
+  async insertTreeBroadcastRows(inputs: InsertInboxInput[]) {
+    let inserted = 0
+    let duplicated = 0
+    for (const input of inputs) {
+      const existing = await this.findInboxByKey(input.teamId, input.idempotencyKey)
+      if (existing) {
+        duplicated += 1
+        continue
+      }
+      await this.insertInbox(input)
+      inserted += 1
+    }
+    return { inserted, duplicated }
   }
 
   /** 测试专用:直接数行,给反向例 ② 的"库里只 1 条"提供读数 */
@@ -813,6 +996,177 @@ describe('产物转交 handoff', () => {
         idempotencyKey: 'dispatch:ghost',
       }),
     ).rejects.toMatchObject({ statusCode: 403, code: 'NOT_TEAM_MEMBER' })
+  })
+})
+
+describe('AT6-P2-01 团队树与广播树', () => {
+  it('根团队 depth=0、parentTeamId=null、path=/${id}；子团队继承父路径且创建者成为子团队 lead', async () => {
+    const { service } = setup()
+    const root = (await service.createTeam(owner, '总部')).team
+    expect(root.parentTeamId).toBeNull()
+    expect(root.depth).toBe(0)
+    expect(root.path).toBe(`/${root.id}`)
+
+    const dept = (await service.createTeam(owner, '研发部', { parentTeamId: root.id })).team
+    expect(dept.parentTeamId).toBe(root.id)
+    expect(dept.depth).toBe(1)
+    expect(dept.path).toBe(`/${root.id}/${dept.id}`)
+
+    const group = (await service.createTeam(owner, '研发一组', { parentTeamId: dept.id })).team
+    expect(group.parentTeamId).toBe(dept.id)
+    expect(group.depth).toBe(2)
+    expect(group.path).toBe(`/${root.id}/${dept.id}/${group.id}`)
+
+    const detail = await service.getTeam(owner, dept.id)
+    expect(
+      detail.members.some(
+        (m) => m.memberKind === 'human' && m.memberId === owner && m.role === 'lead',
+      ),
+    ).toBe(true)
+  })
+
+  it('只有父团队 lead 能建子团队：普通成员 403 NOT_TEAM_LEAD，队外与不存在 404 TEAM_NOT_FOUND', async () => {
+    const { service } = setup()
+    const root = (await service.createTeam(owner, '总部')).team
+    await expect(
+      service.createTeam(memberUser, 'x', { parentTeamId: root.id }),
+    ).rejects.toMatchObject({ statusCode: 404, code: 'TEAM_NOT_FOUND' })
+    await expect(
+      service.createTeam(owner, 'x', { parentTeamId: 'no-such-team' }),
+    ).rejects.toMatchObject({ statusCode: 404, code: 'TEAM_NOT_FOUND' })
+    await service.addMember(owner, root.id, {
+      memberKind: 'human',
+      memberId: memberUser,
+      role: 'member',
+    })
+    await expect(
+      service.createTeam(memberUser, 'x', { parentTeamId: root.id }),
+    ).rejects.toMatchObject({ statusCode: 403, code: 'NOT_TEAM_LEAD' })
+  })
+
+  it('层级超过上限 409 TEAM_TREE_DEPTH_EXCEEDED', async () => {
+    const { service } = setup()
+    let parent = (await service.createTeam(owner, 'L0')).team
+    for (let depth = 1; depth <= 8; depth += 1) {
+      parent = (await service.createTeam(owner, `L${depth}`, { parentTeamId: parent.id })).team
+    }
+    expect(parent.depth).toBe(8)
+    await expect(
+      service.createTeam(owner, 'L9', { parentTeamId: parent.id }),
+    ).rejects.toMatchObject({ statusCode: 409, code: 'TEAM_TREE_DEPTH_EXCEEDED' })
+  })
+
+  it('单个团队直连成员上限 500：第 501 个 409 TEAM_MEMBER_LIMIT_EXCEEDED', async () => {
+    const { repo, service } = setup()
+    const root = (await service.createTeam(owner, '大部门')).team
+    for (let i = 0; i < 499; i += 1) {
+      await repo.insertMember({
+        teamId: root.id,
+        memberKind: 'agent',
+        memberId: `seat-${i}`,
+        role: 'member',
+      })
+    }
+    expect(await repo.countActiveMembers(root.id)).toBe(500)
+    await expect(
+      service.addMember(owner, root.id, { ...agentB, role: 'member' }),
+    ).rejects.toMatchObject({ statusCode: 409, code: 'TEAM_MEMBER_LIMIT_EXCEEDED' })
+    expect(await repo.countActiveMembers(root.id)).toBe(500)
+  })
+
+  it('getTeamTree 返回本团队 parent/depth/path + 直接子团队与各自在队人数', async () => {
+    const { service } = setup()
+    const root = (await service.createTeam(owner, '总部')).team
+    const deptA = (await service.createTeam(owner, '内容部', { parentTeamId: root.id })).team
+    const deptB = (await service.createTeam(owner, '研发部', { parentTeamId: root.id })).team
+    await service.addMember(owner, deptA.id, { ...agentA, role: 'member' })
+    const tree = await service.getTeamTree(owner, root.id)
+    expect(tree.team.id).toBe(root.id)
+    expect(tree.memberCount).toBe(1)
+    expect(tree.childCount).toBe(2)
+    expect(tree.children.map((c) => c.team.id).sort()).toEqual([deptA.id, deptB.id].sort())
+    const a = tree.children.find((c) => c.team.id === deptA.id)
+    expect(a?.team.depth).toBe(1)
+    expect(a?.team.path).toBe(`/${root.id}/${deptA.id}`)
+    expect(a?.memberCount).toBe(2)
+    await expect(service.getTeamTree(outsider, root.id)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'TEAM_NOT_FOUND',
+    })
+  })
+
+  it('broadcastTree 投到整棵子树所有在队成员（发送者自己不收），同幂等键重放不重复写', async () => {
+    const { repo, service } = setup()
+    const root = (await service.createTeam(owner, '总部')).team
+    const dept = (await service.createTeam(owner, '研发部', { parentTeamId: root.id })).team
+    const group = (await service.createTeam(owner, '研发一组', { parentTeamId: dept.id })).team
+    await service.addMember(owner, dept.id, { ...agentA, role: 'member' })
+    await service.addMember(owner, dept.id, { ...agentB, role: 'member' })
+    await service.addMember(owner, group.id, { ...agentB, role: 'member' })
+
+    const first = await service.broadcastTree(owner, root.id, {
+      text: '  全员注意：明早九点开会  ',
+      idempotencyKey: 'bc-1',
+    })
+    // 收件人：dept 的 agentA、agentB（group 的 agentB 去重落最浅的 dept）；root 的 owner 是发送者不收
+    expect(first).toMatchObject({
+      rootTeamId: root.id,
+      teamCount: 1,
+      total: 2,
+      inserted: 2,
+      duplicated: 0,
+    })
+    const inboxA = await service.listInboxPage(owner, dept.id, agentA)
+    expect(inboxA.items).toHaveLength(1)
+    expect(inboxA.items[0]?.payload).toEqual({ text: '全员注意：明早九点开会' })
+    expect(inboxA.items[0]?.kind).toBe('message')
+    const inboxB = await service.listInboxPage(owner, dept.id, agentB)
+    expect(inboxB.items).toHaveLength(1)
+    expect(await service.listInboxPage(owner, group.id, agentB)).toMatchObject({ items: [] })
+
+    const replay = await service.broadcastTree(owner, root.id, {
+      text: '全员注意：明早九点开会',
+      idempotencyKey: 'bc-1',
+    })
+    expect(replay).toMatchObject({ total: 2, inserted: 0, duplicated: 2 })
+    expect(await repo.countEntries(dept.id, inboxA.items[0]!.idempotencyKey)).toBe(1)
+  })
+
+  it('broadcastTree 仅本团队 lead 可发：普通成员 403 NOT_TEAM_LEAD，空正文 400', async () => {
+    const { service } = setup()
+    const root = (await service.createTeam(owner, '总部')).team
+    await service.addMember(owner, root.id, {
+      memberKind: 'human',
+      memberId: memberUser,
+      role: 'member',
+    })
+    await expect(
+      service.broadcastTree(memberUser, root.id, { text: 'x', idempotencyKey: 'k' }),
+    ).rejects.toMatchObject({ statusCode: 403, code: 'NOT_TEAM_LEAD' })
+    await expect(
+      service.broadcastTree(owner, root.id, { text: '   ', idempotencyKey: 'k' }),
+    ).rejects.toMatchObject({ statusCode: 400, code: 'TEAM_ACTION_INVALID' })
+    await expect(
+      service.broadcastTree(outsider, root.id, { text: 'x', idempotencyKey: 'k' }),
+    ).rejects.toMatchObject({ statusCode: 404, code: 'TEAM_NOT_FOUND' })
+  })
+
+  it('broadcastTree 任一收件人未读已满（100 条）整次 429，不静默漏投', async () => {
+    const { service } = setup()
+    const root = (await service.createTeam(owner, '总部')).team
+    await service.addMember(owner, root.id, { ...agentA, role: 'member' })
+    const batch = Array.from({ length: 100 }, (_, i) => ({
+      toMember: agentA,
+      kind: 'message' as const,
+      payload: { text: `m${i}` },
+      idempotencyKey: `seed-${i}`,
+    }))
+    await service.sendInboxBatch(owner, root.id, batch)
+    await expect(
+      service.broadcastTree(owner, root.id, { text: '广播', idempotencyKey: 'bc-full' }),
+    ).rejects.toMatchObject({ statusCode: 429, code: 'INBOX_RECIPIENT_BACKPRESSURED' })
+    const inbox = await service.listInboxPage(owner, root.id, agentA, { limit: 200 })
+    expect(inbox.items).toHaveLength(100)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
