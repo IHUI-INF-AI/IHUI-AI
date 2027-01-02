@@ -7044,6 +7044,35 @@ function Invoke-IhuiAiServiceRestart {
     } else {
         Log ("[CHECKIN-GATE] WARN  缺 deploy\win\lib\checkin-batch-gate.ps1 ⇒ 批次节流未启用,照常重启 ai-service")
     }
+    # 2027-01-02 根治：先做导入冒烟再停旧进程。并发工作区若误删 main.py 引用的模块（实测 media_ocr.py），
+    # 直接重启会把原本健康的旧 AI 进程一起打挂；冒烟失败时保留旧进程并让本轮失败，避免生产 AI 断流。
+    $aiSvcAppDir = Join-Path $Root 'apps\ai-service'
+    $aiSvcPython = Join-Path $aiSvcAppDir '.venv\Scripts\python.exe'
+    if (Test-Path -LiteralPath $aiSvcPython) {
+        $aiImportOut = ''
+        $aiImportRc = 1
+        $aiOldPyPath = $env:PYTHONPATH
+        try {
+            Push-Location -LiteralPath $aiSvcAppDir
+            try {
+                $env:PYTHONPATH = $aiSvcAppDir
+                $aiImportOut = (& $aiSvcPython -c "import app.main" 2>&1 | Out-String)
+                $aiImportRc = $LASTEXITCODE
+            } finally {
+                $env:PYTHONPATH = $aiOldPyPath
+                Pop-Location
+            }
+        } catch {
+            $aiImportOut = $_.Exception.Message
+            $aiImportRc = 1
+        }
+        if ($aiImportRc -ne 0) {
+            $aiImportTail = (($aiImportOut -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 6) -join ' | ')
+            Log "WARN  ai-service 导入冒烟未通过(rc=$aiImportRc)，保留当前健康进程不重启：$aiImportTail"
+            return @{ Skipped = $true; Failed = $true; PrecheckFailed = $true; Attempts = 0; SummaryDetail = 'ai-import-precheck-failed'; FailDetail = "ai-service 导入冒烟失败(未重启旧进程): $aiImportTail" }
+        }
+        Log "OK    ai-service 导入冒烟通过(import app.main)"
+    }
     Log "重启 ai-service 服务($aiName)使 AI 新代码生效(健康门禁前)"
     $script:AiRestartIso = (Get-Date).ToString('o')
     $aiAttempts = 0
@@ -8060,6 +8089,10 @@ if ($script:AiRestartDone -and $script:AiEarlyResult) {
     $script:AiRestartDone = $true
 }
 if ($aiRes -and $aiRes.Failed) {
+    if ($aiRes.PrecheckFailed) {
+        Write-HardFailSummary -Class 'ai-service-import-precheck' -Attempts 1 -Detail $aiRes.SummaryDetail
+        Fail "ai-service 导入冒烟未通过：已保留当前健康进程不重启，本轮失败等待工作区修复" -Detail $aiRes.FailDetail -Reason 'ai-service-import-precheck'
+    }
     Write-HardFailSummary -Class 'ai-service-health' -Attempts $aiRes.Attempts -Detail $aiRes.SummaryDetail
     Fail "ai-service 重启连续 $($aiRes.Attempts) 次后 /health 仍非 200:本轮失败,不打印部署完成、不刷绿" -Detail $aiRes.FailDetail -Reason 'ai-service-unhealthy'
 }
