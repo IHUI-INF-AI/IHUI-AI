@@ -6860,7 +6860,7 @@ export function dispatchUserFeedbackIntake(opts = {}) {
   const {
     now = Date.now(),
     intervalMs = USER_FEEDBACK_INTERVAL_MS,
-    tickFile = join(WORKTREE, '.ihui-agent', 'state', 'user-feedback-intake-dispatch-last.json'),
+    tickFile = join(WORKTREE, '.ihui-agent', 'state', 'user-feedback-intake-tick.json'),
     logger = log,
     runner = null,
     exists = existsSync,
@@ -17005,6 +17005,7 @@ function startDaemon(bootGuard = null) {
         auditCrossEndDebtLedger()
         auditI18nCrossEndWording()
         auditLandedReverts()
+        auditMergeDrop()
         auditPushChannel()
         auditVerbatimResurrection()
         auditWebRnParity()
@@ -17437,9 +17438,14 @@ export function dispatchAutoEvolve(opts = {}) {
   } catch {
     /* 台账不存在 = 今日 0 轮(器物首跑同口径) */
   }
-  if (todayDispatched >= gates.dailyDispatchBudget) {
+  // dailyDispatchBudget=-1 = 机主显式授权的「不限次数」(与 auto-evolve.mjs 的 budgetUnlimited 同口径)。
+  // 2027-01-02 修:此前直接 `todayDispatched >= -1` 恒真 ⇒ 每天每轮都记「0/-1 达上限」不 spawn,
+  // auto-evolve 台账静默 7 天、A12/A4 判 drift;按机主 2026-12-09 授权恢复不限次数语义。
+  const budgetUnlimited = gates.dailyDispatchBudget < 0
+  const budgetLabel = budgetUnlimited ? '∞' : String(gates.dailyDispatchBudget)
+  if (!budgetUnlimited && todayDispatched >= gates.dailyDispatchBudget) {
     logger(
-      `⏸ 自进化派发:今日已派 ${todayDispatched}/${gates.dailyDispatchBudget} 轮达上限 ⇒ 不 spawn` +
+      `⏸ 自进化派发:今日已派 ${todayDispatched}/${budgetLabel} 轮达上限 ⇒ 不 spawn` +
         '(否则 runOnce 每小时寄一封「预算耗尽」逃生邮件)',
     )
     return { ran: true, ok: true, why: '预算耗尽' }

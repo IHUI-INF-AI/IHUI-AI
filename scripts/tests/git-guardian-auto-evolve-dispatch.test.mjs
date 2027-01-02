@@ -99,6 +99,27 @@ test('③a 自进化:派单面 0 行 ⇒ 无票可派,零 spawn', () => {
   }
 })
 
+test('③a2 自进化:dailyDispatchBudget=-1 表示不限次数,不得误判为预算耗尽', () => {
+  const h = harness()
+  try {
+    const r = G.dispatchAutoEvolve({
+      now: NOW,
+      tickFile: path.join(h.dir, 't.json'),
+      logger: h.logger,
+      gatesLoader: () => ({ ...GATES, dailyDispatchBudget: -1 }),
+      readFile: h.readFile,
+      exists: h.exists,
+      probe: () => ({ status: 0, stdout: face([]) }),
+      launcher: () => ({}),
+    })
+    assert.equal(r.ok, true)
+    assert.equal(r.why, '无票可派', '-1=不限次数,不能被 0>=-1 恒真挡成预算耗尽')
+    assert.ok(!h.logs.some((l) => /预算耗尽/.test(l)))
+  } finally {
+    rmScratch(h.dir)
+  }
+})
+
 test('③b 自进化:白名单命中才 spawn,参数钉死 --once --no-triage', () => {
   const h = harness()
   try {

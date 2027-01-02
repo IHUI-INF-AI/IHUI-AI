@@ -161,15 +161,6 @@
       "outputKind": "none"
     },
     {
-      "stamp": "user-feedback-intake-dispatch-last.json",
-      "owner": "dispatchUserFeedbackIntake",
-      "envVar": "IHUI_USER_FEEDBACK_INTAKE_INTERVAL_MS",
-      "nominalIntervalMs": 1800000,
-      "verifiedAt": "2026-11-21",
-      "ruler": "scripts/user-feedback-intake.mjs",
-      "coveredBy": "A11-closure-output"
-    },
-    {
       "stamp": "ip-attribution-dispatch-last.json",
       "owner": "sweepIpAttributionTrust",
       "envVar": "IHUI_IP_TRUST_INTERVAL_MS",
