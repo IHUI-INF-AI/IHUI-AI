@@ -3455,7 +3455,8 @@ export function XlsxEditPanel({
       resolvedChartDrafts.length === 0 &&
       removedCharts.length === 0 &&
       !hasStructure &&
-      !printSettingsChanged
+      !printSettingsChanged &&
+      !nativePivotPending
     ) {
       toast.error(t('noCellChanges'))
       return false
@@ -3626,6 +3627,7 @@ export function XlsxEditPanel({
         historyRef.current.past.length > 0 ||
         chartDrafts.length > 0 ||
         removedChartDrafts.length > 0 ||
+        nativePivotPending !== null ||
         commentsTouchedRef.current,
       save: () => save(),
     })

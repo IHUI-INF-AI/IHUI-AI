@@ -174,6 +174,25 @@ describe('XlsxEditPanel 图表插入', () => {
     expect(pivotSheet).toContain('>30<')
   })
 
+  it('原生透视表入口在保存时生成真实透视表对象', async () => {
+    const bytes = await makeWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={file} name="销售.xlsx" onClose={() => undefined} />)
+    const toggle = await screen.findByTestId('xlsx-edit-pivot-toggle')
+    await waitFor(() => expect((toggle as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(toggle)
+    await screen.findByTestId('xlsx-edit-pivot-preview')
+    fireEvent.click(screen.getByTestId('xlsx-edit-pivot-native-insert'))
+    fireEvent.click(screen.getByTestId('xlsx-edit-save'))
+    await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
+    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer())
+    expect(zip.file('xl/pivotTables/pivotTable1.xml')).toBeTruthy()
+    expect(zip.file('xl/pivotCache/pivotCacheDefinition1.xml')).toBeTruthy()
+  })
+
   it('按选区插入单元格迷你图并在保存时写回 x14 扩展', async () => {
     const bytes = await makeWorkbook()
     const file = new File([bytes], '销售.xlsx', {
