@@ -80,25 +80,20 @@
  *       H3 `headerShown: true` 在 RN 面(`apps/mobile-rn/src` + `packages/app/src`)复现 —— 两个导航栈
  *       已全局 false(RootNavigator.tsx:502/602 实测),翻 true 即原生标题条与自绘页头同屏;
  *       HEAD 存量 0 ⇒ 新增即红。
- *       豁免**复用 GA6 的文件级 `nav-chrome-exempt`**(带原因):GA7 的错同样是"页面组合 × 页面渲染"
- *       的产物,不落在某一行上;语义与 GA6 同族(同屏双层 chrome),开第四通道只会稀释现有三条。
+ *       本门不设人工豁免出口:GA7 的错是页面组合与渲染产物,只能改回唯一页头来源。
  *       已知边界如实登记:别名导入使子屏以 `<MyChevron/>` 这类非 BackChevron/NavBar 名义渲染返回键时,
  *       H2 会读成"子屏无返回键"而放行(收窄面以免假阳)。H1/H2/H3 不建祖先栈(走扁平 collectTags)
  *       ⇒ GA4/GA5 那条"跨行自闭合标签致栈失配"的盲区不传染本判据 —— GA4/GA5 那一侧已于
  *       2026-09-26 由属性区下探收口,collectTags 对 prop 体的覆盖仍是另一格账。
  *
- * 泄压阀:行内 `glyph-arrow-exempt: <一句话原因>`(GA1/GA2),须带原因,裸标记不生效;
- * GA4/GA5 没有行内豁免:按钮文案只有与矢量返回箭头同处一个可点容器时才合规。
- * GA6 用文件级 `nav-chrome-exempt: <原因>`:它的"错"是页面配置与页面渲染的**组合**,
- * 不落在某一行上,逐行豁免对本判据没有意义。
+ * 本门不设人工豁免出口:GA1/GA2/GA4/GA5/GA6/GA7/GA8 一律按结构判红,注释里的旧标记不生效。
  *  GA8  「字形箭头 + **带宾语的**返回文案」同格(2026-10-05 立,G-1058604)。站点实录:
  *       `apps/web/app/(main)/docs/manual/page.tsx` 的页头返回导航写成 `← 返回文档中心`。
  *       这一型**四把尺子都不响**,逐条给名以免后人重新猜:GA1 要求"整格唯一子内容只有字形"(此处
  *       字形与文案同格)、GA4 明令"带宾语的标签刻意不纳"(那条是有意的:按钮文案换裸箭头不表意)、
  *       GA5-A 要求整格逐字 `← 返回`(无宾语)、守门 46 判的是 `router.back()` 的**调用**而非箭头的
  *       **书写载体**。⇒ 与 GA4 的"带宾语不纳"**不冲突也不放宽**:那条管的是"整格只有文案"的合法例外,
- *       本判据只在**确实有字形在当图标**时生效。豁免走 GA1 的逐行 `glyph-arrow-exempt`(不复用
- *       back-label 的三位置宽档 —— 共用就等于给刚立项的这一型留第二条后门,两条通道的宽严各有反向锁)。
+ *       本判据只在**确实有字形在当图标**时生效,且没有人工豁免出口。
  *
  * 内容口径(本门生命线):缺省判 **HEAD blob**,`--staged` 判**索引 blob**,
  * 棘轮锚点恒为**该文件 HEAD 版本自身的违规数**。共享工作树常年滞后 HEAD,按磁盘算会在恒红/假绿
@@ -220,8 +215,7 @@ const MECHANISMS = [
  *  「拿 `×` 当关闭钮」在全仓 30+ 处长期不响(RN 端 LoginPopUp/VerifyCodeModal 各一处,
  *  而小程序端同族组件走的是文字钮/矢量 X —— 同一动作三端三张脸)。
  *  安全边界:GA1 要求的仍是「整格唯一子内容 + 附近有可点证据」,所以正文里的
- *  "2×3"、"3✓" 这类散文用法结构上不会命中;裸 `>` 与本族共用同一条豁免通道
- *  (glyph-arrow-exempt,须带原因),不开第二条口子。 */
+ *  "2×3"、"3✓" 这类散文用法结构上不会命中;不设行内豁免出口,标记注释不生效。 */
 const BARE_GLYPH_RE = /^[›»→》‹←>×✕✖✓✔]$/
 const BRACED_GLYPH_RE = /^\{\s*(['"`])([›»→》‹←>×✕✖✓✔])\1\s*\}$/
 /** 关闭/勾选族:与箭头族共用判据结构,但**出路不同**(矢量 X/Check,不是 chevron) */
@@ -233,18 +227,11 @@ const HANDLER_ATTR_RE =
 const AFFORDANCE_TAG_RE =
   /^(?:Link|Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|Touchable|Button|MoreLink|ViewMoreLink|a|button|Picker)$/
 
-const EXEMPT_LINE_RE = /glyph-arrow-exempt:\s*(\S.*)/
-/** GA4 专用人工出口:与 glyph-arrow 分开收集,免得给 GA1 开第二条豁免通道 */
 /** 盲区探针用的"附近有可点证据"宽松判据:比 GA1/GA4 的祖先遍历更宽(含 onChange / <a> / <Button>),
  *  因为探针的目的正是抓"栈遍历因形态没走通"的那些格子 —— 与判据同宽就永远抓不到。 */
 const AFFORD_NEARBY_RE =
   /on(?:Press|Click|Tap|Change|Select)|role\s*=\s*["']button|<(?:Button|Link|Pressable|TouchableOpacity|Touchable\w*|Picker|a|button)\b/i
 
-// 什么不算"原因":注释收尾符与标点(星号、斜杠、花括号、中英标点)一律剥掉后,必须还剩
-// 词字符(含中文)。否则"裸标记 + 注释闭合符"会被读成带了原因 ⇒ 裸标记照样整行免检。
-// 本门头版就是这样:它只 replace 掉 `-exempt:` 尾巴,把标记名 itself 留在了"原因"里,
-// 于是任何以 `exempt:` 收尾的行都算有原因 —— 由 GA4 的自检用例反手抓出。
-const NOT_A_REASON_RE = /[\s*/})\]>$#.,;:、，。；：!\-]+/g
 const MAX_ANCESTORS = 8
 
 /**
@@ -440,22 +427,6 @@ function stripCommentsAndStrings(src) {
   let out = ''
   for (let i = 0; i < code.length; i++) out += strMask[i] && code[i] !== '\n' ? ' ' : code[i]
   return out
-}
-
-/**
- * 逐行生效、必须带原因;裸标记不生效。marker 不同 ⇒ 两条独立豁免通道(GA1 / GA4)。
- * 原因取自 `re` 的**捕获组**(整条标记名连同冒号一起被消费掉),再剥注释闭合符/标点,
- * 剩下必须含词字符 —— 缺这一步,"裸标记 + 注释收尾"会被当成带了原因(见 NOT_A_REASON_RE 注)。
- */
-function collectExemptLines(raw, re = EXEMPT_LINE_RE) {
-  const lines = new Set()
-  raw.split('\n').forEach((l, idx) => {
-    const m = l.match(re)
-    if (!m) return
-    const reason = (m[1] ?? '').replace(NOT_A_REASON_RE, '')
-    if (/[\w一-鿿]/.test(reason)) lines.add(idx + 1)
-  })
-  return lines
 }
 
 /** 从 openIdx(指向 '{')起花括号配平取对象体;不配对返回 null */
@@ -964,16 +935,11 @@ function findOpticalMismatch(entries) {
 // ── 单文件审计(返回结构化条目,不做字符串反解析) ───────────────────────────────────────
 function auditFile(rel, text) {
   const findings = []
-  const notes = { exempt: 0, undetermined: [], backBlind: [], ga8Blind: [] }
+  const notes = { undetermined: [], backBlind: [], ga8Blind: [] }
   const sawBack = new Set()
-  const exempt = collectExemptLines(text)
   if (TSX_RE.test(rel)) {
     const { code, strMask } = stripCommentsKeepStrings(text)
     for (const h of findGlyphIconChildren(code, strMask)) {
-      if (exempt.has(h.line)) {
-        notes.exempt++
-        continue
-      }
       findings.push({
         rule: 'GA1',
         file: rel,
@@ -989,14 +955,8 @@ function auditFile(rel, text) {
     }
     for (const h of findBackLabelChildren(code, strMask)) {
       sawBack.add(h.line)
-      // GA8 走 **GA1 那条逐行通道**(`glyph-arrow-exempt`),不复用 back-label 的三位置宽档:
-      // 它的错是"字形当图标用",不是"文案摆在箭头位";若共用宽档,一个写在可点块上的标记
-      // 就能整棵子树免检,那等于给刚立项的这一型留第二条后门(两条通道的宽严各有反向锁)。
+      // 本门没有人工豁免出口:字形+带宾语返回文案一律判红,注释标记不生效。
       if (h.form === 'glyph-plus-back-object') {
-        if (exempt.has(h.line)) {
-          notes.exempt++
-          continue
-        }
         findings.push({
           rule: 'GA8',
           file: rel,
@@ -1017,10 +977,6 @@ function auditFile(rel, text) {
     // GA5 B 型:同一行"独立字形 + 返回类调用"分居两个子节点 —— 整格判据对多子元素的元素根本不入选,三条全盲
     for (const g of findGlyphPlusCallLines(text)) {
       sawBack.add(g.line)
-      if (exempt.has(g.line)) {
-        notes.exempt++
-        continue
-      }
       findings.push({
         rule: 'GA5',
         file: rel,
@@ -1087,13 +1043,7 @@ function auditFile(rel, text) {
         if (!/^[‹←«]\s*返回/.test(cell) || /^[‹←«]\s*返回\s*$/.test(cell)) continue
         const isNavAnchor = /^<(?:a|Link)\b/i.test(tagText) && /\bhref\s*=/.test(tagText)
         if (!(isNavAnchor || HANDLER_ATTR_RE.test(tagText))) continue
-        // 写成 idx + 1 而不是复用一个历史上写过的短行形态:本落地器的"行级复活"守卫会把
-        // 与祖先逐字相同的新行当成写回旧版(2026-10-05 实测被 `if (exempt.has(line)) {` 顶住一次),
-        // 正确处置是换个说法,而不是放行 LAND_ALLOW_STALE 那面旗。
-        if (exempt.has(idx + 1)) {
-          notes.exempt++
-          return
-        }
+        // 本门没有逐行豁免通道:即使这一行有旧标记注释也照常判红。
         findings.push({
           rule: 'GA8',
           file: rel,
@@ -1138,15 +1088,6 @@ function auditFile(rel, text) {
   }
   const mm = findOpticalMismatch(collectFontSizes(stripCommentsAndStrings(text)))
   for (const v of mm.violations) {
-    if (
-      exempt.has(v.arrow.line) ||
-      exempt.has(v.label.line) ||
-      exempt.has(v.arrow.keyLine) ||
-      exempt.has(v.label.keyLine)
-    ) {
-      notes.exempt++
-      continue
-    }
     findings.push({
       rule: 'GA2',
       file: rel,
@@ -1169,11 +1110,9 @@ function auditFile(rel, text) {
  * "config 不存在" 判成 native 的同时又记 undetermined 的自相矛盾,已按继承链重写)。
  * 渲染 `NavBar` 的页一并纳入 —— 它内部按胶囊按钮算状态栏高度,本就是为 custom 页写的,
  * 挂原生栏等于双层 chrome(实测 community / distribution 两页正是配置错页)。
- * 行内出口 `nav-chrome-exempt: <原因>`(整文件生效:这里的"错"是页面级配置与页面级渲染的
- * 组合,不在某一行上,逐行豁免对本判据没有意义)。
+ * 本门没有人工豁免出口:这里的"错"是页面级配置与页面级渲染的组合,只能把页面配置改对。
  */
 const CUSTOM_NAV_RE = /navigationStyle\s*:\s*['"]custom['"]/
-const NAV_CHROME_EXEMPT_RE = /nav-chrome-exempt:\s*\S/
 const GLOBAL_APP_CONFIG = 'apps/miniapp-taro/src/app.config.ts'
 
 /** 可选文件:ENOENT 是正当状态(页面没有自己的 config),其它异常必须照抛 —— 见守门 97 那条"编码错误伪装成取不到" */
@@ -1204,7 +1143,6 @@ function findChromeDuplicates(readFile, files) {
     if (src === null) continue
     const usesKey = /from '@\/components\/BackChevron'/.test(src) || /<NavBar\b/.test(src)
     if (!usesKey) continue
-    if (NAV_CHROME_EXEMPT_RE.test(src)) continue
     const cfgPath = rel.replace(/\.tsx$/, '.config.ts')
     const style = navStyleOf(readFile, rel)
     if (style === null) {
@@ -1480,7 +1418,6 @@ function findRnDoubleHeaders(readFile, files) {
   for (const rel of files) {
     const src = read(rel)
     if (src === null) continue
-    if (NAV_CHROME_EXEMPT_RE.test(src)) continue
     const isRnFace = RN_FACE_PREFIXES.some((p) => rel.startsWith(p + '/'))
     if (!isRnFace) continue
     const isTsx = TSX_RE.test(rel)
@@ -1494,7 +1431,7 @@ function findRnDoubleHeaders(readFile, files) {
           rule: 'GA7',
           file: rel,
           line: lineOf(code, code.indexOf(hm[0])),
-          msg: `headerShown:true 在 RN 面复现 —— apps/mobile-rn 的 RootStack 与 MainTabs 两个栈都写了 headerShown:false(RootNavigator.tsx:502/602),而屏目录的屏一律自绘页头;翻回 true 即原生标题条 + 自绘页头 = 同屏双层 chrome。确有屏要用原生 header,就不该再自绘页头,并写 nav-chrome-exempt: <为什么破全局-off 设计>`,
+          msg: `headerShown:true 在 RN 面复现 —— apps/mobile-rn 的 RootStack 与 MainTabs 两个栈都写了 headerShown:false(RootNavigator.tsx:502/602),而屏目录的屏一律自绘页头;翻回 true 即原生标题条 + 自绘页头 = 同屏双层 chrome。确有屏要用原生 header,就不该再自绘页头,直接改回唯一页头来源`,
         })
       }
     }
@@ -1606,7 +1543,6 @@ function scan(readFile, files, opts = {}) {
     selfExempt: 0,
     skipped: 0,
     unreadable: [],
-    exempt: 0,
     undetermined: [],
     chromeUndetermined: [],
     rnDoubleUndetermined: [],
@@ -1631,7 +1567,6 @@ function scan(readFile, files, opts = {}) {
     }
     notes.scanned++
     const { findings, notes: fn } = auditFile(rel, text)
-    notes.exempt += fn.exempt
     for (const b of fn.backBlind) notes.backBlind.push(b)
     for (const b of fn.ga8Blind ?? []) notes.ga8Blind.push(b)
     for (const u of fn.undetermined) notes.undetermined.push(`${rel}: ${u}`)
@@ -1804,7 +1739,6 @@ function report(res, meta) {
     `  GA8  字形+带宾语「返回」文案装在链接锚点里 ${v.ga8.length ? `${meta.verdictLabel} ${v.ga8.length} 处 / ${filesGA8} 文件` : '✅ 0'}`,
     `  自豁免(门自身与其测试必含被判据字面量):${notes.selfExempt} 个文件${notes.skipped ? `;非受管扩展名跳过 ${notes.skipped} 个` : ''}`,
   ]
-  if (notes.exempt) lines.push(`  行内豁免 glyph-arrow-exempt 放过:${notes.exempt} 处`)
   if (notes.undetermined.length)
     lines.push(`  GA2 单位不一致、判不出:${notes.undetermined.length} 对(不判红,如实计数)`)
   // 盲区读数**恒打印**(0 也打印):只在出事时才出声,读报告的人就分不清"量到 0"与"这一层根本没量"
@@ -1879,9 +1813,7 @@ check-glyph-arrow-icon.mjs — 文本箭头当图标 / 「箭头比标签还大�
   - GA7  RN/共享屏层同屏双返回 · 双层页头(屏目录 H1 同文件两套页头返回键 / H2 onBack 传给
          一跳解析后自绘页头的子屏 / H3 headerShown:true 在 RN 面回潮;解析不出 ⇒ 未判定点名)
 
-豁免:行内 \`glyph-arrow-exempt: <一句话原因>\`(GA1/GA2)
-      文件级 \`nav-chrome-exempt: <一句话原因>\`(GA6/GA7,页面级配置/组合与渲染不在某一行上)
-      前两者是逐行通道、裸标记不生效;裸 nav-chrome-exempt 不带原因同样不生效
+本门不设人工豁免出口:所有命中一律按结构判红,旧豁免标记注释不生效。
 退出码:0=通过/无新增 1=有违规 2=无法判定(git 失败 / 取材面取不到 / 扫描面为空)
 紧急跳过:HUSKY_SKIP_GLYPH_ARROW_ICON=1 git commit ...
 `)
@@ -2038,7 +1970,7 @@ function main(argv) {
       `         页头返回键 web/RN 用 ChevronLeft、小程序用 <BackChevron />;文本字形与文字标签都不得再写;`,
     )
     console.log(
-      `         按钮文案须与矢量箭头放在同一可点容器内;其他例外写 \`glyph-arrow-exempt: <原因>\`,`,
+      `         按钮文案须与矢量箭头放在同一可点容器内;本门不设人工豁免出口;`,
     )
     console.log(`   紧急跳过:${SELF_SKIP}=1 git commit ...`)
     return 1
@@ -2264,22 +2196,10 @@ function selfTest() {
     }).n1 === 0,
   )
   t(
-    '行内豁免:必须带原因,且逐行生效(整文件免检就是洞)',
-    collectExemptLines('a // glyph-arrow-exempt:\nb // glyph-arrow-exempt: 装饰性分隔符\nc')
-      .size === 1,
-  )
-  t(
-    '行内豁免:带原因的那一行放过',
+    '本门无行内豁免:glyph-arrow-exempt 带原因标记也不得放过',
     only({
       'packages/app/i.tsx':
         'export const X = ({ go }) => <View onClick={go}><Text>›</Text></View> // glyph-arrow-exempt: 与封面同源的指示符\n',
-    }).n1 === 0,
-  )
-  t(
-    '行内豁免:一行救不了同文件另一处',
-    only({
-      'packages/app/j.tsx':
-        'export const X = ({ go }) => <View onClick={go}><Text>›</Text> // glyph-arrow-exempt: 原因\n<Text>»</Text></View>\n',
     }).n1 === 1,
   )
 
@@ -2429,7 +2349,7 @@ function selfTest() {
     }).n4 === 2,
   )
   t(
-    '两条豁免通道互不串门:glyph-arrow-exempt 救不了 GA4(否则给 GA1 开了第二道口)',
+    '本门无行内豁免:glyph-arrow-exempt 标记救不了 GA4',
     only({
       'apps/miniapp-taro/src/e5.tsx':
         'export const P = ({ go }) => <Text onClick={go}>返回</Text> {/* glyph-arrow-exempt: 原因 */}\n',
@@ -2638,12 +2558,12 @@ function selfTest() {
     }).n6 === 0,
   )
   t(
-    'GA6 豁免:文件级 nav-chrome-exempt **必须带原因**,裸标记不生效(与另两条通道同形)',
+    '本门无文件级豁免:GA6 带原因 nav-chrome-exempt 标记仍判红',
     only({
       [PAGE]: '// nav-chrome-exempt: 该页由 webview 套壳,自管返回\n' + PAGE_SRC,
       [PCFG]: NATIVE_CFG,
       'apps/miniapp-taro/src/app.config.ts': APP_CFG,
-    }).n6 === 0 &&
+    }).n6 === 1 &&
       only({
         [PAGE]: '// nav-chrome-exempt\n' + PAGE_SRC,
         [PCFG]: NATIVE_CFG,
@@ -2791,11 +2711,11 @@ function selfTest() {
       only({ 'apps/web/src/g7.tsx': 'export const O = { headerShown: true }\n' }).n7 === 0,
   )
   t(
-    'GA7 豁免复用文件级 nav-chrome-exempt(带原因才生效;不开第四通道)',
+    '本门无文件级豁免:GA7 带原因 nav-chrome-exempt 标记仍判红',
     only({
       ...G7_FIX,
       [WRAP]: '// nav-chrome-exempt: 双栈迁移过渡期,子屏页头暂留\n' + WRAP_NAVBAR_BACK,
-    }).n7 === 0 &&
+    }).n7 === 1 &&
       only({ ...G7_FIX, [WRAP]: '// nav-chrome-exempt\n' + WRAP_NAVBAR_BACK }).n7 === 1,
   )
   t(
@@ -3113,7 +3033,6 @@ export const __test__ = {
   isArrowName,
   stripCommentsKeepStrings,
   stripCommentsAndStrings,
-  collectExemptLines,
   objectBody,
   lineOf,
   BARE_GLYPH_RE,
@@ -3122,7 +3041,6 @@ export const __test__ = {
   BACK_TEXT_LITERAL_RE,
   BACK_GLYPH_PREFIX_RE,
   CUSTOM_NAV_RE,
-  NAV_CHROME_EXEMPT_RE,
   GLOBAL_APP_CONFIG,
   HANDLER_ATTR_RE,
   AFFORDANCE_TAG_RE,

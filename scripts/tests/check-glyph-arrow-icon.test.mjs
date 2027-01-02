@@ -128,11 +128,11 @@ test('预筛必须是判据字面量的超集 —— 加了字形忘了加进预
     )
 })
 
-test('豁免原因不得由注释闭合符冒充(裸标记生效等于整行免检)', () => {
-  // 端到端走 auditFile,而不是只喂 collectExemptLines —— 证明的是"提交链里这一行真会被判"。
+test('本门不设行内豁免:glyph-arrow-exempt 带不带原因都不得放过', () => {
+  // 端到端走 auditFile —— 证明的是"提交链里这一行真会被判"。
   const GA1_LINE = 'export const P = ({ go }) => <Text onClick={go}>›</Text> {'
   const GA4_LINE = 'export const P = ({ go }) => <Text onClick={go}>返回</Text> {'
-  const close = '/* MARKER: */}\n' // JSX 注释容器:标记之后只剩 星号/斜杠/花括号
+  const close = '/* MARKER: */}\n' // JSX 注释容器
   const reasonClose = '/* MARKER: 与封面同源的指示符 */}\n'
   const nOf = (src, rule) =>
     gate.auditFile('apps/miniapp-taro/src/t.tsx', src).findings.filter((f) => f.rule === rule).length
@@ -142,8 +142,8 @@ test('豁免原因不得由注释闭合符冒充(裸标记生效等于整行免�
     '',
   )
   assert.equal(nOf(GA1_LINE + '\n', 'GA1'), 1, 'glyph-arrow-exempt:阳性对照失效')
-  assert.equal(nOf(glyphBare, 'GA1'), 1, 'glyph-arrow-exempt:裸标记被当成带了原因')
-  assert.equal(nOf(glyphReason, 'GA1'), 0, 'glyph-arrow-exempt:真原因必须放过')
+  assert.equal(nOf(glyphBare, 'GA1'), 1, 'glyph-arrow-exempt 已取消,裸标记不得放过')
+  assert.equal(nOf(glyphReason, 'GA1'), 1, 'glyph-arrow-exempt 已取消,带原因也不得放过')
   const backBare = (GA4_LINE + close.replace('MARKER', 'back-label-exempt')).replace(/\s+$/, '')
   const backReason = (GA4_LINE + reasonClose.replace('MARKER', 'back-label-exempt')).replace(
     /\s+$/,
@@ -265,12 +265,8 @@ test('自豁免必须按路径前缀生效,且不得扩成"注释里写一句就
     !gate.SELF_EXEMPT_RE.test('apps/web/src/components/x.tsx'),
     '前缀过宽会把业务代码一起放掉',
   )
-  assert.equal(
-    gate.collectExemptLines('a // glyph-arrow-exempt:').size,
-    0,
-    '裸标记不得生效(必须带原因)',
-  )
-  assert.equal(gate.collectExemptLines('a // glyph-arrow-exempt: 与封面同高').size, 1)
+  assert.equal(gate.collectExemptLines, undefined, '本门不得再导出豁免收集器')
+  assert.equal(gate.NAV_CHROME_EXEMPT_RE, undefined, '本门不得再导出导航栏豁免正则')
 })
 
 test('HEAD 口径:全量必须判 HEAD blob,不得回退成"按磁盘读"(共享工作树滞后会闪红)', () => {
@@ -595,14 +591,13 @@ test('GA7 必须真挂在 scan() 上,且正反两例的输入逐字取自 HEAD �
   )
 })
 
-test('存量豁免族必须在守门 108 的存活期表里登记(否则它只报数不判红,等于无限期豁免)', () => {
-  const expiry = readFileSync(join(ROOT, 'scripts', 'check-exemption-expiry.mjs'), 'utf8')
-  for (const fam of ['nav-chrome-exempt']) {
-    assert.ok(
-      new RegExp(`'${fam}':\\s*\\d+`).test(expiry),
-      `${fam} 是本门的人工出口,却没在 108 的 FAMILY_LIFETIME_DAYS 登记 —— 未登记族只报数,豁免就永不过期`,
-    )
-  }
+test('本门不设人工豁免族:源码不得再定义行内/文件级豁免正则或收集器', () => {
+  const src = readFileSync(join(ROOT, 'scripts', SCRIPT), 'utf8')
+  assert.ok(
+    !/const\s+(?:EXEMPT_LINE_RE|NAV_CHROME_EXEMPT_RE)\s*=/.test(src) &&
+      !/function\s+collectExemptLines\b/.test(src),
+    '旧豁免机制不得重新长回判据',
+  )
 })
 
 // 上面那条 scan 接线断言的夹具:三种出口各一个(ga5 命中 / ga6 命中 / ga6 未判定)
@@ -659,7 +654,7 @@ test('GA8 必须真挂在 auditFile 上(判据写了却没人调 = 提交链上�
   assert.equal(after.length, 0, '修法本身被自己的判据认可,否则门就是在逼人跳门')
 })
 
-test('GA8 不得复用 back-label 的三位置宽档(它借的是 GA1 那条逐行通道)', () => {
+test('GA8 不设人工豁免:旧 back-label-exempt 与 glyph-arrow-exempt 标记都不生效', () => {
   const withBackExempt = GA8_SITE.replace(
     '      <a',
     '      {/* back-label-exempt: 页头返回键 */}\n      <a',
@@ -675,7 +670,7 @@ test('GA8 不得复用 back-label 的三位置宽档(它借的是 GA1 那条逐�
   const nowOut = (
     gate.auditFile('apps/web/app/r/page.tsx', withGlyphExempt).findings ?? []
   ).filter((f) => f.rule === 'GA8').length
-  assert.equal(nowOut, 0, 'GA8 的合法出口必须是 glyph-arrow-exempt(带原因、逐行)')
+  assert.equal(nowOut, 1, 'glyph-arrow-exempt 已取消,旧标记不得救 GA8')
 })
 
 // ── GA7 属性扫描窗 + renderHeader 抑制语义(票「GA7 对 render-prop 宿主组合失明」的成对验收臂)──
