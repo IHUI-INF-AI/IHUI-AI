@@ -3759,9 +3759,73 @@ pub(crate) fn reveal_window_to_front_now(
 /// 真机实测冷启动外链时 setup 早期亮窗与 open_link 的亮窗几乎同时发起，两枚线程
 /// 并发对同一主窗做 ShowWindow，各阻塞约 1s 合计 2.1s 把主线程消息泵堵死，建宿位/
 /// 建标签整段后移；后到的那次直接跳过（前一枚线程会把窗口显示并置前）。
+///
+/// 2027-01-02 加固(生产实况: 1.47.1 的亮窗线程 2027-01-01 04:33Z 起再没归还槽位):
+/// 旧实现是一枚 AtomicBool，只靠工作线程自己收尾清 false。工作线程只要卡死在某个
+/// 跨线程 Win32 调用里(或异常展开)，槽位就永远为 true ⇒ 之后所有托盘/图标/深链
+/// 唤起都只打一行「原生前景线程仍在执行，跳过重复亮窗」就丢弃，窗口再也唤不起来。
+/// 改成带时间戳、可被超时抢占的槽位 + RAII 守卫：占用超过 REVEAL_WORKER_STALE_MS
+/// 未归还即视为失联，新来的唤起重新接管；旧线程万一醒来只清自己那枚时间戳。
 #[cfg(target_os = "windows")]
-static REVEAL_WORKER_BUSY: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
+static REVEAL_WORKER_STARTED_MS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+#[cfg(target_os = "windows")]
+const REVEAL_WORKER_STALE_MS: u64 = 3_000;
+/// 亮窗线程最近一次推进到的阶段(0=未开始,1=解除cloak,2=显示,3=SetForegroundWindow,
+/// 4=SwitchToThisWindow,5=鼠标注入,6=Alt键注入,7=AttachThreadInput,8=兜底置前,9=完成)。
+/// 只用于槽位失联/跳过时把「卡在哪一步」写进日志，便于下一次直接定位。
+#[cfg(target_os = "windows")]
+static REVEAL_WORKER_STAGE: std::sync::atomic::AtomicU8 =
+    std::sync::atomic::AtomicU8::new(0);
+
+#[cfg(target_os = "windows")]
+fn reveal_worker_stage_name(stage: u8) -> &'static str {
+    match stage {
+        0 => "未开始",
+        1 => "解除cloak",
+        2 => "显示窗口",
+        3 => "SetForegroundWindow",
+        4 => "SwitchToThisWindow",
+        5 => "鼠标输入解锁",
+        6 => "Alt键解锁",
+        7 => "AttachThreadInput",
+        8 => "兜底置前",
+        9 => "完成",
+        _ => "未知",
+    }
+}
+
+/// 亮窗槽位能否由本次唤起占用(纯函数,便于单测):空槽(0) ⇒ 可占;
+/// 已占用且未超 REVEAL_WORKER_STALE_MS ⇒ 不许抢(前一枚还在跑);
+/// 超时 ⇒ 视为上一枚已失联,允许抢占接管。
+#[cfg(target_os = "windows")]
+fn can_claim_reveal_slot(started_ms: u64, now_ms: u64) -> bool {
+    started_ms == 0 || now_ms.saturating_sub(started_ms) >= REVEAL_WORKER_STALE_MS
+}
+
+/// 槽位单调毫秒读数:从首次使用起算,+1 保证 0 永远只表示「空槽」。
+#[cfg(target_os = "windows")]
+fn reveal_worker_now_ms() -> u64 {
+    static BASE: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    BASE.get_or_init(std::time::Instant::now).elapsed().as_millis() as u64 + 1
+}
+
+/// 归还亮窗槽位(RAII):只清「槽里仍是自己这枚时间戳」的情况——被超时抢占后旧线程
+/// 退出或 panic 展开都不得清掉新线程的占用;正常返回、提前 return、异常展开都会清。
+#[cfg(target_os = "windows")]
+struct RevealWorkerSlot(u64);
+#[cfg(target_os = "windows")]
+impl Drop for RevealWorkerSlot {
+    fn drop(&mut self) {
+        let _ = REVEAL_WORKER_STARTED_MS.compare_exchange(
+            self.0,
+            0,
+            std::sync::atomic::Ordering::SeqCst,
+            std::sync::atomic::Ordering::SeqCst,
+        );
+        REVEAL_WORKER_STAGE.store(9, std::sync::atomic::Ordering::SeqCst);
+    }
+}
 
 /// 用户隐藏纪元（每次通过统一隐藏出口收起主窗就 +1）。
 /// 隐藏前已排队或正在跑的原生亮窗线程、cloak 不可见显形线程在每次动手前核对它，
@@ -3936,30 +4000,54 @@ pub(crate) fn schedule_hidden_broker_cloak_show(app: tauri::AppHandle) {
 
 #[cfg(target_os = "windows")]
 fn spawn_reveal_window_worker(raw: isize, site: String) {
+    use std::sync::atomic::Ordering;
     use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GA_ROOT};
-    if REVEAL_WORKER_BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
-        log::info!("[window-show] site={site} 原生前景线程仍在执行，跳过重复亮窗");
-        return;
+    let now = reveal_worker_now_ms();
+    loop {
+        let cur = REVEAL_WORKER_STARTED_MS.load(Ordering::SeqCst);
+        if !can_claim_reveal_slot(cur, now) {
+            log::info!(
+                "[window-show] site={site} 原生前景线程仍在执行(阶段={})，跳过重复亮窗",
+                reveal_worker_stage_name(REVEAL_WORKER_STAGE.load(Ordering::SeqCst))
+            );
+            return;
+        }
+        if cur != 0 {
+            // 上一枚线程超过 REVEAL_WORKER_STALE_MS 没归还 ⇒ 已失联；抢占槽位重新亮窗，
+            // 不再让它把窗口唤起永久焊死。旧线程的 RAII 守卫只认自己的时间戳，不会误清。
+            log::warn!(
+                "[window-show] site={site} 上一枚原生前景线程失联 {}ms(卡在 {} 阶段)，超时接管本次亮窗",
+                now.saturating_sub(cur),
+                reveal_worker_stage_name(REVEAL_WORKER_STAGE.load(Ordering::SeqCst))
+            );
+        }
+        if REVEAL_WORKER_STARTED_MS
+            .compare_exchange(cur, now, Ordering::SeqCst, Ordering::SeqCst)
+            .is_ok()
+        {
+            break;
+        }
     }
-    let hide_epoch = USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst);
+    REVEAL_WORKER_STAGE.store(0, Ordering::SeqCst);
+    let hide_epoch = USER_HIDE_EPOCH.load(Ordering::SeqCst);
     let spawned = std::thread::Builder::new()
         .name("ihui-reveal-fg".into())
         .spawn(move || {
+            let _slot = RevealWorkerSlot(now);
             let raw = windows::Win32::Foundation::HWND(raw as *mut core::ffi::c_void);
             let hwnd = unsafe {
                 let root = GetAncestor(raw, GA_ROOT);
                 if root.0.is_null() { raw } else { root }
             };
-            if USER_HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != hide_epoch {
+            if USER_HIDE_EPOCH.load(Ordering::SeqCst) != hide_epoch {
                 log::info!("[window-show] site={site} 排队期间用户已隐藏主窗 ⇒ 放弃本次亮窗");
-                REVEAL_WORKER_BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
                 return;
             }
             force_windows_foreground(hwnd, &site, hide_epoch);
-            REVEAL_WORKER_BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
         });
     if spawned.is_err() {
-        REVEAL_WORKER_BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
+        let _ = REVEAL_WORKER_STARTED_MS.compare_exchange(now, 0, Ordering::SeqCst, Ordering::SeqCst);
+        REVEAL_WORKER_STAGE.store(0, Ordering::SeqCst);
     }
 }
 
@@ -4347,6 +4435,40 @@ mod cursor_monitor_target_tests {
     }
 }
 
+#[cfg(all(test, target_os = "windows"))]
+mod reveal_worker_slot_tests {
+    use super::{can_claim_reveal_slot, reveal_worker_stage_name, REVEAL_WORKER_STALE_MS};
+
+    #[test]
+    fn 空槽可以占用() {
+        assert!(can_claim_reveal_slot(0, 1));
+        assert!(can_claim_reveal_slot(0, 123456));
+    }
+
+    #[test]
+    fn 未超时的在跑线程不许抢占() {
+        assert!(!can_claim_reveal_slot(1000, 1001));
+        assert!(!can_claim_reveal_slot(1000, 1000 + REVEAL_WORKER_STALE_MS - 1));
+    }
+
+    #[test]
+    fn 超时失联的线程槽位可被重新接管() {
+        // 生产实况:亮窗线程 2027-01-01 04:33Z 起未归还槽位，之后 10 小时所有唤起全被跳过。
+        assert!(can_claim_reveal_slot(1000, 1000 + REVEAL_WORKER_STALE_MS));
+        assert!(can_claim_reveal_slot(1000, 1000 + 10 * 3600 * 1000));
+        // 时间戳回绕/异常(now 比 started 小)绝不能判成「可抢占」去和活线程打架。
+        assert!(!can_claim_reveal_slot(5000, 100));
+    }
+
+    #[test]
+    fn 阶段名覆盖每个已知编码() {
+        for code in 0u8..=9 {
+            assert_ne!(reveal_worker_stage_name(code), "未知", "阶段 {code} 缺名字");
+        }
+        assert_eq!(reveal_worker_stage_name(250), "未知");
+    }
+}
+
 #[cfg(not(target_os = "windows"))]
 fn reveal_window_to_front_sync(window: &tauri::WebviewWindow, _site: &str, _trigger: &str) {
     let _ = window.show();
@@ -4361,10 +4483,9 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str, 
     }
     use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
     use windows::Win32::UI::WindowsAndMessaging::{
-        BringWindowToTop, GetForegroundWindow, GetWindowLongPtrW, GetWindowThreadProcessId,
-        IsIconic, IsWindowVisible, SetForegroundWindow, SetWindowPos, ShowWindow,
-        SwitchToThisWindow, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE,
-        SWP_SHOWWINDOW, SW_RESTORE, SW_SHOW, WS_EX_TOPMOST,
+        GetForegroundWindow, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
+        SetForegroundWindow, SetWindowPos, ShowWindowAsync, SwitchToThisWindow, GWL_EXSTYLE,
+        HWND_TOP, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SW_RESTORE, SW_SHOW,
     };
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         keybd_event, mouse_event, KEYEVENTF_KEYUP, MOUSEEVENTF_MOVE, VK_MENU,
@@ -4375,6 +4496,7 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str, 
         log::info!("[window-show] site={site} 用户已隐藏主窗 ⇒ 取消原生亮窗");
         return;
     }
+    REVEAL_WORKER_STAGE.store(1, std::sync::atomic::Ordering::SeqCst);
     if BROKER_CLOAK_ACTIVE.swap(false, std::sync::atomic::Ordering::SeqCst) {
         let t_uncloak = std::time::Instant::now();
         let ok = unsafe { set_dwm_cloak_raw(hwnd, false) };
@@ -4417,11 +4539,14 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str, 
             return;
         }
         if !IsWindowVisible(hwnd).as_bool() || iconic {
+            REVEAL_WORKER_STAGE.store(2, std::sync::atomic::Ordering::SeqCst);
             let t = std::time::Instant::now();
+            // 跨线程 ShowWindow 是同步 SendMessage，目标线程不泵消息时会一直等；后台亮窗
+            // 线程改用投递式的 ShowWindowAsync（不等待目标线程），不把亮窗线程卡死。
             if iconic {
-                let _ = ShowWindow(hwnd, SW_RESTORE);
+                let _ = ShowWindowAsync(hwnd, SW_RESTORE);
             } else {
-                let _ = ShowWindow(hwnd, SW_SHOW);
+                let _ = ShowWindowAsync(hwnd, SW_SHOW);
             }
             t_show = t.elapsed().as_millis();
             crate::startup_trace("reveal-worker-shown");
@@ -4434,6 +4559,7 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str, 
         // 本身就会把窗口提到前台。实测旧的 BringWindowToTop 先手要阻塞 12~14ms 且仍未真正
         // 拿到前台，接着才挂接输入队列；改为直接 SetForegroundWindow，成功就零挂接。
         if GetForegroundWindow() != hwnd {
+            REVEAL_WORKER_STAGE.store(3, std::sync::atomic::Ordering::SeqCst);
             let t = std::time::Instant::now();
             let _ = SetForegroundWindow(hwnd);
             t_setfg = t.elapsed().as_millis();
@@ -4443,6 +4569,7 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str, 
             return;
         }
         if GetForegroundWindow() != hwnd {
+            REVEAL_WORKER_STAGE.store(4, std::sync::atomic::Ordering::SeqCst);
             let t = std::time::Instant::now();
             unsafe {
                 SwitchToThisWindow(hwnd, true);
@@ -4455,6 +4582,7 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str, 
             if GetForegroundWindow() != hwnd {
                 // 零位移鼠标输入事件：让系统把“最后输入”记到本进程，解锁前台限制；
                 // 不移动光标、不点击任何东西。随后给系统 2ms 落定再置前。
+                REVEAL_WORKER_STAGE.store(5, std::sync::atomic::Ordering::SeqCst);
                 let t = std::time::Instant::now();
                 unsafe {
                     mouse_event(MOUSEEVENTF_MOVE, 0, 0, 0, 0);
@@ -4468,6 +4596,7 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str, 
                 }
             }
             if GetForegroundWindow() != hwnd {
+                REVEAL_WORKER_STAGE.store(6, std::sync::atomic::Ordering::SeqCst);
                 let t = std::time::Instant::now();
                 unsafe {
                     keybd_event(VK_MENU.0 as u8, 0, Default::default(), 0);
@@ -4491,6 +4620,7 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str, 
                 0
             };
             let cur_tid = GetCurrentThreadId();
+            REVEAL_WORKER_STAGE.store(7, std::sync::atomic::Ordering::SeqCst);
             let t = std::time::Instant::now();
             let attached =
                 fg_tid != 0 && fg_tid != cur_tid && AttachThreadInput(cur_tid, fg_tid, true).as_bool();
@@ -4502,7 +4632,17 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str, 
             if attached {
                 let _ = SetForegroundWindow(hwnd);
                 if GetForegroundWindow() != hwnd {
-                    let _ = BringWindowToTop(hwnd);
+                    // 不用 BringWindowToTop（同步 SendMessage，目标线程不泵消息就永久卡住
+                    // 本工作线程）；改用投递式 SetWindowPos 抬 Z 序，不等待目标线程。
+                    let _ = SetWindowPos(
+                        hwnd,
+                        Some(HWND_TOP),
+                        0,
+                        0,
+                        0,
+                        0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+                    );
                     let _ = SetForegroundWindow(hwnd);
                 }
                 let _ = AttachThreadInput(cur_tid, fg_tid, false);
@@ -4514,11 +4654,20 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str, 
             return;
         }
         if GetForegroundWindow() != hwnd {
+            REVEAL_WORKER_STAGE.store(8, std::sync::atomic::Ordering::SeqCst);
             // 2026-12-28 实测:曾用「短暂 TOPMOST 再恢复」兜底，主线程里两次 SetWindowPos
             // 合计 531ms 且最终仍未抢到前台(foreground=false)，把后面的建宿位/建标签
-            // 全排在主线程消息队列后。这里只在直路/挂接都失败后补一次 BringWindowToTop。
+            // 全排在主线程消息队列后。这里只在直路/挂接都失败后补一次抬 Z 序。
             let t = std::time::Instant::now();
-            let _ = BringWindowToTop(hwnd);
+            let _ = SetWindowPos(
+                hwnd,
+                Some(HWND_TOP),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+            );
             let _ = SetForegroundWindow(hwnd);
             t_fallback = t.elapsed().as_millis();
         }

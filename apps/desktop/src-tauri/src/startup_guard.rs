@@ -178,6 +178,31 @@ pub fn decide(
     }
 }
 
+/// 2027-01-02(卡死自愈重启):已有实例「用户看得见、却已经无响应」的判定。
+///
+/// 立因(生产实况 2027-01-01):客户端 1.47.1 主线程卡死后，窗口仍可见但系统判为
+/// 无响应(IsHungAppWindow)、隐藏消息窗 `{id}-siw` 不再应答。旧判序「看得见 = 不可杀」
+/// 排在应答性之前，让之后每一次双击图标/深链/自启都走 HandoffToExisting:移交消息
+/// 投进黑洞、本进程直接 exit(0) —— 实测 11 小时内 24 次唤起全部无声无息，用户只能
+/// 开任务管理器杀进程。三条独立事实同时成立才允许清理重启(与 decide 同一条「有
+/// 证据才动手」纪律，缺任一条都按原语义走 decide、不杀):
+/// ① siw 已找到但 2s 探测不应答；② 至少一枚可见顶层窗被系统判定挂起；
+/// ③ 存在可清理的同路径对象。调用方还须隔一段时间复采一次确认仍挂死，
+/// 排除「启动/编译期主线程短暂繁忙」的健康实例被误杀。
+pub fn should_reclaim_hung_visible(
+    siw_found: bool,
+    siw_responsive: bool,
+    has_visible_window: bool,
+    visible_window_hung: bool,
+    has_cleanable_target: bool,
+) -> bool {
+    siw_found
+        && !siw_responsive
+        && has_visible_window
+        && visible_window_hung
+        && has_cleanable_target
+}
+
 /// 大小写不敏感的 exe 全路径比较(Windows 文件系统大小写不敏感,进程枚举与
 /// `current_exe` 的大小写/短路径写法可能不同)。
 fn same_exe_path(a: &Path, b: &Path) -> bool {
@@ -668,8 +693,8 @@ pub fn preflight(app_id: &str, log_stem: &str) {
         PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, SYNCHRONIZE,
     };
     use winapi::um::winuser::{
-        EnumWindows, FindWindowW, GetWindowThreadProcessId, IsWindowVisible, SendMessageTimeoutW,
-        COPYDATASTRUCT, SMTO_ABORTIFHUNG, SMTO_BLOCK, WM_COPYDATA, WM_NULL,
+        EnumWindows, FindWindowW, GetWindowThreadProcessId, IsHungAppWindow, IsWindowVisible,
+        SendMessageTimeoutW, COPYDATASTRUCT, SMTO_ABORTIFHUNG, SMTO_BLOCK, WM_COPYDATA, WM_NULL,
     };
 
     /// 隐藏消息窗口应答探测超时(毫秒)。插件自身的 `SendMessageW` 无超时,
@@ -697,6 +722,10 @@ pub fn preflight(app_id: &str, log_stem: &str) {
     /// 因为"还在等"就把对方杀了。
     const STARTUP_PHASE_WAIT_MAX_MS: u64 = 10_000;
     const STARTUP_PHASE_POLL_STEP_MS: u64 = 200;
+    /// 2027-01-02:判定「可见实例已挂死」后，复采确认前的等待(毫秒)。
+    /// 给健康但暂时繁忙的实例(启动建 WebView2 / 高负载)一个自我恢复的窗口，
+    /// 两次采样都挂死才清理重启。
+    const HUNG_RECLAIM_RECHECK_MS: u64 = 1_200;
 
     fn encode_wide(s: &str) -> Vec<u16> {
         std::ffi::OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
@@ -861,6 +890,44 @@ pub fn preflight(app_id: &str, log_stem: &str) {
                     sample.has_visible_window,
                     is_in_startup_phase(&sample),
                 );
+            }
+
+            // 2027-01-02(卡死自愈重启):已有实例「看得见但已挂死」时，旧语义给
+            // HandoffToExisting——移交消息没人接，本进程 exit，用户双击/深链/自启
+            // 全部石沉大海。这里把它改判为清理重启:隔 HUNG_RECLAIM_RECHECK_MS 复采
+            // 一次确认仍挂死(排除健康实例短暂繁忙被误杀)，才置 KillStaleThenContinue。
+            if matches!(action, PreflightAction::HandoffToExisting)
+                && should_reclaim_hung_visible(
+                    sample.found,
+                    sample.responsive,
+                    sample.has_visible_window,
+                    sample.visible_hung,
+                    matches!(sample.other, OtherInstances::PresentWithCleanableTarget),
+                )
+            {
+                close_opened_handles(&sample.cleanable);
+                std::thread::sleep(std::time::Duration::from_millis(HUNG_RECLAIM_RECHECK_MS));
+                sample = sample_other(&class_name, &window_name);
+                apply_to_reading(&mut reading, &sample);
+                if should_reclaim_hung_visible(
+                    sample.found,
+                    sample.responsive,
+                    sample.has_visible_window,
+                    sample.visible_hung,
+                    matches!(sample.other, OtherInstances::PresentWithCleanableTarget),
+                ) {
+                    action = PreflightAction::KillStaleThenContinue;
+                } else {
+                    // 复采发现对方恢复应答/窗口不再挂起 ⇒ 不杀，按常识原样重判一次。
+                    action = decide(
+                        true,
+                        sample.found,
+                        sample.responsive,
+                        sample.other,
+                        sample.has_visible_window,
+                        is_in_startup_phase(&sample),
+                    );
+                }
             }
 
             if !matches!(action, PreflightAction::KillStaleThenContinue) {
@@ -1039,6 +1106,8 @@ pub fn preflight(app_id: &str, log_stem: &str) {
         responsive: bool,
         other: OtherInstances,
         has_visible_window: bool,
+        /// 可见顶层窗里至少有一枚被系统判为无响应(IsHungAppWindow)；给「卡死自愈重启」当独立证据。
+        visible_hung: bool,
         cleanable: Vec<(DWORD, HANDLE)>,
     }
 
@@ -1079,6 +1148,7 @@ pub fn preflight(app_id: &str, log_stem: &str) {
         let own_exe = std::env::current_exe().unwrap_or_default();
         let (candidates, cleanable) = collect_other_instances(GetCurrentProcessId(), &own_exe);
         let has_visible_window = other_instance_has_visible_window(&candidates);
+        let visible_hung = other_instance_has_hung_visible_window(&candidates);
         let other = if candidates.is_empty() {
             OtherInstances::NoneSeen
         } else if cleanable.is_empty() {
@@ -1086,7 +1156,7 @@ pub fn preflight(app_id: &str, log_stem: &str) {
         } else {
             OtherInstances::PresentWithCleanableTarget
         };
-        Sample { found, responsive, other, has_visible_window, cleanable }
+        Sample { found, responsive, other, has_visible_window, visible_hung, cleanable }
     }
 
     /// 把这一轮采到的事实抄进取数槽(两个采样点共用一份抄法,不各写四行)。
@@ -1294,6 +1364,42 @@ pub fn preflight(app_id: &str, log_stem: &str) {
         };
         // 返回值不判:枚举失败(0)时 scan.found 保持 false,即"没证据说有可见窗口",
         // 与判不到时保守放行同一条方向。
+        let _ = EnumWindows(Some(on_window), &mut scan as *mut Scan<'_> as LPARAM);
+        scan.found
+    }
+
+    /// 2027-01-02(卡死自愈重启):候选进程的可见顶层窗里是否至少有一枚被系统判为
+    /// 「无响应」(`IsHungAppWindow`,Windows 自己 5 秒无消息泵的判据)。
+    /// 与 `other_instance_has_visible_window` 同形同尺:只认候选 pid 自己的可见顶层窗,
+    /// 最小化窗也算(用户随时会点回来);枚举失败/无证据一律 false(保守不动手)。
+    unsafe fn other_instance_has_hung_visible_window(pids: &[DWORD]) -> bool {
+        if pids.is_empty() {
+            return false;
+        }
+        struct Scan<'a> {
+            pids: &'a [DWORD],
+            own_pid: DWORD,
+            found: bool,
+        }
+        unsafe extern "system" fn on_window(hwnd: HWND, lparam: LPARAM) -> BOOL {
+            let scan = &mut *(lparam as *mut Scan<'_>);
+            let mut pid: DWORD = 0;
+            if GetWindowThreadProcessId(hwnd, &mut pid) != 0
+                && pid != scan.own_pid
+                && scan.pids.contains(&pid)
+                && IsWindowVisible(hwnd) != FALSE
+                && IsHungAppWindow(hwnd) != FALSE
+            {
+                scan.found = true;
+                return FALSE;
+            }
+            TRUE
+        }
+        let mut scan = Scan {
+            pids,
+            own_pid: GetCurrentProcessId(),
+            found: false,
+        };
         let _ = EnumWindows(Some(on_window), &mut scan as *mut Scan<'_> as LPARAM);
         scan.found
     }
@@ -1679,5 +1785,27 @@ mod tests {
             !line.contains(":\\") && !line.contains('/') && !line.contains("=Some(\""),
             "落账行混进路径或自由文本,日志面就变成凭据泄漏面:{line}"
         );
+    }
+
+    // ── 2027-01-02 卡死自愈重启:should_reclaim_hung_visible 的成对用例 ──
+
+    #[test]
+    fn 可见挂死实例三条证据齐全才允许清理重启() {
+        // 生产实况: siw_found=true / siw_responsive=false / 可见窗挂起 / 同路径可清理。
+        assert!(should_reclaim_hung_visible(true, false, true, true, true));
+    }
+
+    #[test]
+    fn 缺任一证据都不清理可见实例() {
+        // siw 都没找到(没探到状态)—— 不猜，按原语义。
+        assert!(!should_reclaim_hung_visible(false, false, true, true, true));
+        // siw 还应答(健康或只是短暂繁忙)—— 绝不杀。
+        assert!(!should_reclaim_hung_visible(true, true, true, true, true));
+        // 没有可见窗(真僵尸那一路由 decide 原语义处理)。
+        assert!(!should_reclaim_hung_visible(true, false, false, true, true));
+        // 窗口没被系统判「无响应」(只是 2s 探针没等到)—— 不杀。
+        assert!(!should_reclaim_hung_visible(true, false, true, false, true));
+        // 跨路径/无可清理对象不在这里杀(第 5b 条)。
+        assert!(!should_reclaim_hung_visible(true, false, true, true, false));
     }
 }
