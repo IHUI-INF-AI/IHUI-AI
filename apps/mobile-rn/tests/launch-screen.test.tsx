@@ -61,6 +61,14 @@ describe('LaunchScreen(品牌启动屏)', () => {
     expect(getByText('AI超级应用')).toBeTruthy()
   })
 
+  it('字标与全部启动屏文字统一用 HarmonyOS Sans SC,光学校正按该字体墨迹计算', () => {
+    const source = readFileSync(join(ROOT, 'src/components/LaunchScreen.tsx'), 'utf8')
+    expect(source).not.toMatch(/Songti SC|Times New Roman|Platform\.select\(/)
+    expect(source.match(/fontFamily: RN_FONT_FAMILIES\.sans/g)?.length ?? 0).toBeGreaterThanOrEqual(5)
+    expect(source).toContain('Math.round(wordmarkSize * 1.26)')
+    expect(source).toContain('Math.round(wordmarkSize * 0.13)')
+  })
+
   it('暗档:画布换成与原生开屏、登录页同值的页底深灰', () => {
     env.dark = true
     const { container, getByText } = render(<LaunchScreen locale="zh" />)

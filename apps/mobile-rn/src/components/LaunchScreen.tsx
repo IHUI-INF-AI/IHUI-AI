@@ -9,7 +9,7 @@
  * 这一版做减法到只剩三件事:
  *
  *   - 一枚不大的品牌飘带 + 飘带里的「IHUI INF」字标,矢量直绘首帧可见
- *   - 一行「智汇 AI」:中文用宋体,AI 用衬线体,并按汉字墨迹高度做光学放大
+ *   - 一行「智汇 AI」:统一用 HarmonyOS Sans SC,并按汉字与拉丁大写墨迹高度做光学放大
  *   - 一句小字主张 + 底部品牌脚注
  *
  * 英文环境自动切到全英文文案(IHUI / AI / One entry. Every agent.),
@@ -110,16 +110,17 @@ export function LaunchScreen({
 
   const markSize = Math.min(124, Math.max(96, Math.round(viewportWidth * 0.28)))
   const wordmarkSize = Math.min(52, Math.max(40, Math.round(viewportWidth * 0.125)))
-  // 汉字墨迹约占 0.88em,拉丁大写衬线只有约 0.66em;中文版里的 AI 要放大到
-  // 1.28 倍才和左边「智汇」的视觉高度齐平。英文版 IHUI 和 AI 同为拉丁大写,
+  // HarmonyOS Sans SC 汉字墨迹高约 0.92em,拉丁大写约 0.73em;中文版里的 AI 要放大到
+  // 1.26 倍才和左边「智汇」的视觉高度齐平。英文版 IHUI 和 AI 同为拉丁大写,
   // 保持同一字号即可,不再盲目放大整组。
-  const opticalAiSize = Math.round(wordmarkSize * 1.28)
+  const opticalAiSize = Math.round(wordmarkSize * 1.26)
   const primarySize = wordmarkSize
   const aiSize = isZh ? opticalAiSize : wordmarkSize
   const primaryLineHeight = Math.round(primarySize * 1.12)
   const aiLineHeight = Math.round(aiSize * 1.12)
-  // 宋体汉字的墨迹基线比同字号拉丁衬线低约 0.22em,只放大不够,AI 还要下移对齐。
-  const aiOffsetY = isZh ? Math.round(wordmarkSize * 0.22) : 0
+  // HarmonyOS Sans SC 按基线/行盒底部对齐后,AI 字标墨迹中心仍比汉字高约 0.13em,
+  // 下移这个值即可让两段字标墨迹中心齐平(旧宋体时代的 0.22em 已不适用)。
+  const aiOffsetY = isZh ? Math.round(wordmarkSize * 0.13) : 0
   const taglineSize = Math.min(14, Math.max(11, Math.round(viewportWidth * 0.032)))
   const sparkSize = Math.max(4, Math.round(aiSize * 0.09))
   const blockLift = Math.round(viewportHeight * (compact ? 0.03 : 0.055))
