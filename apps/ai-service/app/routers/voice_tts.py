@@ -77,7 +77,7 @@ class TTSRequest(BaseModel):
     text: str = Field(..., description="要合成的文本(≤2000 字符)")
     voice: str = Field(default=DEFAULT_VOICE, description="声音(白名单内)")
     rate: str = Field(default="+0%", description="语速,如 +10% / -20%")
-    engine: str = Field(default="edge", description="TTS 引擎(仅 edge)")
+    engine: str = Field(default="auto", description="TTS 引擎:auto(中文女声优先本地 piper) / edge / piper")
 
 
 class TTSStreamRequest(BaseModel):
@@ -100,9 +100,9 @@ async def synthesize_tts(
     req: TTSRequest,
     _user_id: str = Depends(require_request_user_id),
 ) -> Response:
-    """免费 TTS 合成(edge-tts,零 key)。返回 audio/mpeg 音频流。"""
-    if req.engine != "edge":
-        raise HTTPException(status_code=400, detail="当前仅支持 edge 引擎")
+    """免费 TTS 合成(零 key)。返回 audio/wav(本地 piper)或 audio/mpeg(edge-tts)音频流。"""
+    if req.engine not in ("auto", "edge", "piper"):
+        raise HTTPException(status_code=400, detail="engine 仅支持 auto / edge / piper")
     text = req.text.strip()
     if not text:
         raise HTTPException(status_code=400, detail="text 不能为空")
@@ -114,6 +114,28 @@ async def synthesize_tts(
     rate = req.rate if req.rate.startswith(("+", "-")) and req.rate.endswith("%") else "+0%"
     if req.voice not in VOICE_WHITELIST:
         raise HTTPException(status_code=400, detail=f"voice 不在白名单: {req.voice}")
+    # 2027-01-02:默认晓晓女声优先走本地 piper(完全离线、~40ms 首块、WAV 可被本地
+    # ASR 直接解码),piper 不可用或合成空音频时再回落 edge-tts;显式 engine=edge
+    # 保持原样,engine=piper 时不回落以免静默换声。
+    prefer_piper = req.engine == "piper" or (
+        req.engine == "auto" and req.voice == "zh-CN-XiaoxiaoNeural"
+    )
+    if prefer_piper:
+        try:
+            from ..core import tts_piper
+
+            if tts_piper.available():
+                wav = await tts_piper.synthesize_wav(text)
+                if wav:
+                    return Response(
+                        content=wav,
+                        media_type="audio/wav",
+                        headers={"X-TTS-Engine": "piper", "X-TTS-Voice": req.voice},
+                    )
+        except Exception as exc:  # noqa: BLE001 - 本地合成失败按策略回落或报错
+            logger.warning("本地 piper TTS 失败: %s", exc)
+        if req.engine == "piper":
+            raise HTTPException(status_code=503, detail="本地 piper 语音合成暂不可用")
     try:
         from ..providers.free_voice_provider import FreeVoiceProvider, VoiceProviderError
 

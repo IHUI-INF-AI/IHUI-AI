@@ -291,7 +291,10 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
     const edgeVoice = edgeVoiceMap[body.voice_id ?? ''] ?? 'zh-CN-XiaoxiaoNeural'
     let freeError = ''
     try {
-      const freeResp = await aiServiceFetch(request, '/api/voice/tts', {
+      // 2027-01-02:免费 TTS 不需要用户身份,统一走系统内部票调用 ai-service。
+      // 之前透传用户 Bearer 时,非 ai-service aud 的令牌会被 /api/voice/tts 判 401,
+      // 用户侧看到"免费语音通道 status=401";传 null 由 aiServiceFetch 注入系统票。
+      const freeResp = await aiServiceFetch(null, '/api/voice/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: body.text, voice: edgeVoice, rate: '+0%' }),
@@ -299,9 +302,16 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       const freeCt = freeResp.headers.get('content-type') ?? ''
       if (freeResp.ok && freeCt.includes('audio')) {
         const buf = Buffer.from(await freeResp.arrayBuffer())
-        reply.header('Content-Type', 'audio/mpeg')
-        reply.header('Content-Disposition', 'attachment; filename="speech.mp3"')
-        reply.header('X-TTS-Engine', 'edge-tts')
+        const isWav = freeCt.includes('wav')
+        reply.header('Content-Type', isWav ? 'audio/wav' : 'audio/mpeg')
+        reply.header(
+          'Content-Disposition',
+          `attachment; filename="speech.${isWav ? 'wav' : 'mp3'}"`,
+        )
+        reply.header(
+          'X-TTS-Engine',
+          freeResp.headers.get('x-tts-engine') || (isWav ? 'piper-local' : 'edge-tts'),
+        )
         reply.send(buf)
         return
       }
