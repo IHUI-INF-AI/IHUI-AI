@@ -2,14 +2,18 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// env-egress-probe.mjs — 出口探测（2026-12-16 补回仓库，旧机同名脚本丢失后的最小重写）
+// env-egress-probe.mjs — 出口探测（2026-12-16 补回仓库；2027-01-02 修复默认探测目标与超时）
 // 用途：确认本机到公网/自家域名的出口是否通、耗时多少，给运维排障与巡检用。
 // 用法：node scripts/env-egress-probe.mjs [url ...]
-//   缺省探测：https://api.ipify.org?format=json（看出口公网 IP）与 https://api.aizhs.top/api/health
+//   缺省探测：https://ipv4.icanhazip.com（看出口公网 IP）与 https://api.aizhs.top/api/health
+//   为什么不探 api.ipify.org：该域名对本机恒 ECONNRESET（见 scripts/check-egress-ip-drift.mjs 同源备注），
+//   旧默认目标必然失败 ⇒ 任务每轮 exit 1 ⇒ 调度体检每天一封「失效」误报。
+//   超时 20 秒：api.aizhs.top 经公网边缘回源实测 7~15 秒，原 8 秒超时会随机判失败。
 // 退出码：全部通 0；任一不通 1；无网络/参数错 2。
 // 兼容计划任务沿用的开关参数(--json 等),只把真正像 URL 的参数当作探测目标
 const urls = process.argv.slice(2).filter((a) => !a.startsWith('--'))
-const targets = urls.length ? urls : ['https://api.ipify.org?format=json', 'https://api.aizhs.top/api/health']
+const targets = urls.length ? urls : ['https://ipv4.icanhazip.com', 'https://api.aizhs.top/api/health']
+const PROBE_TIMEOUT_MS = Math.max(1000, Number(process.env.IHUI_EGRESS_PROBE_TIMEOUT_MS) || 20000)
 
 // 本机 hosts 把 www/api.aizhs.top 指到 127.0.0.1 的本机边缘(自签证书);
 // 与 warm-prod-cache.mjs 同口径:仅当目标解析全为回环地址时,本只读探测才放宽证书校验。
@@ -29,7 +33,7 @@ async function isLoopbackTarget(url) {
 async function probe(url) {
   const started = Date.now()
   const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), 8000)
+  const timer = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS)
   const prevTls = process.env.NODE_TLS_REJECT_UNAUTHORIZED
   let insecure = false
   try {
@@ -51,7 +55,8 @@ async function probe(url) {
 
 let failed = 0
 for (const url of targets) {
-  const r = await probe(url)
+  let r = await probe(url)
+  if (!r.ok) r = await probe(url) // 瞬时抖动重试一次；两轮都不通才计失败，避免单次抖动变成调度失效
   if (!r.ok) failed += 1
   console.log(`${r.ok ? 'OK  ' : 'FAIL'} ${String(r.status).padEnd(3)} ${String(r.ms).padStart(5)}ms  ${r.url}  ${r.body}`)
 }
