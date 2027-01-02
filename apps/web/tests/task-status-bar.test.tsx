@@ -302,6 +302,9 @@ describe('TaskStatusBar - 展开与无障碍', () => {
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expect(toggle.getAttribute('aria-label')).toBe('收起任务明细')
+    // 展开后最后一个图标(右侧箭头)带 rotate-90(向下);不能拿行首状态图标充当箭头
+    const icons = toggle.querySelectorAll('svg')
+    expect(icons[icons.length - 1]?.getAttribute('class') ?? '').toContain('rotate-90')
     // 明细列表按步骤顺序渲染(标题区可能重复展示待执行步骤,故只断言步骤行集合)
     const rows = Array.from(bar().querySelectorAll('[data-testid^="task-status-bar-step-"]'))
     expect(rows).toHaveLength(2)
