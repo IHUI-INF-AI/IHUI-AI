@@ -49,4 +49,3 @@
     - 验收标准：P1~P6 各自验收全部通过且无功能回退；所有单测/类型/lint/守门通过；弱网指标达标（重连 P95≤5 秒、无假在线、自动画质无振荡、大文件取消/校验/续传可用）；真实截图与真机证据齐全；灰度开关与回滚步骤实测可执行；`origin/main` 与 `github/main` 同 SHA；交付回复含关键指标、验证证据、已知限制与后续建议，不得把未执行的真机/小程序编译项写成通过。
 ## 产物统一改造(2026-12-26 计划；本轮只登记，待李总发话后开发)
 
-- [ ] O51 [deploy-feedback] [deploy_outcome/alert_firing] build-fail /deploy/build-fail 部署异常 ⇒ 排查链路并修复（登记@2027-01-02/deploy-feedback;来源:deploy_outcome;证据:dims=web action=build-fail 窗口=1440min count=1 first=2027-01-02T04:14:38.049Z last=2027-01-02T04:14:38.049Z route=/deploy/build-fail cause="构建失败,未切流,保持当前在线版本:web TypeScript 类型检查失败(tsc exit=1),本轮不交换构建"）
