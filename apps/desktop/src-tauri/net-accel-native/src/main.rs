@@ -9,6 +9,7 @@ use rustls::pki_types::{
 };
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
@@ -168,8 +169,7 @@ struct Entry {
     play: u64,
     ctype: String,
     last: f64,
-    last_client: f64,
-    clients: u32,
+    clients: Arc<AtomicUsize>,
     dead: bool,
 }
 
@@ -188,8 +188,7 @@ impl Entry {
             play: 0,
             ctype: "video/mp4".into(),
             last: now,
-            last_client: now,
-            clients: 0,
+            clients: Arc::new(AtomicUsize::new(0)),
             dead: false,
         }
     }
@@ -224,10 +223,11 @@ fn build_proxy_client(port: u16) -> Option<Client> {
     Client::builder()
         .proxy(proxy)
         .redirect(reqwest::redirect::Policy::none())
+        .http1_only()
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(22))
         .pool_max_idle_per_host(4)
-        .pool_idle_timeout(Duration::from_secs(8))
+        .pool_idle_timeout(Duration::from_secs(3))
         .build()
         .ok()
 }
@@ -413,7 +413,7 @@ fn next_task(st: &mut State) -> Option<(String, u64)> {
     let mut best: Option<((u64, u64, u64), String, u64)> = None;
     let mut hedge: Option<((u64, u64, u64), String, u64)> = None;
     for (url, e) in st.entries.iter() {
-        if e.dead || e.clients == 0 {
+        if e.dead || e.clients.load(Ordering::Relaxed) == 0 {
             continue;
         }
         let pb = e.play / BLOCK;
@@ -483,7 +483,11 @@ async fn do_fetch(
     start: u64,
     end: u64,
     part: &Path,
+    live: &AtomicUsize,
 ) -> Result<FetchOutcome, FetchErr> {
+    if live.load(Ordering::Relaxed) == 0 {
+        return Err(FetchErr::Other("client gone".into()));
+    }
     let mut res = client
         .get(url)
         .header("Range", format!("bytes={start}-{end}"))
@@ -518,21 +522,23 @@ async fn do_fetch(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("")
         .to_string();
-    if let Some(parent) = part.parent() {
-        tokio::fs::create_dir_all(parent)
-            .await
-            .map_err(|e| FetchErr::Other(format!("mkdir: {e}")))?;
-    }
-    let mut f = tokio::fs::File::create(part)
-        .await
-        .map_err(|e| FetchErr::Other(format!("create: {e}")))?;
+    let _ = std::fs::create_dir_all(part.parent().unwrap_or_else(|| Path::new(".")));
+    let mut f = match std::fs::File::create(part) {
+        Ok(f) => f,
+        Err(e) => return Err(FetchErr::Other(format!("create: {e}"))),
+    };
     let mut written: u64 = 0;
     loop {
+        if live.load(Ordering::Relaxed) == 0 {
+            drop(f);
+            let _ = std::fs::remove_file(part);
+            return Err(FetchErr::Other("client gone".into()));
+        }
         match res.chunk().await {
             Ok(Some(chunk)) => {
                 if !chunk.is_empty() {
+                    use std::io::Write as _;
                     f.write_all(&chunk)
-                        .await
                         .map_err(|e| FetchErr::Other(format!("write: {e}")))?;
                     written += chunk.len() as u64;
                 }
@@ -544,7 +550,7 @@ async fn do_fetch(
             Err(e) => return Err(FetchErr::Other(format!("chunk: {e}"))),
         }
     }
-    let _ = f.flush().await;
+    let _ = std::io::Write::flush(&mut f);
     drop(f);
     if written == 0 {
         return Err(FetchErr::Other("empty body".into()));
@@ -583,7 +589,7 @@ async fn process_task(
             let live = st
                 .entries
                 .get(&url)
-                .map(|e| !e.dead && e.clients > 0)
+                .map(|e| !e.dead && e.clients.load(Ordering::Relaxed) > 0)
                 .unwrap_or(false);
             if !live {
                 if let Some(e) = st.entries.get_mut(&url) {
@@ -654,19 +660,21 @@ async fn process_task(
                 None => start + BLOCK - 1,
             };
             let entry_id = e.id;
+            let live_counter = e.clients.clone();
             let Some(client) = get_client(&mut st, port) else {
                 port_release(&mut st, port, false, false);
                 last_err = "client build failed".into();
                 continue;
             };
-            (req_url, start, end, entry_id, client)
+            (req_url, start, end, entry_id, client, live_counter)
         };
-        let (req_url, start, end, entry_id, client) = prep;
+        let (req_url, start, end, entry_id, client, live_counter) = prep;
         let dir = entry_dir(&data, entry_id);
         let bin = dir.join(format!("{idx}.bin"));
         let part = dir.join(format!("{idx}.bin.part-{lid}-{attempt}-{}", std::process::id()));
-        if let Ok(()) = tokio::fs::create_dir_all(&dir).await {
-            match do_fetch(&client, &req_url, start, end, &part).await {
+        let mk = std::fs::create_dir_all(&dir);
+        if mk.is_ok() {
+            match do_fetch(&client, &req_url, start, end, &part, &live_counter).await {
                 Ok(FetchOutcome::Redirect(loc)) => {
                     let abs = resolve_redirect(&req_url, &loc);
                     let mut st = state.lock().await;
@@ -866,19 +874,11 @@ fn parse_range(hdrs: &HashMap<String, String>, req_path: &str, total: u64) -> (u
 }
 
 struct ClientGuard {
-    state: Arc<Mutex<State>>,
-    key: String,
+    live: Arc<AtomicUsize>,
 }
 impl Drop for ClientGuard {
     fn drop(&mut self) {
-        let st = self.state.clone();
-        let k = self.key.clone();
-        let _ = tokio::spawn(async move {
-            let mut g = st.lock().await;
-            if let Some(e) = g.entries.get_mut(&k) {
-                e.clients = e.clients.saturating_sub(1);
-            }
-        });
+        self.live.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
@@ -910,6 +910,7 @@ async fn serve_video(
         }
         return r;
     }
+    let live_counter;
     {
         let mut st = state.lock().await;
         if !st.entries.contains_key(&url) {
@@ -921,13 +922,11 @@ async fn serve_video(
         let Some(e) = st.entries.get_mut(&url) else {
             return false;
         };
-        e.clients += 1;
+        e.clients.fetch_add(1, Ordering::SeqCst);
         e.last = now_sec();
+        live_counter = e.clients.clone();
     }
-    let _guard = ClientGuard {
-        state: state.clone(),
-        key: url.clone(),
-    };
+    let _guard = ClientGuard { live: live_counter };
     let wait_deadline = Instant::now() + Duration::from_secs(25);
     let total_opt = loop {
         let (total, dead) = {
@@ -1324,7 +1323,7 @@ fn parse_u16_arg(args: &HashMap<String, String>, key: &str, def: u16) -> u16 {
 
 async fn idle_loop(state: Arc<Mutex<State>>, data: PathBuf) {
     loop {
-        tokio::time::sleep(Duration::from_secs(5)).await;
+        tokio::time::sleep(Duration::from_secs(2)).await;
         let mut drop_dirs: Vec<PathBuf> = Vec::new();
         let mut cleared = false;
         {
@@ -1333,7 +1332,9 @@ async fn idle_loop(state: Arc<Mutex<State>>, data: PathBuf) {
             let keys: Vec<String> = st
                 .entries
                 .iter()
-                .filter(|(_, e)| e.clients == 0 && now - e.last_client.max(e.last) > 15.0)
+                .filter(|(_, e)| {
+                    e.clients.load(Ordering::Relaxed) == 0 && now - e.last > 15.0
+                })
                 .map(|(k, _)| k.clone())
                 .collect();
             for k in keys {
@@ -1344,7 +1345,7 @@ async fn idle_loop(state: Arc<Mutex<State>>, data: PathBuf) {
             let live = st
                 .entries
                 .values()
-                .any(|e| e.clients > 0)
+                .any(|e| e.clients.load(Ordering::Relaxed) > 0)
                 || st.passthrough_active > 0;
             if live {
                 let _ = std::fs::remove_file(data.join(".accel-idle"));
@@ -1367,8 +1368,19 @@ async fn idle_loop(state: Arc<Mutex<State>>, data: PathBuf) {
     }
 }
 
-#[tokio::main(flavor = "multi_thread", worker_threads = 2)]
-async fn main() {
+fn main() {
+    // 限制工作线程栈、阻塞线程池规模：避免 120 路并发文件操作按需拉起大量阻塞线程吃内存
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .thread_stack_size(1024 * 1024)
+        .max_blocking_threads(8)
+        .enable_all()
+        .build()
+        .expect("runtime");
+    rt.block_on(run_main());
+}
+
+async fn run_main() {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let mut args: HashMap<String, String> = HashMap::new();
     let argv: Vec<String> = std::env::args().skip(1).collect();
