@@ -348,14 +348,18 @@ const TerminalItem = React.memo(function TerminalItem({ term }: { term: Terminal
           {hiddenChars > 0 && (
             <div className="flex items-center gap-1.5">
               {hasMoreLocalOutput && (
-                <TapTarget
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="auto"
+                  padX="1"
+                  padY="hairline-calc"
                   onClick={() => setShowAllOutput(true)}
-                  className="rounded-md px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-label text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+                  className="hover:text-current text-inherit gap-0 justify-start whitespace-normal font-normal text-label text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                   data-testid={`terminal-show-more-${term.id}`}
                 >
                   {tStatus('showMore')}
-                </TapTarget>
+                </Button>
               )}
               <StreamTag tone="neutral" testId={`terminal-truncated-${term.id}`}>
                 {t('terminal.truncated', { total: sourceTotal })}
