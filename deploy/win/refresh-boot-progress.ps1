@@ -55,7 +55,7 @@ $api = $apiRunning -and (Test-Http "http://127.0.0.1:$apiPort/health")
 $apiRouter = Test-Http 'http://127.0.0.1:8802/api/health'
 $webRouter = Test-Http 'http://127.0.0.1:8801/'
 $ai = Test-Tcp 8803
-$tunnel = Test-Http 'https://aizhs.top/api/health'
+$tunnel = Test-Http 'https://www.aizhs.top/api/health'
 $loopRunning = (Get-Service -Name IHUI-DEPLOYLOOP -ErrorAction SilentlyContinue).Status -eq 'Running'
 
 $checks = @(
