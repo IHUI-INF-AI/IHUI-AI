@@ -367,6 +367,18 @@ export function classifyGateSpawn({ stdout = '', stderr = '', status = null, cod
   const rc = Number.isFinite(status) ? status : null
   const hasJson = /^\s*\{[\s\S]*\}\s*$/.test(text)
   if (hasJson && (rc === null || rc <= 1)) return { ok: true, json: text, gateRc: rc }
+  // 2027-01-02 修:门 153 在"全部服务均未判定(unattested)"时按自身契约返回 rc=2,但 stdout 仍是
+  // 完整 JSON 报告(fatal:null + services[])。此前只认 rc<=1 ⇒ 服务自愈层永久罢职,连门已裁定
+  // expected-stopped 的停用壳服务都读不到;这里只接"完整报告 + 非异常 fatal",脚本自身异常仍拒绝。
+  if (hasJson && rc === 2) {
+    try {
+      const parsed = JSON.parse(text)
+      if (parsed && parsed.fatal === null && Array.isArray(parsed.services))
+        return { ok: true, json: text, gateRc: rc }
+    } catch {
+      /* 落回下面的异常档 */
+    }
+  }
   const head = String(stderr || '').split(/\r?\n/)[0].slice(0, 160)
   const why =
     code === 'ENOENT'
@@ -817,6 +829,13 @@ async function selfTest() {
     const noJson = classifyGateSpawn({ stdout: '', status: 1 })
     const labeled = [enoent, killed, gateCrash, noJson].every((x) => x.ok === false && /ENOENT|信号|异常档|无 JSON/.test(x.why))
     return labeled && /ENOENT/.test(enoent.why) && !/异常档/.test(enoent.why) && !/无 JSON/.test(gateCrash.why)
+  })())
+  ok('V10c 门 rc=2 且 stdout 是完整报告(fatal:null + services[]) ⇒ 当未判定结论用,不得永罢自愈', (() => {
+    const r = classifyGateSpawn({
+      stdout: JSON.stringify({ fatal: null, services: [{ name: 'X', level: 'unattested' }], totals: { exitCode: 2 } }),
+      status: 2,
+    })
+    return r.ok === true && r.gateRc === 2 && JSON.parse(r.json).services.length === 1
   })())
   ok('V11 装车锁:成功分支与 catch 分支都必须走 classifyGateSpawn 那一份判据,旧的笼统措辞(把三档并成一档的那句)不得回来', (() => {
     const src = readFileSync(path.join(ROOT, 'scripts', 'heal-unresponsive-services.mjs'), 'utf8')
