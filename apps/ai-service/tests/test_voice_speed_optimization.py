@@ -44,6 +44,16 @@ def test_pre_stt_fast_desktop_ready_requires_done_task_and_complete_text() -> No
 
 
 def test_speed_thresholds_fast_desktop_shorter_than_default() -> None:
-    assert voice_stream._FAST_DESKTOP_COMMIT_SILENCE_MS == 400
+    assert voice_stream.UPLINK_FRAME_MS == 50
+    assert voice_stream.FRAME_BYTES == 1600
+    assert voice_stream._FAST_DESKTOP_COMMIT_SILENCE_MS == 200
     assert voice_stream._AUTO_COMMIT_SILENCE_MS == 600
     assert voice_stream._PRE_STT_SILENCE_MS == 100
+
+
+def test_pcm_frame_ms_counts_actual_bytes_for_new_and_legacy_frames() -> None:
+    """服务端按实际字节计帧时长:50ms 新帧与旧 100ms 帧都准,兼容不重配的旧客户端。"""
+    assert voice_stream._pcm_frame_ms(b"\x00" * 1600) == 50
+    assert voice_stream._pcm_frame_ms(b"\x00" * 3200) == 100
+    assert voice_stream._pcm_frame_ms(b"") == 0
+    assert voice_stream._pcm_frame_ms(b"\x00" * 2048) == 64

@@ -21,6 +21,7 @@ import {
   downsampleTo16k,
   useRealtimeVoice,
   REALTIME_VOICE_FRAME_BYTES,
+  REALTIME_VOICE_FRAME_MS,
   REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY,
   REALTIME_VOICE_MUTED_STORAGE_PREFIX,
   VOICE_WATCH_ACTIVE_INTERVAL_MS,
@@ -260,8 +261,9 @@ describe('floatToPcm16', () => {
     expect(out[4]).toBe(-32768)
   })
 
-  it('一帧 100ms 换算成 3200 字节', () => {
-    expect(REALTIME_VOICE_FRAME_BYTES).toBe(3200)
+  it('一帧 50ms 换算成 1600 字节', () => {
+    expect(REALTIME_VOICE_FRAME_MS).toBe(50)
+    expect(REALTIME_VOICE_FRAME_BYTES).toBe(1600)
   })
 
   it('看屏连续取帧节拍:画面有变化时下一拍立即续拍,静态仍保持慢节拍', () => {
@@ -866,7 +868,8 @@ describe('useRealtimeVoice', () => {
     expect(getUserMedia).toHaveBeenCalledTimes(1)
     act(() => {
       sock.drop()
-      const event = { inputBuffer: { getChannelData: () => new Float32Array(1024).fill(0.25) } }
+      // 2 次回调各 800 样本(50ms@16k):断线期间缓冲 2 帧,重连后按序补发
+      const event = { inputBuffer: { getChannelData: () => new Float32Array(800).fill(0.25) } }
       proc.onaudioprocess?.(event)
       proc.onaudioprocess?.(event)
     })
@@ -877,8 +880,9 @@ describe('useRealtimeVoice', () => {
     const binaryFrames = reconnected.sent.filter(
       (item): item is Uint8Array => item instanceof Uint8Array,
     )
-    expect(binaryFrames).toHaveLength(1)
+    expect(binaryFrames).toHaveLength(2)
     expect(binaryFrames[0]!.byteLength).toBe(REALTIME_VOICE_FRAME_BYTES)
+    expect(binaryFrames[1]!.byteLength).toBe(REALTIME_VOICE_FRAME_BYTES)
     expect(getUserMedia).toHaveBeenCalledTimes(1)
   })
 

@@ -15,13 +15,13 @@
  *
  * 本 hook 只做三件事,不新增播放栈、不动既有朗读链路:
  *   ① 采集:getUserMedia → AudioContext(16000Hz) → ScriptProcessor 取 Float32 →
- *      Int16LE,按 100ms(1600 样本 = 3200 字节)组帧上行。
+ *      Int16LE,按 50ms(800 样本 = 1600 字节)组帧上行。
  *   ② 播放:服务端逐段下发 mp3 → decodeAudioData → 按到达顺序排队播(段间自然衔接,
  *      不重排、不丢段)。
  *   ③ 打断:立即停掉所有在播源并清队,再向服务端发 interrupt —— 先静音再说话,
  *      避免"服务端还在推、客户端已经停了"的那半秒空转。
  *
- * 另外提供一个**不依赖麦克风**的入口 `feedAudioBlob`(上传一段音频按 100ms 实时喂):
+ * 另外提供一个**不依赖麦克风**的入口 `feedAudioBlob`(上传一段音频按 50ms 实时喂):
  * 本机没有可用的录音环境时,用它验证整条链路与首响指标,不假装"已经测过真麦克风"。
  */
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
@@ -79,7 +79,7 @@ interface RealtimeVoiceApi {
   commit: () => void
   /** 语音会话内发一轮文字:跳过转写直接生成并语音回复(与说话共用同一上下文) */
   sendText: (text: string) => boolean
-  /** 无麦克风自测:把一段音频按 100ms 实时喂进去,走完整条链路 */
+  /** 无麦克风自测:把一段音频按 50ms 实时喂进去,走完整条链路 */
   feedAudioBlob: (blob: Blob) => Promise<void>
   /**
    * 显式后台看屏总开关(默认关闭;只有用户主动点开才生效)。
@@ -106,12 +106,16 @@ interface RealtimeVoiceApi {
 const RealtimeVoiceContext = React.createContext<RealtimeVoiceApi | null>(null)
 
 const TARGET_SAMPLE_RATE = 16000
-const FRAME_SAMPLES = 1600 // 100ms @16k
+/** 推荐上行帧长:50ms 粒度让服务端断句/快提交少等约 100~150ms(协议按实际字节兼容旧 100ms 帧) */
+export const REALTIME_VOICE_FRAME_MS = 50
+const FRAME_SAMPLES = (TARGET_SAMPLE_RATE * REALTIME_VOICE_FRAME_MS) / 1000 // 800 @16k
 const FRAME_BYTES = FRAME_SAMPLES * 2
+/** ScriptProcessor 回调粒度:256 样本 = 16ms,避免 1024(64ms)把 50ms 帧卡成 64ms 抖动 */
+const CAPTURE_CALLBACK_SAMPLES = 256
 /** 语音异常断开自动重连退避(毫秒):最多三次,仍失败才交由用户手动重开 */
 export const VOICE_RECONNECT_DELAYS_MS = [500, 1500, 3000] as const
-/** 重连期间最多缓存 10 秒语音帧(100ms/帧),超出丢最旧,防止断网期间内存无限增长 */
-export const VOICE_RECONNECT_AUDIO_MAX_FRAMES = 100
+/** 重连期间最多缓存 10 秒语音帧(50ms/帧),超出丢最旧,防止断网期间内存无限增长 */
+export const VOICE_RECONNECT_AUDIO_MAX_FRAMES = 200
 /** 持续看屏连续取帧节拍:画面有变化时下一拍不设固定等待(立即续拍,节奏由桌面桥取帧耗时决定),静态画面保持 2.5 秒低开销轮询 */
 export const VOICE_WATCH_ACTIVE_INTERVAL_MS = 0
 export const VOICE_WATCH_IDLE_INTERVAL_MS = 2500
@@ -127,11 +131,11 @@ export const VOICE_WATCH_LEASE_HEARTBEAT_MS = 3000
 /**
  * 本地打断阈值(与服务端 `voice_barge_in.py` 的 VOICED_RMS_THRESHOLD 同值)。
  * 为什么前端也要判一遍:服务端判要等音频上行 + 断句窗口,实测端到端 600~800ms;
- * 本地判在 100ms 帧上直接停播,手感从"它愣一下才停"变成"我一开口它就闭嘴"。
+ * 本地判在采集回调上直接停播,手感从"它愣一下才停"变成"我一开口它就闭嘴"。
  */
 const INTERRUPT_RMS = 0.02
-/** 连续几帧高能量才算"真开口"(3 帧 = 300ms),挡掉咳嗽、键盘、回声 */
-const INTERRUPT_FRAMES = 3
+/** 连续高能量累计达到 300ms 才算"真开口",挡掉咳嗽、键盘、回声(按回调真实时长累计,不依赖 buffer 大小) */
+const INTERRUPT_VOICED_MS = 300
 /** 一次打断后的冷却,避免自己话音刚落又被自己的回声再打断一次 */
 const INTERRUPT_COOLDOWN_MS = 900
 
@@ -444,7 +448,7 @@ function useRealtimeVoiceController(
   const volumeRef = React.useRef(0)
   /** 镜像"正在播",给采集回调读(采集回调拿不到最新的 React state 闭包) */
   const speakingRef = React.useRef(false)
-  const loudFramesRef = React.useRef(0)
+  const loudVoicedMsRef = React.useRef(0)
   const lastInterruptAtRef = React.useRef(0)
   const volumeTimerRef = React.useRef<number | null>(null)
   const voiceQuickUnlistenRef = React.useRef<(() => void) | null>(null)
@@ -468,7 +472,7 @@ function useRealtimeVoiceController(
       writeStoredVoiceMutedPreference(next, authOwnerId)
       if (next) {
         volumeRef.current = 0
-        loudFramesRef.current = 0
+        loudVoicedMsRef.current = 0
       }
     },
     [authOwnerId],
@@ -479,7 +483,7 @@ function useRealtimeVoiceController(
     setMuted(stored)
     if (stored) {
       volumeRef.current = 0
-      loudFramesRef.current = 0
+      loudVoicedMsRef.current = 0
     }
   }, [authOwnerId])
   /** 播放侧电平表:它说话时球要跟着自己的声音起伏,不能读麦克风(那时用户是静默的) */
@@ -525,7 +529,7 @@ function useRealtimeVoiceController(
     if (queue.length > VOICE_RECONNECT_AUDIO_MAX_FRAMES) queue.shift()
   }, [])
 
-  /** 把累积样本凑满 100ms 才发一帧(不足留着,不硬拆) */
+  /** 把累积样本凑满 50ms 才发一帧(不足留着,不硬拆) */
   const enqueueSamples = React.useCallback(
     (samples: Int16Array) => {
       pendingRef.current.push(samples)
@@ -619,7 +623,7 @@ function useRealtimeVoiceController(
       setSpeakingText('')
     }
     volumeRef.current = 0
-    loudFramesRef.current = 0
+    loudVoicedMsRef.current = 0
     watchFrameBusyRef.current = false
     watchDisplayCountRef.current = undefined
     watchNextDisplayRef.current = undefined
@@ -1019,29 +1023,30 @@ function useRealtimeVoiceController(
       // 不能假设构造参数生效:手机浏览器常把 16k 静默忽略,按实际采样率降频
       const captureRate = ctx.sampleRate
       const source = ctx.createMediaStreamSource(stream)
-      const proc = ctx.createScriptProcessor(1024, 1, 1)
+      const proc = ctx.createScriptProcessor(CAPTURE_CALLBACK_SAMPLES, 1, 1)
       proc.onaudioprocess = (e: AudioProcessingEvent) => {
         if (stoppedRef.current) return
         if (mutedRef.current) {
           volumeRef.current = 0
-          loudFramesRef.current = 0
+          loudVoicedMsRef.current = 0
           return
         }
         const raw = e.inputBuffer.getChannelData(0)
         const pcm16k = downsampleTo16k(raw, captureRate)
         const rms = frameRms(pcm16k)
         volumeRef.current = rms
-        // 本地打断:它正在说 + 用户真开口 ⇒ 立刻闭嘴,不等服务端那 600~800ms
+        // 本地打断:它正在说 + 用户真开口(累计 ≥300ms)⇒ 立刻闭嘴,不等服务端那 600~800ms
         if (speakingRef.current) {
-          if (rms >= INTERRUPT_RMS) loudFramesRef.current += 1
-          else loudFramesRef.current = 0
+          const callbackMs = (raw.length / Math.max(1, captureRate)) * 1000
+          if (rms >= INTERRUPT_RMS) loudVoicedMsRef.current += callbackMs
+          else loudVoicedMsRef.current = 0
           const now = Date.now()
           if (
-            loudFramesRef.current >= INTERRUPT_FRAMES &&
+            loudVoicedMsRef.current >= INTERRUPT_VOICED_MS &&
             now - lastInterruptAtRef.current > INTERRUPT_COOLDOWN_MS
           ) {
             lastInterruptAtRef.current = now
-            loudFramesRef.current = 0
+            loudVoicedMsRef.current = 0
             // 先本地静音(立即生效),再通知服务端停推(下一跳才生效),顺序不能反
             stopAllAudio()
             speakingRef.current = false
@@ -1049,7 +1054,7 @@ function useRealtimeVoiceController(
             setState('listening')
           }
         } else {
-          loudFramesRef.current = 0
+          loudVoicedMsRef.current = 0
         }
         enqueueSamples(floatToPcm16(pcm16k))
       }
@@ -1226,12 +1231,12 @@ function useRealtimeVoiceController(
       const buf = await blob.arrayBuffer()
       const decoded = await ctx.decodeAudioData(buf)
       const f32 = decoded.getChannelData(0)
-      // 按 100ms 实时节拍喂,模拟真实说话(不能一次灌完:服务端 VAD 依赖帧间隔)
+      // 按 50ms 实时节拍喂,模拟真实说话(不能一次灌完:服务端 VAD 依赖帧间隔)
       for (let i = 0; i < f32.length; i += FRAME_SAMPLES) {
         if (stoppedRef.current) return
         const slice = f32.subarray(i, Math.min(i + FRAME_SAMPLES, f32.length))
         clientRef.current?.sendAudio(new Uint8Array(floatToPcm16(slice).buffer))
-        await new Promise((r) => setTimeout(r, 100))
+        await new Promise((r) => setTimeout(r, REALTIME_VOICE_FRAME_MS))
       }
       clientRef.current?.commit()
     },
