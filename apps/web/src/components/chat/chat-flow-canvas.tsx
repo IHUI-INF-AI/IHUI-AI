@@ -1355,7 +1355,7 @@ export function ChatFlowCanvas({
           aria-label={t('flow.contextMenuAria')}
           data-testid="flow-context-menu"
           data-flow-no-pan
-          className="fixed z-50 w-48 rounded-xl border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+          className="fixed z-50 w-48 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
           style={{ left: contextMenu.x, top: contextMenu.y }}
         >
           <div className="px-2 py-1 text-size-badge text-muted-foreground">
