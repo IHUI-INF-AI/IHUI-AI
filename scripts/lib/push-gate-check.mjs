@@ -580,13 +580,34 @@ class Snapshot {
           pkg.json.exports && typeof pkg.json.exports === 'object' ? pkg.json.exports : null
         if (exp) {
           const key = './' + sub
-          const val = exp[key]
-          if (typeof val === 'string') base = path.posix.join(pkg.dir, val)
-          else if (val && typeof val === 'object') {
-            const t = val.types || val.import || val.default || Object.values(val)[0]
-            if (typeof t === 'string') base = path.posix.join(pkg.dir, t)
-            else return { kind: 'skip' }
-          } else return { kind: 'skip' }
+          let val = exp[key]
+          let star = null
+          if (val === undefined) {
+            // 2027-01-02 立:通配子路径(exports 里 "./utils/*" 这种)此前一律被跳过,
+            // 导致 "@ihui/shared/utils/xlsx-formula-model" 缺导出符号的 TS2459 漏到部署构建才炸。
+            for (const k of Object.keys(exp)) {
+              const i = k.indexOf('*')
+              if (i < 0) continue
+              const pre = k.slice(0, i)
+              const post = k.slice(i + 1)
+              if (key.startsWith(pre) && key.endsWith(post) && key.length >= pre.length + post.length) {
+                val = exp[k]
+                star = key.slice(pre.length, key.length - post.length)
+                break
+              }
+            }
+          }
+          const pick = (v) =>
+            typeof v === 'string'
+              ? v
+              : v && typeof v === 'object'
+                ? v.types || v.import || v.default || Object.values(v)[0]
+                : null
+          const picked = pick(val)
+          if (typeof picked === 'string') {
+            const mapped = star != null ? picked.replace(/\*/g, star) : picked
+            base = path.posix.join(pkg.dir, mapped)
+          }
         } else {
           base = path.posix.join(pkg.dir, 'src', sub)
         }
@@ -595,8 +616,10 @@ class Snapshot {
         base = path.posix.join(pkg.dir, entry)
       }
       const file =
-        this.resolveFile(base) || this.resolveFile(path.posix.join(pkg.dir, 'src', sub || 'index'))
-      return file ? { kind: 'file', path: file } : { kind: 'unresolved', spec, candidates: [] }
+        this.resolveFile(base) ||
+        (sub ? this.resolveFile(path.posix.join(pkg.dir, 'src', sub)) : null) ||
+        this.resolveFile(path.posix.join(pkg.dir, 'src', sub || 'index'))
+      return file ? { kind: 'file', path: file } : { kind: 'unresolved', spec, candidates: [base] }
     }
     return { kind: 'skip' }
   }
@@ -659,6 +682,57 @@ async function typeAwareHasExport(snap, target, name, typeOnly) {
   if (v !== false || !typeOnly || !/\.(js|jsx|mjs|cjs)$/i.test(target)) return v
   const dts = target.replace(/\.(js|jsx|mjs|cjs)$/i, '.d.ts')
   return snap.exists(dts) ? snap.hasExport(dts, name) : v
+}
+
+async function webUnusedImportCheckEnabled(snap) {
+  if (snap._webUnusedEnabled !== undefined) return snap._webUnusedEnabled
+  let enabled = false
+  try {
+    if (snap.exists('apps/web/tsconfig.json')) {
+      const raw = await snap.readNew('apps/web/tsconfig.json')
+      const j = JSON.parse(raw || '{}')
+      enabled = j?.compilerOptions?.noUnusedLocals === true
+    }
+  } catch {
+    enabled = false
+  }
+  snap._webUnusedEnabled = enabled
+  return enabled
+}
+
+// 2027-01-02 立:部署构建的 apps/web tsc 开着 noUnusedLocals,但推送门不跑 tsc,
+// 「refactor 删了使用处、忘了删 import」(TS6133 未使用导入)会漏到部署才炸。
+// 这里对 apps/web 被改动的 TS/TSX(排除 tsc 自己排除的 e2e/tests/scripts/stories)做零误报近似:
+// 导入绑定名在去掉该 import 声明后的全文里一次都不出现 ⇒ tsc 必报 TS6133,直接拦。
+function checkWebUnusedImports(sf, p, errors) {
+  const text = String(sf.text || '')
+  if (!text || /@ts-nocheck/.test(text)) return
+  for (const st of sf.statements) {
+    if (!TS.isImportDeclaration(st)) continue
+    const clause = st.importClause
+    if (!clause) continue
+    const bindings = []
+    if (clause.name) bindings.push({ name: clause.name.text, node: clause.name })
+    const nb = clause.namedBindings
+    if (nb && TS.isNamedImports(nb)) {
+      for (const el of nb.elements) bindings.push({ name: el.name.text, node: el })
+    } else if (nb && TS.isNamespaceImport(nb)) {
+      bindings.push({ name: nb.name.text, node: nb.name })
+    }
+    if (!bindings.length) continue
+    const start = st.getStart(sf)
+    const end = st.getEnd()
+    const outside = text.slice(0, start) + ' '.repeat(Math.max(1, end - start)) + text.slice(end)
+    for (const b of bindings) {
+      const esc = b.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const re = new RegExp(`(^|[^A-Za-z0-9_$])${esc}(?![A-Za-z0-9_$])`)
+      if (!re.test(outside)) {
+        errors.push(
+          `${p}:${lineOf(sf, b.node)} 导入了 “${b.name}” 但文件其余位置从未使用（TS6133 未使用导入，部署 Web 类型检查会判红：删除未使用的导入或恢复使用）`,
+        )
+      }
+    }
+  }
 }
 
 async function checkFileImports(snap, p, errors) {
@@ -737,6 +811,14 @@ async function checkFileImports(snap, p, errors) {
         }
       }
     }
+  }
+  if (
+    /^apps\/web\/.*\.(ts|tsx)$/.test(p) &&
+    !p.endsWith('.d.ts') &&
+    !/^apps\/web\/(e2e|tests|scripts|\.storybook|src\/stories|\.static-excluded|\.next[^/]*|__nextstale-[^/]*)\//.test(p) &&
+    (await webUnusedImportCheckEnabled(snap))
+  ) {
+    checkWebUnusedImports(sf, p, errors)
   }
 }
 

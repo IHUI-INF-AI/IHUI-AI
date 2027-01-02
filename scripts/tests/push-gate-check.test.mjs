@@ -1329,3 +1329,88 @@ test('i18n 删键台账过期：until 早于提交日期 → 不再作为豁免�
     await cleanup(repo.dir)
   }
 })
+
+test('@ihui 通配子路径缺导出符号(TS2459) → 接收端拦截;导出存在 → 放行', async () => {
+  const repo = makeRepo()
+  try {
+    const base = commitFiles(
+      repo,
+      {
+        'packages/shared/package.json': JSON.stringify({
+          name: '@ihui/shared',
+          exports: {
+            './utils/*': {
+              types: './src/utils/*.ts',
+              import: './src/utils/*.ts',
+              default: './src/utils/*.ts',
+            },
+          },
+        }),
+        'packages/shared/src/utils/m.ts': 'export type A = string\nexport const a = 1\n',
+        'apps/web/src/x.ts': 'export const x = 1\n',
+      },
+      'base',
+    )
+    const bad = commitFiles(
+      repo,
+      {
+        'apps/web/src/x.ts':
+          "import type { A, Missing } from '@ihui/shared/utils/m'\n" +
+          'export const v: A | null = null\n' +
+          'export const m: Missing | null = null\n',
+      },
+      'import missing symbol from wildcard subpath',
+    )
+    const rBad = await checkPush({ cwd: repo.dir, oldrev: base, newrev: bad, ref: 'refs/heads/main' })
+    assert.equal(rBad.ok, false, rBad.errors.join('\n'))
+    assert.match(rBad.errors.join('\n'), /Missing/)
+    assert.match(rBad.errors.join('\n'), /xlsx|x\.ts/)
+    const good = commitFiles(
+      repo,
+      {
+        'apps/web/src/x.ts':
+          "import type { A } from '@ihui/shared/utils/m'\nexport const v: A | null = null\n",
+      },
+      'use real export',
+    )
+    const rGood = await checkPush({ cwd: repo.dir, oldrev: bad, newrev: good, ref: 'refs/heads/main' })
+    assert.equal(rGood.ok, true, rGood.errors.join('\n'))
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
+
+test('apps/web 未使用导入(TS6133 noUnusedLocals) → 接收端拦截;删除未用导入 → 放行', async () => {
+  const repo = makeRepo()
+  try {
+    const base = commitFiles(
+      repo,
+      {
+        'apps/web/tsconfig.json': JSON.stringify({ compilerOptions: { noUnusedLocals: true } }),
+        'apps/web/src/tap.ts': 'export function Tap() {\n  return 1\n}\n',
+        'apps/web/src/a.ts': "import { Tap } from './tap'\nexport const v = Tap()\n",
+      },
+      'base',
+    )
+    const bad = commitFiles(
+      repo,
+      {
+        'apps/web/src/a.ts': "import { Tap } from './tap'\nexport const v = 1\n",
+      },
+      'drop usage but keep unused import',
+    )
+    const rBad = await checkPush({ cwd: repo.dir, oldrev: base, newrev: bad, ref: 'refs/heads/main' })
+    assert.equal(rBad.ok, false, rBad.errors.join('\n'))
+    assert.match(rBad.errors.join('\n'), /Tap/)
+    assert.match(rBad.errors.join('\n'), /TS6133/)
+    const good = commitFiles(
+      repo,
+      { 'apps/web/src/a.ts': 'export const v = 1\n' },
+      'remove unused import',
+    )
+    const rGood = await checkPush({ cwd: repo.dir, oldrev: bad, newrev: good, ref: 'refs/heads/main' })
+    assert.equal(rGood.ok, true, rGood.errors.join('\n'))
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
