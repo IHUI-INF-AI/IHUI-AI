@@ -19,6 +19,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import https from 'node:https'
+import crypto from 'node:crypto'
 import http from 'node:http'
 import { promisify } from 'node:util'
 import { readAppVersion, versionToCode } from './app-version-code.mjs'
@@ -806,7 +807,9 @@ async function collect360(sessions) {
 
 function parseWechatState(html) {
   const parseBasic = (key) => {
-    const m = html.match(new RegExp(`"${key}":\\{"basic_info":(\\{[^{}]*\\})`))
+    const m =
+      html.match(new RegExp(`"${key}":\\s*\\{\\s*"basic_info":\\s*(\\{[^{}]*\\})`)) ||
+      html.match(new RegExp(`\\{"basic_info":(\\{[^{}]*\\}),"qr_path":"[^"]*"\\}\\s*,\\s*"${key}"`))
     if (!m) return null
     try {
       return JSON.parse(m[1])
@@ -921,12 +924,13 @@ async function collectWechatMiniapp(sessions) {
   let token = ''
   const tmpCookies = join(TMP_STATUS_DIR, 'wechat-miniapp-cookies.json')
   const tmpToken = join(TMP_STATUS_DIR, 'wechat-miniapp-token.txt')
+  const sessionCookies = sessions?.['wechat-mp']?.cookies || []
   try {
     if (existsSync(tmpCookies)) cookies = JSON.parse(readFileSync(tmpCookies, 'utf8'))
   } catch {
     cookies = []
   }
-  if (!cookies.length) cookies = sessions?.['wechat-mp']?.cookies || []
+  if (sessionCookies.length) cookies = sessionCookies
   try {
     if (existsSync(tmpToken)) token = readFileSync(tmpToken, 'utf8').trim()
   } catch {
@@ -935,8 +939,12 @@ async function collectWechatMiniapp(sessions) {
   if (!cookies.length) return unjudged(base, '微信小程序网页会话不存在，无法读取审核状态')
   try {
     let result = null
-    if (token) result = await fetchWechatAudit(cookies, token)
-    if (!token || result?.expired) {
+    let parsed = { experience: null, online: null }
+    if (token) {
+      result = await fetchWechatAudit(cookies, token)
+      if (!result.expired) parsed = parseWechatState(result.html)
+    }
+    if (!token || result?.expired || (!parsed.experience?.version && !parsed.online?.version)) {
       try {
         const refreshed = await refreshWechatSession(cookies)
         if (refreshed.token) {
@@ -944,14 +952,15 @@ async function collectWechatMiniapp(sessions) {
           token = refreshed.token
           persistWechatSession(cookies, token)
           result = await fetchWechatAudit(cookies, token)
+          if (!result.expired) parsed = parseWechatState(result.html)
         }
       } catch {
-        // 刷新失败沿用旧 token 的结果，下面按会话失效返回
+        // 刷新失败沿用旧 token 的结果，下面按会话失效或未解析返回
       }
     }
     if (!result) return unjudged(base, '微信公众平台 token 缺失（会话文件需重新登录刷新）')
     if (result.expired) return unjudged(base, `微信公众平台会话失效（HTTP ${result.r.status}）`)
-    const { experience, online } = parseWechatState(result.html)
+    const { experience, online } = parsed
     const exp = experience || online
     if (!exp?.version) return unjudged(base, '微信审核页未解析到版本信息')
     const version = String(exp.version)
@@ -1288,7 +1297,43 @@ async function collectPublicAi() {
 
 async function collectMigrate() {
   const base = { id: 'migrate', category: 'ios', name: '迁移工具（Docker 镜像）' }
-  return unjudged(base, '内部迁移工具镜像随 v* 版本标签构建到 GHCR，无公开版本回读接口，不猜测是否已发布')
+  const repo = 'ihui-inf-ai/ihui-migrate'
+  try {
+    const tr = await fetchWithRetry(
+      `https://ghcr.io/token?service=ghcr.io&scope=repository:${repo}:pull`,
+      { headers: { accept: 'application/json', 'user-agent': 'ihui-release-board' } },
+      15000,
+    )
+    if (tr.status === 401 || tr.status === 403) {
+      return makeChannel({ ...base, version: null, status: 'blocked', detail: 'GHCR 迁移镜像尚未公开（匿名拉取令牌被拒）' })
+    }
+    if (!tr.ok) return unjudged(base, `GHCR 令牌接口返回 HTTP ${tr.status}`)
+    const tj = await tr.json().catch(() => ({}))
+    const token = String(tj?.token || tj?.access_token || '')
+    if (!token) return unjudged(base, 'GHCR 令牌接口未返回 token')
+    const r = await fetchWithRetry(
+      `https://ghcr.io/v2/${repo}/tags/list`,
+      { headers: { authorization: `Bearer ${token}`, accept: 'application/json', 'user-agent': 'ihui-release-board' } },
+      15000,
+    )
+    if (r.status === 404) {
+      return makeChannel({ ...base, version: null, status: 'blocked', detail: 'GHCR 尚未发布 ihui-migrate 镜像（404）' })
+    }
+    if (!r.ok) return unjudged(base, `GHCR 标签接口返回 HTTP ${r.status}`)
+    const j = await r.json().catch(() => ({}))
+    const tags = Array.isArray(j?.tags) ? j.tags.map(String) : []
+    const versions = tags.filter((t) => /^\d+\.\d+\.\d+$/.test(t)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    const version = versions.length ? versions[versions.length - 1] : (tags.includes('latest') ? 'latest' : null)
+    if (!tags.length) return makeChannel({ ...base, version: null, status: 'blocked', detail: 'GHCR 镜像仓库已建但尚无标签' })
+    return makeChannel({
+      ...base,
+      version: version === 'latest' ? null : version,
+      status: 'online',
+      detail: `GHCR 公开镜像 ghcr.io/${repo} 已有标签 ${tags.slice(-5).join('、')}`,
+    })
+  } catch (e) {
+    return unjudged(base, `GHCR 镜像查询失败：${e instanceof Error ? e.message : String(e)}`)
+  }
 }
 
 async function collectExtension() {
@@ -1555,6 +1600,115 @@ async function collectSdkNuget() {
   }
 }
 
+async function collectGooglePlay() {
+  const base = { id: 'google-play', category: 'android', name: 'Google Play' }
+  const pkg = readAndroidPackage()
+  const root = secretsRoot()
+  const saCandidates = [
+    process.env.IHUI_APP_RELEASE_GOOGLE_PLAY_SA,
+    root ? join(root, 'google-play-service-account.json') : null,
+    root ? join(root, 'spherical-door-468906-m8-0594cf2b2e74.json') : null,
+  ].filter(Boolean)
+  const saFile = saCandidates.find((p) => existsSync(p))
+  if (!saFile) return unjudged(base, 'Google Play 服务账号凭据未配置')
+  let token = ''
+  let editId = ''
+  const authHeaders = () => ({ authorization: `Bearer ${token}` })
+  try {
+    const sa = JSON.parse(readFileSync(saFile, 'utf8'))
+    const now = Math.floor(Date.now() / 1000)
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+    const unsigned = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({
+      iss: sa.client_email,
+      scope: 'https://www.googleapis.com/auth/androidpublisher',
+      aud: sa.token_uri || 'https://oauth2.googleapis.com/token',
+      exp: now + 1800,
+      iat: now - 60,
+    })}`
+    const assertion = `${unsigned}.${crypto.createSign('RSA-SHA256').update(unsigned).sign(sa.private_key).toString('base64url')}`
+    const tr = await fetchWithRetry(
+      sa.token_uri || 'https://oauth2.googleapis.com/token',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }).toString(),
+      },
+      15000,
+    )
+    const tj = await tr.json().catch(() => ({}))
+    if (!tr.ok || !tj.access_token) return unjudged(base, `Google OAuth 换 token 失败（HTTP ${tr.status}）`)
+    token = tj.access_token
+    const v3 = 'https://androidpublisher.googleapis.com/androidpublisher/v3'
+    const er = await fetchWithRetry(
+      `${v3}/applications/${pkg}/edits`,
+      { method: 'POST', headers: { ...authHeaders(), 'content-type': 'application/json' }, body: '' },
+      20000,
+    )
+    const ej = await er.json().catch(() => ({}))
+    if (!er.ok || !ej.id) {
+      const msg = String(ej?.error?.message || '').slice(0, 120)
+      return unjudged(base, `Google Play 创建编辑失败（HTTP ${er.status}${msg ? `：${msg}` : ''}）`)
+    }
+    editId = ej.id
+    const rr = await fetchWithRetry(`${v3}/applications/${pkg}/edits/${editId}/tracks`, { headers: authHeaders() }, 20000)
+    const rj = await rr.json().catch(() => ({}))
+    if (!rr.ok) return unjudged(base, `Google Play 轨道查询失败（HTTP ${rr.status}）`)
+    const tracks = Array.isArray(rj?.tracks) ? rj.tracks : []
+    const releases = []
+    for (const t of tracks) {
+      for (const rel of Array.isArray(t?.releases) ? t.releases : []) {
+        releases.push({
+          track: String(t.track || ''),
+          name: String(rel.name || ''),
+          status: String(rel.status || ''),
+          versionCodes: Array.isArray(rel.versionCodes) ? rel.versionCodes : [],
+        })
+      }
+    }
+    const prod = releases.filter((x) => x.track === 'production')
+    const versionFrom = (rel) => {
+      const m = String(rel.name || '').match(/^\s*(\d+(?:\.\d+){1,3})\s*\(/)
+      return m ? m[1] : (rel.versionCodes?.[0] || null)
+    }
+    if (prod.length) {
+      const latest = prod[prod.length - 1]
+      const version = versionFrom(latest)
+      return makeChannel({
+        ...base,
+        version,
+        status: latest.status === 'completed' ? 'online' : 'reviewing',
+        detail: `Google Play production 轨道 ${latest.name || ''}（${latest.status || 'unknown'}）`,
+      })
+    }
+    if (releases.length) {
+      const latest = releases[releases.length - 1]
+      const version = versionFrom(latest)
+      const names = [...new Set(releases.map((x) => x.track))].join('、')
+      return makeChannel({
+        ...base,
+        version,
+        status: 'reviewing',
+        detail: `Google Play production 轨道未发布；测试轨道（${names}）已有 ${latest.name || '版本'}（${latest.status || 'unknown'}），等待推进正式发布`,
+      })
+    }
+    return makeChannel({ ...base, version: null, status: 'blocked', detail: 'Google Play 未提交任何版本' })
+  } catch (e) {
+    return unjudged(base, `Google Play 查询失败：${e instanceof Error ? e.message : String(e)}`)
+  } finally {
+    if (token && editId) {
+      try {
+        await fetchWithTimeout(
+          `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pkg}/edits/${editId}`,
+          { method: 'DELETE', headers: authHeaders() },
+          10000,
+        )
+      } catch {
+        // 清理活跃 edit 失败不影响读数；下次仍可创建新 edit
+      }
+    }
+  }
+}
+
 /* ------------------------------ 无实时接口/未接入 ------------------------------ */
 
 function staticChannels() {
@@ -1602,15 +1756,6 @@ function staticChannels() {
       version: null,
       status: 'blocked',
       detail: '三星开发者后台登录态过期，尚未提交',
-      source: 'manual',
-    }),
-    makeChannel({
-      id: 'google-play',
-      category: 'android',
-      name: 'Google Play',
-      version: null,
-      status: 'blocked',
-      detail: 'Google Play 服务账号返回 403，尚未提交',
       source: 'manual',
     }),
     makeChannel({
@@ -1671,6 +1816,7 @@ async function collectAll() {
     ['alipay-miniapp', () => collectAlipayMiniapp(sessions)],
     ['douyin-miniapp', () => collectDouyinMiniapp(sessions)],
     ['kuaishou-miniapp', () => collectKuaishouMiniapp(sessions)],
+    ['google-play', collectGooglePlay],
     ['android-site', collectAndroidSite],
     ['desktop', collectDesktop],
     ['web', collectPublicWeb],
