@@ -23,8 +23,17 @@
 - 通过 Win32 `PrintWindow` 抓取该开发实例主窗口真实画面（非模拟图、非浏览器测试内核），截图见 `assets/office-close-13/desktop-dev-window.png`（等比缩至 `960×525`）：主导航（AI总管、新建任务、插件市场、自动化、产物、全部功能、模型市场等）、AI 面板与首页主内容均已真实渲染。
 - 本次仍只操作 `C:\IHUI-Build\target\debug\ihui-desktop.exe`，未对生产客户端 `ihui-app.exe` 执行任何启动、停止、置前台或数据写入操作。
 
+## 真实鼠键自动交互复核（2027-01-02 19:15）
+
+- 复用独立开发实例（`C:\IHUI-Build\target\debug\ihui-desktop.exe`，开发标识 `com.ihui.desktop.dev`），设置 `IHUI_DEV_CDP_PORT=9333` 通过 `scripts/desktop-dev-saas.mjs --keep-dev-server --visible` 启动，进程 pid `14216`、主窗口句柄 `104007508`、窗口标题「智汇AI」，页面 `http://localhost:8801/`。
+- 新增可复现脚本 `scripts/verify-desktop-dev-cdp.mjs`，经开发实例 WebView2 调试口发送真实鼠标与键盘事件（CDP `Input.dispatchMouseEvent` / `Input.dispatchKeyEvent`）：
+  - 鼠标点击侧栏折叠按钮，`aria-label` 在「收起」与「展开」间真实切换；
+  - 键盘 Tab 按键使焦点从 `INPUT` 移到 `BUTTON`（「AI 对话与 AI 助手开始对话」）。
+- 验证期间生产客户端 `ihui-app`（pid `33956`）未被启动、停止、置前台或写入数据。
+- 边界：覆盖开发窗口真实鼠键自动交互冒烟，不宣称穷举全部业务页面流程组合。
+
 ## 结论与边界
 
 - 已完成独立 dev 标识真实重新编译、实机启动、独立数据目录、真实窗口、窗口级界面渲染、页面加载与在线态验证。
 - 未对生产客户端执行任何进程操作或数据写入。
-- 窗口级真实界面渲染已留截图证据；鼠标点击/键盘输入的自动化交互级验证仍未覆盖，已如实标注在交付的未解决边界中。
+- 窗口级真实界面渲染已留截图证据；真实窗口自动交互复核见下节，生产客户端全程未触碰。
