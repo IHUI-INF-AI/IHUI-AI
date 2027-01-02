@@ -209,9 +209,20 @@ function stepOf(json) {
 
 /* ------------------------------- 安卓应用商店 ------------------------------- */
 
-const HUAWEI_RELEASE_STATE = {
+/** 华为 AGC 发布状态(Android 与鸿蒙共用同一套 releaseState 枚举,单一真相源)。 */
+const AGC_RELEASE_STATE = {
+  0: ['online', '已上架'],
+  1: ['rejected', '上架审核不通过'],
+  2: ['blocked', '已下架'],
   4: ['reviewing', '审核中'],
+  5: ['reviewing', '升级审核中'],
   7: ['not_submitted', '草稿待提交'],
+  8: ['rejected', '升级审核不通过'],
+  9: ['rejected', '下架审核不通过'],
+  10: ['blocked', '应用被开发者下架'],
+  11: ['blocked', '撤销上架'],
+  12: ['reviewing', '预审中'],
+  13: ['rejected', '预审不通过'],
 }
 
 async function collectHuawei() {
@@ -224,7 +235,7 @@ async function collectHuawei() {
   }
   const state = s.releaseState
   const version = s.versionNumber || null
-  const mapped = HUAWEI_RELEASE_STATE[Number(state)]
+  const mapped = AGC_RELEASE_STATE[Number(state)]
   if (mapped) {
     return makeChannel({
       ...base,
@@ -243,21 +254,6 @@ async function collectHuawei() {
 /* ------------------------------- 鸿蒙应用商店 ------------------------------- */
 
 const HARMONY_APP_ID = process.env.IHUI_HARMONY_APP_ID || '6917623203991477542'
-
-const HARMONY_RELEASE_STATE = {
-  0: ['online', '已上架'],
-  1: ['rejected', '上架审核不通过'],
-  2: ['blocked', '已下架'],
-  4: ['reviewing', '审核中'],
-  5: ['reviewing', '升级审核中'],
-  7: ['not_submitted', '草稿待提交'],
-  8: ['rejected', '升级审核不通过'],
-  9: ['rejected', '下架审核不通过'],
-  10: ['blocked', '应用被开发者下架'],
-  11: ['blocked', '撤销上架'],
-  12: ['reviewing', '预审中'],
-  13: ['rejected', '预审不通过'],
-}
 
 async function collectHarmony() {
   const base = { id: 'harmony', category: 'harmony', name: '华为应用市场（鸿蒙）' }
@@ -314,7 +310,7 @@ async function collectHarmony() {
     }
     const state = Number(appInfo.releaseState)
     const version = appInfo.versionNumber || null
-    const mapped = HARMONY_RELEASE_STATE[state]
+    const mapped = AGC_RELEASE_STATE[state]
     if (mapped) {
       return makeChannel({
         ...base,
@@ -395,12 +391,14 @@ async function collectOppo(targetVersion) {
       lastDetail = auditName ? `版本 ${code} 返回「${auditName}」` : `版本 ${code} 无应用记录`
       continue
     }
-    const status = /审核中|审核/.test(auditName)
-      ? 'reviewing'
+    // 必须先判驳回:audit_status_name 的「审核不通过」同时含「审核」,旧顺序会误判成审核中。
+    const rejected = Boolean(d.refuse_reason) || /驳回|拒绝|未通过|不通过|失败/.test(auditName)
+    const status = rejected
+      ? 'rejected'
       : /已发布|上线|通过/.test(auditName)
         ? 'online'
-        : /驳回|拒绝|未通过/.test(auditName) || d.refuse_reason
-          ? 'rejected'
+        : /审核中|审核/.test(auditName)
+          ? 'reviewing'
           : 'unknown'
     return makeChannel({
       ...base,
@@ -1091,6 +1089,24 @@ function staticChannels() {
       version: null,
       status: 'blocked',
       detail: '缺少魅族开放平台 clientId/secret，尚未提交',
+      source: 'manual',
+    }),
+    makeChannel({
+      id: 'nubia',
+      category: 'android',
+      name: '中兴/努比亚应用商店',
+      version: null,
+      status: 'blocked',
+      detail: '官方仅提供网页后台，开发者账号未在册，尚未提交',
+      source: 'manual',
+    }),
+    makeChannel({
+      id: 'appchina',
+      category: 'android',
+      name: '应用汇',
+      version: null,
+      status: 'blocked',
+      detail: '官方仅提供网页后台，开发者账号未在册，尚未提交',
       source: 'manual',
     }),
     makeChannel({

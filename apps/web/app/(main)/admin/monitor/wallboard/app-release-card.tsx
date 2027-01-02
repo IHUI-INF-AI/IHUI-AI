@@ -58,6 +58,8 @@ const CHANNEL_KEY: Record<string, string> = {
   yyb: 'channels.yyb',
   '360': 'channels.360',
   meizu: 'channels.meizu',
+  nubia: 'channels.nubia',
+  appchina: 'channels.appchina',
   samsung: 'channels.samsung',
   'google-play': 'channels.google-play',
   apkpure: 'channels.apkpure',
