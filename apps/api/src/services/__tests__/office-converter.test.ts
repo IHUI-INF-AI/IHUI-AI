@@ -41,22 +41,21 @@ beforeEach(() => {
 
 /** 伪造 soffice:按 --outdir 与 --convert-to 在临时目录写出对应产物文件。 */
 function fakeSofficeProducesTarget(): void {
-  execFileMock.mockImplementation(
-    (
-      _cmd: string,
-      args: string[],
-      _options: unknown,
-      cb: (err: Error | null, out: { stdout: string; stderr: string }) => void,
-    ) => {
-      const outDir = args[args.indexOf('--outdir') + 1]
-      const targetExt = args[args.indexOf('--convert-to') + 1]
-      const inputPath = args[args.length - 1]
-      const stem = basename(inputPath).replace(/\.[^.]+$/, '')
-      void writeFile(join(outDir, `${stem}.${targetExt}`), 'fake-ooxml').then(() =>
-        cb(null, { stdout: '', stderr: '' }),
-      )
-    },
-  )
+  execFileMock.mockImplementation(((
+    _cmd: string,
+    args: string[],
+    _options: unknown,
+    cb: (err: Error | null, out: { stdout: string; stderr: string }) => void,
+  ) => {
+    const outDir = args[args.indexOf('--outdir') + 1]!
+    const targetExt = args[args.indexOf('--convert-to') + 1]!
+    const inputPath = args[args.length - 1]!
+    const stem = basename(inputPath).replace(/\.[^.]+$/, '')
+    void writeFile(join(outDir, `${stem}.${targetExt}`), 'fake-ooxml').then(() =>
+      cb(null, { stdout: '', stderr: '' }),
+    )
+    return {} as never
+  }) as never)
 }
 
 describe('convertOfficeToEditableCopy — 目标格式参数', () => {
@@ -98,22 +97,30 @@ describe('convertOfficeToEditableCopy — 目标格式参数', () => {
 
 describe('convertOfficeToEditableCopy — 失败与超时分支', () => {
   it('soffice 进程报错时按 failed 失败返回', async () => {
-    execFileMock.mockImplementation(
-      (_cmd: string, _args: string[], _options: unknown, cb: (err: Error) => void) => {
-        cb(new Error('boom'))
-      },
-    )
+    execFileMock.mockImplementation(((
+      _cmd: string,
+      _args: string[],
+      _options: unknown,
+      cb: (err: Error) => void,
+    ) => {
+      cb(new Error('boom'))
+      return {} as never
+    }) as never)
     await expect(
       convertOfficeToEditableCopy(Buffer.from('fail bytes'), 'legacy.doc'),
     ).rejects.toMatchObject({ code: 'failed' })
   })
 
   it('进程被超时杀死时按 timeout 失败返回', async () => {
-    execFileMock.mockImplementation(
-      (_cmd: string, _args: string[], _options: unknown, cb: (err: Error & { killed?: boolean }) => void) => {
-        cb(Object.assign(new Error('killed'), { killed: true }))
-      },
-    )
+    execFileMock.mockImplementation(((
+      _cmd: string,
+      _args: string[],
+      _options: unknown,
+      cb: (err: Error & { killed?: boolean }) => void,
+    ) => {
+      cb(Object.assign(new Error('killed'), { killed: true }))
+      return {} as never
+    }) as never)
     await expect(
       convertOfficeToEditableCopy(Buffer.from('timeout bytes'), 'legacy.doc'),
     ).rejects.toMatchObject({ code: 'timeout' })
@@ -181,7 +188,10 @@ describe('convertOfficeToEditableCopy — 异常样本分流', () => {
   })
 
   it('截断/损坏字节在 soffice 失败时映射 failed(不裸抛 500)', async () => {
-    execFileMock.mockImplementation((_c, _a, _o, cb) => cb(new Error('corrupt')))
+    execFileMock.mockImplementation(((_c: unknown, _a: unknown, _o: unknown, cb: (err: Error) => void) => {
+      cb(new Error('corrupt'))
+      return {} as never
+    }) as never)
     const docx = await buildBlankOfficeFile('docx')
     const truncated = docx.buffer.subarray(0, Math.floor(docx.buffer.length / 2))
     await expect(
@@ -190,7 +200,10 @@ describe('convertOfficeToEditableCopy — 异常样本分流', () => {
   })
 
   it('扩展名伪装:合法 docx 字节挂 .doc 后缀按扩展名准入,内容不匹配由 soffice 判 failed', async () => {
-    execFileMock.mockImplementation((_c, _a, _o, cb) => cb(new Error('unsupported content')))
+    execFileMock.mockImplementation(((_c: unknown, _a: unknown, _o: unknown, cb: (err: Error) => void) => {
+      cb(new Error('unsupported content'))
+      return {} as never
+    }) as never)
     const docx = await buildBlankOfficeFile('docx')
     await expect(
       convertOfficeToEditableCopy(docx.buffer, '伪装.doc'),
