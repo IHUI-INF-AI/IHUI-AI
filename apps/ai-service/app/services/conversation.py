@@ -3678,7 +3678,13 @@ class ConversationService:
                             for tc in tool_calls
                         )
                     ):
-                        deadline_override = _read_only_followup_deadline(start)
+                        # 2027-01-02：后台告警自动处置显式给了长链预算（480 秒）时，
+                        # 不能套前台只读查询的 150 秒硬顶，否则第一轮工具刚跑完
+                        # 第二轮总结就报「降级候选总预算已用尽」，8 轮排查永远走不完。
+                        if _chain_budget > _model_chain_budget_seconds():
+                            deadline_override = None
+                        else:
+                            deadline_override = _read_only_followup_deadline(start)
                     result = await _complete_with_auto(
                         messages,
                         call_kwargs,
