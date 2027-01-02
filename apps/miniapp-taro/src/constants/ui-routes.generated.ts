@@ -8,8 +8,8 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: fef8a7cc96536497d3ef91b97d6205909094f1d4
-// inputsSha256: 6d2a60f04f09c7688d9793da11238c61b110b6ccb486b56403d2e90e646093dd
+// sourceCommit: efc61455ef579bf4e6064811ef853a89b47ad255
+// inputsSha256: fcb60b6092e54a16231e78a9af334982ab2f854eea3652b4a06945dec53fadd7
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts 62e21f64f05fa5d80d238edf3b623b696db31bee2827f1dda2f9fe40d5624b0d
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -271,7 +271,7 @@
 // input: apps/miniapp-taro/src/pkg-ai/ai/side-queue-host.ts 167c80b0e7e23b8694a6f79ef0bbb7e5c4670e0d2432280ccf69d83f61ea8963
 // input: apps/miniapp-taro/src/pkg-ai/ai/special.config.ts 97b950db9601d2d0672c59f8f66885143bf90a821ea859c807d02ea2882daf25
 // input: apps/miniapp-taro/src/pkg-ai/ai/special.tsx ac64eddac20ccb9b25dbe3d77d662de347a7951cc32dd8b4bb951667415ca1d5
-// input: apps/miniapp-taro/src/pkg-ai/ai/task-status-bar.tsx b0f964f91052c052c7e53ae3cd203edbc5de4b9e9685ec777983dac757f86564
+// input: apps/miniapp-taro/src/pkg-ai/ai/task-status-bar.tsx 00ade35d18e2e7e50c360d3e563b7c53811be211dce325671622a8ed4eeddd1c
 // input: apps/miniapp-taro/src/pkg-ai/ai/tool-approval-card.tsx b8e90a2f2dcd0643378c047ce979dbca0158fbac4b4a9ea4c334ada8ffed0d6a
 // input: apps/miniapp-taro/src/pkg-ai/ai/tool-approval-text.ts dd7db934e2a239ff9cd4e34d500b09e3bd53c3ca3c8d970041811dc5024ddad0
 // input: apps/miniapp-taro/src/pkg-ai/ai/use-chat-draft-sync.ts 65ef3a0c5cf99c1316bc30e244cc3376456a298298fd7b62ff9de874b47ed17e
@@ -860,7 +860,7 @@
 // input: apps/miniapp-taro/src/utils/direct-route.ts 7bb03fa7cbe9ba13b2f77f9d194120d138d9aa29e535f7c854dfb6bd98930858
 // input: apps/miniapp-taro/src/utils/drawer-actions.ts a4f04cc628a3aa803f1aa77f51956ae52aa0a6d5c85e9b2097ccfcd66d4cd33f
 // input: apps/miniapp-taro/src/utils/drawer-routes.ts 4c7b3d80ef673d9b3de66046ecdf7bf756ad11e08a4c07d3e3f3009f3ee54215
-// input: apps/miniapp-taro/src/utils/load-harmony-fonts.ts 169a6aaa2faf97aa5941d436fe0888d97271316a967822dbfff934ba162b2065
+// input: apps/miniapp-taro/src/utils/load-harmony-fonts.ts 7e18d6b0666911196ecefecc5b66ce8ea0a00fcbc7ac9a44245093e4a1361264
 // input: apps/miniapp-taro/src/utils/logger.ts ee4b78f68eaf3586085b973f68e3a1c4e0fd44167226ec7d1392ea95e66430a2
 // input: apps/miniapp-taro/src/utils/login-host.ts 7cd403fdf58049ec97a22dd6da7386a62da29b500817ed5b7b1e2800e84e9cb8
 // input: apps/miniapp-taro/src/utils/login-session.ts 1125ec373c1bd262245928faf2724f859552119438b09833bb3ec2ab41b48aaf
@@ -894,7 +894,7 @@
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 8bc5b063f72465af04d48cd837629130b2ac556713d5289a2cc6ebbae6dd204a
 // scanned: 742 source files(navigateTo url 参数探测,requiresParams 的依据)
 // skipped: pagesWithoutOwnConfig=354(标题回落 app window / tabBar 文案)
-// generatedAt: 2027-01-02T05:07:39.223Z
+// generatedAt: 2027-01-02T06:53:19.424Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */
