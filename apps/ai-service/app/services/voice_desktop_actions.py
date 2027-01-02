@@ -945,6 +945,21 @@ def _groundable_click_target_of(text: str) -> str:
     return target if _is_groundable_click_target(target) else ""
 
 
+_HOUSEHOLD_OBJECT_PATTERN = (
+    r"(?:冰箱门?|微波炉|洗衣机|电视|空调|电扇|风扇|灯|门|窗户?|窗帘|"
+    r"水龙头|瓶盖|罐头|包装|快递|外卖|饮料|酒|水|煤气灶?|火)"
+)
+_NON_COMPUTER_HOUSEHOLD_RE = re.compile(
+    r"^(?:(?:小方|豆包|帮我|帮忙|麻烦|请|那个|嗯|好的)[\s,，、]*)*"
+    r"(?:打开|打开一下|开一下|关掉|关闭|关上|关闭一下)(?:一下)?(?:我的|家里的)?"
+    + _HOUSEHOLD_OBJECT_PATTERN
+    + r"(?:门|盖|一下|吧|啊|了)?$"
+    r"|^(?:把|将)(?:我的|家里的)?"
+    + _HOUSEHOLD_OBJECT_PATTERN
+    + r"(?:门|盖)?(?:打开|打开一下|关掉|关闭|关上|关一下)(?:一下|吧|啊|了)?$"
+)
+
+
 def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     """保守判断一句话是否像在让 AI 操作桌面,避免每句闲聊都去调快判模型。"""
     clean = _normalize_text(text)
@@ -953,6 +968,8 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     if "?" in clean or "？" in clean:
         return False
     if any(hint in clean for hint in _QUESTION_HINTS):
+        return False
+    if _NON_COMPUTER_HOUSEHOLD_RE.fullmatch(re.sub(r"\s+", "", clean)):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
     control_request = _control_action_request(clean)
@@ -3999,10 +4016,10 @@ _MOUSE_POSITION_ANCHORS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("上中", ("上边中间", "上方中间", "顶部中间", "中间偏上", "偏上")),
     ("下中", ("下边中间", "下方中间", "底部中间", "中间偏下", "偏下")),
     ("中间", ("正中间", "正中央", "正中", "中心", "中央", "中间", "回中", "归中", "居中")),
-    ("左边", ("左边", "左侧", "左面", "最左", "靠左")),
-    ("右边", ("右边", "右侧", "右面", "最右", "靠右")),
-    ("上边", ("上边", "上方", "上面", "顶部", "顶端", "最上", "靠上")),
-    ("下边", ("下边", "下方", "下面", "底部", "底端", "最下", "靠下")),
+    ("左边", ("左边缘", "左侧边缘", "左侧边", "左沿", "左边", "左侧", "左面", "最左", "靠左")),
+    ("右边", ("右边缘", "右侧边缘", "右侧边", "右沿", "右边", "右侧", "右面", "最右", "靠右")),
+    ("上边", ("上边缘", "顶部边缘", "顶边", "上沿", "上边", "上方", "上面", "顶部", "顶端", "最上", "靠上")),
+    ("下边", ("下边缘", "底部边缘", "底边", "下沿", "下边", "下方", "下面", "底部", "底端", "最下", "靠下")),
 )
 _MOUSE_POSITION_LABELS = {
     "中间": "屏幕中间",
@@ -4126,12 +4143,13 @@ def _mouse_click_action_from_tail(tail: str) -> tuple[str, int] | None:
 
 
 def _match_mouse_position_anchor(compact: str) -> tuple[str, str] | None:
-    """按既定优先级返回命中的 (锚点名, 锚点词),供锚点校验与后续点击解析共用。"""
+    """返回命中的 (锚点名, 锚点词);同一位置按最长词优先,避免“左边缘”被“左边”截断。"""
+    best: tuple[str, str] | None = None
     for anchor, words in _MOUSE_POSITION_ANCHORS:
         for word in words:
-            if word in compact:
-                return anchor, word
-    return None
+            if word in compact and (best is None or len(word) > len(best[1])):
+                best = (anchor, word)
+    return best
 
 
 # 方向选屏短语(方向词必须在前,如“左边屏幕/右侧显示器/上面那块屏”);
@@ -4365,6 +4383,12 @@ _SCROLL_FILLER_TOKENS = (
     "缓缓",
     "慢慢",
     "用力",
+    "微微",
+    "微微地",
+    "横着",
+    "竖着",
+    "横向",
+    "纵向",
     "鼠标",
     "光标",
     "指针",
@@ -4372,6 +4396,9 @@ _SCROLL_FILLER_TOKENS = (
     "滑轮",
     "页面",
     "网页",
+    "整页",
+    "一整页",
+    "整个页面",
     "屏幕",
     "内容",
     "画面",
@@ -4432,18 +4459,34 @@ def _mouse_wheel_goal(goal: str) -> tuple[int, int, str, int] | None:
         r"(?:向|往|朝)?(?P<dir>[上下])(?:边|面|侧|方)?翻半(?:个)?(?:屏幕|屏)",
         stripped,
     )
-    direction_match = None if flip_half is not None else _SCROLL_DIRECTION_RE.search(stripped)
-    if flip_half is not None:
-        direction = flip_half.group("dir")
+    flip_full = re.fullmatch(
+        r"^(?:把|将)?(?:整个)?(?:页面|网页|屏幕|内容|画面|文档|列表|界面)?"
+        r"(?:向|往|朝)?(?P<dir>[上下])(?:边|面|侧|方)?翻"
+        r"(?:一整(?:个)?(?:屏幕|屏)|一(?:个)?(?:屏幕|屏)|整(?:个)?(?:屏幕|屏)|一屏)",
+        stripped,
+    )
+    flip_screen = flip_half or flip_full
+    direction_match = None if flip_screen is not None else _SCROLL_DIRECTION_RE.search(stripped)
+    if flip_screen is not None:
+        direction = flip_screen.group("dir")
         leftover = ""
     elif direction_match is None:
-        if not (
-            re.match(r"^(?:把|将|页面|网页)?(?:滚|滚动)", stripped)
-            and re.search(
-                r"半(?:个)?(?:屏幕|屏)|一整(?:个)?(?:屏幕|屏)|整屏|"
-                r"(?:[0-9]+|[零〇一二两三四五六七八九十]+)(?:个)?(?:屏幕|屏)",
+        has_screen_unit = re.search(
+            r"半(?:个)?(?:屏幕|屏)|一整(?:个)?(?:屏幕|屏)|整屏|"
+            r"(?:[0-9]+|[零〇一二两三四五六七八九十]+)(?:个)?(?:屏幕|屏)",
+            stripped,
+        )
+        has_count = _SCROLL_COUNT_RE.search(stripped)
+        starts_roll_device = bool(
+            re.match(
+                r"^(?:把|将)?(?:(?:鼠标|光标|指针)?(?:滚轮|滑轮)|鼠标)(?:滚|滚动)",
                 stripped,
             )
+        )
+        starts_page_roll = bool(re.match(r"^(?:把|将)?(?:页面|网页)?(?:滚|滚动)", stripped))
+        if not (
+            (starts_page_roll and has_screen_unit)
+            or (starts_roll_device and has_count)
         ):
             return None
         direction = "下"
@@ -4785,6 +4828,10 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "查找页面内容": (("Ctrl", "F"), "打开查找了"),
     "在页面里找内容": (("Ctrl", "F"), "打开查找了"),
     "页面里查找": (("Ctrl", "F"), "打开查找了"),
+    "打开查找": (("Ctrl", "F"), "打开查找了"),
+    "替换": (("Ctrl", "H"), "打开替换了"),
+    "打开替换": (("Ctrl", "H"), "打开替换了"),
+    "替换内容": (("Ctrl", "H"), "打开替换了"),
     "find": (("Ctrl", "F"), "打开查找了"),
     "打印": (("Ctrl", "P"), "打印了"),
     "打印页面": (("Ctrl", "P"), "打印了"),
@@ -4797,6 +4844,7 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "打开文件": (("Ctrl", "O"), "打开文件了"),
     "openfile": (("Ctrl", "O"), "打开文件了"),
     "打开无痕窗口": (("Ctrl", "Shift", "N"), "打开无痕窗口了"),
+    "新建无痕窗口": (("Ctrl", "Shift", "N"), "打开无痕窗口了"),
     "打开隐身窗口": (("Ctrl", "Shift", "N"), "打开无痕窗口了"),
     "打开无痕浏览窗口": (("Ctrl", "Shift", "N"), "打开无痕窗口了"),
     "无痕窗口": (("Ctrl", "Shift", "N"), "打开无痕窗口了"),
@@ -4826,10 +4874,17 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "查看下载": (("Ctrl", "J"), "打开下载内容了"),
     "查看下载内容": (("Ctrl", "J"), "打开下载内容了"),
     "打开下载内容": (("Ctrl", "J"), "打开下载内容了"),
+    "打开下载列表": (("Ctrl", "J"), "打开下载内容了"),
+    "下载列表": (("Ctrl", "J"), "打开下载内容了"),
     "downloads": (("Ctrl", "J"), "打开下载内容了"),
     "添加书签": (("Ctrl", "D"), "添加书签了"),
     "收藏当前页": (("Ctrl", "D"), "添加书签了"),
     "收藏这个页面": (("Ctrl", "D"), "添加书签了"),
+    "收藏当前网页": (("Ctrl", "D"), "添加书签了"),
+    "收藏当前页面": (("Ctrl", "D"), "添加书签了"),
+    "收藏这个网页": (("Ctrl", "D"), "添加书签了"),
+    "把当前网页加入收藏": (("Ctrl", "D"), "添加书签了"),
+    "把当前页面加入收藏": (("Ctrl", "D"), "添加书签了"),
     "bookmarkthispage": (("Ctrl", "D"), "添加书签了"),
     "打开书签": (("Ctrl", "Shift", "O"), "打开书签管理器了"),
     "查看书签": (("Ctrl", "Shift", "O"), "打开书签管理器了"),
@@ -4840,6 +4895,8 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "切换书签栏": (("Ctrl", "Shift", "B"), "切换书签栏了"),
     "显示收藏夹栏": (("Ctrl", "Shift", "B"), "切换书签栏了"),
     "隐藏收藏夹栏": (("Ctrl", "Shift", "B"), "切换书签栏了"),
+    "打开收藏夹": (("Ctrl", "Shift", "B"), "切换书签栏了"),
+    "显示书签": (("Ctrl", "Shift", "B"), "切换书签栏了"),
     "粘贴纯文本": (("Ctrl", "Shift", "V"), "粘贴成纯文本了"),
     "粘贴为纯文本": (("Ctrl", "Shift", "V"), "粘贴成纯文本了"),
     "纯文本粘贴": (("Ctrl", "Shift", "V"), "粘贴成纯文本了"),
@@ -4880,6 +4937,7 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "关掉网页": (("Ctrl", "W"), "关闭当前页面了"),
     "关掉当前网页": (("Ctrl", "W"), "关闭当前页面了"),
     "历史记录": (("Ctrl", "H"), "打开历史记录了"),
+    "打开历史": (("Ctrl", "H"), "打开历史记录了"),
     "浏览器历史记录": (("Ctrl", "H"), "打开历史记录了"),
     "打开历史记录": (("Ctrl", "H"), "打开历史记录了"),
     "打开浏览器历史记录": (("Ctrl", "H"), "打开历史记录了"),
@@ -4919,6 +4977,7 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "放大一点": (("Ctrl", "="), "放大了"),
     "放大页面": (("Ctrl", "="), "放大了"),
     "放大网页一点": (("Ctrl", "="), "放大了"),
+    "网页放大一点": (("Ctrl", "="), "放大了"),
     "放大网页": (("Ctrl", "="), "放大了"),
     "把网页放大一点": (("Ctrl", "="), "放大了"),
     "把页面放大一点": (("Ctrl", "="), "放大了"),
@@ -4935,9 +4994,11 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "字体放大": (("Ctrl", "="), "放大了"),
     "字体放大一点": (("Ctrl", "="), "放大了"),
     "放大字体": (("Ctrl", "="), "放大了"),
+    "放大字体一点": (("Ctrl", "="), "放大了"),
     "字体缩小": (("Ctrl", "-"), "缩小了"),
     "字体缩小一点": (("Ctrl", "-"), "缩小了"),
     "缩小字体": (("Ctrl", "-"), "缩小了"),
+    "缩小字体一点": (("Ctrl", "-"), "缩小了"),
     "缩小一点": (("Ctrl", "-"), "缩小了"),
     "缩小页面": (("Ctrl", "-"), "缩小了"),
     "把页面缩小": (("Ctrl", "-"), "缩小了"),
@@ -4947,6 +5008,7 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "把当前网页缩小一点": (("Ctrl", "-"), "缩小了"),
     "页面缩小": (("Ctrl", "-"), "缩小了"),
     "网页缩小": (("Ctrl", "-"), "缩小了"),
+    "网页缩小一点": (("Ctrl", "-"), "缩小了"),
     "把网页缩小": (("Ctrl", "-"), "缩小了"),
     "缩小网页": (("Ctrl", "-"), "缩小了"),
     "把当前页面缩小": (("Ctrl", "-"), "缩小了"),
@@ -4963,6 +5025,8 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "把页面还原默认大小": (("Ctrl", "0"), "恢复默认大小了"),
     "把网页还原默认大小": (("Ctrl", "0"), "恢复默认大小了"),
     "恢复网页原始大小": (("Ctrl", "0"), "恢复默认大小了"),
+    "恢复网页大小": (("Ctrl", "0"), "恢复默认大小了"),
+    "恢复页面大小": (("Ctrl", "0"), "恢复默认大小了"),
     "把网页恢复默认大小": (("Ctrl", "0"), "恢复默认大小了"),
     "把当前页面恢复默认大小": (("Ctrl", "0"), "恢复默认大小了"),
     "页面还原": (("Ctrl", "0"), "恢复默认大小了"),
@@ -5129,6 +5193,7 @@ _KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
     "向上方向键": ("Up", "上箭头"),
     "向上键": ("Up", "上箭头"),
     "上键": ("Up", "上箭头"),
+    "方向键上": ("Up", "上箭头"),
     "arrowup": ("Up", "上箭头"),
     "uparrow": ("Up", "上箭头"),
     "下箭头": ("Down", "下箭头"),
@@ -5138,6 +5203,7 @@ _KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
     "按下方向键": ("Down", "下箭头"),
     "向下键": ("Down", "下箭头"),
     "下键": ("Down", "下箭头"),
+    "方向键下": ("Down", "下箭头"),
     "arrowdown": ("Down", "下箭头"),
     "downarrow": ("Down", "下箭头"),
     "左箭头": ("Left", "左箭头"),
@@ -5145,6 +5211,7 @@ _KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
     "左方向键": ("Left", "左箭头"),
     "向左方向键": ("Left", "左箭头"),
     "向左键": ("Left", "左箭头"),
+    "方向键左": ("Left", "左箭头"),
     "arrowleft": ("Left", "左箭头"),
     "leftarrow": ("Left", "左箭头"),
     "右箭头": ("Right", "右箭头"),
@@ -5152,6 +5219,7 @@ _KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
     "右方向键": ("Right", "右箭头"),
     "向右方向键": ("Right", "右箭头"),
     "向右键": ("Right", "右箭头"),
+    "方向键右": ("Right", "右箭头"),
     "arrowright": ("Right", "右箭头"),
     "rightarrow": ("Right", "右箭头"),
     "上一页": ("PageUp", "上一页"),
@@ -5250,7 +5318,10 @@ _KEYBOARD_SINGLE_KEY_BY_PREFIX: tuple[tuple[str, str, str], ...] = (
     ("当前网页全屏", "F11", "切换全屏"),
     ("全屏显示当前网页", "F11", "切换全屏"),
     ("全屏显示当前页面", "F11", "切换全屏"),
+    ("进入全屏", "F11", "切换全屏"),
+    ("进入网页全屏", "F11", "切换全屏"),
     ("取消全屏", "F11", "切换全屏"),
+    ("退出网页全屏", "F11", "切换全屏"),
     ("全屏", "F11", "切换全屏"),
     ("全屏显示", "F11", "切换全屏"),
     ("窗口全屏", "F11", "切换全屏"),
@@ -5350,11 +5421,26 @@ _KEYBOARD_KEY_NAMES: dict[str, str] = {
     "向右箭头": "Right",
     "向右键": "Right",
     "home": "Home",
+    "home键": "Home",
     "end": "End",
+    "end键": "End",
     "pageup": "PageUp",
+    "pageup键": "PageUp",
     "pgup": "PageUp",
+    "pgup键": "PageUp",
     "pagedown": "PageDown",
+    "pagedown键": "PageDown",
     "pgdn": "PageDown",
+    "pgdn键": "PageDown",
+    "insert": "Insert",
+    "insert键": "Insert",
+    "ins": "Insert",
+    "ins键": "Insert",
+    "delete键": "Delete",
+    "方向键上": "Up",
+    "方向键下": "Down",
+    "方向键左": "Left",
+    "方向键右": "Right",
     "capslock": "CapsLock",
     "printscreen": "PrintScreen",
     "prtsc": "PrintScreen",
@@ -5386,7 +5472,7 @@ _KEYBOARD_KEY_NAMES: dict[str, str] = {
 _KEYBOARD_MODIFIER_ORDER = ("Ctrl", "Alt", "Shift", "Win")
 _KEYBOARD_MODIFIERS = frozenset(_KEYBOARD_MODIFIER_ORDER)
 _KEYBOARD_SWITCH_PREFIX_RE = re.compile(
-    r"^(?:切换到|切换|切到|切至|切回|转到|转至|switchto|goto)"
+    r"^(?:切换到|切换|切到|切至|切回|转到|转至|打开到|打开|跳转到|跳到|switchto|goto)"
 )
 _KEYBOARD_LAST_TAB_ALIASES = frozenset(
     ("最后一个标签页", "最后一个标签", "最后一个页签", "最后一个tab", "lasttab", "tab9")
@@ -5419,6 +5505,10 @@ def _normalize_keyboard_key(raw: str) -> str | None:
     lower = token.lower()
     if lower in _KEYBOARD_KEY_NAMES:
         return _KEYBOARD_KEY_NAMES[lower]
+    if len(lower) > 1 and lower.endswith("键"):
+        stripped = token[:-1].strip()
+        if stripped and stripped.lower() != lower:
+            return _normalize_keyboard_key(stripped)
     if len(lower) == 1 and lower.isascii() and lower.isalnum():
         return lower.upper()
     if re.fullmatch(r"f(?:[1-9]|1[0-9]|2[0-4])", lower):
@@ -5453,6 +5543,10 @@ def _keyboard_explicit_command(
         "按下快捷键",
         "按快捷键",
         "快捷键",
+        "同时按下",
+        "同时按",
+        "一起按下",
+        "一起按",
         "按一下",
         "按键",
         "按下",
@@ -5533,6 +5627,8 @@ def _keyboard_single_key_speech(key: str, fallback: str = "") -> str:
         return "按了退格键"
     if key == "Delete":
         return "按了删除键"
+    if key == "Insert":
+        return "按了插入键"
     if key == "Tab":
         return "按了Tab键"
     if key == "Up":
@@ -5576,7 +5672,7 @@ def _keyboard_shortcut_goal(goal: str) -> tuple[dict[str, Any], str] | None:
         compact,
     )
     compact = re.sub(
-        r"^(?:输入一下|输入|敲一下|敲|打一下|打)(?=回车|换行|空格|退格|删除|esc|tab|方向键|上键|下键)",
+        r"^(?:输入一下|输入|敲一下|敲|打一下|打)(?:一个|个)?(?=回车|换行|空格|退格|删除|esc|tab|方向键|上键|下键)",
         "",
         compact,
     )
@@ -5668,10 +5764,17 @@ _WINDOW_TOPMOST_OFF = frozenset(
         "取消置顶一下",
         "取消一下置顶",
         "取消窗口置顶",
+        "取消窗口置顶一下",
         "把窗口取消置顶",
         "取消当前窗口置顶",
         "把当前窗口取消置顶",
         "当前窗口取消置顶",
+        "退出窗口置顶",
+        "退出窗口置顶一下",
+        "把窗口置顶取消",
+        "把当前窗口置顶取消",
+        "窗口置顶取消",
+        "把窗口的置顶取消",
         "取消窗口最前",
         "取消最前",
         "关闭置顶",
@@ -5719,9 +5822,12 @@ _WINDOW_TOPMOST_ON_RE = re.compile(
 _WINDOW_TOPMOST_OFF_RE = re.compile(
     r"^(?:把|将|让)?"
     + _WINDOW_SUBJECT_PATTERN
-    + r"(?:取消|关闭|去掉|撤掉)(?:一下)?(?:置顶|最前|最前面|窗口置顶)(?:一下|了)?$"
-    r"|^(?:取消|关闭)(?:当前|这个|现在这个|当前活动|活动|我的)?窗口(?:的)?"
-    r"(?:置顶|最前|最前面)(?:一下|了)?$"
+    + r"(?:取消|关闭|去掉|撤掉|退出)(?:一下)?(?:置顶|最前|最前面|窗口置顶)(?:一下|了|吧)?$"
+    r"|^(?:取消|关闭|退出)(?:当前|这个|现在这个|当前活动|活动|我的)?窗口(?:的)?"
+    r"(?:置顶|最前|最前面)(?:一下|了|吧)?$"
+    r"|^(?:把|将|让)?"
+    + _WINDOW_SUBJECT_PATTERN
+    + r"(?:的)?(?:置顶|最前|最前面)(?:给|它)?(?:取消|关闭|退出|关掉)(?:一下|了|吧)?$"
     r"|^(?:别|不要)(?:把|将|让)?"
     + _WINDOW_SUBJECT_PATTERN
     + r"(?:置顶|放在最前|放到最前|放最前|在最前|在最前面)(?:一下|了)?$"
@@ -5742,8 +5848,8 @@ _WINDOW_ANCHOR_OPTIONS: tuple[tuple[str, str, str], ...] = (
 _WINDOW_ANCHOR_RE = re.compile(
     r"^(?:把|将|让)?"
     + _WINDOW_SUBJECT_PATTERN
-    + r"(?:靠到|贴靠到|贴到|靠向|贴向|靠齐|对齐到|对齐|靠|靠拢|居|贴靠|贴|放到|放在|摆到|摆在|"
-    r"移到|移动到|挪到|挪动到|移至|停在|停到|弄到|拖到|搬到)"
+    + r"(?:靠到|靠着|贴靠到|贴着|贴到|靠向|贴向|靠齐|对齐到|对齐|靠|靠拢|居|贴靠|贴|放到|放在|摆到|摆在|"
+    r"移到|移动到|挪到|挪动到|移至|停在|停到|弄到|拖到|搬到|放(?!(?:左|右)半屏|全屏|满屏)|摆(?!(?:左|右)半屏|全屏|满屏))"
     r"(?:屏幕|显示器)?"
     r"(?P<anchor>"
     + "|".join(option[0] for option in _WINDOW_ANCHOR_OPTIONS)
@@ -5759,8 +5865,11 @@ _WINDOW_TOWARD_ANCHOR_RE = re.compile(
 _WINDOW_MONITOR_RE = re.compile(
     r"^(?:把|将|让)?"
     + _WINDOW_SUBJECT_PATTERN
-    + r"(?:从|由)?(?:主屏幕|主显示屏|主显示器|主屏|当前屏幕|当前显示器|当前屏)?(?:上)?"
-    + r"(?:移到|移动到|挪到|挪动到|放到|送到|弄到|拖到|搬到)"
+    + r"(?:从|由)?(?:主屏幕|主显示屏|主显示器|主屏|当前屏幕|当前显示器|当前屏"
+    r"|副屏幕|副显示器|副屏"
+    r"|(?:左边|右边|左面|右面|左侧|右侧)(?:的)?(?:屏幕|显示器|屏)"
+    r"|左屏|右屏|左屏幕|右屏幕|另一块屏幕|另一块屏|另一块显示器|另一个屏幕|另一个显示器)?(?:上)?"
+    r"(?:移回|移回到|挪回|挪回到|放回|搬回|移到|移动到|挪到|挪动到|放到|送到|弄到|拖到|搬到)"
     r"(?P<target>"
     r"副屏幕|副显示器|副屏|另一块屏幕|另一块屏|另一块显示器|另一个屏幕|另一个显示器|另一台显示器|另一屏"
     r"|主屏幕|主显示屏|主显示器|主屏"
@@ -5951,7 +6060,8 @@ def _window_move_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     if re.fullmatch(
         r"(?:把|将|让)?"
         + _WINDOW_SUBJECT_PATTERN
-        + r"(?:居中|居中显示|(?:放|移|挪|弄|回|调)(?:到|在)?(?:屏幕)?(?:正中间|正中央|正中|中心|中间|中央))(?:一下)?",
+        + r"(?:再)?(?:居中|居中显示|对准(?:到|在)?(?:屏幕)?(?:正中间|正中央|正中|中心|中间|中央)"
+        r"|(?:放|移|挪|弄|回|调)(?:到|在)?(?:屏幕)?(?:正中间|正中央|正中|中心|中间|中央))(?:一下)?",
         compact,
     ) or re.fullmatch(
         r"(?:把)?居中(?:当前|这个|现在这个|当前活动|活动|我的)?窗口(?:一下)?", compact
@@ -6405,6 +6515,18 @@ def _app_focus_goal(goal: str) -> tuple[dict[str, Any], str] | None:
                     f"好了，打开{canonical}了。",
                 )
     if name_raw is None:
+        call_out = re.fullmatch(r"(?:叫|让)(?P<name>.+?)(?:窗口|应用)?出来(?:一下)?", text)
+        if call_out is not None:
+            key = call_out.group("name").strip()
+            key = re.sub(r"^(?:一个|个)", "", key).strip()
+            key = _strip_app_name_suffixes(key).lower()
+            canonical = _APP_LAUNCH_ALIASES.get(key)
+            if canonical is not None:
+                return (
+                    {"action": "launch_app", "name": canonical},
+                    f"好了，打开{canonical}了。",
+                )
+    if name_raw is None:
         display_match = re.fullmatch(r"显示(?:一下)?(?P<name>.+)", text) or re.fullmatch(
             r"(?:把|将)(?P<name>.+?)(?:显示出来|显示一下|显示)", text
         )
@@ -6483,6 +6605,7 @@ _TYPING_PREFIXES = (
 )
 _TYPING_ACTION_CHAIN_RE = re.compile(
     r"(?:然后|接着|随后|再)(?:按|点|回车|保存|发送|打开|关闭|切换|复制|粘贴|输入|删除|关掉)"
+    r"|(?:后|之后|以后|然后|接着|再)?(?:换行|另起一行|回车)(?:然后|接着|随后|再)?(?:按|点|输入|打字|键入|敲|写|保存|发送|打开|关闭|切换|复制|粘贴|删除|关掉)"
 )
 
 
@@ -6554,6 +6677,14 @@ def _typing_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     body = re.sub(r"^(?:英文|字母)(?=[A-Za-z0-9])", "", body).strip()
     body = re.sub(r"^数字(?=[0-9０-９零〇一二两三四五六七八九十百千万亿])", "", body).strip()
     body = re.sub(r"^(?:符号|标点|标点符号)(?=[^\w\s\u4e00-\u9fff])", "", body).strip()
+    body = re.sub(r"^(?:中文|汉字)(?=[\u4e00-\u9fff])", "", body).strip()
+    case_match = re.match(
+        r"^(?P<case>全部大写|全大写|大写|全部小写|全小写|小写)(?:的|字母)?(?P<rest>.+)$",
+        body,
+    )
+    if case_match is not None and re.search(r"[A-Za-z]", case_match.group("rest")):
+        body = case_match.group("rest").strip()
+        body = body.upper() if "大" in case_match.group("case") else body.lower()
     if not body or body.startswith(("到", "进", "在", "给", "框", "法", "并", "再", "然后", "接着")):
         return None
     # 只去掉句末语气词和句号类标点,保留文字内部原有的引号、空格与标点内容。
@@ -6714,7 +6845,9 @@ def _normalize_control_subject_first(clean: str) -> str:
     ).strip()
     button_postfix = re.fullmatch(
         r"(?:用|对着|朝着|朝|对|向|给|在|于)?(?P<target>.+?)(?:上面|上边|上方|上)?"
-        r"(?:点一下|点下|单击|点击|按一下|按下|点|按)(?P<btn>右键|左键|中键)",
+        r"(?:点一下|点下|单击|点击|按一下|按下|点|按)"
+        r"(?P<count>两下|二下|2下|两次|二次|2次|三下|3下|三次|3次|一下|1下|一次|1次)?"
+        r"(?P<btn>右键|左键|中键)",
         text,
     )
     if button_postfix is not None:
@@ -6726,7 +6859,8 @@ def _normalize_control_subject_first(clean: str) -> str:
         ).strip()
         target = re.sub(r"(?:上面|上边|上方|上)$", "", target).strip()
         if target and len(target) <= 40:
-            return f"{button_postfix.group('btn')}点{target}"
+            count = button_postfix.group("count") or ""
+            return f"{button_postfix.group('btn')}点{count}{target}"
     matched = _CONTROL_POSTFIX_CLICK_RE.fullmatch(text)
     if matched is None:
         return text
@@ -6859,7 +6993,7 @@ def _control_drag_request(
     dst = re.sub(r"[吧呗嘛啊呀哦哈]+$", "", dst_raw.strip()).strip()
     dst = _strip_drag_destination_suffix(dst)
     if re.fullmatch(
-        r"(?:左|右|上|下|左上|左下|右上|右下)(?:边|方|方向|面)?|屏幕(?:左|右|上|下)边",
+        r"(?:左|右|上|下|左上|左下|右上|右下)(?:边|方|方向|面|角)?|屏幕(?:左|右|上|下)(?:边|角)",
         dst,
     ):
         return None
@@ -6952,6 +7086,7 @@ def _control_action_request(goal: str) -> dict[str, Any] | None:
     hover_match = _CONTROL_HOVER_RE.match(clean)
     if hover_match:
         tail = hover_match.group("tail").strip()
+        tail = re.sub(r"(?:上面|上边|上方|那里|这里|上)?(?:悬停一下|悬停|停一下|停留一下)$", "", tail).strip()
         tail = re.sub(r"(?:的)?(?:上面|上边|上方|那里|这里|上)$", "", tail).strip()
         tail = re.sub(r"[吧呗嘛啊呀哦哈]+$", "", tail).strip()
         if not tail or len(tail) > 40:
@@ -7150,7 +7285,7 @@ def _compound_hotkey_allowed(step: dict[str, Any]) -> bool:
 
 
 _COMPOUND_TRAILING_KEY_RE = re.compile(
-    r"^(?P<body>.+?)(?:然后|再|接着)?(?:按|敲|点)?(?P<key>"
+    r"^(?P<body>.+?)(?:然后|再|接着)?(?:按一下|按下|按|敲一下|敲|点一下|点)?(?P<key>"
     r"回车键|回车|换行|enter|空格键|空格|tab键|tab|制表符|esc键|esc|退格键|退格|backspace"
     r")(?:一下)?$",
     re.IGNORECASE,
@@ -7298,6 +7433,23 @@ def _compound_desktop_steps(goal: str) -> list[dict[str, Any]] | None:
         for step in repeat_steps[:-1]:
             step["delayMs"] = 150
         return repeat_steps
+    newline_match = re.fullmatch(
+        r"(?P<first>(?:输入|打字|键入|敲|写).+?)(?:后|之后|以后)?(?:换行|另起一行)"
+        r"(?:再|然后|接着)?(?P<second>(?:输入|打字|键入|敲|写).+)",
+        _strip_polite_prefixes(raw).strip().rstrip("。.!！"),
+    )
+    if newline_match is not None:
+        first_typing = _typing_goal(newline_match.group("first").strip())
+        second_typing = _typing_goal(newline_match.group("second").strip())
+        if first_typing is not None and second_typing is not None:
+            steps = [
+                dict(first_typing[0]),
+                {"action": "keyboard_press", "key": "Enter"},
+                dict(second_typing[0]),
+            ]
+            for step in steps[:-1]:
+                step.setdefault("delayMs", 150)
+            return steps
     parts = [part.strip() for part in _COMPOUND_SPLIT_RE.split(raw) if part.strip()]
     if len(parts) > 4:
         return None
@@ -7402,6 +7554,12 @@ _CLIPBOARD_READ_HINTS = (
     "哪些",
     "什么东西",
     "是什么",
+    "放着什么",
+    "装着什么",
+    "存着什么",
+    "放什么",
+    "装什么",
+    "有啥",
     "写了什么",
     "写着什么",
     "内容",
@@ -7450,6 +7608,10 @@ _CLIPBOARD_WRITE_TOWARD_RE = re.compile(
     r"^(?:往|向|朝)(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
     r"(?:写进|写入|写到|写|放进去|放进|放到|放|存进|存入|存到|存|复制进|复制到|复制|粘贴)"
     r"(?P<content>.+)$"
+)
+_CLIPBOARD_WRITE_SUBJECT_FIRST_RE = re.compile(
+    r"^(?:系统)?(?:剪贴板|粘贴板|剪切板)(?:里|里面|中)?"
+    r"(?:写入|写进|写到|存入|存进|存到)(?P<content>.+)$"
 )
 _CLIPBOARD_SENSITIVE_HINT_RE = re.compile(
     r"密码|口令|验证码|私钥|助记词|银行卡|信用卡|password|passwd|token|secret|bearer|api[_-]?key",
@@ -7527,6 +7689,7 @@ def _clipboard_goal(goal: str) -> tuple[dict[str, Any], str | None] | None:
         or _CLIPBOARD_WRITE_FROM_RE.match(text)
         or _CLIPBOARD_WRITE_VERB_FIRST_RE.match(text)
         or _CLIPBOARD_WRITE_TOWARD_RE.match(text)
+        or _CLIPBOARD_WRITE_SUBJECT_FIRST_RE.match(text)
     )
     if write_match:
         tail = write_match.groupdict().get("tail") or ""
@@ -7620,6 +7783,9 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "下一曲": ("MediaNextTrack", "好了，切到下一首了。"),
     "下一首歌": ("MediaNextTrack", "好了，切到下一首了。"),
     "切下一首歌": ("MediaNextTrack", "好了，切到下一首了。"),
+    "换下一首歌": ("MediaNextTrack", "好了，切到下一首了。"),
+    "播放下一曲": ("MediaNextTrack", "好了，切到下一首了。"),
+    "放下一曲": ("MediaNextTrack", "好了，切到下一首了。"),
     "换下一首": ("MediaNextTrack", "好了，切到下一首了。"),
     "听下一首": ("MediaNextTrack", "好了，切到下一首了。"),
     "切到下一首": ("MediaNextTrack", "好了，切到下一首了。"),
@@ -7643,6 +7809,10 @@ _MEDIA_KEY_ALIASES: dict[str, tuple[str, str]] = {
     "上一曲": ("MediaPrevTrack", "好了，切回上一首了。"),
     "上一首歌": ("MediaPrevTrack", "好了，切回上一首了。"),
     "切上一首歌": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "切回上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "切回上一曲": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "播放上一曲": ("MediaPrevTrack", "好了，切回上一首了。"),
+    "放上一曲": ("MediaPrevTrack", "好了，切回上一首了。"),
     "换上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
     "听上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
     "切到上一首": ("MediaPrevTrack", "好了，切回上一首了。"),
@@ -8032,6 +8202,37 @@ _ANNOTATION_CLEAR_PHRASES = frozenset(
         "把这些标注清掉",
         "去掉这些标注",
         "把这些标记擦掉",
+        "把标注清空",
+        "把批注清空",
+        "清空批注",
+        "清掉批注",
+        "清除掉批注",
+        "删除所有批注",
+        "擦除所有批注",
+        "擦除所有标注",
+        "删除所有标注",
+        "把画的东西都擦掉",
+        "把刚才画的都清除",
+        "把刚才画的都擦掉",
+        "把刚画的擦掉",
+        "把刚才画的擦掉",
+        "擦掉屏幕上的涂鸦",
+        "清除掉这些涂鸦",
+        "清除这些涂鸦",
+        "把之前画的擦掉",
+        "把我画的擦掉",
+        "擦掉我画的",
+        "关掉批注",
+        "关闭批注",
+        "把批注关掉",
+        "把批注关闭",
+        "画笔关",
+        "画笔关了",
+        "关掉画笔工具",
+        "结束批注",
+        "结束批注模式",
+        "退出批注模式",
+        "退出画笔模式",
     )
 )
 
