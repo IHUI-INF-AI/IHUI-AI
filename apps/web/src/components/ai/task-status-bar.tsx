@@ -5,12 +5,10 @@
 'use client'
 
 import { Button } from '@ihui/ui-react'
-import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
+import { ChevronRight } from 'lucide-react'
 import * as React from 'react'
-import { CircleDashed } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import {
   computeFileChanges,
   computeFileChangesFromDiff,
@@ -18,78 +16,46 @@ import {
   humanizeToolText,
   describeMcpToolActivity,
   type TaskStatusKind,
-  type TaskStatusStepView,
 } from '@ihui/shared/chat'
 import { useAgentProgress } from '@/hooks/use-agent-progress'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
+import {
+  STREAM_GROUP_BODY_CLASS,
+  STREAM_HEADER_ROW_CLASS,
+  STREAM_RUNNING_TEXT_CLASS,
+  StreamDelta,
+  StreamRow,
+  StreamStatusIcon,
+  planStepStreamStatus,
+  type StreamStatus,
+  useStreamStatusLabel,
+} from '@/components/chat/stream/stream-ui'
 import { HookSummaryCard } from './hook-summary-card'
-import type { PlanStepStatus } from '@ihui/types/ai'
-
-/** 步骤状态图标:与消息流内 PlanStepsCard 同一套语义,通用状态从全端真相源取 */
-// skipped 是 plan 域专属态(真相源无 1:1 key),保留 CircleDashed。
-const STEP_ICON: Record<PlanStepStatus, React.ComponentType<{ className?: string }>> = {
-  pending: semanticIconComponent('pending'),
-  in_progress: semanticIconComponent('loading'),
-  completed: semanticIconComponent('success'),
-  failed: semanticIconComponent('error'),
-  skipped: CircleDashed,
-}
-
-const STEP_ICON_CLS: Record<PlanStepStatus, string> = {
-  pending: 'text-muted-foreground/40',
-  in_progress: 'text-primary animate-spin',
-  completed: 'text-emerald-500',
-  failed: 'text-red-500',
-  skipped: 'text-muted-foreground/50',
-}
-
-const KIND_GLYPH: Record<
-  TaskStatusKind,
-  { icon: React.ComponentType<{ className?: string }>; cls: string }
-> = {
-  // 通用状态(running/completed/failed)从真相源取;interrupted/idle 是域专属态保留。
-  running: { icon: semanticIconComponent('loading'), cls: 'text-primary animate-spin' },
-  completed: { icon: semanticIconComponent('success'), cls: 'text-emerald-500' },
-  failed: { icon: semanticIconComponent('error'), cls: 'text-red-500' },
-  interrupted: { icon: CircleDashed, cls: 'text-amber-600 dark:text-amber-400' },
-  idle: { icon: CircleDashed, cls: 'text-muted-foreground' },
-}
-
-function StepRow({
-  step,
-  translate,
-}: {
-  step: TaskStatusStepView
-  translate: (key: string) => string
-}) {
-  const Icon = STEP_ICON[step.status]
-  return (
-    <li className="flex items-start gap-2 py-0.5">
-      <Icon className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', STEP_ICON_CLS[step.status])} aria-hidden />
-      <span
-        className={cn(
-          'min-w-0 flex-1 truncate text-label',
-          step.status === 'completed' && 'text-muted-foreground line-through',
-          step.status === 'in_progress' && 'font-medium text-foreground',
-          step.status === 'pending' && 'text-muted-foreground',
-        )}
-      >
-        {humanizeToolText(step.title, translate)}
-      </span>
-    </li>
-  )
-}
 
 /**
- * TaskStatusBar —— AI 对话输入框上方的常驻任务进度条。
+ * TaskStatusBar —— AI 对话输入框上方的任务进度条。
  *
- * 承载"此刻最该被看到"的三件事:在做什么、进行到第几步、改了多少文件多少行。
+ * 形态对齐 Qoder 的「步骤进度 + 步骤详情」:一行步骤摘要(此刻在做什么 · 步骤 x / y ·
+ * 改了多少文件),点开是步骤详情清单(状态图标 · 序号 · 步骤全文 · 状态词)。
+ * 视觉一律复用消息流活动区基元(stream-ui:StreamStatusIcon / StreamRow / StreamDelta),
+ * 不再自画卡片框、不再自配图标与状态色 —— 头行无底色无描边,展开体也不铺底色。
+ *
  * 数据由 ai-service 的 plan_updated SSE 事件驱动;视图推导全部走共享纯函数
  * `deriveTaskStatusBar`(packages/shared/src/chat/task-status.ts),本文件只渲染。
  *
  * 空闲(无步骤、无变更、非流式)时返回 null,不占任何高度。
  */
+
+/** 状态条整体态势 → 消息流活动行状态(图标/颜色统一走 stream-ui 基元) */
+const KIND_STREAM_STATUS: Record<TaskStatusKind, StreamStatus> = {
+  running: 'running',
+  completed: 'success',
+  failed: 'error',
+  interrupted: 'skipped',
+  idle: 'pending',
+}
+
 const EMPTY_PLAN_STEPS: NonNullable<ChatMessage['planSteps']> = []
 const EMPTY_TOOL_CALLS: NonNullable<ChatMessage['toolCalls']> = []
 
@@ -117,6 +83,7 @@ export function TaskStatusBar() {
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。
   const chatStore = usePaneChatStore()
   const t = useTranslations('taskStatus')
+  const statusLabel = useStreamStatusLabel()
   const conversationId = chatStore((s) => s.conversationId)
   const chatStreaming = chatStore((s) => s.isStreaming)
   // 性能(2026-12-17 对标 Chrome):只订阅稳定派生的 planSteps/toolCalls 数组引用。
@@ -213,75 +180,85 @@ export function TaskStatusBar() {
 
   if (!view) return null
 
-  const { icon: Glyph, cls: glyphCls } = KIND_GLYPH[view.kind]
   const headline =
     activityLabel || (view.headline ? humanizeToolText(view.headline, t) : '') || t('waiting')
-  // 无步骤时不渲染计数(否则流式中会出现"执行中 · 空闲"的矛盾文案)
+  // 步骤计数走 Qoder 的完成度口径「步骤 {completed} / {total}」;无步骤时不渲染计数
+  // (否则流式中会出现"执行中 · 空闲"的矛盾文案)
   const stepText =
-    view.stepTotal > 0 ? t('steps', { current: view.stepCurrent, total: view.stepTotal }) : ''
+    view.stepTotal > 0
+      ? t('stepsProgress', { completed: view.stepCompleted, total: view.stepTotal })
+      : ''
   const filesText = view.changedFiles > 0 ? t('filesChanged', { n: view.changedFiles }) : ''
 
   return (
     <div className="mx-4 mb-2" data-testid="task-status-bar" data-kind={view.kind}>
-      <div
-        className={cn(
-          'rounded-lg border border-line-container bg-muted-soft transition-colors',
-          view.active ? 'border-line-selected' : 'border-line-divider',
-        )}
+      <Button
+        variant="bare"
+        size="auto"
+        type="button"
+        onClick={() => setUserOpen(!open)}
+        aria-expanded={open}
+        aria-label={open ? t('collapseDetail') : t('expandDetail')}
+        className={cn('group/stream-row w-full', STREAM_HEADER_ROW_CLASS)}
       >
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={() => setUserOpen(!open)}
-          aria-expanded={open}
-          aria-label={open ? t('collapseDetail') : t('expandDetail')}
-          className="flex w-full gap-2 text-left"
-        >
-          <Glyph className={cn('h-3.5 w-3.5 shrink-0', glyphCls)} aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-label font-medium" aria-live="polite">
-            {headline}
-          </span>
-          {stepText ? (
-            <span className="shrink-0 text-label tabular-nums text-muted-foreground">
-              {stepText}
-            </span>
-          ) : null}
-          {filesText ? (
-            <span className="shrink-0 text-label tabular-nums text-muted-foreground">
-              {filesText}
-            </span>
-          ) : null}
-          {view.linesKnown && view.changedFiles > 0 ? (
-            <span className="shrink-0 text-label tabular-nums">
-              <span className="text-emerald-600 dark:text-emerald-400">+{view.addedLines}</span>{' '}
-              <span className="text-red-600 dark:text-red-400">-{view.removedLines}</span>
-            </span>
-          ) : null}
-          {open ? (
-            <ChevronUp className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          ) : (
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+        <StreamStatusIcon status={KIND_STREAM_STATUS[view.kind]} />
+        <span
+          className={cn(
+            'min-w-0 shrink truncate text-foreground',
+            view.active && STREAM_RUNNING_TEXT_CLASS,
           )}
-        </Button>
-
-        {open && view.stepTotal > 0 ? (
-          <ul
-            className="px-3 pb-2"
-            aria-label={t('steps', { current: view.stepCurrent, total: view.stepTotal })}
-          >
-            {view.steps.map((step) => (
-              <StepRow key={step.id} step={step} translate={t} />
-            ))}
-          </ul>
+          aria-live="polite"
+        >
+          {headline}
+        </span>
+        {stepText ? (
+          <span className="shrink-0 tabular-nums text-muted-foreground/60">{stepText}</span>
         ) : null}
+        {filesText ? <span className="shrink-0 text-muted-foreground/70">{filesText}</span> : null}
+        {view.linesKnown && view.changedFiles > 0 ? (
+          <StreamDelta added={view.addedLines} removed={view.removedLines} />
+        ) : null}
+        <span className="min-w-0 flex-1" aria-hidden />
+        {view.stepTotal > 0 ? (
+          <ChevronRight
+            className={cn(
+              'h-3.5 w-3.5 shrink-0 text-foreground transition-transform',
+              open && 'rotate-90',
+            )}
+            aria-hidden
+          />
+        ) : null}
+      </Button>
 
-        {/* D86 钩子摘要卡:折叠进活动条展开区,空闲态自身返回 null */}
-        {open ? <HookSummaryCard running={isStreaming} /> : null}
-      </div>
+      {open && view.stepTotal > 0 ? (
+        <ul className={cn(STREAM_GROUP_BODY_CLASS, 'pt-0.5')} aria-label={t('stepDetails')}>
+          {view.steps.map((step) => {
+            const rowStatus = planStepStreamStatus(step)
+            return (
+              <li key={step.id}>
+                <StreamRow
+                  status={rowStatus}
+                  kind="plan"
+                  title={humanizeToolText(step.title, t)}
+                  titleMode="primary"
+                  leading={`${step.index}.`}
+                  trailing={statusLabel(rowStatus)}
+                  testId={`task-status-bar-step-${step.id}`}
+                />
+              </li>
+            )
+          })}
+        </ul>
+      ) : null}
+
+      {/* D86 钩子摘要:只在确有失败/被拦时作为详情区的一行提示,正常态不上屏、不再套白底卡片 */}
+      {open ? (
+        <div className={STREAM_GROUP_BODY_CLASS}>
+          <HookSummaryCard running={isStreaming} />
+        </div>
+      ) : null}
     </div>
   )
 }
 
 export default TaskStatusBar
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

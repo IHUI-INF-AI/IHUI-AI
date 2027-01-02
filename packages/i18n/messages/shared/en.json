@@ -458,6 +458,8 @@
     "filesChanged": "{n} files changed",
     "idle": "Idle",
     "steps": "Step {current}/{total}",
+    "stepsProgress": "Steps {completed} / {total}",
+    "stepDetails": "Step details",
     "waiting": "Waiting for the task to start",
     "toolIndexCodebase": "Index the codebase",
     "toolImageSearch": "Image Search",

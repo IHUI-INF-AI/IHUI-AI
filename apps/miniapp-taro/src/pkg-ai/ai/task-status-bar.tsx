@@ -38,7 +38,6 @@ import {
   type ToolCallView,
 } from './cards/types'
 import './task-status-bar.css'
-import { Tappable } from '@ihui/ui-native'
 
 interface TaskStatusBarProps {
   /** 最后一条 assistant 消息的 aiCards(SSE 事件累积写入;undefined = 尚无卡片数据) */
@@ -79,6 +78,15 @@ const STEP_COLOR: Record<PlanStepStatus, string> = {
   completed: 'var(--color-success)',
   failed: 'var(--color-danger)',
   skipped: 'var(--color-text-tertiary)',
+}
+
+/** 步骤状态 → 状态词 i18n 键(与 web/RN 同一套 taskStatus 词表) */
+const STEP_STATUS_KEY: Record<PlanStepStatus, string> = {
+  pending: 'taskStatus.stepPending',
+  in_progress: 'taskStatus.statusRunning',
+  completed: 'taskStatus.statusSuccess',
+  failed: 'taskStatus.statusFailed',
+  skipped: 'taskStatus.statusSkipped',
 }
 
 /** PlanStepView → 共享 PlanStep 显式适配(id 缺失补 `step-<idx>`);
@@ -137,7 +145,7 @@ export default function TaskStatusBar({ cards, isStreaming }: TaskStatusBarProps
       data-kind={view.kind}
       data-expanded={open ? 'true' : 'false'}
     >
-      <Tappable
+      <View
         className={`${view.active ? 'task-status-bar-card is-active' : 'task-status-bar-card'} flex-col items-stretch justify-start`}
         hoverClass="tsb-hover"
         onClick={() => setUserOpen(!open)}
@@ -154,8 +162,11 @@ export default function TaskStatusBar({ cards, isStreaming }: TaskStatusBarProps
           </Text>
           <Text className="task-status-bar-meta">
             {view.stepTotal > 0
-              ? t('taskStatus.steps', { current: view.stepCurrent, total: view.stepTotal })
-              : t('taskStatus.idle')}
+              ? t('taskStatus.stepsProgress', {
+                  completed: view.stepCompleted,
+                  total: view.stepTotal,
+                })
+              : ''}
           </Text>
           {view.changedFiles > 0 ? (
             <Text className="task-status-bar-meta">
@@ -181,11 +192,12 @@ export default function TaskStatusBar({ cards, isStreaming }: TaskStatusBarProps
                   className={step.status === 'in_progress' ? 'tsb-spin' : undefined}
                 />
                 <Text className="task-status-step-title">{step.title}</Text>
+                <Text className="task-status-step-state">{t(STEP_STATUS_KEY[step.status])}</Text>
               </View>
             ))}
           </View>
         ) : null}
-      </Tappable>
+      </View>
     </View>
   )
 }

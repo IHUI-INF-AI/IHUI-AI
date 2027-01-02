@@ -4,7 +4,7 @@
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 */
 
-/* 任务进度状态条 — 对齐 web 端 TaskStatusBar(compact);样式全部 rpx + var(--color-*),深浅色自动适配 */
+/* 任务进度状态条 — 对齐 web 端 TaskStatusBar(Qoder 步骤形态:无卡片框、不铺底色);样式全部 rpx + var(--color-*),深浅色自动适配 */
 
 .task-status-bar {
   margin: 0 var(--spacing-md) var(--spacing-xs-loose);
@@ -14,23 +14,11 @@
   opacity: 0.8;
 }
 
-.task-status-bar-card {
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-lg);
-  background: var(--color-muted);
-  overflow: hidden;
-}
-
-.task-status-bar-card.is-active {
-  /* 描边禁取墨档(brand.DEFAULT);激活态走强调描边档 */
-  border-color: var(--color-line-selected);
-}
-
 .task-status-bar-row {
   display: flex;
   align-items: center;
   gap: var(--spacing-xs-loose);
-  padding: var(--spacing-sm) var(--spacing-sm-loose);
+  padding: var(--spacing-xs) var(--spacing-xs);
 }
 
 .task-status-bar-headline {
@@ -75,11 +63,19 @@
 }
 
 .task-status-step-title {
+  flex: 1;
+  min-width: 0;
   font-size: var(--text-label);
   color: var(--color-muted-foreground);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.task-status-step-state {
+  flex-shrink: 0;
+  font-size: var(--text-caption);
+  color: var(--color-text-tertiary);
 }
 
 .task-status-step.is-in_progress .task-status-step-title {

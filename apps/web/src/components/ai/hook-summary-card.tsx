@@ -14,9 +14,10 @@ import { useAgentHooksStore } from '@/stores/agent-hooks'
 import { countFailedHookEvents, deriveHookSummary, type HookSummaryState } from './hook-summary'
 
 /**
- * HookSummaryCard —— D86(G-117)钩子摘要卡。
+ * HookSummaryCard —— D86(G-117)钩子摘要(2027-01-02 起改为步骤详情里的一行提示)。
  *
- * 折叠进 TaskStatusBar(活动条)展开区,空闲态返回 null,不抢主流程。
+ * 挂在 TaskStatusBar 步骤详情区,**只在确有失败/被拦时上屏** —— 正常运行时钩子事件日志
+ * 是内部实现细节,不再以一张白底卡片常驻在输入框上方(用户口径:对齐 Qoder 的步骤形态)。
  * 视图推导全部走纯函数 `deriveHookSummary`(./hook-summary),本文件只渲染:
  *  - 五态:running / blocked / failed / ok 上屏,idle 不渲染
  *  - 计数:· 运行了 N 次(+ 失败 / 拦截 >0 时)
@@ -46,7 +47,8 @@ export function HookSummaryCard({ running = false }: { running?: boolean }) {
     [events.length, failed, running],
   )
 
-  if (view.state === 'idle') return null
+  // 只在确有失败/被拦时上屏:running/ok 属正常执行过程,不再占位置(对齐 Qoder 步骤形态)
+  if (view.state !== 'failed' && view.state !== 'blocked') return null
 
   const { icon: Glyph, cls: glyphCls } = STATE_GLYPH[view.state]
   const stateLabel = t(`hookSummary.state.${view.state}`)
@@ -56,25 +58,25 @@ export function HookSummaryCard({ running = false }: { running?: boolean }) {
       data-testid="hook-summary-card"
       data-state={view.state}
       aria-label={t('hookSummary.ariaLabel')}
-      className="mx-3 mb-2 flex items-center gap-2 rounded-lg bg-background px-2 py-1.5"
+      className="flex h-6 items-center gap-1.5 px-1 text-body-sm"
     >
       <Glyph className={cn('h-3.5 w-3.5 shrink-0', glyphCls)} aria-hidden />
-      <span className="shrink-0 text-label font-medium text-foreground">{stateLabel}</span>
-      <span className="shrink-0 text-label tabular-nums text-muted-foreground">
+      <span className="shrink-0 text-foreground">{stateLabel}</span>
+      <span className="shrink-0 tabular-nums text-muted-foreground/70">
         {t('hookSummary.runs', { n: view.runs })}
       </span>
       {view.failed > 0 ? (
-        <span className="shrink-0 text-label tabular-nums text-amber-600 dark:text-amber-400">
+        <span className="shrink-0 tabular-nums text-amber-600 dark:text-amber-400">
           {t('hookSummary.failedCount', { n: view.failed })}
         </span>
       ) : null}
       {view.blocked > 0 ? (
-        <span className="shrink-0 text-label tabular-nums text-red-600 dark:text-red-400">
+        <span className="shrink-0 tabular-nums text-red-600 dark:text-red-400">
           {t('hookSummary.blockedCount', { n: view.blocked })}
         </span>
       ) : null}
       {view.hasSourceData ? (
-        <span className="ml-auto flex min-w-0 items-center gap-1 truncate text-label text-muted-foreground">
+        <span className="ml-auto flex min-w-0 items-center gap-1 truncate text-muted-foreground/70">
           <Webhook className="h-3 w-3 shrink-0" aria-hidden />
           <span className="shrink-0">{t('hookSummary.sourceLabel')}</span>
           <span className="min-w-0 truncate">

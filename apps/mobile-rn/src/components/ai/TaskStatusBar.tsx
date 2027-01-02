@@ -5,10 +5,12 @@
 /**
  * TaskStatusBar —— mobile-rn 对话屏输入框上方的任务进度状态条。
  *
- * 对齐 web `apps/web/src/components/ai/task-status-bar.tsx`:数据由 ai-service 的
- * plan_updated SSE 事件驱动(消息级 planSteps,整体替换);视图推导全部走共享纯函数
- * `deriveTaskStatusBar`(packages/shared/src/chat/task-status.ts,经 @ihui/shared
- * 根导出复用),本文件只渲染。空闲(无步骤、无变更、非流式)时返回 null,不占高度。
+ * 对齐 web `apps/web/src/components/ai/task-status-bar.tsx`(Qoder 步骤形态):
+ * 头行一行步骤摘要(此刻在做什么 · 步骤 {completed} / {total} · 文件变更),点开是
+ * 步骤详情清单(状态图标 · 序号标题 · 状态词),不画卡片框、不铺底色。
+ * 数据由 ai-service 的 plan_updated SSE 事件驱动(消息级 planSteps,整体替换);
+ * 视图推导全部走共享纯函数 `deriveTaskStatusBar`(packages/shared/src/chat/task-status.ts,
+ * 经 @ihui/shared 根导出复用),本文件只渲染。空闲(无步骤、无变更、非流式)时返回 null,不占高度。
  *
  * 平台特有:依赖 react-native / lucide-react-native API,不适合共享。
  */
@@ -24,7 +26,7 @@ import { useI18n } from '../../i18n'
 import type { PlanStepItem, ToolCallItem } from '../../utils/chat-render-model'
 
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 interface TaskStatusBarProps {
   /** 最后一条带 planSteps 的 assistant 消息的步骤快照(plan_updated 权威整体替换) */
@@ -73,6 +75,15 @@ function StatusIcon({ glyph, spinning }: { glyph: StatusGlyph; spinning: boolean
   return <Icon size={ICON_SIZES.sm} color={glyph.color} />
 }
 
+/** 步骤状态 → 状态词 i18n 键(与 web useStreamStatusLabel 同一套 taskStatus 词表) */
+const STEP_STATUS_KEY: Record<PlanStepStatus, string> = {
+  pending: 'stepPending',
+  in_progress: 'statusRunning',
+  completed: 'statusSuccess',
+  failed: 'statusFailed',
+  skipped: 'statusSkipped',
+}
+
 function StepRow({
   step,
   translate,
@@ -83,7 +94,7 @@ function StepRow({
   const glyph = STEP_GLYPH[step.status]
   return (
     <View style={styles.stepRow}>
-      <StatusIcon glyph={glyph} spinning={false} />
+      <StatusIcon glyph={glyph} spinning={step.status === 'in_progress'} />
       <Text
         style={[
           styles.stepTitle,
@@ -93,6 +104,7 @@ function StepRow({
       >
         {humanizeToolText(step.title, translate)}
       </Text>
+      <Text style={styles.stepState}>{translate(STEP_STATUS_KEY[step.status])}</Text>
     </View>
   )
 }
@@ -133,17 +145,14 @@ export function TaskStatusBar({ planSteps, toolCalls, isStreaming }: TaskStatusB
     (view.headline ? humanizeToolText(view.headline, translateTool) : '') || t('taskStatus.waiting')
   const stepText =
     view.stepTotal > 0
-      ? t('taskStatus.steps', { current: view.stepCurrent, total: view.stepTotal })
-      : t('taskStatus.idle')
+      ? t('taskStatus.stepsProgress', { completed: view.stepCompleted, total: view.stepTotal })
+      : ''
   const filesText =
     view.changedFiles > 0 ? t('taskStatus.filesChanged', { n: view.changedFiles }) : null
 
   return (
     <View style={styles.wrap} testID="task-status-bar">
-      <View
-        style={[styles.card, view.active ? styles.cardActive : null]}
-        testID={`task-status-bar-kind-${view.kind}`}
-      >
+      <View testID={`task-status-bar-kind-${view.kind}`}>
         <Tappable
           style={styles.row}
           onPress={() => setUserOpen(!open)}
@@ -156,7 +165,7 @@ export function TaskStatusBar({ planSteps, toolCalls, isStreaming }: TaskStatusB
           <Text style={styles.headline} numberOfLines={1}>
             {headline}
           </Text>
-          <Text style={styles.meta}>{stepText}</Text>
+          {stepText ? <Text style={styles.meta}>{stepText}</Text> : null}
           {filesText ? <Text style={styles.meta}>{filesText}</Text> : null}
           {view.linesKnown && view.changedFiles > 0 ? (
             <Text style={styles.meta}>
@@ -184,17 +193,12 @@ export function TaskStatusBar({ planSteps, toolCalls, isStreaming }: TaskStatusB
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: rnSpacing.lg, marginBottom: rnSpacing.sm },
-  card: {
-    ...cardSurface(tokens),
-    overflow: 'hidden',
-  },
-  cardActive: { borderColor: tokens.line.selected },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.sm,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
+    paddingHorizontal: rnSpacing.xs,
+    paddingVertical: rnSpacing.xs,
   },
   headline: {
     flex: 1,
@@ -210,8 +214,8 @@ const styles = StyleSheet.create({
   },
   diffAdded: { color: tokens.success.deepText, fontVariant: ['tabular-nums'] },
   diffRemoved: { color: tokens.danger.deepText, fontVariant: ['tabular-nums'] },
-  detail: { paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing['xs-loose'] },
+  detail: { paddingLeft: rnSpacing.md, paddingBottom: rnSpacing.xs, gap: rnSpacing.xs },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
   stepTitle: {
     flex: 1,
     fontSize: rnType.label.size,
@@ -220,5 +224,6 @@ const styles = StyleSheet.create({
   },
   stepTitleDone: { color: tokens.text.medium },
   stepTitleActive: { color: tokens.text.primary, fontWeight: FONT_WEIGHTS.medium },
+  stepState: { fontSize: rnType.label.size, color: tokens.text.medium },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

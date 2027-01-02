@@ -50,6 +50,15 @@ const STEP_ICON_CLS: Record<PlanStepStatus, string> = {
   skipped: 'text-muted-foreground/50',
 }
 
+/** 步骤状态 → 状态词 i18n 键(bare key,经 tTool 加 taskStatus. 前缀;与 web/RN 同一套词表) */
+const STEP_STATUS_KEY: Record<PlanStepStatus, string> = {
+  pending: 'stepPending',
+  in_progress: 'statusRunning',
+  completed: 'statusSuccess',
+  failed: 'statusFailed',
+  skipped: 'statusSkipped',
+}
+
 const KIND_GLYPH: Record<
   TaskStatusKind,
   { icon: ComponentType<{ className?: string }>; cls: string }
@@ -81,8 +90,8 @@ function StepRow({
 }) {
   const Icon = STEP_ICON[step.status]
   return (
-    <li className="flex items-start gap-2 py-0.5">
-      <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${STEP_ICON_CLS[step.status]}`} aria-hidden />
+    <li className="flex items-center gap-2 py-0.5">
+      <Icon className={`h-3.5 w-3.5 shrink-0 ${STEP_ICON_CLS[step.status]}`} aria-hidden />
       <span
         className={`min-w-0 flex-1 truncate text-xs ${
           step.status === 'completed'
@@ -93,6 +102,9 @@ function StepRow({
         }`}
       >
         {humanizeToolText(step.title, translate)}
+      </span>
+      <span className="shrink-0 text-xs text-muted-foreground/70">
+        {translate(STEP_STATUS_KEY[step.status])}
       </span>
     </li>
   )
@@ -160,37 +172,33 @@ export function TaskStatusBar({
     (view.active ? t('taskStatus.activityRunning') : t('taskStatus.waiting'))
   const stepText =
     view.stepTotal > 0
-      ? t('taskStatus.steps', { current: view.stepCurrent, total: view.stepTotal })
-      : t('taskStatus.idle')
+      ? t('taskStatus.stepsProgress', { completed: view.stepCompleted, total: view.stepTotal })
+      : ''
   const filesText =
     view.changedFiles > 0 ? t('taskStatus.filesChanged', { n: view.changedFiles }) : ''
 
   return (
     <div className="px-2.5 pt-2" data-testid="task-status-bar" data-kind={view.kind}>
-      <div
-        className={`rounded-lg border border-line-container bg-muted-soft transition-colors ${
-          view.active ? 'border-line-selected' : 'border-line-divider'
-        }`}
-      >
+      <div className="transition-colors">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button
-                size="sm"
-                variant="ghost"
+              <Button size="auto" variant="bare"
                 type="button"
                 onClick={() => setUserOpen(!open)}
                 aria-expanded={open}
                 aria-label={open ? t('taskStatus.collapseDetail') : t('taskStatus.expandDetail')}
-                className="w-full justify-start gap-2 text-left"
+                className="gap-0 flex w-full cursor-pointer items-center gap-2 px-2 py-1.5 text-left"
               >
                 <Glyph className={`h-3.5 w-3.5 shrink-0 ${glyphCls}`} aria-hidden />
                 <span className="min-w-0 flex-1 truncate text-xs font-medium" aria-live="polite">
                   {headline}
                 </span>
-                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {stepText}
-                </span>
+                {stepText ? (
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground/70">
+                    {stepText}
+                  </span>
+                ) : null}
                 {filesText ? (
                   <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                     {filesText}
@@ -226,10 +234,7 @@ export function TaskStatusBar({
         </TooltipProvider>
 
         {open && view.stepTotal > 0 ? (
-          <ul
-            className="px-3 pb-2"
-            aria-label={t('taskStatus.steps', { current: view.stepCurrent, total: view.stepTotal })}
-          >
+          <ul className="pl-7 pr-2 pb-2" aria-label={t('taskStatus.stepDetails')}>
             {view.steps.map((step) => (
               <StepRow key={step.id} step={step} translate={tTool} />
             ))}

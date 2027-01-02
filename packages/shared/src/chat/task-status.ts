@@ -217,6 +217,8 @@ export interface TaskStatusBarViewModel {
   /** 当前步骤序号(1 起;0 表示尚未开始或无步骤) */
   stepCurrent: number
   stepTotal: number
+  /** 已完成步骤数(供 "步骤 {{completed}} / {{total}}" 这类完成度文案用,与 percent 同源) */
+  stepCompleted: number
   /** 已完成占比 0-100 */
   percent: number
   changedFiles: number
@@ -285,6 +287,7 @@ export function deriveTaskStatusBar(input: TaskStatusBarInput): TaskStatusBarVie
     headline,
     stepCurrent,
     stepTotal: total,
+    stepCompleted: completed,
     percent,
     changedFiles: summary.files,
     addedLines: summary.added,

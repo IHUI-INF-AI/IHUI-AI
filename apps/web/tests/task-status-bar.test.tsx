@@ -22,6 +22,15 @@ import type { PlanStep } from '@ihui/types/ai'
 const { mockT, progress, chat } = vi.hoisted(() => {
   const map: Record<string, string> = {
     steps: '步骤 {current}/{total}',
+    stepsProgress: '步骤 {completed} / {total}',
+    stepDetails: '步骤详情',
+    addedCount: '+{n}',
+    removedCount: '-{n}',
+    stepPending: '待开始',
+    statusRunning: '执行中',
+    statusSuccess: '已完成',
+    statusFailed: '执行失败',
+    statusSkipped: '已跳过',
     filesChanged: '{n} 个文件已修改',
     expandDetail: '展开任务明细',
     collapseDetail: '收起任务明细',
@@ -154,7 +163,7 @@ describe('TaskStatusBar - 空态门槛', () => {
     progress.currentTask = { kind: 'idle', label: '' }
     render(<TaskStatusBar />)
     expect(screen.queryByText('空闲')).toBeNull()
-    expect(screen.queryByText(/步骤 \d+\/\d+/)).toBeNull()
+    expect(screen.queryByText(/步骤 \d+ \/ \d+/)).toBeNull()
   })
 })
 
@@ -185,7 +194,7 @@ describe('TaskStatusBar - 数值与文案', () => {
     ]
     render(<TaskStatusBar />)
     expect(screen.getByText('编辑文件')).toBeTruthy()
-    expect(screen.getByText('步骤 2/3')).toBeTruthy()
+    expect(screen.getByText('步骤 1 / 3')).toBeTruthy()
     expect(screen.getByText('1 个文件已修改')).toBeTruthy()
     expect(screen.getByText('+3')).toBeTruthy()
     expect(screen.getByText('-2')).toBeTruthy()
@@ -249,9 +258,11 @@ describe('TaskStatusBar - 展开与无障碍', () => {
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expect(toggle.getAttribute('aria-label')).toBe('收起任务明细')
-    // 明细列表按步骤顺序渲染(标题区可能重复展示待执行步骤,故只断言 li 集合)
-    const titles = Array.from(bar().querySelectorAll('li span')).map((el) => el.textContent)
-    expect(titles).toEqual(['甲', '乙'])
+    // 明细列表按步骤顺序渲染(标题区可能重复展示待执行步骤,故只断言步骤行集合)
+    const rows = Array.from(bar().querySelectorAll('[data-testid^="task-status-bar-step-"]'))
+    expect(rows).toHaveLength(2)
+    expect(rows[0]?.textContent).toContain('甲')
+    expect(rows[1]?.textContent).toContain('乙')
   })
 })
 
@@ -282,7 +293,7 @@ describe('TaskStatusBar - 普通对话路径(回归,2026-09-21 双数据源修�
     ]
     render(<TaskStatusBar />)
     expect(bar().getAttribute('data-kind')).toBe('running')
-    expect(screen.getByText('步骤 2/2')).toBeTruthy()
+    expect(screen.getByText('步骤 1 / 2')).toBeTruthy()
     expect(screen.getByText('1 个文件已修改')).toBeTruthy()
     expect(screen.getByText('+3')).toBeTruthy()
   })
@@ -330,7 +341,7 @@ describe('TaskStatusBar - 终态优先级(回归)', () => {
     ]
     render(<TaskStatusBar />)
     expect(bar().getAttribute('data-kind')).toBe('completed')
-    expect(screen.getByText('步骤 2/2')).toBeTruthy()
+    expect(screen.getByText('步骤 2 / 2')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -354,5 +365,30 @@ describe('TaskStatusBar - 步骤标题功能名化(humanizeToolText)', () => {
     progress.planSteps = [step({ step: 'edit_file 修改配置', status: 'in_progress' })]
     render(<TaskStatusBar />)
     expect(screen.getByText('编辑文件 修改配置')).toBeTruthy()
+  })
+})
+
+describe('TaskStatusBar - 步骤详情形态(2027-01-02 对齐 Qoder 步骤列表)', () => {
+  beforeEach(resetProgress)
+  afterEach(cleanup)
+
+  it('流式但无步骤 → 只有一行状态,不出现钩子摘要卡', () => {
+    chat.isStreaming = true
+    render(<TaskStatusBar />)
+    expect(screen.getByText('执行中')).toBeTruthy()
+    expect(screen.queryByTestId('hook-summary-card')).toBeNull()
+  })
+
+  it('展开的步骤详情逐行带状态词', () => {
+    progress.planSteps = [
+      step({ step: '甲', status: 'completed' }),
+      step({ step: '乙', status: 'in_progress' }),
+    ]
+    render(<TaskStatusBar />)
+    fireEvent.click(toggleButton())
+    const rows = bar().querySelectorAll('[data-testid^="task-status-bar-step-"]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]?.textContent).toContain('已完成')
+    expect(rows[1]?.textContent).toContain('执行中')
   })
 })

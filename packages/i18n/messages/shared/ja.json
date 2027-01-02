@@ -334,6 +334,8 @@
     "filesChanged": "{n} 件のファイルを変更しました",
     "idle": "待機中",
     "steps": "ステップ {current}/{total}",
+    "stepsProgress": "ステップ {completed} / {total}",
+    "stepDetails": "ステップ詳細",
     "waiting": "タスクの開始を待っています",
     "toolIndexCodebase": "コードベースをインデックス",
     "toolImageSearch": "画像検索",

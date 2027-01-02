@@ -92,7 +92,7 @@ vi.mock('@/stores/agent-hooks', () => ({
   useAgentHooksStore: (sel: (s: unknown) => unknown) => sel(storeRef.current),
 }))
 
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, cleanup } from '@testing-library/react'
 import { deriveHookSummary, countFailedHookEvents, HOOK_SUMMARY_SOURCES } from '../hook-summary'
 import { HookSummaryCard } from '../hook-summary-card'
 
@@ -157,14 +157,14 @@ describe('D86 HookSummaryCard —— 折叠进活动条的渲染面', () => {
     expect(container.querySelector('[data-testid="hook-summary-card"]')).toBeNull()
   })
 
-  it('运行态上屏:状态文案 + · 运行了 N 次(计数取词包,非键名)', () => {
+  it('正常运行(running/ok)不上屏(对齐 Qoder 步骤形态:内部钩子事件日志不占输入框上方)', () => {
     storeRef.current.events = [evt('tool.before'), evt('tool.after')]
-    render(<HookSummaryCard running />)
-    const card = screen.getByTestId('hook-summary-card')
-    expect(card.getAttribute('data-state')).toBe('running')
-    expect(card.textContent).toContain(tPane('hookSummary.state.running'))
-    expect(card.textContent).toContain(tPane('hookSummary.runs', { n: 2 }))
-    expect(card.textContent).not.toContain('hookSummary.')
+    const running = render(<HookSummaryCard running />)
+    expect(running.container.querySelector('[data-testid="hook-summary-card"]')).toBeNull()
+    running.unmount()
+    storeRef.current.events = [evt('tool.before')]
+    const ok = render(<HookSummaryCard running={false} />)
+    expect(ok.container.querySelector('[data-testid="hook-summary-card"]')).toBeNull()
   })
 
   it('有失败事件 → failed 态 + 失败计数;无失败不出现失败计数', () => {
@@ -197,11 +197,11 @@ describe('D86 HookSummaryCard —— 折叠进活动条的渲染面', () => {
   })
 
   it('来源行:数据面未提供(sources=null)不出现;提供则渲染枚举标签', () => {
-    storeRef.current.events = [evt('tool.before')]
+    storeRef.current.events = [evt('error')]
     const { container } = render(<HookSummaryCard running={false} />)
     const card = container.querySelector('[data-testid="hook-summary-card"]')
     expect(card?.textContent ?? '').not.toContain(tPane('hookSummary.sourceLabel'))
-    expect(card?.getAttribute('data-state')).toBe('ok')
+    expect(card?.getAttribute('data-state')).toBe('failed')
   })
 
   it('五态之一 blocked 渲染:纯函数 state=blocked 时状态文案与图标容器就位', () => {

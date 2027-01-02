@@ -458,6 +458,8 @@
     "filesChanged": "{n} 個檔案已修改",
     "idle": "閒置",
     "steps": "步驟 {current}/{total}",
+    "stepsProgress": "步驟 {completed} / {total}",
+    "stepDetails": "步驟詳情",
     "waiting": "等待任務開始",
     "toolIndexCodebase": "索引程式碼庫",
     "toolImageSearch": "圖片搜尋",

@@ -149,6 +149,7 @@ describe('deriveTaskStatusBar - 进度推导', () => {
     const view = deriveTaskStatusBar({ planSteps: steps, isStreaming: true })
     expect(view?.stepCurrent).toBe(2)
     expect(view?.stepTotal).toBe(3)
+    expect(view?.stepCompleted).toBe(1)
     expect(view?.percent).toBe(33)
     expect(view?.headline).toBe('改代码')
   })
