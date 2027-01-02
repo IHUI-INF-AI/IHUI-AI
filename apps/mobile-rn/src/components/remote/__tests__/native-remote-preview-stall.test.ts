@@ -554,9 +554,10 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(source).toContain('json.put("viewHeight", viewHeight)')
     expect(source).toContain('lastSentViewHeight = viewHeight')
     expect(source).toContain('sentViewHeight == currentViewHeight()')
-    // 解码输出最多阻塞等 3ms（有输出立即醒），不再先睡固定 4ms 再回来收帧
+    // 解码输出最多阻塞等 6ms（有输出立即醒），不再先睡固定 4ms 再回来收帧
     expect(source).not.toContain('drain(c, 0)')
-    expect(source.match(/drain\(c, 3_000\)/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
+    expect(source.match(/drain\(c, 6_000\)/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
+    expect(source).toContain('THREAD_PRIORITY_URGENT_DISPLAY')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
