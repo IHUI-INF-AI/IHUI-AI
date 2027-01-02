@@ -94,5 +94,15 @@ describe('TaskStatusBar (mobile-rn)', () => {
     const { getAllByText } = render(<TaskStatusBar planSteps={steps} isStreaming={true} />)
     expect(getAllByText('mcp_search: 天气查询').length).toBeGreaterThan(0)
   })
+
+  it('流式执行中摘要行报当前第几个任务(taskCurrent,与 Web 同口径)', () => {
+    // 测试 t 恒返键名:摘要行使用 taskStatus.taskCurrent 文案键(序号/总数/任务名插值在真机 i18n 生效)
+    const { getAllByText, queryByText } = render(
+      <TaskStatusBar planSteps={STEPS} isStreaming={true} />,
+    )
+    expect(getAllByText('taskStatus.taskCurrent').length).toBeGreaterThan(0)
+    // 摘要行已报第 N / M 个任务时,不再并排重复「步骤 x / y」计数
+    expect(queryByText('taskStatus.stepsProgress')).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

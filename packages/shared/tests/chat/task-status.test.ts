@@ -232,6 +232,16 @@ describe('deriveTaskStatusBar - 进度推导', () => {
     const view = deriveTaskStatusBar({ planSteps: steps, isStreaming: true })
     expect(view?.steps[1]).toMatchObject({ index: 2, title: '改代码', status: 'in_progress' })
   })
+
+  it('steps 透传耗时 durationMs(有就透传、未知不带该字段)', () => {
+    const withDuration = [
+      step({ id: 'd1', step: '查资料', status: 'completed', durationMs: 1200 }),
+      step({ id: 'd2', step: '写报告', status: 'in_progress' }),
+    ]
+    const view = deriveTaskStatusBar({ planSteps: withDuration, isStreaming: true })
+    expect(view?.steps[0]?.durationMs).toBe(1200)
+    expect(view?.steps[1]).not.toHaveProperty('durationMs')
+  })
 })
 
 describe('planStepsFromToolCalls - 无 plan_updated 链路的步骤兜底', () => {

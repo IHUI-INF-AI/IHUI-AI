@@ -15,7 +15,7 @@
  *
  * 空闲(无步骤、无文件变更、非流式)时 derive 返回 null,本组件直接不挂载任何节点。
  */
-import { useMemo, useState, type ComponentType } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { ChevronDown, ChevronUp, CircleDashed } from 'lucide-react'
 import { semanticIconComponent } from '../../../src/lib/generated/semantic-icons'
 import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@ihui/ui-react'
@@ -89,8 +89,9 @@ function StepRow({
   translate: (key: string) => string
 }) {
   const Icon = STEP_ICON[step.status]
+  const title = humanizeToolText(step.title, translate)
   return (
-    <li className="flex items-center gap-2 py-0.5">
+    <li className="flex items-center gap-2 py-0.5" aria-current={step.status === 'in_progress' ? 'step' : undefined}>
       <Icon className={`h-3.5 w-3.5 shrink-0 ${STEP_ICON_CLS[step.status]}`} aria-hidden />
       <span
         className={`min-w-0 flex-1 truncate text-xs ${
@@ -101,7 +102,7 @@ function StepRow({
               : 'text-muted-foreground'
         }`}
       >
-        {humanizeToolText(step.title, translate)}
+        {title}
       </span>
       <span className="shrink-0 text-xs text-muted-foreground/70">
         {translate(STEP_STATUS_KEY[step.status])}
@@ -126,6 +127,18 @@ export function TaskStatusBar({
     () => deriveTaskStatusBar({ planSteps, toolCalls, isStreaming }),
     [planSteps, toolCalls, isStreaming],
   )
+
+  // 极致细化(2027-01-02,与 Web 同口径):限高 8 行的滚动清单 + 当前步骤自动滚进视野。
+  // 必须在 early return 之前调用 Hook(否则 Hook 顺序随渲染变化会报错)。
+  const listRef = useRef<HTMLUListElement | null>(null)
+  const activeStepIndex = view ? view.steps.findIndex((s) => s.status === 'in_progress') : -1
+  useEffect(() => {
+    if (!open || activeStepIndex < 0) return
+    const runningRow = listRef.current?.querySelector<HTMLElement>('[aria-current="step"]')
+    if (runningRow && typeof runningRow.scrollIntoView === 'function') {
+      runningRow.scrollIntoView({ block: 'nearest' })
+    }
+  }, [activeStepIndex, open])
 
   // 流式期间"此刻在做什么":优先展示正在跑的工具 / 终端命令,拿不到名称时留空,
   // 让 view.headline(当前步骤标题)顶上 —— 与 web 端 activityLabel 同一优先级。
@@ -166,12 +179,31 @@ export function TaskStatusBar({
   if (!view) return null
 
   const { icon: Glyph, cls: glyphCls } = KIND_GLYPH[view.kind]
+  // 当前任务序号 + 任务名(2027-01-02 跨端同批,与 Web 同口径):流式执行中报「第 N / M 个任务：标题」
+  const currentTaskHeadline =
+    view.active && view.currentStepIndex > 0 && view.currentStepTitle
+      ? t('taskStatus.taskCurrent', {
+          current: view.currentStepIndex,
+          total: view.stepTotal,
+          title: humanizeToolText(view.currentStepTitle, tTool),
+        })
+      : ''
+  // 全部步骤已完成、模型还在写最终回答:报「全部 N 个任务已完成,正在整理回答」
+  const allDoneHeadline =
+    view.active &&
+    !currentTaskHeadline &&
+    view.stepTotal > 0 &&
+    view.stepCompleted === view.stepTotal
+      ? t('taskStatus.allTasksDone', { total: view.stepTotal })
+      : ''
   const headline =
+    currentTaskHeadline ||
+    allDoneHeadline ||
     activityLabel ||
     (view.headline ? humanizeToolText(view.headline, tTool) : '') ||
     (view.active ? t('taskStatus.activityRunning') : t('taskStatus.waiting'))
   const stepText =
-    view.stepTotal > 0
+    !currentTaskHeadline && !allDoneHeadline && view.stepTotal > 0
       ? t('taskStatus.stepsProgress', { completed: view.stepCompleted, total: view.stepTotal })
       : ''
   const filesText =
@@ -236,7 +268,11 @@ export function TaskStatusBar({
         </TooltipProvider>
 
         {open && view.stepTotal > 0 ? (
-          <ul className="pl-7 pr-2 pb-2" aria-label={t('taskStatus.stepDetails')}>
+          <ul
+            ref={listRef}
+            className="max-h-40 overflow-y-auto overscroll-contain pl-7 pr-2 pb-2"
+            aria-label={t('taskStatus.stepDetails')}
+          >
             {view.steps.map((step) => (
               <StepRow key={step.id} step={step} translate={tTool} />
             ))}

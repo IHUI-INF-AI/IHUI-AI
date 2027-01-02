@@ -14,8 +14,8 @@
  *
  * 平台特有:依赖 react-native / lucide-react-native API,不适合共享。
  */
-import { useEffect, useMemo, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronUp, CircleDashed } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { humanizeToolText, deriveTaskStatusBar } from '@ihui/shared'
@@ -137,14 +137,43 @@ export function TaskStatusBar({ planSteps, toolCalls, isStreaming }: TaskStatusB
     return deriveTaskStatusBar({ planSteps, toolCalls: calls, isStreaming })
   }, [planSteps, toolCalls, isStreaming])
 
+  // 极致细化(2027-01-02,与 Web 同口径):步骤清单限高在内部滚动,当前步骤一变就把它滚进视野。
+  const detailRef = useRef<ScrollView | null>(null)
+  const activeStepIndex = view ? view.steps.findIndex((s) => s.status === 'in_progress') : -1
+  useEffect(() => {
+    if (!open || activeStepIndex < 0) return
+    // 行高约 26dp;往上留一行上下文,长清单里当前步骤始终可见
+    detailRef.current?.scrollTo?.({ y: Math.max(0, activeStepIndex - 1) * 26, animated: true })
+  }, [activeStepIndex, open])
+
   if (!view) return null
 
   // 界面禁止直显英文工具码名:标题/步骤文本里的 read_file 等替换为本地化功能名
   const translateTool = (key: string) => t(`taskStatus.${key}`)
+  // 当前任务序号 + 任务名(2027-01-02 跨端同批):流式执行中直接报「第 N / M 个任务：标题」
+  const currentTaskHeadline =
+    view.active && view.currentStepIndex > 0 && view.currentStepTitle
+      ? t('taskStatus.taskCurrent', {
+          current: view.currentStepIndex,
+          total: view.stepTotal,
+          title: humanizeToolText(view.currentStepTitle, translateTool),
+        })
+      : ''
+  // 全部步骤已完成、模型还在收尾输出:直接报「全部 N 个任务已完成,正在整理回答」
+  const allDoneHeadline =
+    view.active &&
+    !currentTaskHeadline &&
+    view.stepTotal > 0 &&
+    view.stepCompleted === view.stepTotal
+      ? t('taskStatus.allTasksDone', { total: view.stepTotal })
+      : ''
   const headline =
-    (view.headline ? humanizeToolText(view.headline, translateTool) : '') || t('taskStatus.waiting')
+    currentTaskHeadline ||
+    allDoneHeadline ||
+    (view.headline ? humanizeToolText(view.headline, translateTool) : '') ||
+    t('taskStatus.waiting')
   const stepText =
-    view.stepTotal > 0
+    !currentTaskHeadline && !allDoneHeadline && view.stepTotal > 0
       ? t('taskStatus.stepsProgress', { completed: view.stepCompleted, total: view.stepTotal })
       : ''
   const filesText =
@@ -180,11 +209,13 @@ export function TaskStatusBar({ planSteps, toolCalls, isStreaming }: TaskStatusB
           )}
         </Tappable>
         {open && view.stepTotal > 0 ? (
-          <View style={styles.detail}>
-            {view.steps.map((step) => (
-              <StepRow key={step.id} step={step} translate={translateTool} />
-            ))}
-          </View>
+          <ScrollView ref={detailRef} style={styles.detailScroll} nestedScrollEnabled>
+            <View style={styles.detail}>
+              {view.steps.map((step) => (
+                <StepRow key={step.id} step={step} translate={translateTool} />
+              ))}
+            </View>
+          </ScrollView>
         ) : null}
       </View>
     </View>
@@ -215,6 +246,8 @@ const styles = StyleSheet.create({
   diffAdded: { color: tokens.success.deepText, fontVariant: ['tabular-nums'] },
   diffRemoved: { color: tokens.danger.deepText, fontVariant: ['tabular-nums'] },
   detail: { paddingLeft: rnSpacing.md, paddingBottom: rnSpacing.xs, gap: rnSpacing.xs },
+  // 限高约 8 行(26dp × 8 ≈ 208):10 个任务时清单内部滚动,不把输入区顶出屏幕
+  detailScroll: { maxHeight: 220 },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
   stepTitle: {
     flex: 1,
