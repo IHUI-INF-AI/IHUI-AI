@@ -249,6 +249,8 @@ overrides:
   mammoth: 1.12.3
   es-toolkit: 1.53.1
   probe-image-size: 7.6.0
+  # cheerio 1.2.0 依赖 parse5 ^7.3.0;实测 parse5 8.1.1 与 cheerio 加载/选择/序列化/XML 模式兼容
+  parse5: 8.1.1
   d3-array: ^3.2.0
   d3-shape: ^3.2.0
   jiti: 2.7.0
