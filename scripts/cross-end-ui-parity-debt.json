@@ -6,9 +6,9 @@
   "waiversSource": "scripts/cross-end-ui-parity-baseline.json",
   "dimensions": ["diffCount", "radiusCount", "elementRadiusCount", "langMismatch"],
   "uncoveredFindingKeys": ["geometry", "geoUnreadable", "cssVar"],
-  "pairCount": 19,
-  "onlyMiniappNames": 74,
-  "onlyRnNames": 422,
+  "pairCount": 12,
+  "onlyMiniappNames": 0,
+  "onlyRnNames": 670,
   "total": 104,
   "waivedTotal": 104,
   "openTotal": 0,
@@ -251,5 +251,3328 @@
       "lang": "className vs stylesheet",
       "langMismatch": 1
     }
-  ]
+  ],
+  "webRn": {
+    "recordedAt": "2027-01-02T12:00:01.958Z",
+    "state": "judged",
+    "dimensions": ["widthHeight", "padding", "spacing", "radius", "fontSize"],
+    "uncoveredKeys": [],
+    "pairCount": 337,
+    "judgedPairs": 130,
+    "findings": 129,
+    "unregistered": 129,
+    "dimCoverage": {
+      "widthHeight": 56,
+      "padding": 122,
+      "spacing": 125,
+      "radius": 72,
+      "fontSize": 50
+    },
+    "oneSided": 785,
+    "undetermined": 207,
+    "pending": 354,
+    "allowedDiff": {
+      "matched": 0,
+      "shrunk": 0,
+      "expired": 0,
+      "over": 0,
+      "invalid": 0,
+      "unregistered": 129
+    },
+    "automationCeiling": {
+      "cells": 402,
+      "followable": 38,
+      "needsAdjudication": 364,
+      "pairsWithFollowable": 35,
+      "byDim": {
+        "padding": {
+          "cells": 120,
+          "followable": 6
+        },
+        "spacing": {
+          "cells": 119,
+          "followable": 4
+        },
+        "widthHeight": {
+          "cells": 56,
+          "followable": 7
+        },
+        "fontSize": {
+          "cells": 50,
+          "followable": 0
+        },
+        "radius": {
+          "cells": 57,
+          "followable": 21
+        }
+      },
+      "byStrength": {
+        "single-tier": 23,
+        "residual": 15
+      },
+      "items": [
+        {
+          "pair": "agents/featured",
+          "dim": "radius",
+          "web": 8,
+          "rn": 6,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/agents/featured/page.tsx",
+          "rnFile": "packages/app/src/features/agent-market/AgentMarketScreen.tsx"
+        },
+        {
+          "pair": "all",
+          "dim": "radius",
+          "web": 8,
+          "rn": 6,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/all/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/ProfileAllFunctionsScreen.tsx"
+        },
+        {
+          "pair": "automations",
+          "dim": "widthHeight",
+          "web": 16,
+          "rn": 2,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/automations/page.tsx",
+          "rnFile": "packages/app/src/features/automations/AutomationsScreen.tsx"
+        },
+        {
+          "pair": "business-license",
+          "dim": "widthHeight",
+          "web": 14,
+          "rn": 2,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/business-license/page.tsx",
+          "rnFile": "packages/app/src/features/business-license/BusinessLicenseScreen.tsx"
+        },
+        {
+          "pair": "carte",
+          "dim": "radius",
+          "web": 6,
+          "rn": 16,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/carte/page.tsx",
+          "rnFile": "packages/app/src/features/carte/CarteScreen.tsx"
+        },
+        {
+          "pair": "chat/settings",
+          "dim": "radius",
+          "web": 6,
+          "rn": 8,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/chat/settings/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/ChatSettingsScreen.tsx"
+        },
+        {
+          "pair": "context/compression",
+          "dim": "radius",
+          "web": 6,
+          "rn": 8,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/context/compression/page.tsx",
+          "rnFile": "packages/app/src/features/context/ContextScreen.tsx"
+        },
+        {
+          "pair": "edu-ai/tbox",
+          "dim": "radius",
+          "web": 6,
+          "rn": 8,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/edu-ai/tbox/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/EduTboxScreen.tsx"
+        },
+        {
+          "pair": "edu/edu-management/homework",
+          "dim": "radius",
+          "web": 6,
+          "rn": 8,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/edu/edu-management/homework/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/EduHomeworkManagementScreen.tsx"
+        },
+        {
+          "pair": "edu/edu-management/procurement",
+          "dim": "widthHeight",
+          "web": 16,
+          "rn": 2,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/edu/edu-management/procurement/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/EduCanteenProcurementScreen.tsx"
+        },
+        {
+          "pair": "feedback",
+          "dim": "widthHeight",
+          "web": 16,
+          "rn": 2,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/feedback/page.tsx",
+          "rnFile": "packages/app/src/features/feedback/FeedbackScreen.tsx"
+        },
+        {
+          "pair": "image-gen/templates",
+          "dim": "widthHeight",
+          "web": 128,
+          "rn": 2,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/image-gen/templates/page.tsx",
+          "rnFile": "packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx"
+        },
+        {
+          "pair": "knowledge-graph",
+          "dim": "radius",
+          "web": 6,
+          "rn": 8,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/knowledge-graph/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/KnowledgeGraphScreen.tsx"
+        },
+        {
+          "pair": "learn/me/certificates",
+          "dim": "radius",
+          "web": 6,
+          "rn": 8,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/learn/me/certificates/page.tsx",
+          "rnFile": "packages/app/src/features/cert-list/CertListScreen.tsx"
+        },
+        {
+          "pair": "onboarding",
+          "dim": "radius",
+          "web": 12,
+          "rn": 8,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/onboarding/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/OnboardingScreen.tsx"
+        },
+        {
+          "pair": "publish/ai-draft",
+          "dim": "radius",
+          "web": 6,
+          "rn": 8,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/publish/ai-draft/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/PublishAiDraftScreen.tsx"
+        },
+        {
+          "pair": "publish/workspace",
+          "dim": "radius",
+          "web": 6,
+          "rn": 8,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/publish/workspace/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/DouyinWorkspaceScreen.tsx"
+        },
+        {
+          "pair": "search",
+          "dim": "radius",
+          "web": 8,
+          "rn": 12,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/search/page.tsx",
+          "rnFile": "packages/app/src/features/search/SearchScreen.tsx"
+        },
+        {
+          "pair": "settings/account-deletion",
+          "dim": "widthHeight",
+          "web": 16,
+          "rn": 36,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/settings/account-deletion/page.tsx",
+          "rnFile": "packages/app/src/features/account-cancel/AccountCancelScreen.tsx"
+        },
+        {
+          "pair": "settings/security-log",
+          "dim": "radius",
+          "web": 8,
+          "rn": 6,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/settings/security-log/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/SecurityCenterScreen.tsx"
+        },
+        {
+          "pair": "stock",
+          "dim": "radius",
+          "web": 6,
+          "rn": 8,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/stock/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/StockAnalysisScreen.tsx"
+        },
+        {
+          "pair": "vip/refund",
+          "dim": "radius",
+          "web": 6,
+          "rn": 8,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/vip/refund/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/VipServiceScreen.tsx"
+        },
+        {
+          "pair": "vip/refund",
+          "dim": "widthHeight",
+          "web": 20,
+          "rn": 2,
+          "webTierCount": 1,
+          "rnTierCount": 1,
+          "strength": "single-tier",
+          "webFile": "apps/web/app/(main)/vip/refund/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/VipServiceScreen.tsx"
+        },
+        {
+          "pair": "agent-plan/progress",
+          "dim": "radius",
+          "web": 12,
+          "rn": 2,
+          "webTierCount": 3,
+          "rnTierCount": 3,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/agent-plan/progress/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/AgentPlanProgressScreen.tsx"
+        },
+        {
+          "pair": "agent-runtime",
+          "dim": "radius",
+          "web": 6,
+          "rn": 2,
+          "webTierCount": 2,
+          "rnTierCount": 2,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/agent-runtime/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/AgentRuntimeScreen.tsx"
+        },
+        {
+          "pair": "agents/create",
+          "dim": "radius",
+          "web": 8,
+          "rn": 12,
+          "webTierCount": 2,
+          "rnTierCount": 2,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/agents/create/page.tsx",
+          "rnFile": "packages/app/src/features/agent-create/AgentCreateScreen.tsx"
+        },
+        {
+          "pair": "agents/stats",
+          "dim": "padding",
+          "web": 16,
+          "rn": 32,
+          "webTierCount": 2,
+          "rnTierCount": 2,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/agents/stats/page.tsx",
+          "rnFile": "packages/app/src/features/agent-stat/AgentStatScreen.tsx"
+        },
+        {
+          "pair": "chat/settings",
+          "dim": "spacing",
+          "web": 16,
+          "rn": 4,
+          "webTierCount": 2,
+          "rnTierCount": 2,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/chat/settings/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/ChatSettingsScreen.tsx"
+        },
+        {
+          "pair": "deep-research",
+          "dim": "spacing",
+          "web": 24,
+          "rn": 2,
+          "webTierCount": 4,
+          "rnTierCount": 4,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/deep-research/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/DeepResearchScreen.tsx"
+        },
+        {
+          "pair": "distribution/referrer",
+          "dim": "padding",
+          "web": 48,
+          "rn": 32,
+          "webTierCount": 2,
+          "rnTierCount": 2,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/distribution/referrer/page.tsx",
+          "rnFile": "packages/app/src/features/referrer/ReferrerScreen.tsx"
+        },
+        {
+          "pair": "edu-ai/map",
+          "dim": "radius",
+          "web": 8,
+          "rn": 2,
+          "webTierCount": 2,
+          "rnTierCount": 2,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/edu-ai/map/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/LearnMapScreen.tsx"
+        },
+        {
+          "pair": "hr/my-perf",
+          "dim": "padding",
+          "web": 24,
+          "rn": 32,
+          "webTierCount": 3,
+          "rnTierCount": 3,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/hr/my-perf/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/HrSelfServiceScreen.tsx"
+        },
+        {
+          "pair": "learn/me/papers",
+          "dim": "spacing",
+          "web": 16,
+          "rn": 10,
+          "webTierCount": 5,
+          "rnTierCount": 5,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/learn/me/papers/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/MyPapersScreen.tsx"
+        },
+        {
+          "pair": "member/coupons",
+          "dim": "padding",
+          "web": 4,
+          "rn": 16,
+          "webTierCount": 3,
+          "rnTierCount": 3,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/member/coupons/page.tsx",
+          "rnFile": "packages/app/src/features/coupon/CouponScreen.tsx"
+        },
+        {
+          "pair": "resources",
+          "dim": "padding",
+          "web": 0,
+          "rn": 16,
+          "webTierCount": 4,
+          "rnTierCount": 4,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/resources/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/ResourcesScreen.tsx"
+        },
+        {
+          "pair": "schedule",
+          "dim": "padding",
+          "web": 8,
+          "rn": 12,
+          "webTierCount": 2,
+          "rnTierCount": 2,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/schedule/page.tsx",
+          "rnFile": "apps/mobile-rn/src/screens/ScheduleTasksScreen.tsx"
+        },
+        {
+          "pair": "settings/account-deletion",
+          "dim": "spacing",
+          "web": 16,
+          "rn": 4,
+          "webTierCount": 3,
+          "rnTierCount": 3,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/settings/account-deletion/page.tsx",
+          "rnFile": "packages/app/src/features/account-cancel/AccountCancelScreen.tsx"
+        },
+        {
+          "pair": "subscriptions",
+          "dim": "radius",
+          "web": 6,
+          "rn": 12,
+          "webTierCount": 2,
+          "rnTierCount": 2,
+          "strength": "residual",
+          "webFile": "apps/web/app/(main)/subscriptions/page.tsx",
+          "rnFile": "packages/app/src/features/subscriptions/SubscriptionsScreen.tsx"
+        }
+      ],
+      "why": "其余记录是集合级歧义(一侧多候选或一侧无读数)⇒ 任何落档腿都必须 held 不猜,不得当成可自动修"
+    },
+    "total": 1432,
+    "families": [
+      {
+        "name": "edu-ai/map",
+        "debt": 29,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 11,
+          "padding": 6,
+          "spacing": 5,
+          "radius": 2,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/edu-ai/map/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/LearnMapScreen.tsx"
+      },
+      {
+        "name": "publish/accounts",
+        "debt": 24,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 9,
+          "padding": 3,
+          "spacing": 5,
+          "radius": 0,
+          "fontSize": 7
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/publish/accounts/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/PublishAccountsScreen.tsx"
+      },
+      {
+        "name": "agents/categories",
+        "debt": 21,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 5,
+          "spacing": 5,
+          "radius": 0,
+          "fontSize": 7
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/agents/categories/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/AgentCategoriesScreen.tsx"
+      },
+      {
+        "name": "app-square",
+        "debt": 21,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 5,
+          "spacing": 6,
+          "radius": 4,
+          "fontSize": 6
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/app-square/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/AppSquareScreen.tsx"
+      },
+      {
+        "name": "agent-plan/progress",
+        "debt": 20,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 8,
+          "spacing": 5,
+          "radius": 2,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/agent-plan/progress/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/AgentPlanProgressScreen.tsx"
+      },
+      {
+        "name": "all",
+        "debt": 20,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 7,
+          "spacing": 6,
+          "radius": 2,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/all/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/ProfileAllFunctionsScreen.tsx"
+      },
+      {
+        "name": "publish/analytics",
+        "debt": 20,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 5,
+          "spacing": 4,
+          "radius": 0,
+          "fontSize": 7
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "no-data",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/publish/analytics/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/PublishAnalyticsScreen.tsx"
+      },
+      {
+        "name": "spec/generate",
+        "debt": 20,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 6,
+          "spacing": 5,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/spec/generate/page.tsx",
+        "rn": "packages/app/src/features/spec/SpecScreen.tsx"
+      },
+      {
+        "name": "stock",
+        "debt": 19,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 6,
+          "padding": 4,
+          "spacing": 4,
+          "radius": 2,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/stock/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/StockAnalysisScreen.tsx"
+      },
+      {
+        "name": "resources",
+        "debt": 18,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 10,
+          "padding": 2,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/resources/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/ResourcesScreen.tsx"
+      },
+      {
+        "name": "deep-research",
+        "debt": 17,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 6,
+          "spacing": 2,
+          "radius": 4,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/deep-research/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/DeepResearchScreen.tsx"
+      },
+      {
+        "name": "edu-ai/outbound",
+        "debt": 17,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 7,
+          "padding": 3,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/edu-ai/outbound/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/EduOutboundScreen.tsx"
+      },
+      {
+        "name": "knowledge-graph",
+        "debt": 17,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 2,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 6
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/knowledge-graph/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/KnowledgeGraphScreen.tsx"
+      },
+      {
+        "name": "user/qr-code",
+        "debt": 17,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 3,
+          "spacing": 0,
+          "radius": 3,
+          "fontSize": 6
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "same",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/user/qr-code/page.tsx",
+        "rn": "packages/app/src/features/qr-code/QrCodeScreen.tsx"
+      },
+      {
+        "name": "agents/featured",
+        "debt": 16,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 7,
+          "padding": 4,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/agents/featured/page.tsx",
+        "rn": "packages/app/src/features/agent-market/AgentMarketScreen.tsx"
+      },
+      {
+        "name": "edu-ai/tbox",
+        "debt": 16,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 6,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/edu-ai/tbox/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/EduTboxScreen.tsx"
+      },
+      {
+        "name": "learn/review",
+        "debt": 16,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 6,
+          "padding": 5,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 8
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/learn/review/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/LearnReviewScreen.tsx"
+      },
+      {
+        "name": "memory",
+        "debt": 16,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 3,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/memory/page.tsx",
+        "rn": "packages/app/src/features/memory/MemoryScreen.tsx"
+      },
+      {
+        "name": "memory/new",
+        "debt": 16,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 4,
+          "spacing": 5,
+          "radius": 2,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/memory/new/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/MemoryNewScreen.tsx"
+      },
+      {
+        "name": "news/articles/hot",
+        "debt": 16,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 9,
+          "padding": 3,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/news/articles/hot/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/ArticleHotScreen.tsx"
+      },
+      {
+        "name": "search",
+        "debt": 16,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 4,
+          "spacing": 7,
+          "radius": 2,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/search/page.tsx",
+        "rn": "packages/app/src/features/search/SearchScreen.tsx"
+      },
+      {
+        "name": "activities",
+        "debt": 15,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 7,
+          "padding": 2,
+          "spacing": 3,
+          "radius": 0,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "no-data",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/activities/page.tsx",
+        "rn": "packages/app/src/features/activity/ActivityScreen.tsx"
+      },
+      {
+        "name": "chat/settings",
+        "debt": 15,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 5,
+          "spacing": 2,
+          "radius": 2,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/chat/settings/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/ChatSettingsScreen.tsx"
+      },
+      {
+        "name": "dashboard",
+        "debt": 15,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 8,
+          "spacing": 7,
+          "radius": 3,
+          "fontSize": 6
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/dashboard/page.tsx",
+        "rn": "packages/app/src/features/home/HomeScreen.tsx"
+      },
+      {
+        "name": "distribution/team",
+        "debt": 15,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 5,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 6
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/distribution/team/page.tsx",
+        "rn": "packages/app/src/features/team/TeamScreen.tsx"
+      },
+      {
+        "name": "edu/edu-management/homework",
+        "debt": 15,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 8,
+          "padding": 10,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 6
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/edu/edu-management/homework/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/EduHomeworkManagementScreen.tsx"
+      },
+      {
+        "name": "knowledge-base/edit",
+        "debt": 15,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 6,
+          "spacing": 6,
+          "radius": 0,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "no-data",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/knowledge-base/edit/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/KnowledgeBaseEditScreen.tsx"
+      },
+      {
+        "name": "publish/ai-draft",
+        "debt": 15,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 6,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/publish/ai-draft/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/PublishAiDraftScreen.tsx"
+      },
+      {
+        "name": "settings/billing",
+        "debt": 15,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 5,
+          "spacing": 5,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/settings/billing/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/InvoicesScreen.tsx"
+      },
+      {
+        "name": "user/profile",
+        "debt": 15,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 5,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 6
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/user/profile/page.tsx",
+        "rn": "packages/app/src/features/profile-edit/ProfileEditScreen.tsx"
+      },
+      {
+        "name": "agents/create",
+        "debt": 14,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 3,
+          "spacing": 5,
+          "radius": 2,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/agents/create/page.tsx",
+        "rn": "packages/app/src/features/agent-create/AgentCreateScreen.tsx"
+      },
+      {
+        "name": "drama",
+        "debt": 14,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 3,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/drama/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/DramaScreen.tsx"
+      },
+      {
+        "name": "learn/me/my-articles",
+        "debt": 14,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 9,
+          "padding": 2,
+          "spacing": 3,
+          "radius": 0,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/learn/me/my-articles/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/UserArticlesScreen.tsx"
+      },
+      {
+        "name": "learn/topic",
+        "debt": 14,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 7,
+          "padding": 5,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/learn/topic/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/LearnTopicsScreen.tsx"
+      },
+      {
+        "name": "member/coupons",
+        "debt": 14,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 2,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/member/coupons/page.tsx",
+        "rn": "packages/app/src/features/coupon/CouponScreen.tsx"
+      },
+      {
+        "name": "models/eval",
+        "debt": 14,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 6,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/models/eval/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/ModelsEvalScreen.tsx"
+      },
+      {
+        "name": "personas",
+        "debt": 14,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 7,
+          "spacing": 4,
+          "radius": 0,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/personas/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/AiPersonasScreen.tsx"
+      },
+      {
+        "name": "publish/calendar",
+        "debt": 14,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 1,
+          "padding": 5,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 6
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/publish/calendar/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/PublishCalendarScreen.tsx"
+      },
+      {
+        "name": "publish/new",
+        "debt": 14,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 1,
+          "padding": 2,
+          "spacing": 5,
+          "radius": 1,
+          "fontSize": 6
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/publish/new/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/PublishNewScreen.tsx"
+      },
+      {
+        "name": "publish/workspace",
+        "debt": 14,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 5,
+          "spacing": 0,
+          "radius": 2,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "same",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/publish/workspace/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/DouyinWorkspaceScreen.tsx"
+      },
+      {
+        "name": "settings/authorizations",
+        "debt": 14,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 5,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/settings/authorizations/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/SecurityCenterScreen.tsx"
+      },
+      {
+        "name": "ai-generation/video-tasks",
+        "debt": 13,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 7,
+          "padding": 4,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/ai-generation/video-tasks/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/VideoTasksScreen.tsx"
+      },
+      {
+        "name": "assets",
+        "debt": 13,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 5,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/assets/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/AssetsScreen.tsx"
+      },
+      {
+        "name": "business-license",
+        "debt": 13,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 4,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/business-license/page.tsx",
+        "rn": "packages/app/src/features/business-license/BusinessLicenseScreen.tsx"
+      },
+      {
+        "name": "community/plaza/new",
+        "debt": 13,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 1,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/community/plaza/new/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/PlazaNewScreen.tsx"
+      },
+      {
+        "name": "news/ai-world/create",
+        "debt": 13,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 3,
+          "spacing": 5,
+          "radius": 1,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/news/ai-world/create/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/AiWorldCreateScreen.tsx"
+      },
+      {
+        "name": "onboarding",
+        "debt": 13,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 4,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/onboarding/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/OnboardingScreen.tsx"
+      },
+      {
+        "name": "settings/security-log",
+        "debt": 13,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 4,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/settings/security-log/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/SecurityCenterScreen.tsx"
+      },
+      {
+        "name": "skills/market/earnings",
+        "debt": 13,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 7,
+          "padding": 8,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/skills/market/earnings/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/SkillEarningsScreen.tsx"
+      },
+      {
+        "name": "subscriptions",
+        "debt": 13,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 7,
+          "padding": 4,
+          "spacing": 0,
+          "radius": 2,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "same",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/subscriptions/page.tsx",
+        "rn": "packages/app/src/features/subscriptions/SubscriptionsScreen.tsx"
+      },
+      {
+        "name": "agent-timeline",
+        "debt": 12,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 7,
+          "padding": 6,
+          "spacing": 5,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/agent-timeline/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/AgentTimelineScreen.tsx"
+      },
+      {
+        "name": "carte",
+        "debt": 12,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 3,
+          "spacing": 0,
+          "radius": 2,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "same",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/carte/page.tsx",
+        "rn": "packages/app/src/features/carte/CarteScreen.tsx"
+      },
+      {
+        "name": "context/mentions",
+        "debt": 12,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 8,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/context/mentions/page.tsx",
+        "rn": "packages/app/src/features/context/ContextScreen.tsx"
+      },
+      {
+        "name": "earnings",
+        "debt": 12,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 6,
+          "padding": 3,
+          "spacing": 2,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/earnings/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/EarningsHubScreen.tsx"
+      },
+      {
+        "name": "feature-center/documents",
+        "debt": 12,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 7,
+          "padding": 7,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/feature-center/documents/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/FeatureCenterListScreen.tsx"
+      },
+      {
+        "name": "knowledge-cards",
+        "debt": 12,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 2,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/knowledge-cards/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/KnowledgeRagManageScreen.tsx"
+      },
+      {
+        "name": "member/history",
+        "debt": 12,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 3,
+          "spacing": 4,
+          "radius": 0,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/member/history/page.tsx",
+        "rn": "packages/app/src/features/history/HistoryScreen.tsx"
+      },
+      {
+        "name": "settings/devices",
+        "debt": 12,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 8,
+          "padding": 4,
+          "spacing": 5,
+          "radius": 3,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/settings/devices/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/DevicesScreen.tsx"
+      },
+      {
+        "name": "settings/icp-record",
+        "debt": 12,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 1,
+          "padding": 5,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/settings/icp-record/page.tsx",
+        "rn": "packages/app/src/features/icp-record/IcpRecordScreen.tsx"
+      },
+      {
+        "name": "subagents/dispatch",
+        "debt": 12,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 4,
+          "spacing": 5,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/subagents/dispatch/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/SubagentDispatchCreateScreen.tsx"
+      },
+      {
+        "name": "vip/enterprise",
+        "debt": 12,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 4,
+          "spacing": 2,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/vip/enterprise/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/VipServiceScreen.tsx"
+      },
+      {
+        "name": "agent-runtime",
+        "debt": 11,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 2,
+          "spacing": 4,
+          "radius": 2,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/agent-runtime/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/AgentRuntimeScreen.tsx"
+      },
+      {
+        "name": "distribution/company",
+        "debt": 11,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 3,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/distribution/company/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/DistributionCompanyScreen.tsx"
+      },
+      {
+        "name": "edu-ai/marking",
+        "debt": 11,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 7,
+          "padding": 3,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/edu-ai/marking/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/EduAiMarkingScreen.tsx"
+      },
+      {
+        "name": "learn/me/certificates",
+        "debt": 11,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 1,
+          "spacing": 4,
+          "radius": 2,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/learn/me/certificates/page.tsx",
+        "rn": "packages/app/src/features/cert-list/CertListScreen.tsx"
+      },
+      {
+        "name": "settings/connected-accounts",
+        "debt": 11,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 1,
+          "padding": 4,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/settings/connected-accounts/page.tsx",
+        "rn": "packages/app/src/features/connected-accounts/ConnectedAccountsScreen.tsx"
+      },
+      {
+        "name": "settings/data-export",
+        "debt": 11,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 1,
+          "padding": 4,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/settings/data-export/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/DataRightsScreen.tsx"
+      },
+      {
+        "name": "team-memory",
+        "debt": 11,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 4,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/team-memory/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/TeamMemoryScreen.tsx"
+      },
+      {
+        "name": "a2a",
+        "debt": 10,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 6,
+          "padding": 6,
+          "spacing": 2,
+          "radius": 0,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/a2a/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/A2AConsoleScreen.tsx"
+      },
+      {
+        "name": "chat/history",
+        "debt": 10,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 6,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/chat/history/page.tsx",
+        "rn": "packages/app/src/features/chat/ChatScreen.tsx"
+      },
+      {
+        "name": "checkin",
+        "debt": 10,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 1,
+          "padding": 5,
+          "spacing": 5,
+          "radius": 2,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/checkin/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/CheckinAssistantScreen.tsx"
+      },
+      {
+        "name": "edu/progress",
+        "debt": 10,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 6,
+          "padding": 4,
+          "spacing": 2,
+          "radius": 4,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/edu/progress/page.tsx",
+        "rn": "packages/app/src/features/study-progress/StudyProgressScreen.tsx"
+      },
+      {
+        "name": "edu/qa",
+        "debt": 10,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 6,
+          "padding": 0,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "same",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/edu/qa/page.tsx",
+        "rn": "packages/app/src/features/course-qa-list/CourseQAListScreen.tsx"
+      },
+      {
+        "name": "exam",
+        "debt": 10,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 3,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/exam/page.tsx",
+        "rn": "packages/app/src/features/exam/ExamScreen.tsx"
+      },
+      {
+        "name": "exam/wrong-questions",
+        "debt": 10,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 8,
+          "padding": 5,
+          "spacing": 5,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/exam/wrong-questions/page.tsx",
+        "rn": "packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx"
+      },
+      {
+        "name": "feature-center/agents",
+        "debt": 10,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 0,
+          "padding": 6,
+          "spacing": 4,
+          "radius": 0,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "no-data",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/feature-center/agents/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/FeatureCenterListScreen.tsx"
+      },
+      {
+        "name": "feature-center/apis",
+        "debt": 10,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 0,
+          "padding": 6,
+          "spacing": 4,
+          "radius": 0,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "no-data",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/feature-center/apis/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/FeatureCenterListScreen.tsx"
+      },
+      {
+        "name": "learn",
+        "debt": 10,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 4,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/learn/page.tsx",
+        "rn": "packages/app/src/features/learn/LearnScreen.tsx"
+      },
+      {
+        "name": "member/exam/sign-up",
+        "debt": 10,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 4,
+          "spacing": 6,
+          "radius": 0,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/member/exam/sign-up/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/ExamSignUpScreen.tsx"
+      },
+      {
+        "name": "settings/data-rights",
+        "debt": 10,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 4,
+          "spacing": 1,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/settings/data-rights/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/DataRightsScreen.tsx"
+      },
+      {
+        "name": "subagents",
+        "debt": 10,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 7,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/subagents/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/SubagentsScreen.tsx"
+      },
+      {
+        "name": "vip/refund",
+        "debt": 10,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 3,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/vip/refund/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/VipServiceScreen.tsx"
+      },
+      {
+        "name": "wiki",
+        "debt": 10,
+        "judgedDims": 5,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 2,
+          "spacing": 1,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/wiki/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/WikiScreen.tsx"
+      },
+      {
+        "name": "automations",
+        "debt": 9,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 4,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/automations/page.tsx",
+        "rn": "packages/app/src/features/automations/AutomationsScreen.tsx"
+      },
+      {
+        "name": "feedback",
+        "debt": 9,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 3,
+          "spacing": 4,
+          "radius": 0,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/feedback/page.tsx",
+        "rn": "packages/app/src/features/feedback/FeedbackScreen.tsx"
+      },
+      {
+        "name": "image-gen",
+        "debt": 9,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 3,
+          "spacing": 1,
+          "radius": 1,
+          "fontSize": 1
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/image-gen/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/ImageGenCreateScreen.tsx"
+      },
+      {
+        "name": "news/announcements",
+        "debt": 9,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 5,
+          "spacing": 1,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/news/announcements/page.tsx",
+        "rn": "packages/app/src/features/announcement/AnnouncementScreen.tsx"
+      },
+      {
+        "name": "settings/account-deletion",
+        "debt": 9,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 2,
+          "spacing": 2,
+          "radius": 2,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/settings/account-deletion/page.tsx",
+        "rn": "packages/app/src/features/account-cancel/AccountCancelScreen.tsx"
+      },
+      {
+        "name": "distribution/referrer",
+        "debt": 8,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 2,
+          "spacing": 2,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/distribution/referrer/page.tsx",
+        "rn": "packages/app/src/features/referrer/ReferrerScreen.tsx"
+      },
+      {
+        "name": "fund-data",
+        "debt": 8,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 5,
+          "spacing": 1,
+          "radius": 0,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/fund-data/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/FundDataScreen.tsx"
+      },
+      {
+        "name": "learn/me/my-circles",
+        "debt": 8,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 1,
+          "spacing": 2,
+          "radius": 0,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "no-data",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/learn/me/my-circles/page.tsx",
+        "rn": "packages/app/src/features/circle-member/CircleMemberScreen.tsx"
+      },
+      {
+        "name": "learn/me/notes",
+        "debt": 8,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 1,
+          "spacing": 2,
+          "radius": 0,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "no-data",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/learn/me/notes/page.tsx",
+        "rn": "packages/app/src/features/note-list/NoteListScreen.tsx"
+      },
+      {
+        "name": "schedule",
+        "debt": 8,
+        "judgedDims": 4,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 2,
+          "spacing": 2,
+          "radius": 0,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/schedule/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/ScheduleTasksScreen.tsx"
+      },
+      {
+        "name": "tools/voice-stt",
+        "debt": 8,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 3,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/tools/voice-stt/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/VoiceSttScreen.tsx"
+      },
+      {
+        "name": "image-gen/gallery",
+        "debt": 7,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 3,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/image-gen/gallery/page.tsx",
+        "rn": "packages/app/src/features/image-gen-gallery/ImageGenGalleryScreen.tsx"
+      },
+      {
+        "name": "learn/me/papers",
+        "debt": 7,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 5,
+          "spacing": 2,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/learn/me/papers/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/MyPapersScreen.tsx"
+      },
+      {
+        "name": "member/addresses",
+        "debt": 7,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 4,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/member/addresses/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/AddressesScreen.tsx"
+      },
+      {
+        "name": "models/trajectory",
+        "debt": 7,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 9,
+          "padding": 3,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/models/trajectory/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/AgentRuntimeScreen.tsx"
+      },
+      {
+        "name": "orchestration",
+        "debt": 7,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 7,
+          "padding": 3,
+          "spacing": 4,
+          "radius": 0,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/orchestration/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/AiOrchestrationScreen.tsx"
+      },
+      {
+        "name": "subagents/topology",
+        "debt": 7,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 4,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/subagents/topology/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/SubagentsScreen.tsx"
+      },
+      {
+        "name": "tools/pdf",
+        "debt": 7,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 3,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 1
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/tools/pdf/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/PdfToolsScreen.tsx"
+      },
+      {
+        "name": "workspace/permissions",
+        "debt": 7,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 3,
+          "spacing": 1,
+          "radius": 3,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/workspace/permissions/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/WorkspaceScreen.tsx"
+      },
+      {
+        "name": "apps",
+        "debt": 6,
+        "judgedDims": 1,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 1,
+          "padding": 5,
+          "spacing": 6,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "one-sided",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/apps/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/MyAppsScreen.tsx"
+      },
+      {
+        "name": "context/compression",
+        "debt": 6,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 3,
+          "spacing": 1,
+          "radius": 2,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/context/compression/page.tsx",
+        "rn": "packages/app/src/features/context/ContextScreen.tsx"
+      },
+      {
+        "name": "edu-ai/voice",
+        "debt": 6,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 5,
+          "spacing": 2,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "one-sided",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "diff"
+        },
+        "web": "apps/web/app/(main)/edu-ai/voice/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/EduAiVoiceScreen.tsx"
+      },
+      {
+        "name": "edu/edu-management/procurement",
+        "debt": 6,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 3,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "one-sided",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/edu/edu-management/procurement/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/EduCanteenProcurementScreen.tsx"
+      },
+      {
+        "name": "feature-center",
+        "debt": 6,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 3,
+          "spacing": 4,
+          "radius": 0,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "one-sided",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/feature-center/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/FeatureCenterScreen.tsx"
+      },
+      {
+        "name": "hr/my-expense",
+        "debt": 6,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 4,
+          "spacing": 2,
+          "radius": 1,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/hr/my-expense/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/HrSelfServiceScreen.tsx"
+      },
+      {
+        "name": "hr/my-leave",
+        "debt": 6,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 3,
+          "spacing": 2,
+          "radius": 1,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/hr/my-leave/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/HrSelfServiceScreen.tsx"
+      },
+      {
+        "name": "settings",
+        "debt": 6,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 2,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/settings/page.tsx",
+        "rn": "packages/app/src/features/security-settings/SecuritySettingsScreen.tsx"
+      },
+      {
+        "name": "settings/tenant-apps",
+        "debt": 6,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 3,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/settings/tenant-apps/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/TenantAppsScreen.tsx"
+      },
+      {
+        "name": "tools/exchange-rates",
+        "debt": 6,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 6,
+          "padding": 3,
+          "spacing": 2,
+          "radius": 1,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/tools/exchange-rates/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/ExchangeRatesScreen.tsx"
+      },
+      {
+        "name": "workspace",
+        "debt": 6,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 1,
+          "spacing": 2,
+          "radius": 3,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/workspace/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/WorkspaceScreen.tsx"
+      },
+      {
+        "name": "hr/my-payroll",
+        "debt": 5,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 1,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/hr/my-payroll/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/HrSelfServiceScreen.tsx"
+      },
+      {
+        "name": "hr/my-training",
+        "debt": 5,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 1,
+          "padding": 3,
+          "spacing": 2,
+          "radius": 0,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "same",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/hr/my-training/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/HrSelfServiceScreen.tsx"
+      },
+      {
+        "name": "subagents/detail",
+        "debt": 5,
+        "judgedDims": 1,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 0,
+          "padding": 5,
+          "spacing": 4,
+          "radius": 0,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "no-data",
+          "padding": "diff",
+          "spacing": "one-sided",
+          "radius": "no-data",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/subagents/detail/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/SubagentDispatchDetailScreen.tsx"
+      },
+      {
+        "name": "vip/license",
+        "debt": 5,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 1,
+          "padding": 4,
+          "spacing": 1,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/vip/license/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/VipLicenseScreen.tsx"
+      },
+      {
+        "name": "chat",
+        "debt": 4,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 1,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/chat/page.tsx",
+        "rn": "packages/app/src/features/chat/ChatScreen.tsx"
+      },
+      {
+        "name": "feature-center/sdks",
+        "debt": 4,
+        "judgedDims": 1,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 1,
+          "padding": 4,
+          "spacing": 4,
+          "radius": 1,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "one-sided",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/feature-center/sdks/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/FeatureCenterListScreen.tsx"
+      },
+      {
+        "name": "member/exam/record",
+        "debt": 4,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 2,
+          "spacing": 2,
+          "radius": 2,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/member/exam/record/page.tsx",
+        "rn": "packages/app/src/features/exam-history/ExamHistoryScreen.tsx"
+      },
+      {
+        "name": "settings/import",
+        "debt": 4,
+        "judgedDims": 1,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 5,
+          "padding": 4,
+          "spacing": 6,
+          "radius": 2,
+          "fontSize": 0
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "one-sided",
+          "radius": "one-sided",
+          "fontSize": "no-data"
+        },
+        "web": "apps/web/app/(main)/settings/import/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/ConversationImportScreen.tsx"
+      },
+      {
+        "name": "settings/notifications",
+        "debt": 4,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 1,
+          "padding": 1,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 1
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/settings/notifications/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/NotificationSettingsScreen.tsx"
+      },
+      {
+        "name": "user/realname",
+        "debt": 4,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 1,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 3
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/user/realname/page.tsx",
+        "rn": "packages/app/src/features/real-name-auth/RealNameAuthScreen.tsx"
+      },
+      {
+        "name": "hr/my-perf",
+        "debt": 3,
+        "judgedDims": 3,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 2,
+          "spacing": 0,
+          "radius": 1,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "same",
+          "radius": "diff",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/hr/my-perf/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/HrSelfServiceScreen.tsx"
+      },
+      {
+        "name": "learn/me/my-asks",
+        "debt": 3,
+        "judgedDims": 2,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 4,
+          "padding": 0,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 4
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "same",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/learn/me/my-asks/page.tsx",
+        "rn": "packages/app/src/features/ask-list/AskListScreen.tsx"
+      },
+      {
+        "name": "news/blog/[slug]",
+        "debt": 3,
+        "judgedDims": 1,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 0,
+          "padding": 3,
+          "spacing": 1,
+          "radius": 0,
+          "fontSize": 1
+        },
+        "status": {
+          "widthHeight": "no-data",
+          "padding": "diff",
+          "spacing": "one-sided",
+          "radius": "no-data",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/news/blog/[slug]/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/ArticleDetailScreen.tsx"
+      },
+      {
+        "name": "plugins",
+        "debt": 3,
+        "judgedDims": 1,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 0,
+          "padding": 3,
+          "spacing": 3,
+          "radius": 1,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "no-data",
+          "padding": "one-sided",
+          "spacing": "diff",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/plugins/page.tsx",
+        "rn": "apps/mobile-rn/src/screens/PluginMarketScreen.tsx"
+      },
+      {
+        "name": "agents/stats",
+        "debt": 2,
+        "judgedDims": 1,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 3,
+          "padding": 2,
+          "spacing": 5,
+          "radius": 0,
+          "fontSize": 2
+        },
+        "status": {
+          "widthHeight": "one-sided",
+          "padding": "diff",
+          "spacing": "one-sided",
+          "radius": "no-data",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/agents/stats/page.tsx",
+        "rn": "packages/app/src/features/agent-stat/AgentStatScreen.tsx"
+      },
+      {
+        "name": "image-gen/templates",
+        "debt": 2,
+        "judgedDims": 1,
+        "adjudicated": "unknown",
+        "per": {
+          "widthHeight": 2,
+          "padding": 8,
+          "spacing": 3,
+          "radius": 2,
+          "fontSize": 5
+        },
+        "status": {
+          "widthHeight": "diff",
+          "padding": "one-sided",
+          "spacing": "one-sided",
+          "radius": "one-sided",
+          "fontSize": "one-sided"
+        },
+        "web": "apps/web/app/(main)/image-gen/templates/page.tsx",
+        "rn": "packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx"
+      }
+    ]
+  },
+  "axis1PreservedFrom": "2026-11-13T11:29:49.359Z"
 }
