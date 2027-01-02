@@ -68,7 +68,7 @@ export function useOptionalPaneId(): string | null {
  */
 export function matchesPaneEvent(
   detailPaneId: string | null | undefined,
-  currentPaneId: string | null,
+  currentPaneId: string | null | undefined,
 ): boolean {
   return (detailPaneId ?? null) === currentPaneId
 }
