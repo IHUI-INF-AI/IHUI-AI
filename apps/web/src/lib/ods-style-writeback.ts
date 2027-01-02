@@ -10,7 +10,7 @@
  * 数字格式）、列宽行高、行列表样式与自动样式定义，避免 SheetJS 社区版整本重写时把 ODS 样式全部清空。
  *
  * 边界（命中即返回 null，由调用方回退到 SheetJS 全量重写：数据/结构正确，样式不保留）：
- *  - 编辑公式单元格（OpenFormula 语法转换不在本通道内实现）；
+ *  - 跨表引用或包含数组常量等复杂语法的公式（OpenFormula 复杂语法不在本通道内实现，仅支持普通单元格/区域引用与常见运算符函数）；
  *  - 任何合并单元格改动（payload.merges 非空）或编辑被合并覆盖的单元格；
  *  - content.xml 无法解析、或目标工作表不存在。
  * xls（BIFF8）没有可逆的 zip+xml 通道，仍走 SheetJS：数字格式（z）随写回保留，
@@ -147,6 +147,79 @@ function setCellParagraph(cell: Element, doc: Document, text: string): void {
   cell.appendChild(paragraph)
 }
 
+const CELL_REF = /^\$?[A-Za-z]{1,3}\$?\d+/
+const RANGE_REF = /^(\$?[A-Za-z]{1,3}\$?\d+)\s*:\s*(\$?[A-Za-z]{1,3}\$?\d+)/
+
+function normalizeRef(ref: string): string {
+  return ref.replace(/[a-z]+/g, (letters) => letters.toUpperCase())
+}
+
+function refBoundaryBefore(body: string, index: number): boolean {
+  if (index === 0) return true
+  return !/[A-Za-z0-9_.$]/.test(body[index - 1]!)
+}
+
+function refBoundaryAfter(body: string, index: number): boolean {
+  if (index >= body.length) return true
+  return !/[A-Za-z0-9_(]/.test(body[index]!)
+}
+
+/** 把常规 Excel 公式转为 OpenFormula：单元格/区域引用加 `[. ]` 包裹，参数分隔符逗号转分号。 */
+function excelFormulaToOpenFormula(value: string): string | null {
+  let body = value.trim()
+  if (body.startsWith('=')) body = body.slice(1).trim()
+  if (!body) return null
+  if (body.includes('!') || body.includes('[') || body.includes(']') || body.includes(';')) return null
+  let out = ''
+  let index = 0
+  let inString = false
+  while (index < body.length) {
+    const char = body[index]!
+    if (inString) {
+      out += char
+      if (char === '"') {
+        if (body[index + 1] === '"') {
+          out += '"'
+          index += 2
+          continue
+        }
+        inString = false
+      }
+      index += 1
+      continue
+    }
+    if (char === '"') {
+      inString = true
+      out += char
+      index += 1
+      continue
+    }
+    if (char === ',') {
+      out += ';'
+      index += 1
+      continue
+    }
+    if (refBoundaryBefore(body, index)) {
+      const range = body.slice(index).match(RANGE_REF)
+      if (range && refBoundaryAfter(body, index + range[0].length)) {
+        out += `[.${normalizeRef(range[1]!)}:.${normalizeRef(range[2]!)}]`
+        index += range[0].length
+        continue
+      }
+      const single = body.slice(index).match(CELL_REF)
+      if (single && refBoundaryAfter(body, index + single[0].length)) {
+        out += `[.${normalizeRef(single[0])}]`
+        index += single[0].length
+        continue
+      }
+    }
+    out += char
+    index += 1
+  }
+  if (inString || !out.trim()) return null
+  return out
+}
+
 function applyCellInput(cell: Element, input: XlsxCellInput, doc: Document): boolean {
   clearCellValue(cell)
   switch (input.kind) {
@@ -167,6 +240,15 @@ function applyCellInput(cell: Element, input: XlsxCellInput, doc: Document): boo
       cell.setAttributeNS(OFFICE_NS, 'office:boolean-value', input.value ? 'true' : 'false')
       setCellParagraph(cell, doc, input.value ? 'TRUE' : 'FALSE')
       return true
+    case 'formula': {
+      const openFormula = excelFormulaToOpenFormula(input.value)
+      if (!openFormula) return false
+      cell.setAttributeNS(TABLE_NS, 'table:formula', `of:=${openFormula}`)
+      cell.setAttributeNS(OFFICE_NS, 'office:value-type', 'float')
+      cell.setAttributeNS(OFFICE_NS, 'office:value', '0')
+      setCellParagraph(cell, doc, '0')
+      return true
+    }
     default:
       return false
   }
@@ -184,7 +266,8 @@ export async function patchOdsWorkbookInPlace(
         edit.input.kind !== 'empty' &&
         edit.input.kind !== 'string' &&
         edit.input.kind !== 'number' &&
-        edit.input.kind !== 'boolean',
+        edit.input.kind !== 'boolean' &&
+        edit.input.kind !== 'formula',
     )
   ) {
     return null

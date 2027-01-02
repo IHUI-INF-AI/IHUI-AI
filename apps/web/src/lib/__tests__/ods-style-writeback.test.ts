@@ -16,7 +16,7 @@ const ODS_CONTENT = `<?xml version="1.0" encoding="UTF-8"?>
 <office:body><office:spreadsheet><table:table table:name="数据">
 <table:table-column table:style-name="co1"/>
 <table:table-row table:style-name="ro1"><table:table-cell table:style-name="ce1" office:value-type="string"><text:p>姓名</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>分数</text:p></table:table-cell></table:table-row>
-<table:table-row table:style-name="ro1"><table:table-cell office:value-type="string"><text:p>张三</text:p></table:table-cell><table:table-cell table:style-name="ce2" office:value-type="float" office:value="0.86"><text:p>0.86</text:p></table:table-cell></table:table-row>
+<table:table-row table:style-name="ro1"><table:table-cell office:value-type="string"><text:p>张三</text:p></table:table-cell><table:table-cell table:style-name="ce2" office:value-type="float" office:value="0.86"><text:p>0.86</text:p></table:table-cell><table:table-cell table:style-name="ce2" office:value-type="float" office:value="1"><text:p>1</text:p></table:table-cell></table:table-row>
 </table:table></office:spreadsheet></office:body></office:document-content>`
 
 async function makeStyledOds(): Promise<Uint8Array> {
@@ -86,7 +86,7 @@ describe('ods/xls 写回样式保留', () => {
     expect(sheet['C2']?.v).toBe('新增列')
   })
 
-  it('ODS 公式编辑退回 SheetJS 全量重写（数据正确，样式不保留的边界）', async () => {
+  it('ODS 公式编辑原地写回 OpenFormula 并保留原样式，跨表复杂公式仍回退全量重写', async () => {
     const original = await makeStyledOds()
     const output = await patchSheetJsWorkbook(original, 'ods', {
       structure: { rename: [], add: [], delete: [] },
@@ -97,9 +97,33 @@ describe('ods/xls 写回样式保留', () => {
     const book = XLSX.read(output!, { type: 'array', cellDates: true })
     expect(book.Sheets['数据']?.['C2']?.f).toBe('B2*2')
     const content = await readOdsContent(output!)
-    // 边界说明：SheetJS 社区版全量重写不写出原自动样式定义，原字体/颜色/填充样式不保留
-    expect(content).not.toContain('#ff0000')
-    expect(content).not.toContain('fo:font-weight="bold"')
+    expect(content).toContain('table:formula="of:=[.B2]*2"')
+    // 公式编辑原地写回，原自动样式定义与编辑单元格样式引用保持不变
+    expect(content).toContain('#ff0000')
+    expect(content).toContain('fo:font-weight="bold"')
+    expect(content).toContain('style:name="ce2"')
+    expect(content).toMatch(/<table:table-cell[^>]*table:style-name="ce2"[^>]*table:formula="of:=\[\.B2\]\*2"/s)
+
+    const shared = await patchSheetJsWorkbook(original, 'ods', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [{ sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=SUM(A2:B2)' } }],
+      merges: [],
+    })
+    expect(shared).not.toBeNull()
+    const sharedBook = XLSX.read(shared!, { type: 'array', cellDates: true })
+    expect(sharedBook.Sheets['数据']?.['C2']?.f).toBe('SUM(A2:B2)')
+    expect(await readOdsContent(shared!)).toContain('table:formula="of:=SUM([.A2:.B2])"')
+
+    // 边界说明：跨表引用等复杂公式无法原地转换，退回 SheetJS 全量重写，原样式定义不保留
+    const fallback = await patchSheetJsWorkbook(original, 'ods', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [{ sheet: '数据', ref: 'C2', input: { kind: 'formula', value: '=其他!A1' } }],
+      merges: [],
+    })
+    expect(fallback).not.toBeNull()
+    const fallbackContent = await readOdsContent(fallback!)
+    expect(fallbackContent).not.toContain('#ff0000')
+    expect(fallbackContent).not.toContain('fo:font-weight="bold"')
   })
 
   it('xls 写回保留编辑与未编辑单元格的数字格式（字体/填充等样式为 SheetJS 社区版边界）', async () => {
