@@ -4904,6 +4904,13 @@ export interface XlsxPivotValueFieldSpec {
 }
 
 export interface XlsxPivotTableSpec extends XlsxPivotSummarySpec {
+  /** 可选选区范围（0 基起始行列与行列数）；不传时沿用整张源工作表。 */
+  readonly range?: {
+    readonly startRow: number
+    readonly startCol: number
+    readonly rowCount: number
+    readonly colCount: number
+  }
   /** 多个行字段（可选，按顺序形成多级分组）；不传时沿用 rowField。 */
   readonly rowFields?: readonly number[]
   /** 多个数值汇总字段（可选）；不传时沿用 valueField + aggregate。 */
@@ -4952,7 +4959,24 @@ export async function createXlsxPivotTable(
   const sharedEntry = zip.file('xl/sharedStrings.xml')
   const sharedStrings = sharedEntry ? readSharedStringsXml(await sharedEntry.async('string')) : []
   const sourceXml = await zip.file(sourcePath)!.async('string')
-  const { rows } = readSeedSheetCells(sourceXml, sharedStrings, 5000, 100)
+  const { rows: seedRows } = readSeedSheetCells(sourceXml, sharedStrings, 5000, 100)
+  let rows = seedRows
+  if (spec.range) {
+    const { startRow, startCol, rowCount, colCount } = spec.range
+    if (
+      !Number.isInteger(startRow) ||
+      !Number.isInteger(startCol) ||
+      !Number.isInteger(rowCount) ||
+      !Number.isInteger(colCount) ||
+      startRow < 0 ||
+      startCol < 0 ||
+      rowCount < 1 ||
+      colCount < 1
+    ) {
+      return { bytes: null, reason: 'invalid-cell' }
+    }
+    rows = seedRows.slice(startRow, startRow + rowCount).map((row) => row.slice(startCol, startCol + colCount))
+  }
   if (rows.length < 2) return { bytes: null, reason: 'invalid-cell' }
   let maxCol = 0
   for (const row of rows) {
