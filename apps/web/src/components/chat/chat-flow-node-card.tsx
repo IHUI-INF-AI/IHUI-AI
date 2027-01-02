@@ -343,17 +343,15 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
         data-flow-highlighted={highlighted ? '1' : undefined}
         data-flow-collapsed={collapsed ? '1' : undefined}
         className={cn(
-          'relative mx-auto w-[92%] animate-in cursor-auto px-1 text-foreground transition-colors fade-in-0 slide-in-from-bottom-1 duration-200',
+          'relative mx-auto w-[92%] cursor-auto px-1 text-foreground transition-colors',
           highlighted && 'rounded-xl ring-1 ring-line-selected',
         )}
       >
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="auto"
           aria-expanded={!collapsed}
           data-flow-no-pan
-          className="flex items-center justify-start gap-1.5 rounded-md py-0.5 text-size-caption font-normal text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus"
+          className="flex items-center gap-1.5 rounded-md py-0.5 text-size-caption text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus"
           onClick={() => onToggleCollapse?.(node.id)}
         >
           <THINKING_ICON className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -365,7 +363,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
             className={cn('h-3.5 w-3.5 shrink-0 transition-transform', !collapsed && 'rotate-90')}
             aria-hidden
           />
-        </Button>
+        </button>
         {!collapsed && node.text && (
           <>
             <div className="mt-1.5 rounded-2xl bg-muted-soft px-3.5 py-3">
@@ -395,7 +393,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
         data-flow-collapsed={collapsed ? '1' : undefined}
         style={messageVars}
         className={cn(
-          'relative mx-auto w-[92%] animate-in cursor-auto rounded-2xl text-foreground transition-colors fade-in-0 slide-in-from-bottom-1 duration-200',
+          'relative mx-auto w-[92%] cursor-auto rounded-2xl text-foreground transition-colors',
           isUser && 'bg-muted-soft px-4 py-3',
           isOutput && 'border border-line-container bg-card px-4 py-3 shadow-elevation-sm',
           isOutput && isStreamingNode && 'border-line-selected',
@@ -487,7 +485,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
       data-flow-highlighted={highlighted ? '1' : undefined}
       data-flow-collapsed={collapsed ? '1' : undefined}
       className={cn(
-        'relative mx-auto w-[92%] animate-in cursor-auto rounded-xl border border-line-container px-4 py-3 text-foreground shadow-elevation-sm transition-colors fade-in-0 slide-in-from-bottom-1 duration-200',
+        'relative mx-auto w-[92%] cursor-auto rounded-xl border border-line-container px-4 py-3 text-foreground shadow-elevation-sm transition-colors',
         node.kind === 'tool' && 'border-line-container bg-card',
         node.kind === 'error' && 'border-line-danger bg-card',
         node.kind === 'pending' && 'border-dashed border-line-container-strong bg-card',
