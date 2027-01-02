@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.52.4",
+  "version": "1.52.5",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.52.4：普通启动直连入口提速——①普通双击启动此前一直先走 www.aizhs.top（经 Cloudflare，首字节 1.2~2.4 秒，头部 JS 单文件下载 4.5~6 秒），现复用外链已有的直连入口判定：窗口创建前 250ms 内探测 fast.aizhs.top:8443 直连可达即把主窗初始地址改走直连并补 IHUI-DESKTOP-DIRECT 标记（能力表已放行 fast 域），探测失败/超时原样走 www 零影响；同机冷缓存实测从启动到主页面加载完成由 7.19 秒降到 1.44 秒，窗口约 1.3 秒可见；②保留 1.52.3 普通启动高优先级+延迟停靠预热与 1.52.1 关闭按钮压住预览层/紧急隐藏全部修复。完全离线、零付费。",
+  "notes": "智汇AI 桌面端 1.52.5：常驻壳热唤起提速到个位数毫秒级——隐藏常驻壳空闲时在不可见状态下预挂并预加载主界面，之后从桌面图标/托盘再次打开只解除隐藏直接显示，同机隔离实测窗口解除隐藏 5.5 毫秒、画面就绪 5.5 毫秒（1.52.4 热重开约 0.39 秒显形、2~3 秒才出界面）；保留普通启动直连入口（冷缓存首页加载约 1.03 秒完成）、高优先级启动与关闭按钮压层/紧急隐藏修复。完全离线、零付费。",
   "payload": {
-    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.52.4-windows-x86_64.zip",
-    "size": 275438622,
-    "sha256": "f37487275e28aabc2ae8539779d043b545bc5c803c53d902b57f41c821a353fa",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEtLV3l0ODlUVmlyenRZYy9od3RRL0c5ZzlDK0Rhd0pQUnZhejVBK1dBS2xCa00rNXlVdG8xcWgxWWhmYUFpenZEdm1CZ0l2T0JiYmMvNGRuaFFKRlFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODg5MzYwCWZpbGU6aWh1aS0xLjUyLjQtd2luZG93cy14ODZfNjQuemlwCktOMkNNWlIyV2N3Sm0vYncrTlVKc2RUYW1DdTVQdGh1OFNWRWdyRXF0cUdIdGVpN1VWMEZabGNYYUhEb2p5ZmVyQ3ZYb2NaRFg1bWJkMGdDZkMvTEF3PT0K",
+    "url": "https://fast.aizhs.top:8443/dl/update?file=ihui-1.52.5-windows-x86_64.zip",
+    "size": 275439321,
+    "sha256": "bb28bd9d42dc8e48a9f1f30007f6dec9f6bc7600012ef689a6c27664c7a63f2e",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEkxV3hoWmZRZkZWaWVTTEtKbGFaT0czV1lneUxFWFFFajlPWDVoTVp2ZlZZeG1QVTVITjQ1N3RxV1d3bTVhMVV6NHRwWVYrd0Z1ZDVvaHVWWm4walFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODkyOTg0CWZpbGU6aWh1aS0xLjUyLjUtd2luZG93cy14ODZfNjQuemlwCi9YcEk4TktNNExxMHQ5MGFuRnhkbW40dW9ZZTZES1o3WWVGZFZxVTYzemNlbHNhc3VLYzc0Q2w3WEhKQUVLblVpZTJ1YWp5SFczREpwZTVTTVRVVkJBPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
