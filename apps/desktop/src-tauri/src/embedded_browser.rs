@@ -407,7 +407,7 @@ const BAR_JS: &str = r#"(function () {
   var bar = el('div', {
     position: 'fixed', top: '0', left: '0', right: '0', height: TOTAL + 'px',
     'z-index': '2147483647', background: '#1c1c1c', color: '#e8e8e8',
-    'font-family': '"HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
+    'font-family': '"HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
     'font-size': '13px', 'user-select': 'none', '-webkit-user-select': 'none',
     'box-sizing': 'border-box', 'border-bottom': '1px solid #2f2f2f',
     display: 'flex', 'flex-direction': 'column'
@@ -599,7 +599,7 @@ const BAR_JS: &str = r#"(function () {
     "<path d='M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z' fill='#38bdf8' opacity='0.62' filter='url(#__ihuiAiGlow)'/>",
     "<path d='M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z' fill='url(#__ihuiAiBody)' stroke='#ffffff' stroke-width='2.5' stroke-linejoin='round'/>",
     "<path d='M 3 3 L 16 41 L 21 31 Z' fill='#ffffff' opacity='0.36'/>",
-    "<text x='41' y='55' text-anchor='middle' font-size='21' font-weight='900' font-family='"HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif' fill='#ffffff' stroke='#0c4a6e' stroke-width='1.6' paint-order='stroke'>AI</text>",
+    "<text x='41' y='55' text-anchor='middle' font-size='21' font-weight='900' font-family='"HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif' fill='#ffffff' stroke='#0c4a6e' stroke-width='1.6' paint-order='stroke'>AI</text>",
     "</svg>"
   ].join('');
   var agentCursorPulse = el('span', {
@@ -614,7 +614,7 @@ const BAR_JS: &str = r#"(function () {
     height: '22px', padding: '0 8px', 'border-radius': '999px',
     background: '#0f172a', color: '#e0f2fe',
     border: '1px solid rgba(125,211,252,0.48)',
-    'font-family': '"HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
+    'font-family': '"HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
     'font-size': '11px', 'line-height': '20px', 'white-space': 'nowrap',
     'box-shadow': '0 4px 14px rgba(2,6,23,0.35)', 'box-sizing': 'border-box'
   }, 'AI 正在操作');
@@ -1224,7 +1224,7 @@ fn new_sentinel_token() -> String {
 }
 
 /// 注入第三方网页的工具条/AI 光标宿在外部文档里，拿不到站内 @font-face；这里用
-/// 仓库自带的完整 GB2312 HarmonyOS Sans SC 常规字库（与桌面壳 desktop-fonts.css 同一份
+/// 仓库自带的完整官方 HarmonyOS Sans SC 常规字库（与桌面壳 desktop-fonts.css 同一份
 /// woff2）以 FontFace 二进制源注入文档，不新建 <style>、不走 URL 请求，第三方站点的
 /// style-src / font-src CSP 都不会拦。工具条会显示标签页标题等动态中文文案，不能只带
 /// 覆盖固定文案的小子集，否则动态标题会逐字回退到系统字体。
@@ -1240,7 +1240,7 @@ fn bar_overlay_font_js() -> String {
     );
     js.push_str(&b64);
     js.push_str(
-        "');var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var f=new FontFace('HarmonyOS Sans SC UI',a.buffer,{style:'normal',display:'swap'});document.fonts.add(f);try{f.load().catch(function(){});}catch(_){}}catch(_){}})();\n",
+        "');var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var f=new FontFace('HarmonyOS Sans SC',a.buffer,{style:'normal',display:'swap'});document.fonts.add(f);try{f.load().catch(function(){});}catch(_){}}catch(_){}})();\n",
     );
     js
 }
@@ -3101,11 +3101,11 @@ mod tests {
     fn bar_js_injects_overlay_harmony_font_face() {
         assert!(BAR_OVERLAY_FONT_WOFF2.starts_with(b"wOF2"));
         assert!(
-            BAR_OVERLAY_FONT_WOFF2.len() > 900_000,
-            "工具条注入字体须为完整 GB2312 字库，动态标签页标题不能回退系统字体"
+            BAR_OVERLAY_FONT_WOFF2.len() > 4_000_000,
+            "工具条注入字体须为完整官方字库（29063 码位），动态标签页标题不能回退系统字体"
         );
         for js in [bar_js_with_token("a"), bar_js_agent_only("a")] {
-            assert!(js.contains("new FontFace('HarmonyOS Sans SC UI',a.buffer"));
+            assert!(js.contains("new FontFace('HarmonyOS Sans SC',a.buffer"));
             assert!(js.contains("document.fonts.add(f)"));
             assert!(js.contains("window.__ihuiBarFontInstalled"));
             // 仍不新建 style 标签、不写 style 属性,避免被第三方站点 CSP 拦截。

@@ -7,7 +7,7 @@ html:is([data-preset="blueprint"],[data-preset="editorial"]) .story-panel{border
 .story-panel-controls{display:flex;align-items:center;gap:14px;padding:12px 18px;border-top:1px solid var(--panel-border);color:var(--text-muted);font-family:inherit;font-size:12px;line-height:1.5}
 .story-panel-controls button{background:none;border:0;color:var(--text);font:inherit;cursor:pointer;padding:4px;white-space:nowrap}
 .story-panel-controls :disabled{cursor:default;opacity:.5}
-.story-panel-controls input{flex:1;min-width:60px;accent-color:var(--story-accent);cursor:pointer}.story-panel-clock{font:11px/1.5 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;white-space:nowrap;opacity:.7}
+.story-panel-controls input{flex:1;min-width:60px;accent-color:var(--story-accent);cursor:pointer}.story-panel-clock{font:11px/1.5 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;white-space:nowrap;opacity:.7}
 html[data-story-active] .container>.diagram-container{position:absolute!important;left:-12000px!important;top:0!important;width:var(--story-native-width)!important;opacity:0!important;pointer-events:none!important}
 html[data-story-active] #reader-rail{display:none!important}
 html[data-story-active] .container{display:block!important}

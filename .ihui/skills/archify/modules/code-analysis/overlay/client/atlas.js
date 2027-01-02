@@ -190,8 +190,8 @@
   var state = { focusModule: -1, finding: -1, file: -1, hover: null };
   var expansionEnabled = true, focusZoom = 1;
   var geometryKey = '', geometryTarget = null, geometryFrom = null, geometryPending = false;
-  var LABEL_FONT = (pr ? '600 12px ' : '11px ') + '"HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
-  var PR_BRIEF_FONT = '11px "HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
+  var LABEL_FONT = (pr ? '600 12px ' : '11px ') + '"HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
+  var PR_BRIEF_FONT = '11px "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
   // Long module names are cut on the circle (the tooltip and side panel keep them whole).
   function shortLabel(label) { return label.length > 20 ? '…' + label.slice(-19) : label; }
   function prModuleRows(mi) {
@@ -740,7 +740,7 @@
   function drawPRMarks(ctx, sel) {
     prMarkerHits=[];
     var t=theme();
-    ctx.save();ctx.font='bold 10px "HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.save();ctx.font='bold 10px "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     pr.changes.forEach(function(change,index) {
       var fi=prFiles.get(change.path), tone=change.status==='added'?'#34d399':change.status==='removed'?'#fb7185':'#fbbf24';
       ctx.strokeStyle=tone;ctx.fillStyle=tone;ctx.globalAlpha=!sel.any||fi!=null&&inSel(sel,fi)?1:.35;

@@ -213,7 +213,7 @@
   }
 
   function textFont(sizePx) {
-    return '600 ' + sizePx + 'px "HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif'
+    return '600 ' + sizePx + 'px "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif'
   }
 
   function drawShape(c, shape) {

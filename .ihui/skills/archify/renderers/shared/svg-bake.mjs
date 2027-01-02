@@ -11,7 +11,7 @@ export const BAKE_THEMES = ['light', 'dark'];
 export const BAKE_PRESETS = ['classic', 'signal-flow', 'blueprint', 'editorial'];
 export const CAMO_MAX_BYTES = 5 * 1024 * 1024;
 
-const FONT_FALLBACK = "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+const FONT_FALLBACK = "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
 const SVG_RULE_RE = /^(svg\b|\.c-|\.t-|\.a-|\.m-)/;
 const CANVAS_SCOPE = '.diagram-container > svg';
 const INTERACTIVE_PSEUDO_RE = /:(hover|focus|focus-visible|focus-within|active)\b/;

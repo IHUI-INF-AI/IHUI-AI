@@ -25,8 +25,8 @@ const CODE_X = 530;
 const CODE_Y = 144;
 const CODE_DIVIDER_X = 506;
 const CODE_WIDTH = 396;
-const CODE_FONT_FAMILY = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', monospace";
-const STORY_FONT_FALLBACK = "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+const CODE_FONT_FAMILY = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', 'HarmonyOS Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', monospace";
+const STORY_FONT_FALLBACK = "'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
 
 function textUnits(text) {
   return [...String(text ?? '')].reduce((sum, ch) => sum + (/[\u2E80-\uFFFF]/.test(ch) ? 1 : 0.58), 0);

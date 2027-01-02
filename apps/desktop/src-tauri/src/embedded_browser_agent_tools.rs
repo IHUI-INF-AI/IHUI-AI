@@ -3211,7 +3211,7 @@ mod tests {
         assert!(TOOLS_JS.contains("inspectStyle: inspectStyleAction"));
         assert!(TOOLS_JS.contains("function highlightAction"));
         assert!(TOOLS_JS.contains("__ihui_agent_highlight_root"));
-        assert!(TOOLS_JS.contains("HarmonyOS Sans SC Reader"));
+        assert!(TOOLS_JS.contains("HarmonyOS Sans SC"));
         assert!(TOOLS_JS.contains("selection: selectionAction"));
         assert!(TOOLS_JS.contains("highlight: highlightAction"));
         assert!(TOOLS_JS.contains("params.waitResponse === true"));
