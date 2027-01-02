@@ -9,17 +9,19 @@
  * 逐文件校验与 v0.7.2 官方目录树一致；版本 / 发布件大小 / SHA-256 全在 tools/smooth/manifest.json）。
  *
  * 用法：
- *   node scripts/smooth-tool.mjs status              查状态（支持 / 已装版本 / 是否在运行 / 开机自启）
- *   node scripts/smooth-tool.mjs enable              一键配置并启用（装到用户目录 + 快捷方式 + 已安装应用登记 + 启动 + 校验进程）
+ *   node scripts/smooth-tool.mjs status              查状态（支持 / 已装版本 / 是否在运行 / 开机自启 / 上游最新版）
+ *   node scripts/smooth-tool.mjs enable              一键配置并启用（默认先查上游最新 release，有新版装新版；离线回落仓库内置版本）
  *   node scripts/smooth-tool.mjs enable --source     强制先从 tools/smooth 源码 cargo build --release 再装
  *   node scripts/smooth-tool.mjs enable --binary <f> 用指定 exe 安装（自备构建）
+ *   node scripts/smooth-tool.mjs update              已安装时检查并升级到上游最新版（同样带 --source/--binary）
  *   node scripts/smooth-tool.mjs disable             退出 Smooth（守护进程自动把 Windows 原生任务栏放回来）
  *   node scripts/smooth-tool.mjs restore             异常兜底：强制还原 Windows 原生任务栏
  *   node scripts/smooth-tool.mjs build               从 tools/smooth 源码构建（需 Rust 工具链）
  *
  * 任意命令加 `--json` 输出**单行 JSON**（AI / 自动化的调用契约，退出码 0=成功 1=失败）。
- * 二进制来源优先级：--binary → （--source 时）本地源码构建 → tools/smooth/target/release/smooth.exe
- * → .cache/smooth 缓存 → 官方发布件下载（先镜像后官方；逐字节 SHA-256 + 大小校验才落盘）。
+ * 二进制来源优先级：--binary → （--source 时）本地源码构建 → 上游最新 release（GitHub API 查到的
+ * 新版本；带资产 digest 的 SHA-256 校验）→ 仓库内置 manifest 版本（本地构建产物 → .cache/smooth
+ * 缓存 → 官方发布件下载，先镜像后官方）→ 逐字节 SHA-256 + 大小校验才落盘。
  *
  * 为什么不用 `smooth --uninstall` 做程序化卸载：上游卸载会弹 MessageBox 要人点确认，不适合一键/无人值守，
  * 所以本脚本只封装无交互的生命周期（status / enable / disable / restore / build）；卸载走 Windows「已安装的应用」。
@@ -45,6 +47,74 @@ const DEFAULT_MIRRORS = 'https://ghfast.top/,https://gh-proxy.com/,https://ghpro
 
 export function loadManifest(file = MANIFEST_PATH) {
   return JSON.parse(fs.readFileSync(file, 'utf8'))
+}
+
+/** 从 manifest.upstream（https://github.com/<owner>/<repo>）解析 owner/repo。 */
+export function releaseRepo(manifest = loadManifest()) {
+  const m = /^https?:\/\/github\.com\/([^/]+)\/([^/#]+)/i.exec(String(manifest.upstream || ''))
+  if (!m) throw new Error(`manifest.upstream 不是 GitHub 仓库地址: ${manifest.upstream}`)
+  return `${m[1]}/${m[2]}`
+}
+
+/** 版本号比较（按点分段数值比较；返回 -1 / 0 / 1）。 */
+export function compareVersions(a, b) {
+  const pa = String(a || '')
+    .replace(/^v/i, '')
+    .split('.')
+    .map((x) => parseInt(x, 10) || 0)
+  const pb = String(b || '')
+    .replace(/^v/i, '')
+    .split('.')
+    .map((x) => parseInt(x, 10) || 0)
+  const n = Math.max(pa.length, pb.length)
+  for (let i = 0; i < n; i += 1) {
+    const x = pa[i] || 0
+    const y = pb[i] || 0
+    if (x !== y) return x > y ? 1 : -1
+  }
+  return 0
+}
+
+/** 把 GitHub `releases/latest` JSON 解析成 {version, tag, assets:{x64?, arm64?}}；没有可用资产/脏数据返回 null。 */
+export function parseLatestRelease(payload) {
+  const tag = payload && typeof payload.tag_name === 'string' ? payload.tag_name.trim() : ''
+  const version = tag.replace(/^v/i, '')
+  if (!version) return null
+  const assets = {}
+  const list = Array.isArray(payload.assets) ? payload.assets : []
+  for (const [arch, name] of [
+    ['x64', 'smooth.exe'],
+    ['arm64', 'smooth-arm64.exe'],
+  ]) {
+    const a = list.find((x) => x && x.name === name)
+    if (!a || typeof a.browser_download_url !== 'string') continue
+    const sha256 =
+      typeof a.digest === 'string' ? a.digest.replace(/^sha256:/i, '').toLowerCase() : ''
+    if (!/^[0-9a-f]{64}$/.test(sha256) || !(a.size > 0)) continue
+    assets[arch] = { file: name, size: a.size, sha256, url: a.browser_download_url }
+  }
+  if (!assets.x64 && !assets.arm64) return null
+  return { version, tag: tag.startsWith('v') ? tag : `v${tag}`, assets }
+}
+
+/** 读 GitHub 最新 release（超时/离线/限流一律返回 null —— 调用方回落仓库内置版本）。 */
+export async function fetchLatestRelease(
+  manifest = loadManifest(),
+  { timeoutMs = 6000, fetchImpl = fetch } = {},
+) {
+  try {
+    const res = await fetchImpl(
+      `https://api.github.com/repos/${releaseRepo(manifest)}/releases/latest`,
+      {
+        headers: { 'User-Agent': 'ihui-smooth-tool', Accept: 'application/vnd.github+json' },
+        signal: AbortSignal.timeout(timeoutMs),
+      },
+    )
+    if (!res || !res.ok) return null
+    return parseLatestRelease(await res.json())
+  } catch {
+    return null
+  }
 }
 
 export function detectArch(arch = process.arch) {
@@ -203,13 +273,24 @@ export function localBuildPath() {
   )
 }
 
-/** 下载官方发布件（镜像优先）到 .cache/smooth 并做 SHA-256 + 大小校验。 */
-export function ensureAsset(manifest, arch, env = process.env, log = () => {}) {
-  const asset = manifest.releaseAssets[arch]
+/** 状态 + 上游最新版（离线/超时则 latestVersion 为空、updateAvailable=false）。 */
+export async function getStatusWithLatest(manifest = loadManifest(), env = process.env) {
+  const st = getStatus(manifest, env)
+  const rel = await fetchLatestRelease(manifest)
+  st.latestVersion = rel ? rel.version : ''
+  const cur = st.installed && st.installedVersion ? st.installedVersion : manifest.version
+  st.updateAvailable = Boolean(rel && compareVersions(rel.version, cur) > 0)
+  return st
+}
+
+/** 下载官方发布件（镜像优先）到 .cache/smooth 并做 SHA-256 + 大小校验。target={version,asset} 可选（用于装上游最新版）。 */
+export function ensureAsset(manifest, arch, env = process.env, log = () => {}, target = null) {
+  const version = target?.version || manifest.version
+  const asset = target?.asset || manifest.releaseAssets[arch]
   if (!asset) throw new Error(`manifest.json 缺少 ${arch} 架构的发布件`)
   const p = resolvePaths(env)
   fs.mkdirSync(p.cacheDir, { recursive: true })
-  const cached = path.join(p.cacheDir, `${manifest.name}-${manifest.version}-${arch}.exe`)
+  const cached = path.join(p.cacheDir, `${manifest.name}-${version}-${arch}.exe`)
   if (fileMatches(cached, asset)) return { binary: cached, source: 'cache', verified: true }
   const tmp = `${cached}.part`
   const failures = []
@@ -231,7 +312,7 @@ export function ensureAsset(manifest, arch, env = process.env, log = () => {}) {
     failures.push(`${url} → ${r.status === 0 ? '校验不通过' : `exit ${r.status}`}`)
     fs.rmSync(tmp, { force: true })
   }
-  throw new Error(`Smooth ${manifest.version} 发布件下载失败或校验不通过：${failures.join('；')}`)
+  throw new Error(`Smooth ${version} 发布件下载失败或校验不通过：${failures.join('；')}`)
 }
 
 /** 取 vcvars64.bat 注入后的环境块（Windows 没有现成 MSVC 环境时 cargo 找不到 link.exe）。 */
@@ -284,23 +365,46 @@ export function buildFromSource(log = () => {}) {
   return exe
 }
 
-/** 一键启用：取二进制 → smooth --install → 轮询核验安装完成且进程在跑。 */
-export function enable({
+/**
+ * 一键启用（默认先查上游最新版，有新版就装新版；查询失败/离线回落仓库内置版本）。
+ * 取二进制 → smooth --install → 轮询核验安装完成且进程在跑。
+ */
+export async function enable({
   manifest = loadManifest(),
   env = process.env,
   source = false,
   binary = '',
+  latest = true,
   log = () => {},
 } = {}) {
   const sup = platformSupport({ manifest })
   if (!sup.supported) throw new Error(sup.reason)
-  const p = resolvePaths(env)
+
+  // 目标版本：默认采用上游最新 release（比仓库内置 manifest 新时才替换），否则用仓库内置版本。
+  let target = { version: manifest.version, asset: manifest.releaseAssets[sup.arch] }
+  let latestVersion = ''
+  let latestNote = ''
+  if (!binary && !source && latest) {
+    const rel = await fetchLatestRelease(manifest)
+    if (rel) {
+      latestVersion = rel.version
+      const a = rel.assets[sup.arch]
+      if (a && compareVersions(rel.version, manifest.version) > 0) {
+        target = { version: rel.version, asset: a }
+        latestNote = `发现上游最新 v${rel.version}（仓库内置 v${manifest.version}），直接安装最新版`
+        log(latestNote)
+      }
+    }
+  }
+
   let st = getStatus(manifest, env)
-  if (st.running && st.installed && st.installedVersion === manifest.version) {
+  if (st.running && st.installed && st.installedVersion === target.version) {
     return {
       ok: true,
       action: 'enable',
       changed: false,
+      targetVersion: target.version,
+      latestVersion,
       note: 'Smooth 已是目标版本且正在运行，无需重复安装',
       status: st,
     }
@@ -314,11 +418,11 @@ export function enable({
     log('从 tools/smooth 源码构建…')
     bin = buildFromSource(log)
     from = 'source'
-  } else if (fs.existsSync(localBuildPath())) {
+  } else if (target.version === manifest.version && fs.existsSync(localBuildPath())) {
     bin = localBuildPath()
     from = 'source-build'
   } else {
-    const got = ensureAsset(manifest, sup.arch, env, log)
+    const got = ensureAsset(manifest, sup.arch, env, log, target)
     bin = got.binary
     from = got.source
   }
@@ -343,7 +447,17 @@ export function enable({
       `安装命令已执行，但 30 秒内未看到 Smooth 进程启动（installed=${st.installed} running=${st.running}）`,
     )
   }
-  return { ok: true, action: 'enable', changed: true, binary: bin, source: from, status: st }
+  return {
+    ok: true,
+    action: 'enable',
+    changed: true,
+    targetVersion: target.version,
+    latestVersion,
+    note: latestNote || undefined,
+    binary: bin,
+    source: from,
+    status: st,
+  }
 }
 
 /** 一键停用：smooth --quit，等守护进程把 Windows 原生任务栏放回来。 */
@@ -408,19 +522,26 @@ function humanStatus(st) {
   lines.push(`运行中: ${st.running ? `是（${st.processCount} 个进程）` : '否'}`)
   lines.push(`开机自启: ${st.autostart ? '是' : '否'}`)
   lines.push(`一键启用状态: ${st.enabled ? '已启用' : '未启用'}`)
+  if (st.latestVersion) {
+    lines.push(
+      `上游最新: v${st.latestVersion}${st.updateAvailable ? '（有更新，跑 update 或 enable 即可升级）' : '（已是最新）'}`,
+    )
+  }
   lines.push(`安装路径: ${st.paths.installedExe}`)
   return lines.join('\n')
 }
 
-const HELP = `Smooth 一键配置器
-  node scripts/smooth-tool.mjs status [--json]
+const HELP = `Smooth 一键配置器（默认安装上游最新版；离线回落仓库内置版本）
+  node scripts/smooth-tool.mjs status [--json]              查状态（含上游最新版本/是否有更新）
   node scripts/smooth-tool.mjs enable [--json] [--source] [--binary <exe>]
+                                                            一键配置并启用（默认取上游最新 release）
+  node scripts/smooth-tool.mjs update [--json]              已安装时检查并升级到上游最新版
   node scripts/smooth-tool.mjs disable [--json]
   node scripts/smooth-tool.mjs restore [--json]
-  node scripts/smooth-tool.mjs build
+  node scripts/smooth-tool.mjs build [--json]
 `
 
-export function main(argv = process.argv.slice(2)) {
+export async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv)
   const log = args.json ? () => {} : (m) => console.error(`· ${m}`)
   const emit = (payload) => {
@@ -429,7 +550,14 @@ export function main(argv = process.argv.slice(2)) {
     } else if (payload.ok) {
       if (payload.status) console.log(humanStatus(payload.status))
       if (payload.note) console.log(payload.note)
-      if (payload.action === 'enable' && payload.changed) console.log('已启用 Smooth 任务栏。')
+      if (payload.action === 'enable' && payload.changed)
+        console.log(`已启用 Smooth 任务栏（v${payload.targetVersion || ''}）。`)
+      if (payload.action === 'update')
+        console.log(
+          payload.changed
+            ? `已更新到 v${payload.targetVersion}。`
+            : `已是最新（v${payload.status?.installedVersion || payload.targetVersion || ''}）。`,
+        )
       if (payload.action === 'disable' && payload.changed)
         console.log('已停用 Smooth，Windows 原生任务栏已恢复。')
       if (payload.action === 'restore') console.log('已请求还原 Windows 原生任务栏。')
@@ -442,9 +570,16 @@ export function main(argv = process.argv.slice(2)) {
     }
     const manifest = loadManifest()
     let payload
-    if (args.cmd === 'status') payload = { ok: true, action: 'status', status: getStatus(manifest) }
-    else if (args.cmd === 'enable') {
-      payload = enable({ manifest, source: args.source, binary: args.binary, log })
+    if (args.cmd === 'status') {
+      payload = { ok: true, action: 'status', status: await getStatusWithLatest(manifest) }
+    } else if (args.cmd === 'enable') {
+      payload = await enable({ manifest, source: args.source, binary: args.binary, log })
+    } else if (args.cmd === 'update') {
+      const st = getStatus(manifest)
+      if (!st.installed)
+        throw new Error('Smooth 尚未安装：请先运行 enable（或设置页点「一键启用」）')
+      const r = await enable({ manifest, source: args.source, binary: args.binary, log })
+      payload = { ...r, action: 'update' }
     } else if (args.cmd === 'disable') payload = disable({ manifest, log })
     else if (args.cmd === 'restore') payload = restore({ manifest })
     else if (args.cmd === 'build') {
@@ -466,5 +601,7 @@ export function main(argv = process.argv.slice(2)) {
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
-  process.exitCode = main()
+  main().then((code) => {
+    process.exitCode = code
+  })
 }

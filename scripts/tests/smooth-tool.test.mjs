@@ -9,15 +9,19 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  compareVersions,
   detectArch,
   downloadUrls,
+  fetchLatestRelease,
   fileMatches,
   loadManifest,
   parseArgs,
+  parseLatestRelease,
   parseRegQueryValue,
   parseTasklistCsv,
   parseWindowsBuild,
   platformSupport,
+  releaseRepo,
 } from '../smooth-tool.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -157,4 +161,80 @@ test('命令行参数解析', () => {
   assert.equal(parseArgs(['enable', '--binary', 'C:\\x\\smooth.exe']).binary, 'C:\\x\\smooth.exe')
   assert.equal(parseArgs(['--json', 'disable']).cmd, 'disable')
   assert.equal(parseArgs(['--help']).help, true)
+})
+
+test('版本比较：按点分段数值比较，v 前缀等价', () => {
+  assert.equal(compareVersions('0.8.0', '0.7.2'), 1)
+  assert.equal(compareVersions('0.7.2', '0.7.2'), 0)
+  assert.equal(compareVersions('v0.7.2', '0.7.2'), 0)
+  assert.equal(compareVersions('0.10.0', '0.9.9'), 1)
+  assert.equal(compareVersions('0.7.10', '0.7.9'), 1)
+  assert.equal(compareVersions('0.7', '0.7.0'), 0)
+  assert.equal(compareVersions('1.0.0', '0.99.99'), 1)
+  assert.equal(compareVersions('0.6.0', '0.7.2'), -1)
+})
+
+test('上游最新 release 解析：取资产 digest 的 SHA-256，缺摘要的资产不用', () => {
+  const sha = 'a'.repeat(64)
+  const rel = parseLatestRelease({
+    tag_name: 'v0.8.0',
+    assets: [
+      {
+        name: 'smooth.exe',
+        size: 4200000,
+        digest: `sha256:${sha}`,
+        browser_download_url:
+          'https://github.com/fursonek/smooth/releases/download/v0.8.0/smooth.exe',
+      },
+      {
+        name: 'smooth-arm64.exe',
+        size: 3800000,
+        digest: 'sha256:bad',
+        browser_download_url: 'https://x/arm.exe',
+      },
+      {
+        name: 'SHA256SUMS.txt',
+        size: 160,
+        digest: 'sha256:zz',
+        browser_download_url: 'https://x/sums',
+      },
+    ],
+  })
+  assert.ok(rel)
+  assert.equal(rel.version, '0.8.0')
+  assert.equal(rel.tag, 'v0.8.0')
+  assert.deepEqual(Object.keys(rel.assets), ['x64'], '摘要不合格的 arm64 资产应被丢弃')
+  assert.equal(rel.assets.x64.sha256, sha)
+  assert.equal(rel.assets.x64.size, 4200000)
+  assert.equal(parseLatestRelease({ tag_name: '0.9.0', assets: [] }), null, '没有可用资产 → null')
+  assert.equal(parseLatestRelease({}), null)
+})
+
+test('fetchLatestRelease：网络失败/超时一律 null（调用方回落内置版本）', async () => {
+  const manifest = loadManifest()
+  assert.equal(releaseRepo(manifest), 'fursonek/smooth')
+  const sha = 'b'.repeat(64)
+  const okFetch = async () => ({
+    ok: true,
+    json: async () => ({
+      tag_name: 'v0.9.0',
+      assets: [
+        {
+          name: 'smooth.exe',
+          size: 123,
+          digest: `sha256:${sha}`,
+          browser_download_url: 'https://e/smooth.exe',
+        },
+      ],
+    }),
+  })
+  const ok = await fetchLatestRelease(manifest, { fetchImpl: okFetch })
+  assert.equal(ok.version, '0.9.0')
+  assert.equal(ok.assets.x64.sha256, sha)
+  const boom = async () => {
+    throw new Error('offline')
+  }
+  assert.equal(await fetchLatestRelease(manifest, { fetchImpl: boom }), null)
+  const notOk = async () => ({ ok: false, json: async () => ({}) })
+  assert.equal(await fetchLatestRelease(manifest, { fetchImpl: notOk }), null)
 })

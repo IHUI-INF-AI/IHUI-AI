@@ -37,6 +37,8 @@
     "smooth:enable": "node scripts/smooth-tool.mjs enable",
     "smooth:disable": "node scripts/smooth-tool.mjs disable",
     "smooth:restore": "node scripts/smooth-tool.mjs restore",
+    "smooth:update": "node scripts/smooth-tool.mjs update",
+    "smooth:sync-upstream": "node scripts/smooth-upstream-sync.mjs",
     "warm:routes": "node scripts/warm-dev-routes.mjs",
     "capabilities:export": "pnpm --filter @ihui/api exec tsx scripts/export-capabilities.ts",
     "capabilities:check": "pnpm --filter @ihui/api exec tsx scripts/export-capabilities.ts --check",

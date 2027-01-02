@@ -8,12 +8,14 @@
 //! 发布件由 scripts/desktop-smooth-bundle.mjs 备到 resources/smooth/ 随包分发，本模块只调
 //! 上游 exe 的命令行接口，不改上游一行代码）：
 //!   - smooth_tool_status   读注册表（DisplayVersion / Run 自启）+ Toolhelp 进程枚举 + 随包资源是否就位
-//!   - smooth_tool_enable   以随包 smooth.exe 跑 `--install`（复制到 %LOCALAPPDATA%\Programs\Smooth、
+//!   - smooth_tool_enable   先查 GitHub 最新 release：比随包版本新就下载 + SHA-256 校验后安装最新版
+//!                          （离线/失败回落随包 exe）；跑 `--install`（复制到 %LOCALAPPDATA%\Programs\Smooth、
 //!                          开始菜单快捷方式、已安装应用登记、开机自启、启动），轮询确认进程真的在跑
 //!   - smooth_tool_disable  以已安装 smooth.exe 跑 `--quit`，等守护进程把 Windows 原生任务栏放回来
 //!
-//! 所有子进程 CREATE_NO_WINDOW（仓库 §0a 16 铁律）；不下载、不执行任何外部脚本。
-//! 版本 / 摘要单一真相源 = 随包 resources/smooth/manifest.json（源自 tools/smooth/manifest.json）。
+//! 所有子进程 CREATE_NO_WINDOW（仓库 §0a 16 铁律）；网络请求只读 GitHub API 公开 release，不执行外部脚本。
+//! 随包版本 / 摘要单一真相源 = 随包 resources/smooth/manifest.json（源自 tools/smooth/manifest.json），
+//! 仓库侧由 scripts/smooth-upstream-sync.mjs 自动跟随上游最新版。
 
 use serde::Serialize;
 use tauri::AppHandle;
@@ -218,7 +220,123 @@ mod win {
             .status()
     }
 
-    pub fn enable(app: &AppHandle) -> Result<SmoothToolStatus, String> {
+    // ---------- 上游最新版（GitHub 公开 release；离线/超时返回 None，回落随包版本） ----------
+
+    const LATEST_API: &str = "https://api.github.com/repos/fursonek/smooth/releases/latest";
+    const MIRRORS: [&str; 3] = ["https://ghfast.top/", "https://gh-proxy.com/", "https://ghproxy.net/"];
+
+    struct LatestRelease {
+        version: String,
+        url: String,
+        size: u64,
+        sha256: String,
+    }
+
+    /// 按点分段数值比较：a 比 b 新返回 true（"v0.8.0" 与 "0.8.0" 等价）。
+    fn version_gt(a: &str, b: &str) -> bool {
+        let parse = |s: &str| -> Vec<u64> {
+            s.trim()
+                .trim_start_matches(['v', 'V'])
+                .split('.')
+                .map(|x| x.parse::<u64>().unwrap_or(0))
+                .collect()
+        };
+        let (pa, pb) = (parse(a), parse(b));
+        let n = pa.len().max(pb.len());
+        for i in 0..n {
+            let x = pa.get(i).copied().unwrap_or(0);
+            let y = pb.get(i).copied().unwrap_or(0);
+            if x != y {
+                return x > y;
+            }
+        }
+        false
+    }
+
+    fn sha256_hex(bytes: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    async fn fetch_latest(arch: &str) -> Option<LatestRelease> {
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(8))
+            .user_agent("ihui-smooth-tool")
+            .build()
+            .ok()?;
+        let res = client
+            .get(LATEST_API)
+            .header("Accept", "application/vnd.github+json")
+            .send()
+            .await
+            .ok()?;
+        if !res.status().is_success() {
+            return None;
+        }
+        // 注：Cargo 里 reqwest 未开 `json` feature（只有 rustls-tls），这里按文本取回再 serde_json 解析。
+        let body = res.text().await.ok()?;
+        let v: serde_json::Value = serde_json::from_str(&body).ok()?;
+        let tag = v.get("tag_name")?.as_str()?.trim().to_string();
+        let version = tag.trim_start_matches(['v', 'V']).to_string();
+        if version.is_empty() {
+            return None;
+        }
+        let want = if arch == "arm64" { "smooth-arm64.exe" } else { "smooth.exe" };
+        let asset = v
+            .get("assets")?
+            .as_array()?
+            .iter()
+            .find(|a| a.get("name").and_then(|x| x.as_str()) == Some(want))?;
+        let url = asset.get("browser_download_url")?.as_str()?.to_string();
+        let size = asset.get("size")?.as_u64().unwrap_or(0);
+        let digest = asset.get("digest")?.as_str()?.to_string();
+        let sha256 = digest.trim_start_matches("sha256:").to_ascii_lowercase();
+        if sha256.len() != 64 || size == 0 {
+            return None;
+        }
+        Some(LatestRelease { version, url, size, sha256 })
+    }
+
+    /// 下最新版 exe 到 `%LOCALAPPDATA%\Smooth\cache` 并校验大小 + SHA-256（镜像优先，官方兜底）。
+    async fn download_latest(rel: &LatestRelease, arch: &str) -> Option<PathBuf> {
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(90))
+            .user_agent("ihui-smooth-tool")
+            .build()
+            .ok()?;
+        let dir = local_app_data().join("Smooth").join("cache");
+        let _ = std::fs::create_dir_all(&dir);
+        let dst = dir.join(format!("smooth-{}-{}.exe", rel.version, arch));
+        if let Ok(meta) = std::fs::metadata(&dst) {
+            if meta.len() == rel.size {
+                if let Ok(buf) = std::fs::read(&dst) {
+                    if sha256_hex(&buf) == rel.sha256 {
+                        return Some(dst);
+                    }
+                }
+            }
+        }
+        let mut urls: Vec<String> = MIRRORS.iter().map(|m| format!("{m}{}", rel.url)).collect();
+        urls.push(rel.url.clone());
+        for u in urls {
+            let Ok(resp) = client.get(&u).send().await else { continue };
+            if !resp.status().is_success() {
+                continue;
+            }
+            let Ok(bytes) = resp.bytes().await else { continue };
+            if bytes.len() as u64 != rel.size || sha256_hex(&bytes) != rel.sha256 {
+                continue;
+            }
+            let tmp = dst.with_extension("part");
+            if std::fs::write(&tmp, &bytes).is_ok() && std::fs::rename(&tmp, &dst).is_ok() {
+                return Some(dst);
+            }
+            let _ = std::fs::remove_file(&tmp);
+        }
+        None
+    }
+
+    pub async fn enable(app: &AppHandle) -> Result<SmoothToolStatus, String> {
         let st = compute_status(app);
         if !st.supported {
             return Err(if st.reason.is_empty() {
@@ -227,19 +345,43 @@ mod win {
                 st.reason.clone()
             });
         }
+        let arch = if cfg!(target_arch = "aarch64") { "arm64" } else { "x64" };
+
+        // 目标版本：默认先查 GitHub 最新 release。比随包版本新、且下载+SHA-256 校验通过 ⇒ 装最新版；
+        // 离线/限流/校验失败 ⇒ 回落随包 exe（不阻塞一键启用）。
+        let mut target_version = if st.expected_version.is_empty() {
+            st.installed_version.clone()
+        } else {
+            st.expected_version.clone()
+        };
+        let mut latest_exe: Option<PathBuf> = None;
+        let mut latest_note = String::new();
+        if let Some(latest) = fetch_latest(arch).await {
+            if target_version.is_empty() || version_gt(&latest.version, &target_version) {
+                if let Some(p) = download_latest(&latest, arch).await {
+                    latest_note = format!("已升级到上游最新 v{}", latest.version);
+                    target_version = latest.version.clone();
+                    latest_exe = Some(p);
+                }
+            }
+        }
+
         // 已在跑且版本对得上：幂等返回，不重复安装。
         if st.running
             && st.installed
-            && (st.expected_version.is_empty() || st.installed_version == st.expected_version)
+            && (target_version.is_empty() || st.installed_version == target_version)
         {
             let mut ok = st;
-            ok.message = "Smooth 已在运行".into();
+            ok.message = "Smooth 已是最新且在运行".into();
             return Ok(ok);
         }
-        let source = bundled_exe(app).ok_or_else(|| {
-            "安装包缺少内置 Smooth 资源（resources/smooth/smooth.exe），请先运行 node scripts/desktop-smooth-bundle.mjs"
-                .to_string()
-        })?;
+        let source = match latest_exe {
+            Some(p) => p,
+            None => bundled_exe(app).ok_or_else(|| {
+                "安装包缺少内置 Smooth 资源（resources/smooth/smooth.exe），请先运行 node scripts/desktop-smooth-bundle.mjs"
+                    .to_string()
+            })?,
+        };
 
         // 上游 --install 会复制到用户目录、写快捷方式与已安装应用登记、拉起已安装副本后自行退出；
         // stdio 全部 null，避免已安装副本继承管道把等待拖到超时。
@@ -275,7 +417,11 @@ mod win {
             let cur = compute_status(app);
             if cur.installed && cur.running {
                 let mut ok = cur;
-                ok.message = "已启用 Smooth 桌面任务栏".into();
+                ok.message = if latest_note.is_empty() {
+                    "已启用 Smooth 桌面任务栏".into()
+                } else {
+                    format!("{latest_note}，已启用 Smooth 桌面任务栏")
+                };
                 return Ok(ok);
             }
             if Instant::now() >= deadline {
@@ -320,6 +466,21 @@ mod win {
         ok.message = "已停用 Smooth，Windows 原生任务栏已恢复".into();
         Ok(ok)
     }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn version_compare_works() {
+            assert!(version_gt("0.8.0", "0.7.2"));
+            assert!(!version_gt("0.7.2", "0.7.2"));
+            assert!(version_gt("v0.10.0", "0.9.9"));
+            assert!(!version_gt("0.7.2", "v0.7.2"));
+            assert!(version_gt("1.0.0", "0.99.99"));
+            assert!(version_gt("0.7.10", "0.7.9"));
+        }
+    }
 }
 
 #[tauri::command]
@@ -336,10 +497,10 @@ pub fn smooth_tool_status(app: AppHandle) -> SmoothToolStatus {
 }
 
 #[tauri::command]
-pub fn smooth_tool_enable(app: AppHandle) -> Result<SmoothToolStatus, String> {
+pub async fn smooth_tool_enable(app: AppHandle) -> Result<SmoothToolStatus, String> {
     #[cfg(windows)]
     {
-        win::enable(&app)
+        win::enable(&app).await
     }
     #[cfg(not(windows))]
     {

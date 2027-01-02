@@ -1,0 +1,59 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+name: Smooth Upstream Sync
+
+# =============================================================================
+# Smooth 桌面任务栏：上游最新版自动同步（每天 UTC 19:30 = 北京时间 03:30）。
+#
+# 目的：tools/smooth/ 的源码原件与 manifest.json 不再停在打包那天的版本。
+#   1) scripts/smooth-upstream-sync.mjs 查 fursonek/smooth 最新 release；
+#   2) 有新版才下源码包、逐文件对照 GitHub 目录树 blob SHA-1、替换 tools/smooth/、
+#      重写 manifest.json 与 VENDOR.md 版本表（并同步 resources/smooth/manifest.json）；
+#   3) 有变更才提交并直推 main（GITHUB_TOKEN，contents: write）。
+#
+# 端侧另有兜底：scripts/smooth-tool.mjs 的 enable/update 与桌面端一键启用都会直接
+# 查 GitHub 最新 release 装新版；本 workflow 保的是「仓库内置版本与源码」不过期。
+# =============================================================================
+
+on:
+  schedule:
+    - cron: '30 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: smooth-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Sync upstream latest Smooth
+        run: node scripts/smooth-upstream-sync.mjs --apply
+
+      - name: Commit and push when changed
+        run: |
+          if git diff --quiet -- tools/smooth apps/desktop/src-tauri/resources/smooth; then
+            echo "Smooth 已是最新，无变更"
+            exit 0
+          fi
+          git config user.name "ihui-smooth-bot"
+          git config user.email "bot@ihui.top"
+          git add tools/smooth apps/desktop/src-tauri/resources/smooth/manifest.json
+          VERSION=$(node -p "require('./tools/smooth/manifest.json').version")
+          git commit -m "chore(smooth): 自动同步上游最新版 v${VERSION}"
+          git push origin HEAD:main
